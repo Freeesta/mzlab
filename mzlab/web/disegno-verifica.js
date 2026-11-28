@@ -9,7 +9,7 @@ const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) =
 /** @type {any} */ let last = null;          // the last answer, with the Ketcher ids of its atoms
 let auto = false, timer = 0, run = 0;
 
-/** @type {Record<string, Promise<any>>} */ const modules = {};
+/** @type {Map<string, Promise<any>>} */ const modules = new Map();
 
 /** hex SHA-256 of some bytes */
 async function sha256(/** @type {ArrayBuffer} */ b) {
@@ -18,8 +18,9 @@ async function sha256(/** @type {ArrayBuffer} */ b) {
 
 /** the .wasm `key` of the manifest (molkit: the kit of Draw, loaded on the first check; parentcard: the parent card of the Flow), checked against its SHA-256 and the bridge version `version` */
 function load(/** @type {string} */ key, /** @type {string} */ version) {
-  if (modules[key]) return modules[key];
-  modules[key] = (async () => {
+  const seen = modules.get(key);
+  if (seen) return seen;
+  const loaded = (async () => {
     const base = new URL("./wasm-feat/", import.meta.url), e = (await featManifest(base))[key];
     if (!e) throw new Error(key);
     const bytes = await (await fetch(new URL(e.wasm, base))).arrayBuffer();
@@ -29,8 +30,9 @@ function load(/** @type {string} */ key, /** @type {string} */ version) {
     if (mod.version() !== version) throw new Error(key + " version");
     return mod;
   })();
-  modules[key].catch(() => { delete modules[key]; });
-  return modules[key];
+  modules.set(key, loaded);
+  loaded.catch(() => { modules.delete(key); });
+  return loaded;
 }
 
 /** the molkit module */
