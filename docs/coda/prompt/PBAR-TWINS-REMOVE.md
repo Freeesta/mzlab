@@ -8,7 +8,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `docs/studies/PANEL_TOOLBAR_STUDY.md` §4.1-4.3; `docs/agenti/actions.md` (Panel tool buttons, Panel bar); `pbar.js`, `azioni-barra.js` (`AZIONI.bar`, `AZIONI.refresh`).
 
-**Done means.** 1. `AZIONI.refresh` writes the state to the bar buttons of the selected panel; panel state lives in `p`, not in buttons. 2. Popovers anchor to the bar button (or the header) and need no hidden twin. 3. No `.tbs .tbg` in the header DOM; `hdkeep`, `twins()` and the mirror are deleted. 4. e2e that read a header twin use the `bar` helper. 5. `python3 tools/verifica.py` full round once.
+**Done means.** 1. `AZIONI.refresh` writes the state to the bar buttons of the selected panel; panel state lives in `p`, not in buttons. 2. Popovers anchor to the bar button (or the header) and need no hidden twin. 3. No `.tbs .tbg` in the header DOM; `twins()` and the mirror are deleted. 4. e2e that read a header twin use the `bar` helper. 5. `python3 tools/verifica.py` full round once.
 
 **Out of scope.** Any engine, CLI or `.wasm` change (interface only: parity site = app = CLI is unchanged, say so in the PR body). A configurable bar.
 
