@@ -63,11 +63,13 @@
     tb.innerHTML = h`<caption class="sr-only">${T("tabp.title")}</caption><thead><tr>${raw(r.head.map(x => h`<th scope="col">${x}</th>`).join(""))}</tr></thead><tbody>${raw(r.body.map(l => h`<tr>${raw(l.map(c => h`<td class="num">${c}</td>`).join(""))}</tr>`).join(""))}</tbody>`;
     pop.querySelector(".tp-n").textContent = T("tabp.rows", { n: r.body.length });
   }
+  /** The button that opens the table: the header's own and, for the selected panel, its twin in the bar (the header one is hidden) @param {any} p @returns {HTMLElement[]} */
+  const openers = p => /** @type {HTMLElement[]} */ ([p.el.querySelector('[data-a="tabp"]'), E.active === p ? document.querySelector('#pbar [data-a="tabp"]') : null].filter(Boolean));
   /** @param {any} p @param {boolean} [back] */
   function close(p, back) {
     const s = st(p); if (!s.pop) return;
     s.pop.remove(); s.pop = null;
-    const b = /** @type {HTMLElement | null} */ (p.el.querySelector('[data-a="tabp"]')); if (b) { b.setAttribute("aria-expanded", "false"); if (back) b.focus({ preventScroll: true }); }
+    const ls = openers(p); ls.forEach(l => l.setAttribute("aria-expanded", "false")); if (back) (ls.find(l => l.offsetParent) || ls[0])?.focus({ preventScroll: true });
   }
   /** TSV + html on the clipboard; plain text alone when the browser has no ClipboardItem @param {any} p */
   async function copy(p) {
@@ -91,9 +93,9 @@
       <div class="tp-sc" tabindex="0" role="region" aria-label="${T("tabp.title")}"><table></table></div>
       <div class="tp-ft"><button type="button" class="bt" data-f="copy">${T("tabp.copy")}</button><button type="button" class="bt" data-f="csv">${T("tabp.csv")}</button><button type="button" class="bt" data-f="no">${T("tabp.close")}</button><span class="sm tp-n"></span><span class="sm tp-ok" role="status" aria-live="polite"></span></div>`;
     p.el.appendChild(pop); s.pop = pop;
-    const b = /** @type {HTMLElement} */ (p.el.querySelector('[data-a="tabp"]')), pr = p.el.getBoundingClientRect(), br = b.getBoundingClientRect();
-    b.setAttribute("aria-expanded", "true");
-    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px";
+    const ls = openers(p), b = ls.find(l => l.offsetParent) || ls[0], pr = p.el.getBoundingClientRect(), br = b.getBoundingClientRect(), hb = p.el.querySelector(".hd")?.getBoundingClientRect().bottom || br.bottom;
+    ls.forEach(l => l.setAttribute("aria-expanded", "true"));
+    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = Math.max(br.bottom, hb) - pr.top + 4 + "px";   // under the panel header, also when the opener is the bar's button
     pop.addEventListener("input", e => {
       const t = /** @type {HTMLInputElement} */ (e.target), f = t.dataset.f;
       if (f === "thr") { const v = CAMPI.num(t.value); if (v != null && isFinite(v) && v >= 0 && v <= 100) s.thr = Math.max(0, Math.min(100, v)); }

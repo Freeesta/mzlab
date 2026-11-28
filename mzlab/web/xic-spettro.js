@@ -223,9 +223,10 @@
     msg.className = "xb-err"; msg.setAttribute("role", "alert"); row.className = "xb-row";
     row.append(btn("go", T("xicbtn.pop.go")), btn("no", T("xicbtn.pop.close")));
     pop.append(field("mz", num(sel.m), T("xicbtn.pop.mz")), field("tol", num(sel.tol != null ? sel.tol : d.v), T("xicbtn.pop.tol", { unit })), msg, row);
-    const lb = /** @type {HTMLElement} */ (p.el.querySelector('[data-a="xicl"]')), pr = p.el.getBoundingClientRect(), br = lb.getBoundingClientRect();
-    p.el.appendChild(pop); s.pop = pop; lb.setAttribute("aria-expanded", "true");
-    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px";
+    const ls = /** @type {HTMLElement[]} */ ([p.el.querySelector('[data-a="xicl"]'), E.active === p ? document.querySelector('#pbar [data-a="xicl"]') : null].filter(Boolean)), pr = p.el.getBoundingClientRect();
+    const br = (ls.find(l => l.offsetParent) || ls[0]).getBoundingClientRect(), hb = p.el.querySelector(".hd")?.getBoundingClientRect().bottom || br.bottom;
+    p.el.appendChild(pop); s.pop = pop; ls.forEach(l => l.setAttribute("aria-expanded", "true"));
+    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = Math.max(br.bottom, hb) - pr.top + 4 + "px";   // under the panel header, also when the opener is the bar's button
     const fm = /** @type {HTMLInputElement} */ (pop.querySelector('[data-f="mz"]')), ft = /** @type {HTMLInputElement} */ (pop.querySelector('[data-f="tol"]')), err = /** @type {HTMLElement} */ (pop.querySelector(".xb-err"));
     /** @param {boolean} add */
     const apply = add => {
