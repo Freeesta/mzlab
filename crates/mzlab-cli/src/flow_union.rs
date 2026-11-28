@@ -8,8 +8,11 @@ use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
 use mzlab_core::step::DataType;
 
-/// The step of this file, chained by `flow::all_executors`.
-pub(crate) const EXECUTORS: &[(&str, Exec)] = &[("features.union", Exec::Made(union_job))];
+/// The steps of this file (and `features.pair`, whose code is `flow_pair.rs`), chained by `flow::all_executors`.
+pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
+    ("features.union", Exec::Made(union_job)),
+    ("features.pair", Exec::Made(pair::pair_job)),
+];
 
 fn union_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // a series is named by the file of its table (`<id>.mzfeat`), the name the page gives it too
@@ -31,3 +34,6 @@ fn union_job(r: &FileRunner, job: &Job) -> Result<Made> {
     made.extra = Some(("union", r.keep(doc, DataType::Report)?));
     Ok(made)
 }
+
+#[path = "flow_pair.rs"]
+pub(crate) mod pair;
