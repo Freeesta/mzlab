@@ -12,7 +12,7 @@
     logpValue: p => `${p.value} · prediction (${p.method})`, pkaGroup: p => `${p.pka}, ${p.group} · prediction (typical value of the group)`, pkaCharge: p => `Net charge at pH ${p.ph}: ${p.charge} · prediction`,
     ms2Line: p => `${p.file} · scan ${p.scan} · SHA-256 ${p.sha}…`, ms2Big: p => `This file is over ${p.mb} MB: the browser does not hash it. Use mzlab-cli mol parent --ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
   });
-  const MAX_MB = 256;
+  const MAX_MB = 256, el = (/** @type {any[]} */ ...a) => F.el(...a);
   /** the app module `name` (loaded once, the same instance as the app's) @param {string} name */
   const app = name => import(/* webpackIgnore: true */ new URL(name, G.QTOOLS && G.QTOOLS.ctx ? G.QTOOLS.ctx.base : document.baseURI).href);
 
@@ -38,9 +38,48 @@
   /** hex SHA-256 of the bytes of a file @param {File} file */
   const sha256 = async file => [...new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, "0")).join("");
 
+  /** a label and a value on one line @param {string} label @param {...(string | Node)} value */
+  const row = (label, ...value) => el("div", { class: "flx-pcard-row" }, el("span", { class: "flx-pcard-k" }, label), el("span", {}, ...value));
+
+  /** the lines of the isotope patterns, the adducts and the predictions of a card @param {any} c */
+  const facts = c => {
+    const out = [row("Formula", c.formula), row("Monoisotopic mass", W.massValue({ mass: c.mass })), row("Charge", String(c.charge))];
+    for (const pol of ["positive", "negative"]) {
+      const list = c.adducts[pol].map((/** @type {any} */ a) => W.ion(a)).join(" · ");
+      out.push(row((pol === "positive" ? "Positive adducts" : "Negative adducts"), list || "None: the structure is an ion."));
+    }
+    for (const i of c.isotopes) out.push(row(W.isotopes({ adduct: i.adduct }), i.peaks.map((/** @type {any} */ p) => W.peak(p)).join(" · ")));
+    out.push(row("logP", W.logpValue({ value: c.predicted.logp.value, method: c.predicted.logp.method })));
+    const k = c.predicted.pka;
+    if (k) {
+      for (const g of k.groups) out.push(row("pKa", W.pkaGroup(g)));
+      out.push(k.groups.length ? row("pKa", W.pkaCharge({ ph: k.ph, charge: k.charge })) : row("pKa", "No ionisable group in the table."));
+    }
+    return out;
+  };
+
+  /** the controls: the ion the steps use, the retention time and the reference MS2 @param {any} c @param {string[]} names the adducts of the engine */
+  const controls = (c, names, keep) => {
+    const sel = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "Ion the steps use" }, ...names.map(n => el("option", { value: n }, n))));
+    sel.value = c.adduct || "[M+H]+"; sel.disabled = c.charge !== 0;
+    const rt = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "any", value: c.rt == null ? "" : String(c.rt), "aria-label": "Retention time, min" }));
+    const again = (/** @type {any} */ extra) => keep({ spec: c.input.spec.startsWith("smiles:") ? c.input.spec : "smiles:" + c.smiles, ...(c.name ? { name: c.name } : {}), adduct: sel.value, ...(rt.value !== "" ? { rt: Number(rt.value) } : {}), ...(c.ms2 ? { ms2: c.ms2 } : {}), ...extra });
+    sel.addEventListener("change", () => again({})); rt.addEventListener("change", () => again({}));
+    const scan = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "1", value: c.ms2 ? String(c.ms2.scan) : "", "aria-label": "Scan", class: "flx-pcard-scan" }));
+    const note = el("span", { class: "fl-note", role: "status" });
+    const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", "aria-label": "Reference MS2 file", onchange: async () => {
+      const f = file.files && file.files[0]; if (!f) return;
+      if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; file.value = ""; return; }
+      if (f.size > MAX_MB * 1048576) { note.textContent = W.ms2Big({ mb: MAX_MB }); file.value = ""; return; }
+      again({ ms2: { file: f.name, sha256: await sha256(f), scan: Number(scan.value) } });
+    } }));
+    const clear = el("button", { type: "button", class: "flx-btn", onclick: () => { c.ms2 = null; again({}); } }, "Remove");
+    const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
+    return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
+  };
+
   /** @param {any} S @param {any} input the parent input of the plan @param {() => void} onStored called after the card was kept as the content of the input */
   F.parentCard = (S, input, onStored) => {
-    const { el } = F;
     const body = el("div", { class: "flx-pcard-body" }), box = el("section", { class: "flx-pcard", "aria-label": "Parent card" }, el("h4", {}, "Parent card"), body);
     let run = 0;
 
@@ -71,46 +110,6 @@
       return b;
     };
 
-    /** a label and a value on one line @param {string} label @param {...(string | Node)} value */
-    const row = (label, ...value) => el("div", { class: "flx-pcard-row" }, el("span", { class: "flx-pcard-k" }, label), el("span", {}, ...value));
-
-    /** the lines of the isotope patterns, the adducts and the predictions of a card @param {any} c */
-    const facts = c => {
-      const out = [row("Formula", c.formula), row("Monoisotopic mass", W.massValue({ mass: c.mass })), row("Charge", String(c.charge))];
-      for (const pol of ["positive", "negative"]) {
-        const list = c.adducts[pol].map((/** @type {any} */ a) => W.ion(a)).join(" · ");
-        out.push(row((pol === "positive" ? "Positive adducts" : "Negative adducts"), list || "None: the structure is an ion."));
-      }
-      for (const i of c.isotopes) out.push(row(W.isotopes({ adduct: i.adduct }), i.peaks.map((/** @type {any} */ p) => W.peak(p)).join(" · ")));
-      out.push(row("logP", W.logpValue({ value: c.predicted.logp.value, method: c.predicted.logp.method })));
-      const k = c.predicted.pka;
-      if (k) {
-        for (const g of k.groups) out.push(row("pKa", W.pkaGroup(g)));
-        out.push(k.groups.length ? row("pKa", W.pkaCharge({ ph: k.ph, charge: k.charge })) : row("pKa", "No ionisable group in the table."));
-      }
-      return out;
-    };
-
-    /** the controls: the ion the steps use, the retention time and the reference MS2 @param {any} c @param {string[]} names the adducts of the engine */
-    const controls = (c, names) => {
-      const sel = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "Ion the steps use" }, ...names.map(n => el("option", { value: n }, n))));
-      sel.value = c.adduct || "[M+H]+"; sel.disabled = c.charge !== 0;
-      const rt = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "any", value: c.rt == null ? "" : String(c.rt), "aria-label": "Retention time, min" }));
-      const again = (/** @type {any} */ extra) => keep({ spec: c.input.spec.startsWith("smiles:") ? c.input.spec : "smiles:" + c.smiles, ...(c.name ? { name: c.name } : {}), adduct: sel.value, ...(rt.value !== "" ? { rt: Number(rt.value) } : {}), ...(c.ms2 ? { ms2: c.ms2 } : {}), ...extra });
-      sel.addEventListener("change", () => again({})); rt.addEventListener("change", () => again({}));
-      const scan = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "1", value: c.ms2 ? String(c.ms2.scan) : "", "aria-label": "Scan", class: "flx-pcard-scan" }));
-      const note = el("span", { class: "fl-note", role: "status" });
-      const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", "aria-label": "Reference MS2 file", onchange: async () => {
-        const f = file.files && file.files[0]; if (!f) return;
-        if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; file.value = ""; return; }
-        if (f.size > MAX_MB * 1048576) { note.textContent = W.ms2Big({ mb: MAX_MB }); file.value = ""; return; }
-        again({ ms2: { file: f.name, sha256: await sha256(f), scan: Number(scan.value) } });
-      } }));
-      const clear = el("button", { type: "button", class: "flx-btn", onclick: () => { c.ms2 = null; again({}); } }, "Remove");
-      const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
-      return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
-    };
-
     /** the card of what the node holds now (a view; nothing is kept) */
     box.refresh = async () => {
       const my = ++run, req = requestOf(F.parentText(S, input.name));
@@ -120,7 +119,7 @@
       const names = await (await app("molecules-archive.js")).adducts();
       const notes = (/** @type {string} */ title, /** @type {any[]} */ l) => l.length ? [row(title, l.map(n => `${n.key}: ${n.value}`).join(" · "))] : [];
       if (my !== run) return;
-      body.replaceChildren(...facts(card), ...controls(card, names), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card));
+      body.replaceChildren(...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card));
     };
     return box;
   };
