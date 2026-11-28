@@ -20,4 +20,4 @@ Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan
 ## Rules
 - Every predicted value says so: `predicted.logp` and `predicted.pka` carry `basis: "prediction"` and the method; pKa is the typical value of each group from the table, never computed. Every automatic choice (default adduct `[M+H]+`, which adducts, SMILES as typed or written) is in `choices`; doubts (charged structure: no adduct) in `warnings`.
 - The card keeps the keys of the old parent file (`formula`, `smiles`, `adduct`, `rt`), so the steps that read `parent.json` take a card unchanged (`parent_card.rs` test `the_old_parent_reader_takes_the_card_as_a_parent_file`).
-- Wasm: the card is a module of its own, `parentcard` (`mzlab-parent-wasm`): inside `molkit` it grew that module +14.9 % (532,329 → 611,579 B after `wasm-opt`), over the 10 % rule. Sizes: `tools/moduli/parentcard.toml`, `wasm-caps-log.md`.
+- Wasm: the card is a module of its own, `parentcard` (`mzlab-parent-wasm`): inside `molkit` it grew that module +14.9 % (532,329 → 611,579 B after `wasm-opt`), over the growth limit. Sizes: `tools/moduli/parentcard.toml`, `wasm-caps-log.md`.
