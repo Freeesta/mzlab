@@ -50,6 +50,8 @@ def work(tmp_path_factory):
     doc["samples"][0].update(kind="t0", time_min=0.0)
     doc["samples"][2].update(series="A", time_min=10.0)
     (d / "samples.json").write_text(json.dumps(doc), encoding="utf-8")
+    # a samples file that lists no sample: nothing is treated (the file names alone carry a time here, so no samples file at all would not refuse)
+    (d / "none.json").write_text(json.dumps({**doc, "samples": []}), encoding="utf-8")
     plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}],
             "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n for n in NAMES]}},
                       {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
@@ -87,12 +89,13 @@ def test_a_given_threshold_gives_the_same_bytes_in_the_flow_and_the_wasm(work):
 
 
 def test_the_same_error_key_in_the_wasm_and_the_flow(work):
-    # no samples file and names without a time: no treated column, the same key on both sides
-    got = wasm(work, work / "run" / "gap.mzfeat")
+    # a samples file that lists no sample: no treated column, the same key on both sides
+    got = wasm(work, work / "run" / "gap.mzfeat", work / "none.json")
     assert got.startswith("ERROR") and "err.kinclass.noTreated" in got, got
-    plan = {"format": "mzflow/2", "inputs": [{"name": "gap.mzfeat", "type": "table"}],
-            "steps": [{"id": "kc", "step": "table.kinetic_class@1", "in": {"table": "file:gap.mzfeat"}}]}
+    plan = {"format": "mzflow/2", "inputs": [{"name": "gap.mzfeat", "type": "table"}, {"name": "none.json", "type": "samples"}],
+            "steps": [{"id": "kc", "step": "table.kinetic_class@1", "in": {"table": "file:gap.mzfeat", "samples": "file:none.json"}}]}
     (work / "bad_plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    shutil.copy(work / "none.json", work / "run" / "none.json")   # the plan reads its inputs from one folder
     with pytest.raises(CommandError) as e:
         cli("flow", "run", str(work / "bad_plan.json"), "--in", str(work / "run"), "--out", str(work / "bad_run"))
     assert "err.kinclass.noTreated" in e.value.stdout + e.value.stderr, (e.value.stdout, e.value.stderr)
