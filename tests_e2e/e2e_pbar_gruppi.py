@@ -60,11 +60,11 @@ try:
         def spec():
             pick(pg, ".pnl.spec")
             g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyse", "x:Extract", "o:Output"], g
-            assert pg.evaluate(IDS + "('a')") == ["par"], pg.evaluate(IDS + "('a')")
+            assert pg.evaluate(IDS + "('a')") == ["par", "tabp"], pg.evaluate(IDS + "('a')")      # peak picking and the peak table
             assert pg.evaluate(IDS + "('x')")[:1] == ["xicb"], pg.evaluate(IDS + "('x')")
             assert pg.evaluate(IDS + "('v')") == ["fit", "rul", "rel", "lock"], pg.evaluate(IDS + "('v')")
             assert pg.evaluate("!document.querySelector('#pbar [data-a=iauto], #pbar [data-a=tlink], #pbar [data-a=smooth], #pbar [data-a=log]')"), "a spectrum has no integration, link, smoothing or log"
-        step("spectrum: peak picking in Analyse, XIC in Extract, ruler, %, lock in View; no integration", spec)
+        step("spectrum: peak picking and peak table in Analyse, XIC in Extract, ruler, %, lock in View; no integration", spec)
         def spec_work():
             pick(pg, ".pnl.spec")
             was = pg.evaluate("!!specRel(E.active)"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"!!specRel(E.active)===({str(not was).lower()})")
