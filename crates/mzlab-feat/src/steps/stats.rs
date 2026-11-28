@@ -1,5 +1,5 @@
 //! Descriptors of the statistics steps over the feature table (`stat/`): `table.stats`, `table.pca`, `table.kmd`, `table.compare`. They run natively and in the `.wasm` `flowstat` (`flow_stat`;
-//! `table.compare` in `flowcompare`, `flow_compare`), never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
+//! `table.compare` in `flowcompare`, `flow_compare`; `table.kinetic_class` in `flowkinclass`), never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
 
 use crate::plausible::Limits;
 use mzlab_core::statref::{RefOpts, FLOOR};
@@ -10,6 +10,14 @@ fn flowstat() -> RunsIn {
         wasm: Some("flowstat"),
         wasm_ceiling_bytes: Some(super::FEAT_CEILING),
         native: true,
+    }
+}
+
+/// `table.kinetic_class` has a `.wasm` of its own too: the shape fits and the bootstrap took `flowcompare` +21 %, over the growth rule.
+fn flowkinclass() -> RunsIn {
+    RunsIn {
+        wasm: Some("flowkinclass"),
+        ..flowstat()
     }
 }
 
@@ -187,7 +195,7 @@ pub(super) fn kinetic_class() -> Step {
         ],
         outs: vec![Port::new("report", DataType::Report, "One class per feature and condition (kinetic-class/1)")],
         params,
-        runs_in: flowcompare(),
+        runs_in: flowkinclass(),
         errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.kinclass.noTreated"],
         ..Step::core(
             "table.kinetic_class",

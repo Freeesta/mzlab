@@ -1,4 +1,4 @@
-"""`table.kinetic_class@1` in the `flowcompare` .wasm (mzlab-feat-wasm, feature `flow_compare`, through Node: `flow_kinetic_class`, the function the browser calls) gives the same bytes as
+"""`table.kinetic_class@1` in the `flowkinclass` .wasm (mzlab-feat-wasm, feature `flow_kinclass`, through Node: `flow_kinetic_class`, the function the browser calls) gives the same bytes as
 the native step of a `flow run` (the step has no command of its own: `mzlab-cli flow run` is its CLI route) on the same `.mzfeat` of the synthetic unit-resolution files of `tools/lr_synthetic.py`,
 with a samples file that gives T0, blank and one treated series. The classes themselves are tested in `crates/mzlab-feat/tests/kinetic_class.rs`. Skipped on a machine without cargo, wasm-bindgen, node
 or numpy; in CI (GITHUB_ACTIONS) a missing tool FAILS `test_the_tools_are_there_in_ci` and numpy is required, so the wasm leg never goes quiet."""
@@ -41,7 +41,7 @@ def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("kinclass")
     import lr_synthetic
     lr_synthetic.make(d, 1)
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_compare")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_kinclass")))
     build("-p", "mzlab-cli")
     names = [str(d / n) for n in NAMES]
     out = cli("sample", "table", *names).stdout
