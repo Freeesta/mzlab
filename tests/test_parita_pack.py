@@ -113,7 +113,7 @@ def test_a_pack_of_one_part_is_a_valid_zip(pkg, tmp_path):
 
 def test_unusable_names_and_part_sizes_are_refused_alike(pkg, tmp_path):
     # names no pack can carry (two that differ only in case, a colon, a file with a folder of its name): the same error key on the site and in the app, in a real run and in a
-    # dry run, nothing written
+    # dry run, nothing written. Every name sits in a folder of its own, so two names that clash in the pack never clash on this disk (macOS and Windows keep "A.txt" and "a.txt" as one file)
     cases = {
         "err.pack.duplicate": ["A.txt", "a.txt"],
         "err.pack.path": ["c:x.txt"],
@@ -121,11 +121,12 @@ def test_unusable_names_and_part_sizes_are_refused_alike(pkg, tmp_path):
     }
     for tag, names in cases.items():
         key = tag.split("#")[0]
-        src = tmp_path / f"src-{tag}"
-        for n in names:
-            (src / n).parent.mkdir(parents=True, exist_ok=True)
-            (src / n).write_bytes(b"x")
-        listing = [[n, str(src / n)] for n in names]
+        roots = [tmp_path / f"src-{tag}-{i}" for i in range(len(names))]
+        for root, n in zip(roots, names):
+            (root / n).parent.mkdir(parents=True, exist_ok=True)
+            (root / n).write_bytes(b"x")
+        listing = [[n, str(root / n)] for root, n in zip(roots, names)]
+        inputs = [str(root / n.split("/")[0]) for root, n in zip(roots, names)]     # the app packs each input under its own top name
         for op in ("pack", "plan"):
             site = tmp_path / f"site-{tag}-{op}"
             site.mkdir()
@@ -134,11 +135,11 @@ def test_unusable_names_and_part_sizes_are_refused_alike(pkg, tmp_path):
             assert not list(site.iterdir())
         for extra in ([], ["--dry-run"]):
             cli_out = tmp_path / f"cli-{tag}-{len(extra)}"
-            r = subprocess.run(cli_argv("file", "pack", str(src), "--out", str(cli_out), "--json", *extra), cwd=ROOT, capture_output=True)
+            r = subprocess.run(cli_argv("file", "pack", *inputs, "--out", str(cli_out), "--json", *extra), cwd=ROOT, capture_output=True)
             assert r.returncode == 3 and key in r.stdout.decode() + r.stderr.decode(), (tag, extra, r.returncode, r.stdout, r.stderr)
             assert not (cli_out / "pack.pack.json").exists()
-    src = tmp_path / "src-err.pack.duplicate"
-    one = [["A.txt", str(src / "A.txt")]]
+    first = tmp_path / "src-err.pack.duplicate-0"
+    one = [["A.txt", str(first / "A.txt")]]
     # a part size that is not a number used to loop for ever
     for bad in ("NaN", 0, 1023):
         out = wasm(pkg, tmp_path, op="pack", files=one, dir=str(tmp_path), name="pack", part_size=bad)
