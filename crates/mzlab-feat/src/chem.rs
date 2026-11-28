@@ -62,9 +62,9 @@ pub mod mech;
 #[cfg(feature = "sub")]
 pub mod moiety;
 mod molfile_read;
-pub mod positions;
 #[cfg(feature = "check")]
 pub mod parent_card;
+pub mod positions;
 pub mod protomer;
 pub mod rules;
 mod rules_site;

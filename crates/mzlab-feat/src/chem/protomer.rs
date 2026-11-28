@@ -287,7 +287,12 @@ pub struct Group {
 pub fn groups(mol: &Mol) -> Vec<Group> {
     let nb = neighbours(mol);
     let cations = fixed_cations(mol, &nb);
-    let acid = acids(mol, &nb).into_iter().map(|(atom, group, pka)| Group { group, pka, atom, acid: true });
+    let acid = acids(mol, &nb).into_iter().map(|(atom, group, pka)| Group {
+        group,
+        pka,
+        atom,
+        acid: true,
+    });
     let base = bases(mol, &nb).into_iter().map(|(atom, group, pka)| Group {
         group,
         pka: coupled_pka(&nb, atom, pka, &cations),

@@ -32,12 +32,25 @@ fn request_err(why: &str) -> Error {
 
 fn ms2_of(v: &Value) -> Result<Ms2<'_>> {
     let bad = |why: &str| Error::new("err.parent.ms2").with("why", why);
-    let file = v.get("file").and_then(Value::str).map(str::trim).filter(|f| !f.is_empty());
+    let file = v
+        .get("file")
+        .and_then(Value::str)
+        .map(str::trim)
+        .filter(|f| !f.is_empty());
     let sha = v.get("sha256").and_then(Value::str).unwrap_or("");
-    let scan = v.get("scan").and_then(Value::f64).filter(|s| s.fract() == 0.0 && *s >= 0.0 && *s < 9e15);
+    let scan = v
+        .get("scan")
+        .and_then(Value::f64)
+        .filter(|s| s.fract() == 0.0 && *s >= 0.0 && *s < 9e15);
     match (file, scan) {
-        (Some(file), Some(scan)) if sha.len() == 64 && sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
-            Ok(Ms2 { file, sha256: sha, scan: scan as u64 })
+        (Some(file), Some(scan))
+            if sha.len() == 64 && sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) =>
+        {
+            Ok(Ms2 {
+                file,
+                sha256: sha,
+                scan: scan as u64,
+            })
         }
         (None, _) => Err(bad("file is the name of the file")),
         (_, None) => Err(bad("scan is a whole number, 0 or more")),
@@ -48,14 +61,18 @@ fn ms2_of(v: &Value) -> Result<Ms2<'_>> {
 fn notes(o: &mut Out, key: &str, list: &[Note]) {
     o.raw(",").str(key).raw(":[");
     for (i, n) in list.iter().enumerate() {
-        o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" }).str(n.key);
+        o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" })
+            .str(n.key);
         o.raw(",\"value\":").str(&n.value).raw("}");
     }
     o.raw("]");
 }
 
 fn note(key: &'static str, value: &str) -> Note {
-    Note { key, value: value.to_string() }
+    Note {
+        key,
+        value: value.to_string(),
+    }
 }
 
 /// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required (the forms of `mol draw`;
@@ -63,14 +80,27 @@ fn note(key: &'static str, value: &str) -> Note {
 /// Every automatic choice is listed in `choices`, every doubt in `warnings`.
 pub fn parent_json(request: &str) -> Result<String> {
     let v = json::parse(request.as_bytes()).map_err(|_| request_err("the request is not JSON"))?;
-    if let Some((k, _)) = v.entries().iter().find(|(k, _)| !KEYS.contains(&k.as_str())) {
+    if let Some((k, _)) = v
+        .entries()
+        .iter()
+        .find(|(k, _)| !KEYS.contains(&k.as_str()))
+    {
         return Err(request_err(&format!("unknown key {k}")));
     }
-    let text = |k: &str| v.get(k).and_then(Value::str).map(str::trim).filter(|s| !s.is_empty());
+    let text = |k: &str| {
+        v.get(k)
+            .and_then(Value::str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    };
     let spec = text("spec").ok_or_else(|| request_err("spec is required"))?;
     let rt = match v.get("rt") {
         None | Some(Value::Null) => None,
-        Some(x) => Some(x.f64().filter(|r| r.is_finite() && *r >= 0.0).ok_or_else(|| Error::new("err.parent.rt"))?),
+        Some(x) => Some(
+            x.f64()
+                .filter(|r| r.is_finite() && *r >= 0.0)
+                .ok_or_else(|| Error::new("err.parent.rt"))?,
+        ),
     };
     let ms2 = match v.get("ms2") {
         None | Some(Value::Null) => None,
@@ -94,21 +124,49 @@ pub fn parent_json(request: &str) -> Result<String> {
     let charge = field("charge").and_then(Value::f64).unwrap_or(0.0) as i64;
     let mass = field("mass").and_then(Value::f64);
     let mut choices: Vec<Note> = Vec::new();
-    choices.extend(drawn.choices.iter().filter(|n| n.key != "layout").map(|n| note(n.key, &n.value)));
-    let mut warnings: Vec<Note> = drawn.warnings.iter().map(|n| note(n.key, &n.value)).collect();
+    choices.extend(
+        drawn
+            .choices
+            .iter()
+            .filter(|n| n.key != "layout")
+            .map(|n| note(n.key, &n.value)),
+    );
+    let mut warnings: Vec<Note> = drawn
+        .warnings
+        .iter()
+        .map(|n| note(n.key, &n.value))
+        .collect();
     let name = text("name").unwrap_or(drawn.title.trim());
     // a SMILES the user gave stays as typed (what a hand-written parent file holds); any other input gets the SMILES of its record
     let smiles = match drawn.kind {
-        "smiles" => Some(spec.strip_prefix("smiles:").unwrap_or(spec).trim().to_string()),
+        "smiles" => Some(
+            spec.strip_prefix("smiles:")
+                .unwrap_or(spec)
+                .trim()
+                .to_string(),
+        ),
         _ => drawn.mol.to_smiles().ok(),
     };
-    choices.push(note("smiles", if drawn.kind == "smiles" { "as typed" } else { "written from the structure record" }));
+    choices.push(note(
+        "smiles",
+        if drawn.kind == "smiles" {
+            "as typed"
+        } else {
+            "written from the structure record"
+        },
+    ));
 
     let mut o = Out::default();
     o.raw("{\"schema\":\"parent/1\",\"name\":").str(name);
-    o.raw(",\"input\":{\"kind\":").str(drawn.kind).raw(",\"spec\":");
+    o.raw(",\"input\":{\"kind\":")
+        .str(drawn.kind)
+        .raw(",\"spec\":");
     // a molfile is large and already in the file the user gave: the card keeps its kind and a short form of it
-    o.str(if drawn.kind == "molfile" { "molfile" } else { spec });
+    o.str(if drawn.kind == "molfile" {
+        "molfile"
+    } else {
+        spec
+    });
     o.raw("},\"smiles\":");
     match &smiles {
         Some(s) => o.str(s),
@@ -117,16 +175,28 @@ pub fn parent_json(request: &str) -> Result<String> {
             o.raw("null")
         }
     };
-    o.raw(",\"formula\":").str(formula).raw(",\"charge\":").int(charge);
-    o.raw(",\"mass\":").opt(mass.map(|m| round(m, 6))).raw(",\"average\":");
-    o.opt(d.get("analysis").and_then(|a| a.get("average")).and_then(Value::f64));
+    o.raw(",\"formula\":")
+        .str(formula)
+        .raw(",\"charge\":")
+        .int(charge);
+    o.raw(",\"mass\":")
+        .opt(mass.map(|m| round(m, 6)))
+        .raw(",\"average\":");
+    o.opt(
+        d.get("analysis")
+            .and_then(|a| a.get("average"))
+            .and_then(Value::f64),
+    );
     adducts_isotopes(&mut o, formula, charge, adduct, &mut choices, &mut warnings)?;
     predicted_out(&mut o, &d, &drawn.mol, smiles.is_some(), &mut warnings)?;
     o.raw(",\"rt\":").opt(rt);
     o.raw(",\"ms2\":");
     match &ms2 {
         Some(m) => {
-            o.raw("{\"file\":").str(m.file).raw(",\"sha256\":").str(m.sha256);
+            o.raw("{\"file\":")
+                .str(m.file)
+                .raw(",\"sha256\":")
+                .str(m.sha256);
             o.raw(",\"scan\":").int(m.scan as i64).raw("}");
         }
         None => {
@@ -141,15 +211,35 @@ pub fn parent_json(request: &str) -> Result<String> {
 }
 
 /// `adduct`, `adducts` and `isotopes` of the card: an ion gets no adduct, a neutral molecule the common ones and the pattern of the leading ion of each polarity.
-fn adducts_isotopes(o: &mut Out, formula: &str, charge: i64, adduct: Option<&str>, choices: &mut Vec<Note>, warnings: &mut Vec<Note>) -> Result<()> {
+fn adducts_isotopes(
+    o: &mut Out,
+    formula: &str,
+    charge: i64,
+    adduct: Option<&str>,
+    choices: &mut Vec<Note>,
+    warnings: &mut Vec<Note>,
+) -> Result<()> {
     let mut leading: Vec<String> = Vec::new();
     if charge == 0 {
         let ion = adduct.unwrap_or(DEFAULT_ADDUCT);
-        choices.push(note("adduct", &format!("{ion} ({})", if adduct.is_some() { "given" } else { "default of the steps" })));
+        choices.push(note(
+            "adduct",
+            &format!(
+                "{ion} ({})",
+                if adduct.is_some() {
+                    "given"
+                } else {
+                    "default of the steps"
+                }
+            ),
+        ));
         o.raw(",\"adduct\":").str(ion);
         o.raw(",\"adducts\":");
         leading = adducts_out(o, formula)?;
-        choices.push(note("adducts", "the common adducts of the adduct table, per polarity"));
+        choices.push(note(
+            "adducts",
+            "the common adducts of the adduct table, per polarity",
+        ));
     } else {
         warnings.push(note("charged", "the structure is an ion: no adduct is added, the m/z is that of the ion itself (analysis/1 of mol measure)"));
         o.raw(",\"adduct\":null,\"adducts\":{\"positive\":[],\"negative\":[]}");
@@ -161,19 +251,35 @@ fn adducts_isotopes(o: &mut Out, formula: &str, charge: i64, adduct: Option<&str
     }
     o.raw("]");
     if !leading.is_empty() {
-        choices.push(note("isotopes", "unit-resolution pattern of the first common adduct of each polarity"));
+        choices.push(note(
+            "isotopes",
+            "unit-resolution pattern of the first common adduct of each polarity",
+        ));
     }
     Ok(())
 }
 
 /// `predicted`: logP and the ionisable groups, both marked as predictions.
-fn predicted_out(o: &mut Out, d: &Value, mol: &mzlab_mol::Mol, has_smiles: bool, warnings: &mut Vec<Note>) -> Result<()> {
-    o.raw(",\"predicted\":{\"logp\":{\"value\":").opt(d.get("logp").and_then(Value::f64));
+fn predicted_out(
+    o: &mut Out,
+    d: &Value,
+    mol: &mzlab_mol::Mol,
+    has_smiles: bool,
+    warnings: &mut Vec<Note>,
+) -> Result<()> {
+    o.raw(",\"predicted\":{\"logp\":{\"value\":")
+        .opt(d.get("logp").and_then(Value::f64));
     o.raw(",\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":");
-    match has_smiles.then(|| Graph::from_record(mol, true).ok()).flatten() {
+    match has_smiles
+        .then(|| Graph::from_record(mol, true).ok())
+        .flatten()
+    {
         Some(g) => pka_out(o, &g)?,
         None => {
-            warnings.push(note("pka", "no ionisable groups listed: the structure graph could not be built"));
+            warnings.push(note(
+                "pka",
+                "no ionisable groups listed: the structure graph could not be built",
+            ));
             o.raw("null");
         }
     }
@@ -186,15 +292,38 @@ fn adducts_out(o: &mut Out, formula: &str) -> Result<Vec<String>> {
     let t = adduct_table::table(formula, "", "", "")
         .and_then(|t| json::parse(t.as_bytes()))
         .map_err(|_| Error::new("err.parent.formula").with("formula", formula))?;
-    let rows: Vec<&Value> = t.get("rows").map_or(&[][..], Value::arr).iter().filter(|r| r.get("common").and_then(Value::bool) == Some(true)).collect();
+    let rows: Vec<&Value> = t
+        .get("rows")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .filter(|r| r.get("common").and_then(Value::bool) == Some(true))
+        .collect();
     let mut leading = Vec::new();
     o.raw("{");
     for (pol, key) in [(1.0, "positive"), (-1.0, "negative")] {
-        o.raw(if pol > 0.0 { "\"" } else { ",\"" }).raw(key).raw("\":[");
+        o.raw(if pol > 0.0 { "\"" } else { ",\"" })
+            .raw(key)
+            .raw("\":[");
         let mut first = true;
-        for r in rows.iter().filter(|r| r.get("pol").and_then(Value::f64) == Some(pol)) {
-            let (Some(n), Some(mz)) = (r.get("n").and_then(Value::str), r.get("mz4").and_then(Value::f64)) else { continue };
-            o.raw(if first { "{\"adduct\":" } else { ",{\"adduct\":" }).str(n).raw(",\"mz\":").num(mz).raw("}");
+        for r in rows
+            .iter()
+            .filter(|r| r.get("pol").and_then(Value::f64) == Some(pol))
+        {
+            let (Some(n), Some(mz)) = (
+                r.get("n").and_then(Value::str),
+                r.get("mz4").and_then(Value::f64),
+            ) else {
+                continue;
+            };
+            o.raw(if first {
+                "{\"adduct\":"
+            } else {
+                ",{\"adduct\":"
+            })
+            .str(n)
+            .raw(",\"mz\":")
+            .num(mz)
+            .raw("}");
             if first {
                 leading.push(n.to_string());
             }
@@ -211,8 +340,13 @@ fn isotopes_out(o: &mut Out, formula: &str, adduct: &str) -> Result<()> {
     let (n, z) = ion_counts(formula, adduct)?;
     o.raw("{\"adduct\":").str(adduct).raw(",\"peaks\":[");
     for (i, p) in unit_pattern(&n, z)?.iter().enumerate() {
-        o.raw(if i > 0 { ",{\"off\":" } else { "{\"off\":" }).int(i64::from(p.off));
-        o.raw(",\"mz\":").num(round(p.mz, 5)).raw(",\"pct\":").num(round(p.rel, 3)).raw("}");
+        o.raw(if i > 0 { ",{\"off\":" } else { "{\"off\":" })
+            .int(i64::from(p.off));
+        o.raw(",\"mz\":")
+            .num(round(p.mz, 5))
+            .raw(",\"pct\":")
+            .num(round(p.rel, 3))
+            .raw("}");
     }
     o.raw("]}");
     Ok(())
@@ -228,9 +362,15 @@ fn pka_out(o: &mut Out, g: &Graph) -> Result<()> {
         .int(i64::from(charge))
         .raw(",\"groups\":[");
     for (i, x) in protomer::groups(g).iter().enumerate() {
-        o.raw(if i > 0 { ",{\"group\":" } else { "{\"group\":" }).str(x.group);
-        o.raw(",\"kind\":").str(if x.acid { "acid" } else { "base" });
-        o.raw(",\"pka\":").num(round(x.pka, 2)).raw(",\"atom\":").int(x.atom as i64).raw("}");
+        o.raw(if i > 0 { ",{\"group\":" } else { "{\"group\":" })
+            .str(x.group);
+        o.raw(",\"kind\":")
+            .str(if x.acid { "acid" } else { "base" });
+        o.raw(",\"pka\":")
+            .num(round(x.pka, 2))
+            .raw(",\"atom\":")
+            .int(x.atom as i64)
+            .raw("}");
     }
     o.raw("]}");
     Ok(())

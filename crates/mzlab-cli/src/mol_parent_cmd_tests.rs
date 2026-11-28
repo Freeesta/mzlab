@@ -16,7 +16,13 @@ fn every_case_of_the_fixture_is_the_json_of_the_command() {
     std::fs::create_dir_all(&dir).unwrap();
     for c in fixture()["cases"].as_array().unwrap() {
         let mut args: Vec<String> = ["mol", "parent"].map(String::from).into();
-        args.extend(c["cli"].as_array().unwrap().iter().map(|a| a.as_str().unwrap().to_string()));
+        args.extend(
+            c["cli"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|a| a.as_str().unwrap().to_string()),
+        );
         args.push("--json".into());
         if let Some(name) = c["ms2_name"].as_str() {
             let p = dir.join(name);
@@ -25,7 +31,12 @@ fn every_case_of_the_fixture_is_the_json_of_the_command() {
         }
         let o = execute(&args);
         assert_eq!(o.code, 0, "{}: {}", c["name"], o.stderr);
-        assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{}\n", c["parent"].as_str().unwrap()), "{}", c["name"]);
+        assert_eq!(
+            String::from_utf8(o.stdout).unwrap(),
+            format!("{}\n", c["parent"].as_str().unwrap()),
+            "{}",
+            c["name"]
+        );
     }
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -35,15 +46,33 @@ fn the_plain_form_is_a_card_and_the_choices_go_to_standard_error() {
     let o = run(&["mol", "parent", "smiles:O=C(O)c1ccccc1Cl"]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     let t = String::from_utf8(o.stdout).unwrap();
-    assert!(t.contains("C7H5ClO2") && t.contains("[M-H]- 154.9905"), "{t}");
-    assert!(t.contains("logP 2.0382 (prediction") && t.contains("pKa 4.5 carboxylic acid (prediction"), "{t}");
-    assert!(o.stderr.contains("choice: adduct = [M+H]+ (default of the steps)"), "{}", o.stderr);
+    assert!(
+        t.contains("C7H5ClO2") && t.contains("[M-H]- 154.9905"),
+        "{t}"
+    );
+    assert!(
+        t.contains("logP 2.0382 (prediction") && t.contains("pKa 4.5 carboxylic acid (prediction"),
+        "{t}"
+    );
+    assert!(
+        o.stderr
+            .contains("choice: adduct = [M+H]+ (default of the steps)"),
+        "{}",
+        o.stderr
+    );
 }
 
 #[test]
 fn out_writes_the_file_and_leaves_standard_output_empty() {
     let p = std::env::temp_dir().join(format!("mol_parent_out_{}.json", std::process::id()));
-    let o = run(&["mol", "parent", "smiles:CCO", "--json", "--out", p.to_str().unwrap()]);
+    let o = run(&[
+        "mol",
+        "parent",
+        "smiles:CCO",
+        "--json",
+        "--out",
+        p.to_str().unwrap(),
+    ]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(o.stdout.is_empty());
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
@@ -59,17 +88,52 @@ fn errors_have_their_exit_codes_and_a_json_error_under_json() {
         (vec!["mol", "parent"], 2),
         (vec!["mol", "parent", "smiles:CCO", "--nope"], 2),
         (vec!["mol", "parent", "smiles:C(("], 2),
-        (vec!["mol", "parent", "smiles:CCO", "--set", "adduct=[M+X]+"], 2),
+        (
+            vec!["mol", "parent", "smiles:CCO", "--set", "adduct=[M+X]+"],
+            2,
+        ),
         (vec!["mol", "parent", "smiles:CCO", "--set", "rt=-1"], 2),
-        (vec!["mol", "parent", "smiles:CCO", "--set", "colour=red"], 2),
+        (
+            vec!["mol", "parent", "smiles:CCO", "--set", "colour=red"],
+            2,
+        ),
         // the file and the scan go together
-        (vec!["mol", "parent", "smiles:CCO", "--ms2", ms2.to_str().unwrap()], 2),
+        (
+            vec![
+                "mol",
+                "parent",
+                "smiles:CCO",
+                "--ms2",
+                ms2.to_str().unwrap(),
+            ],
+            2,
+        ),
         (vec!["mol", "parent", "smiles:CCO", "--scan", "3"], 2),
-        (vec!["mol", "parent", "smiles:CCO", "--ms2", "/no/such/ms2.mzML", "--scan", "3"], 4),
+        (
+            vec![
+                "mol",
+                "parent",
+                "smiles:CCO",
+                "--ms2",
+                "/no/such/ms2.mzML",
+                "--scan",
+                "3",
+            ],
+            4,
+        ),
         (vec!["mol", "parent", "/no/such/x.mol"], 4),
         (vec!["mol", "parent", "name:caffeine"], 2),
         (vec!["mol", "parent", "smiles:[13CH4]"], 1),
-        (vec!["mol", "parent", "smiles:CCO", "--out", "/no/such/dir/x.json"], 6),
+        (
+            vec![
+                "mol",
+                "parent",
+                "smiles:CCO",
+                "--out",
+                "/no/such/dir/x.json",
+            ],
+            6,
+        ),
     ];
     for (a, code) in cases {
         let o = run(&a);

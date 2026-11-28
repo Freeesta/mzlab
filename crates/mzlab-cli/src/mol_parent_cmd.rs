@@ -28,7 +28,8 @@ each ionisable group, from a table) are predictions and are marked so; every aut
 Exit codes: 1 a formula the adduct table cannot read (isotopes), over 2000 atoms; 2 bad SMILES, option, adduct or ms2; 4 missing file or db; 5 not in the db; 6 --out.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out, mut json, mut ms2, mut scan) = (Vec::new(), None::<PathBuf>, false, None, None);
+    let (mut pos, mut out, mut json, mut ms2, mut scan) =
+        (Vec::new(), None::<PathBuf>, false, None, None);
     let (mut db, mut set) = (None, Vec::new());
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -49,8 +50,12 @@ pub fn run(args: Vec<String>) -> Outcome {
             },
             "--set" => match it.next().as_deref().and_then(|kv| kv.split_once('=')) {
                 Some(("db", v)) => db = Some(v.to_string()),
-                Some((k @ ("name" | "adduct" | "rt"), v)) => set.push((k.to_string(), v.to_string())),
-                Some((k, _)) => return Outcome::fail(&format!("unknown --set name {k} (db, name, adduct, rt)")),
+                Some((k @ ("name" | "adduct" | "rt"), v)) => {
+                    set.push((k.to_string(), v.to_string()))
+                }
+                Some((k, _)) => {
+                    return Outcome::fail(&format!("unknown --set name {k} (db, name, adduct, rt)"))
+                }
                 None => return Outcome::fail("--set needs NAME=VALUE"),
             },
             o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
@@ -58,7 +63,9 @@ pub fn run(args: Vec<String>) -> Outcome {
         }
     }
     let [spec] = pos.as_slice() else {
-        return Outcome::fail("mol parent needs one SPEC (smiles:..., a molfile path, name:..., inchikey:...)");
+        return Outcome::fail(
+            "mol parent needs one SPEC (smiles:..., a molfile path, name:..., inchikey:...)",
+        );
     };
     if ms2.is_some() != scan.is_some() {
         return Outcome::fail("--ms2 and --scan go together");
@@ -86,10 +93,17 @@ pub fn run(args: Vec<String>) -> Outcome {
     if let (Some(file), Some(scan)) = (&ms2, scan) {
         let sha = match std::fs::File::open(file).and_then(mzlab_core::budget::sha256_hex_read) {
             Ok(h) => h,
-            Err(_) => return Outcome::fail_error(&Error::new("err.cli.file").with("path", file.as_str())),
+            Err(_) => {
+                return Outcome::fail_error(&Error::new("err.cli.file").with("path", file.as_str()))
+            }
         };
-        let name = std::path::Path::new(file).file_name().map_or(file.clone(), |n| n.to_string_lossy().into_owned());
-        req.raw(",\"ms2\":{\"file\":").str(&name).raw(",\"sha256\":").str(&sha);
+        let name = std::path::Path::new(file)
+            .file_name()
+            .map_or(file.clone(), |n| n.to_string_lossy().into_owned());
+        req.raw(",\"ms2\":{\"file\":")
+            .str(&name)
+            .raw(",\"sha256\":")
+            .str(&sha);
         req.raw(",\"scan\":").int(scan as i64).raw("}");
     }
     req.raw("}");
@@ -108,7 +122,9 @@ pub fn run(args: Vec<String>) -> Outcome {
 
 /// The `key: value` lines of `choices` and `warnings`, for standard error.
 fn lines(card: &str) -> String {
-    let Ok(v) = json::parse(card.as_bytes()) else { return String::new() };
+    let Ok(v) = json::parse(card.as_bytes()) else {
+        return String::new();
+    };
     let mut s = String::new();
     for (key, label) in [("choices", "choice"), ("warnings", "warning")] {
         for n in v.get(key).map_or(&[][..], Value::arr) {
@@ -121,32 +137,66 @@ fn lines(card: &str) -> String {
 
 /// The card as a few lines of text.
 fn text(card: &str) -> String {
-    let Ok(v) = json::parse(card.as_bytes()) else { return String::new() };
+    let Ok(v) = json::parse(card.as_bytes()) else {
+        return String::new();
+    };
     let g = |k: &str| v.get(k);
     let s = |k: &str| g(k).and_then(Value::str).unwrap_or("");
-    let n = |k: &str| g(k).and_then(Value::f64).map_or("-".to_string(), |x| format!("{x}"));
-    let mut t = format!("{} {}  M = {} Da  charge {}\n", s("name"), s("formula"), n("mass"), n("charge"));
+    let n = |k: &str| {
+        g(k).and_then(Value::f64)
+            .map_or("-".to_string(), |x| format!("{x}"))
+    };
+    let mut t = format!(
+        "{} {}  M = {} Da  charge {}\n",
+        s("name"),
+        s("formula"),
+        n("mass"),
+        n("charge")
+    );
     for pol in ["positive", "negative"] {
         let list: Vec<String> = g("adducts")
             .and_then(|a| a.get(pol))
             .map_or(&[][..], Value::arr)
             .iter()
-            .map(|r| format!("{} {}", r.get("adduct").and_then(Value::str).unwrap_or(""), r.get("mz").and_then(Value::f64).unwrap_or(0.0)))
+            .map(|r| {
+                format!(
+                    "{} {}",
+                    r.get("adduct").and_then(Value::str).unwrap_or(""),
+                    r.get("mz").and_then(Value::f64).unwrap_or(0.0)
+                )
+            })
             .collect();
         if !list.is_empty() {
             t += &format!("{pol}: {}\n", list.join("  "));
         }
     }
     if let Some(p) = g("predicted") {
-        let logp = p.get("logp").and_then(|l| l.get("value")).and_then(Value::f64).map_or("-".to_string(), |x| format!("{x}"));
+        let logp = p
+            .get("logp")
+            .and_then(|l| l.get("value"))
+            .and_then(Value::f64)
+            .map_or("-".to_string(), |x| format!("{x}"));
         t += &format!("logP {logp} (prediction, Wildman-Crippen)\n");
-        for x in p.get("pka").and_then(|k| k.get("groups")).map_or(&[][..], Value::arr) {
-            t += &format!("pKa {} {} (prediction, typical value)\n", x.get("pka").and_then(Value::f64).unwrap_or(0.0), x.get("group").and_then(Value::str).unwrap_or(""));
+        for x in p
+            .get("pka")
+            .and_then(|k| k.get("groups"))
+            .map_or(&[][..], Value::arr)
+        {
+            t += &format!(
+                "pKa {} {} (prediction, typical value)\n",
+                x.get("pka").and_then(Value::f64).unwrap_or(0.0),
+                x.get("group").and_then(Value::str).unwrap_or("")
+            );
         }
     }
     if let Some(m) = g("ms2").filter(|m| !m.is_null()) {
         let f = |k: &str| m.get(k).and_then(Value::str).unwrap_or("");
-        t += &format!("MS2 {} scan {} sha256 {}\n", f("file"), m.get("scan").and_then(Value::f64).unwrap_or(0.0), f("sha256"));
+        t += &format!(
+            "MS2 {} scan {} sha256 {}\n",
+            f("file"),
+            m.get("scan").and_then(Value::f64).unwrap_or(0.0),
+            f("sha256")
+        );
     }
     t
 }
