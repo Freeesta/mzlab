@@ -10,7 +10,10 @@ use mzlab_core::step::DataType;
 /// The steps of this file, chained into the list of `flow.rs`.
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
     ("table.compare", Exec::File("report", compare_job)),
-    ("table.kinetic_class", Exec::File("report", kinetic_class_job)),
+    (
+        "table.kinetic_class",
+        Exec::File("report", kinetic_class_job),
+    ),
 ];
 
 fn compare_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
@@ -21,7 +24,8 @@ fn kinetic_class_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     run_text(r, job, mzlab_feat::flow_kinetic_class::kinetic_class_text)
 }
 
-type TextFn = fn(&[(String, mzlab_core::json::Value)], &str, &[u8], Option<&[u8]>) -> Result<String>;
+type TextFn =
+    fn(&[(String, mzlab_core::json::Value)], &str, &[u8], Option<&[u8]>) -> Result<String>;
 
 fn run_text(r: &FileRunner, job: &Job, engine: TextFn) -> Result<Artifact> {
     let table = read_one(r, job, "table")?;

@@ -65,6 +65,7 @@ pub mod normative;
 pub mod flow_screen_suspects;
 pub mod flow_compare;
 pub mod flow_kinetic_class;
+mod flow_kinetic_class_cells;
 pub mod flow_stat;
 pub mod gapfill;
 pub mod groups;

@@ -27,5 +27,6 @@ pub fn flow_kinetic_class(
 ) -> std::result::Result<String, JsValue> {
     let params = json_params(params_json).map_err(crate::js_err)?;
     let samples = (!samples.is_empty()).then_some(samples);
-    mzlab_feat::flow_kinetic_class::kinetic_class_text(&params, name, table, samples).map_err(crate::js_err)
+    mzlab_feat::flow_kinetic_class::kinetic_class_text(&params, name, table, samples)
+        .map_err(crate::js_err)
 }

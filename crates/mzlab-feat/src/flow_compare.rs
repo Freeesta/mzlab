@@ -141,7 +141,10 @@ fn without_extension(file: &str) -> &str {
 }
 
 /// The sample row of each column from a `samples/1` document, by name (with or without `.mzML`, or its last extension), else by SHA-256.
-pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<crate::samples::Sample>>> {
+pub(crate) fn sample_rows(
+    l: &Loaded,
+    samples: &[u8],
+) -> Result<Vec<Option<crate::samples::Sample>>> {
     let all = samples_of(samples).map_err(|e| unreadable(e.key))?;
     Ok((0..l.names.len())
         .map(|i| {
