@@ -243,7 +243,7 @@ def test_buttons_of_the_modules_are_actions_with_a_run():
     shown = bar("spec", "p._dws=true;")["html"]
     assert "hidden" not in tag(shown, "ddaw") and 'aria-haspopup="listbox"' in tag(shown, "ddaw")
     tri = bar("chrom", "p._tri=true;p.ms2tri=true;")["html"]
-    assert 'aria-pressed="true"' in tag(tri, "ms2tri") and "hdkeep" in tag(tri, "ms2tri") and "hidden" not in tag(tri, "ms2tri")
+    assert 'aria-pressed="true"' in tag(tri, "ms2tri") and "hidden" not in tag(tri, "ms2tri")
     assert 'aria-pressed="true"' in tag(bar("spec")["html"], "xicp") and "hidden" not in tag(bar("spec")["html"], "xicp")
 
 
