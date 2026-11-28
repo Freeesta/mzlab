@@ -58,6 +58,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("ion match", "adduct neutral loss contaminant", &["features.group", "features.companions", "ion mz"]),
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles 2d", &["structure.render", "tp.network", "mol export"])
         .ex("mzlab-cli mol draw 'smiles:CCO' --format svg --out ethanol.svg"),
+    r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile", &["mol draw", "ion mz", "mol measure"]),
     r("flow record", "provenance record reproducible", &["flow verify", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible", &["flow record"]),
     r("flow report", "provenance report parameters times", &["flow record"]),

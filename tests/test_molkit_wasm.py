@@ -4,7 +4,7 @@ crates/mzlab-desktop/tests/labels.rs too), and a bad molfile as a keyed JSON err
 step `structure.moiety` (`flow_moiety`) like `mzlab-cli flow run --set` (tests/dati/moiety.json); the `highlight/1` of the evidence colours like
 `mzlab-cli mol hilite` and the app (tests/dati/hilite_disegno.json); the 2D layout of a spec (`draw`, `draw/1` scene and molfile) like `mzlab-cli mol draw`
 and the app, also as KET and CDXML (tests/dati/draw_d1.json, 30 specs; tests/dati/draw_d3.json, the edit patches of `--set edit=`); the `descriptors/1` of a drawing
-(`descriptors`, the function mzDraw calls) like `mzlab-cli mol measure` and the app for V2000 and V3000 files (tests/dati/descriptors_disegno.json). Skipped without cargo,
+(`descriptors`, the function mzDraw calls) like `mzlab-cli mol measure` and the app for V2000 and V3000 files (tests/dati/descriptors_disegno.json); the `parent/1` card (`parent`, the Flow input) like `mzlab-cli mol parent` and the app (tests/dati/parent_card.json). Skipped without cargo,
 wasm-bindgen or node."""
 import json
 import zlib
@@ -298,3 +298,19 @@ def test_open_refuses_a_file_over_the_limit_the_same_way_in_the_wasm_and_the_cli
     e = json.loads(c.stdout)
     assert c.returncode == 1 and e["schema"] == "error/1" and e["error_key"] == "error.open.tooBig", c.stdout
     assert e["params"] == refusal["params"], c.stdout
+
+
+def test_parent_card_through_wasm_equals_the_cli_and_the_app_fixture(pkg, tmp_path):
+    fx = json.loads((ROOT / "tests" / "dati" / "parent_card.json").read_text(encoding="utf-8"))
+    assert any("ms2" in c["request"] for c in fx["cases"]) and any(c["request"]["spec"].startswith("molfile:") for c in fx["cases"])
+    for c in fx["cases"]:
+        site = run("node", "tests/molkit_wasm_node.js", str(pkg), json.dumps(c["request"]), "parent")
+        assert site.strip() == c["parent"], c["name"]
+        args = ["mol", "parent", *c["cli"], "--json"]
+        if "ms2_name" in c:
+            ms2 = tmp_path / c["ms2_name"]
+            ms2.write_text(c["ms2_bytes"], encoding="utf-8")
+            args += ["--ms2", str(ms2)]
+        assert site == cli(*args, runner=run), c["name"]
+    r = subprocess.run(["node", "tests/molkit_wasm_node.js", str(pkg), json.dumps({"spec": "smiles:CCO", "adduct": "[M+X]+"}), "parent"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == "err.parent.adduct"

@@ -48,11 +48,11 @@ async function rpc(/** @type {string} */ kind, /** @type {string} */ request) {
   return x;
 }
 
-/** `check/1` (or, with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`) text of a request: the native engine in the app, the molkit .wasm on the site */
-export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite"} */ kind = "check") {
+/** `check/1` (or, with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`) text of a request: the native engine in the app, the molkit .wasm on the site */
+export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent"} */ kind = "check") {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return rpc(kind, request);
   const mod = await loadWasm();
-  return kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
+  return kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : kind === "parent" ? mod.parent(request) : mod.check(request);
 }
 
 /** `open/1` of the bytes of a structure file: the text Ketcher reads and the changes made to it (`{fix: "charset", charset}`, `{fix: "replaced", count}` or `{fix: "empty", names: [..]}`), by the same engine function as `mzlab-cli mol open`.

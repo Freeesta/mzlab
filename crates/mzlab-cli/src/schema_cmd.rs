@@ -108,6 +108,7 @@ embed!(
     "pair-1.json",
     "param-choices-1.json",
     "param-proposal-1.json",
+    "parent-1.json",
     "peak-auto-1.json",
     "peak-auto-lr-1.json",
     "plausible-1.json",

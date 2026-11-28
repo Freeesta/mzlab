@@ -1,0 +1,127 @@
+// @ts-check
+// Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the molkit .wasm on the site, `feat/grafo` kind
+// `parent` in the app, `mzlab-cli mol parent`: one Rust function, same bytes): formula, masses, adducts per polarity, isotope pattern, logP and pKa marked as predictions, and a reference MS2
+// (file name, SHA-256 of its bytes, scan). The card is a view of the parent that the node holds; taking the drawing, choosing the ion, the retention time or the reference MS2 keeps the card itself
+// as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt). Texts: lang/en/parent.js. Docs: docs/agenti/parent-card.md.
+(() => {
+  "use strict";
+  const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
+  // the Flow keeps its texts here (flow/ is outside the catalogs of the page, as flow-parent.js); the engine's error texts come from the catalog
+  const W = /** @type {Record<string, (p: any) => string>} */ ({
+    massValue: p => `${p.mass} Da`, ion: a => `${a.adduct} ${a.mz}`, isotopes: p => `Isotope pattern of ${p.adduct}`, peak: p => `M+${p.off} ${p.mz} (${p.pct} %)`,
+    logpValue: p => `${p.value} · prediction (${p.method})`, pkaGroup: p => `${p.pka}, ${p.group} · prediction (typical value of the group)`, pkaCharge: p => `Net charge at pH ${p.ph}: ${p.charge} · prediction`,
+    ms2Line: p => `${p.file} · scan ${p.scan} · SHA-256 ${p.sha}…`, ms2Big: p => `This file is over ${p.mb} MB: the browser does not hash it. Use mzlab-cli mol parent --ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
+  });
+  const MAX_MB = 256;
+  /** the app module `name` (loaded once, the same instance as the app's) @param {string} name */
+  const app = name => import(/* webpackIgnore: true */ new URL(name, G.QTOOLS && G.QTOOLS.ctx ? G.QTOOLS.ctx.base : document.baseURI).href);
+
+  /** the JSON object a parent text holds, or null @param {string} text */
+  const savedOf = text => { try { const j = JSON.parse(text); return j && typeof j === "object" && !Array.isArray(j) ? j : null; } catch (_) { return null; } };
+
+  /** the engine's request for what the node holds: a card keeps its own settings, a saved molecule gives its SMILES, a plain text is tried as a SMILES; null when there is no structure
+   * @param {string} text @returns {{ spec: string, name?: string, adduct?: string, rt?: number, ms2?: any, plain: boolean } | null} */
+  const requestOf = text => {
+    const t = text.trim(), j = savedOf(t);
+    if (!t) return null;
+    if (!j) return { spec: "smiles:" + t, plain: true };
+    if (!j.smiles) return null;
+    const r = /** @type {any} */ ({ spec: "smiles:" + j.smiles, plain: false });
+    if (j.name) r.name = j.name;
+    if (j.schema === "parent/1") { if (j.adduct) r.adduct = j.adduct; if (typeof j.rt === "number") r.rt = j.rt; if (j.ms2) r.ms2 = j.ms2; }
+    return r;
+  };
+
+  /** the text of an engine error (the wasm throws `{"error_key", "params"}`, the app its error text) @param {any} e */
+  const reason = e => { try { const j = JSON.parse(String(e)); return j.error_key ? G.I18N.err({ error_key: j.error_key, params: j.params || {} }).message : String(e); } catch (_) { return String(e && e.message || e); } };
+
+  /** hex SHA-256 of the bytes of a file @param {File} file */
+  const sha256 = async file => [...new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, "0")).join("");
+
+  /** @param {any} S @param {any} input the parent input of the plan @param {() => void} onStored called after the card was kept as the content of the input */
+  F.parentCard = (S, input, onStored) => {
+    const { el } = F;
+    const body = el("div", { class: "flx-pcard-body" }), box = el("section", { class: "flx-pcard", "aria-label": "Parent card" }, el("h4", {}, "Parent card"), body);
+    let run = 0;
+
+    /** keeps `req` as the card of the input and shows it @param {any} req */
+    const keep = async req => {
+      const card = await build(req);
+      if (!card) return;
+      await F.parentSet(S, input, JSON.stringify(card)); onStored();
+    };
+    /** the card of a request, or null with the error shown @param {any} req */
+    const build = async req => {
+      const { plain, ...r } = req;
+      try { return JSON.parse(await (await app("disegno-verifica.js")).ask(JSON.stringify(r), "parent")); }
+      catch (e) { if (!plain) body.replaceChildren(el("p", { class: "fl-note", role: "alert" }, W.error({ message: reason(e) }))); else none(); return null; }
+    };
+    const none = () => body.replaceChildren(el("p", { class: "fl-note", role: "status" }, "No structure yet: pick a molecule, type a SMILES or take the drawing."), drawButton(null));
+
+    /** the button that takes the structure of the Draw canvas (only when Draw is running) @param {any} card */
+    const drawButton = card => {
+      const b = el("button", { type: "button", class: "flx-btn", title: "Use the structure on the Draw canvas as the parent", onclick: async () => {
+        try {
+          const smi = await G.TPDraw.smiles();
+          if (!smi) { b.title = "The Draw canvas is empty."; return; }
+          await keep({ spec: "smiles:" + smi, ...(card && card.adduct ? { adduct: card.adduct } : {}), ...(card && typeof card.rt === "number" ? { rt: card.rt } : {}) });
+        } catch (_) { /* Draw not ready: the button stays */ }
+      } }, "Take the drawing");
+      b.hidden = !(G.TPDraw && G.TPDraw.ready && G.TPDraw.ready());
+      return b;
+    };
+
+    /** a label and a value on one line @param {string} label @param {...(string | Node)} value */
+    const row = (label, ...value) => el("div", { class: "flx-pcard-row" }, el("span", { class: "flx-pcard-k" }, label), el("span", {}, ...value));
+
+    /** the lines of the isotope patterns, the adducts and the predictions of a card @param {any} c */
+    const facts = c => {
+      const out = [row("Formula", c.formula), row("Monoisotopic mass", W.massValue({ mass: c.mass })), row("Charge", String(c.charge))];
+      for (const pol of ["positive", "negative"]) {
+        const list = c.adducts[pol].map((/** @type {any} */ a) => W.ion(a)).join(" · ");
+        out.push(row((pol === "positive" ? "Positive adducts" : "Negative adducts"), list || "None: the structure is an ion."));
+      }
+      for (const i of c.isotopes) out.push(row(W.isotopes({ adduct: i.adduct }), i.peaks.map((/** @type {any} */ p) => W.peak(p)).join(" · ")));
+      out.push(row("logP", W.logpValue({ value: c.predicted.logp.value, method: c.predicted.logp.method })));
+      const k = c.predicted.pka;
+      if (k) {
+        for (const g of k.groups) out.push(row("pKa", W.pkaGroup(g)));
+        out.push(k.groups.length ? row("pKa", W.pkaCharge({ ph: k.ph, charge: k.charge })) : row("pKa", "No ionisable group in the table."));
+      }
+      return out;
+    };
+
+    /** the controls: the ion the steps use, the retention time and the reference MS2 @param {any} c @param {string[]} names the adducts of the engine */
+    const controls = (c, names) => {
+      const sel = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "Ion the steps use" }, ...names.map(n => el("option", { value: n }, n))));
+      sel.value = c.adduct || "[M+H]+"; sel.disabled = c.charge !== 0;
+      const rt = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "any", value: c.rt == null ? "" : String(c.rt), "aria-label": "Retention time, min" }));
+      const again = (/** @type {any} */ extra) => keep({ spec: c.input.spec.startsWith("smiles:") ? c.input.spec : "smiles:" + c.smiles, ...(c.name ? { name: c.name } : {}), adduct: sel.value, ...(rt.value !== "" ? { rt: Number(rt.value) } : {}), ...(c.ms2 ? { ms2: c.ms2 } : {}), ...extra });
+      sel.addEventListener("change", () => again({})); rt.addEventListener("change", () => again({}));
+      const scan = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "1", value: c.ms2 ? String(c.ms2.scan) : "", "aria-label": "Scan", class: "flx-pcard-scan" }));
+      const note = el("span", { class: "fl-note", role: "status" });
+      const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", "aria-label": "Reference MS2 file", onchange: async () => {
+        const f = file.files && file.files[0]; if (!f) return;
+        if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; file.value = ""; return; }
+        if (f.size > MAX_MB * 1048576) { note.textContent = W.ms2Big({ mb: MAX_MB }); file.value = ""; return; }
+        again({ ms2: { file: f.name, sha256: await sha256(f), scan: Number(scan.value) } });
+      } }));
+      const clear = el("button", { type: "button", class: "flx-btn", onclick: () => { c.ms2 = null; again({}); } }, "Remove");
+      const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
+      return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
+    };
+
+    /** the card of what the node holds now (a view; nothing is kept) */
+    box.refresh = async () => {
+      const my = ++run, req = requestOf(F.parentText(S, input.name));
+      if (!req) { none(); return; }
+      const card = await build(req);
+      if (my !== run || !card) return;
+      const names = await (await app("molecules-archive.js")).adducts();
+      const notes = (/** @type {string} */ title, /** @type {any[]} */ l) => l.length ? [row(title, l.map(n => `${n.key}: ${n.value}`).join(" · "))] : [];
+      if (my !== run) return;
+      body.replaceChildren(...facts(card), ...controls(card, names), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card));
+    };
+    return box;
+  };
+})();
