@@ -1,7 +1,7 @@
-"""`quant.targets@1` with the opt-in ion scale (`ions`): the `quanttargets` .wasm (`flow_quant_targets` through Node, the function the browser calls over the
-.mzidx of OPFS) gives the same table and log bytes as `mzlab-cli quant targets --ions` and as the native step of a `flow run`, on the synthetic unit-resolution
+"""`quant.targets@1` with the opt-in ion scale (`ions`): the `quantions` .wasm (feature `quant_ions`, which the page loads when `ions` is on; `flow_quant_targets`
+through Node, the function the browser calls over the .mzidx of OPFS) gives the same table and log bytes as `mzlab-cli quant targets --ions` and as the native step of a `flow run`, on the synthetic unit-resolution
 files of `tools/lr_synthetic.py`: with the method values given (`scan_type`, `fill_ms`), with the factor read from the data (no method value) and with the
-step defaults (no ion column at all). Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one
+step defaults (no ion column at all, in `quantions` and in the smaller `quanttargets`, which refuses `ions` on). Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one
 fails the run, never skips it. Run by the `rest` shards of test.yml."""
 import json
 import os
@@ -49,7 +49,8 @@ def work(tmp_path_factory):
     rows = ["id,mz,rt_min,rt_max"] + [f"c{c['id']},{c['mz']},{c['rt_s'] / 60 - 0.3:.3f},{c['rt_s'] / 60 + 0.3:.3f}" for c in truth["compounds"][:15]]
     rows.append("away,333.3,0.1,0.4")   # no peak there: an absent row, its ion cells empty
     (d / "targets.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "quant_targets")))
+    for pkg, feature in (("pkg", "quant_ions"), ("pkg_base", "quant_targets")):
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", feature)))
     build("-p", "mzlab-cli")
     for tag, params in (("method", {"ions": True, "scan_type": "ems", "fill_ms": 5, "blank_pattern": BLANK}),
                         ("data", {"ions": True, "blank_pattern": BLANK}),
@@ -62,9 +63,9 @@ def work(tmp_path_factory):
     return d
 
 
-def wasm(work, params, runs):
+def wasm(work, params, runs, pkg="pkg"):
     paths = [str(work / runs / f"idx-{Path(n).stem}.mzidx") for n in NAMES]
-    out = run("node", "-e", NODE, str(work / "pkg"), json.dumps(params), json.dumps(NAMES), str(work / "targets.csv"), *paths).stdout
+    out = run("node", "-e", NODE, str(work / pkg), json.dumps(params), json.dumps(NAMES), str(work / "targets.csv"), *paths).stdout
     assert not out.startswith("ERROR"), out
     return json.loads(out)
 
@@ -108,9 +109,22 @@ def test_without_ions_the_wasm_the_cli_and_flow_run_write_no_ion_column(work):
     got = same_three(work, "off", {})
     assert ION_COLUMNS.split(",")[0] not in got["csv"].splitlines()[0]
     assert "ion_scale" not in got["log"]
+    # the module the page loads when ions are off (no ion engine in it) gives the very same bytes
+    base = wasm(work, {**PARAMS}, "run_off", "pkg_base")
+    assert base["csv"] == got["csv"] and base["log"] == got["log"]
 
 
-def test_a_scan_type_without_ions_is_the_same_error_key_in_the_wasm(work):
-    out = run("node", "-e", NODE, str(work / "pkg"), json.dumps({**PARAMS, "scan_type": "ems"}), json.dumps(NAMES), str(work / "targets.csv"),
-              *[str(work / "run_off" / f"idx-{Path(n).stem}.mzidx") for n in NAMES]).stdout
-    assert out.startswith("ERROR") and "err.quant.targets.needsIons" in out, out
+def error_of(work, pkg, params):
+    return run("node", "-e", NODE, str(work / pkg), json.dumps({**PARAMS, **params}), json.dumps(NAMES), str(work / "targets.csv"),
+               *[str(work / "run_off" / f"idx-{Path(n).stem}.mzidx") for n in NAMES]).stdout
+
+
+def test_a_scan_type_without_ions_is_the_same_error_key_in_both_wasm_modules(work):
+    for pkg in ("pkg", "pkg_base"):
+        out = error_of(work, pkg, {"scan_type": "ems"})
+        assert out.startswith("ERROR") and "err.quant.targets.needsIons" in out, (pkg, out)
+
+
+def test_the_module_without_the_ion_engine_refuses_ions_on_by_its_own_key(work):
+    out = error_of(work, "pkg_base", {"ions": True})
+    assert out.startswith("ERROR") and "err.quant.targets.noIonBuild" in out, out

@@ -219,10 +219,7 @@ fn one_file<R: ReadAt>(
         routes.pol = g.polarity;
         routes.mz_off = g.offset.da;
         // one factor per file and polarity: the scan type and the ion quantum are those of the scans the group sweeps
-        let scale = match p.ions_ask() {
-            Some(a) => Some(routes.file_ion_scale(&a, p.ms_level)?),
-            None => None,
-        };
+        let scale = ions::scale_of(&mut routes, p)?;
         if let Some(s) = &scale {
             scales.push((g.polarity, s.clone()));
         }
