@@ -70,6 +70,7 @@ pub fn registry() -> Vec<Step> {
         stats::pca(),
         stats::kmd(),
         stats::compare(),
+        stats::kinetic_class(),
         stats::plausible(),
         detect::ms2_link(),
         table::export_csv(),

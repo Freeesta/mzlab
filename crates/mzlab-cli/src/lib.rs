@@ -184,6 +184,7 @@ mod flow_stats;
 mod flow_table;
 #[cfg(test)]
 mod flow_table_tests;
+mod flow_kinclass;
 mod flow_tablecmp;
 mod flow_tablematch;
 #[cfg(test)]

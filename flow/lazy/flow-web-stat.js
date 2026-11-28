@@ -7,10 +7,10 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // step -> the .wasm function and the plan files it reads besides the table
   /** @type {Record<string, [string, string[]]>} */
-  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.compare": ["flow_compare", ["samples"]] };
+  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]] };
   // the plan files a step may leave unwired (an empty text goes to the .wasm)
   /** @type {Record<string, string[]>} */
-  const OPTIONAL = { "table.compare": ["samples"] };
+  const OPTIONAL = { "table.compare": ["samples"], "table.kinetic_class": ["samples"] };
   const STEPS = Object.keys(OPS);
   const J = () => F.liveJobs, kit = () => F.runners.web.kit;
   const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
@@ -26,7 +26,7 @@
     return typeof t === "string" ? t : null;
   };
 
-  /** table.stats | table.pca | table.kmd | table.compare @param {any} x @param {any} spec @param {any} inst */
+  /** table.stats | table.pca | table.kmd | table.compare | table.kinetic_class @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {
     const [fn, ports] = OPS[base(inst)], j = J().job(spec), p = await kit().getPool();
     const optional = OPTIONAL[base(inst)] || [];
@@ -42,11 +42,12 @@
     return J().detached(x, spec, inst, async () => {
       /** @type {Record<string, any>} */
       const m = { params };
-      if (fn === "flow_compare") m.name = tab.name;
+      const own = fn === "flow_compare" || fn === "flow_kinetic_class";
+      if (own) m.name = tab.name;
       m.table = await tab.read();
       ports.forEach((port, i) => { m[port] = enc(/** @type {string} */ (texts[i])); });
       let text;
-      try { text = await p.ident(fn === "flow_compare" ? "flowcompare" : "flowstat", fn, m); } catch (e) { throw asError(e); }
+      try { text = await p.ident(own ? "flowcompare" : "flowstat", fn, m); } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text };
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
