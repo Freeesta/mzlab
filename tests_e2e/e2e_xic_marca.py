@@ -15,9 +15,10 @@ def apex(pg, sp):
         const c = document.createElement('canvas').getContext('2d'); c.fillStyle = ecss('--accent'); c.fillRect(0, 0, 1, 1);
         return { x: q.left + px, y: q.top + a.Y(d.y[b]) + 6, dot: [...g.getImageData(Math.round((px + 2) * k), Math.round(py * k), 1, 1).data].slice(0, 3), accent: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3) }; }""", sp)
 def choose(pg, sp):
+    pg.evaluate(f"setActive({sp})"); wait_for_js(pg, f"!!AZIONI.btn({sp}, 'xicb')")      # the XIC button is in the bar of the selected panel
     pg.evaluate(f"{sp}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3)
     pk = apex(pg, sp)
-    pg.evaluate(f"{sp}.el.querySelector('[data-a=xicb]').click()"); pg.mouse.click(pk["x"], pk["y"]); ready(pg); frames(pg, 3)
+    pg.evaluate(f"AZIONI.btn({sp}, 'xicb').click()"); pg.mouse.click(pk["x"], pk["y"]); ready(pg); frames(pg, 3)
     wait_for_js(pg, f"!!XICBTN.chosen({sp})")
     return apex(pg, sp)
 def has_dot(a): return all(abs(u - v) <= 24 for u, v in zip(a["dot"], a["accent"]))
@@ -32,7 +33,7 @@ try:
         def lr():
             assert pg.evaluate(f"!{LR}._a.hrp"), "the file is not unit mass"
             a = choose(pg, LR)
-            assert pg.evaluate(f"!!{LR}.el.querySelector('[data-a=xicl]').textContent"), "the choice is not named by the XIC button label"
+            assert pg.evaluate(f"(() => {{ const b = AZIONI.btn({LR}, 'xicl'); return !!b && !b.hidden && !!b.textContent; }})()"), "the choice is not named by the XIC button label"
             assert not has_dot(a), ("low resolution: the chosen-peak dot is drawn", a)
         step("low resolution: the chosen peak has no dot, the choice stays in the button label", lr)
         pg2 = r.page(p)

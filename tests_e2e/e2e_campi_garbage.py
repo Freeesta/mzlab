@@ -17,6 +17,10 @@ r = Run(port=8912, wd="/tmp/wd_campi_garbage")
 SPEC = "E.panels.find(q => q.type === 'spec' && q.tab === E.tab)"
 STATE = ("JSON.stringify([E.panels.map(q => [q.thr, q.nlab, q.gamma, q.gdelay, q.pdaDelay, q.bw0, q.bw1, q.mz0, q.mz1, q.fondo && q.fondo.w, q.fondo && q.fondo.zd]),"
          " localStorage.getItem('mzlab.prefs'), localStorage.getItem('mzlab.llm')])")
+def bar_of(pg, expr, id):
+    """The #pbar button `id` of the panel given by the JS expression `expr` (selects it first)."""
+    pg.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return bar_loc(pg, ".pnl[data-e2e-pick]", id)
 urls = []
 try:
     with sync_playwright() as p:
@@ -38,14 +42,14 @@ try:
             wait_for_js(pg, f"{SPEC}.bw0 === 1.5", 5000)
         step("panel headers: every visible numeric field refuses garbage with a note, old value back, state unchanged", headers)
         def spec_params():
-            pg.evaluate(f"{SPEC}.el.querySelector('[data-a=par]').click()"); wait_for_js(pg, "!!document.querySelector('.sp-pop [data-s=thr]')", 5000)
+            bar_of(pg, SPEC, "par").click(); wait_for_js(pg, "!!document.querySelector('.sp-pop [data-s=thr]')", 5000)
             sweep(pg, ".sp-pop", STATE)
             typed(pg, ".sp-pop [data-s=thr]", "12,5")
             wait_for_js(pg, f"{SPEC}.thr === 13", 5000)
         step("spectrum parameters: garbage refused; «12,5» is taken", spec_params)
         def peak_table():
             pg.keyboard.press("Escape")
-            pg.evaluate(f"{SPEC}.el.querySelector('[data-a=tabp]').click()"); wait_for_js(pg, "!!document.querySelector('.tp-pop')", 5000)
+            bar_of(pg, SPEC, "tabp").click(); wait_for_js(pg, "!!document.querySelector('.tp-pop')", 5000)
             sweep(pg, ".tp-pop", STATE)
             pg.keyboard.press("Escape")
         step("peak table: garbage refused", peak_table)

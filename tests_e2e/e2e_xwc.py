@@ -35,6 +35,10 @@ def visible(pg, panel, a):
     pg.evaluate(f"(() => {{ const q = {panel}; if (q) setActive(q); }})()")
     wait_for_js(pg, f"!{panel} || (document.querySelector('#pbar .pbchip') && document.querySelector('#pbar .pbchip').textContent.startsWith({panel}.num + ' '))")
     return pg.evaluate(f"(() => {{ const b = {panel} && document.querySelector('#pbar [data-a={a}]'); return !!b && !b.hidden && b.offsetParent !== null; }})()")
+def tool(pg, panel, a):
+    """JS expression of the bar button `a` of `panel`: it selects the panel first, as the bar shows only the selected panel (a button of another panel is not in the DOM)."""
+    pg.evaluate(f"setActive({panel})"); wait_for_js(pg, f"!!AZIONI.btn({panel}, '{a}')")
+    return f"AZIONI.btn({panel}, '{a}')"
 r = Run(port=8881, wd="/tmp/wd_xwc")
 try:
     with sync_playwright() as p:
@@ -45,13 +49,13 @@ try:
             pg.evaluate(f"{MRM}.el.querySelector('[data-o=canali]').click()")
             wait_for_js(pg, f"!!{MRM}.el.querySelector('.can-pop:not([hidden]) [data-kind=pda]')")
             pg.evaluate(f"{MRM}.el.querySelector('.can-pop [data-kind=pda]').click()")
-            wait_for_js(pg, f"!!{TWC} && !!{TWC}._a && !!{TWC}.el.querySelector('[data-a=xwcl]:not([hidden])')", timeout=60000)
-            assert pg.evaluate(f"{TWC}.el.querySelector('[data-a=xic]').textContent") == "XWC"
+            wait_for_js(pg, f"!!{TWC} && !!{TWC}._a && {TWC}._xwHas === true", timeout=60000)
+            assert pg.evaluate(f"{tool(pg, TWC, 'xic')}.textContent") == "XWC"
             assert visible(pg, TWC, "xic") and visible(pg, TWC, "xwcl")
-            assert pg.evaluate(f"{TWC}.el.querySelector('[data-a=xwcl]').getAttribute('aria-haspopup')") == "dialog"
+            assert pg.evaluate(f"{tool(pg, TWC, 'xwcl')}.getAttribute('aria-haspopup')") == "dialog"
         step("the DAD TWC panel has the XWC split button (main part and arrow)", twc)
         def click():
-            pg.evaluate(f"{TWC}.el.querySelector('[data-a=xic]').click()")
+            pg.evaluate(f"{tool(pg, TWC, 'xic')}.click()")
             wait_for_js(pg, f"!!{XWC} && !!{XWC}._a && {XWC}._a.sr.length === 1", timeout=60000)
             got = pg.evaluate(f"(() => {{ const t = {TWC}, q = {XWC}, st = stackOrder(); return {{ nm0: q.mz0, nm1: q.mz1, after: st.indexOf(q) === st.indexOf(t) + 1, tl: q.tl, at: q._a.sr[0].x[q._a.sr[0].y.indexOf(Math.max(...q._a.sr[0].y))] }}; }})()")
             mid = (got["nm0"] + got["nm1"]) / 2
@@ -62,15 +66,15 @@ try:
             pg.evaluate(f"setActive({XWC})")
             ARROW = "#pbar [data-a=xwcl]:not([hidden])"
             wait_for_js(pg, f"!!document.querySelector('{ARROW}') && document.querySelector('#pbar .pbchip').textContent.startsWith({XWC}.num + ' ')", timeout=30000)
-            assert pg.evaluate(f"{XWC}.el.querySelector('[data-a=xwcl]').offsetParent") is None, "the header arrow is not shown: the bar has it"
+            assert pg.evaluate(f"!{XWC}.el.querySelector('[data-a=xwcl]')"), "the header has no arrow: the bar has it"
             pg.evaluate(f"document.querySelector('{ARROW}').focus()"); pg.keyboard.press("Enter")
             wait_for_js(pg, f"!!{XWC}.el.querySelector('.xb-pop[role=dialog]') && document.activeElement.dataset.f === 'nm'")
-            got = pg.evaluate(f"(() => {{ const q = {XWC}.el.getBoundingClientRect(), b = {XWC}.el.querySelector('.xb-pop').getBoundingClientRect(); return {{ top: b.top - q.top, bottom: q.bottom - b.bottom, left: b.left - q.left, right: q.right - b.right, bar: document.querySelector('{ARROW}').getAttribute('aria-expanded'), hd: {XWC}.el.querySelector('[data-a=xwcl]').getAttribute('aria-expanded') }}; }})()")
+            got = pg.evaluate(f"(() => {{ const q = {XWC}.el.getBoundingClientRect(), b = {XWC}.el.querySelector('.xb-pop').getBoundingClientRect(); return {{ top: b.top - q.top, bottom: q.bottom - b.bottom, left: b.left - q.left, right: q.right - b.right, bar: document.querySelector('{ARROW}').getAttribute('aria-expanded'), xo: !!({XWC}._xo && {XWC}._xo.xwcl) }}; }})()")
             assert got["top"] >= 0 and got["left"] >= 0 and got["right"] >= 0 and got["bottom"] >= 0, ("the popover is inside its panel", got)
-            assert got["bar"] == "true" and got["hd"] == "true", got
+            assert got["bar"] == "true" and got["xo"], got      # the open state lives in the panel (`_xo`) and shows as aria-expanded on the bar button only
             pg.keyboard.press("Escape")
             wait_for_js(pg, f"!{XWC}.el.querySelector('.xb-pop') && document.activeElement === document.querySelector('{ARROW}')")
-            assert pg.evaluate(f"document.querySelector('{ARROW}').getAttribute('aria-expanded')") == "false" and pg.evaluate(f"{XWC}.el.querySelector('[data-a=xwcl]').getAttribute('aria-expanded')") == "false"
+            assert pg.evaluate(f"document.querySelector('{ARROW}').getAttribute('aria-expanded')") == "false" and pg.evaluate(f"!{XWC}._xo.xwcl")
             pg.keyboard.press("Enter"); wait_for_js(pg, "document.activeElement.dataset.f === 'nm'")
             pg.keyboard.type("230"); pg.keyboard.press("Tab"); pg.keyboard.press("Control+A"); pg.keyboard.type("4"); pg.keyboard.press("Shift+Enter")
             wait_for_js(pg, f"{XWC}._a && {XWC}._a.sr.length === 2", timeout=60000)
@@ -86,10 +90,10 @@ try:
         def spec():
             pg.evaluate(f"(() => {{ const q = {XWC}; q.sel = null; }})()")
             pg.evaluate(f"uvOpen({TWC}, {TWC}.k ?? E.files[0].k, {TRUE['b']['rt']}, {TRUE['b']['rt']})")
-            wait_for_js(pg, f"!!{SPEC} && !!{SPEC}._a && !!{SPEC}.el.querySelector('[data-a=xwc]:not([hidden])')", timeout=60000)
+            wait_for_js(pg, f"!!{SPEC} && !!{SPEC}._a && {SPEC}._xwHas === true", timeout=60000)
             assert visible(pg, SPEC, "xwc") and visible(pg, SPEC, "xwcl")
             n = pg.evaluate("E.panels.filter(x => x.type === 'chrom' && x.kind === 'pda').length")
-            pg.evaluate(f"{SPEC}.el.querySelector('[data-a=xwc]').click()")
+            pg.evaluate(f"{tool(pg, SPEC, 'xwc')}.click()")
             wait_for_js(pg, f"E.panels.filter(x => x.type === 'chrom' && x.kind === 'pda').length === {n + 1}", timeout=60000)
             q = pg.evaluate("(() => { const q = E.panels.filter(x => x.type === 'chrom' && x.kind === 'pda').sort((a, b) => a.id - b.id).pop(); return [q.mz0, q.mz1, q.tab]; })()")
             assert abs((q[0] + q[1]) / 2 - 230) <= 2 and q[2] == 'mrm', q
@@ -116,7 +120,7 @@ try:
             pick_kind(q, "pda")
             wait_for_js(q, f"!!{TWC} && !!{TWC}._a", timeout=60000)
             wait_for_js(q, f"E.files[0]._xwc && Object.keys(E.files[0]._xwc).length > 0", timeout=30000)
-            wait_for_js(q, f"{TWC}.el.querySelector('[data-a=xic]').hidden && !!{TWC}.el.querySelector('[data-a=xwcl][hidden]')", timeout=30000)
+            wait_for_js(q, f"{TWC}._xwHas === false", timeout=30000)
             assert not visible(q, TWC, "xic") and not visible(q, TWC, "xwcl"), "button shown without a matrix"
             assert not q.evaluate("[...document.querySelectorAll('.toast')].some(t => t.textContent.includes(I18N.t('uv.none').slice(0, 20)))")
         step("TWC-only mzML: no XWC button and no «no UV spectra» toast", alone)

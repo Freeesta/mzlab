@@ -1,4 +1,4 @@
-"""One XIC window (from/to with automatic "to", "or", neutral formula), right-click menu with "Reset zoom", header button groups, xlsx exports."""
+"""One XIC window (from/to with automatic "to", "or", neutral formula), right-click menu with "Reset zoom", tool button groups of the shared bar, xlsx exports."""
 # covers: mzlab/web/xlsx.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -63,11 +63,11 @@ try:
             assert dlg() and not pg.evaluate("document.querySelector('#askdlg').open"); pg.click("#xic-no")      # the same window, not a separate question
             bar(pg, ".pnl.chrom", "izoom"); box = pg.locator("#dpanels .pnl.chrom canvas").first.bounding_box()
             pg.mouse.move(box["x"] + pg.evaluate(f"E.panels[{ci}]._a.X(13)"), box["y"] + 100); pg.mouse.down(); pg.mouse.move(box["x"] + pg.evaluate(f"E.panels[{ci}]._a.X(16)"), box["y"] + 100, steps=5); pg.mouse.up(); wait_for_js(pg, f"!!E.panels[{ci}].zoom")
-            assert pg.evaluate(f"E.panels[{ci}].zoom") and pg.locator("#dpanels .pnl.chrom [data-a=fit]").first.is_enabled()
+            assert pg.evaluate(f"E.panels[{ci}].zoom") and bar_loc(pg, ".pnl.chrom", "fit").is_enabled()
             c = pt(pg, ci, 14.3); pg.mouse.click(c["px"], c["py"], button="right"); wait_for_js(pg, "document.querySelectorAll('#ctx div').length>0")
             items = pg.evaluate("[...document.querySelectorAll('#ctx div')].map(d=>[d.textContent,d.className])"); assert items[0][0].startswith("RT") and pg.evaluate("document.querySelector('#ctx [data-azione=\"view.resetZoom\"]').getAttribute('aria-disabled')") != "true", items          # with a zoom it works
             pg.locator("#ctx div", has_text="Reset zoom").first.click(); wait_for_js(pg, f"E.panels[{ci}].zoom==null")
-            assert pg.evaluate(f"E.panels[{ci}].zoom") is None and pg.locator("#dpanels .pnl.chrom [data-a=fit]").first.is_disabled()
+            assert pg.evaluate(f"E.panels[{ci}].zoom") is None and bar_loc(pg, ".pnl.chrom", "fit").is_disabled()
             bar(pg, ".pnl.chrom", "izoom")
         step("right click on the chromatogram: Extract ion (same window), Reset zoom", chrom_menu)
         def guard():
@@ -87,17 +87,22 @@ try:
             assert t[2].startswith("m/z ") and abs(t[1] - 0.25) < 1e-9, t          # default unit window [n-0.2, n+0.3]
         step("right click on a peak of the spectrum extracts the XIC at once, no window", spec_menu)
         def groups():
-            for sel, expect in [(".pnl.chrom", ["izoom", "fit", "tlink", "iauto", "iall", "iman", "idel", "smooth", "log", "xic", "ticbg", "dl", "max"]), (".pnl.xic", ["izoom", "fit", "tlink", "iauto", "iall", "iman", "idel", "smooth", "log", "dl", "max"]), (".pnl.spec", ["xicb", "fit", "rul", "par", "rel", "lock", "dl", "tabp", "max"])]:
-                got = pg.evaluate(f"[...document.querySelector('{sel}').querySelectorAll('.tbs [data-a]')].filter(b=>b.tagName==='BUTTON'&&!b.hidden).map(b=>b.dataset.a)"); assert got == expect, (sel, got)
+            # the tool buttons live in the shared bar, in the groups View, Analyse, Extract, Output; the header keeps only «⋯», expand and close
+            for sel, expect in [(".pnl.chrom", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "xic", "ticbg", "dl", "max"]), (".pnl.xic", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "dl", "max"]), (".pnl.spec", ["fit", "rul", "rel", "lock", "par", "tabp", "xicb", "dl", "max"])]:
+                bar_loc(pg, sel, "fit")      # selects the panel: the bar is drawn for it
+                got = pg.evaluate("[...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(b=>b.tagName==='BUTTON'&&!b.hidden).map(b=>b.dataset.a)"); assert got == expect, (sel, got)
+                hd = pg.evaluate(f"[...document.querySelector('{sel}').querySelectorAll('.hd [data-a]')].map(b=>b.dataset.a)"); assert not [a for a in hd if a in expect and a != "max"], (sel, hd)      # no copy of a bar tool in the header (the range button cpar stays)
             # hidden until needed
-            assert pg.evaluate("[...document.querySelectorAll('.pnl.xic [data-a=intf], .pnl.xic [data-a=iclr]')].every(b=>b.hidden) && !document.querySelector('.pnl.xic [data-a=itab]')")
-            # one row for the buttons, and the groups are told apart by a vertical bar
+            bar_loc(pg, ".pnl.xic", "fit")
+            assert pg.evaluate("[...document.querySelectorAll('#pbar [data-a=intf], #pbar [data-a=iclr]')].every(b=>b.hidden) && !document.querySelector('#pbar [data-a=itab]')")
+            # one row for the header and for the bar at any width, and the groups of the bar are told apart by a vertical bar
             for w in (1500, 1100, 700):
-                pg.set_viewport_size({"width": w, "height": 2200}); wait_for_js(pg, "[...document.querySelectorAll('.pnl')].filter(p=>p.offsetParent).every(p=>p.querySelector('.tbs').getBoundingClientRect().height<=30)")
+                pg.set_viewport_size({"width": w, "height": 2200}); wait_for_js(pg, "[...document.querySelectorAll('.pnl')].filter(p=>p.offsetParent).every(p=>p.querySelector('.tbs').getBoundingClientRect().height<=30) && document.querySelector('#pbar').offsetHeight<=44")
                 tops = pg.evaluate("[...document.querySelectorAll('.pnl')].filter(p=>p.offsetParent).map(p=>[p.className, Math.round(p.querySelector('.tbs').getBoundingClientRect().height)])")
                 assert all(h <= 30 for _, h in tops), (w, tops)
-            pg.set_viewport_size({"width": 1500, "height": 2200}); frames(pg, 4)      # (narrow: some groups are in the «⋯» menu)
-            bars = pg.evaluate("[...document.querySelectorAll('.pnl.chrom .tbg')].map(g=>getComputedStyle(g).borderLeftWidth)"); print("bars:", bars); assert bars[1] != "0px" and bars[-1] != "0px"
+            pg.set_viewport_size({"width": 1500, "height": 2200}); frames(pg, 4)
+            bar_loc(pg, ".pnl.chrom", "fit")
+            bars = pg.evaluate("[...document.querySelectorAll('#pbar .tbg')].filter(g=>!g.hidden).map(g=>getComputedStyle(g).borderLeftWidth)"); print("bars:", bars); assert len(bars) >= 3 and bars[1] != "0px" and bars[-1] != "0px"
             frames(pg, 2); pg.screenshot(path=SH + "182_header.png", clip={"x": 250, "y": 150, "width": 1250, "height": 330})
         step("button groups in order, zoom next to reset, one row at 1500/1100/700 px", groups)
         def xlsx():

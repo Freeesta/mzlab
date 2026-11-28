@@ -21,7 +21,7 @@ const measKey = p => JSON.stringify([p.zoom, p.r0, p.r1, p.k, p.level, p.si, p.p
 // the ruler is one undoable action (commands.js): the snapshot is p.meas and the state of the ruler button
 COMMANDS.handler("spec.ruler", {
   read: p => JSON.stringify([p.meas || null, !!p.rul]),
-  apply: (p, snap) => { const [m, r] = JSON.parse(snap); p.meas = m; p.rul = r; const b = p.el.querySelector('[data-a="rul"]'); if (b) b.classList.toggle("on", r); },
+  apply: (p, snap) => { const [m, r] = JSON.parse(snap); p.meas = m; p.rul = r; AZIONI.refresh({ view: p.type, p }); },
 });
 // the isotope simulation with the zoom it sets is one undoable action
 COMMANDS.handler("spec.isotopes", {
@@ -39,7 +39,7 @@ function measClick(p, m) {
 }
 function measSet(p, m) { COMMANDS.run("spec.ruler", p, () => { p.meas = p.meas || { ref: null, list: [], key: measKey(p) }; p.meas.ref = m; }); draw(p); uiSave(); }
 const measAperta = p => !!p && p.type === "spec" && !!(p.meas || p.rul);
-function measClear(p) { COMMANDS.run("spec.ruler", p, () => { p.meas = null; p.rul = false; const b = p.el.querySelector('[data-a="rul"]'); if (b) b.classList.remove("on"); }); draw(p); uiSave(); }
+function measClear(p) { COMMANDS.run("spec.ruler", p, () => { p.meas = null; p.rul = false; AZIONI.refresh({ view: p.type, p }); }); draw(p); uiSave(); }
 // Adduct exchanges between two peaks: the short symbol on the chart, the full form in the tooltip. One list for the spectrum ruler and the map (mappa.js).
 const AD_PAIRS = /** @type {Record<string, [number, string, string][]>} */ ({
   positive: [[21.9819, "Na⁺/H⁺", "[M+Na]⁺ / [M+H]⁺"], [17.0265, "NH₄⁺/H⁺", "[M+NH₄]⁺ / [M+H]⁺"], [37.9559, "K⁺/H⁺", "[M+K]⁺ / [M+H]⁺"]],
@@ -183,7 +183,7 @@ function syncT(p) {
     .forEach(q => { q.zoom = p.zoom ? [...p.zoom] : null; q._zs = key; draw(q); });
 }
 function toggleTl(p) {
-  p.tl = !p.tl; const b = p.el.querySelector('[data-a="tlink"]'); if (b) { b.classList.toggle("on", p.tl); b.setAttribute("aria-pressed", String(!!p.tl)); }
+  p.tl = !p.tl; AZIONI.refresh({ view: p.type, p });
   if (p.tl) { const o = tabPanels().find(q => q !== p && q.tl && q.type !== "spec" && q.type !== "map"); if (o) { p.zoom = o.zoom ? [...o.zoom] : null; p._zs = JSON.stringify(p.zoom || null); draw(p); } }
   uiSave();
 }
@@ -238,7 +238,7 @@ function scanLine(p, data, d0) {
   // the double click on a spectrum that is not zoomed: the whole spectrum, free axes, no measures (not a menu entry)
   reg({ id: "spec.full", group: "zoom", menu: false, doubleClick: () => true, doubleClickOrder: 9, run: /** @param {any} c */ c => {
     const p = c.p; pushZh(p); p.lock = null;       // the zoom step keeps the ruler of the view (meas, rul): the undo brings it back
-    if (p.meas || p.rul) { p.meas = null; p.rul = false; const rb = p.el.querySelector('[data-a="rul"]'); if (rb) rb.classList.remove("on"); }
+    if (p.meas || p.rul) { p.meas = null; p.rul = false; AZIONI.refresh({ view: p.type, p }); }
     p.zoom = null; p.zoomY = null; p.sel = null; draw(p);
   } });
   reg({ id: "spec.freeze", views: ["spec", "uv"], group: "link", order: 2, visible: /** @param {any} c */ c => !!c.p.link, name: () => T("ctx.spec.freeze"), run: /** @param {any} c */ c => { spLinkFreeze(c.p); uiSave(); } });

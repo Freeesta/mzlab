@@ -39,7 +39,7 @@ try:
             else: pg.click("#np-redo")
             tick()
         def reset():
-            pg.evaluate(f"(()=>{{const p={SPEC};p.meas=null;p.rul=false;p.el.querySelector('[data-a=rul]').classList.remove('on');HISTORY.clear();draw(p)}})()")
+            pg.evaluate(f"(()=>{{const p={SPEC};p.meas=null;p.rul=false;HISTORY.clear();draw(p);AZIONI.refresh({view:p.type,p})}})()")
             pg.evaluate("document.activeElement&&document.activeElement.blur()")
         def ruler_keys():
             reset()
@@ -47,7 +47,7 @@ try:
             assert rul() and meas()["ref"] is not None and meas()["n"] == 1
             undo(); assert meas()["n"] == 0 and meas()["ref"] is not None, "Ctrl+Z takes back the measure, keeps the reference"
             undo(); assert meas() is None, "Ctrl+Z takes back the reference"
-            undo(); assert not rul() and not pg.evaluate(f"{SPEC}.el.querySelector('[data-a=rul]').classList.contains('on')"), "Ctrl+Z switches the ruler off"
+            undo(); assert not rul() and bar_loc(pg, ".pnl.spec", "rul").get_attribute("aria-pressed") == "false", "Ctrl+Z switches the ruler off, also on the bar button"
             redo(); assert rul(), "redo: the ruler is on again"
             redo(); assert meas()["ref"] is not None and meas()["n"] == 0, "redo: the reference"
             redo(); assert meas()["n"] == 1, "redo: the measure"

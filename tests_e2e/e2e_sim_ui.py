@@ -80,7 +80,7 @@ try:
             pg.keyboard.press("Escape")
             need(pg.evaluate("%s.el.querySelector('.cpop').hidden" % PQ), "Esc did not close the popover")
         step("«Reset zoom» in the Range popover: tab-reachable, back to the whole run, fields show the full range, then disabled; Esc closes", zreset)
-        step("«Area» is on by default and the traces are filled", lambda: need(pg.evaluate("E.panels.find(p => p.type === 'mrm').area !== false") and pg.evaluate("document.querySelector('[data-a=area]').getAttribute('aria-pressed')") == "true", "area"))
+        step("«Area» is on by default and the traces are filled", lambda: need(pg.evaluate("E.panels.find(p => p.type === 'mrm').area !== false") and bar_loc(pg, ".pnl.mrm", "area").get_attribute("aria-pressed") == "true", "area"))
         def toggle():
             bar(pg, ".pnl.mrm", "area"); need(pg.evaluate("E.panels.find(p => p.type === 'mrm').area") is False, "off")
             bar(pg, ".pnl.mrm", "area"); need(pg.evaluate("E.panels.find(p => p.type === 'mrm').area") is True, "on")

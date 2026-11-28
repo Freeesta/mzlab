@@ -476,7 +476,7 @@ def xlsx_openpyxl(path):
 
 
 def dlmenu(pg, scope, kind):
-    """«Scarica ▾» of a panel: open the menu, then choose the PNG image or the Excel data (kind = 'png' | 'xlsx')."""
+    """«Download ▾» of a panel: open the menu, then choose the PNG image or the Excel data (kind = 'png' | 'xlsx')."""
     bar(pg, scope, "dl")
     pg.locator("#ctx div", has_text="Image" if kind == "png" else "Excel").first.click()
 

@@ -35,14 +35,12 @@ export async function series(p, fl) {
   }));
 }
 
-/** the button is the registry action `panel.ticbg` (azioni-barra.js); this wires its pointer and keys once and redraws its state when what the route serves or the switch changed @param {Bag} p */
+/** the icon of the button: the registry action `panel.ticbg` (azioni-barra.js) draws it from this lazy module and wires its pointer and keys with `wire` */
+export const icon = IC;
+/** redraws the button when what the route serves or the switch changed @param {Bag} p */
 export function mount(p) {
-  const b = /** @type {HTMLButtonElement | null} */ (p.el && p.el.querySelector('[data-a="ticbg"]'));
-  if (!b) return;
-  if (!b.dataset.i) { b.dataset.i = "1"; b.innerHTML = IC; wire(p, b); }   // the icon comes with this lazy module: the button is hidden until now
-  const sig = `${applies(p)}${on(p)}`, tip = T(on(p) ? "ctl.ticbg.off" : "ctl.ticbg.on");
+  const sig = `${applies(p)}${on(p)}`;
   if (p._tbSig !== sig) { p._tbSig = sig; AZIONI.refresh({ view: "chrom", p }); }
-  if (b.title !== tip) { b.title = tip; b.setAttribute("aria-label", tip); }
 }
 
 /** the click of the action: toggles, unless it ends a long press that opened the options @param {Bag} p */
@@ -53,7 +51,7 @@ export function press(p) {
 
 /** a long press, right click, ↓, Shift+F10 or the menu key open the options (the click itself is `press`) @param {Bag} p @param {HTMLButtonElement} b */
 export function wire(p, b) {
-  if (b.dataset.w) return; b.dataset.w = "1";   // once per button: the header one and the twin the bar redraws
+  if (b.dataset.w) return; b.dataset.w = "1";   // once per button: the bar draws a new one when another panel is selected
   let timer = 0;
   const stop = () => { clearTimeout(timer); timer = 0; };
   b.addEventListener("pointerdown", e => { if (e.button !== 0) return; p._tbLong = false; stop(); timer = window.setTimeout(() => { p._tbLong = true; open(p, b); }, LONG_MS); });
@@ -62,15 +60,13 @@ export function wire(p, b) {
   b.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); open(p, b); } });
 }
 
-/** the header button and its twin in the shared bar (only while the bar shows this panel) @param {Bag} p @returns {HTMLElement[]} */
-const twins = p => /** @type {HTMLElement[]} */ ([p.el.querySelector('[data-a="ticbg"]'), E.active === p ? document.querySelector('#pbar [data-a="ticbg"]') : null].filter(Boolean));
 /** @param {Bag} p @param {boolean} [back] focus returns to the button that opened the options (Esc) */
 function close(p, back = false) {
   const pop = p.el && p.el.querySelector(".tb-pop"); if (!pop) return;
   if (p._tbOff) p._tbOff();
   pop.remove();
-  const l = twins(p); for (const x of l) x.setAttribute("aria-expanded", "false");
-  if (back) (l.find(a => a.offsetParent) || l[0])?.focus({ preventScroll: true });   // the bar twin when the header one is hidden
+  AZIONI.expanded(p, "ticbg", false);
+  if (back) AZIONI.btn(p, "ticbg")?.focus({ preventScroll: true });
 }
 
 /** the options of the removal, with no text on screen: each control says what it is in its aria-label and title @param {Bag} p @param {HTMLButtonElement} b */
@@ -104,7 +100,7 @@ function open(p, b) {
   shape();
   const pr = p.el.getBoundingClientRect(), br = (p.el.contains(b) ? b : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // a button in the bar is far from the panel: the options go under the header
   pop.style.top = Math.round(br.bottom - pr.top + 4) + "px"; pop.style.left = Math.max(8, Math.round(Math.min(br.left - pr.left, pr.width - 250))) + "px";
-  p.el.append(pop); for (const x of twins(p)) x.setAttribute("aria-expanded", "true"); Q("mode").focus();
+  p.el.append(pop); AZIONI.expanded(p, "ticbg", true); Q("mode").focus();
   const ac = new AbortController(); p._tbOff = () => ac.abort();
   p._ac.signal.addEventListener("abort", () => ac.abort(), { once: true, signal: ac.signal });
   document.addEventListener("pointerdown", e => { const t = /** @type {HTMLElement} */ (e.target); if (!t.closest(".tb-pop") && !t.closest('[data-a="ticbg"]')) close(p); }, { capture: true, signal: ac.signal });

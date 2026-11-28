@@ -24,6 +24,10 @@ def dbl(pg, sel_js, rt):
     """double click on the panel `sel_js` (a JS expression) at the time `rt` of its x axis, in the middle of the plot"""
     box = pg.evaluate(f"(()=>{{const p={sel_js},b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X({rt}),y:b.y+M.t+(a.H-M.t-M.b)/2}}}})()")
     pg.mouse.dblclick(box["x"], box["y"])
+def bar_of(page, expr, id):
+    """The #pbar button `id` of the panel given by the JS expression `expr` on `page` (selects the panel first)."""
+    page.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return bar_loc(page, ".pnl[data-e2e-pick]", id)
 r = Run(port=8868, wd="/tmp/wd_uv_spettro")
 try:
     with sync_playwright() as p:
@@ -110,12 +114,12 @@ try:
             pg.evaluate(f"spLinkFreeze({u})"); frames(pg, 2); pg.evaluate(f"spLinkFollow({u}, {c})"); frames(pg, 3)
             pg.evaluate(f"(()=>{{ctl({u}); ctl({u}); ctl({u})}})()"); frames(pg, 3)          # every redraw of the controls (new file, tab, level)
             assert pg.evaluate(f"{u}.el.querySelectorAll('.fol').length") == 1, "one «Follows» button, the pair tag in the header"
-            xb = pg.evaluate(f"[...{u}.el.querySelectorAll('[data-a=xicb],[data-a=xicl]')].every(b => b.hidden || !b.offsetParent)"); assert xb, "no XIC button on a UV spectrum"
+            assert bar_of(pg, u, "xicb").is_hidden() and bar_of(pg, u, "xicl").is_hidden(), "no XIC button on a UV spectrum"
         step("UV spectrum: exactly one «Follows» button after the line moves and the source changes, and no XIC button", fol_once)
         def wl_panel():
             c = "E.panels.find(q=>q.type==='chrom')"
-            assert pg.evaluate(f"{c}.el.querySelector('[data-a=xic]').textContent") == "XWC"
-            pg.evaluate(f"{c}.el.querySelector('[data-a=xic]').click()")
+            assert bar_of(pg, c, "xic").text_content() == "XWC"
+            bar_of(pg, c, "xic").click()
             wait_for_js(pg, "E.panels.filter(q=>q.type==='chrom').length === 2 && E.panels.filter(q=>q.type==='chrom')[1]._a")
             w = "E.panels.filter(q=>q.type==='chrom')[1]"
             assert pg.evaluate(f"[{w}.kind, {w}.mz0, {w}.mz1]") == ["pda", 258, 262]      # the band the engine proposes: λmax of the synthetic peak (260 nm), 4 nm
@@ -206,10 +210,10 @@ try:
             dbl(pg, "E.panels.find(q=>q.type==='chrom')", 10)
             wait_for_js(pg, "/DAD/.test(document.body.innerText)")
             assert pg.evaluate("E.panels.filter(q=>q.uv).length") == 0
-            pg.evaluate("E.panels.find(q=>q.type==='chrom').el.querySelector('[data-a=xic]').click()")
-            wait_for_js(pg, "/DAD/.test(document.body.innerText)")
+            wait_for_js(pg, "E.panels.find(q=>q.type==='chrom')._xwHas === false")
+            assert bar_of(pg, "E.panels.find(q=>q.type==='chrom')", "xic").is_hidden(), "a TWC-only file has no XWC button"
             assert pg.evaluate("E.panels.filter(q=>q.type==='chrom').length") == 1
-        step("a file with only the PDA trace: a clear message and no panel", no_matrix)
+        step("a file with only the PDA trace: a clear message, no XWC button, no panel", no_matrix)
         pg.close()
         pg = r.page(p)
         stage(pg, [ROOT / "mzlab" / "web" / "esempi" / "FullScan_t10.mzML"]); pg.click("text=Load data"); ready(pg)

@@ -94,8 +94,13 @@ try:
             open_kind(pg, "ms2"); wait_for_js(pg, f"!!{MS2} && !!{MS2}.el.querySelector('[data-o=kind]')", timeout=30000)
             pick(MS2, "pda")
             wait_for_js(pg, f"!!{UV('ms2')} && !!{UV('ms2')}._a && {UV('ms2')}._a.sr.length === 1", timeout=60000)
-            got = pg.evaluate(f"(() => {{ const m = {MS2}, q = {UV('ms2')}, st = stackOrder(); return {{ tab: E.tab, kind: m.kind, after: st.indexOf(q) === st.indexOf(m) + 1, max: Math.max(...q._a.sr[0].y), xic: q.el.querySelector('[data-a=xic]').disabled, mxic: m.el.querySelector('[data-a=xic]').disabled }}; }})()")
-            assert got["tab"] == "ms2" and got["kind"] == "tic" and got["after"] and not got["xic"] and got["mxic"], got
+            got = pg.evaluate(f"(() => {{ const m = {MS2}, q = {UV('ms2')}, st = stackOrder(); return {{ tab: E.tab, kind: m.kind, after: st.indexOf(q) === st.indexOf(m) + 1, max: Math.max(...q._a.sr[0].y) }}; }})()")
+            assert got["tab"] == "ms2" and got["kind"] == "tic" and got["after"], got
+            def hidden(panel):      # the XIC button of the bar while `panel` is selected: unavailable = hidden, never greyed
+                pg.evaluate(f"setActive({panel})"); wait_for_js(pg, f"!!AZIONI.btn({panel}, 'xic')")
+                return pg.evaluate(f"AZIONI.btn({panel}, 'xic').hidden")
+            assert not hidden(UV("ms2")), "the DAD panel keeps its XWC button"
+            assert hidden(MS2), "the MS2 chromatogram has no XIC button in the bar"
             assert abs(got["max"] - TRUE["twc_max"]) < 0.01 * TRUE["twc_max"], got
         step("MS2 tab: the chromatogram picker has «MS2» and the DAD row, which opens the TWC under it (the MS2 chromatogram stays on its scans)", ms2_row)
         if AXE:

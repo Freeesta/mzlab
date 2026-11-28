@@ -10,7 +10,7 @@ const BANCO = (() => {
   const st = document.createElement("style");
   st.textContent = `.hrw .pnl.act:not([data-pair]){box-shadow:inset 3px 0 0 var(--accent),0 1px 4px rgba(60,50,20,.08)}
 .bfw{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.bfw select{max-width:21em;min-width:9em}.bfw .pin{padding:2px 5px}.bfw .pin.on{background:var(--sel);color:var(--accent);border-color:var(--accent)}
-.hrw #g-add,.hrw .pnl.spec [data-a="par"]{display:none}
+.hrw #g-add{display:none}
 #hrbar{display:inline-flex;align-items:center;gap:var(--sp-4)}#hrbar[hidden]{display:none}
 #hrbar [hidden]{display:none!important}#hrbar .hg{display:inline-flex;align-items:center;gap:4px}#hrbar .hg+.hg{border-left:1px solid var(--line);padding-left:8px}
 #hrbar button{min-width:32px;height:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:4px}#hrbar button:disabled{opacity:.35;cursor:default}#tools.nolab #hrbar .hl{display:none}

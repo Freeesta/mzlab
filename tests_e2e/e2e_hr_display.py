@@ -1,5 +1,5 @@
 """HR_PANELS 3a: «Display options» (right click on a chart → panel of the drawer, extendable per kind of chart; palette command) and the isotope simulation
-with several adducts (concentration) and a charge distribution. The decimals field and the ▾ button of the spectrum are gone from the bars in HR."""
+with several adducts (concentration) and a charge distribution. The decimals field is gone from the spectrum header in HR and the header has no ▾ button (the tool buttons live only in the shared bar)."""
 # covers: mzlab/web/visualizza.js, mzlab/web/hr.js, mzlab/web/banco.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -23,7 +23,7 @@ try:
             pg.evaluate(f"E.panels.find(q=>q.id=={sid}).el.scrollIntoView({{block:'center'}})"); pg.wait_for_timeout(300)
             return pg.evaluate(f"(()=>{{const s=E.panels.find(q=>q.id=={sid}),r=s.cv.getBoundingClientRect();return {{x:r.left+r.width*0.5,y:r.top+r.height*0.5}}}})()")
         def menu_spec():
-            assert pg.evaluate("getComputedStyle(document.querySelector('.pnl.spec [data-a=par]')).display") == "none", "the ▾ button is gone in HR"
+            assert pg.evaluate("!document.querySelector('.pnl.spec [data-a=par]')"), "no ▾ button in the spectrum header in HR"
             xy = at("spec"); pg.mouse.click(xy["x"], xy["y"], button="right"); pg.wait_for_timeout(300)
             assert "Options…" in pg.inner_text("#ctx")
             pg.click("#ctx >> text=Options…"); pg.wait_for_selector(".dsp", timeout=5000)

@@ -1,5 +1,5 @@
 """Block 1 (MS2 tab): one loading screen only, arrows jump to the nearest scan with data, precursor chromatogram + spectrum coupled
-with an arrow, controls that make no sense are grey (not removed), time next to the file name, precursor list in the sidebar."""
+with an arrow, controls in the header row that make no sense are grey (not removed), the bar hides the log button, time next to the file name, precursor list in the sidebar."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -27,11 +27,13 @@ try:
               const d=[...c.querySelectorAll(':disabled')].map(x=>x.dataset.o||x.tagName);
               return {d, kinds:[...c.querySelectorAll('option')].map(o=>o.textContent).join('|'), tips:[...c.querySelectorAll('[title]')].filter(x=>x.disabled||x.closest('label.dis')).length}}""")
             assert "mz0" in h["d"] and "corr" in h["d"], h
-            assert pg.evaluate("E.panels.find(q=>q.tab==='ms2'&&q.type==='chrom').el.querySelector('[data-a=log]').disabled"), "log is grey on the precursor chromatogram"
+            PC = "E.panels.find(q=>q.tab==='ms2'&&q.type==='chrom')"
+            pg.evaluate(f"setActive({PC})"); wait_for_js(pg, f"!!AZIONI.btn({PC}, 'log')")
+            assert pg.evaluate(f"AZIONI.btn({PC}, 'log').hidden"), "log is hidden in the bar on the precursor chromatogram"
             assert "TIC" not in h["kinds"] and "BPC" not in h["kinds"], h
             assert h["tips"] >= 2, h
             pg.screenshot(path=SH + "19_ms2.png")
-        step("precursor chromatogram: kind/m-z/blank/baseline/log grey with tooltips, no TIC/BPC", dis)
+        step("precursor chromatogram: kind/m-z/blank/baseline grey with tooltips, log hidden in the bar, no TIC/BPC", dis)
         def side():
             drawer(pg); open_ms2(pg); t = pg.inner_text("#flst"); assert "PRODUCT ION" in t.upper() and "229.1" in t, t      # grouped by experiment: the MS2 group lists its precursors
             r = pg.evaluate("""()=>{const f=document.querySelector('#flst .fl:not(.pr) .fi');const b=f.querySelector('.nm').getBoundingClientRect(),s=f.querySelector('small').getBoundingClientRect();return [b.top,s.top,b.right,s.left]}""")
