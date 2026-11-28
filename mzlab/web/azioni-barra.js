@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
 // Panel tool buttons as registry actions (barra, scope "panel"): ONE renderer AZIONI.bar, state by AZIONI.refresh.
-// The shared bar (pbar.js) holds the only tool buttons (`pb` groups them); the header keeps expand, close and «⋯» (group `e`). The state of every button is computed from the panel `p` (checked, available, gone, dis, tip, tx...), never read back from the DOM: a button only shows it.
+// The shared bar (pbar.js) holds the tool buttons; the header keeps «⋯», expand and close (group `e`). A button's state comes from the panel `p`, never from the DOM.
 (() => {
   const T = (/** @type {string} */ k) => I18N.t(k), LENS = ["chrom", "xic", "mrm"], ALL = [...LENS, "spec", "map"], MS = (/** @type {Ctx} */ c) => ms2Chrom(c.p);
   /** map zoom and gestures (drawn only by the shared bar) @param {string} id */
@@ -17,7 +17,7 @@
   const zoomed = (/** @type {Ctx} */ c) => !!(c.p._a && (c.p.zoom || c.p.zoomY)), full = (/** @type {Ctx} */ c) => !!c.p.el?.classList.contains("max"), dw = (/** @type {Ctx} */ c) => c.p._dwUi;
   /** @typedef {any} Ctx
    * @typedef {(c: Ctx) => any} F
-   * State hooks (all read `c.p`): available (false: hidden), gone (hidden), dis (disabled), checked, tip, al (aria-label, "=" = the tip), tx (content), ad (aria-disabled), val (value of a select); pop: aria-expanded from p._xo (AZIONI.expanded); sp: Space stays on the button; bind: wire once more after a refresh
+   * State hooks (read `c.p`): available, gone (hidden), dis, checked, tip, al (aria-label, "=": the tip), tx (content), ad (aria-disabled), val (select); pop: aria-expanded from p._xo; sp: Space stays on the button; bind: wire again after a refresh
    * @typedef {{ toggle?: number, bonly?: number, pop?: number, sp?: number, bid?: string, visible?: F, at?: string, nodata?: number, tag?: string, after?: () => string, ti0?: F, tip?: F, al?: string | F, tx?: string | F, checked?: F, available?: F, gone?: F, dis?: F, ad?: F, val?: F, bind?: (c: Ctx, b: HTMLElement) => void, run?: F }} Opt */
   // [data-a, views, group, title key, aria key ("=": title), text or icon, class, Opt]
   /** @type {[string, string[], string, string, string, string | ((c: Ctx) => string), string, Opt][]} */
@@ -72,11 +72,11 @@
       const b = /** @type {HTMLElement | null} */ (host.querySelector(a.nodata ? ".x" : `[data-a="${a.bid}"]`));
       if (!b) continue;
       if (a.run) /** @type {any} */ (b)[a.tag ? "onchange" : "onclick"] = (/** @type {Event} */ e) => AZIONI.run(a.id, { ...c, e, b });
-      if (a.sp) for (const t of ["keydown", "keyup"]) b.addEventListener(t, e => { if (/** @type {KeyboardEvent} */ (e).key === " ") e.stopPropagation(); });   // Space presses it: the walk over the scans (scroll.js) must not take it
+      if (a.sp) for (const t of ["keydown", "keyup"]) b.addEventListener(t, e => { if (/** @type {KeyboardEvent} */ (e).key === " ") e.stopPropagation(); });   // Space must not start the scan walk (scroll.js)
       if (a.bind) a.bind(c, b);
     }
   };
-  /** the buttons of the panel `c.p` into `host`: the shared bar (pbar.js) with `pb` ({of, groups, wrap}), its groups drawn only when the kind has an action in them; without `pb` the header, which keeps the group `e` (expand, «⋯», close) @param {any} c {view, p} @param {HTMLElement} host @param {any} [pb] */
+  /** the buttons of `c.p` into `host`: the shared bar with `pb` ({of, groups, wrap}), a group only when it has a button; without `pb` the header (group `e`) @param {any} c {view, p} @param {HTMLElement} host @param {any} [pb] */
   AZIONI.bar = (c, host, pb) => {
     const l = AZIONI.list(c, "barra").filter(a => pb ? pb.of(a) : a.bar === "e"), g = (/** @type {string} */ k) => l.filter(a => pb.of(a) === k).map(a => html(a, c)).join("");
     host.innerHTML = pb ? pb.groups.map((/** @type {string[]} */ [k, t]) => { const s = g(k); return s ? pb.wrap(k, t, s) : ""; }).join("") : l.map(a => html(a, c)).join("");
@@ -96,11 +96,11 @@
     if (s.val != null && "value" in b) b.value = s.val;
     return true;
   };
-  /** the bar button of action `id` while the bar shows `p`, else null (a panel that is not selected has no tool buttons) @param {any} p @param {string} id @returns {HTMLElement | null} */
+  /** the bar button `id` while the bar shows `p`, else null @param {any} p @param {string} id @returns {HTMLElement | null} */
   AZIONI.btn = (p, id) => window.PBAR?.btn(p, id) || null;
-  /** a popover of a bar button opens or closes: aria-expanded lives in p._xo, so a rebuilt bar shows it too @param {any} p @param {string} id @param {boolean} on */
+  /** a popover opens or closes: aria-expanded is kept in p._xo @param {any} p @param {string} id @param {boolean} on */
   AZIONI.expanded = (p, id, on) => { (p._xo ||= {})[id] = !!on; AZIONI.refresh({ view: p.type, p }); };
-  /** draws the state of p into the buttons of the bar (a no-op while the bar shows another panel: it is built from p when p is selected) @param {Ctx} c {view, p} */
+  /** draws the state of p into the bar buttons (no-op while the bar shows another panel) @param {Ctx} c {view, p} */
   AZIONI.refresh = c => {
     const p = c.p; if (!p.el) return;
     const bar = window.PBAR; if (!bar) return;

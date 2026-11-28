@@ -502,7 +502,7 @@ function afterDraw(/** @type {Pannello} */ p) {
   const z = !!(p._a && (p.zoom || p.zoomY));
   if (p.type !== "spec" && p.type !== "map" && p._rngOn != null && p._rngOn !== rngIsOn(p)) ctl(p);  // the «Range» button follows zooming too
   window.ZRESET?.sync(p, z);  // «Reset zoom» of the «Range» popover (zoom-reset.js)
-  AZIONI.refresh({ view: p.type, p });  // the tool buttons follow p: «fit» is active only when zoomed, «clear integrations» only with integrations, the select of the integration target, the padlock
+  AZIONI.refresh({ view: p.type, p });  // the tool buttons follow p
   cursorLine(p);
   placeLeg(p);
   { const hd = p.el.querySelector(".hd"); if (hd && hdOver(hd, hd.querySelector(".ctl"))) fitHdSoon(p); }  // the header changed: fit it again

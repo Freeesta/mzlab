@@ -837,7 +837,7 @@ window.MAPPA = (() => {
     const x0 = rt - (rt - a.x0) * f, x1 = rt + (a.x1 - rt) * f, y0 = mz - (mz - a.y0) * f, y1 = mz + (a.y1 - mz) * f, sx = (x1 - x0) / w * (c.x - last.x), sy = (y1 - y0) / h * (c.y - last.y);
     p.zoom = clampV(x0 - sx, x1 - sx, a.full[0], a.full[1]); p.zoomY = clampV(y0 + sy, y1 + sy, a.fullY[0], a.fullY[1]);
   }
-  // ---- the bar of the 3D view: reset, zoom, lock, gestures (the same commands). On the 2D map the same zoom and gestures are the actions panel.mapzin / mapzout / maphelp of the panel bar, and the reset is its «fit» button
+  // ---- the bar of the 3D view: reset, zoom, lock, gestures (on the 2D map they are panel-bar actions)
   /** @type {Record<string, string[]>} */ const BAR = { "3d": ["mapreset", "mapzin", "mapzout", "maplock", "maphelp"] };
   // the buttons sit in the header of the side column of the 3D view; nothing floats over the data
   function barFor(/** @type {() => Record<string, any>} */ getAd, kind = "3d") {

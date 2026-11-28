@@ -103,7 +103,7 @@ function close(p) {
   p._xwLb = null;
 }
 
-/** Says whether the split button shows: where a file of the panel has a matrix; a TWC-only file (a DAD trace, no matrix) gets none. The state is `p._xwHas` (the actions read it, azioni-barra.js). @param {any} p @param {boolean} on */
+/** Whether the split button shows (a file of the panel has a matrix; a TWC-only file gets none): `p._xwHas` @param {any} p @param {boolean} on */
 async function show(p, on) {
   const has = on && !!(await fileOf(p));
   p._xwHas = has; AZIONI.refresh({ view: p.type, p });

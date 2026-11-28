@@ -66,7 +66,7 @@
   /** @param {any} p */
   /** tooltip of the XIC button: the infusion note, «XIC of N files» in overlay, else the how-to @param {any} p @param {boolean} off */
   const tipOf = (p, off) => { const n = window.SPECBAR ? SPECBAR.nFiles(p) : 1; return off ? T("xicbtn.infusion") : n > 1 ? T("xicbtn.n", { n }) : T("xicbtn.title"); };
-  /** what the buttons show, from the state of the panel (the actions panel.xicb / xicl in azioni-barra.js read it): visible, off (infusion), pressed, tip, the ion in the label of the arrow @param {any} p */
+  /** what the buttons xicb / xicl show: visible, off (infusion), pressed, tip, ion @param {any} p */
   function ui(p) {
     const s = st(p), vis = !p.uv && !ms2(p), off = vis && infusion(p);
     return { vis, off, pend: vis && s.pend, tip: tipOf(p, off), ion: vis && s.sel ? ionText(p, s.sel) : null };
@@ -143,7 +143,7 @@
   /** called after every drawing of the spectrum @param {any} p */
   function sync(p) {
     if (window.XICLENS) XICLENS.sync(p);
-    refresh(p);                                                                          // the buttons follow the level shown, the infusion and the lens switch
+    refresh(p);   // the buttons follow the level, the infusion and the lens switch
     const s = ST.get(p);
     if (!s || !live(p)) return;
     FRAME.cancel(s.raf); s.raf = FRAME.next(() => follow(p));

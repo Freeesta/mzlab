@@ -57,7 +57,7 @@ function intTargets(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {nu
   if (p.intf) { const s = a.sr.find((/** @type {Bag} */ q) => q.key === p.intf); if (s) return [s]; }
   return [intSeries(p, x, py)].filter(Boolean);
 }
-/** the select «integrate: clicked / all / one trace» of the bar shows with a manual or automatic tool on a panel with several traces (the action panel.intf, azioni-barra.js) */
+/** the select «integrate: clicked / all / one trace» shows with a manual or automatic tool on a panel with several traces (action panel.intf) */
 const intfOn = (/** @type {Bag} */ p) => (p.imode === "auto" || p.imode === "man") && p.type !== "chrom" && !p.intfFixed && !!p._a && !!p._a.sr && p._a.sr.length > 1;
 const intfOpts = (/** @type {Bag} */ p) => intfOn(p) ? [["", I18N.t("int.target.clicked")], ["all", I18N.t("int.target.all")], ...p._a.sr.map((/** @type {Bag} */ s) => [s.key, s.name])].map(o => h`<option value="${o[0]}">${o[1]}</option>`).join("") : "";
 // a total trace (TIC, TWC) sums every ion or λ: no compound's area
@@ -303,7 +303,7 @@ async function drawSpec(p, snapped) {
   // scan-by-scan walk (arrows): one file, no background subtraction -> the scan comes from the cache of neighbouring scans, not from a window request
   const one = !isDda && files.length === 1 && p.si != null && !bgOf(files[0]) && !p._exp;
   if (one && p.lock && p.lock.fresh) await scFetch(files[0].k, p.level, prk(p.prec, p.filt), p.si - SC_AHEAD, p.si + SC_AHEAD).catch(() => {});   // the axes of the walk look at +-20 scans
-  const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1); the «%» button follows (AZIONI.refresh in afterDraw)
+  const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1)
   const hrp = !!window.HR && HR.anyHr(files, p.level), DECP = p.dec ?? (window.HR ? HR.dec(files, p.level) : 1);       // high resolution: the m/z are the centroids of the file, written with the decimals of the profile
   const relScale = (/** @type {Bag} */ d) => { let mx = 1e-9; for (const v of d.y) if (v > mx) mx = v; const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v >= mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v >= mx ? 100 : v * k) : d.py }; };
   /** @type {Bag[]} */ const reqs = [];

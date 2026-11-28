@@ -13,7 +13,7 @@ export function sync(I, p, w, why) {
   const n = w ? w.n : 0, one = w && w.ms1 === 1, txt = T("dda.win.btn", { n });
   const cut = w && w.pintCut ? ". " + T("dda.win.cut", { n: w.pintCut }) : "";             // past these parents the precursor intensities stay unread
   const tip = (!w ? T("dda.win.wait") : !n ? why : one ? T("dda.win.one") : T("dda.win.avg", { n: w.ms1 })) + (n ? cut : "");
-  p._dwUi = { txt, tip, n }; p._dws = true;                                         // the action `panel.ddaw` shows its button (and its group) from now on, with this text
+  p._dwUi = { txt, tip, n }; p._dws = true;   // `panel.ddaw` shows its button with this text
   AZIONI.refresh({ view: "spec", p });
 }
 /** @param {Bag} p @param {boolean} [back] focus returns to the button (Esc, a chosen row) */
