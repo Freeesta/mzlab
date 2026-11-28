@@ -118,6 +118,15 @@ pub fn entry<R: ReadAt + ?Sized>(
     Ok(o.0)
 }
 
+/// How much of the start of a file `entry_head` is given: the header and the meta (no column) always fit.
+pub const HEAD: usize = 4 << 20;
+
+/// `entry` for a file the caller holds only the first bytes of (a `.mzfeat` chosen from disk in the app: the page sends `head` and the file's `size`);
+/// the same function, so the same bytes. A meta longer than `head` is an unreadable table, never a guess.
+pub fn entry_head(name: &str, head: &[u8], size: u64, made: Option<&Made>) -> Result<String> {
+    entry(name, &mut crate::store_read::Slice(head), size, made)
+}
+
 fn bool_text(b: bool) -> &'static str {
     if b {
         "true"
