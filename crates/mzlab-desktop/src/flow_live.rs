@@ -41,6 +41,7 @@ impl State {
         match op {
             "start" | "new" => return self.live_start(p, default_workers()),
             "tables" => return self.flow_tables(), // the feature tables of the last run (`flow_tables.rs`)
+            "table_entry" => return self.flow_table_entry(p), // one .mzfeat chosen from disk (`flow_tables.rs`)
             "drop" => {
                 *lock() = None;
                 return text("{}");

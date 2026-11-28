@@ -3,7 +3,7 @@ the answer of the native route `flow/live/tables` (`tables/1`, stubbed here: the
 button per table with rows · files, polarity, state and time, reachable and opened with the keyboard; a file that is no table is named; a .mzfeat chosen from disk joins the list and opens; at phone width the list stays above the inspector and Space opens a row.
 Screenshots (desktop and phone, with and without a step selected): branch claude/flow-table-list-shots. Run from the repo root: python3 tests_e2e/e2e_flow_tables.py"""
 # covers: flow/
-import json, subprocess, sys, tempfile
+import base64, json, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -28,7 +28,13 @@ DOC = {"schema": "tables/1", "skipped": [{"name": "broken.mzfeat", "error_key": 
 STUB = """(doc) => {
   window.__opened = []; window.__asked = [];
   FLOW.runners.desktop = { ...(FLOW.runners.desktop || {}), available: () => true };
-  FLOW.desktopPost = async op => { window.__asked.push(op); return JSON.stringify(doc); };
+  FLOW.desktopPost = async (op, body) => {
+    window.__asked.push(op);
+    if (op !== "flow/live/table_entry") return JSON.stringify(doc);
+    window.__entry = body;   // the facts of a disk file come from the route (Rust `entry_head`); a file named bad.* is no table
+    if (body.name.startsWith("bad")) throw new Error("error.badMzfeat");
+    return JSON.stringify({ name: body.name, bytes: body.size, rows: 7, files: 3, polarity: -1, identity: false, tp: false, recipe_hash: "ef", crate: "1.0.0" });
+  };
   FLOW.desktopFile = async name => new File([new Uint8Array(8)], name);
   FLOW.openResult = async item => { window.__opened.push({ label: item.label, size: item.file ? item.file.size : -1, type: item.type }); };
   document.dispatchEvent(new Event("flow:changed"));
@@ -69,8 +75,18 @@ try:
             wait_for_js(pg, "window.__opened.length === 2")
             assert pg.evaluate("window.__opened[1].label") == "mine.mzfeat" and pg.evaluate("window.__opened[1].size") == 32
             wait_for_js(pg, "document.querySelectorAll('.flx-tab').length === 3")
-            assert "from disk" in pg.locator(".flx-tab").nth(2).inner_text()
-        step("a .mzfeat chosen from disk joins the list and opens", disk)
+            t = pg.locator(".flx-tab").nth(2).inner_text()
+            assert "mine ESI−" in t and "7 rows · 3 files" in t and "from disk" in t, t
+            e = pg.evaluate("window.__entry"); assert e["name"] == "mine.mzfeat" and e["size"] == 32, e
+            assert base64.b64decode(e["head"]) == b"MZFEAT01" + bytes(24), "the head of the file goes to Rust, whole here since the file is small"
+            assert "Open mine.mzfeat: 7 rows · 3 files · from disk" in pg.locator(".flx-tab").nth(2).get_attribute("aria-label")
+        step("a .mzfeat chosen from disk joins the list with the facts of Rust (route table_entry) and opens", disk)
+        def disk_bad():
+            pg.set_input_files(".flx-tabs input[type=file]", {"name": "bad.mzfeat", "mimeType": "application/octet-stream", "buffer": b"no"})
+            wait_for_js(pg, "document.querySelectorAll('.flx-tab').length === 4")
+            assert "bad.mzfeat could not be read as a feature table" in pg.inner_text(".flx-tabs")
+            assert "from disk" in pg.locator(".flx-tab").nth(3).inner_text()
+        step("a disk file that is no table is named, still listed and still offered to the view", disk_bad)
         def browser():
             # the browser leg: a step the scheduler finished (done, or reused) whose table is in OPFS is described by the wasm `table_entry` (stubbed) with the step the page names
             pg.evaluate("""() => {
@@ -90,6 +106,18 @@ try:
             assert made["step"].startswith("features.gapfill@") and made["status"] == "cached" and made["instance"] == call["name"][:-7], made
             wait_for_js(pg, "[...document.querySelectorAll('.flx-tab')].some(b => /5 rows · 2 files/.test(b.textContent) && /up to date/.test(b.textContent))")
         step("this browser: a step the scheduler finished is listed from OPFS through table_entry with the step that made it", browser)
+        def browser_disk():
+            # this browser: a disk file is described by the table wasm reading the File itself (pool.tableEntry with `file`, no OPFS path)
+            pg.evaluate("""() => {
+              window.__files = [];
+              FLOW.runners.desktop = { ...FLOW.runners.desktop, available: () => false };
+              FLOW.runners.web.kit.getPool = async () => ({ tableEntry: async o => { window.__files.push(o); return JSON.stringify({ name: o.name, rows: 9, files: 4, polarity: 1 }); } });
+              FLOW.runners.web.kit.poolIfAny = () => null;
+            }""")
+            pg.set_input_files(".flx-tabs input[type=file]", {"name": "web.mzfeat", "mimeType": "application/octet-stream", "buffer": b"MZFEAT01" + bytes(24)})
+            wait_for_js(pg, "[...document.querySelectorAll('.flx-tab')].some(b => /web ESI\\+/.test(b.textContent) && /9 rows · 4 files/.test(b.textContent))")
+            got = pg.evaluate("({ name: __files[0].name, size: __files[0].file.size, path: __files[0].path ?? null })"); assert got == {"name": "web.mzfeat", "size": 32, "path": None}, got
+        step("this browser: a disk file goes to the table wasm as a File and its facts fill the button", browser_disk)
         def phone():
             # a phone: the column is under the scheme, and the inspector (the whole column height there) must not push the list away; the list is first and Space opens a row
             ph = b.new_context(viewport={"width": 390, "height": 844}).new_page()
