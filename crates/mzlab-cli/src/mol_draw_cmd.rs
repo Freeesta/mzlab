@@ -251,7 +251,7 @@ fn read_patch(path: &str) -> Result<String, Outcome> {
 }
 
 /// The `--set db=PATH` CSV: a missing or unreadable file is `err.cli.file` (exit 4), an oversized or non-UTF-8 one `err.mol.draw.db` (exit 4).
-fn read_db(path: &str) -> Result<String, Outcome> {
+pub(crate) fn read_db(path: &str) -> Result<String, Outcome> {
     let file = std::fs::File::open(path).map_err(|_| unreadable(path))?;
     read_capped(file, MAX_DB).map_err(|e| match e {
         NotRead::Unreadable => unreadable(path),
@@ -261,7 +261,7 @@ fn read_db(path: &str) -> Result<String, Outcome> {
 
 /// The text the library reads for `spec`: itself, or the molfile it names (`-` is the standard input). A path that is not there is an
 /// unreadable file (exit 4), not a name.
-fn resolve(spec: &str) -> Result<String, Outcome> {
+pub(crate) fn resolve(spec: &str) -> Result<String, Outcome> {
     if spec == "-" {
         return read_capped(std::io::stdin(), MAX_MOLFILE).map_err(|e| match e {
             NotRead::Unreadable => unreadable("-"),

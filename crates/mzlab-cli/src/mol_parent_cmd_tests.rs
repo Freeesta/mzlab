@@ -1,0 +1,85 @@
+//! `mzlab-cli mol parent`: the bytes of `tests/dati/parent_card.json` (the engine, the app and the molkit `.wasm` are held to the same file), the plain text,
+//! the reference MS2 link and the exit codes.
+use crate::execute;
+
+fn run(a: &[&str]) -> crate::Outcome {
+    execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+}
+
+fn fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../../../tests/dati/parent_card.json")).unwrap()
+}
+
+#[test]
+fn every_case_of_the_fixture_is_the_json_of_the_command() {
+    let dir = std::env::temp_dir().join(format!("mol_parent_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for c in fixture()["cases"].as_array().unwrap() {
+        let mut args: Vec<String> = ["mol", "parent"].map(String::from).into();
+        args.extend(c["cli"].as_array().unwrap().iter().map(|a| a.as_str().unwrap().to_string()));
+        args.push("--json".into());
+        if let Some(name) = c["ms2_name"].as_str() {
+            let p = dir.join(name);
+            std::fs::write(&p, c["ms2_bytes"].as_str().unwrap()).unwrap();
+            args.extend(["--ms2".into(), p.to_str().unwrap().into()]);
+        }
+        let o = execute(&args);
+        assert_eq!(o.code, 0, "{}: {}", c["name"], o.stderr);
+        assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{}\n", c["parent"].as_str().unwrap()), "{}", c["name"]);
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn the_plain_form_is_a_card_and_the_choices_go_to_standard_error() {
+    let o = run(&["mol", "parent", "smiles:O=C(O)c1ccccc1Cl"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(t.contains("C7H5ClO2") && t.contains("[M-H]- 154.9905"), "{t}");
+    assert!(t.contains("logP 2.0382 (prediction") && t.contains("pKa 4.5 carboxylic acid (prediction"), "{t}");
+    assert!(o.stderr.contains("choice: adduct = [M+H]+ (default of the steps)"), "{}", o.stderr);
+}
+
+#[test]
+fn out_writes_the_file_and_leaves_standard_output_empty() {
+    let p = std::env::temp_dir().join(format!("mol_parent_out_{}.json", std::process::id()));
+    let o = run(&["mol", "parent", "smiles:CCO", "--json", "--out", p.to_str().unwrap()]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stdout.is_empty());
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+    assert_eq!(v["schema"], "parent/1");
+    std::fs::remove_file(&p).ok();
+}
+
+#[test]
+fn errors_have_their_exit_codes_and_a_json_error_under_json() {
+    let ms2 = std::env::temp_dir().join(format!("mol_parent_ms2_{}", std::process::id()));
+    std::fs::write(&ms2, "x").unwrap();
+    let cases: Vec<(Vec<&str>, u8)> = vec![
+        (vec!["mol", "parent"], 2),
+        (vec!["mol", "parent", "smiles:CCO", "--nope"], 2),
+        (vec!["mol", "parent", "smiles:C(("], 2),
+        (vec!["mol", "parent", "smiles:CCO", "--set", "adduct=[M+X]+"], 2),
+        (vec!["mol", "parent", "smiles:CCO", "--set", "rt=-1"], 2),
+        (vec!["mol", "parent", "smiles:CCO", "--set", "colour=red"], 2),
+        // the file and the scan go together
+        (vec!["mol", "parent", "smiles:CCO", "--ms2", ms2.to_str().unwrap()], 2),
+        (vec!["mol", "parent", "smiles:CCO", "--scan", "3"], 2),
+        (vec!["mol", "parent", "smiles:CCO", "--ms2", "/no/such/ms2.mzML", "--scan", "3"], 4),
+        (vec!["mol", "parent", "/no/such/x.mol"], 4),
+        (vec!["mol", "parent", "name:caffeine"], 2),
+        (vec!["mol", "parent", "smiles:[13CH4]"], 1),
+        (vec!["mol", "parent", "smiles:CCO", "--out", "/no/such/dir/x.json"], 6),
+    ];
+    for (a, code) in cases {
+        let o = run(&a);
+        assert_eq!(o.code, code, "{a:?}: {}", o.stderr);
+        assert!(o.stdout.is_empty(), "{a:?}");
+        let mut j = a.clone();
+        j.push("--json");
+        let v: serde_json::Value = serde_json::from_slice(&run(&j).stdout).unwrap_or_default();
+        assert_eq!(v["schema"], "error/1", "{j:?}");
+    }
+    assert_eq!(run(&["mol", "parent", "--help"]).code, 0);
+    std::fs::remove_file(&ms2).ok();
+}

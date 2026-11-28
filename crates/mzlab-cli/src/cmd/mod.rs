@@ -37,6 +37,7 @@ const JSON_FLAG: &[&str] = &[
     "file list",
     "ion elements",
     "mol draw",
+    "mol parent",
     "peak table",
     "msn lib export",
     "db normative build",

@@ -32,6 +32,11 @@ pub fn descriptors_json(request: &str) -> Result<String> {
         .ok_or_else(|| Error::new("error.descr.request"))?;
     let m =
         Mol::from_molfile(mf).map_err(|e| Error::new("error.descr.molfile").with("detail", e))?;
+    descriptors_of(&m)
+}
+
+/// `descriptors/1` of a record already read (the parent card reads its structure once and asks for this and its own numbers).
+pub(super) fn descriptors_of(m: &Mol) -> Result<String> {
     if m.atoms.len() > MAX_ATOMS {
         return Err(Error::new("error.descr.tooBig").with("max", MAX_ATOMS));
     }

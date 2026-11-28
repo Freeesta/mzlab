@@ -144,6 +144,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.anal.empty",
         "error.hilite.query",
         "err.mol.draw.tooBig",
+        "err.parent.formula",
     ];
     const CHEM_INPUT_KEYS: &[&str] = &[
         "error.label.request",
