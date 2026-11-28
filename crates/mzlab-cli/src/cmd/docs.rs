@@ -19,7 +19,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("commands/1")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli commands --find sim snr"]),
-    Entry::new("schema", "mzlab-cli schema [--list | NAME]   JSON Schema NAME (error/1, ...) or the list", crate::schema_cmd::run)
+    Entry::new("schema", "mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list", crate::schema_cmd::run)
         .schema("schemas/1")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli schema mzflow/2"]),

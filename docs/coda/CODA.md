@@ -27,7 +27,9 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | KINETICS-FORMATION | `docs/coda/prompt/KINETICS-FORMATION.md` | - | opt-in formation-decay fit of a product in `quant.kinetics` (`fit_consecutive`, k1 of the parent as input), logged |
 | FLOW-TABLE-DISK | `docs/coda/prompt/FLOW-TABLE-DISK.md` | - | the facts (rows, files, polarity) of a `.mzfeat` opened from disk in the Flow list, from a head slice and `table_entry` |
 | FLOW-TABLE-FINAL | `docs/coda/prompt/FLOW-TABLE-FINAL.md` | - | mzflow 2b: mark one feature table of the Flow list as the final one; the choice is kept and logged |
-| PARENT-CARD | `docs/coda/prompt/PARENT-CARD.md` | - | mzflow 4: the parent card as a Flow input, `parent/1`, `mol parent` |
+| PARENT-INCHI-TEXT | `docs/coda/prompt/PARENT-INCHI-TEXT.md` | - | a pasted InChI string as the parent: parse it to a structure in Rust (today only an InChIKey lookup works; `err.mol.draw.inchi`) |
+| PARENT-MOLFILE-FILE | `docs/coda/prompt/PARENT-MOLFILE-FILE.md` | - | a `.mol`/`.sdf` file picker on the Flow parent card (the card reads a molfile only from the CLI today) |
+| PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | KINETIC-CLASS | `docs/coda/prompt/KINETIC-CLASS.md` | - | mzflow 5: opt-in step `table.kinetic_class`: class, Max/T0, Max/blank, treated/dark, tmax, t1/2 |
 | FEATURE-KINETICS | `docs/coda/prompt/FEATURE-KINETICS.md` | - | mzflow 6: the kinetics slot, `kin-series/1`, `table kinetics` |
 | FEATURE-UV | `docs/coda/prompt/FEATURE-UV.md` | - | mzflow 8: the UV-Vis slot, `table uv` |
@@ -38,7 +40,7 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR | `docs/coda/prompt/AUDIT-ACTOR.md` | - | mzflow 14: `actor` user / auto / agent in the logs; an agent never overwrites a user decision |
-| TP-TEMPLATE | `docs/coda/prompt/TP-TEMPLATE.md` | PARENT-CARD | mzflow 15: a TP workflow template (`mzflow/2`) |
+| TP-TEMPLATE | `docs/coda/prompt/TP-TEMPLATE.md` | - | mzflow 15: a TP workflow template (`mzflow/2`) |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | PHONE-TRACES | `docs/coda/prompt/PHONE-TRACES.md` | - | the XIC, MS1 and MS2 charts of the phone viewer: the traces of a feature come beside the `.mzfeat` (no `.mzidx` on a phone) |
 | SUSPECT-GEN3 | `docs/coda/prompt/SUSPECT-GEN3.md` | - | mzflow 18 (v2): `tp.generate` up to 3 generations, editable rule list |

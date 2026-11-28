@@ -51,7 +51,7 @@ mod edit_set;
 pub mod fragmenter;
 pub mod fragments;
 pub mod graph;
-#[cfg(feature = "record")]
+#[cfg(any(feature = "record", feature = "check"))]
 mod graph_record;
 mod groups;
 #[cfg(all(feature = "check", feature = "sub"))]
@@ -62,7 +62,10 @@ pub mod mech;
 #[cfg(feature = "sub")]
 pub mod moiety;
 mod molfile_read;
+#[cfg(feature = "check")]
+pub mod parent_card;
 pub mod positions;
+pub mod protomer;
 pub mod rules;
 mod rules_site;
 #[cfg(feature = "check")]

@@ -4,7 +4,7 @@
 //! Rule: an acid is deprotonated when its pKa < 7, a base is protonated when its pKa > 7; each base already protonated within a
 //! few bonds lowers the pKa of the next one. One form is returned, never an ensemble. Charges written in the SMILES are kept.
 
-use mzlab_feat::chem::graph::{Atom, Mol};
+use super::graph::{Atom, Mol};
 
 /// pH of the form.
 pub const PH: f64 = 7.0;
@@ -273,8 +273,50 @@ fn coupled_pka(nb: &Nb, atom: usize, pka: f64, cations: &[usize]) -> f64 {
     pka - shift
 }
 
+/// One ionisable group the table recognises, with the typical pKa it uses (`parent/1`, `pka`).
+pub struct Group {
+    pub group: &'static str,
+    pub pka: f64,
+    /// Index in `Mol` of the atom that gains (base) or loses (acid) the proton.
+    pub atom: usize,
+    pub acid: bool,
+}
+
+/// Every acid and base group of `mol` with its typical pKa, acids first, in atom order. A base carries the shift of the cations already in the
+/// structure as written (not of the ones `assign` adds), so the number is the one the table gives that group.
+pub fn groups(mol: &Mol) -> Vec<Group> {
+    let nb = neighbours(mol);
+    let cations = fixed_cations(mol, &nb);
+    let acid = acids(mol, &nb).into_iter().map(|(atom, group, pka)| Group {
+        group,
+        pka,
+        atom,
+        acid: true,
+    });
+    let base = bases(mol, &nb).into_iter().map(|(atom, group, pka)| Group {
+        group,
+        pka: coupled_pka(&nb, atom, pka, &cations),
+        atom,
+        acid: false,
+    });
+    acid.chain(base).collect()
+}
+
 /// The most probable form of `mol` (parsed from `smiles`) at pH 7.
 pub fn assign(smiles: &str, mol: &Mol) -> Protomer {
+    let (m, changes) = ionise(mol);
+    let charge = m.atoms.iter().map(|a| a.charge).sum();
+    let smiles = rewrite(smiles, &m, &changes);
+    Protomer {
+        mol: m,
+        smiles,
+        changes,
+        charge,
+    }
+}
+
+/// The groups that change at pH 7 and the form they give, without writing it as SMILES (the graph may come from a record, not from a SMILES).
+pub fn ionise(mol: &Mol) -> (Mol, Vec<Change>) {
     let nb = neighbours(mol);
     let mut m = mol.clone();
     let mut changes = Vec::new();
@@ -313,14 +355,7 @@ pub fn assign(smiles: &str, mol: &Mol) -> Protomer {
             });
         }
     }
-    let charge = m.atoms.iter().map(|a| a.charge).sum();
-    let smiles = rewrite(smiles, &m, &changes);
-    Protomer {
-        mol: m,
-        smiles,
-        changes,
-        charge,
-    }
+    (m, changes)
 }
 
 /// The atom as a bracket SMILES atom with its explicit hydrogens and charge.

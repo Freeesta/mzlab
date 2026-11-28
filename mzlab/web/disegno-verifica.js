@@ -9,29 +9,34 @@ const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) =
 /** @type {any} */ let last = null;          // the last answer, with the Ketcher ids of its atoms
 let auto = false, timer = 0, run = 0;
 
-/** @type {Promise<any> | null} */ let modulo = null;
+/** @type {Map<string, Promise<any>>} */ const modules = new Map();
 
 /** hex SHA-256 of some bytes */
 async function sha256(/** @type {ArrayBuffer} */ b) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 
-/** the molkit module, loaded on the first check; the .wasm is checked against the SHA-256 of wasm-feat/manifest.json and the bridge version */
-export function loadWasm() {
-  if (modulo) return modulo;
-  modulo = (async () => {
-    const base = new URL("./wasm-feat/", import.meta.url), e = (await featManifest(base)).molkit;
-    if (!e) throw new Error("molkit");
+/** the .wasm `key` of the manifest (molkit: the kit of Draw, loaded on the first check; parentcard: the parent card of the Flow), checked against its SHA-256 and the bridge version `version` */
+function load(/** @type {string} */ key, /** @type {string} */ version) {
+  const seen = modules.get(key);
+  if (seen) return seen;
+  const loaded = (async () => {
+    const base = new URL("./wasm-feat/", import.meta.url), e = (await featManifest(base))[key];
+    if (!e) throw new Error(key);
     const bytes = await (await fetch(new URL(e.wasm, base))).arrayBuffer();
     if ((await sha256(bytes)) !== e.sha256) throw new Error("sha");
     const mod = await import(new URL(e.js, base).href);
     await mod.default({ module_or_path: bytes });
-    if (mod.version() !== "molkit/2") throw new Error("molkit version");
+    if (mod.version() !== version) throw new Error(key + " version");
     return mod;
   })();
-  modulo.catch(() => { modulo = null; });
-  return modulo;
+  modules.set(key, loaded);
+  loaded.catch(() => { modules.delete(key); });
+  return loaded;
 }
+
+/** the molkit module */
+export const loadWasm = () => load("molkit", "molkit/2");
 
 /** Ketcher of the frame, once Draw has started it */
 export async function ketcher() {
@@ -48,9 +53,10 @@ async function rpc(/** @type {string} */ kind, /** @type {string} */ request) {
   return x;
 }
 
-/** `check/1` (or, with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`) text of a request: the native engine in the app, the molkit .wasm on the site */
-export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite"} */ kind = "check") {
+/** `check/1` (or, with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`) text of a request: the native engine in the app, the molkit .wasm on the site (the parentcard .wasm for the card) */
+export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent"} */ kind = "check") {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return rpc(kind, request);
+  if (kind === "parent") return (await load("parentcard", "parentcard/1")).parent(request);
   const mod = await loadWasm();
   return kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
 }

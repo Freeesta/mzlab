@@ -84,6 +84,7 @@ fn every_answer_opens_with_its_schema_and_none_has_a_format_key() {
         (vec!["mol", "mech", &mf], "mechanism/1"),
         (vec!["mol", "draw", "smiles:CCO", "--json"], "draw/1"),
         (vec!["mol", "open", &mol], "open/1"),
+        (vec!["mol", "parent", "smiles:CCO", "--json"], "parent/1"),
         (
             vec!["mol", "search", "--sub", "CO", "CCO"],
             "substructure/1",

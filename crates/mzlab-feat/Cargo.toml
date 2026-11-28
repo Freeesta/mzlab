@@ -68,6 +68,10 @@ name = "descriptors"
 required-features = ["check"]
 
 [[test]]
+name = "parent_card"
+required-features = ["check"]
+
+[[test]]
 name = "hilite"
 required-features = ["check", "sub"]
 

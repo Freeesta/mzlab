@@ -90,10 +90,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "generate hypotheses of the transformation products",
         "tp.generate",
     ),
-    (
-        "draw a structure from SMILES as SVG PNG or CDXML",
-        "mol draw",
-    ),
+    ("draw a structure from SMILES as SVG PNG or CDXML", "mol draw"),
+    ("card of the parent compound with adducts and logP", "mol parent"),
     ("draw the pathway network of the products", "tp.network"),
     ("centroid profile spectra", "spectra.centroid"),
     ("export the feature table as CSV", "export.table_csv"),
