@@ -1,0 +1,10 @@
+{
+  "phone.about.title": "Title of the \"i\" tab on smartphones; {app} = program name.",
+  "phone.feature.facts": "Line under the feature title in the phone table viewer; {mz} = m/z, {rt} = retention time in minutes, {name} = the table's file name.",
+  "phone.feature.none": "Message when the feature id typed in the phone table viewer is not in the table; {id} = the typed id.",
+  "phone.feature.of": "Position in the phone table viewer; {n} = this feature's position, {total} = number of features in the table.",
+  "phone.feature.title": "Title of one feature in the phone table viewer; {id} = the feature id.",
+  "phone.tables.facts": "Facts of a feature table in the phone list; {rows} = features, {files} = file columns.",
+  "phone.tables.openOne": "Accessible name of the button that opens one table in the phone list; {name} = the table's file name.",
+  "phone.tables.skipped": "Note under the phone table list; {n} = files that could not be read as feature tables."
+}
