@@ -260,7 +260,6 @@ function el(/** @type {string} */ tag, /** @type {Record<string, string | number
   return e;
 }
 
-/** A text made of runs: plain text, subscript digits and superscript charge in tspans. @param {{ t: string, k: string }[]} parts */
 /** A tooltip `<title>` hidden from assistive technology and from axe's visible text: the name of the box already says it, and a tooltip must not count as text the box shows (WCAG 2.5.3). */
 function tipEl(/** @type {string} */ text) {
   const e = Object.assign(document.createElementNS(NS, "title"), { textContent: text });
@@ -268,10 +267,17 @@ function tipEl(/** @type {string} */ text) {
   return e;
 }
 
+/** The pieces of a text with «m/z» in italics and the 2 of «MS2» as a real superscript, as the page writes them everywhere else (i18n.js does it for HTML; an SVG text can hold only tspans). */
+function marked(/** @type {string} */ text) {
+  return text.split(/(m\/z|MS2)/).filter(Boolean).flatMap(x => x === "m/z" ? [{ t: x, k: "it" }] : x === "MS2" ? [{ t: "MS", k: "n" }, { t: "2", k: "sup" }] : [{ t: x, k: "n" }]);
+}
+
+/** A text made of runs: plain text, subscript digits and superscript charge in tspans. @param {{ t: string, k: string }[]} parts */
 function runs(/** @type {Element} */ parent, /** @type {Record<string, string | number>} */ at, /** @type {{ t: string, k: string }[]} */ parts) {
   const e = el("text", at, parent);
   for (const p of parts) {
     if (p.k === "n") e.appendChild(document.createTextNode(p.t));
+    else if (p.k === "it") el("tspan", { "font-style": "italic", class: "ig-it" }, e, p.t);
     else el("tspan", { "baseline-shift": p.k === "sub" ? "sub" : "super", "font-size": "75%", class: p.k === "sub" ? "ig-sub" : "ig-sup" }, e, p.t);
   }
   return e;
@@ -370,8 +376,8 @@ function drawNode(/** @type {Element} */ g, /** @type {any} */ j, /** @type {any
     el("rect", { x: 3, y: 3, width: b.w - 6, height: b.h - 6, rx: 4, class: "ig-box2" }, box);
     el("text", { x: b.w - 36, y: 17, class: "ig-com", "text-anchor": "end" }, box, `×${x.incoming}`).appendChild(tipEl(t("msngrafo.v.common", { n: x.incoming })));
   }
-  el("text", { x: 8, y: 17, class: "ig-mz" }, box, mzText);
-  el("text", { x: 8, y: 31, class: "ig-lvl" }, box, lvText);
+  runs(box, { x: 8, y: 17, class: "ig-mz" }, marked(mzText));
+  runs(box, { x: 8, y: 31, class: "ig-lvl" }, marked(lvText));
   if (m.amb) el("path", { d: `M${b.w - 16},8 l5,9 l-10,0 z`, class: "ig-amb" }, box).appendChild(tipEl(t("msngrafo.amb")));
   let y = 48;
   m.lines.forEach(l => {
@@ -398,7 +404,7 @@ export function drawVista(/** @type {HTMLElement} */ host, /** @type {any} */ j,
   const sel = o.sel || null, vis = visible(j, o), L = layout(j, o, vis), v = L.view;
   const vx = new Map(v.nodes.map((/** @type {any} */ x) => [x.id, x]));
   const { nodes: hot, arcs: hotArcs } = pathTo({ edges: vis.arcs }, sel);
-  const svg = /** @type {SVGSVGElement} */ (el("svg", { class: "ig-svg", viewBox: `0 0 ${L.w} ${L.h}`, width: L.w, height: L.h, role: "group", "data-mode": L.mode, "aria-label": o.t(L.mode === "radial" ? "msngrafo.v.graph.radial" : "msngrafo.graph.aria") }, null));
+  const svg = /** @type {SVGSVGElement} */ (el("svg", { class: "ig-svg", viewBox: `0 0 ${L.w} ${L.h}`, width: L.w, height: L.h, "data-nomark": "1", role: "group", "data-mode": L.mode, "aria-label": o.t(L.mode === "radial" ? "msngrafo.v.graph.radial" : "msngrafo.graph.aria") }, null));
   const defs = el("defs", {}, svg);
   el("path", { d: "M0,0 L8,4 L0,8 z", class: "ig-headp" }, el("marker", { id: "ig-head", viewBox: "0 0 8 8", refX: 8, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs));
   const g = el("g", { class: "ig-zoom" }, svg);
