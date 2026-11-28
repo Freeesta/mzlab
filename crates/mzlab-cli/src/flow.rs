@@ -408,7 +408,6 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(crate::flow_chimeric::EXECUTORS)
         .chain(crate::flow_lookup::EXECUTORS)
         .chain(crate::flow_tablecmp::EXECUTORS)
-        .chain(crate::flow_kinclass::EXECUTORS)
         .chain(rtpredict::EXECUTORS)
         .chain(plausible::EXECUTORS)
         .chain(crate::flow_massacc::EXECUTORS)
