@@ -116,7 +116,7 @@ fn run(params: &[(String, Value)]) -> Value {
     parse(text.as_bytes()).unwrap()
 }
 
-fn row<'a>(doc: &'a Value, i: usize) -> &'a Value {
+fn row(doc: &Value, i: usize) -> &Value {
     &doc.get("rows").unwrap().arr()[i]
 }
 
