@@ -76,6 +76,7 @@ try:
             a, b = xy(8.0), xy(8.4)
             pg.mouse.move(a["x"], a["y"]); pg.mouse.down(); pg.mouse.move(b["x"], b["y"], steps=5); pg.mouse.up(); ready(pg)
             wait_for_js(pg, "(()=>{const t=" + TRIO + ";const d=" + D0 + ";return d&&d.scans>1&&t.s1._dw&&t.s1._a.flags.length>0})()")
+            tw(pg, "s1", "ddaw")   # the drag on the chromatogram selected it: the bar shows the spectrum again
             v = pg.evaluate("(()=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k),w=t.s1._dw;let m=0;D.ms1.sid.forEach((s,i)=>{if(D.ms1.rt[i]>=Math.min(t.s1.r0,t.s1.r1)-1e-4&&D.ms1.rt[i]<=Math.max(t.s1.r0,t.s1.r1)+1e-4)m+=(D.byParent.get(s)||[]).length});const b=document.querySelector('#pbar [data-a=\"ddaw\"]');return {n:w.n,m,txt:b.textContent,f:t.s1._a.flags[0],r:t.s1.cv.getBoundingClientRect().toJSON()}})()"); print(v)
             assert v["n"] == v["m"] and v["txt"] == pg.evaluate("n=>I18N.t('dda.win.btn',{n})", v["n"]), v
             pg.mouse.click(v["r"]["x"] + v["f"]["px"], v["r"]["y"] + v["f"]["py"] - 8); ready(pg)
