@@ -1,17 +1,15 @@
 //! The native executor of `features.pair@1`: the positive and the negative `.mzfeat` paired into the CSV of pairs and its `pair/1` document
 //! (`mzlab_feat::pair::pair_text`, the function the `flowtab` `.wasm` calls in the browser). This file only reads and writes the files.
-//! Called by `flow.rs`.
+//! Called through `flow_union::EXECUTORS`.
 
-use crate::flow::{io, one_input, Exec, FileRunner};
+use crate::flow::{io, one_input, FileRunner};
 use crate::flow_made::Made;
 use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
 use mzlab_core::step::DataType;
 
-/// The step of this file, chained by `flow::all_executors`.
-pub(crate) const EXECUTORS: &[(&str, Exec)] = &[("features.pair", Exec::Made(pair_job))];
-
-fn pair_job(r: &FileRunner, job: &Job) -> Result<Made> {
+/// The job of the step, listed in `flow_union::EXECUTORS`.
+pub(crate) fn pair_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // a side is named by the file of its table (`<id>.mzfeat`), the name the page gives it too
     let side = |port: &str| -> Result<(String, Vec<u8>)> {
         let p = one_input(r, job, port)?;

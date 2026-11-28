@@ -11,7 +11,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | peaks sit a fraction of a Da off (mass shift, m/z calibration), or the UV trace lags the MS | m/z: `trace xic`, `raw xic` or `features` with `--mz-offset DA\|auto:MZ@RT` (measured per file on a known ion; evidence first: `raw info FILE --offset-ion MZ@RT`); many files and polarities: `quant targets --offset auto`; UV against MS: `dad delay FILE` (evidence only) then `--offset MIN` of `dad ms-at` / `dad peaks` |
 | is there a peak at this m/z and time, in each file (verdict, rule, ion counts, upper limit) | `raw xic FILE... --mz LIST --rt A,B` (`raw-xic/1`), `--set min_sn=,min_points=,alpha=`; `--ions` adds the ion scale next to cps (factor from the dwell in the file's method or `--set` values per scan type, else 1 / ion quantum) |
 | what is in the spectrum of a time window that is not in the background (net per m/z bin, ratio, verdict) | `raw scan FILE... --rt A,B` (`raw-scan/1`), `--bin 0.1`, `--top N`, `--full DIR` |
-| do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A]` (`raw-isotopes/1`); the expected pattern alone: `ion pattern FORMULA ADDUCT` |
+| do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A] [--figure PATH]` (`raw-isotopes/1`, `--figure` an SVG of the traces and ratios to check by eye); the expected pattern alone: `ion pattern FORMULA ADDUCT` |
 | which noise floor, minimum height, ppm or RT tolerance fit my files (before choosing a threshold) | `estimate FILE... --axis da\|ppm --emit-set PLAN.json` (`estimate/1`: median, range, evidence, the `--set` lines); limits: `flow defaults STEP` |
 | do my unit-resolution files need the `nominal` profile (low-mass products lost, one ion in two rows) | `estimate FILE... --axis da --json`: `hints` names `--set detect.preset=nominal` with the shares behind it (`files[].nominal`); `features --report` adds `nominal_hint`; nothing is applied |
 | which features appear in both polarities ([M+H]+ with [M-H]-, by neutral mass and RT; acids) | `table pair POS NEG --json` or Flow step `features.pair` (`pair/1`); `polarity-pair.md` |
@@ -39,6 +39,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | a compound by name, synonym, formula or mass (pesticides, pharmaceuticals, contaminants) | `mol find dimethomorph`; with your own saved compounds `mol find NAME --user mine.csv` (each hit has a `level`) |
 | structure picture (SVG, PNG, CDXML, KET, molfile) | `mol draw SMILES --format svg --out a.svg`; pathway: Flow step `tp.network` |
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |
+| first-order rate constant k of a time series, with UV injection check | Flow step `quant.kinetics` (`docs/agenti/kinetics-series.md`) |
 | export | `export.table_csv`, `export.mztab`, `export.annotations` (steps); `peak table --columns sn,fig,quality` |
 | provenance | `flow record RUN --roles roles.json`, `flow verify`; `prov.json` is in every run |
 
