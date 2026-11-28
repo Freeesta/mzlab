@@ -151,7 +151,7 @@ def mrm(size, touch, theme):
         look(q, tag + " files picked")
         q.click("text=Load data"); ready(q)
         wait_for_js(q, "!!document.querySelector('.pnl.mrm canvas') && E.panels.some(p => p.type === 'mrm' && p._a)", 60000)
-        q.evaluate("document.querySelector('.pnl.mrm [data-a=iauto]').click()"); frames(q, 2)
+        bar(q, ".pnl.mrm", "iauto"); frames(q, 2)
         b = q.locator(".pnl.mrm canvas").first.bounding_box()
         for f in (0.70, 0.71, 0.69, 0.72):
             q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5); frames(q, 3)

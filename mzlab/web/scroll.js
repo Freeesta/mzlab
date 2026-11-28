@@ -93,17 +93,10 @@ function lockSync(p, k, x0a, x1a, ymaxA, inRange, one) {
   const need = inRange(x0a, x1a) * 1.12; if (need > lk.ymax) lk.ymax = need;
   return lk;
 }
-function lockButton(p) {
-  const b = p.el && p.el.querySelector('[data-a="lock"]'); if (!b) return;
-  const on = !!p.lock;
-  b.innerHTML = on ? IC_LOCK : IC_UNLOCK; b.classList.toggle("on", on);
-  b.hidden = !!p._exp; b.setAttribute("aria-pressed", String(on));
-  b.title = b.ariaLabel = I18N.t(on ? "lock.on.title" : "lock.off.title");
-}
 function toggleLock(p) {
   if (p.lock) p.lock = null;
   else { const a = p._a; p.zoomY = null; p.lock = a ? { ymax: a.ymax, z: p.zoom ? p.zoom.join() : "", k: a.data[0].f.k, fresh: p.si != null } : { pending: true }; }
-  lockButton(p); draw(p); uiSave();
+  AZIONI.refresh({ view: p.type, p }); draw(p); uiSave();
 }
 
 // ---- cheap redraws

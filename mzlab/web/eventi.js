@@ -261,12 +261,12 @@ async function uvOpen(from, k, r0, r1, via) {
 }
 /** The controls of a DAD chromatogram: the XWC split button (xwc.js) instead of "XIC", and the band of the trace in nm. @param {any} p @returns {string} */
 function wlCtl(p) {
-  const b = p.el.querySelector('[data-a="xic"]');
   const pda = p.kind === "pda";
   if (p._kw !== undefined && p._kw !== p.kind && (pda || p._kw === "pda")) p.mz0 = p.mz1 = p.xw = null;      // m/z and nm ranges differ: a new kind clears them
   p._kw = p.kind;
   if (pda) { p.mz0 ??= p.mz1; p.mz1 ??= p.mz0; }      // a wavelength range has both ends, or none
-  if (b) { b.disabled = ms2Chrom(p); b.textContent = pda ? "XWC" : "XIC"; b.title = I18N.t(pda ? "panel.wl.title" : b.disabled ? "panel.xic.off" : "panel.xic.title"); if (pda || b._xw) xwc().then(m => m.dress(p)); }
+  if (pda || p._xw) xwc().then(m => m.dress(p));   // the XIC / XWC button reads p (azioni-barra.js)
+  AZIONI.refresh({ view: p.type, p });
   return !pda ? "" : `<label class="muted" title="${I18N.t("ctl.wl.title")}"><i>λ</i> ${I18N.t("ctl.range.from")} <input data-o="mz0" class="mzf" inputmode="decimal" autocomplete="off" value="${fmz(p.mz0)}"> ${I18N.t("ctl.range.to")} <input data-o="mz1" class="mzf" inputmode="decimal" autocomplete="off" value="${fmz(p.mz1)}"> nm</label>`;
 }
 const xwc = async () => window.XWC ||= await import("./xwc.js");

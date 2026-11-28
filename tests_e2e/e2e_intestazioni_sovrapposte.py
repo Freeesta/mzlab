@@ -1,5 +1,5 @@
 """Panel headers: no control paints over another at 1000/1280/1600/2000 px and on iPad (1024x768, 1366x1024, touch), for the MRM panel after an integration
-(its integration controls appear later and the «⋯» menu must take them into account) and for the chromatogram, spectrum, XIC and map of a full-scan file."""
+(the header holds only title, chip, dots, «⋯», expand and close; the integration tools live in the panel bar and must not disturb it) and for the chromatogram, spectrum, XIC and map of a full-scan file."""
 # covers: mzlab/web/mappa.js, mzlab/web/app.css, mzlab/web/pannelli.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,13 +46,14 @@ def mrm(size, touch):
         wait_for_js(q, "!!document.querySelector('.pnl.mrm canvas') && E.panels.some(p => p.type === 'mrm' && p._a)", 60000)
         q.evaluate("E.files.forEach(f => f.vis = true); syncBrowse(); redrawAll()"); ready(q)
         bad = settled(q); assert not bad, (size, "before integrating", bad)
-        # automatic integration: a click on the peak (14.3 of 20 min) with the tool on; its controls (target file, clear, table) then appear in the header
-        q.evaluate("document.querySelector('.pnl.mrm [data-a=iauto]').click()"); frames(q, 2)
+        # automatic integration: a click on the peak (14.3 of 20 min) with the tool on; its tools (target file, clear, table) then appear in the bar
+        bar(q, ".pnl.mrm", "iauto"); frames(q, 2)
         b = q.locator(".pnl.mrm canvas").first.bounding_box()
         for f in (0.70, 0.71, 0.69, 0.72):
             q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5); frames(q, 3)
-            if q.evaluate("(s => !!s && !s.hidden)(document.querySelector('.pnl.mrm [data-a=iclr]'))"): break
-        assert q.evaluate("(s => !!s && !s.hidden)(document.querySelector('.pnl.mrm [data-a=iclr]'))"), (size, "no integration")
+            if bar_loc(q, ".pnl.mrm", "iclr").is_visible(): break
+        assert bar_loc(q, ".pnl.mrm", "iclr").is_visible(), (size, "no integration")
+        assert not q.evaluate("!!document.querySelector('.pnl.mrm .hd [data-a=iclr], .pnl.mrm .hd [data-a=iauto]')"), (size, "tool buttons are not in the header")
         bad = settled(q); assert not bad, (size, "after integrating", bad)
     finally:
         q.context.close()

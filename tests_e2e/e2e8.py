@@ -41,7 +41,7 @@ try:
             pg.screenshot(path=SH + "80_zoom_drag.png")
             pg.mouse.up(); pg.wait_for_timeout(800)
             assert pg.evaluate(f"E.panels[{i}].zoom!==null") and pg.evaluate(f"E.panels[{i}].el.querySelector('.zr').hidden")
-            assert pg.evaluate(f"E.panels[{i}].el.querySelector('[data-a=fit]').disabled")==False
+            assert not bar_loc(pg, ".pnl.spec", "fit").is_disabled(), "Whole view is enabled once zoomed"
             pg.screenshot(path=SH + "81_zoomed.png")
             bar(pg, ".pnl.spec", "fit"); pg.wait_for_timeout(600)
             assert pg.evaluate(f"E.panels[{i}].zoom===null")

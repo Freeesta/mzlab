@@ -31,8 +31,8 @@ try:
             a = pg.evaluate(SH); b.click(); wait_for_js(pg, f"{XP}.smooth === false && {SH} !== {json.dumps(a)}")
             assert b.get_attribute("aria-pressed") == "false" and "on" not in b.get_attribute("class").split() and pg.evaluate("E.panels.find(p=>p.type==='xic').smooth") is False
             assert pg.evaluate(SH) != a, "the trace changes"
-            assert pg.get_attribute(f'{C} [data-a=smooth]', "aria-pressed") == "true", "state per panel"
-            b.click(); wait_for_js(pg, f"{XP}.smooth === true")
+            assert bar_loc(pg, C, "smooth").get_attribute("aria-pressed") == "true", "state per panel"
+            bar_loc(pg, X, "smooth").click(); wait_for_js(pg, f"{XP}.smooth === true")
         step("Smoothing: right-hand button, aria-pressed, effect on the trace, per panel", smooth)
         def log():
             b = bar_loc(pg, X, "log"); assert pg.locator("#pbar [data-a=log]").count() == 1 and b.get_attribute("aria-label") == "Log scale" and b.get_attribute("title") == "Logarithmic scale" and b.get_attribute("aria-pressed") == "false"
@@ -40,12 +40,12 @@ try:
             b.click(); wait_for_js(pg, f"{XP}.log === true")
             wait_for_js(pg, "document.querySelector('#pbar [data-a=log]').getAttribute('aria-pressed') === 'true'")      # the bar mirrors the state a frame later
             assert b.get_attribute("aria-pressed") == "true" and pg.evaluate("E.panels.find(p=>p.type==='xic').log") is True
-            assert pg.get_attribute(f'{C} [data-a=log]', "aria-pressed") == "false"
-            b.click(); wait_for_js(pg, f"{XP}.log === false"); assert pg.evaluate("E.panels.find(p=>p.type==='xic').log") is False
+            assert bar_loc(pg, C, "log").get_attribute("aria-pressed") == "false"
+            bar_loc(pg, X, "log").click(); wait_for_js(pg, f"{XP}.log === false"); assert pg.evaluate("E.panels.find(p=>p.type==='xic').log") is False
             pg.click(f'{X} [data-a=cpar]'); assert pg.locator(f'{X} .cpop [data-o=log]').count() == 0, "log is not in the popover"; pg.click(f'{X} [data-a=cpar]')
         step("Log: right-hand button, out of the popover", log)
         def order():
-            n = pg.evaluate("[...document.querySelectorAll('.pnl.xic .tbs [data-a]')].map(b=>b.dataset.a).join()")
+            bar_loc(pg, X, "smooth"); n = pg.evaluate("[...document.querySelectorAll('#pbar [data-a]')].map(b=>b.dataset.a).join()")
             assert "smooth,log" in n and n.index("iauto") < n.index("smooth") and n.index("log") < n.index("dl"), n
         step("order …, integration, Smoothing, Log, …, download", order)
         def rng():

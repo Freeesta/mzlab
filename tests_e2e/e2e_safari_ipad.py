@@ -158,9 +158,9 @@ try:
             assert not left, f"still open after a tap outside them: {left}"
             # a tap that comes before any timer of the page has run (a busy page) closes them too; the touch that opened one does not close it
             TAP = "document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))"
-            bad = []; SP = "E.panels.find(q => q.type === 'spec' && q.el.querySelector('[data-a=par]'))"
+            bad = []; SP = "E.panels.find(q => q.type === 'spec' && !q.uv)"
             for sel, opener in (("#colpop", "colorFile(E.files[0], { clientX: 300, clientY: 200 })"), ("#fpop", "fileMenu(document.querySelector('.pnl .hd button'))"),
-                                ("#uipset", "uipOpen(document.getElementById('np-set'))"), (".pnl > .sp-pop", f"(q => specParams(q, q.el.querySelector('[data-a=par]')))({SP})"),
+                                ("#uipset", "uipOpen(document.getElementById('np-set'))"), (".pnl > .sp-pop", f"(q => {{ setActive(q); specParams(q, AZIONI.btn(q, 'par') || q.el.querySelector('.hd')); }})({SP})"),
                                 (".arrange-menu", "(q => arrOpenMenu(q, q._grip))(E.panels.find(q => q._grip))")):
                 shut = f"arrCloseMenu(false); document.querySelector({sel!r})?.remove()"          # the menu of «side by side» keeps a reference: closed by its own function
                 quick = pg.evaluate(f"(() => {{ {opener}; {TAP}; const o = !!document.querySelector({sel!r}); {shut}; return o; }})()")

@@ -1,5 +1,5 @@
 """Panel headers (HR): one low row, never wrapped or cut at 1280/1440/1680 px, at 700/900/1200 px, with the drawer open or pinned and on iPad
-(1024×1366 and 1366×1024, also rotating); below the usable width the groups go into the «⋯» menu (and come back with the space); the chart stays at least 100 px tall."""
+(1024×1366 and 1366×1024, also rotating); below the usable width the header controls go into the «⋯» menu (and come back with the space); the tool buttons live only in the shared bar; the chart stays at least 100 px tall."""
 # covers: mzlab/web/banco.js, mzlab/web/pannelli.js
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -84,17 +84,19 @@ try:
             assert pg.evaluate(f"{sel}.querySelector('.hmore').hidden")
             pg.set_viewport_size({"width": 1680, "height": 900}); settle(pg)
             assert pg.evaluate(f"{sel}.querySelector('[data-a=more]').hidden && {sel}.querySelector('.hmore').children.length===0"), "with room again everything is back in the header"
-        step("narrow: groups go into «⋯» (opens, closes with Esc, comes back with room); 1200, 900, 700 px", strette)
+        step("narrow: header controls go into «⋯» (opens, closes with Esc, comes back with room); 1200, 900, 700 px", strette)
 
         def smoothing():
             cid = pg.evaluate("E.panels.find(p=>p.type==='chrom').id")
-            b = f"E.panels.find(p=>p.id=={cid}).el.querySelector('[data-a=smooth]')"
+            P = f"E.panels.find(p=>p.id=={cid})"; b = f"AZIONI.btn({P}, 'smooth')"
+            assert pg.evaluate(f"!{P}.el.querySelector('[data-a=smooth]')"), "no tool button in the panel header"
+            pg.evaluate(f"setActive({P})"); wait_for_js(pg, f"!!{b}")      # the button is in the shared bar, which shows the selected panel
             assert pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "true" and pg.evaluate(f"{b}.tagName") == "BUTTON"
             pg.evaluate(f"E.active=E.panels.find(p=>p.id=={cid}); BARRA.commands.find(c=>c.id==='smooth').run()"); wait_for_js(pg, f"E.panels.find(p=>p.id=={cid}).smooth===false")
             assert pg.evaluate(f"E.panels.find(p=>p.id=={cid}).smooth") is False and pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "false"
             pg.evaluate(f"{b}.click()"); wait_for_js(pg, f"E.panels.find(p=>p.id=={cid}).smooth===true")
             assert pg.evaluate(f"E.panels.find(p=>p.id=={cid}).smooth") is True and pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "true"
-        step("Smoothing: a button, also reachable from the palette command", smoothing)
+        step("Smoothing: a button of the bar, also reachable from the palette command", smoothing)
 
         def drawer_states():
             for w in (1280, 1440, 1680):

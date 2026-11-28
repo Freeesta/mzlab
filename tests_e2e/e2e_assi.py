@@ -36,8 +36,9 @@ try:
             bar(pg, ".pnl.spec", "lock"); wait_for_js(pg, SPEC + ".lock")
             assert pg.evaluate(f"!!{SPEC}.lock")
             lk = pg.evaluate(f"(()=>{{const s={SPEC};return Object.keys(s.lock)}})()"); assert "x0" not in lk and "ymax" in lk, lk
-            b = pg.evaluate(f"(()=>{{const s={SPEC},e=s.el.querySelector('[data-a=lock]'),c=s.cv.getBoundingClientRect(),r=e.getBoundingClientRect();return {{bar:!!e.closest('.tbs,.hmore'),pressed:e.getAttribute('aria-pressed'),on:e.classList.contains('on'),label:!!e.getAttribute('aria-label'),above:r.bottom<=c.top+1}}}})()")
-            assert b["bar"] and b["pressed"] == "true" and b["on"] and b["label"] and b["above"], b          # in the button bar, never over the plot or the y axis numbers
+            bar_loc(pg, ".pnl.spec", "lock")
+            b = pg.evaluate(f"(()=>{{const s={SPEC},e=document.querySelector('#pbar [data-a=lock]'),c=s.cv.getBoundingClientRect(),r=e.getBoundingClientRect();return {{bar:!!e.closest('#pbar')&&!s.el.querySelector('[data-a=lock]'),pressed:e.getAttribute('aria-pressed'),on:e.classList.contains('on'),label:!!e.getAttribute('aria-label'),above:r.bottom<=c.top+1}}}})()")
+            assert b["bar"] and b["pressed"] == "true" and b["on"] and b["label"] and b["above"], b          # in the panel bar only, never over the plot or the y axis numbers
         step("lock: y only, button in the panel bar", lock_y_only)
         def no_yz():
             assert pg.evaluate("document.querySelectorAll('[data-a=yz]').length") == 0

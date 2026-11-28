@@ -1,5 +1,5 @@
-"""Spectrum bar: XIC of several overlaid files = one panel with one trace per file, tooltip «XIC of N files», active file in bold; «Follows» as a symbol;
-overlay as a toggle (disabled with one file); title «MS» + level in superscript, time without «RT»; bar without truncation from 700 to 2000 px."""
+"""Spectrum panel: XIC of several overlaid files = one panel with one trace per file, tooltip «XIC of N files», active file in bold; «Follows» as a symbol;
+overlay as a toggle (disabled with one file); title «MS» + level in superscript, time without «RT»; panel header without truncation from 700 to 2000 px."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -40,8 +40,9 @@ try:
         step("follow is a symbol with aria-label and tooltip, the menu opens", follow)
         def xic_many():
             ps = pg.evaluate(PEAKS % SPEC); t = ps[1]
-            tip = pg.evaluate(f"{SPEC}.el.querySelector('[data-a=xicb]').title"); print(tip); assert tip == TT("xicbtn.n", "{n:2}"), tip
-            pg.evaluate(f"{SPEC}.el.querySelector('[data-a=xicb]').click()")
+            pg.evaluate(f"setActive({SPEC})"); wait_for_js(pg, f"!!AZIONI.btn({SPEC}, 'xicb')")       # the tool buttons live in the shared bar, which shows the selected panel
+            tip = pg.evaluate(f"AZIONI.btn({SPEC}, 'xicb').title"); print(tip); assert tip == TT("xicbtn.n", "{n:2}"), tip
+            pg.evaluate(f"AZIONI.btn({SPEC}, 'xicb').click()")
             pg.mouse.move(t["x"], t["y"]); pg.mouse.click(t["x"], t["y"]); ready(pg); frames(pg, 10)
             xs = pg.evaluate("E.panels.filter(p=>p.type==='xic').map(p=>[p.traces.length,p._a&&p._a.sr&&p._a.sr.length,p.leg.innerText,p.leg.querySelectorAll('.tg.act').length])"); print(xs)
             assert len(xs) == 1 and xs[0][1] == 2 and xs[0][3] == 1, xs
@@ -59,7 +60,7 @@ try:
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 8)
                 bad = pg.evaluate(f"(()=>{{const e={SPEC}.el,o=[];e.querySelectorAll('.hd .ttl,.hd .rtl,.hd .ctl button,.hd .ctl select').forEach(x=>{{if(x.offsetParent&&x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).textOverflow==='ellipsis')o.push(x.className||x.tagName)}});return o}})()")
                 assert not bad, (w, bad)
-        step("no truncated element in the bar between 700 and 2000 px", widths)
+        step("no truncated element in the panel header between 700 and 2000 px", widths)
         print([e for e in r.errs if e[0] != "console.warning"])
         assert not pg.evaluate("window.MZLAB_LR_MISS&&window.MZLAB_LR_MISS.length")
 finally:

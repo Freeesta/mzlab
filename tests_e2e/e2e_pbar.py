@@ -20,7 +20,7 @@ try:
         def on():
             wait_for_js(pg, "!document.querySelector('#pbar').hidden")
             assert pg.evaluate("document.querySelector('#pbar').getAttribute('role')") == "toolbar"
-            assert pg.evaluate(f"{ORD}[0].el.querySelector('.tbs .tbg [data-a=fit]').offsetParent===null"), "the header tool groups are hidden"
+            assert pg.evaluate("!document.querySelector('.pnl .tbs .tbg, .pnl .tbs [data-a=fit]')"), "no panel header has tool groups or copies of the tool buttons"
             assert pg.evaluate(f"{ORD}[0].el.querySelector('.x').offsetParent!==null"), "close stays in the header"
             h = pg.evaluate("document.querySelector('#pbar').offsetHeight"); assert h == 40, h
         step("the bar is always on; the header keeps close, has no tool groups", on)
@@ -55,7 +55,7 @@ try:
             pg.keyboard.press("1"); wait_for_js(pg, f"E.active===({ORD})[0]")
             ids = pg.evaluate("[...document.querySelectorAll('#pbar [data-a]')].map(b=>b.dataset.a)")
             for i in ("fit", "dl", "max", "smooth", "log", "tlink"): assert i in ids, (i, ids)
-            for i in ("fit", "dl", "smooth", "log", "tlink"): assert pg.evaluate(f"{ORD}[0].el.querySelector('.tbs [data-a={i}]').offsetParent===null"), i + " left the header"
+            for i in ("fit", "dl", "smooth", "log", "tlink"): assert pg.evaluate(f"!{ORD}[0].el.querySelector('[data-a={i}]')"), i + " left the header"
             assert pg.evaluate(f"{ORD}[0].el.querySelector('.tbs [data-a=max]').offsetParent!==null"), "expand stays in the header"
             assert pg.evaluate(f"!{ORD}[0].el.querySelector('.hmore [data-a=fit], .hmore [data-a=smooth]')"), "no tool in the overflow menu"
             bar(pg, ".pnl.chrom", "max"); wait_for_js(pg, "!!Q('.pnl.max')"); bar(pg, ".pnl.chrom", "max"); wait_for_js(pg, "!Q('.pnl.max')")

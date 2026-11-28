@@ -19,7 +19,8 @@ try:
         def menu():
             q = "document.querySelector('.pnl.mrm')"
             assert pg.evaluate(f"!{q}.querySelector('select[data-o=tr]')"), "second transitions selector still there"
-            assert pg.evaluate(f"!{q}.querySelector('[data-a=intf]') || {q}.querySelector('[data-a=intf]').hidden"), "extra integration target dropdown"
+            assert not pg.evaluate(f"!!{q}.querySelector('[data-a=intf]')"), "integration target dropdown in the header"
+            assert not bar_loc(pg, ".pnl.mrm", "intf").is_visible(), "extra integration target dropdown in the bar"
             assert not pg.evaluate(f"!!{q}.querySelector('select[data-o=fk]')"), "file counter dropdown"
             assert pg.evaluate(f"{q}.querySelector('.pn-t, .ptitle, header, .hd') ? {q}.textContent.includes('MRM transitions') === false : true"), "old panel title"
             pg.evaluate(f"{q}.querySelector('.canb').click()"); frames(pg, 2)
@@ -42,7 +43,7 @@ try:
             for m in ("stk", "cas"):
                 pg.evaluate(f"(() => {{ const p = E.panels.find(q => q.type === 'mrm'); p.mode = '{m}'; ctl(p); draw(p); p.imode = 'man'; }})()"); frames(pg, 2)
                 assert pg.evaluate(f"E.panels.find(q => q.type === 'mrm').mode") == m
-                pg.evaluate("(() => { const p = E.panels.find(q => q.type === 'mrm'); p.el.querySelector('[data-a=iauto]').click(); })()"); frames(pg, 2)
+                bar(pg, ".pnl.mrm", "iauto"); frames(pg, 2)
                 assert pg.evaluate("E.panels.find(q => q.type === 'mrm').mode") == "ovl", m
                 assert pg.evaluate("E.panels.find(q => q.type === 'mrm').el.querySelector('[data-o=mode]').value") == "ovl"
         step("integrate tool in stacked or cascade goes back to overlaid", stacked)

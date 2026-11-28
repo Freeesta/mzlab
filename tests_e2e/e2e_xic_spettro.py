@@ -15,11 +15,15 @@ def step(name, fn):
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 XP = "E.panels.find(p=>p.type==='xic')"
 def act():
-    """Select the full-scan spectrum: its XIC button is in the shared bar (the header copy is hidden)."""
+    """Select the full-scan spectrum: its XIC button is in the shared bar."""
     try:
         pg.evaluate(f"(() => {{ const q = {SPEC}; if (q) setActive(q); }})()")
         wait_for_js(pg, f"!{SPEC} || (document.querySelector('#pbar .pbchip') && document.querySelector('#pbar .pbchip').textContent.startsWith({SPEC}.num + ' '))")
     except NameError: pass
+def bar_of(page, expr, id):
+    """The #pbar button `id` of the panel given by the JS expression `expr` on `page` (selects the panel first)."""
+    page.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return bar_loc(page, ".pnl[data-e2e-pick]", id)
 r = Run(port=8878, wd="/tmp/wd78")
 try:
     with sync_playwright() as p:
@@ -117,22 +121,23 @@ try:
             return pg2.evaluate(f"(()=>{{const p={S1},q=p.cv.getBoundingClientRect(),a=p._a,d=a.data[0].d;let b=0;d.mz.forEach((v,i)=>{{if(d.y[i]>d.y[b])b=i}});return {{mz:d.mz[b],x:q.left+a.X(d.mz[b]),y:q.top+a.Y(d.y[b])+6}}}})()")
         def esc_mode():
             fresh = pg2.evaluate("(()=>{const p=E.panels.find(q=>q.type==='spec'&&q.level===1);return p.id})()")
-            pg2.evaluate(f"E.panels.find(q=>q.id=={fresh}).el.querySelector('[data-a=xicb]').click()")
-            assert pg2.evaluate(f"E.panels.find(q=>q.id=={fresh}).el.querySelector('[data-a=xicb]').getAttribute('aria-pressed')") == "true"
+            fp = f"E.panels.find(q=>q.id=={fresh})"
+            bar_of(pg2, fp, "xicb").click()
+            assert bar_of(pg2, fp, "xicb").get_attribute("aria-pressed") == "true"
             pg2.keyboard.press("Escape")
-            assert pg2.evaluate(f"E.panels.find(q=>q.id=={fresh}).el.querySelector('[data-a=xicb]').getAttribute('aria-pressed')") == "false"
+            assert bar_of(pg2, fp, "xicb").get_attribute("aria-pressed") == "false"
         step("Esc leaves the mode «choose a peak»", esc_mode)
         def hr_extract():
-            pk = hr_peak(); pg2.click(f"{S1}.el".replace(S1 + ".el", "[data-a=xicb]") if False else "[data-a=xicb] >> nth=0") if False else None
-            pg2.evaluate(f"{S1}.el.querySelector('[data-a=xicb]').click()"); pg2.mouse.click(pk["x"], pk["y"]); ready(pg2); wait_for_js(pg2, "!!document.querySelector('.xb-info')?.textContent")
-            lab = pg2.evaluate(f"{S1}.el.querySelector('[data-a=xicl]').textContent"); print(lab)
+            pk = hr_peak()
+            bar_of(pg2, S1, "xicb").click(); pg2.mouse.click(pk["x"], pk["y"]); ready(pg2); wait_for_js(pg2, "!!document.querySelector('.xb-info')?.textContent")
+            lab = bar_of(pg2, S1, "xicl").text_content(); print(lab)
             assert "\u00b1 5 ppm" in lab and "m/z" in lab, lab
             t = pg2.evaluate(f"{XP}.traces[0]"); assert t["ion"] and abs(t["mz"] - pk["mz"]) < 1e-4, t
             print(pg2.evaluate(f"[document.querySelector('.xb-info')?.textContent, PK.method, {XP}.ints.length, {XP}._a.sr.map(s=>[s.k,s.key,s.x.length]), {S1}.r0]"))
             assert pg2.evaluate(f"{XP}.ints.length") >= 1, "HR: the area comes with the XIC"
         step("HR: ion with ppm window, area at once", hr_extract)
         def hr_tol():
-            pg2.evaluate(f"{S1}.el.querySelector('[data-a=xicl]').click()"); pg2.fill("[data-f=tol]", "10"); pg2.press("[data-f=tol]", "Enter"); ready(pg2); wait_for_js(pg2, "!!document.querySelector('.xb-info')?.textContent")
+            bar_of(pg2, S1, "xicl").click(); pg2.fill("[data-f=tol]", "10"); pg2.press("[data-f=tol]", "Enter"); ready(pg2); wait_for_js(pg2, "!!document.querySelector('.xb-info')?.textContent")
             t = pg2.evaluate(f"{XP}.traces[0]"); assert t["ppm"] == 10 and t["label"].endswith("\u00b1 10 ppm"), t
             assert pg2.evaluate(f"{XP}.traces.length") == 1
             a = pg2.evaluate(f"HR.xicArgs(E.files[{KH}],{XP}.traces[0],{XP})"); assert abs(a[1] - t["mz"] * 10e-6) < 1e-9, a
@@ -144,7 +149,7 @@ try:
             has = pg2.evaluate(f"!!({S2}&&{S2}._a&&{S2}._a.lbls&&{S2}._a.lbls.length)")
             if not has: return
             pg2.evaluate(f"{S2}.cv.focus()"); pg2.keyboard.press("."); frames(pg2, 4)
-            assert pg2.evaluate(f"XICBTN.chosen({S2})") is None and pg2.evaluate(f"{S2}.el.querySelector('[data-a=xicb]').hidden"), "HR MS2: no XIC button, the keys choose nothing"
+            assert pg2.evaluate(f"XICBTN.chosen({S2})") is None and bar_of(pg2, S2, "xicb").is_hidden(), "HR MS2: no XIC button, the keys choose nothing"
         step("HR: the MS2 spectrum has no XIC button and the keys choose nothing", hr_ms2)
         step("STATO.verifica() is empty", lambda: (lambda v: v == [] or v is None or (_ for _ in ()).throw(AssertionError(v)))(pg2.evaluate("window.STATO&&STATO.verifica?STATO.verifica():[]")))
         assert not pg.evaluate("window.MZLAB_LR_MISS&&window.MZLAB_LR_MISS.length"), pg.evaluate("window.MZLAB_LR_MISS")

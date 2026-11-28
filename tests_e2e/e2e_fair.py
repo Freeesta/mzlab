@@ -12,6 +12,10 @@ def step(name, fn):
 D = synth("fair")
 S2 = "E.panels.find(p=>p.dda!=null)"
 TRIO = "(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full'),s1=E.panels.find(p=>p.type==='spec'&&p.link===c.id);return {c,s1}})()"
+def bar_of(pg, expr, id):
+    """The #pbar button `id` of the panel given by the JS expression `expr` (selects it first)."""
+    pg.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return bar_loc(pg, ".pnl[data-e2e-pick]", id)
 r = Run(wd="/tmp/wdfair")
 try:
     with sync_playwright() as p:
@@ -21,7 +25,7 @@ try:
         def open_dl():
             # the MassBank record and the SIRIUS file are in the download menu of the panel (download: true in fair.js), not in the right-click menu
             pg.evaluate("(()=>{const s=" + S2 + ";s.el.scrollIntoView({block:'center'})})()")
-            pg.evaluate("(()=>{const s=" + S2 + ";s.el.querySelector('[data-a=\"dl\"]').click()})()")
+            bar_of(pg, S2, "dl").click()
             pg.wait_for_timeout(400)
         def menu():
             open_dl()
