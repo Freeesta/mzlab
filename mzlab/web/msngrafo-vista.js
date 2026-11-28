@@ -357,7 +357,10 @@ function drawNode(/** @type {Element} */ g, /** @type {any} */ j, /** @type {any
   const aria = [shown].concat(m.aria.slice(1), hiddenBelow ? [t("msngrafo.v.aria.collapsed", { n: hiddenBelow })] : []);
   const box = el("g", { class: "ig-node" + (isSel ? " sel" : "") + (hot ? " hot" : "") + (n.isolated ? " iso" : "") + (x.common ? " common" : ""), "data-id": n.id, tabindex: -1, role: "button", transform: `translate(${b.x},${b.y})`,
     "aria-pressed": String(isSel), "aria-label": aria.join(", ") }, g);
-  box.appendChild(Object.assign(document.createElementNS(NS, "title"), { textContent: nodeTip(j, n, x) }));
+  // aria-hidden: the tooltip must not count as the visible text of the box (the name already says it; WCAG 2.5.3)
+  const tip = Object.assign(document.createElementNS(NS, "title"), { textContent: nodeTip(j, n, x) });
+  tip.setAttribute("aria-hidden", "true");
+  box.appendChild(tip);
   el("rect", { width: b.w, height: b.h, rx: 6, class: "ig-box", "stroke-dasharray": n.isolated ? "0" : "5 3" }, box);
   if (x.common) {
     el("rect", { x: 3, y: 3, width: b.w - 6, height: b.h - 6, rx: 4, class: "ig-box2" }, box);
@@ -378,6 +381,8 @@ function drawNode(/** @type {Element} */ g, /** @type {any} */ j, /** @type {any
     const s = inline(box, drawingText, { x: (b.w - DW) / 2, y: y - 6, width: DW, height: DH, "aria-hidden": "true", class: "ig-thumb" });
     if (s && !isRoot) el("text", { x: 8, y: y + DH + 6, class: "ig-hyp" }, box, t("msngrafo.v.hyp"));
   }
+  // The texts of the box are separate SVG elements with no space between them, so the visible text reads "80.8 %MS2C9H16..." while the name has spaces; a space after each one makes the two agree (WCAG 2.5.3).
+  for (const c of [...box.children]) if (c.tagName === "text") c.after(document.createTextNode(" "));
 }
 
 /**
