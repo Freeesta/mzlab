@@ -261,6 +261,13 @@ function el(/** @type {string} */ tag, /** @type {Record<string, string | number
 }
 
 /** A text made of runs: plain text, subscript digits and superscript charge in tspans. @param {{ t: string, k: string }[]} parts */
+/** A tooltip `<title>` hidden from assistive technology and from axe's visible text: the name of the box already says it, and a tooltip must not count as text the box shows (WCAG 2.5.3). */
+function tipEl(/** @type {string} */ text) {
+  const e = Object.assign(document.createElementNS(NS, "title"), { textContent: text });
+  e.setAttribute("aria-hidden", "true");
+  return e;
+}
+
 function runs(/** @type {Element} */ parent, /** @type {Record<string, string | number>} */ at, /** @type {{ t: string, k: string }[]} */ parts) {
   const e = el("text", at, parent);
   for (const p of parts) {
@@ -357,18 +364,15 @@ function drawNode(/** @type {Element} */ g, /** @type {any} */ j, /** @type {any
   const aria = [shown].concat(m.aria.slice(1), hiddenBelow ? [t("msngrafo.v.aria.collapsed", { n: hiddenBelow })] : []);
   const box = el("g", { class: "ig-node" + (isSel ? " sel" : "") + (hot ? " hot" : "") + (n.isolated ? " iso" : "") + (x.common ? " common" : ""), "data-id": n.id, tabindex: -1, role: "button", transform: `translate(${b.x},${b.y})`,
     "aria-pressed": String(isSel), "aria-label": aria.join(", ") }, g);
-  // aria-hidden: the tooltip must not count as the visible text of the box (the name already says it; WCAG 2.5.3)
-  const tip = Object.assign(document.createElementNS(NS, "title"), { textContent: nodeTip(j, n, x) });
-  tip.setAttribute("aria-hidden", "true");
-  box.appendChild(tip);
+  box.appendChild(tipEl(nodeTip(j, n, x)));
   el("rect", { width: b.w, height: b.h, rx: 6, class: "ig-box", "stroke-dasharray": n.isolated ? "0" : "5 3" }, box);
   if (x.common) {
     el("rect", { x: 3, y: 3, width: b.w - 6, height: b.h - 6, rx: 4, class: "ig-box2" }, box);
-    el("text", { x: b.w - 36, y: 17, class: "ig-com", "text-anchor": "end" }, box, `×${x.incoming}`).appendChild(Object.assign(document.createElementNS(NS, "title"), { textContent: t("msngrafo.v.common", { n: x.incoming }) }));
+    el("text", { x: b.w - 36, y: 17, class: "ig-com", "text-anchor": "end" }, box, `×${x.incoming}`).appendChild(tipEl(t("msngrafo.v.common", { n: x.incoming })));
   }
   el("text", { x: 8, y: 17, class: "ig-mz" }, box, mzText);
   el("text", { x: 8, y: 31, class: "ig-lvl" }, box, lvText);
-  if (m.amb) el("path", { d: `M${b.w - 16},8 l5,9 l-10,0 z`, class: "ig-amb" }, box).appendChild(Object.assign(document.createElementNS(NS, "title"), { textContent: t("msngrafo.amb") }));
+  if (m.amb) el("path", { d: `M${b.w - 16},8 l5,9 l-10,0 z`, class: "ig-amb" }, box).appendChild(tipEl(t("msngrafo.amb")));
   let y = 48;
   m.lines.forEach(l => {
     const row = runs(box, { x: 8, y, class: "ig-cand" + (l.on ? " on" : "") }, [...l.parts, { t: `  ${l.ppm}`, k: "n" }]);
