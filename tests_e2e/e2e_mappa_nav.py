@@ -89,6 +89,7 @@ try:
             btns = pg.evaluate("[...document.querySelectorAll('#pbar [data-a=mapzin],#pbar [data-a=mapzout],#pbar [data-a=maphelp]')].filter(b=>!b.hidden).map(b=>[b.dataset.a,b.getAttribute('aria-label'),b.title])")
             assert [b[0] for b in btns] == ["mapzin", "mapzout", "maphelp"], btns
             assert all(b[1] for b in btns), btns
+            assert pg.evaluate("!document.querySelector('.pnl.map .mznav, .pnl.map [data-nav]')"), "the header of the map keeps no zoom buttons"
             zoom_in(); bar(pg, ".pnl.map", "fit"); wait_for_js(pg, ZNULL); assert z() == [None, None]
             bar(pg, ".pnl.map", "mapzin"); wait_for_js(pg, ZSET); zz = z(); assert zz[0] and zz[1], zz
             bar(pg, ".pnl.map", "mapzout"); changed(zz)
