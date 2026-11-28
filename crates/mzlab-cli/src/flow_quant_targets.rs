@@ -23,9 +23,11 @@ fn with_ion_params(mut params: Vec<Param>) -> Vec<Param> {
             .tip("Add the ion-scale columns: area, height and Poisson S/N in ions, with each file's factor."),
         Param::choice("scan_type", "Scan type (ions)", &["auto", "ems", "epi", "q1", "sim", "other"]).default_str("auto")
             .doc("The scan type that sets the time of a point (ions on): auto reads it from the scans of each file")
+            .tip("Scan type that sets the time of a point; auto reads it from the scans of each file.")
             .advanced(),
         Param::number("fill_ms", "Fill time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
-            .doc("Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used"),
+            .doc("Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used")
+            .tip("Fill time of an ems or epi scan; 0 means not given, so the file's ion quantum is used."),
         Param::number("dwell_ms", "Dwell time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
             .doc("Dwell time of a sim scan (ions on); 0 = not given"),
         Param::number("scan_s", "Q1 scan time (ions)").min(0.0).default_num(0.0).unit("s").advanced()
