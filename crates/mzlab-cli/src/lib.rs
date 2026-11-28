@@ -204,7 +204,6 @@ mod manual_table_cmd;
 mod method_cmd;
 mod mol_cut_cmd;
 mod mol_label_cmd;
-mod mol_parent_cmd;
 mod mol_search_cmd;
 #[cfg(test)]
 mod msn_figure_tests;

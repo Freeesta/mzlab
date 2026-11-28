@@ -120,37 +120,8 @@ pub fn parent_json(request: &str) -> Result<String> {
     o.raw(",\"formula\":").str(formula).raw(",\"charge\":").int(charge);
     o.raw(",\"mass\":").opt(mass.map(|m| round(m, 6))).raw(",\"average\":");
     o.opt(d.get("analysis").and_then(|a| a.get("average")).and_then(Value::f64));
-    let mut leading: Vec<String> = Vec::new();
-    if charge == 0 {
-        let ion = adduct.unwrap_or(DEFAULT_ADDUCT);
-        choices.push(note("adduct", &format!("{ion} ({})", if adduct.is_some() { "given" } else { "default of the steps" })));
-        o.raw(",\"adduct\":").str(ion);
-        o.raw(",\"adducts\":");
-        leading = adducts_out(&mut o, formula)?;
-        choices.push(note("adducts", "the common adducts of the adduct table, per polarity"));
-    } else {
-        warnings.push(note("charged", "the structure is an ion: no adduct is added, the m/z is that of the ion itself (analysis/1 of mol measure)"));
-        o.raw(",\"adduct\":null,\"adducts\":{\"positive\":[],\"negative\":[]}");
-    }
-    o.raw(",\"isotopes\":[");
-    for (i, a) in leading.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" });
-        isotopes_out(&mut o, formula, a)?;
-    }
-    o.raw("]");
-    if !leading.is_empty() {
-        choices.push(note("isotopes", "unit-resolution pattern of the first common adduct of each polarity"));
-    }
-    o.raw(",\"predicted\":{\"logp\":{\"value\":").opt(d.get("logp").and_then(Value::f64));
-    o.raw(",\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":");
-    match smiles.as_deref().and_then(|_| Graph::from_record(&drawn.mol, true).ok()) {
-        Some(g) => pka_out(&mut o, &g)?,
-        None => {
-            warnings.push(note("pka", "no ionisable groups listed: the structure graph could not be built"));
-            o.raw("null");
-        }
-    }
-    o.raw("}");
+    adducts_isotopes(&mut o, formula, charge, adduct, &mut choices, &mut warnings)?;
+    predicted_out(&mut o, &d, &drawn.mol, smiles.is_some(), &mut warnings)?;
     o.raw(",\"rt\":").opt(rt);
     o.raw(",\"ms2\":");
     match &ms2 {
@@ -167,6 +138,47 @@ pub fn parent_json(request: &str) -> Result<String> {
     notes(&mut o, "warnings", &warnings);
     o.raw("}");
     Ok(o.0)
+}
+
+/// `adduct`, `adducts` and `isotopes` of the card: an ion gets no adduct, a neutral molecule the common ones and the pattern of the leading ion of each polarity.
+fn adducts_isotopes(o: &mut Out, formula: &str, charge: i64, adduct: Option<&str>, choices: &mut Vec<Note>, warnings: &mut Vec<Note>) -> Result<()> {
+    let mut leading: Vec<String> = Vec::new();
+    if charge == 0 {
+        let ion = adduct.unwrap_or(DEFAULT_ADDUCT);
+        choices.push(note("adduct", &format!("{ion} ({})", if adduct.is_some() { "given" } else { "default of the steps" })));
+        o.raw(",\"adduct\":").str(ion);
+        o.raw(",\"adducts\":");
+        leading = adducts_out(o, formula)?;
+        choices.push(note("adducts", "the common adducts of the adduct table, per polarity"));
+    } else {
+        warnings.push(note("charged", "the structure is an ion: no adduct is added, the m/z is that of the ion itself (analysis/1 of mol measure)"));
+        o.raw(",\"adduct\":null,\"adducts\":{\"positive\":[],\"negative\":[]}");
+    }
+    o.raw(",\"isotopes\":[");
+    for (i, a) in leading.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        isotopes_out(o, formula, a)?;
+    }
+    o.raw("]");
+    if !leading.is_empty() {
+        choices.push(note("isotopes", "unit-resolution pattern of the first common adduct of each polarity"));
+    }
+    Ok(())
+}
+
+/// `predicted`: logP and the ionisable groups, both marked as predictions.
+fn predicted_out(o: &mut Out, d: &Value, mol: &mzlab_mol::Mol, has_smiles: bool, warnings: &mut Vec<Note>) -> Result<()> {
+    o.raw(",\"predicted\":{\"logp\":{\"value\":").opt(d.get("logp").and_then(Value::f64));
+    o.raw(",\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":");
+    match has_smiles.then(|| Graph::from_record(mol, true).ok()).flatten() {
+        Some(g) => pka_out(o, &g)?,
+        None => {
+            warnings.push(note("pka", "no ionisable groups listed: the structure graph could not be built"));
+            o.raw("null");
+        }
+    }
+    o.raw("}");
+    Ok(())
 }
 
 /// The common adducts of each polarity as `{"positive": [...], "negative": [...]}`; the first of each polarity is returned (its isotope pattern is listed).
