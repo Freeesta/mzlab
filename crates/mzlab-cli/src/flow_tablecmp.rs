@@ -46,3 +46,7 @@ fn run_text(r: &FileRunner, job: &Job, engine: TextFn) -> Result<Artifact> {
     )?;
     write_made(r, job, text, DataType::Report)
 }
+
+#[cfg(test)]
+#[path = "flow_kinclass_tests.rs"]
+mod kinclass_tests;
