@@ -170,6 +170,7 @@ pub mod rawxic;
 mod rawxic_judge;
 pub mod rawxic_trace;
 pub mod ionscale;
+pub mod quant_ions;
 pub mod ionfacts;
 mod specsum;
 mod specpeak;

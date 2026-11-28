@@ -7,8 +7,9 @@ use mzlab_core::json::round;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use mzlab_core::routes::Routes;
 
+use super::offsets::GroupOffset;
 use super::params::{OffsetMode, Params, RtRef};
-use super::run::{peak_in, warn, Choice, GroupOffset, Row};
+use super::run::{peak_in, warn, Choice, Row};
 use super::targets::{Role, Target};
 
 /// What the internal reference said in one file: where its apex was looked for, where it was found and the shift applied to every window.

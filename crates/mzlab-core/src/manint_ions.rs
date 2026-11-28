@@ -8,6 +8,7 @@ use crate::ionscale::{Facts, ScanKind, Source};
 use crate::ionstat::{measure, FloorAsk, FloorParams, OneIon};
 use crate::ionstat_ions::{measure_ions, IonsAsk};
 use crate::json::{round, Out};
+use crate::quant_ions::cycle_s;
 
 /// The header cells added with `--ions`, after every other column.
 pub const IONS_HEAD: &str =
@@ -91,22 +92,6 @@ struct At {
     source: &'static str,
     noise_cps: Option<f64>,
     sn: Option<f64>,
-}
-
-/// The median spacing (s) of the points inside the window, else of the whole trace: the cycle one point stands for.
-fn cycle_s(t: &[f64], a: f64, b: f64) -> Option<f64> {
-    let gaps = |lo: f64, hi: f64| -> Vec<f64> {
-        t.windows(2)
-            .filter(|w| w[0] >= lo && w[1] <= hi && w[1] > w[0])
-            .map(|w| (w[1] - w[0]) * 60.0)
-            .collect()
-    };
-    let mut g = gaps(a, b);
-    if g.is_empty() {
-        g = gaps(f64::NEG_INFINITY, f64::INFINITY);
-    }
-    crate::sortc::by(&mut g, |x, y| x.total_cmp(y));
-    g.get(g.len() / 2).copied()
 }
 
 impl Ions {

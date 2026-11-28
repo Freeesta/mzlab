@@ -2,6 +2,7 @@
 //! browser sends: one reader for the three, so a value means the same everywhere. A value out of its range is refused, never clamped.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::ionscale::{Facts, ScanKind};
 use mzlab_core::json::Value;
 use mzlab_core::mzcal::Spec;
 
@@ -54,6 +55,11 @@ pub struct Params {
     pub rt_ref_text: String,
     /// Half-width, minutes, added to each side of the reference window where its apex is looked for (`rt_ref` on).
     pub rt_span: f64,
+    /// The opt-in ion scale: area, height and S/N in ions next to the cps ones, one factor per file and polarity (`quant_ions`).
+    pub ions: bool,
+    /// The scan type named (`None`: read from the scans of each file) and the method values given (a field left out gives the data estimate).
+    pub scan_type: Option<ScanKind>,
+    pub facts: Facts,
 }
 
 impl Default for Params {
@@ -74,6 +80,9 @@ impl Default for Params {
             rt_ref: RtRef::Off,
             rt_ref_text: "off".into(),
             rt_span: 0.6,
+            ions: false,
+            scan_type: None,
+            facts: Facts::default(),
         }
     }
 }
@@ -193,10 +202,53 @@ impl Params {
                         .filter(|x| (0.05..=5.0).contains(x))
                         .ok_or_else(|| bad(k, &t))?
                 }
+                "ions" | "scan_type" | "fill_ms" | "dwell_ms" | "scan_s" | "step_da"
+                | "mass_lo" | "mass_hi" => p.set_ion_key(k, &t)?,
                 _ => return Err(bad(k, &t)),
             }
         }
+        // a scan type or a method value says how to read the ion scale: without the opt-in it would be dropped without a word
+        if !p.ions && (p.scan_type.is_some() || p.facts != Facts::default()) {
+            return Err(Error::new("err.quant.targets.needsIons"));
+        }
         Ok(p)
+    }
+
+    /// One key of the ion scale: the opt-in, the scan type, or a method time (0 = not given, a negative or non-numeric value is refused).
+    fn set_ion_key(&mut self, k: &str, t: &str) -> Result<()> {
+        match k {
+            "ions" => {
+                self.ions = match t.to_lowercase().as_str() {
+                    "true" | "1" | "yes" => true,
+                    "false" | "0" | "no" | "" => false,
+                    _ => return Err(bad(k, t)),
+                }
+            }
+            "scan_type" => {
+                self.scan_type = match t {
+                    "" | "auto" => None,
+                    v => Some(ScanKind::parse(v).ok_or_else(|| bad(k, t))?),
+                }
+            }
+            _ => {
+                let v = t.parse::<f64>().ok().filter(|x| x.is_finite() && *x >= 0.0);
+                let v = Some(v.ok_or_else(|| bad(k, t))?).filter(|x| *x > 0.0);
+                match k {
+                    "fill_ms" => self.facts.fill_ms = v,
+                    "dwell_ms" => self.facts.dwell_ms = v,
+                    "scan_s" => self.facts.scan_s = v,
+                    "step_da" => self.facts.step_da = v,
+                    "mass_lo" => self.facts.mass_lo = v,
+                    _ => self.facts.mass_hi = v,
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The question of the ion scale (`quant_ions`): the scan type named and the method values, `None` without the opt-in.
+    pub fn ions_ask(&self) -> Option<(Option<ScanKind>, Facts)> {
+        self.ions.then_some((self.scan_type, self.facts))
     }
 
     /// The offset as the text the parameter takes (`0`, `0.24`, `auto`, `auto:MZ@RT`).

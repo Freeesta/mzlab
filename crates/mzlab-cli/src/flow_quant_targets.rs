@@ -11,6 +11,36 @@ use crate::flow::{all_inputs, io, read_one, Exec, FileRunner, Made};
 
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[("quant.targets", Exec::Made(targets_job))];
 
+/// The ion-scale parameters (opt-in `ions`, the scan type and the method values), placed after `rt_span`.
+fn with_ion_params(mut params: Vec<Param>) -> Vec<Param> {
+    let at = params
+        .iter()
+        .position(|p| p.name == "rt_span")
+        .map_or(params.len(), |i| i + 1);
+    let ion = vec![
+        Param::boolean("ions", "Ion scale").default_bool(false)
+            .doc("Also write area, height and S/N in ions (area_ions, height_ions, sn_ions) with the factor of each file and polarity (ions_per_cps, ion_source, ion_scan_type); the cps columns do not change. The factor is the time of a point from the method values below, else 1 / the ion quantum of the file; the log says which, per file")
+            .tip("Add the ion-scale columns: area, height and Poisson S/N in ions, with each file's factor."),
+        Param::choice("scan_type", "Scan type (ions)", &["auto", "ems", "epi", "q1", "sim", "other"]).default_str("auto")
+            .doc("The scan type that sets the time of a point (ions on): auto reads it from the scans of each file")
+            .advanced(),
+        Param::number("fill_ms", "Fill time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
+            .doc("Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used"),
+        Param::number("dwell_ms", "Dwell time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
+            .doc("Dwell time of a sim scan (ions on); 0 = not given"),
+        Param::number("scan_s", "Q1 scan time (ions)").min(0.0).default_num(0.0).unit("s").advanced()
+            .doc("Scan time of a q1 scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"),
+        Param::number("step_da", "Q1 step (ions)").min(0.0).default_num(0.0).unit("Da").advanced()
+            .doc("Step of a q1 scan (ions on); 0 = not given"),
+        Param::number("mass_lo", "Q1 range start (ions)").min(0.0).default_num(0.0).unit("Da").advanced()
+            .doc("Lowest mass of a q1 scan (ions on); 0 = not given"),
+        Param::number("mass_hi", "Q1 range end (ions)").min(0.0).default_num(0.0).unit("Da").advanced()
+            .doc("Highest mass of a q1 scan (ions on); 0 = not given"),
+    ];
+    params.splice(at..at, ion);
+    params
+}
+
 /// The descriptor of `quant.targets@1`.
 pub fn quant_targets_step() -> Step {
     Step {
@@ -24,7 +54,7 @@ pub fn quant_targets_step() -> Step {
             Port::new("log", DataType::Report, "Parameters, the m/z offset of every file with its evidence, automatic choices and warnings (quant-targets-log/1)")
                 .format("quant-targets-log/1"),
         ],
-        params: vec![
+        params: with_ion_params(vec![
             Param::number("da", "XIC half window").min(0.001).max(5.0).default_num(0.5).unit("Da").doc("Every trace sums the signal within this of the target m/z (after the offset)"),
             Param::number("min_sn", "Min. S/N").min(0.0).default_num(3.0)
                 .doc("A peak under this is reported with its numbers and flagged below_threshold; it does not count as detected"),
@@ -59,7 +89,7 @@ pub fn quant_targets_step() -> Step {
             Param::number("valley", "Valley depth").min(0.0).max(100.0).default_num(10.0).unit("%")
                 .doc("Two peaks are split when the valley between them is under this % of the lower apex (peak auto-lr)")
                 .advanced(),
-        ],
+        ]),
         runs_in: RunsIn {
             native: true,
             wasm: Some("quanttargets"),
@@ -69,6 +99,7 @@ pub fn quant_targets_step() -> Step {
             "err.quant.targets.table",
             "err.quant.targets.empty",
             "err.quant.targets.param",
+            "err.quant.targets.needsIons",
             "err.quant.targets.noFiles",
         ],
         ..Step::core(
