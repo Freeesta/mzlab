@@ -11,7 +11,7 @@ use mzlab_core::ionpattern::{ion_counts, unit_pattern};
 use mzlab_core::json::{self, round, Out, Value};
 
 use super::descriptors::descriptors_of;
-use super::draw::{draw, Note};
+use super::draw::{draw, Drawn, Note};
 use super::graph::Mol as Graph;
 use super::protomer;
 
@@ -75,25 +75,8 @@ fn note(key: &'static str, value: &str) -> Note {
     }
 }
 
-/// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required (the forms of `mol draw`;
-/// an InChI string alone is refused as there). `adduct` is the ion the steps use (default `[M+H]+`, one of the seven of `ion mz`); `rt` in minutes.
-/// Every automatic choice is listed in `choices`, every doubt in `warnings`.
-pub fn parent_json(request: &str) -> Result<String> {
-    let v = json::parse(request.as_bytes()).map_err(|_| request_err("the request is not JSON"))?;
-    if let Some((k, _)) = v
-        .entries()
-        .iter()
-        .find(|(k, _)| !KEYS.contains(&k.as_str()))
-    {
-        return Err(request_err(&format!("unknown key {k}")));
-    }
-    let text = |k: &str| {
-        v.get(k)
-            .and_then(Value::str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-    };
-    let spec = text("spec").ok_or_else(|| request_err("spec is required"))?;
+/// `rt` and `ms2` of the request, each checked.
+fn checked(v: &Value) -> Result<(Option<f64>, Option<Ms2<'_>>)> {
     let rt = match v.get("rt") {
         None | Some(Value::Null) => None,
         Some(x) => Some(
@@ -106,39 +89,12 @@ pub fn parent_json(request: &str) -> Result<String> {
         None | Some(Value::Null) => None,
         Some(x) => Some(ms2_of(x)?),
     };
-    let adduct = text("adduct");
-    if let Some(a) = adduct.filter(|a| elements::ion_mz(0.0, a).is_none()) {
-        return Err(Error::new("err.parent.adduct").with("adduct", a));
-    }
-    let mut req = Out::default();
-    req.raw("{\"spec\":").str(spec);
-    if let Some(db) = text("db") {
-        req.raw(",\"db\":").str(db);
-    }
-    req.raw("}");
-    let (drawn, _) = draw(&req.0)?;
-    let d = json::parse(descriptors_of(&drawn.mol)?.as_bytes())?;
-    let st = d.get("analysis").and_then(|a| a.get("structure"));
-    let field = |k: &str| st.and_then(|s| s.get(k));
-    let formula = field("formula").and_then(Value::str).unwrap_or("");
-    let charge = field("charge").and_then(Value::f64).unwrap_or(0.0) as i64;
-    let mass = field("mass").and_then(Value::f64);
-    let mut choices: Vec<Note> = Vec::new();
-    choices.extend(
-        drawn
-            .choices
-            .iter()
-            .filter(|n| n.key != "layout")
-            .map(|n| note(n.key, &n.value)),
-    );
-    let mut warnings: Vec<Note> = drawn
-        .warnings
-        .iter()
-        .map(|n| note(n.key, &n.value))
-        .collect();
-    let name = text("name").unwrap_or(drawn.title.trim());
-    // a SMILES the user gave stays as typed (what a hand-written parent file holds); any other input gets the SMILES of its record
-    let smiles = match drawn.kind {
+    Ok((rt, ms2))
+}
+
+/// A SMILES the user gave stays as typed (what a hand-written parent file holds); any other input gets the SMILES of its record.
+fn smiles_of(drawn: &Drawn, spec: &str) -> Option<String> {
+    match drawn.kind {
         "smiles" => Some(
             spec.strip_prefix("smiles:")
                 .unwrap_or(spec)
@@ -146,7 +102,92 @@ pub fn parent_json(request: &str) -> Result<String> {
                 .to_string(),
         ),
         _ => drawn.mol.to_smiles().ok(),
+    }
+}
+
+fn ms2_out(o: &mut Out, ms2: Option<&Ms2>) {
+    match ms2 {
+        Some(m) => {
+            o.raw("{\"file\":")
+                .str(m.file)
+                .raw(",\"sha256\":")
+                .str(m.sha256);
+            o.raw(",\"scan\":").int(m.scan as i64).raw("}");
+        }
+        None => {
+            o.raw("null");
+        }
+    }
+}
+
+fn check_keys(v: &Value) -> Result<()> {
+    match v
+        .entries()
+        .iter()
+        .find(|(k, _)| !KEYS.contains(&k.as_str()))
+    {
+        Some((k, _)) => Err(request_err(&format!("unknown key {k}"))),
+        None => Ok(()),
+    }
+}
+
+/// The request of `mol draw` for the spec (and the molecules database, if any).
+fn draw_request(spec: &str, db: Option<&str>) -> String {
+    let mut req = Out::default();
+    req.raw("{\"spec\":").str(spec);
+    if let Some(db) = db {
+        req.raw(",\"db\":").str(db);
+    }
+    req.raw("}");
+    req.0
+}
+
+/// The choices and warnings of the drawing, as the first notes of the card (the layout choice is of the picture, not of the card).
+fn source_notes(drawn: &Drawn) -> (Vec<Note>, Vec<Note>) {
+    let choices = drawn
+        .choices
+        .iter()
+        .filter(|n| n.key != "layout")
+        .map(|n| note(n.key, &n.value))
+        .collect();
+    (
+        choices,
+        drawn
+            .warnings
+            .iter()
+            .map(|n| note(n.key, &n.value))
+            .collect(),
+    )
+}
+
+/// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required (the forms of `mol draw`;
+/// an InChI string alone is refused as there). `adduct` is the ion the steps use (default `[M+H]+`, one of the seven of `ion mz`); `rt` in minutes.
+/// Every automatic choice is listed in `choices`, every doubt in `warnings`.
+pub fn parent_json(request: &str) -> Result<String> {
+    let v = json::parse(request.as_bytes()).map_err(|_| request_err("the request is not JSON"))?;
+    check_keys(&v)?;
+    let text = |k: &str| {
+        v.get(k)
+            .and_then(Value::str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
     };
+    let spec = text("spec").ok_or_else(|| request_err("spec is required"))?;
+    let (rt, ms2) = checked(&v)?;
+    let adduct = text("adduct");
+    if let Some(a) = adduct.filter(|a| elements::ion_mz(0.0, a).is_none()) {
+        return Err(Error::new("err.parent.adduct").with("adduct", a));
+    }
+    let (drawn, _) = draw(&draw_request(spec, text("db")))?;
+    let d = json::parse(descriptors_of(&drawn.mol)?.as_bytes())?;
+    let st = d.get("analysis").and_then(|a| a.get("structure"));
+    let field = |k: &str| st.and_then(|s| s.get(k));
+    let formula = field("formula").and_then(Value::str).unwrap_or("");
+    let charge = field("charge").and_then(Value::f64).unwrap_or(0.0) as i64;
+    let mass = field("mass").and_then(Value::f64);
+    let (mut choices, mut warnings) = source_notes(&drawn);
+    let name = text("name").unwrap_or(drawn.title.trim());
+    let smiles = smiles_of(&drawn, spec);
     choices.push(note(
         "smiles",
         if drawn.kind == "smiles" {
@@ -191,18 +232,7 @@ pub fn parent_json(request: &str) -> Result<String> {
     predicted_out(&mut o, &d, &drawn.mol, smiles.is_some(), &mut warnings)?;
     o.raw(",\"rt\":").opt(rt);
     o.raw(",\"ms2\":");
-    match &ms2 {
-        Some(m) => {
-            o.raw("{\"file\":")
-                .str(m.file)
-                .raw(",\"sha256\":")
-                .str(m.sha256);
-            o.raw(",\"scan\":").int(m.scan as i64).raw("}");
-        }
-        None => {
-            o.raw("null");
-        }
-    }
+    ms2_out(&mut o, ms2.as_ref());
     choices.push(note("predicted", "logP (Wildman-Crippen) and pKa (typical values of the groups) are predictions for the isolated molecule"));
     notes(&mut o, "choices", &choices);
     notes(&mut o, "warnings", &warnings);
