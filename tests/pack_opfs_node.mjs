@@ -3,10 +3,10 @@
 //   src: the campaign; app: its pack made by the command line (1 KiB parts); lost: a copy of app without part 5; cli-lost-out: the command line's unpack of lost.
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const [pkg, src, app, lost, cliLost, work] = process.argv.slice(2);
-const here = path.dirname(new URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));   // not .pathname: on Windows that is "/D:/..." and path.join doubles the drive
 fs.writeFileSync(path.join(work, "stub.mjs"), `import { createRequire } from "node:module"; export const load = async () => createRequire(import.meta.url)(${JSON.stringify(path.join(pkg, "mzlab_pack_wasm.js"))});`);
 const code = fs.readFileSync(path.join(here, "../mzlab/web/rust-pack.js"), "utf8").replace("./rust-msngrafo.js", pathToFileURL(path.join(work, "stub.mjs")).href);
 fs.writeFileSync(path.join(work, "rust-pack.mjs"), code);
