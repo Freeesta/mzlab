@@ -4,14 +4,16 @@
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{round, Value};
-use mzlab_core::mzcal::{Offset, Spec};
+use mzlab_core::quant_ions::FileScale;
 use mzlab_core::rawxic::tallest;
 use mzlab_core::routes::Routes;
 
 use super::gates;
+use super::ions::{self, RowIons};
+use super::offsets::{groups, offsets, reference, GroupOffset};
 use super::params::{OffsetMode, Params, RtRef};
 use super::rtref::{hints, measure, rt_choices, rt_reference, Hint, RtShift};
-use super::targets::{parse, Role, Target};
+use super::targets::{parse, Target};
 use super::text;
 
 /// The most files a caller reads at once: past a few, one disk only seeks between the files, and the memory budget is shared by them.
@@ -32,6 +34,8 @@ pub(crate) struct Row {
     pub offset: f64,
     /// Minutes the target's window was moved in this file (`rt_ref` on; 0 otherwise).
     pub rt_shift: f64,
+    /// The ion scale of the row (`ions` on): the factor of its file and polarity and the peak in ions.
+    pub ions: Option<RowIons>,
 }
 
 impl Row {
@@ -55,14 +59,6 @@ impl Row {
     }
 }
 
-/// The offset in force for one polarity group of one file.
-pub(crate) struct GroupOffset {
-    pub polarity: Option<i8>,
-    pub offset: Offset,
-    /// The reference row it was measured on (`offset = auto`).
-    pub reference: Option<String>,
-}
-
 pub(crate) struct FileLog {
     pub name: String,
     pub blank: bool,
@@ -74,6 +70,8 @@ pub(crate) struct FileLog {
     pub min_sn: Option<(String, f64)>,
     pub min_half: Option<(String, usize)>,
     pub rt: Option<RtShift>,
+    /// The ion-scale factor of each polarity group of the file with the log of its choice (`ions` on; empty otherwise).
+    pub scales: Vec<(Option<i8>, FileScale)>,
 }
 
 /// An automatic choice of the run: what, the value taken, why.
@@ -95,6 +93,7 @@ pub struct Outcome {
     names: Vec<String>,
     targets: Vec<Target>,
     rt_on: bool,
+    ions_on: bool,
 }
 
 impl Outcome {
@@ -106,58 +105,9 @@ impl Outcome {
             &self.targets,
             &self.log,
             self.rt_on,
+            self.ions_on,
         )
     }
-}
-
-/// The polarity groups of the targets in first-seen order.
-fn groups(targets: &[Target]) -> Vec<Option<i8>> {
-    let mut g: Vec<Option<i8>> = Vec::new();
-    for t in targets {
-        if !g.contains(&t.polarity) {
-            g.push(t.polarity);
-        }
-    }
-    g
-}
-
-/// The reference row `offset = auto` measures a group on: the first of that polarity, else the first without one.
-fn reference(targets: &[Target], pol: Option<i8>) -> Option<&Target> {
-    let refs = || targets.iter().filter(|t| t.role == Role::Reference);
-    refs()
-        .find(|t| t.polarity == pol)
-        .or_else(|| refs().find(|t| t.polarity.is_none()))
-}
-
-/// The offset of each polarity group of one file, measured before the sweep takes the index.
-fn offsets<R: ReadAt>(
-    idx: &mut Index<R>,
-    targets: &[Target],
-    p: &Params,
-) -> Result<Vec<GroupOffset>> {
-    let mut out = Vec::new();
-    for pol in groups(targets) {
-        let (offset, reference) = match p.offset {
-            OffsetMode::Fixed(da) => (Offset { da, auto: None }, None),
-            OffsetMode::Ion(s) => (s.resolve(idx, pol)?, None),
-            OffsetMode::Auto => match reference(targets, pol) {
-                None => (Offset::default(), None),
-                Some(r) => {
-                    let s = Spec::Auto {
-                        mz: r.mz,
-                        rt: Some(round((r.rt_min + r.rt_max) / 2.0, 4)),
-                    };
-                    (s.resolve(idx, pol)?, Some(r.id.clone()))
-                }
-            },
-        };
-        out.push(GroupOffset {
-            polarity: pol,
-            offset,
-            reference,
-        });
-    }
-    Ok(out)
 }
 
 /// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too). The one call
@@ -200,6 +150,51 @@ fn flags(hit: &Option<Hit>, edge: bool, p: &Params) -> Vec<&'static str> {
     f
 }
 
+/// The rows of one file, the measure of its RT reference (`rt_ref` on) and the ion factor of each polarity group (`ions` on).
+type OneFile = (Vec<Row>, Option<RtShift>, Vec<(Option<i8>, FileScale)>);
+
+/// The row of target `i` in file `k` from its column of the sweep (`None`: the file has no scans at the level).
+#[allow(clippy::too_many_arguments)]
+fn row_of(
+    k: usize,
+    i: usize,
+    target: &Target,
+    p: &Params,
+    (offset, rt_shift): (f64, f64),
+    scale: Option<&FileScale>,
+    rt: &[f64],
+    col: Option<&[f64]>,
+) -> Row {
+    let Some(col) = col else {
+        return Row {
+            file: k,
+            target: i,
+            hit: None,
+            flags: vec!["no_scans"],
+            peaks: 0,
+            half: 0,
+            offset,
+            rt_shift,
+            ions: scale.map(|s| ions::of_hit(s, None, &[], &[])),
+        };
+    };
+    let y: Vec<f64> = col.iter().map(|&v| round(v, 1)).collect();
+    let (hit, peaks, half, edge) = integrate(rt, &y, target, p, rt_shift);
+    let flags = flags(&hit, edge, p);
+    let ions = scale.map(|s| ions::of_hit(s, hit.as_ref(), rt, &y));
+    Row {
+        file: k,
+        target: i,
+        hit,
+        flags,
+        peaks,
+        half,
+        offset,
+        rt_shift,
+        ions,
+    }
+}
+
 /// The rows of one file, in the order of the targets.
 fn one_file<R: ReadAt>(
     idx: Index<R>,
@@ -209,7 +204,7 @@ fn one_file<R: ReadAt>(
     offs: &[GroupOffset],
     workers: usize,
     rt_ref: Option<(usize, f64, bool)>,
-) -> Result<(Vec<Row>, Option<RtShift>)> {
+) -> Result<OneFile> {
     let mut routes = Routes::new(idx);
     let mut rows: Vec<Option<Row>> = vec![None; targets.len()];
     let rt_log = match rt_ref {
@@ -219,9 +214,15 @@ fn one_file<R: ReadAt>(
         None => None,
     };
     let shift = rt_log.as_ref().map_or(0.0, |r| r.shift);
+    let mut scales = Vec::new();
     for g in offs {
         routes.pol = g.polarity;
         routes.mz_off = g.offset.da;
+        // one factor per file and polarity: the scan type and the ion quantum are those of the scans the group sweeps
+        let scale = ions::scale_of(&mut routes, p)?;
+        if let Some(s) = &scale {
+            scales.push((g.polarity, s.clone()));
+        }
         let members: Vec<usize> = (0..targets.len())
             .filter(|&i| targets[i].polarity == g.polarity)
             .collect();
@@ -236,39 +237,24 @@ fn one_file<R: ReadAt>(
             let m = routes.sweep_matrix(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
             let rt: Vec<f64> = m.rt.iter().map(|&x| round(x, 4)).collect();
             for (c, &i) in chunk.iter().enumerate() {
-                let row = if rt.is_empty() {
-                    Row {
-                        file: k,
-                        target: i,
-                        hit: None,
-                        flags: vec!["no_scans"],
-                        peaks: 0,
-                        half: 0,
-                        offset: g.offset.da,
-                        rt_shift: shift,
-                    }
-                } else {
-                    let y: Vec<f64> = m.y[c].iter().map(|&v| round(v, 1)).collect();
-                    let (hit, peaks, half, edge) = integrate(&rt, &y, &targets[i], p, shift);
-                    let flags = flags(&hit, edge, p);
-                    Row {
-                        file: k,
-                        target: i,
-                        hit,
-                        flags,
-                        peaks,
-                        half,
-                        offset: g.offset.da,
-                        rt_shift: shift,
-                    }
-                };
+                let col = (!rt.is_empty()).then(|| &m.y[c][..]);
+                let row = row_of(
+                    k,
+                    i,
+                    &targets[i],
+                    p,
+                    (g.offset.da, shift),
+                    scale.as_ref(),
+                    &rt,
+                    col,
+                );
                 rows[i] = Some(row);
             }
             drop(m);
             routes.forget_sweep();
         }
     }
-    Ok((rows.into_iter().flatten().collect(), rt_log))
+    Ok((rows.into_iter().flatten().collect(), rt_log, scales))
 }
 
 /// A run checked and ready: parameters, targets, file names with their blank flag, and the choices and warnings known before any file is read.
@@ -336,6 +322,16 @@ pub fn prepare(names: &[String], targets: &[u8], params: &[(String, Value)]) -> 
     }
     let rt_ref = rt_reference(&targets, &p)?;
     rt_choices(&targets, &p, rt_ref, &mut choices, &mut warnings);
+    if p.ions {
+        choices.push(Choice {
+            key: "ion_scale",
+            value: "per file and polarity".into(),
+            reason: format!(
+                "scan type {}; the time of a point from the method values given, else 1 / the ion quantum of the file; the factor and its evidence are in files[].ion_scale",
+                p.scan_type.map_or("read from the scans of each file".to_string(), |k| format!("{} (named)", k.name()))
+            ),
+        });
+    }
     if p.smooth_half == 0 {
         choices.push(Choice {
             key: "smooth_half",
@@ -372,7 +368,7 @@ impl Job {
         let offs = offsets(&mut idx, &self.targets, &self.p)?;
         let mut warnings: Vec<&'static str> =
             offs.iter().filter_map(|g| g.offset.warning()).collect();
-        let (rows, rt) = one_file(
+        let (rows, rt, scales) = one_file(
             idx,
             k,
             &self.targets,
@@ -390,6 +386,9 @@ impl Job {
         if rows.iter().any(|x| x.flags.contains(&"no_scans")) {
             warnings.push("warn.quant.targets.noScans");
         }
+        if scales.iter().any(|(_, s)| s.factor.is_none()) {
+            warnings.push("warn.quant.targets.noIonScale");
+        }
         let log = FileLog {
             name: self.names[k].clone(),
             blank: self.blank[k],
@@ -400,6 +399,7 @@ impl Job {
             min_half: gates::weakest(&rows, &self.targets, |h| h.half_pts as f64)
                 .map(|(id, v)| (id, v as usize)),
             rt,
+            scales,
         };
         Ok(FilePass {
             rows,
@@ -445,6 +445,7 @@ impl Job {
                 &self.names,
                 &self.targets,
                 self.p.rt_ref != RtRef::Off,
+                self.p.ions,
             ),
             log: text::log(
                 &self.p,
@@ -460,6 +461,7 @@ impl Job {
             names: self.names.clone(),
             targets: self.targets.clone(),
             rt_on: self.p.rt_ref != RtRef::Off,
+            ions_on: self.p.ions,
         }
     }
 }

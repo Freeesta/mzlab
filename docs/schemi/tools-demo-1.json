@@ -1787,6 +1787,14 @@
                   "offset",
                   "rt_ref",
                   "rt_span",
+                  "ions",
+                  "scan_type",
+                  "fill_ms",
+                  "dwell_ms",
+                  "scan_s",
+                  "step_da",
+                  "mass_lo",
+                  "mass_hi",
                   "blank_pattern",
                   "ms_level",
                   "smooth_half",
@@ -1855,6 +1863,47 @@
                     "maximum":5,
                     "default":0.6,
                     "description":"The reference apex is looked for in its window widened by this on each side (rt_ref on)"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Also write area, height and S/N in ions (area_ions, height_ions, sn_ions) with the factor of each file and polarity (ions_per_cps, ion_source, ion_scan_type); the cps columns do not change. The factor is the time of a point from the method values below, else 1 / the ion quantum of the file; the log says which, per file"
+                  },
+                  {
+                    "enum":["auto","ems","epi","q1","sim","other"],
+                    "default":"auto",
+                    "description":"The scan type that sets the time of a point (ions on): auto reads it from the scans of each file"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Dwell time of a sim scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Scan time of a q1 scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"
+                  },
+                  {"type":"number","minimum":0,"default":0,"description":"Step of a q1 scan (ions on); 0 = not given"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Lowest mass of a q1 scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Highest mass of a q1 scan (ions on); 0 = not given"
                   },
                   {
                     "type":"string",

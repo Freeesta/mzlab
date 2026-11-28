@@ -132,6 +132,57 @@
           "rt_shift_min": {
             "type": "number",
             "description": "Only with rt_ref on: minutes the window of this row was moved in its file (the rt column stays the measured apex)."
+          },
+          "area_ions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: ions in the peak (the points summed, each times the seconds it accumulates ions; null: no peak or no factor)."
+          },
+          "height_ions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: apex height in ions."
+          },
+          "sn_ions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: the Poisson S/N of the peak on the floor of one ion at this factor."
+          },
+          "ions_per_cps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: the seconds one point accumulates ions, ions = cps x this (null: the file gave no factor)."
+          },
+          "ion_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "method",
+              "data",
+              null
+            ],
+            "description": "Only with ions on: where the factor comes from, the method values given or the data estimate 1 / ion quantum of the file."
+          },
+          "ion_scan_type": {
+            "type": "string",
+            "enum": [
+              "ems",
+              "epi",
+              "q1",
+              "sim",
+              "other"
+            ],
+            "description": "Only with ions on: the scan type the factor was worked out for (named, or read from the scans of the file)."
           }
         }
       }
@@ -216,6 +267,64 @@
             "rt_span": {
               "type": "number",
               "description": "Only with rt_ref on: half-width added to the reference window, min."
+            },
+            "ions": {
+              "type": "boolean",
+              "description": "Only with ions on: always true."
+            },
+            "scan_type": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "ems",
+                "epi",
+                "q1",
+                "sim",
+                "other"
+              ],
+              "description": "Only with ions on: the scan type named, auto = read from the scans of each file."
+            },
+            "fill_ms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "dwell_ms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "scan_s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "step_da": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "mass_lo": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "mass_hi": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
             }
           }
         },
@@ -396,6 +505,40 @@
                       "blank"
                     ],
                     "description": "ok: applied. edge: the apex is on the border of the search window (a clipped peak). ambiguous: a second peak of at least half the height. weak: under the S/N, points or shape limits. not_found: no peak. blank: a blank file, not measured."
+                  }
+                }
+              },
+              "ion_scale": {
+                "type": "array",
+                "description": "Only with ions on: the factor of each polarity group of this file with its evidence and the log of its choice (the members of `raw xic --ions`).",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "polarity",
+                    "ion_scale",
+                    "ion_scale_choice"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "polarity": {
+                      "type": "string",
+                      "enum": [
+                        "+",
+                        "-",
+                        "any"
+                      ]
+                    },
+                    "ion_scale": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "ionscale::Factor: scan_type, ions_per_cps, cps_per_ion, source, field, data_ions_per_cps, ratio, agree, missing (null: no factor)."
+                    },
+                    "ion_scale_choice": {
+                      "type": "object",
+                      "description": "scan_type, scan_type_from and the evidence behind the factor."
+                    }
                   }
                 }
               }

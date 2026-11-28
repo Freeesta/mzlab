@@ -16,6 +16,7 @@ pub const HELP: &str = "mzlab-cli quant targets: every target of a table integra
 
 usage: mzlab-cli quant targets --targets FILE INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS]
                                [--rt-ref off|auto|ID[@RT]] [--sample LIST]
+                               [--ions [--scan-type ems|epi|q1|sim|other]]
                                [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N] [--cache DIR]
 
   --targets FILE   CSV (id,mz,rt_min,rt_max[,polarity][,role]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan),
@@ -32,10 +33,15 @@ usage: mzlab-cli quant targets --targets FILE INPUT... [--da D] [--min-sn N] [--
   --sample LIST    the samples to integrate of every input with several (a .wiff): ids as `sample list` gives them, `1,3,5` or `2-4`; each becomes one
                    file of the table, named by its sample name (the file name only breaks a tie; stderr says how each name was made, --dry-run and
                    --json carry `members`: name, FILE@ID, sample id). Without it such an input is its first sample and stderr says so
+  --ions           also write area, height and S/N in ions (area_ions, height_ions, sn_ions) and the factor of each file and polarity (ions_per_cps, ion_source =
+                   method|data, ion_scan_type) after every other column; the cps columns and the bytes without --ions are unchanged. The factor is the time of
+                   a point from the method values (--set), else 1 / the ion quantum of the file; the log (files[].ion_scale) has the evidence and the choice
+  --scan-type K    with --ions: the scan type that sets the time of a point (ems, epi, q1, sim, other); default: read from the scans of each file
   --blank-pattern  comma list of case-insensitive globs over the file names: the blanks; a target detected in a blank flags the samples in_blank
   --set NAME=VALUE any parameter of the step quant.targets@1 (repeatable): min_points (5) and min_shape (0.5, Gaussian correlation) of an
                    acceptable shape; shape gates, off at 0: min_half (scans at or over half the height), max_fwhm (s), max_asym (1 = symmetric);
-                   ms_level (1), smooth_half (0 = automatic per trace) and valley (10 %) of the peak auto-lr engine
+                   ms_level (1), smooth_half (0 = automatic per trace) and valley (10 %) of the peak auto-lr engine;
+                   with --ions the method values fill_ms (ems, epi), dwell_ms (sim), scan_s, step_da, mass_lo and mass_hi (q1), each above 0
   --log PATH       write the log (quant-targets-log/1: parameters, the offset of every file with its evidence, automatic choices, decisions =
                    the value, limit and pass of every check of each forced row, warnings)
   --format F       csv (default: file,id,area,height,sn,rt,flag,state,points,shape,start_rt,end_rt,peaks_in_window,smooth_half,mz_offset_da) or json
@@ -49,7 +55,7 @@ the rejected rows stay (state forced, numbers kept) and --log decisions says whi
 Every row is written: area counts x s, height counts, rt min. State: detected (S/N >= --min-sn and an acceptable shape),
 forced (a peak under a threshold, numbers kept and flagged) or absent (no peak, no scan). Flags (;-joined, ok when none): no_scans (no scan of that level and polarity),
 no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), in_blank.
-Exit codes: 0 ok; 2 usage (bad option or parameter); 4 targets table or a file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
+Exit codes: 0 ok; 2 usage (bad option or parameter, --scan-type or a method value without --ions); 4 targets table or a file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
 
 struct Job {
     targets: PathBuf,
@@ -84,8 +90,9 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
         "--out",
         "--workers",
         "--sample",
+        "--scan-type",
     ]);
-    let Some(p) = extract::parse(args, &valued, &["--dry-run"])? else {
+    let Some(p) = extract::parse(args, &valued, &["--dry-run", "--ions"])? else {
         return Ok(None);
     };
     let targets = p
@@ -98,6 +105,12 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
         .iter()
         .filter_map(|(f, k)| p.get(f).map(|v| (k.to_string(), Value::Str(v.to_string()))))
         .collect();
+    if p.flag("--ions") {
+        params.push(("ions".into(), Value::Str("true".into())));
+    }
+    if let Some(k) = p.get("--scan-type") {
+        params.push(("scan_type".into(), Value::Str(k.into())));
+    }
     for s in p.all("--set") {
         let (k, v) = s
             .split_once('=')

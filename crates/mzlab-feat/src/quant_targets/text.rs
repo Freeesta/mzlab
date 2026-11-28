@@ -4,6 +4,7 @@
 use mzlab_core::json::Out;
 
 use super::gates;
+use super::ions::{self, HEADER_IONS};
 use super::params::{Params, RtRef};
 use super::rtref::RtShift;
 use super::run::{Choice, FileLog, Row};
@@ -39,12 +40,22 @@ pub(crate) fn pol_key(p: Option<i8>) -> &'static str {
     }
 }
 
-pub(crate) fn table(rows: &[Row], names: &[String], targets: &[Target], rt_on: bool) -> String {
+pub(crate) fn table(
+    rows: &[Row],
+    names: &[String],
+    targets: &[Target],
+    rt_on: bool,
+    ions_on: bool,
+) -> String {
     let mut s = String::with_capacity(64 * (rows.len() + 1));
     s.push_str(HEADER);
     if rt_on {
         s.push(',');
         s.push_str(HEADER_RT);
+    }
+    if ions_on {
+        s.push(',');
+        s.push_str(HEADER_IONS);
     }
     s.push('\n');
     for r in rows {
@@ -69,7 +80,7 @@ pub(crate) fn table(rows: &[Row], names: &[String], targets: &[Target], rt_on: b
             None => (",,,".to_string(), ",,,".to_string()),
         };
         s.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{}{}\n",
+            "{},{},{},{},{},{},{},{},{}{}{}\n",
             cell(&names[r.file]),
             cell(&targets[r.target].id),
             nums,
@@ -83,7 +94,8 @@ pub(crate) fn table(rows: &[Row], names: &[String], targets: &[Target], rt_on: b
                 format!(",{}", r.rt_shift)
             } else {
                 String::new()
-            }
+            },
+            r.ions.as_ref().map_or(String::new(), |i| i.csv())
         ));
     }
     s
@@ -105,6 +117,25 @@ fn params_json(o: &mut Out, p: &Params) {
     if p.rt_ref != RtRef::Off {
         o.raw(",\"rt_ref\":").str(&p.rt_ref_text);
         o.raw(",\"rt_span\":").num(p.rt_span);
+    }
+    if p.ions {
+        o.raw(",\"ions\":true,\"scan_type\":")
+            .str(p.scan_type.map_or("auto", |k| k.name()));
+        let f = &p.facts;
+        for (k, v) in [
+            ("fill_ms", f.fill_ms),
+            ("dwell_ms", f.dwell_ms),
+            ("scan_s", f.scan_s),
+            ("step_da", f.step_da),
+            ("mass_lo", f.mass_lo),
+            ("mass_hi", f.mass_hi),
+        ] {
+            o.raw(",\"").raw(k).raw("\":");
+            match v {
+                Some(v) => o.num(v),
+                None => o.raw("null"),
+            };
+        }
     }
     o.raw("}");
 }
@@ -191,6 +222,55 @@ fn rt_json(o: &mut Out, r: &RtShift) {
     o.raw(",\"status\":").str(r.status).raw("}");
 }
 
+/// The members of one file of the log after its name: blank flag, offsets per polarity, detection minima, the RT shift and the ion scales.
+fn file_json(o: &mut Out, p: &Params, f: &FileLog) {
+    o.raw(",\"blank\":")
+        .raw(if f.blank { "true" } else { "false" });
+    o.raw(",\"offsets\":[");
+    for (j, g) in f.offsets.iter().enumerate() {
+        o.raw(if j > 0 { "," } else { "" })
+            .raw("{\"polarity\":")
+            .str(pol_text(g.polarity));
+        o.raw(",\"mz_offset_da\":").num(g.offset.da);
+        o.raw(",\"reference\":");
+        match &g.reference {
+            Some(r) => o.str(r),
+            None => o.raw("null"),
+        };
+        o.raw(",\"evidence\":")
+            .raw(&g.offset.evidence_json())
+            .raw("}");
+    }
+    o.raw("],\"detected\":").int(f.detected as i64);
+    o.raw(",\"forced\":").int(f.forced as i64);
+    o.raw(",\"detected_min\":");
+    match (&f.min_sn, &f.min_half) {
+        (Some((sn_id, sn)), Some((half_id, half))) => {
+            o.raw("{\"sn\":").num(*sn).raw(",\"sn_id\":").str(sn_id);
+            o.raw(",\"half_pts\":").int(*half as i64);
+            o.raw(",\"half_pts_id\":").str(half_id).raw("}");
+        }
+        _ => {
+            o.raw("null");
+        }
+    }
+    if let Some(r) = &f.rt {
+        rt_json(o, r);
+    }
+    if p.ions {
+        o.raw(",\"ion_scale\":[");
+        for (j, (pol, s)) in f.scales.iter().enumerate() {
+            o.raw(if j > 0 { "," } else { "" })
+                .raw("{\"polarity\":")
+                .str(pol_text(*pol))
+                .raw(",")
+                .raw(&ions::members(s))
+                .raw("}");
+        }
+        o.raw("]");
+    }
+}
+
 pub(crate) fn log(
     p: &Params,
     files: &[FileLog],
@@ -208,39 +288,7 @@ pub(crate) fn log(
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"file\":")
             .str(&f.name);
-        o.raw(",\"blank\":")
-            .raw(if f.blank { "true" } else { "false" });
-        o.raw(",\"offsets\":[");
-        for (j, g) in f.offsets.iter().enumerate() {
-            o.raw(if j > 0 { "," } else { "" })
-                .raw("{\"polarity\":")
-                .str(pol_text(g.polarity));
-            o.raw(",\"mz_offset_da\":").num(g.offset.da);
-            o.raw(",\"reference\":");
-            match &g.reference {
-                Some(r) => o.str(r),
-                None => o.raw("null"),
-            };
-            o.raw(",\"evidence\":")
-                .raw(&g.offset.evidence_json())
-                .raw("}");
-        }
-        o.raw("],\"detected\":").int(f.detected as i64);
-        o.raw(",\"forced\":").int(f.forced as i64);
-        o.raw(",\"detected_min\":");
-        match (&f.min_sn, &f.min_half) {
-            (Some((sn_id, sn)), Some((half_id, half))) => {
-                o.raw("{\"sn\":").num(*sn).raw(",\"sn_id\":").str(sn_id);
-                o.raw(",\"half_pts\":").int(*half as i64);
-                o.raw(",\"half_pts_id\":").str(half_id).raw("}");
-            }
-            _ => {
-                o.raw("null");
-            }
-        }
-        if let Some(r) = &f.rt {
-            rt_json(&mut o, r);
-        }
+        file_json(&mut o, p, f);
         o.raw("}");
     }
     o.raw("],\"choices\":[");
@@ -307,6 +355,7 @@ pub(crate) fn json(
     targets: &[Target],
     log: &str,
     rt_on: bool,
+    ions_on: bool,
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets/1\",\"rows\":[");
@@ -353,6 +402,9 @@ pub(crate) fn json(
         o.raw(",\"mz_offset_da\":").raw(&format!("{}", r.offset));
         if rt_on {
             o.raw(",\"rt_shift_min\":").raw(&format!("{}", r.rt_shift));
+        }
+        if let (true, Some(i)) = (ions_on, &r.ions) {
+            i.json(&mut o);
         }
         o.raw("}");
     }
