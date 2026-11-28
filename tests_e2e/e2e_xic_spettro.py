@@ -124,7 +124,9 @@ try:
             fp = f"E.panels.find(q=>q.id=={fresh})"
             bar_of(pg2, fp, "xicb").click()
             assert bar_of(pg2, fp, "xicb").get_attribute("aria-pressed") == "true"
-            pg2.keyboard.press("Escape")
+            pg2.keyboard.press("Escape")   # with the focus in the bar the first Esc gives it back to the chart (pbar.js) ...
+            assert bar_of(pg2, fp, "xicb").get_attribute("aria-pressed") == "true"
+            pg2.keyboard.press("Escape")   # ... the second one leaves the mode
             assert bar_of(pg2, fp, "xicb").get_attribute("aria-pressed") == "false"
         step("Esc leaves the mode «choose a peak»", esc_mode)
         def hr_extract():
