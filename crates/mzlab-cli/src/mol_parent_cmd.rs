@@ -1,6 +1,6 @@
 //! `mzlab-cli mol parent SPEC [--set NAME=VALUE...] [--ms2 FILE --scan N] [--out PATH] [--json]`: the card of the parent compound (`parent/1`): formula,
 //! masses, adducts per polarity, isotope pattern, logP and pKa as predictions, and the link to a reference MS2. The bytes of
-//! `mzlab_feat::chem::parent_card::parent_json`, which the molkit `.wasm` and the Flow input of the site call too.
+//! `mzlab_feat::chem::parent_card::parent_json`, which the parentcard `.wasm` and the Flow input of the site call too.
 
 use std::path::PathBuf;
 

@@ -275,7 +275,7 @@ fn descriptors_route_gives_the_bytes_of_the_fixture() {
 
 #[test]
 fn parent_route_gives_the_bytes_of_the_fixture() {
-    // the same fixture is checked against the molkit `.wasm` and `mzlab-cli mol parent` in tests/test_molkit_wasm.py
+    // the same fixture is checked against the parentcard `.wasm` and `mzlab-cli mol parent` in tests/test_parent_wasm.py
     let fx: serde_json::Value =
         serde_json::from_str(include_str!("../../../tests/dati/parent_card.json")).unwrap();
     let st = State::new();

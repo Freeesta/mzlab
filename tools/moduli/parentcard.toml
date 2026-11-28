@@ -1,0 +1,8 @@
+uscita = "wasm-feat/parentcard"
+pacchetto = "mzlab-parent-wasm"
+chiavi = { parentcard = 44 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 434176
+misura = 413434
+nota = "parent/1 card of the Flow input `parent` (formula, adducts, isotopes, logP and pKa as predictions, reference MS2 link); a module of its own because inside `molkit` the card grew that module +14.9 % (532,329 -> 611,579 B after wasm-opt, local build with the CI steps), over the per-PR rule; 413,434 B after wasm-opt (local build with the CI steps), cap = measurement + 5 % rounded up to 4 KiB"

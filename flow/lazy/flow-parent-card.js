@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the molkit .wasm on the site, `feat/grafo` kind
+// Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the parentcard .wasm on the site, `feat/grafo` kind
 // `parent` in the app, `mzlab-cli mol parent`: one Rust function, same bytes): formula, masses, adducts per polarity, isotope pattern, logP and pKa marked as predictions, and a reference MS2
 // (file name, SHA-256 of its bytes, scan). The card is a view of the parent that the node holds; taking the drawing, choosing the ion, the retention time or the reference MS2 keeps the card itself
 // as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt). Texts: lang/en/parent.js. Docs: docs/agenti/parent-card.md.
