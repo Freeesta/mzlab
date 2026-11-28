@@ -715,7 +715,7 @@ window.MAPPA = (() => {
     };
     const up = async (/** @type {MouseEvent} */ ev) => {
       removeEventListener("mousemove", mv); removeEventListener("mouseup", up); guide(p, null);
-      if (moved) { const at = await snapAt(p, list[i].rt, list[i].mz); if (at) { if (ax !== "y") list[i].rt = at.rt; if (ax !== "x") list[i].mz = at.mz; } ptsSave(p); step.fine(); }
+      if (moved) { const at = await snapAt(p, list[i].rt, list[i].mz); if (at) { if (ax !== "y") list[i].rt = at.rt; if (ax !== "x") list[i].mz = at.mz; } ptsSave(p); step.end(); }
       overlay(p); table(p);
     };
     addEventListener("mousemove", mv); addEventListener("mouseup", up);

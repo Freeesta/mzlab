@@ -86,7 +86,7 @@
     const [head, rows, svg] = await Promise.all([headText(r), classRows(r), smiles && d && G.TPMOL ? G.TPMOL.svg(smiles, d) : Promise.resolve(null)]);
     if (panel.dataset.tps !== tok) return;                                                   // the row or the tab changed meanwhile
     const tree = r.tree ? `<p class="tps-line">Fragments of the parent: ${r.tree.n_same} found at the same m/z, ${r.tree.n_shifted} shifted by the change.</p>` : "";
-    const open = svg ? `<button type="button" class="tpr-act tps-act" data-tps="draw" aria-label="Open this drawing in the Draw tab">${PENCIL}Open in Draw</button>` : "";
+    const open = svg ? `<button type="button" class="tpr-act tps-act" data-tps="draw" aria-label="Open in Draw: this drawing in the Draw tab">${PENCIL}Open in Draw</button>` : "";
     const none = svg ? "" : `<p class="tpr-none">${smiles ? "The drawing needs the parent structure to be readable" : "No structure of the parent was given: set its SMILES to see the drawing"}.</p>`;
     panel.innerHTML = `<div class="tps"><p class="tps-head">${esc(head)}</p><div class="tps-bar">${open}</div><div class="tps-fig">${svg || ""}</div>${none}${classTable(rows)}${tree}
 <p class="tps-line">The fragments rank the positions; they do not prove one. Support is an order, not a probability. Literature products are hypotheses.</p>

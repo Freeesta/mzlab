@@ -176,10 +176,20 @@ def check_draw_fixture(pkg, tmp_path, name):
     cli_bin = str(ROOT / "target" / "release" / "mzlab-cli")
     db = tmp_path / "db.csv"
     db.write_text(fx.get("db", ""), encoding="utf-8")
-    node = lambda req, mode="draw": subprocess.run(["node", "tests/molkit_wasm_node.js", str(pkg), json.dumps(req), mode], cwd=ROOT, capture_output=True)
-    for c in fx["cases"]:
+    def node(req, mode="draw"):
+        # the request goes by file: one with a 65 KB patch is over the command line of Windows (WinError 206)
+        f = tmp_path / "request.json"
+        f.write_text(json.dumps(req), encoding="utf-8")
+        return subprocess.run(["node", "tests/molkit_wasm_node.js", str(pkg), "@" + str(f), mode], cwd=ROOT, capture_output=True)
+    def edit_arg(i, text):
+        # a long patch goes to the CLI as `--set edit=@PATH`, a short one inline (both forms are read by the same code)
+        if len(text) < 8000: return f"edit={text}"
+        f = tmp_path / f"edit-{i}.json"
+        f.write_text(text, encoding="utf-8")
+        return f"edit=@{f}"
+    for i, c in enumerate(fx["cases"]):
         r = c["request"]
-        sets = [x for k in ("layout", "name", "edit") if k in r for x in ("--set", f"{k}={r[k]}")] + (["--set", f"db={db}"] if "db" in r else [])
+        sets = [x for k in ("layout", "name", "edit") if k in r for x in ("--set", edit_arg(i, r[k]) if k == "edit" else f"{k}={r[k]}")] + (["--set", f"db={db}"] if "db" in r else [])
         multi = "\n" in r["spec"]
         for fmt, want in [(f, c[f]) for f in ("scene", "molfile", "ket", "cdxml", "svg", "png") if f in c]:
             p = node({**r, "format": fmt}, "draw_png" if fmt == "png" else "draw")

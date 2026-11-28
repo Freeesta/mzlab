@@ -53,8 +53,10 @@ try:
             step(f"{mode}: all 80 ions drawn, no box over another, no digit outside the subscripts", draw)
             def axe(mode=mode):
                 if not AXE: return
-                pg.evaluate(DRAW, [FX, mode, "x"]); pg.add_script_tag(path=AXE)
-                v = pg.evaluate("axe.run('#vh', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.map(v => [v.id, v.impact, v.nodes.length]))")
+                w, h, _ = pg.evaluate(DRAW, [FX, mode, "x"]); pg.add_script_tag(path=AXE)
+                # axe judges the text of a box that is partly outside the window by what is on screen, so the window holds the whole figure: every box is then checked
+                pg.set_viewport_size({"width": max(1600, int(w) + 40), "height": max(1000, int(h) + 40)})
+                v = pg.evaluate("axe.run('#vh', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0, 2).map(n => n.target.join(' ') + ' ' + n.html.slice(0, 160) + ' ' + n.any.map(a => JSON.stringify(a.data)).join('').slice(0, 200))]))")
                 assert not v, v
             step(f"{mode}: axe-core finds no violation", axe)
     r.close()

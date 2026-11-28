@@ -7,6 +7,8 @@ const path = require("path");
 const w = require(path.join(process.argv[2], "mzlab_mol_wasm.js"));
 try {
   const mode = process.argv[4];
+  // a request over the command-line limit of Windows (WinError 206) comes as `@PATH`: the file holds the request JSON
+  if (process.argv[3].startsWith("@")) process.argv[3] = fs.readFileSync(process.argv[3].slice(1), "utf8");
   if (mode === "size") { process.stdout.write(w.open_size(Number(process.argv[3])) + "\n"); process.exit(0); }   // the second argument is a number of bytes
   if (mode === "open") { process.stdout.write(w.open_file(fs.readFileSync(process.argv[3])) + "\n"); process.exit(0); }
   // raw bytes, no newline; exit only once the pipe took them all (a PNG is over the pipe buffer, and exiting at once cut it short on CI)

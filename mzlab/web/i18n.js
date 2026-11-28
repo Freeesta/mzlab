@@ -146,12 +146,12 @@
   // Marked-up texts are written ONCE, in their final form: "m/z" (a quantity symbol) always in italics and MS2 with a real superscript
   // (never the Unicode characters). The writer marks what it writes before the first paint, and a node whose text did not change is not
   // rewritten (a bare textContent write would drop the <i> and draw the label upright for a frame). Text written by other code is marked by
-  // the observer started with the first apply(document), in the same task as the write. Not in inputs, options, titles, scripts or an existing <i>/<sup>.
+  // the observer started with the first apply(document), in the same task as the write. Not in inputs, options, titles, scripts, an existing <i>/<sup> or under [data-nomark] (an SVG text, which holds only tspans: its code marks it itself).
   const SKIP = /^(SCRIPT|STYLE|OPTION|TEXTAREA|INPUT|CANVAS|TITLE|SELECT)$/, MARK = /(m\/z|MS2)/;
   function mark(node) {
     if (typeof document === "undefined" || !node || node.nodeType !== 1) return;
     const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, { acceptNode: n => { const p = n.parentElement;
-      return MARK.test(n.nodeValue || "") && p && !SKIP.test(p.tagName) && !(p.tagName === "I" && n.nodeValue === "m/z") && p.tagName !== "SUP" ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+      return MARK.test(n.nodeValue || "") && p && !SKIP.test(p.tagName) && !(p.tagName === "I" && n.nodeValue === "m/z") && p.tagName !== "SUP" && !p.closest("[data-nomark]") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
     /** @type {Text[]} */ const L = []; while (w.nextNode()) L.push(/** @type {Text} */ (w.currentNode));
     for (const n of L) {
       const f = document.createDocumentFragment();
