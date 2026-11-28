@@ -4,7 +4,8 @@
 // An ES module, loaded by telefono-scheda.js on the first press of "View tables". It starts no run and no engine of the Flow: only the viewer modules of the package (the sample
 // session PIPEQC and the Slots grid TPSLOTS) and the two small .wasm of the table (`table_entry`, `table_slots`). Every number comes from Rust (`tables/1`, `feature-slots/1`); this file only lays them out.
 const G = /** @type {any} */ (window);
-const t = (/** @type {string} */ k, /** @type {any} */ p) => G.I18N.t(k, p);
+/** @param {string} k @param {any} [p] */
+const t = (k, p) => G.I18N.t(k, p);
 /** @param {string} tag @param {Record<string, any>} [attrs] @param {...(Node | string | null)} kids @returns {HTMLElement} */
 const h = (tag, attrs, ...kids) => {
   const e = document.createElement(tag);
@@ -91,8 +92,8 @@ function feature(host, session, ids, name, close) {
   let at = 0, slot = "xic", seq = 0;
   const head = h("h2", { class: "phv-head" }), sub = h("p", { class: "phv-sub" }), tabs = h("div", { class: "phv-tabs", role: "tablist", "aria-label": t("phone.feature.slots") });
   const panel = h("div", { class: "tp phv-panel", role: "tabpanel", tabindex: "0" }), say = h("p", { class: "phv-note", role: "status" });
-  const prev = h("button", { type: "button", class: "phv-btn", text: "‹", "aria-label": t("phone.feature.prev"), onclick: () => go(at - 1) });
-  const next = h("button", { type: "button", class: "phv-btn", text: "›", "aria-label": t("phone.feature.next"), onclick: () => go(at + 1) });
+  const prev = /** @type {HTMLButtonElement} */ (h("button", { type: "button", class: "phv-btn", text: "‹", "aria-label": t("phone.feature.prev"), onclick: () => go(at - 1) }));
+  const next = /** @type {HTMLButtonElement} */ (h("button", { type: "button", class: "phv-btn", text: "›", "aria-label": t("phone.feature.next"), onclick: () => go(at + 1) }));
   const pos = h("span", { class: "phv-pos", role: "status" });
   const field = /** @type {HTMLInputElement} */ (h("input", { type: "number", inputmode: "numeric", min: "0", "aria-label": t("phone.feature.id") }));
   const goto = h("button", { type: "button", class: "phv-btn", text: t("phone.feature.go"), onclick: () => { const i = ids.indexOf(Number(field.value)); if (i < 0) say.textContent = t("phone.feature.none", { id: field.value }); else go(i); } });
