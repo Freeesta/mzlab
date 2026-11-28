@@ -22,7 +22,7 @@ try:
             assert pg.evaluate(redraw) == 0, "no dots by default"
         step("by default the spectrum has no dots", off)
         def popover():
-            pg.evaluate(f"{SP}.el.querySelector('[data-a=par]').click()"); wait_for_js(pg, f"!!{SP}.el.querySelector('.sp-pop [data-s=dots]')")
+            bar(pg, ".pnl.spec", "par"); wait_for_js(pg, f"!!{SP}.el.querySelector('.sp-pop [data-s=dots]')")
             pg.evaluate(f"{SP}.el.querySelector('.sp-pop [data-s=dots]').click()")
             wait_for_js(pg, f"{SP}.dots===true")
             n = pg.evaluate(redraw); assert n > 5, n

@@ -6,34 +6,24 @@ const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 
 let II = /** @type {Bag | null} */ (null);   // the inside of DDA, given by the last sync: the registry action `panel.ddaw` (azioni-barra.js) opens the list through `open` below
 
-/** The button is the registry action `panel.ddaw`, hidden until the first sync; here its Space key is kept from the walk over the scans, once. @param {Bag} p @returns {HTMLButtonElement | null} */
-function button(p) {
-  const b = /** @type {HTMLButtonElement | null} */ (p.el.querySelector('[data-a="ddaw"]'));
-  if (b && !b.dataset.w) { b.dataset.w = "1"; for (const t of ["keydown", "keyup"]) b.addEventListener(t, e => { if (/** @type {KeyboardEvent} */ (e).key === " ") e.stopPropagation(); }); }   // Space presses it: the walk over the scans must not take it
-  return b;
-}
 /** The text of the button for the answer of the window (null = not here yet); `why` = the reason of an empty MS2 panel.
  * @param {Bag} I @param {Bag} p @param {Bag | null} w @param {string} why */
 export function sync(I, p, w, why) {
-  II = I; const b = button(p); if (!b) return;
+  II = I;
   const n = w ? w.n : 0, one = w && w.ms1 === 1, txt = T("dda.win.btn", { n });
   const cut = w && w.pintCut ? ". " + T("dda.win.cut", { n: w.pintCut }) : "";             // past these parents the precursor intensities stay unread
   const tip = (!w ? T("dda.win.wait") : !n ? why : one ? T("dda.win.one") : T("dda.win.avg", { n: w.ms1 })) + (n ? cut : "");
-  if (b.textContent !== txt) { b.textContent = txt; fitHdSoon(p); }
-  if (b.title !== tip) { b.title = tip; b.setAttribute("aria-label", txt + ". " + tip); }
-  b.setAttribute("aria-disabled", String(!n));
-  if (!p._dws) { p._dws = true; AZIONI.refresh({ view: "spec", p }); }              // the action shows its button (and its group) from now on
+  p._dwUi = { txt, tip, n }; p._dws = true;   // `panel.ddaw` shows its button with this text
+  AZIONI.refresh({ view: "spec", p });
 }
 /** @param {Bag} p @param {boolean} [back] focus returns to the button (Esc, a chosen row) */
 function close(p, back = false) {
   const pop = p.el.querySelector(".dw-pop"); if (!pop) return;
   if (p._dwOff) p._dwOff();
   pop.remove();
-  for (const b of twins(p)) b.setAttribute("aria-expanded", "false");
-  if (back) { const l = twins(p); (l.find(a => a.offsetParent) || l[0])?.focus({ preventScroll: true }); }   // the bar twin when the header one is hidden
+  AZIONI.expanded(p, "ddaw", false);
+  if (back) AZIONI.btn(p, "ddaw")?.focus({ preventScroll: true });
 }
-/** the button of the list in the header and its twin in the shared bar (only while the bar shows this panel) @param {Bag} p @returns {HTMLElement[]} */
-const twins = p => /** @type {HTMLElement[]} */ ([p.el.querySelector('[data-a="ddaw"]'), E.active === p ? document.querySelector('#pbar [data-a="ddaw"]') : null].filter(Boolean));
 /** The list under the button (the run of `panel.ddaw`). @param {Bag} p @param {HTMLButtonElement} b */
 export function open(p, b) {
   const I = II; if (!I) return;
@@ -70,7 +60,7 @@ export function open(p, b) {
   });
   const pr = p.el.getBoundingClientRect(), br = (p.el.contains(b) ? b : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // a button in the bar is far from the panel: the list goes under the header
   pop.style.top = Math.round(br.bottom - pr.top + 4) + "px"; pop.style.left = Math.max(8, Math.round(br.left - pr.left)) + "px";
-  p.el.append(pop); for (const x of twins(p)) x.setAttribute("aria-expanded", "true"); move(0); pop.focus();
+  p.el.append(pop); AZIONI.expanded(p, "ddaw", true); move(0); pop.focus();
   const ac = new AbortController(); p._dwOff = () => ac.abort();
   p._ac.signal.addEventListener("abort", () => ac.abort(), { once: true, signal: ac.signal });   // the panel closing ends the listener too (the floor is Safari 16.4)
   document.addEventListener("pointerdown", e => { const t = /** @type {HTMLElement} */ (e.target); if (!t.closest(".dw-pop") && !t.closest('[data-a="ddaw"]')) close(p); }, { capture: true, signal: ac.signal });   // pointerdown: a tap on a plain area of iPad Safari gives no mousedown

@@ -337,14 +337,15 @@ function addPanel(type, o, after) {
     fsInert(on ? p : null);
     if (on) setActive(p);
     fsB.title = I18N.t(on ? "panel.max.exit" : "panel.max.title");
+    AZIONI.refresh({ view: p.type, p });   // the bar's expand button shows the same
     if (on) front(el);
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => { draw(p); setTimeout(() => draw(p), 120); });
   };
   hdMoreInit(p);
   ARRANGE.grip(p);
   if (p.type === "spec" && window.XICBTN) XICBTN.wire(p);
-  if (el.querySelector('[data-a="iauto"]')) {  // tools (one at a time): zoom (drag an interval), automatic integration (click a peak), manual integration (drag an interval), delete integration (click a peak); the buttons follow p.imode (AZIONI.refresh)
-    p._mode = (/** @type {string} */ m) => { p.imode = p.imode === m ? null : m; if (p.imode && p.imode !== "zoom") toOverlaid(p); AZIONI.refresh({ view: p.type, p }); p.cv.style.cursor = p.imode === "zoom" ? "zoom-in" : p.imode === "idel" ? "pointer" : p.imode ? "cell" : "crosshair"; refreshIntf(p); cursorLine(p); };
+  if (["chrom", "xic", "mrm"].includes(type)) {  // tools (one at a time): zoom (drag an interval), automatic integration (click a peak), manual integration (drag an interval), delete integration (click a peak); the buttons follow p.imode (AZIONI.refresh)
+    p._mode = (/** @type {string} */ m) => { p.imode = p.imode === m ? null : m; if (p.imode && p.imode !== "zoom") toOverlaid(p); AZIONI.refresh({ view: p.type, p }); p.cv.style.cursor = p.imode === "zoom" ? "zoom-in" : p.imode === "idel" ? "pointer" : p.imode ? "cell" : "crosshair"; cursorLine(p); };
     if (p.imode) p.cv.style.cursor = p.imode === "idel" ? "pointer" : "cell";  // MRM panels open with the manual integration tool ready
   }
   el.querySelector(".ttl").ondblclick = async () => { const v = await ask(I18N.t("panel.rename.prompt"), ptitle(p.title)); if (v) { COMMANDS.run("panel.rename", p, () => { p.title = v === ptitle(p.title) ? p.title : v; }); ctl(p); uiSave(); } };
@@ -498,16 +499,14 @@ function afterDraw(/** @type {Pannello} */ p) {
   rtLabel(p);
   window.SPECROWS?.update(p);
   if (window.BANCO) BANCO.header(p);
-  const btn = p.el.querySelector('[data-a="fit"]'), z = !!(p._a && (p.zoom || p.zoomY));
+  const z = !!(p._a && (p.zoom || p.zoomY));
   if (p.type !== "spec" && p.type !== "map" && p._rngOn != null && p._rngOn !== rngIsOn(p)) ctl(p);  // the «Range» button follows zooming too
   window.ZRESET?.sync(p, z);  // «Reset zoom» of the «Range» popover (zoom-reset.js)
-  if (btn) btn.disabled = !z;  // always there (the layout does not jump), active only when zoomed
-  lockButton(p); cursorLine(p);
+  AZIONI.refresh({ view: p.type, p });  // the tool buttons follow p
+  cursorLine(p);
   placeLeg(p);
   { const hd = p.el.querySelector(".hd"); if (hd && hdOver(hd, hd.querySelector(".ctl"))) fitHdSoon(p); }  // the header changed: fit it again
   if (window.TDATI_P) TDATI_P.update(p);  // table of the data and description for screen readers (tdati.js)
-  const cb = p.el.querySelector('[data-a="iclr"]'); if (cb) cb.hidden = !p.ints.length;
-  refreshIntf(p);
   const zb = zoomBar(p);
   if (!(p._a && (p.zoom || p.zoomY)) || p._exp) { zb.hidden = true; return; }
   const a = p._a, g = p.cv.getContext("2d"), bw = 90, x = a.W - M.r - bw, y = 3, f0 = a.full[0], f1 = a.full[1], u = p.type === "spec" ? "m/z" : "RT";

@@ -16,6 +16,10 @@ try:
         pg.click("text=Load data"); ready(pg); pg.evaluate("setTab('full')"); ready(pg)
         ks = pg.evaluate("tabFiles('full').map(f=>f.k)"); assert len(ks) == 2, ks
         pg.evaluate(f"(()=>{{E.browse=false;tabFiles('full').forEach(f=>f.vis=true);renderFileList();redrawAll()}})()")
+        def bar_p(sp, id):      # the button `id` of the spectrum panel `sp` (a JS expression) in #pbar, which shows the selected panel only
+            pg.evaluate(f"setActive({sp})")
+            wait_for_js(pg, f"E.active==={sp}&&!!document.querySelector('#pbar .pbchip')&&document.querySelector('#pbar .pbchip').textContent.startsWith(E.active.num+' ')")
+            return pg.locator(f"#pbar [data-a={id}]").first
         def spec_of(k): return f"E.panels.find(p=>p.type==='spec'&&p.tab==='full'&&p.k=={k})"
         def top_peak(sp):      # the label of the highest labelled peak (away from the axes): a click on a label picks it whatever the height of the click
             pg.evaluate(f"{sp}.el.scrollIntoView({{block:'center'}})")      # the click is a real mouse click: the panel must be on screen
@@ -24,7 +28,7 @@ try:
         def extract(sp):
             wait_for_js(pg, f"!!{sp}&&!!{sp}._a&&{sp}._a.data[0].d.mz.length>0")
             pk = top_peak(sp)
-            pg.evaluate(f"{sp}.el.querySelector('[data-a=xicb]').click()"); pg.mouse.click(pk["x"], pk["y"]); ready(pg)
+            bar_p(sp, "xicb").evaluate("b => b.click()"); pg.mouse.click(pk["x"], pk["y"]); ready(pg)
             wait_for_js(pg, "(()=>{const x=E.panels.find(p=>p.type==='xic');return !!x&&!!x._a&&!!x._a.sr&&x._a.sr.length>0})()")
             return pk
         def second_file():
@@ -48,7 +52,8 @@ try:
             sp = "E.panels.find(p=>p.type==='spec'&&p.tab==='ms2')"
             n0 = pg.evaluate("E.panels.filter(p=>p.type==='xic'&&p.tab==='ms2').length")
             pg.evaluate(f"{sp}.el.scrollIntoView({{block:'center'}})"); frames(pg, 20)
-            assert pg.evaluate(f"{sp}.level") == 2 and pg.evaluate(f"{sp}.el.querySelector('[data-a=xicb]').hidden"), "an MS2 spectrum has no XIC button"
+            assert pg.evaluate(f"{sp}.level") == 2 and not bar_p(sp, "xicb").is_visible(), "an MS2 spectrum has no XIC button in the bar"
+            assert not pg.evaluate(f"!!{sp}.el.querySelector('[data-a=xicb]')"), "the header holds no XIC button"
             pk = top_peak(sp)
             wait_for_js(pg, f"document.elementFromPoint({pk['x']},{pk['y']})==={sp}.cv")
             pg.mouse.click(pk["x"], pk["y"]); ready(pg)

@@ -62,8 +62,6 @@ export async function series(p, fl) {
 }
 
 // ---------------------------------------------------------------- the popover: λ and bandwidth; Enter opens (Shift+Enter: one more trace), Esc closes
-/** The arrow, in the header and, with the shared panel bar on, its twin in the bar (`lb`, the one that opened the popover): both carry aria-expanded. @param {any} p @returns {HTMLElement[]} */
-const arrows = p => [p.el.querySelector('[data-a="xwcl"]'), p._xwLb].filter((/** @type {any} */ x, /** @type {number} */ i, /** @type {any[]} */ l) => x && l.indexOf(x) === i);
 /** @param {any} p @param {HTMLElement} lb the arrow */
 export async function pop(p, lb) {
   if (p._xwPop) { close(p); return; }
@@ -78,7 +76,7 @@ export async function pop(p, lb) {
   el.append(field("nm", j.nm, T("xwc.pop.nm")), field("bw", j.bw, T("xwc.pop.bw")), msg, row);
   p._xwLb = lb;
   const pr = p.el.getBoundingClientRect(), br = (p.el.contains(lb) ? lb : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // an arrow in the bar is far from the panel: the popover goes under the header
-  p.el.appendChild(el); p._xwPop = el; for (const a of arrows(p)) a.setAttribute("aria-expanded", "true");
+  p.el.appendChild(el); p._xwPop = el; AZIONI.expanded(p, "xwcl", true);
   el.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - el.offsetWidth - 6)) + "px"; el.style.top = br.bottom - pr.top + 4 + "px";
   const [fn, fb] = /** @type {HTMLInputElement[]} */ ([...el.querySelectorAll("input")]);
   const apply = (/** @type {boolean} */ add) => {
@@ -100,28 +98,23 @@ export async function pop(p, lb) {
 function close(p) {
   if (!p._xwPop) return;
   p._xwPop.remove(); p._xwPop = null;
-  const l = arrows(p); for (const a of l) a.setAttribute("aria-expanded", "false");
-  (l.find(a => a.offsetParent) || l[0])?.focus({ preventScroll: true });          // the arrow that opened it (the header one is not shown with the bar on)
+  AZIONI.expanded(p, "xwcl", false);
+  AZIONI.btn(p, "xwcl")?.focus({ preventScroll: true });          // the arrow that opened it
   p._xwLb = null;
 }
 
-/** Shows the split button where a file of the panel has a matrix: a TWC-only file (a DAD trace, no matrix) gets none. @param {any} p @param {HTMLElement} b @param {HTMLElement} l @param {boolean} on */
-async function show(p, b, l, on) {
+/** Whether the split button shows (a file of the panel has a matrix; a TWC-only file gets none): `p._xwHas` @param {any} p @param {boolean} on */
+async function show(p, on) {
   const has = on && !!(await fileOf(p));
-  b.hidden = !has && on; l.hidden = !has;
+  p._xwHas = has; AZIONI.refresh({ view: p.type, p });
   if (!has) close(p);
 }
 
 /** The XIC button of a chromatogram panel (wlCtl): on a DAD panel the XWC split button (the actions `panel.xic` and `panel.xwcl`, azioni-barra.js), on another kind the plain XIC button. @param {any} p */
 export function dress(p) {
-  const b = /** @type {any} */ (p.el.querySelector('[data-a="xic"]')), l = p.el.querySelector('[data-a="xwcl"]');
-  if (!b || !l) return;
-  b._xw = true;
-  show(p, b, l, p.kind === "pda");
+  p._xw = true;
+  show(p, p.kind === "pda");
 }
 
 /** The XWC split button of a UV spectrum (the actions `panel.xwc` and `panel.xwcs`; uv-spettro.js draw). @param {any} p */
-export function dressSpec(p) {
-  const b = p.el.querySelector('[data-a="xwc"]'), l = p.el.querySelector('[data-a="xwcl"]');
-  if (b && l) show(p, b, l, true);
-}
+export function dressSpec(p) { show(p, true); }

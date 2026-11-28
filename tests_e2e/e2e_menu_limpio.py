@@ -54,7 +54,7 @@ try:
         step("unavailable entries are not shown; no orphan or doubled separator", hidden)
         def dl_button():
             pg.evaluate(f"{MS2}.el.scrollIntoView({{block:'center'}})")
-            pg.evaluate(f"{MS2}.el.querySelector('[data-a=dl]').click()"); pg.wait_for_selector("#ctx")
+            pg.evaluate(f"setActive({MS2})"); wait_for_js(pg, f"E.active==={MS2} && document.querySelector('#pbar [data-a=dl]')"); pg.click("#pbar [data-a=dl]"); pg.wait_for_selector("#ctx")
             t = pg.inner_text("#ctx"); assert "MGF" in t.upper() or ".mgf" in t, t
             pg.evaluate("document.querySelector('#ctx').hidden=true")
         step("the downloads are in the download button of the panel", dl_button)

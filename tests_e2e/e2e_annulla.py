@@ -38,7 +38,7 @@ try:
         step("a new action cuts the redo", cut)
         def smooth():
             before = pg.evaluate(f"!!{XP}.smooth")
-            pg.evaluate(f"{XP}.el.querySelector('[data-a=smooth]').click()"); until(f"!!{XP}.smooth!=={str(before).lower()}")
+            bar(pg, ".pnl.xic", "smooth"); until(f"!!{XP}.smooth!=={str(before).lower()}")
             key(f"{mod}+z"); until(f"!!{XP}.smooth==={str(before).lower()}")
         step("smoothing is undoable", smooth)
         def field():

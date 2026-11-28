@@ -58,7 +58,7 @@ window.MAPPA = (() => {
     cv.addEventListener("keydown", e => key(p, e));
     document.addEventListener("keyup", e => { if (p.cv.isConnected) shiftUp(p, e); }, { signal: p._ac.signal });
     p.el.addEventListener("keydown", e => { if (isMax(p) && e.target === p.el) key(p, e); });
-    const tbs = p.el.querySelector(".tbs"); tbs.insertBefore(navBar(p), tbs.children[1] || null); navSync(p); touchInit(p, cv);
+    touchInit(p, cv);
     const ro = FRAME.ro(cv, () => { if (mirOn(p)) { overlay(p); margins(p); } });
     // the margin plots follow their own box too: it changes without the map's (the panel grows by the XIC, a hidden canvas is shown)
     const roMargins = MAPMARGINI.watch([sp, xc], () => { if (mirOn(p)) margins(p); });
@@ -220,7 +220,7 @@ window.MAPPA = (() => {
       if (s.lock) lockDot(g, a.X(pt.rt), a.Y(pt.mz), s);                  // the locked point: a small dot exactly on it
       g.restore();
     }
-    readout(p); navSync(p);
+    readout(p);
   }
   // the mark of a locked point: a dot with a dark outline and an accent fill, centred on (x, y); s.dot keeps the centre for the tests
   function lockDot(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {Record<string, any>} */ s) {
@@ -609,7 +609,7 @@ window.MAPPA = (() => {
     if (s.ex && window.MAPEX && MAPEX.key(p, e)) { done(); return; }
     if (k === "m" || k === "M") { done(); s.mir = !mirOn(p); layout(p); draw(p); return; }
     if (k === "l" || k === "L") { done(); ad2(p, null).toggleLock(); return; }
-    if (k === "Escape") { if (s.lock) { done(); unlock(p); navSync(p); } return; }       // Esc: unlock
+    if (k === "Escape") { if (s.lock) { done(); unlock(p); } return; }       // Esc: unlock
     if (k === "Home") { done(); whole(p); return; }
     if (k === "+" || k === "=") { done(); ad2(p, null).zoomBy(0.7); return; }
     if (k === "-" || k === "_") { done(); ad2(p, null).zoomBy(1 / 0.7); return; }
@@ -765,7 +765,7 @@ window.MAPPA = (() => {
     const pt = () => { const q = s.lock || at || point(p); return q ? { ...q, v: valueAt(p, q.rt, q.mz) } : null; };
     return {
       view: "map", kind: "2d", p, pt, locked: () => !!s.lock,
-      toggleLock: () => { if (s.lock) unlock(p); else { s.lock = { ...(at || point(p) || mid()) }; s.kp = null; overlay(p); margins(p); } navSync(p); },
+      toggleLock: () => { if (s.lock) unlock(p); else { s.lock = { ...(at || point(p) || mid()) }; s.kp = null; overlay(p); margins(p); } },
       marked: () => { const q = pt(); return !!q && markedAt(p, q) >= 0; },
       toggleMark: () => { const q = pt(); if (!q) return; const i = markedAt(p, q); if (i >= 0) delPoint(p, i); else addPointAt(p, q.rt, q.mz, p._a.dmz); },
       resetAll: () => whole(p),
@@ -812,7 +812,7 @@ window.MAPPA = (() => {
   function holdSight(/** @type {Record<string, any>} */ ad) {
     if (ad.kind !== "2d") return; const s = st(ad.p), q = ad.pt(), m = Q("#ctx"); if (!q || s.lock) return;
     s.frz = { rt: q.rt, mz: q.mz }; s.kp = null; frame(ad.p);
-    const mo = new MutationObserver(() => { if (!m.hidden) return; mo.disconnect(); s.frz = null; frame(ad.p); navSync(ad.p); });
+    const mo = new MutationObserver(() => { if (!m.hidden) return; mo.disconnect(); s.frz = null; frame(ad.p); });
     mo.observe(m, { attributes: true, attributeFilter: ["hidden"] });
   }
   function showMenu(/** @type {Record<string, any>} */ ad, /** @type {MenuEv} */ ev) { if (!window.PANELMENU) { loadScript("panel-menu.js").then(() => showMenu(ad, ev)); return; } if (ad.host) ad.host(); menu(ev, itemsFor(ad)); holdSight(ad); }
@@ -837,13 +837,12 @@ window.MAPPA = (() => {
     const x0 = rt - (rt - a.x0) * f, x1 = rt + (a.x1 - rt) * f, y0 = mz - (mz - a.y0) * f, y1 = mz + (a.y1 - mz) * f, sx = (x1 - x0) / w * (c.x - last.x), sy = (y1 - y0) / h * (c.y - last.y);
     p.zoom = clampV(x0 - sx, x1 - sx, a.full[0], a.full[1]); p.zoomY = clampV(y0 + sy, y1 + sy, a.fullY[0], a.fullY[1]);
   }
-  // ---- the bar on the map: reset, zoom, lock, gestures (the same commands)
-  // 2D: the reset is the «fit» button of the panel head
-  /** @type {Record<string, string[]>} */ const BAR = { "2d": ["mapzin", "mapzout", "maphelp"], "3d": ["mapreset", "mapzin", "mapzout", "maplock", "maphelp"] };
-  // the buttons sit in the toolbar of the panel (2D: the head, with the same .bt look as the others) or in the header of the side column (3D); nothing floats over the data
-  function barFor(/** @type {() => Record<string, any>} */ getAd, kind = "2d") {
+  // ---- the bar of the 3D view: reset, zoom, lock, gestures (on the 2D map they are panel-bar actions)
+  /** @type {Record<string, string[]>} */ const BAR = { "3d": ["mapreset", "mapzin", "mapzout", "maplock", "maphelp"] };
+  // the buttons sit in the header of the side column of the 3D view; nothing floats over the data
+  function barFor(/** @type {() => Record<string, any>} */ getAd, kind = "3d") {
     const b = document.createElement("span"); b.className = "tbg mznav"; b.setAttribute("role", "toolbar"); b.setAttribute("aria-label", T("mapnav.bar"));
-    b.innerHTML = BAR[kind].map((/** @type {string} */ id) => `<button type="button"${kind === "2d" ? ' class="bt"' : ""} data-nav="${id}" title="${EH(T(`cmd.${id}.tip`))}" aria-label="${EH(T(`cmd.${id}.name`))}"${id === "maplock" ? ' aria-pressed="false"' : ""}>${SV(ICO[/** @type {any} */ (AZIONI.get(id)).ic])}</button>`).join("");
+    b.innerHTML = BAR[kind].map((/** @type {string} */ id) => `<button type="button" data-nav="${id}" title="${EH(T(`cmd.${id}.tip`))}" aria-label="${EH(T(`cmd.${id}.name`))}"${id === "maplock" ? ' aria-pressed="false"' : ""}>${SV(ICO[/** @type {any} */ (AZIONI.get(id)).ic])}</button>`).join("");
     b.addEventListener("click", e => { const x = /** @type {any} */ (e.target).closest("button[data-nav]"); if (x) { e.stopPropagation(); runCmd(x.dataset.nav, getAd()); } });
     b.addEventListener("mousemove", e => e.stopPropagation());
     lockBtn(b, false); return b;
@@ -854,8 +853,6 @@ window.MAPPA = (() => {
     b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on); b.innerHTML = SV(on ? ICO.lock : ICO.unlock);
     const nm = T(on ? "cmd.maplock.off.name" : "cmd.maplock.name"); b.title = nm; b.setAttribute("aria-label", nm);
   }
-  const navBar = (/** @type {Pannello} */ p) => { const b = barFor(() => ad2(p, null)); st(p).nav = b; return b; };
-  const navSync = (/** @type {Pannello} */ p) => { const s = st(p); lockBtn(s.nav, !!s.lock); };
   // ---- «Correzione» of the map: one at a time (none | a file | the background of a stretch | the automatic background), like the chromatograms and the spectrum.
   // p.corr: undefined = an old panel (converted at the first draw from p.ref and from the old global switch PREF.bg), "" = follow the reference of the session, "none", "file" (p.ref), "tract" (p.bgr = [rt0, rt1]), "auto".
   function corrInit(/** @type {Pannello} */ p) { if (p.corr === undefined) p.corr = p.ref !== "" && p.ref != null ? "file" : PREF.bg ? "auto" : ""; }
@@ -902,7 +899,6 @@ window.MAPPA = (() => {
     const s = st(p); if (on === undefined) on = !s.ex;
     if (!window.MAPEX) { try { window.MAPEX = await import("./mappa-estrai.js"); } catch (e) { console.error(e); nearMsg(T("mapex.err")); return; } }
     if (on) MAPEX.start(p); else MAPEX.stop(p);
-    navSync(p);
   }
   // the panel is px taller while a block under the map is shown (0 = gone); the amount may change
   function grow(/** @type {Pannello} */ p, /** @type {string} */ key, /** @type {number} */ px) {
@@ -960,7 +956,7 @@ window.MAPPA = (() => {
       // no mouse events after a gesture (they would be a box zoom)
       if (moved) { st(p).gestAt = Date.now(); if (e.cancelable) e.preventDefault(); uiSave(); return; }
       const now = Date.now(), c = e.changedTouches[0], r = cv.getBoundingClientRect(), q = at(c, r);
-      if (lastTap && now - lastTap.t < 350 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 30) { lastTap = null; if (e.cancelable) e.preventDefault(); st(p).dtap = now; dbl(p, q.x); navSync(p); return; }
+      if (lastTap && now - lastTap.t < 350 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 30) { lastTap = null; if (e.cancelable) e.preventDefault(); st(p).dtap = now; dbl(p, q.x); return; }
       lastTap = { t: now, x: q.x, y: q.y };
     };
     cv.addEventListener("touchend", end); cv.addEventListener("touchcancel", () => { clearTimeout(lp); g = null; });

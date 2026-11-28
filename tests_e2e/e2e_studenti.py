@@ -137,7 +137,7 @@ try:
             a1 = pg.evaluate(f"{P}.ints.map(i=>i.area)"); assert a1 and a1[0] > 0, a1
             pg.evaluate(f"(()=>{{{P}.smooth=true;draw({P})}})()"); pg.wait_for_timeout(600); a2 = pg.evaluate(f"{P}.ints.map(i=>i.area)")
             assert a1 == a2, ("areas depend on smoothing", a1, a2)
-            assert "grezzo" in pg.evaluate(f"document.querySelector('.pnl.mrm [data-a=smooth]').title")
+            assert bar_loc(pg, ".pnl.mrm", "smooth").get_attribute("title") == pg.evaluate("I18N.t('ctl.mrm.smooth.title')"), "the MRM smoothing tip (in the bar) says what it does"
             pg.evaluate(f"(()=>{{{P}.smooth=false;draw({P})}})()")
         step("B-14 areas do not depend on smoothing", smoothing)
 finally:

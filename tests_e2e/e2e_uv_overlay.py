@@ -23,6 +23,10 @@ def dbl(pg, sel_js, x):
     pg.evaluate(f"{sel_js}.cv.scrollIntoView({{block:'center'}})"); frames(pg, 3)      # the layout settles (headers fitted, panel redrawn) before the point is measured
     box = pg.evaluate(f"(()=>{{const p={sel_js},b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X({x}),y:b.y+M.t+(a.H-M.t-M.b)/2}}}})()")
     pg.mouse.dblclick(box["x"], box["y"])
+def bar_of(page, expr, id):
+    """The #pbar button `id` of the panel given by the JS expression `expr` on `page` (selects the panel first)."""
+    page.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return bar_loc(page, ".pnl[data-e2e-pick]", id)
 r = Run(port=8869, wd="/tmp/wd_uv_overlay")
 try:
     with sync_playwright() as p:
@@ -42,7 +46,7 @@ try:
             leg = pg.evaluate(f"{u}.leg.textContent"); assert "DAD_s1" in leg and "DAD_s2" in leg, leg
             assert pg.evaluate(f"{u}.el.querySelector('.ttl').textContent") == "UV spectrum"
             assert pg.evaluate(f"{u}.el.querySelector('.rtl').textContent") == "%.2f min" % a["rt"]
-        step("double click on the PDA trace of two samples: one UV spectrum panel, one trace per sample, x = 190-310 nm, title «Spettro UV» + RT", overlay)
+        step("double click on the PDA trace of two samples: one UV spectrum panel, one trace per sample, x = 190-310 nm, title «UV spectrum» + RT", overlay)
         def table():
             d = pg.evaluate(f"TDATI_P.data({UVS}[0])")
             assert d["head"][0] == "nm" and len(d["head"]) == 3 and all("Absorbance (mAU)" in h for h in d["head"][1:]), d["head"]
@@ -75,8 +79,8 @@ try:
         step("double click on the UV spectrum: the trace of the DAD at that wavelength", back_to_wl)
         def toolbar():
             n0 = pg.evaluate("E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').length")
-            assert pg.evaluate(f"{C}.el.querySelector('[data-a=xic]').textContent") == "XWC"
-            pg.evaluate(f"{C}.el.querySelector('[data-a=xic]').click()")
+            assert bar_of(pg, C, "xic").text_content() == "XWC"
+            bar_of(pg, C, "xic").click()
             wait_for_js(pg, f"E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').length === {n0 + 1} && E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').pop()._a")
             assert pg.evaluate("E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').pop()._a.sr.length") == 2
         step("the XWC button of the DAD trace opens the proposed band of both samples", toolbar)

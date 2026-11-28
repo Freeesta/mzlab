@@ -28,8 +28,9 @@ try:
             assert v["flags"] == 0 and v["markN"] == 0 and v["why"] == v["want"], v
         step("a DIA Full Scan: no flag over a peak, the empty MS2 panel says the MS2 are windows", no_flags)
         def listing():
-            wait_for_js(pg, "(()=>{const t=" + TRIO + ";const b=t.s1.el.querySelector('[data-a=\"ddaw\"]');return b&&b.getAttribute('aria-disabled')==='false'})()", 30000)
-            pg.evaluate("(()=>{const t=" + TRIO + ";t.s1.el.querySelector('[data-a=\"ddaw\"]').click()})()"); ready(pg)
+            pg.evaluate("(()=>{const t=" + TRIO + ";setActive(t.s1)})()")      # the window button lives in the bar of the selected panel
+            wait_for_js(pg, "(()=>{const t=" + TRIO + ";const b=AZIONI.btn(t.s1,'ddaw');return b&&!b.hidden&&b.getAttribute('aria-disabled')==='false'})()", 30000)
+            pg.evaluate("(()=>{const t=" + TRIO + ";AZIONI.btn(t.s1,'ddaw').click()})()"); ready(pg)
             v = pg.evaluate("(()=>{const t=" + TRIO + ";const o=[...t.s1.el.querySelectorAll('.dw-pop [role=option]')].map(x=>x.textContent);return {o,want:I18N.t('dda.win.dia1',{i:1,lo:'120.0',hi:'165.0',rt:'X'}).split(' · ')[0]}})()"); print(v)
             assert len(v["o"]) == 8 and v["want"] in [x.split(" · ")[0] for x in v["o"]], v
             box = pg.evaluate("(()=>{const r=document.querySelector('#flst').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()")

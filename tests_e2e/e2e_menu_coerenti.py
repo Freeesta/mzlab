@@ -44,8 +44,10 @@ try:
             w = pg.evaluate(f"(()=>{{const r={MAP}.cv.getBoundingClientRect();return [r.width,r.height]}})()")
             right_at(MAP, w[0] * 0.5, w[1] * 0.5); ms = pg.evaluate(IDS); close()
             assert kb == ms == want, (kb, ms, want)
-            bar = pg.evaluate(f"[...{MAP}.el.querySelectorAll('.mznav [data-nav]')].map(b=>b.dataset.nav)")
-            assert bar and all(pg.evaluate(f"(AZIONI.get('{i}')||{{views:[]}}).views.includes('map')") for i in bar), bar
+            pg.evaluate(f"setActive({MAP})"); wait_for_js(pg, f"E.active==={MAP} && document.querySelector('#pbar [data-a=fit]')")
+            bar = pg.evaluate("[...document.querySelectorAll('#pbar [data-a]')].map(b=>b.dataset.a)")
+            assert {"mapzin", "mapzout", "maphelp"} <= set(bar) and all(pg.evaluate(f"(AZIONI.get('panel.{i}')||{{views:[]}}).views.includes('map')") for i in bar), bar
+            assert pg.evaluate(f"!{MAP}.el.querySelector('.mznav, [data-nav]')"), "the map header has no navigation buttons: they live in the bar"
             pal = pg.evaluate("MAPPA.CMDS.filter(c=>MAPPA.paletteOk(c)).map(c=>c.id)")
             assert {i for i in want if not i.startswith("panel.")} <= set(pal), (want, pal)      # the bar tools repeated in the menu (panel.*) are registry actions, not map commands
         step("map 2D: right click = Shift+F10 = the registry; the bar and the palette use registered actions", map2d)

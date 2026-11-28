@@ -19,7 +19,7 @@ try:
         def no_click():
             lock = lambda: pg.evaluate("!!E.panels.find(p=>p.type==='spec'&&p.link!=null).lock")
             before = lock()
-            pg.evaluate("document.querySelector('.pnl.spec [data-a=lock]').focus()")
+            bar_loc(pg, ".pnl.spec", "lock").focus()
             pg.keyboard.press(" "); pg.wait_for_timeout(300); pg.keyboard.press(" "); pg.wait_for_timeout(300)
             assert lock() == before, "Space on a focused button must not click it"
             pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))"); pg.evaluate("document.activeElement.blur()")

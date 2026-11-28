@@ -22,6 +22,10 @@ def lens_trace(pg, S):
 def api_trace(pg, S, m, K):
     return pg.evaluate(f"(()=>{{const p={S},r=XICBTN.lensArgs(p,{m});return J('api/xic?k='+r.f.k+'&mz='+r.args[0]+'&tol='+r.args[1]+'&level='+r.f.lv).then(j=>j.traces[0])}})()")
 def same(a, b): return a["y"] == b["y"] and a["rt"] == (b.get("rt") or b.get("x"))
+def bar_of(page, expr, id):
+    """The #pbar button `id` of the panel given by the JS expression `expr` on `page` (selects the panel first)."""
+    page.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return bar_loc(page, ".pnl[data-e2e-pick]", id)
 r = Run(port=8879, wd="/tmp/wd79")
 try:
     with sync_playwright() as p:
@@ -130,16 +134,18 @@ try:
         pg.evaluate("XICBTN.lens.ok = window.__ok; E.panels.forEach(p => { if (p.type === 'spec' && p.el) XICBTN.sync(p) }); 0")          # the real resolution test again
         def gate():
             # the lens and its switch exist only on the MS1 spectrum of a high-resolution file: none on MS2 or low resolution
-            assert pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.el).every(p=>p.el.querySelector('[data-a=xicp]').hidden&&!XICBTN.lens.ok(p))"), "a low-resolution spectrum shows the lens switch"
+            for i in pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.el).map(p=>p.id)"):
+                q = f"E.panels.find(p=>p.id=={i})"
+                assert bar_of(pg, q, "xicp").is_hidden() and not pg.evaluate(f"XICBTN.lens.ok({q})"), "a low-resolution spectrum shows the lens switch"
             ps = pk(); t = ps[1]; pg.mouse.move(2, 2); pg.mouse.move(t["x"], t["y"], steps=3); frames(pg, 6)
             assert not pg.query_selector(LENS), "the lens opened on a low-resolution spectrum"
         step("LR: no lens switch, no lens on hover", gate)
         pg.evaluate("XICBTN.lens.ok = () => true; E.panels.forEach(p => { if (p.type === 'spec' && p.el) XICBTN.sync(p) }); 0")
         def toggle():
-            B = ".pnl [data-a=xicp]"; v = [pg.get_attribute(B, "aria-pressed"), pg.get_attribute(B, "title")]; assert v == ["true", pg.evaluate("I18N.t('xiclens.toggle')")], v
-            pg.evaluate(f"document.querySelector('{B}').click()"); frames(pg, 2); assert pg.get_attribute(B, "aria-pressed") == "false" and not pg.evaluate("UIP.xicLens")
+            B = lambda: bar_of(pg, SPEC, "xicp"); v = [B().get_attribute("aria-pressed"), B().get_attribute("title")]; assert v == ["true", pg.evaluate("I18N.t('xiclens.toggle')")], v
+            B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "false" and not pg.evaluate("UIP.xicLens")
             ps = pk(); t = ps[1]; pg.mouse.move(2, 2); pg.mouse.move(t["x"], t["y"], steps=3); frames(pg, 5); assert not pg.query_selector(LENS)
-            pg.evaluate(f"document.querySelector('{B}').click()"); frames(pg, 2); assert pg.get_attribute(B, "aria-pressed") == "true" and pg.evaluate("UIP.xicLens")
+            B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "true" and pg.evaluate("UIP.xicLens")
             pg.keyboard.press("Escape")
         step("the button of the bar switches the lens on and off (aria-pressed), on by default", toggle)
         def touch():
@@ -172,7 +178,7 @@ try:
         S1 = "E.panels.find(p=>p.type==='spec'&&p.level===1)"
         KH = pg2.evaluate("E.files.find(f=>f.file.endsWith('#MS1')).k")
         def hr_gate():
-            assert pg2.evaluate("XICBTN.lens.ok(E.panels.find(p=>p.type==='spec'&&p.level===1))") is True and pg2.evaluate("!E.panels.find(p=>p.type==='spec'&&p.level===1).el.querySelector('[data-a=xicp]').hidden")
+            assert pg2.evaluate("XICBTN.lens.ok(E.panels.find(p=>p.type==='spec'&&p.level===1))") is True and bar_of(pg2, "E.panels.find(p=>p.type==='spec'&&p.level===1)", "xicp").is_visible()
             assert pg2.evaluate("XICBTN.lens.ok({...E.panels.find(p=>p.type==='spec'&&p.level===1),level:2})") is False, "an MS2 spectrum has no lens"
         step("HR MS1 keeps the lens switch; an MS2 spectrum has none", hr_gate)
         def hr_lens():

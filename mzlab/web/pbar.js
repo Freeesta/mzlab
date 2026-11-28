@@ -3,7 +3,7 @@
 // Shared panel bar #pbar (study docs/studies/PANEL_TOOLBAR_STUDY.md §3), lazy, always on (settings.js loads it at start).
 // One row under the header: a chip with the number, kind and file of the selected panel (E.active) and the tools of that panel, drawn by AZIONI.bar (azioni-barra.js) in the groups View, Analyse, Extract, Output.
 // A group shows only when the kind has an action in it, and an action that is not available for the panel is hidden, never greyed (the rule of AZIONI.clean for the menus).
-// The tool buttons of every panel stay in the DOM as hidden state twins (CSS hides the .tbg groups of the header): their state is copied to the bar, and a button without its own action runs the header one.
+// The bar holds the only tool buttons; AZIONI.refresh writes the state of the selected panel (kept in `p`) into them.
 // Expand is in the bar (Output) and in the header, close only in the header. A panel whose smoothing, log scale or zoom link is not the default shows a small dot chip in its header (the state of the others stays visible).
 // Phone (under 600 px, PHONE_W of barra.js): one scrollable row with the 4 tools of the kind that matter most (PRI, in that order, 44 px targets) and a «More» button; the rest of the tools are the same buttons shown in a bottom sheet (CSS, data-more), so state and handlers are never copied.
 // Keyboard: Shift+P (registry action pbar.focus) moves the focus into the bar, arrows move, Esc closes the sheet or gives the focus back to the chart of the selected panel (ESC priority 25). The panel is announced in #sb-live when the selection changes.
@@ -20,11 +20,9 @@
   const PRI = /** @type {Record<string, string[]>} */ ({ chrom: ["fit", "iauto", "xic", "dl", "smooth"], xic: ["fit", "iauto", "dl", "smooth"], mrm: ["fit", "iauto", "dl", "smooth"], spec: ["fit", "xicb", "rul", "dl"], map: ["fit", "mapzin", "mapzout", "dl"] }), ROW = 4;
   const PHONE = matchMedia("(max-width:599px)"), SEL = ".pbtools button, .pbtools select, .pbmore";
   /** @type {Pannello | null} */ let shown = null;
-  /** @type {MutationObserver | null} */ let mo = null;
   let raf = 0, said = "", more = false;
   const host = () => /** @type {HTMLElement | null} */ (document.getElementById("pbar"));
   const first = () => /** @type {Pannello | undefined} */ (tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine)[0]);
-  const hdr = (/** @type {Pannello} */ p) => /** @type {HTMLElement | null} */ (p.el.querySelector(".tbs"));
   /** panel number, kind and file: «2 · TIC · sample A» @param {Pannello} p */
   const label = p => {
     const fs = plotFiles(p), file = fs.length > 1 ? T("pbar.files", { n: fs.length }) : fs[0] ? fs[0].label : "";
@@ -35,22 +33,11 @@
     if (!a) { a = document.createElement("div"); a.id = "sb-live"; a.setAttribute("role", "status"); a.setAttribute("aria-live", "polite"); a.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"; document.body.appendChild(a); }
     a.textContent = ""; setTimeout(() => { if (a) a.textContent = msg; }, 30);
   };
-  /** the state of each header button (class, disabled, hidden, title, aria, content) copied to its twin in the bar @param {Pannello} p */
-  function mirror(p) {
-    const hd = hdr(p), b = host(); if (!hd || !b) return;
-    for (const t of /** @type {NodeListOf<HTMLElement>} */ (b.querySelectorAll(".pbtools [data-a]"))) {
-      const s = /** @type {HTMLElement | null} */ (hd.querySelector(`[data-a="${t.dataset.a}"]`)); if (!s) continue;
-      const tbg = t.dataset.a === "ticbg" && /** @type {any} */ (window).TICBG; if (tbg) tbg.wire(p, t);   // long press, right click and ↓ open the options from the bar too (the module is lazy: wired once it has loaded)
-      if (t.className !== s.className) t.className = s.className;
-      if (t.innerHTML !== s.innerHTML) t.innerHTML = s.innerHTML;
-      for (const k of ["title", "aria-label", "aria-pressed", "aria-expanded"]) { const v = s.getAttribute(k); if (v == null) t.removeAttribute(k); else if (t.getAttribute(k) !== v) t.setAttribute(k, v); }
-      const act = AZIONI.get("panel." + t.dataset.a), gone = s.hidden || !!(act && act.available && !act.available({ view: p.type, p }));
-      if (t.hidden !== gone) t.hidden = gone;
-      if ("disabled" in s && /** @type {HTMLButtonElement} */ (t).disabled !== /** @type {HTMLButtonElement} */ (s).disabled) /** @type {HTMLButtonElement} */ (t).disabled = /** @type {HTMLButtonElement} */ (s).disabled;
-      if (s.tagName === "SELECT") /** @type {HTMLSelectElement} */ (t).value = /** @type {HTMLSelectElement} */ (s).value;
-    }
-    for (const g of /** @type {NodeListOf<HTMLElement>} */ (b.querySelectorAll(".pbtools .tbg"))) { const e = ![...g.querySelectorAll("[data-a]")].some(x => !(/** @type {HTMLElement} */ (x)).hidden); if (g.hidden !== e) g.hidden = e; }   // a group with nothing to show is not drawn
-    phone(p);
+  /** a group with no visible tool is not drawn; the phone row and sheet follow @param {Pannello} p */
+  function paint(p) {
+    const b = host(); if (!b) return;
+    for (const g of /** @type {NodeListOf<HTMLElement>} */ (b.querySelectorAll(".pbtools .tbg"))) { const e = ![...g.querySelectorAll("[data-a]")].some(x => !(/** @type {HTMLElement} */ (x)).hidden); if (g.hidden !== e) g.hidden = e; }
+    phone(p); rove(/** @type {HTMLElement | null} */ (document.activeElement));
   }
   /** the states that differ from the default, as [id, text key]: smoothing is on by default but for the SIM/MRM panels @param {Pannello} p */
   const odd = p => {
@@ -101,25 +88,18 @@
   /** the bar for the panel p (null: the hint) */
   function render(/** @type {Pannello | null} */ p) {
     const b = host(); if (!b) return;
-    if (mo) { mo.disconnect(); mo = null; }
     shown = p; said = p ? said : ""; more = false; delete b.dataset.more;
     if (!p) { b.innerHTML = h`<span class="pbhint">${T("pbar.hint")}</span>`; b.setAttribute("aria-label", T("pbar.aria.none")); delete b.dataset.pair; return; }
     b.innerHTML = h`<span class="pbchip" title="${T("pbar.chip.title")}"></span><span class="pbtools" id="pbtools"></span><button type="button" class="bt pbmore" hidden aria-expanded="false" aria-controls="pbtools" title="${T("pbar.more.title")}">${T("pbar.more")}</button><div class="pbscrim" hidden></div>`;
     AZIONI.bar({ view: p.type, p }, /** @type {HTMLElement} */ (b.querySelector(".pbtools")), GRP);
-    const tb = /** @type {HTMLElement} */ (b.querySelector(".pbtools"));
-    for (const t of /** @type {NodeListOf<HTMLElement>} */ (tb.querySelectorAll("[data-a]"))) {   // a button without its own action runs the header twin (the XIC button of a spectrum)
-      const s = /** @type {HTMLElement | null} */ (hdr(p)?.querySelector(`[data-a="${t.dataset.a}"]`));
-      if (!t.onclick && !t.onchange && s) t.onclick = e => s.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: e.shiftKey }));
-    }
-    paintChip(p); mirror(p); rove(null);
-    const hd = hdr(p); if (hd) { mo = new MutationObserver(() => later()); mo.observe(p.el.querySelector(".hd") || hd, { subtree: true, childList: true, attributes: true, characterData: true }); }
+    paintChip(p); AZIONI.refresh({ view: p.type, p }); paint(p); rove(null);
   }
   /** follows E.active: the first panel when none is; the bar is rebuilt only when the selected panel changes */
   function sync() {
     for (const q of E.panels) dots(q);
     let p = E.active && E.panels.includes(E.active) && E.active.el ? E.active : null;
     if (!p) { const q = first(); if (q) { setActive(q); return; } }
-    if (p !== shown || !host()?.firstElementChild) render(p); else if (p) { paintChip(p); mirror(p); rove(/** @type {HTMLElement | null} */ (document.activeElement)); }
+    if (p !== shown || !host()?.firstElementChild) render(p); else if (p) { paintChip(p); rove(/** @type {HTMLElement | null} */ (document.activeElement)); }
   }
   const later = () => { if (!raf) raf = FRAME.next(() => { raf = 0; sync(); }); };
   /** first paint: the bar is shown and follows E.active */
@@ -149,12 +129,14 @@
   AZIONI.register({ id: "pbar.focus", group: "view", views: ["*"], menu: false, iconKey: "side", shortcut: { key: "p", shift: true, where: "view", label: "scorc.pbar" }, name: () => T("scorc.pbar"), tip: () => T("scorc.pbar.tip"), available: () => !!host()?.offsetParent, run: focusBar });
   // Esc in the bar (not while a panel is expanded: Esc then collapses it): the sheet closes first, then the focus goes back to the chart of the selected panel
   ESC.registra({ id: "pbar", prio: 25, aperto: () => !document.querySelector(".pnl.max") && (more || !!host()?.contains(document.activeElement)), chiudi: () => { if (more) setMore(false, true); else { const c = E.active?.cv; if (c) c.focus(); } } });
-  // a state button of any panel changed (the header twins keep their class): redraw the dot chips; a new panel joins as a child of #dpanels
-  { const st = document.getElementById("dpanels"); if (st) new MutationObserver(() => later()).observe(st, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-pressed"] }); }
+  // a new panel joins as a child of #dpanels: its dot chips and the selection follow
+  { const st = document.getElementById("dpanels"); if (st) new MutationObserver(() => later()).observe(st, { childList: true }); }
   document.addEventListener("focusin", e => {   // focus inside a panel selects it
     const el = /** @type {Element} */ (e.target).closest?.(".pnl"); if (!el) return;
     const q = E.panels.find((/** @type {Pannello} */ x) => x.el === el); if (q && q !== E.active) setActive(q);
   });
-  window.PBAR = { sync, focus: focusBar, height: () => (host() && !host()?.hidden ? host()?.offsetHeight || 0 : 0) };
+  /** the row of tools while the bar shows p (null: it shows another panel or none) @param {Pannello} p */
+  const tools_ = p => p === shown ? host()?.querySelector(".pbtools") || null : null;
+  window.PBAR = { sync, focus: focusBar, dots, paint, tools: tools_, btn: (/** @type {Pannello} */ p, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (tools_(p)?.querySelector(`[data-a="${id}"]`) || null), height: () => (host() && !host()?.hidden ? host()?.offsetHeight || 0 : 0) };
   start();
 })();

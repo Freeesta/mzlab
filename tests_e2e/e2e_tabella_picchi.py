@@ -1,4 +1,4 @@
-"""Spectrum panel: the % axis ends at 100, an MS2 spectrum has no XIC button (MS1 keeps it), and the peak table (threshold, max rows, sort, only labelled,
+"""Spectrum panel: the % axis ends at 100, an MS2 spectrum has no XIC button in the bar (MS1 keeps it), and the peak table (threshold, max rows, sort, only labelled,
 Copy = TSV + html on the clipboard, Ctrl+C on the table, IT/EN, axe, target sizes)."""
 # covers: mzlab/web/tabella-picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +15,10 @@ def tabp(pg, S):
     """Open the peak table from its button in the panel bar (the header copy is hidden); the panel `S` is a JS expression."""
     pg.evaluate(f"setActive({S})"); wait_for_js(pg, f"!!document.querySelector('#pbar [data-a=tabp]') && document.querySelector('#pbar .pbchip').textContent.startsWith({S}.num + ' ')")
     pg.locator("#pbar [data-a=tabp]").first.click()
+def tool(pg, S, id):
+    """JS expression of the bar button `id` for the panel `S` (a JS expression): it selects the panel first, as the bar shows only the selected panel."""
+    pg.evaluate(f"setActive({S})"); wait_for_js(pg, f"!!AZIONI.btn({S}, '{id}')")
+    return f"AZIONI.btn({S}, '{id}')"
 S1 = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 S2 = "E.panels.find(p=>p.type==='spec'&&p.tab==='ms2')"
 r = Run(port=8879, wd="/tmp/wd79")
@@ -26,7 +30,7 @@ try:
         stage(pg, [mz("B_FullMass-t0"), mz("B_FullMass-t15"), mz("B_MS2-t15")])
         pg.click("text=Load data"); ready(pg); pg.evaluate("setTab('full')"); ready(pg)
         def ms1_xic():
-            assert pg.evaluate(f"{S1}.level") == 1 and not pg.evaluate(f"{S1}.el.querySelector('[data-a=xicb]').hidden"), "MS1 keeps the XIC button"
+            assert pg.evaluate(f"{S1}.level") == 1 and not pg.evaluate(f"{tool(pg, S1, 'xicb')}.hidden"), "MS1 keeps the XIC button"
         step("MS1 spectrum: the XIC button is there", ms1_xic)
         def pct_axis(sp):
             pg.evaluate(f"(()=>{{const p={sp};p.rel=true;draw(p)}})()"); frames(pg, 3)
@@ -36,8 +40,8 @@ try:
         wait_for_js(pg, f"(()=>{{const p={S2};return !!p&&!!p._a&&p._a.data[0].d.mz.length>0}})()")
         pg.evaluate(f"{S2}.el.scrollIntoView({{block:'center'}})"); frames(pg, 10)
         def ms2_noxic():
-            assert pg.evaluate(f"{S2}.level") == 2 and pg.evaluate(f"{S2}.el.querySelector('[data-a=xicb]').hidden"), "no XIC button on MS2"
-            assert pg.evaluate(f"getComputedStyle({S2}.el.querySelector('[data-a=xicb]')).display") == "none"
+            assert pg.evaluate(f"{S2}.level") == 2 and pg.evaluate(f"{tool(pg, S2, 'xicb')}.hidden"), "no XIC button on MS2"
+            assert pg.evaluate(f"getComputedStyle({tool(pg, S2, 'xicb')}).display") == "none"
         step("MS2 spectrum: no XIC button", ms2_noxic)
         def ms2_pct():
             pg.evaluate(f"(()=>{{const p={S2};p.rel=true;draw(p)}})()"); frames(pg, 3)
@@ -96,7 +100,7 @@ try:
         step("Download CSV: BOM, comma, decimal point, same rows as the table, base peak 100", csv_btn)
         def menu_item():
             pg.keyboard.press("Escape")
-            pg.evaluate(f"{S2}.el.querySelector('[data-a=dl]').click()"); wait_for_js(pg, "[...document.querySelectorAll('.menu *,[role=menu] *')].some(e=>e.textContent==='Peak list (CSV)')")
+            pg.evaluate(f"{tool(pg, S2, 'dl')}.click()"); wait_for_js(pg, "[...document.querySelectorAll('.menu *,[role=menu] *')].some(e=>e.textContent==='Peak list (CSV)')")
             with pg.expect_download() as dw: pg.click("text=Peak list (CSV)")
             assert dw.value.suggested_filename.endswith("_peaks.csv")
             tabp(pg, S2); wait_for_js(pg, "!!document.querySelector('.tp-pop')")
@@ -130,16 +134,16 @@ try:
             pg.keyboard.press("Escape")
         step("MS1 table: three columns (no precursor)", ms1_table)
         def no_download():
-            assert pg.evaluate(f"!{S1}.el.querySelector('[data-a=tabp]').closest('.tbs').querySelector('a[download]')")
+            assert pg.evaluate(f"!{tool(pg, S1, 'tabp')}.closest('#pbar').querySelector('a[download]') && !{S1}.el.querySelector('a[download]')"), "no download link in the bar or the header"
         step("no download in the table", no_download)
         def english():
             pe = r.page(p); pe.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pe, "!!document.querySelector('#pick')", 30000)
             stage(pe, [mz("B_FullMass-t0"), mz("B_MS2-t15")]); pe.click("text=Load data"); ready(pe); open_kind(pe, "ms2")
             wait_for_js(pe, f"(()=>{{const p={S2};return !!p&&!!p._a&&p._a.data[0].d.mz.length>0}})()")
-            pe.evaluate(f"{S2}.el.querySelector('[data-a=tabp]').click()"); wait_for_js(pe, "!!document.querySelector('.tp-pop')")
+            tabp(pe, S2); wait_for_js(pe, "!!document.querySelector('.tp-pop')")
             head = pe.evaluate("[...document.querySelectorAll('.tp-pop th')].map(t=>t.textContent)"); assert head == ["m/z", "Intensity", "Relative intensity (%)", "Δm/z from precursor", "Neutral loss"], head
             assert "Min. threshold %" in pe.inner_text(".tp-pop") and "Only labelled peaks" in pe.inner_text(".tp-pop"), pe.inner_text(".tp-pop")
-            assert pe.get_attribute("[data-a=tabp]", "title").startswith("Peak table")
+            assert pe.get_attribute("#pbar [data-a=tabp]", "title").startswith("Peak table")
         step("English: the table speaks English", english)
         errs = [e for e in r.errs if "iframe" not in str(e)]
         print("--- BROWSER ERRORS", len(errs)); [print(e) for e in errs[:5]]
