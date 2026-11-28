@@ -5,7 +5,7 @@
 // A number -> neutral loss, adduct shift or contaminant (Rust, mz-match/1); a formula -> its mass and m/z of the common adducts (Rust, formula);
 // a word -> nothing (the commands of the palette answer). The tables are the ones of the panels (LOSSES, QADD, QADD_VIEW, api/contaminants): nothing is copied here.
 
-/** @typedef {{ic: string, chip: string, html: string, detail: string, aria: string, run: () => void}} RicRow */
+/** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void}} RicRow */
 /** @typedef {{id: string, title: string, rows: RicRow[]}} RicGroup */
 
 const ricT = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
@@ -75,19 +75,19 @@ async function ricForNumber(x, q) {
     const d = detail(h);
     if (h.kind === "loss") {
       const nm = lossName(h.id);
-      return { ic: RIC_ICON.loss, chip: ricT("pal.k.loss"), html: ricSub(h.id) + (nm ? ` <span class="pal-d">${EH(nm)}</span>` : ""), detail: d, aria: `${ricT("pal.k.loss")}: ${h.id} ${nm}, ${d}`, run: () => RIC_GO.loss(x) };
+      return { ic: RIC_ICON.loss, chip: ricT("pal.k.loss"), html: ricSub(h.id) + (nm ? ` <span class="pal-d">${EH(nm)}</span>` : ""), detail: d, run: () => RIC_GO.loss(x) };
     }
     if (h.kind === "adduct") {
       const v = cat.find(a => a.n === h.id);
       const sh = v ? ` <span class="pal-d">${CALCADD.shiftText(v)}</span>` : "";
-      return { ic: RIC_ICON.adduct, chip: ricT("pal.k.adduct"), html: EH(h.id) + sh, detail: d, aria: `${ricT("pal.k.adduct")}: ${h.id}, ${d}`, run: () => RIC_GO.adduct() };
+      return { ic: RIC_ICON.adduct, chip: ricT("pal.k.adduct"), html: EH(h.id) + sh, detail: d, run: () => RIC_GO.adduct() };
     }
     const it = items[+h.id] || {};
     const nm = it.name || "";
     const mz = hr ? Number(it.mz).toFixed(4) : String(Math.round(it.mz));
-    return { ic: RIC_ICON.cont, chip: ricT("pal.k.cont"), html: EH(nm) + ` <span class="pal-d">${EH(it.adduct || "")} m/z ${mz}</span>`, detail: d, aria: `${ricT("pal.k.cont")}: ${nm} ${it.adduct || ""}, ${d}`, run: () => RIC_GO.cont(x) };
+    return { ic: RIC_ICON.cont, chip: ricT("pal.k.cont"), html: EH(nm) + ` <span class="pal-d">${EH(it.adduct || "")} m/z ${mz}</span>`, detail: d, run: () => RIC_GO.cont(x) };
   });
-  if (r.more > 0) rows.push({ ic: RIC_ICON.cont, chip: ricT("pal.k.cont"), html: EH(ricT("pal.more", { n: r.more })), detail: "", aria: ricT("pal.more", { n: r.more }), run: () => RIC_GO.cont(x) });
+  if (r.more > 0) rows.push({ ic: RIC_ICON.cont, chip: ricT("pal.k.cont"), html: EH(ricT("pal.more", { n: r.more })), detail: "", run: () => RIC_GO.cont(x) });
   return rows.length ? [{ id: "compat", title: ricT("pal.res.compat"), rows }] : [];
 }
 
@@ -114,18 +114,18 @@ async function ricForFormula(q) {
     if (j && j.adduct) {
       const mz = hr ? Number(j.mz).toFixed(4) : String(j.mz0);
       const d = ricT("pal.formula.ion", { adduct: j.adduct });
-      rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.ion"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(j.adduct || "")}</span> · m/z <b>${mz}</b>`, detail: d, aria: `${ricT("pal.k.ion")}: ${j.formula} ${j.adduct}, m/z ${mz}`, run: go(j.formula) });
+      rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.ion"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(j.adduct || "")}</span> · m/z <b>${mz}</b>`, detail: d, run: go(j.formula) });
       return [{ id: "formula", title: ricT("pal.res.formula"), rows }];
     }
   }
   const j = await call("");
   if (!j) return [];
   const M = hr ? Number(j.neutral_da).toFixed(4) : String(j.neutral0);
-  rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.formula"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(ricT("pal.formula.mass", { m: M }))}</span>`, detail: "", aria: `${ricT("pal.k.formula")}: ${j.formula}, ${ricT("pal.formula.mass", { m: M })}`, run: go(j.formula) });
+  rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.formula"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(ricT("pal.formula.mass", { m: M }))}</span>`, detail: "", run: go(j.formula) });
   const view = (await CALCADD.table(j.formula, "", "", "")).rows.map(a => ({ ...a, mz: hr ? String(a.mz4) : String(a.nominal) }));
   const pol = typeof E !== "undefined" && E.files.some((/** @type {any} */ f) => !f.gone && f.polarity === "negative") && !E.files.some((/** @type {any} */ f) => !f.gone && f.polarity === "positive") ? -1 : 1;
   view.filter((/** @type {any} */ a) => a.common && a.pol === pol).slice(0, RIC_MAX_ADDUCTS).forEach((/** @type {any} */ a) => {
-    rows.push({ ic: RIC_ICON.adduct, chip: ricT("pal.k.ion"), html: `${EH(a.n)} · m/z <b>${a.mz}</b>`, detail: "", aria: `${a.n}, m/z ${a.mz}`, run: go(j.formula) });
+    rows.push({ ic: RIC_ICON.adduct, chip: ricT("pal.k.ion"), html: `${EH(a.n)} · m/z <b>${a.mz}</b>`, detail: "", run: go(j.formula) });
   });
   return [{ id: "formula", title: ricT("pal.res.formula"), rows }];
 }

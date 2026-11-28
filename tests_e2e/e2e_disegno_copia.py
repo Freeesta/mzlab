@@ -17,7 +17,8 @@ try:
         OPEN = """(()=>{const d=document.querySelector('#kframe').contentDocument;d.body.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200}))})()"""
         def copy_first(mode):
             pg.evaluate("window.__t.length = 0; document.getElementById('errbox') && document.getElementById('errbox').remove()")       # an earlier error (e.g. a wasm not built) must not hide this check
-            pg.evaluate("(m) => Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => m ? Promise.reject(new DOMException('no', 'NotAllowedError')) : Promise.resolve() })", mode == "refuse")
+            # a refused clipboard falls back to the copy command (compat.js copyCommand), so a refusing browser refuses both
+            pg.evaluate("(m) => { window.__ec = window.__ec || document.execCommand; document.execCommand = m ? () => false : window.__ec; Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => m ? Promise.reject(new DOMException('no', 'NotAllowedError')) : Promise.resolve() }) }", mode == "refuse")
             for _ in range(20):                                          # one right click at a time: a newer one replaces the menu of an older one still filling
                 pg.evaluate(OPEN)
                 try: pg.wait_for_selector("#ctx:not([hidden]) div[role=menuitem]", timeout=3000); break
