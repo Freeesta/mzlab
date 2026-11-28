@@ -187,6 +187,8 @@ function keyLoop() {
 document.addEventListener("keyup", e => { if (e.key === " " && PLAY.space) { PLAY.space = false; e.preventDefault(); } });
 ESC.registra({ id: "riproduzione", prio: 40, aperto: () => S.view === "data" && (!!PLAY.p || !!KEY.dir), chiudi: () => { playStop(); KEY.dir = 0; } });
 const typingNow = () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || "") || !!Q("dialog[open]");
+// Space on a button or link outside the panels and the panel bar (a tab's list, a row) activates it; the panel bar always selects a panel, so play must not take the key
+const ownKey = (/** @type {EventTarget | null} */ t) => { const el = /** @type {Element | null} */ (t); return !!el?.closest?.("button, a[href], [role=button], summary") && !el.closest("#dpanels, #pbar"); };
 document.addEventListener("keydown", e => {
   if (S.view !== "data") return;
   if (!E.files.length || typingNow() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -195,6 +197,7 @@ document.addEventListener("keydown", e => {
   // a table box that scrolls sideways (.qq-scroll, focusable) keeps the arrows: they scroll it
   if (/** @type {Element} */ (e.target).closest?.(".qq-scroll")) return;
   if (e.key === " ") {
+    if (ownKey(e.target)) return;
     const ap = walkTarget(true); if (!ap) return;
     e.preventDefault(); PLAY.space = true; if (e.repeat) return;
     if (PLAY.p) playStop(); else playStart(ap);
@@ -216,7 +219,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => {
   if ((e.key === "ArrowRight" && KEY.dir > 0) || (e.key === "ArrowLeft" && KEY.dir < 0)) KEY.dir = 0;
   // a focused button must not be "clicked" by the Space that started the play
-  if (e.key === " " && walkTarget(true) && S.view === "data" && !typingNow()) e.preventDefault();
+  if (e.key === " " && !ownKey(e.target) && walkTarget(true) && S.view === "data" && !typingNow()) e.preventDefault();
 });
 addEventListener("blur", () => { KEY.dir = 0; });
 document.addEventListener("pointerdown", () => playStop(), true);      // a click or a touch stops the play
