@@ -275,7 +275,7 @@ try:
             rows = pg.evaluate("[...document.querySelectorAll('#manint tbody tr')].map(r => r.textContent)")
             need(sum(pg.evaluate("I18N.t('int.base.line')") in x for x in rows) >= 2, rows)
             # «Clear integrations» empties the panel; undo brings every integration back
-            k = pg.evaluate(f"{P}.ints.length"); pg.evaluate(f"{P}.el.querySelector('[data-a=iclr]').click()")
+            k = pg.evaluate(f"{P}.ints.length"); bar(pg, ".pnl.mrm", "iclr")
             wait_for_js(pg, f"{P}.ints.length === 0", timeout=10000)
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length === {k}", timeout=10000)
             pg.evaluate(f"(() => {{ const p = {P}; p.zoom = null; draw(p); }})()")

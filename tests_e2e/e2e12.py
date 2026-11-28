@@ -80,7 +80,7 @@ with sync_playwright() as p:
         assert not xp.locator(".rd").is_visible(), "the line under the graph is gone (the info is in the mouse box)"
         assert shown(pg, ".pnl.xic", "iclr"); bar(pg, ".pnl.xic", "iclr"); pg.wait_for_timeout(400)
         assert pg.evaluate("E.panels.find(p=>p.type==='xic').ints.length") == 0 and not shown(pg, ".pnl.xic", "iclr")
-    step("zoom tool, TIC refuses, XIC window da-a, integration of a chosen file", integ)
+    step("zoom tool, TIC refuses, XIC window from-to, integration of a chosen file", integ)
     def ms2():
         open_kind(pg, "ms2"); ready(pg)
         assert pg.locator("#expbar").count() == 0

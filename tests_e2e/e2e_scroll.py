@@ -37,7 +37,8 @@ try:
             walk()
             a0 = st(); assert not a0["lock"] and a0["si"] is not None, a0               # the lock is open by default and the arrows never close it
             lockclick(); wait_for_js(pg, f"{SPEC}.lock"); a0 = st(); assert a0["lock"], a0
-            assert pg.evaluate(f"document.querySelector('.pnl.spec [data-a=lock]').classList.contains('on')")
+            assert bar_loc(pg, ".pnl.spec", "lock").evaluate("b => b.classList.contains('on')"), "the lock button of the bar shows it on"
+            pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")           # reading the bar selected the spectrum: the chromatogram keeps the focus for the walk
             ys = [a0["ymax"]]
             for i in range(30):
                 walk(); frames(pg, 2)
