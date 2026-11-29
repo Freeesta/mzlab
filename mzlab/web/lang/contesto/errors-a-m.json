@@ -20,6 +20,7 @@
   "err.compare.duplicateHint": "Hint line under err.compare.duplicate on the command line: the command that makes one column per sample and the one that lists the ids. Not shown in the browser.",
   "err.compare.duplicate": "Engine error message of table compare (browser and terminal); {detail} = the column name that appears twice and how many columns have it. Neutral: it names no command (err.compare.duplicateHint names the terminal one).",
   "err.compare.input": "Engine error message; {detail} = the file and why it cannot be read.",
+  "err.kinclass.noTreated": "Engine error message of the kinetic class step (browser and terminal); {detail} = what to give: a samples file with treated samples and their times, or file names that carry a time.",
   "err.compare.overlap": "Engine error message; {detail} = the columns in both the reference and the blank.",
   "err.compare.param": "Engine error message; {detail} = the setting that is wrong.",
   "err.compare.quantity": "Engine error message shown when the height is asked of a CSV table, which carries areas only.",

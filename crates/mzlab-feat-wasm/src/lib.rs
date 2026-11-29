@@ -71,6 +71,8 @@ pub mod run_tab;
 pub mod run_stat;
 #[cfg(feature = "flow_compare")]
 pub mod run_compare;
+#[cfg(feature = "flow_kinclass")]
+pub mod run_kinclass;
 #[cfg(feature = "quant_targets")]
 pub mod run_quant;
 

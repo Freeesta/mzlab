@@ -76,6 +76,7 @@ embed!(
     "pack-run-1.json",
     "unpack-run-1.json",
     "verify-pack-1.json",
+    "kinetic-class-1.json",
     "label-1.json",
     "libmatch-1.json",
     "link-1.json",
