@@ -14,7 +14,7 @@ use crate::extract::{self, Parsed};
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli estimate: the detection parameters measured on the data of one or more files (noise floor, minimum height, m/z tolerance, RT tolerance, mass
-defect), put together over the files with the figures behind each value, and the plan parameters they would set. An estimate is a measurement of THESE files, never a
+defect, RT drift between files), put together over the files with the figures behind each value, and the plan parameters they would set. An estimate is a measurement of THESE files, never a
 setting: nothing is applied, the lines are printed for you to pass with `--set`.
 
 usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--emit-set PLAN.json] [--json] [--out PATH]
@@ -24,9 +24,10 @@ usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID]
   --polarity +|-      the polarity to measure (1 and -1 also work); default the one the file decides
   --sample ID        one sample of a file with several (.wiff); default the first
   --emit-set PLAN    print one `--set INSTANCE.NAME=VALUE` line per parameter of the plan's steps the estimates set, each with its evidence as a comment; the plan is not written
-  --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, choices, notes
+  --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, hints, drift, choices, notes
   --out PATH         write there instead of the standard output
 
+RT drift: the strongest ions of each file are matched to the file with most anchors; files whose anchors moved by 0.1 min or more give `rt_warp=piecewise` lines (`drift`), never applied.
 files that do not agree on polarity and axis: the group most files share gives the values, the others are listed in `left_out`; fewer than 3 files give a note, never a refusal.
 exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage, 3 the plan is not a plan, 4 a file or the plan is missing, 5 unknown sample, 6 output not written";
 

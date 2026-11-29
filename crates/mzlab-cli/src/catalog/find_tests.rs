@@ -139,6 +139,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("subtract the blank spectrum from a sample", "spectrum get"),
     // the words of a user who does not know the measured-parameters, union and verdict commands exist
     ("which parameters", "estimate"),
+    ("do my files drift in retention time", "estimate"),
+    ("should i turn on rt warp", "estimate"),
     ("noise floor", "estimate"),
     ("what threshold", "estimate"),
     ("ppm", "estimate"),
