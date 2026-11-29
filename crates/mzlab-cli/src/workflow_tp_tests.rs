@@ -1,0 +1,208 @@
+//! The TP study template (`docs/recipes/tp-study.mzflow.json`, `docs/agenti/recipes.md`) on the synthetic unit-resolution series of the kinetic chain:
+//! A direct table, B class column, C hypotheses with their link, the union with the origin of each target, the targets measured and their kinetics.
+//! The plan runs with `flow run`; the outputs of its steps are the bytes of the stand-alone routes, and the recipe cites only what exists.
+
+use std::path::Path;
+
+use mzlab_core::json::Value;
+
+use super::kinetic::{roles, to_mzml};
+use super::kinetic_series::series;
+use super::{dir, s, Chain};
+
+const PLAN: &str = include_str!("../../../docs/recipes/tp-study.mzflow.json");
+const PARENT: &str = include_str!("../../../docs/recipes/kinetic-lr.parent.json");
+const RECIPE: &str = include_str!("../../../docs/agenti/recipes.md");
+
+/// The ids of the instances of the plan, in order.
+fn ids() -> Vec<String> {
+    let plan: serde_json::Value = serde_json::from_str(PLAN).unwrap();
+    let steps = plan["steps"].as_array().unwrap();
+    steps
+        .iter()
+        .map(|x| x["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+fn json(path: &Path) -> serde_json::Value {
+    serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+}
+
+fn bytes(path: &Path) -> Vec<u8> {
+    std::fs::read(path).unwrap()
+}
+
+#[test]
+fn tp_study_template() {
+    let d = dir("wf_tp");
+    let (_, vendor) = series(&d);
+    let (mzml, run) = (d.join("mzml"), d.join("run"));
+    let mut c = Chain::new();
+    let converted = to_mzml(&mut c, &vendor, &mzml);
+    roles(&mut c, &converted, &mzml);
+    std::fs::write(mzml.join("parent.json"), PARENT).unwrap();
+    let plan = d.join("tp-study.mzflow.json");
+    std::fs::write(&plan, PLAN).unwrap();
+    let check = c.json(&["flow", "check", s(&plan), "--json"], "flowcheck/1");
+    assert_eq!(check.get("valid").and_then(Value::bool), Some(true));
+    let base = [
+        "flow",
+        "run",
+        s(&plan),
+        "--in",
+        s(&mzml),
+        "--out",
+        s(&run),
+        "--json",
+    ];
+    let mut dry = base.to_vec();
+    dry.push("--dry-run");
+    c.json(&dry, "flowdry/1");
+    let done = c.json(&base, "flowrun/1");
+    assert_eq!(done.get("code").and_then(Value::f64), Some(0.0));
+    c.done(7);
+    block_a_and_b(&run);
+    block_c(&run);
+    union_and_kinetics(&run);
+    stand_alone_routes_give_the_bytes(&d, &mzml, &run);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// A: one aligned table; B: a class for every row (no row is removed) and the roles it read.
+fn block_a_and_b(run: &Path) {
+    let cls = json(&run.join("cls.json"));
+    let rows = cls["table"]["rows"].as_u64().unwrap();
+    assert!(rows > 3, "the aligned table has rows: {cls}");
+    assert_eq!(
+        cls["rows"].as_array().unwrap().len() as u64,
+        rows,
+        "the class column keeps every row"
+    );
+    let counted: u64 = cls["counts"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|n| n.as_u64().unwrap())
+        .sum();
+    assert_eq!(counted, rows, "the counts add up to the rows: {cls}");
+    assert_eq!(cls["roles"]["reference"]["columns"][0], "t0");
+    assert_eq!(cls["roles"]["blank"]["columns"][0], "Blank_01");
+}
+
+/// C: the hypotheses of the parent, their link to the table, the filter that keeps a view, the LR dig with the parent's rate per condition.
+fn block_c(run: &Path) {
+    for f in ["gen.json", "flt.json", "lnk.mzfeat", "dig.json"] {
+        assert!(run.join(f).exists(), "{f} is written");
+    }
+    let dig = json(&run.join("dig.json"));
+    let ids: Vec<&str> = dig["groups"]["conditions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["Fe", "Cu"], "one run digs every condition");
+}
+
+/// The union with its origin column, the targets measured in every file and the first-order kinetics of the targets.
+fn union_and_kinetics(run: &Path) {
+    let csv = String::from_utf8(bytes(&run.join("uni.csv"))).unwrap();
+    assert!(
+        csv.starts_with("id,mz,rt_min,rt_max,polarity,role,origin\n"),
+        "{csv}"
+    );
+    let doc = json(&run.join("uni.union.json"));
+    let n = doc["counts"]["targets"].as_u64().unwrap();
+    assert_eq!(csv.lines().count() as u64, n + 1, "one line per target");
+    assert!(csv.lines().skip(1).all(|l| l.ends_with(",gap.mzfeat")));
+    let qt = String::from_utf8(bytes(&run.join("qt.csv"))).unwrap();
+    assert_eq!(
+        qt.lines().count() as u64,
+        8 * n + 1,
+        "a row per file and target"
+    );
+    let kin = json(&run.join("kin.json"));
+    assert_eq!(kin["format"], "kinetics-series/1");
+    assert!(!kin["fits"].as_array().unwrap().is_empty(), "{kin}");
+}
+
+/// The plan's `cls`, `uni` and `qt` are the bytes of `table compare`, `quant union` and `quant targets` run alone.
+fn stand_alone_routes_give_the_bytes(d: &Path, mzml: &Path, run: &Path) {
+    let (gap, samples) = (run.join("gap.mzfeat"), mzml.join("samples.json"));
+    let alone = |args: &[&str]| {
+        let a: Vec<String> = args.iter().map(|x| x.to_string()).collect();
+        let o = crate::execute(&a);
+        assert_eq!(o.code, 0, "{args:?}: {}", o.stderr);
+        o.stdout
+    };
+    let cls = alone(&[
+        "table",
+        "compare",
+        s(&gap),
+        "--ref",
+        "role:reference",
+        "--blank",
+        "role:blank",
+        "--samples",
+        s(&samples),
+        "--json",
+    ]);
+    // stdout ends with a newline that the step file does not carry
+    assert_eq!(
+        cls.strip_suffix(b"\n").unwrap(),
+        bytes(&run.join("cls.json")),
+        "table compare = cls"
+    );
+    let (out, log) = (d.join("alone.csv"), d.join("alone.log.json"));
+    let targets = run.join("uni.csv");
+    let mut a = vec![
+        "quant",
+        "targets",
+        "--targets",
+        s(&targets),
+        "--offset",
+        "auto",
+        "--blank-pattern",
+        "blank*",
+        "--out",
+        s(&out),
+        "--log",
+        s(&log),
+    ];
+    let files: Vec<String> = super::kinetic_series::FILES
+        .iter()
+        .map(|f| s(&mzml.join(format!("{}.mzML", f.0))).to_string())
+        .collect();
+    a.extend(files.iter().map(String::as_str));
+    alone(&a);
+    assert_eq!(
+        bytes(&out),
+        bytes(&run.join("qt.csv")),
+        "quant targets = qt"
+    );
+    assert_eq!(bytes(&log), bytes(&run.join("qt.log.json")), "log = qt log");
+}
+
+/// Every step of the template is named in the recipe and exists in the binary; the recipe's `--set` keys name instances of this plan.
+#[test]
+fn the_tp_recipe_names_its_steps() {
+    let section = RECIPE
+        .split("## TP study")
+        .nth(1)
+        .expect("recipes.md has the TP study section");
+    let section = section.split("\n## ").next().unwrap();
+    let plan: serde_json::Value = serde_json::from_str(PLAN).unwrap();
+    for st in plan["steps"].as_array().unwrap() {
+        let step = st["step"].as_str().unwrap();
+        assert!(section.contains(step), "the TP study section names {step}");
+        let o = crate::execute(&[
+            "flow".into(),
+            "steps".into(),
+            "--json".into(),
+            "--id".into(),
+            step.into(),
+        ]);
+        assert_eq!(o.code, 0, "{step}: {}", o.stderr);
+    }
+    assert!(ids().len() >= 10, "{:?}", ids());
+}

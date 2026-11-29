@@ -54,7 +54,7 @@ fn kinetic_lr_campaign() {
 }
 
 /// Calls 1-3: the samples of the vendor files, then one mzML per sample named after it (a dry run first, which writes nothing).
-fn to_mzml(c: &mut Chain, vendor: &[String], mzml: &Path) -> Vec<String> {
+pub(super) fn to_mzml(c: &mut Chain, vendor: &[String], mzml: &Path) -> Vec<String> {
     let mut args = vec!["sample", "list"];
     args.extend(vendor.iter().map(String::as_str));
     args.push("--json");
@@ -77,7 +77,7 @@ fn to_mzml(c: &mut Chain, vendor: &[String], mzml: &Path) -> Vec<String> {
 
 /// Call 4: roles, times and series proposed from the names, each logged on stderr (`auto:` lines), never silent; the t0 has no series, so
 /// both conditions share it.
-fn roles(c: &mut Chain, converted: &[String], mzml: &Path) {
+pub(super) fn roles(c: &mut Chain, converted: &[String], mzml: &Path) {
     let mut table = vec!["sample", "table"];
     table.extend(converted.iter().map(String::as_str));
     let samples = c.call(&table);
