@@ -1,0 +1,230 @@
+//! The `drift` of `estimate/1`: how far the same strong ions sit apart in RT from one file to the next, measured on the `anchors` of each file's `estimates/1`
+//! (its strongest features), and the `rt_warp=piecewise` line it would justify. The file with most anchors is the reference; an anchor counts only where one
+//! feature of the other file answers it without a rival. Nothing is applied: the entry is a proposal with the shifts it comes from.
+
+use super::{instance_of, median, plan_steps, File};
+use crate::json::Value;
+use crate::jsonb::{int, num, opt, text, Obj};
+
+/// An anchor moved by at least this many minutes counts as drift (the value the `rt_ref` hint of `quant.targets` also uses).
+const MOVED: f64 = 0.1;
+/// Half window of RT, minutes, in which an anchor is looked for in another file.
+const SEARCH: f64 = 1.0;
+/// Fewest anchors that make a curve (as `rtwarp`), and the fewest moved anchors that make a file drift.
+const MIN_ANCHORS: usize = 3;
+/// A second feature of the window this fraction of the tallest makes the match ambiguous.
+const RIVAL: f64 = 0.5;
+/// Tolerance of m/z between the anchors of two files: Da on the unit axis, ppm on the other.
+const TOL_DA: f64 = 0.5;
+const TOL_PPM: f64 = 10.0;
+
+/// The steps whose `rt_warp` the drift proposes.
+pub(super) const STEPS: [&str; 2] = ["features.union", "features.align"];
+
+struct Anchor {
+    mz: f64,
+    rt: f64,
+    h: f64,
+}
+
+fn anchors_of(doc: &Value) -> Vec<Anchor> {
+    let one = |a: &Value| {
+        let v = a.arr();
+        Some(Anchor {
+            mz: v.first()?.f64()?,
+            rt: v.get(1)?.f64()?,
+            h: v.get(2)?.f64()?,
+        })
+    };
+    doc.get("anchors")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .filter_map(one)
+        .collect()
+}
+
+fn near(a: &Anchor, b: &Anchor, da: bool) -> bool {
+    let tol = if da { TOL_DA } else { a.mz * TOL_PPM * 1e-6 };
+    (a.mz - b.mz).abs() <= tol
+}
+
+/// The shifts (RT in the file minus RT in the reference) of the reference anchors that one feature of `other` answers, and how many had a rival.
+fn shifts(reference: &[Anchor], other: &[Anchor], da: bool, search: f64) -> (Vec<f64>, i64) {
+    let (mut out, mut rivals) = (Vec::new(), 0);
+    for (i, a) in reference.iter().enumerate() {
+        // an isomer of the reference anchor inside the window would make the answer arbitrary
+        let crowded = reference
+            .iter()
+            .enumerate()
+            .any(|(j, b)| j != i && near(a, b, da) && (a.rt - b.rt).abs() <= search);
+        if crowded {
+            continue;
+        }
+        let mut hits: Vec<&Anchor> = other
+            .iter()
+            .filter(|b| near(a, b, da) && (a.rt - b.rt).abs() <= search)
+            .collect();
+        crate::sortc::by(&mut hits, |x, y| y.h.total_cmp(&x.h));
+        match hits.as_slice() {
+            [] => {}
+            [top] => out.push(top.rt - a.rt),
+            [top, next, ..] if next.h >= RIVAL * top.h => rivals += 1,
+            [top, ..] => out.push(top.rt - a.rt),
+        }
+    }
+    (out, rivals)
+}
+
+fn sorted(v: &[f64]) -> Vec<f64> {
+    let mut s = v.to_vec();
+    crate::sortc::by(&mut s, |a, b| a.total_cmp(b));
+    s
+}
+
+/// `(drift, proposals)`: `drift` is `null` when fewer than two taken files carry anchors. `cfg` is the optional `{"min", "search"}` of the request.
+pub(super) fn drift(
+    taken: &[&File],
+    axis: &str,
+    plan: Option<&Value>,
+    cfg: Option<&Value>,
+) -> (Value, Vec<Value>) {
+    let given = |k: &str, d: f64| cfg.and_then(|c| c.get(k)).and_then(Value::f64).unwrap_or(d);
+    let (moved, search) = (given("min", MOVED), given("search", SEARCH));
+    let da = axis == "Da";
+    let all: Vec<(&File, Vec<Anchor>)> = taken
+        .iter()
+        .filter_map(|f| Some((*f, anchors_of(f.doc?))))
+        .filter(|(_, a)| !a.is_empty())
+        .collect();
+    if all.len() < 2 {
+        return (Value::Null, Vec::new());
+    }
+    let r = (0..all.len()).fold(0, |b, i| {
+        if all[i].1.len() > all[b].1.len() {
+            i
+        } else {
+            b
+        }
+    });
+    let mut files = Vec::new();
+    let (mut drifting, mut used, mut worst) = (0i64, 0i64, 0.0f64);
+    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+    for (i, (f, anchors)) in all.iter().enumerate() {
+        let o = Obj::new().put("file", text(&f.name));
+        if i == r {
+            files.push(o.put("status", text("reference")).done());
+            continue;
+        }
+        let (s, rivals) = shifts(&all[r].1, anchors, da, search);
+        let ok = s.len() >= MIN_ANCHORS;
+        let n_moved = s.iter().filter(|x| x.abs() >= moved).count();
+        let drifts = ok && n_moved >= MIN_ANCHORS;
+        let ord = sorted(&s);
+        let (mn, mx) = (ord.first().copied(), ord.last().copied());
+        if drifts {
+            drifting += 1;
+            used += s.len() as i64;
+            lo = lo.min(mn.unwrap_or(0.0));
+            hi = hi.max(mx.unwrap_or(0.0));
+        }
+        worst = ord.iter().fold(worst, |w, x| w.max(x.abs()));
+        let status = match (ok, drifts) {
+            (false, _) => "few",
+            (true, false) => "steady",
+            (true, true) => "drifts",
+        };
+        files.push(
+            o.put("status", text(status))
+                .i("anchors", s.len() as i64)
+                .i("moved", n_moved as i64)
+                .i("rivals", rivals)
+                .put(
+                    "median",
+                    if ord.is_empty() {
+                        Value::Null
+                    } else {
+                        num(median(&ord))
+                    },
+                )
+                .put("min", opt(mn))
+                .put("max", opt(mx))
+                .done(),
+        );
+    }
+    let doc = Obj::new()
+        .put("reference", text(&all[r].0.name))
+        .i("anchors", all[r].1.len() as i64)
+        .n("moved", moved)
+        .n("search", search)
+        .put(
+            "mz_tol",
+            Obj::new()
+                .n("value", if da { TOL_DA } else { TOL_PPM })
+                .put("unit", text(if da { "Da" } else { "ppm" }))
+                .done(),
+        )
+        .i("min_anchors", MIN_ANCHORS as i64)
+        .i("drifting", drifting)
+        .n("max_shift", worst)
+        .put("files", Value::Arr(files))
+        .done();
+    if drifting == 0 {
+        return (doc, Vec::new());
+    }
+    let evidence = format!(
+        "{drifting} of {} file(s) move at least {MIN_ANCHORS} anchors by {moved} min or more from {} (shifts {lo:.3} to {hi:.3} min over {used} anchors)",
+        all.len() - 1,
+        all[r].0.name
+    );
+    (doc, proposals(plan, drifting, (lo, hi), used, &evidence))
+}
+
+/// One `rt_warp=piecewise` line per instance of `features.union` and `features.align` of the plan (the default instance names without a plan).
+fn proposals(
+    plan: Option<&Value>,
+    drifting: i64,
+    (lo, hi): (f64, f64),
+    used: i64,
+    evidence: &str,
+) -> Vec<Value> {
+    let steps = plan.map(plan_steps);
+    let mut out = Vec::new();
+    for step in STEPS {
+        let instances: Vec<(String, Option<Value>)> = match &steps {
+            Some(all) => all
+                .iter()
+                .filter(|(_, s, _)| s == step)
+                .map(|(id, _, p)| (id.clone(), p.clone()))
+                .collect(),
+            None => vec![(instance_of(step).to_string(), None)],
+        };
+        for (id, now) in instances {
+            out.push(
+                Obj::new()
+                    .put("set", text(&format!("{id}.rt_warp=piecewise")))
+                    .put("instance", text(&id))
+                    .put("step", text(step))
+                    .put("param", text("rt_warp"))
+                    .put("value", text("piecewise"))
+                    .put("unit", Value::Null)
+                    .put(
+                        "current",
+                        now.and_then(|p| p.get("rt_warp").cloned())
+                            .unwrap_or(Value::Null),
+                    )
+                    .put("from", text("drift"))
+                    .put(
+                        "rule",
+                        text("the strongest features of each file are matched to the file with most anchors (same m/z, one answer within the RT window, no rival); a file whose anchors moved drifts; the shifts are under drift.files; not applied"),
+                    )
+                    .i("files", drifting)
+                    .n("min", lo)
+                    .n("max", hi)
+                    .put("points", int(used))
+                    .put("evidence", text(evidence))
+                    .done(),
+            );
+        }
+    }
+    out
+}

@@ -32,6 +32,9 @@ exit 0 done, 1 a file gave no estimate or no value has a median (the others are 
 
 /// The members of the `--set` comment of one proposed parameter.
 fn comment(p: &Value, group: &str) -> String {
+    if let Some(e) = p.get("evidence").and_then(Value::str) {
+        return format!("drift: {e}; proposal, not applied");
+    }
     let n = |k: &str| p.get(k).map(value_text).unwrap_or_default();
     let now = match p.get("current") {
         Some(Value::Null) | None => "the plan does not write it".to_string(),
