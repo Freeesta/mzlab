@@ -81,6 +81,63 @@ fn sorted(v: &[f64]) -> Vec<f64> {
     s
 }
 
+/// What the files that drift add up to: how many, the anchors they rest on, the largest shift of any file and the range of the shifts of the drifting ones.
+struct Tally {
+    drifting: i64,
+    used: i64,
+    worst: f64,
+    lo: f64,
+    hi: f64,
+}
+
+impl Default for Tally {
+    fn default() -> Self {
+        Tally {
+            drifting: 0,
+            used: 0,
+            worst: 0.0,
+            lo: f64::MAX,
+            hi: f64::MIN,
+        }
+    }
+}
+
+/// The entry of one file other than the reference, from the shifts of its matched anchors; the tally learns what the file adds.
+fn file_entry(o: Obj, s: &[f64], rivals: i64, moved: f64, t: &mut Tally) -> Value {
+    let ord = sorted(s);
+    let ok = ord.len() >= MIN_ANCHORS;
+    let n_moved = ord.iter().filter(|x| x.abs() >= moved).count();
+    let drifts = ok && n_moved >= MIN_ANCHORS;
+    let (mn, mx) = (ord.first().copied(), ord.last().copied());
+    if drifts {
+        t.drifting += 1;
+        t.used += ord.len() as i64;
+        t.lo = t.lo.min(mn.unwrap_or(0.0));
+        t.hi = t.hi.max(mx.unwrap_or(0.0));
+    }
+    t.worst = ord.iter().fold(t.worst, |w, x| w.max(x.abs()));
+    let status = match (ok, drifts) {
+        (false, _) => "few",
+        (true, false) => "steady",
+        (true, true) => "drifts",
+    };
+    o.put("status", text(status))
+        .i("anchors", ord.len() as i64)
+        .i("moved", n_moved as i64)
+        .i("rivals", rivals)
+        .put(
+            "median",
+            if ord.is_empty() {
+                Value::Null
+            } else {
+                num(median(&ord))
+            },
+        )
+        .put("min", opt(mn))
+        .put("max", opt(mx))
+        .done()
+}
+
 /// `(drift, proposals)`: `drift` is `null` when fewer than two taken files carry anchors. `cfg` is the optional `{"min", "search"}` of the request.
 pub(super) fn drift(
     taken: &[&File],
@@ -106,51 +163,26 @@ pub(super) fn drift(
             b
         }
     });
-    let mut files = Vec::new();
-    let (mut drifting, mut used, mut worst) = (0i64, 0i64, 0.0f64);
-    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
-    for (i, (f, anchors)) in all.iter().enumerate() {
-        let o = Obj::new().put("file", text(&f.name));
-        if i == r {
-            files.push(o.put("status", text("reference")).done());
-            continue;
-        }
-        let (s, rivals) = shifts(&all[r].1, anchors, da, search);
-        let ok = s.len() >= MIN_ANCHORS;
-        let n_moved = s.iter().filter(|x| x.abs() >= moved).count();
-        let drifts = ok && n_moved >= MIN_ANCHORS;
-        let ord = sorted(&s);
-        let (mn, mx) = (ord.first().copied(), ord.last().copied());
-        if drifts {
-            drifting += 1;
-            used += s.len() as i64;
-            lo = lo.min(mn.unwrap_or(0.0));
-            hi = hi.max(mx.unwrap_or(0.0));
-        }
-        worst = ord.iter().fold(worst, |w, x| w.max(x.abs()));
-        let status = match (ok, drifts) {
-            (false, _) => "few",
-            (true, false) => "steady",
-            (true, true) => "drifts",
-        };
-        files.push(
-            o.put("status", text(status))
-                .i("anchors", s.len() as i64)
-                .i("moved", n_moved as i64)
-                .i("rivals", rivals)
-                .put(
-                    "median",
-                    if ord.is_empty() {
-                        Value::Null
-                    } else {
-                        num(median(&ord))
-                    },
-                )
-                .put("min", opt(mn))
-                .put("max", opt(mx))
-                .done(),
-        );
-    }
+    let mut t = Tally::default();
+    let files: Vec<Value> = all
+        .iter()
+        .enumerate()
+        .map(|(i, (f, anchors))| {
+            let o = Obj::new().put("file", text(&f.name));
+            if i == r {
+                return o.put("status", text("reference")).done();
+            }
+            let (s, rivals) = shifts(&all[r].1, anchors, da, search);
+            file_entry(o, &s, rivals, moved, &mut t)
+        })
+        .collect();
+    let Tally {
+        drifting,
+        used,
+        worst,
+        lo,
+        hi,
+    } = t;
     let doc = Obj::new()
         .put("reference", text(&all[r].0.name))
         .i("anchors", all[r].1.len() as i64)
