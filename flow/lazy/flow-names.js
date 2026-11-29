@@ -128,6 +128,10 @@
     { id: "bentazone", name: "Bentazone / transformation products", good: "Good for: a parent degraded over time (bentazone or any other), positive or negative, unit or high resolution: the files decide the polarity and the resolution.", addons: ["tp", "tpfilter", "position", "network"], more: true },
     { id: "targeted", name: "Targeted check", good: "Good for: a list of compounds you already suspect.", addons: ["formulas", "match", "level", "regulatory"], more: true },
     { id: "tpseries", name: "TP time series", good: "Good for: how products rise and fall over the minutes of a treatment (needs a sample list with times).", addons: ["tp", "tpfilter", "reliable", "network"], more: true },
+    { id: "tpstudy", name: "TP study", good: "Good for: the products of one parent in unit-resolution files with a sample list: the aligned table, a class per row, the hypotheses and their link, the targets with their origin, and the kinetics.", note: true, addons: ["tp", "tpfilter"],
+      tail: ["table.compare", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics"],
+      wire: { "table.compare": { table: ["features.gapfill.table"], samples: ["file:samples"] }, "features.union": { table: ["features.gapfill.table"] }, "quant.targets": { targets: ["features.union.targets"] }, "quant.kinetics": { areas: ["quant.targets.table"] }, "tp.dig_lr": { table: ["features.gapfill.table"] } },
+      params: { "table.compare": { ref: "role:reference", blank: "role:blank" }, "features.union": { origin: "on" }, "quant.targets": { offset: "auto", blank_pattern: "blank*" } }, more: true },
     { id: "standards", name: "Standards check", good: "Good for: checking that the standards and the blanks behave before you trust a table (needs a sample list).", addons: ["reliable"], params: { "table.filter": { qc_cv_max: 30 } }, more: true },
     { id: "blankfree", name: "Blank-corrected table", good: "Good for: a table without what the blanks also show (needs a sample list with blanks).", addons: ["reliable"], params: { "table.filter": { blank_ratio: 3 } }, more: true },
   ];

@@ -90,6 +90,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "generate hypotheses of the transformation products",
         "tp.generate",
     ),
+    ("ready plan template for a transformation product study of one parent", "tp.generate"),
     ("draw a structure from SMILES as SVG PNG or CDXML", "mol draw"),
     ("card of the parent compound with adducts and logP", "mol parent"),
     ("draw the pathway network of the products", "tp.network"),

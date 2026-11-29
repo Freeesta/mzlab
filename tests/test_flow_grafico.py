@@ -106,6 +106,10 @@ def test_every_start_template_is_a_valid_plan():
     assert node("flow_modelli_partenza.js").strip() == "ok"
 
 
+def test_the_tp_study_template_is_the_saved_plan():
+    assert node("flow_modello_tpstudy.js").strip() == "ok"
+
+
 def test_the_msn_graph_view_reads_the_modifications_and_the_ions():
     assert node("flow_msn_view.js").strip() == "ok"
 
