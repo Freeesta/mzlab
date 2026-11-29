@@ -3,7 +3,8 @@
 //! feature of the other file answers it without a rival. Nothing is applied: the entry is a proposal with the shifts it comes from.
 
 use super::{instance_of, median, plan_steps, File};
-use crate::json::Value;
+use crate::flow::value_text;
+use crate::json::{round, Value};
 use crate::jsonb::{int, num, opt, text, Obj};
 
 /// An anchor moved by at least this many minutes counts as drift (the value the `rt_ref` hint of `quant.targets` also uses).
@@ -203,10 +204,15 @@ pub(super) fn drift(
     if drifting == 0 {
         return (doc, Vec::new());
     }
+    // the shared number text, not `{:.3}`: float formatting with a precision costs kilobytes of `.wasm`
+    let n = |x: f64| value_text(&num(round(x, 3)));
     let evidence = format!(
-        "{drifting} of {} file(s) move at least {MIN_ANCHORS} anchors by {moved} min or more from {} (shifts {lo:.3} to {hi:.3} min over {used} anchors)",
+        "{drifting} of {} file(s) move at least {MIN_ANCHORS} anchors by {} min or more from {} (shifts {} to {} min over {used} anchors)",
         all.len() - 1,
-        all[r].0.name
+        n(moved),
+        all[r].0.name,
+        n(lo),
+        n(hi)
     );
     (doc, proposals(plan, drifting, (lo, hi), used, &evidence))
 }
