@@ -31,7 +31,13 @@ fn nominal_file(name: &str, hint: bool, k: f64) -> Value {
 fn drift_file(name: &str, axis: &str, shift: f64, ions: usize) -> Value {
     let mut f = file(name, axis, 1, 1.0);
     let anchors: Vec<Value> = (0..ions)
-        .map(|k| json!([150.0912 + 31.0312 * k as f64, 2.0 + k as f64 + shift, 1.0e6 - 5.0e4 * k as f64]))
+        .map(|k| {
+            json!([
+                150.0912 + 31.0312 * k as f64,
+                2.0 + k as f64 + shift,
+                1.0e6 - 5.0e4 * k as f64
+            ])
+        })
         .collect();
     f["anchors"] = Value::Array(anchors);
     f
@@ -125,7 +131,11 @@ fn the_app_gives_the_answer_of_the_core_and_the_same_error_keys() {
         assert_eq!(on_app(&st, &body), core, "{}", &body[..body.len().min(60)]);
         ok += core.is_ok() as usize;
     }
-    assert_eq!(ok, bodies().len() - 3, "every body but the last three is answered");
+    assert_eq!(
+        ok,
+        bodies().len() - 3,
+        "every body but the last three is answered"
+    );
 }
 
 #[test]
@@ -239,6 +249,9 @@ fn the_drift_proposes_piecewise_for_the_instances_of_the_plan_and_only_where_fil
             .map(|p| p["set"].as_str().unwrap().to_string())
             .collect()
     };
-    assert_eq!(sets(&moving), ["union.rt_warp=piecewise", "align.rt_warp=piecewise"]);
+    assert_eq!(
+        sets(&moving),
+        ["union.rt_warp=piecewise", "align.rt_warp=piecewise"]
+    );
     assert!(sets(&steady).is_empty());
 }
