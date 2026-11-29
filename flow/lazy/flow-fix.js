@@ -29,6 +29,23 @@
     const tport = rstep && F.ports(rstep.in).find((/** @type {FlowPort} */ x) => x.name === "table");
     if (rel && gap && tport) F.setPort(rel, tport, [`${gap.id}.table`]);
   };
+  /** explicit wiring of a template, by step id: {"features.union": {table: ["features.gapfill.table"]}}, "file:samples" is the first input of that type; a reference to a step the plan lacks leaves the port as it was
+   * @param {any} plan @param {any} reg @param {Record<string, Record<string, string[]>>} wire */
+  const wireTemplate = (plan, reg, wire) => {
+    for (const [stepId, ports] of Object.entries(wire)) {
+      const inst = F.findStep(plan, stepId), step = inst && reg.byId.get(stepId);
+      if (!inst || !step) continue;
+      for (const [name, refs] of Object.entries(ports)) {
+        const port = F.ports(step.in).find((/** @type {FlowPort} */ x) => x.name === name);
+        const made = refs.map(r => {
+          if (r.startsWith("file:")) { const f = plan.inputs.find((/** @type {any} */ x) => x.type === r.slice(5)); return f ? "file:" + f.name : ""; }
+          const at = r.lastIndexOf("."), from = F.findStep(plan, r.slice(0, at));
+          return from ? `${from.id}.${r.slice(at + 1)}` : "";
+        });
+        if (port && made.every(Boolean)) F.setPort(inst, port, made);
+      }
+    }
+  };
   /** a plan for a template: the base, then its add-ons @param {any} reg @param {any} tpl */
   F.templatePlan = (reg, tpl) => {
     // a template with its own steps (the MSn infusion) does not start from the feature-table base
@@ -47,6 +64,7 @@
     }
     wireReliable(S.plan, reg);
     for (const id of tpl.tail || []) if (!F.findStep(S.plan, id)) F.addStep(S.plan, reg, id);
+    wireTemplate(S.plan, reg, tpl.wire || {});
     for (const [stepId, preset] of Object.entries(tpl.presets || {})) { const inst = F.findStep(S.plan, stepId); if (inst) F.setPreset(inst, preset); }
     // the settings a template starts with, by step id: {"table.filter": {blank_ratio: 3}}
     for (const [stepId, values] of Object.entries(tpl.params || {})) {
