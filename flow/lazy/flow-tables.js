@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const OPFS = "mzlab/flow/live/";
+  const OPFS = "mzlab/flow/live/", HEAD = 4 << 20;   // HEAD: the same size as `mzlab_feat::tables::HEAD`
   // the texts are plain English like those of every module of the Flow (`flow/` is outside the catalog `lang/`, as tools/controlla_i18n.py lists it)
   const T = {
     title: "Feature tables", empty: "No feature table yet. Run the plan to make one, or open a .mzfeat file.", fail: "The tables could not be listed",
@@ -44,6 +44,24 @@
     return { rows, skipped };
   };
 
+  /** the bytes the app's route gets of a disk file: the start of it (Rust reads the header and the meta there), as base64 @param {File} f */
+  const head = async f => {
+    const u = new Uint8Array(await f.slice(0, HEAD).arrayBuffer());
+    let t = "";
+    for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode(...u.subarray(i, i + 0x8000));
+    return btoa(t);
+  };
+
+  /** the facts of a .mzfeat chosen from disk, the same Rust `entry` as for a table of a run: the app's route reads the head of the file, this browser's wasm reads it in slices; null when no side can answer
+   * @param {File} f @param {any} S @returns {Promise<Row | null>} */
+  const fromDisk = async (f, S) => {
+    const load = async () => f;
+    if (F.runners.desktop && F.runners.desktop.available()) return rowOf(JSON.parse(await F.desktopPost("flow/live/table_entry", { name: f.name, size: f.size, head: await head(f) })), S, load);
+    const R = F.runners.web;
+    if (!R || !R.available()) return null;
+    return rowOf(JSON.parse(await (await R.kit.getPool()).tableEntry({ file: f, name: f.name })), S, load);
+  };
+
   /** the column; `refresh()` lists again (after a run, or when the scheduler says a step changed) @param {any} S @returns {{root: HTMLElement, refresh: () => Promise<void>}} */
   F.tablesPanel = S => {
     const { el, btn } = F;
@@ -51,7 +69,7 @@
     const pick = el("input", { type: "file", hidden: true, accept: ".mzfeat", "aria-label": T.pick });
     const root = el("section", { class: "flx-tabs", "aria-label": T.title }, el("h3", { text: T.title }), list, note, pick,
       btn("import", T.pick, () => pick.click(), T.open));
-    /** @type {File[]} */ const disk = [];
+    /** @type {{file: File, row: Row | null, bad: boolean}[]} */ const disk = [];
     /** opens a table in the Feature table view @param {string} name @param {() => Promise<File>} load */
     const open = async (name, load) => {
       try { F.openResult({ type: "table", label: name, file: await load() }); } catch (e) { note.textContent = F.message ? F.message(/** @type {any} */ (e)) : String(e); }
@@ -60,7 +78,7 @@
     let sig = "";
     const draw = (/** @type {Row[]} */ rows, /** @type {string[]} */ skipped) => {
       // the same list again is not drawn again: a button that has the focus keeps it
-      const now = JSON.stringify([rows.map(r => [r.name, r.title, r.rows, r.files, r.polarity, r.status, r.ms]), skipped, disk.map(f => f.name)]);
+      const now = JSON.stringify([rows.map(r => [r.name, r.title, r.rows, r.files, r.polarity, r.status, r.ms]), skipped, disk.map(d => [d.file.name, d.row && [d.row.rows, d.row.files, d.row.polarity], d.bad])]);
       if (now === sig) return;
       sig = now; list.replaceChildren();
       for (const r of rows) {
@@ -69,11 +87,13 @@
         list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${r.name}: ${fact(r)}`, onclick: () => open(r.name, r.load) },
           el("strong", { text: r.title + pol }), el("small", { text: fact(r) }), state ? el("small", { text: state }) : null)));
       }
-      for (const f of disk) {
-        list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${f.name}: ${T.fromDisk}`, onclick: () => open(f.name, async () => f) },
-          el("strong", { text: f.name }), el("small", { text: `${T.fromDisk} · ${(f.size / 1048576).toFixed(1)} MB` }))));
+      for (const { file: f, row: r } of disk) {
+        const pol = r && r.polarity ? " " + (r.polarity > 0 ? T.pos : T.neg) : "", size = `${T.fromDisk} · ${(f.size / 1048576).toFixed(1)} MB`;
+        list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${f.name}: ${r ? fact(r) + " · " : ""}${T.fromDisk}`, onclick: () => open(f.name, async () => f) },
+          el("strong", { text: (r ? r.title : f.name) + pol }), r ? el("small", { text: fact(r) }) : null, el("small", { text: size }))));
       }
-      note.textContent = skipped.length ? skipped.map(n => `${n} could not be read as a feature table`).join(" ") : list.children.length ? "" : T.empty;
+      const odd = skipped.concat(disk.filter(d => d.bad).map(d => d.file.name));
+      note.textContent = odd.length ? odd.map(n => `${n} could not be read as a feature table`).join(" ") : list.children.length ? "" : T.empty;
     };
     let asked = 0;
     const refresh = async () => {
@@ -83,7 +103,9 @@
         if (n === asked) draw(got.rows, got.skipped);
       } catch (_) { if (n === asked) { draw([], []); note.textContent = T.fail; } }
     };
-    pick.addEventListener("change", () => { const f = pick.files && pick.files[0]; if (!f) return; disk.push(f); pick.value = ""; refresh().then(() => open(f.name, async () => f)); });
+    pick.addEventListener("change", () => { const f = pick.files && pick.files[0]; if (!f) return; const d = { file: f, row: /** @type {Row | null} */ (null), bad: false }; disk.push(d); pick.value = "";
+      // the facts come from Rust; a file the wasm cannot read as a table is named, and still offered to the Feature table view, which says why
+      fromDisk(f, S).then(r => { d.row = r; }, () => { d.bad = true; }).then(refresh).then(() => open(f.name, async () => f)); });
     // the scheduler reports every change of a card; a short wait lets a burst of events make one listing
     let due = 0;
     const soon = () => { if (!root.isConnected) { document.removeEventListener("flow:live-view", soon); document.removeEventListener("flow:changed", soon); return; } clearTimeout(due); due = window.setTimeout(refresh, 300); };

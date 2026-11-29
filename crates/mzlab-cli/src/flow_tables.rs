@@ -1,18 +1,19 @@
 //! `mzlab-cli flow tables RUNDIR [--json]`: the feature tables (`.mzfeat`) of a `flow run` folder with the facts of each, the `tables/1` entries that the
 //! Flow column shows (`mzlab_feat::tables`, the same function as the site). The step of a table comes from the `prov.json` beside it when there is one.
+//! RUNDIR may also be one `.mzfeat` file (a table from disk): its entry alone, read from the head of the file as the Flow column reads it.
 
 use std::path::Path;
 
 use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::store::Slice;
-use mzlab_feat::tables::{document, entry, instance_of, Made};
+use mzlab_feat::tables::{document, entry, entry_head, instance_of, Made};
 
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow tables: the feature tables of a run folder.
 
-usage: mzlab-cli flow tables RUNDIR [--json]
+usage: mzlab-cli flow tables RUNDIR|FILE.mzfeat [--json]
 
   (no option)  one line per table: file, rows, files, polarity, step, status, ms
   --json       tables/1: per table name, bytes, rows, files, polarity (when its recipe says), identity, tp, recipe_hash, crate and, with a prov.json, instance, step, status, ms, warnings
@@ -32,6 +33,9 @@ pub type Named = Vec<(String, String)>;
 
 /// What `flow tables` finds in `dir`: `(name, entry)` of every table and, for files that are not tables, `(name, error_key)`.
 pub fn scan(dir: &Path) -> std::io::Result<(Named, Named)> {
+    if dir.is_file() {
+        return scan_file(dir);
+    }
     let prov: Option<Value> = std::fs::read(dir.join("prov.json"))
         .ok()
         .and_then(|b| parse(&b).ok());
@@ -53,6 +57,23 @@ pub fn scan(dir: &Path) -> std::io::Result<(Named, Named)> {
         }
     }
     Ok((tables, skipped))
+}
+
+/// One `.mzfeat` file: only the start of it is read (`entry_head`), the same bytes the Flow column gets for a file chosen from disk.
+fn scan_file(file: &Path) -> std::io::Result<(Named, Named)> {
+    use std::io::Read;
+    let name = file
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let size = std::fs::metadata(file)?.len();
+    let mut head = Vec::new();
+    std::fs::File::open(file)?
+        .take(mzlab_feat::tables::HEAD as u64)
+        .read_to_end(&mut head)?;
+    Ok(match entry_head(&name, &head, size, None) {
+        Ok(e) => (vec![(name, e)], Vec::new()),
+        Err(e) => (Vec::new(), vec![(name, e.key.to_string())]),
+    })
 }
 
 /// The `tables/1` document of `dir` and the files that could not be read (the app's route `flow/live/tables` answers it; no citation, as the other routes).

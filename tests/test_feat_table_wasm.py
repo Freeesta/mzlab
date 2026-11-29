@@ -153,3 +153,14 @@ def test_the_wasm_the_native_example_and_the_cli_give_the_same_tables_entry(buil
     assert '"tables":[' + entries["nat"] + "]" in got
     entry = json.loads(entries["nat"])
     assert entry["name"] == "series.mzfeat" and entry["rows"] > 0 and entry["step"] == "features.gapfill@1" and entry["ms"] == 12.3
+
+
+def test_a_file_from_disk_has_the_same_entry_from_its_head_in_the_wasm_and_the_cli(built, tmp_path):
+    """A `.mzfeat` chosen from disk: the .wasm reads only the header and the meta (the reader fails past them), `mzlab-cli flow tables FILE` reads the head of the
+    file, and the app's route does the same through `entry_head`; the entry is the same text, without a step."""
+    root, idx, pkg, table = built
+    (tmp_path / "series.mzfeat").write_bytes(table.read_bytes())
+    wasm = run("node", str(ROOT / "tests/feat_table_head_node.js"), str(pkg), str(table), "series.mzfeat")
+    got = cli("flow", "tables", str(tmp_path / "series.mzfeat"), "--json").stdout
+    assert '"tables":[' + wasm + "]" in got
+    assert json.loads(wasm)["rows"] > 0 and "step" not in json.loads(wasm)

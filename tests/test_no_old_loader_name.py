@@ -13,9 +13,9 @@ def test_no_call_to_the_old_loader_name():
     left = []
     for area in AREAS:
         for f in (ROOT / area).rglob("*"):
-            if f.suffix not in KINDS or "vendor" in f.parts or f == Path(__file__).resolve() or not f.is_file() or str(f.relative_to(ROOT)) in WORD_LISTS:
+            if f.suffix not in KINDS or "vendor" in f.parts or f == Path(__file__).resolve() or not f.is_file() or f.relative_to(ROOT).as_posix() in WORD_LISTS:
                 continue
             for n, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
                 if OLD.search(line):
-                    left.append(f"{f.relative_to(ROOT)}:{n}")
+                    left.append(f"{f.relative_to(ROOT).as_posix()}:{n}")
     assert not left, left

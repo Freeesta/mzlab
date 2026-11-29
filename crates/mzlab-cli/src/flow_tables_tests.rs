@@ -104,3 +104,29 @@ fn the_exit_codes_are_pinned() {
     assert_eq!(cli(&["flow", "tables", "--help"]).code, 0);
     let _ = std::fs::remove_dir_all(&empty);
 }
+
+#[test]
+fn one_file_from_disk_gives_its_own_entry_and_a_bad_file_is_skipped() {
+    let dir = folder("file", true);
+    let one = cli(&[
+        "flow",
+        "tables",
+        dir.join("old.mzfeat").to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(one.code, 0, "{}", one.stderr);
+    let v = parse(&one.stdout).unwrap();
+    let t = v.get("tables").unwrap().arr();
+    assert_eq!(t.len(), 1);
+    assert_eq!(t[0].get("name").unwrap().str(), Some("old.mzfeat"));
+    assert_eq!(t[0].get("polarity").unwrap().f64(), Some(-1.0));
+    assert!(t[0].get("step").is_none(), "no run folder, no step");
+    let bad = cli(&[
+        "flow",
+        "tables",
+        dir.join("bad.mzfeat").to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(bad.code, 1, "an unreadable table exits 1");
+    assert!(String::from_utf8_lossy(&bad.stdout).contains("\"skipped\":[{\"name\":\"bad.mzfeat\""));
+}
