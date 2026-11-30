@@ -22,7 +22,7 @@
     const origin = { given: I.t("flow.card.kc.origin.given"), blanks: I.t("flow.card.kc.origin.blanks"), reference: I.t("flow.card.kc.origin.reference"), floor: I.t("flow.card.kc.origin.floor") };
     const how = /** @type {Record<string, string>} */ (origin)[p.pseudocount_origin] || String(p.pseudocount_origin);
     return [dflt("factor", I.t("flow.card.kc.factor", { value: p.factor })), dflt("drop", I.t("flow.card.kc.drop", { value: p.drop })),
-      I.t("flow.card.kc.origin", { what: I.t("flow.card.kc.pseudocount", { value: p.pseudocount }), origin: how })];
+      I.t("flow.card.kc.origin", { what: I.t("flow.card.kc.pseudocount", { value: I.sciE ? I.sciE(p.pseudocount) : p.pseudocount }), origin: how })];
   };
 
   /** the counts and the values of a result, as the elements of the card @param {any} doc */

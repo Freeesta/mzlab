@@ -155,7 +155,7 @@ try:
         def used():
             c = card("kc"); p, default = nat["params"], {x["key"] for x in nat["choices"] if x["reason"].startswith("default")}
             assert f"ratio {p['factor']:g} (default)" in c["params"] and f"drop {p['drop']:g} (default)" in c["params"] and "factor" in default and "drop" in default, (c["params"], p)
-            assert p["pseudocount_origin"] == "blanks" and f"pseudocount {p['pseudocount']:g} (from the blanks)" in c["params"], (c["params"], p)
+            assert p["pseudocount_origin"] == "blanks" and f"pseudocount {p['pseudocount']:.3E} (from the blanks)" in c["params"], (c["params"], p)
         step("the card names the defaults used and the origin of the pseudocount", used)
 
         def refused():
