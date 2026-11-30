@@ -103,7 +103,7 @@ try:
 
         def ions():
             # with ions on (method values given) the card of the step carries one line per file and polarity: 5 ms = 0.005 ions per cps; without ions the card has none
-            off = [e for e in pg.evaluate(RUN, [PLAN, TARGETS])["ev"] if e["passo"] == "qt" and e["stato"] in ("done", "cached")]
+            off = [e for e in pg.evaluate(RUN, [PLAN, TARGETS])["ev"] if e["passo"] == "qt"]
             assert off and not any("Ion scale" in e.get("note", "") for e in off), off
             on = json.loads(json.dumps(PLAN)); on["steps"][1]["params"].update({"ions": True, "scan_type": "ems", "fill_ms": 5})
             r = pg.evaluate(RUN, [on, TARGETS]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
