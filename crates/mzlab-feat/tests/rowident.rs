@@ -45,6 +45,7 @@ fn hyp(neutral: f64, adduct: &'static str, sources: u8) -> Hypothesis {
         dir: Dir::Free,
         rt_ref: None,
         alternatives: Vec::new(),
+        provenance: String::new(),
     }
 }
 
