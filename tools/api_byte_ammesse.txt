@@ -22,3 +22,5 @@ lib.rs::import_official
 lib.rs::flow_table_of_view
 # mol draw PNG: one picture (stored zlib blocks, 3 bytes per pixel: some hundred KB for a molecule, 50 MB at the 4096 px limit), handed once to the page for a Blob; same bytes as the CLI
 lib.rs::draw_png
+# tp.suspects: one row per hypothesis of one parent (a few KB), handed once to the worker, which writes the .mzfeat to OPFS
+interp_js.rs::flow_suspects
