@@ -46,7 +46,7 @@ pub(super) fn export_inclusion() -> Step {
         ..Step::core(
             "export.inclusion",
             "Export inclusion list",
-            "Writes the m/z and RT windows of the expected products as a CSV in the columns of the inclusion list of mzFinder, sorted by RT; it adds no level and no verdict.",
+            "Writes the m/z and RT windows of the expected products as a CSV in the columns of the inclusion list of mzFinder, sorted by RT; with a table and its samples wired it adds contaminant columns (blank fold of ions also seen in the blanks) and removes no row; it adds no level and no verdict.",
         )
     }
 }

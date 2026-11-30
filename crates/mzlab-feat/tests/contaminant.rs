@@ -117,3 +117,24 @@ fn a_blank_only_ion_has_fold_zero_and_without_a_table_the_list_is_the_plain_one(
     assert_eq!(plain.lines().count(), 4);
     assert!(Check::new(&table, &samples[..samples.len() - 10], DEFAULT_FOLD, 0.0).is_err());
 }
+
+/// The files the parity test of the site, the app and the CLI reads (`tests/test_inclusion_blank_wasm.py`): the table, its samples, the products and the
+/// list the engine writes. `MZLAB_UPDATE_INCLUSION=1` rewrites them.
+#[test]
+fn the_committed_files_are_what_the_engine_writes() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/inclusion");
+    let (table, samples) = bytes();
+    let csv = list(DEFAULT_FOLD, 0.0);
+    if std::env::var_os("MZLAB_UPDATE_INCLUSION").is_some() {
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("table.mzfeat"), &table).unwrap();
+        std::fs::write(dir.join("samples.json"), &samples).unwrap();
+        std::fs::write(dir.join("products.json"), PRODUCTS).unwrap();
+        std::fs::write(dir.join("list.csv"), &csv).unwrap();
+    }
+    let read = |n: &str| std::fs::read(dir.join(n)).expect("MZLAB_UPDATE_INCLUSION=1 writes the files");
+    assert_eq!(read("table.mzfeat"), table);
+    assert_eq!(read("list.csv"), csv.as_bytes());
+    let args = BlankArgs { table: &read("table.mzfeat"), samples: &read("samples.json"), fold: DEFAULT_FOLD, tol: 0.0 };
+    assert_eq!(inclusion_csv_of(&read("products.json"), Some("[M+H]+"), 0.5, Some(args)).unwrap(), csv);
+}
