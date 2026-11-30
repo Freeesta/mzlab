@@ -4,7 +4,7 @@
   "title": "estimate/1: detection parameters measured on several files, put together, with their evidence",
   "description": "The answer of `mzlab-cli estimate FILE... --json` (plus the citation member) and of the `lr_estimate` op (same bytes in the site and the app): each file's `estimates/1`, per value the median over the files with the figures behind it, and the plan parameters it would set. A measurement of these files, never a setting: nothing is applied. Not to be confused with `estimates/1` (plural, one file, what the Flow step `features.estimate` writes): `files` holds those. Code: crates/mzlab-core/src/estimates.rs.",
   "type": "object",
-  "required": ["schema", "summary", "files", "values", "params", "skipped", "hints", "left_out", "choices", "notes"],
+  "required": ["schema", "summary", "files", "values", "params", "skipped", "hints", "drift", "left_out", "choices", "notes"],
   "properties": {
     "schema": {"const": "estimate/1"},
     "citation": {"type": "string", "description": "CLI only."},
@@ -61,15 +61,16 @@
           "instance": {"type": "string"},
           "step": {"type": "string"},
           "param": {"type": "string"},
-          "value": {"type": "number", "description": "The median to 4 significant figures."},
-          "unit": {"type": "string"},
+          "value": {"type": ["number", "string"], "description": "The median to 4 significant figures; `piecewise` for the `rt_warp` of the drift (`from` drift)."},
+          "unit": {"type": ["string", "null"]},
           "current": {"description": "What the plan writes for the parameter now; null when it does not write it."},
           "from": {"type": "string", "description": "The measure in `values`."},
           "rule": {"type": "string", "description": "How the value was made, with the polarity and axis of the group of files that fed it and the number of files."},
           "files": {"type": "integer"},
           "min": {"type": "number"},
           "max": {"type": "number"},
-          "points": {"type": ["integer", "null"], "description": "Evidence only, as in `values`; not a weight."}
+          "points": {"type": ["integer", "null"], "description": "Evidence only, as in `values`; not a weight."},
+          "evidence": {"type": "string", "description": "Only on the `rt_warp` proposals of the drift: the files that move and the shifts they come from."}
         }
       }
     },
@@ -82,6 +83,38 @@
         "properties": {
           "step": {"type": "string"}, "param": {"type": "string"}, "from": {"type": "string"},
           "reason": {"enum": ["noValue", "axis", "noInstance"], "description": "noValue: not measured; axis: the parameter is for the other axis; noInstance: the plan has no instance of the step."}
+        }
+      }
+    },
+    "drift": {
+      "type": ["object", "null"],
+      "description": "The RT drift between files, measured on the `anchors` of each file's `estimates/1` (its strongest features): the file with most anchors is the reference; an anchor counts where one feature of another file answers it (same m/z, within `search` minutes, no rival of at least half its height). `null` when fewer than two files carry anchors. A file whose `moved` anchors reach `min_anchors` drifts and gives the `rt_warp=piecewise` lines of `params` (`from` drift) for the instances of features.union and features.align; never applied. `moved`, `search` come from the optional `drift` object of the request.",
+      "required": ["reference", "anchors", "moved", "search", "mz_tol", "min_anchors", "drifting", "max_shift", "files"],
+      "properties": {
+        "reference": {"type": "string", "description": "The file the shifts are measured from."},
+        "anchors": {"type": "integer", "description": "Anchors of the reference."},
+        "moved": {"type": "number", "description": "Minutes an anchor must move to count (default 0.1)."},
+        "search": {"type": "number", "description": "Half window of RT, minutes, an anchor is looked for in (default 1)."},
+        "mz_tol": {"type": "object", "required": ["value", "unit"], "properties": {"value": {"type": "number"}, "unit": {"enum": ["Da", "ppm"]}}},
+        "min_anchors": {"type": "integer", "description": "Fewest matched anchors that make a curve, and fewest moved anchors that make a file drift."},
+        "drifting": {"type": "integer", "description": "Files that drift."},
+        "max_shift": {"type": "number", "description": "Largest absolute shift of any matched anchor, minutes."},
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "status"],
+            "properties": {
+              "file": {"type": "string"},
+              "status": {"enum": ["reference", "few", "steady", "drifts"]},
+              "anchors": {"type": "integer", "description": "Matched anchors."},
+              "moved": {"type": "integer", "description": "Matched anchors that moved by `moved` or more."},
+              "rivals": {"type": "integer", "description": "Anchors left out for a rival feature."},
+              "median": {"type": ["number", "null"], "description": "RT in the file minus RT in the reference, minutes."},
+              "min": {"type": ["number", "null"]},
+              "max": {"type": ["number", "null"]}
+            }
+          }
         }
       }
     },
