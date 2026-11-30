@@ -3329,13 +3329,13 @@
                     "minimum":1,
                     "maximum":4,
                     "default":2,
-                    "description":"Most reactions chained from the parent (generations; 3 is the most the rules are meant for); one hypothesis per net change of formula, the fewest steps first"
+                    "description":"Most reactions chained from the parent; one hypothesis per net change of formula, the fewest steps first"
                   },
                   {
                     "type":"integer",
                     "minimum":0,
                     "default":0,
-                    "description":"Most net formulas one generation (one more chained reaction) keeps, the best prediction level first; 0 = no cap. The count cut per generation is written in the registry"
+                    "description":"Most net formulas one generation keeps, the best prediction level first; 0 means no cap"
                   },
                   {
                     "type":"boolean",

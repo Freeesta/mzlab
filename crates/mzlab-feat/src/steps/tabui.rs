@@ -89,11 +89,11 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
             .min(1.0)
             .max(4.0)
             .default_num(f64::from(d.max_steps))
-            .doc("Most reactions chained from the parent (generations; 3 is the most the rules are meant for); one hypothesis per net change of formula, the fewest steps first"),
+            .doc("Most reactions chained from the parent; one hypothesis per net change of formula, the fewest steps first"),
         Param::integer("max_per_generation", "Most per generation")
             .min(0.0)
             .default_num(d.max_per_generation as f64)
-            .doc("Most net formulas one generation (one more chained reaction) keeps, the best prediction level first; 0 = no cap. The count cut per generation is written in the registry")
+            .doc("Most net formulas one generation keeps, the best prediction level first; 0 means no cap")
             .advanced(),
         Param::boolean("generation_log", "Log the generations")
             .default_bool(d.generation_log)
