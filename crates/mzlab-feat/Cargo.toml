@@ -214,3 +214,7 @@ required-features = ["untargeted"]
 [[test]]
 name = "quant_targets_ions"
 required-features = ["ions"]
+
+[[test]]
+name = "contaminant"
+required-features = ["interp"]

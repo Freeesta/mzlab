@@ -1,0 +1,4 @@
+m/z,charge,RT_start_min,RT_end_min,note,contaminant,blank_fold,blank_value,rule
+333.1591,1,1.5,2.5,"C13H24N4O4S priority 0.0",no,,0.0,"row 2 not in blanks; blank_fold<3 mean blank area +-10 ppm"
+317.1642,1,5.5,6.5,"C13H24N4O3S priority 0.0",yes,2.0,500000.0,"row 1; blank_fold<3 mean blank area +-10 ppm"
+177.1022,1,8.5,9.5,"C10H12N2O priority 0.0",unknown,,0.0,"no table row; blank_fold<3 mean blank area +-10 ppm"
