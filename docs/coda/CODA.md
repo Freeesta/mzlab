@@ -33,7 +33,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
 | APP-STORE-WRITES | `docs/coda/prompt/APP-STORE-WRITES.md` | - | S1: the app drops write errors of `kv.json` and `molecules.json` and overwrites a damaged file |
 | CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
-| WATERS-IDX-AMBIGUOUS | `docs/coda/prompt/WATERS-IDX-AMBIGUOUS.md` | - | S1: Waters, an unknown mark byte with a row count multiple of 15 reads a whole function as 0 scans |
 | STATS-ZERO-VARIANCE | `docs/coda/prompt/STATS-ZERO-VARIANCE.md` | - | AUDIT-A S1: `table.stats` gives p = 0.015 (Welch 5 vs 10) or F = 72 (ANOVA) to a row absent in every file: variance of equal values is 1e-30, not 0 |
 | IONNET-CHARGE2 | `docs/coda/prompt/IONNET-CHARGE2.md` | - | AUDIT-A S1: `features.group` reads 507 of 1000 synthetic z = 2 envelopes as charge 1, 2, 1 (charge decided per pair, not per envelope) |
 | NORM-UNSCALED-CELLS | `docs/coda/prompt/NORM-UNSCALED-CELLS.md` | - | AUDIT-A S1: a file with no normalisation factor (blank without the internal standard) is written as area 0 and read as a clean blank |

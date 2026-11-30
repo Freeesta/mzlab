@@ -41,20 +41,20 @@ impl Loading<'_> {
         let idx_b = c.read_run(&name("IDX"))?;
         let ha_idx = idx_b.is_some();
         let cut_idx = in_file(c, "err.file.indexCut", &name("IDX"));
+        let dat = c.search(&name("DAT"));
+        let dat_len = dat.map_or(0, |i| c.fs.members[i].dim);
         let mut rows = match &idx_b {
-            Some(b) => match idx::read(b, &c.limits)? {
+            Some(b) => match idx::read(b, &c.limits, dat_len)? {
                 Some(r) => r,
                 None => {
                     let why = format!("{} cut inside a row", name("IDX"));
-                    return Ok(self.left_out(f, idx::whole_rows(b), why, cut_idx));
+                    return Ok(self.left_out(f, idx::whole_rows(b, dat_len), why, cut_idx));
                 }
             },
             None => Vec::new(),
         };
         self.spent += rows.len() as u64;
         c.limits.ok_entries(self.spent)?;
-        let dat = c.search(&name("DAT"));
-        let dat_len = dat.map_or(0, |i| c.fs.members[i].dim);
         let larg = idx::width(&rows, dat_len);
         let cod = if f.mirato() {
             None

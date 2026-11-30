@@ -179,6 +179,23 @@ def test_waters_index_marks_equal_the_cli(tools):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
+def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
+    """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so
+    both faces write the 30 scans (never 0) with the notice, byte for byte."""
+    import waters_sintetico
+    ds = waters_sintetico.write_flags(tools["tmp"] / "in_waters_ambiguous", n=15)
+    for f in ("_FUNC001.IDX", "_FUNC002.IDX"):
+        b = bytearray((ds / f).read_bytes())
+        assert len(b) == 330
+        for k in range(0, len(b), 22):
+            b[k + 7] = 0x1C
+        (ds / f).write_bytes(bytes(b))
+    cli = da_cli(tools, "waters_ambiguous", ds)
+    wasm = da_wasm(tools, "waters", ds)
+    assert cli.count(b"<spectrum ") == 30
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
 def test_waters_function_without_its_dat_equals_the_cli(tools):
     """The folder of the index marks without `_FUNC002.DAT`: both faces write the 20 scans of function 1, byte for byte, and `conversion/1` counts 20 of 40 with the
     key of the missing member (`Reader::losses` of the Waters reader)."""

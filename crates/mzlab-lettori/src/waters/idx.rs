@@ -27,12 +27,43 @@ pub(super) struct Row {
     pub(super) rt: f32,
 }
 
-/// Whether `b` is variant A: only when its size fits and, if it fits both, when every record carries a known mark and the offsets never go back.
-fn variant_a(b: &[u8]) -> bool {
+/// Whether the rows `(offset, records)` fit a DAT of `dat_len` bytes: offsets never go back, the last one is inside the DAT, and some scan has an extent
+/// (up to the next offset, or the end of the DAT) that is a whole number of records, the test `width` makes.
+fn fits(rows: impl Iterator<Item = (u64, u32)>, dat_len: u64) -> bool {
+    let (mut before, mut whole) = (0u64, false);
+    let mut it = rows.peekable();
+    while let Some((o, c)) = it.next() {
+        if o < before {
+            return false;
+        }
+        before = o;
+        let fine = it.peek().map_or(dat_len, |n| n.0);
+        whole |= c > 0 && fine > o && (fine - o).is_multiple_of(c as u64);
+    }
+    before <= dat_len && whole
+}
+
+/// Whether `b` is variant A: only when its size fits and, if it fits both, when the offsets of one variant alone fit the DAT; else (both or neither do, as
+/// with a DAT that is missing or cut) when every record carries a known mark and the offsets never go back. An unknown mark is a notice (`mark_notes`), never
+/// a reason to read the rows as the other variant.
+fn variant_a(b: &[u8], dat_len: u64) -> bool {
     match (b.len().is_multiple_of(A), b.len().is_multiple_of(B)) {
         (true, false) => true,
         (false, _) => false,
         (true, true) => {
+            let a = fits(
+                b.chunks_exact(A)
+                    .map(|r| (u32_at(r, 0) as u64, u32_at(r, 4) & COUNT)),
+                dat_len,
+            );
+            let v = fits(
+                b.chunks_exact(B)
+                    .map(|r| (offset_b(r), u32_at(r, 4) & COUNT)),
+                dat_len,
+            );
+            if a != v {
+                return a;
+            }
             let mut before = 0u32;
             b.chunks_exact(A).all(|r| {
                 let o = u32_at(r, 0);
@@ -44,10 +75,14 @@ fn variant_a(b: &[u8]) -> bool {
     }
 }
 
+fn offset_b(r: &[u8]) -> u64 {
+    u32_at(r, 22) as u64 | (u32_at(r, 26) as u64) << 32
+}
+
 /// The whole rows of an index cut inside a row: as many as the variant its whole part reads as holds.
-pub(super) fn whole_rows(b: &[u8]) -> usize {
+pub(super) fn whole_rows(b: &[u8], dat_len: u64) -> usize {
     let a = &b[..b.len() - b.len() % A];
-    if variant_a(a) {
+    if variant_a(a, dat_len) {
         a.len() / A
     } else {
         b.len() / B
@@ -55,24 +90,20 @@ pub(super) fn whole_rows(b: &[u8]) -> usize {
 }
 
 /// The rows of `b`; `None` when its size is no whole number of rows of either variant (an index cut inside a row).
-pub(super) fn read(b: &[u8], limits: &Limits) -> Result<Option<Vec<Row>>> {
+pub(super) fn read(b: &[u8], limits: &Limits, dat_len: u64) -> Result<Option<Vec<Row>>> {
     if b.is_empty() {
         return Ok(Some(Vec::new()));
     }
     if !b.len().is_multiple_of(A) && !b.len().is_multiple_of(B) {
         return Ok(None);
     }
-    let a = variant_a(b);
+    let a = variant_a(b, dat_len);
     let step = if a { A } else { B };
     limits.ok_entries((b.len() / step) as u64)?;
     Ok(Some(
         b.chunks_exact(step)
             .map(|r| Row {
-                offset: if a {
-                    u32_at(r, 0) as u64
-                } else {
-                    u32_at(r, 22) as u64 | (u32_at(r, 26) as u64) << 32
-                },
+                offset: if a { u32_at(r, 0) as u64 } else { offset_b(r) },
                 count: u32_at(r, 4) & COUNT,
                 mark: r[7],
                 tic: f32_at(r, 8),
