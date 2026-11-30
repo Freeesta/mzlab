@@ -23,10 +23,15 @@
     }
     return out;
   };
+  /** the text of a catalog key (the warnings, hints and ion lines of this step are `lang/` keys the Rust and this file name; `F.message` knows only the table of the Flow page) @param {{key: string, params?: any}} m */
+  const say = m => {
+    const I = /** @type {any} */ (globalThis).I18N, s = I && I.t ? I.t(m.key, m.params || {}) : "";
+    return s && s !== m.key ? s : F.message({ key: m.key, params: m.params || {} });
+  };
   /** the words of the warnings and of the hints (`--offset auto`, `--rt-ref auto`: what the data point at) of the step on its card, then one line per file and polarity of the ion scale; none when it has none @param {any} x @param {any} inst @param {string[] | undefined} w @param {{key: string, params?: any}[] | undefined} hints @param {string} [log] the log text */
   const note = (x, inst, w, hints, log) => {
-    const t = (w || []).map(k => F.message({ key: k, params: {} })).concat((hints || []).map((/** @type {any} */ h) => F.message({ key: h.key, params: h.params || {} })));
-    const text = [t.join(" "), ...ionLines(log, F.message)].filter(Boolean).join("\n");
+    const t = (w || []).map(k => say({ key: k })).concat((hints || []).map((/** @type {any} */ h) => say(h)));
+    const text = [t.join(" "), ...ionLines(log, say)].filter(Boolean).join("\n");
     if (text) x.notes.set(inst.id, text); else x.notes.delete(inst.id);
   };
 
