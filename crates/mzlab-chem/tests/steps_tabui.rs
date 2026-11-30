@@ -6,8 +6,9 @@ use mzlab_chem::step::tabui;
 use mzlab_core::step::json::registry_json;
 use mzlab_core::step::Kind;
 
-const IDS: [&str; 9] = [
+const IDS: [&str; 10] = [
     "tp.generate",
+    "tp.suspects",
     "tp.filter",
     "tp.link",
     "tp.position",
@@ -19,7 +20,7 @@ const IDS: [&str; 9] = [
 ];
 
 #[test]
-fn registry_lists_the_nine_steps_in_the_order_of_the_chain() {
+fn registry_lists_the_ten_steps_in_the_order_of_the_chain() {
     let steps = tabui();
     assert_eq!(steps.iter().map(|s| s.id).collect::<Vec<_>>(), IDS);
     for s in &steps {

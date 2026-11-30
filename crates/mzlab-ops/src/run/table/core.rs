@@ -374,6 +374,20 @@ pub fn row_traces_json<R: ReadAt, I: ReadAt>(
     row::traces(&t, &s, id, open, ppm)
 }
 
+/// The `row_traces_set/1` file of the rows `ids` (empty: all), from the index of every file (`open(k)`), opened once; it records the SHA-256 of the table.
+pub fn row_traces_set_text<R: ReadAt, I: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    ids: &[u32],
+    ppm: f64,
+    open: impl FnMut(usize) -> Result<Index<I>>,
+) -> Result<String> {
+    let sha = mzlab_core::budget::sha256_hex_at(r, size)?;
+    let (t, s) = load(r, size, samples_json)?;
+    mzlab_feat::rowset::traces_set(&t, &s, ids, &sha, open, ppm)
+}
+
 /// `samples/1`: `op` is `propose`, `validate`, `per_tp`, `canonical` or `digest` (`mzlab_core::samples::route_finder`: the rest is over the cap of this .wasm, `rotte` serves it).
 pub fn samples_route(op: &str, input: &str) -> Result<String> {
     mzlab_core::samples::route_finder(op, input)

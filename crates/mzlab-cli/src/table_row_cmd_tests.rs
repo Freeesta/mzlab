@@ -11,7 +11,7 @@ use mzlab_ops::run::table::core;
 use crate::execute;
 use crate::tests::{mzml, page_table};
 
-fn run(args: &[String]) -> (u8, String, String) {
+pub(super) fn run(args: &[String]) -> (u8, String, String) {
     let o = execute(args);
     (o.code, String::from_utf8(o.stdout).unwrap(), o.stderr)
 }
@@ -24,13 +24,13 @@ fn a(args: &[&str]) -> Vec<String> {
         .collect()
 }
 
-struct Case {
-    dir: PathBuf,
-    table: Vec<u8>,
-    samples: String,
+pub(super) struct Case {
+    pub(super) dir: PathBuf,
+    pub(super) table: Vec<u8>,
+    pub(super) samples: String,
 }
 
-fn case(tag: &str) -> Case {
+pub(super) fn case(tag: &str) -> Case {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_row_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("idx")).unwrap();
@@ -60,11 +60,11 @@ fn case(tag: &str) -> Case {
     }
 }
 
-fn p(c: &Case, f: &str) -> String {
+pub(super) fn p(c: &Case, f: &str) -> String {
     c.dir.join(f).to_string_lossy().into_owned()
 }
 
-fn first_id(c: &Case) -> u32 {
+pub(super) fn first_id(c: &Case) -> u32 {
     let v = mzlab_core::json::parse(
         core::view_json(&mut Slice(&c.table), c.table.len() as u64, &c.samples, "")
             .unwrap()
@@ -217,6 +217,8 @@ fn the_task_words_find_the_command() {
         "row of the table",
         "one feature row of the table",
         "xic of every file of one feature",
+        "charts of rows in one file for a phone",
+        "traces file beside the table for the phone viewer",
     ] {
         let (code, out, _) = run(&[
             "commands".into(),
@@ -236,4 +238,171 @@ fn the_task_words_find_the_command() {
             .collect();
         assert!(top.contains(&"table row"), "{q:?}: {top:?}");
     }
+}
+
+fn idx_of(
+    c: &Case,
+) -> impl Fn(usize) -> mzlab_core::error::Result<mzlab_core::idxread::Index<Vec<u8>>> + '_ {
+    |k| {
+        let f = std::fs::read(
+            c.dir
+                .join("idx")
+                .join(["s_t0", "s_t10"][k].to_string() + ".mzidx"),
+        )
+        .unwrap();
+        mzlab_core::idxread::Index::open(f.clone(), f.len() as u64)
+    }
+}
+
+#[test]
+fn a_set_is_the_bytes_of_the_engine_and_each_line_is_a_row_traces() {
+    let c = case("set");
+    let id = first_id(&c);
+    let (t, s, idx) = (p(&c, "t.mzfeat"), p(&c, "samples.json"), p(&c, "idx"));
+    // `3,` is a set of one; the line after the header is the one `--traces` prints after row/2
+    let (code, out, err) = run(&a(&[
+        &t,
+        "--id",
+        &format!("{id},"),
+        "--samples",
+        &s,
+        "--traces",
+        "--index",
+        &idx,
+    ]));
+    assert_eq!(code, 0, "{err}");
+    let want = core::row_traces_set_text(
+        &mut Slice(&c.table),
+        c.table.len() as u64,
+        &c.samples,
+        &[id],
+        5.0,
+        idx_of(&c),
+    )
+    .unwrap();
+    assert_eq!(out, want);
+    let (head, rest) = out.split_once('\n').unwrap();
+    assert!(
+        head.starts_with("{\"schema\":\"row_traces_set/1\",\"table_sha256\":\""),
+        "{head}"
+    );
+    assert!(
+        head.ends_with(&format!(",\"ppm\":5,\"rows\":1,\"ids\":[{id}]}}")),
+        "{head}"
+    );
+    let (_, both, _) = run(&a(&[
+        &t,
+        "--id",
+        &id.to_string(),
+        "--samples",
+        &s,
+        "--traces",
+        "--index",
+        &idx,
+    ]));
+    assert_eq!(both.lines().nth(1).unwrap(), rest.trim_end());
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+#[test]
+fn all_writes_every_row_and_the_samples_are_noted() {
+    let c = case("all");
+    let (code, out, err) = run(&a(&[
+        &p(&c, "t.mzfeat"),
+        "--id",
+        "all",
+        "--traces",
+        "--index",
+        &p(&c, "idx"),
+    ]));
+    assert_eq!(code, 0, "{err}");
+    assert!(err.starts_with("note.table.row.samples:"), "{err}");
+    let n = out.lines().count() - 1;
+    assert!(
+        n > 0
+            && out
+                .lines()
+                .next()
+                .unwrap()
+                .contains(&format!("\"rows\":{n},")),
+        "{out}"
+    );
+    assert!(out
+        .lines()
+        .skip(1)
+        .all(|l| l.starts_with("{\"schema\":\"row_traces/2\"")));
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+#[test]
+fn the_exit_codes_of_a_set_are_pinned() {
+    let c = case("setexit");
+    let (t, idx) = (p(&c, "t.mzfeat"), p(&c, "idx"));
+    let (code, out, _) = run(&a(&[&t, "--id", "1,4000000", "--traces", "--index", &idx]));
+    assert_eq!(code, 5);
+    assert!(out.contains("\"error_key\":\"error.rowNotFound\""), "{out}");
+    // a list without --traces, a repeated id, a word, only commas
+    for args in [
+        vec![&t[..], "--id", "1,2"],
+        vec![&t, "--id", "all"],
+        vec![&t, "--id", "1,1", "--traces", "--index", &idx],
+        vec![&t, "--id", "1,x", "--traces", "--index", &idx],
+        vec![&t, "--id", ",", "--traces", "--index", &idx],
+    ] {
+        assert_eq!(run(&a(&args)).0, 2, "{args:?}");
+    }
+    let empty = c.dir.join("empty");
+    std::fs::create_dir_all(&empty).unwrap();
+    assert_eq!(
+        run(&a(&[
+            &t,
+            "--id",
+            "all",
+            "--traces",
+            "--index",
+            &empty.to_string_lossy()
+        ]))
+        .0,
+        4
+    );
+    assert_eq!(
+        run(&a(&[
+            &t,
+            "--id",
+            "all",
+            "--traces",
+            "--index",
+            &idx,
+            "--out",
+            &p(&c, "no/such/out.mztraces")
+        ]))
+        .0,
+        6
+    );
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+#[test]
+fn the_header_keys_are_those_of_the_schema() {
+    use mzlab_core::json::parse;
+    let c = case("setkeys");
+    let (_, out, _) = run(&a(&[
+        &p(&c, "t.mzfeat"),
+        "--id",
+        "all",
+        "--samples",
+        &p(&c, "samples.json"),
+        "--traces",
+        "--index",
+        &p(&c, "idx"),
+    ]));
+    let keys =
+        |v: &mzlab_core::json::Value| v.entries().iter().map(|e| e.0.clone()).collect::<Vec<_>>();
+    let schema =
+        parse(include_str!("../../../docs/schemi/row_traces_set-1.json").as_bytes()).unwrap();
+    assert_eq!(
+        keys(&parse(out.lines().next().unwrap().as_bytes()).unwrap()),
+        keys(schema.get("properties").unwrap())
+    );
+    let _ = std::fs::remove_dir_all(&c.dir);
 }
