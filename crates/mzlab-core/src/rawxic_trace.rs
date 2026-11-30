@@ -8,7 +8,7 @@ use crate::idxread::ReadAt;
 use crate::ionscale;
 use crate::json::{round, Out};
 use crate::mzcal::Spec;
-use crate::rawxic::{bad, ions_of, PROBE};
+use crate::rawxic::{bad, ions_of};
 use crate::routes::{Query, Routes};
 
 /// Most ions one question may hold: the same limit as `trace xic`.
@@ -85,9 +85,7 @@ impl<R: ReadAt> Routes<R> {
         if let Some(spec) = q.some("mz_offset").map(Spec::parse).transpose()? {
             self.mz_off = spec.resolve(&mut self.idx, self.pol)?.da;
         }
-        let probe = self.probe(level, PROBE)?;
-        let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
-        let (factor, kind, named) = self.ion_scale_of(ions, level, quant.map(|q| q.q));
+        let (factor, kind, named) = self.level_ion_scale(ions, level)?;
         let mut o = Out::default();
         o.raw("{\"ion_scale\":");
         match &factor {
