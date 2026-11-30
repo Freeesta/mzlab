@@ -4,14 +4,15 @@
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
-use mzlab_feat::export_inclusion_tp::inclusion_csv_of;
+use mzlab_feat::export_inclusion_tp::{inclusion_csv_of, BlankArgs};
 
 use crate::flow::{io, read_one, FileRunner};
 
 /// The CSV of the list from the products (a JSON list or the `.mzfeat` of `tp.link`), the adducts (comma separated names, or a list of the user as CSV;
 /// empty = the default of the polarity of the products) and the half window of RT in minutes.
+#[cfg(test)]
 pub(crate) fn inclusion_text(products: &[u8], adducts: &str, half_window: f64) -> Result<String> {
-    inclusion_csv_of(products, Some(adducts), half_window)
+    inclusion_csv_of(products, Some(adducts), half_window, None)
 }
 
 /// The executor: the adducts and the half window come from the parameters, the products from the port `tp`.
@@ -29,7 +30,21 @@ pub(crate) fn inclusion_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         .to_string();
     let half = find("rt_window").and_then(|v| v.f64()).unwrap_or(0.5);
     let products = read_one(r, job, "tp")?;
-    let text = inclusion_text(&products.1, &adducts, half)?;
+    let has = |port: &str| job.inputs.iter().any(|(n, v)| n == port && !v.is_empty());
+    let num = |name: &str, d: f64| find(name).and_then(|v| v.f64()).unwrap_or(d);
+    // The contaminant columns need the table and its samples together: one without the other is a missing port, never a silent plain list.
+    let blank = if has("table") || has("samples") {
+        Some((read_one(r, job, "table")?, read_one(r, job, "samples")?))
+    } else {
+        None
+    };
+    let args = blank.as_ref().map(|(t, s)| BlankArgs {
+        table: &t.1,
+        samples: &s.1,
+        fold: num("blank_fold", mzlab_feat::contaminant::DEFAULT_FOLD),
+        tol: num("blank_tol", 0.0),
+    });
+    let text = inclusion_csv_of(&products.1, Some(&adducts), half, args)?;
     let out = r.work.join(format!("{}.csv", job.instance.id));
     std::fs::write(&out, text).map_err(io)?;
     r.keep(out, DataType::Report)
