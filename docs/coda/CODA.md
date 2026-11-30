@@ -19,7 +19,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 |---|---|---|---|
 | ION-TABLE-FULLSCAN | `docs/coda/prompt/ION-TABLE-FULLSCAN.md` | - | `peak table FILE... --ions` for full-scan files (EMS, EPI, Q1): the scan type and the fill time read from the scans, today only via `trace xic --ions` then `--traces` |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
-| ION-TARGETS-CARD | `docs/coda/prompt/ION-TARGETS-CARD.md` | - | the card of the Flow step `quant.targets` on the site shows the ion factor of each file and polarity and the no-factor warning when `ions` is on |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | ISOTOPES-SPILL-RAW | `docs/coda/prompt/ISOTOPES-SPILL-RAW.md` | - | spill-over verdict in `raw isotopes` from the Q1 scan itself: the +1 channel against M inside the peak, with the shape correlation, for a file with no feature table |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
