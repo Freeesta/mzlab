@@ -138,7 +138,7 @@ fn window(sig: &Sig, acc: &mut Acc) {
     }
 }
 
-/// R-blank-1: three times the blank when the series has blanks, else the question.
+/// R-blank-1: ratio 3 (largest sample area at least 3 times the mean blank area, as `table.filter` judges it) when the series has blanks, else the question.
 fn blank(sig: &Sig, acc: &mut Acc) {
     let n = sig.role_count("blank");
     if n >= 1.0 {

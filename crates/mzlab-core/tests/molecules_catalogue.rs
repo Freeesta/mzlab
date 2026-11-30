@@ -125,14 +125,44 @@ fn the_screening_list_gives_the_mz_of_every_record() {
     assert_eq!(rows.len(), all.len());
     const PROTON: f64 = 1.007276466;
     for (r, m) in rows.iter().zip(&all) {
-        let mz: Vec<f64> = r
-            .get("mz")
-            .unwrap()
-            .arr()
-            .iter()
-            .map(|x| x.f64().unwrap())
-            .collect();
-        assert!((mz[0] - (m.mass + PROTON)).abs() <= 1e-5, "{}", m.name);
-        assert!((mz[1] - (m.mass - PROTON)).abs() <= 1e-5, "{}", m.name);
+        let mz = r.get("mz").unwrap().arr();
+        if m.load != 0 {
+            // an ion is not protonated again: nothing for [M+H]+ / [M-H]-
+            assert!(mz.iter().all(|x| x.f64().is_none()), "{}", m.name);
+            continue;
+        }
+        let (h, d) = (mz[0].f64().unwrap(), mz[1].f64().unwrap());
+        assert!((h - (m.mass + PROTON)).abs() <= 1e-5, "{}", m.name);
+        assert!((d - (m.mass - PROTON)).abs() <= 1e-5, "{}", m.name);
     }
+}
+
+/// A cation or a dication of the catalogue (diquat, chlormequat) is listed as the ion: `mass` is the ion's, the adduct is `[M]+` / `[M]2+` and its m/z is the mass
+/// divided by the charge; asked for `[M+H]+` it has none.
+#[test]
+fn a_charged_record_lists_its_own_ion() {
+    let (text, all) = catalogue();
+    let _g = ARCHIVE.lock().unwrap_or_else(|e| e.into_inner());
+    route("load", &format!("{{\"catalog\":{}}}", quoted(&text))).unwrap();
+    let out = route(
+        "list",
+        "{\"catalog\":\"hrms\",\"adducts\":[\"[M]+\",\"[M]2+\",\"[M+H]+\"]}",
+    )
+    .unwrap();
+    let list = parse(out.as_bytes()).unwrap();
+    let get = |name: &str| {
+        let i = all.iter().position(|m| m.name == name).unwrap();
+        (&all[i], list.arr()[i].get("mz").unwrap().arr())
+    };
+    let (chlormequat, mz) = get("chlormequat");
+    assert_eq!(
+        (chlormequat.formula.as_str(), chlormequat.load),
+        ("C5H13ClN", 1)
+    );
+    assert!((mz[0].f64().unwrap() - 122.073).abs() < 1e-3, "{:?}", mz[0]);
+    assert!(mz[1].f64().is_none() && mz[2].f64().is_none());
+    let (diquat, mz) = get("diquat");
+    assert_eq!((diquat.formula.as_str(), diquat.load), ("C12H12N2", 2));
+    assert!((mz[1].f64().unwrap() - 92.0495).abs() < 1e-3, "{:?}", mz[1]);
+    assert!(mz[0].f64().is_none() && mz[2].f64().is_none());
 }

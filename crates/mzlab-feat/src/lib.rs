@@ -58,6 +58,7 @@ pub mod flow_formula_ms2;
 pub mod flow_insilico;
 pub mod flow_level;
 pub mod flow_ms2;
+pub mod flow_suspects;
 #[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]

@@ -13,6 +13,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | what is in the spectrum of a time window that is not in the background (net per m/z bin, ratio, verdict) | `raw scan FILE... --rt A,B` (`raw-scan/1`), `--bin 0.1`, `--top N`, `--full DIR` |
 | do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A] [--figure PATH]` (`raw-isotopes/1`, `--figure` an SVG of the traces and ratios to check by eye); the expected pattern alone: `ion pattern FORMULA ADDUCT` |
 | which noise floor, minimum height, ppm or RT tolerance fit my files (before choosing a threshold) | `estimate FILE... --axis da\|ppm --emit-set PLAN.json` (`estimate/1`: median, range, evidence, the `--set` lines); limits: `flow defaults STEP` |
+| which centwave `peak_width_s` or `tp.dig_lr` `rt_min` (end of the dead volume) fit my files | `estimate FILE... --emit-set PLAN.json`: `peak_width_s` is half to twice the median FWHM in seconds (instances with `algorithm` centwave only), `rt_min` is the dead time (unit axis); `skipped` says why a line is missing |
 | do my files drift in retention time, should I turn on `rt_warp` | `estimate FILE... --json`: `drift` (per file: matched anchors, shifts) and the `rt_warp=piecewise` lines in `params`; nothing is applied |
 | do my unit-resolution files need the `nominal` profile (low-mass products lost, one ion in two rows) | `estimate FILE... --axis da --json`: `hints` names `--set detect.preset=nominal` with the shares behind it (`files[].nominal`); `features --report` adds `nominal_hint`; nothing is applied |
 | which features appear in both polarities ([M+H]+ with [M-H]-, by neutral mass and RT; acids) | `table pair POS NEG --json` or Flow step `features.pair` (`pair/1`); `polarity-pair.md` |
@@ -38,7 +39,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | products of a parent, unit resolution (kinetics) | Flow step `tp.dig_lr`: ONE run over the whole series (every file in `index`); other settings: rerun the same `--out` with `--set` (cached) |
 | kinetic LR campaign: names, roles, targets, products per condition | the 9-call recipe and plan template of `recipes.md` (`docs/recipes/kinetic-lr.mzflow.json`) |
 | a whole TP study (A direct, class, suspect, union with origin, kinetics) as one plan | `docs/recipes/tp-study.mzflow.json` (`recipes.md`, "TP study"); the same plan is the "TP study" template of the Flow tab |
-| hypotheses of the products | Flow step `tp.generate` |
+| hypotheses of the products | Flow step `tp.generate` (as a table: `tp.suspects`) |
 | a compound by name, synonym, formula or mass (pesticides, pharmaceuticals, contaminants) | `mol find dimethomorph`; with your own saved compounds `mol find NAME --user mine.csv` (each hit has a `level`) |
 | structure picture (SVG, PNG, CDXML, KET, molfile) | `mol draw SMILES --format svg --out a.svg`; pathway: Flow step `tp.network` |
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |

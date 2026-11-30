@@ -29,6 +29,6 @@ Template: `docs/recipes/tp-study.mzflow.json`; the "TP study" card of the Flow t
 - A direct: `index.mzidx@1` → `features.detect@2` → `features.align@1` → `features.gapfill@1`.
 - B class: `table.compare@1` (a class per row, never removes one); by hand `mzlab-cli table compare TABLE --ref role:reference --blank role:blank --samples samples.json --json` gives the bytes of `cls.json`.
 - C suspect: `tp.generate@1` → `tp.link@2` → `tp.filter@2`, and `tp.dig_lr@1` for the parent's k per condition.
-- Union with origin: `features.union@1` (`origin=on`) → `quant.targets@1` → `quant.kinetics@1`.
-- Known gap: the union holds the A table only, because no step turns the hypotheses of C into a table, so `origin` says `gap.mzfeat` for every target.
+- C table: `tp.suspects@1` (one row per hypothesis; `rt`, `rt_win` set the window).
+- Union with origin: `features.union@1` (`origin=on`, the A and C tables) → `quant.targets@1` → `quant.kinetics@1`; `origin` is `gap.mzfeat`, `sus.mzfeat` or both.
 - The three pillars are not one step yet: MS2 vs parent is `lnk`, kinetic coupling is `dig` and `kin`.

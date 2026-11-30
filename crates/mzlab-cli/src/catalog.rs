@@ -44,6 +44,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--id", "flow step or channel id"),
     ("--budget", "size budget"),
     ("--hide-names", "neutral names"),
+    ("--estimate", "quote estimate/1"),
     ("--demo", "demo subset"),
     ("--preset", "polarity preset"),
     ("--turn", "turn"),

@@ -81,6 +81,18 @@ fn one(v: &Value) -> String {
     })
 }
 
+/// The m/z of `m` as `ad`. A neutral molecule takes the adduct from the table. A charged one (`charge` ≠ 0, `mass` is already the ion's) is detected as itself:
+/// it answers only the adducts its own record lists (`[M]+`, `[M]2+`) with `mass / |charge|`, and nothing for `[M+H]+` and the like (a cation has no proton to take).
+fn mz_of(m: &Molecule, ad: &str) -> Option<f64> {
+    if m.load == 0 {
+        return ion_mz(m.mass, ad);
+    }
+    m.adducts
+        .iter()
+        .any(|a| a == ad)
+        .then(|| m.mass / f64::from(m.load.abs()))
+}
+
 /// `{"catalog": "hrms"}` (the catalogue it comes from), `{"collection": name}` (a collection) or `{"molecules": document}` (records that are not in the archive,
 /// e.g. a file just read) plus `{"adducts": [..]}`: the molecules of that set with the m/z of every adduct asked for (`null` where the adduct is unknown).
 fn list(v: &Value) -> std::result::Result<String, Vec<RowError>> {
@@ -114,7 +126,7 @@ fn list(v: &Value) -> std::result::Result<String, Vec<RowError>> {
             j.raw(",\"mass\":").num(m.mass).raw(",\"mz\":[");
             for (k, ad) in ads.iter().enumerate() {
                 j.raw(if k > 0 { "," } else { "" });
-                j.opt(ion_mz(m.mass, ad).map(|x| round(x, 6)));
+                j.opt(mz_of(m, ad).map(|x| round(x, 6)));
             }
             j.raw("]}");
         }
