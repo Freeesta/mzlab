@@ -32,6 +32,8 @@ pub mod drift;
 pub mod evid;
 pub mod export;
 #[cfg(any(feature = "legacy", feature = "interp"))]
+pub mod contaminant;
+#[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod export_inclusion;
 #[cfg(feature = "interp")]
 pub mod export_inclusion_tp;
