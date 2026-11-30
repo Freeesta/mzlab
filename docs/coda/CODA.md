@@ -17,9 +17,20 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| AUDIT-A | `docs/coda/prompt/AUDIT-A.md` | - | Fable 5.2 high effort (owner choice, not Sonnet): audit of the Rust engine for bugs and bottlenecks; writes CODA rows and prompts only (method `docs/coda/AUDIT.md`) |
 | AUDIT-B | `docs/coda/prompt/AUDIT-B.md` | - | Fable 5.2 high effort (owner choice): audit of readers, wasm, CLI, app and parity; rows and prompts only |
 | AUDIT-C | `docs/coda/prompt/AUDIT-C.md` | - | Fable 5.2 high effort (owner choice): audit of web JS, Python tools, tests, CI, load and large files; rows and prompts only |
+| STATS-ZERO-VARIANCE | `docs/coda/prompt/STATS-ZERO-VARIANCE.md` | - | AUDIT-A S1: `table.stats` gives p = 0.015 (Welch 5 vs 10) or F = 72 (ANOVA) to a row absent in every file: variance of equal values is 1e-30, not 0 |
+| IONNET-CHARGE2 | `docs/coda/prompt/IONNET-CHARGE2.md` | - | AUDIT-A S1: `features.group` reads 507 of 1000 synthetic z = 2 envelopes as charge 1, 2, 1 (charge decided per pair, not per envelope) |
+| FORMULA-NEG-MULTI | `docs/coda/prompt/FORMULA-NEG-MULTI.md` | - | AUDIT-A S1: `formula.ms1` searches a charge-2 anion as `[M]+`: 5.35 ppm off at m/z 205, the true formula lost |
+| NORM-UNSCALED-CELLS | `docs/coda/prompt/NORM-UNSCALED-CELLS.md` | - | AUDIT-A S1: a file with no normalisation factor (blank without the internal standard) is written as area 0 and read as a clean blank |
+| PEAK1D-SPIKE-SPAN | `docs/coda/prompt/PEAK1D-SPIKE-SPAN.md` | - | AUDIT-A S1: one spike makes `peak1d::peaks` drop the real peaks of the trace (`chrom.transitions`, DAD peaks) |
+| ROW-TRACES-AXIS | `docs/coda/prompt/ROW-TRACES-AXIS.md` | - | AUDIT-A S1: `table row --traces` uses 5 ppm on a unit-resolution table (empty XIC) and always the positive scans |
+| PROV-FILE-ESTIMATES | `docs/coda/prompt/PROV-FILE-ESTIMATES.md` | - | AUDIT-A S1: `prov/1` records the estimated floor and mass defect of the first file only; the other files used their own |
+| ADAP-RESOLVE-DENSE | `docs/coda/prompt/ADAP-RESOLVE-DENSE.md` | - | AUDIT-A S3: `features.detect` `adap_localmin` 47.6 s per file against 0.9 s (50,000 scans): a run-long copy and sort per chromatogram |
+| MS2-FEATURE-LOOKUP | `docs/coda/prompt/MS2-FEATURE-LOOKUP.md` | - | AUDIT-A S3: `spectra.ms2` with a feature table: 199.6 s against 6.35 s (100,000 scans x 50,000 rows) |
+| ISO-GROUPER-QUADRATIC | `docs/coda/prompt/ISO-GROUPER-QUADRATIC.md` | - | AUDIT-A S3: `isotopes: grouper` scans all features per step: 8.0 s against 1.0 s at 20,000 features |
+| ALIGNED-OPS-SCALE | `docs/coda/prompt/ALIGNED-OPS-SCALE.md` | - | AUDIT-A S3: weak-tier append 30.6 s at 100,000 rows; `sort_rows` holds two tables (+403 MB at 100,000 x 200) |
+| EXPORT-SHEET-MEMORY | `docs/coda/prompt/EXPORT-SHEET-MEMORY.md` | - | AUDIT-A S3: `csv_semicolon`/xlsx sheet peaks at +1,984 MB for 261 MB of text (100,000 x 200); one `String` per cell in every text export |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
