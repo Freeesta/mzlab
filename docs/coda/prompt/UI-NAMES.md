@@ -10,7 +10,7 @@ Read docs/coda/BRIEF.md.
 - "Table" -> "Periodic table" (`cmd.ptable.lab`).
 - One chart enlarged is "Enlarge panel" / "Restore panel" (`panel.max.*`, the label of action `view.fullscreen`); "Full screen" names only the browser full screen (`header.fullscreen`).
 - "Back to the whole view" -> "Reset zoom (Backspace)" (`panel.fit.title`), the same words as the Range popover and the map menu.
-- Phone sheet of the panel bar: "More" -> "Tools" (`pbar.more`, `pbar.more.title`); phone panel header: "More chart tools" -> "Panel options" (`panel.more.title`). "More panel actions" of the right-click menu stays.
+- Phone sheet of the panel bar: "More" -> "Tools" (`pbar.more`, `pbar.more.title`); phone panel header: "More chart tools" -> "Panel options" (`panel.more.title`). Spectrum "More settings" -> "Spectrum settings" (`panel.par.aria`). "More panel actions" of the right-click menu stays.
 - The correction button of a panel header has one title on every chart kind: "Background correction" (skip if #3878 is still open or already did it).
 - If `UI-XIC-ONE-ENTRY` is merged, check that one XIC name is left; otherwise leave the XIC keys alone.
 - Help, tour and shortcut texts that quote an old name quote the new one; the checker `controlla_menu.py` covers each family touched (never loosened); every e2e that matched an old string matches the new one or selects by role or `data-a`.

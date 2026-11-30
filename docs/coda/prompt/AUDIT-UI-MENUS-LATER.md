@@ -11,7 +11,7 @@ Read docs/coda/BRIEF.md.
 6. Under 900 px the add buttons become one "+ Add" menu, so the work-area bar fits 390 px without sideways scroll; the bar becomes a `role="toolbar"` with a name and arrow keys (F11, F14).
 7. The chip of the panel bar drops the file name when one file is loaded (section 7). Coordinate with `TIP-SINGLE-FILE-LEGEND`.
 8. About button: an "i" icon instead of the speech bubble; owner decides whether "Report a bug" and "Suggest an improvement" stay in the gear panel or move to About (F12).
-9. A visible home in the panel bar or a header popover for the panel functions found only in the right-click menu (Peak labels, Freeze spectrum, Isotope pattern of formula...) (F13).
+9. A visible home in the panel bar or a header popover for the panel functions found only in the right-click menu (Peak labels, Freeze spectrum, Isotope pattern of formula...); the four tools of the map header (mark, snap, sight, 3D) move to the panel bar (F13).
 10. Short `aria-label` on the icon-only buttons of the panel bar; the long sentence stays as tooltip (F14).
 11. One noun for the background family across the panel bar, the correction menu and the right-click menu, after PR #3878 (F9).
 12. Alternative B, three rows: the work-area bar disappears (4 B). Owner decision after the first four packages have been used for a while.

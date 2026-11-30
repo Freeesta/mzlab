@@ -1,6 +1,6 @@
 # Bars and menus of the Data view: audit and proposal
 
-Study only: no product code. The owner's words: "there are too many menus, I get lost". Method: the built site driven with Playwright/Chromium at 1440, 1280, 1100, 900, 700, 600 and 390 px, one and three anonymous example files, every bar, popover and right-click menu dumped (id, label, title, accessible name, state, size). The full inventory (58 rows with `file:line` and `lang` keys) is in the body of the PR that added this file. This file keeps the findings, the rule, the alternatives and the plan. It continues `PANEL_TOOLBAR_STUDY.md` (the shared panel bar, already built) and does not reopen it.
+Study only: no product code. The owner's words: "there are too many menus, I get lost". Method: the built site driven with Playwright/Chromium at 1440, 1280, 1100, 900, 700, 600 and 390 px, one and three anonymous example files, every bar, popover and right-click menu dumped (id, label, title, accessible name, state, size). The full inventory (60 rows with `file:line` and `lang` keys) is in the body of the PR that added this file. This file keeps the findings, the rule, the alternatives and the plan. It continues `PANEL_TOOLBAR_STUDY.md` (the shared panel bar, already built) and does not reopen it.
 
 ## 1. What is on screen today
 
@@ -22,7 +22,7 @@ row 4  panel header   34 px  grip  1  -> 2  TIC v  overlaid v  correction v  sum
 
 | # | Finding | Evidence |
 |---|---|---|
-| F1 | Four things are called **More**: app bar "More" (`cmd.more.lab`), phone sheet of the panel bar (`pbar.more`), "More chart tools" on a phone panel header (`panel.more.title`), "More panel actions" in the right-click menu (`menu.more`, `panel-menu.js:58`). | dump at 1440 and 390 px |
+| F1 | Five things are called **More**: app bar "More" (`cmd.more.lab`), "More settings" of a spectrum (`panel.par.aria`), phone sheet of the panel bar (`pbar.more`), "More chart tools" on a phone panel header (`panel.more.title`), "More panel actions" in the right-click menu (`menu.more`, `panel-menu.js:58`). | dump at 1440 and 390 px |
 | F2 | App-bar **More holds two web links** on a wide screen (PubChem, BioTransformer: `barra.js:148-149`); below 600 px it also receives the tools that do not fit (`DROP_ORDER`, `barra.js:26`, `fit()` at `:614`, `openMoreMenu` at `:761`). Two links do not need a menu. | menu dumps at each width |
 | F3 | **XIC has six doors**: "+ XIC" (row 2, `eventi.js:516`), Extract "XIC" on a chromatogram (`azioni-barra.js:49`), "XIC" on a spectrum (`:27`, the clicked ion), right-click "Extract ion (XIC)..." with key X (`eventi.js:411`), map right-click "XIC", Search "xic" (`barra.js:139`, which clicks `#np-xic`). The first two open the **identical** dialog; three different tooltips describe the same thing. | dialogs 23 and 24 |
 | F4 | **The file is chosen in five places**: "Files" and "Hide panels" in the app bar both act on the side panel, the picker in row 2, the file selector of a spectrum or map header, the "n/tot" popover of an XIC header. | rows 1, 2, 4 |
@@ -34,7 +34,7 @@ row 4  panel header   34 px  grip  1  -> 2  TIC v  overlaid v  correction v  sum
 | F10 | **Controls that can do nothing are shown disabled** (the 8 above; "Subtract file" row in the correction menu). PR #3876 already hides the layout selector with one file. | one-file dump |
 | F11 | **Row 2 does not fit a narrow screen**: the add buttons are clipped behind a fade (`app.css` container rule at 1180 px); at 390 px only "+ Chromatogram" is visible, "+ XIC" and "+ RT-m/z map" are reachable only by sideways scroll. | 700 and 390 px |
 | F12 | The **About** button shows a speech bubble; the owner calls it "feedback". The feedback entries live in the gear panel. | row 1 |
-| F13 | Some panel functions exist **only in the right-click menu** (Peak labels, Freeze spectrum, Isotope pattern of formula...), so a keyboard or touch user meets them late. Key X works only on a chromatogram. | menus 26, 35 |
+| F13 | Some panel functions exist **only in the right-click menu** (Peak labels, Freeze spectrum, Isotope pattern of formula...), so a keyboard or touch user meets them late. Key X works only on a chromatogram. The map header still carries four tools (mark, snap, sight, 3D) that the rule puts in row 3. | menus 26, 35; map dump |
 | F14 | Six icon-only buttons of the panel bar take their accessible name from `title` (long sentence) and have no `aria-label`; row 2 is not a `role="toolbar"` (rows 1 and 3 are). `cmd.bio.kw` holds a non-English word. | dumps, `index.html:33` |
 
 ## 3. The rule
@@ -117,6 +117,7 @@ Owner input: "+ XIC" is a duplicate, one entry point is wanted. Constraint found
 | Back to the whole view | Reset zoom (Backspace) | `panel.fit.title` |
 | More (phone sheet of row 3) | Tools | `pbar.more`, `pbar.more.title` |
 | More chart tools (phone header) | Panel options | `panel.more.title` |
+| More settings (spectrum) | Spectrum settings | `panel.par.aria` |
 | Subtraction / Background correction (one at a time) | Background correction | `corr.sub.title` and the spectrum key; after #3878 |
 | m/z window of one ion / Chromatogram of one ion... / Extract ion (XIC)... | Extract ion (XIC)... | `panel.xic.title`, `bar.addXic.title` |
 | Output (group) | no label, one download button | `pbar.g.output` |
@@ -153,7 +154,7 @@ Small packages, each one PR, in this order. The first four are rows of `docs/cod
 | later | 6 | "+ Add v" under 900 px; row 2 as a toolbar | `index.html`, `app.css`, `explore.js` |
 | later | 7 | chip without file name, no "Output" label | `pbar.js` |
 | later | 8 | About icon; decide the home of the feedback entries | `index.html`, `help.js` |
-| later | 9 | visible home for right-click-only panel functions | `azioni-barra.js`, registry |
+| later | 9 | visible home for right-click-only panel functions; map tools to row 3 | `azioni-barra.js`, registry |
 | later | 10 | `aria-label` on icon-only bar buttons | `azioni-barra.js`, keys |
 | later | 11 | one noun for the background family | after #3878 |
 | later | 12 | alternative B (three rows) | owner decision after A |
