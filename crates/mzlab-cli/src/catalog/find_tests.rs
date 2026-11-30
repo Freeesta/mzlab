@@ -86,10 +86,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "kinetics dig of the transformation products at unit resolution",
         "tp.dig_lr",
     ),
-    (
-        "generate hypotheses of the transformation products",
-        "tp.generate",
-    ),
+    ("generate hypotheses of the transformation products", "tp.generate"),
     ("ready plan template for a transformation product study of one parent", "tp.generate"),
     ("three generations of products from my own rule file with a cap per generation", "tp.generate"),
     ("draw a structure from SMILES as SVG PNG or CDXML", "mol draw"),
