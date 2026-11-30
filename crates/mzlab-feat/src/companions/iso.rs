@@ -4,6 +4,7 @@
 
 use super::evidence::Evidence;
 use mzlab_core::json::Value;
+use mzlab_core::spillrule::{self, Spill};
 
 /// What the judgement of a pair says; the name is written in `companions/1`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,12 +58,12 @@ impl IsoParams {
                 .find(|(n, _)| n == "iso_group")
                 .and_then(|(_, v)| v.bool())
                 .unwrap_or(false),
-            min_corr: num("iso_min_corr", 0.5),
+            min_corr: num("iso_min_corr", spillrule::ISO_MIN_CORR),
             ratio_min: num("iso_ratio_min", 0.01).max(0.0),
             ratio_max: num("iso_ratio_max", 0.5).max(0.0),
             m2_max: num("iso_m2_max", 1.0).max(0.0),
-            spill_min: num("spill_min", 0.5).max(0.0),
-            spill_max: num("spill_max", 0.8).max(0.0),
+            spill_min: num("spill_min", spillrule::SPILL_MIN).max(0.0),
+            spill_max: num("spill_max", spillrule::SPILL_MAX).max(0.0),
         }
     }
 }
@@ -79,24 +80,30 @@ pub struct IsoPair {
 
 /// The verdict of a +`step` pair: the correlation floor first (it decides before any ratio), then the spill-over band at +1, then the ratio bounds.
 pub fn judge(p: &IsoParams, step: u8, ev: &Evidence) -> Verdict {
+    let q = ev.ratio_med;
+    if step == 1 {
+        // the spill-over rule is shared with `raw isotopes` (`mzlab_core::spillrule`)
+        match spillrule::judge(ev.r, q, p.min_corr, p.spill_min, p.spill_max) {
+            Spill::Untested => return Verdict::Untested,
+            Spill::RejectedCorr => return Verdict::RejectedCorr,
+            Spill::Spillover => return Verdict::Spillover,
+            Spill::OutsideBand => {}
+        }
+        if q < p.ratio_min || q > p.ratio_max {
+            return Verdict::RejectedRatio;
+        }
+        return Verdict::Isotope;
+    }
     if !ev.r.is_finite() {
         return Verdict::Untested;
     }
     if ev.r < p.min_corr {
         return Verdict::RejectedCorr;
     }
-    let q = ev.ratio_med;
     if !q.is_finite() {
         return Verdict::Untested;
     }
-    if step == 1 {
-        if q >= p.spill_min && q <= p.spill_max {
-            return Verdict::Spillover;
-        }
-        if q < p.ratio_min || q > p.ratio_max {
-            return Verdict::RejectedRatio;
-        }
-    } else if q > p.m2_max {
+    if q > p.m2_max {
         return Verdict::RejectedRatio;
     }
     Verdict::Isotope

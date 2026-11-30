@@ -37,6 +37,8 @@ ASKS = [
     (["--mz", "364", "--rt", "13.9,14.7", "--mz-offset", "0.1"], "mz=364&rt=13.9,14.7&mz_offset=0.1"),
     (["--mz", "364", "--rt", "13.9,14.7", "--ms-level", "2"], "mz=364&rt=13.9,14.7&ms_level=2"),
     (["--mz", "900", "--rt", "1,2"], "mz=900&rt=1,2"),
+    # the spill-over entry: the default band and floor, then a changed band and floor
+    (["--mz", "364", "--rt", "13.9,14.7", "--set", "spill_min=0.01,spill_max=0.3,iso_min_corr=0.2"], "mz=364&rt=13.9,14.7&spill_min=0.01&spill_max=0.3&iso_min_corr=0.2"),
 ]
 # questions both refuse: the same error key
 BAD = [
@@ -44,6 +46,7 @@ BAD = [
     (["--mz", "364", "--rt", "13.9,14.7", "--bin", "0.1"], "mz=364&rt=13.9,14.7&bin=0.1", "err.raw.isotopes.param"),
     (["--mz", "364", "--rt", "13.9,14.7", "--adduct", "[M+H]+"], "mz=364&rt=13.9,14.7&adduct=[M%2BH]%2B", "err.raw.isotopes.adductNeedsFormula"),
     (["--mz", "364", "--rt", "13.9,14.7", "--set", "z_ok=4,z_bad=2"], "mz=364&rt=13.9,14.7&z_ok=4&z_bad=2", "err.raw.isotopes.param"),
+    (["--mz", "364", "--rt", "13.9,14.7", "--set", "spill_min=0.9,spill_max=0.5"], "mz=364&rt=13.9,14.7&spill_min=0.9&spill_max=0.5", "err.raw.isotopes.param"),
 ]
 
 
@@ -161,3 +164,14 @@ def test_the_figure_without_the_flag_changes_no_byte_of_the_answer(work):
     """No `--figure`: no `figures` member and no `figure` in the query, so the document is what it was."""
     doc = json.loads(cli("raw", "isotopes", str(work / "FS.mzML"), *ASKS[1][0]).stdout)
     assert "figures" not in doc and "figure" not in doc["query"]
+
+
+def test_the_spillover_entry_is_in_the_wasm_answer_with_its_band_and_floor(work):
+    """The `spillover` entry (the rule shared with `features.companions`) comes from the route: ratio, sigma, r, the band and the floor in force, a verdict."""
+    plain, wide = (json.loads(g["s"]) for g in answers(work, "FS.mzML", [ASKS[0][1], ASKS[-1][1]]))
+    s = plain["result"]["spillover"]
+    assert (s["spill_min"], s["spill_max"], s["min_corr"]) == (0.5, 0.8, 0.5)
+    assert s["verdict"] in ("spillover", "rejected_corr", "outside_band", "untested") and s["ratio"] is not None
+    assert plain["thresholds"]["spill_min"] == 0.5
+    w = wide["result"]["spillover"]
+    assert (w["spill_min"], w["spill_max"], w["min_corr"]) == (0.01, 0.3, 0.2)

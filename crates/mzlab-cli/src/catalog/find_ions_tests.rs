@@ -18,6 +18,10 @@ fn the_ions_of_a_trace_and_its_noise_are_found_from_the_task() {
             "peak table",
         ),
         (
+            "ions per cps of the integrations of a full scan file, the scan type is read from the scans",
+            "peak table",
+        ),
+        (
             "how many ions is this summed ms2 spectrum made of, the fill time is in the file",
             "spectrum get",
         ),
