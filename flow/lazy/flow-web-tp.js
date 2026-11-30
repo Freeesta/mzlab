@@ -52,7 +52,13 @@
   const generate = async (S, inst, est = []) => {
     try {
       const { hr, rules, text, structure } = await parentOf(S, inst), decided = Object.fromEntries(est.map(e => [e.name, e.value]));
-      return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) })) };
+      // the lists of the `imported` input (BioTransformer CSV or imported/1): files of the plan, read as text
+      const imported = F.refs(inst, "imported").map((/** @type {string} */ r) => String(r).replace(/^file:/, "")).map((/** @type {string} */ n) => {
+        const t = S.samplesJson && S.samplesJson[n];
+        if (typeof t !== "string") throw fail("err.flow.input.missing", { input: n });
+        return t;
+      });
+      return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) }), imported) };
     } catch (e) { throw asError(e); }
   };
 

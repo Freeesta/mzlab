@@ -56,6 +56,30 @@
         "structural": {"type": "integer"}
       }
     },
+    "imported": {
+      "type": "object",
+      "description": "Present only when `tp.generate` read imported lists (`imported/1` or a BioTransformer output): how many rows were read and kept, and each row left out (line in its list, reason `query`, `formula` or `no_formula_or_mass`), so that no row is dropped unseen.",
+      "additionalProperties": false,
+      "required": ["lists", "rows", "kept", "skipped"],
+      "properties": {
+        "lists": {"type": "integer"},
+        "rows": {"type": "integer"},
+        "kept": {"type": "integer"},
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["list", "line", "reason"],
+            "properties": {
+              "list": {"type": "integer", "description": "Index of the list in the order of the plan."},
+              "line": {"type": "integer"},
+              "reason": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
     "hypotheses": {
       "type": "array",
       "items": {
@@ -135,6 +159,10 @@
               "type": "string"
             },
             "description": "The other routes to the same ion, sorted, each `FORMULA (PATH)`."
+          },
+          "provenance": {
+            "type": "string",
+            "description": "Present only for an imported entry: where it came from (for a BioTransformer row: reaction, enzyme, biosystem, precursor); entries merged on one ion join theirs with ` | `."
           },
           "outcome": {
             "oneOf": [

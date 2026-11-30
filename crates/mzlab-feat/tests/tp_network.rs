@@ -137,6 +137,7 @@ fn hyp(formula: &str, steps: u8) -> Hypothesis {
         dir: Dir::Free,
         rt_ref: None,
         alternatives: Vec::new(),
+        provenance: String::new(),
     }
 }
 

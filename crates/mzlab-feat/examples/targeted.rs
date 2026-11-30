@@ -87,6 +87,7 @@ fn imported(ions: &[Ion], role: &[&str], tag: &str) -> Vec<Imported> {
         name: format!("{tag}:{}", i.id),
         formula: String::new(),
         mass: Some(i.mz - PROTON),
+        ..Imported::default()
     })
     .collect()
 }
@@ -221,6 +222,7 @@ fn build_imports(ions: &[Ion], decoys: bool, oracle: bool, extra: Option<String>
             name: format!("extra:{k}"),
             formula: String::new(),
             mass: Some(150.0 + 650.0 * (k as f64 + 0.37) / n as f64),
+            ..Imported::default()
         }));
     }
     imp
