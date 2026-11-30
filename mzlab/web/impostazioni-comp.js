@@ -53,7 +53,7 @@
   /** A group that folds into nothing: no controls → "", one control → a plain row (no title), several → a flat group with its title. */
   const flatOrRow = (id, icon, title, items) => { const it = items.filter(Boolean); return !it.length ? "" : it.length === 1 ? `<div class="imp-s" id="${id}">${it[0]}</div>` : flat(id, icon, title, it.join("")); };
   /** The report row (`id` "bug" or "sug"): a plain button that shows the form (fetched at the first click through `load`) in #uip-<id>. */
-  const bugRow = (label, tip, id = "bug", full = label) => `<div class="imp-fld imp-solo" id="uip-g-${id}"><button id="uip-${id}btn" type="button" title="${esc(full)}: ${esc(tip)}" aria-label="${esc(full)}" aria-expanded="false" aria-controls="uip-${id}"><span class="ic">${GICON[id]}</span>${label}</button></div>`;
+  const bugRow = (label, tip, id = "bug", full = label) => `<div class="imp-fld imp-solo" id="uip-g-${id}"><button id="uip-${id}btn" type="button" title="${esc(full)}: ${esc(tip)}" aria-expanded="false" aria-controls="uip-${id}"><span class="ic">${GICON[id]}</span>${label}</button></div>`;
   /** The hidden box a report row fills with its form; it sits under the row of buttons, not between them. */
   const bugBox = (id = "bug") => `<div id="uip-${id}" hidden></div>`;
   const bugBind = (root, load, id = "bug") => {
