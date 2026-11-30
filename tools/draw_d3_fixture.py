@@ -62,6 +62,13 @@ CASES = [
     ("stereo group on a centre a wedge makes", "CC(O)CC", [{"op": "stereo.group", "atoms": [1], "g": "or1"}, {"op": "bond.set", "a": 1, "b": 0, "wedge": 1}]),
     ("wedge on a drawing with stereo groups", THREE, [{"op": "bond.set", "a": 1, "b": 0, "wedge": -1}]),
     ("stereo group on no stereocentre", THREE, [{"op": "stereo.group", "atoms": [0], "g": "and1"}]),
+    ("atoms.xy sets positions", "CCO", [{"op": "atoms.xy", "atoms": [0, 2], "xy": [[1.23456, -2], [3, 4.00004]]}]),
+    ("atoms.xy undone by its inverse", "CCO", [{"op": "atoms.xy", "atoms": [1], "xy": [[0.5, 0.25]]}, {"op": "atoms.xy", "atoms": [1], "xy": [[0, 0]]}]),
+    ("atoms.xy on an added atom", "CC", [{"op": "atom.add", "id": 5, "el": "O"}, {"op": "bond.add", "a": 1, "b": 5}, {"op": "atoms.xy", "atoms": [5], "xy": [[2, 1]]}]),
+    ("atoms.xy empty lists", "CCO", [{"op": "atoms.xy", "atoms": [], "xy": []}]),
+    ("atoms.xy length mismatch", "CCO", [{"op": "atoms.xy", "atoms": [0, 1], "xy": [[0, 0]]}]),
+    ("atoms.xy unknown atom", "CCO", [{"op": "atoms.xy", "atoms": [9], "xy": [[0, 0]]}]),
+    ("atoms.xy not finite", "CCO", '[{"op":"atoms.xy","atoms":[0],"xy":[[1e999,0]]}]'),
 ]
 
 

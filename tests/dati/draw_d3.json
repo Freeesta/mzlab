@@ -656,6 +656,83 @@
    "molfile": null
   },
   {
+   "name": "atoms.xy sets positions",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atoms.xy\",\"atoms\":[0,2],\"xy\":[[1.23456,-2],[3,4.00004]]}]"
+   },
+   "exit": 0,
+   "error_key": null,
+   "scene": "{\"schema\":\"draw/1\",\"spec_kind\":\"smiles\",\"title\":\"\",\"atoms\":[{\"i\":0,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":3,\"x_a\":1.2346,\"y_a\":-2},{\"i\":1,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":2,\"x_a\":1.5,\"y_a\":0.6495},{\"i\":2,\"el\":\"O\",\"chg\":0,\"iso\":0,\"h\":1,\"x_a\":3,\"y_a\":4}],\"bonds\":[{\"a\":0,\"b\":1,\"o\":1,\"wedge\":0},{\"a\":1,\"b\":2,\"o\":1,\"wedge\":0}],\"fragments\":[[0,1,2]],\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"layout\",\"value\":\"new\"},{\"key\":\"edit\",\"value\":\"1\"}],\"warnings\":[]}",
+   "molfile": "\n  mzLab             2D\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    1.2346   -2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.5000    0.6495    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    3.0000    4.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\n  2  3  1  0  0  0  0\nM  END\n"
+  },
+  {
+   "name": "atoms.xy undone by its inverse",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atoms.xy\",\"atoms\":[1],\"xy\":[[0.5,0.25]]},{\"op\":\"atoms.xy\",\"atoms\":[1],\"xy\":[[0,0]]}]"
+   },
+   "exit": 0,
+   "error_key": null,
+   "scene": "{\"schema\":\"draw/1\",\"spec_kind\":\"smiles\",\"title\":\"\",\"atoms\":[{\"i\":0,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":3,\"x_a\":0,\"y_a\":0.6495},{\"i\":1,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":2,\"x_a\":0,\"y_a\":0},{\"i\":2,\"el\":\"O\",\"chg\":0,\"iso\":0,\"h\":1,\"x_a\":2.25,\"y_a\":-0.6495}],\"bonds\":[{\"a\":0,\"b\":1,\"o\":1,\"wedge\":0},{\"a\":1,\"b\":2,\"o\":1,\"wedge\":0}],\"fragments\":[[0,1,2]],\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"layout\",\"value\":\"new\"},{\"key\":\"edit\",\"value\":\"2\"}],\"warnings\":[]}",
+   "molfile": "\n  mzLab             2D\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.6495    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.2500   -0.6495    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\n  2  3  1  0  0  0  0\nM  END\n"
+  },
+  {
+   "name": "atoms.xy on an added atom",
+   "request": {
+    "spec": "smiles:CC",
+    "edit": "[{\"op\":\"atom.add\",\"id\":5,\"el\":\"O\"},{\"op\":\"bond.add\",\"a\":1,\"b\":5},{\"op\":\"atoms.xy\",\"atoms\":[5],\"xy\":[[2,1]]}]"
+   },
+   "exit": 0,
+   "error_key": null,
+   "scene": "{\"schema\":\"draw/1\",\"spec_kind\":\"smiles\",\"title\":\"\",\"atoms\":[{\"i\":0,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":3,\"x_a\":0,\"y_a\":0},{\"i\":1,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":2,\"x_a\":1.5,\"y_a\":0},{\"i\":2,\"el\":\"O\",\"chg\":0,\"iso\":0,\"h\":1,\"x_a\":2,\"y_a\":1}],\"bonds\":[{\"a\":0,\"b\":1,\"o\":1,\"wedge\":0},{\"a\":1,\"b\":2,\"o\":1,\"wedge\":0}],\"fragments\":[[0,1,2]],\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"layout\",\"value\":\"new\"},{\"key\":\"edit\",\"value\":\"3\"},{\"key\":\"edit_added\",\"value\":\"2\"},{\"key\":\"edit_h_recounted\",\"value\":\"1,2\"}],\"warnings\":[]}",
+   "molfile": "\n  mzLab             2D\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\n  2  3  1  0  0  0  0\nM  END\n"
+  },
+  {
+   "name": "atoms.xy empty lists",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atoms.xy\",\"atoms\":[],\"xy\":[]}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
+   "name": "atoms.xy length mismatch",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atoms.xy\",\"atoms\":[0,1],\"xy\":[[0,0]]}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
+   "name": "atoms.xy unknown atom",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atoms.xy\",\"atoms\":[9],\"xy\":[[0,0]]}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
+   "name": "atoms.xy not finite",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atoms.xy\",\"atoms\":[0],\"xy\":[[1e999,0]]}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
    "name": "molfile keeps its coordinates",
    "request": {
     "spec": "\n  mzLab             2D\n\n 11 11  0  0  0  0  0  0  0  0999 V2000\n    1.2990    4.1250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.2990    2.6250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    1.8750    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n    2.5981    1.8750    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0\n    2.5981    0.3750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    3.8971   -0.3750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    3.8971   -1.8750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.5981   -2.6250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.5981   -4.1250    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n    1.2990   -1.8750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.2990   -0.3750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\n  2  3  2  0  0  0  0\n  2  4  1  0  0  0  0\n  4  5  1  0  0  0  0\n  5  6  1  0  0  0  0\n  5 11  2  0  0  0  0\n  6  7  2  0  0  0  0\n  7  8  1  0  0  0  0\n  8  9  1  0  0  0  0\n  8 10  2  0  0  0  0\n 10 11  1  0  0  0  0\nM  END\n",

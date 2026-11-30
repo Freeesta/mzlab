@@ -460,3 +460,38 @@ fn mol_draw_edit_stereo_group_gives_the_engine_bytes_and_its_inverse_undoes_it()
         (2, Some("not_stereocentre"), Some("0"))
     );
 }
+
+#[test]
+fn mol_draw_edit_atoms_xy_gives_the_engine_bytes_and_a_bad_one_exits_with_its_reason() {
+    let spec = "smiles:CCO";
+    let set = r#"[{"op":"atoms.xy","atoms":[0,2],"xy":[[1.23456,-2],[3,4]]}]"#;
+    let o = run(&[
+        "mol",
+        "draw",
+        spec,
+        "--json",
+        "--set",
+        &format!("edit={set}"),
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let mut req = mzlab_core::json::Out::default();
+    req.raw("{\"spec\":")
+        .str(spec)
+        .raw(",\"format\":\"scene\",\"edit\":")
+        .str(set)
+        .raw("}");
+    let engine = mzlab_feat::chem::draw::draw_json(&req.0).unwrap();
+    assert_eq!(text(&o).trim_end(), engine);
+    assert!(engine.contains(r#""x_a":1.2346,"y_a":-2"#), "{engine}");
+    let bad = r#"[{"op":"atoms.xy","atoms":[0,1],"xy":[[0,0]]}]"#;
+    let o = run(&[
+        "mol",
+        "draw",
+        spec,
+        "--json",
+        "--set",
+        &format!("edit={bad}"),
+    ]);
+    assert_ne!(o.code, 0);
+    assert!(o.stderr.contains("xy_length"), "{}", o.stderr);
+}
