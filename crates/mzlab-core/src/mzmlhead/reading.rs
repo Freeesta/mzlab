@@ -5,6 +5,9 @@ use crate::spechead::{self, Groups};
 
 const GROUP_REF: &[u8] = b"referenceableParamGroupRef";
 
+/// What `in_spans` hands each chromatogram to: the entry, its bytes and the file's param groups.
+type Each<'a> = dyn FnMut(&Chrom, &[u8], &Groups) -> Result<()> + 'a;
+
 impl<R: ReadAt> Mzml<R> {
     /// Polarity written in the header (used when a file has no scans, e.g. MRM): positive, negative, mixed or unknown.
     pub fn header_polarity(&mut self) -> Result<String> {
@@ -98,7 +101,7 @@ impl<R: ReadAt> Mzml<R> {
     fn in_spans(
         &mut self,
         cs: &[&Chrom],
-        f: &mut dyn FnMut(&Chrom, &[u8], &Groups) -> Result<()>,
+        f: &mut Each,
     ) -> Result<()> {
         const SPAN: u64 = 16 << 20;
         let mut groups: Option<Groups> = None;
