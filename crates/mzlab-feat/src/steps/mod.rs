@@ -24,6 +24,7 @@ pub mod records;
 mod table_algo;
 pub use qcreport::{methods, run_order};
 mod stats;
+mod suspects;
 mod table;
 mod tabui;
 mod tabui_draw;

@@ -1,0 +1,20 @@
+I18N.add("en", {
+  "flow.card.kc.rows": "{n, plural, one {# row} other {# rows}}",
+  "flow.card.kc.bell": "bell",
+  "flow.card.kc.rising": "rising",
+  "flow.card.kc.decreasing": "decreasing",
+  "flow.card.kc.background": "background",
+  "flow.card.kc.count": "{name} {n}",
+  "flow.card.kc.aria": "Kinetic classes of {rows}: {parts}",
+  "flow.card.kc.factor": "ratio {value}",
+  "flow.card.kc.drop": "drop {value}",
+  "flow.card.kc.pseudocount": "pseudocount {value}",
+  "flow.card.kc.default": "{what} (default)",
+  "flow.card.kc.origin": "{what} ({origin})",
+  "flow.card.kc.origin.given": "given",
+  "flow.card.kc.origin.blanks": "from the blanks",
+  "flow.card.kc.origin.reference": "from the T0 columns",
+  "flow.card.kc.origin.floor": "floor",
+  "flow.card.kc.params": "parameters: {list}",
+  "flow.card.kc.unread": "The class counts could not be read."
+});

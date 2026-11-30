@@ -128,6 +128,7 @@ embed!(
     "samples-1.json",
     "row-2.json",
     "row_traces-2.json",
+    "row_traces_set-1.json",
     "scanlist-1.json",
     "schemas-1.json",
     "screen-1.json",

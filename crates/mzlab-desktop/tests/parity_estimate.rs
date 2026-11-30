@@ -84,6 +84,9 @@ fn bodies() -> Vec<String> {
         drift_file("f1.mzML", "ppm", 0.5, 2),
     ];
     let wplan = json!({"format":"mzflow/2","steps":[{"id":"u","step":"features.union@1"},{"id":"al","step":"features.align@1","params":{"rt_warp":"loess"}}]});
+    // the width and the dead volume: a CentWave and a default detect instance, a unit-resolution step, with a plan and on the other axis
+    let wid = json!({"format":"mzflow/2","steps":[{"id":"cw","step":"features.detect@1","algorithm":"centwave","params":{"peak_width_s":[5,30]}},
+        {"id":"det","step":"features.detect@1"},{"id":"dig","step":"tp.dig_lr@1","params":{"rt_min":0.3}}]});
     let mut all: Vec<String> = vec![
         json!({"files": three, "plan": plan()}),
         json!({"files": three, "plan": null}),
@@ -102,6 +105,8 @@ fn bodies() -> Vec<String> {
         json!({"files": moving, "plan": null, "drift": {"min": 0.5, "search": 0.7}}),
         json!({"files": steady, "plan": plan()}),
         json!({"files": few, "plan": null}),
+        json!({"files": three, "plan": wid}),
+        json!({"files": ppm, "plan": wid}),
     ]
     .into_iter()
     .map(|v| v.to_string())

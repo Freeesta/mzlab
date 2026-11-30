@@ -117,6 +117,57 @@ fn the_proposal_of_g01_is_the_one_the_wasm_export_checks() {
         "crates/mzlab-llm/tests/data/proposal_g01.json",
         &(out + "\n"),
     );
+    // with the estimate/1 of the same files quoted
+    let estimate =
+        std::fs::read_to_string(root().join("crates/mzlab-llm/tests/data/estimate_g01.json"))
+            .unwrap();
+    let quoted =
+        mzlab_llm::params_rules::propose_text_with(&one_line, "", estimate.trim_end(), &registry)
+            .unwrap();
+    golden(
+        "crates/mzlab-llm/tests/data/proposal_g01_estimate.json",
+        &(quoted + "\n"),
+    );
+}
+
+#[test]
+fn params_estimate_quotes_the_estimate_of_the_files_and_changes_nothing_else() {
+    let dir = strict_folder();
+    let d = dir.to_str().unwrap();
+    let plain = cli(&["llm", "params", d]);
+    let with = cli(&["llm", "params", d, "--estimate"]);
+    assert_ne!(plain, with);
+    let (a, b): (serde_json::Value, serde_json::Value) = (
+        serde_json::from_str(&plain).unwrap(),
+        serde_json::from_str(&with).unwrap(),
+    );
+    let mut quoted = 0;
+    let mut stripped = b.clone();
+    for p in stripped["proposals"].as_array_mut().unwrap() {
+        if let Some(e) = p.as_object_mut().unwrap().remove("estimate") {
+            quoted += 1;
+            assert!(e["files"].as_i64().unwrap() >= 1 && !e["rule"].as_str().unwrap().is_empty());
+        }
+    }
+    assert!(quoted > 0, "{with}");
+    assert_eq!(stripped, a, "only the estimate members are added");
+    // the same files, the same bytes
+    assert_eq!(cli(&["llm", "params", d, "--estimate"]), with);
+    // an inspection already given has no files to measure, and `llm inspect` has no proposals
+    let saved = saved_inspection(&dir);
+    for a in [
+        vec![
+            "llm",
+            "params",
+            "--inspection",
+            saved.to_str().unwrap(),
+            "--estimate",
+        ],
+        vec!["llm", "inspect", d, "--estimate"],
+    ] {
+        assert_eq!(execute(&args(&a)).code, 2, "{a:?}");
+    }
+    std::fs::remove_file(saved).ok();
 }
 
 fn args(a: &[&str]) -> Vec<String> {
