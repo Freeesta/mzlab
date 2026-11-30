@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Why.** PHONE-TRACES made the phone viewer draw the XIC, MS1 and MS2 charts from a `.mztraces` file, but only the CLI writes it. The wasm route `table_row_traces_set` (module `table`) exists and is byte-tested against the app and the CLI; the page has no call for it. A phone user who ran the Flow on the site cannot get the file without a terminal.
 
-**Read first.** `docs/agenti/mzfeat-table.md` (traces file for a phone), `docs/agenti/mzfeat-table-view.md` (phone viewer), `mzlab/web/feat-worker.js`, `mzlab/web/feat-desktop-pool.js` (the worker and app routes of `table_row`, `table_row_traces`), `mzlab/web/telefono-tabelle.js` (`readTraces`).
+**Read first.** `docs/agenti/mzfeat-table.md` (traces file for a phone), `docs/agenti/mzfeat-table-view.md` (phone viewer), `TP_Mine/files/feat-worker.js`, `TP_Mine/files/feat-desktop-pool.js` (the worker and app routes of `table_row`, `table_row_traces`), `mzlab/web/telefono-tabelle.js` (`readTraces`).
 
 **Already on main (re-check before coding).** `table_row_traces_set` in `crates/mzlab-feat-table-wasm`, `feat/table` kind `row_traces_set` in the app, `mzlab-cli table row --id LIST|all --traces --index DIR --out T.mztraces`; the phone viewer reads the file matched by the SHA-256 of its header.
 
