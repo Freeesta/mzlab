@@ -19,10 +19,26 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 |---|---|---|---|
 | AUDIT-A | `docs/coda/prompt/AUDIT-A.md` | - | Fable 5.2 high effort (owner choice, not Sonnet): audit of the Rust engine for bugs and bottlenecks; writes CODA rows and prompts only (method `docs/coda/AUDIT.md`) |
 | AUDIT-B | `docs/coda/prompt/AUDIT-B.md` | - | Fable 5.2 high effort (owner choice): audit of readers, wasm, CLI, app and parity; rows and prompts only |
-| AUDIT-C | `docs/coda/prompt/AUDIT-C.md` | - | Fable 5.2 high effort (owner choice): audit of web JS, Python tools, tests, CI, load and large files; rows and prompts only |
+| EDGES-AREA-ENGINE | `docs/coda/prompt/EDGES-AREA-ENGINE.md` | - | audit C, S1: the manual area and height of the page clamp at 0 (`picchi.js:19`), the engine does not; one rule in Rust, the page asks the engine |
+| KMD-SERIES-MULTIPLE | `docs/coda/prompt/KMD-SERIES-MULTIPLE.md` | - | audit C, S1: a Kendrick series accepts any spacing in the KMD window and rounds it to "1 unit" (a +NO ladder is a perfect CF2 series) |
+| LIB-JS-FALLBACK | `docs/coda/prompt/LIB-JS-FALLBACK.md` | needs owner decision: remove the JavaScript library engine or make it equal to Rust | audit C, S1: the JavaScript fallback of the library search scores differently from Rust (100 peaks, no cleaning) |
+| E2E-SKIP-COUNTS-GREEN | `docs/coda/prompt/E2E-SKIP-COUNTS-GREEN.md` | - | audit C, tests that cannot fail: `verifica.py` counts an e2e script that prints SKIP as passed; 49 scripts skip without wasm-bindgen |
+| PYTEST-WASM-SKIP-CI | `docs/coda/prompt/PYTEST-WASM-SKIP-CI.md` | - | audit C, tests that cannot fail: 38 pytest wasm legs skip in CI when a tool or a build is missing (148 skipped, 0 failed) |
+| CI-FILTER-HOLES | `docs/coda/prompt/CI-FILTER-HOLES.md` | - | audit C, tests that cannot fail: `rust-ok` and `sito` go green without running on embedded files, `tests/golden`, module manifests; a pytest selection hole |
+| TEST-NEVER-RUN | `docs/coda/prompt/TEST-NEVER-RUN.md` | - | audit C, tests that cannot fail: the RDKit site reference (broken cargo target behind the skip) and the openpyxl check never run in CI |
+| GOLDEN-CHECK-LENGTHS | `docs/coda/prompt/GOLDEN-CHECK-LENGTHS.md` | - | audit C, tests that cannot fail: `golden.py --verify` and three wasm parity tests pair lists with `zip` and miss lost traces |
+| PAGES-GATE-NO-RUN | `docs/coda/prompt/PAGES-GATE-NO-RUN.md` | - | audit C: the deploy gate closed on a green commit ("no push run" while the run existed); log each poll, ask the workflow directly |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
+| LIB-IMPORT-LEFTOVERS | `docs/coda/prompt/LIB-IMPORT-LEFTOVERS.md` | - | audit C, S3: an interrupted library import leaves its `.tmp` and `.mzlib` in OPFS for ever (52 MB measured on a 150 MB file) |
+| CI-CACHE-PR-SAVES | `docs/coda/prompt/CI-CACHE-PR-SAVES.md` | - | audit C, S3: pull requests save multi-GB caches (51 saves, 37 GB in 5 h), the quota evicts, hit rates 20-55 %; one restore can never hit |
+| CI-REBUILDS | `docs/coda/prompt/CI-REBUILDS.md` | CI-CACHE-PR-SAVES | audit C, S3: CI builds wasm-bindgen, tauri-cli and machete from source (9665 s per 100 runs) and compiles the site crates twice per shard |
+| PFAS-ENGINE | `docs/coda/prompt/PFAS-ENGINE.md` | - | audit C, rule (logic in JavaScript): the PFAS scores and classes exist only in `pfas-calc.js`; no engine, no CLI |
+| TRACE-BACKGROUND-ENGINE | `docs/coda/prompt/TRACE-BACKGROUND-ENGINE.md` | EDGES-AREA-ENGINE | audit C, rule: the background of a drawn trace (`fondo.js`) is computed in JavaScript only and feeds manual areas |
+| COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | audit C, rule: the spectrum preparation and score parameters of the composition panel live in `composizione.js` |
+| SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | audit C, rule: the MGF, MSP, SIRIUS and record exports of the page are built in JavaScript beside the Rust writers |
+| REF-EDGE-CASES | `docs/coda/prompt/REF-EDGE-CASES.md` | - | audit C, S4: five edge inputs where the Python reference and Rust disagree (plateau tie, pseudo 0, tolerance 0, rise rule, flat traces) |
 | KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
 | KINETICS-FORMATION | `docs/coda/prompt/KINETICS-FORMATION.md` | - | opt-in formation-decay fit of a product in `quant.kinetics` (`fit_consecutive`, k1 of the parent as input), logged |
 | FLOW-TABLE-FINAL | `docs/coda/prompt/FLOW-TABLE-FINAL.md` | - | mzflow 2b: mark one feature table of the Flow list as the final one; the choice is kept and logged |
