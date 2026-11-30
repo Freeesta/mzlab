@@ -482,7 +482,7 @@ fn mol_draw_edit_atoms_xy_gives_the_engine_bytes_and_a_bad_one_exits_with_its_re
         .raw("}");
     let engine = mzlab_feat::chem::draw::draw_json(&req.0).unwrap();
     assert_eq!(text(&o).trim_end(), engine);
-    assert!(engine.contains(r#""x_a":1.2346,"y_a":-2"#), "{engine}");
+    assert!(engine.contains(r#""x_a":1.8518,"y_a":-3"#), "{engine}");
     let bad = r#"[{"op":"atoms.xy","atoms":[0,1],"xy":[[0,0]]}]"#;
     let o = run(&[
         "mol",

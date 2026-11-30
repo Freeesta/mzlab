@@ -1,4 +1,4 @@
-//! `atoms.xy`: positions set in angstrom and rounded, the refusals, and apply-then-undo returning the identical document.
+//! `atoms.xy`: positions set in bond lengths (`xy`) or angstrom (`xy_a`) and rounded, the refusals, and apply-then-undo returning the identical document.
 
 use crate::chem::draw::draw_json;
 use mzlab_core::error::Error;
@@ -48,21 +48,26 @@ fn inverse(before: &[[f64; 2]], atoms: &[usize]) -> String {
         .map(|&i| format!("[{},{}]", before[i][0], before[i][1]))
         .collect();
     format!(
-        "[{{\"op\":\"atoms.xy\",\"atoms\":[{}],\"xy\":[{}]}}]",
+        "[{{\"op\":\"atoms.xy\",\"atoms\":[{}],\"xy_a\":[{}]}}]",
         ids.join(","),
         pts.join(",")
     )
 }
 
 #[test]
-fn atoms_are_set_in_angstrom_and_rounded_to_four_decimals() {
-    let s = scene(
+fn xy_is_in_bond_lengths_and_xy_a_in_angstrom_both_rounded_to_four_decimals() {
+    let bl = scene(
         "CCO",
         r#"[{"op":"atoms.xy","atoms":[0,2],"xy":[[1.23456,-2],[3,4.00004]]}]"#,
     );
-    let p = xy(&s);
-    assert_eq!(p[0], [1.2346, -2.0]);
-    assert_eq!(p[2], [3.0, 4.0]);
+    let a = scene(
+        "CCO",
+        r#"[{"op":"atoms.xy","atoms":[0,2],"xy_a":[[1.85184,-3],[4.5,6.00006]]}]"#,
+    );
+    assert_eq!(xy(&bl), xy(&a));
+    let p = xy(&a);
+    assert_eq!(p[0], [1.8518, -3.0]);
+    assert_eq!(p[2], [4.5, 6.0001]);
     assert_eq!(p[1], xy(&scene("CCO", "[]"))[1]);
 }
 
@@ -78,7 +83,7 @@ fn apply_then_undo_returns_the_identical_document() {
         let b = xy(&scene("CCO", "[]"));
         let ids: Vec<String> = atoms.iter().map(usize::to_string).collect();
         let op = format!(
-            "[{{\"op\":\"atoms.xy\",\"atoms\":[{}],\"xy\":{pts}}}]",
+            "[{{\"op\":\"atoms.xy\",\"atoms\":[{}],\"xy_a\":{pts}}}]",
             ids.join(",")
         );
         let after = draw_json(&request("CCO", "molfile", &op)).unwrap();
@@ -93,6 +98,14 @@ fn bad_operations_are_refused_with_their_reason() {
     let cases = [
         (r#"[{"op":"atoms.xy","atoms":[],"xy":[]}]"#, "missing_field"),
         (r#"[{"op":"atoms.xy","atoms":[0]}]"#, "missing_field"),
+        (
+            r#"[{"op":"atoms.xy","atoms":[0],"xy":[[0,0]],"xy_a":[[0,0]]}]"#,
+            "units_mixed",
+        ),
+        (
+            r#"[{"op":"atoms.xy","atoms":[0],"xy_a":[[0,0,0]]}]"#,
+            "bad_field",
+        ),
         (
             r#"[{"op":"atoms.xy","atoms":[0,1],"xy":[[0,0]]}]"#,
             "xy_length",
