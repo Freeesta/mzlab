@@ -1,7 +1,8 @@
 """Smartphone, the read-only table viewer (mzlab/web/telefono-tabelle.js, button «View tables» of the phone card; row PHONE-VIEWER of docs/studies/MZFLOW_STUDY.md).
 At 390 px: the card gets a second button; it opens the list of tables (empty in a browser that never ran a Flow, with «Open .mzfeat…»); a real `.mzfeat` of the synthetic series
 (tools/feat_mirato.py, aligned by the native example) chosen from disk opens one feature at a time with its slots behind tabs, one slot shown, previous / next and «Go» by id;
-nothing runs: only the viewer scripts and the two table .wasm are fetched, never the engine, the drawing modules or the detection .wasm. No horizontal scroll, dark theme, axe.
+nothing runs: only the viewer scripts and the two table .wasm are fetched, never the engine, the drawing modules or the detection .wasm. The charts of the XIC, isotopes and MS2 slots come from the `.mztraces`
+file (`mzlab-cli table row --id all --traces`, PHONE-TRACES) chosen beside the table, matched to it by the SHA-256 in its header; without it, or with the file of another table, the slot says so. No horizontal scroll, dark theme, axe.
 Needs cargo (the native example) and numpy; the site needs the table and slots .wasm (CI builds them). Run from the repo root: python3 tests_e2e/e2e_telefono_tabelle.py"""
 # covers: mzlab/web/telefono-tabelle.js, mzlab/web/telefono-scheda.js, mzlab/web/lang/en/phone.js
 import shutil, subprocess, sys, tempfile, urllib.request
@@ -24,6 +25,8 @@ sh(sys.executable, "tools/feat_mirato.py", "--seed", "2", "--profile", "piccolo"
 idx = sorted(p.name for p in data.glob("*.mzidx")); nat = tmp / "nat"; nat.mkdir()
 sh("cargo", "run", "--release", "-q", "-p", "mzlab-feat-wasm", "--example", "native", "--", str(nat), *[str(data / n) for n in idx], "--recipe", '{"polarity":1,"mode":"family"}')
 TABLE = nat / "series.mzfeat"; assert TABLE.exists(), list(nat.iterdir())
+TRACES = nat / "series.mztraces"; sh("cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "table", "row", str(TABLE), "--id", "all", "--traces", "--index", str(data), "--out", str(TRACES))
+OTHER = nat / "other.mztraces"; OTHER.write_text(TRACES.read_text().replace('"table_sha256":"', '"table_sha256":"00', 1))   # the traces of another table
 site = tmp / "site"
 import os
 if os.environ.get("MZLAB_PIPE_SITE"): site = Path(os.environ["MZLAB_PIPE_SITE"])
@@ -88,7 +91,8 @@ try:
             heavy = [u for u in reqs if any(k in u for k in ("pyodide", "draw.js", "openchemlib", "ketcher", "esempi/", "explore.js", "grafici.js", "hr.js", "banco.js", "rust-worker", "feat-worker", "wasm-feat/feat", "wasm-feat/proofs"))]
             assert not heavy, heavy
             wasm = sorted({u.rsplit("/", 1)[1] for u in reqs if u.endswith(".wasm")}); assert wasm == ["mzlab_feat_slots_wasm_bg.wasm", "mzlab_feat_table_wasm_bg.wasm"], wasm
-            assert [u for u in reqs if "mzfinder/36_feature_qc.js" in u] and not [u for u in reqs if "mzfinder/44_tp_riga.js" in u]
+            assert [u for u in reqs if "mzfinder/36_feature_qc.js" in u] and [u for u in reqs if "mzfinder/44_tp_riga.js" in u]
+            assert not [u for u in reqs if u.endswith(".mzidx")], "a phone holds no .mzidx"
         step("nothing runs: only the viewer scripts and the two table .wasm are fetched", nothing_ran)
         def back():
             pg.click("#phview .phv-table > .phv-btn"); assert pg.is_visible("#phview .phv-home") and pg.locator("#phview .phv-item").count() == 1, (pg.locator("#phview .phv-item").count(), pg.inner_text("#phview"))
@@ -96,10 +100,39 @@ try:
             pg.click("#phview .phv-item"); wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 7", timeout=30000)
             pg.click("#phview .phv-table > .phv-btn"); pg.click("#phview .phv-home > .phv-btn:last-child"); assert pg.is_visible("#phopen") and pg.is_hidden("#phview"), (pg.is_visible("#phopen"), pg.is_hidden("#phview"), pg.evaluate("document.querySelector('#phone').className"))
         step("Back returns to the list (the facts of the table come from Rust) and to the card", back)
+        def no_traces():
+            pg.click("#phtables"); wait_for_js(pg, "document.querySelector('#phview input[type=file]')", timeout=60000)
+            pg.set_input_files("#phview input[type=file]", str(TABLE)); wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 7", timeout=60000)
+            pg.click("#phview .phv-tab[data-slot=xic]")
+            t = pg.inner_text("#phview .tpsl-card:not([hidden])"); assert "no traces file (.mztraces)" in t and "mzlab-cli table row --id all --traces" in t, t
+            assert pg.locator("#phview .tpsl-card:not([hidden]) svg").count() == 0
+        step("without a traces file the XIC slot says what makes one and draws nothing", no_traces)
+        def other_table():
+            pg.click("#phview .phv-table > .phv-btn"); pg.set_input_files("#phview input[type=file]", [str(TABLE), str(OTHER)])
+            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 7", timeout=60000)
+            assert "no traces file (.mztraces)" in pg.inner_text("#phview .tpsl-card:not([hidden])"), pg.inner_text("#phview .tpsl-card:not([hidden])")
+        step("the traces of another table (other SHA-256 in the header) are not used", other_table)
+        def charts():
+            pg.click("#phview .phv-table > .phv-btn"); pg.set_input_files("#phview input[type=file]", [str(TABLE), str(TRACES)])
+            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 7", timeout=60000)
+            wait_for_js(pg, "document.querySelector('#phview .tpsl-card[data-slot=xic] svg')", timeout=30000)
+            lab = lambda slot: pg.evaluate(f"[...document.querySelectorAll('#phview .tpsl-card[data-slot={slot}] svg')].map(s => s.getAttribute('aria-label'))")
+            assert lab("xic") == ["XIC, all samples"], lab("xic")
+            assert pg.evaluate("document.querySelectorAll('#phview .tpsl-card[data-slot=xic] svg path.tr').length") >= 2
+            pg.click("#phview .phv-tab[data-slot=isotopes]"); assert lab("isotopes") == ["MS1 at the apex"], lab("isotopes")
+            pg.focus("#phview .tpsl-card[data-slot=xic] svg"); pg.evaluate("document.querySelector('#phview .tpsl-card[data-slot=xic] svg').focus()")
+            width_ok(pg)
+        step("with the .mztraces chosen beside the table the XIC and isotope slots draw their charts from it", charts)
+        def data_table():
+            pg.click("#phview .phv-tab[data-slot=xic]"); pg.evaluate("document.querySelector('#phview .tpsl-card[data-slot=xic] svg').focus()"); pg.keyboard.press("t")
+            wait_for_js(pg, "document.querySelector('dialog[open] table, .tdati table')", timeout=10000)
+            assert "Intensity" in pg.inner_text("dialog[open], .tdati"), pg.inner_text("body")[:300]
+            pg.keyboard.press("Escape")
+        step("the T key on the chart opens its data table (TDATI)", data_table)
         AXE = lib.axe_path()
         def dark_axe(scheme):
             q, _ = phone(scheme); q.click("#phtables"); wait_for_js(q, "document.querySelector('#phview .phv-note')", timeout=60000)
-            q.set_input_files("#phview input[type=file]", str(TABLE)); wait_for_js(q, "document.querySelectorAll('#phview .phv-tab').length === 7", timeout=60000)
+            q.set_input_files("#phview input[type=file]", [str(TABLE), str(TRACES)]); wait_for_js(q, "document.querySelector('#phview .tpsl-card[data-slot=xic] svg')", timeout=60000)
             q.click("#phview .phv-tab[data-slot=isotopes]"); width_ok(q)
             tiny = q.evaluate("[...document.querySelectorAll('#phview button, #phview input')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.className)"); assert not tiny, tiny
             if AXE:

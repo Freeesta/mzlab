@@ -43,7 +43,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | TP-SUSPECT-TABLE | `docs/coda/prompt/TP-SUSPECT-TABLE.md` | - | mzflow 15b: a step that turns the hypotheses of `tp.generate` into a feature table, so the C suspects join `features.union` and the origin says A, C or both |
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | KINETIC-CLASS, LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
-| PHONE-TRACES | `docs/coda/prompt/PHONE-TRACES.md` | - | the XIC, MS1 and MS2 charts of the phone viewer: the traces of a feature come beside the `.mzfeat` (no `.mzidx` on a phone) |
 | SUSPECT-GEN3 | `docs/coda/prompt/SUSPECT-GEN3.md` | - | mzflow 18 (v2): `tp.generate` up to 3 generations, editable rule list |
 | BIOTRANSFORMER-IO | `docs/coda/prompt/BIOTRANSFORMER-IO.md` | - | mzflow 19 (v2): BioTransformer by file exchange |
 | ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
@@ -93,3 +92,5 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
 | TEST-INSTALL-SH-WINDOWS | `docs/coda/prompt/TEST-INSTALL-SH-WINDOWS.md` | - | `tests/test_install_sh.py` on the nightly Windows runner: run the POSIX harness through Git Bash (copies for symlinks, POSIX paths, no shebang path), same assertions, no skip |
 | MSN-NODE-THUMB-NAME | `docs/coda/prompt/MSN-NODE-THUMB-NAME.md` | - | graph nodes with a structure drawing: the atom labels of the thumbnail are visible text to axe `label-content-name-mismatch`; make the name and the text agree (e2e_infusione_grafo axe steps) |
+| PHONE-TRACES-SITE | `docs/coda/prompt/PHONE-TRACES-SITE.md` | - | the page writes the `.mztraces` of a table beside it in OPFS (the wasm route `table_row_traces_set` exists, no page plumbing or button yet), so a phone gets charts without the CLI |
+| TRACES-SET-DRYRUN | `docs/coda/prompt/TRACES-SET-DRYRUN.md` | - | `table row --id LIST or all --traces --dry-run`: the ids, the files and the size of the `.mztraces`, once the compact catalog has bytes to spare |

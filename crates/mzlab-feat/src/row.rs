@@ -42,7 +42,7 @@ fn state_word(state: u8) -> &'static str {
     }
 }
 
-fn check(t: &Aligned, s: &[Sample], id: u32) -> Result<usize> {
+pub(crate) fn check(t: &Aligned, s: &[Sample], id: u32) -> Result<usize> {
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));
     }
@@ -377,6 +377,27 @@ pub fn traces<R: ReadAt>(
     mut open: impl FnMut(usize) -> Result<Index<R>>,
     ppm: f64,
 ) -> Result<String> {
+    check(t, s, id)?;
+    let mut idx = open_all(s, &mut open)?;
+    traces_in(t, s, id, &mut idx, ppm)
+}
+
+/// The index of every file, in the order of `s`.
+pub(crate) fn open_all<R: ReadAt>(
+    s: &[Sample],
+    open: &mut impl FnMut(usize) -> Result<Index<R>>,
+) -> Result<Vec<Index<R>>> {
+    (0..s.len()).map(open).collect()
+}
+
+/// `traces` over indices that are already open (one per file), so a set of rows opens each file once.
+pub(crate) fn traces_in<R: ReadAt>(
+    t: &Aligned,
+    s: &[Sample],
+    id: u32,
+    idx: &mut [Index<R>],
+    ppm: f64,
+) -> Result<String> {
     let r = check(t, s, id)?;
     let mz = t.mz[r];
     let tol = mz * ppm.abs() * 1e-6;
@@ -398,21 +419,21 @@ pub fn traces<R: ReadAt>(
     let mut ms1 = None;
     let mut pol = 1i8;
     for (k, smp) in s.iter().enumerate() {
-        let mut index = open(k)?;
+        let index = &mut idx[k];
         let (apex, lo, hi) = window(t, r, k, q.as_ref());
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"file\":")
             .str(&smp.file)
             .raw(",\"rt\":");
         let (mut x, mut y) = (Vec::new(), Vec::new());
-        if let Some((si, p)) = section_pol(&index, 1) {
+        if let Some((si, p)) = section_pol(index, 1) {
             if k == 0 {
                 pol = p;
             }
             let rts;
-            (rts, x, y) = xic_of(&mut index, si, mz, tol, (lo, hi))?;
+            (rts, x, y) = xic_of(index, si, mz, tol, (lo, hi))?;
             if best == Some(k) && !rts.is_empty() {
-                ms1 = Some((k, ms1_at(&mut index, si, &rts, apex, mz)?));
+                ms1 = Some((k, ms1_at(index, si, &rts, apex, mz)?));
             }
         }
         let (x, y) = decimate(&x, &y);
@@ -431,7 +452,7 @@ pub fn traces<R: ReadAt>(
     o.raw(",\"ms2\":");
     let ms2 = match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files) {
         Some(q) => {
-            ms2_of(&mut open(q.ms2_file as usize)?, &q, mz, pol)?.map(|m| (q.ms2_file as usize, m))
+            ms2_of(&mut idx[q.ms2_file as usize], &q, mz, pol)?.map(|m| (q.ms2_file as usize, m))
         }
         None => None,
     };

@@ -127,6 +127,7 @@ pub mod network;
 pub mod row;
 pub mod rowident;
 pub mod rowmeta;
+pub mod rowset;
 pub mod slots;
 pub mod rtmap;
 pub mod rtwarp;

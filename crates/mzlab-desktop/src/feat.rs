@@ -276,16 +276,11 @@ impl State {
                 )?
             }
             "row" | "slots" => super::feat_row::text(kind, &mut at, size, p)?,
-            "row_traces" => {
+            "row_traces" | "row_traces_set" => {
                 let ns = names(p);
-                t::row_traces_json(
-                    &mut at,
-                    size,
-                    s("samples"),
-                    p["id"].as_u64().unwrap_or(0) as u32,
-                    p["ppm"].as_f64().unwrap_or(5.0),
-                    |k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())),
-                )?
+                super::feat_row::traces(kind, &mut at, size, p, |k| {
+                    self.open_idx(ns.get(k).map_or("", |n| n.as_str()))
+                })?
             }
             _ => return Err(Error::new("rpc.unknown")),
         })
