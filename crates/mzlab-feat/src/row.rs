@@ -15,6 +15,8 @@ use crate::ms2spec::{pick, read_peaks};
 use crate::norm::measured;
 use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
 use crate::rowident::{adduct_names, SRC_DETECTED};
+use crate::rowlook::section_pol;
+pub use crate::rowlook::{look, Look};
 use crate::samples::Sample;
 use crate::table::RowQ;
 
@@ -250,12 +252,6 @@ pub fn decimate(x: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
 /// A spectrum read from an index: `(rt of the scan or precursor m/z, m/z, intensity)`.
 type Peaks = (f64, Vec<f64>, Vec<f64>);
 
-fn section_pol<R: ReadAt>(index: &Index<R>, level: u8) -> Option<(usize, i8)> {
-    [1i8, -1]
-        .into_iter()
-        .find_map(|p| index.section_of(level, Some(p)).map(|si| (si, p)))
-}
-
 fn list(o: &mut Out, v: &[f64]) {
     o.floats(v);
 }
@@ -375,11 +371,11 @@ pub fn traces<R: ReadAt>(
     s: &[Sample],
     id: u32,
     mut open: impl FnMut(usize) -> Result<Index<R>>,
-    ppm: f64,
+    look: Look,
 ) -> Result<String> {
     check(t, s, id)?;
     let mut idx = open_all(s, &mut open)?;
-    traces_in(t, s, id, &mut idx, ppm)
+    traces_in(t, s, id, &mut idx, look)
 }
 
 /// The index of every file, in the order of `s`.
@@ -396,28 +392,20 @@ pub(crate) fn traces_in<R: ReadAt>(
     s: &[Sample],
     id: u32,
     idx: &mut [Index<R>],
-    ppm: f64,
+    look: Look,
 ) -> Result<String> {
     let r = check(t, s, id)?;
     let mz = t.mz[r];
-    let tol = mz * ppm.abs() * 1e-6;
+    let tol = crate::axis::half(mz, look.tol);
     let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
     let best = (0..t.n_files)
         .filter_map(|k| measured(t, r, k).map(|a| (k, a)))
         .max_by(|x, y| x.1.total_cmp(&y.1))
         .map(|x| x.0);
     let mut o = Out::default();
-    o.raw("{\"schema\":")
-        .str(TRACES_SCHEMA)
-        .raw(",\"id\":")
-        .int(i64::from(id))
-        .raw(",\"mz\":")
-        .num(mz)
-        .raw(",\"ppm\":")
-        .num(ppm)
-        .raw(",\"xic\":[");
+    crate::rowlook::head(&mut o, TRACES_SCHEMA, id, mz, look);
     let mut ms1 = None;
-    let mut pol = 1i8;
+    let mut pol = look.pol;
     for (k, smp) in s.iter().enumerate() {
         let index = &mut idx[k];
         let (apex, lo, hi) = window(t, r, k, q.as_ref());
@@ -426,9 +414,9 @@ pub(crate) fn traces_in<R: ReadAt>(
             .str(&smp.file)
             .raw(",\"rt\":");
         let (mut x, mut y) = (Vec::new(), Vec::new());
-        if let Some((si, p)) = section_pol(index, 1) {
-            if k == 0 {
-                pol = p;
+        if let Some((si, p)) = section_pol(index, 1, look.pol) {
+            if pol.is_none() && k == 0 {
+                pol = Some(p);
             }
             let rts;
             (rts, x, y) = xic_of(index, si, mz, tol, (lo, hi))?;
@@ -442,7 +430,12 @@ pub(crate) fn traces_in<R: ReadAt>(
         list(&mut o, &y);
         o.raw("}");
     }
-    o.raw("],\"ms1\":");
+    o.raw("],\"polarity\":");
+    match pol {
+        Some(p) => o.int(i64::from(p)),
+        None => o.raw("null"),
+    };
+    o.raw(",\"ms1\":");
     match ms1 {
         Some((k, (rt, sx, sy))) => spectrum(&mut o, &s[k].file, ("rt", rt), &sx, &sy),
         None => {
@@ -451,9 +444,8 @@ pub(crate) fn traces_in<R: ReadAt>(
     }
     o.raw(",\"ms2\":");
     let ms2 = match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files) {
-        Some(q) => {
-            ms2_of(&mut idx[q.ms2_file as usize], &q, mz, pol)?.map(|m| (q.ms2_file as usize, m))
-        }
+        Some(q) => ms2_of(&mut idx[q.ms2_file as usize], &q, mz, pol.unwrap_or(1))?
+            .map(|m| (q.ms2_file as usize, m)),
         None => None,
     };
     match ms2 {
