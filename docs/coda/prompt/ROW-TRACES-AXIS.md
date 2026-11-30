@@ -10,6 +10,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. Reproduce first: a test on a synthetic unit-resolution series asserting the XIC of a detected row holds its apex (within 20 % of the table height) with the default window; a second one on a synthetic polarity-switching file with a negative table asserting the traces come from the negative scans. Both fail today. 2. The tolerance goes through `axis::half`; with no `--ppm` the window is the one of the table (`row_window` from the recipe stored in the table), and an explicit `--ppm` still wins (negative = Da, documented in the help). 3. The polarity comes from the table, not from which section exists first; a table without a recorded polarity keeps today's order. 4. `row_traces/2` names the window (value and unit) and the polarity used; if that needs a new key, update the schema with its tool and bump only if the catalog rules ask for it. 5. High-resolution positive tables keep their bytes apart from the new keys. 6. Parity site (.wasm) = app = CLI on both tests, the wasm leg failing, not skipping, in CI; size of the `table` `.wasm` before and after (about 3 KB of room).
 
-**Out of scope.** The phone viewer traces (row PHONE-TRACES), new charts, the row summaries.
+**Out of scope.** New charts, the row summaries; the `.mztraces` file of the phone viewer (if it is written from `row_traces` it follows the fix: say so in the PR body).
 
 **Follow-ups.** Closing step of the brief.
