@@ -27,6 +27,7 @@ Measured by Rust, never by the model: polarity per scan (mixed = alternating, se
 Also: roles (`samples/1`, proposed from names but never a proof), injection order (file creation time, local time without zone).
 
 ## Rules (`TARGETS`)
+The "Rule" cell of each row is the text in `TARGETS` (`(id, text, parameters)`): `crates/mzlab-llm/tests/params_rules_docs.rs` fails when a cell and its text differ, so there is one source for the words.
 | Id | Step.parameter | Rule | Confidence |
 |---|---|---|---|
 | R-pol-1 | `features.estimate/detect/table.polarity` | the polarity of the series when single; mixed or alternating gives the warning and `Q-pol` | high |
@@ -54,7 +55,12 @@ Also: roles (`samples/1`, proposed from names but never a proof), injection orde
 | R-form-1 | `formula.ms1.tol_ppm`, `formula.ms2.ppm_ion` | HR: the ppm proposal | high if the ppm is high, else medium |
 | R-form-2 | `formula.ms1.elements` | the answer `elements`, else `CHNO` | high with answer, else medium |
 
-A new rule is one entry in `TARGETS`, one function in the `_det`/`_tab` file, one golden test and one row here.
+A new rule is one entry in `TARGETS` (with its text), one function in the `_det`/`_tab` file, one golden test and one row here (the text identical).
+
+## The estimate quoted next to a proposal (`estimate`)
+- `llm params FILE|DIR... --estimate` also measures the files with `estimate` (`estimate.md`, the per-file `features.estimate` and `mzlab_core::estimates`, first sample of each file) and quotes on each proposal that is the same step parameter (`features.detect.floor`, `min_height`, `features.gapfill.floor`, ...) the member `estimate`: `from`, `value`, `unit`, `files`, `min`, `max`, `points` and the `rule` text of the aggregate (median over the files of the group). Proposals with no counterpart and algorithm parameters carry none.
+- The rule's value is never changed: the two numbers differ on purpose (the rule reads one reference file, the estimate is the median over the files) and the user chooses. Without `--estimate`, and with `--inspection` (no files to measure; the flag is refused there), the bytes are those of before. The wasm export `params_propose` takes the same `estimate/1` text as an optional last argument and gives the CLI bytes (`tests_facts.rs`, golden `proposal_g01_estimate.json`); the page does not collect it yet.
+
 
 ## Questions the assistant asks when a signal is missing
 Matrix (water, soil, tissue, standard solution), which files are blanks and QC (if `samples/1` did not recognize them), expected compounds (parent as formula or m/z; internal standards for the RT drift), objective (non-targeted screening, transformation products, quantification, quality check only), groups or conditions (for `table.stats` and `min_detected`). Closed questions with options (`ask_user`), at most 5 at a time, never one that Rust can answer.
@@ -73,5 +79,5 @@ Matrix (water, soil, tissue, standard solution), which files are blanks and QC (
 | alternating polarity | two series, one plan per polarity |
 
 ## Proofs
-- `cargo test -p mzlab-llm --test inspection` (signals), `cargo test -p mzlab-cli --lib llm_params` (real registry; series G01 at unit resolution and G08 DDA at high resolution, cases G15-G22 of `llm-eval.md`: value, confidence, `range_ok`, stable bytes), `tests/test_llm_param_proposal.py` (schema).
+- `cargo test -p mzlab-llm --test inspection` (signals), `cargo test -p mzlab-cli --lib llm_params` (real registry; series G01 at unit resolution and G08 DDA at high resolution, cases G15-G22 of `llm-eval.md`: value, confidence, `range_ok`, stable bytes), `tests/test_llm_param_proposal.py` (schema), `cargo test -p mzlab-llm --test params_quote` and `llm_facts_tests` (`--estimate`).
 - Comparison with a chemist (local, private data only): for 16 cases a chemist chooses the parameters without seeing the proposals; metric = share of proposals inside the interval the chemist accepts (`llm-eval.md`).

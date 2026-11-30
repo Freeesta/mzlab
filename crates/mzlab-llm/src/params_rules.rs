@@ -333,6 +333,17 @@ fn choices(reference: Option<&Value>, answers: &Value) -> Vec<Value> {
 
 /// The inspection/1 of the sources → the proposals; `answers` is `{objective?, identify?, weak_signals?, elements?, groups?}`, `registry` is `flow::steps()`.
 pub fn propose(inspection: &Value, answers: &Value, registry: &[Step]) -> Result<String> {
+    propose_with(inspection, answers, &Value::Null, registry)
+}
+
+/// `propose` that also quotes, on each proposal the `estimate/1` of the same files measured too (`estimate` member: `from`, `value`, `files`, `min`, `max`,
+/// `points`, `rule`), so the user sees both numbers and the evidence of the measure; `Value::Null` quotes nothing. Neither number replaces the other.
+pub fn propose_with(
+    inspection: &Value,
+    answers: &Value,
+    estimate: &Value,
+    registry: &[Step],
+) -> Result<String> {
     if inspection.get("schema").and_then(Value::str) != Some("inspection/1") {
         return Err(Error::new("err.llm.params.input"));
     }
@@ -374,6 +385,7 @@ pub fn propose(inspection: &Value, answers: &Value, registry: &[Step]) -> Result
     } else {
         acc.ask("files", "Q-files");
     }
+    crate::params_quote::attach(&mut acc.proposals, estimate);
     let mut o = Out::default();
     o.raw("{\"schema\":\"param-proposal/1\",\"series\":\"s1\",\"choices\":");
     value(&mut o, &Value::Arr(choices(reference, answers)));
@@ -392,13 +404,28 @@ pub fn propose(inspection: &Value, answers: &Value, registry: &[Step]) -> Result
 
 /// `propose` for text inputs.
 pub fn propose_text(inspection: &str, answers: &str, registry: &[Step]) -> Result<String> {
+    propose_text_with(inspection, answers, "", registry)
+}
+
+/// `propose_with` for text inputs; `estimate` is the `estimate/1` text of the same files or `""`.
+pub fn propose_text_with(
+    inspection: &str,
+    answers: &str,
+    estimate: &str,
+    registry: &[Step],
+) -> Result<String> {
     let i = parse(inspection.as_bytes()).map_err(|_| Error::new("err.llm.params.input"))?;
     let a = if answers.trim().is_empty() {
         Value::Null
     } else {
         parse(answers.as_bytes()).map_err(|_| Error::new("err.llm.params.input"))?
     };
-    propose(&i, &a, registry)
+    let e = if estimate.trim().is_empty() {
+        Value::Null
+    } else {
+        parse(estimate.as_bytes()).map_err(|_| Error::new("err.llm.params.input"))?
+    };
+    propose_with(&i, &a, &e, registry)
 }
 
 /// The descriptor of a target in `registry`, for the checks that every name of `TARGETS` exists.
