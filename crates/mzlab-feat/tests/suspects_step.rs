@@ -54,7 +54,7 @@ fn the_same_input_gives_the_same_bytes_and_bad_input_is_refused() {
     );
     let key = |r: Result<Vec<u8>, mzlab_core::error::Error>| r.unwrap_err().key.to_string();
     assert_eq!(
-        key(suspects_table(&p, b"{\"format\":\"hypotheses/2\"}")),
+        key(suspects_table(&p, b"{\"format\":\"hypotheses/9\"}")),
         "err.suspects.registry"
     );
     assert_eq!(

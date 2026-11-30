@@ -36,6 +36,7 @@
     "annot.regulatory": ["Regulatory lists", "search", "Checks whether a compound is on a list of regulated or suspected substances."],
     "annot.hazard": ["Aquatic hazard", "search", "Estimates the hazard of a compound to water life."],
     "tp.generate": ["Predict transformation products", "search", "Lists the products a parent compound could turn into."],
+    "tp.suspects": ["Products as a table", "process", "Writes those products as a feature table to join with the measured one."],
     "tp.filter": ["Filter products", "search", "Keeps the products that show up in your data."],
     "tp.link": ["Link product spectra", "search", "Attaches the fragment spectra to each product."],
     "tp.network": ["Product network", "search", "Links the products that come from each other, with the evidence for each link."],
