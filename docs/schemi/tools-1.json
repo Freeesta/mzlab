@@ -1783,7 +1783,7 @@
           {
             "properties":{
               "step":{"const":"quant.curve@1"},
-              "name":{"enum":["signal","model","weight","zero","istd","exclude"]},
+              "name":{"enum":["signal","model","weight","zero","istd","exclude","states"]},
               "value":{
                 "anyOf":[
                   {"enum":["area","height"],"default":"area","description":"Signal of the peak"},
@@ -1807,6 +1807,10 @@
                     "type":"string",
                     "default":"",
                     "description":"analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of the response states used, taken from the peak flag; the default is detected"
                   }
                 ]
               }
@@ -3295,7 +3299,7 @@
           {
             "properties":{
               "step":{"const":"table.stats@1"},
-              "name":{"enum":["pseudocount","floor"]},
+              "name":{"enum":["pseudocount","floor","states"]},
               "value":{
                 "anyOf":[
                   {
@@ -3308,6 +3312,10 @@
                     "minimum":0,
                     "default":1000,
                     "description":"Smallest estimated pseudocount, and the one used when no file gives a noise level"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of the cell states whose area counts, the others being missing; the default is every table state"
                   }
                 ]
               }

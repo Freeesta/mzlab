@@ -41,6 +41,9 @@ pub fn curve_step() -> Step {
             Param::text("exclude", "Points left out of the fit")
                 .default_str("")
                 .doc("analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."),
+            Param::text("states", "Accepted states")
+                .advanced()
+                .doc("Comma list of the response states used, taken from the peak flag; the default is detected"),
         ],
         runs_in: RunsIn {
             wasm: Some("flowcal"),
