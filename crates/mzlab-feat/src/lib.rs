@@ -128,6 +128,7 @@ pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
 pub mod row;
+pub mod rowlook;
 pub mod rowident;
 pub mod rowmeta;
 pub mod rowset;
