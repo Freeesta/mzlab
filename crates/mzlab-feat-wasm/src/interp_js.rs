@@ -170,3 +170,10 @@ pub fn flow_inclusion(params: &str, products: &[u8]) -> std::result::Result<Stri
 pub fn flow_render(sites: &[u8], parent: &[u8]) -> std::result::Result<String, JsValue> {
     mzlab_feat::interp::redraw::render_text(sites, parent).map_err(js_err)
 }
+
+/// `tp.suspects` in the browser: the `.mzfeat` of the registry `hypotheses` under the parameters in `params` (`mzlab_feat::flow_suspects::suspects_table`, the function `flow run` calls).
+#[wasm_bindgen]
+pub fn flow_suspects(params: &str, hypotheses: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
+    let params = mzlab_feat::flow_ms2::json_params(params).map_err(js_err)?;
+    mzlab_feat::flow_suspects::suspects_table(&params, hypotheses).map_err(js_err)
+}

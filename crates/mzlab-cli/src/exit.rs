@@ -94,6 +94,8 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.pair.table",
     "err.pair.empty",
     "err.pair.request",
+    "err.suspects.registry",
+    "err.suspects.empty",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",

@@ -71,7 +71,8 @@
           "tp.link",
           "tp.network",
           "tp.position",
-          "tp.review"
+          "tp.review",
+          "tp.suspects"
         ]
       }
     },
@@ -148,7 +149,8 @@
               "tp.link@2",
               "tp.network@1",
               "tp.position@1",
-              "tp.review@1"
+              "tp.review@1",
+              "tp.suspects@1"
             ]
           }
         },
@@ -259,7 +261,8 @@
               "tp.link@2",
               "tp.network@1",
               "tp.position@1",
-              "tp.review@1"
+              "tp.review@1",
+              "tp.suspects@1"
             ]
           },
           "label":{"type":"string","description":"Optional label."}
@@ -3589,6 +3592,39 @@
           {
             "properties":{"step":{"const":"tp.review@1"},"name":{"enum":["algorithm"]},"value":{"enum":["level_rules"]}},
             "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"tp.suspects@1"},
+              "name":{"enum":["algorithm","rt","rt_win","rt_end"]},
+              "value":{
+                "anyOf":[
+                  {"enum":["hypothesis_rows"]},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":600,
+                    "default":0,
+                    "description":"RT of the parent; every hypothesis without an RT of its own is searched around it (0 = unknown: the whole run)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":600,
+                    "default":1,
+                    "description":"Half-width of the RT window around the parent RT, or around the RT a hypothesis carries"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":600,
+                    "default":60,
+                    "description":"Upper edge of the window of a hypothesis when no RT is known"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
           }
         ]
       }
@@ -3732,7 +3768,8 @@
                 "tp.link@2",
                 "tp.network@1",
                 "tp.position@1",
-                "tp.review@1"
+                "tp.review@1",
+                "tp.suspects@1"
               ]
             },
             "maxItems":40
