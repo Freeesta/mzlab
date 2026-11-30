@@ -21,7 +21,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | AUDIT-B | `docs/coda/prompt/AUDIT-B.md` | - | Fable 5.2 high effort (owner choice): audit of readers, wasm, CLI, app and parity; rows and prompts only |
 | AUDIT-C | `docs/coda/prompt/AUDIT-C.md` | - | Fable 5.2 high effort (owner choice): audit of web JS, Python tools, tests, CI, load and large files; rows and prompts only |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
-| ION-TARGETS-CARD | `docs/coda/prompt/ION-TARGETS-CARD.md` | - | the card of the Flow step `quant.targets` on the site shows the ion factor of each file and polarity and the no-factor warning when `ions` is on |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
 | KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
