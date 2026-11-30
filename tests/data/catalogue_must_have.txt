@@ -128,3 +128,13 @@ phenol
 hydroquinone
 4-nitrophenol
 terephthalic acid
+diquat
+paraquat
+chlormequat
+mepiquat
+difenzoquat
+dodine
+trimethylsulfonium
+didecyldimethylammonium
+benzododecinium
+myristalkonium
