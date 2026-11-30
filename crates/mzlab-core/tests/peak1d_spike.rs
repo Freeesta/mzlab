@@ -80,7 +80,9 @@ fn a_long_noise_trace_ends_in_time_with_no_peak() {
     let mut s = 12345u64;
     let y: Vec<f64> = (0..n)
         .map(|_| {
-            s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             100.0 + ((s >> 33) as f64 / f64::from(1u32 << 31) - 0.5) * 10.0
         })
         .collect();
