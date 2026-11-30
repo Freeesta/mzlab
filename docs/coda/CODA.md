@@ -17,8 +17,10 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
+| AUDIT-A | `docs/coda/prompt/AUDIT-A.md` | - | Fable 5.2 high effort (owner choice, not Sonnet): audit of the Rust engine for bugs and bottlenecks; writes CODA rows and prompts only (method `docs/coda/AUDIT.md`) |
+| AUDIT-B | `docs/coda/prompt/AUDIT-B.md` | - | Fable 5.2 high effort (owner choice): audit of readers, wasm, CLI, app and parity; rows and prompts only |
+| AUDIT-C | `docs/coda/prompt/AUDIT-C.md` | - | Fable 5.2 high effort (owner choice): audit of web JS, Python tools, tests, CI, load and large files; rows and prompts only |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
-| ION-TARGETS-CARD | `docs/coda/prompt/ION-TARGETS-CARD.md` | - | the card of the Flow step `quant.targets` on the site shows the ion factor of each file and polarity and the no-factor warning when `ions` is on |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
 | KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
@@ -41,7 +43,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | TP-SUSPECT-TABLE | `docs/coda/prompt/TP-SUSPECT-TABLE.md` | - | mzflow 15b: a step that turns the hypotheses of `tp.generate` into a feature table, so the C suspects join `features.union` and the origin says A, C or both |
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
-| PHONE-TRACES | `docs/coda/prompt/PHONE-TRACES.md` | - | the XIC, MS1 and MS2 charts of the phone viewer: the traces of a feature come beside the `.mzfeat` (no `.mzidx` on a phone) |
 | SUSPECT-GEN3 | `docs/coda/prompt/SUSPECT-GEN3.md` | - | mzflow 18 (v2): `tp.generate` up to 3 generations, editable rule list |
 | BIOTRANSFORMER-IO | `docs/coda/prompt/BIOTRANSFORMER-IO.md` | - | mzflow 19 (v2): BioTransformer by file exchange |
 | ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
@@ -90,3 +91,5 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
 | NIGHT-WINDOWS-PYTEST | `docs/coda/prompt/NIGHT-WINDOWS-PYTEST.md` | - | six pytest tests red on the Windows runner of the nightly (`test_cli_prebuilt` x3, `test_controlla_coda`, `test_parita_pack`, `test_parent_wasm`), also red on main: fix the cause, same assertions |
 | NIGHT-FF-WEBKIT-E2E | `docs/coda/prompt/NIGHT-FF-WEBKIT-E2E.md` | - | nightly Firefox `e2e_a11y_dati` (snap button contrast in forced colours) and WebKit `e2e_safari_ipad` (tap outside finds no empty point), also red on main |
+| PHONE-TRACES-SITE | `docs/coda/prompt/PHONE-TRACES-SITE.md` | - | the page writes the `.mztraces` of a table beside it in OPFS (the wasm route `table_row_traces_set` exists, no page plumbing or button yet), so a phone gets charts without the CLI |
+| TRACES-SET-DRYRUN | `docs/coda/prompt/TRACES-SET-DRYRUN.md` | - | `table row --id LIST or all --traces --dry-run`: the ids, the files and the size of the `.mztraces`, once the compact catalog has bytes to spare |

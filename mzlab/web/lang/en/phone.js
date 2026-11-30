@@ -10,7 +10,8 @@ I18N.add("en", {
   "phone.tables.readonly": "Read only: nothing runs on this device.",
   "phone.tables.back": "Back",
   "phone.tables.open": "Open .mzfeat…",
-  "phone.tables.pick": "Choose a .mzfeat file",
+  "phone.tables.pick": "Choose a .mzfeat file and, if you have it, its .mztraces file",
+  "phone.tables.needTable": "Choose the .mzfeat table too: the traces file alone shows nothing.",
   "phone.tables.reading": "Reading…",
   "phone.tables.empty": "No feature table in this browser. Open a .mzfeat file.",
   "phone.tables.skipped": "{n, plural, one {# file could not be read as a feature table.} other {# files could not be read as feature tables.}}",
@@ -28,5 +29,7 @@ I18N.add("en", {
   "phone.feature.id": "Feature id",
   "phone.feature.go": "Go",
   "phone.feature.none": "No feature has the id {id}.",
-  "phone.feature.traces": "The chart needs the .mzidx files of the series, which this phone does not hold."
+  "phone.feature.traces": "no traces file (.mztraces) for this table; make one with mzlab-cli table row --id all --traces",
+  "phone.feature.notIn": "this feature is not in the traces file",
+  "phone.feature.noSpec": "no spectrum for this feature in the traces file"
 });
