@@ -6,6 +6,9 @@ use std::path::Path;
 
 #[path = "../tests/common/andi.rs"]
 mod andi;
+#[allow(dead_code)]
+#[path = "../tests/common/mod.rs"]
+mod common;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
 #[path = "../tests/common/thermo.rs"]
@@ -54,5 +57,18 @@ fn main() {
         "bruker_damaged/damaged.d/analysis.tdf_bin",
         b.iter().copied().cycle().take(3 * b.len()).collect(),
     );
+    // a numpress mzML with its terms in param groups, and the mzML the native reader writes from it (the module must write the same bytes)
+    let grouped = common::np_groups::twins(mzlab_core::numpress::Np::Slof, true).1;
+    let mut l = common::open(grouped.clone());
+    w("numpress_groups/grouped.mzML", grouped);
+    // the conversion the module's `to_mzml` runs (indexed mzML, standard compression, optical matrix on)
+    let opz = mzlab_core::mzmlwrite::compression_options("standard").expect("standard");
+    let conv = mzlab_core::readers_mzml::Conversion {
+        steps: Some(&[]),
+        opz: mzlab_core::mzmlwrite::Options { dad: true, ..opz },
+        ..Default::default()
+    };
+    let native = conv.write(l.as_mut(), 0, Vec::new(), &mut |_, _| {});
+    w("numpress_groups/native.mzML", native.expect("native write"));
     w("andi/synt.cdf", andi::andi_ms(&andi::FLAT_RUN));
 }
