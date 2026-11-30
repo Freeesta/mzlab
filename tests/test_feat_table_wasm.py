@@ -132,6 +132,35 @@ def test_cli_table_row_gives_the_bytes_of_the_app_and_of_the_wasm(built):
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
 
 
+def test_cli_table_row_set_gives_the_bytes_of_the_app_and_of_the_wasm(built):
+    """PHONE-TRACES: the `row_traces_set/1` file (a header line, then one `row_traces/2` per row) is the same text from the .wasm, the native example (the app function) and
+    `mzlab-cli table row --id LIST|all --traces`; its lines are the ones `--traces` prints for one id, and the header holds the SHA-256 of the table."""
+    import hashlib
+
+    root, idx, pkg, table = built
+    args = [str(table), str(root / "samples.json"), "-", "1", *idx]
+    outs = {}
+    for name, cmd in (("nat", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"{name}-set"
+        out.mkdir()
+        run(*cmd, str(out), *args)
+        outs[name] = tuple((out / f).read_text() for f in ("row_traces_set.mztraces", "row_traces_all.mztraces"))
+    assert outs["nat"] == outs["wasm"]
+    some, everything = outs["nat"]
+    flags = ["--samples", str(root / "samples.json"), "--traces", "--index", str(Path(idx[0]).parent)]
+    assert cli("table", "row", str(table), "--id", "3,1,2", *flags, runner=run) == some
+    assert cli("table", "row", str(table), "--id", "all", *flags, runner=run) == everything
+    head, *lines = some.splitlines()
+    head = json.loads(head)
+    assert head["schema"] == "row_traces_set/1" and head["ids"] == [3, 1, 2] and head["rows"] == 3 == len(lines)
+    assert head["table_sha256"] == hashlib.sha256(table.read_bytes()).hexdigest()
+    assert [json.loads(l)["id"] for l in lines] == [3, 1, 2] and all(json.loads(l)["schema"] == "row_traces/2" for l in lines)
+    one = cli("table", "row", str(table), "--id", "3", *flags, runner=run).splitlines()[1]
+    assert lines[0] == one
+    n = json.loads(everything.splitlines()[0])
+    assert n["rows"] == len(everything.splitlines()) - 1 and n["ids"] == list(range(1, n["rows"] + 1))
+
+
 def test_the_wasm_the_native_example_and_the_cli_give_the_same_tables_entry(built):
     """`tables/1`: the entry of the table is the same text from the .wasm (OPFS-style reads), the native function and `mzlab-cli flow tables` over a run folder whose
     `prov.json` names the same step as the one the page passes."""

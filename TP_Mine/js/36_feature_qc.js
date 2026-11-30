@@ -188,5 +188,21 @@
     return q;
   }
 
-  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml };
+  /** the M+1 peak of the MS1 spectrum (the peak nearest to m/z + 1.00336 within 0.02) next to the peak of the row: what was observed, nothing expected */
+  function isoOf(/** @type {{ mz: number[], y: number[] }} */ s, /** @type {number} */ mz) {
+    const near = (/** @type {number} */ v) => s.mz.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(s.mz[b] - v) ? i : b), 0);
+    const a = near(mz), b = near(mz + 1.00336);
+    return Math.abs(s.mz[a] - mz) < 0.02 && Math.abs(s.mz[b] - (mz + 1.00336)) < 0.02 && a !== b ? { obs: { mz: [s.mz[a], s.mz[b]], y: [s.y[a], s.y[b]] } } : undefined;
+  }
+
+  /** the charts of a row from its `row_traces/2` (read from the .mzidx, or from the `.mztraces` file a phone holds): the XIC of each file with its group and time from `samples`, the MS1 at the apex with the observed M+1 peak, the MS2; the drawing is TPRIGA's */
+  function traceModel(/** @type {any} */ t, /** @type {{ type?: string, time?: number | null }[]} */ samples, /** @type {number} */ mz) {
+    return {
+      xic: t.xic.map((/** @type {any} */ x, /** @type {number} */ j) => ({ file: x.file, group: samples[j].type, time: samples[j].time, rt: x.rt, y: x.y })),
+      spectrum: t.ms1 && t.ms1.mz.length ? { kind: "ms1", mz: t.ms1.mz, y: t.ms1.y, iso: isoOf(t.ms1, mz) } : null,
+      spectrum2: t.ms2 && t.ms2.mz.length ? { kind: "ms2", mz: t.ms2.mz, y: t.ms2.y } : null,
+    };
+  }
+
+  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel };
 })();

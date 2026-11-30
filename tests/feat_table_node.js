@@ -31,3 +31,5 @@ for (const [name, kind] of [["ms2.mgf", "mgf"], ["sirius.ms", "sirius"]])
 put("entry.json", w.table_entry(readTable, bytes.length, "series.mzfeat", '{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0}'));
 put("row.json", w.table_row(readTable, bytes.length, samples, 3));
 put("row_traces.json", w.table_row_traces(readTable, bytes.length, samples, 3, readIdx, sizes, 5.0));
+put("row_traces_set.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([3, 1, 2]), readIdx, sizes, 5.0));
+put("row_traces_all.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([]), readIdx, sizes, 5.0));
