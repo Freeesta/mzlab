@@ -7,7 +7,7 @@ use super::FEAT_CEILING;
 
 pub(super) fn union() -> Step {
     Step {
-        ins: vec![Port::new("table", DataType::Table, "One feature table per series, the first fixes the RT frame").many()],
+        ins: vec![Port::new("table", DataType::Table, "One feature table per series, the first fixes the RT frame").many().formats(&["mzfeat", "suspects/1"])],
         outs: vec![
             Port::new("targets", DataType::Report, "One target list for quant.targets: id, mz, rt_min, rt_max, polarity, role (CSV)").format("csv"),
             Port::new("union", DataType::Report, "The targets with the rows each came from, conflicts, dropped targets and every automatic choice (union/1)").format("union/1"),
