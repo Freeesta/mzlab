@@ -300,7 +300,9 @@ fn a_singly_charged_ion_keeps_its_ion_and_its_bytes() {
         ..Opts::default()
     };
     let r = identify(&[mz], &[1e6], mz, &opts).unwrap();
-    assert!(r.candidates.iter().any(|k| k.formula == "C8H11O6"
-        || k.neutral.as_deref() == Some("C8H12O6")));
+    assert!(r
+        .candidates
+        .iter()
+        .any(|k| k.formula == "C8H11O6" || k.neutral.as_deref() == Some("C8H12O6")));
     assert!(!to_json(&r).contains("ion_searched"));
 }
