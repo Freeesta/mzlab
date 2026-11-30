@@ -46,16 +46,84 @@ pub(crate) struct Scale {
     pub log: Vec<String>,
 }
 
-/// The scale of a sample read from a file: its channels are SIM / MRM chromatograms, so the scan type is `sim` unless named, and the dwell comes from
-/// `--set`, else from the `method/1` of the file.
-pub(crate) fn of_file(
+/// What the scans of a full-scan sample say of its ion scale: the scan type and the factor `trace xic --ions` works out for level 1 (`level_ion_scale`).
+pub(crate) struct Full {
+    kind: ScanKind,
+    named: bool,
+    facts: Facts,
+    seconds: Option<f64>,
+    traces: usize,
+    log: Vec<String>,
+}
+
+/// What a sample read from a file gives the ion scale: the `method/1` of the file and, for a sample with scans that are not SIM, their scale.
+pub(crate) struct Read {
+    method: mzlab_core::error::Result<Option<String>>,
+    full: Option<Full>,
+}
+
+/// The ion-scale facts of the sample `sample` of `file` (`m` is its mzML, `chroms` its chromatograms). A sample with scans of level 1 that are not SIM
+/// (or any scans when `--scan-type` names one) has the factor of `trace xic --ions`, the same for each of its channels (`ion_source` = trace); a file of
+/// SIM / MRM chromatograms alone keeps the scan type `sim`. A sample whose scans cannot be read says so on `warn` and is taken as chromatograms alone.
+pub(crate) fn read<R: mzlab_core::idxread::ReadAt>(
     ask: &IonAsk,
-    method: &mzlab_core::error::Result<Option<String>>,
+    file: &std::path::Path,
+    sample: Option<u32>,
+    m: &mut mzlab_core::mzmlhead::Mzml<R>,
+    chroms: &[mzlab_core::mzmlhead::Chrom],
     name: &str,
-) -> Scale {
+    warn: &mut String,
+) -> Read {
+    let method = m.method(name, mzlab_core::method_fit::DOC_MAX as u64);
+    let traces = chroms.iter().filter(|c| c.kind == "srm").count();
+    let full = crate::extract::with_tmp("ions", |tmp| {
+        let mut s = crate::extract::open_sample(file, sample, tmp)?;
+        if !s.routes.has_scans_at(1) {
+            return Ok(None);
+        }
+        let mut set = *ask;
+        let log = fill_from_method(&mut set, &method, name);
+        let (factor, kind, named) = s.routes.level_ion_scale(&set, 1)?;
+        Ok((named || kind != ScanKind::Sim).then_some(Full {
+            kind,
+            named,
+            facts: set.1,
+            seconds: factor.map(|f| f.seconds),
+            traces,
+            log,
+        }))
+    });
+    Read {
+        method,
+        full: full.unwrap_or_else(|e| {
+            *warn += &format!(
+                "warning: {name}: the scans could not be read ({}); the channels are taken as SIM / MRM chromatograms\n",
+                e.key
+            );
+            None
+        }),
+    }
+}
+
+/// The scale of a sample read from a file: the one its scans give (a full-scan sample), else its channels are SIM / MRM chromatograms, so the scan type
+/// is `sim` unless named, and the dwell comes from `--set`, else from the `method/1` of the file.
+pub(crate) fn of_file(ask: &IonAsk, read: &Read, name: &str) -> Scale {
+    if let Some(f) = &read.full {
+        return Scale {
+            kind: Some(f.kind),
+            from: if f.named {
+                "scan type given".into()
+            } else {
+                "the scans of the file (as trace xic --ions)".into()
+            },
+            facts: f.facts,
+            seconds: vec![f.seconds; f.traces],
+            log: f.log.clone(),
+        };
+    }
     let (named, _) = ask;
     let mut set = (Some(named.unwrap_or(ScanKind::Sim)), ask.1);
-    let log = fill_from_method(&mut set, method, name);
+    let log = fill_from_method(&mut set, &read.method, name);
     Scale {
         kind: set.0,
         from: if named.is_some() {

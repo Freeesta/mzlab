@@ -17,11 +17,9 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| ION-TABLE-FULLSCAN | `docs/coda/prompt/ION-TABLE-FULLSCAN.md` | - | `peak table FILE... --ions` for full-scan files (EMS, EPI, Q1): the scan type and the fill time read from the scans, today only via `trace xic --ions` then `--traces` |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
 | ION-TARGETS-CARD | `docs/coda/prompt/ION-TARGETS-CARD.md` | - | the card of the Flow step `quant.targets` on the site shows the ion factor of each file and polarity and the no-factor warning when `ions` is on |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
-| ISOTOPES-SPILL-RAW | `docs/coda/prompt/ISOTOPES-SPILL-RAW.md` | - | spill-over verdict in `raw isotopes` from the Q1 scan itself: the +1 channel against M inside the peak, with the shape correlation, for a file with no feature table |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
 | KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
 | KINETICS-FORMATION | `docs/coda/prompt/KINETICS-FORMATION.md` | - | opt-in formation-decay fit of a product in `quant.kinetics` (`fit_consecutive`, k1 of the parent as input), logged |
@@ -48,7 +46,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | BIOTRANSFORMER-IO | `docs/coda/prompt/BIOTRANSFORMER-IO.md` | - | mzflow 19 (v2): BioTransformer by file exchange |
 | ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
-| BLANK-CONTAMINANTS | `docs/coda/prompt/BLANK-CONTAMINANTS.md` | - | flag contaminant ions seen in blanks before an acquisition slot is spent; builds on AU-7 |
 | STATES-PROV | `docs/coda/prompt/STATES-PROV.md` | - | AU-3: `table.stats` and `quant.curve` name the states they used in `prov/1` |
 | NA-CELL-STATE | `docs/coda/prompt/NA-CELL-STATE.md` | - | AU-3: aligned CSV `na` versus `absent`, Dig points; decided 26 Nov: opt-in step parameter prints `NA`, default bytes unchanged; per-cell S/N not decided |
 | SHAPE-GATES-OTHER | `docs/coda/prompt/SHAPE-GATES-OTHER.md` | - | the `quant targets` peak-shape gates (`min_half`, `max_fwhm`, `max_asym`) and the six-check decision log in `peak auto-lr`, `peak table --auto`, `chrom.transitions`, Dig and `raw xic` |
@@ -63,6 +60,7 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | UNION-WEB-TESTS | `docs/coda/prompt/UNION-WEB-TESTS.md` | - | AU-4: cache-hit path of flow-web-companions, real `lr_union` answer shape, module sizes |
 | BLANK-SUMMARY | `docs/coda/prompt/BLANK-SUMMARY.md` | - | AU-7: CLI summary line of the blank filter |
 | BLANK-FOLD-COLUMN | `docs/coda/prompt/BLANK-FOLD-COLUMN.md` | - | AU-7: `blank_fold` as an opt-in per-row export column |
+| BLANK-CONTAM-TARGETS | `docs/coda/prompt/BLANK-CONTAM-TARGETS.md` | - | the contaminant flag of `export.inclusion` on the target lists of `quant targets` and `quant union` |
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
 | RT-REF-OTHER-STEPS | `docs/coda/prompt/RT-REF-OTHER-STEPS.md` | - | an internal-reference RT mode (`rt_ref` of `quant.targets`) for `peak`, `trace xic` and the `features` alignment; reuse `quant_targets::rtref` |
 | MZ-OFFSET-POLARITY | `docs/coda/prompt/MZ-OFFSET-POLARITY.md` | - | per-polarity `--mz-offset` spec (`+:AUTO,-:AUTO`) for `trace xic` and `features`, as `quant targets --offset auto` already does per file and polarity |
@@ -78,7 +76,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | SUM-CHANNEL | `docs/coda/prompt/SUM-CHANNEL.md` | - | `spectrum get --sum --id`: a channel's scans in the sum evidence without growing `rawxic` over 5 % |
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: counts and format facts of the real `.wiff` method streams (which field holds fill time and Q1 resolution, how many samples and experiments carry them), never file names or data | `file method`: decode fill time and Q1 resolution of `.wiff`; then write MS:1000927 in the mzML |
 | MS2-PEAK-HR-NOISE | `docs/coda/prompt/MS2-PEAK-HR-NOISE.md` | - | `spectrum get --peak auto` at a high-resolution level keeps every unmatched noise line above zero (about 1,600 lines on a synthetic Orbitrap parent peak); a net-intensity floor as a `--set` parameter with its default printed |
-| CLICK-DRAG-ONE-TRACE | `docs/coda/prompt/CLICK-DRAG-ONE-TRACE.md` | - | a manual drag window on a SIM/MRM panel integrates only the trace under the pointer, as the click does; all channels become an explicit action |
 | CLICK-HR-GUARD | `docs/coda/prompt/CLICK-HR-GUARD.md` | - | the click on a high-resolution trace gets the same refusal guard and evidence as the low-resolution click, and the guard S/N matches the S/N of the table |
 | CLICK-LABEL-HOVER | `docs/coda/prompt/CLICK-LABEL-HOVER.md` | needs owner decision: whether overlaid panels label only the selected or hovered integration | hover shows the area label of an integration on crowded overlaid traces (owner decides: selected-only labels), and a keyboard action integrates all channels at the cursor time |
 | PANEL-DRAG-SCROLL | `docs/coda/prompt/PANEL-DRAG-SCROLL.md` | - | the page scrolls near the window edge while a panel handle is dragged, so a panel can be dropped past the visible part of a long stack |
@@ -90,7 +87,5 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | MENU-LABELS-LEFTOVERS | `docs/coda/prompt/MENU-LABELS-LEFTOVERS.md` | - | short wording (no articles) for aria names of menu entries, dialog and side-panel button labels, and help text that quotes an old entry name |
 | WIFF-OPEN-INSTANT | `docs/coda/prompt/WIFF-OPEN-INSTANT.md` | - | after the index ahead, Open selected still opens each index in the engine (`lrOpen`, `native_attach`, about 240 ms for 4 samples): open it while the dialog is open so Open is instant |
 | TIP-SINGLE-FILE-LEGEND | `docs/coda/prompt/TIP-SINGLE-FILE-LEGEND.md` | needs owner decision: whether a single-file session drops the file name from the legends and other readouts too | the chromatogram hover box drops the file name with one file loaded; the legend chips, the XIC lens and the peak label box still repeat it |
-| POLARITY-PAIR-VIEW | `docs/coda/prompt/POLARITY-PAIR-VIEW.md` | - | the result of `features.pair` in the Flow page: a table of the pairs with the mass error, RT difference and the unmatched rows listed, from `pair/1` |
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
 | TEST-INSTALL-SH-WINDOWS | `docs/coda/prompt/TEST-INSTALL-SH-WINDOWS.md` | - | `tests/test_install_sh.py` on the nightly Windows runner: run the POSIX harness through Git Bash (copies for symlinks, POSIX paths, no shebang path), same assertions, no skip |
-| MSN-NODE-THUMB-NAME | `docs/coda/prompt/MSN-NODE-THUMB-NAME.md` | - | graph nodes with a structure drawing: the atom labels of the thumbnail are visible text to axe `label-content-name-mismatch`; make the name and the text agree (e2e_infusione_grafo axe steps) |

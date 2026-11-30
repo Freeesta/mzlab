@@ -262,3 +262,40 @@ fn bad_asks_have_their_exit_codes() {
     assert_eq!(v.get("results").unwrap().arr().len(), 1);
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn a_plus_1_channel_at_65_percent_is_spillover_with_a_warning_and_its_set_keys() {
+    let (d, f) = file("isospill", 20.0, 13.0, 0.0);
+    let ask = |extra: &[&str]| {
+        let mut a = vec!["raw", "isotopes", f.as_str(), "--mz", "181.07", "--rt", WIN];
+        a.extend_from_slice(extra);
+        run(&a)
+    };
+    let o = ask(&[]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = json(&o);
+    let s = v.get("results").unwrap().arr()[0].get("spillover").unwrap();
+    assert_eq!(s.get("verdict").unwrap().str(), Some("spillover"));
+    assert_eq!(s.get("ratio").unwrap().f64(), Some(0.65));
+    let w = v.get("warnings").unwrap().arr();
+    assert!(
+        w.iter()
+            .any(|w| w.get("key").unwrap().str() == Some("warn.raw.isotopes.spillover")),
+        "{w:?}"
+    );
+    let set = v.get("query").unwrap().get("set").unwrap();
+    assert_eq!(set.get("spill_max").unwrap().f64(), Some(0.8));
+    // a narrower band moves the verdict and drops the warning
+    let n = json(&ask(&["--set", "spill_min=0.1,spill_max=0.2"]));
+    let s = n.get("results").unwrap().arr()[0].get("spillover").unwrap();
+    assert_eq!(s.get("verdict").unwrap().str(), Some("outside_band"));
+    assert!(!n
+        .get("warnings")
+        .unwrap()
+        .arr()
+        .iter()
+        .any(|w| { w.get("key").unwrap().str() == Some("warn.raw.isotopes.spillover") }));
+    // an empty band is a usage error
+    assert_eq!(ask(&["--set", "spill_min=0.9,spill_max=0.5"]).code, 2);
+    let _ = std::fs::remove_dir_all(d);
+}

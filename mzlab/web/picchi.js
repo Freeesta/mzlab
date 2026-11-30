@@ -158,7 +158,7 @@ async function autoInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {nu
   if (w && addInt(p, s, w[0], w[1])) IC.done(p, s, r);
 }
 // the click of the page (integra-clic.js): the trace nearest the pointer, or all the visible ones when the panel says so; shift = keep a refused window
-const INTCLICK_ALL = async (/** @type {Bag} */ p, /** @type {number} */ x) => (await intClickMod()).atRt(p, x);
+const ICK = async (/** @type {string} */ f, /** @type {any[]} */ ...a) => (await intClickMod())[f](...a);
 async function intClick(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {number | null | undefined} */ py, force = false, mouse = false) {
   return (await intClickMod()).go(p, x, py, force, mouse);
 }
@@ -198,7 +198,7 @@ function intMenuItems(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {
   if (p.ints.length) items.push({ label: I18N.t("int.menu.delAll"), icon: IC_DEL_INT, fn: () => delInts(p, [...p.ints]) });
   if (nearInt || p.ints.length) items.push("-");
   items.push({ label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams });
-  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py); } }, { label: I18N.t("int.menu.force"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py, true); } }, ...(a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.atrt"), icon: IC_AUTO, fn: () => { if (guardInt(p)) INTCLICK_ALL(p, x); } }] : []), { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []));
+  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py); } }, { label: I18N.t("int.menu.force"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py, true); } }, ...(a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.atrt"), icon: IC_AUTO, fn: () => { if (guardInt(p)) ICK("atRt", p, x); } }] : []), ...(p.ints.length && a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.sameAll"), icon: IC_AUTO, fn: () => ICK("sameAll", p, x) }] : []), { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []));
   if (p.sel && p.sel[1] > p.sel[0]) items.push({ label: I18N.t("int.menu.zoomSel"), icon: IC_ZOOM, fn: () => { const [s0, s1] = p.sel; const w = (s1 - s0) * 0.1; zoomTo(p, s0 - w, s1 + w); } });
   return items;
 }

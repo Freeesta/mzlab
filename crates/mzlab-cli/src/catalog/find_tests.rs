@@ -107,6 +107,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "raw scan",
     ),
     ("does M+1 and M+2 fit this formula within counting error", "raw isotopes"),
+    ("is the plus one bin spill over of the instrument or an isotope", "raw isotopes"),
     (
         "weak noise peaks forced into blanks and matrix: S/N and peak shape gates of a target list",
         "quant targets",
