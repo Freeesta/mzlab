@@ -11,10 +11,10 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table row: everything one row of a feature table knows, for the page of one feature (row/2).
 
-usage: mzlab-cli table row TABLE.mzfeat --id N [--samples FILE.json] [--traces --index DIR [--ppm P]] [--json] [--out PATH]
+usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR [--ppm P]] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
-  --id N        the row; an id the table does not have is exit 5
+  --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
   --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
@@ -23,11 +23,43 @@ usage: mzlab-cli table row TABLE.mzfeat --id N [--samples FILE.json] [--traces -
   --out PATH    write there instead of the standard output
 
 stdout is row/2, then with --traces row_traces/2 on the next line (one document per line, each with its own bytes, the same as the site). A summary that was not computed is null.
-Exit codes: 0 ok; 2 usage (no --id, --traces without --index); 4 table, samples or an index missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
+A set (--id LIST or all, needs --traces) prints row_traces_set/1 instead and no row/2: a header `{schema, table_sha256, ppm, rows, ids}`, then one row_traces/2 per row in the order of the list. Name it `TABLE.mztraces` with --out and the phone view of the tables finds it beside the table; it holds every point of every chart, so choose ids for a large table.
+Exit codes: 0 ok; 2 usage (no --id, --traces without --index, a list without --traces, a repeated id); 4 table, samples or an index missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
+
+/// The rows asked: one (`row/2`), or a set for the phone file (empty = every row).
+enum Rows {
+    One(u32),
+    Set(Vec<u32>),
+}
+
+/// `--id`: a number, `all`, or a list `3,5,9` (a trailing comma makes a set of one); no id twice.
+fn rows_of(text: &str) -> std::result::Result<Rows, String> {
+    if text == "all" {
+        return Ok(Rows::Set(Vec::new()));
+    }
+    let bad = |w: &str| {
+        format!("--id needs a row id (a whole number), a list `3,5,9` or `all`, not {w:?}")
+    };
+    if !text.contains(',') {
+        return text.parse().map(Rows::One).map_err(|_| bad(text));
+    }
+    let mut ids: Vec<u32> = Vec::new();
+    for w in text.split(',').filter(|w| !w.is_empty()) {
+        let id = w.trim().parse::<u32>().map_err(|_| bad(w))?;
+        if ids.contains(&id) {
+            return Err(format!("--id names row {id} twice"));
+        }
+        ids.push(id);
+    }
+    if ids.is_empty() {
+        return Err(bad(text));
+    }
+    Ok(Rows::Set(ids))
+}
 
 struct Job {
     table: std::path::PathBuf,
-    id: u32,
+    rows: Rows,
     samples: Option<std::path::PathBuf>,
     index: Option<std::path::PathBuf>,
     ppm: f64,
@@ -44,22 +76,21 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         [] => return Err("table row needs a table".into()),
         _ => return Err("table row takes one table".into()),
     };
-    let id = p
-        .get("--id")
-        .ok_or("table row needs --id")?
-        .parse::<u32>()
-        .map_err(|_| "--id needs a row id (a whole number)")?;
+    let rows = rows_of(p.get("--id").ok_or("table row needs --id")?)?;
     let ppm = p.num("--ppm")?.unwrap_or(5.0);
     let traces = p.flag("--traces");
     if traces && p.get("--index").is_none() {
         return Err("--traces needs --index DIR".into());
+    }
+    if matches!(rows, Rows::Set(_)) && !traces {
+        return Err("a list of ids or `all` needs --traces --index DIR".into());
     }
     if !traces && (p.get("--index").is_some() || p.get("--ppm").is_some()) {
         return Err("--index and --ppm are for --traces".into());
     }
     Ok(Ok(Job {
         table,
-        id,
+        rows,
         samples: p.get("--samples").map(Into::into),
         index: traces.then(|| p.get("--index").map(Into::into)).flatten(),
         ppm,
@@ -112,29 +143,70 @@ fn index_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
     }
 }
 
+/// The names of the files of the series, in the order of the table: those it records, else those of the samples.
+pub(super) fn series_names(table: &[u8], samples: &str) -> Result<Vec<String>> {
+    let names = mzlab_feat::store::table_names(&mut table.to_vec(), table.len() as u64)?;
+    if !names.is_empty() {
+        return Ok(names);
+    }
+    Ok(mzlab_feat::samples::from_json(samples.as_bytes())?
+        .into_iter()
+        .map(|s| s.file)
+        .collect())
+}
+
+/// Opens the `.mzidx` of file `k` of `names` in `dir` (`err.cli.file` when it is missing).
+pub(super) fn opener<'a>(
+    dir: &'a std::path::Path,
+    names: &'a [String],
+) -> impl Fn(usize) -> Result<Index<std::fs::File>> + 'a {
+    move |k| {
+        let p = index_path(dir, names.get(k).map_or("", String::as_str));
+        let f = std::fs::File::open(&p).map_err(|e| {
+            Error::new("err.cli.file").with("path", format!("{}: {e}", p.display()))
+        })?;
+        let n = f.metadata().map_or(0, |m| m.len());
+        Index::open(f, n)
+    }
+}
+
 fn answer(j: &Job) -> Result<(String, bool)> {
     let table = read(&j.table)?;
     let size = table.len() as u64;
     let (samples, proposed) = samples_of(j.samples.as_deref(), &table)?;
-    let mut text = core::row_json(&mut table.clone(), size, &samples, j.id)?;
-    if let Some(dir) = &j.index {
-        let mut names = mzlab_feat::store::table_names(&mut table.clone(), size)?;
-        if names.is_empty() {
-            names = mzlab_feat::samples::from_json(samples.as_bytes())?
-                .into_iter()
-                .map(|s| s.file)
-                .collect();
+    let dir = j.index.as_deref();
+    let (id, text) = match (&j.rows, dir) {
+        (Rows::Set(ids), Some(dir)) => {
+            let names = series_names(&table, &samples)?;
+            let text = core::row_traces_set_text(
+                &mut table.clone(),
+                size,
+                &samples,
+                ids,
+                j.ppm,
+                opener(dir, &names),
+            )?;
+            return Ok((text, proposed));
         }
-        let open = |k: usize| {
-            let name = names.get(k).map_or("", String::as_str);
-            let p = index_path(dir, name);
-            let f = std::fs::File::open(&p).map_err(|e| {
-                Error::new("err.cli.file").with("path", format!("{}: {e}", p.display()))
-            })?;
-            let n = f.metadata().map_or(0, |m| m.len());
-            Index::open(f, n)
-        };
-        let traces = core::row_traces_json(&mut table.clone(), size, &samples, j.id, j.ppm, open)?;
+        (Rows::One(id), _) => (
+            *id,
+            core::row_json(&mut table.clone(), size, &samples, *id)?,
+        ),
+        (Rows::Set(_), None) => {
+            unreachable!("a set needs --traces, checked when the arguments are read")
+        }
+    };
+    let mut text = text;
+    if let Some(dir) = dir {
+        let names = series_names(&table, &samples)?;
+        let traces = core::row_traces_json(
+            &mut table.clone(),
+            size,
+            &samples,
+            id,
+            j.ppm,
+            opener(dir, &names),
+        )?;
         text = format!("{text}\n{traces}");
     }
     Ok((text + "\n", proposed))
@@ -160,4 +232,4 @@ pub fn run(args: Vec<String>) -> Outcome {
 
 #[cfg(test)]
 #[path = "table_row_cmd_tests.rs"]
-mod tests;
+pub(super) mod tests;

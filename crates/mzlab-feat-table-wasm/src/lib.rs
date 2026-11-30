@@ -3,12 +3,14 @@
 //! it when a table is shown or exported. The `.mzfeat` is read by offsets (`read(0, offset, length) -> Uint8Array`), the `samples/1` and the parameters of the view
 //! come as JSON text, the `.mzidx` of the files (only for MGF and `.ms`) as `read(k, offset, length)`. Errors are JSON `{"error_key", "params"}` strings.
 #![forbid(unsafe_code)]
-use js_sys::{Function, Uint8Array};
-use mzlab_core::error::{Error, Result};
-use mzlab_core::idxread::{Index, ReadAt};
+use js_sys::Function;
+use mzlab_core::error::Error;
+use mzlab_core::idxread::Index;
 use wasm_bindgen::prelude::*;
 
 mod entry;
+mod jsread;
+pub(crate) use jsread::{index_opener, table_reader, JsReader};
 // plain-Rust modules live in `mzlab-ops`; re-exported under their old paths
 pub use mzlab_ops::run::table::{core, filterspec, pol, rows_mgf};
 
@@ -28,37 +30,6 @@ pub fn version() -> String {
 #[wasm_bindgen]
 pub fn crate_version() -> String {
     mzlab_feat::CRATE_VERSION.to_string()
-}
-
-/// Bytes of file `k` held by JavaScript: `read(k, offset, length) -> Uint8Array`.
-struct JsReader {
-    read: Function,
-    k: u32,
-}
-
-impl ReadAt for JsReader {
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
-        let io = || Error::new("error.io");
-        let v = self
-            .read
-            .call3(
-                &JsValue::NULL,
-                &self.k.into(),
-                &(off as f64).into(),
-                &(buf.len() as f64).into(),
-            )
-            .map_err(|_| io())?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| io())?;
-        if a.length() as usize != buf.len() {
-            return Err(Error::new("error.badIndex"));
-        }
-        a.copy_to(buf);
-        Ok(())
-    }
-}
-
-pub(crate) fn table_reader(read: Function) -> JsReader {
-    JsReader { read, k: 0 }
 }
 
 /// The view of a table: `{"digest", "rows":[id of every row kept], "factors":[per file], "counts":{...}}`.
@@ -324,18 +295,7 @@ pub fn export_ms2(
     index_read: Function,
     index_sizes: Vec<f64>,
 ) -> std::result::Result<String, JsValue> {
-    let open = |k: usize| {
-        let size = *index_sizes
-            .get(k)
-            .ok_or_else(|| Error::new("error.badIndex"))?;
-        Index::open(
-            JsReader {
-                read: index_read.clone(),
-                k: k as u32,
-            },
-            size as u64,
-        )
-    };
+    let open = index_opener(&index_read, &index_sizes, "error.badIndex");
     core::ms2_file(
         &mut table_reader(table_read),
         size as u64,
@@ -365,18 +325,7 @@ pub fn table_match_rows(
         mzlab_core::json::Value::Obj(o) => o,
         _ => Vec::new(),
     };
-    let open = |k: usize| {
-        let size = *index_sizes
-            .get(k)
-            .ok_or_else(|| Error::new("err.flow.tablematch.files"))?;
-        Index::open(
-            JsReader {
-                read: index_read.clone(),
-                k: k as u32,
-            },
-            size as u64,
-        )
-    };
+    let open = index_opener(&index_read, &index_sizes, "err.flow.tablematch.files");
     rows_mgf::rows_mgf(
         &mut table_reader(table_read),
         size as u64,
@@ -432,23 +381,37 @@ pub fn table_row_traces(
     index_sizes: Vec<f64>,
     ppm: f64,
 ) -> std::result::Result<String, JsValue> {
-    let open = |k: usize| {
-        let size = *index_sizes
-            .get(k)
-            .ok_or_else(|| Error::new("error.badIndex"))?;
-        Index::open(
-            JsReader {
-                read: index_read.clone(),
-                k: k as u32,
-            },
-            size as u64,
-        )
-    };
+    let open = index_opener(&index_read, &index_sizes, "error.badIndex");
     core::row_traces_json(
         &mut table_reader(table_read),
         size as u64,
         samples_json,
         id,
+        ppm,
+        open,
+    )
+    .map_err(js_err)
+}
+
+/// The `row_traces_set/1` file of the rows `ids` (empty: every row): a header line and one `row_traces/2` per line, the `.mzidx` of every file opened once
+/// (`index_read(k, offset, length)`, `index_sizes[k]` bytes). The file a phone reads beside its table.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn table_row_traces_set(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    ids: Vec<u32>,
+    index_read: Function,
+    index_sizes: Vec<f64>,
+    ppm: f64,
+) -> std::result::Result<String, JsValue> {
+    let open = index_opener(&index_read, &index_sizes, "error.badIndex");
+    core::row_traces_set_text(
+        &mut table_reader(table_read),
+        size as u64,
+        samples_json,
+        &ids,
         ppm,
         open,
     )
