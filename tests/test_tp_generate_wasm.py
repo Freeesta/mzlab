@@ -17,7 +17,12 @@ TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
 CI = bool(os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"))
 # skipped on a machine without the tools, but never silently in CI: there it must run
 pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
-PARAMS = [{}, {"max_steps": 1}, {"formula_filter": True}, {"formula_filter": True, "filter_steps": 1, "m2_tol": 0.05, "m2_ref": 0.1}]
+# a user rule file: one edited rule, so the generations are easy to read
+OWN = json.dumps({"format": "regole_tp", "version": 3, "default_profile": "mine", "profiles": {"mine": {"name": "mine", "rules": [
+    {"id": "my_oxidation", "formula_delta": "+O", "max_steps": 3, "prediction_level": 2, "source": "lit:my paper", "rt_direction": "more_polar"},
+    {"id": "my_loss", "formula_delta": "-H2", "max_steps": 2, "prediction_level": 3, "source": "class:mine", "rt_direction": "free"}]}}})
+PARAMS = [{}, {"max_steps": 1}, {"formula_filter": True}, {"formula_filter": True, "filter_steps": 1, "m2_tol": 0.05, "m2_ref": 0.1},
+          {"max_steps": 3, "generation_log": True}, {"max_steps": 3, "max_per_generation": 4}]
 
 
 def test_the_tools_are_there_in_ci():
@@ -31,22 +36,38 @@ def pkg(tmp_path_factory):
     return d / "pkg"
 
 
-def wasm(pkg, params):
-    return run("node", str(ROOT / "tests" / "tp_generate_node.js"), str(pkg), str(RULES), PARENT, json.dumps(params)).stdout
+def wasm(pkg, params, rules=RULES):
+    return run("node", str(ROOT / "tests" / "tp_generate_node.js"), str(pkg), str(rules), PARENT, json.dumps(params)).stdout
 
 
-def native(tmp_path, params):
+def native(tmp_path, params, own=None):
     (tmp_path / "parent.txt").write_text(PARENT + "\n", encoding="utf-8")
-    plan = {"format": "mzflow/2", "inputs": [{"name": "parent.txt", "type": "structure"}],
-            "steps": [{"id": "g", "step": "tp.generate@1", "in": {"parent": "file:parent.txt"}, "params": params}]}
+    inputs, wired = [{"name": "parent.txt", "type": "structure"}], {"parent": "file:parent.txt"}
+    if own is not None:
+        (tmp_path / "rules.json").write_text(own, encoding="utf-8")
+        inputs.append({"name": "rules.json", "type": "transform"})
+        wired["rules"] = "file:rules.json"
+    plan = {"format": "mzflow/2", "inputs": inputs,
+            "steps": [{"id": "g", "step": "tp.generate@1", "in": wired, "params": params}]}
     (tmp_path / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
     out = tmp_path / "out"
     cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(tmp_path), "--out", str(out))
     return (out / "g.json").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("params", PARAMS, ids=["defaults", "max_steps", "filter", "filter_set"])
+@pytest.mark.parametrize("params", PARAMS, ids=["defaults", "max_steps", "filter", "filter_set", "generation_log", "cap"])
 def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, params):
     got = wasm(pkg, params)
     assert got == native(tmp_path, params)
     assert ('"filter":{' in got) == bool(params.get("formula_filter"))
+    assert ('"generations":{' in got) == bool(params.get("generation_log") or params.get("max_per_generation"))
+
+
+def test_a_user_rule_file_gives_the_same_bytes_in_the_wasm_and_the_cli(pkg, tmp_path):
+    rules = tmp_path / "own_rules.json"
+    rules.write_text(OWN, encoding="utf-8")
+    params = {"max_steps": 3, "generation_log": True}
+    got = wasm(pkg, params, rules)
+    assert got == native(tmp_path, params, OWN)
+    assert '"rules":["my_oxidation","my_loss"]' in got
+    assert got != wasm(pkg, params)

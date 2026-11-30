@@ -39,6 +39,7 @@ pub fn hypo_params(job: &Job, nature: &Nature) -> HypoParams {
 pub fn generate_text(
     job: &Job,
     parent: &[u8],
+    rules: Option<&[u8]>,
     nature: &Nature,
     imported: &[biot::Parsed],
 ) -> Result<String> {
@@ -50,7 +51,7 @@ pub fn generate_text(
     };
     let formula = run_tp::parent_formula(&p, &structure)?;
     run_tp::generate_text(
-        RULES,
+        rules.unwrap_or(RULES),
         &formula,
         &structure,
         &hypo_params(job, nature),
@@ -61,12 +62,20 @@ pub fn generate_text(
 pub(crate) fn generate_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let parent = read_one(r, job, "parent")?;
     let nature = of_files(&all_inputs(r, job, "index"));
+    // a rule file on the `rules` port replaces the bundled one
+    let rules = read_all(r, job, "rules")?;
     // the lists of `imported` (a BioTransformer CSV or `imported/1`), in the order of the plan
     let mut lists = Vec::new();
     for list in read_all(r, job, "imported")? {
         lists.push(biot::read_list(&list.1)?);
     }
-    let text = generate_text(job, &parent.1, &nature, &lists)?;
+    let text = generate_text(
+        job,
+        &parent.1,
+        rules.first().map(|l| l.1.as_slice()),
+        &nature,
+        &lists,
+    )?;
     Ok(Made {
         estimates: estimates(job, &nature),
         ..Made::new("hypotheses", write_made(r, job, text, DataType::Transform)?)

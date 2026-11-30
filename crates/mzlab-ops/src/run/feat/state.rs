@@ -207,6 +207,7 @@ pub fn load(bytes: &[u8]) -> Result<HypoRun> {
             polarity,
             suspects_cut: 0,
             filter: None,
+            generations: None,
         },
         result: TargetResult {
             n_files,
