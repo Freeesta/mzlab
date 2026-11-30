@@ -18,7 +18,7 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
   --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
-  --ppm P       with --traces: the XIC window around the m/z of the row (default 5)
+  --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 5 ppm on the other); row_traces/2 names it in `window`
   --json        accepted: the answer is always JSON
   --out PATH    write there instead of the standard output
 
@@ -77,7 +77,8 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         _ => return Err("table row takes one table".into()),
     };
     let rows = rows_of(p.get("--id").ok_or("table row needs --id")?)?;
-    let ppm = p.num("--ppm")?.unwrap_or(5.0);
+    // 0 asks for the window of the table (`row::look`): its Da on a unit-resolution table, 5 ppm on the other
+    let ppm = p.num("--ppm")?.unwrap_or(0.0);
     let traces = p.flag("--traces");
     if traces && p.get("--index").is_none() {
         return Err("--traces needs --index DIR".into());
@@ -233,3 +234,7 @@ pub fn run(args: Vec<String>) -> Outcome {
 #[cfg(test)]
 #[path = "table_row_cmd_tests.rs"]
 pub(super) mod tests;
+
+#[cfg(test)]
+#[path = "table_row_axis_tests.rs"]
+mod axis_tests;
