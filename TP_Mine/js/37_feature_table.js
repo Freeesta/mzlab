@@ -109,11 +109,9 @@
         interp: e.interp, title: identText(r), level: levelOf(r) || undefined, missing, samples, decide: dec ? { series: dec.series(), key: dec.key(r), level: dec.level(r) } : undefined,
         summary: [{ label: "Identity", value: identText(r), help: "ft.col.identity" }, { label: "m/z", value: r.mz.toFixed(4), help: "ft.col.mz" }, { label: "RT", value: r.rt == null ? "" : (+r.rt).toFixed(2) + " min", help: "ft.col.rt" }, { label: "Found by", value: sources.replace(/^Found by /, "") }],
         open: { xic: () => showInData(o.names[best], r.mz) },
-        xic: t ? t.xic.map((/** @type {any} */ x, /** @type {number} */ j) => ({ file: x.file, group: samples[j].type, time: samples[j].time, rt: x.rt, y: x.y })) : [],
+        ...(t ? G.PIPEQC.traceModel(t, samples, r.mz) : { xic: [], spectrum: null, spectrum2: null }),
         apexRt: r.rt, lo: w ? w.rt_lo : r.lo, hi: w ? w.rt_hi : r.hi,
         composition: t && t.ms1 && t.ms1.mz.length && o.session.composition ? { run: () => o.session.composition(t.ms1.mz, t.ms1.y, r.mz, JSON.stringify({ ion: ii && ii.adduct ? ii.adduct : ((o.pol ? o.pol() : 1) < 0 ? "[M-H]-" : "[M+H]+"), tol_ppm: o.ppm() })) } : undefined,
-        spectrum: t && t.ms1 && t.ms1.mz.length ? { kind: "ms1", mz: t.ms1.mz, y: t.ms1.y, iso: isoOf(t.ms1, r.mz) } : null,
-        spectrum2: t && t.ms2 && t.ms2.mz.length ? { kind: "ms2", mz: t.ms2.mz, y: t.ms2.y } : null,
         xicTip: w ? lineOf(w) : "",
         identity: w ? { neutral: ii ? ii.neutral : null, adduct: ii && ii.adduct ? ii.adduct : "", candidates: idents.map((/** @type {any} */ x) => ({ formula: x.formula, source: "hypothesis", level: x.level, proofs: (x.proofs || []).map((/** @type {any} */ p) => ({ ok: p.segno !== "against", text: `${p.tipo}: ${p.punti} points` })) })) } : null,
         quality: w ? { shape: w.quality ? w.quality.shape : null, snr: w.quality ? w.quality.snr : null, fwhm: w.quality ? w.quality.fwhm : null, flags: w.quality ? w.quality.flags : [], isoM1: w.iso_m1,
@@ -123,12 +121,6 @@
       if (t && !t.ms2) missing.ms2 = "no MS2";
       return m;
     };
-    /** the M+1 peak of the MS1 spectrum (the peak nearest to m/z + 1.00336 within 0.02) next to the peak of the row: what was observed, nothing expected */
-    function isoOf(/** @type {{ mz: number[], y: number[] }} */ s, /** @type {number} */ mz) {
-      const near = (/** @type {number} */ v) => s.mz.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(s.mz[b] - v) ? i : b), 0);
-      const a = near(mz), b = near(mz + 1.00336);
-      return Math.abs(s.mz[a] - mz) < 0.02 && Math.abs(s.mz[b] - (mz + 1.00336)) < 0.02 && a !== b ? { obs: { mz: [s.mz[a], s.mz[b]], y: [s.y[a], s.y[b]] } } : undefined;
-    }
     /** present in a group of controls: a flag read from the states of the cells (the ratios belong to the engine and are in the report) @param {any} w @param {string[]} types */
     function presence(w, types) {
       const cs = (w.cells || []).filter((/** @type {any} */ c) => types.includes(c.type));

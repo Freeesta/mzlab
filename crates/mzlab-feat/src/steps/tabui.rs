@@ -8,6 +8,7 @@ use mzlab_core::step::{
 
 use crate::hypo::HypoParams;
 
+pub(super) use super::suspects::suspects;
 pub(super) use super::tabui_draw::{draw, render};
 pub(super) use super::tabui_link::{link, network, position, review};
 
@@ -25,6 +26,7 @@ pub(super) const TABLE_CEILING: u64 = 614_400;
 pub fn registry() -> Vec<Step> {
     vec![
         generate(),
+        suspects(),
         filter(),
         link(),
         position(),
