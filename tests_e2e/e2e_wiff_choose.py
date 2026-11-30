@@ -198,8 +198,10 @@ try:
         step("the X cancels everything and frees the copies: no store of the pair is left", prefetch_x)
         def prefetch_reuse():
             n = rows(pg); pg.set_input_files("#pick", pair("pre")); dlg(pg)
-            wait_loaded(4); before = scans(); ahead = aheads(); s0 = stats()
-            assert len(ahead) == 4 and s0["built"] >= 4, (ahead, s0)
+            wait_loaded(4); before = scans(); ahead = aheads()
+            pg.wait_for_function("window.MZLAB_RUST.rpc({ op: 'natstats' }).then(r => JSON.parse(r.info)).then(s => s.opened - s.rebound >= 4)", timeout=60000)      # the four indexes are open in the engine too, before Open
+            s0 = stats()
+            assert len(ahead) == 4 and s0["built"] >= 4 and s0["opened"] - s0["rebound"] >= 4, (ahead, s0)
             t0 = pg.evaluate("performance.now()")
             pg.click("#wiffchoose button.go"); settle(pg)
             pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {n} + 4", timeout=120000)
@@ -208,10 +210,11 @@ try:
             # ... and the indexes: moved to the names of the samples (same bytes, same sizes), none built at the opening, none left under the neutral names
             s1 = stats(); done = [x for x in finals() if x[0].startswith("pre_")]      # the indexes of the samples of the pair, under the names of the list
             assert s1["adopted"] - s0["adopted"] == 4 and s1["atOpen"] == s0["atOpen"] and s1["built"] == s0["built"], (s0, s1)
+            assert s1["rebound"] - s0["rebound"] == 4 and s1["openIndex"] == s0["openIndex"], (s0, s1)      # Open renamed four open slots: the opening called no open_index
             assert len(done) == 4 and sorted(x[2] for x in done) == sorted(x[2] for x in ahead) and sorted(x[1] for x in done) == sorted(x[1] for x in ahead), ([x[1:] for x in ahead], done)
             assert not aheads(), aheads()
-            print("   Open selected -> 4 rows listed in", round(took), "ms (indexes adopted, not built)")
-        step("Open selected reuses what is loaded: the stores and the indexes are not written or built again (moved, same bytes) and the rows open", prefetch_reuse)
+            print("   Open selected -> 4 rows listed in", round(took), "ms (indexes adopted and open already, none built or opened)")
+        step("Open selected reuses what is loaded: the stores and the indexes are not written, built or opened again (moved, same bytes, slots renamed) and the rows open", prefetch_reuse)
         NZ = """async () => { const out = []; const walk = async (d) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h); else if (n.startsWith('nat~') && n.includes('~pre.wiff.scan')) { const b = new Uint8Array(await (await h.getFile()).arrayBuffer()); let nz = 0; for (const v of b) if (v !== 0) nz++; out.push([n, nz]); } } }; await walk(await navigator.storage.getDirectory()); return out; }"""
         def prefetch_bytes():
             # every sample ticked: the copies made ahead hold the sections once and the head and tail of the .wiff.scan once per sample, nothing else
