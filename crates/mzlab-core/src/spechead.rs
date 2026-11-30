@@ -7,6 +7,7 @@ use std::borrow::Cow;
 
 mod groups;
 mod immediate;
+mod lookup;
 pub mod tags;
 
 pub use groups::Groups;
@@ -476,7 +477,17 @@ pub fn groups(header: &str) -> Groups {
 
 /// The header of the one spectrum or chromatogram in `text` (cut anywhere after its start tag), with the file's `groups`.
 pub fn parse(text: &str, groups: &Groups) -> Option<Head> {
+    parse_with(text, groups, false)
+}
+
+/// `parse` that also keeps the text of each `<binary>` (`ArrayHead::text`), for the one item whose arrays are decoded.
+pub fn parse_binary(text: &str, groups: &Groups) -> Option<Head> {
+    parse_with(text, groups, true)
+}
+
+fn parse_with(text: &str, groups: &Groups, keep_binary: bool) -> Option<Head> {
     let mut r = Reader::new(groups);
+    r.keep_binary = keep_binary;
     let mut out = None;
     r.feed(text, |h| out = out.take().or(Some(h)));
     out.or_else(|| r.take())

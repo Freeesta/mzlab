@@ -28,7 +28,7 @@ const LISTE_TARGET_CORE = (function() {
   }
 
   function calcTargetMz(/** @type {TgtEntry} */ entry, /** @type {string} */ adduct) {
-    if (entry.mz && isFinite(entry.mz[adduct])) return entry.mz[adduct];
+    if (entry.mz && adduct in entry.mz) return entry.mz[adduct] ?? NaN;      // the engine said "no such ion" (null): no target, not the neutral mass
     if (adduct === "[M+H]+" && isFinite(entry.mz_mh)) return entry.mz_mh;
     if (adduct === "[M+Na]+" && isFinite(entry.mz_mna)) return entry.mz_mna;
     if (adduct === "[M+NH4]+" && isFinite(entry.mz_mnh4)) return entry.mz_mnh4;

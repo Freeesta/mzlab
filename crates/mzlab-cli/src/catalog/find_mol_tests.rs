@@ -1,4 +1,5 @@
-//! `commands --find` for the compound list (`mol find`): the words of a person who looks for a pesticide or a drug by name reach the command.
+//! `commands --find` for the compound list (`mol find`): the words of a person who looks for a pesticide or a drug by name reach the command; the same for the
+//! BioTransformer files (`mol biot`).
 
 use super::{search, words};
 
@@ -35,6 +36,25 @@ fn the_compounds_a_lab_added_are_found_from_the_task() {
         assert!(
             got.iter().any(|g| g == "mol find"),
             "{q:?}: mol find not in {got:?}"
+        );
+    }
+}
+
+#[test]
+fn the_biotransformer_files_are_found_from_the_task() {
+    for q in [
+        "write the input file of BioTransformer for the parent",
+        "read the BioTransformer output as hypotheses with provenance",
+        "import predicted metabolites with enzyme and reaction",
+    ] {
+        let got: Vec<String> = search(&words(q))
+            .into_iter()
+            .take(3)
+            .map(|(it, _, _)| it.name)
+            .collect();
+        assert!(
+            got.iter().any(|g| g == "mol biot"),
+            "{q:?}: mol biot not in {got:?}"
         );
     }
 }

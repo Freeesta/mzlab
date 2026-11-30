@@ -200,3 +200,6 @@ fn browser_stats_text_matches_cli_flow_run_with_heat_orders() {
     assert!((0..2u64).all(|i| col_ord.contains(&i)));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[path = "flow_stats_states_tests.rs"]
+mod states;

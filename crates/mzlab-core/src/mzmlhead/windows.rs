@@ -25,7 +25,14 @@ pub(super) fn chromatograms<R: ReadAt>(m: &mut Mzml<R>, scans_end: u64) -> Resul
             };
             let c = find(part(&region, 0, b), b"<binaryDataArrayList", a);
             let h = text(part(&region, a, c.unwrap_or(b)));
-            out.push(chrom_of(&h, out.len(), at + a as u64, at + (b + 15) as u64));
+            let groups = m.groups_of(part(&region, a, c.unwrap_or(b)))?;
+            out.push(chrom_of(
+                &h,
+                out.len(),
+                at + a as u64,
+                at + (b + 15) as u64,
+                &groups,
+            ));
             pos = b + 1;
         }
         if end >= m.size {

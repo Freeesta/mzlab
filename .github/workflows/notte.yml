@@ -75,6 +75,10 @@ jobs:
         run: |
           ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
           wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
+      # tests/test_install_sh.py runs install.sh with each of its two downloaders; Git for Windows ships curl but no wget
+      - name: wget (Windows)
+        if: runner.os == 'Windows'
+        run: choco install wget --no-progress -y
       # --dist loadfile keeps the tests of one file in one worker (their fixtures build the .wasm once)
       - name: Unit tests
         env:

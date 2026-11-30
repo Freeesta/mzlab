@@ -707,6 +707,20 @@
                 "type": "object",
                 "description": "parameter -> proof of the estimate (as the proofs of feature_pipeline/3)"
               },
+              "states": {
+                "type": "array",
+                "description": "the value states a statistic accepted (table.stats, quant.curve), in the order detected, forced, filled, below_loq, absent, na",
+                "items": {
+                  "enum": [
+                    "detected",
+                    "forced",
+                    "filled",
+                    "below_loq",
+                    "absent",
+                    "na"
+                  ]
+                }
+              },
               "used": {
                 "type": "array",
                 "items": {
