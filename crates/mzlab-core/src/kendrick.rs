@@ -209,20 +209,8 @@ fn series_of(grp: &[usize], rows: &[KmdRow], u: &Unit, n: usize, min: usize) -> 
     })
 }
 
-/// Splits a KMD window by the remainder of the nominal Kendrick mass modulo the unit's nominal mass, in ascending remainder:
-/// two ions of one class differ by a whole number of units, so every step of a series is exact.
-fn by_class(grp: &[usize], rows: &[KmdRow], u: &Unit) -> Vec<Vec<usize>> {
-    let rem = |k: usize| rows[k].nkm.rem_euclid(u.nominal);
-    let mut cls: Vec<f64> = grp.iter().map(|&k| rem(k)).collect();
-    crate::sortc::by(&mut cls, f64::total_cmp);
-    cls.dedup();
-    cls.iter()
-        .map(|&c| grp.iter().copied().filter(|&k| rem(k) == c).collect())
-        .collect()
-}
-
 /// KMD windows over the ions sorted by KMD: a window starts at the lowest free KMD and takes every ion within 2 x tolerance;
-/// each remainder class of the window (`by_class`) that has enough distinct nominal masses is one series.
+/// each remainder class of the window that has enough distinct nominal masses is one series, in ascending remainder.
 pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
     let u = unit_by_id(o.unit);
     let tol = o.tol_mda.max(0.0) / 1000.0;
@@ -252,22 +240,26 @@ pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
         while e + 1 < order.len() && rows[order[e + 1]].kmd - rows[order[s]].kmd <= 2.0 * tol {
             e += 1;
         }
-        let found: Vec<Series> = by_class(&order[s..=e], &rows, &u)
-            .iter()
-            .filter_map(|c| series_of(c, &rows, &u, 0, o.min_members))
-            .collect();
-        if found.is_empty() {
-            s += 1;
-            continue;
-        }
-        for mut ser in found {
-            ser.n = series.len() + 1;
-            for r in rows.iter_mut().filter(|r| ser.members.contains(&r.i)) {
-                r.series = Some(ser.n);
+        // One remainder class (nominal Kendrick mass modulo the unit's nominal mass) per series: its steps are whole units.
+        let mut found = false;
+        for c in 0..u.nominal as usize {
+            let cls: Vec<usize> = order[s..=e]
+                .iter()
+                .copied()
+                .filter(|&k| rows[k].nkm.rem_euclid(u.nominal) as usize == c)
+                .collect();
+            if cls.is_empty() {
+                continue;
             }
-            series.push(ser);
+            if let Some(ser) = series_of(&cls, &rows, &u, series.len() + 1, o.min_members) {
+                for r in rows.iter_mut().filter(|r| ser.members.contains(&r.i)) {
+                    r.series = Some(ser.n);
+                }
+                series.push(ser);
+                found = true;
+            }
         }
-        s = e + 1;
+        s = if found { e + 1 } else { s + 1 };
     }
     KmdOut {
         unit: u,
