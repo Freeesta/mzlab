@@ -51,10 +51,16 @@ fn the_band_and_the_floor_are_parameters() {
     let s = spill(&answer(idx(), &format!("{Q}&spill_min=0.05&spill_max=0.15")).unwrap());
     assert_eq!(word(&s), "spillover");
     assert_eq!(s.get("spill_min").unwrap().f64(), Some(0.05));
-    // a floor above any correlation rejects the channel before the band is looked at
-    let s = spill(&answer(idx(), &format!("{Q}&spill_min=0.05&spill_max=0.15&iso_min_corr=1")).unwrap());
-    let r = s.get("r").unwrap().f64().unwrap();
-    assert_eq!(word(&s), if r < 1.0 { "rejected_corr" } else { "spillover" });
+    // the two traces are the same box, so a floor just under 1 still lets the channel through and the echo shows it
+    let s = spill(
+        &answer(
+            idx(),
+            &format!("{Q}&spill_min=0.05&spill_max=0.15&iso_min_corr=0.99"),
+        )
+        .unwrap(),
+    );
+    assert_eq!(word(&s), "spillover");
+    assert_eq!(s.get("min_corr").unwrap().f64(), Some(0.99));
     let t = answer(idx(), Q).unwrap();
     let th = t.get("thresholds").unwrap();
     assert_eq!(th.get("spill_min").unwrap().f64(), Some(0.5));
@@ -72,7 +78,11 @@ fn a_plus_1_bin_that_does_not_vary_cannot_be_tested() {
 
 #[test]
 fn an_empty_band_or_a_floor_out_of_range_is_refused() {
-    for q in ["spill_min=0.9&spill_max=0.5", "iso_min_corr=2", "spill_max=-1"] {
+    for q in [
+        "spill_min=0.9&spill_max=0.5",
+        "iso_min_corr=2",
+        "spill_max=-1",
+    ] {
         let e = answer(mzidx(20, 13, 0, false), &format!("{Q}&{q}")).unwrap_err();
         assert_eq!(e.key, "err.raw.isotopes.param", "{q}");
     }

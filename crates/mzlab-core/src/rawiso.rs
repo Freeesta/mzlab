@@ -295,8 +295,8 @@ impl<R: ReadAt> Routes<R> {
 }
 
 #[cfg(test)]
-#[path = "rawiso_tests.rs"]
-pub(crate) mod tests;
-#[cfg(test)]
 #[path = "rawiso_spill_tests.rs"]
 mod spill_tests;
+#[cfg(test)]
+#[path = "rawiso_tests.rs"]
+pub(crate) mod tests;

@@ -5,8 +5,8 @@ use crate::error::Result;
 use crate::ionpattern::{ion_counts, unit_pattern};
 use crate::json::round;
 use crate::rawiso::{Ask, Params};
-use crate::spillrule::{self, Spill};
 use crate::rawxic::{self, judge, tallest, SMOOTH_HALF, VALLEY_PCT};
+use crate::spillrule::{self, Spill};
 
 /// The counts of one bin over the peak region, the sides subtracted.
 #[derive(Clone, Debug)]

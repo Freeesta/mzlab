@@ -289,9 +289,12 @@ fn a_plus_1_channel_at_65_percent_is_spillover_with_a_warning_and_its_set_keys()
     let n = json(&ask(&["--set", "spill_min=0.1,spill_max=0.2"]));
     let s = n.get("results").unwrap().arr()[0].get("spillover").unwrap();
     assert_eq!(s.get("verdict").unwrap().str(), Some("outside_band"));
-    assert!(!n.get("warnings").unwrap().arr().iter().any(|w| {
-        w.get("key").unwrap().str() == Some("warn.raw.isotopes.spillover")
-    }));
+    assert!(!n
+        .get("warnings")
+        .unwrap()
+        .arr()
+        .iter()
+        .any(|w| { w.get("key").unwrap().str() == Some("warn.raw.isotopes.spillover") }));
     // an empty band is a usage error
     assert_eq!(ask(&["--set", "spill_min=0.9,spill_max=0.5"]).code, 2);
     let _ = std::fs::remove_dir_all(d);
