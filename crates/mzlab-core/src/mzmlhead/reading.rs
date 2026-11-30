@@ -98,11 +98,7 @@ impl<R: ReadAt> Mzml<R> {
     /// a file of thousands of SRM traces costs a few reads, not one per trace (each read is a Blob slice in the site). A chromatogram longer
     /// than `SPAN`, or out of file order, is a span of its own, so it reads (and refuses) exactly as `read(c.start, c.end)`.
     /// `f` is a `dyn`: one copy for every caller (one call per chromatogram, not per point).
-    fn in_spans(
-        &mut self,
-        cs: &[&Chrom],
-        f: &mut Each,
-    ) -> Result<()> {
+    fn in_spans(&mut self, cs: &[&Chrom], f: &mut Each) -> Result<()> {
         const SPAN: u64 = 16 << 20;
         let mut groups: Option<Groups> = None;
         let mut rest = cs;
