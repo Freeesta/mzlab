@@ -36,6 +36,7 @@ mod emit;
 pub mod error_text;
 #[cfg(test)]
 mod json_stdout_tests;
+mod out_guard;
 #[cfg(test)]
 mod steps_compact_tests;
 pub(crate) use emit::emit;
@@ -378,7 +379,6 @@ pub fn execute(args: &[String]) -> Outcome {
 
 #[cfg(test)]
 mod tests;
-
 #[cfg(test)]
 mod workflow_tests;
 
@@ -486,7 +486,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         }
         rest.retain(|a| a != "--json");
     }
-    let mut o = (e.run)(rest);
+    let mut o = out_guard::run(e.name, e.run, rest);
     // `index reused` / `index built`: what the cache did, beside the answer (a failure keeps its message first and alone)
     let notes = idx_cache::take_notes();
     if o.code == 0 {
