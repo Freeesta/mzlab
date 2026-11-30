@@ -1,7 +1,7 @@
 //! Drift of the RT of the parent along a series: the tolerance of RT of the Dig must hold the parent in every file, so it is `max(2 × FWHM, drift)`
 //! (`params::Estimate::rt_tol` is the first term). The drift is the spread of the RT of the strongest feature near the m/z of the parent over the files.
 
-use mzlab_core::json::Out;
+use mzlab_core::json::{round, Out};
 
 use crate::table::FileFeatures;
 
@@ -52,6 +52,24 @@ pub fn parent_drift(files: &[&FileFeatures], parent_mz: f64) -> Drift {
         hi - lo
     });
     Drift { rts, drift }
+}
+
+/// Anchors a file offers for the RT drift between files: its strongest features.
+const ANCHORS: usize = 40;
+
+/// `"anchors":[[mz, rt, height], ...]`: the strongest features of the file (apex RT in minutes), the evidence the drift between files is measured on.
+pub fn anchors_json<'a>(o: &'a mut Out, f: &FileFeatures) -> &'a mut Out {
+    o.raw(",\"anchors\":[");
+    for (k, i) in crate::params::strongest(f, ANCHORS).into_iter().enumerate() {
+        o.raw(if k > 0 { ",[" } else { "[" })
+            .num(round(f.mz[i], 5))
+            .raw(",")
+            .num(round(f64::from(f.rt[i]), 4))
+            .raw(",")
+            .num(round(f64::from(f.height[i]), 0))
+            .raw("]");
+    }
+    o.raw("]")
 }
 
 /// `{"drift", "n", "rts", "rt_tol"}`: `rt_tol` = the larger of `base_rt_tol` (twice the FWHM; NaN = none) and the drift, `null` when neither is known.

@@ -109,6 +109,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "raw scan",
     ),
     ("does M+1 and M+2 fit this formula within counting error", "raw isotopes"),
+    ("is the plus one bin spill over of the instrument or an isotope", "raw isotopes"),
     (
         "weak noise peaks forced into blanks and matrix: S/N and peak shape gates of a target list",
         "quant targets",
@@ -140,6 +141,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("subtract the blank spectrum from a sample", "spectrum get"),
     // the words of a user who does not know the measured-parameters, union and verdict commands exist
     ("which parameters", "estimate"),
+    ("do my files drift in retention time", "estimate"),
     ("noise floor", "estimate"),
     ("what threshold", "estimate"),
     ("ppm", "estimate"),

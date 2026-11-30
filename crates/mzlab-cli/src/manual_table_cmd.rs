@@ -58,7 +58,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
   --ions      the ion scale, after every other column: area_ions, height_ions, noise_ions (the noise of the trace at one ion = 1 / the factor), sn_ions (Poisson S/N,
               the floor of one ion), ions_per_cps (the seconds one point accumulates ions), ion_source (method = a method value, data = 1 / the ion quantum of the
               trace, trace = the factor a trace of `trace xic --ions` brought) and ion_scan_type; the cps columns are unchanged and the sum row leaves them empty.
-              The scan type of a file's channels is sim, of a `trace xic --ions` trace the one it carries; --scan-type ems|epi|q1|sim|other names it. The method values are
+              The scan type of a full-scan file is read from its scans, with the factor `trace xic --ions` gives (ion_source = trace), of SIM / MRM channels it is sim, of a `trace xic --ions` trace the one it carries; --scan-type ems|epi|q1|sim|other names it. The method values are
               --set fill_ms=, dwell_ms=, scan_s=, step_da=, mass_lo=, mass_hi= (repeated or separated by commas); a --set value wins over the dwell read from the method of
               the file. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
   --json      the table as JSON {{\"columns\": [NAME], \"rows\": [{{NAME: TEXT}}]}} (every cell the text of the CSV, so a number keeps its digits); with --shifts or --auto the
@@ -232,19 +232,7 @@ fn wiff_name(stem: &str, given: &str, taken: &[String]) -> String {
 }
 
 /// One sample read from a file: its name, its `/api/mrm` transitions and, when the ion scale was asked, the `method/1` of the sample.
-type Read = (
-    String,
-    String,
-    Option<mzlab_core::error::Result<Option<String>>>,
-);
-
-/// The `method/1` text of the sample `m` (its dwell is the ion scale of a SIM / MRM channel).
-fn method_of<R: mzlab_core::idxread::ReadAt>(
-    m: &mut Mzml<R>,
-    name: &str,
-) -> mzlab_core::error::Result<Option<String>> {
-    m.method(name, mzlab_core::method_fit::DOC_MAX as u64)
-}
+type Read = (String, String, Option<ions_cmd::Read>);
 
 /// (name, `/api/mrm` transitions) of every sample of the file `p`; a sample whose records lie past the end of its file (a copy cut short) adds a line
 /// to `warn`, the table keeps what was read before the cut.
@@ -252,7 +240,7 @@ fn samples_of(
     p: &Path,
     taken: &mut Vec<String>,
     warn: &mut String,
-    want_method: bool,
+    ions: Option<&IonAsk>,
 ) -> Result<Vec<Read>> {
     let name = p
         .file_name()
@@ -265,8 +253,8 @@ fn samples_of(
         let chroms = m.chromatograms(0)?;
         taken.push(name.clone());
         let tr = mrm_transitions(&mut m, &chroms)?;
-        let method = want_method.then(|| method_of(&mut m, &name));
-        return Ok(vec![(name, tr, method)]);
+        let read = ions.map(|a| ions_cmd::read(a, p, None, &mut m, &chroms, &name, warn));
+        return Ok(vec![(name, tr, read)]);
     }
     let mut l = mzlab_lettori::open(crate::flow_set::file_set(p)?, &Limits::desktop())?;
     let stem = name
@@ -274,9 +262,9 @@ fn samples_of(
         .map_or(name.as_str(), |s| s.0)
         .to_string();
     let wiff = lower.ends_with(".wiff");
-    let list: Vec<String> = l.samples().iter().map(|c| c.name.clone()).collect();
+    let list: Vec<(u32, String)> = l.samples().iter().map(|c| (c.id, c.name.clone())).collect();
     let mut out = Vec::new();
-    for (c, given) in list.iter().enumerate() {
+    for (c, (id, given)) in list.iter().enumerate() {
         let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), c)?;
         let size = shell.len() as u64;
         let mut m = Mzml::new(shell, size);
@@ -292,8 +280,8 @@ fn samples_of(
         }
         taken.push(n.clone());
         let tr = mrm_transitions(&mut m, &chroms)?;
-        let method = want_method.then(|| method_of(&mut m, &n));
-        out.push((n, tr, method));
+        let read = ions.map(|a| ions_cmd::read(a, p, Some(*id), &mut m, &chroms, &n, warn));
+        out.push((n, tr, read));
     }
     Ok(out)
 }
@@ -316,9 +304,9 @@ fn files_json_timed(
     o.raw("[");
     let mut first = true;
     for p in files {
-        for (name, tr, method) in samples_of(p, &mut taken, warn, ions.is_some())? {
-            if let (Some(a), Some(m)) = (ions, &method) {
-                scales.push(ions_cmd::of_file(a, m, &name));
+        for (name, tr, read) in samples_of(p, &mut taken, warn, ions)? {
+            if let (Some(a), Some(r)) = (ions, &read) {
+                scales.push(ions_cmd::of_file(a, r, &name));
             }
             o.raw(if first { "{\"name\":" } else { ",{\"name\":" })
                 .str(&name);
@@ -485,6 +473,10 @@ mod tests;
 #[cfg(test)]
 #[path = "manual_table_ions_tests.rs"]
 mod ions_tests;
+
+#[cfg(test)]
+#[path = "manual_table_fullscan_tests.rs"]
+mod fullscan_tests;
 
 #[cfg(test)]
 #[path = "manual_table_traces_tests.rs"]
