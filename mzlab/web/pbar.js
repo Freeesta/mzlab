@@ -4,7 +4,7 @@
 // One row under the header: a chip with the number, kind and file of the selected panel (E.active) and the tools of that panel, drawn by AZIONI.bar (azioni-barra.js) in the groups View, Analyse, Extract, Output.
 // A group shows only when the kind has an action in it, and an action that is not available for the panel is hidden, never greyed (the rule of AZIONI.clean for the menus).
 // The bar holds the only tool buttons; AZIONI.refresh writes the state of the selected panel (kept in `p`) into them.
-// Expand is in the bar (Output) and in the header, close only in the header. A panel whose smoothing, log scale or zoom link is not the default shows a small dot chip in its header (the state of the others stays visible).
+// Expand is in the bar (Output) and in the header, close only in the header. A panel whose smoothing or log scale is not the default shows a small dot chip in its header (the state of the others stays visible).
 // Phone (under 600 px, PHONE_W of barra.js): one scrollable row with the 4 tools of the kind that matter most (PRI, in that order, 44 px targets) and a «More» button; the rest of the tools are the same buttons shown in a bottom sheet (CSS, data-more), so state and handlers are never copied.
 // Keyboard: Shift+P (registry action pbar.focus) moves the focus into the bar, arrows move, Esc closes the sheet or gives the focus back to the chart of the selected panel (ESC priority 25). The panel is announced in #sb-live when the selection changes.
 // Classic script, uses by name: E, Q, setActive, tabPanels, plotFiles, ptitleP, fitHdSoon, fitHdNow, LAYOUT, AZIONI, I18N, FRAME, ESP.
@@ -44,7 +44,6 @@
     const l = /** @type {[string, string, string][]} */ ([]); if (!["chrom", "xic", "mrm"].includes(p.type)) return l;
     if (!!p.smooth !== !ESP.mrm(p)) l.push(p.smooth ? ["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"] : ["smooth", "pbar.dot.smoothoff", "pbar.dot.smoothoff.title"]);
     if (p.log) l.push(["log", "pbar.dot.log", "pbar.dot.log.title"]);
-    if (p.tl) l.push(["tl", "pbar.dot.tl", "pbar.dot.tl.title"]);
     return l;
   };
   /** the dot chips of the header of p (none when the bar is off or the panel has the defaults); written only when they changed @param {Pannello} p */
