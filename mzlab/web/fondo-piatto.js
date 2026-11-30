@@ -80,3 +80,21 @@ const FONDOP = (() => {
   }
   return { is, item, wants, menu, auto, on, put, step, restore, gripAt, begin, drawGrip, chip, wire };
 })();
+// the chip of the automatic baseline / stretch background (ibkChip in grafici.js)
+const FONDOCHIP = (() => {
+  // chip of the automatic baseline / stretch background: a plain sentence, ONE Remove button, the technical controls folded in «Options»
+  const chipHtml = (p, ib, main, zd) => {
+    const tt = k => EH(I18N.t(k)), opts = `<details class="ibko"><summary title="${tt("fondo.opt.title")}">${I18N.t("fondo.opt")}</summary>` +
+      `<label title="${tt("fondo.zone.title")}">${I18N.t("fondo.zone.label")} <input data-ib="zd" data-num="0:" value="${+zd.toFixed(2)}" style="width:4.2em" aria-label="${tt("fondo.zone.title")}"> min</label> ` +
+      `<button data-ib="det" title="${tt("fondo.zone.detect.title")}">${I18N.t("fondo.zone.detect")}</button> ` +
+      `<label title="${tt("ibk.clip.title")}"><input type="checkbox" data-ib="clip" ${p.clipDraw ? "checked" : ""}> ${I18N.t("ibk.clip.label")}</label>` +
+      (ib ? ` <button data-ib="spec" title="${tt("ibk.spec.title")}">${I18N.t("ibk.spec")}</button>` : "") + `</details>`;
+    return `${main} <button data-ib="off" title="${tt(ib ? "ibk.off.title" : "fondo.off.title")}">${I18N.t("ibk.off")}</button> ${opts}`;
+  };
+  // «corrected traces» note under the legend: only the subtracted file; a baseline or stretch background is already said by the chip
+  const corrNote = all => {
+    const c = (all.find(x => x.corr) || {}).corr, t = c ? [I18N.t("corr.note.baseline"), I18N.t("corr.note.ibk")].reduce((a, b) => a.split(b).join(""), c).trim() : "";
+    return t ? I18N.t("leg.note.corr", { corr: t }) : "";
+  };
+  return { chipHtml, corrNote };
+})();
