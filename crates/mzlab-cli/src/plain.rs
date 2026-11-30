@@ -22,6 +22,8 @@ pub(crate) mod mol_export_cmd;
 pub(crate) mod mol_find_cmd;
 #[path = "mol_hilite_cmd.rs"]
 pub(crate) mod mol_hilite_cmd;
+#[path = "mol_biot_cmd.rs"]
+pub(crate) mod mol_biot_cmd;
 #[path = "mol_link_cmd.rs"]
 pub(crate) mod mol_link_cmd;
 #[path = "mol_measure_cmd.rs"]

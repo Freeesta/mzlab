@@ -35,13 +35,13 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels", crate::file_info_cmd::run)
         .schema("file_info/1")
         .exits(&[0, 2, 4, 5]),
-    Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON", crate::file_index_cmd::run)
+    Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache", crate::file_index_cmd::run)
         .schema("index-build/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources", |a| crate::wiff_cmd::run(pre("verify", a))),
-    Entry::new("file items", "mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns about a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 6]),
-    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1", crate::method_cmd::run)
+    Entry::new("file items", "mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns of a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 6]),
+    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1, fill", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file channels", "mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels of a file as JSON", crate::channels_cmd::run).schema("channels/1"),
@@ -54,19 +54,19 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]   data kind, ion quantum, grid", crate::raw_cmd::info_run)
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache entries", crate::raw_cache_cmd::cache_run)
+    Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache", crate::raw_cache_cmd::cache_run)
         .schema("raw-cache/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw xic", "mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at a mass, time", crate::raw_xic_cmd::xic_run)
+    Entry::new("raw xic", "mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at m/z, time", crate::raw_xic_cmd::xic_run)
         .schema("raw-xic/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw scan", "mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background", crate::raw_scan_cmd::scan_run)
+    Entry::new("raw scan", "mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background", crate::raw_scan_cmd::scan_run)
         .schema("raw-scan/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("sample vars", "mzlab-cli sample vars NAME...   how file names split into variables", |a| crate::samples_cmd::run(pre("vars", a))),
+    Entry::new("sample vars", "mzlab-cli sample vars NAME...   file names split into variables", |a| crate::samples_cmd::run(pre("vars", a))),
     Entry::new("sample group", "mzlab-cli sample group NAME...   file names' group name", |a| crate::samples_cmd::run(pre("group", a))),
     Entry::new("sample table", "mzlab-cli sample table NAME... [--text]   sample table of file names", |a| crate::samples_cmd::run(pre("table", a))),
-    Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
+    Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group (CSV)", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   what a file holds per sample", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),
     Entry::new("sample select", "mzlab-cli sample select FILE --sample LIST   which samples LIST picks", |a| crate::samples_cmd::run(pre("select", a))).schema("sample-select/1").exits(&[0, 2, 4, 5]),
@@ -82,7 +82,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("trace chrom", "mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV", crate::trace_cmd::chrom)
         .schema("trace/1")
         .exits(&[0, 2, 4, 5, 6]),
-    Entry::new("trace xic", "mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions adds ions", crate::trace_xic::xic)
+    Entry::new("trace xic", "mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions", crate::trace_xic::xic)
         .schema("trace/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("trace background", "mzlab-cli trace background FILE [--set NAME=VALUE...]   a file's background trace as JSON", crate::plain::background_cmd::run),

@@ -36,7 +36,7 @@ pub fn export_input(name: &str, smiles: &str) -> Result<String> {
 pub struct Parsed {
     pub rows: usize,
     pub kept: Vec<Imported>,
-    pub skipped: Vec<(usize, &'static str)>,
+    pub skipped: Vec<(usize, String)>,
 }
 
 /// The fields of one CSV text (comma, or tab when the header has tabs and no comma); quoted fields may hold the delimiter and doubled quotes.
@@ -125,7 +125,7 @@ pub fn read_csv(text: &str) -> Result<Parsed> {
             && get(precursor).is_empty()
             && (reaction.is_some() || precursor.is_some())
         {
-            out.skipped.push((*line, "query"));
+            out.skipped.push((*line, "query".into()));
             continue;
         }
         let fm = match get(formula) {
@@ -133,7 +133,7 @@ pub fn read_csv(text: &str) -> Result<Parsed> {
             t => match elements::parse_formula(t) {
                 Ok(p) => elements::fmt(&p),
                 Err(_) => {
-                    out.skipped.push((*line, "formula"));
+                    out.skipped.push((*line, "formula".into()));
                     continue;
                 }
             },
@@ -143,7 +143,7 @@ pub fn read_csv(text: &str) -> Result<Parsed> {
             .ok()
             .filter(|m| m.is_finite() && *m > 0.0);
         if fm.is_empty() && m.is_none() {
-            out.skipped.push((*line, "no_formula_or_mass"));
+            out.skipped.push((*line, "no_formula_or_mass".into()));
             continue;
         }
         let name = [get(id), get(smiles)]
@@ -208,12 +208,14 @@ pub fn list_json(p: &Parsed) -> String {
     o.0
 }
 
-fn from_json(v: &Value) -> Result<Vec<Imported>> {
+/// A list read back from `imported/1` text: its compounds and the rows its reader left out.
+fn from_json(v: &Value) -> Result<Parsed> {
     if v.get("format").and_then(Value::str) != Some(FORMAT) {
         return Err(Error::new("error.biot.format"));
     }
     let s = |c: &Value, k: &str| c.get(k).and_then(Value::str).unwrap_or("").to_string();
-    Ok(v.get("compounds")
+    let kept: Vec<Imported> = v
+        .get("compounds")
         .map_or(&[][..], Value::arr)
         .iter()
         .map(|c| Imported {
@@ -222,14 +224,61 @@ fn from_json(v: &Value) -> Result<Vec<Imported>> {
             mass: c.get("mass").and_then(Value::f64),
             provenance: s(c, "provenance"),
         })
-        .collect())
+        .collect();
+    let skipped = v
+        .get("skipped")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .map(|r| {
+            (
+                r.get("line").and_then(Value::f64).unwrap_or(0.0) as usize,
+                s(r, "reason"),
+            )
+        })
+        .collect();
+    let rows = v
+        .get("rows")
+        .and_then(Value::f64)
+        .map_or(kept.len(), |n| n as usize);
+    Ok(Parsed {
+        rows,
+        kept,
+        skipped,
+    })
 }
 
 /// The list a `tp.generate` input holds: `imported/1` text, or the BioTransformer CSV itself (read here, so a plan can point at the file the tool wrote).
-pub fn read_list(bytes: &[u8]) -> Result<Vec<Imported>> {
+pub fn read_list(bytes: &[u8]) -> Result<Parsed> {
     let text = String::from_utf8_lossy(bytes);
     if text.trim_start().starts_with('{') {
         return from_json(&parse(text.trim().as_bytes())?);
     }
-    Ok(read_csv(&text)?.kept)
+    read_csv(&text)
+}
+
+/// What `tp.generate` writes in the registry for its imported lists, so that no row is left out unseen: per list the rows read and kept, and each left-out row.
+pub fn log_json(lists: &[Parsed]) -> String {
+    let mut o = Out::default();
+    o.raw("{\"lists\":").int(lists.len() as i64);
+    o.raw(",\"rows\":")
+        .int(lists.iter().map(|l| l.rows as i64).sum());
+    o.raw(",\"kept\":")
+        .int(lists.iter().map(|l| l.kept.len() as i64).sum());
+    o.raw(",\"skipped\":[");
+    let rows = lists
+        .iter()
+        .enumerate()
+        .flat_map(|(i, l)| l.skipped.iter().map(move |r| (i, r)));
+    for (n, (list, (line, why))) in rows.enumerate() {
+        if n > 0 {
+            o.raw(",");
+        }
+        o.raw("{\"list\":")
+            .int(list as i64)
+            .raw(",\"line\":")
+            .int(*line as i64);
+        o.raw(",\"reason\":").str(why).raw("}");
+    }
+    o.raw("]}");
+    o.0
 }

@@ -33,7 +33,11 @@ fn the_output_gives_compounds_with_provenance_and_logs_what_it_leaves_out() {
     // the query row, the row with neither formula nor mass, the formula that is not one
     assert_eq!(
         p.skipped,
-        vec![(2, "query"), (6, "no_formula_or_mass"), (7, "formula")]
+        vec![
+            (2, "query".to_string()),
+            (6, "no_formula_or_mass".to_string()),
+            (7, "formula".to_string())
+        ]
     );
     assert_eq!(p.kept.len(), 3);
     assert_eq!(p.kept[0].name, "MET0001");
@@ -50,9 +54,10 @@ fn the_output_gives_compounds_with_provenance_and_logs_what_it_leaves_out() {
     assert!(j.starts_with("{\"format\":\"imported/1\",\"source\":\"biotransformer\",\"rows\":6"));
     // the JSON list and the CSV read to the same compounds
     let back = read_list(j.as_bytes()).unwrap();
-    assert_eq!(back.len(), 3);
-    assert_eq!(back[1].provenance, p.kept[1].provenance);
-    assert_eq!(read_list(&output()).unwrap().len(), 3);
+    assert_eq!(back.kept.len(), 3);
+    assert_eq!(back.skipped, p.skipped);
+    assert_eq!(back.kept[1].provenance, p.kept[1].provenance);
+    assert_eq!(read_list(&output()).unwrap().kept.len(), 3);
 }
 
 #[test]
@@ -82,7 +87,7 @@ fn tp_generate_keeps_the_provenance_and_merges_the_same_ion() {
         groups: None,
     };
     let none = generate(&rules, &inp(&[]), &HypoParams::default()).unwrap();
-    let imp: &'static [Imported] = Box::leak(imp.into_boxed_slice());
+    let imp: &'static [Imported] = Box::leak(imp.kept.into_boxed_slice());
     let both = generate(&rules, &inp(imp), &HypoParams::default()).unwrap();
     // an imported compound whose ion the rules already give adds a source, not a hypothesis; the dehydrogenation (-H2) is the only new ion or also a rule
     assert!(both.len() >= none.len());
@@ -97,5 +102,16 @@ fn tp_generate_keeps_the_provenance_and_merges_the_same_ion() {
         generate(&rules, &inp(&[]), &HypoParams::default())
             .unwrap()
             .to_json()
+    );
+}
+
+#[test]
+fn the_registry_logs_the_rows_a_list_leaves_out() {
+    use mzlab_feat::hypo::biot::log_json;
+    let p = read_list(&output()).unwrap();
+    let log = log_json(std::slice::from_ref(&p));
+    assert_eq!(
+        log,
+        "{\"lists\":1,\"rows\":6,\"kept\":3,\"skipped\":[{\"list\":0,\"line\":2,\"reason\":\"query\"},{\"list\":0,\"line\":6,\"reason\":\"no_formula_or_mass\"},{\"list\":0,\"line\":7,\"reason\":\"formula\"}]}"
     );
 }

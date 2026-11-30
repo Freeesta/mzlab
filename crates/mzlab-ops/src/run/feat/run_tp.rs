@@ -9,7 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_feat::hypo::{generate, HypoParams, Imported, Inputs, Rules, Structure};
+use mzlab_feat::hypo::{biot, generate, HypoParams, Imported, Inputs, Rules, Structure};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
@@ -125,20 +125,26 @@ pub fn generate_text(
     formula: &str,
     structure: &str,
     hp: &HypoParams,
-    imported: &[Imported],
+    lists: &[biot::Parsed],
 ) -> Result<String> {
     let st = Structure::parse(structure)?;
     st.check_parent(formula)?;
+    let imported: Vec<Imported> = lists.iter().flat_map(|l| l.kept.iter().cloned()).collect();
     let inp = Inputs {
         parent: formula,
         suspects: None,
         families: &[],
-        imported,
+        imported: &imported,
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
     let rules = Rules::parse_profile(rules, st.profile.as_deref())?;
-    Ok(generate(&rules, &inp, hp)?.to_json())
+    let log = if lists.is_empty() {
+        String::new()
+    } else {
+        biot::log_json(lists)
+    };
+    Ok(generate(&rules, &inp, hp)?.to_json_with(&log))
 }
 
 /// The parent of a link: neutral formula, SMILES (empty for a formula), the structure text of the SMILES and the time the parent file gives.
@@ -290,4 +296,19 @@ pub fn link_evidence<I: ReadAt>(
         polarity,
         infusion: roles.infusion.first().copied(),
     })
+}
+
+/// BioTransformer by file exchange, one request `{"parent": TEXT}` or `{"read": CSV}` (`hypo::biot`): the first gives the input file of the tool for the parent (a
+/// parent file as `read_parent` reads it that holds a SMILES; its `name` is the ID), the second the `imported/1` list of an output file, with the rows it left out.
+pub fn biot_text(request: &str) -> Result<String> {
+    let v = parse(request.as_bytes())?;
+    if let Some(csv) = v.get("read").and_then(Value::str) {
+        return Ok(biot::list_json(&biot::read_csv(csv)?));
+    }
+    let text = v.get("parent").and_then(Value::str).unwrap_or("");
+    let name = parse(text.trim().as_bytes())
+        .ok()
+        .and_then(|j| j.get("name").and_then(Value::str).map(str::to_string))
+        .unwrap_or_default();
+    biot::export_input(&name, &read_parent(text.as_bytes()).smiles)
 }

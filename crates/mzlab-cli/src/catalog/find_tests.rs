@@ -93,6 +93,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("ready plan template for a transformation product study of one parent", "tp.generate"),
     ("draw a structure from SMILES as SVG PNG or CDXML", "mol draw"),
     ("card of the parent compound with adducts and logP", "mol parent"),
+    ("write the input file of BioTransformer for the parent", "mol biot"),
+    ("read the BioTransformer output as hypotheses with provenance", "mol biot"),
     ("draw the pathway network of the products", "tp.network"),
     ("centroid profile spectra", "spectra.centroid"),
     ("export the feature table as CSV", "export.table_csv"),

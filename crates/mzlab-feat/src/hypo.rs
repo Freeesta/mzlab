@@ -332,6 +332,12 @@ impl Registry {
 
     /// The registry as JSON (`hypotheses/3`): the base of the SHA-256 that compares two runs.
     pub fn to_json(&self) -> String {
+        self.to_json_with("")
+    }
+
+    /// The same with the log of the imported lists (`biot::log_json`, a JSON object) as the member `imported`; empty `imported` writes none, so every registry
+    /// without a list keeps its bytes.
+    pub fn to_json_with(&self, imported: &str) -> String {
         let mut o = Out::default();
         o.raw("{\"format\":")
             .str(REGISTRY_FORMAT)
@@ -356,6 +362,9 @@ impl Registry {
             o.raw(",\"m2_off\":").int(f.m2_off as i64);
             o.raw(",\"unchecked\":").int(f.unchecked as i64);
             o.raw(",\"structural\":").int(f.structural as i64).raw("}");
+        }
+        if !imported.is_empty() {
+            o.raw(",\"imported\":").raw(imported);
         }
         o.raw(",\"hypotheses\":[");
         for (i, (h, out)) in self.hyps.iter().zip(&self.outcomes).enumerate() {

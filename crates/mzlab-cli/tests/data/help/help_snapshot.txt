@@ -22,7 +22,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
-       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
+       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
@@ -32,11 +32,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON
+       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache
        mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
-       mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns about a file
-       mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1
+       mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns of a file
+       mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1, fill
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels of a file as JSON
        mzlab-cli file pair FILE... [--json]   other half of a SCIEX pair
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -45,13 +45,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]   data kind, ion quantum, grid
-       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache entries
-       mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at a mass, time
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background
-       mzlab-cli sample vars NAME...   how file names split into variables
+       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache
+       mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at m/z, time
+       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background
+       mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table NAME... [--text]   sample table of file names
-       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
+       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group (CSV)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
@@ -59,7 +59,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
-       mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions adds ions
+       mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions
        mzlab-cli trace background FILE [--set NAME=VALUE...]   a file's background trace as JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
@@ -74,25 +74,25 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
-       mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; --set click=1: guarded click
+       mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; click=1 guards
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
-       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an MSn infusion
-       mzlab-cli msn complete GRAPH.json ...   graph completed with the missing nodes
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of files, CSV
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an infusion
+       mzlab-cli msn complete GRAPH.json ...   graph plus the missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
        mzlab-cli msn figure GRAPH.json ...   figure of a graph
-       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the MSn library
+       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the library
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build the MSn library
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
-       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
+       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
-       mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
+       mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: loss, adduct
        mzlab-cli ion elements [--json]   periodic table (elements/1)
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
@@ -100,22 +100,23 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
+       mzlab-cli mol biot SPEC|OUT.csv   BioTransformer files
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
-       mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
+       mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a pick
        mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
-       mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
+       mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture, scene
        mzlab-cli mol export MOLFILE|-   drawing as .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   text the editor reads for a file
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   pieces of a bond cut
-       mzlab-cli mol mech REQUEST.json|-   mechanism curved arrows well formed
+       mzlab-cli mol mech REQUEST.json|-   curved arrows well formed
        mzlab-cli mol find QUERY [--db FILE] [--out PATH]   compound by name, formula or mass
        mzlab-cli mol search --sub QUERY TARGET...   substructure search
-       mzlab-cli db normative build --cache DIR --out DIR   EU and US regulatory lists (native only)
+       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native only)
        mzlab-cli db normative pack ...   pack regulatory lists (native only)
-       mzlab-cli db normative listings ...   regulatory lists built (native only)
-       mzlab-cli db normative import-official ...   import official lists (native only)
-       mzlab-cli db insilico pack CSV OUT   insilico candidate package (native only)
-       mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV as JSON (reflist/1)
+       mzlab-cli db normative listings ...   lists built (native only)
+       mzlab-cli db normative import-official ...   official lists (native only)
+       mzlab-cli db insilico pack CSV OUT   insilico candidates (native only)
+       mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV to JSON (reflist/1)
        mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools (tools/1)
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
        mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names]   propose parameters by rules
@@ -125,7 +126,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions bash   bash completion script
        mzlab-cli completions zsh   zsh completion script
        mzlab-cli completions fish   fish completion script
-       mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
+       mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
@@ -155,7 +156,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
-       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
+       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
@@ -165,11 +166,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON
+       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache
        mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
-       mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns about a file
-       mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1
+       mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns of a file
+       mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1, fill
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels of a file as JSON
        mzlab-cli file pair FILE... [--json]   other half of a SCIEX pair
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -178,13 +179,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]   data kind, ion quantum, grid
-       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache entries
-       mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at a mass, time
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background
-       mzlab-cli sample vars NAME...   how file names split into variables
+       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache
+       mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at m/z, time
+       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background
+       mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table NAME... [--text]   sample table of file names
-       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
+       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group (CSV)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
@@ -192,7 +193,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
-       mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions adds ions
+       mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions
        mzlab-cli trace background FILE [--set NAME=VALUE...]   a file's background trace as JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
@@ -207,25 +208,25 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
-       mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; --set click=1: guarded click
+       mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; click=1 guards
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
-       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an MSn infusion
-       mzlab-cli msn complete GRAPH.json ...   graph completed with the missing nodes
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of files, CSV
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an infusion
+       mzlab-cli msn complete GRAPH.json ...   graph plus the missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
        mzlab-cli msn figure GRAPH.json ...   figure of a graph
-       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the MSn library
+       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the library
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build the MSn library
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
-       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
+       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
-       mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
+       mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: loss, adduct
        mzlab-cli ion elements [--json]   periodic table (elements/1)
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
@@ -233,22 +234,23 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
+       mzlab-cli mol biot SPEC|OUT.csv   BioTransformer files
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
-       mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
+       mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a pick
        mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
-       mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
+       mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture, scene
        mzlab-cli mol export MOLFILE|-   drawing as .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   text the editor reads for a file
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   pieces of a bond cut
-       mzlab-cli mol mech REQUEST.json|-   mechanism curved arrows well formed
+       mzlab-cli mol mech REQUEST.json|-   curved arrows well formed
        mzlab-cli mol find QUERY [--db FILE] [--out PATH]   compound by name, formula or mass
        mzlab-cli mol search --sub QUERY TARGET...   substructure search
-       mzlab-cli db normative build --cache DIR --out DIR   EU and US regulatory lists (native only)
+       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native only)
        mzlab-cli db normative pack ...   pack regulatory lists (native only)
-       mzlab-cli db normative listings ...   regulatory lists built (native only)
-       mzlab-cli db normative import-official ...   import official lists (native only)
-       mzlab-cli db insilico pack CSV OUT   insilico candidate package (native only)
-       mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV as JSON (reflist/1)
+       mzlab-cli db normative listings ...   lists built (native only)
+       mzlab-cli db normative import-official ...   official lists (native only)
+       mzlab-cli db insilico pack CSV OUT   insilico candidates (native only)
+       mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV to JSON (reflist/1)
        mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools (tools/1)
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
        mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names]   propose parameters by rules
@@ -258,7 +260,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions bash   bash completion script
        mzlab-cli completions zsh   zsh completion script
        mzlab-cli completions fish   fish completion script
-       mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
+       mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
@@ -288,7 +290,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
-       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
+       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
@@ -298,11 +300,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON
+       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache
        mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
-       mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns about a file
-       mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1
+       mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns of a file
+       mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1, fill
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels of a file as JSON
        mzlab-cli file pair FILE... [--json]   other half of a SCIEX pair
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -311,13 +313,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]   data kind, ion quantum, grid
-       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache entries
-       mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at a mass, time
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background
-       mzlab-cli sample vars NAME...   how file names split into variables
+       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache
+       mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak, trace or nothing at m/z, time
+       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background
+       mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table NAME... [--text]   sample table of file names
-       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
+       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group (CSV)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
@@ -325,7 +327,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
-       mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions adds ions
+       mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions
        mzlab-cli trace background FILE [--set NAME=VALUE...]   a file's background trace as JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
@@ -340,25 +342,25 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
-       mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; --set click=1: guarded click
+       mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; click=1 guards
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
-       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an MSn infusion
-       mzlab-cli msn complete GRAPH.json ...   graph completed with the missing nodes
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of files, CSV
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an infusion
+       mzlab-cli msn complete GRAPH.json ...   graph plus the missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
        mzlab-cli msn figure GRAPH.json ...   figure of a graph
-       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the MSn library
+       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the library
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build the MSn library
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
-       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
+       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
-       mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
+       mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: loss, adduct
        mzlab-cli ion elements [--json]   periodic table (elements/1)
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
@@ -366,22 +368,23 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
+       mzlab-cli mol biot SPEC|OUT.csv   BioTransformer files
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
-       mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
+       mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a pick
        mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
-       mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
+       mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture, scene
        mzlab-cli mol export MOLFILE|-   drawing as .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   text the editor reads for a file
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   pieces of a bond cut
-       mzlab-cli mol mech REQUEST.json|-   mechanism curved arrows well formed
+       mzlab-cli mol mech REQUEST.json|-   curved arrows well formed
        mzlab-cli mol find QUERY [--db FILE] [--out PATH]   compound by name, formula or mass
        mzlab-cli mol search --sub QUERY TARGET...   substructure search
-       mzlab-cli db normative build --cache DIR --out DIR   EU and US regulatory lists (native only)
+       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native only)
        mzlab-cli db normative pack ...   pack regulatory lists (native only)
-       mzlab-cli db normative listings ...   regulatory lists built (native only)
-       mzlab-cli db normative import-official ...   import official lists (native only)
-       mzlab-cli db insilico pack CSV OUT   insilico candidate package (native only)
-       mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV as JSON (reflist/1)
+       mzlab-cli db normative listings ...   lists built (native only)
+       mzlab-cli db normative import-official ...   official lists (native only)
+       mzlab-cli db insilico pack CSV OUT   insilico candidates (native only)
+       mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV to JSON (reflist/1)
        mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools (tools/1)
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
        mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names]   propose parameters by rules
@@ -391,7 +394,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions bash   bash completion script
        mzlab-cli completions zsh   zsh completion script
        mzlab-cli completions fish   fish completion script
-       mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
+       mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
@@ -408,7 +411,7 @@ error: unknown command nosuchcommand (err.cli.usage)
 exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
-       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
+       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
@@ -424,7 +427,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/m
 exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
-       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
+       mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
@@ -842,10 +845,10 @@ many hydrogens and have no column. With --db the answer is {"schema": "substruct
 === mzlab-cli sample --help
 exit 0
 --- stdout
-usage: mzlab-cli sample vars NAME...   how file names split into variables
+usage: mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table NAME... [--text]   sample table of file names
-       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
+       mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group (CSV)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
@@ -1049,7 +1052,7 @@ usage: mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --ste
 === mzlab-cli msn lib --help
 exit 0
 --- stdout
-usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the MSn library
+usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the library
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build the MSn library
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
@@ -1138,10 +1141,10 @@ several files each line starts with `FILE: `. The summary of every file goes to 
 === mzlab-cli db normative --help
 exit 0
 --- stdout
-usage: mzlab-cli db normative build --cache DIR --out DIR   EU and US regulatory lists (native only)
+usage: mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native only)
        mzlab-cli db normative pack ...   pack regulatory lists (native only)
-       mzlab-cli db normative listings ...   regulatory lists built (native only)
-       mzlab-cli db normative import-official ...   import official lists (native only)
+       mzlab-cli db normative listings ...   lists built (native only)
+       mzlab-cli db normative import-official ...   official lists (native only)
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
 --- stderr
@@ -1149,7 +1152,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/m
 === mzlab-cli db insilico --help
 exit 0
 --- stdout
-usage: mzlab-cli db insilico pack CSV OUT   insilico candidate package (native only)
+usage: mzlab-cli db insilico pack CSV OUT   insilico candidates (native only)
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
 --- stderr
@@ -1420,7 +1423,7 @@ exit: 0 done; 1 a list kept its last good file (stale); 2 usage; 3 sources.json 
 === mzlab-cli db insilico pack --help
 exit 0
 --- stdout
-usage: mzlab-cli db insilico pack CSV OUT   insilico candidate package (native only)
+usage: mzlab-cli db insilico pack CSV OUT   insilico candidates (native only)
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
 --- stderr

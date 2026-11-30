@@ -10,7 +10,7 @@ use mzlab_core::flow::Job;
 use mzlab_core::json::Value;
 use mzlab_core::step::DataType;
 use mzlab_feat::chem::graph::analyse_json;
-use mzlab_feat::hypo::{biot, HypoParams, Imported};
+use mzlab_feat::hypo::{biot, HypoParams};
 use mzlab_ops::run::feat::run_tp;
 
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
@@ -40,7 +40,7 @@ pub fn generate_text(
     job: &Job,
     parent: &[u8],
     nature: &Nature,
-    imported: &[Imported],
+    imported: &[biot::Parsed],
 ) -> Result<String> {
     let p = run_tp::read_parent(parent);
     let structure = if p.smiles.is_empty() {
@@ -62,11 +62,11 @@ pub(crate) fn generate_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let parent = read_one(r, job, "parent")?;
     let nature = of_files(&all_inputs(r, job, "index"));
     // the lists of `imported` (a BioTransformer CSV or `imported/1`), in the order of the plan
-    let mut imported = Vec::new();
+    let mut lists = Vec::new();
     for list in read_all(r, job, "imported")? {
-        imported.extend(biot::read_list(&list.1)?);
+        lists.push(biot::read_list(&list.1)?);
     }
-    let text = generate_text(job, &parent.1, &nature, &imported)?;
+    let text = generate_text(job, &parent.1, &nature, &lists)?;
     Ok(Made {
         estimates: estimates(job, &nature),
         ..Made::new("hypotheses", write_made(r, job, text, DataType::Transform)?)
