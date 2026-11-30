@@ -7,7 +7,7 @@ fn layout(sizes: &[usize]) -> Layout {
     let group_of: Vec<Option<usize>> = sizes
         .iter()
         .enumerate()
-        .flat_map(|(g, &n)| std::iter::repeat(Some(g)).take(n))
+        .flat_map(|(g, &n)| std::iter::repeat_n(Some(g), n))
         .collect();
     Layout {
         names: (0..sizes.len()).map(|g| format!("g{g}")).collect(),
