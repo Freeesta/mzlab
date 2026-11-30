@@ -136,6 +136,7 @@ I18N.add("en", {
   "map.norm.tic": ", normalized to the total (per mille)",
   "hov.rt": "RT {v} min",
   "hov.time": "{v} min",
+  "hov.guide": "Pointer · {v} min",
   "hov.nm": "{v} nm",
   "hov.mau": "{v} mAU",
   "map.hov": "<b>RT {rt} min · m/z {mz}</b><div>{what}: <b>{v}</b></div>",

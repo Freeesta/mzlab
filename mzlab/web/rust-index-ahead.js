@@ -3,18 +3,21 @@
 // Index ahead (site only): a sample ticked in the «Choose samples» dialog gets its `.mzidx` built while the dialog is open, right after its copy (rust-prefetch.js), under a name that
 // does not depend on the final selection (`nat~<key>~<id>~pre`; the stub name does, through `wiffName`/`sample_labels`). The index bytes do not depend on that name either
 // (the source of the index is named after the members, `upload::set_name`), so «Open selected» only MOVES the file to the final name (`adopt`, ARCH.promote: no copy, no second read or index).
-// Untick and X cancel the build and remove the file. The app and the CLI read in place and have nothing to build ahead.
+// The index is opened in an engine slot of a neutral name too (`slots`, rust-worker.js: open_index + native_attach), so the opening only RENAMES that slot to the final name and finds the index open.
+// Untick and X cancel the build, close the slot and remove the file. The app and the CLI read in place and have nothing to build ahead.
 
 /** the identity of an index: what makes two stubs the same sample of the same stores (the name of the list entry is not part of it) @param {any} st */
 export const sigOf = st => JSON.stringify([st.ds, st.c, st.id, !!st.centroid, st.members.map((/** @type {any} */ m) => [m.name, m.store, m.size, m.mtime || 0])]);
 
 /**
- * @param {{ ARCH: any, pool: () => any, conf: () => { cap: number, budget: number | undefined, isolated: boolean }, taken: Map<string, string[]>, lateJob: (job: any, isolated: boolean) => Promise<any>, storeOf: (nat: any, x: any) => string, prefix: string, magic: string }} d
+ * @param {{ ARCH: any, pool: () => any, conf: () => { cap: number, budget: number | undefined, isolated: boolean }, taken: Map<string, string[]>, lateJob: (job: any, isolated: boolean) => Promise<any>, storeOf: (nat: any, x: any) => string, prefix: string, magic: string, slots?: { open: (name: string, st: any, file: any) => Promise<boolean>, rename: (name: string, to: string, file: any) => boolean, close: (name: string) => Promise<void> | void } }} d
+ * `slots` (the engine worker): `open(name, st, file)` opens the index file `idx/<name>.mzidx` in a slot named `name` and attaches the stub `st` to it (true when it is open; it may throw, e.g. memory refused),
+ * `rename(name, to, file)` makes that slot the one of the final name `to` (`file`: the moved index; false when the slot is gone), `close(name)` frees it (idempotent).
  */
-export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, prefix, magic }) {
-  /** @typedef {{ name: string, sig: string, state: "copy" | "index", cut: boolean, job: Promise<{ missing: number, cause: string } | null>, settle: (v: any) => void }} Ahead */
+export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, prefix, magic, slots }) {
+  /** @typedef {{ name: string, sig: string, state: "copy" | "index", cut: boolean, opened: boolean, job: Promise<{ missing: number, cause: string } | null>, settle: (v: any) => void }} Ahead */
   const rows = /** @type {Map<string, Ahead>} */ (new Map());         // `key#id` -> the index being built or built (from the start of the copy, so an opening in the copy phase finds it)
-  const stats = { built: 0, adopted: 0, missed: 0, atOpen: 0 };                    // read by the test hook `natstats`
+  const stats = { built: 0, adopted: 0, missed: 0, atOpen: 0, opened: 0, rebound: 0 };                    // read by the test hook `natstats`
   const files = (/** @type {string} */ n) => [n + ".mzidx", n + ".mzidx.part", n + ".mzidx.sp.part"];
   const wipe = async (/** @type {string} */ n) => { for (const f of files(n)) await ARCH.remove("idx", f).catch(() => {}); };
 
@@ -22,7 +25,7 @@ export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, pr
   function begin(/** @type {string} */ key, /** @type {number} */ id) {
     let settle = /** @type {(v: any) => void} */ (() => {});
     const job = /** @type {Ahead["job"]} */ (new Promise(r => { settle = r; }));
-    rows.set(key + "#" + id, { name: prefix + key + "~" + id + "~pre", sig: "", state: "copy", cut: false, job, settle });
+    rows.set(key + "#" + id, { name: prefix + key + "~" + id + "~pre", sig: "", state: "copy", cut: false, opened: false, job, settle });
   }
   /** the copy ended without an index (failed, stopped): a row still in the copy phase goes */
   function abort(/** @type {string} */ tag) {
@@ -47,10 +50,12 @@ export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, pr
       if (row.cut) return null;
       const res = await pool().build({ name, nat: job, part, cap: k.cap, budget: k.budget, onProgress: (/** @type {any} */ p) => tell(Math.min(1, p.frac || 0)) });
       if (!res.ok || row.cut) { await wipe(name); return null; }
-      await ARCH.promote("idx", part, name + ".mzidx");
+      const f = await ARCH.promote("idx", part, name + ".mzidx");
       stats.built++;
+      // open it in the engine now (the dialog never waits: this runs in the copy-gate slot of the sample); a refusal (memory) leaves the file and the opening does what it always did
+      if (slots && !row.cut) { try { if (await slots.open(name, st, f)) { row.opened = true; stats.opened++; } } catch (_) { await slots.close(name); } }
       return { missing: (res.stats && res.stats.missing) || 0, cause: (res.stats && res.stats.cause) || "" };
-    })().catch(async () => { await wipe(name); return null; }));
+    })().catch(async () => { await gone(name); return null; }));
     return !!(await row.job);
   }
 
@@ -60,8 +65,10 @@ export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, pr
     if (!row) return;
     row.cut = true; rows.delete(tag);
     if (row.state === "copy") row.settle(null); else pool().cancel(row.name);
-    await row.job; await wipe(row.name);
+    await row.job; await gone(row.name);
   }
+  /** the file and the slot of a neutral name go */
+  async function gone(/** @type {string} */ name) { if (slots) await slots.close(name); await wipe(name); }
 
   return {
     begin, abort, build, drop, stats,
@@ -77,8 +84,9 @@ export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, pr
       if (row.sig !== sigOf(st)) { stats.missed++; await drop(tag); return null; }
       const o = await row.job;
       rows.delete(tag);
-      if (!o || !(await ARCH.get("idx", row.name + ".mzidx"))) { stats.missed++; await wipe(row.name); return null; }
-      try { await ARCH.promote("idx", row.name + ".mzidx", name + ".mzidx"); } catch (_) { stats.missed++; await wipe(row.name); return null; }      // the move failed (storage full, name taken): the opening indexes by itself
+      if (!o || !(await ARCH.get("idx", row.name + ".mzidx"))) { stats.missed++; await gone(row.name); return null; }
+      let moved; try { moved = await ARCH.promote("idx", row.name + ".mzidx", name + ".mzidx"); } catch (_) { stats.missed++; await gone(row.name); return null; }      // the move failed (storage full, name taken): the opening indexes by itself
+      if (row.opened && slots) { if (slots.rename(row.name, name, moved)) stats.rebound++; else await slots.close(row.name); }      // the slot follows the file: the opening finds the index open
       stats.adopted++;
       return o;
     },

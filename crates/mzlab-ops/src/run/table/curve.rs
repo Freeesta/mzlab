@@ -422,7 +422,7 @@ pub fn curve_text(
     standards: &[u8],
 ) -> Result<(String, String, Vec<String>)> {
     let set = settings(params)?;
-    let (resp, skipped) = parse_responses(responses, set.by_height)?;
+    let (resp, skipped) = parse_responses(responses, set.by_height, set.states)?;
     let stds = parse_standards(standards)?;
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     let mut o = Out::default();

@@ -15,6 +15,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. Space, tab, CR and LF are accepted after the tag name in every literal tag search of the walk (grep them: `<spectrum `, `<chromatogram `, and list each in the PR body as fixed or fine); `<spectrumList` is still not taken for a spectrum. 2. Tests that fail today: the newline twin and a tab twin give the same scan table and the same peaks as the file with spaces. 3. The index-list read is capped (a size that a real list cannot pass; beyond it the walk is used) with a test on a file whose offset points at its first bytes. 4. Parity: the walk is shared by the engine `.wasm`, the app and the CLI; add the newline twin to a wasm = CLI index test, failing not skipping in CI. 5. Guards not raised: compact `commands --json` < 33,000 B (32,988 B today, 12 B of room), docs <= 25,600 B, `.wasm` caps per `docs/agenti/wasm-caps.md` (`rotte` does not grow); module bytes before and after in the PR body. (`motore`: 2,400,225 of 2,450,000 B.)
 
-**Out of scope.** Chromatogram array terms (MZML-CHROM-TERMS); the panic at `spechead.rs:346` (READER-CRAFTED-INPUT).
+**Out of scope.** Chromatogram array terms (done); the panic at `spechead.rs:346` (READER-CRAFTED-INPUT).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

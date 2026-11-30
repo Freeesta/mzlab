@@ -31,7 +31,8 @@ pub fn tp_parent(parent: &str) -> String {
 }
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
-/// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules.
+/// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules; `imported` is the text of each file of the `imported` input
+/// (BioTransformer CSV or `imported/1`), none without one.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn tp_generate(
@@ -39,8 +40,13 @@ pub fn tp_generate(
     parent: &str,
     structure: &str,
     params: &str,
+    imported: Vec<String>,
 ) -> std::result::Result<String, wasm_bindgen::JsValue> {
     let run = || -> Result<String> {
+        let mut list = Vec::new();
+        for text in &imported {
+            list.push(mzlab_feat::hypo::biot::read_list(text.as_bytes())?);
+        }
         let p = read_parent(parent.as_bytes());
         let formula = parent_formula(&p, structure)?;
         let set = parse(params.as_bytes())?;
@@ -49,6 +55,7 @@ pub fn tp_generate(
             &formula,
             structure,
             &hypo_params(&|n| set.get(n).cloned()),
+            &list,
         )
     };
     run().map_err(crate::js_err)
@@ -172,4 +179,11 @@ pub fn tp_link_evidence(
     run()
         .map(|inner| LinkEvidence { inner })
         .map_err(crate::js_err)
+}
+
+/// BioTransformer by file exchange (`run_tp::biot_text`): `{"parent": TEXT}` gives the input file for the parent, `{"read": CSV}` the `imported/1` list of an output.
+#[cfg(feature = "proofs")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn tp_biot(request: &str) -> std::result::Result<String, wasm_bindgen::JsValue> {
+    crate::run_tp::biot_text(request).map_err(crate::js_err)
 }

@@ -63,7 +63,8 @@ def test_the_source_rows_have_their_pubchem_columns():
 def test_every_record_is_consistent(r):
     f = elements.parse_formula(r["molecular_formula"])
     assert elements.fmt(f) == r["molecular_formula"]
-    assert abs(elements.mass(f) - float(r["monoisotopic_mass"])) < 5e-7
+    z = int(r["charge"] or 0)
+    assert abs(elements.mass(f) - z * elements.ELECTRON - float(r["monoisotopic_mass"])) < 5e-7      # an ion's mass has its electrons taken off
     assert heavy_atoms(r["smiles"]) == collections.Counter({k: v for k, v in f.items() if k != "H"})
     tags = [t for t in r["classes"].split("|") if t]
     assert {t.split(":")[0] for t in tags} <= KEYS
@@ -95,3 +96,18 @@ def test_the_generator_gives_the_file_in_the_repo():
 def test_the_accepted_abbreviations_are_all_in_use():
     shown = {r["name"] for r in CAT if not re.search(r"[a-z]{4}", r["name"])}
     assert shown == set(lines("catalogue_abbreviations.txt"))
+
+
+IONS = {"diquat": 2, "paraquat": 2, "chlormequat": 1, "mepiquat": 1, "difenzoquat": 1, "dodine": 1, "trimethylsulfonium": 1, "didecyldimethylammonium": 1,
+        "benzododecinium": 1, "myristalkonium": 1}
+
+
+def test_a_cation_is_listed_as_the_ion_with_its_own_adduct():
+    by_name = {r["name"]: r for r in CAT}
+    for name, z in IONS.items():
+        r = by_name[name]
+        assert int(r["charge"]) == z and r["adducts"] == ("[M]+" if z == 1 else "[M]2+"), name
+        assert re.search(r"\+", r["smiles"]) and "." not in r["smiles"], name      # the ion itself, not a salt
+        assert not re.search(r"[+-]\d*$", r["molecular_formula"]), "the charge has its own column"
+    assert {r["name"] for r in CAT if r["charge"]} == set(IONS)              # no other record is charged
+    assert [r["name"] for r in ENV if r["charge"]] == list(IONS)

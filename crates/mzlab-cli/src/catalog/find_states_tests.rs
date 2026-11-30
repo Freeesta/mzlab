@@ -14,6 +14,10 @@ const TASKS: &[(&str, &str)] = &[
         "peak table",
     ),
     ("S/N and state of every peak", "peak table"),
+    (
+        "which value states did the calibration accept",
+        "quant.curve",
+    ),
 ];
 
 #[test]

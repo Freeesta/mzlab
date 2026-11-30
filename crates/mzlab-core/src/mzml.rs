@@ -4,6 +4,7 @@
 
 use crate::mzmlarray::{decode_array, Inflate, Want};
 mod build;
+pub(crate) use build::trace;
 pub(crate) mod help;
 mod peaks;
 #[cfg(test)]
@@ -213,27 +214,52 @@ fn finish_spectrum(s: Spec, inf: &mut Inflate) -> Result<(Spectrum, Option<Mobil
     peaks::assemble(s, p)
 }
 
-fn finish_chromatogram(c: Chrom, inf: &mut Inflate) -> Result<Chromatogram> {
+/// The (time in minutes, intensity) of a chromatogram's arrays, for the parse and for the index reader (`mzmlhead`) alike: the time and the intensity
+/// array (the first other array when there is no intensity one), each with its own number type and zlib flag, the time in its own unit. Arrays
+/// of different lengths are a damaged file (`err.file.mzmlLengths`), never cut to the shorter; `limit` caps the values an array may inflate to.
+/// Without `with_y` only the time array is decoded (the intensity comes back empty and is not compared).
+fn trace_points(
+    id: &str,
+    index: usize,
+    limit: usize,
+    arrays: &[Array],
+    with_y: bool,
+    inf: &mut Inflate,
+) -> Result<(Vec<f64>, Vec<f64>)> {
     let (mut t, mut y) = (Vec::new(), Vec::new());
     let mut minutes = 1.0;
-    for a in &c.arrays {
+    let mut found = false;
+    for a in arrays {
         match a.kind {
             ArrayKind::Time => {
-                t = decode_array(a.num, a.zlib, &a.text, c.len, inf, Want::F64)?.0;
+                t = decode_array(a.num, a.zlib, &a.text, limit, inf, Want::F64)?.0;
                 minutes = a.minutes;
             }
-            ArrayKind::Intensity => {
-                y = decode_array(a.num, a.zlib, &a.text, c.len, inf, Want::F64)?.0
+            ArrayKind::Intensity if with_y => {
+                y = decode_array(a.num, a.zlib, &a.text, limit, inf, Want::F64)?.0;
+                found = true;
             }
             _ => {}
         }
     }
-    if t.len() != y.len() {
-        return Err(lengths(&c.id, c.index, t.len(), y.len()));
+    if !found
+        && with_y
+        && let Some(a) = arrays.iter().find(|a| a.kind == ArrayKind::Other)
+    {
+        y = decode_array(a.num, a.zlib, &a.text, limit, inf, Want::F64)?.0;
+    }
+    if with_y && t.len() != y.len() {
+        return Err(lengths(id, index, t.len(), y.len()));
     }
     if minutes != 1.0 {
         t.iter_mut().for_each(|v| *v *= minutes);
     }
+    crate::mzmlarray::finite_points(id, &t, &y)?;
+    Ok((t, y))
+}
+
+fn finish_chromatogram(c: Chrom, inf: &mut Inflate) -> Result<Chromatogram> {
+    let (t, y) = trace_points(&c.id, c.index, c.len, &c.arrays, true, inf)?;
     let kind = match c.id.as_str() {
         s if s == "TIC" || s.starts_with("TIC ") => ChromKind::Tic,
         s if s == "BPC" || s.starts_with("BPC ") => ChromKind::Bpc,
@@ -255,7 +281,6 @@ fn finish_chromatogram(c: Chrom, inf: &mut Inflate) -> Result<Chromatogram> {
     } else {
         (None, None)
     };
-    crate::mzmlarray::finite_points(&c.id, &t, &y)?;
     Ok(Chromatogram {
         index: c.index,
         id: c.id,

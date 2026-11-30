@@ -266,16 +266,7 @@ fn usage(key: &'static str, params: &[(&'static str, String)]) -> Outcome {
 
 /// `a` and `b` name one file once symlinks and `..` are resolved (a file that is not there yet is its folder plus its name).
 pub(crate) fn same_file(a: &str, b: &str) -> bool {
-    let real = |p: &str| {
-        let path = Path::new(p);
-        path.canonicalize().ok().or_else(|| {
-            let dir = path
-                .parent()
-                .filter(|d| !d.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            Some(dir.canonicalize().ok()?.join(path.file_name()?))
-        })
-    };
+    let real = |p: &str| crate::out_guard::resolve(Path::new(p));
     matches!((real(a), real(b)), (Some(x), Some(y)) if x == y)
 }
 
