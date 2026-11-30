@@ -4,6 +4,7 @@
 //! window source of every row. Bytes in, bytes out: `flow run` and the browser module call `suspects_table`, so the files are the same.
 
 use crate::rowident::adduct_names;
+use crate::sortc::SortC;
 use crate::store::{write_table_like, Origin};
 use crate::table::{Aligned, RowQ};
 use mzlab_core::error::{Error, Result};
@@ -94,7 +95,7 @@ pub fn suspects_table(params: &[(String, Value)], registry: &[u8]) -> Result<Vec
     }
     // the order that defines the row ids: m/z, then RT, then the hypothesis id (the registry order)
     let mid = |r: &Row| (r.window.0 + r.window.1) / 2.0;
-    rows.sort_by(|a, b| {
+    rows.sortc_by(|a, b| {
         a.mz.total_cmp(&b.mz)
             .then(mid(a).total_cmp(&mid(b)))
             .then(a.id.cmp(&b.id))
