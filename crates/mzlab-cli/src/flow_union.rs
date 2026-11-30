@@ -12,7 +12,10 @@ use mzlab_core::step::DataType;
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
     ("features.union", Exec::Made(union_job)),
     ("features.pair", Exec::Made(pair::pair_job)),
-    ("tp.suspects", Exec::File("table", crate::flow_generate::suspects_job)),
+    (
+        "tp.suspects",
+        Exec::File("table", crate::flow_generate::suspects_job),
+    ),
 ];
 
 fn union_job(r: &FileRunner, job: &Job) -> Result<Made> {

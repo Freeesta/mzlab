@@ -91,7 +91,13 @@ fn block_a_and_b(run: &Path) {
 
 /// C: the hypotheses of the parent, their link to the table, the filter that keeps a view, the LR dig with the parent's rate per condition.
 fn block_c(run: &Path) {
-    for f in ["gen.json", "flt.json", "lnk.mzfeat", "sus.mzfeat", "dig.json"] {
+    for f in [
+        "gen.json",
+        "flt.json",
+        "lnk.mzfeat",
+        "sus.mzfeat",
+        "dig.json",
+    ] {
         assert!(run.join(f).exists(), "{f} is written");
     }
     let dig = json(&run.join("dig.json"));
@@ -122,7 +128,9 @@ fn union_and_kinetics(run: &Path) {
         .collect();
     assert!(origins.contains("gap.mzfeat"), "A targets: {origins:?}");
     assert!(origins.contains("sus.mzfeat"), "C targets: {origins:?}");
-    assert!(origins.iter().all(|o| o.split('+').all(|s| s == "gap.mzfeat" || s == "sus.mzfeat")));
+    assert!(origins
+        .iter()
+        .all(|o| o.split('+').all(|s| s == "gap.mzfeat" || s == "sus.mzfeat")));
     let qt = String::from_utf8(bytes(&run.join("qt.csv"))).unwrap();
     assert_eq!(
         qt.lines().count() as u64,
