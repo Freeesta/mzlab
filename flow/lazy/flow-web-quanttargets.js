@@ -12,10 +12,27 @@
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
   /** an error of a .wasm ({error_key, params} as text) as the page's {key, params} @param {any} e */
   const asError = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return j && j.error_key ? Object.assign(new Error(j.error_key), { key: j.error_key, params: j.params || {} }) : e; };
-  /** the words of the warnings and of the hints (`--offset auto`, `--rt-ref auto`: what the data point at) of the step on its card, none when it has none @param {any} x @param {any} inst @param {string[] | undefined} w @param {{key: string, params?: any}[] | undefined} hints */
-  const note = (x, inst, w, hints) => {
-    const t = (w || []).map(k => F.message({ key: k, params: {} })).concat((hints || []).map((/** @type {any} */ h) => F.message({ key: h.key, params: h.params || {} })));
-    if (t.length) x.notes.set(inst.id, t.join(" ")); else x.notes.delete(inst.id);
+  /** one line per file and polarity of the ion scale the log of the step holds (`files[].ion_scale`: the factor, its source and scan type, or none), none without `ions`; pure, so a Node check feeds it a log @param {string | undefined} log @param {(m: {key: string, params: any}) => string} say */
+  const ionLines = (log, say) => {
+    let j = null; try { j = JSON.parse(String(log)); } catch (_) { /* no log */ }
+    const out = [];
+    for (const f of (j && j.files) || []) for (const s of f.ion_scale || []) {
+      const k = s.ion_scale;
+      out.push(say(k ? { key: "note.quant.targets.ionScale", params: { file: f.file, polarity: s.polarity, factor: k.ions_per_cps, source: k.source, scan_type: k.scan_type } }
+        : { key: "note.quant.targets.ionScaleNone", params: { file: f.file, polarity: s.polarity } }));
+    }
+    return out;
+  };
+  /** the text of a catalog key (the warnings, hints and ion lines of this step are `lang/` keys the Rust and this file name; `F.message` knows only the table of the Flow page) @param {{key: string, params?: any}} m */
+  const say = m => {
+    const I = /** @type {any} */ (globalThis).I18N, s = I && I.t ? I.t(m.key, m.params || {}) : "";
+    return s && s !== m.key ? s : F.message({ key: m.key, params: m.params || {} });
+  };
+  /** the words of the warnings and of the hints (`--offset auto`, `--rt-ref auto`: what the data point at) of the step on its card, then one line per file and polarity of the ion scale; none when it has none @param {any} x @param {any} inst @param {string[] | undefined} w @param {{key: string, params?: any}[] | undefined} hints @param {string} [log] the log text */
+  const note = (x, inst, w, hints, log) => {
+    const t = (w || []).map(k => say({ key: k })).concat((hints || []).map((/** @type {any} */ h) => say(h)));
+    const text = [t.join(" "), ...ionLines(log, say)].filter(Boolean).join("\n");
+    if (text) x.notes.set(inst.id, text); else x.notes.delete(inst.id);
   };
 
   /** the text on port `port`: a file of the plan, or the text an earlier step kept (null when neither is there) @param {any} x @param {any} inst @param {string} port */
@@ -43,7 +60,7 @@
       await F.webMsn.keep(r.name, r.text); await F.webMsn.keep(r.logName, r.log);
       x.files.set(inst.id, { id: inst.id, name: r.name, text: r.text }); x.files.set(inst.id + ".log", { id: inst.id, name: r.logName, text: r.log });
     };
-    if (hit && hitLog) { await keepBoth({ ...hit, logName: hitLog.name, log: hitLog.text }); note(x, inst, hit.warnings, hit.hints); await x.call("cached", { job: j }); return {}; }
+    if (hit && hitLog) { await keepBoth({ ...hit, logName: hitLog.name, log: hitLog.text }); note(x, inst, hit.warnings, hit.hints, hitLog.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     // the ion scale is its own module: the engine of the ions is loaded only by the runs that turn them on (`quantions`), the others keep the smaller `quanttargets`
@@ -56,10 +73,10 @@
       const warnings = out.warnings || [], hints = out.hints || [], r = { name: inst.id + ".csv", text: out.text, logName: inst.id + ".log.json", log: out.log };
       await keepBoth(r);
       await J().remember(p, key, { name: r.name, text: r.text, warnings, hints }); await J().remember(p, key + "-log", { name: r.logName, text: r.log });
-      note(x, inst, warnings, hints);
+      note(x, inst, warnings, hints, r.log);
       await x.call("finished", { job: j, result: warnings.length ? { ms: performance.now() - t0, warnings } : { ms: performance.now() - t0 } });
     });
   };
 
-  F.webQuantTargets = { run, STEPS };
+  F.webQuantTargets = { run, STEPS, ionLines };
 })();

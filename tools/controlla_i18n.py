@@ -165,7 +165,7 @@ KEY_LITERAL = re.compile(r"""["'`]([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)["'`]"""
 def used_keys(catalog_keys: set[str] = frozenset()) -> tuple[dict[str, set[str]], set[str]]:
     keys: dict[str, set[str]] = {}
     prefixes: set[str] = set()
-    extra = sorted((ROOT / "TP_Mine" / "js").glob("*.js")) + sorted((ROOT / "TP_Mine" / "files").glob("*.js")) + [ROOT / "flow" / "lazy" / "flow-views-pair.js"]      # mzFinder shows its worker messages through the catalogs; the Pair view is the one Flow file with catalog keys
+    extra = sorted((ROOT / "TP_Mine" / "js").glob("*.js")) + sorted((ROOT / "TP_Mine" / "files").glob("*.js")) + sorted((ROOT / "flow").rglob("*.js"))      # mzFinder shows its worker messages through the catalogs; the Flow files (the Pair view, the quant.targets card) read catalog keys of their own
     for p in source_files((".js", ".html", ".py")) + extra:
         rel = p.relative_to(ROOT).as_posix()
         text = p.read_text(encoding="utf-8", errors="replace")
