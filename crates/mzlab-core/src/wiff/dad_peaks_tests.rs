@@ -91,4 +91,8 @@ fn a_one_point_spike_does_not_hide_the_peaks_of_the_trace() {
     let p = uv_peaks(&d, &PeakOpts::default()).unwrap();
     assert_eq!(p.len(), 2, "{p:?}");
     assert!((p[0].rt_min - 2.0).abs() < 0.03 && (p[1].rt_min - 5.0).abs() < 0.03);
+    // the skipped spike is counted, and a trace without one counts none
+    assert_eq!(uv_peaks_counted(&d, &PeakOpts::default()).unwrap().1, 1);
+    let clean = run(&[(2.0, 254.0, 120.0), (5.0, 280.0, 300.0)]);
+    assert_eq!(uv_peaks_counted(&clean, &PeakOpts::default()).unwrap().1, 0);
 }
