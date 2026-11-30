@@ -21,6 +21,8 @@ pub const CARBON_K: f64 = 2.0;
 pub const M2_RATIO: f64 = 0.2;
 pub const M2_K: f64 = 3.0;
 pub const MIN_R: f64 = 0.8;
+/// The spill-over rule of the +1 bin (`spillrule`): the band of N1/N0 and the least correlation of M+1 with M.
+pub use crate::spillrule::{ISO_MIN_CORR, SPILL_MAX, SPILL_MIN};
 /// The adduct taken when a formula comes without one.
 pub const DEFAULT_ADDUCT: &str = "[M+H]+";
 
@@ -35,6 +37,9 @@ pub struct Params {
     pub m2_ratio: f64,
     pub m2_k: f64,
     pub min_r: f64,
+    pub spill_min: f64,
+    pub spill_max: f64,
+    pub iso_min_corr: f64,
     pub x: rawxic::Thresholds,
 }
 
@@ -49,6 +54,9 @@ impl Default for Params {
             m2_ratio: M2_RATIO,
             m2_k: M2_K,
             min_r: MIN_R,
+            spill_min: SPILL_MIN,
+            spill_max: SPILL_MAX,
+            iso_min_corr: ISO_MIN_CORR,
             x: rawxic::Thresholds::default(),
         }
     }
@@ -142,6 +150,9 @@ fn params_of(q: &Query) -> Result<Params> {
         m2_ratio: r("m2_ratio", d.m2_ratio, 0.0, 1e3)?,
         m2_k: r("m2_k", d.m2_k, 0.0, 1e3)?,
         min_r: r("min_r", d.min_r, -1.0, 1.0)?,
+        spill_min: r("spill_min", d.spill_min, 0.0, 1e3)?,
+        spill_max: r("spill_max", d.spill_max, 0.0, 1e3)?,
+        iso_min_corr: r("iso_min_corr", d.iso_min_corr, -1.0, 1.0)?,
         x: rawxic::Thresholds {
             min_sn: r("min_sn", d.x.min_sn, 0.0, 1e6)?,
             min_points: count(q, "min_points", d.x.min_points)?,
@@ -169,7 +180,7 @@ pub struct Ask {
 
 impl Ask {
     /// `mz=M&rt=A,B[&formula=F][&adduct=A][&bin=nominal][&ms_level=N][&mz_offset=TEXT][&min_counts=..&z_ok=..&z_bad=..&c13_pct=..&carbon_k=..&m2_ratio=..&m2_k=..
-    /// &min_r=..&min_sn=..&min_points=..&alpha=..&side_min=..&gap_min=..][&figure=1]`; a value out of its range is refused, so is a formula the catalogue cannot read.
+    /// &min_r=..&spill_min=..&spill_max=..&iso_min_corr=..&min_sn=..&min_points=..&alpha=..&side_min=..&gap_min=..][&figure=1]`; a value out of its range is refused, so is a formula the catalogue cannot read.
     pub fn of(q: &Query) -> Result<Ask> {
         let mz = match num(q, "mz")? {
             Some(x) if x > 0.0 => x,
@@ -202,10 +213,13 @@ impl Ask {
         })
     }
 
-    /// `z_ok` must be under `z_bad`: a ratio cannot be consistent and inconsistent at once.
+    /// `z_ok` must be under `z_bad` (a ratio cannot be consistent and inconsistent at once) and `spill_min` under `spill_max` (an empty band).
     fn check(&self) -> Result<()> {
         if self.p.z_ok > self.p.z_bad {
             return Err(bad("z_ok", &self.p.z_ok.to_string()));
+        }
+        if self.p.spill_min > self.p.spill_max {
+            return Err(bad("spill_min", &self.p.spill_min.to_string()));
         }
         Ok(())
     }
@@ -280,6 +294,9 @@ impl<R: ReadAt> Routes<R> {
     }
 }
 
+#[cfg(test)]
+#[path = "rawiso_spill_tests.rs"]
+mod spill_tests;
 #[cfg(test)]
 #[path = "rawiso_tests.rs"]
 pub(crate) mod tests;

@@ -11,6 +11,7 @@ mod ident_annot;
 mod ident_formula;
 mod ident_screen;
 mod ident_spectra;
+mod inclusion;
 mod moiety;
 mod pair;
 pub use ident_spectra::table_match;
@@ -75,7 +76,7 @@ pub fn registry() -> Vec<Step> {
         stats::plausible(),
         detect::ms2_link(),
         table::export_csv(),
-        table::export_inclusion(),
+        inclusion::export_inclusion(),
         table::export_mztab(),
     ]);
     all

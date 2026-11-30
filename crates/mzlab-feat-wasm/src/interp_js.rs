@@ -155,13 +155,31 @@ pub fn tp_position(
 }
 
 /// `export.inclusion` in the browser: the inclusion list of `products` (a JSON list, or the bytes of the `.mzfeat` of `tp.link`) under the step's parameters merged with its defaults;
-/// an empty `adducts` takes the default of the polarity of the products (`mzlab_feat::export_inclusion_tp`, the function `flow run` calls).
+/// an empty `adducts` takes the default of the polarity of the products (`mzlab_feat::export_inclusion_tp`, the function `flow run` calls); a `table` and its
+/// `samples` (both empty = none) add the contaminant columns.
 #[wasm_bindgen]
-pub fn flow_inclusion(params: &str, products: &[u8]) -> std::result::Result<String, JsValue> {
+pub fn flow_inclusion(
+    params: &str,
+    products: &[u8],
+    table: &[u8],
+    samples: &[u8],
+) -> std::result::Result<String, JsValue> {
+    use mzlab_feat::export_inclusion_tp::BlankArgs;
     let set = getter(params)?;
     let adducts = set.get("adducts").and_then(Value::str);
     let half = set.get("rt_window").and_then(Value::f64).unwrap_or(0.5);
-    mzlab_feat::export_inclusion_tp::inclusion_csv_of(products, adducts, half).map_err(js_err)
+    // An empty table = no blank check (the plain list), the same rule as the optional ports of the step.
+    let blank = (!table.is_empty() || !samples.is_empty()).then(|| BlankArgs {
+        table,
+        samples,
+        fold: set
+            .get("blank_fold")
+            .and_then(Value::f64)
+            .unwrap_or(mzlab_feat::contaminant::DEFAULT_FOLD),
+        tol: set.get("blank_tol").and_then(Value::f64).unwrap_or(0.0),
+    });
+    mzlab_feat::export_inclusion_tp::inclusion_csv_of(products, adducts, half, blank)
+        .map_err(js_err)
 }
 
 /// `structure.render` in the browser: `drawings/1` of the `sites/1` file over the parent file (`mzlab_feat::interp::redraw::render_text`, the function

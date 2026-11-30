@@ -5,7 +5,8 @@ use mzlab_core::elements::{self, parse_formula};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 
-use crate::export_inclusion::{adduct_shifts, inclusion_expected_by, Expected};
+use crate::contaminant::Check;
+use crate::export_inclusion::{adduct_shifts, inclusion_expected_flagged, Expected};
 use crate::interp::store;
 use crate::store_read::{read_table_from, Slice};
 use crate::tp::{NO_PARENT, ST_TP};
@@ -102,15 +103,30 @@ fn from_mzfeat(bytes: &[u8]) -> Result<(Vec<Expected>, bool)> {
     Ok((list, negative))
 }
 
-/// The CSV of the inclusion list from `products` (see `products_of`), the adducts (`None` or empty = the default of the polarity) and the half window of RT in minutes.
+/// The blank check of the list: the feature table (`.mzfeat`) and its `samples/1`, the blank fold under which an ion is a contaminant and the m/z
+/// tolerance (0 = automatic, positive = ppm, negative = Da).
+pub struct BlankArgs<'a> {
+    pub table: &'a [u8],
+    pub samples: &'a [u8],
+    pub fold: f64,
+    pub tol: f64,
+}
+
+/// The CSV of the inclusion list from `products` (see `products_of`), the adducts (`None` or empty = the default of the polarity), the half window of RT in
+/// minutes and, with a table, the contaminant columns of `contaminant::Check`.
 pub fn inclusion_csv_of(
     products: &[u8],
     adducts: Option<&str>,
     half_window: f64,
+    blank: Option<BlankArgs>,
 ) -> Result<String> {
     let (list, negative) = products_of(products)?;
     let adducts = adducts
         .filter(|a| !a.trim().is_empty())
         .unwrap_or_else(|| default_adduct(negative));
-    inclusion_expected_by(&list, &adduct_shifts(adducts)?, half_window)
+    let check = match blank {
+        Some(b) => Some(Check::new(b.table, b.samples, b.fold, b.tol)?),
+        None => None,
+    };
+    inclusion_expected_flagged(&list, &adduct_shifts(adducts)?, half_window, check.as_ref())
 }

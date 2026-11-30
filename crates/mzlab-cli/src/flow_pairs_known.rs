@@ -42,6 +42,10 @@ const BY_FORMAT: &[&str] = &[
 /// only, never the rows of a table, so these stay check-OK and must fail at run with that key: the run, not the check, is where they are caught.
 const BY_DATA: &[(&str, &str)] = &[
     (
+        "export.inclusion.table <- table of one sample",
+        "error.badSamples",
+    ),
+    (
         "export.mztab.table <- table of one sample",
         "error.badSamples",
     ),

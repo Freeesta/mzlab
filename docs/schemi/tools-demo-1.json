@@ -540,7 +540,7 @@
           {
             "properties":{
               "step":{"const":"export.inclusion@1"},
-              "name":{"enum":["adducts","rt_window"]},
+              "name":{"enum":["adducts","rt_window","blank_fold","blank_tol"]},
               "value":{
                 "anyOf":[
                   {
@@ -552,6 +552,17 @@
                     "minimum":0,
                     "default":0.5,
                     "description":"Each row spans the expected RT of the product plus and minus this; the start is never below 0"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":3,
+                    "description":"With a table and its samples wired: an ion whose best sample area is under this many times its mean blank area is marked contaminant=yes; no row is removed"
+                  },
+                  {
+                    "type":"number",
+                    "default":0,
+                    "description":"m/z tolerance that matches an ion to a table row: ppm, negative = Da; 0 = 10 ppm, or 0.5 Da for a unit-resolution table"
                   }
                 ]
               }

@@ -156,6 +156,7 @@
   "warn.raw.isotopes.formulaMismatch": "raw isotopes warning: the formula's ion is more than half a mass away from --mz; {file} = the file, {mz} = the mass asked, {formula_mz} = the mass of the formula's ion.",
   "warn.raw.isotopes.interference": "raw isotopes warning: M+1 is not correlated with M over the peak; {file} = the file, {r} = the correlation, {min_r} = the least accepted.",
   "warn.raw.isotopes.noExpected": "raw isotopes warning: the formula gives no expected M; {file} = the file, {formula} = the formula.",
+  "warn.raw.isotopes.spillover": "raw isotopes warning: the +1 bin is instrument spill-over; {file} = the file, {ratio} = N1/N0, {spill_min} and {spill_max} = the band, {r} = the correlation of M+1 with M.",
   "warn.raw.isotopes.noPeak": "raw isotopes warning: no peak of M inside the window; {file} = the file.",
   "warn.raw.oneSide": "raw scan warning: the window has scans on one side only; {file} = the file, {side} = the side that has scans (left, right, or none for neither).",
   "err.spec.fill": "Usage error of spectrum get --sum --fill-ms and of api/specsum: the fill time is not a positive number (no placeholder: the route does not carry the value).",
