@@ -144,7 +144,10 @@ fn the_generations_are_logged_and_capped_by_parameters() {
     let d = dir("gen");
     std::fs::write(d.join("parent.txt"), format!("{FORMULA}\n")).unwrap();
     let plain = run(&d, "{}").unwrap();
-    assert!(!plain.contains("\"generations\""), "default bytes carry no block");
+    assert!(
+        !plain.contains("\"generations\""),
+        "default bytes carry no block"
+    );
     let log = run(&d, r#"{"max_steps":3,"generation_log":true}"#).unwrap();
     let p = HypoParams {
         max_steps: 3,
@@ -170,7 +173,17 @@ fn a_rule_file_replaces_the_bundled_rules() {
     assert!(got.contains("\"profile\":\"mine\",\"max_per_generation\":0,\"rules_skipped\":0,\"rules\":[\"my_oxidation\"]"), "{got}");
     // +O, +2O, +3O of the parent: one formula per generation
     assert!(got.contains("{\"generation\":1,\"formed\":1,\"cut\":0},{\"generation\":2,\"formed\":1,\"cut\":0},{\"generation\":3,\"formed\":1,\"cut\":0}"), "{got}");
-    assert_eq!(got, engine_with(own.as_bytes(), &HypoParams { max_steps: 3, generation_log: true, ..HypoParams::default() }));
+    assert_eq!(
+        got,
+        engine_with(
+            own.as_bytes(),
+            &HypoParams {
+                max_steps: 3,
+                generation_log: true,
+                ..HypoParams::default()
+            }
+        )
+    );
     // a file that is not a rule file is refused with the engine's error
     std::fs::write(d.join("my_rules.json"), "{}").unwrap();
     assert!(run_rules(&d, "{}").is_err());
