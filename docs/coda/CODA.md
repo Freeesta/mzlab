@@ -28,6 +28,7 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | PAGES-GATE-NO-RUN | `docs/coda/prompt/PAGES-GATE-NO-RUN.md` | - | audit C: the deploy gate closed on a green commit ("no push run") |
 | AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
 | NUMPRESS-PARAM-GROUPS | `docs/coda/prompt/NUMPRESS-PARAM-GROUPS.md` | - | S1: a numpress mzML loses MS level, polarity and precision that live in a param group |
+| MZML-DAD-TERMS | `docs/coda/prompt/MZML-DAD-TERMS.md` | - | S1: the optical rows and the trace unit of an mzML still search `accession="..."` in the raw text (param groups, single quotes) |
 | AGILENT-CAL-ORDINAL | `docs/coda/prompt/AGILENT-CAL-ORDINAL.md` | - | S1: Agilent Q-TOF, every scan after a dropped record takes the mass calibration of the scan before |
 | SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
 | CLI-OUT-INPUT-GUARD | `docs/coda/prompt/CLI-OUT-INPUT-GUARD.md` | - | S1: `--out` equal to an input overwrites the data file at exit 0; write through temp and rename |
