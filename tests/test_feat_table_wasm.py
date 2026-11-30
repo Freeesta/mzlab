@@ -144,7 +144,7 @@ def test_cli_table_row_set_gives_the_bytes_of_the_app_and_of_the_wasm(built):
         out = root / f"{name}-set"
         out.mkdir()
         run(*cmd, str(out), *args)
-        outs[name] = tuple((out / f).read_text() for f in ("row_traces_set.json", "row_traces_all.json"))
+        outs[name] = tuple((out / f).read_text() for f in ("row_traces_set.mztraces", "row_traces_all.mztraces"))
     assert outs["nat"] == outs["wasm"]
     some, everything = outs["nat"]
     flags = ["--samples", str(root / "samples.json"), "--traces", "--index", str(Path(idx[0]).parent)]

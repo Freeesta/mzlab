@@ -108,8 +108,8 @@ fn sets(
     open: impl Fn(usize) -> mzlab_core::error::Result<Index<File>> + Copy,
 ) -> Vec<(&'static str, String)> {
     let ids: [(&str, Vec<u32>); 2] = [
-        ("row_traces_set.json", vec![3, 1, 2]),
-        ("row_traces_all.json", vec![]),
+        ("row_traces_set.mztraces", vec![3, 1, 2]),
+        ("row_traces_all.mztraces", vec![]),
     ];
     ids.into_iter()
         .map(|(name, ids)| {
