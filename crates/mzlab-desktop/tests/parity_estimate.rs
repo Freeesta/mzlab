@@ -27,6 +27,22 @@ fn nominal_file(name: &str, hint: bool, k: f64) -> Value {
     f
 }
 
+/// `file` of a series with the `anchors` the RT drift is measured on: the same eight ions, each file `shift` minutes later than the first.
+fn drift_file(name: &str, axis: &str, shift: f64, ions: usize) -> Value {
+    let mut f = file(name, axis, 1, 1.0);
+    let anchors: Vec<Value> = (0..ions)
+        .map(|k| {
+            json!([
+                150.0912 + 31.0312 * k as f64,
+                2.0 + k as f64 + shift,
+                1.0e6 - 5.0e4 * k as f64
+            ])
+        })
+        .collect();
+    f["anchors"] = Value::Array(anchors);
+    f
+}
+
 fn plan() -> Value {
     json!({"format":"mzflow/2","steps":[
         {"id":"det","step":"features.detect@1","params":{"min_height":5000}},
@@ -53,6 +69,21 @@ fn bodies() -> Vec<String> {
     let none: Vec<Value> = (0..3)
         .map(|i| nominal_file(&format!("t{i}.mzML"), false, 1.0))
         .collect();
+    let moving: Vec<Value> = [0.0, 0.3, 0.6]
+        .iter()
+        .enumerate()
+        .map(|(i, d)| drift_file(&format!("d{i}.mzML"), "ppm", *d, 8))
+        .collect();
+    let steady: Vec<Value> = [0.0, 0.02, -0.03]
+        .iter()
+        .enumerate()
+        .map(|(i, d)| drift_file(&format!("q{i}.mzML"), "Da", *d, 8))
+        .collect();
+    let few = vec![
+        drift_file("f0.mzML", "ppm", 0.0, 8),
+        drift_file("f1.mzML", "ppm", 0.5, 2),
+    ];
+    let wplan = json!({"format":"mzflow/2","steps":[{"id":"u","step":"features.union@1"},{"id":"al","step":"features.align@1","params":{"rt_warp":"loess"}}]});
     let mut all: Vec<String> = vec![
         json!({"files": three, "plan": plan()}),
         json!({"files": three, "plan": null}),
@@ -65,6 +96,12 @@ fn bodies() -> Vec<String> {
         json!({"files": seen, "plan": plan()}),
         json!({"files": seen, "plan": null}),
         json!({"files": none, "plan": plan()}),
+        // the RT drift: files that move (with a plan, without one, with the request's own limits), a steady series and a file with too few anchors
+        json!({"files": moving, "plan": wplan}),
+        json!({"files": moving, "plan": null}),
+        json!({"files": moving, "plan": null, "drift": {"min": 0.5, "search": 0.7}}),
+        json!({"files": steady, "plan": plan()}),
+        json!({"files": few, "plan": null}),
     ]
     .into_iter()
     .map(|v| v.to_string())
@@ -94,7 +131,11 @@ fn the_app_gives_the_answer_of_the_core_and_the_same_error_keys() {
         assert_eq!(on_app(&st, &body), core, "{}", &body[..body.len().min(60)]);
         ok += core.is_ok() as usize;
     }
-    assert_eq!(ok, bodies().len() - 3, "ten answers and three errors");
+    assert_eq!(
+        ok,
+        bodies().len() - 3,
+        "every body but the last three is answered"
+    );
 }
 
 #[test]
@@ -182,4 +223,35 @@ fn the_nominal_hint_is_named_where_files_show_it_and_never_among_the_proposals()
     let body = json!({"files": none, "plan": null}).to_string();
     let doc: Value = serde_json::from_str(&on_app(&st, &body).unwrap()).unwrap();
     assert!(doc["hints"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn the_drift_proposes_piecewise_for_the_instances_of_the_plan_and_only_where_files_move() {
+    let st = State::new();
+    let moving: Vec<Value> = [0.0, 0.3, 0.6]
+        .iter()
+        .enumerate()
+        .map(|(i, d)| drift_file(&format!("d{i}.mzML"), "ppm", *d, 8))
+        .collect();
+    let steady: Vec<Value> = [0.0, 0.02, -0.03]
+        .iter()
+        .enumerate()
+        .map(|(i, d)| drift_file(&format!("q{i}.mzML"), "ppm", *d, 8))
+        .collect();
+    let sets = |files: &[Value]| -> Vec<String> {
+        let body = json!({"files": files, "plan": null}).to_string();
+        let v: Value = serde_json::from_str(&on_app(&st, &body).unwrap()).unwrap();
+        v["params"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|p| p["from"] == "drift")
+            .map(|p| p["set"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(
+        sets(&moving),
+        ["union.rt_warp=piecewise", "align.rt_warp=piecewise"]
+    );
+    assert!(sets(&steady).is_empty());
 }
