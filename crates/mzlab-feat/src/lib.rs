@@ -42,11 +42,10 @@ pub mod famalign;
 pub mod family;
 pub mod famrecord;
 pub mod filters;
-pub mod filters_blank;
-pub mod filters_nts;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod finder_base;
-pub mod flow_compare;
+pub mod filters_blank;
+pub mod filters_nts;
 pub mod flow_drift;
 pub mod flow_export_annot;
 #[cfg(feature = "untargeted")]
@@ -55,19 +54,21 @@ pub mod flow_formula_ms1;
 pub mod flow_formula_ms2;
 #[cfg(feature = "flow_formula")]
 pub mod flow_insilico;
-pub mod flow_kinetic_class;
-mod flow_kinetic_class_cells;
 pub mod flow_level;
 pub mod flow_ms2;
 #[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
 pub mod flow_rtpredict;
+#[cfg(feature = "attributio")]
+pub mod normative;
 pub mod flow_screen_suspects;
+pub mod flow_compare;
+pub mod flow_kinetic_class;
+mod flow_kinetic_class_cells;
 pub mod flow_stat;
 pub mod gapfill;
 pub mod groups;
-mod histbin;
 pub mod hypo;
 pub mod iimn;
 pub mod import;
@@ -88,29 +89,25 @@ pub mod lrscreen_recenter;
 pub mod massacc;
 pub mod methods;
 pub mod mrm;
-pub mod ms2;
-pub mod ms2spec;
 #[cfg(feature = "figura")]
 pub mod msnfigure;
+pub mod ms2;
+pub mod ms2spec;
 pub mod nature;
-pub mod netarcs;
-#[cfg(any(feature = "legacy", feature = "interp"))]
-pub mod network;
 pub mod nominal_hint;
 pub mod norm;
-#[cfg(feature = "attributio")]
-pub mod normative;
+mod histbin;
 pub mod pair;
+pub mod polarity_pair;
+#[cfg(feature = "chem")]
+pub mod parent;
+pub mod parent_formula;
 pub mod params;
 pub mod params_drift;
 pub mod params_height;
 pub mod params_unit;
-#[cfg(feature = "chem")]
-pub mod parent;
-pub mod parent_formula;
 pub mod pipeline;
 mod pipeline_steps;
-pub mod polarity_pair;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod polpair;
 mod post;
@@ -124,9 +121,13 @@ mod recipe_lr;
 pub mod regulatory;
 pub mod report;
 pub mod resolve;
+pub mod netarcs;
+#[cfg(any(feature = "legacy", feature = "interp"))]
+pub mod network;
 pub mod row;
 pub mod rowident;
 pub mod rowmeta;
+pub mod slots;
 pub mod rtmap;
 pub mod rtwarp;
 pub mod runorder;
@@ -135,41 +136,40 @@ pub mod series;
 pub mod series_parent;
 mod slab_cuts;
 pub mod slabs;
-pub mod slots;
 pub mod spill;
-/// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.
-pub use aligned::{evidence_word, EVIDENCE};
 pub use mzlab_core::sortc;
 pub use recipe_lr::NOMINAL_GRID_TOUCH;
+/// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.
+pub use aligned::{evidence_word, EVIDENCE};
 mod chunked;
+pub mod value_state;
 pub mod plausible;
 pub mod stat;
 pub mod steps;
 pub mod store;
 mod store_base;
 mod store_read;
+pub mod tables;
 pub mod suspects;
 pub mod suspects_listings;
 mod sweep;
 pub mod tabcheck;
 pub mod table;
-pub mod tables;
 pub mod target;
 pub mod tp;
 mod tp_block;
+pub mod transitions;
 pub mod trace;
 mod trace_base;
-pub mod trace_estimate;
 mod trace_params;
-mod trace_text;
 mod transf_base;
-pub mod transitions;
+pub mod trace_estimate;
+mod trace_text;
 pub mod union;
 #[cfg(feature = "untargeted")]
 pub mod untargeted;
 pub mod uv_bands;
 pub mod uv_text;
-pub mod value_state;
 pub mod view;
 pub mod view_table;
 pub mod weakfile;
