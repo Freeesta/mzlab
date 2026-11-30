@@ -3,6 +3,8 @@
 
 #[path = "flow_max_gap_tests.rs"]
 mod flow_max_gap_tests;
+#[path = "flow_prov_estimates_tests.rs"]
+mod flow_prov_estimates_tests;
 
 use std::path::{Path, PathBuf};
 

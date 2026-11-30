@@ -45,6 +45,7 @@ fn only_an_activity_with_states_writes_the_member() {
         params: Vec::new(),
         params_sha256: "00".into(),
         estimates: Vec::new(),
+        by_file: Vec::new(),
         files: Vec::new(),
         states: 0,
         used: Vec::new(),

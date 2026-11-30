@@ -39,7 +39,7 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | NORM-UNSCALED-CELLS | `docs/coda/prompt/NORM-UNSCALED-CELLS.md` | - | AUDIT-A S1: a file with no normalisation factor (blank without the internal standard) is written as area 0 and read as a clean blank |
 | PEAK1D-SPIKE-SPAN | `docs/coda/prompt/PEAK1D-SPIKE-SPAN.md` | - | AUDIT-A S1: one spike makes `peak1d::peaks` drop the real peaks of the trace (`chrom.transitions`, DAD peaks) |
 | ROW-TRACES-AXIS | `docs/coda/prompt/ROW-TRACES-AXIS.md` | - | AUDIT-A S1: `table row --traces` uses 5 ppm on a unit-resolution table (empty XIC) and always the positive scans |
-| PROV-FILE-ESTIMATES | `docs/coda/prompt/PROV-FILE-ESTIMATES.md` | - | AUDIT-A S1: `prov/1` records the estimated floor and mass defect of the first file only; the other files used their own |
+| PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | - | needs owner decision: the proof text of a detection estimate changes the bytes of single-file `prov/1` records |
 | MZML-TAG-WHITESPACE | `docs/coda/prompt/MZML-TAG-WHITESPACE.md` | - | S2: a valid mzML with a newline after `<spectrum` is refused; uncapped index-list read |
 | READER-CRAFTED-INPUT | `docs/coda/prompt/READER-CRAFTED-INPUT.md` | - | S2: four panics (Waters, Bruker, mzML, numpress) and an Agilent xsd hang on cut or crafted files; seeds |
 | FLOW-RECORD-ROLES | `docs/coda/prompt/FLOW-RECORD-ROLES.md` | - | S2: `flow record` refuses every run whose plan has a samples, design or library input |

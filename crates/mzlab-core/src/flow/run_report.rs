@@ -45,6 +45,8 @@ pub struct Step {
     pub via: Option<String>,
     /// What a per-file step says of each file (`spectra.centroid`: `via` = `centroided` | `passthrough`, with the estimates), as the prov/1 holds it.
     pub files: Vec<(String, Value)>,
+    /// What each file used where the files did not all use the same value of a parameter or the same preset (`by_file` of the prov/1), name -> one entry per file.
+    pub by_file: Vec<(String, Value)>,
     /// `warn.*` keys of the step.
     pub warnings: Vec<String>,
     pub params_sha256: String,
@@ -91,6 +93,14 @@ fn bump(list: &mut Vec<(String, u32)>, level: &str) {
     }
 }
 
+/// The members of the object under `key`, none when it is absent.
+fn object_of(a: &Value, key: &str) -> Vec<(String, Value)> {
+    match a.get(key) {
+        Some(Value::Obj(o)) => o.clone(),
+        _ => Vec::new(),
+    }
+}
+
 fn passo(name: &str, a: &Value) -> Step {
     let proofs: &[(String, Value)] = match a.get("estimates") {
         Some(Value::Obj(o)) => o,
@@ -129,10 +139,8 @@ fn passo(name: &str, a: &Value) -> Step {
         ms: a.get("ms").and_then(|m| m.f64()).unwrap_or(0.0),
         mem_mb: a.get("mem_mb").and_then(|m| m.f64()),
         via: text(a, "via"),
-        files: match a.get("files") {
-            Some(Value::Obj(o)) => o.clone(),
-            _ => Vec::new(),
-        },
+        files: object_of(a, "files"),
+        by_file: object_of(a, "by_file"),
         warnings: a
             .get("warnings")
             .map(Value::arr)
@@ -326,15 +334,17 @@ fn notes(o: &mut Out, s: &Step) {
     if let (Some(mb), Some(via)) = (s.mem_mb, &s.via) {
         o.raw(",\"mem_mb\":").num(mb).raw(",\"via\":").str(via);
     }
-    if !s.files.is_empty() {
-        o.raw(",\"files\":{");
-        for (j, (name, v)) in s.files.iter().enumerate() {
-            o.raw(if j > 0 { "," } else { "" })
-                .str(name)
-                .raw(":")
-                .raw(&value_text(v));
+    for (key, list) in [("files", &s.files), ("by_file", &s.by_file)] {
+        if !list.is_empty() {
+            o.raw(",\"").raw(key).raw("\":{");
+            for (j, (name, v)) in list.iter().enumerate() {
+                o.raw(if j > 0 { "," } else { "" })
+                    .str(name)
+                    .raw(":")
+                    .raw(&value_text(v));
+            }
+            o.raw("}");
         }
-        o.raw("}");
     }
     if !s.warnings.is_empty() {
         o.raw(",\"warnings\":[");

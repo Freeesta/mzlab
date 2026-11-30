@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::{canonical, parse, plan_order, Job, Plan, Problem, Run};
-use mzlab_core::json::Out;
+use mzlab_core::json::{Out, Value};
 use mzlab_core::step::Step;
 
 use crate::flow::steps;
@@ -255,8 +255,8 @@ fn outputs(o: &mut Out, run: &Run, instance: &str, generated: &[String]) {
 }
 
 /// The `warn.*` keys of an instance and what its per-file jobs said of their files (a partial read: `declared`, `read`, `cause`), as `prov/1` has them;
-/// nothing when it has neither.
-fn noticed(o: &mut Out, warnings: &[String], files: &[(String, mzlab_core::json::Value)]) {
+/// and, where the files of a per-file step used different values, one per file (`by_file`); nothing when it has none of them.
+fn noticed(o: &mut Out, warnings: &[String], (files, by_file): (&[(String, Value)], &[ByFile])) {
     if !warnings.is_empty() {
         o.raw(",\"warnings\":[");
         for (k, w) in warnings.iter().enumerate() {
@@ -276,7 +276,13 @@ fn noticed(o: &mut Out, warnings: &[String], files: &[(String, mzlab_core::json:
         }
         o.raw("}");
     }
+    if !by_file.is_empty() {
+        mzlab_core::flow::by_file_member(o, by_file);
+    }
 }
+
+/// What each file used where the files of a per-file step did not all use the same value (`Activity::by_file`).
+type ByFile = (String, Vec<(String, Value, Value)>);
 
 /// `flowrun/1`: how a run ended. Per instance the status (`ok|cached|error|skipped`), `ms`, the files it wrote with their SHA-256 and its warnings and
 /// notes of files, as `prov/1` has them; the instances that did not run come last.
@@ -309,7 +315,7 @@ pub(crate) fn run_json(code: u8, out: &Path, plan_sha256: &str, run: &Run) -> St
         .num((a.ms * 10.0).round() / 10.0)
         .raw(",\"outputs\":");
         outputs(&mut o, run, &a.instance, &a.generated);
-        noticed(&mut o, &a.warnings, &a.files);
+        noticed(&mut o, &a.warnings, (&a.files, &a.by_file));
         if let Some(e) = &a.error {
             let params: Vec<(&str, String)> = e
                 .params

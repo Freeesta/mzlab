@@ -210,4 +210,4 @@ fn the_nominal_preset_keeps_the_low_mass_products_and_one_row_per_ion() {
 }
 
 #[path = "flow_recipe_tests.rs"]
-mod recipe;
+pub(crate) mod recipe;
