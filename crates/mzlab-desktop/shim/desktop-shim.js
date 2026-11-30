@@ -30,11 +30,10 @@
   window.MZLAB_SAVE_MZML_DIR = () => T.core.invoke("save_mzml_folder");
 
   document.addEventListener("click", async e => {
-    const t = e.target.closest && e.target.closest("#drop, #dropdam");
+    const t = e.target.closest && e.target.closest("#drop");
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    const dam = t.id === "dropdam";
-    deliver(await T.core.invoke("pick_files", { dam }), dam ? "dam" : "data");
+    deliver(await T.core.invoke("pick_files", { dam: false }), "data");
   }, true);
 
   // files dropped on the window arrive as paths (the webview does not give File objects)

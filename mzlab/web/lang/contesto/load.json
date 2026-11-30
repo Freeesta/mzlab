@@ -47,7 +47,6 @@
   "load.note.hashRenamed": "Note of the single notice: a file with # in its name enters with _ in place of #; {from} = name given, {to} = name in the list.",
   "load.note.wiffMethod": "Notice after loading: a .wiff file without .wiff.scan was the source of the mzML files already open (same SHA-1), so only its method was read; {name} = the .wiff, {n} = how many files, {files} = their names.",
   "load.note.gzMemory": "Notice after loading: a .mzML.gz opens the old way (everything decompressed in memory) because the browser has no piecewise OPFS space; {name} = the file, {mb} = MB of the compressed file.",
-  "load.method.drop": "Text of the single field for loading the instrument method; {formats} = list of the formats read today, e.g. «.dam SCIEX».",
   "load.method.chip": "Label of the loaded method (chip with ×); {name} = file name.",
   "load.method.remove": "Accessible name of the × button of the method chip; {name} = file name.",
   "load.dup.one": "Short notice in the loading screen when a file already in the list is chosen again (same name and size). {name} = file name.",

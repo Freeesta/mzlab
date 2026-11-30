@@ -10,7 +10,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz(f) for f in FILES]); pg.wait_for_timeout(1000)
-        pg.set_input_files("#pickdam", str(DAM)); pg.wait_for_timeout(800)
+        pg.set_input_files("#pick", str(DAM)); pg.wait_for_timeout(800)
         assert DAM.name in pg.inner_text("#mlist"), "the .dam is listed on the start screen"
         pg.click("text=Load data"); ready(pg)
         pg.evaluate("E.files.forEach(f=>f.vis=true); redrawAll()")
