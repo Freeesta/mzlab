@@ -10,7 +10,9 @@
     "id",
     "mz",
     "ppm",
+    "window",
     "xic",
+    "polarity",
     "ms1",
     "ms2"
   ],
@@ -26,7 +28,27 @@
     },
     "ppm": {
       "type": "number",
-      "description": "The window of the XIC around the m/z, as asked (default 5)."
+      "description": "The window of the XIC around the m/z, signed as `--ppm` is: ppm if positive, minus Da if negative (default: the window of the table, see `window`)."
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "description": "The window of the XIC, named: the Da of the alignment on a unit-resolution table, 5 ppm on the other, unless `--ppm` asked for another.",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "ppm",
+            "Da"
+          ]
+        }
+      }
     },
     "xic": {
       "type": "array",
@@ -57,6 +79,20 @@
           }
         }
       }
+    },
+    "polarity": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "enum": [
+            1,
+            -1
+          ]
+        }
+      ],
+      "description": "The polarity of the scans the traces come from: the one the table was detected in; a table with no recorded polarity takes the positive scans of a file when it has any, else the negative. null: no file has an MS1 scan of it."
     },
     "ms1": {
       "oneOf": [
