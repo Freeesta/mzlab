@@ -458,7 +458,7 @@ async function drawLines(p) {
 }
 
 // ---- mouse over the chart: vertical line + box with the values; the line also shows in the other panels with an RT axis
-const xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }; const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, hovName = (/** @type {Bag} */ s, /** @type {number} */ n) => oneFile() ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files loaded; else the trace label (the ion if several) or nothing
+const xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }; const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, hovName = (/** @type {Bag} */ s, /** @type {number} */ n) => oneFile() ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
 function hideHover(p) {
   if (p.tip) p.tip.hidden = true; if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null);
   E.panels.forEach(q => { if (q.vl && q !== p) q.vl.hidden = true; });
@@ -468,7 +468,7 @@ function showHover(p, px, py) {
   const h = a.hov(px, py); if (!h) return hideHover(p); putHover(p, h, px, py);
 }
 function putHover(p, h, px, py) {
-  const a = p._a, cv = p.cv, el = p.el;
+  const a = p._a, cv = p.cv;
   if (window.PEAKINFO) PEAKINFO.stick(p, h.stick ? { px: h.px, ...h.stick } : null);
   p.vl.hidden = !!h.novl; p.vl.style.left = cv.offsetLeft + h.px + "px"; p.vl.style.top = cv.offsetTop + M.t + "px"; p.vl.style.height = a.H - M.t - M.b + "px";
   p.tip.hidden = false; p.tip.innerHTML = h.html;
@@ -479,6 +479,7 @@ function putHover(p, h, px, py) {
     if (h.rt < b.x0 || h.rt > b.x1) { q.vl.hidden = true; return; }
     q.vl.hidden = false; q.vl.style.left = q.cv.offsetLeft + b.X(h.rt) + "px"; q.vl.style.top = q.cv.offsetTop + M.t + "px"; q.vl.style.height = b.H - M.t - M.b + "px";
   });
+  window.GUIDA ? GUIDA.put(h.rt) : loadScript("guida.js");
 }
 // ---- zoom: Ctrl/Cmd + wheel (or trackpad pinch) around the cursor; Shift + drag pans
 function clampView(z0, z1, f0, f1) {

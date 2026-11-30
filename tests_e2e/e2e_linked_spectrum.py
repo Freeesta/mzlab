@@ -2,7 +2,7 @@
 was asked for, the «→ n» / «← n» badges say what they link, hovering a badge or the spectrum lights the dashed cursor of the source, and the cursor dot has a
 tooltip naming the spectrum. «Align DAD and mass» adds the delay between the chart time and the DAD time. Synthetic MRM `.wiff` of tools/wiff_dad_mrm.py. With
 MZLAB_SHOTS=<dir> the screenshots (device scale factor 2) are written there. Run from the repo root: python3 tests_e2e/e2e_linked_spectrum.py"""
-# covers: mzlab/web/uv-spettro.js, mzlab/web/pannelli.js, mzlab/web/scroll.js
+# covers: mzlab/web/uv-spettro.js, mzlab/web/pannelli.js, mzlab/web/scroll.js, mzlab/web/guida.js
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +25,22 @@ def load(pg):
     wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=90000); pg.click("text=Load data"); ready(pg)
     wait_for_js(pg, "E.files.length >= 1", timeout=120000); open_kind(pg, "mrm")
     wait_for_js(pg, f"!!{MRM} && !!{MRM}._a", timeout=60000)
+
+def guide_label(pg, at, width):
+    """Hover the MRM chart: the dashed guide shows «Pointer · t min», names itself for screen readers, ignores the pointer and stays inside the panel."""
+    pg.evaluate(f"{MRM}.el.scrollIntoView({{block: 'center'}})"); frames(pg, 3)
+    def probe(rt):
+        x, y = at(rt); pg.mouse.move(x, y); wait_for_js(pg, "!!window.GUIDA", timeout=30000)      # the label script is lazy: loaded by the first hover
+        pg.mouse.move(x + 1, y); frames(pg, 3)
+        return pg.evaluate(f"""(() => {{ const p = {MRM}, v = p.vl, s = v.querySelector('.vlt'); if (!s || v.hidden) return null; const b = s.getBoundingClientRect(), q = p.el.getBoundingClientRect();
+          return {{ t: s.textContent, aria: v.getAttribute('aria-label'), role: v.getAttribute('role'), pe: getComputedStyle(v).pointerEvents, pes: getComputedStyle(s).pointerEvents, l: b.left - q.left, r: q.right - b.right, ov: document.documentElement.scrollWidth - innerWidth, cl: getComputedStyle(p.cl).display }}; }})()""")
+    for rt in (TRUE["a"]["rt"], pg.evaluate(f"{MRM}._a.x1 - ({MRM}._a.x1 - {MRM}._a.x0) * 0.02")):
+        r = probe(rt)
+        assert r and r["t"].startswith("Pointer") and r["t"].endswith(" min") and r["aria"] == r["t"] and r["role"] == "img", r
+        assert r["pe"] == "none" and r["pes"] == "none" and r["l"] >= 0 and r["r"] >= 0 and r["ov"] <= 1, ("the label is click-through and stays inside the panel", r)
+    if SHOTS: pg.screenshot(path=f"{SHOTS}/hover-guide-{width}.png")
+    pg.mouse.move(2, 2); frames(pg, 2)
+    assert pg.evaluate(f"{MRM}.vl.hidden")
 
 def run(width, port):
     r = Run(port=port, wd=f"/tmp/wd_linkedsp{width}")
@@ -75,6 +91,7 @@ def run(width, port):
             if SHOTS: pg.screenshot(path=f"{SHOTS}/linked-spectrum-{width}.png")
             pg.mouse.move(2, 2)
         step(f"{width}px: hovering the badge or the spectrum lights the dashed cursor of the source", light)
+        step(f"{width}px: the hover guide carries a «Pointer · t min» label, click-through, inside the panel", lambda: guide_label(pg, at, width))
         def align():
             pg.evaluate(f"{MRM}.pdaDelay = 0.5; {MRM}.pdaAlign = true; DISP.redraw ? 0 : 0; {UV}.r0 = {UV}.r0; drawSoon({UV}); drawSoon({MRM})"); frames(pg, 4)
             t = pg.evaluate(f"{UV}.leg2.textContent")
