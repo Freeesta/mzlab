@@ -71,6 +71,9 @@ class Ole:
         for s in difat[:n_fat]:
             if s < END:
                 self.fat += struct.unpack(f"<{self.ss // 4}I", self._sector(s))
+        self._load_dir(dir0, mfat0)
+
+    def _load_dir(self, dir0, mfat0):
         raw = self._chain(dir0)
         self.entries = []  # (name, type, left, right, child, start, size)
         for i in range(0, len(raw) - 127, 128):
@@ -99,24 +102,6 @@ class Ole:
             start = self.fat[start] if start < len(self.fat) else END
         return bytes(out if size is None else out[:size])
 
-    def paths(self):
-        """Every stream as (path, entry index); an iterative walk of the red-black tree, bounded by the entry count."""
-        out, todo = [], [(self.entries[0][4], "")] if self.entries else []
-        seen = set()
-        while todo:
-            i, base = todo.pop()
-            if i >= len(self.entries) or i in seen:
-                continue
-            seen.add(i)
-            name, typ, left, right, child, _, _ = self.entries[i]
-            todo += [(left, base), (right, base)]
-            p = f"{base}/{name}" if base else name
-            if typ == 2:
-                out.append((p, i))
-            elif typ == 1:
-                todo.append((child, p))
-        return out
-
     def read(self, i, cap=1 << 20):
         _, _, _, _, _, start, size = self.entries[i]
         size = min(size, cap)
@@ -128,6 +113,25 @@ class Ole:
                 start = self.minifat[start] if start < len(self.minifat) else END
             return bytes(out[:size])
         return self._chain(start, size)
+
+
+def stream_paths(ole):
+    """Every stream as (path, entry index); an iterative walk of the red-black tree, bounded by the entry count."""
+    out, todo = [], [(ole.entries[0][4], "")] if ole.entries else []
+    seen = set()
+    while todo:
+        i, base = todo.pop()
+        if i >= len(ole.entries) or i in seen:
+            continue
+        seen.add(i)
+        name, typ, left, right, child, _, _ = ole.entries[i]
+        todo += [(left, base), (right, base)]
+        p = f"{base}/{name}" if base else name
+        if typ == 2:
+            out.append((p, i))
+        elif typ == 1:
+            todo.append((child, p))
+    return out
 
 
 def shape(path):
@@ -156,10 +160,10 @@ def utf16_tags(b):
     return out
 
 
-class Report:
+class Wiff:
+    """Counters of the Sciex .wiff files."""
+
     def __init__(self):
-        self.kinds = Counts()
-        self.raw_versions = Counts()
         self.wiff = Counts()  # file-level counts
         self.wiff_samples_per_file = Counts()
         self.wiff_exp_per_sample = Counts()
@@ -167,31 +171,13 @@ class Report:
         self.wiff_sizes = collections.defaultdict(set)
         self.wiff_codes = Counts()
         self.wiff_tags = Counts()  # (scan code, parameter id) per experiment
-        self.wiff2 = Counts()
-        self.csv_headers = Counts()
-        self.csv_shape = Counts()
-        self.names = set()  # file and folder names met, for the final guard only; never printed
 
-    # ---- Thermo .raw
-    def thermo(self, path):
-        try:
-            with open(path, "rb") as f:
-                h = f.read(40)
-        except OSError:
-            self.raw_versions.add("unreadable")
-            return
-        if len(h) < 40 or struct.unpack_from("<H", h, 0)[0] != 0xA101 or h[2:20].decode("utf-16le", "replace") != "Finnigan\0":
-            self.raw_versions.add("not a Thermo header")
-            return
-        self.raw_versions.add(f"version {struct.unpack_from('<I', h, 36)[0]}")
-
-    # ---- Sciex .wiff
-    def sciex(self, path):
+    def file(self, path):
         try:
             size = os.path.getsize(path)
             with open(path, "rb") as f:
                 ole = Ole(f, size)
-                paths = ole.paths()
+                paths = stream_paths(ole)
                 self._wiff_walk(ole, paths)
         except (OSError, ValueError, struct.error, IndexError, MemoryError):
             self.wiff.add("could not be read as an OLE2 container")
@@ -238,6 +224,56 @@ class Report:
             for t in sorted(tags):
                 self.wiff_tags.add(f"scan type code {code}: parameter id {t}")
 
+
+def thermo_version(r, path):
+    try:
+        with open(path, "rb") as f:
+            h = f.read(40)
+    except OSError:
+        r.raw_versions.add("unreadable")
+        return
+    if len(h) < 40 or struct.unpack_from("<H", h, 0)[0] != 0xA101 or h[2:20].decode("utf-16le", "replace") != "Finnigan\0":
+        r.raw_versions.add("not a Thermo header")
+        return
+    r.raw_versions.add(f"version {struct.unpack_from('<I', h, 36)[0]}")
+
+
+def delimited_header(r, path):
+    try:
+        with open(path, "rb") as f:
+            head = f.read(65536)
+    except OSError:
+        return
+    bom = head.startswith(b"\xef\xbb\xbf")
+    text = head[3:].decode("utf-8", "replace") if bom else head.decode("utf-8", "replace")
+    line = text.split("\n", 1)[0].rstrip("\r")
+    low = line.lower()
+    if "smiles" not in low or not any(w in low for w in ("formula", "mass", "reaction", "metabolite", "precursor")):
+        return
+    delim = max(",\t;|", key=line.count)
+    cols = [c.strip().strip('"') for c in line.split(delim)]
+    shown = [c if SAFE_COLUMN.match(c) else "<column name not of a safe shape>" for c in cols]
+    name = {",": "comma", "\t": "tab", ";": "semicolon", "|": "pipe"}[delim]
+    r.csv_headers.add(f"[{name}] " + " | ".join(shown))
+    crlf = "CRLF" if "\r\n" in text else "LF"
+    quoted = "quoted header" if '"' in line else "unquoted header"
+    r.csv_shape.add(f"{len(cols)} columns, delimiter {name}, {quoted}, {'BOM' if bom else 'no BOM'}, {crlf}")
+
+
+class Report:
+    def __init__(self):
+        self.kinds = Counts()
+        self.raw_versions = Counts()
+        self.w = Wiff()
+        self.wiff2 = Counts()
+        self.csv_headers = Counts()
+        self.csv_shape = Counts()
+        self.names = set()  # file and folder names met, for the final guard only; never printed
+
+    # ---- Sciex .wiff
+    def sciex(self, path):
+        self.w.file(path)
+
     def sciex2(self, path):
         try:
             with open(path, "rb") as f:
@@ -246,28 +282,6 @@ class Report:
         except OSError:
             kind = "unreadable"
         self.wiff2.add(f"container: {kind}")
-
-    # ---- BioTransformer-like CSV
-    def delimited(self, path):
-        try:
-            with open(path, "rb") as f:
-                head = f.read(65536)
-        except OSError:
-            return
-        bom = head.startswith(b"\xef\xbb\xbf")
-        text = head[3:].decode("utf-8", "replace") if bom else head.decode("utf-8", "replace")
-        line = text.split("\n", 1)[0].rstrip("\r")
-        low = line.lower()
-        if "smiles" not in low or not any(w in low for w in ("formula", "mass", "reaction", "metabolite", "precursor")):
-            return
-        delim = max(",\t;|", key=line.count)
-        cols = [c.strip().strip('"') for c in line.split(delim)]
-        shown = [c if SAFE_COLUMN.match(c) else "<column name not of a safe shape>" for c in cols]
-        name = {",": "comma", "\t": "tab", ";": "semicolon", "|": "pipe"}[delim]
-        self.csv_headers.add(f"[{name}] " + " | ".join(shown))
-        crlf = "CRLF" if "\r\n" in text else "LF"
-        quoted = "quoted header" if '"' in line else "unquoted header"
-        self.csv_shape.add(f"{len(cols)} columns, delimiter {name}, {quoted}, {'BOM' if bom else 'no BOM'}, {crlf}")
 
     def walk(self, root):
         files = []
@@ -288,7 +302,7 @@ class Report:
             low = base.lower()
             if low.endswith(".raw"):
                 self.kinds.add(".raw")
-                self.thermo(p)
+                thermo_version(self, p)
             elif low.endswith(".wiff2"):
                 self.kinds.add(".wiff2")
                 self.sciex2(p)
@@ -297,7 +311,7 @@ class Report:
                 self.sciex(p)
             elif low.endswith((".csv", ".tsv", ".txt")):
                 self.kinds.add("delimited text")
-                self.delimited(p)
+                delimited_header(self, p)
             else:
                 self.kinds.add("other")
 
@@ -306,17 +320,17 @@ class Report:
         out += ["Files seen"] + self.kinds.lines("  ")
         if self.raw_versions.c:
             out += ["", "Thermo .raw: file version"] + self.raw_versions.lines("  ")
-        if self.wiff.c:
-            out += ["", "Sciex .wiff: files"] + self.wiff.lines("  ")
-            out += ["Sciex .wiff: samples per file"] + self.wiff_samples_per_file.lines("  ")
-            out += ["Sciex .wiff: experiments per method"] + self.wiff_exp_per_sample.lines("  ")
-            out += ["Sciex .wiff: experiment scan type codes (u32 at +122 of ExperimentHeader)"] + self.wiff_codes.lines("  ")
+        if self.w.wiff.c:
+            out += ["", "Sciex .wiff: files"] + self.w.wiff.lines("  ")
+            out += ["Sciex .wiff: samples per file"] + self.w.wiff_samples_per_file.lines("  ")
+            out += ["Sciex .wiff: experiments per method"] + self.w.wiff_exp_per_sample.lines("  ")
+            out += ["Sciex .wiff: experiment scan type codes (u32 at +122 of ExperimentHeader)"] + self.w.wiff_codes.lines("  ")
             out += ["Sciex .wiff: method streams under an experiment (stream shape, count, distinct byte sizes)"]
-            for k, v in sorted(self.wiff_streams.c.items(), key=lambda kv: (-kv[1], kv[0]))[:MAX_LIST]:
-                sizes = sorted(self.wiff_sizes[k])
+            for k, v in sorted(self.w.wiff_streams.c.items(), key=lambda kv: (-kv[1], kv[0]))[:MAX_LIST]:
+                sizes = sorted(self.w.wiff_sizes[k])
                 out.append(f"  {k}  x{v}  sizes {sizes[:6]}{'+' if len(sizes) > 6 else ''}")
             out += ["Sciex .wiff: parameter ids in MassRangeEx / ParameterData streams, per scan type code (experiments that hold it)"]
-            out += self.wiff_tags.lines("  ")
+            out += self.w.wiff_tags.lines("  ")
         if self.wiff2.c:
             out += ["", "Sciex .wiff2"] + self.wiff2.lines("  ")
         if self.csv_headers.c:
