@@ -22,7 +22,7 @@ pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindge
 NODE = """const [dir, filesPath, windowsPath, ionsPath, mode] = process.argv.slice(2);
 const m = require(dir + '/mzlab_manions_wasm.js'), fs = require('fs');
 const t = p => fs.readFileSync(p, 'utf8');
-const out = mode === 'choices' ? m.manual_ion_choices(t(filesPath), t(ionsPath)) : m.manual_table_ions(t(filesPath), t(windowsPath), true, t(ionsPath));
+const out = mode === 'choices' ? m.manual_ion_choices(t(filesPath), t(ionsPath)) : m.manual_table_ions(t(filesPath), t(windowsPath), mode !== 'table_plain', t(ionsPath));
 process.stdout.write(out);"""
 
 WINDOWS = '[{"file":0,"tr":0,"a":1.7,"b":2.3},{"file":1,"tr":0,"a":1.7,"b":2.3}]'
@@ -99,3 +99,57 @@ def test_the_choices_name_each_sample_and_the_cps_table_is_untouched(work):
 def test_an_unknown_scan_type_is_the_engines_error(work):
     out = wasm(work, '{"samples":[{"scan_type":"qqq"}]}')
     assert out.startswith("E{") and "err.manint.ions" in out
+
+
+# a full-scan file: the scans name the scan type and the factor is the one `trace xic --ions` gives, the same for every channel of the sample
+FULLSCAN = {
+    "ems": ("EMS", ["--set", "fill_ms=100"], '"fill_ms":100'),
+    "epi": ("EPI", ["--set", "fill_ms=250"], '"fill_ms":250'),
+    "q1": ("Q1", ["--set", "scan_s=2,step_da=0.1,mass_lo=100,mass_hi=300"], '"scan_s":2,"step_da":0.1,"mass_lo":100,"mass_hi":300'),
+    "other": (None, [], ""),
+}
+
+
+def full_scan_file(path, name):
+    """Scans every 3 s of whole numbers of 20 cps (an ion at 241.3 peaking at 3 min) that name `name` as their experiment, and the same peak as an SRM channel."""
+    import dati_sintetici as ds
+    import numpy as np
+    peak = lambda t: round(40.0 * np.exp(-0.5 * ((t - 3.0) / 0.15) ** 2)) * 20.0
+    rts = [0.5 + 0.05 * i for i in range(120)]
+    specs = []
+    for i, rt in enumerate(rts):
+        mz, it = [150.0 + i % 7], [20.0]
+        if peak(rt) > 0:
+            mz.append(241.3)
+            it.append(peak(rt))
+        sp = ds._spec(i, rt, np.array(mz), np.array(it), filt="+ p ESI Q1MS [100.000-400.000]")
+        if name:
+            sp = sp.replace("<scanList", '<userParam name="analyst scan type" value="%s"/><scanList' % name, 1)
+        specs.append(sp)
+    y = [peak(t) + 20.0 for t in rts]
+    cid = "SRM SIC Q1=241.3 Q3=100.1 sample=1 period=1 experiment=1 transition=0 ce=20 name=Quant"
+    ds._write(path, specs, [ds._chrom(0, cid, np.array(rts), np.array(y))])
+    return rts, y
+
+
+@pytest.mark.parametrize("kind", list(FULLSCAN))
+def test_the_wasm_table_of_a_full_scan_file_is_the_cli_table_byte_for_byte(work, kind):
+    name, flags, member = FULLSCAN[kind]
+    f = work / f"{kind}.mzML"
+    rts, y = full_scan_file(f, name)
+    (work / "w1.json").write_text('[{"file":0,"tr":0,"a":2.5,"b":3.5}]', encoding="utf-8")
+    p = cli("peak", "table", str(f), "--windows", str(work / "w1.json"), "--ions", *flags)
+    # the site asks the engine for the factor of the scans (api/xicions) and hands it to the table: the same number `trace xic --ions` writes
+    t = json.loads(cli("trace", "xic", str(f), "--mz", "241.3", "--da", "0.4", "--ions", *flags).stdout)["evidence"]["ion_scale"]
+    assert t["scan_type"] == kind
+    tr = {"id": 0, "q1": 241.3, "q3": 100.1, "ce": 20, "name": "Quant", "dwell": None,
+          "rt": [round(x, 4) for x in rts], "y": [round(v, 1) for v in y]}
+    files = json.dumps([{"name": f.name, "transitions": [tr]}])
+    sep = "," if member else ""
+    ions = '{"samples":[{"scan_type":"%s","scan_from":"%s"%s%s,"traces":[{"ions_per_cps":%s}]}]}' % (
+        kind, "the scans of the file (as trace xic --ions)", sep, member, t["ions_per_cps"])
+    (work / "files1.json").write_text(files, encoding="utf-8")
+    (work / "ions1.json").write_text(ions, encoding="utf-8")
+    got = run("node", str(work / "run.js"), str(work / "pkg"), str(work / "files1.json"), str(work / "w1.json"), str(work / "ions1.json"), "table_plain")
+    assert got.stdout == p.stdout, kind
+    assert got.stdout.splitlines()[1].split(",")[-3:] == [str(t["ions_per_cps"]), "trace", kind]

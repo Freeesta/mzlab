@@ -267,5 +267,7 @@ fn usage_errors_carry_their_keys() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+#[path = "estimate_drift_tests.rs"]
+mod drift;
 #[path = "estimate_nominal_tests.rs"]
 mod nominal;

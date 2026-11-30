@@ -26,6 +26,7 @@ const KEPT: &[&str] = &[
     "dead",
     "da",
     "defect",
+    "anchors",
 ];
 
 /// What the file decided: name, value and proof.
