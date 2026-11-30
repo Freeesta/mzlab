@@ -95,4 +95,27 @@ fn main() {
         "row_traces.json",
         core::row_traces_json(&mut r(), size, &samples, 3, 5.0, open).expect("traces"),
     );
+    for (name, text) in sets(&table, size, &samples, open) {
+        put(name, text);
+    }
+}
+
+/// The file of a phone: three rows in the order asked, and every row (`--id all`).
+fn sets(
+    table: &[u8],
+    size: u64,
+    samples: &str,
+    open: impl Fn(usize) -> mzlab_core::error::Result<Index<File>> + Copy,
+) -> Vec<(&'static str, String)> {
+    let ids: [(&str, Vec<u32>); 2] = [
+        ("row_traces_set.mztraces", vec![3, 1, 2]),
+        ("row_traces_all.mztraces", vec![]),
+    ];
+    ids.into_iter()
+        .map(|(name, ids)| {
+            let text = core::row_traces_set_text(&mut Slice(table), size, samples, &ids, 5.0, open)
+                .expect("set");
+            (name, text)
+        })
+        .collect()
 }

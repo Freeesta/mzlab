@@ -2,10 +2,10 @@
 //! the campaign, the call the page makes for the hypotheses of a series (`run_hypotheses`: no suspect index, no families, no imported list).
 //! The parent file is a formula, a SMILES (its groups and cleavage products select the rules) or a JSON `{"name","formula","smiles"}`. A bare line is a formula only when it is written as `elements::fmt` writes it.
 
-use crate::flow::{all_inputs, read_one, write_made, FileRunner, Made};
+use crate::flow::{all_inputs, io, read_one, write_made, FileRunner, Made};
 use crate::flow_nature::{estimates, of_files, written, Nature};
 use mzlab_core::error::Result;
-use mzlab_core::flow::Job;
+use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
 use mzlab_core::step::DataType;
 use mzlab_feat::chem::graph::analyse_json;
@@ -54,4 +54,13 @@ pub(crate) fn generate_job(r: &FileRunner, job: &Job) -> Result<Made> {
         estimates: estimates(job, &nature),
         ..Made::new("hypotheses", write_made(r, job, text, DataType::Transform)?)
     })
+}
+
+/// `tp.suspects` (listed with `features.union` in `flow_union.rs`): the registry of `tp.generate` written as a feature table (`mzlab_feat::flow_suspects`, the function the `interp` `.wasm` runs).
+pub(crate) fn suspects_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
+    let registry = read_one(r, job, "hypotheses")?;
+    let table = mzlab_feat::flow_suspects::suspects_table(&job.resolved.params, &registry.1)?;
+    let out = r.work.join(format!("{}.mzfeat", job.instance.id));
+    std::fs::write(&out, table).map_err(io)?;
+    r.keep(out, DataType::Table)
 }

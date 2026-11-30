@@ -18,7 +18,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | id | prompt file | needs first | notes |
 |---|---|---|---|
 | AUDIT-A | `docs/coda/prompt/AUDIT-A.md` | - | Fable 5.2 high effort (owner choice, not Sonnet): audit of the Rust engine for bugs and bottlenecks; writes CODA rows and prompts only (method `docs/coda/AUDIT.md`) |
-| AUDIT-B | `docs/coda/prompt/AUDIT-B.md` | - | Fable 5.2 high effort (owner choice): audit of readers, wasm, CLI, app and parity; rows and prompts only |
 | EDGES-AREA-ENGINE | `docs/coda/prompt/EDGES-AREA-ENGINE.md` | - | audit C, S1: manual area and height, the page clamps the baseline at 0 and the engine does not |
 | KMD-SERIES-MULTIPLE | `docs/coda/prompt/KMD-SERIES-MULTIPLE.md` | - | audit C, S1: a Kendrick series rounds any spacing to "1 unit" (a +NO ladder is a perfect CF2 series) |
 | LIB-JS-FALLBACK | `docs/coda/prompt/LIB-JS-FALLBACK.md` | needs owner decision: remove the JavaScript library engine or make it equal to Rust | audit C, S1: the JavaScript library search scores differently from Rust |
@@ -29,6 +28,30 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | GOLDEN-CHECK-LENGTHS | `docs/coda/prompt/GOLDEN-CHECK-LENGTHS.md` | - | audit C: `golden.py --verify` pairs lists with `zip` and misses lost traces |
 | PAGES-GATE-NO-RUN | `docs/coda/prompt/PAGES-GATE-NO-RUN.md` | - | audit C: the deploy gate closed on a green commit ("no push run") |
 | AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
+| MZML-CHROM-TERMS | `docs/coda/prompt/MZML-CHROM-TERMS.md` | - | S1: mzML chromatogram arrays with terms in a param group or single quotes, and times in ms or hours, read as garbage at exit 0 |
+| NUMPRESS-PARAM-GROUPS | `docs/coda/prompt/NUMPRESS-PARAM-GROUPS.md` | - | S1: a numpress mzML loses MS level, polarity and precision that live in a param group |
+| AGILENT-CAL-ORDINAL | `docs/coda/prompt/AGILENT-CAL-ORDINAL.md` | - | S1: Agilent Q-TOF, every scan after a dropped record takes the mass calibration of the scan before |
+| SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
+| CLI-OUT-INPUT-GUARD | `docs/coda/prompt/CLI-OUT-INPUT-GUARD.md` | - | S1: `--out` equal to an input overwrites the data file at exit 0; write through temp and rename |
+| APP-STORE-WRITES | `docs/coda/prompt/APP-STORE-WRITES.md` | - | S1: the app drops write errors of `kv.json` and `molecules.json` and overwrites a damaged file |
+| CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
+| WATERS-IDX-AMBIGUOUS | `docs/coda/prompt/WATERS-IDX-AMBIGUOUS.md` | - | S1: Waters, an unknown mark byte with a row count multiple of 15 reads a whole function as 0 scans |
+| MZML-TAG-WHITESPACE | `docs/coda/prompt/MZML-TAG-WHITESPACE.md` | - | S2: a valid mzML with a newline after `<spectrum` is refused; uncapped index-list read |
+| READER-CRAFTED-INPUT | `docs/coda/prompt/READER-CRAFTED-INPUT.md` | - | S2: four panics (Waters, Bruker, mzML, numpress) and an Agilent xsd hang on cut or crafted files; seeds |
+| FLOW-RECORD-ROLES | `docs/coda/prompt/FLOW-RECORD-ROLES.md` | - | S2: `flow record` refuses every run whose plan has a samples, design or library input |
+| CLI-CONTRACT-EDGES | `docs/coda/prompt/CLI-CONTRACT-EDGES.md` | - | S2: non-UTF-8 argument ends in signal 134, unbounded `--workers`, exit 0 on missing input, and five more |
+| APP-CONV-PARTIAL | `docs/coda/prompt/APP-CONV-PARTIAL.md` | - | S2: one unreadable sample marks the whole dataset failed in the app; read `convert/1` per file |
+| APP-ENGINE-LOCK | `docs/coda/prompt/APP-ENGINE-LOCK.md` | - | S3: whole-sample conversion, mzML validation and copies run under the app's engine lock or on its main thread |
+| GZ-STREAM-NATIVE | `docs/coda/prompt/GZ-STREAM-NATIVE.md` | - | S3: a `.mzML.gz` is held whole in RAM by app and CLI (2x RSS, refused above 1 GiB); the site streams it |
+| WIFF-ONE-SAMPLE-OPEN | `docs/coda/prompt/WIFF-ONE-SAMPLE-OPEN.md` | - | S3: native one-sample routes decode every sample of a `.wiff` (6x on 24 samples) |
+| CONVERT-DATASET-HASH | `docs/coda/prompt/CONVERT-DATASET-HASH.md` | - | S3: `file convert` re-reads a multi-sample dataset per sample (72x its bytes on 32 samples, 3x the time) |
+| LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |
+| FLOW-MZML-BLOCK-READ | `docs/coda/prompt/FLOW-MZML-BLOCK-READ.md` | - | S3 (read): site Flow steps copy a whole mzML about five times before the memory estimate; measure first |
+| THERMO-PARENT-LOOKUP | `docs/coda/prompt/THERMO-PARENT-LOOKUP.md` | - | S3 (read): Thermo parent-scan lookup is quadratic on SRM-only or PRM-only runs; measure first |
+| WASM-BYTES-GUARD | `docs/coda/prompt/WASM-BYTES-GUARD.md` | - | S4: the guard on whole-buffer wasm exports misses `LinkEvidence::table`, `Option`, `String`; stale `flowtab` measurement |
+| CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
+| CONVERT-FOLDER-MZML | `docs/coda/prompt/CONVERT-FOLDER-MZML.md` | - | S4: a plain mzML in an input folder fails `file convert` after two reads; the dry run says otherwise |
+| MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
@@ -49,10 +72,9 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR | `docs/coda/prompt/AUDIT-ACTOR.md` | - | mzflow 14: `actor` user / auto / agent in the logs; an agent never overwrites a user decision |
-| TP-SUSPECT-TABLE | `docs/coda/prompt/TP-SUSPECT-TABLE.md` | - | mzflow 15b: a step that turns the hypotheses of `tp.generate` into a feature table, so the C suspects join `features.union` and the origin says A, C or both |
+| TP-SUSPECT-POLARITY | `docs/coda/prompt/TP-SUSPECT-POLARITY.md` | - | mzflow 15d: the polarity of a `tp.suspects` row reaches the union table (today only the table recipe holds it) |
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
-| PHONE-TRACES | `docs/coda/prompt/PHONE-TRACES.md` | - | the XIC, MS1 and MS2 charts of the phone viewer: the traces of a feature come beside the `.mzfeat` (no `.mzidx` on a phone) |
 | SUSPECT-GEN3 | `docs/coda/prompt/SUSPECT-GEN3.md` | - | mzflow 18 (v2): `tp.generate` up to 3 generations, editable rule list |
 | BIOTRANSFORMER-IO | `docs/coda/prompt/BIOTRANSFORMER-IO.md` | - | mzflow 19 (v2): BioTransformer by file exchange |
 | ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
@@ -100,3 +122,5 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | TIP-SINGLE-FILE-LEGEND | `docs/coda/prompt/TIP-SINGLE-FILE-LEGEND.md` | needs owner decision: whether a single-file session drops the file name from the legends and other readouts too | the chromatogram hover box drops the file name with one file loaded; the legend chips, the XIC lens and the peak label box still repeat it |
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
 | TEST-INSTALL-SH-WINDOWS | `docs/coda/prompt/TEST-INSTALL-SH-WINDOWS.md` | - | `tests/test_install_sh.py` on the nightly Windows runner: run the POSIX harness through Git Bash (copies for symlinks, POSIX paths, no shebang path), same assertions, no skip |
+| PHONE-TRACES-SITE | `docs/coda/prompt/PHONE-TRACES-SITE.md` | - | the page writes the `.mztraces` of a table beside it in OPFS (the wasm route `table_row_traces_set` exists, no page plumbing or button yet), so a phone gets charts without the CLI |
+| TRACES-SET-DRYRUN | `docs/coda/prompt/TRACES-SET-DRYRUN.md` | - | `table row --id LIST or all --traces --dry-run`: the ids, the files and the size of the `.mztraces`, once the compact catalog has bytes to spare |

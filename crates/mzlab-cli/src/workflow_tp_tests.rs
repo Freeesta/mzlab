@@ -91,7 +91,13 @@ fn block_a_and_b(run: &Path) {
 
 /// C: the hypotheses of the parent, their link to the table, the filter that keeps a view, the LR dig with the parent's rate per condition.
 fn block_c(run: &Path) {
-    for f in ["gen.json", "flt.json", "lnk.mzfeat", "dig.json"] {
+    for f in [
+        "gen.json",
+        "flt.json",
+        "lnk.mzfeat",
+        "sus.mzfeat",
+        "dig.json",
+    ] {
         assert!(run.join(f).exists(), "{f} is written");
     }
     let dig = json(&run.join("dig.json"));
@@ -114,7 +120,17 @@ fn union_and_kinetics(run: &Path) {
     let doc = json(&run.join("uni.union.json"));
     let n = doc["counts"]["targets"].as_u64().unwrap();
     assert_eq!(csv.lines().count() as u64, n + 1, "one line per target");
-    assert!(csv.lines().skip(1).all(|l| l.ends_with(",gap.mzfeat")));
+    // A (the measured table) and C (the suspects of `sus`) both reach the list: the origin names the series each target came from
+    let origins: std::collections::BTreeSet<&str> = csv
+        .lines()
+        .skip(1)
+        .map(|l| l.rsplit(',').next().unwrap())
+        .collect();
+    assert!(origins.contains("gap.mzfeat"), "A targets: {origins:?}");
+    assert!(origins.contains("sus.mzfeat"), "C targets: {origins:?}");
+    assert!(origins
+        .iter()
+        .all(|o| o.split('+').all(|s| s == "gap.mzfeat" || s == "sus.mzfeat")));
     let qt = String::from_utf8(bytes(&run.join("qt.csv"))).unwrap();
     assert_eq!(
         qt.lines().count() as u64,
