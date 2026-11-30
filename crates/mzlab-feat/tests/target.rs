@@ -90,6 +90,7 @@ fn targeted_pass_is_deterministic_capped_and_counted() {
             name: i["id"].as_str().unwrap().to_string(),
             formula: String::new(),
             mass: Some(i["mz"].as_f64().unwrap() - PROTON),
+            ..Imported::default()
         })
         .collect();
     let (mut ix, feats) = load(&dir);

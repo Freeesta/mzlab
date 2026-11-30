@@ -1,0 +1,7 @@
+ID,Molecular formula,Major Isotope Mass,Metabolite ID,Precursor ID,Reaction,Enzyme(s),Biosystem,SMILES,InChIKey
+query,C12H17ClN2O3S,304.0648,,,,,,CCCCNS(=O)(=O)c1ccc(Cl)cc1,
+1,C12H17ClN2O4S,320.0597,MET0001,query,Hydroxylation,CYP3A4,Human,CCCCNS(=O)(=O)c1ccc(Cl)c(O)c1,
+2,C12H15ClN2O3S,302.0492,MET0002,query,Dehydrogenation,CYP2C9,Human,CC=CCNS(=O)(=O)c1ccc(Cl)cc1,
+3,C12H17ClN2O4S,320.0597,MET0003,query,"Hydroxylation, aromatic",CYP2D6,Gut microbiota,CCCCNS(=O)(=O)c1ccc(Cl)cc1O,
+4,,,MET0004,query,Conjugation,UGT1A1,Human,CCCCNS(=O)(=O)c1ccc(Cl)cc1OC,
+5,C12H17ClN2O3Sx9,,MET0005,query,Oxidation,CYP1A2,Human,CCC,

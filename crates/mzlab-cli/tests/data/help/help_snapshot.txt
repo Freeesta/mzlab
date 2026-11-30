@@ -101,6 +101,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
+       mzlab-cli mol biot SPEC|OUT.csv   BioTransformer input file, or its output as hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
        mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
@@ -234,6 +235,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
+       mzlab-cli mol biot SPEC|OUT.csv   BioTransformer input file, or its output as hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
        mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
@@ -367,6 +369,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
+       mzlab-cli mol biot SPEC|OUT.csv   BioTransformer input file, or its output as hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
        mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene

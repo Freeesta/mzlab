@@ -83,21 +83,25 @@ pub(super) fn algorithm(
     }
 }
 
+/// The inputs of `tp.generate`: the parent, and four optional ones (families already found, scan indexes, imported compounds).
+fn generate_ins() -> Vec<Port> {
+    let optional = |p: Port| Port {
+        optional: true,
+        ..p
+    };
+    vec![
+        Port::new("parent", DataType::Structure, "Parent compound (formula, or SMILES for the rules with groups)"),
+        optional(Port::new("features", DataType::Table, "Feature table (families already found)")),
+        optional(Port::new("index", DataType::Mzidx, "Scan index of each file: gives the polarity and the unit resolution the plan leaves unwritten").many()),
+        optional(Port::new("imported", DataType::Structure, "Imported compounds: a BioTransformer output CSV or an imported/1 list; each keeps its provenance").many()),
+    ]
+}
+
 /// `tp.generate`: the ions that the chemistry says could be there (`hypo::generate`, registry `hypotheses/3`). A place to look, never a verdict.
 fn generate() -> Step {
     let d = HypoParams::default();
     Step {
-        ins: vec![
-            Port::new("parent", DataType::Structure, "Parent compound (formula, or SMILES for the rules with groups)"),
-            Port {
-                optional: true,
-                ..Port::new("features", DataType::Table, "Feature table (families already found)")
-            },
-            Port {
-                optional: true,
-                ..Port::new("index", DataType::Mzidx, "Scan index of each file: gives the polarity and the unit resolution the plan leaves unwritten").many()
-            },
-        ],
+        ins: generate_ins(),
         outs: vec![Port::new("hypotheses", DataType::Transform, "Hypotheses: formula, m/z, adduct, source and weakest prediction level")],
         params: vec![
             Param::choice_num("polarity", "Polarity", &[1.0, -1.0]).default_num(f64::from(d.polarity)),

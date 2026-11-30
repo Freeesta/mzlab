@@ -159,6 +159,7 @@ fn hypothesis(
         dir: Dir::Free,
         rt_ref: Some(t.rt[row] as f32),
         alternatives: Vec::new(),
+        provenance: String::new(),
     }
 }
 

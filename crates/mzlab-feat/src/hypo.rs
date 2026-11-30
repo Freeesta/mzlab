@@ -4,6 +4,7 @@
 //! One pass, no loop to convergence: the order is fixed (mass, then label), so two runs give the same `Registry` byte for byte.
 //! A hypothesis is a place to look, never a verdict: what it finds is graded by `target`.
 
+pub mod biot;
 mod filter;
 mod rules;
 mod sources;
@@ -105,6 +106,8 @@ pub struct Hypothesis {
     pub rt_ref: Option<f32>,
     /// Other ways to the same formula, with the same or more steps.
     pub alternatives: Vec<String>,
+    /// Where an imported compound came from (tool, reaction, enzyme, precursor); empty otherwise and then not written in the registry.
+    pub provenance: String,
 }
 
 /// What the search of one hypothesis gave (filled by `target`).
@@ -239,6 +242,11 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
                     l.level.min(h.level)
                 };
                 l.rt_ref = l.rt_ref.or(h.rt_ref);
+                if l.provenance.is_empty() {
+                    l.provenance = h.provenance;
+                } else if !h.provenance.is_empty() && !l.provenance.contains(&h.provenance) {
+                    l.provenance = format!("{} | {}", l.provenance, h.provenance);
+                }
             }
             _ => out.push(h),
         }
@@ -324,6 +332,12 @@ impl Registry {
 
     /// The registry as JSON (`hypotheses/3`): the base of the SHA-256 that compares two runs.
     pub fn to_json(&self) -> String {
+        self.to_json_with("")
+    }
+
+    /// The same with the log of the imported lists (`biot::log_json`, a JSON object) as the member `imported`; empty `imported` writes none, so every registry
+    /// without a list keeps its bytes.
+    pub fn to_json_with(&self, imported: &str) -> String {
         let mut o = Out::default();
         o.raw("{\"format\":")
             .str(REGISTRY_FORMAT)
@@ -348,6 +362,9 @@ impl Registry {
             o.raw(",\"m2_off\":").int(f.m2_off as i64);
             o.raw(",\"unchecked\":").int(f.unchecked as i64);
             o.raw(",\"structural\":").int(f.structural as i64).raw("}");
+        }
+        if !imported.is_empty() {
+            o.raw(",\"imported\":").raw(imported);
         }
         o.raw(",\"hypotheses\":[");
         for (i, (h, out)) in self.hyps.iter().zip(&self.outcomes).enumerate() {
@@ -392,7 +409,11 @@ fn hypothesis_json(o: &mut Out, h: &Hypothesis, out: Outcome) {
         }
         o.str(a);
     }
-    o.raw("],\"outcome\":");
+    o.raw("]");
+    if !h.provenance.is_empty() {
+        o.raw(",\"provenance\":").str(&h.provenance);
+    }
+    o.raw(",\"outcome\":");
     match out {
         Outcome::NotSearched => o.str("not_searched"),
         Outcome::NotFound => o.str("not_found"),
