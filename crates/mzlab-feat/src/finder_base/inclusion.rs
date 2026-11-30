@@ -19,7 +19,7 @@ pub fn inclusion_row(mz: f64, rt_start: f64, rt_end: f64, formula: &str, priorit
 }
 
 /// `str(float)` of Python for the numbers of the list (`5.0`, `254.0597`).
-fn num(v: f64) -> String {
+pub fn num(v: f64) -> String {
     let s = format!("{v}");
     if s.contains(['.', 'e', 'N', 'i']) {
         s
