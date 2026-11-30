@@ -27,19 +27,34 @@ fn bytes() -> (Vec<u8>, Vec<u8>) {
             t.height.push((a / 10.0) as f32);
             t.apex_rt.push(rt as f32);
             t.width.push(0.1);
-            t.state.push(if a > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
+            t.state
+                .push(if a > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
         }
     }
-    let files: Vec<(String, String)> = NAMES.iter().map(|n| (n.to_string(), "00".repeat(32))).collect();
-    let origin = Origin { inputs: files.clone(), ..Origin::default() };
-    (write_table(&t, &Recipe::default(), &origin), to_json(&propose(&files)).into_bytes())
+    let files: Vec<(String, String)> = NAMES
+        .iter()
+        .map(|n| (n.to_string(), "00".repeat(32)))
+        .collect();
+    let origin = Origin {
+        inputs: files.clone(),
+        ..Origin::default()
+    };
+    (
+        write_table(&t, &Recipe::default(), &origin),
+        to_json(&propose(&files)).into_bytes(),
+    )
 }
 
 const PRODUCTS: &[u8] = br#"[{"formula":"C13H24N4O3S","rt":6.0},{"formula":"C13H24N4O4S","rt":2.0},{"formula":"C10H12N2O","rt":9.0}]"#;
 
 fn list(fold: f64, tol: f64) -> String {
     let (table, samples) = bytes();
-    let args = BlankArgs { table: &table, samples: &samples, fold, tol };
+    let args = BlankArgs {
+        table: &table,
+        samples: &samples,
+        fold,
+        tol,
+    };
     inclusion_csv_of(PRODUCTS, Some("[M+H]+"), 0.5, Some(args)).unwrap()
 }
 
@@ -47,12 +62,27 @@ fn list(fold: f64, tol: f64) -> String {
 fn the_contaminant_is_flagged_with_its_evidence_and_nothing_is_removed() {
     let csv = list(DEFAULT_FOLD, 0.0);
     let lines: Vec<&str> = csv.lines().collect();
-    assert_eq!(lines[0], "m/z,charge,RT_start_min,RT_end_min,note,contaminant,blank_fold,blank_value,rule");
+    assert_eq!(
+        lines[0],
+        "m/z,charge,RT_start_min,RT_end_min,note,contaminant,blank_fold,blank_value,rule"
+    );
     assert_eq!(lines.len(), 4, "one row per product, none removed");
     // by RT start: clean ion, contaminant, unknown
-    assert!(lines[1].contains(",no,,0.0,\"row 2 not in blanks;"), "{}", lines[1]);
-    assert!(lines[2].contains(",yes,2.0,500000.0,\"row 1; blank_fold<3 mean blank area +-10 ppm\""), "{}", lines[2]);
-    assert!(lines[3].contains(",unknown,,0.0,\"no table row;"), "{}", lines[3]);
+    assert!(
+        lines[1].contains(",no,,0.0,\"row 2 not in blanks;"),
+        "{}",
+        lines[1]
+    );
+    assert!(
+        lines[2].contains(",yes,2.0,500000.0,\"row 1; blank_fold<3 mean blank area +-10 ppm\""),
+        "{}",
+        lines[2]
+    );
+    assert!(
+        lines[3].contains(",unknown,,0.0,\"no table row;"),
+        "{}",
+        lines[3]
+    );
 }
 
 #[test]
@@ -60,9 +90,17 @@ fn the_threshold_and_the_tolerance_are_parameters() {
     // fold 2 is met by the contaminant (2.0 >= 2): no longer flagged
     assert!(list(2.0, 0.0).lines().nth(2).unwrap().contains(",no,2.0,"));
     // a tolerance in Da (negative) matches the same rows
-    assert!(list(DEFAULT_FOLD, -0.01).lines().nth(2).unwrap().contains("+-0.01 Da"));
+    assert!(list(DEFAULT_FOLD, -0.01)
+        .lines()
+        .nth(2)
+        .unwrap()
+        .contains("+-0.01 Da"));
     // 0.0001 ppm misses the table m/z by rounding: the ion becomes unknown
-    assert!(list(DEFAULT_FOLD, 0.0001).lines().nth(2).unwrap().contains(",unknown,"));
+    assert!(list(DEFAULT_FOLD, 0.0001)
+        .lines()
+        .nth(2)
+        .unwrap()
+        .contains(",unknown,"));
 }
 
 #[test]
@@ -72,7 +110,10 @@ fn a_blank_only_ion_has_fold_zero_and_without_a_table_the_list_is_the_plain_one(
     let e = c.judge(400.0, 2.5, 3.5);
     assert_eq!((e.flag, e.fold), ("yes", Some(0.0)));
     let plain = inclusion_csv_of(PRODUCTS, Some("[M+H]+"), 0.5, None).unwrap();
-    assert_eq!(plain.lines().next().unwrap(), "m/z,charge,RT_start_min,RT_end_min,note");
+    assert_eq!(
+        plain.lines().next().unwrap(),
+        "m/z,charge,RT_start_min,RT_end_min,note"
+    );
     assert_eq!(plain.lines().count(), 4);
     assert!(Check::new(&table, &samples[..samples.len() - 10], DEFAULT_FOLD, 0.0).is_err());
 }

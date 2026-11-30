@@ -44,37 +44,88 @@ impl Check {
         if list.len() != t.n_files {
             return Err(Error::new("error.badSamples"));
         }
-        let unit = meta.get("recipe").and_then(Value::str).is_some_and(is_unit_text);
-        let tol = if tol == 0.0 { if unit { -AUTO_DA } else { AUTO_PPM } } else { tol };
+        let unit = meta
+            .get("recipe")
+            .and_then(Value::str)
+            .is_some_and(is_unit_text);
+        let tol = if tol == 0.0 {
+            if unit {
+                -AUTO_DA
+            } else {
+                AUTO_PPM
+            }
+        } else {
+            tol
+        };
         let of = |kind: &str| (0..list.len()).filter(|&k| list[k].kind == kind).collect();
-        Ok(Check { t, blank: of("blank"), sample: of("sample"), fold: fold.max(1.0), tol })
+        Ok(Check {
+            t,
+            blank: of("blank"),
+            sample: of("sample"),
+            fold: fold.max(1.0),
+            tol,
+        })
     }
 
     fn near(&self, row: usize, mz: f64) -> bool {
         let d = (self.t.mz[row] - mz).abs();
-        d <= if self.tol < 0.0 { -self.tol } else { mz * self.tol * 1e-6 }
+        d <= if self.tol < 0.0 {
+            -self.tol
+        } else {
+            mz * self.tol * 1e-6
+        }
     }
 
     /// The verdict for the ion `mz` expected between `rt0` and `rt1` minutes.
     pub fn judge(&self, mz: f64, rt0: f64, rt1: f64) -> Evidence {
         let unit = if self.tol < 0.0 { "Da" } else { "ppm" };
-        let how = format!("blank_fold<{} mean blank area +-{} {unit}", self.fold, self.tol.abs());
+        let how = format!(
+            "blank_fold<{} mean blank area +-{} {unit}",
+            self.fold,
+            self.tol.abs()
+        );
         let row = (0..self.t.len())
             .filter(|&r| self.near(r, mz) && self.t.rt[r] >= rt0 && self.t.rt[r] <= rt1)
-            .min_by(|&a, &b| (self.t.mz[a] - mz).abs().total_cmp(&(self.t.mz[b] - mz).abs()));
-        let unknown = |why: &str| Evidence { flag: "unknown", fold: None, blank: 0.0, rule: format!("{why}; {how}") };
-        let Some(row) = row else { return unknown("no table row") };
+            .min_by(|&a, &b| {
+                (self.t.mz[a] - mz)
+                    .abs()
+                    .total_cmp(&(self.t.mz[b] - mz).abs())
+            });
+        let unknown = |why: &str| Evidence {
+            flag: "unknown",
+            fold: None,
+            blank: 0.0,
+            rule: format!("{why}; {how}"),
+        };
+        let Some(row) = row else {
+            return unknown("no table row");
+        };
         if self.blank.is_empty() {
             return unknown("no blank file");
         }
-        let level = blank_level(&self.t, None, &BlankOpts::default(), row, &self.blank).unwrap_or(0.0);
-        let best = self.sample.iter().filter_map(|&k| measured(&self.t, row, k)).fold(0.0, f64::max);
+        let level =
+            blank_level(&self.t, None, &BlankOpts::default(), row, &self.blank).unwrap_or(0.0);
+        let best = self
+            .sample
+            .iter()
+            .filter_map(|&k| measured(&self.t, row, k))
+            .fold(0.0, f64::max);
         let id = self.t.id(row);
         if level <= 0.0 {
-            return Evidence { flag: "no", fold: None, blank: 0.0, rule: format!("row {id} not in blanks; {how}") };
+            return Evidence {
+                flag: "no",
+                fold: None,
+                blank: 0.0,
+                rule: format!("row {id} not in blanks; {how}"),
+            };
         }
         let fold = best / level;
         let flag = if fold < self.fold { "yes" } else { "no" };
-        Evidence { flag, fold: Some(fold), blank: level, rule: format!("row {id}; {how}") }
+        Evidence {
+            flag,
+            fold: Some(fold),
+            blank: level,
+            rule: format!("row {id}; {how}"),
+        }
     }
 }

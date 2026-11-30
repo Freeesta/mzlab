@@ -133,7 +133,12 @@ const FLAG_HEADER: &str = "contaminant,blank_fold,blank_value,rule";
 
 fn flag_columns(e: &Evidence) -> String {
     let fold = e.fold.map_or(String::new(), |f| num(round(f, 2)));
-    format!(",{},{fold},{},\"{}\"", e.flag, num(round(e.blank, 1)), e.rule)
+    format!(
+        ",{},{fold},{},\"{}\"",
+        e.flag,
+        num(round(e.blank, 1)),
+        e.rule
+    )
 }
 
 #[cfg(test)]

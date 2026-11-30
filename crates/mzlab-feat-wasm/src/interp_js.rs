@@ -172,10 +172,14 @@ pub fn flow_inclusion(
     let blank = (!table.is_empty() || !samples.is_empty()).then(|| BlankArgs {
         table,
         samples,
-        fold: set.get("blank_fold").and_then(Value::f64).unwrap_or(mzlab_feat::contaminant::DEFAULT_FOLD),
+        fold: set
+            .get("blank_fold")
+            .and_then(Value::f64)
+            .unwrap_or(mzlab_feat::contaminant::DEFAULT_FOLD),
         tol: set.get("blank_tol").and_then(Value::f64).unwrap_or(0.0),
     });
-    mzlab_feat::export_inclusion_tp::inclusion_csv_of(products, adducts, half, blank).map_err(js_err)
+    mzlab_feat::export_inclusion_tp::inclusion_csv_of(products, adducts, half, blank)
+        .map_err(js_err)
 }
 
 /// `structure.render` in the browser: `drawings/1` of the `sites/1` file over the parent file (`mzlab_feat::interp::redraw::render_text`, the function
