@@ -31,7 +31,8 @@ pub fn tp_parent(parent: &str) -> String {
 }
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
-/// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules.
+/// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules; `imported` is the text of the list of the `imported` input
+/// (BioTransformer CSV or `imported/1`), empty without one.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn tp_generate(
@@ -39,8 +40,14 @@ pub fn tp_generate(
     parent: &str,
     structure: &str,
     params: &str,
+    imported: &[u8],
 ) -> std::result::Result<String, wasm_bindgen::JsValue> {
     let run = || -> Result<String> {
+        let imported = if imported.is_empty() {
+            Vec::new()
+        } else {
+            mzlab_feat::hypo::biot::read_list(imported)?
+        };
         let p = read_parent(parent.as_bytes());
         let formula = parent_formula(&p, structure)?;
         let set = parse(params.as_bytes())?;
@@ -49,6 +56,7 @@ pub fn tp_generate(
             &formula,
             structure,
             &hypo_params(&|n| set.get(n).cloned()),
+            &imported,
         )
     };
     run().map_err(crate::js_err)

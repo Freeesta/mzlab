@@ -1,15 +1,16 @@
 //! The native executor of `tp.generate@1`: the registry of the hypotheses (`hypotheses/3`) of a parent, `mzlab_feat::hypo::generate` on the rules of
-//! the campaign, the call the page makes for the hypotheses of a series (`run_hypotheses`: no suspect index, no families, no imported list).
+//! the campaign, the call the page makes for the hypotheses of a series (`run_hypotheses`: no suspect index, no families; the optional `imported` input holds
+//! a BioTransformer output or an `imported/1` list, `hypo::biot`).
 //! The parent file is a formula, a SMILES (its groups and cleavage products select the rules) or a JSON `{"name","formula","smiles"}`. A bare line is a formula only when it is written as `elements::fmt` writes it.
 
-use crate::flow::{all_inputs, read_one, write_made, FileRunner, Made};
+use crate::flow::{all_inputs, read_all, read_one, write_made, FileRunner, Made};
 use crate::flow_nature::{estimates, of_files, written, Nature};
 use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
 use mzlab_core::json::Value;
 use mzlab_core::step::DataType;
 use mzlab_feat::chem::graph::analyse_json;
-use mzlab_feat::hypo::HypoParams;
+use mzlab_feat::hypo::{biot, HypoParams, Imported};
 use mzlab_ops::run::feat::run_tp;
 
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
@@ -35,7 +36,12 @@ pub fn hypo_params(job: &Job, nature: &Nature) -> HypoParams {
 }
 
 /// `hypotheses/3` text of the parent file under the parameters of the job.
-pub fn generate_text(job: &Job, parent: &[u8], nature: &Nature) -> Result<String> {
+pub fn generate_text(
+    job: &Job,
+    parent: &[u8],
+    nature: &Nature,
+    imported: &[Imported],
+) -> Result<String> {
     let p = run_tp::read_parent(parent);
     let structure = if p.smiles.is_empty() {
         String::new()
@@ -43,13 +49,24 @@ pub fn generate_text(job: &Job, parent: &[u8], nature: &Nature) -> Result<String
         analyse_json(&p.smiles)?
     };
     let formula = run_tp::parent_formula(&p, &structure)?;
-    run_tp::generate_text(RULES, &formula, &structure, &hypo_params(job, nature))
+    run_tp::generate_text(
+        RULES,
+        &formula,
+        &structure,
+        &hypo_params(job, nature),
+        imported,
+    )
 }
 
 pub(crate) fn generate_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let parent = read_one(r, job, "parent")?;
     let nature = of_files(&all_inputs(r, job, "index"));
-    let text = generate_text(job, &parent.1, &nature)?;
+    // the lists of `imported` (a BioTransformer CSV or `imported/1`), in the order of the plan
+    let mut imported = Vec::new();
+    for list in read_all(r, job, "imported")? {
+        imported.extend(biot::read_list(&list.1)?);
+    }
+    let text = generate_text(job, &parent.1, &nature, &imported)?;
     Ok(Made {
         estimates: estimates(job, &nature),
         ..Made::new("hypotheses", write_made(r, job, text, DataType::Transform)?)

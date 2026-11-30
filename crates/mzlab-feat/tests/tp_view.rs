@@ -60,6 +60,7 @@ fn hyp(mz: f64, sources: u8) -> Hypothesis {
         dir: Dir::Free,
         rt_ref: None,
         alternatives: Vec::new(),
+        provenance: String::new(),
     }
 }
 

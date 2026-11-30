@@ -9,7 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_feat::hypo::{generate, HypoParams, Inputs, Rules, Structure};
+use mzlab_feat::hypo::{generate, HypoParams, Imported, Inputs, Rules, Structure};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
@@ -118,12 +118,14 @@ pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
     }
 }
 
-/// `hypotheses/3` text of a parent under the rules (`regole_tp_3.json` bytes): what the engine could find, never a verdict.
+/// `hypotheses/3` text of a parent under the rules (`regole_tp_3.json` bytes) and the imported compounds (a BioTransformer list, `hypo::biot`): what the engine
+/// could find, never a verdict.
 pub fn generate_text(
     rules: &[u8],
     formula: &str,
     structure: &str,
     hp: &HypoParams,
+    imported: &[Imported],
 ) -> Result<String> {
     let st = Structure::parse(structure)?;
     st.check_parent(formula)?;
@@ -131,7 +133,7 @@ pub fn generate_text(
         parent: formula,
         suspects: None,
         families: &[],
-        imported: &[],
+        imported,
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
@@ -247,7 +249,7 @@ pub fn link_evidence<I: ReadAt>(
             nominal,
             ..HypoParams::default()
         };
-        Ok(hypotheses.trim() == generate_text(rules, p.formula, p.structure, &hp)?)
+        Ok(hypotheses.trim() == generate_text(rules, p.formula, p.structure, &hp, &[])?)
     };
     if !same(unit)? && !(unit && same(false)?) {
         return Err(Error::new("err.flow.link.hypotheses").with("parent", p.formula));
