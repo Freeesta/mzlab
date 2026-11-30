@@ -350,11 +350,10 @@ function addPanel(type, o, after) {
   // full screen of THIS panel (any panel, also the ones added later): the button, Esc, and the graph is redrawn at the new size on the way in and out
   const fsB = el.querySelector('[data-a="max"]');
   p._setMax = (/** @type {boolean} */ on) => {
-    el.classList.toggle("max", on); fsB.innerHTML = on ? IC_FSX : IC_FS;
-    fsInert(on ? p : null);
-    if (on) setActive(p);
+    el.classList.toggle("max", on); fsB.innerHTML = on ? IC_FSX : IC_FS; fsInert(on ? p : null);
+    // on the way out the page goes back to where it was at once (no smooth scroll, whatever the page style says)
+    if (on) { setActive(p); front(el); /** @type {any} */ (p)._sy = scrollY; } else if (/** @type {any} */ (p)._sy != null) { const y = /** @type {any} */ (p)._sy; scrollTo({ top: y, behavior: "instant" }); FRAME.next(() => scrollTo({ top: y, behavior: "instant" })); }
     fsB.title = I18N.t(on ? "panel.max.exit" : "panel.max.title");
-    if (on) front(el);
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => { draw(p); setTimeout(() => draw(p), 120); });
   };
   fsB.onclick = () => p._setMax(!el.classList.contains("max"));
@@ -532,7 +531,7 @@ function stepMsg(p, t, keep, notice) { if (p.rd) { p.rd.textContent = t; p.rd.cl
 function placeLeg(/** @type {Pannello} */ p) {
   if (!p.cv || p.type === "map") return;
   if (p.type === "spec") {
-    const right = p.el.clientWidth - p.cv.offsetLeft - p.cv.offsetWidth + M.r + 6;
+    const right = p.el.clientWidth - p.cv.offsetLeft - p.cv.offsetWidth + M.r;  // flush with the end of the x axis
     p.leg.style.right = right + "px"; p.leg.style.top = p.cv.offsetTop + p.cv.offsetHeight - 17 + "px";
   }
   const el = p.type === "spec" ? p.leg2 : p.leg;
@@ -709,8 +708,8 @@ function ctl(/** @type {Pannello} */ p) {
   const NOMS2 = I18N.t("ctl.noMs2"), NOMRM = I18N.t("ctl.noMrm");
   const off = (/** @type {boolean} */ on, /** @type {string} */ why) => on ? ` disabled title="${why}"` : "";
   const chk = (/** @type {string} */ k, /** @type {string} */ lab, /** @type {boolean} */ dis, /** @type {string} */ why, /** @type {string} */ tip) => `<label class="muted${dis ? " dis" : ""}"${dis ? ` title="${why}"` : tip ? ` title="${tip}"` : ""}><input type="checkbox" data-o="${k}" ${p[k] ? "checked" : ""}${dis ? " disabled" : ""}> ${lab}</label>`;
-  const ONEF = tabFiles(p.tab || E.tab).length <= 1, ONEWHY = I18N.t("ctl.oneFile");
-  const view = `<select data-o="mode" aria-label="${I18N.t("ctl.mode.aria")}"${p.type === "chrom" || (p.type === "xic" && p.traces.length <= 1) ? off(ONEF, ONEWHY) : ""} title="${I18N.t("ctl.mode.title")}"><option value="ovl" ${p.mode !== "stk" && p.mode !== "cas" ? "selected" : ""}>${I18N.t("ctl.mode.ovl")}</option><option value="stk" ${p.mode === "stk" ? "selected" : ""}>${I18N.t("ctl.mode.stk")}</option><option value="cas" ${p.mode === "cas" ? "selected" : ""}>${I18N.t("ctl.mode.cas")}</option></select>`;
+  const ONEF = tabFiles(p.tab || E.tab).length <= 1;
+  const view = `<select data-o="mode" aria-label="${I18N.t("ctl.mode.aria")}"${(p.type === "chrom" || (p.type === "xic" && p.traces.length <= 1)) && ONEF ? " hidden disabled" : ""} title="${I18N.t("ctl.mode.title")}"><option value="ovl" ${p.mode !== "stk" && p.mode !== "cas" ? "selected" : ""}>${I18N.t("ctl.mode.ovl")}</option><option value="stk" ${p.mode === "stk" ? "selected" : ""}>${I18N.t("ctl.mode.stk")}</option><option value="cas" ${p.mode === "cas" ? "selected" : ""}>${I18N.t("ctl.mode.cas")}</option></select>`;
   // low resolution: the gradient delay and the PDA alignment are in this popover (in high resolution: the display options)
   const num = (/** @type {number | string} */ k, /** @type {number | string} */ v, /** @type {number | string} */ lo, /** @type {number | string} */ hi, /** @type {number | string} */ st, vu = false) => `<input data-o="${k}" class="mzf" data-num="${lo}:${hi}${vu ? " v" : ""}" value="${v ?? ""}" style="width:5em">`;
   const lrExtra = window.BANCO && BANCO.on() ? "" :

@@ -35,6 +35,24 @@ try:
             wait_for_js(pg, "!document.querySelector('.pnl.pn-hit')", 2000)
             assert pg.evaluate("E.panels.map(p => [p.id, p.x, p.y])") == ys, "no panel moved"
         step("chip click flashes the target for 0.5 s and moves nothing", pulse)
+        def mode_sel():
+            S = ".pnl.chrom [data-o=mode]"; assert pg.locator(S).first.is_visible(), "two files: the layout selector shows"
+            pg.evaluate("(()=>{const p=E.panels.find(p=>p.type==='chrom');window.__k=E.files;E.files=[E.files[0]];ctl(p)})()")
+            try: assert not pg.locator(S).first.is_visible(), "one file: the layout selector is hidden"
+            finally: pg.evaluate("(()=>{E.files=window.__k;ctl(E.panels.find(p=>p.type==='chrom'))})()")
+            assert pg.locator(S).first.is_visible(), "a second file brings it back"
+        step("layout selector: hidden with one file, visible with two", mode_sel)
+        def fs_scroll():
+            pg.evaluate("document.body.style.minHeight='3000px'; window.scrollTo(0, 200)"); y = pg.evaluate("scrollY"); assert y > 100, y
+            b = pg.locator(".pnl.chrom [data-a=max]"); b.click(); wait_for_js(pg, "!!document.querySelector('.pnl.max')")
+            b.click(); assert abs(pg.evaluate("scrollY") - y) <= 1, "scroll restored right after close"
+            drift = pg.evaluate("(Y) => new Promise(r => { let m = 0; const t0 = performance.now(); const f = () => { m = Math.max(m, Math.abs(scrollY - Y)); performance.now() - t0 < 700 ? requestAnimationFrame(f) : r(m); }; f(); })", y)
+            assert drift <= 1, ("the page drifted after close", drift)
+        step("closing full screen leaves the page scroll where it was", fs_scroll)
+        def scan_cap():
+            m = pg.evaluate("(()=>{const l=document.querySelector('.pnl.spec .leg'),c=l.closest('.pnl').querySelector('canvas').getBoundingClientRect(),r=l.getBoundingClientRect(),s=getComputedStyle(l);return [r.right<=c.right+1,r.left>c.left+c.width/2-1,s.fontWeight,s.textAlign]})()")
+            assert m[0] and m[1] and m[2] == "400" and m[3] == "right", m
+        step("scan caption sits right of the centre, light and right-aligned", scan_cap)
         def reduced():
             pg.emulate_media(reduced_motion="reduce")
             pg.locator(".pnl.chrom .ppair.go").first.click()
