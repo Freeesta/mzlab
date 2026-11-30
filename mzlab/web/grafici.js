@@ -471,13 +471,14 @@ function putHover(p, h, px, py) {
   const a = p._a, cv = p.cv, el = p.el;
   if (window.PEAKINFO) PEAKINFO.stick(p, h.stick ? { px: h.px, ...h.stick } : null);
   p.vl.hidden = !!h.novl; p.vl.style.left = cv.offsetLeft + h.px + "px"; p.vl.style.top = cv.offsetTop + M.t + "px"; p.vl.style.height = a.H - M.t - M.b + "px";
+  if (h.rt != null) guideLabel(p, cv.offsetLeft + h.px, h.rt);
   p.tip.hidden = false; p.tip.innerHTML = h.html;
   const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px";
   if (h.rt != null) E.panels.forEach(q => {
     if (q === p || q.type === "spec" || !q._a || !q.vl) return;
     const b = q._a;
     if (h.rt < b.x0 || h.rt > b.x1) { q.vl.hidden = true; return; }
-    q.vl.hidden = false; q.vl.style.left = q.cv.offsetLeft + b.X(h.rt) + "px"; q.vl.style.top = q.cv.offsetTop + M.t + "px"; q.vl.style.height = b.H - M.t - M.b + "px";
+    q.vl.hidden = false; q.vl.style.left = q.cv.offsetLeft + b.X(h.rt) + "px"; q.vl.style.top = q.cv.offsetTop + M.t + "px"; q.vl.style.height = b.H - M.t - M.b + "px"; guideLabel(q, q.cv.offsetLeft + b.X(h.rt), h.rt);
   });
 }
 // ---- zoom: Ctrl/Cmd + wheel (or trackpad pinch) around the cursor; Shift + drag pans

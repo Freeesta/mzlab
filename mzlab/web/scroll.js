@@ -123,6 +123,14 @@ function tipSpot(p, px, py, tw, th) {
   const right = x + gap + tw <= W - 4;
   return [Math.max(2, right ? x + gap : x - gap - tw), Math.max(top, Math.min(bot - th, y - th / 2))];
 }
+// the hover guide names itself: a small «Pointer · t min» label at its top (flipped to the left near the right edge) and the same words as its accessible name; the line itself stays click-through
+function guideLabel(q, x, rt) {
+  const v = q.vl; if (!v || v.hidden) return;
+  const t = I18N.t("hov.guide", { v: rt.toFixed(2) }); let s = v.firstChild;
+  if (!s) { s = document.createElement("span"); s.className = "vlt"; v.appendChild(s); v.setAttribute("role", "img"); }
+  if (s.textContent !== t) { s.textContent = t; v.setAttribute("aria-label", t); }
+  s.classList.toggle("lft", x + s.offsetWidth + 8 > q.el.clientWidth);
+}
 // the vertical cursor of a chromatogram: a thin overlay, not part of the canvas, with a dot on top that can be dragged
 function cursorLine(p) {
   const c = p.cl, a = p._a, h = p.ch; if (!c) return;
