@@ -40,7 +40,7 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR | `docs/coda/prompt/AUDIT-ACTOR.md` | - | mzflow 14: `actor` user / auto / agent in the logs; an agent never overwrites a user decision |
-| TP-SUSPECT-TABLE | `docs/coda/prompt/TP-SUSPECT-TABLE.md` | - | mzflow 15b: a step that turns the hypotheses of `tp.generate` into a feature table, so the C suspects join `features.union` and the origin says A, C or both |
+| TP-SUSPECT-POLARITY | `docs/coda/prompt/TP-SUSPECT-POLARITY.md` | - | mzflow 15d: the polarity of a `tp.suspects` row reaches the union table (today only the table recipe holds it) |
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | PHONE-TRACES | `docs/coda/prompt/PHONE-TRACES.md` | - | the XIC, MS1 and MS2 charts of the phone viewer: the traces of a feature come beside the `.mzfeat` (no `.mzidx` on a phone) |

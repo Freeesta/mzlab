@@ -271,6 +271,9 @@ mod tests {
         assert_eq!(code_of_key("err.flow.compare.few"), USAGE);
         assert_eq!(code_of_key("err.pda.none"), DATA);
         assert_eq!(code_of_key("err.run.internal"), INTERNAL);
+        assert_eq!(code_of_key("err.suspects.registry"), INTEGRITY);
+        assert_eq!(code_of_key("err.suspects.empty"), INTEGRITY);
+        assert_eq!(code_of_key("err.suspects.param"), USAGE);
     }
 
     #[test]

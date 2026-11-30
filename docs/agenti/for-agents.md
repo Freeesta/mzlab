@@ -37,7 +37,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | products of a parent, unit resolution (kinetics) | Flow step `tp.dig_lr`: ONE run over the whole series (every file in `index`); other settings: rerun the same `--out` with `--set` (cached) |
 | kinetic LR campaign: names, roles, targets, products per condition | the 9-call recipe and plan template of `recipes.md` (`docs/recipes/kinetic-lr.mzflow.json`) |
 | a whole TP study (A direct, class, suspect, union with origin, kinetics) as one plan | `docs/recipes/tp-study.mzflow.json` (`recipes.md`, "TP study"); the same plan is the "TP study" template of the Flow tab |
-| hypotheses of the products | Flow step `tp.generate` |
+| hypotheses of the products | Flow step `tp.generate` (as a table: `tp.suspects`) |
 | a compound by name, synonym, formula or mass (pesticides, pharmaceuticals, contaminants) | `mol find dimethomorph`; with your own saved compounds `mol find NAME --user mine.csv` (each hit has a `level`) |
 | structure picture (SVG, PNG, CDXML, KET, molfile) | `mol draw SMILES --format svg --out a.svg`; pathway: Flow step `tp.network` |
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |

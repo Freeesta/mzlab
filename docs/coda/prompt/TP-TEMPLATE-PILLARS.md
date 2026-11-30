@@ -10,6 +10,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. Plan, template and test updated together; `flow_modello_tpstudy.js` still proves the template is the saved plan. 2. `workflow_tp_tests.rs` asserts the class column and the pillar counts on the synthetic series. 3. The recipe section drops the "not one step yet" line.
 
-**Out of scope.** Two parents; the C table step (TP-SUSPECT-TABLE).
+**Out of scope.** Two parents.
 
 **Follow-ups.** Closing step of the brief.

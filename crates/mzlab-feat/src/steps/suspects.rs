@@ -8,7 +8,7 @@ use super::tabui::{algorithm, tabui_step, INTERP_CEILING, INTERP_WASM};
 pub(super) fn suspects() -> Step {
     Step {
         ins: vec![Port::new("hypotheses", DataType::Transform, "Hypotheses of the parent (tp.generate)")],
-        outs: vec![Port::new("table", DataType::Table, "One row per hypothesis: m/z, RT window, adduct and source; no sample cells")],
+        outs: vec![Port::new("table", DataType::Table, "One row per hypothesis: m/z, RT window, adduct and source; no sample cells").format("suspects/1")],
         params: vec![
             Param::number("rt", "Parent RT").min(0.0).max(600.0).default_num(0.0).unit("min")
                 .doc("RT of the parent; every hypothesis without an RT of its own is searched around it (0 = unknown: the whole run)")
