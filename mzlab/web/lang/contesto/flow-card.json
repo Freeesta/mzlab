@@ -1,0 +1,20 @@
+{
+  "flow.card.kc.rows": "Number of features (table rows) the kinetic class step classified; {n} = count.",
+  "flow.card.kc.bell": "Name of a kinetic class on the Flow card: the signal rises, peaks inside the series and falls back.",
+  "flow.card.kc.rising": "Name of a kinetic class on the Flow card: the signal keeps rising over the series.",
+  "flow.card.kc.decreasing": "Name of a kinetic class on the Flow card: the signal falls over the series.",
+  "flow.card.kc.background": "Name of a kinetic class on the Flow card: the signal does not follow a course above the controls.",
+  "flow.card.kc.count": "One class and its number of features on the Flow card; {name} = class name, {n} = count.",
+  "flow.card.kc.aria": "Accessible name of the bar of class counts; {rows} = number of rows, {parts} = the four class counts.",
+  "flow.card.kc.factor": "Parameter on the Flow card: the ratio a feature must reach against T0, blank and dark control; {value} = number.",
+  "flow.card.kc.drop": "Parameter on the Flow card: fraction of the peak a bell must fall to; {value} = number.",
+  "flow.card.kc.pseudocount": "Parameter on the Flow card: the number added to both sides of a ratio; {value} = number.",
+  "flow.card.kc.default": "A parameter value the program chose by default; {what} = the parameter with its value.",
+  "flow.card.kc.origin": "A parameter value with where it comes from; {what} = the parameter with its value, {origin} = the origin.",
+  "flow.card.kc.origin.given": "Origin of the pseudocount: the user set it.",
+  "flow.card.kc.origin.blanks": "Origin of the pseudocount: three times the median of the blank values.",
+  "flow.card.kc.origin.reference": "Origin of the pseudocount: three times the median of the T0 values (no blank value).",
+  "flow.card.kc.origin.floor": "Origin of the pseudocount: the smallest allowed value (no blank or T0 value).",
+  "flow.card.kc.params": "Line listing the parameters the kinetic class step used; {list} = the parameters.",
+  "flow.card.kc.unread": "Shown on the card when the result of the kinetic class step cannot be read back."
+}

@@ -73,8 +73,8 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | PARENT-MOLFILE-FILE | `docs/coda/prompt/PARENT-MOLFILE-FILE.md` | - | a `.mol`/`.sdf` file picker on the Flow parent card (the card reads a molfile only from the CLI today) |
 | PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | FEATURE-KINETICS | `docs/coda/prompt/FEATURE-KINETICS.md` | - | mzflow 6: the kinetics slot, `kin-series/1`, `table kinetics` |
-| KINETIC-CLASS-CARD | `docs/coda/prompt/KINETIC-CLASS-CARD.md` | - | the Flow card and table entry of `table.kinetic_class` show the class counts (bell, rising, decreasing, background) from `counts` of `kinetic-class/1` |
 | KINETIC-CLASS-TABLE | `docs/coda/prompt/KINETIC-CLASS-TABLE.md` | - | `table.kinetic_class` also writes the class and ratios as columns of a `.mzfeat` (opt-in port) so the table view can filter and sort by class |
+| KINETIC-CLASS-ENTRY | `docs/coda/prompt/KINETIC-CLASS-ENTRY.md` | KINETIC-CLASS-TABLE | the entry of the kinetic class table in the list of feature tables shows the class counts (the card already does) |
 | FEATURE-UV | `docs/coda/prompt/FEATURE-UV.md` | - | mzflow 8: the UV-Vis slot, `table uv` |
 | MS2-LINK-FILES | `docs/coda/prompt/MS2-LINK-FILES.md` | - | mzflow 9: an executor for `features.ms2_link`, dedicated MS2 files, manual link and unlink |
 | LINK-PILLARS | `docs/coda/prompt/LINK-PILLARS.md` | - | mzflow 10: step `tp.pillars`, the three pillars of the parent-TP link |
