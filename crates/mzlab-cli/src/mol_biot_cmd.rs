@@ -16,13 +16,13 @@ pub const HELP: &str = "mzlab-cli mol biot: BioTransformer by file exchange (not
 usage: mzlab-cli mol biot SPEC [--out PATH] [--json]
        mzlab-cli mol biot OUT.csv [--out PATH]
 
-  SPEC           the parent as in mol parent: smiles:TEXT (or a bare SMILES), a molfile path or - , name:TEXT, inchikey:KEY; the SMILES is written as the input CSV
+  SPEC           the parent as in mol parent: smiles:TEXT (or a bare SMILES), a molfile path or -; the SMILES is written as the input CSV
   OUT.csv        the output file of BioTransformer (a path ending in .csv): gives imported/1 on standard output (the compounds with their reaction, enzyme, biosystem
                  and precursor; the rows left out with their line and reason on standard error); tp.generate takes it, or the CSV itself, on its imported input
   --out PATH     write there instead of the standard output
   --json         with SPEC: the input file inside a JSON object {schema, id, smiles, input}; errors as error/1
 
-Exit codes: 1 no SMILES for the parent, or an output without formula or mass column; 2 bad option or SMILES; 4 missing file; 5 not in the db; 6 --out.";
+Exit codes: 1 the parent has no SMILES that BioTransformer can take; 2 bad option, SMILES or output file (no formula or mass column); 4 missing file; 6 --out.";
 
 #[derive(Default)]
 struct Args {
@@ -78,8 +78,12 @@ fn export(spec: &str, json: bool) -> Result<String, Outcome> {
         return Ok(input);
     }
     let mut o = Out::default();
+    // the ID column of the file: an unnamed parent is `parent`
+    let id = Some(name.trim())
+        .filter(|n| !n.is_empty())
+        .unwrap_or("parent");
     o.raw("{\"schema\":\"biot-input/1\",\"id\":")
-        .str(&name)
+        .str(id)
         .raw(",\"smiles\":")
         .str(&smiles)
         .raw(",\"input\":")
@@ -134,3 +138,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(o) => o,
     }
 }
+
+#[cfg(test)]
+#[path = "mol_biot_cmd_tests.rs"]
+mod tests;

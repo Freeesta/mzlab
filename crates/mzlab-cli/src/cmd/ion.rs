@@ -16,7 +16,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol cip", "mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing", crate::plain::mol_cip_cmd::run).schema("cip/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol measure", "mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors", crate::plain::mol_measure_cmd::run).schema("descriptors/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol parent", "mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card", crate::plain::mol_parent_cmd::run).schema("parent/1").exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("mol biot", "mzlab-cli mol biot SPEC|OUT.csv   BioTransformer files", crate::plain::mol_biot_cmd::run).exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("mol biot", "mzlab-cli mol biot SPEC|OUT.csv   BioTransformer files", crate::plain::mol_biot_cmd::run).exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol hilite", "mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours", crate::plain::mol_hilite_cmd::run).schema("highlight/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol sel", "mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a pick", crate::plain::mol_sel_cmd::run).schema("selection/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol link", "mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs", crate::plain::mol_link_cmd::run).schema("link/1").exits(&[0, 2, 4, 6]),
