@@ -82,4 +82,21 @@ export async function atRt(p, x, list = null) {
   if (skipped.length || !adds.length) nearMsg(note);
 }
 
-G.INTCLICK = { go, ask, refuse, done, atRt, targets };
+/** A manual drag from x0 to x1 on a SIM/MRM panel (intf "all", fixed): the window goes on the ONE trace under the pointer where the drag began, highlighted, one undo step. */
+export function dragOne(p, x0, x1, py) {
+  const s = nearest(p, x0, py); if (!s) { draw(p); return; }
+  const run = () => addInt(p, s, x0, x1, true, true);
+  if (HISTORY) HISTORY.group(run); else run();
+  mark(p, s);
+}
+
+/** "Same window on all channels": the window of `it` copied to every other visible trace of the panel, one undo step; a channel where it would overlap a window is named, not forced. */
+export function sameAll(p, it) {
+  const a = p._a; if (!a || !a.sr || !it) return;
+  const lo = Math.min(it.a, it.b), hi = Math.max(it.a, it.b), all = a.sr.filter(s => !isHid(p, s) && s.key !== it.key), skipped = [];
+  const run = () => all.forEach(s => { if (!addInt(p, s, lo, hi, true, true)) skipped.push(s.name); });
+  if (HISTORY) HISTORY.group(run); else run();
+  nearMsg(T("int.sameall.note", { n: all.length - skipped.length, m: all.length, names: skipped.join(", ") }));
+}
+
+G.INTCLICK = { go, ask, refuse, done, atRt, targets, dragOne, sameAll };
