@@ -8,6 +8,7 @@ use mzlab_core::json::Out;
 
 use crate::axis::{da, estimate_defect, half, MassAxis, LR_TOL};
 use crate::histbin::Edges;
+use crate::params_drift::anchors_json;
 pub use crate::params_unit::{
     da_from_offsets, dead_time, DA_MAX, DA_MIN, RT_FACTOR, RT_TOL_MAX, RT_TOL_MIN,
 };
@@ -471,8 +472,7 @@ pub fn preview_json(est: &Estimate, f: &FileFeatures, examples: &[Example]) -> S
     if let Some(d) = est.defect {
         o.raw(",\"defect\":").num(d);
     }
-    o.raw(if est.unit { ",\"unit\":true" } else { "" });
-    o.raw("}");
+    anchors_json(o.raw(if est.unit { ",\"unit\":true" } else { "" }), f).raw("}");
     o.0
 }
 
