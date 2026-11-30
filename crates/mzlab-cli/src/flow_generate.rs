@@ -1,5 +1,6 @@
 //! The native executor of `tp.generate@1`: the registry of the hypotheses (`hypotheses/3`) of a parent, `mzlab_feat::hypo::generate` on the rules of
-//! the campaign, the call the page makes for the hypotheses of a series (`run_hypotheses`: no suspect index, no families, no imported list).
+//! the campaign, the call the page makes for the hypotheses of a series (`run_hypotheses`: no suspect index, no families; the optional `imported` input holds
+//! a BioTransformer output or an `imported/1` list, `hypo::biot`).
 //! The parent file is a formula, a SMILES (its groups and cleavage products select the rules) or a JSON `{"name","formula","smiles"}`. A bare line is a formula only when it is written as `elements::fmt` writes it.
 
 use crate::flow::{all_inputs, io, read_all, read_one, write_made, FileRunner, Made};
@@ -9,7 +10,7 @@ use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
 use mzlab_core::step::DataType;
 use mzlab_feat::chem::graph::analyse_json;
-use mzlab_feat::hypo::HypoParams;
+use mzlab_feat::hypo::{biot, HypoParams};
 use mzlab_ops::run::feat::run_tp;
 
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
@@ -40,6 +41,7 @@ pub fn generate_text(
     parent: &[u8],
     rules: Option<&[u8]>,
     nature: &Nature,
+    imported: &[biot::Parsed],
 ) -> Result<String> {
     let p = run_tp::read_parent(parent);
     let structure = if p.smiles.is_empty() {
@@ -53,6 +55,7 @@ pub fn generate_text(
         &formula,
         &structure,
         &hypo_params(job, nature),
+        imported,
     )
 }
 
@@ -61,11 +64,17 @@ pub(crate) fn generate_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let nature = of_files(&all_inputs(r, job, "index"));
     // a rule file on the `rules` port replaces the bundled one
     let rules = read_all(r, job, "rules")?;
+    // the lists of `imported` (a BioTransformer CSV or `imported/1`), in the order of the plan
+    let mut lists = Vec::new();
+    for list in read_all(r, job, "imported")? {
+        lists.push(biot::read_list(&list.1)?);
+    }
     let text = generate_text(
         job,
         &parent.1,
         rules.first().map(|l| l.1.as_slice()),
         &nature,
+        &lists,
     )?;
     Ok(Made {
         estimates: estimates(job, &nature),

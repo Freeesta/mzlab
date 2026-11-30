@@ -25,13 +25,14 @@
     const { el } = F, list = node.kind === "input" ? [] : node.ids || [];
     return el("span", { class: "fln-live", "data-ids": list.join(" "), hidden: !list.length },
       el("span", { class: "fln-lm" }), el("span", { class: "fln-lw", text: "" }),
-      el("span", { class: "fln-bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `Progress of ${node.title}`, hidden: true }, el("i", {})));
+      el("span", { class: "fln-bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `Progress of ${node.title}`, hidden: true }, el("i", {})),
+      el("span", { class: "fln-kc", hidden: true }));
   };
 
   /** @param {HTMLElement} line */
   const paintLine = line => {
     const e = F.liveView.of(ids(line)), card = /** @type {HTMLElement | null} */ (line.closest(".fln"));
-    if (!e) { line.dataset.state = ""; line.querySelector(".fln-lw")?.replaceChildren(); line.querySelector(".fln-lm")?.replaceChildren(); /** @type {HTMLElement} */ (line.querySelector(".fln-bar")).hidden = true; if (card) { card.removeAttribute("data-live"); if (card.dataset.lbl) card.setAttribute("aria-label", card.dataset.lbl); } return; }
+    if (!e) { line.dataset.state = ""; line.querySelector(".fln-lw")?.replaceChildren(); line.querySelector(".fln-lm")?.replaceChildren(); /** @type {HTMLElement} */ (line.querySelector(".fln-bar")).hidden = true; if (card) { card.removeAttribute("data-live"); if (card.dataset.lbl) card.setAttribute("aria-label", card.dataset.lbl); } if (F.kinClass) F.kinClass.paint(line); return; }
     const v = F.liveView.look(e), note = F.live && F.live.centroidNote ? F.live.centroidNote(ids(line)) : "";
     if (note && (v.state === "done" || v.state === "reused")) { v.title = `${note} · ${v.title}`; v.word = note.replace(/ \(.*\)$/, ""); }
     else if (note && v.state === "blocked") v.title = `${v.title} (${note})`;
@@ -46,6 +47,7 @@
       else { bar.classList.remove("indet"); bar.setAttribute("aria-valuenow", String(Math.round(v.frac * 100))); bar.style.setProperty("--p", Math.round(v.frac * 100) + "%"); }
     }
     if (card) { card.dataset.live = v.state; if (card.dataset.lbl) card.setAttribute("aria-label", `${card.dataset.lbl}. ${v.title}`); }
+    if (F.kinClass) F.kinClass.paint(line);
   };
 
   /** the table «Files» of the steps `list`: a row per job that has a file; hidden while there is none @param {any} node */

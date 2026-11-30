@@ -1,0 +1,15 @@
+Read docs/coda/BRIEF.md.
+
+# ALIGNED-OPS-SCALE: the weak tier and the final sort of the aligned table do not scale
+
+**Goal.** Appending the weak ions costs a window lookup per ion, and sorting the rows of an aligned table does not hold two full tables at once; the `.mzfeat` bytes do not change.
+
+**Why.** AUDIT-A, S3, measured on `origin/main` fef1f149 (4 vCPU, release build, synthetic tables built in memory). (a) `append_unheld` (`crates/mzlab-feat/src/aligned_ops.rs:75-102`) calls `holds` (`:52-56`) for each weak ion, and `holds` uses `rows_near` (`:193-203`), a linear scan of all rows: 100,000 rows + 20,000 weak ions x 50 files takes 6.2 s, 100,000 + 100,000 takes 30.6 s (20,000 + 5,000 x 12: 0.28 s). The weak tier is on by default (`series.rs:398-399`). (b) `sort_rows` (`:153-190`) builds a second table `out` and then `*self = out`: at 100,000 rows x 200 files the peak RSS goes from 404 MB to 807 MB (+403 MB) for 0.31 s of work; `retain_rows` (`:120`) has the same shape. It runs at the end of every series (`series.rs:415,429`), where the site is closest to its memory limit (`docs/agenti/memory.md`).
+
+**Read first.** `crates/mzlab-feat/src/aligned_ops.rs`, `crates/mzlab-feat/src/aligned.rs`, `crates/mzlab-feat/src/series.rs:380-430`; `docs/agenti/optimizations-tried.md`, `docs/agenti/memory.md`.
+
+**Done means.** 1. Measure first with tables built in a test or example at the sizes above (time, peak RSS from `/proc/self/status` `VmHWM`). 2. `append_unheld`: the rows are looked up through an order by m/z built once (binary search of the window, then the RT test); rows appended during the call are seen exactly as today (a weak ion held by an earlier appended one is still skipped: test it). 3. `sort_rows` and `retain_rows`: apply the permutation column by column (one scratch column at a time) or in place by cycles, so the extra memory is one column, not one table; the estimate of `estimate`/`budget` that covers this phase is lowered only if a test proves it. 4. Byte-identical: the `.mzfeat` goldens are unchanged; a property test compares old and new functions on random tables (duplicate m/z, NaN RT, zero rows, one file). Keep the old code in the test module only. 5. Targets: `append_unheld` at 100,000 + 100,000 x 50 under 1 s (from 30.6 s); `sort_rows` at 100,000 x 200 with a peak under 1.1 times the table (from 2.0 times); state the numbers reached. 6. Regression tests that count comparisons or allocations on a small case (no timing in CI). 7. Before and after in the PR body and one line in the measurements file of the area (docs <= 25,600 B). 8. Parity site (.wasm) = app = CLI byte for byte (existing tests green, the wasm leg failing, not skipping); size before and after of every `.wasm` that changes (`hr` has about 2 KB of room), caps not raised.
+
+**Out of scope.** The dense `Vec<Option<Feature>>` of the `join` aligner (`untargeted/join.rs`, rows x files x 72 B) and `gapfill` `expected_window`: name them as follow-ups if a measurement holds; the alignment result.
+
+**Follow-ups.** Closing step of the brief.

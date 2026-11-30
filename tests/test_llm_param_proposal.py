@@ -30,3 +30,16 @@ def test_proposal_without_proof_or_with_unknown_field_is_rejected():
 def test_a_choice_needs_its_reason():
     assert list(V.iter_errors(doc(ONE, choices=[{"key": "reference_file", "value": "a.mzML", "reason": ""}])))
     assert list(V.iter_errors(doc(ONE, choices=[{"key": "reference_file", "value": "a.mzML"}])))
+
+
+def test_the_quoted_estimate_is_optional_and_closed():
+    est = {"from": "noise_floor", "value": 118, "unit": "counts", "files": 3, "min": 112, "max": 125, "points": None, "rule": "median over the 3 file(s)"}
+    assert not list(V.iter_errors(doc({**ONE, "estimate": est})))
+    assert list(V.iter_errors(doc({**ONE, "estimate": {k: v for k, v in est.items() if k != "rule"}})))
+    assert list(V.iter_errors(doc({**ONE, "estimate": {**est, "verdict": "ok"}})))
+
+
+def test_the_estimate_golden_validates():
+    prop = json.loads((ROOT / "crates/mzlab-llm/tests/data/proposal_g01_estimate.json").read_text())
+    assert not list(V.iter_errors(prop))
+    assert any("estimate" in p for p in prop["proposals"])

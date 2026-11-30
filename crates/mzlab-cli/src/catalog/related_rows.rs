@@ -28,6 +28,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("features", "non-targeted untargeted feature table csv peak picking all files shift offset calibrate calibration correct mz-offset duplicate rows near duplicates same peak twice products lost nominal resolution triple quadrupole qtrap profile preset", &["features.table", "features.gapfill", "features.detect", "estimate", "flow run"])
         .ex("mzlab-cli features a.mzML b.mzML --report report.json --out table.csv"),
     r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp dead time dead volume void centwave", &["flow defaults", "features", "flow run"]),
+    r("llm params", "rule proposals plan parameters folder of files rule confidence signals measured estimate quoted next to the proposal", &["estimate", "flow defaults", "flow check"]),
     r("quant.targets", "target list every file integrate area snr state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["quant targets", "features.union", "quant.curve"]),
     r("quant union", "one target list for many series conditions replicates polarities join merge feature tables campaign across series", &["quant targets", "features"]),
     r("quant targets", "target list several samples of one wiff file choose samples sample ids per sample column windows many files batches internal standard reference rt drift shift align retention time correction mass offset shift per polarity negative positive calibration error many targets every file one call area snr integrate loop thousands of calls full scan low resolution xic table state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["trace xic", "quant union", "raw xic", "peak table", "dad delay"])
@@ -59,6 +60,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles 2d", &["structure.render", "tp.network", "mol export"])
         .ex("mzlab-cli mol draw 'smiles:CCO' --format svg --out ethanol.svg"),
     r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile", &["mol draw", "ion mz", "mol measure"]),
+    r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
+        .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
     r("flow record", "provenance record reproducible", &["flow verify", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible", &["flow record"]),
     r("flow report", "provenance report parameters times", &["flow record"]),
@@ -79,11 +82,11 @@ pub(crate) static RELATED: &[Rel] = &[
     r("spectra.centroid", "centroid profile peak picking spectra", &["convert.mzml", "spectrum get"]),
     r("tp.dig_lr", "kinetics kinetic series time course dig degradation transformation products parent unit low resolution one ion noise floor roles dark control standard samples.json", &["sample table", "sample pair", "sample import", "tp.generate", "table compare"])
         .bulk("one run digs the whole series: every file in index, one table; other settings: rerun in the same --out with --set (cached)"),
-    r("tp.generate", "hypotheses transformation products candidates suspects parent formula filter reachable steps m+2 ratio generations rule file cap study template recipe saved plan tp-study", &["tp.dig_lr", "tp.filter", "tp.network"]),
+    r("tp.generate", "hypotheses transformation products candidates suspects parent formula filter reachable steps m+2 ratio generations rule file cap study template recipe saved plan tp-study biotransformer imported list provenance", &["tp.dig_lr", "tp.filter", "tp.network", "mol biot"]),
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
     r("export.table_csv", "export table csv", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),
-    r("quant.curve", "calibration curve quantification lod loq", &["quant.calibrate", "peak table", "chrom.transitions"]),
+    r("quant.curve", "calibration curve quantification lod loq accepted states", &["quant.calibrate", "peak table", "chrom.transitions"]),
     r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),
 ];

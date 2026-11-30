@@ -133,6 +133,8 @@ fn hypothesis(g: &mut Get) -> Result<Hypothesis> {
         },
         rt_ref: (has != 0).then_some(rt),
         alternatives: Vec::new(),
+        // the proofs do not read where a hypothesis came from
+        provenance: String::new(),
     })
 }
 

@@ -49,9 +49,14 @@ A peak at S/N 3 to 5 with a one-scan blip shape was `detected` in matrix control
 - Findable from the question: `commands --find` words `state`, `forced`, `detected`, `real` on `raw xic`, `peak table`, `peak auto-lr`, `chrom.transitions`; task-table row of `for-agents.md`; `peak table --windows` without `--columns state` says on stderr where the word is (test `find_states_tests.rs`, `a_table_of_windows_without_the_state_column_names_it_on_stderr`).
 - Tests: `crates/mzlab-feat/tests/quant_targets_gates.rs` (synthetic matrix and blank: old and new behaviour), `quant_targets_cli.rs` (hint, log, exit 2 for a gate out of range), `raw_xic_cli.rs`; parity `tests/test_quant_targets_wasm.py` (wasm = CLI = `flow run`, gates off and on; in CI a missing tool FAILS) and `tests/test_raw_xic_wasm.py`.
 
+## States a statistic accepted
+`table.stats` and `quant.curve` take a `states` parameter (comma list of the six words; `mzlab_core::flow::states`, the one function the steps and the record read) and the `prov/1` activity of each carries `states`, the accepted list in the order above, always written for these two steps and nowhere else.
+- Default (parameter not written, so `params` and the cache key keep their bytes): `table.stats` accepts every state of a table cell (`detected,forced,filled,absent,na`, the area of each cell as before); `quant.curve` accepts `detected` (the `peak` flag `ok` or `edge`).
+- `table.stats`: a cell in a state that is not accepted counts as a missing area (0), the way an absent cell does. `quant.curve`: the `peak` flag of a response maps to a state (`ok`/`edge` detected, `no_peak` absent, any other `na`) and only an accepted one gives a signal; without a `peak` column every row is used.
+- A word that is not a state fails the step (`error.stats.param`, `err.flow.curve.param`). Tests: `prov_states_tests.rs` (core), `flow_stats_states_tests.rs`, `flow_curve_tests.rs` (plan = browser function, bytes of the default unchanged).
+
 ## Not yet (follow-ups of AU-3)
 - Gates elsewhere: the Dig has `min_snr`, `max_fwhm_s`, `min_points` (`peakchk`); `peak auto-lr` only `lr_sn` and `lr_min_pts`; `chrom.transitions` has no shape gate. `quant.targets` gates are not yet in `raw xic` verdicts (`--set` there: `min_sn`, `min_points`).
 - `export.mztab`: a per-cell state as optional columns.
 - Aligned CSV (`export.table_csv`, `csv_full`): `na` apart from `absent` and `snr` per cell. The `.mzfeat` store already keeps `CELL_NA` in its `state` column, so `na` needs no store column, but the CSV prints `UNKNOWN` for both as MZmine does: printing `NA` changes the value of an existing cell, so it needs an opt-in parameter on the step (wasm, CLI, schema) or the owner's go. Per-cell S/N needs a column in the `.mzfeat` table store.
 - Dig `points[].state` still maps an `NA` cell to `absent` (`evidence_word`); it moves to `na` together with the CSV.
-- `table.stats` and `quant.curve` input filters naming the states they used in `prov/1`.

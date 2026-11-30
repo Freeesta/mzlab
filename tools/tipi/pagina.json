@@ -279,6 +279,7 @@
     "../../flow/lazy/flow-web-run.js",
     "../../flow/lazy/flow-live-view.js",
     "../../flow/lazy/flow-live-card.js",
+    "../../flow/lazy/flow-kinclass-card.js",
     "../../flow/lazy/flow-live-bar.js",
     "../../flow/lazy/flow-live-desktop.js",
     "../../flow/lazy/flow-live-jobs.js",

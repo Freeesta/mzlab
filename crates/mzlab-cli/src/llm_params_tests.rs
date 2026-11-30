@@ -76,7 +76,7 @@ pub(crate) fn with(base: &str, from: &str, to: &str) -> String {
 #[test]
 fn every_target_exists_in_the_registry_and_every_rule_has_one() {
     let reg = steps();
-    for (rule, targets) in TARGETS {
+    for (rule, _text, targets) in TARGETS {
         assert!(!targets.is_empty(), "{rule}");
         for (step, alg, name) in *targets {
             assert!(

@@ -84,6 +84,7 @@ fn two_runs_give_the_same_registry() {
         name: "lista 1".into(),
         formula: "C6H12O6".into(),
         mass: None,
+        ..Imported::default()
     }];
     let inp = Inputs {
         families: &fam,
@@ -377,6 +378,7 @@ fn the_formula_filter_is_off_by_default_and_logs_what_it_drops() {
         name: "far".into(),
         formula: "C6H12O6".into(),
         mass: None,
+        ..Imported::default()
     }];
     let inp = Inputs {
         imported: &imp,

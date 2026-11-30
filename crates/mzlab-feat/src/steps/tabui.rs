@@ -141,25 +141,26 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
     ]
 }
 
+/// The inputs of `tp.generate`: the parent, and four optional ones (families already found, a rule file, scan indexes, imported compounds).
+fn generate_ins() -> Vec<Port> {
+    let optional = |p: Port| Port {
+        optional: true,
+        ..p
+    };
+    vec![
+        Port::new("parent", DataType::Structure, "Parent compound (formula, or SMILES for the rules with groups)"),
+        optional(Port::new("features", DataType::Table, "Feature table (families already found)")),
+        optional(Port::new("rules", DataType::Transform, "Rule file (regole_tp/3) that replaces the bundled rules; edit a copy of TP_Mine/data/regole_tp_3.json")),
+        optional(Port::new("index", DataType::Mzidx, "Scan index of each file: gives the polarity and the unit resolution the plan leaves unwritten").many()),
+        optional(Port::new("imported", DataType::Structure, "Imported compounds: a BioTransformer output CSV or an imported/1 list; each keeps its provenance").many()),
+    ]
+}
+
 /// `tp.generate`: the ions that the chemistry says could be there (`hypo::generate`, registry `hypotheses/3`). A place to look, never a verdict.
 fn generate() -> Step {
     let d = HypoParams::default();
     Step {
-        ins: vec![
-            Port::new("parent", DataType::Structure, "Parent compound (formula, or SMILES for the rules with groups)"),
-            Port {
-                optional: true,
-                ..Port::new("features", DataType::Table, "Feature table (families already found)")
-            },
-            Port {
-                optional: true,
-                ..Port::new("rules", DataType::Transform, "Rule file (regole_tp/3) that replaces the bundled rules; edit a copy of TP_Mine/data/regole_tp_3.json")
-            },
-            Port {
-                optional: true,
-                ..Port::new("index", DataType::Mzidx, "Scan index of each file: gives the polarity and the unit resolution the plan leaves unwritten").many()
-            },
-        ],
+        ins: generate_ins(),
         outs: vec![Port::new("hypotheses", DataType::Transform, "Hypotheses: formula, m/z, adduct, source and weakest prediction level")],
         params: generate_params(&d),
         algorithms: vec![rule_chain()],

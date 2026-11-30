@@ -22,11 +22,13 @@ pub struct FamilyBase {
 
 /// A compound of a list of the user or imported: a label and a molecular formula (a SMILES is turned into a formula by the caller), or only a
 /// monoisotopic neutral mass when the formula is empty.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Imported {
     pub name: String,
     pub formula: String,
     pub mass: Option<f64>,
+    /// Where the compound came from (the tool, the reaction, the enzyme, the precursor); empty for a typed list. Written in the registry only when present.
+    pub provenance: String,
 }
 
 const D13C: f64 = mzlab_core::elements::C13_STEP;
@@ -243,6 +245,7 @@ fn hypothesis(
         dir,
         rt_ref: None,
         alternatives,
+        provenance: String::new(),
     }
 }
 
@@ -378,6 +381,7 @@ pub fn from_families(bases: &[FamilyBase], p: &HypoParams) -> Vec<Hypothesis> {
                 dir: Dir::Free,
                 rt_ref: Some(b.rt),
                 alternatives: Vec::new(),
+                provenance: String::new(),
             });
         };
         add("m+1", own, b.mz + D13C, b.polarity);
@@ -410,6 +414,7 @@ pub fn from_families(bases: &[FamilyBase], p: &HypoParams) -> Vec<Hypothesis> {
                 dir: Dir::Free,
                 rt_ref: Some(b.rt),
                 alternatives: Vec::new(),
+                provenance: String::new(),
             });
         }
     }
@@ -440,21 +445,15 @@ pub fn from_imported(list: &[Imported], p: &HypoParams) -> Result<Vec<Hypothesis
                 dir: Dir::Free,
                 rt_ref: None,
                 alternatives: Vec::new(),
+                provenance: it.provenance.clone(),
             });
             continue;
         }
         let f = elements::parse_formula(&it.formula)?;
         let label = it.name.clone();
-        out.push(hypothesis(
-            &f,
-            p,
-            label,
-            SRC_IMPORTED,
-            0,
-            0,
-            Dir::Free,
-            Vec::new(),
-        ));
+        let mut h = hypothesis(&f, p, label, SRC_IMPORTED, 0, 0, Dir::Free, Vec::new());
+        h.provenance = it.provenance.clone();
+        out.push(h);
     }
     out.retain(|h| h.mz >= p.min_mz);
     Ok(out)

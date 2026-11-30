@@ -38,6 +38,10 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ),
     ("which noise floor and tolerances fit my files", "estimate"),
     (
+        "rule proposals for the plan parameters of a folder with the measured estimate quoted next to them",
+        "llm params",
+    ),
+    (
         "import sample names and roles from a csv metadata table",
         "sample import",
     ),

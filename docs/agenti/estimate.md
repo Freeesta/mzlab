@@ -40,5 +40,8 @@
 What ships: the aggregator in the `rotte` `.wasm` (`estimate_set`) and the app op `lr_estimate`; no page code calls them, because the site has no command line (its Flow runs `features.estimate` per file in `hr`). The `.wasm` leg of `parity_estimate.rs` only runs with `MZLAB_WASM_PKG`, which `tests/test_parita_rotte_app.py` sets after building the module; a plain `cargo test` skips it.
 `hints` and the note come from `estimates_hint.rs`, the same Rust in the three. `lr_estimate` (app, `rpc_lr.rs`) and `estimate_set` (`rotte` `.wasm`) take `{"files": [estimates/1 or {file, error}], "plan": mzflow/2 or null}` and give the same bytes as the CLI core (the CLI adds `citation`): `parity_estimate.rs`. The per-file `estimates/1` is the Flow step `features.estimate` in the site (`hr`). Tests: `estimate_cmd_tests.rs`.
 
+## With `llm params`
+`mzlab-cli llm params FILE... --estimate` quotes the aggregate of this command on every rule proposal that sets the same step parameter (`llm-params.md`, "The estimate quoted next to a proposal"); the rule texts of `llm params` live in `params_rules::TARGETS`.
+
 ## Not in this slice (follow-ups)
-Blank level per m/z band (needs the sample roles of AU-2), `moved` and `search` of the drift as options of the command, proposing `loess` or `ransac` for the curved drift, merging the rules of `llm params` (`llm-params.md`).
+Blank level per m/z band (needs the sample roles of AU-2), `moved` and `search` of the drift as options of the command, proposing `loess` or `ransac` for the curved drift.
