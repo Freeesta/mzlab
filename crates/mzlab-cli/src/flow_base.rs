@@ -27,6 +27,10 @@ use mzlab_ops::run::feat::run::meta::{recipe_adjusted, written};
 #[path = "flow_record_tests.rs"]
 pub(crate) mod flow_record_tests;
 
+#[cfg(test)]
+#[path = "flow_prov_estimates_tests.rs"]
+mod flow_prov_estimates_tests;
+
 #[path = "flow_indexes.rs"]
 pub(crate) mod flow_indexes;
 
