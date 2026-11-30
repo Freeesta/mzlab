@@ -198,6 +198,8 @@
   "err.cli.pair.adducts": "Terminal line of table pair: the adducts tried for one table; {side} = + or -, {list} = the adduct names or labels, comma-separated.",
   "err.cli.format.csvNotUvAuto": "CLI usage error of trace: --format csv was asked for the uv:auto band.",
   "err.cli.out": "CLI error: an output cannot be written; {path} = the path.",
+  "err.cli.out.input": "CLI usage error: --out is an input or a member of an input dataset; {path} = the --out value, {input} = the input.",
+  "err.cli.out.dash": "CLI usage error: --out - was given; it is refused, stdout is the default without --out.",
   "err.cli.input.missing": "CLI error of flow run: an input of the plan was not found; {input} = its name.",
   "err.cli.command.unknown": "CLI error of commands: no command has this path; {path} = the words given.",
   "err.cli.find.none": "CLI error of commands --find: no command or step matches the task words; {words} = the search words kept.",
