@@ -43,7 +43,7 @@ pub fn curve_step() -> Step {
                 .doc("analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."),
             Param::text("states", "Accepted states")
                 .advanced()
-                .doc("Comma list of the response states used (value-states.md); the peak flag gives the state. Default: detected"),
+                .doc("Comma list of the response states used, taken from the peak flag; the default is detected"),
         ],
         runs_in: RunsIn {
             wasm: Some("flowcal"),

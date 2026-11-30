@@ -1715,7 +1715,7 @@
                   },
                   {
                     "type":"string",
-                    "description":"Comma list of the response states used (value-states.md); the peak flag gives the state. Default: detected"
+                    "description":"Comma list of the response states used, taken from the peak flag; the default is detected"
                   }
                 ]
               }
@@ -3220,7 +3220,7 @@
                   },
                   {
                     "type":"string",
-                    "description":"Comma list of the cell states whose area counts (value-states.md); the others are missing. Default: every table state"
+                    "description":"Comma list of the cell states whose area counts, the others being missing; the default is every table state"
                   }
                 ]
               }
