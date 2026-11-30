@@ -3528,7 +3528,7 @@
               "name":{"enum":["algorithm","rt","rt_win","rt_end"]},
               "value":{
                 "anyOf":[
-                  {"enum":["hypothesis_rows"]},
+                  {"enum":["rows"]},
                   {
                     "type":"number",
                     "minimum":0,
