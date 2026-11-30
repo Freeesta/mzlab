@@ -1,0 +1,1 @@
+{"schema":"design/1","batches":[],"comparisons":[{"kind":"vs_reference"}],"conditions":[{"levels":{},"name":"ctl","replicates":5},{"levels":{},"name":"trt","replicates":10}],"factors":[],"reference":"ctl"}
