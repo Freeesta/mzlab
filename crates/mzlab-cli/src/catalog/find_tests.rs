@@ -91,6 +91,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "tp.generate",
     ),
     ("ready plan template for a transformation product study of one parent", "tp.generate"),
+    ("three generations of products from my own rule file with a cap per generation", "tp.generate"),
     ("draw a structure from SMILES as SVG PNG or CDXML", "mol draw"),
     ("card of the parent compound with adducts and logP", "mol parent"),
     ("draw the pathway network of the products", "tp.network"),

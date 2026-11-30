@@ -81,6 +81,64 @@ pub(super) fn algorithm(
     }
 }
 
+/// The parameters of `tp.generate` (defaults from `HypoParams::default()`).
+fn generate_params(d: &HypoParams) -> Vec<Param> {
+    vec![
+        Param::choice_num("polarity", "Polarity", &[1.0, -1.0]).default_num(f64::from(d.polarity)),
+        Param::integer("max_steps", "Chained reactions")
+            .min(1.0)
+            .max(4.0)
+            .default_num(f64::from(d.max_steps))
+            .doc("Most reactions chained from the parent (generations; 3 is the most the rules are meant for); one hypothesis per net change of formula, the fewest steps first"),
+        Param::integer("max_per_generation", "Most per generation")
+            .min(0.0)
+            .default_num(d.max_per_generation as f64)
+            .doc("Most net formulas one generation (one more chained reaction) keeps, the best prediction level first; 0 = no cap. The count cut per generation is written in the registry")
+            .advanced(),
+        Param::boolean("generation_log", "Log the generations")
+            .default_bool(d.generation_log)
+            .doc("Writes the rules used and the formulas formed per generation in the registry (written also when a cap is set)")
+            .advanced(),
+        Param::number("min_mz", "Lowest m/z")
+            .min(0.0)
+            .default_num(d.min_mz)
+            .unit("m/z"),
+        Param::integer("max_suspects", "Most suspects")
+            .min(0.0)
+            .default_num(d.max_suspects as f64)
+            .doc("Hypotheses taken from the suspect index, the best supported first; the number left out is written in the registry")
+            .advanced(),
+        Param::boolean("other_polarity", "Other polarity too")
+            .default_bool(d.other_polarity)
+            .doc("Expected members of a family in the other polarity too ([M-H]- of a positive base and the reverse)")
+            .advanced(),
+        Param::boolean("formula_filter", "Formula filter")
+            .default_bool(d.formula_filter)
+            .doc("Keeps only hypotheses reachable from the parent in filter_steps rule steps whose expected M+2/M is within m2_tol of the parent's; the counts of what it left out are written in the registry")
+            .tip("Keeps only hypotheses reachable from the parent in a few steps with a consistent M+2/M.")
+            .advanced(),
+        Param::integer("filter_steps", "Filter: most steps")
+            .min(1.0)
+            .max(4.0)
+            .default_num(f64::from(d.filter_steps))
+            .doc("Most rule steps from the parent for a hypothesis to stay (formula filter on)")
+            .advanced(),
+        Param::number("m2_tol", "Filter: M+2/M tolerance")
+            .min(0.0)
+            .default_num(d.m2_tol)
+            .doc("Largest difference between the expected M+2/M of a hypothesis and the reference ratio (formula filter on)")
+            .advanced(),
+        Param::number("m2_ref", "Filter: observed parent M+2/M")
+            .min(0.0)
+            .doc("Observed M+2/M of the parent (for example from raw isotopes); without it the ratio of the parent's formula is used")
+            .advanced(),
+        Param::boolean("nominal", "Unit resolution")
+            .default_bool(d.nominal)
+            .doc("Two formulas of the same nominal m/z and adduct are one hypothesis, the others its alternatives")
+            .advanced(),
+    ]
+}
+
 /// `tp.generate`: the ions that the chemistry says could be there (`hypo::generate`, registry `hypotheses/3`). A place to look, never a verdict.
 fn generate() -> Step {
     let d = HypoParams::default();
@@ -93,55 +151,15 @@ fn generate() -> Step {
             },
             Port {
                 optional: true,
+                ..Port::new("rules", DataType::Transform, "Rule file (regole_tp/3) that replaces the bundled rules; edit a copy of TP_Mine/data/regole_tp_3.json")
+            },
+            Port {
+                optional: true,
                 ..Port::new("index", DataType::Mzidx, "Scan index of each file: gives the polarity and the unit resolution the plan leaves unwritten").many()
             },
         ],
         outs: vec![Port::new("hypotheses", DataType::Transform, "Hypotheses: formula, m/z, adduct, source and weakest prediction level")],
-        params: vec![
-            Param::choice_num("polarity", "Polarity", &[1.0, -1.0]).default_num(f64::from(d.polarity)),
-            Param::integer("max_steps", "Chained reactions")
-                .min(1.0)
-                .max(4.0)
-                .default_num(f64::from(d.max_steps))
-                .doc("Most reactions chained from the parent; one hypothesis per net change of formula, the fewest steps first"),
-            Param::number("min_mz", "Lowest m/z")
-                .min(0.0)
-                .default_num(d.min_mz)
-                .unit("m/z"),
-            Param::integer("max_suspects", "Most suspects")
-                .min(0.0)
-                .default_num(d.max_suspects as f64)
-                .doc("Hypotheses taken from the suspect index, the best supported first; the number left out is written in the registry")
-                .advanced(),
-            Param::boolean("other_polarity", "Other polarity too")
-                .default_bool(d.other_polarity)
-                .doc("Expected members of a family in the other polarity too ([M-H]- of a positive base and the reverse)")
-                .advanced(),
-            Param::boolean("formula_filter", "Formula filter")
-                .default_bool(d.formula_filter)
-                .doc("Keeps only hypotheses reachable from the parent in filter_steps rule steps whose expected M+2/M is within m2_tol of the parent's; the counts of what it left out are written in the registry")
-                .tip("Keeps only hypotheses reachable from the parent in a few steps with a consistent M+2/M.")
-                .advanced(),
-            Param::integer("filter_steps", "Filter: most steps")
-                .min(1.0)
-                .max(4.0)
-                .default_num(f64::from(d.filter_steps))
-                .doc("Most rule steps from the parent for a hypothesis to stay (formula filter on)")
-                .advanced(),
-            Param::number("m2_tol", "Filter: M+2/M tolerance")
-                .min(0.0)
-                .default_num(d.m2_tol)
-                .doc("Largest difference between the expected M+2/M of a hypothesis and the reference ratio (formula filter on)")
-                .advanced(),
-            Param::number("m2_ref", "Filter: observed parent M+2/M")
-                .min(0.0)
-                .doc("Observed M+2/M of the parent (for example from raw isotopes); without it the ratio of the parent's formula is used")
-                .advanced(),
-            Param::boolean("nominal", "Unit resolution")
-                .default_bool(d.nominal)
-                .doc("Two formulas of the same nominal m/z and adduct are one hypothesis, the others its alternatives")
-                .advanced(),
-        ],
+        params: generate_params(&d),
         algorithms: vec![rule_chain()],
         default_algorithm: Some("rule_chain"),
         errors: Vec::new(),

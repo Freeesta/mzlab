@@ -51,7 +51,11 @@
    * @param {any} S @param {any} inst @param {{ name: string, value: any }[]} [est] @returns {Promise<{ name: string, text: string }>} */
   const generate = async (S, inst, est = []) => {
     try {
-      const { hr, rules, text, structure } = await parentOf(S, inst), decided = Object.fromEntries(est.map(e => [e.name, e.value]));
+      const { hr, rules: bundled, text, structure } = await parentOf(S, inst), decided = Object.fromEntries(est.map(e => [e.name, e.value]));
+      // a rule file wired to the `rules` port replaces the bundled one, as in `flow run`
+      const rref = String(F.refs(inst, "rules")[0] || "").replace(/^file:/, ""), own = rref && S.samplesJson && S.samplesJson[rref];
+      if (rref && typeof own !== "string") throw fail("err.flow.input.missing", { input: rref });
+      const rules = rref ? new TextEncoder().encode(own) : bundled;
       return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) })) };
     } catch (e) { throw asError(e); }
   };

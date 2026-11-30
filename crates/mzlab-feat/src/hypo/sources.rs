@@ -1,6 +1,6 @@
 //! The sources of hypotheses: (a) the rules, (a') cleavage formulas, (b) the suspect index, (c) families already found, (d) imported lists.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::elements::{self, ion_mz, mass_of};
 use mzlab_core::error::{Error, Result};
@@ -97,6 +97,24 @@ fn path_of(rules: &[&Rule], combo: &[usize]) -> Option<(Counts, Path)> {
     ))
 }
 
+/// What one generation (one more chained reaction) of the rules gave: net formulas reached for the first time, and how many `max_per_generation` left out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GenCount {
+    pub generation: u8,
+    pub formed: u32,
+    pub cut: u32,
+}
+
+/// The rules the parent could use and what each generation formed (the `generations` block of the registry).
+#[derive(Debug, Clone)]
+pub struct GenLog {
+    pub profile: String,
+    pub rules: Vec<String>,
+    pub skipped: u32,
+    pub cap: u32,
+    pub counts: Vec<GenCount>,
+}
+
 /// (a) the parent times the rules, up to `max_steps` reactions, one hypothesis per net change of formula (fewest steps, then first label).
 pub fn from_rules(
     rules: &Rules,
@@ -104,13 +122,43 @@ pub fn from_rules(
     groups: Option<&[String]>,
     p: &HypoParams,
 ) -> Vec<Hypothesis> {
+    from_rules_log(rules, parent, groups, p).0
+}
+
+/// The formulas of one generation after the cap (`cap` 0 = none): the best prediction level first, then the label; the number left out.
+fn cap_generation(fresh: BTreeMap<Counts, Path>, cap: usize) -> (BTreeMap<Counts, Path>, u32) {
+    if cap == 0 || fresh.len() <= cap {
+        return (fresh, 0);
+    }
+    let mut all: Vec<(Counts, Path)> = fresh.into_iter().collect();
+    crate::sortc::any_by(&mut all, |a, b| {
+        a.1.level
+            .cmp(&b.1.level)
+            .then_with(|| a.1.label.cmp(&b.1.label))
+    });
+    let cut = (all.len() - cap) as u32;
+    all.truncate(cap);
+    (all.into_iter().collect(), cut)
+}
+
+/// `from_rules` and the log of its generations. A generation over `max_per_generation` (0 = no cap) keeps the formulas of the best prediction level, then
+/// the first label, and counts the rest as cut; a formula that was cut is not taken as new by a later generation.
+pub fn from_rules_log(
+    rules: &Rules,
+    parent: &Counts,
+    groups: Option<&[String]>,
+    p: &HypoParams,
+) -> (Vec<Hypothesis>, GenLog) {
     let ok: Vec<&Rule> = rules
         .rules
         .iter()
         .filter(|r| rules.applies(r, parent, groups))
         .collect();
     let mut best: BTreeMap<Counts, Path> = BTreeMap::new();
+    let mut seen: BTreeSet<Counts> = BTreeSet::new();
+    let mut counts = Vec::new();
     for k in 1..=(p.max_steps as usize).min(4) {
+        let mut fresh: BTreeMap<Counts, Path> = BTreeMap::new();
         combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
             let Some((net, path)) = path_of(&ok, c) else {
                 return;
@@ -118,21 +166,33 @@ pub fn from_rules(
             if net.is_empty() {
                 return;
             }
-            match best.get_mut(&net) {
-                None => {
-                    best.insert(net, path);
+            match fresh.get_mut(&net) {
+                None if !seen.contains(&net) => {
+                    fresh.insert(net, path);
                 }
-                Some(b)
-                    if path.steps == b.steps
-                        && path.label != b.label
-                        && !b.alts.contains(&path.label) =>
-                {
+                Some(b) if path.label != b.label && !b.alts.contains(&path.label) => {
                     b.alts.push(path.label)
                 }
                 _ => {}
             }
         });
+        let formed = fresh.len() as u32;
+        seen.extend(fresh.keys().cloned());
+        let (fresh, cut) = cap_generation(fresh, p.max_per_generation);
+        best.extend(fresh);
+        counts.push(GenCount {
+            generation: k as u8,
+            formed,
+            cut,
+        });
     }
+    let log = GenLog {
+        profile: rules.profile.clone(),
+        rules: ok.iter().map(|r| r.id.clone()).collect(),
+        skipped: (rules.rules.len() - ok.len()) as u32,
+        cap: p.max_per_generation as u32,
+        counts,
+    };
     let mut out = Vec::new();
     for (net, path) in best {
         let mut f = parent.clone();
@@ -153,7 +213,7 @@ pub fn from_rules(
         ));
     }
     out.retain(|h| h.mz >= p.min_mz);
-    out
+    (out, log)
 }
 
 #[allow(clippy::too_many_arguments)]

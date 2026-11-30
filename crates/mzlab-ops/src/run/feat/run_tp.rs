@@ -115,6 +115,8 @@ pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
         filter_steps: num("filter_steps").map_or(d.filter_steps, |v| v as u8),
         m2_tol: num("m2_tol").unwrap_or(d.m2_tol),
         m2_ref: num("m2_ref"),
+        max_per_generation: num("max_per_generation").map_or(d.max_per_generation, |v| v as usize),
+        generation_log: flag("generation_log", d.generation_log),
     }
 }
 

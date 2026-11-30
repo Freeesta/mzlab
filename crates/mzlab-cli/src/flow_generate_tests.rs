@@ -124,3 +124,69 @@ fn the_formula_filter_is_off_by_default_and_its_parameters_reach_the_engine() {
     );
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A plan with a rule file on the `rules` port.
+fn run_rules(d: &Path, params: &str) -> Result<String, String> {
+    let plan = format!(
+        r#"{{"format":"mzflow/2","inputs":[{{"name":"parent.txt","type":"structure"}},{{"name":"my_rules.json","type":"transform"}}],"steps":[
+        {{"id":"g","step":"tp.generate@1","in":{{"parent":"file:parent.txt","rules":"file:my_rules.json"}},"params":{params}}}]}}"#
+    );
+    let (run, prov) = crate::flow::run_plan(plan.as_bytes(), d, &d.join("work"), 1, None)
+        .map_err(|e| e.key.to_string())?;
+    if !run.skipped.is_empty() || prov.contains("\"error\"") {
+        return Err(prov);
+    }
+    Ok(std::fs::read_to_string(d.join("work/g.json")).unwrap())
+}
+
+#[test]
+fn the_generations_are_logged_and_capped_by_parameters() {
+    let d = dir("gen");
+    std::fs::write(d.join("parent.txt"), format!("{FORMULA}\n")).unwrap();
+    let plain = run(&d, "{}").unwrap();
+    assert!(!plain.contains("\"generations\""), "default bytes carry no block");
+    let log = run(&d, r#"{"max_steps":3,"generation_log":true}"#).unwrap();
+    let p = HypoParams {
+        max_steps: 3,
+        generation_log: true,
+        ..HypoParams::default()
+    };
+    assert_eq!(log, engine(None, &p));
+    let cap = run(&d, r#"{"max_steps":3,"max_per_generation":4}"#).unwrap();
+    assert!(cap.contains("\"max_per_generation\":4"));
+    assert!(cap.contains("\"cut\":"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_rule_file_replaces_the_bundled_rules() {
+    let d = dir("own");
+    std::fs::write(d.join("parent.txt"), format!("{FORMULA}\n")).unwrap();
+    // one rule, edited by the user: the bundled file has 49 in its default profile
+    let own = r#"{"format":"regole_tp","version":3,"default_profile":"mine","profiles":{"mine":{"name":"mine","rules":[
+        {"id":"my_oxidation","formula_delta":"+O","max_steps":3,"prediction_level":2,"source":"lit:my paper","rt_direction":"more_polar"}]}}}"#;
+    std::fs::write(d.join("my_rules.json"), own).unwrap();
+    let got = run_rules(&d, r#"{"max_steps":3,"generation_log":true}"#).unwrap();
+    assert!(got.contains("\"profile\":\"mine\",\"max_per_generation\":0,\"rules_skipped\":0,\"rules\":[\"my_oxidation\"]"), "{got}");
+    // +O, +2O, +3O of the parent: one formula per generation
+    assert!(got.contains("{\"generation\":1,\"formed\":1,\"cut\":0},{\"generation\":2,\"formed\":1,\"cut\":0},{\"generation\":3,\"formed\":1,\"cut\":0}"), "{got}");
+    assert_eq!(got, engine_with(own.as_bytes(), &HypoParams { max_steps: 3, generation_log: true, ..HypoParams::default() }));
+    // a file that is not a rule file is refused with the engine's error
+    std::fs::write(d.join("my_rules.json"), "{}").unwrap();
+    assert!(run_rules(&d, "{}").is_err());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+fn engine_with(rules: &[u8], p: &HypoParams) -> String {
+    let inp = Inputs {
+        parent: FORMULA,
+        suspects: None,
+        families: &[],
+        imported: &[],
+        fragments: &[],
+        groups: None,
+    };
+    generate(&Rules::parse(rules).unwrap(), &inp, p)
+        .unwrap()
+        .to_json()
+}

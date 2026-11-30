@@ -19,7 +19,7 @@ pub use rules::{
     parse_delta, Counts, Dir, Rule, Rules, FORMAT as RULES_FORMAT, VERSION as RULES_VERSION,
 };
 pub(crate) use sources::from_rules;
-pub use sources::{FamilyBase, Imported};
+pub use sources::{FamilyBase, GenCount, GenLog, Imported};
 pub use structure::Structure;
 
 /// Bits of `Hypothesis::sources`.
@@ -67,6 +67,10 @@ pub struct HypoParams {
     pub m2_tol: f64,
     /// Observed M+2/M of the parent; without it the ratio of the parent's formula.
     pub m2_ref: Option<f64>,
+    /// Most formulas one generation of the rules keeps (0 = no cap); the rest is counted as cut. Written with the log of the generations.
+    pub max_per_generation: usize,
+    /// Write the `generations` block (rules used, counts per generation) in the registry, also without a cap.
+    pub generation_log: bool,
 }
 
 impl Default for HypoParams {
@@ -82,6 +86,8 @@ impl Default for HypoParams {
             filter_steps: 2,
             m2_tol: 0.1,
             m2_ref: None,
+            max_per_generation: 0,
+            generation_log: false,
         }
     }
 }
@@ -126,6 +132,8 @@ pub struct Registry {
     pub suspects_cut: u32,
     /// What the formula filter did; `None` when it was off.
     pub filter: Option<filter::FilterLog>,
+    /// The rules used and the counts per generation; `None` unless `generation_log` or a cap asked for it.
+    pub generations: Option<GenLog>,
 }
 
 pub struct Inputs<'a> {
@@ -254,7 +262,7 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
 pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry> {
     let parent = elements::parse_formula(inp.parent)?;
     let pc = counts_of(&parent);
-    let mut raw = sources::from_rules(rules, &pc, inp.groups, p);
+    let (mut raw, gens) = sources::from_rules_log(rules, &pc, inp.groups, p);
     raw.extend(sources::from_fragments(inp.fragments, &pc, p)?);
     raw.extend(sources::from_fragment_products(
         rules,
@@ -285,6 +293,7 @@ pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry>
         polarity: p.polarity,
         suspects_cut: cut,
         filter,
+        generations: (p.generation_log || p.max_per_generation > 0).then_some(gens),
     })
 }
 
@@ -349,6 +358,9 @@ impl Registry {
             o.raw(",\"unchecked\":").int(f.unchecked as i64);
             o.raw(",\"structural\":").int(f.structural as i64).raw("}");
         }
+        if let Some(g) = &self.generations {
+            generations_json(&mut o, g);
+        }
         o.raw(",\"hypotheses\":[");
         for (i, (h, out)) in self.hyps.iter().zip(&self.outcomes).enumerate() {
             if i > 0 {
@@ -359,6 +371,30 @@ impl Registry {
         o.raw("]}");
         o.0
     }
+}
+
+/// The `generations` block: the rules the parent could use and, per generation (chained reactions), the net formulas formed and the ones the cap cut.
+fn generations_json(o: &mut Out, g: &GenLog) {
+    o.raw(",\"generations\":{\"profile\":").str(&g.profile);
+    o.raw(",\"max_per_generation\":").int(i64::from(g.cap));
+    o.raw(",\"rules_skipped\":").int(i64::from(g.skipped));
+    o.raw(",\"rules\":[");
+    for (i, r) in g.rules.iter().enumerate() {
+        if i > 0 {
+            o.raw(",");
+        }
+        o.str(r);
+    }
+    o.raw("],\"counts\":[");
+    for (i, c) in g.counts.iter().enumerate() {
+        if i > 0 {
+            o.raw(",");
+        }
+        o.raw("{\"generation\":").int(i64::from(c.generation));
+        o.raw(",\"formed\":").int(i64::from(c.formed));
+        o.raw(",\"cut\":").int(i64::from(c.cut)).raw("}");
+    }
+    o.raw("]}");
 }
 
 fn hypothesis_json(o: &mut Out, h: &Hypothesis, out: Outcome) {
