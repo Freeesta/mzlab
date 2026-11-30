@@ -325,6 +325,23 @@ impl<R: ReadAt> Routes<R> {
         (ionscale::factor(kind, facts, q), kind, named.is_some())
     }
 
+    /// The factor of `ions` for the scans of `level` as `trace xic --ions` works it out (the accepted ion quantum of the level probe behind it), the scan
+    /// type used and whether it was named. Shared by `/api/xicions` and `peak table --ions`, so both give one factor.
+    pub fn level_ion_scale(
+        &mut self,
+        ions: &(Option<ScanKind>, Facts),
+        level: u8,
+    ) -> Result<(Option<ionscale::Factor>, ScanKind, bool)> {
+        let probe = self.probe(level, PROBE)?;
+        let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
+        Ok(self.ion_scale_of(ions, level, quant.map(|q| q.q)))
+    }
+
+    /// Whether the sample has scans at `level` (a file of SIM / MRM chromatograms alone has none).
+    pub fn has_scans_at(&self, level: u8) -> bool {
+        self.idx.section_of(level, self.pol).is_some()
+    }
+
     fn raw_xic_at(&mut self, ask: &Ask) -> Result<XicOut> {
         let off = ask
             .offset
