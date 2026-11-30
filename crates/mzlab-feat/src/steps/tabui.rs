@@ -83,7 +83,10 @@ pub(super) fn algorithm(
 
 /// The inputs of `tp.generate`: the parent, and four optional ones (families already found, scan indexes, imported compounds).
 fn generate_ins() -> Vec<Port> {
-    let optional = |p: Port| Port { optional: true, ..p };
+    let optional = |p: Port| Port {
+        optional: true,
+        ..p
+    };
     vec![
         Port::new("parent", DataType::Structure, "Parent compound (formula, or SMILES for the rules with groups)"),
         optional(Port::new("features", DataType::Table, "Feature table (families already found)")),
