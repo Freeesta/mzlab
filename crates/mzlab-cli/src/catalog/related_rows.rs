@@ -34,7 +34,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli quant targets --targets T.csv A.mzML B.mzML --blank-pattern 'blank*' --min-sn 5 --set min_half=3 --rt-ref auto --log log.json"),
     r("dad delay", "delay lag detector pda uv dad ms offset flow cell tubing synchronise align uv to ms time shift correction", &["dad peaks", "dad ms-at", "file convert"]),
     r("table compare", "blank reference ratio subtraction candidate products background contaminant carryover matrix blank", &["table.filter", "tp.dig_lr"]),
-    r("table row", "one feature row of the table detail page xic of every file ms1 ms2 identity cells quality row/2 id", &["table compare", "spectrum get", "file index"])
+    r("table row", "one feature row of the table detail page xic of every file ms1 ms2 identity cells quality row/2 id charts of rows in one file for a phone traces file beside the table phone viewer mztraces row_traces_set/1 all", &["table compare", "spectrum get", "file index"])
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
     r("table slots", "feature view slots one row what is missing structure xic kinetics ms2 isotopes uv sim filled empty fill step source feature-slots/1 id", &["table row", "dad spectrum", "features.ms2_link"])
         .ex("mzlab-cli table slots t.mzfeat --id 3"),

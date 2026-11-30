@@ -128,3 +128,38 @@ def test_a_scan_type_without_ions_is_the_same_error_key_in_both_wasm_modules(wor
 def test_the_module_without_the_ion_engine_refuses_ions_on_by_its_own_key(work):
     out = error_of(work, "pkg_base", {"ions": True})
     assert out.startswith("ERROR") and "err.quant.targets.noIonBuild" in out, out
+
+
+CARD = """globalThis.FLOW = {};
+require(process.argv[1]);
+const log = require('fs').readFileSync(process.argv[2], 'utf8');
+process.stdout.write(JSON.stringify(FLOW.webQuantTargets.ionLines(log, m => m.key + ' ' + JSON.stringify(m.params))));"""
+
+
+def card_lines(work, log_text):
+    path = work / "card.log.json"
+    path.write_text(log_text, encoding="utf-8")
+    return json.loads(run("node", "-e", CARD, str(ROOT / "flow" / "lazy" / "flow-web-quanttargets.js"), str(path)).stdout)
+
+
+def test_the_card_reads_one_line_per_file_and_polarity_with_the_factor_the_log_holds(work):
+    """The data the card of the step reads (`ionLines` of flow-web-quanttargets.js over the log of the `quantions` .wasm): the method factor, 5 ms = 0.005 ions per cps."""
+    log = wasm(work, {**PARAMS, "ions": True, "scan_type": "ems", "fill_ms": 5}, "run_method")["log"]
+    lines = card_lines(work, log)
+    assert len(lines) == len(NAMES), lines
+    for name, line in zip(NAMES, lines):
+        key, params = line.split(" ", 1)
+        assert key == "note.quant.targets.ionScale", line
+        assert json.loads(params) == {"file": name, "polarity": "any", "factor": 0.005, "source": "method", "scan_type": "ems"}, line
+
+
+def test_the_card_names_a_file_without_a_factor_and_a_run_without_ions_gets_no_line(work):
+    got = wasm(work, {**PARAMS, "ions": True}, "run_data")
+    for line in card_lines(work, got["log"]):
+        assert line.startswith(("note.quant.targets.ionScale ", "note.quant.targets.ionScaleNone ")), line
+    # the factor of a file with none, as the engine writes it: null, the card says so instead of printing a number
+    log = json.loads(got["log"])
+    log["files"][0]["ion_scale"][0]["ion_scale"] = None
+    lines = card_lines(work, json.dumps(log))
+    assert lines[0].startswith("note.quant.targets.ionScaleNone "), lines
+    assert card_lines(work, wasm(work, {**PARAMS}, "run_off")["log"]) == []
