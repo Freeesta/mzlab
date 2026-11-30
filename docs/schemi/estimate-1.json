@@ -57,11 +57,11 @@
         "type": "object",
         "required": ["set", "instance", "step", "param", "value", "unit", "current", "from", "rule", "files", "min", "max", "points"],
         "properties": {
-          "set": {"type": "string", "description": "INSTANCE.NAME=VALUE, to pass with `--set`."},
+          "set": {"type": "string", "description": "INSTANCE.NAME=VALUE, to pass with `--set` (a pair is `A,B`)."},
           "instance": {"type": "string"},
           "step": {"type": "string"},
           "param": {"type": "string"},
-          "value": {"type": ["number", "string"], "description": "The median to 4 significant figures; `piecewise` for the `rt_warp` of the drift (`from` drift)."},
+          "value": {"type": ["number", "string", "array"], "description": "The median to 4 significant figures; `piecewise` for the `rt_warp` of the drift (`from` drift); `[low, high]` in seconds, from half to twice the median FWHM, for `peak_width_s` (`from` fwhm; the `--set` line writes it `low,high`). The `unit`, `min` and `max` are those of the value."},
           "unit": {"type": ["string", "null"]},
           "current": {"description": "What the plan writes for the parameter now; null when it does not write it."},
           "from": {"type": "string", "description": "The measure in `values`."},
@@ -82,7 +82,8 @@
         "required": ["step", "param", "from", "reason"],
         "properties": {
           "step": {"type": "string"}, "param": {"type": "string"}, "from": {"type": "string"},
-          "reason": {"enum": ["noValue", "axis", "noInstance"], "description": "noValue: not measured; axis: the parameter is for the other axis; noInstance: the plan has no instance of the step."}
+          "reason": {"enum": ["noValue", "axis", "noInstance", "algorithm"], "description": "noValue: not measured; axis: the parameter is for the other axis; noInstance: the plan has no instance of the step; algorithm: the instance named in `instance` does not say the algorithm the parameter belongs to (`peak_width_s` is for `algorithm` centwave)."},
+          "instance": {"type": "string", "description": "Only with reason algorithm: the instance of the plan that was left out."}
         }
       }
     },
