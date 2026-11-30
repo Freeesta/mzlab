@@ -15,6 +15,7 @@ macro_rules! embed {
 embed!(
     "analysis-1.json",
     "annotations-1.json",
+    "biot-input-1.json",
     "assist-roles-1.json",
     "channels-1.json",
     "check-1.json",
@@ -60,6 +61,7 @@ embed!(
     "groups-1.json",
     "highlight-1.json",
     "hypotheses-3.json",
+    "imported-1.json",
     "insilico-1.json",
     "inspection-1.json",
     "interp-1.json",

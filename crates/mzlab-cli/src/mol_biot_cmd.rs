@@ -20,7 +20,7 @@ usage: mzlab-cli mol biot SPEC [--out PATH] [--json]
   OUT.csv        the output file of BioTransformer (a path ending in .csv): gives imported/1 on standard output (the compounds with their reaction, enzyme, biosystem
                  and precursor; the rows left out with their line and reason on standard error); tp.generate takes it, or the CSV itself, on its imported input
   --out PATH     write there instead of the standard output
-  --json         with SPEC: the input file inside a JSON object {format, id, smiles, input}; errors as error/1
+  --json         with SPEC: the input file inside a JSON object {schema, id, smiles, input}; errors as error/1
 
 Exit codes: 1 no SMILES for the parent, or an output without formula or mass column; 2 bad option or SMILES; 4 missing file; 5 not in the db; 6 --out.";
 
@@ -78,7 +78,7 @@ fn export(spec: &str, json: bool) -> Result<String, Outcome> {
         return Ok(input);
     }
     let mut o = Out::default();
-    o.raw("{\"format\":\"biot-input/1\",\"id\":")
+    o.raw("{\"schema\":\"biot-input/1\",\"id\":")
         .str(&name)
         .raw(",\"smiles\":")
         .str(&smiles)

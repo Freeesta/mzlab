@@ -10,6 +10,8 @@ pub(crate) mod elements_cmd;
 pub(crate) mod ion_mz_cmd;
 #[path = "match_mz_cmd.rs"]
 pub(crate) mod match_mz_cmd;
+#[path = "mol_biot_cmd.rs"]
+pub(crate) mod mol_biot_cmd;
 #[path = "mol_check_cmd.rs"]
 pub(crate) mod mol_check_cmd;
 #[path = "mol_cip_cmd.rs"]
@@ -22,8 +24,6 @@ pub(crate) mod mol_export_cmd;
 pub(crate) mod mol_find_cmd;
 #[path = "mol_hilite_cmd.rs"]
 pub(crate) mod mol_hilite_cmd;
-#[path = "mol_biot_cmd.rs"]
-pub(crate) mod mol_biot_cmd;
 #[path = "mol_link_cmd.rs"]
 pub(crate) mod mol_link_cmd;
 #[path = "mol_measure_cmd.rs"]
