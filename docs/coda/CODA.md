@@ -19,7 +19,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 |---|---|---|---|
 | EDGES-AREA-ENGINE | `docs/coda/prompt/EDGES-AREA-ENGINE.md` | - | audit C, S1: manual area and height, the page clamps the baseline at 0 and the engine does not |
 | KMD-SERIES-MULTIPLE | `docs/coda/prompt/KMD-SERIES-MULTIPLE.md` | - | audit C, S1: a Kendrick series rounds any spacing to "1 unit" (a +NO ladder is a perfect CF2 series) |
-| LIB-JS-FALLBACK | `docs/coda/prompt/LIB-JS-FALLBACK.md` | needs owner decision: remove the JavaScript library engine or make it equal to Rust | audit C, S1: the JavaScript library search scores differently from Rust |
 | E2E-SKIP-COUNTS-GREEN | `docs/coda/prompt/E2E-SKIP-COUNTS-GREEN.md` | - | audit C: `verifica.py` counts an e2e script that prints SKIP as passed (49 scripts) |
 | PYTEST-WASM-SKIP-CI | `docs/coda/prompt/PYTEST-WASM-SKIP-CI.md` | - | audit C: 38 pytest wasm legs skip in CI when a tool or build is missing |
 | CI-FILTER-HOLES | `docs/coda/prompt/CI-FILTER-HOLES.md` | - | audit C: `rust-ok` and `sito` go green without running on embedded files and `tests/golden` |

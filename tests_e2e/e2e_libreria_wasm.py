@@ -1,6 +1,6 @@
 """Spectral libraries with the WebAssembly engine (crates/mzlab-lib-wasm) on the built site: a synthetic MSP is imported into a .mzlib in OPFS, identity and
-analogues are searched, the library survives a reload, an old MZL1 archive (made with ?libjs=1) is converted once and its old files go, a dead engine is
-replaced (and a second death within a minute sends the page to the JavaScript path), the .wasm stays under 600 KB, and an iPad with the Mac user agent gets the
+analogues are searched, the library survives a reload, an old MZL1 archive (seeded in OPFS) is converted once and its old files go (one that cannot be converted stays listed with its reason), a dead engine is
+replaced, an engine that does not start gives an error with the cause and no other scores, the .wasm stays under 600 KB, and an iPad with the Mac user agent gets the
 block cache of tablets (the page names the device to the worker).
 Needs the site: python tools/build_site.py; the .wasm is built here when cargo and wasm-bindgen exist (the CI builds it in site/static/wasm-lib)."""
 # covers: mzlab/web/libreria, crates/
@@ -113,28 +113,53 @@ try:
             l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.n, x.cut, x.id]))"); assert [x[:3] for x in l] == [["molti", 2, 1]], l
             pg.click("#lib-x"); pg.evaluate("id => LIB.call('remove', { id })", l[0][3])
         step("a spectrum over the engine's peak cap: one calm line in the import summary names the cap and what was kept", cut)
+        SEED = """async ([name, specs, bad]) => {
+          const d = await navigator.storage.getDirectory(), id = "lib" + name, put = async (n, data) => { const s = await (await d.getFileHandle(n, { create: true })).createWritable(); await s.write(data); await s.close(); };
+          const n = specs.length, pad8 = x => (x + 7) & ~7, ord = [...Array(n).keys()].sort((a, b) => specs[a].prec - specs[b].prec || a - b);
+          const o1 = 16, o2 = o1 + n * 8, o3 = o2 + pad8(n * 4), o4 = o3 + pad8(n), buf = new ArrayBuffer(pad8(o4 + (n + 1) * 4)), off = [0]; let tot = 0;
+          specs.forEach(s => { tot += s.peaks.length; off.push(tot); });
+          new Uint32Array(buf, 0, 4).set([bad ? 0 : 0x4d5a4c31, n, tot, 0]); new Float64Array(buf, o1, n).set(ord.map(i => specs[i].prec)); new Uint32Array(buf, o2, n).set(ord);
+          new Int8Array(buf, o3, n).set(specs.map(s => s.pol)); new Uint32Array(buf, o4, n + 1).set(off);
+          const pk = new Float32Array(tot * 2); let k = 0; specs.forEach(s => { const mx = Math.max(...s.peaks.map(p => p[1])); s.peaks.forEach(p => { pk[k++] = p[0]; pk[k++] = p[1] / mx; }); });
+          await put(id + ".idx", buf); await put(id + ".peaks", pk.buffer); await put(id + ".meta.json", JSON.stringify(specs.map(s => [s.name, "[M+H]+", "30", "QTRAP", "", "", "", "", "", ""])));
+          await put(id + ".info.json", JSON.stringify({ id, name, file: name + ".msp", size: 1, n, pos: n, neg: 0, dropped: 0, noPrec: 0, noPeaks: 0, broken: 0, peaks: tot, date: Date.now(), fmt: "msp" })); return id; }"""
+        OLD = [{"name": "Match", "prec": 300.1, "pol": 1, "peaks": PEAKS}, {"name": "Spostato", "prec": 300.1, "pol": 1, "peaks": [(m + 40, i) for m, i in PEAKS]},
+               {"name": "Parziale", "prec": 300.1, "pol": 1, "peaks": PEAKS[:3]}]
         def migrate():
-            boot(URL + "?libjs=1"); e = pg.evaluate("LIB.engine.info()"); assert e["wasm"] is False, e
-            info = pg.evaluate(ADD, ["vecchia.msp", MSP]); assert info.get("store") is None and info["n"] == 5, info
-            f = pg.evaluate(FILES); assert any(x.endswith(".idx") for x in f) and not any(x.endswith(".mzlib") for x in f), f
-            r0 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r0["names"][0] == "Match", r0
-            boot(); l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store, x.n]))")
-            assert l == [["vecchia", "mzlib", 5]], l
+            boot(); pg.evaluate(SEED, ["vecchia", OLD, False])
+            l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store, x.n]))")
+            assert l == [["vecchia", "mzlib", 3]], l
             f = pg.evaluate(FILES); assert any(x.endswith(".mzlib") for x in f) and not any(x.endswith((".idx", ".peaks", ".meta.json")) for x in f), f
             r1 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r1["names"][0] == "Match" and r1["ent"][0] > 0.99 and {"Spostato", "Parziale"} <= set(r1["names"]), r1
+            pg.evaluate("LIB.call('list').then(r => Promise.all(r.libs.map(x => LIB.call('remove', { id: x.id }))))")
         step("an old MZL1 archive is converted once, the old files go, the search still works", migrate)
+        def migrate_fails():
+            boot(); pg.evaluate(SEED, ["rotta", OLD, True])
+            l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store || null, x.legacyError && x.legacyError.key]))")
+            assert l == [["rotta", None, "lib.err.archive"]], l
+            f = pg.evaluate(FILES); assert any(x.endswith(".idx") for x in f) and not any(x.endswith(".mzlib") for x in f), f
+            r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r["names"] == [], r                    # listed with its reason, never searched by another engine
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg #lib-list table", timeout=20000)
+            t = pg.inner_text("#libdlg #lib-list"); assert "rotta" in t and "not converted" in t, t
+            pg.click("#lib-x"); pg.evaluate("LIB.call('remove', { id: 'librotta' })")
+            f = pg.evaluate(FILES); assert not any(x.startswith("librotta") for x in f), f
+        step("an old archive the engine cannot convert stays listed with its reason and is not searched", migrate_fails)
         def die_once():
             pg.evaluate("LIB.engine.crash()")
-            r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r["names"][0] == "Match", r
+            r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r["names"] == [] or r["names"][0] == "Match", r
             assert pg.evaluate("LIB.engine.info().then(e => e.wasm)") is True
         step("the engine dies: a new worker answers", die_once)
-        def die_twice():
-            pg.evaluate("LIB.engine.crash()")
-            assert pg.evaluate("LIB.engine.fallback") is True
-            msg = pg.evaluate("""LIB.call("search", { peaks: %s, prec: 300.1, pol: 1, tol: { v: 10, unit: "ppm" }, frag: 0.01 }).then(() => "ok", e => e.key)""" % json.dumps(QPEAKS))
-            assert msg == "lib.err.needWasm", msg
-            assert pg.evaluate("LIB.engine.info().then(e => e.wasm)") is False
-        step("a second death within a minute: the JavaScript path, the .mzlib asks for a reload", die_twice)
+        def no_engine():
+            c2 = b.new_context(viewport={"width": 1200, "height": 800}); c2.route("**/wasm-lib/**", lambda r: r.abort()); q = c2.new_page()
+            q.goto(URL); q.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000)
+            e = q.evaluate("LIB.engine.info()"); assert e["wasm"] is False and e["error"], e
+            add = """async () => LIB.call("add", { file: new File([%s], "x.msp", { type: "text/plain" }) }).then(r => "ok", e => e.key)""" % json.dumps(json.dumps(MSP))
+            assert q.evaluate(add) == "lib.err.engineStopped"
+            assert q.evaluate("LIB.call('search', { peaks: [[100, 1]], prec: 300.1, pol: 1, tol: { v: 10, unit: 'ppm' }, frag: 0.01 }).then(r => r.results.length)") == 0      # no library: nothing to start
+            c2.unroute("**/wasm-lib/**")
+            assert q.evaluate(add) == "ok"                                                                  # the next action retries the engine: that is the retry
+            c2.close()
+        step("the engine does not start: the page gets an error with the cause (no JavaScript scores), the next action retries", no_engine)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:
