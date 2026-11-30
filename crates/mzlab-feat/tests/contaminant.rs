@@ -132,9 +132,18 @@ fn the_committed_files_are_what_the_engine_writes() {
         std::fs::write(dir.join("products.json"), PRODUCTS).unwrap();
         std::fs::write(dir.join("list.csv"), &csv).unwrap();
     }
-    let read = |n: &str| std::fs::read(dir.join(n)).expect("MZLAB_UPDATE_INCLUSION=1 writes the files");
+    let read =
+        |n: &str| std::fs::read(dir.join(n)).expect("MZLAB_UPDATE_INCLUSION=1 writes the files");
     assert_eq!(read("table.mzfeat"), table);
     assert_eq!(read("list.csv"), csv.as_bytes());
-    let args = BlankArgs { table: &read("table.mzfeat"), samples: &read("samples.json"), fold: DEFAULT_FOLD, tol: 0.0 };
-    assert_eq!(inclusion_csv_of(&read("products.json"), Some("[M+H]+"), 0.5, Some(args)).unwrap(), csv);
+    let args = BlankArgs {
+        table: &read("table.mzfeat"),
+        samples: &read("samples.json"),
+        fold: DEFAULT_FOLD,
+        tol: 0.0,
+    };
+    assert_eq!(
+        inclusion_csv_of(&read("products.json"), Some("[M+H]+"), 0.5, Some(args)).unwrap(),
+        csv
+    );
 }
