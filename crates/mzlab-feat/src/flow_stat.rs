@@ -8,8 +8,10 @@ use crate::stat::{
     StatsOpts,
 };
 use crate::store::{origin_from_meta, read_table};
+use crate::value_state::cell_state;
 use mzlab_core::design;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::flow::states;
 use mzlab_core::json::{parse, Out, Value};
 
 fn number(params: &[(String, Value)], name: &str) -> Option<f64> {
@@ -20,6 +22,18 @@ fn number(params: &[(String, Value)], name: &str) -> Option<f64> {
 fn text(params: &[(String, Value)], name: &str) -> Option<String> {
     let found = params.iter().find(|(k, _)| k == name);
     found.and_then(|(_, v)| v.str()).map(String::from)
+}
+
+/// The states `table.stats` accepts: the `states` parameter, else every state a cell can have (the areas of all cells, as before the parameter).
+fn accepted_states(params: &[(String, Value)]) -> Result<Vec<&'static str>> {
+    match text(params, "states") {
+        None => Ok(states::accepted("table.stats", &[]).unwrap_or_default()),
+        Some(list) => states::parse(&list).map_err(|w| {
+            Error::new("error.stats.param")
+                .with("name", "states")
+                .with("value", w)
+        }),
+    }
 }
 
 /// The `stat/1` text of the comparisons of `design` on `table`.
@@ -38,8 +52,19 @@ pub fn stats_text(
     let design = design::from_json(design)?;
     let lay = layout_from_design(&cols, &design);
     let pairs = comparisons_from_design(&design, &lay)?;
+    let accepted = accepted_states(params)?;
+    // a cell whose state is not accepted is a missing area (0), the way an absent cell is
     let matrix: Vec<Vec<f64>> = (0..t.len())
-        .map(|r| t.area[r * t.n_files..(r + 1) * t.n_files].to_vec())
+        .map(|r| {
+            (r * t.n_files..(r + 1) * t.n_files)
+                .map(
+                    |c| match accepted.contains(&cell_state(t.state[c], false)) {
+                        true => t.area[c],
+                        false => 0.0,
+                    },
+                )
+                .collect()
+        })
         .collect();
     let defaults = StatsOpts::default();
     let opts = StatsOpts {

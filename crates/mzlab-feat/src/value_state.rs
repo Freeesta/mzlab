@@ -76,5 +76,6 @@ mod tests {
         for w in mzlab_core::value_word::WORDS {
             assert!(VALUE_STATES.contains(&w), "{w}");
         }
+        assert_eq!(mzlab_core::value_word::STATES, VALUE_STATES);
     }
 }

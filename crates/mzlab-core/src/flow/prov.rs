@@ -80,6 +80,8 @@ pub struct Activity {
     pub estimates: Vec<(String, Value)>,
     /// Input of the plan, what the step says of it: only the per-file steps that tell write it.
     pub files: Vec<(String, Value)>,
+    /// The value states a statistic accepted (`states::accepted`), in the order of the vocabulary: only the steps with a `states` parameter write it.
+    pub states: Vec<String>,
     pub used: Vec<String>,
     pub generated: Vec<String>,
     pub ms: f64,
@@ -133,6 +135,10 @@ fn activity(o: &mut Out, a: &Activity) {
     if !a.files.is_empty() {
         o.raw(",\"files\":");
         object(o, &a.files);
+    }
+    if !a.states.is_empty() {
+        o.raw(",\"states\":");
+        strs(o, &a.states);
     }
     o.raw(",\"used\":");
     strs(o, &a.used);

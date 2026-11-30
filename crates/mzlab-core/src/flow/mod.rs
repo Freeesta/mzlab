@@ -14,11 +14,14 @@ mod order;
 mod parse;
 mod parse_shape;
 mod prov;
+#[cfg(test)]
+mod prov_states_tests;
 mod run;
 mod run_report;
 mod run_report_reg;
 pub mod sched;
 mod sched_route;
+pub mod states;
 mod write;
 
 pub use canon::{cache_key, canonical, value_text, Resolved};

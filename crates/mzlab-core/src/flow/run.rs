@@ -213,6 +213,9 @@ fn settle(
         params_sha256: resolved.params_sha256(),
         estimates: Vec::new(),
         files: Vec::new(),
+        states: super::states::accepted(&inst.step, &resolved.params)
+            .map(|v| v.into_iter().map(String::from).collect())
+            .unwrap_or_default(),
         used,
         generated: Vec::new(),
         ms: 0.0,
