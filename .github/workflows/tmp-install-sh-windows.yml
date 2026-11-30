@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -e ".[test]"
+      - name: wget (Windows)
+        run: choco install wget --no-progress -y
       - name: What the runner has
         shell: bash
         run: |

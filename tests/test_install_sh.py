@@ -38,7 +38,7 @@ def git_root() -> Path:
 
 if WINDOWS:
     _GIT = git_root()
-    TOOL_DIRS = os.pathsep.join(str(_GIT / d) for d in ("usr/bin", "mingw64/bin", "bin"))  # curl lives in mingw64/bin
+    TOOL_DIRS = os.pathsep.join(str(_GIT / d) for d in ("usr/bin", "ucrt64/bin", "mingw64/bin", "bin"))  # curl: ucrt64 (newer Git) or mingw64
     SHELL = str(_GIT / "usr" / "bin" / "bash.exe")
     SHEBANG = "#!/bin/sh"  # Git Bash resolves /bin/sh inside its own root
 else:
@@ -55,7 +55,7 @@ def px(p: Path | str) -> str:
 
 def tool(name: str) -> str:
     """The system copy first: a wrapper earlier in the developer's PATH may refuse to run outside its own shell."""
-    return shutil.which(name, path=TOOL_DIRS) or (None if WINDOWS else shutil.which(name))
+    return shutil.which(name, path=TOOL_DIRS) or shutil.which(name)  # Windows: a native curl.exe or wget.exe is the last resort
 
 
 def write_script(path: Path, body: str) -> None:
