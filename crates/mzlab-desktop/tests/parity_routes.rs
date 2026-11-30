@@ -6,6 +6,8 @@
 mod raw_pol;
 #[path = "parity_routes/route_steps.rs"]
 mod route_steps;
+#[path = "parity_routes/zero_cell.rs"]
+mod zero_cell;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};

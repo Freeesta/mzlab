@@ -141,7 +141,7 @@ impl<R: ReadAt> Routes<R> {
         let (div, cap) = if self.msn.opts.sum { (1.0, MAX_CELLS) } else { (n as f64, usize::MAX) };
         if n > 0 {
             // the peaks come in order of m/z, so the cells of `floor(mz / bin)` come in order too
-            let (mut cell, mut sy, mut smy) = (i64::MIN, 0.0f64, 0.0f64);
+            let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
             let (mut cm, mut cy) = (vec![], vec![]);
             let total = self.idx.sections[si].n_peaks;
             self.idx.each_peak(si, 0, total, |pos, m, v| {
@@ -151,19 +151,17 @@ impl<R: ReadAt> Routes<R> {
                 let c = cell_of(m);
                 if c != cell {
                     if cell != i64::MIN && cm.len() <= cap {
-                        cm.push(smy / sy.max(1e-12));
-                        cy.push(sy / div);
+                        cm.push(acc.mz());
+                        cy.push(acc.sy / div);
                     }
                     cell = c;
-                    sy = 0.0;
-                    smy = 0.0;
+                    acc = Default::default();
                 }
-                sy += v;
-                smy += v * m;
+                acc.add(v, m);
             })?;
             if cell != i64::MIN {
-                cm.push(smy / sy.max(1e-12));
-                cy.push(sy / div);
+                cm.push(acc.mz());
+                cy.push(acc.sy / div);
             }
             if cm.len() > cap {
                 return Err(Error::new("err.msn.cells").with("n", cap));

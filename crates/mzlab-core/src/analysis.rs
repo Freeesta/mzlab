@@ -54,6 +54,33 @@ pub fn is_unit_resolution<'a>(
     !hr_part && !hr_filter
 }
 
+/// The running sums of one cell of merged peaks. Its m/z is the intensity-weighted mean while the summed intensity is positive; with a
+/// summed intensity of zero or below (zero-padded profile data, baseline-subtracted data) no weight is meaningful, so the m/z is the
+/// plain mean of the m/z of the cell and always lies inside the cell.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Acc {
+    pub sy: f64,
+    smy: f64,
+    sm: f64,
+    n: f64,
+}
+
+impl Acc {
+    pub(crate) fn add(&mut self, v: f64, m: f64) {
+        self.sy += v;
+        self.smy += v * m;
+        self.sm += m;
+        self.n += 1.0;
+    }
+    pub(crate) fn mz(&self) -> f64 {
+        if self.sy > 0.0 {
+            self.smy / self.sy
+        } else {
+            self.sm / self.n
+        }
+    }
+}
+
 /// Bins of `bin_da` Da, as `Item.scans` does for unit-resolution centroids: peaks with the same `floor(m/z / bin_da)` merge into one
 /// (summed intensity, intensity-weighted m/z), in increasing cell order.
 pub fn bin_centroids(mz: &[f64], inten: &[f32], bin_da: f64) -> (Vec<f64>, Vec<f64>) {
@@ -61,18 +88,14 @@ pub fn bin_centroids(mz: &[f64], inten: &[f32], bin_da: f64) -> (Vec<f64>, Vec<f
     if let Some(out) = bin_ascending(mz, inten, bin_da) {
         return out;
     }
-    let mut cells: BTreeMap<i64, (f64, f64)> = BTreeMap::new();
+    let mut cells: BTreeMap<i64, Acc> = BTreeMap::new();
     for (&m, &i) in mz.iter().zip(inten) {
-        let c = cells
+        cells
             .entry((m / bin_da).floor() as i64)
-            .or_insert((0.0, 0.0));
-        c.0 += i as f64;
-        c.1 += i as f64 * m;
+            .or_default()
+            .add(i as f64, m);
     }
-    cells
-        .values()
-        .map(|&(sy, smy)| (smy / sy.max(1e-12), sy))
-        .unzip()
+    cells.values().map(|a| (a.mz(), a.sy)).unzip()
 }
 
 /// The cells of `bin_centroids` when `mz` is ascending and `bin > 0` (else `None`): the cells come one after the other, each summed in the
@@ -87,23 +110,22 @@ pub(crate) fn bin_ascending<T: Copy + Into<f64>>(
     }
     let key = |m: f64| (m / bin).floor() as i64;
     let mut out = (Vec::new(), Vec::new());
-    let mut push = |(sy, smy): (f64, f64)| {
-        out.0.push(smy / sy.max(1e-12));
-        out.1.push(sy);
+    let mut push = |a: Acc| {
+        out.0.push(a.mz());
+        out.1.push(a.sy);
     };
-    let mut cur: Option<(i64, (f64, f64))> = None;
+    let mut cur: Option<(i64, Acc)> = None;
     for (m, v) in mz.iter().zip(y) {
         let (k, v) = (key(*m), (*v).into());
         match &mut cur {
-            Some((ck, e)) if *ck == k => {
-                e.0 += v;
-                e.1 += v * m;
-            }
+            Some((ck, e)) if *ck == k => e.add(v, *m),
             _ => {
                 if let Some((_, e)) = cur.take() {
                     push(e);
                 }
-                cur = Some((k, (0.0 + v, 0.0 + v * m)));
+                let mut e = Acc::default();
+                e.add(v, *m);
+                cur = Some((k, e));
             }
         }
     }

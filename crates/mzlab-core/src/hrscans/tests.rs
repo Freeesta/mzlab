@@ -34,6 +34,18 @@ fn random(n: usize, seed: u64) -> (Vec<f64>, Vec<f64>) {
 }
 
 #[test]
+fn a_cell_without_positive_intensity_keeps_the_mean_of_its_mz() {
+    // keys 1, 2, 3: intensity 0, a negative sum, and a positive sum (weighted as before)
+    let mut cells = Cells::default();
+    for (key, m, v) in [(2, 20.0, -5.0), (1, 10.0, 0.0), (3, 30.0, 1.0), (3, 30.2, 3.0), (2, 20.2, 0.0)] {
+        cells.add(key, v, m);
+    }
+    let (mz, y) = cells.finish(2.0);
+    assert_eq!(mz, [10.0, 20.1, (30.0 + 3.0 * 30.2) / 4.0]);
+    assert_eq!(y, [0.0, -2.5, 2.0]);
+}
+
+#[test]
 fn the_cells_of_an_average_equal_the_ordered_map_sums() {
     for (hr, n) in [(true, 5000), (false, 5000), (true, 0), (false, 1)] {
         let (mz, y) = random(n, n as u64 + 3);

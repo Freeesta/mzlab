@@ -77,6 +77,19 @@ fn the_ascending_path_is_the_map_to_the_bit() {
 }
 
 #[test]
+fn a_cell_without_positive_intensity_keeps_the_mean_of_its_mz() {
+    // intensity 0, a negative one, and a sum of exactly 0 (all would divide by the clamp: m/z 0 or about 1e27); the cell with a positive sum is weighted
+    let mz = [10.0, 10.02, 20.0, 20.04, 30.0, 30.06, 40.0, 40.05];
+    let y = [0.0f32, 0.0, -5.0, -1.0, 4.0, -4.0, 1.0, 3.0];
+    let (m, s) = bin_ascending(&mz, &y, 1.0).unwrap();
+    assert_eq!(s, [0.0, -6.0, 0.0, 4.0]);
+    assert_eq!(m[..3], [10.01, 20.02, 30.03]);
+    assert_eq!(m[3], (1.0 * 40.0 + 3.0 * 40.05) / 4.0);
+    assert_eq!(bin_centroids(&mz, &y, 1.0), (m, s));
+    assert_eq!(bin_centroids(&[300.0], &[0.0], 1.0).0, [300.0]);
+}
+
+#[test]
 fn minmax_keeps_extremes_and_bounds() {
     let x: Vec<f64> = (0..1000).map(|i| i as f64).collect();
     let mut y = vec![1.0; 1000];
