@@ -18,8 +18,31 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | id | prompt file | needs first | notes |
 |---|---|---|---|
 | AUDIT-A | `docs/coda/prompt/AUDIT-A.md` | - | Fable 5.2 high effort (owner choice, not Sonnet): audit of the Rust engine for bugs and bottlenecks; writes CODA rows and prompts only (method `docs/coda/AUDIT.md`) |
-| AUDIT-B | `docs/coda/prompt/AUDIT-B.md` | - | Fable 5.2 high effort (owner choice): audit of readers, wasm, CLI, app and parity; rows and prompts only |
 | AUDIT-C | `docs/coda/prompt/AUDIT-C.md` | - | Fable 5.2 high effort (owner choice): audit of web JS, Python tools, tests, CI, load and large files; rows and prompts only |
+| MZML-CHROM-TERMS | `docs/coda/prompt/MZML-CHROM-TERMS.md` | - | S1: mzML chromatogram arrays with terms in a param group or single quotes, and times in ms or hours, read as garbage at exit 0 |
+| NUMPRESS-PARAM-GROUPS | `docs/coda/prompt/NUMPRESS-PARAM-GROUPS.md` | - | S1: a numpress mzML loses MS level, polarity and precision that live in a param group |
+| AGILENT-CAL-ORDINAL | `docs/coda/prompt/AGILENT-CAL-ORDINAL.md` | - | S1: Agilent Q-TOF, every scan after a dropped record takes the mass calibration of the scan before |
+| SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
+| CLI-OUT-INPUT-GUARD | `docs/coda/prompt/CLI-OUT-INPUT-GUARD.md` | - | S1: `--out` equal to an input overwrites the data file at exit 0; write through temp and rename |
+| APP-STORE-WRITES | `docs/coda/prompt/APP-STORE-WRITES.md` | - | S1: the app drops write errors of `kv.json` and `molecules.json` and overwrites a damaged file |
+| CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
+| WATERS-IDX-AMBIGUOUS | `docs/coda/prompt/WATERS-IDX-AMBIGUOUS.md` | - | S1: Waters, an unknown mark byte with a row count multiple of 15 reads a whole function as 0 scans |
+| MZML-TAG-WHITESPACE | `docs/coda/prompt/MZML-TAG-WHITESPACE.md` | - | S2: a valid mzML with a newline after `<spectrum` is refused; uncapped index-list read |
+| READER-CRAFTED-INPUT | `docs/coda/prompt/READER-CRAFTED-INPUT.md` | - | S2: four panics (Waters, Bruker, mzML, numpress) and an Agilent xsd hang on cut or crafted files; seeds |
+| FLOW-RECORD-ROLES | `docs/coda/prompt/FLOW-RECORD-ROLES.md` | - | S2: `flow record` refuses every run whose plan has a samples, design or library input |
+| CLI-CONTRACT-EDGES | `docs/coda/prompt/CLI-CONTRACT-EDGES.md` | - | S2: non-UTF-8 argument ends in signal 134, unbounded `--workers`, exit 0 on missing input, and five more |
+| APP-CONV-PARTIAL | `docs/coda/prompt/APP-CONV-PARTIAL.md` | - | S2: one unreadable sample marks the whole dataset failed in the app; read `convert/1` per file |
+| APP-ENGINE-LOCK | `docs/coda/prompt/APP-ENGINE-LOCK.md` | - | S3: whole-sample conversion, mzML validation and copies run under the app's engine lock or on its main thread |
+| GZ-STREAM-NATIVE | `docs/coda/prompt/GZ-STREAM-NATIVE.md` | - | S3: a `.mzML.gz` is held whole in RAM by app and CLI (2x RSS, refused above 1 GiB); the site streams it |
+| WIFF-ONE-SAMPLE-OPEN | `docs/coda/prompt/WIFF-ONE-SAMPLE-OPEN.md` | - | S3: native one-sample routes decode every sample of a `.wiff` (6x on 24 samples) |
+| CONVERT-DATASET-HASH | `docs/coda/prompt/CONVERT-DATASET-HASH.md` | - | S3: `file convert` re-reads a multi-sample dataset per sample (72x its bytes on 32 samples, 3x the time) |
+| LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |
+| FLOW-MZML-BLOCK-READ | `docs/coda/prompt/FLOW-MZML-BLOCK-READ.md` | - | S3 (read): site Flow steps copy a whole mzML about five times before the memory estimate; measure first |
+| THERMO-PARENT-LOOKUP | `docs/coda/prompt/THERMO-PARENT-LOOKUP.md` | - | S3 (read): Thermo parent-scan lookup is quadratic on SRM-only or PRM-only runs; measure first |
+| WASM-BYTES-GUARD | `docs/coda/prompt/WASM-BYTES-GUARD.md` | - | S4: the guard on whole-buffer wasm exports misses `LinkEvidence::table`, `Option`, `String`; stale `flowtab` measurement |
+| CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
+| CONVERT-FOLDER-MZML | `docs/coda/prompt/CONVERT-FOLDER-MZML.md` | - | S4: a plain mzML in an input folder fails `file convert` after two reads; the dry run says otherwise |
+| MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
