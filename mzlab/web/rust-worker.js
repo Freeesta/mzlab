@@ -129,7 +129,7 @@ async function lrOpen(name) {                                             // ope
     if (!ix) { openGate.drop(slotOf(name)); if (!sul.has(name) && !(await ARCH.get("files", name))) { lrFile.delete(name); jerr("err.file.removedElsewhere", { name }); } return false; }      // no copy nor index: another tab removed it (tabs are not kept in step)
     await ARCH.lease("idx", name + ".mzidx");
     const open = openGate.same(slotOf(name), ix), attached = aheadSlots.taken(slotOf(name), open); if (!open) { openGate.drop(slotOf(name)); aheadSlots.stats.opens++; engine.open_index(slotOf(name), ix.size, readerFor(ix, ["idx", name + ".mzidx"])); openGate.mark(slotOf(name), ix); }      // the same index already parsed in the slot is not parsed again
-    if (!attached) await nativo.attach(engine, name, slotOf(name));      // a slot opened and attached while the dialog was open needs neither (rust-nativo.js `attach`: a sample of a maker's file, the routes read its reader)
+    if (!attached && await nativo.attach(engine, name, slotOf(name))) aheadSlots.done(slotOf(name));      // a slot opened and attached while the dialog was open needs neither (rust-nativo.js `attach`: a sample of a maker's file, the routes read its reader)
     // a new session ("reset" of the bridge: close_all + gate clear) can run while attach waits: the index is gone from the slot, so the caller would find none; open it again
     if (openGate.same(slotOf(name), ix)) return true;
   }

@@ -214,7 +214,9 @@ const noSlots = (w, why) => { assert.strictEqual(w.eng.slots.size, 0, why + ": n
   assert.strictEqual(w.eng.opens, opens, "Open calls no open_index"); assert.strictEqual(w.eng.attaches, attaches, "nor a second attach"); assert.strictEqual(w.eng.closes, 0, "nor a close");
   assert.strictEqual(w.lrSlot.get("S (FILE _1).mzML"), slot, "the same slot under the final name"); assert.ok(!w.lrSlot.has("nat~k~1~pre"), "the neutral name is gone");
   const moved = w.idx.get("S (FILE _1).mzML.mzidx"); assert.ok(w.openGate.same(slot, moved), "what lrOpen reads (the moved file) is the one in the slot");
-  assert.strictEqual(w.aheadSlots.taken(slot, true), true, "lrOpen skips the attach once"); assert.strictEqual(w.aheadSlots.taken(slot, true), false, "and only once");
+  assert.strictEqual(w.aheadSlots.taken(slot, true), true, "lrOpen skips the attach"); assert.strictEqual(w.aheadSlots.taken(slot, true), true, "and so do the later calls of the routes while the gate knows the index");
+  w.openGate.drop(slot); assert.strictEqual(w.aheadSlots.taken(slot, false), false, "a slot the gate dropped is attached again"); assert.strictEqual(w.aheadSlots.taken(slot, true), false);
+  w.aheadSlots.done(slot); assert.strictEqual(w.aheadSlots.taken(slot, true), true, "an attach done by lrOpen is remembered");
   assert.strictEqual(w.ahead.stats.opened, 1); assert.strictEqual(w.ahead.stats.rebound, 1);
   const rd = w.eng.slots.get(slot).read; assert.deepStrictEqual(rd.held, ["idx", "S (FILE _1).mzML.mzidx"], "the reader reads the file by its new name"); assert.strictEqual(rd.box.cur, moved);
 }
