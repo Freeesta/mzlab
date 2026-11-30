@@ -29,7 +29,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
 | NUMPRESS-PARAM-GROUPS | `docs/coda/prompt/NUMPRESS-PARAM-GROUPS.md` | - | S1: a numpress mzML loses MS level, polarity and precision that live in a param group |
 | MZML-DAD-TERMS | `docs/coda/prompt/MZML-DAD-TERMS.md` | - | S1: the optical rows and the trace unit of an mzML still search `accession="..."` in the raw text (param groups, single quotes) |
-| AGILENT-CAL-ORDINAL | `docs/coda/prompt/AGILENT-CAL-ORDINAL.md` | - | S1: Agilent Q-TOF, every scan after a dropped record takes the mass calibration of the scan before |
 | SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
 | APP-STORE-WRITES | `docs/coda/prompt/APP-STORE-WRITES.md` | - | S1: the app drops write errors of `kv.json` and `molecules.json` and overwrites a damaged file |
 | CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
