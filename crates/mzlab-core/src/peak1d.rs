@@ -257,48 +257,72 @@ pub fn peaks_basis(
     max: usize,
     basis: SnrBasis,
 ) -> Vec<Found> {
+    peaks_counted(t, y, smooth_k, min_points, snr_min, max, basis).0
+}
+
+/// `peaks_basis` and the number of spikes skipped: candidates with S/N of at least `snr_min` but fewer than `min_points` points across (a detector
+/// glitch, an electrospray spike). A candidate without the points cuts away only its own extent, so the peaks on its two sides are still found;
+/// one with the points but an S/N under the minimum is the highest of what is left, so the rest of its span is noise and leaves the search with it
+/// (cutting every noise bump one by one took 14 s on 7200 points). A low S/N one is not counted, nor is the flank of a peak already taken.
+pub fn peaks_counted(
+    t: &[f64],
+    y: &[f64],
+    smooth_k: usize,
+    min_points: usize,
+    snr_min: f64,
+    max: usize,
+    basis: SnrBasis,
+) -> (Vec<Found>, usize) {
     let (Some(&a), Some(&b)) = (t.first(), t.last()) else {
-        return Vec::new();
+        return (Vec::new(), 0);
     };
-    let (mut spans, mut out) = (vec![(a, b)], Vec::new());
+    // a span with the best candidate inside it (it depends on the span alone, so it is read once); a span with none is dropped
+    let candidate = |lo: f64, hi: f64| {
+        find_peak_basis(
+            t,
+            y,
+            Some((lo + hi) / 2.0),
+            (hi - lo) / 2.0,
+            smooth_k,
+            min_points,
+            basis,
+        )
+        .map(|f| (lo, hi, f))
+    };
+    let (mut spans, mut out, mut skipped) = (Vec::from_iter(candidate(a, b)), Vec::new(), 0);
     while out.len() < max && !spans.is_empty() {
-        let mut best: Option<(usize, Found)> = None;
-        for (i, &(lo, hi)) in spans.iter().enumerate() {
-            let f = find_peak_basis(
-                t,
-                y,
-                Some((lo + hi) / 2.0),
-                (hi - lo) / 2.0,
-                smooth_k,
-                min_points,
-                basis,
-            );
-            if let Some(f) = f.filter(|f| best.as_ref().is_none_or(|(_, g)| f.height > g.height)) {
-                best = Some((i, f));
+        let mut best = 0;
+        for (i, (_, _, f)) in spans.iter().enumerate() {
+            if f.height > spans[best].2.height {
+                best = i;
             }
         }
-        let Some((i, f)) = best else {
-            break;
-        };
-        let (lo, hi) = spans.remove(i);
-        if !f.ok || f.snr < snr_min {
-            continue;
-        }
+        let (lo, hi, f) = spans.remove(best);
         // an apex on the first or last point of its span is the flank of a peak already taken (or cut off by the end of the trace): cut it away, not counted
         let mut inside = t.iter().filter(|t| **t >= lo && **t <= hi);
         let ends = (inside.clone().next(), inside.next_back());
         let flank = ends.0 == Some(&f.apex_rt) || ends.1 == Some(&f.apex_rt);
+        let rejected = !f.ok || f.snr < snr_min;
+        let spike = !f.ok && f.snr >= snr_min;
+        if f.ok && f.snr < snr_min {
+            continue;
+        }
+        // the extent of the candidate leaves the search, accepted or not (it holds at least its apex point, so every round ends a point shorter)
         let (l, r) = (f.left.min(f.apex_rt), f.right.max(f.apex_rt));
         let eps = 1e-9;
         if l - eps > lo {
-            spans.push((lo, l - eps));
+            spans.extend(candidate(lo, l - eps));
         }
         if r + eps < hi {
-            spans.push((r + eps, hi));
+            spans.extend(candidate(r + eps, hi));
         }
         if !flank {
-            out.push(f);
+            if !rejected {
+                out.push(f);
+            } else if spike {
+                skipped += 1;
+            }
         }
     }
-    out
+    (out, skipped)
 }
