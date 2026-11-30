@@ -183,6 +183,7 @@ mod specsum_tests;
 mod rawxic_json;
 pub mod rawscan;
 pub mod rawiso;
+pub mod spillrule;
 mod rawiso_fig;
 mod rawiso_fig_draw;
 mod rawiso_found;

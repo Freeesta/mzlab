@@ -1,0 +1,11 @@
+{
+  "flow.pair.wrong": "Note in the polarity pair view; {label} = file name.",
+  "flow.pair.counts": "Summary line of the polarity pair view; counts of pair/1.",
+  "flow.pair.rule": "Rule line of the polarity pair view; tolerances and adduct lists as the run used them.",
+  "flow.pair.pairs": "Caption of the pairs table; {shown} = rows drawn, {total} = rows of the document.",
+  "flow.pair.pairsLabel": "Accessible name of the pairs table; {label} = file name.",
+  "flow.pair.showAll": "Button that draws the rows left out of the pairs table; {total} = number of rows.",
+  "flow.pair.unmatchedPos": "Caption of the unmatched positive rows; {n} = their number.",
+  "flow.pair.unmatchedNeg": "Caption of the unmatched negative rows; {n} = their number.",
+  "flow.pair.open": "Button of the Results block; {name} = file name."
+}

@@ -103,6 +103,9 @@
                         "m2_ratio",
                         "m2_k",
                         "min_r",
+                        "spill_min",
+                        "spill_max",
+                        "iso_min_corr",
                         "min_sn",
                         "min_points",
                         "alpha",
@@ -284,6 +287,7 @@
           "carbon_range",
           "m2_hint",
           "interference",
+          "spillover",
           "flags"
         ],
         "properties": {
@@ -710,6 +714,59 @@
                 "type": [
                   "boolean",
                   "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "spillover": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "ratio",
+              "sigma",
+              "r",
+              "spill_min",
+              "spill_max",
+              "min_corr",
+              "verdict"
+            ],
+            "properties": {
+              "ratio": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "sigma": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "r": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "spill_min": {
+                "type": "number"
+              },
+              "spill_max": {
+                "type": "number"
+              },
+              "min_corr": {
+                "type": "number"
+              },
+              "verdict": {
+                "enum": [
+                  "spillover",
+                  "rejected_corr",
+                  "outside_band",
+                  "untested"
                 ]
               }
             },
