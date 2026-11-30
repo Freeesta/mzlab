@@ -18,6 +18,12 @@
 - `hint` is true when a share reaches its cut: `hint_between` (default 0.1) or `hint_split` (default 0.05), advanced parameters of `features.estimate` (`--set` in a plan; both are printed in the member). High-resolution files and recipes that already name the profile have no `nominal` member.
 - `estimate/1` carries `hints`: one entry per `features.detect` instance (`det.preset=nominal`, with `files` of `of` showing it and the median shares) and the note `note.estimate.nominal`; the table and `--emit-set` print it as a line that says it is not applied. It is never in `params`: the profile stays the user's choice (`mzfeat-lr.md`). The Pipeline panel of the site and of the app shows the member's numbers under the profile switch (`mzfeat-wasm-panel.md`).
 
+## RT drift between files (`drift`)
+- Each file's `estimates/1` carries `anchors`: its 40 strongest features as `[m/z, apex RT, height]` (`params_drift::anchors_json`). The aggregator (`estimates_drift.rs`) takes the file with most anchors as the reference and matches each of its anchors in every other file: same m/z (0.5 Da on the Da axis, 10 ppm on ppm), one feature within `search` minutes (default 1), no rival of at least half its height, and no isomer of the anchor in the reference window.
+- Per file `drift.files[]`: `anchors` matched, `moved` (anchors shifted by `moved` minutes or more, default 0.1), `rivals` left out, and the `median`, `min` and `max` of RT in the file minus RT in the reference. A file with fewer than 3 matched anchors is `few` and counts for nothing; one with at least 3 moved anchors is `drifts`, the others `steady`.
+- Files that drift give `INSTANCE.rt_warp=piecewise` in `params` (`from` drift, `evidence` text) for every instance of `features.union` and `features.align` in the plan (`union` and `align` without one); `--emit-set` prints it with the evidence as a comment. Never applied; `drift` is `null` with fewer than two files that carry anchors. `moved` and `search` are the optional `drift` object of the request (`{"min", "search"}`) and are printed in the member.
+- The RT correction itself (curve fitted on anchors found with a coarse alignment) is `rtwarp.rs`; the quant `rt_ref` measures one internal reference per file (`quant-targets.md`) and is not used here, since a non-targeted series has no named reference.
+
 ## Choices that are logged (`choices`, `left_out`, `notes`)
 - Files that do not agree on polarity and axis: the group most files share gives the values; the others are in `left_out`; note `warn.estimate.mixed`.
 - Fewer than 3 files: the values are given with `note.estimate.fewFiles`, never refused.
@@ -31,4 +37,4 @@ What ships: the aggregator in the `rotte` `.wasm` (`estimate_set`) and the app o
 `hints` and the note come from `estimates_hint.rs`, the same Rust in the three. `lr_estimate` (app, `rpc_lr.rs`) and `estimate_set` (`rotte` `.wasm`) take `{"files": [estimates/1 or {file, error}], "plan": mzflow/2 or null}` and give the same bytes as the CLI core (the CLI adds `citation`): `parity_estimate.rs`. The per-file `estimates/1` is the Flow step `features.estimate` in the site (`hr`). Tests: `estimate_cmd_tests.rs`.
 
 ## Not in this slice (follow-ups)
-Blank level per m/z band (needs the sample roles of AU-2), RT drift with an `rt_warp=piecewise` proposal, merging the rules of `llm params` (`llm-params.md`), mapping `fwhm` and `dead` to step parameters.
+Blank level per m/z band (needs the sample roles of AU-2), `moved` and `search` of the drift as options of the command, proposing `loess` or `ransac` for the curved drift, merging the rules of `llm params` (`llm-params.md`), mapping `fwhm` and `dead` to step parameters.
