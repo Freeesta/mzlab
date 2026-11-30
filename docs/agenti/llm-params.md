@@ -44,7 +44,7 @@ Also: roles (`samples/1`, proposed from names but never a proof), injection orde
 | R-rt-2 | same | without QC: 0.5 % of the gradient length, at least 0.05 min (`Q-gradient` if no length) | medium |
 | R-warp-1 | `features.align.rt_warp` | `piecewise` or `off` as the `qc/1` proposal | as R-rt-1 |
 | R-win-1 | `tp.dig_lr.rt_min` | unit class only: the dead time | medium |
-| R-blank-1 | `table.filter.blank_ratio` | 3 if the series has blanks; else `Q-blank` | medium |
+| R-blank-1 | `table.filter.blank_ratio` | 3 if the series has blank files: a row stays when its largest sample area is at least 3 times the mean blank area (`counts.blank` lists the rows dropped with their folds); else `Q-blank` | medium |
 | R-qc-1 | `table.filter.qc_cv_max`, `qc_min_files` | 30 % and ceil(QC / 2) (at least 2) with ≥ 3 QC; with fewer, `Q-qc` only for a `nontarget` or `quant` objective | medium |
 | R-det-1 | `table.filter.min_detected` | max(2, floor(smallest group / 2)); groups from the answers, else the number of samples (`Q-groups` if none) | medium |
 | R-ms2-1 | `table.filter.require_ms2` | true only if `identify` and the files are DDA; `Q-identify` if not answered; `warn.params.no_ms2` if identify without DDA | medium |

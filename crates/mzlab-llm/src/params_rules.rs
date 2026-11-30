@@ -13,99 +13,124 @@ use crate::tools::value;
 /// One parameter: `(step, algorithm or "", name)`.
 pub type Target = (&'static str, &'static str, &'static str);
 
-/// Rule id → the parameters it sets as `(step, algorithm or "", name)`; the single source for the rules, the checks against the registry and the docs.
-pub const TARGETS: &[(&str, &[Target])] = &[
-    (
+/// The rules as `(id, text, parameters)`: the text is the "Rule" cell of the table in `docs/agenti/llm-params.md` (a test compares them), the parameters are
+/// `(step, algorithm or "", name)`; the single source for the rules, the checks against the registry and the docs.
+pub const TARGETS: &[(&str, &str, &[Target])] = &[
+(
         "R-pol-1",
+        "the polarity of the series when single; mixed or alternating gives the warning and `Q-pol`",
         &[
             ("features.estimate", "", "polarity"),
             ("features.detect", "", "polarity"),
             ("features.table", "", "polarity"),
         ],
     ),
-    (
+(
         "R-axis-1",
+        "`Da` at class `unit`, `ppm` at `high` (`Q-resolution` if unknown)",
         &[
             ("features.estimate", "", "axis"),
             ("features.detect", "", "axis"),
         ],
     ),
-    ("R-ppm-1", PPM),
-    ("R-ppm-2", PPM),
-    (
+("R-ppm-1",
+        "HR with measured error: 3 robust sigma rounded up to 0.5 ppm, 2 to 30", PPM),
+("R-ppm-2",
+        "HR without a measure: Orbitrap family 5, TOF 10", PPM),
+(
         "R-da-1",
+        "unit class: abs(bias) + 3 sigma rounded up to 0.05 Da, 0.1 to 1; without a measure 0.35",
         &[("tp.dig_lr", "", "tol_da"), ("spectra.ms2", "", "tol_da")],
     ),
-    (
+(
         "R-floor-1",
+        "the noise measured in the file",
         &[
             ("features.detect", "", "floor"),
             ("features.gapfill", "", "floor"),
         ],
     ),
-    (
+(
         "R-height-1",
+        "10 × noise",
         &[
             ("features.detect", "", "min_height"),
             ("table.filter", "", "min_height"),
         ],
     ),
-    ("R-snr-1", &[("features.detect", "centwave", "snr")]),
-    (
+("R-snr-1",
+        "10; 5 if the answer `weak_signals` is true", &[("features.detect", "centwave", "snr")]),
+(
         "R-width-1",
+        "[0.5, 2] × median FWHM in seconds (`Q-width` if absent)",
         &[("features.detect", "centwave", "peak_width_s")],
     ),
-    (
+(
         "R-pts-1",
+        "max(3, floor(points / 2)), points = FWHM / MS1 cycle (`Q-cycle` if absent)",
         &[
             ("features.detect", "", "min_points"),
             ("features.gapfill", "", "min_points"),
         ],
     ),
-    (
+(
         "R-gap-1",
+        "2 for DDA with more than 5 MS2 per cycle, else 1",
         &[
             ("features.detect", "", "max_gap"),
             ("features.gapfill", "", "max_gap"),
         ],
     ),
-    ("R-rt-1", RT),
-    ("R-rt-2", RT),
-    ("R-warp-1", &[("features.align", "", "rt_warp")]),
-    ("R-win-1", &[("tp.dig_lr", "", "rt_min")]),
-    ("R-blank-1", &[("table.filter", "", "blank_ratio")]),
-    (
+("R-rt-1",
+        "the `qc/1` proposal (3 robust deviations of the QC drift, at least the peak width)", RT),
+("R-rt-2",
+        "without QC: 0.5 % of the gradient length, at least 0.05 min (`Q-gradient` if no length)", RT),
+("R-warp-1",
+        "`piecewise` or `off` as the `qc/1` proposal", &[("features.align", "", "rt_warp")]),
+("R-win-1",
+        "unit class only: the dead time", &[("tp.dig_lr", "", "rt_min")]),
+("R-blank-1",
+        "3 if the series has blank files: a row stays when its largest sample area is at least 3 times the mean blank area (`counts.blank` lists the rows dropped with their folds); else `Q-blank`", &[("table.filter", "", "blank_ratio")]),
+(
         "R-qc-1",
+        "30 % and ceil(QC / 2) (at least 2) with ≥ 3 QC; with fewer, `Q-qc` only for a `nontarget` or `quant` objective",
         &[
             ("table.filter", "", "qc_cv_max"),
             ("table.filter", "", "qc_min_files"),
         ],
     ),
-    ("R-det-1", &[("table.filter", "", "min_detected")]),
-    ("R-ms2-1", &[("table.filter", "", "require_ms2")]),
-    (
+("R-det-1",
+        "max(2, floor(smallest group / 2)); groups from the answers, else the number of samples (`Q-groups` if none)", &[("table.filter", "", "min_detected")]),
+("R-ms2-1",
+        "true only if `identify` and the files are DDA; `Q-identify` if not answered; `warn.params.no_ms2` if identify without DDA", &[("table.filter", "", "require_ms2")]),
+(
         "R-drift-1",
+        "only with ≥ 5 QC: `linear`, `loess` with span 0.75 from 8 QC",
         &[("table.drift", "", "method"), ("table.drift", "", "span")],
     ),
-    (
+(
         "R-iso-1",
+        "half of the widest isolation window read",
         &[("features.ms2_link", "", "default_half_window")],
     ),
-    (
+(
         "R-cent-1",
+        "profile files: the noise; the FWHM in m/z is asked (`Q-centroid`)",
         &[
             ("spectra.centroid", "", "fwhm"),
             ("spectra.centroid", "", "threshold"),
         ],
     ),
-    (
+(
         "R-form-1",
+        "HR: the ppm proposal",
         &[
             ("formula.ms1", "", "tol_ppm"),
             ("formula.ms2", "", "ppm_ion"),
         ],
     ),
-    ("R-form-2", &[("formula.ms1", "", "elements")]),
+("R-form-2",
+        "the answer `elements`, else `CHNO`", &[("formula.ms1", "", "elements")]),
 ];
 
 const PPM: &[Target] = &[
@@ -211,7 +236,7 @@ impl Acc<'_> {
         let targets = TARGETS
             .iter()
             .find(|t| t.0 == rule)
-            .map_or(&[][..], |t| t.1);
+            .map_or(&[][..], |t| t.2);
         for (step_id, alg, pname) in targets.iter().filter(|t| t.2 == name) {
             let Some(step) = self.registry.iter().find(|s| s.id == *step_id) else {
                 continue;
