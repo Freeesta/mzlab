@@ -448,26 +448,17 @@ fn the_state_words_and_shape_gates_of_quant_targets_are_found_from_the_task_and_
 /// The target-list route is found by the words of the loop that missed it (thousands of `peak auto-lr` calls), and `peak auto-lr` points at it.
 #[test]
 fn a_list_of_targets_over_many_files_finds_quant_targets_and_the_looped_command_points_at_it() {
-    let find = |words: &[&str]| {
+    let find = |words: &str| {
         let mut a = vec!["commands".to_string(), "--find".into()];
-        a.extend(words.iter().map(|s| s.to_string()));
+        a.extend(words.split(' ').map(String::from));
         a.push("--json".into());
         let o = crate::execute(&a);
         assert_eq!(o.code, 0, "{}", o.stderr);
         serde_json::from_slice::<serde_json::Value>(&o.stdout).unwrap()
     };
-    let v = find(&[
-        "integrate",
-        "many",
-        "targets",
-        "m/z",
-        "RT",
-        "windows",
-        "every",
-        "file",
-    ]);
+    let v = find("integrate many targets m/z RT windows every file");
     assert_eq!(v["matches"][0]["name"], "quant targets", "{v}");
-    let lr = find(&["peak", "auto-lr"]);
+    let lr = find("peak auto-lr");
     let row = lr["matches"]
         .as_array()
         .unwrap()
