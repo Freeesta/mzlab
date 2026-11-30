@@ -30,10 +30,17 @@ try:
         step("1280 px: the whole name is readable", name)
         def long():
             pg.evaluate("E.cur = tabFiles().find(f => /Campione/.test(f.label)).k; renderNav()")
-            s = sel(); assert "…" in s["t"] and s["t"].endswith("t30 (2)") and LONG.split(".")[0][:10] in s["t"], s
+            s = sel(); assert LONG.split(".")[0] in s["t"] and "…" not in s["t"], s      # the list holds the full name
             assert LONG in s["title"], s
             assert s["w"] <= 0.4 * 1280 + 2, s
-        step("a very long name is cut in the middle, full name in the tooltip", long)
+            mx = pg.evaluate("(() => { const s = Q('#fsel'), g = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s); g.font = cs.fontSize + ' ' + cs.fontFamily; return g.measureText('0'.repeat(28)).width + 36; })()")
+            assert s["w"] <= mx + 2, (s["w"], mx)      # capped near 28 characters; the closed menu ellipsises
+            assert pg.evaluate("getComputedStyle(Q('#fsel')).textOverflow") == "ellipsis"
+        step("a very long name: full name in the list and tooltip, width capped, ellipsis when closed", long)
+        def colour():
+            c = pg.evaluate("E.files[E.cur].color"); assert c
+            assert pg.evaluate("Q('#fsw').style.background") != "" and pg.evaluate("Q('#fsel').options[Q('#fsel').selectedIndex].style.getPropertyValue('--fc')") == c
+        step("the menu shows the colour of the file (swatch and option stripe)", colour)
         def gone():
             assert pg.evaluate("['np-more','np-merge','morepop'].every(i => !document.getElementById(i))")
             assert not pg.evaluate("!!document.getElementById('np-tile')")

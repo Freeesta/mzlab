@@ -87,7 +87,7 @@ with sync_playwright() as p:
         pg.click("#flst .fl[data-k] .nm"); wait_for_js(pg, "document.querySelector('.pnl.chrom')")
         assert pg.evaluate("document.querySelector('#v-workspace').dataset.work") == "panels"
         pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
-        assert "Replay the tour" in pg.inner_text("#uip-tour"), "afterwards the file is an ordinary one: the tour is a replay"
+        assert "Replay tour" in pg.inner_text("#uip-tour"), "afterwards the file is an ordinary one: the tour is a replay"
         pg.keyboard.press("Escape")
     step("Keep exploring: the example stays loaded, no overlay or forced state is left, the app is usable, settings unchanged", keep)
 
@@ -143,7 +143,7 @@ with sync_playwright() as p:
         stage(pg, [OWN]); ready(pg)
         pg.evaluate("localStorage.setItem('mzlab.tour.lr', JSON.stringify({state:'skipped'}))")
         pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
-        assert "Replay the tour" in pg.inner_text("#uip-tour")
+        assert "Replay tour" in pg.inner_text("#uip-tour")
         pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=10000)
         pg.click("#tour-btn-skip")
         pg.wait_for_selector("#tour-dialog", state="detached", timeout=5000)

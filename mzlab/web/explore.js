@@ -868,14 +868,15 @@ const shownFor = (/** @type {Bag} */ p) => {
 // ------------------------------------------------------------------ bar: arrows between files, method, export
 function renderNav() {
   const s = Q("#fsel"); if (!s) return;
-  // a very long name is cut in the middle, so the final time stays visible
-  const shortName = (/** @type {string} */ n) => n.length > 34 ? n.slice(0, 20) + "…" + n.slice(-13) : n;
-  s.innerHTML = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} title="${EH(f.label)}">${EH(shortName(/** @type {string} */ (f.label)))}</option>`).join("");
+  // the list shows the full names (title too); the closed menu cuts a long one with an ellipsis (CSS), and a swatch in the file's colour sits before it
+  const WMAX = 28;   // the menu follows the longest name up to this many characters (also the CSS maximum)
+  s.innerHTML = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} title="${EH(f.label)}" style="--fc:${EH(f.color || "transparent")}">${EH(/** @type {string} */ (f.label))}</option>`).join("");
   const cur = tabFiles().find((/** @type {FileAperto} */ f) => f.k === E.cur);
   const g = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
   // as wide as the longest name (CSS sets the minimum and the maximum)
   // (the files still being read count too: the bar does not grow as they arrive)
-  s.style.width = Math.ceil(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => shortName(x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label))].map(n => g.measureText(n).width), 0) + 36) + "px";
+  s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label)].map(n => g.measureText(n || "").width), 0), g.measureText("0".repeat(WMAX)).width) + 36) + "px";
+  const sw = Q("#fsw"); if (sw) sw.style.background = cur?.color || "transparent";
   // with a single file nothing here has a meaning
   const tf = tabFiles(), one = tf.length <= 1, why = I18N.t("nav.needMore");
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum

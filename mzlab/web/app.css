@@ -702,7 +702,9 @@ html.in-draw #sb-toggle{display:none}
 #tools>.sp{flex:1 1 0;min-width:0}
 #tools>#g-file{flex:0 1 auto;min-width:calc(9ch + 90px)}
 #tools #navfile{flex-wrap:nowrap;min-width:0}
-#tools #fsel{flex:1 1 auto;min-width:9ch;max-width:min(36ch,30cqw)}
+#tools #fsel{flex:1 1 auto;min-width:9ch;max-width:calc(28ch + 36px)}
+/* the colour of the shown file (as in the legends and the list), before the menu and as a stripe on each option where the browser draws option styles */
+#fsw{flex:none;width:10px;height:16px;border-radius:3px;box-shadow:0 0 0 1px var(--line);margin-right:-2px}#fsel option{box-shadow:inset 6px 0 0 var(--fc);padding-left:14px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}
 #tools>#g-add::-webkit-scrollbar{display:none}
 @container tools (max-width:1180px){#tools>#g-add{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent)}}
