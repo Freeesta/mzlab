@@ -38,6 +38,19 @@ console.log(JSON.stringify([LT.calcTargetMz(e, '[M+H]+'), LT.calcTargetMz(e, '[M
     assert abs(mna - 138.12532) < 1e-4  # no value from the engine: mass + adduct delta
 
 
+@pytest.mark.skipif(not NODE, reason="node not available")
+def test_an_ion_the_engine_has_no_value_for_is_no_target():
+    code = r"""
+const LT = require(process.argv[1]);
+const e = { monoisotopic_mass: 122.0731, mz: { '[M+H]+': null, '[M]+': 122.0731 } };
+console.log(JSON.stringify([LT.calcTargetMz(e, '[M]+'), LT.calcTargetMz(e, '[M+H]+')]));
+"""
+    res = subprocess.run([NODE, "-e", code, str(TARGET_JS)], capture_output=True, text=True, encoding="utf-8", check=True)
+    ion, none = json.loads(res.stdout)
+    assert ion == 122.0731
+    assert none is None  # JSON of NaN: no target, not the neutral mass
+
+
 def _run_screening_js():
     code = r"""
 const LT = require(process.argv[1]);
