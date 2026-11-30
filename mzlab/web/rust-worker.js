@@ -14,7 +14,7 @@ import { createBufPool } from "./bufpool.js";
 import { createLabOps } from "./rust-worker-lab.js";
 import { createNativo } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
-import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
+import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
@@ -118,18 +118,18 @@ async function fileOf(name) {
 const impronte = createImpronte({ Passata, workerUrl: new URL("./impronta-worker.js", import.meta.url), module: () => wasmModule });
 // size shown for a maker's sample: its own when the reader knows it, else the sum of its members (e.g. .wiff + .wiff.scan); stubs written before the sum was kept have `size` too
 const shownSize = (/** @type {{ dim?: number | null, size: number }} */ st) => st.dim != null ? st.dim : st.size;
-const nativo = createNativo({ ARCH, readerFor, fileOf: async n => { try { return await fileOf(n); } catch (_) { return null; } }, jerr, native_samples, sample_ranges, native_to_mzml, native_srm, native_external, impronte, pool: () => idxPool(), post: m => postMessage(m), idxConf: () => ({ cap: BUDGET_MB, budget: idxBudget(), isolated: ISOLATED }) });
+const nativo = createNativo({ ARCH, readerFor, fileOf: async n => { try { return await fileOf(n); } catch (_) { return null; } }, jerr, native_samples, sample_ranges, native_to_mzml, native_srm, native_external, impronte, pool: () => idxPool(), post: m => postMessage(m), slots: { open: (n, st, f) => aheadSlots.open(n, st, f), rename: (n, to, f) => aheadSlots.rename(n, to, f), close: n => aheadSlots.close(n) }, idxConf: () => ({ cap: BUDGET_MB, budget: idxBudget(), isolated: ISOLATED }) });
 const prints = (n, size) => { const p = lrPrints.get(n); lrPrints.delete(n); return p && p.size === size ? [p.sha256, p.probe] : [undefined, undefined]; };
 const lrPrints = new Map();                                              // plain mzML name -> { size, sha256, probe } taken while lrPut copied it: lr_index takes them once and does not read the file again for them
-const openGate = createOpenGate();
+const openGate = createOpenGate(); const aheadSlots = createAheadSlots({ ARCH, engine: () => engine, lrSlot, slotOf, openGate, readerFor, attachStub: (e, st, slot) => nativo.attachStub(e, st, slot) });      // the index of a ticked sample opened while the dialog is open (rust-ahead-slots.js)
 async function lrOpen(name) {                                             // opens the index of a file in its slot; false when there is none
   const f = await fileOf(name);
   for (;;) {
     const ix = await ARCH.get("idx", name + ".mzidx");
     if (!ix) { openGate.drop(slotOf(name)); if (!sul.has(name) && !(await ARCH.get("files", name))) { lrFile.delete(name); jerr("err.file.removedElsewhere", { name }); } return false; }      // no copy nor index: another tab removed it (tabs are not kept in step)
     await ARCH.lease("idx", name + ".mzidx");
-    if (!openGate.same(slotOf(name), ix)) { openGate.drop(slotOf(name)); engine.open_index(slotOf(name), ix.size, readerFor(ix, ["idx", name + ".mzidx"])); openGate.mark(slotOf(name), ix); }      // the same index already parsed in the slot is not parsed again
-    await nativo.attach(engine, name, slotOf(name));                         // a sample of a maker's file (rust-nativo.js): the routes read its reader
+    const open = openGate.same(slotOf(name), ix), attached = aheadSlots.taken(slotOf(name), open); if (!open) { openGate.drop(slotOf(name)); aheadSlots.stats.opens++; engine.open_index(slotOf(name), ix.size, readerFor(ix, ["idx", name + ".mzidx"])); openGate.mark(slotOf(name), ix); }      // the same index already parsed in the slot is not parsed again
+    if (!attached) await nativo.attach(engine, name, slotOf(name));      // a slot opened and attached while the dialog was open needs neither (rust-nativo.js `attach`: a sample of a maker's file, the routes read its reader)
     // a new session ("reset" of the bridge: close_all + gate clear) can run while attach waits: the index is gone from the slot, so the caller would find none; open it again
     if (openGate.same(slotOf(name), ix)) return true;
   }
@@ -444,7 +444,7 @@ async function handle(ev) {
         postMessage({ id, op: m.op, n: r.parts ? r.parts.length : 1, parts: r.parts || null, file: r.file || null }, r.parts ? r.parts.map(a => a.buffer) : []);
         return;
       }
-      case "natsamples": info = await nativo.samples(m.members, m.listing); break; case "natstats": info = JSON.stringify(nativo.ahead); break; case "natplan": info = await nativo.plan(m.members, m.text); break; case "natlabels": info = sample_labels(JSON.stringify({ members: m.members })); break; case "natdefault": info = sample_default(Uint32Array.from(m.ids), Float64Array.from(m.sizes), Uint32Array.from(m.empty || []), BUDGET_MB); break; case "natsame": info = await natSame(m); break; case "natprefetch": case "natunprefetch": info = (await nativo.pre(m, copies, cancelled, postMessage)).info; break;   // a ticked sample copied while the dialog is open (rust-prefetch.js) · the samples of a maker's dataset (a .wiff holds several), from its members; those already loaded from the same files, whose index is in OPFS · the chooser: first ticks and «1,3,5» are the engine's
+      case "natsamples": info = await nativo.samples(m.members, m.listing); break; case "natstats": info = JSON.stringify({ ...nativo.ahead, openIndex: aheadSlots.stats.opens }); break; case "natplan": info = await nativo.plan(m.members, m.text); break; case "natlabels": info = sample_labels(JSON.stringify({ members: m.members })); break; case "natdefault": info = sample_default(Uint32Array.from(m.ids), Float64Array.from(m.sizes), Uint32Array.from(m.empty || []), BUDGET_MB); break; case "natsame": info = await natSame(m); break; case "natprefetch": case "natunprefetch": info = (await nativo.pre(m, copies, cancelled, postMessage)).info; break;   // a ticked sample copied while the dialog is open (rust-prefetch.js) · the samples of a maker's dataset (a .wiff holds several), from its members; those already loaded from the same files, whose index is in OPFS · the chooser: first ticks and «1,3,5» are the engine's
       case "nat2mzml": {                                                              // «Download .mzML»: one sample of a maker's file as mzML on OPFS, written piece by piece
         const sink = await nativo.toMzml({ ...m, cap: BUDGET_MB }, p => postMessage({ op: "progress", id, ...p }));
         postMessage({ id, op: m.op, n: sink.parts ? sink.parts.length : 1, parts: sink.parts || null, file: sink.file || null }, sink.parts ? sink.parts.map(a => a.buffer) : []);
