@@ -42,9 +42,9 @@ pub(super) fn stats() -> Step {
             .unit("area")
             .advanced()
             .doc("Smallest estimated pseudocount, and the one used when no file gives a noise level"),
-        Param::text("states", "Accepted value states")
+        Param::text("states", "Accepted states")
             .advanced()
-            .doc("States of the cells whose area is used, from detected, forced, filled, below_loq, absent, na (comma list); a cell in another state counts as a missing area. Without a value every state of a table cell is accepted; the states used are written in prov/1"),
+            .doc("Comma list of the cell states whose area counts (value-states.md); the others are missing. Default: every table state"),
     ];
     Step {
         ins: vec![

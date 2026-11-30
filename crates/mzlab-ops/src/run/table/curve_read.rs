@@ -90,7 +90,7 @@ pub(super) type Skipped = (String, usize, &'static str);
 pub(super) fn parse_responses(
     bytes: &[u8],
     by_height: bool,
-    accepted: &[&str],
+    accepted: u8,
 ) -> Result<(Vec<Resp>, Vec<Skipped>)> {
     let bad = |d: String| Error::new("err.flow.curve.responses").with("detail", d);
     let csv = Csv::read(bytes, bad)?;
@@ -121,7 +121,7 @@ pub(super) fn parse_responses(
                 .with("sample", s));
         }
         let status = cell(f, peak);
-        let is_peak = peak.is_none() || accepted.contains(&flag_state(status));
+        let is_peak = peak.is_none() || states::has(accepted, flag_state(status));
         let value = csv
             .num(cell(f, Some(signal)))
             .map_err(|_| row_err("responses", *n, "signal"))?;
@@ -230,7 +230,7 @@ pub(super) struct Settings {
     /// (analyte or `*`, sample, the user's reason)
     pub(super) exclude: Vec<(String, String, String)>,
     /// The value states a response may have to be used (`mzlab_core::flow::states`).
-    pub(super) states: Vec<&'static str>,
+    pub(super) states: u8,
 }
 
 pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
@@ -297,8 +297,8 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         }
     }
     let states = match param(params, "states").and_then(|v| v.str()) {
-        None => states::accepted("quant.curve", &[]).unwrap_or_default(),
-        Some(list) => states::parse(list).map_err(|w| bad_param("states", &w))?,
+        None => states::accepted("quant.curve", &[]),
+        Some(list) => states::parse(list).map_err(|w| bad_param("states", w))?,
     };
     Ok(Settings {
         by_height: signal == "height",

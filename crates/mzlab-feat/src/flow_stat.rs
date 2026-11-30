@@ -25,9 +25,9 @@ fn text(params: &[(String, Value)], name: &str) -> Option<String> {
 }
 
 /// The states `table.stats` accepts: the `states` parameter, else every state a cell can have (the areas of all cells, as before the parameter).
-fn accepted_states(params: &[(String, Value)]) -> Result<Vec<&'static str>> {
+fn accepted_states(params: &[(String, Value)]) -> Result<u8> {
     match text(params, "states") {
-        None => Ok(states::accepted("table.stats", &[]).unwrap_or_default()),
+        None => Ok(states::accepted("table.stats", &[])),
         Some(list) => states::parse(&list).map_err(|w| {
             Error::new("error.stats.param")
                 .with("name", "states")
@@ -58,7 +58,7 @@ pub fn stats_text(
         .map(|r| {
             (r * t.n_files..(r + 1) * t.n_files)
                 .map(
-                    |c| match accepted.contains(&cell_state(t.state[c], false)) {
+                    |c| match states::has(accepted, cell_state(t.state[c], false)) {
                         true => t.area[c],
                         false => 0.0,
                     },

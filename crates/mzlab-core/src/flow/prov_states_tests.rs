@@ -1,6 +1,6 @@
 //! The `states` member of an activity in `prov/1`: written for the steps that take a `states` parameter, in the order of the vocabulary, and nowhere else.
 
-use super::states::{accepted, default_text, parse};
+use super::states::{accepted, has, parse, words};
 use super::*;
 
 fn p(v: &str) -> Vec<(String, Value)> {
@@ -9,27 +9,30 @@ fn p(v: &str) -> Vec<(String, Value)> {
 
 #[test]
 fn a_list_is_read_in_the_order_of_the_vocabulary() {
-    assert_eq!(
-        parse("na, forced;detected|forced"),
-        Ok(vec!["detected", "forced", "na"])
-    );
-    assert_eq!(parse("fored"), Err("fored".to_string()));
-    assert_eq!(parse(" , "), Err(String::new()));
+    let m = parse("na, forced,detected,forced").unwrap();
+    assert_eq!(words(m).collect::<Vec<_>>(), ["detected", "forced", "na"]);
+    assert!(has(m, "forced") && !has(m, "filled") && !has(m, "bogus"));
+    assert_eq!(parse("fored"), Err("fored"));
+    assert_eq!(parse(" , "), Err(""));
 }
 
 #[test]
 fn the_default_is_the_old_behaviour_and_a_bad_list_falls_back_to_it() {
-    assert_eq!(accepted("quant.curve", &[]), Some(vec!["detected"]));
+    let names = |m| words(m).collect::<Vec<_>>();
+    assert_eq!(names(accepted("quant.curve", &[])), ["detected"]);
+    assert_eq!(
+        names(accepted("table.stats", &[])),
+        ["detected", "forced", "filled", "absent", "na"]
+    );
     assert_eq!(
         accepted("table.stats", &p("bogus")),
         accepted("table.stats", &[])
     );
     assert_eq!(
-        accepted("table.stats", &p("forced,detected")),
-        Some(vec!["detected", "forced"])
+        names(accepted("table.stats", &p("forced,detected"))),
+        ["detected", "forced"]
     );
-    assert_eq!(accepted("table.pca", &[]), None);
-    assert_eq!(default_text("quant.curve").as_deref(), Some("detected"));
+    assert_eq!(accepted("table.pca", &[]), 0);
 }
 
 #[test]
@@ -43,7 +46,7 @@ fn only_an_activity_with_states_writes_the_member() {
         params_sha256: "00".into(),
         estimates: Vec::new(),
         files: Vec::new(),
-        states: Vec::new(),
+        states: 0,
         used: Vec::new(),
         generated: Vec::new(),
         ms: 0.0,
@@ -58,7 +61,7 @@ fn only_an_activity_with_states_writes_the_member() {
     run.activities.push(a.clone());
     let plain = prov_json(&Agent::default(), None, &run);
     assert!(!plain.contains("\"states\""));
-    a.states = vec!["detected".into(), "forced".into()];
+    a.states = parse("detected,forced").unwrap();
     run.activities[0] = a;
     let with = prov_json(&Agent::default(), None, &run);
     assert!(with.contains(r#""params_sha256":"00","states":["detected","forced"],"used":[]"#));
