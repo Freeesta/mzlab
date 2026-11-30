@@ -13,7 +13,7 @@ mod tags;
 mod windows;
 
 use params::{names, with_texts};
-use tags::{find_tag, time_in_seconds};
+use tags::find_tag;
 
 /// Values an array may inflate to at least (see `decode`).
 const MIN_VALUES: usize = 8 << 20;
@@ -25,9 +25,21 @@ fn part(h: &[u8], a: usize, b: usize) -> &[u8] {
     h.get(a..b).unwrap_or_default()
 }
 
-/// The `Chrom` of one `<chromatogram>` header `h` (the text before its arrays) at `start..end` of the file.
-fn chrom_of(h: &str, index: usize, start: u64, end: u64) -> Chrom {
-    let cid = attr_id(h).unwrap_or_default();
+/// The `Chrom` of one `<chromatogram>` header `h` (the text before its arrays) at `start..end` of the file, its terms read as the spectrum path reads
+/// them (param groups, either quote). A damaged start tag leaves the id its text shows and no terms.
+fn chrom_of(
+    h: &str,
+    index: usize,
+    start: u64,
+    end: u64,
+    groups: &crate::spechead::Groups,
+) -> Chrom {
+    let head = crate::spechead::parse(h, groups).unwrap_or_default();
+    let cid = if head.id.is_empty() {
+        attr_id(h).unwrap_or_default()
+    } else {
+        head.id.clone()
+    };
     let mut d = Chrom {
         index,
         id: cid.clone(),
@@ -36,7 +48,7 @@ fn chrom_of(h: &str, index: usize, start: u64, end: u64) -> Chrom {
         kind: "other".into(),
         ..Default::default()
     };
-    let acc = |x: &str| has_accession(h, x);
+    let acc = |x: &str| head.any(&[x]);
     if cid == "TIC" || cid.starts_with("TIC ") {
         d.kind = "tic".into();
     } else if cid == "BPC" || cid.starts_with("BPC ") {
@@ -48,28 +60,26 @@ fn chrom_of(h: &str, index: usize, start: u64, end: u64) -> Chrom {
     } else if cid.starts_with("SRM") {
         d.kind = "srm".into();
         (d.q1, d.q3, d.ce, d.name) = srm_id(&cid);
-        d.dwell = named_value(h, "MS_dwell_time");
-        d.ce = d.ce.or_else(|| named_value(h, "collision energy"));
+        d.dwell = head.named("MS_dwell_time");
+        d.ce = d.ce.or_else(|| head.named("collision energy"));
     } else if cid.starts_with("SIM SIC ") {
         // a SIM ion of a triple quadrupole (msconvert spelling, `wiff::Wiff::sim_id`): a transition with no Q3; a sample whose method gave no ion has no `Q1=`
         d.kind = "srm".into();
         (_, _, _, d.name) = srm_id(&cid);
         d.q1 = after(&cid, "Q1=");
-        d.dwell =
-            named_value(h, "MS_dwell_time").or_else(|| after(&cid, "dwell=").map(|ms| ms / 1000.0));
-    } else if ![
+        d.dwell = head
+            .named("MS_dwell_time")
+            .or_else(|| after(&cid, "dwell=").map(|ms| ms / 1000.0));
+    } else if !head.any(&[
         "MS:1000235",
         "MS:1000627",
         "MS:1000628",
         "MS:1001473",
         "MS:1001472",
-    ]
-    .iter()
-    .any(|x| acc(x))
-    {
+    ]) {
         d.kind = "analog".into();
     }
-    d.n = attr(h, "defaultArrayLength").and_then(|v| v.parse().ok());
+    d.n = head.length.and_then(|n| i64::try_from(n).ok());
     d
 }
 
@@ -180,6 +190,8 @@ pub fn srm_id(id: &str) -> (Option<f64>, Option<f64>, Option<f64>, String) {
 pub struct Mzml<R: ReadAt> {
     pub r: R,
     pub size: u64,
+    /// The file's param groups, read from the header the first time a chromatogram refers to one.
+    groups: Option<crate::spechead::Groups>,
 }
 
 /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum that has an array list, or `None` (no mobility array there, or no spectrum).
@@ -209,7 +221,11 @@ pub fn mobility_kind<R: ReadAt>(m: &mut Mzml<R>) -> Result<Option<&'static str>>
 
 impl<R: ReadAt> Mzml<R> {
     pub fn new(r: R, size: u64) -> Self {
-        Mzml { r, size }
+        Mzml {
+            r,
+            size,
+            groups: None,
+        }
     }
 
     pub(crate) fn read(&mut self, a: u64, b: u64) -> Result<Vec<u8>> {
@@ -237,7 +253,8 @@ impl<R: ReadAt> Mzml<R> {
     /// (time in minutes, intensity) of a chromatogram.
     pub fn chromatogram(&mut self, c: &Chrom) -> Result<(Vec<f64>, Vec<f64>)> {
         let chunk = self.read(c.start, c.end)?;
-        reading::pair_of(&chunk, c)
+        let groups = self.groups_of(&chunk)?;
+        reading::pair_of(&chunk, c, &groups)
     }
 
     /// The unit of a chromatogram, or "": see `trace_unit::resolve`.
@@ -515,27 +532,6 @@ fn attr_id(h: &str) -> Option<String> {
         if at > 0 && h[..at].chars().next_back().is_some_and(char::is_whitespace) {
             let v = &h[at + 4..];
             return v.find('"').map(|e| v[..e].to_string());
-        }
-        from = at + 1;
-    }
-    None
-}
-
-/// `name="?KEY"?\s+value="([^"]*)"` (`MS_dwell_time`, `collision energy`)
-fn named_value(h: &str, key: &str) -> Option<f64> {
-    let mut from = 0;
-    while let Some(p) = h[from..].find(key) {
-        let at = from + p;
-        let before_ok = h[..at].ends_with("name=\"") || h[..at].ends_with("name=");
-        if before_ok {
-            let mut t = &h[at + key.len()..];
-            t = t.strip_prefix('"').unwrap_or(t);
-            let t2 = t.trim_start();
-            if t2.len() < t.len()
-                && let Some(v) = t2.strip_prefix("value=\"")
-            {
-                return v.find('"').and_then(|e| pyfloat(&v[..e]));
-            }
         }
         from = at + 1;
     }
