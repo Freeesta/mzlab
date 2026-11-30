@@ -7,6 +7,9 @@ use mzlab_feat::flow_formula_ms2::{ms2_text, WARN_SUB};
 use mzlab_feat::flow_level::level_text;
 use mzlab_feat::flow_ms2::json_params;
 
+#[path = "flow_formula_neg_multi_tests.rs"]
+mod neg_multi;
+
 use crate::flow_ident_tests::{caffeine_mgf, caffeine_mzml, fixture};
 use crate::flow_match_web_tests::resolved;
 
