@@ -153,7 +153,7 @@ try:
             c2 = b.new_context(viewport={"width": 1200, "height": 800}); c2.route("**/wasm-lib/**", lambda r: r.abort()); q = c2.new_page()
             q.goto(URL); q.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000)
             e = q.evaluate("LIB.engine.info()"); assert e["wasm"] is False and e["error"], e
-            add = """async () => LIB.call("add", { file: new File([%s], "x.msp", { type: "text/plain" }) }).then(r => "ok", e => e.key)""" % json.dumps(json.dumps(MSP))
+            add = """async () => LIB.call("add", { file: new File([%s], "x.msp", { type: "text/plain" }) }).then(r => "ok", e => e.key)""" % json.dumps(MSP)
             got = q.evaluate(add); assert got == "lib.err.engineStopped", got
             assert q.evaluate("LIB.call('search', { peaks: [[100, 1]], prec: 300.1, pol: 1, tol: { v: 10, unit: 'ppm' }, frag: 0.01 }).then(r => r.results.length)") == 0, "empty search"      # no library: nothing to start
             c2.unroute("**/wasm-lib/**")
