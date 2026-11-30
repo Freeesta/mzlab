@@ -7,17 +7,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import ci_pytest_doppi as ci  # noqa: E402
 
-F = ci.rust_filter()
-
 
 def test_a_rust_change_skips_the_files_rust_yml_runs():
-    assert ci.to_skip(["crates/mzlab-core/src/lib.rs", "docs/x.md"], F) == ci.DUPLICATES
-    assert ci.to_skip(["Cargo.lock"], F) == ci.DUPLICATES
+    assert ci.to_skip(["crates/mzlab-core/src/lib.rs", "docs/x.md"]) == ci.DUPLICATES
+    assert ci.to_skip(["Cargo.lock"]) == ci.DUPLICATES
 
 
 def test_no_rust_change_keeps_every_test():
-    assert ci.to_skip(["mzlab/web/shell.js", "docs/x.md", "tools/verifica.py"], F) == []
-    assert ci.to_skip([], F) == []
+    assert ci.to_skip(["mzlab/web/shell.js", "docs/x.md", "tools/verifica.py"]) == []
+    assert ci.to_skip([]) == []
 
 
 def test_every_skipped_file_exists_and_is_run_by_rust_yml():
@@ -28,4 +26,9 @@ def test_every_skipped_file_exists_and_is_run_by_rust_yml():
 
 
 def test_the_files_that_trigger_rust_yml_also_trigger_the_skip():
-    assert ci.rust_gira(["tests/test_feat_wasm.py"], F) and ci.rust_gira([".github/workflows/rust.yml"], F)
+    assert ci.rust_gira(["tests/test_feat_wasm.py"]) and ci.rust_gira([".github/workflows/rust.yml"])
+
+
+def test_a_file_the_crates_read_runs_rust_yml_and_skips_the_duplicates():
+    assert ci.to_skip(["tests/golden/feat/cinetica_v1.json"]) == ci.DUPLICATES
+    assert ci.to_skip(["mzlab/web/lang/en/errors-flow.js"]) == ci.DUPLICATES
