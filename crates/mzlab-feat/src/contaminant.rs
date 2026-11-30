@@ -9,7 +9,6 @@ use crate::aligned::Aligned;
 use crate::filters_blank::{blank_level, BlankOpts};
 use crate::norm::measured;
 use crate::recipe::is_unit_text;
-use crate::samples::{self, Sample};
 use crate::store_read::{read_table_from, Slice};
 
 /// Default blank fold: an ion whose best sample area is under this many times its blank level is a contaminant.
@@ -40,9 +39,20 @@ impl Check {
     /// `table` is a `.mzfeat`, `samples` its `samples/1`; `tol` 0 = automatic (10 ppm, or 0.5 Da for a unit-resolution table), negative = Da.
     pub fn new(table: &[u8], samples: &[u8], fold: f64, tol: f64) -> Result<Check> {
         let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
-        let list: Vec<Sample> = samples::from_json(samples)?;
-        if list.len() != t.n_files {
-            return Err(Error::new("error.badSamples"));
+        let bad = || Error::new("error.badSamples");
+        // Only the role of each file is read: the check needs nothing else of the `samples/1` document.
+        let doc = mzlab_core::json::parse(samples)?;
+        if doc.get("schema").and_then(Value::str) != Some("samples/1") {
+            return Err(bad());
+        }
+        let kinds: Vec<&str> = doc
+            .get("samples")
+            .map_or(&[][..], Value::arr)
+            .iter()
+            .map(|c| c.get("kind").and_then(Value::str).unwrap_or(""))
+            .collect();
+        if kinds.len() != t.n_files {
+            return Err(bad());
         }
         let unit = meta
             .get("recipe")
@@ -57,7 +67,7 @@ impl Check {
         } else {
             tol
         };
-        let of = |kind: &str| (0..list.len()).filter(|&k| list[k].kind == kind).collect();
+        let of = |kind: &str| (0..kinds.len()).filter(|&k| kinds[k] == kind).collect();
         Ok(Check {
             t,
             blank: of("blank"),
