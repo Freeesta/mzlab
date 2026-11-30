@@ -42,30 +42,35 @@ function placeRows(order, only) {  // rows of the stack (layout.js): y for all, 
   const g = LAYOUT.colloca(order, hostWidth(), pnlGap(), minW, gapAfter);
   order.forEach((/** @type {Pannello} */ q) => { const r = g.pos.get(q); if (!r || only && !only(q)) return; q.x = r.x; q.y = r.y; q.w = r.w; q.h = r.h; apply(q); });
 }
-// small grey number in the title of every panel of the tab, in order from the top (follows moves); keys 1-9 activate the panel
+// the «#n» of every panel of the tab, in the title, in order from the top, in order from the top (follows moves); keys 1-9 activate the panel
+/** The one look of a panel number («#2») in the header, the link chips and the menus; revealPanel scrolls to a panel if off screen and flashes it 0.5 s (nothing moves). @param {number | string | null | undefined} n */
+function panelNumEl(n) { const e = document.createElement("span"); e.className = "pn"; e.textContent = I18N.t("panel.num.label", { n: n ?? "?" }); return e; }
+function revealPanel(/** @type {Pannello} */ q) {
+  const el = /** @type {any} */ (q && q.el); if (!el) return; const r = el.getBoundingClientRect(), top = hdrH();
+  if (r.top < top || r.bottom > innerHeight) window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + q.y - top - 12, behavior: "smooth" });
+  el.classList.remove("pn-hit"); void el.offsetWidth; el.classList.add("pn-hit"); clearTimeout(el._hit); el._hit = setTimeout(() => el.classList.remove("pn-hit"), 500);
+}
 function numberPanels() {
   const st = tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine);
   E.panels.forEach((/** @type {Pannello} */ q) => { const n = q.el && q.el.querySelector(".pnum"); if (n) n.hidden = true; });
-  st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = i + 1; n.hidden = false; n.title = I18N.t("panel.num.title", { n: i + 1 }); });
-  markPairs(st);
-}
-// a spectrum following a chromatogram: both share a coloured side bar and a «→ n» / «← n» title tag (not colour alone); hover or focus on one lights the other.
-// the spectrum's tag («⊘»: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
+  st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.className = "pnum pn"; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.title = I18N.t("panel.num.title", { n: i + 1 }); });
+  markPairs(st); }
+// a spectrum following a chromatogram: both share a coloured side bar and a «→ n» / «← n» title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag («⊘»: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
 function markPairs(/** @type {Pannello[]} */ st) {
-  let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ txt, /** @type {string} */ tip) => {
-    const fo = a.type === "spec" && (a.tab || E.tab) !== "ms2", t = document.createElement(fo ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.textContent = txt; t.title = tip; t.setAttribute("aria-label", tip);
-    if (fo) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => followMenu(a, e); }
+  let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ arrow, /** @type {number | null} */ num, /** @type {string} */ tip, /** @type {Pannello | null} */ target) => {
+    const fo = a.type === "spec" && (a.tab || E.tab) !== "ms2", t = document.createElement(fo || target ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.append(arrow, ...(num != null ? [" ", panelNumEl(num)] : [])); t.title = tip; t.setAttribute("aria-label", tip);
+    if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) revealPanel(target); followMenu(a, e); }; } else if (target) t.onclick = () => revealPanel(target);
     (a.el.querySelector(".pnum") || a.el.firstChild).after(t);
   };
   E.panels.forEach((/** @type {Pannello} */ q) => { if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
   st.forEach((/** @type {Pannello} */ sp) => {
     const src = sp.type === "spec" && sp.link ? st.find((/** @type {Pannello} */ q) => q.id === sp.link) : null;
-    if (!src) { if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "\u2298", I18N.t("spec.follow.none.title")); return; }
+    if (!src) { if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "\u2298", null, I18N.t("spec.follow.none.title"), null); return; }
     if (!idx.has(src)) idx.set(src, ++ord);
     const c = (idx.get(src) - 1) % 4 + 1;
     /** @type {[Pannello, string, Pannello, string][]} */ ([[src, "→", sp, "panel.pair.to"], [sp, "←", src, "spec.follow.aria"]]).forEach(([a, arrow, b, key]) => {
       a.el.dataset.pair = String(c);
-      tag(a, `${arrow} ${b.num}`, I18N.t(key, { n: b.num }));
+      tag(a, arrow, b.num, I18N.t(key, { n: b.num }), b);
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
         /** @type {Bag} */ (a.el)._pairBound = true;
         const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
