@@ -19,8 +19,8 @@ Read docs/coda/BRIEF.md.
 - `ci_pytest_aree.py` also collects the areas of the helpers a test names (`tests/*_node.*js`, imported `tests/` and `tools/` modules).
 - All five `git diff` lines use `--no-renames`.
 - New pytest: every path of `embedded()` and every `tests/...` path read under `crates/` gives `rust=true`; the listed site inputs give `run=true`; the `nominalHint` case is selected. Each fails on `fef1f149`.
-- `python3 tools/pre_pr.py` green. No job made optional, no test skipped.
+- `python3 tools/pre_pr.py` green; no test skipped.
 
-**Out of scope.** Caches (row `CI-CACHE-PR-SAVES`), skipped e2e scripts (row `E2E-SKIP-COUNTS-GREEN`).
+**Out of scope.** Caches (`CI-CACHE-PR-SAVES`, in row `AUDIT-C-LOW`), skipped e2e scripts (row `E2E-SKIP-COUNTS-GREEN`).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

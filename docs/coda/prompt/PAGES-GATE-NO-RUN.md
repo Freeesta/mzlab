@@ -20,6 +20,6 @@ Read docs/coda/BRIEF.md.
 - The gate still fails closed on every doubt: no path opens it without a green conclusion of each required check.
 - `docs/agenti/ci-fast.md` updated; `python3 tools/pre_pr.py` green.
 
-**Out of scope.** Which checks are required; the caches (row `CI-CACHE-PR-SAVES`); `release.yml`.
+**Out of scope.** Which checks are required; the caches (`CI-CACHE-PR-SAVES`, in row `AUDIT-C-LOW`); `release.yml`.
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

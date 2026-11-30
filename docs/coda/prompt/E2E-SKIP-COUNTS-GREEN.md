@@ -22,6 +22,6 @@ Read docs/coda/BRIEF.md.
 - No test is skipped, disabled or quarantined to get green: a script that turns red is fixed or reported in the PR body with its log line.
 - `docs/agenti/test.md` updated; `python3 tools/pre_pr.py` green.
 
-**Out of scope.** The pytest legs (row `PYTEST-WASM-SKIP-CI`); the scripts' own checks; CI caches (row `CI-CACHE-PR-SAVES`).
+**Out of scope.** The pytest legs (row `PYTEST-WASM-SKIP-CI`); the scripts' own checks; CI caches (`CI-CACHE-PR-SAVES`, in row `AUDIT-C-LOW`).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

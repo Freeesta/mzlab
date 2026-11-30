@@ -20,6 +20,6 @@ Read docs/coda/BRIEF.md.
 - Saved notebooks with `edges` records open with the same numbers as before on non-negative traces (test).
 - `docs/agenti/data-integration.md` updated; `python3 tools/pre_pr.py` green; guards not raised (engine `.wasm` cap, startup list `L`, compact `commands --json` under 33,000 B).
 
-**Out of scope.** The `zero` and `line` baselines, the automatic integration, the background correction itself (row `TRACE-BACKGROUND-ENGINE`).
+**Out of scope.** The `zero` and `line` baselines, the automatic integration, the background correction itself (`TRACE-BACKGROUND-ENGINE`, in row `AUDIT-C-LOW`).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.
