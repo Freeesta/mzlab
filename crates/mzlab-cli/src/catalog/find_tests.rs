@@ -38,6 +38,10 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ),
     ("which noise floor and tolerances fit my files", "estimate"),
     (
+        "rule proposals for the plan parameters of a folder with the measured estimate quoted next to them",
+        "llm params",
+    ),
+    (
         "import sample names and roles from a csv metadata table",
         "sample import",
     ),
@@ -145,6 +149,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("what threshold", "estimate"),
     ("ppm", "estimate"),
     ("what ppm tolerance fits my files", "estimate"),
+    ("what peak width for centwave", "estimate"),
+    ("where does the dead time end", "estimate"),
     ("targets from many series", "quant union"),
     ("targets from many series", "features.union"),
     ("is there a peak at this mass", "raw xic"),

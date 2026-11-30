@@ -27,6 +27,7 @@ usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID]
   --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, hints, drift, choices, notes
   --out PATH         write there instead of the standard output
 
+Peak width and dead volume: the FWHM gives `peak_width_s` (half to twice the median, in seconds; only for instances of `features.detect` with `algorithm` centwave), the dead time gives `tp.dig_lr` `rt_min` (unit axis).
 RT drift: the strongest ions of each file are matched to the file with most anchors; files whose anchors moved by 0.1 min or more give `rt_warp=piecewise` lines (`drift`), never applied.
 files that do not agree on polarity and axis: the group most files share gives the values, the others are listed in `left_out`; fewer than 3 files give a note, never a refusal.
 exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage, 3 the plan is not a plan, 4 a file or the plan is missing, 5 unknown sample, 6 output not written";
@@ -41,8 +42,17 @@ fn comment(p: &Value, group: &str) -> String {
         Some(Value::Null) | None => "the plan does not write it".to_string(),
         Some(v) => format!("the plan has {}", value_text(v)),
     };
+    // a band (the FWHM): the figures are in seconds and the value spans half to twice the median
+    let band = match p.get("value") {
+        Some(Value::Arr(_)) => format!(
+            " {}; the value is half to twice the median, centwave only (needs {}.algorithm=centwave)",
+            p.get("unit").and_then(Value::str).unwrap_or(""),
+            p.get("instance").and_then(Value::str).unwrap_or("")
+        ),
+        _ => String::new(),
+    };
     format!(
-        "{}: median of {} file(s) of {group}, min {}, max {}; {now}",
+        "{}: median of {} file(s) of {group}, min {}, max {}{band}; {now}",
         p.get("from").and_then(Value::str).unwrap_or(""),
         n("files"),
         n("min"),
@@ -126,11 +136,8 @@ fn table(doc: &Value) -> String {
 }
 
 /// The `estimates/1` of one file as an entry, with what the file decided on its own (`decided`).
-fn entry(f: &Path, p: &Parsed, given: &[(String, Value)]) -> Result<(Value, String)> {
+fn entry(f: &Path, sample: Option<u32>, given: &[(String, Value)]) -> Result<(Value, String)> {
     extract::with_tmp("estimate", |tmp| {
-        let sample = p
-            .sample(f)
-            .map_err(|m| Error::new("err.cli.usage").with("message", m))?;
         let mut s = extract::open_sample(f, sample, tmp)?;
         let (doc, decided) = estimate_of(&mut s.routes.idx, &s.name, given)?;
         let mut v = json::parse(doc.as_bytes())?;
@@ -219,7 +226,11 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let (mut entries, mut notes, mut bad) = (Vec::new(), String::new(), false);
     for f in &files {
-        match entry(f, &p, &given) {
+        let sample = match p.sample(f) {
+            Ok(s) => s,
+            Err(m) => return Outcome::fail_error(&Error::new("err.cli.usage").with("message", m)),
+        };
+        match entry(f, sample, &given) {
             Ok((v, note)) => {
                 entries.push(v);
                 notes += &note;
@@ -233,6 +244,28 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         }
     }
     answer(&p, entries, plan, notes, bad, as_json)
+}
+
+/// The `estimate/1` of `files` for `llm params` (the first sample of each file, the polarity and axis each file decides): a file that gives no estimate is an
+/// error entry that the aggregate counts in `summary.no_estimate`; `None` when no file could be put together.
+pub(crate) fn estimate_of_files(files: &[PathBuf]) -> Option<Value> {
+    let entries: Vec<Value> = files
+        .iter()
+        .map(|f| match entry(f, None, &[]) {
+            Ok((v, _)) => v,
+            Err(e) => {
+                let t = crate::raw_cmd::error_entry(f, &e, "estimate");
+                json::parse(t.as_bytes()).unwrap_or(Value::Null)
+            }
+        })
+        .collect();
+    let body = write(
+        &Obj::new()
+            .put("files", Value::Arr(entries))
+            .put("plan", Value::Null)
+            .done(),
+    );
+    json::parse(mzlab_core::estimates::route(&body).ok()?.as_bytes()).ok()
 }
 
 /// The engine's document with the `citation` member added at the end of the object and nothing else changed; a text that is not an object is returned as it is.

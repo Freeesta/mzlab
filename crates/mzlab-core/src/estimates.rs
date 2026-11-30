@@ -12,6 +12,11 @@ use crate::jsonb::{int, msg, num, opt, text, write, Obj};
 mod drift;
 #[path = "estimates_hint.rs"]
 mod hint;
+#[path = "estimates_targets.rs"]
+mod targets;
+
+pub use targets::targets;
+use targets::{Target, Via, TARGETS};
 
 /// Fewer files than this: the median rests on little data and a note says so (nothing is refused).
 pub const FEW_FILES: usize = 3;
@@ -77,82 +82,6 @@ const MEASURES: &[Measure] = &[
     },
 ];
 
-/// A parameter of a step a measure can set: the measure, the step id, the parameter and the axis it needs (`""` any).
-struct Target {
-    measure: &'static str,
-    step: &'static str,
-    param: &'static str,
-    axis: &'static str,
-}
-
-/// The parameters the measures map to (each exists in the descriptor of its step; a test of the CLI walks the registry).
-const TARGETS: &[Target] = &[
-    Target {
-        measure: "noise_floor",
-        step: "features.detect",
-        param: "floor",
-        axis: "",
-    },
-    Target {
-        measure: "min_height",
-        step: "features.detect",
-        param: "min_height",
-        axis: "",
-    },
-    Target {
-        measure: "defect",
-        step: "features.detect",
-        param: "mass_defect",
-        axis: "Da",
-    },
-    Target {
-        measure: "noise_floor",
-        step: "features.gapfill",
-        param: "floor",
-        axis: "",
-    },
-    Target {
-        measure: "ppm",
-        step: "features.align",
-        param: "ppm",
-        axis: "ppm",
-    },
-    Target {
-        measure: "ppm",
-        step: "features.gapfill",
-        param: "ppm",
-        axis: "ppm",
-    },
-    Target {
-        measure: "da",
-        step: "features.align",
-        param: "tol_da",
-        axis: "Da",
-    },
-    Target {
-        measure: "da",
-        step: "features.gapfill",
-        param: "tol_da",
-        axis: "Da",
-    },
-    Target {
-        measure: "rt_tol",
-        step: "features.gapfill",
-        param: "rt_tol",
-        axis: "",
-    },
-];
-
-/// The `(step, param)` pairs the proposals can set, for the test that checks them against the registry.
-pub fn targets() -> Vec<(&'static str, &'static str)> {
-    let drift = drift::STEPS.iter().map(|&s| (s, "rt_warp"));
-    TARGETS
-        .iter()
-        .map(|t| (t.step, t.param))
-        .chain(drift)
-        .collect()
-}
-
 /// What one file contributes: its name, its `estimates/1` (`None` when it has an error), its polarity and axis.
 struct File<'a> {
     name: String,
@@ -192,6 +121,15 @@ fn rounded(x: f64) -> f64 {
 /// The last part of a step id, the instance name of `flow steps --template`.
 fn instance_of(step: &str) -> &str {
     step.rsplit('.').next().unwrap_or(step)
+}
+
+/// The `algorithm` the plan names on instance `id` (`""` when it names none; a default is not read here, so only a plan that says it gets the parameter).
+fn algorithm_of<'a>(plan: Option<&'a Value>, id: &str) -> &'a str {
+    plan.map_or(&[][..], |p| p.get("steps").map_or(&[][..], Value::arr))
+        .iter()
+        .find(|s| s.get("id").and_then(Value::str) == Some(id))
+        .and_then(|s| s.get("algorithm").and_then(Value::str))
+        .unwrap_or("")
 }
 
 /// The `(instance id, step id, params)` of the steps of a plan.
@@ -319,31 +257,63 @@ fn value_of<'a>(m: &'a Measure, taken: &[&File]) -> (Value, Option<Found<'a>>) {
 /// One `params` entry: the plan parameter `id.param` the measure sets, with its evidence.
 fn proposal(t: &Target, f: &Found, id: &str, current: Option<Value>, group: (f64, &str)) -> Value {
     let (m, med, sorted, points) = f;
-    let proposed = rounded(*med);
-    Obj::new()
-        .put(
-            "set",
-            text(&format!("{id}.{}={}", t.param, value_text(&num(proposed)))),
+    let band = t.via == Via::Band;
+    // a band is in seconds (the measure is in minutes): the unit, the min and the max follow the value
+    let k = if band { 60.0 } else { 1.0 };
+    let (proposed, unit) = if band {
+        (rounded(*med * k), "s")
+    } else {
+        (rounded(*med), m.unit)
+    };
+    let value = if band {
+        Value::Arr(vec![
+            num(rounded(0.5 * proposed)),
+            num(rounded(2.0 * proposed)),
+        ])
+    } else {
+        num(proposed)
+    };
+    // a pair is `A,B` on a `--set` line
+    let word = match &value {
+        Value::Arr(a) => a.iter().map(value_text).collect::<Vec<_>>().join(","),
+        v => value_text(v),
+    };
+    let how = if band {
+        format!(
+            "from half to twice the median FWHM, in seconds, of the {} file(s)",
+            sorted.len()
         )
+    } else {
+        format!("median over the {} file(s)", sorted.len())
+    };
+    let only = if t.algorithm.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " {} only (needs {}.algorithm={})",
+            t.algorithm, id, t.algorithm
+        )
+    };
+    Obj::new()
+        .put("set", text(&format!("{id}.{}={word}", t.param)))
         .put("instance", text(id))
         .put("step", text(t.step))
         .put("param", text(t.param))
-        .put("value", num(proposed))
-        .put("unit", text(m.unit))
+        .put("value", value)
+        .put("unit", text(unit))
         .put("current", current.unwrap_or(Value::Null))
         .put("from", text(m.name))
         .put(
             "rule",
             text(&format!(
-                "median over the {} file(s) of polarity {} and axis {} (the group most files share; the others are in left_out), to 4 significant figures; the evidence is under values",
-                sorted.len(),
+                "{how} of polarity {} and axis {} (the group most files share; the others are in left_out), to 4 significant figures;{only} the evidence is under values",
                 value_text(&num(group.0)),
                 group.1
             )),
         )
         .i("files", sorted.len() as i64)
-        .n("min", sorted[0])
-        .n("max", sorted[sorted.len() - 1])
+        .n("min", if band { rounded(sorted[0] * k) } else { sorted[0] })
+        .n("max", if band { rounded(sorted[sorted.len() - 1] * k) } else { sorted[sorted.len() - 1] })
         .put(
             "points",
             if m.points.is_some() {
@@ -366,11 +336,11 @@ fn proposals(
     let steps = plan.map(plan_steps);
     for t in TARGETS {
         if !t.axis.is_empty() && t.axis != axis {
-            skipped.push(skip(t, "axis"));
+            skipped.push(skip(t, "axis", None));
             continue;
         }
         let Some(f) = found.iter().find(|f| f.0.name == t.measure) else {
-            skipped.push(skip(t, "noValue"));
+            skipped.push(skip(t, "noValue", None));
             continue;
         };
         // each instance of the step in the plan, or the default instance name when no plan was given
@@ -383,7 +353,14 @@ fn proposals(
             None => vec![(instance_of(t.step).to_string(), None)],
         };
         if instances.is_empty() {
-            skipped.push(skip(t, "noInstance"));
+            skipped.push(skip(t, "noInstance", None));
+        }
+        // an instance of another algorithm refuses the parameter (`err.flow.param`): it is not proposed there, and named
+        let (instances, other): (Vec<_>, Vec<_>) = instances.into_iter().partition(|(id, _)| {
+            t.algorithm.is_empty() || plan.is_none() || algorithm_of(plan, id) == t.algorithm
+        });
+        for (id, _) in &other {
+            skipped.push(skip(t, "algorithm", Some(id)));
         }
         for (id, current) in instances {
             let now = current.as_ref().and_then(|p| p.get(t.param)).cloned();
@@ -480,12 +457,16 @@ pub fn route(body: &str) -> Result<String> {
     Ok(write(&doc) + "\n")
 }
 
-/// A parameter not proposed and why: no value measured, the other axis, or no instance of its step in the plan.
-fn skip(t: &Target, why: &str) -> Value {
-    Obj::new()
+/// A parameter not proposed and why: no value measured, the other axis, no instance of its step in the plan, or (named by `instance`) an instance
+/// of another algorithm than the parameter's.
+fn skip(t: &Target, why: &str, instance: Option<&str>) -> Value {
+    let o = Obj::new()
         .put("step", text(t.step))
         .put("param", text(t.param))
         .put("from", text(t.measure))
-        .put("reason", text(why))
-        .done()
+        .put("reason", text(why));
+    match instance {
+        Some(i) => o.put("instance", text(i)).done(),
+        None => o.done(),
+    }
 }
