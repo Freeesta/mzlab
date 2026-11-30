@@ -27,7 +27,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("sample pair", "roles of a table check preview which files left out proposed from the name dark control standard samples.json tp.dig_lr tp.link tp.network pairing", &["sample table", "sample import", "tp.dig_lr"]),
     r("features", "non-targeted untargeted feature table csv peak picking all files shift offset calibrate calibration correct mz-offset duplicate rows near duplicates same peak twice products lost nominal resolution triple quadrupole qtrap profile preset", &["features.table", "features.gapfill", "features.detect", "estimate", "flow run"])
         .ex("mzlab-cli features a.mzML b.mzML --report report.json --out table.csv"),
-    r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp", &["flow defaults", "features", "flow run"]),
+    r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp dead time dead volume void centwave", &["flow defaults", "features", "flow run"]),
     r("llm params", "rule proposals plan parameters folder of files rule confidence signals measured estimate quoted next to the proposal", &["estimate", "flow defaults", "flow check"]),
     r("quant.targets", "target list every file integrate area snr state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["quant targets", "features.union", "quant.curve"]),
     r("quant union", "one target list for many series conditions replicates polarities join merge feature tables campaign across series", &["quant targets", "features"]),
@@ -35,7 +35,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli quant targets --targets T.csv A.mzML B.mzML --blank-pattern 'blank*' --min-sn 5 --set min_half=3 --rt-ref auto --log log.json"),
     r("dad delay", "delay lag detector pda uv dad ms offset flow cell tubing synchronise align uv to ms time shift correction", &["dad peaks", "dad ms-at", "file convert"]),
     r("table compare", "blank reference ratio subtraction candidate products background contaminant carryover matrix blank", &["table.filter", "tp.dig_lr"]),
-    r("table row", "one feature row of the table detail page xic of every file ms1 ms2 identity cells quality row/2 id", &["table compare", "spectrum get", "file index"])
+    r("table row", "one feature row of the table detail page xic of every file ms1 ms2 identity cells quality row/2 id charts of rows in one file for a phone traces file beside the table phone viewer mztraces row_traces_set/1 all", &["table compare", "spectrum get", "file index"])
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
     r("table slots", "feature view slots one row what is missing structure xic kinetics ms2 isotopes uv sim filled empty fill step source feature-slots/1 id", &["table row", "dad spectrum", "features.ms2_link"])
         .ex("mzlab-cli table slots t.mzfeat --id 3"),

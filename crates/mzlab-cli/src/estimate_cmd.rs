@@ -27,6 +27,7 @@ usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID]
   --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, hints, drift, choices, notes
   --out PATH         write there instead of the standard output
 
+Peak width and dead volume: the FWHM gives `peak_width_s` (half to twice the median, in seconds; only for instances of `features.detect` with `algorithm` centwave), the dead time gives `tp.dig_lr` `rt_min` (unit axis).
 RT drift: the strongest ions of each file are matched to the file with most anchors; files whose anchors moved by 0.1 min or more give `rt_warp=piecewise` lines (`drift`), never applied.
 files that do not agree on polarity and axis: the group most files share gives the values, the others are listed in `left_out`; fewer than 3 files give a note, never a refusal.
 exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage, 3 the plan is not a plan, 4 a file or the plan is missing, 5 unknown sample, 6 output not written";
@@ -41,8 +42,17 @@ fn comment(p: &Value, group: &str) -> String {
         Some(Value::Null) | None => "the plan does not write it".to_string(),
         Some(v) => format!("the plan has {}", value_text(v)),
     };
+    // a band (the FWHM): the figures are in seconds and the value spans half to twice the median
+    let band = match p.get("value") {
+        Some(Value::Arr(_)) => format!(
+            " {}; the value is half to twice the median, centwave only (needs {}.algorithm=centwave)",
+            p.get("unit").and_then(Value::str).unwrap_or(""),
+            p.get("instance").and_then(Value::str).unwrap_or("")
+        ),
+        _ => String::new(),
+    };
     format!(
-        "{}: median of {} file(s) of {group}, min {}, max {}; {now}",
+        "{}: median of {} file(s) of {group}, min {}, max {}{band}; {now}",
         p.get("from").and_then(Value::str).unwrap_or(""),
         n("files"),
         n("min"),
