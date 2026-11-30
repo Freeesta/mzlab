@@ -25,6 +25,7 @@ Rule (`CLAUDE.md`): every function exists in the site (`.wasm` + OPFS) and in th
 | Flow step `tp.suspects@1` | `.wasm` `interp` (`flow_suspects`) | `flow run` | `flow run` | `test_flowsuspects_wasm.py` |
 | Flow step `features.pair@1`, `table pair` (`pair/1`) | `.wasm` `flowtab` (`flow_pair`) | `flow run` | `flow run`, `table pair` | `test_flowtab_pair_wasm.py` |
 | Flow step `features.union@1` | `.wasm` `flowtab` (`flow_series_csv`) + `rotte` (`union_tables`) | `flow run` | `flow run` | `test_flowtab_union_wasm.py` |
+| Flow step `formula.ms1@1` on a charge above 1 (the ion searched is `[M]+` or `[M]-` of the written ion's polarity; `ion_searched` in `formula_id/1`) | `.wasm` `formula` (`flow_ms1_rows`, `flow_ms1_join`) | `flow run` | `flow run` | `test_formula_neg_multi_wasm.py` (`.wasm` = CLI), `flow_formula_neg_multi_tests.rs` (page functions = CLI) |
 | Estimated parameters, `estimate/1` (`lr_estimate`; ships: the `.wasm` export and the app op, no page caller, the site has no command line; its per-file part is `features.estimate` of Flow) | `.wasm` `rotte` (`estimate_set`) | `rpc_lr.rs` | `estimate` | `parity_estimate.rs` (the `.wasm` leg runs in `test_parita_rotte_app.py`) |
 | mzML validation (`api/mzml_valida`) | `valida` module | `lr_valida` | `validate` | `test_valida_wasm.py`, `crates/mzlab-desktop/tests/rpc.rs` |
 | Site-only by nature | `module`, `policy`, `budget`, `down`, `lr_gunzip`, `lr_cen_have`, `lr_cen_adopt`; `lr_flow_line`/`lr_flow_sched` (the app uses `flow/line`, `flow/live/*`) | - | - | `SOLO_SITO` |

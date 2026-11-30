@@ -141,6 +141,8 @@ pub struct Candidate {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Identified {
+    /// The ion type that was searched, when it is not the one written (a charge above 1 searches the bare ion `[M]+` or `[M]-`).
+    pub ion_searched: Option<String>,
     pub charge: i32,
     pub charge_source: ChargeSource,
     /// Probability of the charge among the charges that the finder scored (`None` when it did not decide).
@@ -206,10 +208,18 @@ fn mass_term(ppm: f64) -> f64 {
     round(libm::exp(-0.5 * (ppm / 3.0).powi(2)), 4)
 }
 
+/// The ion type `compose` searches: the written one, or above charge 1 (no adduct atoms to name, the formulas are those of the ion) the bare ion of the same polarity.
+fn searched_ion(o: &Opts, z: i32) -> &str {
+    match (z > 1, o.ion.ends_with('-')) {
+        (false, _) => o.ion.as_str(),
+        (true, true) => "[M]-",
+        (true, false) => "[M]+",
+    }
+}
+
 /// Runs `compose` and reads its JSON `results` (formula, errors, rules, scores).
 fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result<Vec<Candidate>> {
-    // a charge above 1 has no adduct atoms to name: the formulas are those of the ion
-    let ion = if z > 1 { "[M]+" } else { o.ion.as_str() };
+    let ion = searched_ion(o, z);
     let co = ComposeOpts {
         elements: Some(r.clone()),
         ion,
@@ -330,7 +340,9 @@ pub fn identify(mz: &[f64], y: &[f64], feature_mz: f64, o: &Opts) -> Result<Iden
             c.score_terms = Some(composition_terms(c));
         }
     }
+    let ion = searched_ion(o, z);
     Ok(Identified {
+        ion_searched: (ion != o.ion).then(|| ion.to_string()),
         charge: z,
         charge_source: source,
         charge_probability: prob,
@@ -404,12 +416,15 @@ fn write_candidate(out: &mut Out, c: &Candidate) {
     out.raw("]}");
 }
 
-/// The JSON `formula_id/1`: `{"v":"formula_id/1","charge":{value,source,probability},"observed":[[mz,int]...],"elements_found":[{symbol,atoms,confidence}],
+/// The JSON `formula_id/1`: `{"v":"formula_id/1","ion_searched":"[M]-" (only when the searched ion is not the written one),"charge":{value,source,probability},"observed":[[mz,int]...],"elements_found":[{symbol,atoms,confidence}],
 /// "candidates":[...],"chosen":i|null,"alternatives":[i...]}`.
 pub fn to_json(r: &Identified) -> String {
     let mut out = Out::default();
-    out.raw("{\"v\":\"formula_id/1\",\"charge\":{\"value\":")
-        .int(r.charge as i64);
+    out.raw("{\"v\":\"formula_id/1\"");
+    if let Some(i) = &r.ion_searched {
+        out.raw(",\"ion_searched\":").str(i);
+    }
+    out.raw(",\"charge\":{\"value\":").int(r.charge as i64);
     out.raw(",\"source\":")
         .str(r.charge_source.name())
         .raw(",\"probability\":")
