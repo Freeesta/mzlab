@@ -36,7 +36,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
 | WATERS-IDX-AMBIGUOUS | `docs/coda/prompt/WATERS-IDX-AMBIGUOUS.md` | - | S1: Waters, an unknown mark byte with a row count multiple of 15 reads a whole function as 0 scans |
 | STATS-ZERO-VARIANCE | `docs/coda/prompt/STATS-ZERO-VARIANCE.md` | - | AUDIT-A S1: `table.stats` gives p = 0.015 (Welch 5 vs 10) or F = 72 (ANOVA) to a row absent in every file: variance of equal values is 1e-30, not 0 |
-| IONNET-CHARGE2 | `docs/coda/prompt/IONNET-CHARGE2.md` | - | AUDIT-A S1: `features.group` reads 507 of 1000 synthetic z = 2 envelopes as charge 1, 2, 1 (charge decided per pair, not per envelope) |
 | FORMULA-NEG-MULTI | `docs/coda/prompt/FORMULA-NEG-MULTI.md` | - | AUDIT-A S1: `formula.ms1` searches a charge-2 anion as `[M]+`: 5.35 ppm off at m/z 205, the true formula lost |
 | NORM-UNSCALED-CELLS | `docs/coda/prompt/NORM-UNSCALED-CELLS.md` | - | AUDIT-A S1: a file with no normalisation factor (blank without the internal standard) is written as area 0 and read as a clean blank |
 | PEAK1D-SPIKE-SPAN | `docs/coda/prompt/PEAK1D-SPIKE-SPAN.md` | - | AUDIT-A S1: one spike makes `peak1d::peaks` drop the real peaks of the trace (`chrom.transitions`, DAD peaks) |
