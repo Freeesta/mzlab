@@ -122,16 +122,10 @@ fn every_chemistry_entry_with_one_schema_names_it() {
         crate::cmd::entries().filter(|e| e.name.starts_with("mol ") || e.name.starts_with("ion "))
     {
         assert!(!e.exits.is_empty(), "{}: no exit list", e.name);
-        // mol export is text; mol search, mol draw and mol biot have two documents; mol find is a bare list: the others carry one tag
-        if ![
-            "mol export",
-            "mol search",
-            "mol draw",
-            "mol find",
-            "mol biot",
-        ]
-        .contains(&e.name)
-        {
+        if !matches!(
+            e.name,
+            "mol export" | "mol search" | "mol draw" | "mol find" | "mol biot"
+        ) {
             assert!(!e.schema.is_empty(), "{}: no schema", e.name);
         }
     }
