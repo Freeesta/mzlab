@@ -92,8 +92,6 @@ I18N.add("en", {
   "pbar.dot.smoothon.title": "Smoothing is on in this panel",
   "pbar.dot.log": "log",
   "pbar.dot.log.title": "Logarithmic scale in this panel",
-  "pbar.dot.tl": "zoom linked",
-  "pbar.dot.tl.title": "Zoom and cursor follow the other linked chromatograms",
   "settings.libs.label": "Spectral libraries",
   "settings.libs.button": "Libraries…",
   "settings.libs.title": "Libraries (MSP, MGF) to compare MS2 spectra with",
