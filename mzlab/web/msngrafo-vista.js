@@ -391,7 +391,11 @@ function drawNode(/** @type {Element} */ g, /** @type {any} */ j, /** @type {any
     // The drawing sits in a sibling group with the transform of the box, not inside the button: axe counts the atom labels of an inline SVG as visible text of the button even under aria-hidden, and the name cannot start with them (WCAG 2.5.3). The group ignores the pointer, so a click on the drawing reaches the box.
     const tg = el("g", { class: "ig-tg", "data-for": n.id, transform: `translate(${b.x},${b.y})`, "aria-hidden": "true" }, g);
     const s = inline(tg, drawingText, { x: (b.w - DW) / 2, y: y - 6, width: DW, height: DH, "aria-hidden": "true", class: "ig-thumb" });
-    if (s && !isRoot) el("text", { x: 8, y: y + DH + 6, class: "ig-hyp" }, box, t("msngrafo.v.hyp"));
+    if (s && !isRoot) {
+      el("text", { x: 8, y: y + DH + 6, class: "ig-hyp" }, box, t("msngrafo.v.hyp"));
+      // The word is visible text of the box, so the name carries it right after the rest of the shown text (WCAG 2.5.3).
+      box.setAttribute("aria-label", [`${shown} ${t("msngrafo.v.hyp")}`, ...aria.slice(1)].join(", "));
+    }
   }
   // The texts of the box are separate SVG elements with no space between them, so the visible text reads "80.8 %MS2C9H16..." while the name has spaces; a space after each one makes the two agree (WCAG 2.5.3).
   for (const c of [...box.children]) if (c.tagName === "text") c.after(document.createTextNode(" "));
