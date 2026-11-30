@@ -66,7 +66,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 - Install: `curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh` (POSIX sh, no sudo): picks the OS/CPU binary, checks `SHA256SUMS`, installs to `~/.local/bin` (`--dir DIR`); `--version X.Y.Z` pins a release, `--dry-run` only prints the URLs. Exit codes 2-8: header of the script (5 no asset or no published release, 7 checksum).
 - By hand: fetch `mzlab-cli-<os>-<arch>` and `SHA256SUMS` from `https://github.com/Freeesta/mzlab/releases/latest/download/`, then `sha256sum --ignore-missing -c SHA256SUMS` (macOS: `shasum -a 256`), `chmod +x`.
 - No Rust: `python3 tools/cli_prebuilt.py [--commit SHA] [--json]` fetches the Linux x86_64 build of a commit of main (default newest), checks its SHA-256 and does not run it (`--verify-run` does), into `target/cli-prebuilt/`; main, never your branch (`release.md`).
-- Every build is smoke-tested on a runner of its own architecture (`tools/cli_smoke.py`); the Linux x86_64 one is also compared byte for byte with a native glibc build.
+- Every build is smoke-tested on a runner of its architecture (`tools/cli_smoke.py`); the Linux x86_64 one is also compared byte for byte with a native glibc build.
 
 ## Streams and exit codes
 - stdout is the data (CSV, JSON, a file list); stderr is progress (one line per job; `--progress jsonl` makes it one JSON line each), warnings and errors. Read stdout for results, stderr for diagnosis.
@@ -97,7 +97,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 
 ## Sequence
 0. A plan with `table.stats@1` or `table.drift@1` needs `samples` and `design` inputs: `sample table FILE... > samples.json`, `sample design propose --samples samples.json --out design.json`, `sample design validate design.json --samples samples.json` (exit 3 names each bad key); `design-cli.md`.
-1. `mzlab-cli flow steps --json [--id ID[@V]]`: the `step/1` descriptors of this very binary (`params` is a JSON Schema; `executable_native` says whether `flow run` runs it).
+1. `mzlab-cli flow steps --json [--id ID[@V]]`: the `step/1` descriptors of this binary (`params` is a JSON Schema; `executable_native` says whether `flow run` runs it).
 1b. `mzlab-cli flow defaults STEP[@V] [--json]`: every parameter with its default, limits, unit and `--set` key (`step-params/1`); `default: null` with `when_empty` `off` is a rule not applied until set, `estimated` is measured by the step; unknown step exit 5 with the closest ids.
 1c. `mzlab-cli estimate FILE... --json [--emit-set PLAN.json]`: the parameters the data suggest (`estimate/1`); exit 1 if a file gave none or no value has a median. `estimate.md`.
 2. `mzlab-cli flow steps --id STEP[@V] --template`: a one-step `mzflow/2` plan to start from (file inputs named after the ports, instance named after the step, every parameter at its default); write the plan with the differences from the defaults only. A plan is `{"format":"mzflow/2","inputs":[{"name":"a.mzML"}],"steps":[{"id","step":"id@V","in":{PORT:"file:NAME"|"INSTANCE.PORT"|[...]},"params":{NAME:VALUE}}]}`. No step: `err.flow.empty` (exit 3) on `flow check`/`run`; the page's editor check accepts an empty canvas.

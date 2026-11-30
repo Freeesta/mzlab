@@ -209,7 +209,20 @@ fn series_of(grp: &[usize], rows: &[KmdRow], u: &Unit, n: usize, min: usize) -> 
     })
 }
 
-/// KMD windows over the ions sorted by KMD: a window starts at the lowest free KMD and takes every ion within 2 x tolerance.
+/// Splits a KMD window by the remainder of the nominal Kendrick mass modulo the unit's nominal mass, in ascending remainder:
+/// two ions of one class differ by a whole number of units, so every step of a series is exact.
+fn by_class(grp: &[usize], rows: &[KmdRow], u: &Unit) -> Vec<Vec<usize>> {
+    let rem = |k: usize| rows[k].nkm.rem_euclid(u.nominal);
+    let mut cls: Vec<f64> = grp.iter().map(|&k| rem(k)).collect();
+    crate::sortc::by(&mut cls, f64::total_cmp);
+    cls.dedup();
+    cls.iter()
+        .map(|&c| grp.iter().copied().filter(|&k| rem(k) == c).collect())
+        .collect()
+}
+
+/// KMD windows over the ions sorted by KMD: a window starts at the lowest free KMD and takes every ion within 2 x tolerance;
+/// each remainder class of the window (`by_class`) that has enough distinct nominal masses is one series.
 pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
     let u = unit_by_id(o.unit);
     let tol = o.tol_mda.max(0.0) / 1000.0;
@@ -239,17 +252,22 @@ pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
         while e + 1 < order.len() && rows[order[e + 1]].kmd - rows[order[s]].kmd <= 2.0 * tol {
             e += 1;
         }
-        match series_of(&order[s..=e], &rows, &u, series.len() + 1, o.min_members) {
-            Some(ser) => {
-                let by_i: Vec<usize> = (0..rows.len())
-                    .filter(|&k| ser.members.contains(&rows[k].i))
-                    .collect();
-                by_i.into_iter().for_each(|k| rows[k].series = Some(ser.n));
-                series.push(ser);
-                s = e + 1;
-            }
-            None => s += 1,
+        let found: Vec<Series> = by_class(&order[s..=e], &rows, &u)
+            .iter()
+            .filter_map(|c| series_of(c, &rows, &u, 0, o.min_members))
+            .collect();
+        if found.is_empty() {
+            s += 1;
+            continue;
         }
+        for mut ser in found {
+            ser.n = series.len() + 1;
+            for r in rows.iter_mut().filter(|r| ser.members.contains(&r.i)) {
+                r.series = Some(ser.n);
+            }
+            series.push(ser);
+        }
+        s = e + 1;
     }
     KmdOut {
         unit: u,

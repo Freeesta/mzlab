@@ -3033,7 +3033,12 @@
               "value":{
                 "anyOf":[
                   {"enum":["CF2","CF2O","C2F4","CH2"],"default":"CF2","description":"Unit of the Kendrick mass"},
-                  {"type":"number","minimum":0,"default":3,"description":"Width of the KMD window of a series"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"Width of the KMD window of a series; inside it a series keeps only the ions whose nominal Kendrick mass differs by whole units"
+                  },
                   {
                     "type":"integer",
                     "minimum":2,
