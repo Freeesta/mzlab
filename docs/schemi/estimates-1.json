@@ -10,6 +10,11 @@
     "file": { "type": "string" },
     "polarity": { "enum": [-1, 0, 1], "description": "0 when the file did not decide" },
     "axis": { "enum": ["Da", "ppm"] },
+    "anchors": {
+      "type": "array",
+      "description": "The strongest features of the file ([m/z, apex RT in minutes, height], at most 40): what `estimate/1` measures the RT drift between files on.",
+      "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+    },
     "nominal": {
       "type": "object",
       "description": "Unit-axis file without the nominal profile in force: the signature that profile addresses, counted on one more detection with the profile's values and never applied. Candidate rows are those the profile keeps after its grid merge.",
