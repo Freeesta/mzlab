@@ -3,6 +3,7 @@
 
 use super::{items, search, words};
 use crate::catalog::related::RELATED;
+
 /// (task as an agent would say it, the command or step that does it): the audit of the PR that added the search.
 pub(crate) const TASKS: &[(&str, &str)] = &[
     ("inventory of a folder of raw files", "file list"),
