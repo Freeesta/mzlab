@@ -82,3 +82,13 @@ fn a_flat_run_has_no_peak_and_an_empty_matrix_is_none() {
     empty.time_min.clear();
     assert!(uv_peaks(&empty, &PeakOpts::default()).is_none());
 }
+
+#[test]
+fn a_one_point_spike_does_not_hide_the_peaks_of_the_trace() {
+    let mut d = run(&[(2.0, 254.0, 120.0), (5.0, 280.0, 300.0)]);
+    // a detector glitch between the two peaks, far above both
+    d.twc_mau[175] += 5.0e3;
+    let p = uv_peaks(&d, &PeakOpts::default()).unwrap();
+    assert_eq!(p.len(), 2, "{p:?}");
+    assert!((p[0].rt_min - 2.0).abs() < 0.03 && (p[1].rt_min - 5.0).abs() < 0.03);
+}
