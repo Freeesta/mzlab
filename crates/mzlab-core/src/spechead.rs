@@ -223,6 +223,31 @@ impl Head {
             .get("MS:1000512")
             .map_or("", |t| t.value.as_str())
     }
+    /// Every list of terms of the item: its own, its arrays', and the window, ion and activation of each precursor and product.
+    fn lists(&self) -> Vec<&[Term]> {
+        let mut lists: Vec<&[Term]> = vec![&self.terms.0];
+        lists.extend(self.arrays.iter().map(|a| &a.terms.0[..]));
+        for s in self.precursors.iter().chain(&self.products) {
+            lists.extend([&s.window.0[..], &s.ion.0, &s.activation.0]);
+        }
+        lists
+    }
+    /// Whether any term of the item (any list) is one of `accs`.
+    #[inline(never)]
+    pub fn any(&self, accs: &[&str]) -> bool {
+        self.lists()
+            .iter()
+            .any(|l| l.iter().any(|t| accs.contains(&t.acc.as_str())))
+    }
+    /// The number of the first term (cvParam or userParam, any list) named `name`.
+    #[inline(never)]
+    pub fn named(&self, name: &str) -> Option<f64> {
+        self.lists()
+            .iter()
+            .flat_map(|l| l.iter())
+            .find(|t| t.name == name)
+            .and_then(Term::float)
+    }
 }
 
 /// Where a param goes.
@@ -476,7 +501,17 @@ pub fn groups(header: &str) -> Groups {
 
 /// The header of the one spectrum or chromatogram in `text` (cut anywhere after its start tag), with the file's `groups`.
 pub fn parse(text: &str, groups: &Groups) -> Option<Head> {
+    parse_with(text, groups, false)
+}
+
+/// `parse` that also keeps the text of each `<binary>` (`ArrayHead::text`), for the one item whose arrays are decoded.
+pub fn parse_binary(text: &str, groups: &Groups) -> Option<Head> {
+    parse_with(text, groups, true)
+}
+
+fn parse_with(text: &str, groups: &Groups, keep_binary: bool) -> Option<Head> {
     let mut r = Reader::new(groups);
+    r.keep_binary = keep_binary;
     let mut out = None;
     r.feed(text, |h| out = out.take().or(Some(h)));
     out.or_else(|| r.take())

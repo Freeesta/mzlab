@@ -1,6 +1,9 @@
 //! Whole-header and time-axis readers of `Mzml` that stream or decode only what they need (polarity of the header, time array of a chromatogram).
 
 use super::*;
+use crate::spechead::{self, Groups};
+
+const GROUP_REF: &[u8] = b"referenceableParamGroupRef";
 
 impl<R: ReadAt> Mzml<R> {
     /// Polarity written in the header (used when a file has no scans, e.g. MRM): positive, negative, mixed or unknown.
@@ -45,7 +48,20 @@ impl<R: ReadAt> Mzml<R> {
     /// The time axis (minutes) of a chromatogram, decoding only the time array; `None` when the declared length does not equal the decoded one (the caller then reads both arrays).
     pub fn chromatogram_times(&mut self, c: &Chrom) -> Result<Option<Vec<f64>>> {
         let chunk = self.read(c.start, c.end)?;
-        times_of(&chunk, c)
+        let groups = self.groups_of(&chunk)?;
+        times_of(&chunk, c, &groups)
+    }
+
+    /// The param groups of the file when `chunk` refers to one (read once from the header and kept), else none: a file without them costs no read.
+    pub(super) fn groups_of(&mut self, chunk: &[u8]) -> Result<Groups> {
+        if find(chunk, GROUP_REF, 0).is_none() {
+            return Ok(Groups::new());
+        }
+        if self.groups.is_none() {
+            let head = self.head()?;
+            self.groups = Some(spechead::groups(&head));
+        }
+        Ok(self.groups.clone().unwrap_or_default())
     }
 
     /// The time axis of each chromatogram of `cs` (in file order), as `chromatogram_times` with the full read as fallback, handed to `each`.
@@ -54,10 +70,10 @@ impl<R: ReadAt> Mzml<R> {
         cs: &[&Chrom],
         mut each: impl FnMut(Vec<f64>),
     ) -> Result<()> {
-        self.in_spans(cs, &mut |c, chunk| {
-            each(match times_of(chunk, c)? {
+        self.in_spans(cs, &mut |c, chunk, groups| {
+            each(match times_of(chunk, c, groups)? {
                 Some(t) => t,
-                None => pair_of(chunk, c)?.0,
+                None => pair_of(chunk, c, groups)?.0,
             });
             Ok(())
         })
@@ -69,8 +85,8 @@ impl<R: ReadAt> Mzml<R> {
         cs: &[&Chrom],
         mut each: impl FnMut(&Chrom, (Vec<f64>, Vec<f64>)),
     ) -> Result<()> {
-        self.in_spans(cs, &mut |c, chunk| {
-            each(c, pair_of(chunk, c)?);
+        self.in_spans(cs, &mut |c, chunk, groups| {
+            each(c, pair_of(chunk, c, groups)?);
             Ok(())
         })
     }
@@ -82,9 +98,10 @@ impl<R: ReadAt> Mzml<R> {
     fn in_spans(
         &mut self,
         cs: &[&Chrom],
-        f: &mut dyn FnMut(&Chrom, &[u8]) -> Result<()>,
+        f: &mut dyn FnMut(&Chrom, &[u8], &Groups) -> Result<()>,
     ) -> Result<()> {
         const SPAN: u64 = 16 << 20;
+        let mut groups: Option<Groups> = None;
         let mut rest = cs;
         while let Some((first, more)) = rest.split_first() {
             let (a, mut b, mut prev, mut n) = (first.start, first.end, first.end, 1);
@@ -103,7 +120,11 @@ impl<R: ReadAt> Mzml<R> {
                     .map_or(span.len(), |v| v.min(span.len()));
                 let hi = usize::try_from(c.end.min(b).saturating_sub(a))
                     .map_or(span.len(), |v| v.clamp(lo, span.len()));
-                f(c, span.get(lo..hi).unwrap_or_default())?;
+                let chunk = span.get(lo..hi).unwrap_or_default();
+                if groups.is_none() && find(chunk, GROUP_REF, 0).is_some() {
+                    groups = Some(self.groups_of(chunk)?);
+                }
+                f(c, chunk, groups.as_ref().unwrap_or(&Groups::new()))?;
             }
             rest = tail;
         }
@@ -111,55 +132,31 @@ impl<R: ReadAt> Mzml<R> {
     }
 }
 
-/// The time axis of one chromatogram from its bytes (`chunk` = start..end of the element).
-fn times_of(chunk: &[u8], c: &Chrom) -> Result<Option<Vec<f64>>> {
-    let expected = c.n.and_then(|n| usize::try_from(n).ok()).unwrap_or(0);
-    let mut t = None;
-    for (head, data) in arrays(chunk) {
-        if has_accession(&head, "MS:1000595") {
-            t = Some(decode(&head, data, expected)?);
-            break;
-        }
-    }
-    let Some(mut t) = t else { return Ok(None) };
-    if c.n != i64::try_from(t.len()).ok() {
-        return Ok(None);
-    }
-    let list = find(chunk, b"<binaryDataArrayList", 0).unwrap_or(chunk.len());
-    let seconds =
-        text(part(chunk, 0, list)).contains("unitName=\"second\"") || time_in_seconds(chunk);
-    if seconds {
-        t.iter_mut().for_each(|v| *v /= 60.0);
-    }
-    Ok(Some(t))
+/// The time axis (minutes) of one chromatogram from its bytes, `None` when the declared length is not the decoded one.
+fn times_of(chunk: &[u8], c: &Chrom, groups: &Groups) -> Result<Option<Vec<f64>>> {
+    let (t, _) = trace_of(chunk, c, groups, false)?;
+    Ok((c.n == i64::try_from(t.len()).ok()).then_some(t))
 }
 
 /// (time in minutes, intensity) of a chromatogram from its bytes (`chunk` = start..end of the element).
-pub(super) fn pair_of(chunk: &[u8], c: &Chrom) -> Result<(Vec<f64>, Vec<f64>)> {
-    let (mut t, mut y): (Option<Vec<f64>>, Option<Vec<f64>>) = (None, None);
-    for (head, data) in arrays(chunk) {
-        let a = decode(
-            &head,
-            data,
-            c.n.and_then(|n| usize::try_from(n).ok()).unwrap_or(0),
-        )?;
-        if head.contains("MS:1000595") {
-            t.get_or_insert(a);
-        } else {
-            y.get_or_insert(a);
-        }
-    }
-    let (mut t, mut y) = (t.unwrap_or_default(), y.unwrap_or_default());
-    let n = t.len().min(y.len());
-    let list = find(chunk, b"<binaryDataArrayList", 0).unwrap_or(chunk.len());
-    let seconds =
-        text(part(chunk, 0, list)).contains("unitName=\"second\"") || time_in_seconds(chunk);
-    if seconds {
-        t.iter_mut().for_each(|v| *v /= 60.0);
-    }
-    t.truncate(n);
-    y.truncate(n);
-    crate::mzmlarray::finite_points(&c.id, &t, &y).map(|()| (t, y))
+pub(super) fn pair_of(chunk: &[u8], c: &Chrom, groups: &Groups) -> Result<(Vec<f64>, Vec<f64>)> {
+    trace_of(chunk, c, groups, true)
+}
+
+/// The routine of the parse (`mzml::trace`) on the chromatogram's own header and arrays, so its terms, number types and time unit are the spectrum
+/// path's. An array may inflate to at least `MIN_VALUES` values: the declared length of a PDA matrix chromatogram is shorter than its array.
+fn trace_of(
+    chunk: &[u8],
+    c: &Chrom,
+    groups: &Groups,
+    with_y: bool,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let head = spechead::parse_binary(&text(chunk), groups).unwrap_or_default();
+    let limit =
+        c.n.and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(0)
+            .max(MIN_VALUES);
+    crate::mzml::trace(head, c.index, limit, with_y, &mut Inflate::new())
 }
 
 #[cfg(test)]
