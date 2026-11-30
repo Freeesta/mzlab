@@ -2,7 +2,7 @@
 was asked for, the «→ n» / «← n» badges say what they link, hovering a badge or the spectrum lights the dashed cursor of the source, and the cursor dot has a
 tooltip naming the spectrum. «Align DAD and mass» adds the delay between the chart time and the DAD time. Synthetic MRM `.wiff` of tools/wiff_dad_mrm.py. With
 MZLAB_SHOTS=<dir> the screenshots (device scale factor 2) are written there. Run from the repo root: python3 tests_e2e/e2e_linked_spectrum.py"""
-# covers: mzlab/web/uv-spettro.js, mzlab/web/pannelli.js, mzlab/web/scroll.js
+# covers: mzlab/web/uv-spettro.js, mzlab/web/pannelli.js, mzlab/web/scroll.js, mzlab/web/guida.js
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,7 +30,8 @@ def guide_label(pg, at, width):
     """Hover the MRM chart: the dashed guide shows «Pointer · t min», names itself for screen readers, ignores the pointer and stays inside the panel."""
     pg.evaluate(f"{MRM}.el.scrollIntoView({{block: 'center'}})"); frames(pg, 3)
     def probe(rt):
-        x, y = at(rt); pg.mouse.move(x, y); pg.mouse.move(x + 1, y); frames(pg, 3)
+        x, y = at(rt); pg.mouse.move(x, y); wait_for_js(pg, "!!window.GUIDA", timeout=30000)      # the label script is lazy: loaded by the first hover
+        pg.mouse.move(x + 1, y); frames(pg, 3)
         return pg.evaluate(f"""(() => {{ const p = {MRM}, v = p.vl, s = v.querySelector('.vlt'); if (!s || v.hidden) return null; const b = s.getBoundingClientRect(), q = p.el.getBoundingClientRect();
           return {{ t: s.textContent, aria: v.getAttribute('aria-label'), role: v.getAttribute('role'), pe: getComputedStyle(v).pointerEvents, pes: getComputedStyle(s).pointerEvents, l: b.left - q.left, r: q.right - b.right, ov: document.documentElement.scrollWidth - innerWidth, cl: getComputedStyle(p.cl).display }}; }})()""")
     for rt in (TRUE["a"]["rt"], pg.evaluate(f"{MRM}._a.x1 - ({MRM}._a.x1 - {MRM}._a.x0) * 0.02")):
