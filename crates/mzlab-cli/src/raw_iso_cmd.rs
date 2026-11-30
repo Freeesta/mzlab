@@ -20,7 +20,8 @@ pub const ISO_HELP: &str = "mzlab-cli raw isotopes: do M+1 and M+2 fit this form
 region of M (the sides subtracted), the observed ratios R1 = N1/N0 and R2 = N2/N0 with their delta-method sigma. JSON (raw-isotopes/1): per file a `result`.
 With --formula the expected pattern of `ion pattern` and a z score and a verdict per ratio (consistent |z| < z_ok, inconsistent |z| >= z_bad, else
 undetermined; too few counts are undetermined with their reason). Without a formula the carbon range from R1 and the M+2 hint (evidence only).
-The correlation of M+1 with M over the region flags a co-eluting interference.
+The correlation of M+1 with M over the region flags a co-eluting interference. `spillover` says whether the +1 bin is instrument spill-over (R1 inside the band
+and M+1 following M), by the rule of features.companions.
 
 usage: mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--bin nominal] [--ms-level N] [--polarity +|-]
                               [--mz-offset DA|auto:MZ[@RT]] [--set NAME=VALUE,...] [--sample ID] [--figure PATH] [--dry-run] [--out PATH]
@@ -28,7 +29,8 @@ usage: mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]]
   --mz M      the monoisotopic mass of the ion; the bins are whole masses (round(M), +1, +2)   --rt A,B  the window, min; the peak of M inside it is the region
   --formula F the neutral formula (C6H12O6); --adduct A a name of `ion pattern` (default [M+H]+, logged as a choice); the ion must be singly charged
   --set       min_counts=10 (least net counts of M and of the ratio's bin), z_ok=2, z_bad=3, c13_pct=1.1 (13C per carbon, %), carbon_k=2 (sigma of the range),
-              m2_ratio=0.2 and m2_k=3 (the M+2 hint), min_r=0.8 (least correlation of M+1 with M), min_sn, min_points, alpha, side_min, gap_min (as raw xic)
+              m2_ratio=0.2 and m2_k=3 (the M+2 hint), min_r=0.8 (least correlation of M+1 with M), min_sn, min_points, alpha, side_min, gap_min (as raw xic),
+              spill_min=0.5 and spill_max=0.8 (the band of N1/N0 that is instrument spill-over), iso_min_corr=0.5 (least correlation of M+1 with M for it)
   --figure PATH  also write an SVG: the traces of M, M+1 and M+2 over the window with the peak region shaded, and the observed ratios with their sigma beside the
               expected ones and the verdict of each; several results write PATH-1.svg, PATH-2.svg, ... (`figures` in the answer: path, bytes, sha256)
   --dry-run   the resolved query and each file with its cache status (raw-plan/1); reads no peak
@@ -44,6 +46,9 @@ const SET_KEYS: &[&str] = &[
     "m2_ratio",
     "m2_k",
     "min_r",
+    "spill_min",
+    "spill_max",
+    "iso_min_corr",
     "min_sn",
     "min_points",
     "alpha",
@@ -204,6 +209,26 @@ fn flag_warnings(a: &Ask, file: &str, sample: Option<u32>, result: &str) -> Vec<
             ],
         ));
     }
+    let spill = v.get("spillover");
+    if spill.and_then(|s| s.get("verdict")).and_then(|s| s.str()) == Some("spillover") {
+        let num = |k: &str| {
+            spill
+                .and_then(|s| s.get(k))
+                .and_then(|x| x.f64())
+                .map_or("null".into(), |x| x.to_string())
+        };
+        out.push(warning(
+            "warn.raw.isotopes.spillover",
+            file,
+            sample,
+            &[
+                ("ratio", num("ratio")),
+                ("r", num("r")),
+                ("spill_min", a.p.spill_min.to_string()),
+                ("spill_max", a.p.spill_max.to_string()),
+            ],
+        ));
+    }
     out
 }
 
@@ -307,6 +332,9 @@ fn params_json(p: &Parsed, a: &IsoAsk) -> String {
         t.m2_ratio,
         t.m2_k,
         t.min_r,
+        t.spill_min,
+        t.spill_max,
+        t.iso_min_corr,
         t.x.min_sn,
         t.x.min_points as f64,
         t.x.alpha,

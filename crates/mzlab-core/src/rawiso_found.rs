@@ -6,6 +6,7 @@ use crate::ionpattern::{ion_counts, unit_pattern};
 use crate::json::round;
 use crate::rawiso::{Ask, Params};
 use crate::rawxic::{self, judge, tallest, SMOOTH_HALF, VALLEY_PCT};
+use crate::spillrule::{self, Spill};
 
 /// The counts of one bin over the peak region, the sides subtracted.
 #[derive(Clone, Debug)]
@@ -57,6 +58,13 @@ pub(crate) struct Region {
     pub right: usize,
 }
 
+/// The spill-over rule applied to the +1 bin of this sample.
+pub(crate) struct Spillover {
+    pub ratio: Option<Ratio>,
+    pub r: Option<f64>,
+    pub verdict: Spill,
+}
+
 /// Everything one sample answered, before it is written.
 pub(crate) struct Found {
     pub m_verdict: &'static str,
@@ -71,6 +79,8 @@ pub(crate) struct Found {
     pub carbon: Option<(f64, f64, f64)>,
     pub m2_hint: Option<(&'static str, String)>,
     pub interference: Option<(Option<f64>, Option<f64>, usize)>,
+    /// The spill-over verdict of the +1 bin (`spillrule`): the ratio R1, the correlation r of M+1 with M and the word.
+    pub spillover: Option<Spillover>,
     pub flags: Vec<&'static str>,
 }
 
@@ -288,6 +298,7 @@ pub(crate) fn found_of(
         carbon: None,
         m2_hint: None,
         interference: None,
+        spillover: None,
         flags: j.flags.clone(),
     };
     if j.verdict == "no_data" {
@@ -306,12 +317,29 @@ pub(crate) fn found_of(
         pearson(&y[2], &y[0], &inside),
         inside.len(),
     ));
+    f.spillover = Some(spillover_of(&ask.p, f.r1, f.interference.and_then(|i| i.0)));
     if let (Some(fm), Some(ad)) = (&ask.formula, &ask.adduct) {
         against_formula(ask, &mut f, fm, ad, q.is_some())?;
     } else if let Some(r1) = f.r1 {
         without_formula(&ask.p, &mut f, r1);
     }
     Ok(f)
+}
+
+/// The shared rule of `features.companions` on the +1 bin: R1 inside the band and M+1 following M (r at or over the floor) is instrument spill-over.
+fn spillover_of(p: &Params, r1: Option<Ratio>, r: Option<f64>) -> Spillover {
+    let verdict = spillrule::judge(
+        r.unwrap_or(f64::NAN),
+        r1.map_or(f64::NAN, |x| x.r),
+        p.iso_min_corr,
+        p.spill_min,
+        p.spill_max,
+    );
+    Spillover {
+        ratio: r1,
+        r,
+        verdict,
+    }
 }
 
 /// `cl_br_s_possible` when R2 > m2_ratio x R1 + m2_k x sigma(R2), else `none`; evidence only, with the numbers of the rule.

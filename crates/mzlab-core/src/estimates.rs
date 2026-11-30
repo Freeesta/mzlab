@@ -8,6 +8,8 @@ use crate::flow::value_text;
 use crate::json::{self, Value};
 use crate::jsonb::{int, msg, num, opt, text, write, Obj};
 
+#[path = "estimates_drift.rs"]
+mod drift;
 #[path = "estimates_hint.rs"]
 mod hint;
 
@@ -143,7 +145,12 @@ const TARGETS: &[Target] = &[
 
 /// The `(step, param)` pairs the proposals can set, for the test that checks them against the registry.
 pub fn targets() -> Vec<(&'static str, &'static str)> {
-    TARGETS.iter().map(|t| (t.step, t.param)).collect()
+    let drift = drift::STEPS.iter().map(|&s| (s, "rt_warp"));
+    TARGETS
+        .iter()
+        .map(|t| (t.step, t.param))
+        .chain(drift)
+        .collect()
 }
 
 /// What one file contributes: its name, its `estimates/1` (`None` when it has an error), its polarity and axis.
@@ -444,7 +451,9 @@ pub fn route(body: &str) -> Result<String> {
         found.extend(f);
     }
     let plan = v.get("plan").filter(|p| !p.is_null());
-    let (params, skipped) = proposals(&found, plan, (gp, &ga));
+    let (mut params, skipped) = proposals(&found, plan, (gp, &ga));
+    let (drift, warp) = drift::drift(&taken, &ga, plan, v.get("drift"));
+    params.extend(warp);
     let (hints, hint_notes) = hint::nominal_hints(&taken, plan);
     notes.extend(hint_notes);
     let summary = Obj::new()
@@ -463,6 +472,7 @@ pub fn route(body: &str) -> Result<String> {
         .put("params", Value::Arr(params))
         .put("skipped", Value::Arr(skipped))
         .put("hints", Value::Arr(hints))
+        .put("drift", drift)
         .put("left_out", Value::Arr(left_out))
         .put("choices", Value::Arr(choices))
         .put("notes", Value::Arr(notes))

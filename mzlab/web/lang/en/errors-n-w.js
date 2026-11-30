@@ -262,6 +262,7 @@ I18N.add("en", {
   "warn.raw.isotopes.formulaMismatch": "{file}: the formula gives an ion at m/z {formula_mz}, which is not the mass {mz} asked; the counts are of the mass asked.",
   "warn.raw.isotopes.interference": "{file}: M+1 follows M with a correlation of {r} over the peak (below {min_r}): a co-eluting ion may add to M+1.",
   "warn.raw.isotopes.noExpected": "{file}: the formula {formula} gives no pattern for the adduct, so there are no z scores.",
+  "warn.raw.isotopes.spillover": "{file}: the +1 bin holds {ratio} of M (band {spill_min} to {spill_max}) and follows it (r {r}): it is instrument spill-over, not an isotope.",
   "warn.raw.isotopes.noPeak": "{file}: no peak of M was found in the window, so the counts are over the whole window.",
   "warn.raw.noQuantum": "{file}: the intensities are not multiples of one ion (an analog detector or processed data), so ion counts do not apply to it.",
   "err.spec.peak": "The value «{value}» of {name} cannot be used: see the range of --set in the help of spectrum get.",
