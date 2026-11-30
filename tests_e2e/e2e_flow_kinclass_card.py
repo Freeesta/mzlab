@@ -3,7 +3,7 @@ origin). Every number on the card is read from `counts` and `params` of the kine
 shows the text of its err.kinclass.noTreated key. Synthetic series: a time zero, a blank and five times of one series, four compounds (bell, rising, decreasing, constant). Builds the site and the .wasm of mzFinder
 (needs cargo, wasm-bindgen, python3 and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_kinclass_card.py"""
 # covers: flow/lazy/flow-kinclass-card.js, flow/lazy/flow-live-card.js, flow/lazy/flow-web-stat.js, mzlab/web/lang/en/flow-card.js
-import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -130,8 +130,13 @@ try:
         nat = json.loads(NATIVE)
 
         def card(id):
-            pg.wait_for_function("(id) => { const b = document.querySelector('.fln-live[data-ids~=\"' + id + '\"] .fln-kc'); return b && !b.hidden && b.textContent.length > 0; }", arg=id, timeout=60000)
-            return pg.evaluate(CARD, id)
+            """the card of step `id` once its line is filled (polled: wait_for_function of lib.py takes expressions only)"""
+            t0 = time.time()
+            while True:
+                c = pg.evaluate(CARD, id)
+                if c and (c["counts"] or c["aria"]): return c
+                assert time.time() - t0 < 60, ("the card of " + id + " stayed empty", pg.evaluate("[...document.querySelectorAll('.fln-live')].map(n => [n.dataset.ids, n.dataset.state])"))
+                lib.frames(pg, 6)
 
         def same():
             web = pg.evaluate(KEPT, "kc.json"); assert web is not None
