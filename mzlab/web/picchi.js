@@ -158,13 +158,7 @@ async function autoInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {nu
   if (w && addInt(p, s, w[0], w[1])) IC.done(p, s, r);
 }
 // the click of the page (integra-clic.js): the trace nearest the pointer, or all the visible ones when the panel says so; shift = keep a refused window
-const INTCLICK_ALL = async (/** @type {Bag} */ p, /** @type {number} */ x) => (await intClickMod()).atRt(p, x);
-// a manual drag: one trace (the one under the pointer) on a SIM/MRM panel, every trace only on a free panel set to "all traces"
-async function manDrag(/** @type {Bag} */ p, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number | null | undefined} */ py) {
-  if (p.intf === "all" && p.intfFixed) return (await intClickMod()).dragOne(p, x0, x1, py);
-  const t = intTargets(p, (x0 + x1) / 2, py); if (!t.length) { draw(p); return; }
-  const go = () => t.forEach((/** @type {Bag} */ s) => addInt(p, s, x0, x1, true, true)); if (HISTORY) HISTORY.group(go); else go();
-}
+const ICK = async (/** @type {string} */ f, /** @type {any[]} */ ...a) => (await intClickMod())[f](...a);
 async function intClick(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {number | null | undefined} */ py, force = false, mouse = false) {
   return (await intClickMod()).go(p, x, py, force, mouse);
 }
@@ -200,12 +194,11 @@ function peakParams() {
 function intMenuItems(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {unknown} */ near, /** @type {number | null | undefined} */ py) {
   const items = [], a = p._a;
   const nearInt = p.ints.find((/** @type {Bag} */ it) => x >= iLo(it) && x <= iHi(it));
-  const sameIt = a && a.sr && a.sr.length > 1 ? nearInt || p.ints.find((/** @type {Bag} */ it) => it.id === p.isel) : null;      // the window "same window on all channels" copies
   if (nearInt) items.push({ label: I18N.t("int.menu.del"), icon: IC_DEL_INT, fn: () => delInts(p, [nearInt]) });
   if (p.ints.length) items.push({ label: I18N.t("int.menu.delAll"), icon: IC_DEL_INT, fn: () => delInts(p, [...p.ints]) });
   if (nearInt || p.ints.length) items.push("-");
   items.push({ label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams });
-  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py); } }, { label: I18N.t("int.menu.force"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py, true); } }, ...(a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.atrt"), icon: IC_AUTO, fn: () => { if (guardInt(p)) INTCLICK_ALL(p, x); } }] : []), ...(sameIt ? [{ label: I18N.t("int.menu.sameAll"), icon: IC_AUTO, fn: async () => (await intClickMod()).sameAll(p, sameIt) }] : []), { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []));
+  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py); } }, { label: I18N.t("int.menu.force"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py, true); } }, ...(a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.atrt"), icon: IC_AUTO, fn: () => { if (guardInt(p)) ICK("atRt", p, x); } }] : []), ...(p.ints.length && a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.sameAll"), icon: IC_AUTO, fn: () => ICK("sameAll", p, x) }] : []), { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []));
   if (p.sel && p.sel[1] > p.sel[0]) items.push({ label: I18N.t("int.menu.zoomSel"), icon: IC_ZOOM, fn: () => { const [s0, s1] = p.sel; const w = (s1 - s0) * 0.1; zoomTo(p, s0 - w, s1 + w); } });
   return items;
 }

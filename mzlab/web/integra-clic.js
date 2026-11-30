@@ -90,9 +90,9 @@ export function dragOne(p, x0, x1, py) {
   mark(p, s);
 }
 
-/** "Same window on all channels": the window of `it` copied to every other visible trace of the panel, one undo step; a channel where it would overlap a window is named, not forced. */
-export function sameAll(p, it) {
-  const a = p._a; if (!a || !a.sr || !it) return;
+/** "Same window on all channels": the window under x (else the selected one) copied to every other visible trace of the panel, one undo step; a channel where it would overlap a window is named, not forced. */
+export function sameAll(p, x) {
+  const a = p._a, it = p.ints.find(i => x >= iLo(i) && x <= iHi(i)) || p.ints.find(i => i.id === p.isel); if (!a || !a.sr || !it) return;
   const lo = Math.min(it.a, it.b), hi = Math.max(it.a, it.b), all = a.sr.filter(s => !isHid(p, s) && s.key !== it.key), skipped = [];
   const run = () => all.forEach(s => { if (!addInt(p, s, lo, hi, true, true)) skipped.push(s.name); });
   if (HISTORY) HISTORY.group(run); else run();
