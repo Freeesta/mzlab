@@ -51,7 +51,7 @@ pub fn stat_steps() -> Vec<Value> {
     out
 }
 
-/// `raw isotopes` (`/api/rawiso`): the counts alone, with a formula and an adduct, changed thresholds, an offset, a mass with no peak, a question with no mass, a refused adduct and the figure (`figure=1`: with a formula, without, a mass with no peak, and a refused value).
+/// `raw isotopes` (`/api/rawiso`): the counts alone, with a formula and an adduct, changed thresholds, an offset, a mass with no peak, a question with no mass, a changed spill-over band and floor and an empty band, a refused adduct and the figure (`figure=1`: with a formula, without, a mass with no peak, and a refused value).
 fn iso_steps() -> Vec<Value> {
     [
         "?mz=241&rt=2.5,3.5",
@@ -65,6 +65,8 @@ fn iso_steps() -> Vec<Value> {
         "?mz=241&rt=2.5,3.5&figure=1",
         "?mz=900&rt=2.5,3.5&figure=1",
         "?mz=241&rt=2.5,3.5&figure=2",
+        "?mz=241&rt=2.5,3.5&spill_min=0.05&spill_max=0.2&iso_min_corr=0.3",
+        "?mz=241&rt=2.5,3.5&spill_min=0.9&spill_max=0.5",
     ]
     .map(|q| json!({"op": "route", "slot": 0, "path": "/api/rawiso", "query": q}))
     .to_vec()
