@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Why.** The engine side exists: `hr` `.wasm` `tp_biot`, `tp_generate` with the imported texts, app kind `biot` of `feat/grafo`, `mzlab-cli mol biot`. Only the CLI reaches it from a person's hands today.
 
-**Read first.** `docs/agenti/biotransformer.md`, `docs/agenti/flow-web.md` (TP steps, `F.webTp.generate`), the parent card area (`grep -n 'parent' docs/agenti/INDICE.md`), `docs/agenti/ui-i18n.md` for the `lang/` keys.
+**Read first.** `docs/agenti/biotransformer.md`, `docs/agenti/flow-web.md` (TP steps, `F.webTp.generate`), the parent card area (`grep -n 'parent' docs/agenti/INDICE.md`), `docs/agenti/languages.md` for the `lang/` keys.
 
 **Already on main (re-check before coding).** `flow/lazy/flow-web-tp.js` already maps the `imported` input of the plan to the OPFS file texts.
 
