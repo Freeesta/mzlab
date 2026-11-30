@@ -154,7 +154,7 @@ fn the_table_is_the_engine_text_for_the_traces_a_trace_xic_call_gives() {
     let o = table(&f, &w, &flags);
     let (sec, _) = trace_factor(&f, &flags);
     let mut warn = String::new();
-    let files = super::files_json(&[f.clone()], &mut warn).unwrap();
+    let files = super::files_json(std::slice::from_ref(&f), &mut warn).unwrap();
     let doc = format!(
         "{{\"samples\":[{{\"scan_type\":\"ems\",\"scan_from\":\"the scans of the file (as trace xic --ions)\",\"fill_ms\":100,\"traces\":[{{\"ions_per_cps\":{sec}}}]}}]}}"
     );
