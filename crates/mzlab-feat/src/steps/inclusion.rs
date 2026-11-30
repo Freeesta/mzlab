@@ -20,10 +20,12 @@ pub(super) fn export_inclusion() -> Step {
         Param::number("blank_fold", "Contaminant fold")
             .min(1.0)
             .default_num(3.0)
-            .doc("With a table and its samples wired: an ion whose best sample area is under this many times its mean blank area is marked contaminant=yes; no row is removed"),
+            .doc("With a table and its samples wired: an ion whose best sample area is under this many times its mean blank area is marked contaminant=yes; no row is removed")
+            .tip("An ion whose best sample area is under this many times its mean blank area is marked contaminant."),
         Param::number("blank_tol", "Blank match tolerance")
             .default_num(0.0)
-            .doc("m/z tolerance that matches an ion to a table row: ppm, negative = Da; 0 = 10 ppm, or 0.5 Da for a unit-resolution table"),
+            .doc("m/z tolerance that matches an ion to a table row: ppm, negative = Da; 0 = 10 ppm, or 0.5 Da for a unit-resolution table")
+            .tip("Matches an ion to a table row: ppm, negative means Da, 0 means 10 ppm (0.5 Da at unit resolution)."),
     ];
     let optional = |p: Port| Port {
         optional: true,
