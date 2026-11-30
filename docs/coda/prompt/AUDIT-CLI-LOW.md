@@ -4,7 +4,7 @@ Read docs/coda/BRIEF.md.
 
 **Goal.** Each finding below is a row of `docs/coda/CODA.md` with its ready prompt, as soon as the queue has room (the file stays under 25,600 B). You write rows and prompts only.
 
-**Why.** The audit of `mzlab-cli` as an agent (`origin/main` 5c74fbf, synthetic data) queued its five S1 and S2 packages; these were left out. The body of the PR that added this file holds command, output and exit code for each.
+**Why.** The audit of `mzlab-cli` as an agent (`origin/main` 5c74fbf, synthetic data) queued its five S1 and S2 packages; these were left out. The body of PR #3879 holds command, output and exit code for each.
 1. S3 `FLOW-CANCEL-KEEPS`: a cancelled `flow run` keeps nothing (`flow_cache.rs:196` saves the index at the end): 8 files, 1.8 GB, 12.6 s redone. After FLOW-RUN-LOCK.
 2. S3 `PEAK-TABLE-ONE-CALL`: `peak table --auto` gives windows only, so one call is two; its JSON and `peak auto-lr` have no `schema`.
 3. S3 `STATS-NOTHING-COMPARED`: `table.stats@1` ends `ok` with one unnamed group, no comparison, `anova.refused`, and no warning in `flowrun/1`.
