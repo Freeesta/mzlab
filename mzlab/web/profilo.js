@@ -34,8 +34,8 @@ const PROFILO = (() => {
     if (!s.x || s.x.length < 9) return null;
     const ed = await autoEdges(s, rt);
     if (!ed) return null;
-    const m = integ(s, ed[0], ed[1]);
-    return m.area > 0 ? { rt: m.rt, area: m.area, height: m.height } : null;
+    const m = await edgesOf(s, ed[0], ed[1]);
+    return m && m.area > 0 ? { rt: m.rt, area: m.area, height: m.height } : null;
   }
   const rowOf = (f, m) => ({ file: f.file, label: f.label || f.file, time: f.time ?? null, role: window.QAQC ? QAQC.roleOf(f) : f.type, rt: m ? m.rt : null, area: m ? m.area : null, height: m ? m.height : null });
 

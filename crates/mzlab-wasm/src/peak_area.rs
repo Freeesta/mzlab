@@ -10,16 +10,19 @@ use mzlab_core::baseline::{peak_area_json, Baseline};
 use mzlab_core::intwin::move_end_json;
 use mzlab_core::ionstat::{FloorAsk, FloorParams};
 use mzlab_core::ionstat_ions::{floor_json_ions, measure_ions, IonsAsk};
+use mzlab_core::manint::edges_json;
 use mzlab_core::peakq_click::{lr_click as click, ClickGuard};
 use mzlab_core::peakq_lr::LrParams;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate as lr_auto, LrAutoParams};
 use wasm_bindgen::prelude::*;
 
-/// The area of the Data view between the times `a` and `b` against zero (`mode` 1) or the line `line` = `[t0, y0, t1, y1]` (`mode` 2): the JSON of
-/// `baseline::peak_area_json`, the bytes `mzlab-cli peak area` prints; empty for any other mode or an empty trace.
+/// The area of the Data view between the times `a` and `b` against zero (`mode` 1), the line `line` = `[t0, y0, t1, y1]` (`mode` 2) or the line between
+/// the edges of the window (`mode` 3, `manint::edges_json`): the JSON of `baseline::peak_area_json`, the bytes `mzlab-cli peak area` prints; empty for
+/// any other mode or an empty trace.
 #[wasm_bindgen]
 pub fn peak_area(rt: &[f64], y: &[f64], a: f64, b: f64, mode: u32, line: &[f64]) -> String {
     let base = match (mode, line) {
+        (3, _) => return edges_json(rt, y, a, b).unwrap_or_default(),
         (1, _) => Baseline::Zero,
         (2, &[t0, y0, t1, y1]) => Baseline::Line { t0, y0, t1, y1 },
         _ => return String::new(),

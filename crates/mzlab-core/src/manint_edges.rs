@@ -1,30 +1,73 @@
-//! The line between the edges of a window as the Data view draws it: the 3-point end means, the area and height against that line, and the line the parts of
-//! a split window share.
+//! The line between the edges of a window, the one definition the Data view, `peak table` and `mzlab-cli peak area` share: the 3-point end means held
+//! at or above zero, the area and height against that line, the line itself (`EdgesMeasure`) and the line the parts of a split window share.
 
 use super::*;
 
-/// The page's end point of the line between the edges: the mean of the point and its two neighbours.
-pub(super) fn edge3(y: &[f64], i: usize) -> f64 {
+/// The end point of the line between the edges: the mean of the point and its two neighbours, never below the zero line (a trace under zero, such as a
+/// background-corrected one, gets a line at 0 there, as every other baseline does: `Baseline::at`).
+pub fn edge3(y: &[f64], i: usize) -> f64 {
     let (lo, hi) = (i.saturating_sub(1), (i + 1).min(y.len() - 1));
-    y[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64
+    (y[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64).max(0.0)
 }
 
-/// `[area (counts × s), height, apex RT]` against the line between the edges, as the Data view measures a window with `edges`: trapezoids minus the
-/// line, area and height clipped at 0.
-pub(super) fn edges_area(t: &[f64], y: &[f64], a: f64, b: f64) -> [f64; 3] {
+/// What an `edges` window measures: area (counts × s), height (counts), apex RT (min) and the line itself as `[t0, y0, t1, y1]` (min, counts).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EdgesMeasure {
+    pub area: f64,
+    pub height: f64,
+    pub rt: f64,
+    pub line: [f64; 4],
+}
+
+/// The measure of the window `a`..`b` against the line between its edges: trapezoids minus the line, area and height clipped at 0. `None` for an
+/// empty trace.
+pub fn edges_measure(t: &[f64], y: &[f64], a: f64, b: f64) -> Option<EdgesMeasure> {
+    let n = t.len().min(y.len());
+    if n == 0 {
+        return None;
+    }
+    let (t, y) = (&t[..n], &y[..n]);
     let (lo, hi) = (near_idx(t, a.min(b)), near_idx(t, a.max(b)));
+    let (ya, yb) = (edge3(y, lo), edge3(y, hi));
+    let line = [t[lo], ya, t[hi], yb];
     if hi <= lo {
-        return [0.0, 0.0, t[lo]];
+        return Some(EdgesMeasure {
+            area: 0.0,
+            height: 0.0,
+            rt: t[lo],
+            line,
+        });
     }
     let mut ar = 0.0;
     for j in lo + 1..=hi {
         ar += (y[j] + y[j - 1]) / 2.0 * (t[j] - t[j - 1]) * 60.0;
     }
     let at = (lo..=hi).fold(lo, |m, j| if y[j] > y[m] { j } else { m });
-    let (ya, yb) = (edge3(y, lo), edge3(y, hi));
-    let line = (ya + yb) / 2.0 * (t[hi] - t[lo]) * 60.0;
-    let hb = ya + (yb - ya) * (t[at] - t[lo]) / (t[hi] - t[lo]);
-    [(ar - line).max(0.0), (y[at] - hb).max(0.0), t[at]]
+    let under = (ya + yb) / 2.0 * (t[hi] - t[lo]) * 60.0;
+    let span = if t[hi] == t[lo] { 1.0 } else { t[hi] - t[lo] };
+    let hb = ya + (yb - ya) * (t[at] - t[lo]) / span;
+    Some(EdgesMeasure {
+        area: (ar - under).max(0.0),
+        height: (y[at] - hb).max(0.0),
+        rt: t[at],
+        line,
+    })
+}
+
+/// `[area (counts × s), height, apex RT]` of `edges_measure`; an empty trace measures nothing (0, 0, 0).
+pub(super) fn edges_area(t: &[f64], y: &[f64], a: f64, b: f64) -> [f64; 3] {
+    edges_measure(t, y, a, b).map_or([0.0; 3], |m| [m.area, m.height, m.rt])
+}
+
+/// The JSON of `edges_measure`, the bytes the page gets from `QUALITA.peakArea` and `mzlab-cli peak area --baseline edges` prints:
+/// `{"baseline":"edges","area","height","rt","line":[t0,y0,t1,y1]}`; there is no `below` (the area never counts what the line cuts off).
+pub fn edges_json(t: &[f64], y: &[f64], a: f64, b: f64) -> Option<String> {
+    let m = edges_measure(t, y, a, b)?;
+    let [t0, y0, t1, y1] = m.line;
+    Some(format!(
+        "{{\"baseline\":\"edges\",\"area\":{},\"height\":{},\"rt\":{},\"line\":[{t0},{y0},{t1},{y1}]}}",
+        m.area, m.height, m.rt
+    ))
 }
 
 /// The line the parts of a split window share: `edges` as the line between the 3-point means of the edges, the others as they are.

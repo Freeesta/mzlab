@@ -105,7 +105,7 @@ function menu(/** @type {Bag} */ p, /** @type {Bag} */ n) {
 // the live text of the panel: the end that moved and the area it gives, once the area is known
 function say(/** @type {Bag} */ p) {
   const w = p._iepSay, s = w && p._a && p._a.sr && p._a.sr.find((/** @type {Bag} */ q) => q.key === w.it.key); if (!w || !s || !Number.isFinite(w.it.area)) return;
-  const own = w.it.bm && w.it.bm !== "edges" && typeof INTBASE !== "undefined" ? INTBASE.area(p, s, w.it) : null; if (own && own.wait) return;          // the engine's area of the new window is not there yet
+  const own = typeof INTBASE !== "undefined" && INTBASE.own(s, w.it) ? INTBASE.area(p, s, w.it) : null; if (own && own.wait) return;          // the engine's area of the new window is not there yet
   let r = p.el.querySelector(".iep-live");
   if (!r) { r = document.createElement("div"); r.className = "iep-live sr-only"; r.setAttribute("role", "status"); r.setAttribute("aria-live", "polite"); p.el.appendChild(r); }
   const v = I18N.t(w.e === lo(w.it) ? "int.end.liveA" : "int.end.liveB", { rt: w.it[w.e].toFixed(3), area: I18N.sciE(own ? own.area : w.it.area) });

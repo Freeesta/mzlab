@@ -162,3 +162,27 @@ fn lr_click_matches_the_golden_bytes() {
     }
     assert_eq!(cases, 5);
 }
+
+#[test]
+fn peak_area_mode_3_is_the_edges_text_of_the_cli_on_a_negative_and_a_positive_trace() {
+    for offset in [50.0, -50.0] {
+        let rt: Vec<f64> = (0..300).map(|i| f64::from(i) * 0.01).collect();
+        let y: Vec<f64> = rt
+            .iter()
+            .map(|t| 1000.0 * (-((t - 1.3) / 0.03).powi(2) / 2.0).exp() + offset)
+            .collect();
+        let want = mzlab_core::manint::edges_json(&rt, &y, 1.1, 1.5).unwrap();
+        assert_eq!(super::peak_area(&rt, &y, 1.1, 1.5, 3, &[]), want);
+        assert!(
+            want.starts_with("{\"baseline\":\"edges\",\"area\":"),
+            "{want}"
+        );
+        let m = mzlab_core::manint::edges_measure(&rt, &y, 1.1, 1.5).unwrap();
+        if offset < 0.0 {
+            // on fef1f149 the engine's area was 4511.93 here against the page's 3311.93: one number now
+            assert!((m.area - 3311.93).abs() < 0.5, "{want}");
+            assert!((m.height - 950.0).abs() < 1.0, "{want}");
+        }
+    }
+    assert_eq!(super::peak_area(&[], &[], 0.0, 1.0, 3, &[]), "");
+}

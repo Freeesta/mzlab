@@ -1,9 +1,11 @@
 // @ts-nocheck
-// Baseline of an integration other than the line between the edges: `bm` = "zero" (y = 0) or "line" (`bl` = [t0, y0, t1, y1], a level or two points that may
-// cut through the peak). The numbers come from the Rust engine (QUALITA.peakArea, mzlab_core::baseline: signed area, the part under the line apart);
+// Baseline of an integration: `bm` = "edges" (the line between the edges, also a record without `bm`), "zero" (y = 0) or "line" (`bl` = [t0, y0, t1, y1], a level or two points that may
+// cut through the peak). The numbers, and the edges line itself, come from the Rust engine (QUALITA.peakArea, mzlab_core::baseline: signed area, the part under the line apart);
 // this file only asks, draws (the part under the line hatched) and moves the two points. Classic script, loaded on demand (loadScript) by grafici.js.
-const IB_MODE = { zero: 1, line: 2 }, IB_C = new WeakMap();           // the engine's answer per record (never saved: sessions and undo keep only bm/bl)
-const ibKey = (s, it) => [s.key, s.x.length, s.y[0], s.y[s.y.length - 1], it.a, it.b, it.bm, (it.bl || []).join(), ibDips(s, it) ? it.base.join() : ""].join("|");
+const IB_MODE = { zero: 1, line: 2, edges: 3 }, IB_C = new WeakMap();           // the engine's answer per record (never saved: sessions and undo keep only bm/bl)
+// the sum of the samples of the window is in the key: a trace that changes under the record (background correction) is measured again
+const ibSum = (s, it) => { let t = 0; for (let i = nearIdx(s.x, Math.min(it.a, it.b)) - 1, e = nearIdx(s.x, Math.max(it.a, it.b)) + 1; i <= e; i++) if (i >= 0 && i < s.y.length) t += s.y[i]; return t; };
+const ibKey = (s, it) => [s.key, s.x.length, s.y[0], s.y[s.y.length - 1], ibSum(s, it), it.a, it.b, it.bm, (it.bl || []).join(), ibDips(s, it) ? it.base.join() : ""].join("|");
 // the measure of the record; until the engine answers: the previous one, or nothing (wait), then the panel is drawn again
 function ibArea(p, s, it) {
   ibFloor(it);
@@ -12,10 +14,10 @@ function ibArea(p, s, it) {
   const r = c ? { ...c.r, wait: true } : { area: NaN, below: NaN, height: 0, rt: (it.a + it.b) / 2, wait: true };
   IB_C.set(it, { k, r });
   const dips = ibDips(s, it);
-  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, it.a, it.b, dips ? 2 : IB_MODE[it.bm], dips || it.bm === "line" ? ibBl(it) : []).then(t => {
+  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, it.a, it.b, dips ? 2 : IB_MODE[it.bm || "edges"], dips || it.bm === "line" ? ibBl(it) : []).then(t => {
     const e = IB_C.get(it); if (!e || e.k !== k) return;
     const v = t ? JSON.parse(t) : null;
-    e.r = v ? { area: v.area, below: v.below, height: v.height, rt: v.rt, clamped: v.clamped || 0 } : { area: NaN, below: NaN, height: 0, rt: r.rt, clamped: 0 };
+    e.r = v ? { area: v.area, below: v.below, height: v.height, rt: v.rt, clamped: v.clamped || 0, line: v.line } : { area: NaN, below: NaN, height: 0, rt: r.rt, clamped: 0 };
     draw(p);
   });
   return r;
@@ -38,7 +40,10 @@ const ibDips = (s, it) => {
   return ibHeld(it.base, lo) !== ibRaw(it.base, lo) || ibHeld(it.base, hi) !== ibRaw(it.base, hi);
 };
 const ibBl = (it) => (it.bm === "line" ? it.bl : it.base);
-const ibLine = (it, t, s) => (it.bm === "line" ? ibHeld(it.bl, t) : s && ibDips(s, it) ? ibHeld(it.base, t) : 0);
+// the line between the edges is the engine's own (`line` of its answer); 0 until it answers
+const ibLine = (it, t, s) => { if (it.bm === "line") return ibHeld(it.bl, t); if (s && ibDips(s, it)) return ibHeld(it.base, t); const c = IB_C.get(it); return c && c.r.line ? ibRaw(c.r.line, t) : 0; };
+// a record the engine measures: all but a zero:true one and an HR automatic one inside its two points (it stays integ() on its `base`)
+const ibOwn = (s, it) => (!!it.bm && it.bm !== "edges") || ibDips(s, it) || (!it.zero && !it.base);
 // the base of an `edges` record at t as its anchors and polygon show it (held at 0 where it dips)
 const ibEdgeAt = (s, it, t) => (ibDips(s, it) ? ibHeld(it.base, t) : ibRaw(it.base, t));
 // the part under the line: diagonal hatching in the colour of the trace (a pattern, not only a colour)
@@ -138,4 +143,4 @@ function ibOpen(p, it) {
     "@media (forced-colors:active){.ibp:focus-visible{outline-color:Highlight}.ibp.on{background:Highlight}}";
   document.head.appendChild(st);
 }
-const INTBASE = { area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, dips: ibDips, edgeAt: ibEdgeAt };
+const INTBASE = { own: ibOwn, area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, dips: ibDips, edgeAt: ibEdgeAt };
