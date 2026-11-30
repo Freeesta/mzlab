@@ -59,6 +59,7 @@
           "table.compare",
           "table.drift",
           "table.filter",
+          "table.kinetic_class",
           "table.kmd",
           "table.match",
           "table.pca",
@@ -135,6 +136,7 @@
               "table.compare@1",
               "table.drift@1",
               "table.filter@2",
+              "table.kinetic_class@1",
               "table.kmd@1",
               "table.match@1",
               "table.pca@1",
@@ -245,6 +247,7 @@
               "table.compare@1",
               "table.drift@1",
               "table.filter@2",
+              "table.kinetic_class@1",
               "table.kmd@1",
               "table.match@1",
               "table.pca@1",
@@ -2972,6 +2975,41 @@
           },
           {
             "properties":{
+              "step":{"const":"table.kinetic_class@1"},
+              "name":{"enum":["quantity","factor","pseudocount","floor","drop"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"Ratio a feature must reach against T0, the blank and the dark control"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"A course that peaks inside the series and ends at or below this fraction of its peak is a bell"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.kmd@1"},
               "name":{"enum":["unit","tol_mda","min_members"]},
               "value":{
@@ -3682,6 +3720,7 @@
                 "table.compare@1",
                 "table.drift@1",
                 "table.filter@2",
+                "table.kinetic_class@1",
                 "table.kmd@1",
                 "table.match@1",
                 "table.pca@1",

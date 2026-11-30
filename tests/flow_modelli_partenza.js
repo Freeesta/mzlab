@@ -13,7 +13,7 @@ for (const t of F.TEMPLATES) { const p = F.templatePlan(reg, t); eq(problems(p),
 assert.ok(F.TEMPLATES.length >= 7);
 // the first row: Tabui, the feature table, Attributio; the others sit under «More templates»
 eq(F.TEMPLATES.filter(t => !t.more).map(t => t.id), ["tp", "table", "lrtable", "identify", "msn"]);
-eq(F.TEMPLATES.filter(t => t.more).map(t => t.id), ["bentazone", "targeted", "tpseries", "standards", "blankfree"]);
+eq(F.TEMPLATES.filter(t => t.more).map(t => t.id), ["bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"]);
 {
   const by = id => F.templatePlan(reg, F.TEMPLATES.find(t => t.id === id));
   eq(["formula.ms1", "spectra.match", "annot.level"].every(x => F.findStep(by("identify"), x)), true);

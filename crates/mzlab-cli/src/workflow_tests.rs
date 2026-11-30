@@ -14,6 +14,8 @@ use crate::flow_stats_tests::table_for;
 mod kinetic;
 #[path = "workflow_kinetic_series.rs"]
 mod kinetic_series;
+#[path = "workflow_tp_tests.rs"]
+mod tp_study;
 
 /// A new empty folder of the workflow `tag` (one per test: the tests run in parallel).
 fn dir(tag: &str) -> PathBuf {

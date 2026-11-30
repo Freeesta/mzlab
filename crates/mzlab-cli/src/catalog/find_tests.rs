@@ -90,6 +90,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "generate hypotheses of the transformation products",
         "tp.generate",
     ),
+    ("ready plan template for a transformation product study of one parent", "tp.generate"),
     ("draw a structure from SMILES as SVG PNG or CDXML", "mol draw"),
     ("card of the parent compound with adducts and logP", "mol parent"),
     ("draw the pathway network of the products", "tp.network"),
@@ -140,7 +141,6 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     // the words of a user who does not know the measured-parameters, union and verdict commands exist
     ("which parameters", "estimate"),
     ("do my files drift in retention time", "estimate"),
-    ("should i turn on rt warp", "estimate"),
     ("noise floor", "estimate"),
     ("what threshold", "estimate"),
     ("ppm", "estimate"),

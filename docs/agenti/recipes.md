@@ -23,3 +23,12 @@ Same bytes by one call: `mzlab-cli quant targets --targets MZML/targets.csv --of
 Rows and `files[]` follow the order of the files given, so list them as `idx.in.source` does: a shell glob sorts them by name. Other settings: rerun the same `--out` with `--set qt.min_sn=5`, `--set dig.min_files=2` or `--set det.min_height=5000` (only the changed steps run again, `cached` in `prov/1`).
 
 Variants: SIM/SRM files stored as chromatograms give `no_scans` rows in `quant.targets`; use the step `chrom.transitions` for them. Calibration from standards: the step `quant.curve`. The first-order k of each ion with its interval and the UV injection check: the step `quant.kinetics` (`kinetics-series.md`). The plan runs in the site too: import it in the Flow tab (`mzflow/2`), every step has a browser executor.
+
+## TP study (unit resolution, ESI+, one parent, files with a sample list)
+Template: `docs/recipes/tp-study.mzflow.json`; the "TP study" card of the Flow templates builds the same plan. Inputs: the raw files, `samples.json` (`sample table`) and `parent.json` (a `mol parent` card or `{"formula": ...}`); replace `inputs` and `idx.in.source` with your files. Check, dry-run and run as chain 4 above.
+- A direct: `index.mzidx@1` → `features.detect@2` → `features.align@1` → `features.gapfill@1`.
+- B class: `table.compare@1` (a class per row, never removes one); by hand `mzlab-cli table compare TABLE --ref role:reference --blank role:blank --samples samples.json --json` gives the bytes of `cls.json`.
+- C suspect: `tp.generate@1` → `tp.link@2` → `tp.filter@2`, and `tp.dig_lr@1` for the parent's k per condition.
+- Union with origin: `features.union@1` (`origin=on`) → `quant.targets@1` → `quant.kinetics@1`.
+- Known gap: the union holds the A table only, because no step turns the hypotheses of C into a table, so `origin` says `gap.mzfeat` for every target.
+- The three pillars are not one step yet: MS2 vs parent is `lnk`, kinetic coupling is `dig` and `kin`.

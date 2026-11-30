@@ -33,6 +33,7 @@ const INPUT_KEYS: &[&str] = &[
     "error.badIndex",
     "err.compare.input",
     "err.compare.duplicate",
+    "err.kinclass.noTreated",
     "err.quant.targets.table",
     "err.quant.targets.empty",
     "err.quant.targets.noFiles",

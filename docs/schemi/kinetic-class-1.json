@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kinetic-class/1",
+  "title": "kinetic-class/1: the kinetic class of every feature",
+  "description": "The output of the Flow step `table.kinetic_class@1` (run it with `mzlab-cli flow run`, `--set INSTANCE.NAME=VALUE` for the parameters), byte for byte what the browser writes. Each feature of a time-course table gets a class per condition (the series of the samples file) and one for the row: bell, rising, decreasing or background. It sorts and never removes a row; the rows keep the order of the table. A time that was not acquired is never read as 0, a treated point is the mean of its replicates (n is given), a control level is the maximum of its columns as in `table.compare`, and a ratio is (x + pseudocount) / (y + pseudocount). Every default taken is in `choices`, with the rule text. Code: crates/mzlab-feat/src/flow_kinetic_class.rs, crates/mzlab-feat/src/flow_kinetic_class_cells.rs.",
+  "type": "object",
+  "required": ["schema", "table", "params", "choices", "conditions", "counts", "rows"],
+  "properties": {
+    "schema": {"const": "kinetic-class/1"},
+    "table": {
+      "type": "object",
+      "description": "The table read: the file name as given (no folder), the SHA-256 of its bytes, its rows (features) and files (columns).",
+      "required": ["name", "sha256", "rows", "files"],
+      "properties": {
+        "name": {"type": "string"},
+        "sha256": {"type": "string"},
+        "rows": {"type": "integer"},
+        "files": {"type": "integer"}
+      }
+    },
+    "params": {
+      "type": "object",
+      "description": "The values used. The pseudocount is in the unit of the quantity; its origin is given (--set pseudocount), blanks (3 x the median of the positive blank values), reference (the same on the T0 columns) or floor.",
+      "required": ["quantity", "factor", "pseudocount", "pseudocount_origin", "floor", "drop", "n_boot"],
+      "properties": {
+        "quantity": {"enum": ["area", "height"]},
+        "factor": {"type": "number", "description": "The ratio a feature must reach against T0, the blank and the dark control (default: the factor of table.compare)."},
+        "pseudocount": {"type": "number"},
+        "pseudocount_origin": {"enum": ["given", "blanks", "reference", "floor"]},
+        "floor": {"type": "number"},
+        "drop": {"type": "number", "description": "A course that peaks inside the series and ends at or below this fraction of its peak is a bell (default: the fall of table.compare)."},
+        "n_boot": {"type": "integer", "description": "Bootstrap resamples of the interval of t1/2 (the seed is fixed)."}
+      }
+    },
+    "choices": {
+      "type": "array",
+      "description": "Every automatic choice, with the reason: a default taken, the origin of the pseudocount, the statistic of a level, the class rules and the rule of the class of a row.",
+      "items": {
+        "type": "object",
+        "required": ["key", "value", "reason"],
+        "properties": {"key": {"type": "string"}, "value": {}, "reason": {"type": "string"}}
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "description": "One entry per condition: the times and the number of replicates behind each, the columns of each role, the files left out because they carry no time (listed, never counted as 0), and the class counts.",
+      "items": {
+        "type": "object",
+        "required": ["name", "times", "n_per_time", "treated", "ignored_no_time", "t0", "blank", "dark", "counts"],
+        "properties": {
+          "name": {"type": "string"},
+          "times": {"type": "array", "items": {"type": "number"}},
+          "n_per_time": {"type": "array", "items": {"type": "integer"}},
+          "treated": {"type": "array", "items": {"type": "string"}},
+          "ignored_no_time": {"type": "array", "items": {"type": "string"}},
+          "t0": {"type": "array", "items": {"type": "string"}},
+          "blank": {"type": "array", "items": {"type": "string"}},
+          "dark": {"type": "array", "items": {"type": "string"}},
+          "counts": {"$ref": "#/$defs/counts"}
+        }
+      }
+    },
+    "counts": {"$ref": "#/$defs/counts"},
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "mz", "rt_min", "class", "condition", "max_t0", "max_blank", "treated_dark", "t_max_min", "t_half_min", "t_half_ci", "by_condition"],
+        "properties": {
+          "id": {"type": "string", "description": "The id of the CSV row, or the 1-based row number of a .mzfeat."},
+          "mz": {"type": "number"},
+          "rt_min": {"type": "number"},
+          "class": {"enum": ["bell", "rising", "decreasing", "background"], "description": "The first of bell, rising, decreasing, background among its conditions; a tie takes the larger max_t0, then the first condition."},
+          "condition": {"type": "string", "description": "The condition that gave the class of the row; the numbers below are its."},
+          "max_t0": {"type": ["number", "null"], "description": "(max treated + pc) / (T0 level + pc); null without a T0 column."},
+          "max_blank": {"type": ["number", "null"], "description": "(max treated + pc) / (blank level + pc); null without a blank column."},
+          "treated_dark": {"type": ["number", "null"], "description": "(max treated + pc) / (dark level + pc); null without a dark column."},
+          "t_max_min": {"type": ["number", "null"], "description": "Time of the maximum of the per-time means; null without times."},
+          "t_half_min": {"type": ["number", "null"], "description": "t1/2 = ln 2 / k of the first-order fit (a decreasing row over its series, a bell from its maximum on); null when there is no fall to fit."},
+          "t_half_ci": {"type": ["array", "null"], "description": "[low, high] of t1/2 (bootstrap).", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+          "by_condition": {"type": "array", "items": {"$ref": "#/$defs/cell"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "counts": {
+      "type": "object",
+      "required": ["bell", "rising", "decreasing", "background"],
+      "properties": {
+        "bell": {"type": "integer"},
+        "rising": {"type": "integer"},
+        "decreasing": {"type": "integer"},
+        "background": {"type": "integer"}
+      }
+    },
+    "cell": {
+      "type": "object",
+      "description": "One feature in one condition: its class with the reasons, the shape chosen by AICc (formation, rise_fall, flat, decay; form_gap = the AICc gap to the next one), the levels, the ratios and the per-time means with n.",
+      "required": ["condition", "class", "reasons", "form", "form_gap", "max_treated", "t0_level", "blank_level", "dark_level", "max_t0", "max_blank", "treated_dark", "t_max_min", "t_half_min", "t_half_ci", "times", "mean", "n"],
+      "properties": {
+        "condition": {"type": "string"},
+        "class": {"enum": ["bell", "rising", "decreasing", "background"]},
+        "reasons": {"type": "array", "items": {"enum": ["below_pseudocount", "blank_level", "present_at_t0", "flat", "dark_level", "rise_fall_observed", "rise_fall", "formation", "decay", "few_points", "rises_over_t0"]}},
+        "form": {"enum": ["formation", "rise_fall", "flat", "decay", null]},
+        "form_gap": {"type": ["number", "null"]},
+        "max_treated": {"type": "number"},
+        "t0_level": {"type": ["number", "null"]},
+        "blank_level": {"type": ["number", "null"]},
+        "dark_level": {"type": ["number", "null"]},
+        "max_t0": {"type": ["number", "null"]},
+        "max_blank": {"type": ["number", "null"]},
+        "treated_dark": {"type": ["number", "null"]},
+        "t_max_min": {"type": ["number", "null"]},
+        "t_half_min": {"type": ["number", "null"]},
+        "t_half_ci": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "times": {"type": "array", "items": {"type": "number"}, "description": "The time of each point; 0 is the T0 column when the condition has one."},
+        "mean": {"type": "array", "items": {"type": "number"}, "description": "The mean of the replicates at each time (the value 0 of a time that is present but absent; a time not acquired is not a point)."},
+        "n": {"type": "array", "items": {"type": "integer"}, "description": "The replicates behind each mean."}
+      }
+    }
+  }
+}
