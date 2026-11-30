@@ -76,3 +76,53 @@ fn an_adduct_written_wins_over_the_polarity() {
     );
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The folder with the committed synthetic table, its samples and the products (`crates/mzlab-feat/tests/data/inclusion`).
+fn blank_dir(tag: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("mzlab_cli_incb_{tag}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(d.join("work")).unwrap();
+    let src =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../mzlab-feat/tests/data/inclusion");
+    for n in ["products.json", "table.mzfeat", "samples.json"] {
+        std::fs::copy(src.join(n), d.join(n)).unwrap();
+    }
+    d
+}
+
+fn blank_plan(wired: &str, params: &str) -> String {
+    format!(
+        r#"{{"format":"mzflow/2","inputs":[{{"name":"products.json","type":"tp"}},{{"name":"table.mzfeat","type":"table"}},{{"name":"samples.json","type":"samples"}}],"steps":[{{"id":"inc","step":"export.inclusion@1","in":{{"tp":"file:products.json"{wired}}},"params":{{"adducts":"[M+H]+"{params}}}}}]}}"#
+    )
+}
+
+#[test]
+fn a_table_and_its_samples_add_the_contaminant_columns() {
+    let d = blank_dir("both");
+    let both = r#","table":"file:table.mzfeat","samples":"file:samples.json""#;
+    run(&d, &blank_plan(both, "")).unwrap();
+    let csv = std::fs::read_to_string(d.join("work/inc.csv")).unwrap();
+    let golden = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../mzlab-feat/tests/data/inclusion/list.csv"),
+    )
+    .unwrap();
+    assert_eq!(csv, golden);
+    // a threshold of 2 is met by the contaminant (fold 2.0): it is no longer flagged, and no row is removed
+    run(&d, &blank_plan(both, r#","blank_fold":2"#)).unwrap();
+    let csv = std::fs::read_to_string(d.join("work/inc.csv")).unwrap();
+    assert_eq!(csv.lines().count(), 4);
+    assert!(!csv.contains(",yes,"), "{csv}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_table_without_its_samples_is_a_missing_port_never_a_plain_list() {
+    let d = blank_dir("alone");
+    let e = run(&d, &blank_plan(r#","table":"file:table.mzfeat""#, "")).unwrap_err();
+    assert!(
+        e.contains("err.flow.port.missing") || e.contains("samples"),
+        "{e}"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
