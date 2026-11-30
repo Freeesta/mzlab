@@ -3,7 +3,7 @@
 
 use crate::json::{round, Out};
 use crate::rawiso::Ask;
-use crate::rawiso_found::{Expected, Found, Ion, Ratio, Region, Test};
+use crate::rawiso_found::{Expected, Found, Ion, Ratio, Region, Spillover, Test};
 
 /// `r` of a ratio at 4 decimals, null when there is none.
 fn opt4(o: &mut Out, v: Option<f64>) {
@@ -50,6 +50,9 @@ pub(crate) fn members_json(
         ("m2_ratio", p.m2_ratio),
         ("m2_k", p.m2_k),
         ("min_r", p.min_r),
+        ("spill_min", p.spill_min),
+        ("spill_max", p.spill_max),
+        ("iso_min_corr", p.iso_min_corr),
         ("min_sn", p.x.min_sn),
         ("min_points", p.x.min_points as f64),
         ("alpha", p.x.alpha),
@@ -211,6 +214,24 @@ fn interference_json(o: &mut Out, ask: &Ask, i: Option<(Option<f64>, Option<f64>
     };
 }
 
+/// `spillover`: R1 with its sigma, the correlation of M+1 with M, the band and floor in force and the verdict of the shared rule; null when no bin was counted.
+fn spillover_json(o: &mut Out, ask: &Ask, s: &Option<Spillover>) {
+    let Some(s) = s else {
+        o.raw("null");
+        return;
+    };
+    o.raw("{\"ratio\":");
+    opt4(o, s.ratio.map(|r| r.r));
+    o.raw(",\"sigma\":");
+    opt4(o, s.ratio.and_then(|r| r.sigma));
+    o.raw(",\"r\":");
+    opt4(o, s.r);
+    o.raw(",\"spill_min\":").num(ask.p.spill_min);
+    o.raw(",\"spill_max\":").num(ask.p.spill_max);
+    o.raw(",\"min_corr\":").num(ask.p.iso_min_corr);
+    o.raw(",\"verdict\":").str(s.verdict.name()).raw("}");
+}
+
 /// The `result` object of one sample.
 pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
     let mut o = Out::default();
@@ -254,6 +275,8 @@ pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
     };
     o.raw(",\"interference\":");
     interference_json(&mut o, ask, f.interference);
+    o.raw(",\"spillover\":");
+    spillover_json(&mut o, ask, &f.spillover);
     o.raw(",\"flags\":[");
     for (i, fl) in f.flags.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(fl);

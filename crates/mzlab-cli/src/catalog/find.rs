@@ -17,6 +17,10 @@ mod ions_tests;
 #[path = "find_mol_tests.rs"]
 mod mol_tests;
 
+#[cfg(test)]
+#[path = "find_contaminant_tests.rs"]
+mod contaminant_tests;
+
 /// How many matches the answer lists at most.
 const TOP: usize = 5;
 

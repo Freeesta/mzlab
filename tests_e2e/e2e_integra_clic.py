@@ -1,9 +1,10 @@
 """The click of the automatic tool on four overlaid SIM ions (synthetic SIM .wiff of tools/wiff_sim.py, `sim3`, sample Sample_A: one peak per ion at its own time): one click
 integrates ONE trace (the one under the pointer) and the peak nearest the click, never one window per channel; labels never overlap; a junk click (a time where the ion has no
 peak) is refused with the evidence and a way to keep it (Alt+click, logged in the record); "all channels at RT" leaves the channels without a peak out; the page engine
-(QUALITA.click, the .wasm) gives the bytes of `mzlab-cli peak edges --set click=1`, and the CLI exits 0 / 1 for a kept / refused window.
+(QUALITA.click, the .wasm) gives the bytes of `mzlab-cli peak edges --set click=1`, and the CLI exits 0 / 1 for a kept / refused window. A manual drag on the same panel integrates the one trace under the pointer (highlighted); the menu action
+"same window on all channels" copies it to every channel in one undo step; on a free panel set to "all traces" the drag is unchanged.
 Needs the site and the .wasm (python3 tools/prepara_sito.py) and the CLI (cargo). Run from the repo root: python3 tests_e2e/e2e_integra_clic.py"""
-# covers: tools/wiff_sim.py, mzlab/web/integra-clic.js, mzlab/web/area-etichette.js, mzlab/web/picchi.js, mzlab/web/qualita.js, crates/mzlab-core/src/peakq_click.rs
+# covers: tools/wiff_sim.py, mzlab/web/eventi.js, mzlab/web/integra-clic.js, mzlab/web/area-etichette.js, mzlab/web/picchi.js, mzlab/web/qualita.js, crates/mzlab-core/src/peakq_click.rs
 import sys, os, json, math, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *
@@ -116,6 +117,40 @@ try:
             t = note(); assert t.startswith("1 of 4 channels integrated") and "no peak here" in t, t
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length===0")
         step("«all channels at this time» integrates only the channels that have a peak there, names the others, one undo", all_channels)
+        def drag(i, xa, xb):
+            """A manual drag from time xa to xb, starting on the line of trace i (a flank of its peak, far from the other traces)."""
+            c = xy(i, xa); q = xy(i, xb)
+            pg.mouse.move(round(c["x"]), round(c["y"])); pg.mouse.down(); pg.mouse.move(round((c["x"] + q["x"]) / 2), round(c["y"]), steps=4); pg.mouse.move(round(q["x"]), round(c["y"]), steps=4); pg.mouse.up()
+            frames(pg, 4)
+        def reset_man(fixed):
+            pg.evaluate(f"(()=>{{const p={P};p.ints=[];p.isel=null;p.imode='man';p.intf='all';p.intfFixed={str(fixed).lower()};draw(p)}})()"); frames(pg, 2)
+        def drag_one_trace():
+            reset_man(True)
+            xa, xb = APEX[ION_B] - 0.12, APEX[ION_B] + 0.25
+            drag(ION_B, xa, xb); wait_for_js(pg, f"{P}.ints.length>0")
+            w = ints(); assert len(w) == 1, ("a drag made one window per channel", w)
+            assert w[0]["key"] == key(ION_B) and abs(w[0]["a"] - xa) < 0.05 and abs(w[0]["b"] - xb) < 0.05, w
+            assert pg.evaluate(f"{P}._hl") == pg.evaluate(f"{P}._a.sr[{ION_B}].tk"), "the trace that was integrated is highlighted"
+            drag(ION_D, APEX[ION_D] - 0.12, APEX[ION_D] + 0.25); wait_for_js(pg, f"{P}.ints.length>1")
+            assert [i["key"] for i in ints()] == [key(ION_B), key(ION_D)], ints()
+        step("a manual drag on four overlaid SIM ions integrates the trace under the pointer only, highlighted", drag_one_trace)
+        def same_all():
+            reset_man(True); xa, xb = APEX[ION_B] - 0.12, APEX[ION_B] + 0.25
+            drag(ION_B, xa, xb); wait_for_js(pg, f"{P}.ints.length===1")
+            pg.evaluate(f"(()=>{{const p={P},it=p.ints[0],m=intMenuItems(p,{APEX[ION_B]},null,null).find(i=>i.label===I18N.t('int.menu.sameAll'));if(!m)throw new Error('no menu item');m.fn()}})()")
+            wait_for_js(pg, f"{P}.ints.length===4")
+            w = ints(); assert sorted(i["key"] for i in w) == sorted(key(i) for i in range(4)), w
+            assert all(abs(i["a"] - w[0]["a"]) < 1e-6 and abs(i["b"] - w[0]["b"]) < 1e-6 for i in w), ("not the same window", w)
+            assert "other channels" in note(), note()
+            pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length===1")
+        step("the menu action «same window on all channels» copies the window to every channel, one undo step", same_all)
+        def free_panel_all():
+            reset_man(False)                                       # a free panel set to «all traces»: the drag keeps making a window on every trace
+            drag(ION_B, APEX[ION_B] - 0.12, APEX[ION_B] + 0.25); wait_for_js(pg, f"{P}.ints.length>=4")
+            assert sorted(i["key"] for i in ints()) == sorted(key(i) for i in range(4)), ints()
+            pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length===0")
+            pg.evaluate(f"(()=>{{const p={P};p.imode='auto';p.intfFixed=true;draw(p)}})()")
+        step("a drag on a free panel with «all traces» still integrates every trace, one undo step", free_panel_all)
         def parity():
             for i, x, force_ in ((ION_B, APEX[ION_B] + 0.02, False), (ION_C, APEX[ION_B], False), (ION_C, APEX[ION_B], True), (ION_D, APEX[ION_D] - 0.03, False)):
                 pg.evaluate(f"(async()=>{{const s={P}._a.sr[{i}];window.__csv='rt,y\\n'+s.x.map((t,k)=>t+','+s.y[k]).join('\\n');window.__mrm=(s.key&&s.key.startsWith('m|'))||s.tr!=null;window.__c=await QUALITA.click(s.x,s.y,{x},window.__mrm,PK,{str(force_).lower()})}})()")
