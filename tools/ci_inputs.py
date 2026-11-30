@@ -29,6 +29,7 @@ SITE_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|mzlab/|flow/|TP_Mine/|tests_e2e/|tests/golden/|tools/moduli/|docs/schemi/|\.github/workflows/sito-rust\.yml$)"
 )
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+TRAILING = ").,;:'"  # punctuation that follows a path in a message
 SCRIPT = re.compile(r"\b([\w-]+\.(?:py|sh))\b")
 
 
@@ -48,7 +49,7 @@ def literal_paths(text: str, names: list[str]) -> set[str]:
             before = lit[: m.start()]
             if re.search(r"[\w-]/$", before) or re.search(r"[\w-]$", before) or m.group(1).count("../") == 1:
                 continue
-            out.add(f"{m.group(2)}/{m.group(3).rstrip(').,;:\'')}")
+            out.add(m.group(2) + "/" + m.group(3).rstrip(TRAILING))
     return out
 
 
