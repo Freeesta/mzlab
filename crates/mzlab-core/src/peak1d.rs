@@ -260,6 +260,33 @@ pub fn peaks_basis(
     peaks_counted(t, y, smooth_k, min_points, snr_min, max, basis).0
 }
 
+/// The settings of one `peaks_counted` search over a trace.
+struct Search<'a> {
+    t: &'a [f64],
+    y: &'a [f64],
+    smooth_k: usize,
+    min_points: usize,
+    basis: SnrBasis,
+}
+
+impl Search<'_> {
+    /// The best candidate inside the span `lo..hi` with the span (`None`: nothing there). It depends on the span alone, so it is read once per span;
+    /// out of line so the `.wasm` carries one copy of `find_peak_basis` for the three places that ask.
+    #[inline(never)]
+    fn candidate(&self, lo: f64, hi: f64) -> Option<(f64, f64, Found)> {
+        find_peak_basis(
+            self.t,
+            self.y,
+            Some((lo + hi) / 2.0),
+            (hi - lo) / 2.0,
+            self.smooth_k,
+            self.min_points,
+            self.basis,
+        )
+        .map(|f| (lo, hi, f))
+    }
+}
+
 /// `peaks_basis` and the number of spikes skipped: candidates with S/N of at least `snr_min` but fewer than `min_points` points across (a detector
 /// glitch, an electrospray spike). A candidate without the points cuts away only its own extent, so the peaks on its two sides are still found;
 /// one with the points but an S/N under the minimum is the highest of what is left, so the rest of its span is noise and leaves the search with it
@@ -276,19 +303,14 @@ pub fn peaks_counted(
     let (Some(&a), Some(&b)) = (t.first(), t.last()) else {
         return (Vec::new(), 0);
     };
-    // a span with the best candidate inside it (it depends on the span alone, so it is read once); a span with none is dropped
-    let candidate = |lo: f64, hi: f64| {
-        find_peak_basis(
-            t,
-            y,
-            Some((lo + hi) / 2.0),
-            (hi - lo) / 2.0,
-            smooth_k,
-            min_points,
-            basis,
-        )
-        .map(|f| (lo, hi, f))
+    let one = Search {
+        t,
+        y,
+        smooth_k,
+        min_points,
+        basis,
     };
+    let candidate = |lo: f64, hi: f64| one.candidate(lo, hi);
     let (mut spans, mut out, mut skipped) = (Vec::from_iter(candidate(a, b)), Vec::new(), 0);
     while out.len() < max && !spans.is_empty() {
         let mut best = 0;
