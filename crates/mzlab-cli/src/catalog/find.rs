@@ -21,6 +21,10 @@ mod mol_tests;
 #[path = "find_contaminant_tests.rs"]
 mod contaminant_tests;
 
+#[cfg(test)]
+#[path = "find_bulk_tests.rs"]
+mod bulk_tests;
+
 /// How many matches the answer lists at most.
 const TOP: usize = 5;
 
