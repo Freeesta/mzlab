@@ -444,7 +444,6 @@ fn the_state_words_and_shape_gates_of_quant_targets_are_found_from_the_task_and_
         assert!(h.contains(w), "{w} not in the help");
     }
 }
-
 /// The target-list route is found by the words of the loop that missed it (thousands of `peak auto-lr` calls), and `peak auto-lr` points at it.
 #[test]
 fn a_list_of_targets_over_many_files_finds_quant_targets_and_the_looped_command_points_at_it() {
