@@ -93,5 +93,5 @@ def test_wasm_and_cli_give_the_same_channels(work, which):
 def test_the_param_group_millisecond_twin_has_the_channel_of_the_inline_minute_file(work):
     """The twin lists the same channel with the same time range as the inline file (not 1e125, not minutes x 60000), in the CLI and in the .wasm."""
     inline, twin = (json.loads(wasm_channels(work, work / n)) for n in ("srm_inline.mzML", "srm_twin.mzML"))
-    assert [c["id"] for c in twin["channels"]] == [c["id"] for c in inline["channels"]] == ["SRM SIC Q1=300.1 Q3=150.2 CE=20"]
+    assert [c["id"] for c in twin["channels"]] == [c["id"] for c in inline["channels"]] == ["tic", "srm:300.1>150.2"]
     assert twin["channels"] == inline["channels"]
