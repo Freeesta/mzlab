@@ -57,7 +57,7 @@ def wasm_index(work, name):
 
 def cli_index(work, name):
     cache = work / f"cache_{name}"
-    key = json.loads(cli("file", "index", str(work / f"{name}.mzML"), "--cache", str(cache), "--json").stdout)["files"][0]["key"]
+    key = json.loads(cli("file", "index", str(work / f"{name}.mzML"), "--cache", str(cache)).stdout)["files"][0]["key"]
     return (cache / key).read_bytes()
 
 
