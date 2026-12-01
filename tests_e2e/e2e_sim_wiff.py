@@ -375,7 +375,7 @@ try:
             wait_for_js(pg, "MANINT.state().csv.split(',drop,').length === 3", timeout=60000)
             # the same three parts on a second overlaid file: six area labels, none over another, all inside the plot (stacked with a leader when they collide)
             pg.evaluate(INTEG, ["Sample_A", 2, p0 - 0.15, p1 + 0.15, None]); ia = pg.evaluate(f"{P}.ints[{P}.ints.length - 1].id")
-            pg.evaluate(f"(() => {{ const p = {P}; p.ints.find(i => i.id === {ia}).splits = [{t3}, {t3b}]; p.ints.find(i => i.id === {it}).splits = [{t3}, {t3b}]; draw(p); }})()")
+            pg.evaluate(f"(() => {{ const p = {P}; p.ints.find(i => i.id === {ia}).splits = [{t3}, {t3b}]; p.ints.find(i => i.id === {it}).splits = [{t3}, {t3b}]; p.isel = {it}; p.ihov = {ia}; draw(p); }})()")      # overlaid: the selected and the hovered integration are labelled
             wait_for_js(pg, "MANINT.state().csv.split(',drop,').length === 7", timeout=60000)
             wait_for_js(pg, f"{P}._a.lbls.filter(l => l.int && (l.int.id === {it} || l.int.id === {ia})).length === 6", timeout=30000)
             box = pg.evaluate(f"(() => {{ const a = {P}._a, L = a.lbls.filter(l => l.int && (l.int.id === {it} || l.int.id === {ia})); return {{ L: L.map(l => [l.x, l.y, l.w, l.h]), plot: [M.l, M.t, a.W - M.r, a.H - M.b] }}; }})()")
