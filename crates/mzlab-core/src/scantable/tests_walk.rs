@@ -109,3 +109,79 @@ fn find_matches_a_plain_search() {
         }
     }
 }
+
+/// The file `data` with `sep` after every `<spectrum` tag name.
+fn with_sep(data: &[u8], sep: &str) -> Vec<u8> {
+    String::from_utf8(data.to_vec())
+        .unwrap()
+        .replace("<spectrum index", &format!("<spectrum{sep}index"))
+        .into_bytes()
+}
+
+#[test]
+fn a_tag_followed_by_any_xml_white_space_is_walked_as_with_a_space() {
+    let (data, _) = mzml(&[40, 5_000, 64, 300]);
+    let (base, _) = walk(&data);
+    assert_eq!(base.rows.len(), 4);
+    for sep in ["\n", "\t", "\r\n", "\r"] {
+        let (t, _) = walk(&with_sep(&data, sep));
+        assert_eq!(t.rows.len(), 4, "sep {sep:?}");
+        for (a, b) in t.rows.iter().zip(&base.rows) {
+            assert_eq!(
+                (a.level, a.rt, a.end - a.start),
+                (b.level, b.rt, b.end - b.start + sep.len() as u64 - 1),
+                "sep {sep:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_spectrum_list_tag_is_not_a_spectrum() {
+    assert_eq!(
+        find_tag(b"<spectrumList count=\"1\"><spectrum\nid", b"<spectrum"),
+        Some(24)
+    );
+    assert_eq!(find_tag(b"<spectrumList>", b"<spectrum"), None);
+}
+
+/// A virtual file of `size` bytes: blanks, but for the `tail` that closes it.
+struct Sparse {
+    size: u64,
+    tail: Vec<u8>,
+    bytes: u64,
+}
+
+impl ReadAt for Sparse {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+        self.bytes += buf.len() as u64;
+        let t0 = self.size - self.tail.len() as u64;
+        for (i, b) in buf.iter_mut().enumerate() {
+            let p = off + i as u64;
+            *b = if p >= t0 {
+                self.tail[(p - t0) as usize]
+            } else {
+                b' '
+            };
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn a_stale_index_list_offset_is_not_read_to_the_end_of_the_file() {
+    // the offset names byte 0 of a 300 MiB file: the list would be the whole file, so it is refused and the walk is used
+    let size = 300u64 << 20;
+    let mut r = Sparse {
+        size,
+        tail: b"<indexListOffset>0</indexListOffset>".to_vec(),
+        bytes: 0,
+    };
+    let mut src = Source {
+        r: &mut r,
+        size,
+        spare: Vec::new(),
+    };
+    assert!(src.offsets().unwrap().is_none());
+    assert!(r.bytes < 1 << 20, "{} bytes read", r.bytes);
+}
