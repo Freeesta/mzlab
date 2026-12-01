@@ -135,6 +135,6 @@ def test_areas_are_counts_seconds_by_default_and_minutes_on_request(tmp_path):
     m = json.loads(cli("peak", "auto-lr", f, "--area-unit", "min").stdout)
     assert s["peaks"] and len(s["peaks"]) == len(m["peaks"])
     for a, b in zip(s["peaks"], m["peaks"]):
-        for k in ("area", "below", "area_zero"):
+        for k in ("area", "below", "area_zero", "area_signed"):
             assert a[k] == pytest.approx(60 * b[k], rel=1e-12, abs=1e-12), (k, a, b)
-        assert {k: v for k, v in a.items() if k not in ("area", "below", "area_zero")} == {k: v for k, v in b.items() if k not in ("area", "below", "area_zero")}
+        assert {k: v for k, v in a.items() if k not in ("area", "below", "area_zero", "area_signed")} == {k: v for k, v in b.items() if k not in ("area", "below", "area_zero", "area_signed")}
