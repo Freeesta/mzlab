@@ -196,7 +196,7 @@ try:
             pg.evaluate("%s.cv.scrollIntoView({ block: 'center' })" % P); frames(pg, 2)
             b = pg.evaluate("(() => { const b = %s.cv.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()" % P)
             pg.mouse.click(b[0], b[1], button="right"); pg.wait_for_selector("#ctx:not([hidden])")
-            need(pg.locator("#ctx .hsub").count() == 1, "the «Extract ion ›» entry disappeared after the move")
+            need(pg.locator("#ctx .hsub", has_text="Extract ion").count() == 1, "the «Extract ion ›» entry disappeared after the move")   # the 12-row cap of the right-click menu adds a «More panel actions ›» submenu: select the entry by its text
             pg.keyboard.press("Escape")
         step("moving a file in the list does not recolour an ion and keeps the ion list and its menu entry", reorder)
 

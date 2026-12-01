@@ -283,6 +283,24 @@ fn reference_index() -> Option<std::path::PathBuf> {
     ok.then_some(out)
 }
 
+/// A high-resolution table with no window asked keeps the 5 ppm it always had, named in `window`, the bytes the same as with 5 asked.
+fn default_window_is_5_ppm(
+    t: &Aligned,
+    s: &[Sample],
+    open: impl Fn(usize) -> mzlab_core::error::Result<Index<std::fs::File>> + Copy,
+    text: &str,
+) {
+    assert_eq!(
+        text,
+        row::traces(t, s, 1, open, row::look("", 0.0)).unwrap()
+    );
+    let v = parse(text.as_bytes()).unwrap();
+    assert_eq!(
+        v.get("window").unwrap().get("unit").unwrap().str(),
+        Some("ppm")
+    );
+}
+
 #[test]
 fn the_traces_come_from_the_index_of_every_file() {
     let Some(out) = reference_index() else {
@@ -307,12 +325,14 @@ fn the_traces_come_from_the_index_of_every_file() {
         .expect("a feature with an MS2");
     let mut t = one_row(f.mz[i], f.rt[i], (f.left[i], f.right[i]), f.purity[i]);
     let s = &samples()[..1];
-    let text = row::traces(&t, s, 1, open, 5.0).unwrap();
+    let w = row::look("", 5.0);
+    let text = row::traces(&t, s, 1, open, w).unwrap();
     assert_eq!(
         text,
-        row::traces(&t, s, 1, open, 5.0).unwrap(),
+        row::traces(&t, s, 1, open, w).unwrap(),
         "canonical JSON"
     );
+    default_window_is_5_ppm(&t, s, open, &text);
     let v = parse(text.as_bytes()).unwrap();
     assert_eq!(v.get("schema").unwrap().str(), Some("row_traces/2"));
     let xic = v.get("xic").unwrap().at(0).unwrap();
@@ -345,13 +365,13 @@ fn the_traces_come_from_the_index_of_every_file() {
     );
     // no MS2 file: no MS2
     t.meta.ms2_file[0] = NO_FILE;
-    assert!(parse(row::traces(&t, s, 1, open, 5.0).unwrap().as_bytes())
+    assert!(parse(row::traces(&t, s, 1, open, w).unwrap().as_bytes())
         .unwrap()
         .get("ms2")
         .unwrap()
         .is_null());
     assert_eq!(
-        row::traces(&t, s, 2, open, 5.0).unwrap_err().key,
+        row::traces(&t, s, 2, open, w).unwrap_err().key,
         "error.rowNotFound"
     );
     let _ = std::fs::remove_dir_all(&out);

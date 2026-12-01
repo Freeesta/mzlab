@@ -83,7 +83,8 @@ pub fn variant(fs: &mut FileSet) -> bool {
     let bytes = fs.testa(i, start as usize + VARIANT_SCANS * n);
     bytes.get(start as usize..).is_some_and(|rest| {
         rest.chunks_exact(n)
-            .map(|r| crate::agilent::scan::record(&layout, r))
+            .enumerate()
+            .map(|(k, r)| crate::agilent::scan::record(&layout, k, r))
             .filter(|r| r.points > 0)
             .any(|r| {
                 r.uncompressed.is_some_and(|u| u != r.bytes)

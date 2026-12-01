@@ -45,9 +45,15 @@ mod edit_end;
 #[cfg(feature = "check")]
 mod edit_group;
 #[cfg(feature = "check")]
+mod edit_ids;
+#[cfg(feature = "check")]
 mod edit_op;
 #[cfg(feature = "check")]
 mod edit_set;
+#[cfg(feature = "check")]
+mod edit_sprout;
+#[cfg(feature = "check")]
+mod edit_xy;
 pub mod fragmenter;
 pub mod fragments;
 pub mod graph;

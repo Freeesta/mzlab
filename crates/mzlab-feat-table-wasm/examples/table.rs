@@ -21,6 +21,11 @@ fn entry(table: &[u8], size: u64) -> String {
         .expect("entry")
 }
 
+/// The row of `row.json` and `row_traces.json`: MZLAB_ROW_ID, default 3. Their window is 0, the one of the table, as `table row --traces` takes without `--ppm`.
+fn row_id() -> u32 {
+    std::env::var("MZLAB_ROW_ID").map_or(3, |v| v.parse().expect("MZLAB_ROW_ID"))
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let (out, table, samples) = (
@@ -89,11 +94,11 @@ fn main() {
     put("entry.json", entry(&table, size));
     put(
         "row.json",
-        core::row_json(&mut r(), size, &samples, 3).expect("row"),
+        core::row_json(&mut r(), size, &samples, row_id()).expect("row"),
     );
     put(
         "row_traces.json",
-        core::row_traces_json(&mut r(), size, &samples, 3, 5.0, open).expect("traces"),
+        core::row_traces_json(&mut r(), size, &samples, row_id(), 0.0, open).expect("traces"),
     );
     for (name, text) in sets(&table, size, &samples, open) {
         put(name, text);
@@ -113,7 +118,7 @@ fn sets(
     ];
     ids.into_iter()
         .map(|(name, ids)| {
-            let text = core::row_traces_set_text(&mut Slice(table), size, samples, &ids, 5.0, open)
+            let text = core::row_traces_set_text(&mut Slice(table), size, samples, &ids, 0.0, open)
                 .expect("set");
             (name, text)
         })

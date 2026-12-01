@@ -232,6 +232,25 @@ fn the_rows_without_rt_get_the_peaks_of_their_channel_sorted_by_area() {
 }
 
 #[test]
+fn a_one_point_spike_does_not_hide_the_candidates_of_its_channel() {
+    let mut spiked = sim(1);
+    // a detector glitch above both isomers of 237.1, between the two peaks
+    spiked[0].y[150] += 1.0e6;
+    let s = vec![("s1.mzML".to_string(), spiked)];
+    let text = channels_text(&params("candidates"), TABLE, &s).unwrap();
+    let rts: Vec<f64> = text
+        .lines()
+        .skip(1)
+        .map(|l| l.split(',').nth(8).unwrap().parse().unwrap())
+        .collect();
+    assert_eq!(rts.len(), 2, "{text}");
+    assert!(
+        (rts[0] - 2.5).abs() < 0.03 && (rts[1] - 4.0).abs() < 0.03,
+        "{text}"
+    );
+}
+
+#[test]
 fn an_empty_table_or_files_without_channels_are_refused() {
     let e = channels_text(&params("peaks"), "name;q1\n", &samples()).unwrap_err();
     assert_eq!(e.key, "err.transitions.empty");
