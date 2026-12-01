@@ -2,7 +2,6 @@
 //! rounding). Errors carry the i18n keys that Python's `UserError` carries.
 
 use crate::error::{Error, Result};
-use crate::formula_any::mono_any;
 use crate::json::{round, Out};
 use crate::nominal::nominal_mass;
 
@@ -78,6 +77,11 @@ fn add(f: &mut Formula, el: &str, n: u64) {
 
 /// Fix the capitals of a formula typed in lower case ('c9h10cl2n2o' -> 'C9H10Cl2N2O').
 pub fn normalize_formula(s: &str) -> String {
+    normalize_with(s, &|e| mass_of(e).is_some())
+}
+
+/// `normalize_formula` with another test for "these two letters are one element" (`formula_any`).
+pub(crate) fn normalize_with(s: &str, known: &dyn Fn(&str) -> bool) -> String {
     let c: Vec<char> = s.chars().filter(|c| !c.is_whitespace()).collect();
     let mut out = String::new();
     let mut i = 0;
@@ -88,7 +92,7 @@ pub fn normalize_formula(s: &str) -> String {
             out.push(ch);
             i += 1;
         } else if let (true, Some(n)) = (ch.is_uppercase(), nx) {
-            if n.is_lowercase() && mono_any(&pair(ch, n)).is_some() {
+            if n.is_lowercase() && known(&pair(ch, n)) {
                 out.push(ch);
                 out.push(n);
                 i += 2;
@@ -128,33 +132,7 @@ fn num_at(c: &[char], i: &mut usize) -> Option<u64> {
     })
 }
 
-/// Lenient element counts of a formula text, for reading what other tools wrote (`C9H10N2O` and `N2OC9H10` are equal).
-/// Anything that is not an element symbol (charge signs, brackets, spaces) is skipped, a missing or unreadable count (too many
-/// digits for `u64`) is 1, repeated symbols add up, and symbols are not checked against the element table.
-pub fn parse_formula_lenient(s: &str) -> std::collections::BTreeMap<String, u64> {
-    let b = s.as_bytes();
-    let mut d = std::collections::BTreeMap::new();
-    let mut i = 0;
-    while i < b.len() {
-        if !b[i].is_ascii_uppercase() {
-            i += 1;
-            continue;
-        }
-        let mut j = i + 1;
-        if j < b.len() && b[j].is_ascii_lowercase() {
-            j += 1;
-        }
-        let k = j;
-        while j < b.len() && b[j].is_ascii_digit() {
-            j += 1;
-        }
-        let n = s[k..j].parse().unwrap_or(1);
-        let c = d.entry(s[i..k].to_string()).or_insert(0u64);
-        *c = c.saturating_add(n);
-        i = j;
-    }
-    d
-}
+pub use crate::formula_any::parse_formula_lenient;
 
 /// A term of a delta: `parse_formula`, plus «2D» -> D2 (a count before deuterium only; «2O» stays unreadable, as in the Python reference).
 pub fn parse_term(s: &str) -> Result<Formula> {
@@ -170,7 +148,11 @@ pub fn parse_term(s: &str) -> Result<Formula> {
 
 /// 'C15H12N2O' -> [("C",15),("H",12),("N",2),("O",1)]. Parentheses are allowed: 'C(OH)2'.
 pub fn parse_formula(s: &str) -> Result<Formula> {
-    let s = normalize_formula(s);
+    parse_with(s, &|e| mass_of(e).is_some())
+}
+
+pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formula> {
+    let s = normalize_with(s, known);
     if s.is_empty() {
         return Err(Error::new("err.formula.empty"));
     }
@@ -187,7 +169,7 @@ pub fn parse_formula(s: &str) -> Result<Formula> {
                 i += 1;
             }
             let n = num_at(&c, &mut i).unwrap_or(1);
-            if mono_any(&el).is_none() {
+            if !known(&el) {
                 return Err(Error::new("err.formula.element")
                     .with("element", el)
                     .with("formula", &s));
@@ -266,7 +248,7 @@ pub fn round_half_up(x: f64, digits: usize) -> f64 {
 pub fn mass(f: &Formula) -> f64 {
     crate::pysum::pysum(
         f.iter()
-            .map(|(e, n)| mono_any(e).unwrap_or(0.0) * *n as f64),
+            .map(|(e, n)| crate::formula_any::mono_any(e).unwrap_or(0.0) * *n as f64),
     )
 }
 
@@ -429,7 +411,7 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
         (formula.to_string(), None)
     };
     // an unreadable head keeps the text and the shift in the error: the page may read the head as a name of the contaminant lists
-    let f = parse_formula(&text).map_err(|e| match offset {
+    let f = crate::formula_any::parse_formula_any(&text).map_err(|e| match offset {
         Some(d) => e.with("head", &text).with("offset", d),
         None => e,
     })?;

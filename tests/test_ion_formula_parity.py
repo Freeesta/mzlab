@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
 CI = bool(os.environ.get("GITHUB_ACTIONS"))
 pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
-FORMULAS = ["Zn(HCOO)(CH3CN)2", "zn(hcoo)(ch3cn)2", "C9H8O4", "Fe(CO)5"]
+FORMULAS = ["Zn(HCOO)(CH3CN)2", "zn(hcoo)(ch3cn)2", "C9H8O4", "Mg(HCOO)2"]
 
 
 def test_the_tools_are_there_in_ci():
