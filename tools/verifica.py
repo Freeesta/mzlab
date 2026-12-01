@@ -157,9 +157,8 @@ def codice(results) -> None:
         results.append((name, "FAIL" if p.returncode else "OK", time.time() - t0, out.strip().splitlines()[:6] if p.returncode else []))
 
 
-def known_reds() -> dict[str, str]:
-    """tools/noti_rossi.txt: `name | reason` per line, `#` comments. A FAIL of one of these is reported as NOTO (not blocking)."""
-    f = ROOT / "tools" / "noti_rossi.txt"
+def read_list(f: Path) -> dict[str, str]:
+    """`name | rest` per line of a list file, `#` comments."""
     out: dict[str, str] = {}
     if f.exists():
         for l in f.read_text(encoding="utf-8").splitlines():
@@ -169,11 +168,25 @@ def known_reds() -> dict[str, str]:
     return out
 
 
+def known_reds() -> dict[str, str]:
+    """tools/noti_rossi.txt: `name | browser | first failure line (a fragment) | reason` per line. Only that failure on that browser is NOTO."""
+    return read_list(ROOT / "tools" / "noti_rossi.txt")
+
+
+def is_known(name: str, notes: list[str], known: dict[str, str], browser: str) -> bool:
+    """A FAIL is a known red only when the browser is the listed one and the first failure line holds the recorded fragment; any other failure of the same script is red."""
+    if name not in known or not notes or notes[0].startswith(("TIMEOUT budget", "NUOVO")):
+        return False
+    b, _, rest = (x.strip() for x in known[name].partition("|"))
+    frag = rest.partition("|")[0].strip()
+    return b == browser and bool(frag) and frag in notes[0]
+
+
 KNOWN_GREEN_ROUNDS = 3
 
 
 def known_greens(results, known: dict[str, str]):
-    """A line of noti_rossi.txt whose e2e passes for NOTI_VERDI_GIRI runs in a row becomes a FAIL until the line is removed (streaks in .verifica/noti_verdi.json)."""
+    """A line of noti_rossi.txt whose e2e passes for KNOWN_GREEN_ROUNDS runs in a row becomes a FAIL until the line is removed (streaks in .verifica/noti_verdi.json: a local file, CI does not restore it)."""
     f = OUT / "noti_verdi.json"
     try:
         series = json.loads(f.read_text(encoding="utf-8"))
@@ -299,6 +312,31 @@ def judge(out: str, rc: int) -> list[str]:
     return probs
 
 
+SKIP_LINE = re.compile(r"""^\(?\s*(?:['"][^'"]*['"],\s*)?['"]?SKIP\b""")
+
+
+def judge_state(out: str, rc: int) -> tuple[str, list[str]]:
+    """Three states of an e2e output: FAIL (problems of judge()), SKIP (a line starts with SKIP: the script did not run its checks, the lines are the reasons) or OK."""
+    probs = judge(out, rc)
+    if probs:
+        return "FAIL", probs
+    why = [l.strip()[:200] for l in out.splitlines() if SKIP_LINE.match(l.strip())]
+    return ("SKIP", why) if why else ("OK", [])
+
+
+def allowed_skips() -> dict[str, str]:
+    """tools/skip_ammessi.txt: `name | reason` per line, `#` comments: the e2e that may SKIP in CI (private data, .dam files)."""
+    return read_list(ROOT / "tools" / "skip_ammessi.txt")
+
+
+def ci_skips(results: list, allowed: dict[str, str], ci: bool) -> list:
+    """In CI (GITHUB_ACTIONS) an e2e SKIP outside the allow-list is a FAIL, "no browser" included: a script that did not run its checks is never green."""
+    if not ci:
+        return results
+    return [(n, "FAIL", dt, [f"SKIP in CI, not in tools/skip_ammessi.txt: {notes[0] if notes else '?'}"] + notes[1:])
+            if st == "SKIP" and n.startswith("e2e") and n not in allowed else (n, st, dt, notes) for n, st, dt, notes in results]
+
+
 CORE_JS = ("explore.js", "pannelli.js", "grafici.js", "picchi.js", "eventi.js")       # explore.js split by topic, in the order of index.html
 
 
@@ -352,7 +390,7 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         keep = set(parte_di(names, *parte, plain=plain))
         names = [n for n in names if n in keep]
     if not browser_ok():
-        results.append(("e2e", "SKIP", 0, ["Playwright/Chromium not available: python3 tools/verifica.py --setup"])); return
+        results.append(("e2e (no browser)", "SKIP", 0, ["no browser: Playwright/Chromium not available (python3 tools/verifica.py --setup); every e2e was dropped"])); return
     mz, src = data_dir()
     dam = dam_file()
     env = dict(os.environ, MZLAB_MZML=str(mz), QQQ_MZML=str(mz), PYTHONUNBUFFERED="1", RUSTUP_AUTO_INSTALL="0")  # tools/prepara_sito.py installs the toolchain once; a test may not
@@ -373,11 +411,11 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
     env_sint = dict(env, MZLAB_MZML=str(sintetici()), QQQ_MZML=str(sintetici())) if src == "veri" and any(con_golden(n) for n in names) else env
     def one(n):
         rc, out, dt = sh([sys.executable, str(E2E / f"{n}.py")], LOG / f"{n}.log", cap_of(n, timeout), env=env_sint if con_golden(n) else env, cwd=ROOT)
-        probs = [NOT_RUN] if out.startswith(NOT_RUN) else judge(out, rc)
+        state, probs = ("FAIL", [NOT_RUN]) if out.startswith(NOT_RUN) else judge_state(out, rc)
         probs = [x for x in probs if x.startswith(CUT)] + [x for x in probs if not x.startswith(CUT)]      # the mark of a cut test comes first
         if PROGRESS:
-            print(f"[{time.time() - T0:5.0f} s] {'FAIL' if probs else 'OK  '} {n} ({dt:.0f} s)", file=sys.stderr, flush=True)      # a hang shows in the CI log
-        return (n, "FAIL" if probs else "OK", dt, probs[:4])
+            print(f"[{time.time() - T0:5.0f} s] {state:4} {n} ({dt:.0f} s)", file=sys.stderr, flush=True)      # a hang shows in the CI log
+        return (n, state, dt, probs[:4])
     if todo:           # the page the tests open is the built site with the Rust engine (tests_e2e/lib.py Run)
         rc, _out, dt = sh([sys.executable, str(ROOT / "tools" / "prepara_sito.py")], LOG / "prepara_sito.log", 3600, env=env)   # cold cache: engine, libraries, 9 reader families
         if rc:
@@ -466,7 +504,8 @@ def main() -> None:
             e2e(results, only, a.timeout, "", a.parallel, parte, a.site_ready, plain=a.smoke)
     known = known_reds()
     extra = known_greens(results, known)
-    results = [(n, "NOTO", dt, ["known: " + known[n]] + notes[:1]) if st == "FAIL" and n in known and not (notes and notes[0].startswith("TIMEOUT budget")) else
+    results = ci_skips(results, allowed_skips(), bool(os.environ.get("GITHUB_ACTIONS")))
+    results = [(n, "NOTO", dt, ["known: " + known[n]] + notes[:1]) if st == "FAIL" and is_known(n, notes, known, browser_name()) else
                (n, "FAIL", dt, (["NUOVO"] if n.startswith("e2e") else []) + notes) if st == "FAIL" else (n, st, dt, notes)
                for n, st, dt, notes in results] + extra
     fails = [r for r in results if r[1] == "FAIL"]
@@ -474,6 +513,9 @@ def main() -> None:
              + ("TUTTO OK" if not fails else f"{len(fails)} FAIL"), ""]
     for name, st, dt, notes in results:
         lines.append(f"- {st:4} {name}" + (f" ({dt:.0f} s)" if dt else "") + (": " + " | ".join(notes) if notes and (st != "OK" or name.startswith("prova_hr")) else ""))
+    skips = [r for r in results if r[1] == "SKIP" and r[0].startswith("e2e")]
+    if skips:      # a script that did not run its checks is not a pass: counted apart, with the reason
+        lines += ["", f"SKIP: {len(skips)} e2e did not run their checks (not counted as OK): " + ", ".join(f"{r[0]} ({(r[3] or ['?'])[0][:60]})" for r in skips)]
     timed = sorted((r for r in results if r[0].startswith("e2e") and r[1] in ("OK", "FAIL") and r[2]), key=lambda r: -r[2])[:5]
     if timed:
         lines += ["", "The 5 slowest e2e: " + ", ".join(f"{r[0]} {r[2]:.0f} s" for r in timed)]
