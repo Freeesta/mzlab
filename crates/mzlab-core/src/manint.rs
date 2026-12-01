@@ -63,6 +63,7 @@ struct Row {
     area: f64,
     height: f64,
     snr: Option<f64>,
+    eng_sn: Option<f64>, // the `sn` an `--auto` window carries
     base: &'static str,
     /// A part of a window split at its valleys, with its Hp/Hv.
     drop: bool,
@@ -327,6 +328,7 @@ fn measure(
             area,
             height,
             snr: snr_of(tr, a, b),
+            eng_sn: w.get("sn").and_then(Value::f64).filter(|v| v.is_finite()),
             base: base.name(),
             drop,
             pv,
@@ -463,7 +465,7 @@ pub use ions::{choices_text, IONS_HEAD};
 #[cfg(test)]
 #[path = "manint_ions_tests.rs"]
 mod ions_tests;
-pub use fig::{FIG_HEAD, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
+pub use fig::{DEFINITIONS_JSON, FIG_HEAD, NEGATIVE_AREA, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
 #[path = "manint_fig.rs"]
 mod fig;
 use fig::Cols;

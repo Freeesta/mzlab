@@ -187,7 +187,7 @@ fn the_state_column_is_the_engine_word_and_the_help_names_it() {
     assert_eq!(out, want);
     let (head, row) = (want.lines().next().unwrap(), want.lines().nth(1).unwrap());
     assert!(head.ends_with(mzlab_core::manint::STATE_HEAD), "{head}");
-    assert!(row.ends_with(",forced"), "{row}");
+    assert!(row.ends_with(",forced,"), "{row}");
     assert!(crate::manual_table_cmd::help().contains("state"));
     let _ = std::fs::remove_dir_all(&d);
 }
