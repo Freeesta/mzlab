@@ -224,7 +224,7 @@ function draw() {
   /** A row shows its integration on the chart (click, Enter or Space); its X deletes it. @param {Element} b */
   const show = b => { const rec = recOf(body[Number(/** @type {HTMLElement} */ (b).dataset.go)], head); if (rec) { G.reveal(rec.p); G.draw(rec.p); } };
   el.querySelectorAll("tr[data-go]").forEach(b => {
-    const hv = (/** @type {boolean} */ on) => { const rec = recOf(body[Number(/** @type {HTMLElement} */ (b).dataset.go)], head); if (rec && G.AREALBL) G.AREALBL.hov(rec.p, on ? rec.it.id : null); };
+    const hv = (/** @type {boolean} */ on) => { const rec = recOf(body[Number(/** @type {HTMLElement} */ (b).dataset.go)], head); if (rec && typeof AREALBL !== "undefined") AREALBL.hov(rec.p, on ? rec.it.id : null); };
     for (const [ev, on] of /** @type {[string, boolean][]} */ ([["pointerenter", true], ["pointerleave", false], ["focus", true], ["blur", false]])) b.addEventListener(ev, () => hv(on));
     b.addEventListener("click", e => { if (!/** @type {Element} */ (e.target).closest("button, input")) show(b); });
     b.addEventListener("keydown", e => { const k = /** @type {KeyboardEvent} */ (e); if (k.target === b && (k.key === "Enter" || k.key === " ")) { k.preventDefault(); show(b); } });

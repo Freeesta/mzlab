@@ -51,7 +51,7 @@ try:
             pg.hover("body", position={"x": 2, "y": 2}); wait_for_js(pg, f"{P}.ihov == null", timeout=30000)
         step("the pointer over a table row labels its integration", row)
         def key():
-            n0 = pg.evaluate(f"{P}.ints.length"); pg.evaluate(f"(() => {{ const p = {P}; p.ints.length = 0; p.isel = null; draw(p); p.cv.focus(); }})()")
+            n0 = pg.evaluate(f"{P}.ints.length"); pg.evaluate(f"(() => {{ const p = {P}; p.ints.length = 0; p.isel = null; p.cur = {PK[1][0][0]}; draw(p); p.cv.focus(); }})()")
             wait_for_js(pg, f"{P}.ints.length === 0", timeout=30000)
             b = pg.evaluate(f"(() => {{ const r = {P}.cv.getBoundingClientRect(); return [r.x + {P}._a.X({PK[1][0][0]}), r.y + M.t + 60]; }})()"); pg.mouse.move(*b); frames(pg, 2)
             pg.keyboard.press("Shift+I")
