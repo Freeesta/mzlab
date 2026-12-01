@@ -159,7 +159,6 @@ impl Ed {
         self.atom_fields(op, id)
     }
 
-
     pub(super) fn mark(&mut self, op: &Op, a: u32, b: u32, w: Option<i8>) {
         if let Some(w) = w {
             self.wedges.retain(|x| !(same(&(x.0, x.1, 0), a, b)));
@@ -190,7 +189,6 @@ impl Ed {
         self.mark(op, a, b, w);
         Ok(())
     }
-
 
     #[inline(never)]
     fn remove(&mut self, op: &Op) -> Result<()> {
