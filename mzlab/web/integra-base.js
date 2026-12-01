@@ -5,7 +5,7 @@
 const IB_MODE = { zero: 1, line: 2, edges: 3 }, IB_C = new WeakMap();           // the engine's answer per record (never saved: sessions and undo keep only bm/bl)
 // the sum of the samples of the window is in the key: a trace that changes under the record (background correction) is measured again
 const ibSum = (s, it) => { let t = 0; for (let i = nearIdx(s.x, Math.min(it.a, it.b)) - 1, e = nearIdx(s.x, Math.max(it.a, it.b)) + 1; i <= e; i++) if (i >= 0 && i < s.y.length) t += s.y[i]; return t; };
-const ibKey = (s, it) => [s.key, s.x.length, s.y[0], s.y[s.y.length - 1], ibSum(s, it), it.a, it.b, it.bm, (it.bl || []).join(), ibDips(s, it) ? it.base.join() : ""].join("|");
+const ibKey = (s, it) => [s.key, s.x.length, s.y[0], s.y[s.y.length - 1], ibSum(s, it), it.a, it.b, it.bm, (it.bl || []).join(), ibOnBase(s, it) ? it.base.join() : ""].join("|");
 // the measure of the record; until the engine answers: the previous one, or nothing (wait), then the panel is drawn again
 function ibArea(p, s, it) {
   ibFloor(it);
@@ -13,8 +13,8 @@ function ibArea(p, s, it) {
   if (c && c.k === k) return c.r;
   const r = c ? { ...c.r, wait: true } : { area: NaN, below: NaN, height: 0, rt: (it.a + it.b) / 2, wait: true };
   IB_C.set(it, { k, r });
-  const dips = ibDips(s, it);
-  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, it.a, it.b, dips ? 2 : IB_MODE[it.bm || "edges"], dips || it.bm === "line" ? ibBl(it) : []).then(t => {
+  const onBase = ibOnBase(s, it);
+  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, it.a, it.b, onBase ? 2 : IB_MODE[it.bm || "edges"], onBase || it.bm === "line" ? ibBl(it) : []).then(t => {
     const e = IB_C.get(it); if (!e || e.k !== k) return;
     const v = t ? JSON.parse(t) : null;
     e.r = v ? { area: v.area, below: v.below, height: v.height, rt: v.rt, clamped: v.clamped || 0, line: v.line } : { area: NaN, below: NaN, height: 0, rt: r.rt, clamped: 0 };
@@ -32,20 +32,25 @@ const ibFloor = (/** @type {Record<string, any>} */ it) => {
   if (it.my) for (const e of ["a", "b"]) if (e in it.my && !(it.my[e] >= 0)) { it.my[e] = 0; moved = true; }
   return moved;
 };
-// a record of the line between the edges (`base`: HR automatic, still valid after an edge is dragged) that the dragged window now runs past, where the line would go below
-// zero: it is measured (QUALITA.peakArea) and drawn as the line, held at 0 there; inside its two points nothing changes, and a record without a `base` has no such case
-const ibDips = (s, it) => {
-  if (it.zero || !it.base || (it.bm && it.bm !== "edges")) return false;
-  const lo = s.x[nearIdx(s.x, Math.min(it.a, it.b))], hi = s.x[nearIdx(s.x, Math.max(it.a, it.b))];
-  return ibHeld(it.base, lo) !== ibRaw(it.base, lo) || ibHeld(it.base, hi) !== ibRaw(it.base, hi);
-};
 const ibBl = (it) => (it.bm === "line" ? it.bl : it.base);
+// a record measured as the line on its `base` (the automatic HR line, still valid after an edge is dragged, held at 0 where it would dip): one with a `base` and no `bm` (an earlier session) or `edges`
+const ibOnBase = (s, it) => !it.zero && !!it.base && (!it.bm || it.bm === "edges");
 // the line between the edges is the engine's own (`line` of its answer); 0 until it answers
-const ibLine = (it, t, s) => { if (it.bm === "line") return ibHeld(it.bl, t); if (s && ibDips(s, it)) return ibHeld(it.base, t); const c = IB_C.get(it); return c && c.r.line ? ibRaw(c.r.line, t) : 0; };
-// a record the engine measures: all but a zero:true one and an HR automatic one inside its two points (it stays integ() on its `base`)
-const ibOwn = (s, it) => (!!it.bm && it.bm !== "edges") || ibDips(s, it) || (!it.zero && !it.base);
-// the base of an `edges` record at t as its anchors and polygon show it (held at 0 where it dips)
-const ibEdgeAt = (s, it, t) => (ibDips(s, it) ? ibHeld(it.base, t) : ibRaw(it.base, t));
+const ibLine = (it, t, s) => { if (it.bm === "line") return ibHeld(it.bl, t); if (s && ibOnBase(s, it)) return ibHeld(it.base, t); const c = IB_C.get(it); return c && c.r.line ? ibRaw(c.r.line, t) : 0; };
+// the engine measures every record but a zero:true one (the manual window, integra-zero.js)
+const ibOwn = (s, it) => !it.zero;
+// the base of a record with a `base` at t as its anchors and polygon show it (held at 0 where it dips)
+const ibEdgeAt = (s, it, t) => ibHeld(it.base, t);
+// the end means of the line between the edges are the engine's: peak_area mode 3 on one sample (a == b) answers `line` = [t, mean, t, mean]; asked once per sample, kept with the trace,
+// and the panels are drawn again when it answers. null until then: a handle waits, it never takes a value of its own
+const IB_EM = new WeakMap();
+function ibEnd(s, t) {
+  const i = nearIdx(s.x, t); let m = IB_EM.get(s.y); if (!m) IB_EM.set(s.y, m = new Map());
+  if (m.has(i)) return m.get(i);
+  m.set(i, null);
+  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, s.x[i], s.x[i], 3, []).then(r => { const v = r ? JSON.parse(r) : null; if (v) { m.set(i, v.line[1]); (window.E ? E.panels || [] : []).forEach(q => { if (q._a) draw(q); }); } });
+  return null;
+}
 // the part under the line: diagonal hatching in the colour of the trace (a pattern, not only a colour)
 function ibHatch(g, col) {
   const c = document.createElement("canvas"); c.width = c.height = 8; const h = c.getContext("2d");
@@ -109,7 +114,7 @@ function ibButton(p) {
 // the dialog of one integration (key B or «Baseline…» in the menu): the mode, the two points by number, a level
 function ibOpen(p, it) {
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key); if (!s) return;
-  const bl = it.bl || edgeLine(s, it.a, it.b, it.base), m = it.bm || "edges";
+  const bl = it.bl || INTBASE.line(s, it), m = it.bm || "edges";
   const opt = k => `<label class="ib-opt"><input type="radio" name="ib-m" value="${k}"${m === k ? " checked" : ""}> ${I18N.t("int.base." + k)}</label>`;
   const num = (k, i) => `<label class="pk-row"><span>${I18N.t("int.base." + k)}</span><input data-ib="${i}" value="${+bl[i].toPrecision(6)}" inputmode="decimal"></label>`;
   big(I18N.t("int.base.title"), `<div class="ib-dlg"><div class="muted sm pk-intro">${I18N.t("int.base.intro")}</div>
@@ -145,4 +150,10 @@ function ibOpen(p, it) {
 }
 /** Area (counts x s), height, apex RT and `line` = [t0, y0, t1, y1] of a..b against the line between its edges: the engine's `edges_measure`, the bytes of `peak table`; null without the engine. */
 async function edgesOf(s, a, b) { const t = window.QUALITA ? await QUALITA.peakArea(s.x, s.y, a, b, 3, []) : null; return t ? JSON.parse(t) : null; }
-const INTBASE = { edgesOf, own: ibOwn, area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, dips: ibDips, edgeAt: ibEdgeAt };
+// [t0, y0, t1, y1] of the line between the edges of a window: the HR record's own line held at 0, else the engine's end means (0 on a sample it has not answered for yet; the next drawing has them)
+function ibEdgeLine(s, it) {
+  const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b)), y = i => (it.base ? ibHeld(it.base, s.x[i]) : ibEnd(s, s.x[i]) ?? 0);
+  return [s.x[i0], y(i0), s.x[i1], y(i1)];
+}
+const ibLineOf = (s, it) => { const c = IB_C.get(it); return c && c.r.line && !it.base ? c.r.line : ibEdgeLine(s, it); };
+const INTBASE = { edgesOf, endAt: ibEnd, edgeLine: ibEdgeLine, line: ibLineOf, own: ibOwn, area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, onBase: ibOnBase, edgeAt: ibEdgeAt };

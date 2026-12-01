@@ -429,16 +429,8 @@ async function drawLines(p) {
   for (const it of cas ? [] : window.SEGUE ? SEGUE.all(p, sr) : p.ints) {          // integrations: filled area + draggable bars, or two anchors on SIM/MRM (not in the waterfall view); a SIM/MRM window also follows the sample shown (integra-segue.js)
     const s = sr.find(q => q.key === it.key); if (!s) continue;
     const nz = noiseZone(p, it); if (nz && !p._exp) { g.fillStyle = "rgba(120,120,120,.18)"; const xa = Math.max(X(nz[0]), M.l), xb = Math.min(X(nz[1]), W - M.r); if (xb > xa) g.fillRect(xa, M.t, xb - xa, H - M.t - M.b); }       // noise stretch (for S/N)
-    if (it.snap) snapBase(s, it); const own = typeof INTBASE !== "undefined" && INTBASE.own(s, it), r = it.none ? SEGUE.none(it) : own ? INTBASE.area(p, s, it) : integ(s, it.a, it.b, it.base, !!it.zero); Object.assign(it, { area: r.area, height: r.height, rt: r.rt, below: r.below, clamped: own ? r.clamped || 0 : 0, corr: corrText(p) }); const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b));
-    if (it.none) { /* a follower with no points of this sample: only its bars and «A = —» */ } else if (own) INTBASE.paint(g, X, Y, U, s, it, it.id === p.isel && !p._exp); else if (it.zero) INTZERO.draw(g, X, Y, U, s, it, it.id === p.isel && !p._exp); else if (i1 > i0) {          // manual window: trace between the bars down to zero
-      const chosen = it.id === p.isel && !p._exp;                      // the selected peak: stronger fill and outline
-      g.globalAlpha = chosen ? 0.5 : 0.28; g.fillStyle = s.color; g.beginPath(); g.moveTo(X(s.x[i0]), Y(U(s, s.ys[i0])));
-      for (let j = i0; j <= i1; j++) g.lineTo(X(s.x[j]), Y(U(s, s.ys[j])));
-      const b0 = Y(U(s, it.base ? baseAt(it.base, s.x[i0]) : edge3(s.y, i0))), b1 = Y(U(s, it.base ? baseAt(it.base, s.x[i1]) : edge3(s.y, i1)));   // HR automatic: its own baseline
-      g.lineTo(X(s.x[i1]), b1); g.lineTo(X(s.x[i0]), b0); g.closePath(); g.fill(); g.globalAlpha = 1;
-      if (chosen) { g.strokeStyle = s.color; g.lineWidth = 2.5; g.stroke(); }
-      g.strokeStyle = s.color; g.lineWidth = 1; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(X(s.x[i0]), b0); g.lineTo(X(s.x[i1]), b1); g.stroke(); g.setLineDash([]);
-    }
+    if (it.snap) snapBase(s, it); const own = typeof INTBASE !== "undefined" && INTBASE.own(s, it), r = it.none ? SEGUE.none(it) : own ? INTBASE.area(p, s, it) : INTZERO.area(s, it.a, it.b); Object.assign(it, { area: r.area, height: r.height, rt: r.rt, below: r.below, clamped: own ? r.clamped || 0 : 0, corr: corrText(p) }); const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b));
+    if (it.none) { /* a follower with no points of this sample: only its bars and «A = —» */ } else if (own) INTBASE.paint(g, X, Y, U, s, it, it.id === p.isel && !p._exp); else if (it.zero) INTZERO.draw(g, X, Y, U, s, it, it.id === p.isel && !p._exp);   // manual window (zero:true): the trace between the bars down to zero
     g.strokeStyle = s.color; g.lineWidth = 2.2;
     if (ESP.mrm(p)) { if (it.fol && window.SEGUE) SEGUE.dots(g, X, Y, U, s, it); if (it.splits && window.INTVALLI && !it.fol) INTVALLI.paint(p, g, X, Y, U, s, it); } else for (const e of ["a", "b"]) { const px = X(it.zero ? INTZERO.clamp(s, it[e]) : s.x[nearIdx(s.x, it[e])]); g.beginPath(); g.moveTo(px, M.t + 10); g.lineTo(px, H - M.b); g.stroke(); g.fillStyle = s.color; g.fillRect(px - 4, M.t, 8, 12); }      // SIM/MRM: no bars, the two anchors are buttons (integra-estremi.js); a follower gets two dashed rings
     AREALBL.draw(p, g, X, Y, U, s, it, r, sr);

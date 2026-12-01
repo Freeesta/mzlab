@@ -9,12 +9,13 @@ const EPS = 1e-6;
 const lo = (/** @type {Bag} */ it) => (it.a <= it.b ? "a" : "b");
 // the time an end is drawn at (the manual window keeps its exact bar times) and the baseline there, in counts of the trace
 const shown = (/** @type {Bag} */ s, /** @type {Bag} */ it, /** @type {string} */ e) => (it.zero && typeof INTZERO !== "undefined" ? INTZERO.clamp(s, it[e]) : s.x[nearIdx(s.x, it[e])]);
+const endY = (/** @type {Bag} */ s, /** @type {number} */ t) => (typeof INTBASE !== "undefined" ? INTBASE.endAt(s, t) : null) ?? 0;   // the engine's end mean (0 until it answers)
 function baseY(/** @type {Bag} */ s, /** @type {Bag} */ it, /** @type {number} */ t) {
   const q = it.snap && (Math.abs(t - shown(s, it, "a")) < EPS ? it.snap.a : Math.abs(t - shown(s, it, "b")) < EPS ? it.snap.b : null);   // an anchor: its own mode, even before the next drawing
-  if (q) return q === "zero" ? 0 : q === "man" ? Math.max(0, +((it.my || {})[t === shown(s, it, "a") ? "a" : "b"] || 0)) : edge3(s.y, nearIdx(s.x, t));
+  if (q) return q === "zero" ? 0 : q === "man" ? Math.max(0, +((it.my || {})[t === shown(s, it, "a") ? "a" : "b"] || 0)) : endY(s, t);
   if (it.zero || it.bm === "zero") return 0;
   if (it.bm === "line" && it.bl && typeof INTBASE !== "undefined") return INTBASE.lineAt(it, t);
-  return it.base ? (typeof INTBASE !== "undefined" ? INTBASE.edgeAt(s, it, t) : baseAt(it.base, t)) : edge3(s.y, nearIdx(s.x, t));
+  return it.base ? INTBASE.edgeAt(s, it, t) : endY(s, t);
 }
 // the borders of the other integrations on the trace this end may touch but not cross: [lo, hi] (null: none)
 function limits(/** @type {Bag} */ p, /** @type {Bag} */ it, /** @type {string} */ e) {
