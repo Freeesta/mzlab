@@ -54,7 +54,8 @@ try:
         def common():
             pg.keyboard.press("1"); wait_for_js(pg, f"E.active===({ORD})[0]")
             ids = pg.evaluate("[...document.querySelectorAll('#pbar [data-a]')].map(b=>b.dataset.a)")
-            for i in ("fit", "dl", "max", "smooth", "log", "tlink"): assert i in ids, (i, ids)
+            for i in ("fit", "dl", "smooth", "log", "tlink"): assert i in ids, (i, ids)
+            assert "max" not in ids, ("enlarge is in the header only", ids)
             for i in ("fit", "dl", "smooth", "log", "tlink"): assert pg.evaluate(f"!{ORD}[0].el.querySelector('[data-a={i}]')"), i + " left the header"
             assert pg.evaluate(f"{ORD}[0].el.querySelector('.tbs [data-a=max]').offsetParent!==null"), "expand stays in the header"
             assert pg.evaluate(f"!{ORD}[0].el.querySelector('.hmore [data-a=fit], .hmore [data-a=smooth]')"), "no tool in the overflow menu"

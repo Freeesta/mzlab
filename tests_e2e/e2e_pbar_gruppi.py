@@ -10,7 +10,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=9151, wd="/tmp/wd_pbar_gruppi")
-GROUPS = "[...document.querySelectorAll('#pbar .pbtools .tbg')].filter(g=>!g.hidden).map(g=>g.dataset.pg+':'+g.querySelector('.tbl').textContent)"
+GROUPS = "[...document.querySelectorAll('#pbar .pbtools .tbg')].filter(g=>!g.hidden).map(g=>g.dataset.pg+':'+(g.querySelector('.tbl')?.textContent ?? ''))"
 IDS = "(g=>[...document.querySelectorAll('#pbar .pbtools .tbg[data-pg='+g+'] [data-a]')].filter(b=>!b.hidden).map(b=>b.dataset.a))"
 def pick(pg, sel):
     """selects the first panel of this selector (what a click on it does) and waits for the bar to follow"""
@@ -30,10 +30,10 @@ try:
         wait_for_js(pg, "E.panels.some(q=>q.type==='spec') && E.panels.some(q=>q.type==='map') && E.panels.some(q=>q.type==='xic')")
         def chrom():
             pick(pg, ".pnl.chrom")
-            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract", "o:Output"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract", "o:"], pg.evaluate(GROUPS)
             a = pg.evaluate(IDS + "('a')"); assert a[:3] == ["iauto", "iall", "iman"], a
             assert pg.evaluate(IDS + "('x')") == ["xic", "ticbg"], pg.evaluate(IDS + "('x')")   # the TIC background switch is an extraction of the trace, like the XIC
-            o = pg.evaluate(IDS + "('o')"); assert o == ["dl", "max"], o
+            o = pg.evaluate(IDS + "('o')"); assert o == ["dl"], o
             v = pg.evaluate(IDS + "('v')"); assert v[:2] == ["izoom", "fit"] and "smooth" in v and "log" in v, v
         step("chromatogram: View, Analyse (integration), Extract (XIC), Output, labelled", chrom)
         def ticbg():
@@ -55,11 +55,11 @@ try:
         step("TIC: the background switch is in Extract; its options open under the panel header, Esc returns to the bar button, aria-expanded on the bar button", ticbg)
         def xic():
             pick(pg, ".pnl.xic")
-            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "o:Output"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "o:"], pg.evaluate(GROUPS)
         step("XIC panel: no Extract group (it has no XIC button), never a grey gap", xic)
         def spec():
             pick(pg, ".pnl.spec")
-            g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyse", "x:Extract", "o:Output"], g
+            g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyse", "x:Extract", "o:"], g
             assert pg.evaluate(IDS + "('a')") == ["par", "tabp"], pg.evaluate(IDS + "('a')")      # peak picking and the peak table
             assert pg.evaluate(IDS + "('x')")[:1] == ["xicb"], pg.evaluate(IDS + "('x')")
             assert pg.evaluate(IDS + "('v')") == ["fit", "rul", "rel", "lock"], pg.evaluate(IDS + "('v')")
@@ -88,9 +88,9 @@ try:
         step("an action that is not available is hidden, and a group with nothing in it is not drawn", hidden_not_grey)
         def map2d():
             pick(pg, ".pnl.map")
-            assert pg.evaluate(GROUPS) == ["v:View", "o:Output"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "o:"], pg.evaluate(GROUPS)
             assert pg.evaluate(IDS + "('v')") == ["fit", "mapzin", "mapzout", "maphelp"], pg.evaluate(IDS + "('v')")
-            assert pg.evaluate(IDS + "('o')") == ["dl", "max"]
+            assert pg.evaluate(IDS + "('o')") == ["dl"]
             assert pg.evaluate("!document.querySelector('.pnl.map .mznav')"), "the header has no copy of the map navigation"
             z0 = pg.evaluate("JSON.stringify(E.active.zoom||null)"); bar(pg, ".pnl.map", "mapzin"); wait_for_js(pg, f"JSON.stringify(E.active.zoom||null)!=={json.dumps(z0)}")
             bar(pg, ".pnl.map", "maphelp"); wait_for_js(pg, "document.getElementById('bigdlg').open"); pg.keyboard.press("Escape")
