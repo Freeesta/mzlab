@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -166,6 +167,16 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
     cli = da_cli(tools, fam, ds)
     wasm = da_wasm(tools, fam, ds)
     assert sha(wasm) == sha(cli), (fam, len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_writes_it(tools):
+    """The example `synthetic` opens the grouped numpress mzML with the native reader and writes the mzML it gives (`native.mzML`); the module must write the same bytes."""
+    synthetic(tools["tmp"])
+    d = tools["tmp"] / "synthetic" / "numpress_groups"
+    wasm = da_wasm(tools, "aperti", d / "grouped.mzML")
+    native = (d / "native.mzML").read_bytes()
+    assert b"MS:1000129" in native and b"MS:1002314" not in native
+    assert sha(wasm) == sha(native), (len(wasm), len(native), first_diff(wasm, native))
 
 
 def test_waters_index_marks_equal_the_cli(tools):
