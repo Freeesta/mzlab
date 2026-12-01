@@ -532,6 +532,7 @@ jobs:
     steps:
       # a re-run of an old gate must not publish an older site over a newer one
       - name: The commit is still the head of main
+        if: github.repository == 'Freeesta/mzlab'
         run: |
           head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
           if [ "$head" != "$GITHUB_SHA" ]; then
