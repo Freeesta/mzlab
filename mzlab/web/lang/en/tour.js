@@ -21,7 +21,6 @@ I18N.add("en", {
   "tour.choice.leave.tip": "Close the example file and start with nothing loaded",
   "tour.settings.title": "Guided tour",
   "tour.settings.redo": "Replay tour",
-  "tour.settings.redo.full": "Replay the tour",
   "tour.settings.example": "Take the tour with an example file",
   "tour.settings.do": "Take the tour",
   "tour.load.title": "Load a file",

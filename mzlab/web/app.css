@@ -663,7 +663,7 @@ html.in-draw #sb-toggle{display:none}
  #tools button{min-width:44px;flex-shrink:0}   /* min-width would lift the automatic minimum: the text buttons must not shrink, #g-add scrolls */
  #navfile button,#navfile select{height:44px}
  #navfile button{min-width:44px}
- html #tools>#g-file{min-width:calc(9ch + 98px)}   /* room for the two 44 px arrows: the file box (min-width 0) gives way, not the arrows */
+ html #tools>#g-file{min-width:calc(9ch + 116px)}   /* room for the two 44 px arrows: the file box (min-width 0) gives way, not the arrows */
  #navfile select{min-width:0}
  :root{--pnl-hd-gap:7px}   /* the cursor handle of a chromatogram (18 px + 11 px hit area) must not reach the 44 px header buttons above it */
  .sb-dock-btn,#v-data.sb-sheet #sb-x{min-width:44px;min-height:44px}
@@ -700,9 +700,9 @@ html.in-draw #sb-toggle{display:none}
 @media (pointer:coarse){#tools{min-height:40px}}
 #tools>*{flex:none}
 #tools>.sp{flex:1 1 0;min-width:0}
-#tools>#g-file{flex:0 1 auto;min-width:calc(9ch + 90px)}
+#tools>#g-file{flex:0 1 auto;min-width:calc(9ch + 108px)}
 #tools #navfile{flex-wrap:nowrap;min-width:0}
-#tools #fsel{flex:1 1 auto;min-width:9ch;max-width:calc(28ch + 36px)}
+#tools #fsel{flex:1 1 auto;min-width:9ch;max-width:min(calc(28ch + 36px),30cqw)}
 /* the colour of the shown file (as in the legends and the list), before the menu and as a stripe on each option where the browser draws option styles */
 #fsw{flex:none;width:10px;height:16px;border-radius:3px;box-shadow:0 0 0 1px var(--line);margin-right:-2px}#fsel option{box-shadow:inset 6px 0 0 var(--fc);padding-left:14px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}

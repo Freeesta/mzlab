@@ -39,10 +39,10 @@
     for (const g of /** @type {NodeListOf<HTMLElement>} */ (b.querySelectorAll(".pbtools .tbg"))) { const e = ![...g.querySelectorAll("[data-a]")].some(x => !(/** @type {HTMLElement} */ (x)).hidden); if (g.hidden !== e) g.hidden = e; }
     phone(p); rove(/** @type {HTMLElement | null} */ (document.activeElement));
   }
-  /** the states that differ from the default, as [id, text key]: smoothing is on by default but for the SIM/MRM panels, so only the unusual ON is a chip @param {Pannello} p */
+  /** the states that differ from the default, as [id, text key]: smoothing is on by default but for the SIM/MRM panels @param {Pannello} p */
   const odd = p => {
     const l = /** @type {[string, string, string][]} */ ([]); if (!["chrom", "xic", "mrm"].includes(p.type)) return l;
-    if (p.smooth && ESP.mrm(p)) l.push(["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);   // only an active smoothing is shown; "off" is silent
+    if (p.smooth && ESP.mrm(p)) l.push(["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
     if (p.log) l.push(["log", "pbar.dot.log", "pbar.dot.log.title"]);
     return l;
   };

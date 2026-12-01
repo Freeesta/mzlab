@@ -38,8 +38,8 @@ try:
             assert pg.evaluate("getComputedStyle(Q('#fsel')).textOverflow") == "ellipsis"
         step("a very long name: full name in the list and tooltip, width capped, ellipsis when closed", long)
         def colour():
-            c = pg.evaluate("E.files[E.cur].color"); assert c
-            assert pg.evaluate("Q('#fsw').style.background") != "" and pg.evaluate("Q('#fsel').options[Q('#fsel').selectedIndex].style.getPropertyValue('--fc')") == c
+            v = pg.evaluate("(() => { const n = c => { const e = document.createElement('i'); e.style.color = c; return e.style.color; }, f = E.files[E.cur].color, s = Q('#fsel'); return {f: n(f), sw: n(Q('#fsw').style.background), op: n(s.options[s.selectedIndex].style.getPropertyValue('--fc').trim())}; })()")
+            assert v["f"] and v["f"] == v["sw"] == v["op"], v
         step("the menu shows the colour of the file (swatch and option stripe)", colour)
         def gone():
             assert pg.evaluate("['np-more','np-merge','morepop'].every(i => !document.getElementById(i))")
