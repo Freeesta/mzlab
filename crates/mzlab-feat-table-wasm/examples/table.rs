@@ -80,6 +80,22 @@ fn main() {
             core::table_file(&mut r(), size, &samples, &spec, &sha, pol, kind).expect("file"),
         );
     }
+    // a table with no index files (the unscaled-factor test) stops here: the MS2 and trace files need the indexes
+    if std::env::var("MZLAB_TABLES_ONLY").is_ok() {
+        return;
+    }
+    index_files(&a, (&table, &samples, &spec), (&sha, pol), &put);
+}
+
+/// The files that read the index files of the series (MS2, traces).
+fn index_files(
+    a: &[String],
+    (table, samples, spec): (&[u8], &str, &str),
+    (sha, pol): (&str, i32),
+    put: &dyn Fn(&str, String),
+) {
+    let (size, samples, spec) = (table.len() as u64, samples.to_string(), spec.to_string());
+    let r = || Slice(table);
     let open = |k: usize| {
         let f = File::open(&a[5 + k]).expect("index");
         let n = f.metadata().expect("size").len();
@@ -88,10 +104,10 @@ fn main() {
     for (name, kind) in [("ms2.mgf", "mgf"), ("sirius.ms", "sirius")] {
         put(
             name,
-            core::ms2_file(&mut r(), size, &samples, &spec, &sha, pol, kind, open).expect("ms2"),
+            core::ms2_file(&mut r(), size, &samples, &spec, sha, pol, kind, open).expect("ms2"),
         );
     }
-    put("entry.json", entry(&table, size));
+    put("entry.json", entry(table, size));
     put(
         "row.json",
         core::row_json(&mut r(), size, &samples, row_id()).expect("row"),
@@ -100,7 +116,7 @@ fn main() {
         "row_traces.json",
         core::row_traces_json(&mut r(), size, &samples, row_id(), 0.0, open).expect("traces"),
     );
-    for (name, text) in sets(&table, size, &samples, open) {
+    for (name, text) in sets(table, size, &samples, open) {
         put(name, text);
     }
 }

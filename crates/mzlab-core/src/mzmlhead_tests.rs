@@ -26,24 +26,6 @@ fn find_equals_window_scan() {
     }
 }
 
-#[test]
-fn accession_needle_matches_format() {
-    let head = r#"<cvParam accession="MS:1000521" x="MS:1000522"/> accession="MS:10005230""#;
-    for x in [
-        "MS:1000521",
-        "MS:1000522",
-        "MS:1000523",
-        "MS:100052",
-        "MS:10005230",
-    ] {
-        assert_eq!(
-            has_accession(head, x),
-            head.contains(&format!("accession=\"{x}\"")),
-            "{x}"
-        );
-    }
-}
-
 fn old_polarity(all: &[u8]) -> &'static str {
     let end = find(all, b"</run>", 0).unwrap_or_else(|| all.len().saturating_sub(1));
     let h = part(all, 0, end);

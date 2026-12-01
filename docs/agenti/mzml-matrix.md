@@ -12,6 +12,7 @@ Fixtures: `tools/mzml_variants.py OUT_DIR` (20 synthetic files, invented numbers
 | profile / centroids | `profile` | opens |
 | ion mobility (`MS:1002893` array) | `mobility` | opens; the extra array is not used |
 | `referenceableParamGroup`, `scanSettings` | `rpg`, `scansettings` | opens; the scan table rereads the group parameters where the reference sits (`spechead`) |
+| optical (DAD) rows, `dad_matrix` array and trace unit with terms in a param group, single quotes, a time in ms | `mzml_dad_terms_tests.rs`, `test_mzml_dad_terms_wasm.py` | read like a spectrum (`spechead`): same rows, times and unit as the inline minute file; no number-type term is `err.file.mzmlPrecision` |
 | TIC, BPC, SRM, SIM, absorption chromatograms | `chroms_all` | opens; proposed type `misto` |
 | MS-Numpress linear/pic/slof, with and without zlib | `Opzioni::numpress`, `open_numpress*.rs` | opens from the `aperti` reader (site, app, CLI) |
 | empty file, not XML | `empty`, `notxml` | `err.file.notMzml` |

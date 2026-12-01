@@ -81,6 +81,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.flow.step",
     "err.flow.input.",
     "err.flow.unknownStep",
+    "err.manint.windows",
     "err.mzrun.",
     "err.design.",
     "err.llm.eval.case",

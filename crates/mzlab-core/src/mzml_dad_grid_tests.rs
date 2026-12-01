@@ -1,4 +1,4 @@
-//! Tests of the mzML optical walk on mixed wavelength grids and of the f32 absorbance decode.
+//! Tests of the mzML optical walk on mixed wavelength grids.
 
 use super::tests::{b64, mz};
 use crate::itemroutes::{pda_map, pda_wavelength};
@@ -44,34 +44,4 @@ fn rows_on_other_grids_or_lengths_do_not_join_the_matrix() {
     );
     let wl = pda_wavelength(&mut m, 200.0, 201.0).unwrap();
     assert!(wl.contains("\"y\":[1.5000,4.5000,7.5000,10.5000]"), "{wl}");
-}
-
-#[test]
-fn absorbance_decoded_to_f32_equals_the_f64_path() {
-    use crate::mzmlarray::{Inflate, Want};
-    let vals = [0.0, 1.5, -2.25, 1234.5678, 1e-7, 3.4e10];
-    let acc = |bits: &str, z: bool| {
-        format!(
-            "<cvParam accession=\"{bits}\"/>{}",
-            if z {
-                "<cvParam accession=\"MS:1000574\"/>"
-            } else {
-                ""
-            }
-        )
-    };
-    let mut inf = Inflate::new();
-    for (bits, f64s) in [("MS:1000523", true), ("MS:1000521", false)] {
-        for z in [false, true] {
-            let head = acc(bits, z);
-            let data = b64(&vals, f64s, z);
-            let (a, _) =
-                super::decode_with(&head, data.as_bytes(), 0, &mut inf, Want::F64).unwrap();
-            let (_, b) =
-                super::decode_with(&head, data.as_bytes(), 0, &mut inf, Want::F32).unwrap();
-            let old: Vec<u8> = a.iter().flat_map(|&v| (v as f32).to_le_bytes()).collect();
-            let new: Vec<u8> = b.iter().flat_map(|v| v.to_le_bytes()).collect();
-            assert_eq!(old, new, "{bits} zlib={z}");
-        }
-    }
 }

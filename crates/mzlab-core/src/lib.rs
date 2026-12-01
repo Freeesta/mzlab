@@ -139,7 +139,6 @@ pub mod mzml_estimate;
 mod mzmlarray;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod mzmlhead;
-pub(crate) mod trace_unit;
 pub mod mzmlsrm;
 pub mod manint;
 #[cfg(feature = "mappa-dad")]

@@ -150,6 +150,46 @@ pub(super) fn number_after(id: &str, key: &str) -> Option<f64> {
     rest[..end].parse().ok()
 }
 
+/// The unit of a chromatogram: the one on its intensity (or pressure) array or, when that is missing or only the generic counts (what our own writer
+/// puts on every trace but the TIC), the real one the writer keeps in the userParam `unità`.
+pub(crate) fn unit_of(h: &Head) -> String {
+    let unit = h
+        .arrays
+        .iter()
+        .find_map(|a| {
+            a.terms
+                .get("MS:1000515")
+                .or_else(|| a.terms.get("MS:1000821"))
+        })
+        .map_or(String::new(), |t| t.unit_name.clone());
+    match h.terms.user("unità") {
+        Some(u) if unit.is_empty() || unit == "number of detector counts" => u.to_string(),
+        _ => unit,
+    }
+}
+
+/// One array of an optical row or trace decoded as the spectrum path does (terms from a param group, number type, zlib), with the same refusals:
+/// a file that does not say its number type is `err.file.mzmlPrecision`. `limit` caps the values it may inflate to; `want` picks the width kept.
+pub(crate) fn decode_head(
+    a: ArrayHead,
+    item: &str,
+    limit: usize,
+    inf: &mut crate::mzmlarray::Inflate,
+    want: crate::mzmlarray::Want,
+) -> Result<(Vec<f64>, Vec<f32>)> {
+    let unsaid = !a.text.trim().is_empty()
+        && !a
+            .terms
+            .0
+            .iter()
+            .any(|x| Num::of_accession(&x.acc).is_some());
+    let arr = array(a, item)?;
+    if unsaid {
+        return Err(Error::new("err.file.mzmlPrecision").with("scan", item));
+    }
+    crate::mzmlarray::decode_array(arr.num, arr.zlib, &arr.text, limit, inf, want)
+}
+
 /// The (time in minutes, intensity) of the chromatogram of header `h` (the `n`-th of the file) with its arrays' text kept: what the index reader
 /// (`mzmlhead`) decodes with, by the same routine as the parse (`trace_points`). `limit` caps the values an array may inflate to; `with_y` false
 /// decodes the time array alone.
@@ -170,20 +210,7 @@ pub(super) fn chromatogram(mut h: Head, n: usize) -> Result<Chrom> {
     let item = who(&h, n);
     // every term of the chromatogram, its arrays and its precursor and product decides its kind (as in `mzlab/reader/mzml.py`)
     let any = |accs: &[&str]| h.any(accs);
-    let unit = h
-        .arrays
-        .iter()
-        .find_map(|a| {
-            a.terms
-                .get("MS:1000515")
-                .or_else(|| a.terms.get("MS:1000821"))
-        })
-        .map_or(String::new(), |t| t.unit_name.clone());
-    // our writer puts the generic counts on every trace array and the real unit (pascal, bar, ...) in the userParam `unità`, as `trace_unit::resolve`
-    let unit = match h.terms.user("unità") {
-        Some(u) if unit.is_empty() || unit == "number of detector counts" => u.to_string(),
-        _ => unit,
-    };
+    let unit = unit_of(&h);
     let pda = any(&["MS:1000812", "MS:1000813"]);
     let pressure = any(&["MS:1003019"]);
     let srm = any(&["MS:1001473"]);

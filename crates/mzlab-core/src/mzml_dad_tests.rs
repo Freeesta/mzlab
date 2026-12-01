@@ -361,9 +361,11 @@ fn uv_row_time_in_seconds_by_unit_name_or_accession() {
         let b = format!("<spectrum><cvParam accession=\"MS:1000804\"/><cvParam accession=\"MS:1000016\" name=\"scan start time\" value=\"30\" {u}/><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></spectrum>", arr("MS:1000617", &[200.0, 210.0]), arr("MS:1000515", &[1.0, 2.0]));
         super::uv_row(
             b.as_bytes(),
+            &crate::spechead::Groups::default(),
             &mut crate::mzmlarray::Inflate::new(),
             &super::Grid::default(),
         )
+        .unwrap()
         .map(|r| r.0)
     };
     assert_eq!(full("unitName=\"second\""), Some(0.5));

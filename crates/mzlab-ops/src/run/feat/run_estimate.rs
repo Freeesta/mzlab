@@ -33,13 +33,14 @@ const KEPT: &[&str] = &[
 pub type Estimates = Vec<(String, Value, Value)>;
 
 /// The `estimates/1` text of one file: its name, the polarity and axis it was measured with, the members of `KEPT` of the preview and, only when there
-/// are any, the `notices` of the file (`lr_note`) and the `nominal` member (the signature the `nominal` profile addresses, `nominal_note`).
+/// are any, the `cycle` (minutes), the `notices` of the file (`lr_note`) and the `nominal` member (the signature the `nominal` profile addresses, `nominal_note`).
 pub fn estimate_text(
     recipe: &Recipe,
     name: &str,
     preview: &str,
     notices: &[Notice],
     nominal: Option<Value>,
+    cycle: Option<f64>,
 ) -> Result<String> {
     let preview = parse(preview.as_bytes())?;
     let axis = if recipe.detect.axis.is_da() {
@@ -59,6 +60,8 @@ pub fn estimate_text(
     for k in KEPT {
         doc.extend(preview.get(k).map(|v| (k.to_string(), v.clone())));
     }
+    // the median spacing of the MS1 scans, minutes: with the FWHM it gives the points of a peak (`min_points`)
+    doc.extend(cycle.map(|c| ("cycle".to_string(), Value::Num(c))));
     if !notices.is_empty() {
         doc.push(("notices".to_string(), notices_value(notices)));
     }
@@ -107,8 +110,9 @@ pub fn estimate_of<R: ReadAt>(
     let p = preview(index, &recipe, false)?;
     let notices = note_of(&recipe, index).notices;
     let nominal = member_of(index, &recipe, cuts)?;
+    let cycle = mzlab_core::scanstats::ms1_cycle_min(&index.scans, recipe.detect.polarity);
     Ok((
-        estimate_text(&recipe, name, &p, &notices, nominal)?,
+        estimate_text(&recipe, name, &p, &notices, nominal, cycle)?,
         estimates,
     ))
 }

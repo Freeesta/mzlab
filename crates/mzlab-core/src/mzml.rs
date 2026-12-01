@@ -4,7 +4,7 @@
 
 use crate::mzmlarray::{decode_array, Inflate, Want};
 mod build;
-pub(crate) use build::trace;
+pub(crate) use build::{decode_head, trace, unit_of};
 pub(crate) mod help;
 mod peaks;
 #[cfg(test)]
