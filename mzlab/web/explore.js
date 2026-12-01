@@ -553,6 +553,7 @@ function restoreUi() {
 // Full Scan standards are outside the scale (neutral grey, dashed); Full Scan samples without a time use the categorical colours. MS2 and MRM files keep
 // the categorical colours (MRM: transition, not time). A colour chosen by the student (colorSet) is never overwritten.
 function paintFiles() {
+  if (E.files.length) queueMicrotask(renderNav);
   setPal(UIP.pal);
   const P = PALS[UIP.pal], dark = isDark();
   const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
@@ -868,14 +869,14 @@ const shownFor = (/** @type {Bag} */ p) => {
 // ------------------------------------------------------------------ bar: arrows between files, method, export
 function renderNav() {
   const s = Q("#fsel"); if (!s) return;
-  // a very long name is cut in the middle, so the final time stays visible
-  const shortName = (/** @type {string} */ n) => n.length > 34 ? n.slice(0, 20) + "…" + n.slice(-13) : n;
-  s.innerHTML = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} title="${EH(f.label)}">${EH(shortName(/** @type {string} */ (f.label)))}</option>`).join("");
+  // full names; the width follows the longest up to 28 ch (CSS ellipsises)
+  s.innerHTML = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} style="--fc:${EH(f.color || "")}">${EH(/** @type {string} */ (f.label))}</option>`).join("");
   const cur = tabFiles().find((/** @type {FileAperto} */ f) => f.k === E.cur);
   const g = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
   // as wide as the longest name (CSS sets the minimum and the maximum)
   // (the files still being read count too: the bar does not grow as they arrive)
-  s.style.width = Math.ceil(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => shortName(x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label))].map(n => g.measureText(n).width), 0) + 36) + "px";
+  s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label)].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(28)).width) + 36) + "px";
+  Q("#fsw").style.background = cur?.color || "transparent";
   // with a single file nothing here has a meaning
   const tf = tabFiles(), one = tf.length <= 1, why = I18N.t("nav.needMore");
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum

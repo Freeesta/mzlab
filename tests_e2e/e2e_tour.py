@@ -77,7 +77,7 @@ try:
         wait_for_js(pg, "typeof E !== 'undefined' && E.files && E.files.length > 0")  # the label reads «Rifai» only once the reloaded file is back
         pg.click("#np-set")
         pg.wait_for_selector("#uipset", timeout=3000)
-        assert pg.is_visible("#uip-tour") and "Replay the tour" in pg.inner_text("#uip-tour")
+        assert pg.is_visible("#uip-tour") and "Replay tour" in pg.inner_text("#uip-tour")
         pg.click("#uip-tour")
 
         # Chapter 1, Step 1: file list

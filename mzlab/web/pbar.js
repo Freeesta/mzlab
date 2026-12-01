@@ -42,7 +42,7 @@
   /** the states that differ from the default, as [id, text key]: smoothing is on by default but for the SIM/MRM panels @param {Pannello} p */
   const odd = p => {
     const l = /** @type {[string, string, string][]} */ ([]); if (!["chrom", "xic", "mrm"].includes(p.type)) return l;
-    if (!!p.smooth !== !ESP.mrm(p)) l.push(p.smooth ? ["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"] : ["smooth", "pbar.dot.smoothoff", "pbar.dot.smoothoff.title"]);
+    if (p.smooth && ESP.mrm(p)) l.push(["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
     if (p.log) l.push(["log", "pbar.dot.log", "pbar.dot.log.title"]);
     return l;
   };
