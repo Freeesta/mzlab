@@ -104,10 +104,10 @@ fn index_files(
     for (name, kind) in [("ms2.mgf", "mgf"), ("sirius.ms", "sirius")] {
         put(
             name,
-            core::ms2_file(&mut r(), size, &samples, &spec, &sha, pol, kind, open).expect("ms2"),
+            core::ms2_file(&mut r(), size, &samples, &spec, sha, pol, kind, open).expect("ms2"),
         );
     }
-    put("entry.json", entry(&table, size));
+    put("entry.json", entry(table, size));
     put(
         "row.json",
         core::row_json(&mut r(), size, &samples, row_id()).expect("row"),
@@ -116,7 +116,7 @@ fn index_files(
         "row_traces.json",
         core::row_traces_json(&mut r(), size, &samples, row_id(), 0.0, open).expect("traces"),
     );
-    for (name, text) in sets(&table, size, &samples, open) {
+    for (name, text) in sets(table, size, &samples, open) {
         put(name, text);
     }
 }
