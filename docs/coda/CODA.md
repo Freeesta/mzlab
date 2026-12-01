@@ -1,18 +1,18 @@
 # Roadmap queue (CODA)
 
-The queue of ready-to-run roadmap tasks. The coordinator never has to remember what to open next: every row has a ready prompt file.
+The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 
 ## How it works
 1. One row is one task; the table below is in launch order, by impact: correctness, lost data, discoverability, the rest, follow-ups, the `raw` commands.
-2. A row is launched by opening a chat titled `DEV <ID>` whose prompt is `Read docs/coda/prompt/<id>.md and do it` (so a forgotten coordinator loses nothing).
-3. A row whose chat or PR is open is skipped. A task already implemented on main is a discoverability row (`FIND-*`), never dropped: the task is to find why the feature was not reached and fix that. The coordinator checks open chats and PRs; this file holds no running state, so it never needs a push to `main`.
-4. At most the owner's global chat cap of worker chats is open at once, mzDraw included (the coordinator holds the current number); Sonnet only. Chats started with an inline prompt have no row; the PR of each is named below as `chat:<ID>`.
-5. A row whose `needs first` names ids is launched only after those rows are gone (merged); `chat:<ID>` is a running chat with no row: wait for its PR to merge (its PR deletes the token); `-` means it can start now.
+2. A row is launched by opening a chat titled `DEV <ID>` whose prompt is `Read docs/coda/prompt/<id>.md and do it`.
+3. A row whose chat or PR is open is skipped. A task already implemented on main is a discoverability row (`FIND-*`), never dropped: find why the feature was not reached and fix that. The coordinator checks open chats and PRs; this file holds no running state.
+4. At most the owner's global chat cap of worker chats is open at once, mzDraw included; Sonnet only.
+5. A row whose `needs first` names ids is launched only after those rows are gone (merged); `chat:<ID>` is a chat started with an inline prompt, with no row (its PR deletes the token); `-` means it can start now.
 6. A row with `needs owner decision: <what>` is not launched by the coordinator; the owner answers first.
-7. A chat's PR deletes its row and `docs/coda/prompt/<id>.md`, deletes its id from the `needs first` cell of other rows, and adds one row plus one prompt per follow-up named in its PR body. The queue is therefore always current at merge.
+7. A chat's PR deletes its row and `docs/coda/prompt/<id>.md`, deletes its id from the `needs first` cell of other rows, and adds one row plus one prompt per follow-up named in its PR body.
 8. If the task turns out blocked or obsolete, the PR says so and still removes the row.
-9. Every prompt starts with `Read docs/coda/BRIEF.md.` (the shared rules) and is at most 3,500 B; ids are upper case words joined by hyphens, at most 24 characters.
-10. `python3 tools/controlla_coda.py` checks all of this (it also runs inside `python3 tools/controlla.py`).
+9. Every prompt starts with `Read docs/coda/BRIEF.md.` and is at most 3,500 B; ids are upper case words joined by hyphens, at most 24 characters.
+10. `python3 tools/controlla_coda.py` checks all of this.
 
 ## Queue
 | id | prompt file | needs first | notes |
@@ -21,7 +21,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | PEAK-TABLE-WINDOWS | `docs/coda/prompt/PEAK-TABLE-WINDOWS.md` | - | S1: `peak table --windows W --columns` drops every row, exit 0 |
 | EDGES-AREA-ENGINE | `docs/coda/prompt/EDGES-AREA-ENGINE.md` | - | audit C, S1: manual area and height, the page clamps the baseline at 0 and the engine does not |
 | KMD-SERIES-MULTIPLE | `docs/coda/prompt/KMD-SERIES-MULTIPLE.md` | - | audit C, S1: a Kendrick series rounds any spacing to "1 unit" (a +NO ladder is a perfect CF2 series) |
-| LIB-JS-FALLBACK | `docs/coda/prompt/LIB-JS-FALLBACK.md` | needs owner decision: remove the JavaScript library engine or make it equal to Rust | audit C, S1: the JavaScript library search scores differently from Rust |
 | E2E-SKIP-COUNTS-GREEN | `docs/coda/prompt/E2E-SKIP-COUNTS-GREEN.md` | - | audit C: `verifica.py` counts an e2e script that prints SKIP as passed (49 scripts) |
 | PYTEST-WASM-SKIP-CI | `docs/coda/prompt/PYTEST-WASM-SKIP-CI.md` | - | audit C: 38 pytest wasm legs skip in CI when a tool or build is missing |
 | TEST-NEVER-RUN | `docs/coda/prompt/TEST-NEVER-RUN.md` | - | audit C: the RDKit site reference and the openpyxl check never run in CI |
@@ -32,14 +31,12 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | PEAK-AREA-DEFS | `docs/coda/prompt/PEAK-AREA-DEFS.md` | - | S2: one window, two `area` and S/N from `peak auto-lr` and `peak table` |
 | CLI-ERROR-NEXT-STEP | `docs/coda/prompt/CLI-ERROR-NEXT-STEP.md` | - | S2: five errors name the wrong cause or no next step |
 | AUDIT-CLI-LOW | `docs/coda/prompt/AUDIT-CLI-LOW.md` | - | CLI audit: queue the 13 parked S3 and S4 findings when the file has room |
-| NUMPRESS-PARAM-GROUPS | `docs/coda/prompt/NUMPRESS-PARAM-GROUPS.md` | - | S1: a numpress mzML loses MS level, polarity and precision that live in a param group |
 | MZML-DAD-TERMS | `docs/coda/prompt/MZML-DAD-TERMS.md` | - | S1: the optical rows and the trace unit of an mzML still search `accession="..."` in the raw text (param groups, single quotes) |
 | AGILENT-CAL-ORDINAL | `docs/coda/prompt/AGILENT-CAL-ORDINAL.md` | - | S1: Agilent Q-TOF, every scan after a dropped record takes the mass calibration of the scan before |
 | SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
 | CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
 | WATERS-IDX-AMBIGUOUS | `docs/coda/prompt/WATERS-IDX-AMBIGUOUS.md` | - | S1: Waters, an unknown mark byte with a row count multiple of 15 reads a whole function as 0 scans |
 | NORM-UNSCALED-CELLS | `docs/coda/prompt/NORM-UNSCALED-CELLS.md` | - | AUDIT-A S1: a file with no normalisation factor (blank without the internal standard) is written as area 0 and read as a clean blank |
-| PEAK1D-SPIKE-SPAN | `docs/coda/prompt/PEAK1D-SPIKE-SPAN.md` | - | AUDIT-A S1: one spike makes `peak1d::peaks` drop the real peaks of the trace (`chrom.transitions`, DAD peaks) |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-FILE-ESTIMATES | `docs/coda/prompt/PROV-FILE-ESTIMATES.md` | - | AUDIT-A S1: `prov/1` records the estimated floor and mass defect of the first file only; the other files used their own |
 | MZML-TAG-WHITESPACE | `docs/coda/prompt/MZML-TAG-WHITESPACE.md` | - | S2: a valid mzML with a newline after `<spectrum` is refused; uncapped index-list read |

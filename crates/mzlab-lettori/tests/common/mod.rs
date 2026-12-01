@@ -194,6 +194,7 @@ pub fn written_mzml(l: &mut Box<dyn Reader>) -> Vec<u8> {
 
 pub mod andi;
 pub mod mzxml;
+pub mod np_groups;
 pub mod ole;
 pub mod shimadzu;
 pub mod thermo;
