@@ -9,7 +9,7 @@ use crate::mzmlhead::{Chrom, Mzml};
 use crate::routes::{Query, Routes};
 use crate::scanpick::{nearest, Pick};
 use crate::wiff::dad::DadData;
-use crate::wiff::dad_peaks::{uv_peaks, PeakOpts, UvPeak};
+use crate::wiff::dad_peaks::{uv_peaks_counted, PeakOpts, UvPeak};
 
 /// The MS side of the question: the MS level, how many ions per peak, and the offset in minutes (`None`: the delay the engine estimates).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -146,7 +146,8 @@ impl<R: ReadAt> Routes<R> {
         po: &PeakOpts,
         mo: &MsOpts,
     ) -> Result<String> {
-        let peaks = uv_peaks(dad, po).ok_or_else(|| Error::new("err.pda.none"))?;
+        let (peaks, spikes) =
+            uv_peaks_counted(dad, po).ok_or_else(|| Error::new("err.pda.none"))?;
         let off = self.dad_offset(m, chroms, mo.offset)?;
         let times = self.ms_times(mo.level)?;
         let mut notes: Vec<&str> = Vec::new();
@@ -155,6 +156,9 @@ impl<R: ReadAt> Routes<R> {
         }
         if times.is_empty() {
             notes.push("ms_level_missing");
+        }
+        if spikes > 0 {
+            notes.push("uv_spike_skipped");
         }
         let mut o = Out::default();
         o.raw("{\"peaks\":[");

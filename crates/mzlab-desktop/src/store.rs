@@ -5,6 +5,7 @@
 //! `.wiff.scan`, a `.D` folder) is an entry with `nat`: its members stay where they are, the size and the date are the ones of all of them.
 
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -23,6 +24,7 @@ impl Store {
         self.loaded = false;
         self.files.clear();
         self.kv.clear();
+        (self.notice, self.kv_blocked) = (None, None);
     }
 
     fn dir(&mut self) -> PathBuf {
@@ -63,16 +65,21 @@ impl Store {
                 );
             }
         }
-        if let Some(Value::Object(m)) = std::fs::read(dir.join("kv.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()) {
-            for (k, v) in m {
-                if let Some(s) = v.as_str() {
-                    self.kv.insert(k, s.to_string());
+        match read_json_object(&dir, "kv.json") {
+            Ok(Some(m)) => {
+                for (k, v) in m {
+                    if let Some(s) = v.as_str() {
+                        self.kv.insert(k, s.to_string());
+                    }
                 }
             }
+            Ok(None) => {}
+            Err(e) if e.key == "err.store.damaged" => self.notice = Some(e), // set aside: the next save starts a new file, the user is told once
+            Err(e) => self.kv_blocked = Some(e), // unreadable for now: a save would replace what is there, so none is made
         }
     }
 
-    fn save_files(&mut self) {
+    fn save_files(&mut self) -> Result<()> {
         let dir = self.dir();
         let m: serde_json::Map<String, Value> = self
             .files
@@ -85,13 +92,16 @@ impl Store {
                 (n.clone(), v)
             })
             .collect();
-        write_atomic(&dir, "files.json", &Value::Object(m).to_string());
+        write_atomic(&dir, "files.json", &Value::Object(m).to_string())
     }
 
-    fn save_kv(&mut self) {
+    fn save_kv(&mut self) -> Result<()> {
+        if let Some(e) = &self.kv_blocked {
+            return Err(e.clone());
+        }
         let dir = self.dir();
         let m: serde_json::Map<String, Value> = self.kv.iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect();
-        write_atomic(&dir, "kv.json", &Value::Object(m).to_string());
+        write_atomic(&dir, "kv.json", &Value::Object(m).to_string())
     }
 
     /// The files whose path still exists, with the size and date they have now. The third value is true when the file changed since it was
@@ -114,7 +124,7 @@ impl Store {
             for n in &gone {
                 self.files.remove(n);
             }
-            self.save_files();
+            let _ = self.save_files(); // a listing has no way to answer an error: the next change of the list writes again
         }
         out
     }
@@ -126,7 +136,7 @@ impl Store {
             && (e.size, e.mtime) != stamp
         {
             (e.size, e.mtime) = stamp;
-            self.save_files();
+            let _ = self.save_files(); // best effort: an index that is not restamped is rebuilt
         }
     }
 
@@ -149,7 +159,7 @@ impl Store {
         self.seq += 1;
         let e = Entry { path, size, mtime, seq: self.seq, nat: None };
         self.files.insert(name.to_string(), e.clone());
-        self.save_files();
+        self.save_files()?;
         Ok(e)
     }
 
@@ -162,7 +172,7 @@ impl Store {
         let mut e = Entry { path, size: 0, mtime: 0, seq: self.seq, nat: Some(nat) };
         (e.size, e.mtime) = e.stamp().ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
         self.files.insert(name.to_string(), e.clone());
-        self.save_files();
+        self.save_files()?;
         Ok(e)
     }
 
@@ -190,7 +200,7 @@ impl Store {
                     }
                 }
             }
-            self.save_files();
+            let _ = self.save_files(); // the entry is gone from memory; the file is rewritten by the next change
         }
     }
 
@@ -223,8 +233,7 @@ impl Store {
             nb.insert("_t".into(), json!(t));                                    // as the page does: a pending copy older than the reset does not win (nb-pendiente.js)
             self.kv.insert("notebook".into(), Value::Object(nb).to_string());
         }
-        self.save_files();
-        self.save_kv();
+        let _ = (self.save_files(), self.save_kv()); // a reset has nothing to report to; the next save writes the same state
     }
 
     /// «New session» with fresh: every file forgotten (the ones made by the app go; the ones of the student stay where they are), the notebook empty.
@@ -235,8 +244,7 @@ impl Store {
         }
         self.files.clear();
         self.kv.clear();
-        self.save_files();
-        self.save_kv();
+        let _ = (self.save_files(), self.save_kv()); // a reset has nothing to report to; the next save writes the same state
     }
 
     pub fn kv_get(&mut self, key: &str) -> Option<String> {
@@ -244,10 +252,20 @@ impl Store {
         self.kv.get(key).cloned()
     }
 
-    pub fn kv_set(&mut self, key: &str, value: &str) {
+    /// Stores `key`. A `kv.json` that could not be parsed was set aside by `load` as `kv.json.bad`: the first call after that answers the error that tells the
+    /// user (once) and writes nothing, so the page knows its notebook starts empty; the next call writes a new file.
+    pub fn kv_set(&mut self, key: &str, value: &str) -> Result<()> {
         self.load();
-        self.kv.insert(key.to_string(), value.to_string());
-        self.save_kv();
+        if let Some(e) = self.notice.take() {
+            return Err(e);
+        }
+        let old = self.kv.insert(key.to_string(), value.to_string());
+        self.save_kv().inspect_err(|_| {
+            match old {
+                Some(v) => self.kv.insert(key.to_string(), v),
+                None => self.kv.remove(key),
+            };
+        })
     }
 
     /// The molecules of the user, one canonical `molecules/1` document in `molecules.json` (the same bytes as `to_json`): `read` gives it (an empty one when there
@@ -255,14 +273,21 @@ impl Store {
     pub fn molecules(&mut self, op: &str, body: &str) -> Result<String> {
         let dir = self.dir();
         match op {
-            "read" => Ok(std::fs::read_to_string(dir.join(MOLECULES_FILE))
-                .unwrap_or_else(|_| EMPTY_MOLECULES.to_string())),
+            "read" => {
+                // no file yet is an empty document; a file that cannot be read is an error, and one that cannot be parsed is set aside and told once
+                match std::fs::read_to_string(dir.join(MOLECULES_FILE)) {
+                    Ok(t) if serde_json::from_str::<Value>(&t).is_ok() => Ok(t),
+                    Ok(_) => Err(set_aside(&dir, MOLECULES_FILE)?),
+                    Err(e) if is_absent(&e) => Ok(EMPTY_MOLECULES.to_string()),
+                    Err(e) => Err(read_error(MOLECULES_FILE, &e)),
+                }
+            }
             "write" => {
                 let canonical = mzlab_core::molecules::route("to_json", body)?;
                 if canonical.starts_with("{\"errors\"") {
                     return Err(Error::new("error.molecules.badJson"));
                 }
-                write_atomic(&dir, MOLECULES_FILE, &canonical);
+                write_atomic(&dir, MOLECULES_FILE, &canonical)?;
                 Ok("{}".to_string())
             }
             _ => Err(Error::new("error.badMolecules").with("op", op)),
@@ -340,19 +365,61 @@ pub struct Store {
     files: BTreeMap<String, Entry>,
     kv: BTreeMap<String, String>,
     seq: u64,
+    /// the error that tells the user, once, that a damaged `kv.json` was set aside (given by the next `kv_set`)
+    notice: Option<Error>,
+    /// `kv.json` exists but cannot be read: no save replaces it
+    kv_blocked: Option<Error>,
 }
 
 fn io_error(e: &std::io::Error) -> Error {
     Error::new("err.file.raw").with("detail", e.to_string())
 }
 
-fn write_atomic(dir: &Path, name: &str, text: &str) {
-    if std::fs::create_dir_all(dir).is_err() {
-        return;
-    }
+/// Writes `name` in `dir` whole or not at all: a temp file written and synced, then renamed over the old one. Any failure is the `err.store.write` error.
+fn write_atomic(dir: &Path, name: &str, text: &str) -> Result<()> {
+    let fail = |e: std::io::Error| Error::new("err.store.write").with("name", name).with("detail", e.to_string());
+    std::fs::create_dir_all(dir).map_err(fail)?;
     let tmp = dir.join(format!("{name}.part"));
-    if std::fs::write(&tmp, text).is_ok() {
-        let _ = std::fs::rename(&tmp, dir.join(name));
+    let done = (|| {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(text.as_bytes())?;
+        f.sync_all()?; // on a full disk the data is not there until the sync says so
+        std::fs::rename(&tmp, dir.join(name))
+    })();
+    done.map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        fail(e)
+    })
+}
+
+/// No such file, or no folder for it to be in (a path under a regular file): nothing is stored there, which is not a read error.
+fn is_absent(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+}
+
+fn read_error(name: &str, e: &std::io::Error) -> Error {
+    Error::new("err.store.read").with("name", name).with("detail", e.to_string())
+}
+
+/// Moves a file that cannot be parsed to `<name>.bad` (`.bad.1`, ... when one is there already: a set-aside copy is never overwritten) and answers the
+/// `err.store.damaged` error that names where it went.
+fn set_aside(dir: &Path, name: &str) -> Result<Error> {
+    let from = dir.join(name);
+    let kept = (0..).map(|i| if i == 0 { format!("{name}.bad") } else { format!("{name}.bad.{i}") }).find(|k| !dir.join(k).exists()).unwrap_or_default();
+    std::fs::rename(&from, dir.join(&kept)).map_err(|e| read_error(name, &e))?;
+    Ok(Error::new("err.store.damaged").with("name", name).with("kept", kept))
+}
+
+/// The JSON object in `dir/name`: None when there is no file, `err.store.damaged` (the file set aside) when it is not a JSON object, `err.store.read` when
+/// it cannot be read.
+fn read_json_object(dir: &Path, name: &str) -> Result<Option<serde_json::Map<String, Value>>> {
+    match std::fs::read(dir.join(name)) {
+        Ok(b) => match serde_json::from_slice(&b) {
+            Ok(Value::Object(m)) => Ok(Some(m)),
+            _ => Err(set_aside(dir, name)?),
+        },
+        Err(e) if is_absent(&e) => Ok(None),
+        Err(e) => Err(read_error(name, &e)),
     }
 }
 
@@ -368,7 +435,7 @@ mod tests {
         let mut s = Store::default();
         s.set_dir(d.path().join("data"));
         s.put("a.mzML", f.clone()).unwrap();
-        s.kv_set("notebook", "{\"session\":[]}");
+        s.kv_set("notebook", "{\"session\":[]}").unwrap();
         let mut t = Store::default();
         t.set_dir(d.path().join("data"));
         let l = t.list();

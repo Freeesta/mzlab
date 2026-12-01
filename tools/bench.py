@@ -6,7 +6,7 @@ works) and the resident memory of the whole browser (Linux: sum of /proc RSS of 
 numbers: CLAUDE.md decides what they mean. Needs the site (python3 tools/build_site.py) and site/static/wasm (see .github/workflows/pages.yml).
 Usage: python3 tools/bench.py [--files N] [--json]
 --libraries: the spectral libraries (docs/agenti/libraries.md): synthetic libraries of 1e5 and 1e6 spectra (and the MassBank of the data repository when it is found
-by tools/dati_percorsi.py), imported and searched through LIB in Chromium with the old JavaScript path (?libjs=1, only up to 1e5) and the WebAssembly engine
+by tools/dati_percorsi.py), imported and searched through LIB in Chromium with the WebAssembly engine
 (site/static/wasm-lib), and the native builder (cargo example `build`); --gb adds an MGF of about 1 GB. Measure only, no interpretation.
 Files: MZLAB_MZML or the usual data folders (tests_e2e/lib.py); Chromium: MZLAB_CHROMIUM = path of an executable, if needed."""
 import argparse, json, os, subprocess, sys, tempfile, time
@@ -155,7 +155,7 @@ def lib_scenario(engine: str, path: Path, ident: list, analog: list, port: int, 
             import tempfile
             b = ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix="mzlab-bench-prof-"), executable_path=os.environ.get("MZLAB_CHROMIUM") or None, args=["--enable-precise-memory-info"], service_workers="block")
             pg = ctx.new_page()
-            pg.goto(f"http://127.0.0.1:{port}/" + ("?libjs=1" if engine == "js" else ""))
+            pg.goto(f"http://127.0.0.1:{port}/")
             pg.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=120000)
             has = pg.evaluate("LIB.engine.info().then(e => e.wasm)")
             if (engine == "wasm") != bool(has):
@@ -206,16 +206,16 @@ def main_libraries(gb: bool) -> list:
         path = tmp / f"sint_{n}.msp"
         print(f"writing {label} ...", file=sys.stderr)
         ident, analog = synth_library(path, n)
-        jobs.append((label, path, ident, analog, n <= 100_000))
+        jobs.append((label, path, ident, analog))
     mb = percorso("dati/librerie/massbank_eu_qft_pos.msp")
     if mb:
         ident = []
-        jobs.append(("MassBank (data repository)", mb, None, None, True))
+        jobs.append(("MassBank (data repository)", mb, None, None))
     port = 8860
-    for label, path, ident, analog, with_js in jobs:
+    for label, path, ident, analog in jobs:
         if ident is None:                       # real library: queries cut from its own first spectra
             ident, analog = _queries_from_msp(path)
-        for eng in (["js"] if with_js else []) + ["wasm"]:
+        for eng in ["wasm"]:
             print(f"{label}: {eng} ...", file=sys.stderr)
             rows.append(lib_scenario(eng, path, ident, analog, port, label)); port += 1
         nat.append(native_build(path))

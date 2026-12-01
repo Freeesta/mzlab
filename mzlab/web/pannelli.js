@@ -166,8 +166,8 @@ function closePanel(/** @type {Pannello} */ p) {
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
   if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
-  if (E.active === p) setActive(null);
   STATO.rimuovi(p, "close");
+  if (E.active === p) setActive(null); // after the removal (PBAR.sync)
 }
 
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */

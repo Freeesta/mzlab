@@ -355,7 +355,7 @@ I18N.add("en", {
   "kmd.sum": "{n} ions, {s} candidate series ({k} ions in a series), unit {unit}.",
   "kmd.plot.note": "Colour and shape tell the series apart; grey points belong to no series. Click a point or a row: XIC and profile in time.",
   "kmd.series.title": "Candidate series",
-  "kmd.evidence": "Evidence of a series: members, steps (1 = consecutive units, 2 = a member is missing), KMD span and the Spearman ρ between mass and RT (in reversed phase longer chains elute later). These are hints, not an identification.",
+  "kmd.evidence": "Evidence of a series: members, steps (1 = consecutive units, 2 = a member is missing; members always differ by whole units), KMD span and the Spearman ρ between mass and RT (in reversed phase longer chains elute later). These are hints, not an identification.",
   "kmd.feat.title": "Ions",
   "kmd.all": "Show all",
   "kmd.param": "Parameter",
