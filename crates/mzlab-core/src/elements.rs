@@ -265,7 +265,10 @@ pub fn round_half_up(x: f64, digits: usize) -> f64 {
 }
 
 pub fn mass(f: &Formula) -> f64 {
-    crate::pysum::pysum(f.iter().map(|(e, n)| crate::formula_any::mono_any(e).unwrap_or(0.0) * *n as f64))
+    crate::pysum::pysum(
+        f.iter()
+            .map(|(e, n)| crate::formula_any::mono_any(e).unwrap_or(0.0) * *n as f64),
+    )
 }
 
 /// Hill order: C, H, then alphabetical.

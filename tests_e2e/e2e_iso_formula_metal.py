@@ -23,8 +23,7 @@ try:
             pg.wait_for_function(f"(()=>{{const s=E.panels.find(q=>q.id=={sp});return !!s.iso}})()", timeout=15000)
             v = pg.evaluate(f"(()=>{{const s=E.panels.find(q=>q.id=={sp});return s.iso.formula+' '+s.iso.ad}})()")
             assert v == "C5H7N2O2Zn [M]+", v
-            pg.wait_for_timeout(800)
-            leg = pg.evaluate(f"E.panels.find(q=>q.id=={sp}).el.innerText"); assert "theoretical" in leg, leg[-300:]
+            wait_for_js(pg, f"E.panels.find(q=>q.id=={sp}).el.innerText.includes('theoretical')")
         step("Zn(HCOO)(CH3CN)2 gives its pattern (Hill formula C5H7N2O2Zn)", metal)
         def bad():
             pg.evaluate(f"(()=>{{E.panels.find(q=>q.id=={sp}).iso=null}})()")
