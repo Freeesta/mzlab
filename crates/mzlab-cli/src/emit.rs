@@ -16,7 +16,7 @@ pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let name = target
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let part = target.with_file_name(format!(".{name}.{}.part", std::process::id()));
+    let part = target.with_file_name(format!(".{name}.{}.part", crate::flow_out::lock::pid()));
     let done = std::fs::write(&part, bytes).and_then(|_| std::fs::rename(&part, &target));
     if done.is_err() {
         let _ = std::fs::remove_file(&part);

@@ -43,6 +43,8 @@ impl RunLock {
                 let _ = file.read_to_string(&mut text);
                 return Err(Busy::Owner(text.trim().parse().ok()));
             }
+            // a WASI build has no file locks: its run folder is one process's own
+            Err(TryLockError::Error(e)) if e.kind() == std::io::ErrorKind::Unsupported => {}
             Err(TryLockError::Error(e)) => return Err(Busy::Io(e)),
         }
         let mut old = String::new();
@@ -53,7 +55,7 @@ impl RunLock {
         let note = file
             .set_len(0)
             .and_then(|_| file.rewind())
-            .and_then(|_| write!(file, "{}", std::process::id()))
+            .and_then(|_| write!(file, "{}", pid()))
             .and_then(|_| file.flush());
         note.map_err(Busy::Io)?;
         Ok((RunLock { file }, left))
@@ -94,7 +96,7 @@ pub(crate) fn put(path: &Path, bytes: impl AsRef<[u8]>) -> mzlab_core::error::Re
 /// The name a streamed output is written under until it is whole.
 pub(crate) fn part_of(path: &Path) -> PathBuf {
     let mut n = path.as_os_str().to_os_string();
-    n.push(format!(".{}.part", std::process::id()));
+    n.push(format!(".{}.part", pid()));
     PathBuf::from(n)
 }
 
@@ -113,4 +115,12 @@ pub(crate) fn finish_part<T>(
         let _ = std::fs::remove_file(part);
     }
     done
+}
+
+/// The process number, 0 where the platform has no processes (the WASI build).
+pub(crate) fn pid() -> u32 {
+    #[cfg(target_family = "wasm")]
+    return 0;
+    #[cfg(not(target_family = "wasm"))]
+    std::process::id()
 }
