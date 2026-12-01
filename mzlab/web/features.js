@@ -3,9 +3,9 @@
 "use strict";
 // Central switches of dormant features: the code stays, the interface does not show it. A switch is turned on only for development and
 // tests, never from the interface: «?qaqc=1» in the address or localStorage «qqq.dev.qaqc» = «1». «?qaqc=0» turns it off again.
-//   lists: the reference-lists panel (button, palette, «Altro», context action); off only in the lab build (window.MZLAB_LAB, tools/lab/lab.js).
+//   lists: the reference-lists panel (button, palette, context action); off only in the lab build (window.MZLAB_LAB, tools/lab/lab.js).
 //   targetScreening: the HRMS Target Screening tab of the Known contaminants panel (liste.js, liste-target.js; hidden since the panel shows the lists directly): «?targetscreening=1» or «qqq.dev.targetscreening» = «1».
-//   qaqc: the QA/QC panel and everything that points to it (button, «Altro», palette, normalising on an internal standard, section 4 of the report).
+//   qaqc: the QA/QC panel and everything that points to it (button, palette, normalising on an internal standard, section 4 of the report).
 // Read by barra.js (commands: `feature: "qaqc"`), profilo.js, rapporto.js. The roles (QC, dark) of SAMPLES and the workflow file keep working.
 const FEATURES = (() => {
   const on = name => {

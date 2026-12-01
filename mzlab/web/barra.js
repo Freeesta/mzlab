@@ -2,7 +2,7 @@
 // @ts-noany
 "use strict";
 // Toolbar of the header (#stbar) and drawer ("cassetto") of the Dati view, LR and HR.
-// One list of commands (CMD): the toolbar, its menus, "Altro" and the command palette are all built from it, so a new
+// One list of commands (CMD): the toolbar, its menus and the command palette are all built from it, so a new
 // button is added in ONE place (id, i18n keys cmd.<id>.lab / .name / .tip, icon, run, visible).
 // Side panel (#dfiles): hidden, or docked at full height to the left or right edge; the workspace (#v-workspace) always shrinks to the
 // space left, never sits under it. Always-visible header button #sb-toggle (and Ctrl/Cmd+B) shows/hides it; a tool button shows the panel
@@ -142,7 +142,7 @@ const BARRA = (() => {
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
-    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in "Altro"; external links, rare: in "Altro"
+    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, listed by Search under "Not in the bar"
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
     { id: "labcont", feature: "lists", search: true, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
@@ -597,7 +597,7 @@ const BARRA = (() => {
   }
 
   // Measured layout: the richest label level that fits (words on all, on the main tools, none); then the least used groups move into
-  // "Altro". Never a second row, nothing cut. One measure per frame (schedFit), whatever fires it.
+  // Search's "Not in the bar" list. Never a second row, nothing cut. One measure per frame (schedFit), whatever fires it.
   function setLevel(/** @type {string} */ lv) {
     const bar = /** @type {HTMLElement} */ (Q1("#stbar"));
     bar.classList.toggle("lab-all", lv === "all");
@@ -693,7 +693,7 @@ const BARRA = (() => {
     its[j].focus();
   }
 
-  // ---------------------------------------------------------------- menus (groups, "Altro")
+  // ---------------------------------------------------------------- menus (groups)
   function closeMenu(/** @type {boolean} */ restore) {
     const m = Q1("#stmenu");
     if (!m) return;
