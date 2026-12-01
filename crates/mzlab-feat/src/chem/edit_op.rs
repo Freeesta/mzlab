@@ -6,7 +6,7 @@ use mzlab_core::json::Value;
 use super::draw::MAX_ATOMS;
 
 /// Angstrom per bond length of the drawing.
-const BOND_A: f64 = 1.5;
+pub(super) const BOND_A: f64 = 1.5;
 
 /// The largest id an atom can have in a patch.
 pub(super) const MAX_ID: u32 = u32::MAX >> 1;

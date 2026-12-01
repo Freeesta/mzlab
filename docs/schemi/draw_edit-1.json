@@ -100,10 +100,9 @@
         },
         {
           "type": "object",
-          "description": "Changes the given fields of an atom.",
+          "description": "Changes the given fields of an atom, or of every atom of `ids` (one of id and ids, not both; the first id that does not exist fails the operation). The exact inverse is one atom.set per atom.",
           "required": [
-            "op",
-            "id"
+            "op"
           ],
           "additionalProperties": false,
           "properties": {
@@ -115,6 +114,17 @@
               "minimum": 0,
               "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
               "maximum": 2147483647
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+                "maximum": 2147483647
+              },
+              "minItems": 1,
+              "maxItems": 2000
             },
             "el": {
               "type": "string",
@@ -146,7 +156,19 @@
               "maxLength": 70,
               "description": "text shown on the atom (scene `label`, V2000 alias line); empty clears it"
             }
-          }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "id"
+              ]
+            },
+            {
+              "required": [
+                "ids"
+              ]
+            }
+          ]
         },
         {
           "type": "object",
@@ -195,11 +217,9 @@
         },
         {
           "type": "object",
-          "description": "The order or the wedge of an existing bond (either direction).",
+          "description": "The order or the wedge of an existing bond (either direction), or of every bond of `bonds` as [a, b] pairs (a and b, or bonds, not both; the first pair that is no bond fails the operation). The exact inverse is one bond.set per bond.",
           "required": [
-            "op",
-            "a",
-            "b"
+            "op"
           ],
           "additionalProperties": false,
           "properties": {
@@ -217,6 +237,22 @@
               "minimum": 0,
               "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
               "maximum": 2147483647
+            },
+            "bonds": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+                  "maximum": 2147483647
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 1,
+              "maxItems": 2500
             },
             "o": {
               "type": "integer",
@@ -236,7 +272,20 @@
               ],
               "description": "0 none, 1 up, -1 down, 2 either; belongs to the first atom of the bond; the stereo is read from it"
             }
-          }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "a",
+                "b"
+              ]
+            },
+            {
+              "required": [
+                "bonds"
+              ]
+            }
+          ]
         },
         {
           "type": "object",
@@ -370,6 +419,119 @@
               "type": "string",
               "pattern": "^(none|abs|and[1-9][0-9]{0,3}|or[1-9][0-9]{0,3})$",
               "description": "none, abs, and1, or1, ...: n from 1 to 2000, no leading zero"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Sets the 2D position of several atoms in one operation. Units are in the key like every op: xy in bond lengths (1.0 = 1.5 angstrom), xy_a in angstrom (the unit of the scene's x_a, y_a), exactly one of them (both is units_mixed). atoms and the list have the same length (reason xy_length), at least one atom (missing_field), every atom exists (unknown_atom), every number is finite (xy_not_finite); numbers are rounded to 4 decimals. The exact inverse is the same operation in xy_a carrying the scene positions the atoms had before.",
+          "required": [
+            "op",
+            "atoms"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "xy"
+              ]
+            },
+            {
+              "required": [
+                "xy_a"
+              ]
+            }
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "atoms.xy"
+            },
+            "atoms": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+                "maximum": 2147483647
+              },
+              "minItems": 1,
+              "maxItems": 2000
+            },
+            "xy": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 1,
+              "maxItems": 2000,
+              "description": "[[x, y], ...] in bond lengths, one point per atom"
+            },
+            "xy_a": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 1,
+              "maxItems": 2000,
+              "description": "[[x, y], ...] in angstrom, one point per atom"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "A new atom bonded to an existing one, in one operation. The new atom gets the next free id (as atom.add without id). Without x, y (or x_a, y_a) it is placed around the fixed atoms, once, at the end of the patch. The exact inverse is remove of the new id (its bond goes with it).",
+          "required": [
+            "op",
+            "atom",
+            "el"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "sprout"
+            },
+            "atom": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "the existing atom the new one is bonded to: an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+              "maximum": 2147483647
+            },
+            "el": {
+              "type": "string",
+              "description": "element symbol"
+            },
+            "o": {
+              "type": "integer",
+              "enum": [
+                1,
+                2,
+                3
+              ],
+              "description": "bond order, single by default"
+            },
+            "x": {
+              "type": "number",
+              "description": "bond lengths (1.0 = 1.5 angstrom); with y"
+            },
+            "y": {
+              "type": "number"
+            },
+            "x_a": {
+              "type": "number",
+              "description": "angstrom; with y_a; never mixed with x, y"
+            },
+            "y_a": {
+              "type": "number"
             }
           }
         }

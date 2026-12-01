@@ -4,7 +4,7 @@
 
 use super::dad::DadData;
 use super::dad_uv::window_cols;
-use crate::peak1d::{peaks, Found};
+use crate::peak1d::{peaks_counted, Found, SnrBasis};
 
 /// What is searched: the band of wavelengths of the trace (none: the total trace), at most `max` peaks, with S/N of at least `snr_min`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -86,13 +86,26 @@ fn lambda_max(d: &DadData, f: &Found) -> Option<(f64, f64)> {
 
 /// The UV peaks of `d`, in the order of their retention time; `None` for a matrix with no rows or no channels. A trace with no peak is an empty list.
 pub fn uv_peaks(d: &DadData, o: &PeakOpts) -> Option<Vec<UvPeak>> {
+    uv_peaks_counted(d, o).map(|r| r.0)
+}
+
+/// `uv_peaks` and the number of one-point spikes the search skipped (S/N high enough, too few points across: `peak1d::peaks_counted`).
+pub fn uv_peaks_counted(d: &DadData, o: &PeakOpts) -> Option<(Vec<UvPeak>, usize)> {
     if d.points() < 3 || d.channels() == 0 {
         return None;
     }
     let y = trace(d, o.nm);
-    let mut found = peaks(&d.time_min, &y, SMOOTH, MIN_POINTS, o.snr_min, o.max);
+    let (mut found, spikes) = peaks_counted(
+        &d.time_min,
+        &y,
+        SMOOTH,
+        MIN_POINTS,
+        o.snr_min,
+        o.max,
+        SnrBasis::Raw,
+    );
     crate::sortc::slice_by(&mut found, |a, b| a.apex_rt.total_cmp(&b.apex_rt));
-    Some(
+    Some((
         found
             .iter()
             .filter_map(|f| {
@@ -109,7 +122,8 @@ pub fn uv_peaks(d: &DadData, o: &PeakOpts) -> Option<Vec<UvPeak>> {
                 })
             })
             .collect(),
-    )
+        spikes,
+    ))
 }
 
 #[cfg(test)]

@@ -127,7 +127,7 @@ I18N.add("en", {
   "campo.max": "Write a number of at most {b}: the previous value is back.",
   "campo.int": "Write a whole number: the previous value is back.",
   "campo.order": "«from» cannot be above «to»: the previous value is back.",
-  "ctl.ticbg.on": "Remove background",
+  "ctl.ticbg.on": "Remove background ions",
   "ctl.ticbg.off": "Raw trace",
   "ctl.ticbg.opts": "Background options",
   "ctl.ticbg.mode": "Baseline source",
