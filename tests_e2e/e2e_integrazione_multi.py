@@ -35,7 +35,7 @@ INTEG = """([name, ion, a, b]) => { const p = E.panels.find(q => q.type === 'mrm
   const f = E.files.find(x => x.label === name || x.file.startsWith(name + '.')); const s = p._a.sr.filter(x => x.k === f.k)[ion];
   addInt(p, s, a, b, false); return s.key; }"""
 # overlaid panels label only the selected and the hovered integration: hover each one in turn and collect its label
-LB = "(async () => { const p = E.panels.find(q => q.type === 'mrm' && q._a), out = []; for (const i of p.ints) { p.ihov = i.id; await draw(p); out.push(...p._a.lbls.filter(l => l.int && l.int.id === i.id).map(l => ({ text: l.text, tip: l.tip, fol: !!l.int.fol, key: l.int.key, a: l.int.a, b: l.int.b, nm: l.int.nm || '' }))); } p.ihov = null; await draw(p); return out; })()"
+LB = "(async () => { const p = E.panels.find(q => q.type === 'mrm' && q._a), out = []; for (const i of SEGUE.all(p, p._a.sr)) { p.ihov = i.id; await draw(p); out.push(...p._a.lbls.filter(l => l.int && l.int.id === i.id).map(l => ({ text: l.text, tip: l.tip, fol: !!l.int.fol, key: l.int.key, a: l.int.a, b: l.int.b, nm: l.int.nm || '' }))); } p.ihov = null; await draw(p); return out; })()"
 
 def all_ions(pg):
     pg.evaluate("(() => { E.browse = false; E.files.forEach(f => { f.vis = true; }); const p = E.panels.find(q => q.type === 'mrm'); p.tr = ''; draw(p); })()")
@@ -100,7 +100,7 @@ try:
               const cells = tr.map((r, i) => [...r.querySelectorAll('[data-cp]')].map(c => c.dataset.cp));
               const ok = rows.every((r, i) => cells[i] && cells[i].includes(r[k('area')]) && cells[i].includes(r[k('height')]));
               const txt = new Set(rows.map(r => 'A = ' + I18N.sciE(+r[k('area')])));
-              const lab = (await (async () => { const p = E.panels.find(q => q.type === 'mrm' && q._a), o = []; for (const i of p.ints.filter(x => x.fol)) { p.ihov = i.id; await draw(p); o.push(...p._a.lbls.filter(l => l.int === i || l.int.id === i.id).map(l => l.text)); } p.ihov = null; await draw(p); return o; })());
+              const lab = (await (async () => { const p = E.panels.find(q => q.type === 'mrm' && q._a), o = []; for (const i of SEGUE.all(p, p._a.sr).filter(x => x.fol)) { p.ihov = i.id; await draw(p); o.push(...p._a.lbls.filter(l => l.int.id === i.id).map(l => l.text)); } p.ihov = null; await draw(p); return o; })());
               return { ok, n: rows.length, lab, missing: lab.filter(t => !txt.has(t)) }; })()""")
             need(cmp["ok"] and cmp["n"] >= 4 and not cmp["missing"], ("card = engine numbers = chart labels", cmp))
             w1 = D / "w1.json"; w1.write_text(json.dumps([{"file": 1, "tr": 1, "a": PK[1][1][0] - 0.02, "b": PK[1][1][0] + 0.02, "baseline": "zero"}]))
