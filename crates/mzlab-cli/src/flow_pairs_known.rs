@@ -3,7 +3,13 @@
 use std::collections::BTreeSet;
 
 /// The mismatches the registry has today, by consumer port, source and error key: the test fails on any other, and on one of these that is gone (drop it).
-const KNOWN: &[(&str, &str)] = &[];
+const KNOWN: &[(&str, &str)] = &[
+    // the groups of features.group are ionnet/1 JSON on a Report port; naming that format would make the page wire it elsewhere (see PR notes)
+    (
+        "formula.ms1.features <- features.group.groups",
+        "err.flow.formula.table",
+    ),
+];
 
 /// The pairs the formats of the ports close (`format` / `formats`, `err.flow.port.format`): the check refuses each, with that key.
 const BY_FORMAT: &[&str] = &[

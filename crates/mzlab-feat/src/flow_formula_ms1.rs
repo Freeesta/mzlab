@@ -10,6 +10,7 @@ use mzlab_core::mzml::{Run, Spectrum};
 use mzlab_core::mzml_estimate;
 
 use crate::flow_ms2::{num, read_table, Named, Table};
+use crate::sortc::SortC;
 use crate::store_read::Slice;
 use crate::untargeted::formula_id::{identify, to_json, Opts};
 
@@ -115,7 +116,7 @@ fn run_of_index(bytes: &[u8]) -> Result<Run> {
             });
         }
     }
-    spectra.sort_by_key(|s| s.index);
+    spectra.sortc_by(|a, b| a.index.cmp(&b.index));
     Ok(Run {
         spectra,
         ..Run::default()
