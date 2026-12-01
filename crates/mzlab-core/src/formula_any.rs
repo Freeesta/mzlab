@@ -1,5 +1,6 @@
 //! Formulas with elements outside the 14 of the small mass table of `elements` (`Zn(HCOO)(CH3CN)2`): the reading of the isotope pattern and of the mass of a
-//! formula, and the lenient element counts. A pair of letters is added only where it cannot collide with the Python reading (`Co` stays `CO`, `Fe` stays `FE`).
+//! formula, and the lenient element counts. A capitalised letter followed by a lowercase one is one element whenever the pair is in the nuclide table (`Fe`, `Co`, `Cu`, `Hg`);
+//! `CO`, `CH3OH`, `HCN` and `NO` (uppercase second letters) and lower-case spellings (`co` = C + O) read as before. The strict `parse_formula` keeps its reading.
 
 use crate::elements::{mass_of, nuclide, parse_with, Formula};
 use crate::error::Result;
@@ -32,11 +33,10 @@ pub fn parse_formula_lenient(s: &str) -> std::collections::BTreeMap<String, u64>
     d
 }
 
-/// `parse_formula` that also reads `Zn`, `Mg`, `Mn`, `Al`, `As`, `Li`...: elements of the nuclide table whose first letter is no element alone.
+/// `parse_formula` that also reads every two-letter element of the nuclide table (`Zn`, `Fe`, `Co`, `Cu`, `Ni`, `Ca`, `Cd`, `Hg`...) when typed capital + lowercase.
 pub fn parse_formula_any(s: &str) -> Result<Formula> {
     parse_with(s, &|e| {
-        mass_of(e).is_some()
-            || (nuclide(e, None).is_some() && e.len() > 1 && mass_of(&e[..1]).is_none())
+        mass_of(e).is_some() || (e.len() > 1 && nuclide(e, None).is_some())
     })
 }
 
@@ -56,11 +56,47 @@ mod tests {
         assert_eq!(f[0], ("Zn".to_string(), 1));
         assert!(parse_formula_any("Zn(HCOO").is_err() && parse_formula_any("Xx2").is_err());
         assert!((mass(&f) - 190.9799).abs() < 1e-3);
-        // the strict reading, and the Python one of an ambiguous pair, are unchanged
+        // the strict reading (the Python one) is unchanged
         assert!(parse_formula("Zn").is_err());
+        assert_eq!(parse_formula("Co").unwrap(), parse_formula("CO").unwrap());
+    }
+
+    #[test]
+    fn metals_whose_first_letter_is_an_element_are_read() {
+        for (t, el) in [
+            ("Fe", "Fe"),
+            ("Co", "Co"),
+            ("Cu", "Cu"),
+            ("Ni", "Ni"),
+            ("Ca", "Ca"),
+            ("Cd", "Cd"),
+            ("Hg", "Hg"),
+        ] {
+            let f = parse_formula_any(&format!("{t}Cl2")).unwrap();
+            assert_eq!(f[0], (el.to_string(), 1), "{t}");
+            assert!(mono_any(el).unwrap() > 39.0);
+        }
+        let f = parse_formula_any("Fe(C5H5)2").unwrap();
         assert_eq!(
-            parse_formula_any("Co").unwrap(),
-            parse_formula("Co").unwrap()
+            f,
+            vec![("Fe".into(), 1), ("C".into(), 10), ("H".into(), 10)]
+        );
+    }
+
+    #[test]
+    fn uppercase_pairs_and_lower_case_spellings_read_as_before() {
+        for t in [
+            "CO", "CH3OH", "HCN", "NO", "CO2", "co", "NO2", "CH3CN", "(CH3)2CO",
+        ] {
+            assert_eq!(
+                parse_formula_any(t).unwrap(),
+                parse_formula(t).unwrap(),
+                "{t}"
+            );
+        }
+        assert_eq!(
+            parse_formula_any("CO").unwrap(),
+            vec![("C".into(), 1), ("O".into(), 1)]
         );
     }
 }
