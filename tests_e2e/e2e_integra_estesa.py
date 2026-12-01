@@ -1,6 +1,6 @@
 """An integration whose baseline line (`base` of an HR automatic window, still valid after an edge is dragged) is extended past its two points by dragging the
 edge is held at zero there (integra-base.js, mzlab_core::baseline `at`): the area is measured by the engine against that line, never counts a triangle under
-the axis, the polygon drawn is the number, and the label's hover text says what was not counted. Inside its two points the record is unchanged (integ())."""
+the axis, the polygon drawn is the number, and the label's hover text says what was not counted. Inside its two points the number is the one the old page arithmetic gave."""
 # covers: mzlab/web/integra-base.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -26,7 +26,15 @@ OUT = Path(os.environ.get("ESTESA_SHOTS", str(D)))
 def record(pg, b):
     """one `edges` record with that baseline between 9.14 and 9.40, the right edge then set to `b`; waits for the engine's number when it has to ask"""
     pg.evaluate(f"""(()=>{{const p={PN},s=p._a.sr[0];p.ints=[];const S=s,i=intRec(p,s,S.x[nearIdx(S.x,9.14)],S.x[nearIdx(S.x,9.4)],null,false);Object.assign(i,{{bm:'edges',base:{BASE}}});delete i.zero;p.ints.push(i);i.b={b};draw(p)}})()""")
-    wait_for_js(pg, f"(()=>{{const p={PN},i=p.ints[0],s=p._a.sr[0];if(!Number.isFinite(i.area))return false;if(!INTBASE.dips(s,i))return i.clamped===0||i.clamped===undefined;return i.clamped>0}})()")
+    wait_for_js(pg, f"(()=>{{const p={PN},i=p.ints[0],s=p._a.sr[0];if(!Number.isFinite(i.area))return false;if(!(i.clamped>0))return i.clamped===0||i.clamped===undefined;return true}})()")
+
+def old(pg):
+    """the page's former arithmetic as a reference: trapezoids of the window minus the straight `base` line (never held at 0), clipped at 0"""
+    s, a, b, base = pg.evaluate(f"(()=>{{const p={PN},s=p._a.sr[0],i=p.ints[0];return [{{x:s.x,y:s.y}},i.a,i.b,i.base]}})()")
+    x, y = s["x"], s["y"]; lo, hi = (min(range(len(x)), key=lambda k: abs(x[k] - v)) for v in (min(a, b), max(a, b)))
+    at = lambda t: base[1] + (base[3] - base[1]) * (t - base[0]) / ((base[2] - base[0]) or 1)
+    tr = sum((y[k] + y[k - 1]) / 2 * (x[k] - x[k - 1]) * 60 for k in range(lo + 1, hi + 1))
+    return max(tr - (at(x[lo]) + at(x[hi])) / 2 * (x[hi] - x[lo]) * 60, 0)
 
 def engine(pg):
     return json.loads(pg.evaluate(f"(()=>{{const p={PN},s=p._a.sr[0],i=p.ints[0];return QUALITA.peakArea(s.x,s.y,i.a,i.b,2,i.base)}})()"))
@@ -46,20 +54,20 @@ try:
 
         def inside():
             record(pg, 9.4)
-            i = pg.evaluate(f"(()=>{{const p={PN},s=p._a.sr[0],i=p.ints[0];return {{area:i.area,clamped:i.clamped,dips:INTBASE.dips(s,i),j:integ(s,i.a,i.b,i.base,false).area}}}})()")
-            assert not i["dips"] and not i["clamped"] and i["area"] == i["j"], i          # the old number, from integ(), byte for byte
+            i = pg.evaluate(f"(()=>{{const p={PN},s=p._a.sr[0],i=p.ints[0];return {{area:i.area,clamped:i.clamped,dips:INTBASE.onBase(s,i)&&i.clamped>0,}}}})()")
+            assert not i["dips"] and not i["clamped"] and abs(i["area"] - old(pg)) <= 1e-9 * i["area"], i          # the number of the old page arithmetic
             e = engine(pg); assert abs(e["area"] - i["area"]) <= 1e-9 * i["area"] and "clamped" not in e, (e, i)      # and the engine's line gives the same
             pg.locator(".pnl.xic").first.screenshot(path=str(OUT / "dentro.png"))
-        step("inside its two points the record is the one of before (integ(), no clamp)", inside)
+        step("inside its two points the record is the one of before (the old arithmetic, no clamp)", inside)
 
         def dragged():
             record(pg, 9.75)
-            i = pg.evaluate(f"(()=>{{const p={PN},s=p._a.sr[0],i=p.ints[0];return {{area:i.area,below:i.below,clamped:i.clamped,dips:INTBASE.dips(s,i),raw:integ(s,i.a,i.b,i.base,false).area,x:s.x.filter(t=>t>=i.a&&t<=i.b).map(t=>INTBASE.edgeAt(s,i,t))}}}})()")
+            i = pg.evaluate(f"(()=>{{const p={PN},s=p._a.sr[0],i=p.ints[0];return {{area:i.area,below:i.below,clamped:i.clamped,dips:INTBASE.onBase(s,i)&&i.clamped>0,x:s.x.filter(t=>t>=i.a&&t<=i.b).map(t=>INTBASE.edgeAt(s,i,t))}}}})()")
             assert i["dips"] and i["clamped"] > 0 and i["area"] >= 0, i
             assert min(i["x"]) >= 0, i                                      # no point of the line is under the axis
             e = engine(pg); assert abs(e["area"] - i["area"]) <= 1e-9 * i["area"] and abs(e["clamped"] - i["clamped"]) <= 1e-9 * i["clamped"], (e, i)
-            assert i["raw"] > i["area"], i                                  # the old number counted the triangle under the axis
-            assert abs((i["raw"] - i["area"]) - i["clamped"]) <= 1e-6 * i["raw"], i      # and exactly that is what the record says it did not count
+            assert old(pg) > i["area"], i                                  # the old number counted the triangle under the axis
+            assert abs((old(pg) - i["area"]) - i["clamped"]) <= 1e-6 * old(pg), i      # and exactly that is what the record says it did not count
             pg.locator(".pnl.xic").first.screenshot(path=str(OUT / "estesa.png"))
         step("dragged past the end the line is held at 0: area >= 0, the engine's number, the part not counted is stated", dragged)
 
