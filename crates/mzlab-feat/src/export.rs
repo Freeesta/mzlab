@@ -66,6 +66,11 @@ pub(crate) fn sig8(v: f64) -> String {
     format!("{:.7e}", v).parse::<f64>().map_or_else(|_| "0".into(), |x| format!("{x}"))
 }
 
+/// An area cell: empty where the file has no peak or no normalisation factor (NaN), never 0 (a zero would read as a measured clean cell).
+fn area_text(a: Option<f64>) -> String {
+    a.filter(|v| v.is_finite()).map_or(String::new(), sig8)
+}
+
 fn quote(s: &str) -> String {
     if s.contains([',', '"', '\r', '\n']) {
         format!("\"{}\"", s.replace('"', "\"\""))
@@ -121,7 +126,7 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
         for k in 0..t.n_files {
             let cell = r * t.n_files + k;
             let a = c.area(r, k);
-            row.push(a.map_or(String::new(), sig8));
+            row.push(area_text(a));
             row.push(a.and_then(|_| c.height(r, k)).map_or(String::new(), sig8));
             row.push(state_word(if a.is_some() { t.state[cell] } else { CELL_ABSENT }, mzmine_states).into());
         }
@@ -152,7 +157,7 @@ pub fn quant(c: &Ctx) -> String {
             ion.into(),
             if named { fix(t.ident.neutral[r], 5) } else { String::new() },
         ];
-        row.extend((0..t.n_files).map(|k| c.area(r, k).map_or("0".into(), sig8)));
+        row.extend((0..t.n_files).map(|k| c.area(r, k).map_or("0".into(), |v| if v.is_finite() { sig8(v) } else { String::new() })));
         write_line(&mut out, row);
     }
     out
@@ -227,7 +232,8 @@ pub fn csv_semicolon(c: &Ctx) -> String {
         let cells: Vec<String> = row
             .iter()
             .map(|cell| match cell {
-                Some(Cell::Num(v)) => sig8(*v),
+                Some(Cell::Num(v)) if v.is_finite() => sig8(*v),
+                Some(Cell::Num(_)) => String::new(),
                 Some(Cell::Text(s)) => q(s),
                 None => String::new(),
             })
