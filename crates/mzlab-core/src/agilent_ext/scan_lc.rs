@@ -121,7 +121,7 @@ mod crafted {
             x.push_str("</xs:complexType>");
         }
         let t = std::time::Instant::now();
-        let e = Layout::from_xsd_ext(&x).err().expect("refused");
+        let e = Layout::from_xsd_ext(&x).expect_err("refused");
         assert_eq!(e.key, "err.file.agilent");
         assert!(t.elapsed().as_secs_f64() < 1.0);
     }
