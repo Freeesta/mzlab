@@ -5,10 +5,9 @@
 // and the low-resolution search window. Loaded by loadScript() on the first use of LIB; window.LIBCORE(S) is called once with the synchronous helpers of the stub.
 window.LIBCORE = (/** @type {Bag} */ S) => {
   const { queryOf, profOf, mirror, whatIs } = S;
-  // Supervisor: if the worker dies (a trap of the WebAssembly engine, a lost memory) it is replaced and the request is tried once more; a second death within a
-  // minute sends the page to the JavaScript path for the rest of the session. `?libjs=1` starts there (tests, browsers where the engine does not load).
+  // Supervisor: if the worker dies (a trap of the WebAssembly engine, a lost memory) or the engine does not start, the worker is replaced and the request is tried once more.
+  // If that fails too, the call ends with an error that names the cause (the next action starts a new worker: that is the retry). There is no second, JavaScript engine.
   let /** @type {Worker | null} */ worker = null, seq = 0, /** @type {number[]} */ restarts = []; const pend = new Map();
-  let forceJs = false; try { forceJs = new URLSearchParams(location.search).get("libjs") === "1"; } catch (e) { /* no location */ }
   const say = (/** @type {string} */ key) => { try { if (typeof toast === "function") toast(I18N.t(key)); } catch (e) { /* no page */ } };
   function w() {
     if (worker) return worker;
@@ -22,7 +21,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     // the engine's .wasm exists only in the built site (window.MZLAB_BROWSER, browser.js) and in the app
     // phone or tablet as the page sees it (the rule of rust-budget.js device()): the worker cannot see the touch points of an iPad with the Mac user agent
     const n = /** @type {any} */ (navigator), small = !!(/** @type {any} */ (window).MZLAB_PHONE) || /iPad|iPhone|iPod|Android/i.test(n.userAgent || "") || (n.platform === "MacIntel" && n.maxTouchPoints > 1);
-    me.postMessage({ cmd: "config", reqId: 0, forceJs, small, wasm: !!(window.MZLAB_BROWSER || window.MZLAB_DESKTOP) });
+    me.postMessage({ cmd: "config", reqId: 0, small, wasm: !!(window.MZLAB_BROWSER || window.MZLAB_DESKTOP) });
     // the folder of the libraries (chosen before the first call: call1 waits for folderStart)
     me.postMessage({ cmd: "folder", reqId: 0, ...folderMsg });
     return me;
@@ -31,16 +30,30 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     if (worker) { try { worker.terminate(); } catch (e) { /* gone */ } worker = null; }
     const er = new Error("restarted"); pend.forEach(r => r.no(er)); pend.clear();
     const now = Date.now(); restarts = restarts.filter(t => now - t < 60000); restarts.push(now);
-    if (restarts.length > 1) { forceJs = true; say("lib.err.fallback"); } else say("lib.err.restarted");
+    say("lib.err.restarted");
   }
   /** @param {string} cmd @param {Bag} [payload] @param {(m: Bag) => void} [prog] */ const call1 = async (cmd, payload = {}, prog) => { await folderStart(); return call2(cmd, payload, prog); };
   /** @param {string} cmd @param {Bag} [payload] @param {(m: Bag) => void} [prog] */ const call2 = (cmd, payload = {}, prog) => new Promise((ok, no) => { const reqId = ++seq; pend.set(reqId, { ok, no, prog }); try { w().postMessage({ cmd, reqId, ...payload }); } catch (e) { pend.delete(reqId); no(e); } });
+  // a dead worker or an engine that did not start: one new worker and one more try; a second failure names the cause (also logged for Diagnostics) and the next call starts afresh
+  const engineDown = (/** @type {Lanciato} */ e) => !!e && (!!e.fatal || e.key === "lib.err.needWasm");
   /** @param {string} cmd @param {Bag} [payload] @param {(m: Bag) => void} [prog] */ const call = async (cmd, payload = {}, prog) => {
     try { return await call1(cmd, payload, prog); }
-    catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!(e && e.fatal)) throw e; restart(); return call1(cmd, payload, prog); }
+    catch (e_) {
+      const e = /** @type {Lanciato} */ (e_); if (!engineDown(e)) throw e;
+      restart();
+      try { return await call1(cmd, payload, prog); }
+      catch (e2_) {
+        const e2 = /** @type {Lanciato} */ (e2_); if (!engineDown(e2)) throw e2;
+        if (worker) { try { worker.terminate(); } catch (e3) { /* gone */ } worker = null; }
+        const detail = String(e2.params && e2.params.detail || e2.message || "");
+        try { console.error("library engine:", typeof DIAG !== "undefined" ? DIAG.pulisci(detail, 200) : detail); } catch (e3) { /* no console */ }
+        say("lib.err.engineStopped");
+        throw Object.assign(new Error(I18N.t("lib.err.engineStopped", { detail })), { key: "lib.err.engineStopped", params: { detail } });
+      }
+    }
   };
   // for the tests: which engine answers, and a way to kill it
-  const engine = { info: () => call1("engine"), async crash() { try { await call1("crash"); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.fatal) restart(); else throw e; } }, get fallback() { return forceJs; } };
+  const engine = { info: () => call1("engine"), async crash() { try { await call1("crash"); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.fatal) restart(); else throw e; } } };
   const EHt = (/** @type {unknown} */ t) => (typeof EH === "function" ? EH(t) : String(t));
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
   const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(720px,96vw)}#libdlg .drop{border:2px dashed var(--line);border-radius:8px;padding:14px;text-align:center;margin:8px 0}#libdlg .drop.over{border-color:var(--accent);background:var(--sel)}
@@ -153,7 +166,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       const rows = V.map((/** @type {Bag} */ v) => row(CARTELLA_stem(v.nome), v.nome, v.info && v.info.n, v.size, polOf(v.info), v.stato,
         v.nuova ? ` <span class="sm">${EHt(I18N.t("lib.st.newer", { v: v.nuova }))}</span>` : "", v.stato === "pronta" || v.stato === "aggiornamento" || v.tipo !== "sorgente" ? `<button data-rm="${EHt(v.id)}">${I18N.t("lib.remove")}</button>` : "",
         v.tipo === "sorgente" && (v.stato === "da_indicizzare" || v.stato === "danneggiata") ? `<button data-idx="${EHt(v.nome)}">${I18N.t("lib.index")}</button> ` : "", v.stato === "danneggiata" ? I18N.t("lib.st.damagedHint") : "", v.info && v.info.dropped));
-      const legacy = L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).map((/** @type {Bag} */ l) => row(l.name, l.file, l.n, l.size, polOf(l), "pronta", "", `<button data-rm="${EHt(l.id)}">${I18N.t("lib.remove")}</button>`, "", I18N.t("lib.droppedTitle", { prec: l.noPrec, peaks: l.noPeaks, broken: l.broken }), l.dropped));
+      const legacy = L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).map((/** @type {Bag} */ l) => row(l.name, l.file, l.n, l.size, polOf(l), l.legacyError ? "danneggiata" : "pronta", l.legacyError ? ` <span class="sm err">${EHt(I18N.t("lib.st.notConverted", { detail: l.legacyError.detail }))}</span>` : "", `<button data-rm="${EHt(l.id)}">${I18N.t("lib.remove")}</button>`, "", I18N.t("lib.droppedTitle", { prec: l.noPrec, peaks: l.noPeaks, broken: l.broken }), l.dropped));
       box.innerHTML = rows.length + legacy.length ? `<table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted">${I18N.t("lib.none")}</p>`;
       box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = async () => { b.disabled = true; await call("remove", { id: b.dataset.rm }); refresh(); });
       box.querySelectorAll("[data-idx]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => indexOne(/** @type {string} */ (b.dataset.idx)));
