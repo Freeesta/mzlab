@@ -31,7 +31,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CLI-ERROR-NEXT-STEP | `docs/coda/prompt/CLI-ERROR-NEXT-STEP.md` | - | S2: five errors name the wrong cause or no next step |
 | AUDIT-CLI-LOW | `docs/coda/prompt/AUDIT-CLI-LOW.md` | - | CLI audit: queue the 13 parked S3 and S4 findings when the file has room |
 | MZML-DAD-TERMS | `docs/coda/prompt/MZML-DAD-TERMS.md` | - | S1: the optical rows and the trace unit of an mzML still search `accession="..."` in the raw text (param groups, single quotes) |
-| AGILENT-CAL-ORDINAL | `docs/coda/prompt/AGILENT-CAL-ORDINAL.md` | - | S1: Agilent Q-TOF, every scan after a dropped record takes the mass calibration of the scan before |
 | SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
 | CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
 | WATERS-IDX-AMBIGUOUS | `docs/coda/prompt/WATERS-IDX-AMBIGUOUS.md` | - | S1: Waters, an unknown mark byte with a row count multiple of 15 reads a whole function as 0 scans |
