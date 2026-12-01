@@ -207,7 +207,8 @@ try:
                         if x != k: pg.click(f"#flst .fl:not(.pr) > input[data-k='{x}']"); frames(pg, 2)
                     if pg.evaluate(f"E.files.every(f => f.gone || f.vis === (f.k === {k}))"): break
                 wait_for_js(pg, f"(() => {{ const p = E.panels.find(q => q.type === 'mrm' && q._a); return !!p && p._a.sr.length > 0 && p._a.sr.every(s => s.k === {k}); }})()", timeout=60000)
-                pg.hover(f"#manint tbody tr[data-go]:has-text('{pg.evaluate(f'E.files[{k}].label || E.files[{k}].file.split(\".\")[0]')}')")      # overlaid ions: the row under the pointer labels its integration
+                who = pg.evaluate("k => E.files[k].label || E.files[k].file.split('.')[0]", k)
+                pg.hover(f"#manint tbody tr[data-go]:has-text('{who}')")      # overlaid ions: the row under the pointer labels its integration
                 wait_for_js(pg, "E.panels.find(q => q.type === 'mrm' && q._a).ihov != null", timeout=30000)
                 wait_for_js(pg, f"(() => {{ const p = E.panels.find(q => q.type === 'mrm' && q._a); return !!p && p._a.sr.length > 0 && p._a.sr.every(s => s.k === {k}) && (p._a.lbls || []).some(l => l.int); }})()", timeout=60000)
             LB = "E.panels.find(q => q.type === 'mrm' && q._a)._a.lbls.filter(l => l.int).map(l => ({ text: l.text, tip: l.tip, fol: !!l.int.fol, ion: l.int.ion, a: l.int.a, b: l.int.b, area: l.int.area, key: l.int.key }))"
