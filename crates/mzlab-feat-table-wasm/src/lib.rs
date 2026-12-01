@@ -369,7 +369,7 @@ pub fn table_row(
 }
 
 /// The `row_traces/2` of the row with `id`: XIC of every file, MS1 at the best apex and MS2, read from the `.mzidx` of the series
-/// (`index_read(k, offset, length)`, `index_sizes[k]` bytes) within `ppm` of the m/z of the row.
+/// (`index_read(k, offset, length)`, `index_sizes[k]` bytes) within `ppm` of the m/z of the row (positive ppm, negative Da, 0 = the window of the table).
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn table_row_traces(

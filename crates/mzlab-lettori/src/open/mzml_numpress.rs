@@ -55,6 +55,8 @@ pub struct NumpressReader {
     dim: u64,
     name: String,
     limits: Limits,
+    /// The file header up to `<run`: the terms of its param groups are replayed into each spectrum read alone.
+    groups: String,
     campioni: Vec<Sample>,
     rows: Vec<Row>,
     /// Spectra the run header declares (0: not declared), to count those a truncated file lacks.
@@ -76,8 +78,12 @@ impl NumpressReader {
             .ok_or_else(|| Error::new("error.badIndex").with("c", c))
     }
 
-    /// The bytes of spectrum `k`.
+    /// The bytes of spectrum `k`, with the terms of its param groups in place.
     fn byte(&mut self, k: usize) -> Result<Vec<u8>> {
+        Ok(np_rewrite::expand(self.raw(k)?, &self.groups))
+    }
+
+    fn raw(&mut self, k: usize) -> Result<Vec<u8>> {
         let r = self
             .rows
             .get(k)
@@ -157,6 +163,7 @@ impl NumpressReader {
         let mut piece =
             vec![0u8; usize::try_from(t.end - t.start).map_err(|_| Error::memory_budget())?];
         self.data.read_at(t.start, &mut piece)?;
+        let piece = np_rewrite::expand(piece, &self.groups);
         let simple = np_rewrite::rewrite(&piece, &self.limits)?.into_owned();
         let length = simple.len() as u64;
         let local = Chrom {
@@ -410,6 +417,9 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
         .map_or(name.as_str(), |(s, _)| s)
         .to_string();
     let cut = !closed(&mut *data, dim);
+    let groups = Mzml::new(Loan(&mut *data), dim)
+        .run_head(0)
+        .unwrap_or_default();
     Ok(Box::new(NumpressReader {
         data,
         dim,
@@ -421,6 +431,7 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
         }],
         name,
         limits: *limits,
+        groups,
         declared: table.declared,
         cut,
         rows: table.rows,

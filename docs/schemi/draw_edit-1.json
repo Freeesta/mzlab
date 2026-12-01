@@ -372,6 +372,71 @@
               "description": "none, abs, and1, or1, ...: n from 1 to 2000, no leading zero"
             }
           }
+        },
+        {
+          "type": "object",
+          "description": "Sets the 2D position of several atoms in one operation. Units are in the key like every op: xy in bond lengths (1.0 = 1.5 angstrom), xy_a in angstrom (the unit of the scene's x_a, y_a), exactly one of them (both is units_mixed). atoms and the list have the same length (reason xy_length), at least one atom (missing_field), every atom exists (unknown_atom), every number is finite (xy_not_finite); numbers are rounded to 4 decimals. The exact inverse is the same operation in xy_a carrying the scene positions the atoms had before.",
+          "required": [
+            "op",
+            "atoms"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "xy"
+              ]
+            },
+            {
+              "required": [
+                "xy_a"
+              ]
+            }
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "atoms.xy"
+            },
+            "atoms": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+                "maximum": 2147483647
+              },
+              "minItems": 1,
+              "maxItems": 2000
+            },
+            "xy": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 1,
+              "maxItems": 2000,
+              "description": "[[x, y], ...] in bond lengths, one point per atom"
+            },
+            "xy_a": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 1,
+              "maxItems": 2000,
+              "description": "[[x, y], ...] in angstrom, one point per atom"
+            }
+          }
         }
       ]
     }

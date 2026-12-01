@@ -127,9 +127,8 @@ const LIB = (() => {
       await DDA.selectMs2(s2, D.sid[i]); s2.el.scrollIntoView({ block: "nearest", behavior: FRAME.behavior() });
     } }];
   } });
-  let urlJs = false; try { urlJs = new URLSearchParams(location.search).get("libjs") === "1"; } catch (e) { /* no location */ }
-  // for the tests: which engine answers, and a way to kill it (the flag `?libjs=1` is known before the body)
-  const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); }, get fallback() { return core ? core.engine.fallback : urlJs; } };
+  // for the tests: the state of the engine, and a way to kill it
+  const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
   return { open: fwd("open"), addFiles: fwd("addFiles"), queryOf, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();

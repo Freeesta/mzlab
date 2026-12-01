@@ -22,7 +22,7 @@
     },
     "ppm": {
       "type": "number",
-      "description": "The window of the XIC around the m/z, as asked (default 5)."
+      "description": "The window of the XIC around the m/z, signed as `--ppm` is (ppm if positive, minus Da if negative); by default the window of the table."
     },
     "rows": {
       "type": "integer",

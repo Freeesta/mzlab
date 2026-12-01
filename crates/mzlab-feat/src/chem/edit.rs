@@ -485,6 +485,7 @@ pub(super) fn apply(d: &mut Drawn, edit: &Value) -> Result<()> {
             "move" => ed.move_atoms(&op),
             "merge" => ed.merge(&op),
             "stereo.group" => ed.stereo_group(&op),
+            "atoms.xy" => ed.atoms_xy(&op),
             _ => Err(op.err("unknown_op", name)),
         }?;
     }

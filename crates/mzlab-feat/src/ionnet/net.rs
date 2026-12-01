@@ -1,108 +1,14 @@
-//! Isotope edges and ion identity edges over the correlated pairs, and the groups they make. An isotope edge is a step of 13C (or a +2 step of 13C2,
-//! 34S, 37Cl, 81Br) over a charge 1..max with a height ratio natural abundance allows; an ion identity edge is two species of the library giving
-//! one neutral mass. Each row keeps the species most of its partners agree on (ties: library order), as the IIN of mzmine resolves conflicts.
+//! Ion identity edges over the correlated pairs, and the groups the isotope and identity edges make. An ion identity edge is two species of the
+//! library giving one neutral mass. Each row keeps the species most of its partners agree on (ties: library order), as the IIN of mzmine resolves
+//! conflicts. The isotope edges are in `iso.rs`.
 
 use super::ions::Ion;
 use super::pairs::Corr;
 use super::{Edge, EdgeKind, Params};
 use crate::table::Aligned;
 
-const C13: f64 = mzlab_core::elements::C13_STEP;
-/// (step in Da, isotopes the step stands for, steps of 13C it counts as)
-const ISO_STEPS: [(f64, &str, u8); 5] = [
-    (C13, "13C", 1),
-    (2.0 * C13, "13C2", 2),
-    (1.995_796, "34S", 2),
-    (1.997_050, "37Cl", 2),
-    (1.997_953, "81Br", 2),
-];
-
 pub fn tol(p: &Params, mz: f64) -> f64 {
     (p.ppm * 1e-6 * mz).max(p.mz_abs)
-}
-
-/// Median of the height ratio b/a over the files that measure both (NaN when none).
-fn ratio(t: &Aligned, a: usize, b: usize) -> f64 {
-    let nf = t.n_files;
-    let mut v: Vec<f64> = (0..nf)
-        .filter(|&f| t.height[a * nf + f] > 0.0 && t.height[b * nf + f] > 0.0)
-        .map(|f| f64::from(t.height[b * nf + f]) / f64::from(t.height[a * nf + f]))
-        .collect();
-    crate::sortc::select_median(&mut v).unwrap_or(f64::NAN)
-}
-
-/// The isotope step from light row `a` to heavy row `b`: (step index, charge, error in Da).
-fn iso_step(t: &Aligned, p: &Params, a: usize, b: usize) -> Option<(usize, i8, f64)> {
-    let d = t.mz[b] - t.mz[a];
-    let mut best: Option<(usize, i8, f64)> = None;
-    for z in 1..=p.max_charge {
-        for (k, &(step, _, c13)) in ISO_STEPS.iter().enumerate() {
-            let err = (d - step / f64::from(z)).abs();
-            if err > tol(p, t.mz[b]) || best.is_some_and(|x| x.2 <= err) {
-                continue;
-            }
-            // averagine: M+1/M is about 0.000475 per Da of neutral mass; allow 2.5 times that, +2 steps up to 1.2 (two bromines)
-            let mass = t.mz[a] * f64::from(z);
-            let max = if c13 == 1 {
-                (2.5 * 0.000_475 * mass).max(0.1)
-            } else {
-                1.2
-            };
-            if ratio(t, a, b) <= max {
-                best = Some((k, z, err));
-            }
-        }
-    }
-    best
-}
-
-/// Isotope edges: each heavy row gets the one light partner with the smallest error; `iso[b]` = 13C steps above the lightest member, `charge` the charge of the step.
-/// The light partner of a heavy row: row, 13C steps, charge, m/z error, Pearson.
-type Light = (usize, usize, i8, f64, f64);
-
-pub fn isotopes(
-    t: &Aligned,
-    p: &Params,
-    corr: &[Corr],
-    iso: &mut [u8],
-    charge: &mut [i8],
-) -> Vec<Edge> {
-    let mut light: Vec<Option<Light>> = vec![None; t.len()];
-    for c in corr {
-        let (a, b) = if t.mz[c.a] <= t.mz[c.b] {
-            (c.a, c.b)
-        } else {
-            (c.b, c.a)
-        };
-        if let Some((k, z, err)) = iso_step(t, p, a, b)
-            && light[b].is_none_or(|x| err < x.3)
-        {
-            light[b] = Some((a, k, z, err, c.r));
-        }
-    }
-    // rows by m/z: a light partner has its own level before its heavy row
-    let order = crate::sortc::order(t.len(), &mut |i, j| {
-        crate::sortc::asc_nan_last(t.mz[i], t.mz[j]).then(i.cmp(&j))
-    });
-    let mut edges = Vec::new();
-    for &b in &order {
-        let b = b as usize;
-        let Some((a, k, z, _, r)) = light[b] else {
-            continue;
-        };
-        iso[b] = iso[a].saturating_add(ISO_STEPS[k].2);
-        charge[b] = z;
-        charge[a] = z;
-        let note = format!("{} z={z} dm={:.4}", ISO_STEPS[k].1, t.mz[b] - t.mz[a]);
-        edges.push(Edge {
-            a,
-            b,
-            kind: EdgeKind::Isotope,
-            score: r,
-            note,
-        });
-    }
-    edges
 }
 
 /// One candidate ion identity edge: the species of `a` and of `b` (indices into the list) that give one neutral mass.
