@@ -33,7 +33,8 @@ try:
             wait_for_js(pg, f"!!{MRM}.el.querySelector('.can-pop:not([hidden]) [data-kind=pda]')")
             assert pg.evaluate(f"{MRM}.el.querySelector('.can-pop [data-kind=pda]').textContent.trim()").startswith("DAD")
             pg.evaluate(f"{MRM}.el.querySelector('.can-pop [data-kind=pda]').click()")
-            wait_for_js(pg, f"!!{TWC} && !!{TWC}._a && !!{TWC}.el.querySelector('[data-a=xwcl]:not([hidden])')", timeout=60000)
+            wait_for_js(pg, f"!!{TWC} && !!{TWC}._a && !!{TWC}._xwHas", timeout=60000)
+            pg.evaluate(f"setActive({TWC})"); wait_for_js(pg, f"(() => {{ const b = AZIONI.btn({TWC}, 'xwcl'); return !!b && !b.hidden; }})()", timeout=30000)      # the XWC list button is in the bar of the selected TWC
             assert pg.evaluate(f"TITOLI.di({TWC})") == "DAD TWC", pg.evaluate(f"TITOLI.di({TWC})")
         step("the DAD trace of an MRM file is the «DAD TWC» panel", twc)
         def no():

@@ -112,6 +112,13 @@ def test_wiff_same_sample_name_never_gets_an_unexplained_sN():
     assert not any("_s" in n.replace("_spik", "") for n in got)
 
 
+def test_a_label_of_the_engine_names_the_mzml_of_a_sample_of_a_file_with_several():
+    """`label` (`sample_labels`, the column of `features --sample`): the mzML is the label without the extension of the file, `#` as `_`; another kind of file that took the name still gets the counter."""
+    got = run("""console.log(JSON.stringify([c.wiffName("a", 1, true, [], "S", "S (a #1).wiff"), c.wiffName("b", 1, true, ["S (a _1).mzML"], "S", "S (a #1).wiff"),
+        c.wiffName("a", 2, true, [], "T", "T.wiff"), c.wiffName("a", 2, true, ["t.mzML"], "T", "T.WIFF"), c.wiffName("a", 1, true, [], "S", "")]))""")
+    assert got == ["S (a _1).mzML", "S (a _1).wiff.mzML", "T.mzML", "T.wiff.mzML", "S.mzML"]
+
+
 def test_a_hash_in_a_file_name_becomes_an_underscore():
     # "#" separates a file from its items in the list: the name the file enters under; both files of a pair alike; another file takes a free name
     got = run("""console.log(JSON.stringify([c.hashFree("Q.mzML", []), c.hashFree("P#1.mzML", []), c.hashFree("P#1.mzML", ["p_1.mzml"]),
@@ -150,3 +157,39 @@ def test_a_sample_that_left_the_list_is_forgotten():
       C.forget(["a.mzML"]);
       console.log(JSON.stringify([C.files.has("a.mzML"), C.sources.has("a.mzML"), [...C.made.keys()], C.files.has("b.mzML"), C.sources.has("b.mzML")]));""")
     assert got == [False, False, ["standard:b.mzML"], True, True]
+
+
+def test_a_name_module_that_cannot_load_says_so_and_asks_again_at_the_next_save():
+    """«Sample name» when conv-names.js fails to load (rejected promise): the note is written under the choice, the signature is forgotten, a second caller waiting
+    on `busy` does not throw, and the next call tries again (it loads, so the names come)."""
+    got = run("""
+      const C = c.CONV, shown = [];
+      global.I18N = { t: k => k };
+      const ul = { hidden: true, replaceChildren(...li) { shown.push(li.map(x => x.textContent)); } };
+      global.document = { getElementById: id => id === "cvnotes" ? ul : null, createElement: () => ({}) };
+      global.window = {};
+      let fail = true;
+      global.loadScript = async () => { if (fail) throw new Error("offline"); window.CONVNAMES = { ask: async cv => { cv.renames.set("a.mzML", { out: "S.mzML", note: null }); return true; }, paint() {} }; };
+      C.add("a.mzML", { size: 9 }); C.nameBy = "sample";
+      (async () => {
+        await Promise.all([C.syncNames(), C.syncNames()]);
+        const first = { notes: [...C.notes], sig: C.sig, shown: [...shown], hidden: ul.hidden };
+        fail = false; await C.syncNames();
+        console.log(JSON.stringify({ first, then: C.nameOf("a.mzML") }));
+      })();""")
+    assert got == {"first": {"notes": ["conv.nameby.load"], "sig": "", "shown": [["conv.nameby.load"], ["conv.nameby.load"]], "hidden": False}, "then": "S.mzML"}
+
+
+def test_save_all_survives_a_names_step_that_throws():
+    """«Save the mzML files…» (CONVSAVEALL of conversione-carta.js): a syncNames that throws is caught with the rest (a note, no unhandled rejection) and the folder is not written."""
+    carta = JS.with_name("conversione-carta.js")
+    got = run(f"""
+      const added = [];
+      global.I18N = {{ t: k => k }}; global.window = {{ MZLAB_SAVE_MZML_DIR: async () => {{ added.push("saved"); return {{ saved: 0, kept: [], own: [] }}; }} }};
+      const box = {{ appendChild: d => added.push(d.textContent) }};
+      global.document = {{ getElementById: () => box, createElement: () => ({{ remove() {{}} }}) }};
+      global.setTimeout = () => 0;
+      global.CONV = c.CONV; c.CONV.syncNames = async () => {{ throw new Error("boom"); }};
+      require({str(carta)!r});
+      window.CONVSAVEALL().then(() => console.log(JSON.stringify(added)), e => console.log(JSON.stringify(["rejected", String(e)])));""")
+    assert got == ["conv.dl.needsApp"]

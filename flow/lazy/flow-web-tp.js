@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): the steps of the transformation products that run in this browser. `tp.generate` calls the `hr` .wasm of the site in the page (the registry `hypotheses/2` of a parent
+// Flow (administrator mode): the steps of the transformation products that run in this browser. `tp.generate` calls the `hr` .wasm of the site in the page (the registry `hypotheses/3` of a parent
 // is a few milliseconds of work) with the rules of the campaign (regole_tp_3.json) and, for a SMILES, the structure the `grafo` .wasm gives: the same text as the native `flow run`. English only.
 (() => {
   "use strict";
@@ -51,8 +51,18 @@
    * @param {any} S @param {any} inst @param {{ name: string, value: any }[]} [est] @returns {Promise<{ name: string, text: string }>} */
   const generate = async (S, inst, est = []) => {
     try {
-      const { hr, rules, text, structure } = await parentOf(S, inst), decided = Object.fromEntries(est.map(e => [e.name, e.value]));
-      return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) })) };
+      const { hr, rules: bundled, text, structure } = await parentOf(S, inst), decided = Object.fromEntries(est.map(e => [e.name, e.value]));
+      // a rule file wired to the `rules` port replaces the bundled one, as in `flow run`
+      const rref = String(F.refs(inst, "rules")[0] || "").replace(/^file:/, ""), own = rref && S.samplesJson && S.samplesJson[rref];
+      if (rref && typeof own !== "string") throw fail("err.flow.input.missing", { input: rref });
+      const rules = rref ? new TextEncoder().encode(own) : bundled;
+      // the lists of the `imported` input (BioTransformer CSV or imported/1): files of the plan, read as text
+      const imported = F.refs(inst, "imported").map((/** @type {string} */ r) => String(r).replace(/^file:/, "")).map((/** @type {string} */ n) => {
+        const t = S.samplesJson && S.samplesJson[n];
+        if (typeof t !== "string") throw fail("err.flow.input.missing", { input: n });
+        return t;
+      });
+      return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) }), imported) };
     } catch (e) { throw asError(e); }
   };
 

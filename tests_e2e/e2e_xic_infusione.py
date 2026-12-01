@@ -25,20 +25,23 @@ def hover_peak(pg):
         pg.mouse.move(left + w * (0.12 + 0.01 * k), top + h * 0.35); frames(pg, 2)
         if pg.evaluate("[...document.querySelectorAll('.xl')].some(e => !e.hidden)"): return True
     return False
+def on_bar(pg):
+    """Select the first-level spectrum: the XIC buttons live in the shared bar, for the selected panel only."""
+    pg.evaluate(f"setActive({SPEC})"); wait_for_js(pg, f"E.active === {SPEC} && !!document.querySelector('#pbar [data-a=xicb]')")
 r = Run(port=8867, wd="/tmp/wd_xic_infusione")
 try:
     with sync_playwright() as p:
         pg = r.page(p); open_file(pg, "HR_DDA-Exploris-t30.mzML")
         def control():
-            b = pg.evaluate("(() => { const e = document.querySelector('[data-a=xicb]'); return [e.disabled, e.title]; })()")
-            assert b[0] is False, b
+            on_bar(pg); b = pg.evaluate("(() => { const e = document.querySelector('#pbar [data-a=xicb]'); return [e.disabled, e.hidden, e.title]; })()")
+            assert b[0] is False and b[1] is False, b
             assert hover_peak(pg), "the lens never opened on an ordinary file (the test cannot tell)"
         step("ordinary file: XIC button on, lens opens", control)
         r.b.close(); pg2 = r.page(p); open_file(pg2, "Infusion_syringe_t0.mzML")
         def off():
-            b = pg2.evaluate("(() => { const e = document.querySelector('[data-a=xicb]'); return [e.disabled, e.title]; })()")
+            on_bar(pg2); b = pg2.evaluate("(() => { const e = document.querySelector('#pbar [data-a=xicb]'); return [e.disabled, e.title]; })()")
             assert b[0] is True and b[1] == pg2.evaluate("I18N.t('xicbtn.infusion')") and b[1] != "xicbtn.infusion", b
-            pv = pg2.evaluate("(() => { const e = document.querySelector('[data-a=xicp]'); return [e.hidden, e.getAttribute('aria-pressed')]; })()"); assert pv == [True, "false"], pv
+            pv = pg2.evaluate("(() => { const e = document.querySelector('#pbar [data-a=xicp]'); return [e.hidden, e.getAttribute('aria-pressed')]; })()"); assert pv == [True, "false"], pv
             assert not hover_peak(pg2), "the lens opened on an infusion"
         step("infusion: XIC button disabled with its tooltip, no lens", off)
     r.close()

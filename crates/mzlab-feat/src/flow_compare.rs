@@ -15,18 +15,18 @@ use mzlab_core::statcmp::{compare, plan, CmpCol, CmpIn, CmpOpts};
 use mzlab_core::statistics::StatErr;
 
 /// A table as the engine reads it: one row per feature, one column per file.
-struct Loaded {
-    ids: Vec<String>,
-    mz: Vec<f64>,
-    rt: Vec<f64>,
-    matrix: Vec<Vec<f64>>,
+pub(crate) struct Loaded {
+    pub(crate) ids: Vec<String>,
+    pub(crate) mz: Vec<f64>,
+    pub(crate) rt: Vec<f64>,
+    pub(crate) matrix: Vec<Vec<f64>>,
     /// The names the selectors see (no `.mzML`), the names the file gave and their SHA-256 (empty for a CSV).
-    names: Vec<String>,
+    pub(crate) names: Vec<String>,
     given: Vec<String>,
     shas: Vec<String>,
 }
 
-fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a Value> {
+pub(crate) fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a Value> {
     params
         .iter()
         .find(|(k, _)| k == name)
@@ -34,7 +34,7 @@ fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a Value> {
         .filter(|v| !v.is_null())
 }
 
-fn number(params: &[(String, Value)], name: &str) -> Option<f64> {
+pub(crate) fn number(params: &[(String, Value)], name: &str) -> Option<f64> {
     param(params, name).and_then(Value::f64)
 }
 
@@ -50,7 +50,7 @@ fn selector(params: &[(String, Value)], name: &'static str) -> Result<String> {
 }
 
 /// A table or a samples file that cannot be read: input (exit 4), with what the reader said.
-fn unreadable(detail: impl ToString) -> Error {
+pub(crate) fn unreadable(detail: impl ToString) -> Error {
     Error::new("err.compare.input").with("detail", detail)
 }
 
@@ -66,7 +66,7 @@ fn quantity(v: f64) -> f64 {
     }
 }
 
-fn load(table: &[u8], name: &str, quantity_name: &str) -> Result<Loaded> {
+pub(crate) fn load(table: &[u8], name: &str, quantity_name: &str) -> Result<Loaded> {
     if table.starts_with(b"MZFEAT") {
         let (t, meta) = read_table(table).map_err(|e| unreadable(e.key))?;
         let inputs = origin_from_meta(&meta).inputs;
@@ -133,20 +133,45 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
     })
 }
 
-/// The role and time of each column from a `samples/1` document, by name (with or without `.mzML`), else by SHA-256.
-fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
+/// `file` without its last extension (a dot that is not the first character).
+fn without_extension(file: &str) -> &str {
+    file.rsplit_once('.')
+        .filter(|(head, _)| !head.is_empty())
+        .map_or(file, |(head, _)| head)
+}
+
+/// The sample row of each column from a `samples/1` document, by name (with or without `.mzML`, or its last extension), else by SHA-256.
+pub(crate) fn sample_rows(
+    l: &Loaded,
+    samples: &[u8],
+) -> Result<Vec<Option<crate::samples::Sample>>> {
     let all = samples_of(samples).map_err(|e| unreadable(e.key))?;
     Ok((0..l.names.len())
         .map(|i| {
             let by_sha =
                 |s: &&crate::samples::Sample| !l.shas[i].is_empty() && s.sha256 == l.shas[i];
-            let found = all
-                .iter()
+            all.iter()
                 .find(|s| s.file == l.given[i] || strip_mzml(&s.file) == l.names[i])
-                .or_else(|| all.iter().find(by_sha));
-            found.map(|s| CmpCol {
-                name: l.names[i].clone(),
-                role: Some(s.kind.clone()),
+                // a CSV names a column without the extension of its file (`NAME` for `NAME.wiff`, `NAME.raw`, ...): the samples row has it
+                .or_else(|| {
+                    all.iter()
+                        .find(|s| without_extension(&s.file) == l.names[i])
+                })
+                .or_else(|| all.iter().find(by_sha))
+                .cloned()
+        })
+        .collect())
+}
+
+/// The role and time of each column from a `samples/1` document.
+fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
+    Ok(sample_rows(l, samples)?
+        .into_iter()
+        .zip(&l.names)
+        .map(|(s, name)| {
+            s.map(|s| CmpCol {
+                name: name.clone(),
+                role: Some(s.kind),
                 time: s.time_min,
             })
         })

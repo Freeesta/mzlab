@@ -289,6 +289,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.detect", "merge_overlap") => r.detect.merge_overlap = num()?,
         ("features.detect", "area_from" | "stitch") => set_trace_choice(r, step, k, v)?,
         ("features.detect", "min_width" | "min_snr") => set_gate(&mut r.detect, k, num()?),
+        ("features.detect", "grid_touch") => r.detect.grid_touch = num()?,
         ("features.detect", _) if recipe_iso::owns(k) => recipe_iso::set(r, step, k, v)?,
         ("features.detect", _) if PEAK_KEYS.contains(&k) => set_peak(r, step, k, v)?,
         _ if recipe_algo::owns(step, k) => recipe_algo::set(r, step, k, v)?,
@@ -318,6 +319,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.align", "recenter") => r.screen.recenter = switch(step, k, v, false)?,
         ("features.align", "mz_offset") => set_mz_offset(r, step, k, v)?,
         ("features.gapfill", "dedup") => r.screen.dedup = switch(step, k, v, false)?,
+        ("features.gapfill", "dedup_overlap") => r.screen.dedup_overlap = Some(num()?),
         ("features.gapfill", "floor") => r.fill.floor = num()?,
         ("features.gapfill", "ppm") => r.fill.ppm = num()?,
         ("features.gapfill", "rt_tol") => r.fill.rt_tol = num()?,
@@ -394,6 +396,7 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
                 ("stitch", choice(r.detect.stitch_wide, "wide", "strict")),
                 ("min_width", n(r.detect.min_width)),
                 ("min_snr", n(r.detect.min_snr)),
+                ("grid_touch", n(r.detect.grid_touch)),
                 ("centroid", Value::Str(r.screen.centroid.name().into())),
             ];
             push_peak(&r.detect.peak, &mut v);
@@ -437,6 +440,12 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
             ("max_gap", n(r.fill.max_gap as f64)),
             ("long_trace", n(r.fill.long_trace as f64)),
             ("dedup", Value::Str(r.screen.dedup.name().into())),
+            (
+                "dedup_overlap",
+                n(r.screen
+                    .dedup_overlap
+                    .unwrap_or(crate::lrscreen_dedup::DEFAULT_OVERLAP)),
+            ),
         ],
         "features.ms2_link" => vec![
             ("default_half_window", n(r.steps.ms2.default_half_window)),

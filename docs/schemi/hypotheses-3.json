@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hypotheses/3",
+  "title": "hypotheses/3: the registry of hypotheses of `tp.generate`",
+  "description": "The candidate transformation products of a parent, with what the later steps found: written by `tp.generate`, read by `tp.link`/`tp.interpret` and the Dig, and the base of the SHA-256 that compares two runs. Every key and value is English and stable. A hypothesis of several routes to the same ion keeps one leader and lists the others in `alternatives`, always as `FORMULA (PATH)` (the leader's own formula included when only the path differs). `hypotheses/1` (Italian sources) and `/2` (Italian outcomes) are refused with `error.hypo.registryFormat`, never converted. Code: crates/mzlab-feat/src/hypo.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "rules_version",
+    "polarity",
+    "tried",
+    "found",
+    "suspects_cut",
+    "hypotheses"
+  ],
+  "properties": {
+    "format": {
+      "const": "hypotheses/3"
+    },
+    "rules_version": {
+      "type": "integer",
+      "description": "Version of the rule file that made the registry (`regole_tp/3` gives 3)."
+    },
+    "polarity": {
+      "type": "integer",
+      "description": "+1 positive, -1 negative."
+    },
+    "tried": {
+      "type": "integer",
+      "description": "Number of hypotheses searched (the length of `hypotheses`)."
+    },
+    "found": {
+      "type": "integer",
+      "description": "Number of hypotheses whose outcome is `{rows}`."
+    },
+    "suspects_cut": {
+      "type": "integer",
+      "description": "Suspect hits left out by the `max_suspects` cap."
+    },
+    "filter": {
+      "type": "object",
+      "description": "Present only with the optional formula filter of tp.generate (`formula_filter`, off by default): the settings used and where each candidate went. seen = kept + unreachable + m2_off. `unchecked` (no formula) and `structural` (cleavage products of the structure, no reachability test) are kept and counted.",
+      "additionalProperties": false,
+      "required": ["steps", "m2_tol", "m2_ref", "m2_source", "seen", "kept", "unreachable", "m2_off", "unchecked", "structural"],
+      "properties": {
+        "steps": {"type": "integer", "description": "`filter_steps`: most rule steps from the parent"},
+        "m2_tol": {"type": "number", "description": "largest difference of the expected M+2/M from `m2_ref`"},
+        "m2_ref": {"type": "number", "description": "reference M+2/M used"},
+        "m2_source": {"enum": ["observed", "parent_formula"], "description": "`observed` = the `m2_ref` parameter, `parent_formula` = the ratio of the parent's formula"},
+        "seen": {"type": "integer"},
+        "kept": {"type": "integer"},
+        "unreachable": {"type": "integer", "description": "left out: formula not reachable from the parent in `steps` rule steps"},
+        "m2_off": {"type": "integer", "description": "left out: expected M+2/M farther than `m2_tol` from `m2_ref`"},
+        "unchecked": {"type": "integer"},
+        "structural": {"type": "integer"}
+      }
+    },
+    "generations": {
+      "type": "object",
+      "description": "Present only when `generation_log` is on or `max_per_generation` is above 0 (off by default, so a default registry keeps its bytes): the rules the parent could use and what each generation (one more chained reaction) formed. `formed` counts net formulas reached for the first time; `cut` those `max_per_generation` left out (best prediction level first, then label); a cut formula is not taken as new by a later generation.",
+      "additionalProperties": false,
+      "required": ["profile", "max_per_generation", "rules_skipped", "rules", "counts"],
+      "properties": {
+        "profile": {"type": "string", "description": "profile of the rule file that was read"},
+        "max_per_generation": {"type": "integer", "description": "the cap in force, 0 = none"},
+        "rules_skipped": {"type": "integer", "description": "rules of the profile the parent cannot use (elements or functional groups it lacks)"},
+        "rules": {"type": "array", "items": {"type": "string"}, "description": "ids of the rules used, in file order"},
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["generation", "formed", "cut"],
+            "properties": {
+              "generation": {"type": "integer"},
+              "formed": {"type": "integer"},
+              "cut": {"type": "integer"}
+            }
+          }
+        }
+      }
+    },
+    "imported": {
+      "type": "object",
+      "description": "Present only when `tp.generate` read imported lists (`imported/1` or a BioTransformer output): how many rows were read and kept, and each row left out (line in its list, reason `query`, `formula` or `no_formula_or_mass`), so that no row is dropped unseen.",
+      "additionalProperties": false,
+      "required": ["lists", "rows", "kept", "skipped"],
+      "properties": {
+        "lists": {"type": "integer"},
+        "rows": {"type": "integer"},
+        "kept": {"type": "integer"},
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["list", "line", "reason"],
+            "properties": {
+              "list": {"type": "integer", "description": "Index of the list in the order of the plan."},
+              "line": {"type": "integer"},
+              "reason": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sources",
+          "label",
+          "formula",
+          "mass",
+          "mz",
+          "adduct",
+          "steps",
+          "level",
+          "rt_ref",
+          "alternatives",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Position in m/z order."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "rule",
+                "suspects",
+                "family",
+                "imported",
+                "cleavage",
+                "network"
+              ]
+            },
+            "description": "Where the hypothesis comes from (several when the sources agree)."
+          },
+          "label": {
+            "type": "string",
+            "description": "The path of the leader, e.g. `loss_of_c2h4+loss_of_c4h8` (rule steps joined by `+`) or the name in a list."
+          },
+          "formula": {
+            "type": "string",
+            "description": "Neutral molecular formula."
+          },
+          "mass": {
+            "type": "number",
+            "description": "Monoisotopic neutral mass, Da."
+          },
+          "mz": {
+            "type": "number",
+            "description": "m/z of the ion of `adduct`."
+          },
+          "adduct": {
+            "type": "string",
+            "description": "The adduct of the polarity, e.g. `[M+H]+`."
+          },
+          "steps": {
+            "type": "integer",
+            "description": "Reactions from the parent (0 for a list entry)."
+          },
+          "level": {
+            "type": "integer",
+            "description": "Prediction level of the weakest step (2 literature, 3 class, 4 generic); 0 without a rule."
+          },
+          "rt_ref": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Reference retention time, min, or null."
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The other routes to the same ion, sorted, each `FORMULA (PATH)`."
+          },
+          "provenance": {
+            "type": "string",
+            "description": "Present only for an imported entry: where it came from (for a BioTransformer row: reaction, enzyme, biosystem, precursor); entries merged on one ion join theirs with ` | `."
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "enum": [
+                  "not_searched",
+                  "not_found"
+                ],
+                "description": "Not searched in the table, or searched and no row matched."
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rows"
+                ],
+                "properties": {
+                  "rows": {
+                    "type": "integer",
+                    "description": "Rows of the table it matched."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "format": "hypotheses/3",
+      "rules_version": 3,
+      "polarity": 1,
+      "tried": 2,
+      "found": 1,
+      "suspects_cut": 0,
+      "hypotheses": [
+        {
+          "id": 0,
+          "sources": [
+            "cleavage"
+          ],
+          "label": "cleavage+loss_of_c4h8",
+          "formula": "C2HN2O",
+          "mass": 69.008888,
+          "mz": 70.016164,
+          "adduct": "[M+H]+",
+          "steps": 2,
+          "level": 4,
+          "rt_ref": null,
+          "alternatives": [],
+          "outcome": "not_searched"
+        },
+        {
+          "id": 28,
+          "sources": [
+            "rule"
+          ],
+          "label": "loss_of_c2h4+loss_of_c4h8",
+          "formula": "C6H5ClN2O3S",
+          "mass": 219.970941,
+          "mz": 220.978217,
+          "adduct": "[M+H]+",
+          "steps": 2,
+          "level": 4,
+          "rt_ref": null,
+          "alternatives": [
+            "C6H5ClN2O3S (loss_of_propene_n_deisopropylation+loss_of_propene_n_deisopropylation)"
+          ],
+          "outcome": {
+            "rows": 3
+          }
+        }
+      ]
+    }
+  ]
+}

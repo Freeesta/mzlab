@@ -34,8 +34,10 @@ try:
             return pg.evaluate(f"(()=>{{const s={XP}._a.sr[0];let k=0;s.y.forEach((v,i)=>{{if(v>s.y[k])k=i}});return s.x[k]}})()")
         def columns():
             x = apex()
-            pg.evaluate(f"(()=>{{const p={XP};autoInt(p,p._a.sr[0],{x})}})()"); pg.wait_for_timeout(300)
-            assert pg.evaluate(f"{XP}.ints.length") == 1
+            pg.evaluate(f"(()=>{{const p={XP};autoInt(p,p._a.sr[0],{x})}})()")
+            # autoInt is async (lazy module + engine round trip): wait for the integration, not a fixed 300 ms that a loaded CI runner overruns
+            wait_for_js(pg, f"{XP}.ints.length >= 1", timeout=60000)
+            assert pg.evaluate(f"{XP}.ints.length") == 1, "the click did not create exactly one integration"
             wait_for_js(pg, "!!document.querySelector('#manint-h')", timeout=60000)
             pg.evaluate("(h => { if (h.getAttribute('aria-expanded') !== 'true') h.click(); })(document.querySelector('#manint-h'))")
             pg.wait_for_selector("#manint input[data-opt=q]", timeout=10000); pg.evaluate("document.querySelector('#manint input[data-opt=q]').click()")
@@ -59,10 +61,10 @@ try:
             pg.evaluate("peakParams()"); pg.wait_for_selector("#bigbody [data-pk=win]")
             assert pg.locator("#bigbody [data-pk=method]").count() == 0
             assert pg.evaluate("[...document.querySelectorAll('#bigbody fieldset.pk-sec')].pop().querySelector('[data-pk=bmode]')!==null")    # the baseline block stays last
-            assert pg.locator("#bigbody fieldset.pk-sec").count() == 4 and pg.locator("#bigbody [data-pk]").count() == 12 and pg.locator("#bigbody details").count() == 0
+            assert pg.locator("#bigbody fieldset.pk-sec").count() == 5 and pg.locator("#bigbody [data-pk]").count() == 14 and pg.locator("#bigbody details").count() == 0
             assert pg.inner_text("#pk-def") == "Reset to defaults"
             pg.evaluate("document.querySelector('#bigdlg').close()")
-        step("one method for the limits: no method selector, no comparison, twelve settings in four blocks (the last the baseline)", one_method)
+        step("one method for the limits: no method selector, no comparison, fourteen settings in five blocks (the last the baseline)", one_method)
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
         b.close()
 finally:

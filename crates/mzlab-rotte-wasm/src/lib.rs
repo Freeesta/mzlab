@@ -44,7 +44,7 @@ pub fn molecules(op: &str, input: &str) -> Result<String, JsValue> {
     mzlab_core::molecules::route(op, input).map_err(|e| error_json(&e))
 }
 
-/// `op` is `propose`, `validate`, `per_tp`, `canonical`, `digest`, `model`, `from_file`, `csv_read`, `csv_write` or one of the design ops `design_propose`, `design_validate`, `design_canonical`, `design_digest` (see `samples::route_all`); JSON in, JSON out, an error is JSON with a key.
+/// `op` is `propose`, `validate`, `per_tp`, `canonical`, `digest`, `model`, `from_file`, `csv_read`, `csv_write`, `mzml_names` or one of the design ops `design_propose`, `design_validate`, `design_canonical`, `design_digest` (see `samples::route_all`); JSON in, JSON out, an error is JSON with a key.
 #[wasm_bindgen]
 pub fn samples(op: &str, input: &str) -> Result<String, JsValue> {
     mzlab_core::samples::route_all(op, input).map_err(|e| error_json(&e))
@@ -54,6 +54,24 @@ pub fn samples(op: &str, input: &str) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn flow_command(plan: &str) -> Result<String, JsValue> {
     mzlab_core::flow::command_route(plan).map_err(|e| error_json(&e))
+}
+
+/// The parameters of a Flow step with their defaults, `step-params/1` (`mzlab_core::step::defaults::route`): a `step/1` object in, JSON out.
+#[wasm_bindgen]
+pub fn flow_defaults(step: &str) -> Result<String, JsValue> {
+    mzlab_core::step::defaults::route(step).map_err(|e| error_json(&e))
+}
+
+/// The target list that joins the feature tables of several series, `union/1` (`mzlab_core::series_union::route`): JSON in, JSON out.
+#[wasm_bindgen]
+pub fn union_tables(body: &str) -> Result<String, JsValue> {
+    mzlab_core::series_union::route(body).map_err(|e| error_json(&e))
+}
+
+/// The detection parameters measured on several files put together, `estimate/1` (`mzlab_core::estimates::route`): `{"files": [...], "plan": ...}` in, JSON out.
+#[wasm_bindgen]
+pub fn estimate_set(body: &str) -> Result<String, JsValue> {
+    mzlab_core::estimates::route(body).map_err(|e| error_json(&e))
 }
 
 /// The short command line of a plan, or the plan with the `--set` of a line applied (`mzlab_core::flow::line_route`): JSON in, text out.

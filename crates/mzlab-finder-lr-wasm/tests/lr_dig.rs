@@ -78,6 +78,8 @@ fn contract_and_rows_of_python() {
         "parent_ok",
         "chance",
         "unexpected_left",
+        "merged",
+        "noise_floor",
     ];
     same_shape(&without(&s, &rust_only), &g["summary"], "summary");
     for row in s["rows"].as_array().unwrap() {
@@ -89,6 +91,13 @@ fn contract_and_rows_of_python() {
             "modification",
             "pred",
             "coelutes",
+            "table_row",
+            "points",
+            "k_points",
+            "controls",
+            "cond",
+            "by_cond",
+            "checks",
         ];
         same_shape(&without(row, &keys), &g["row"], "row");
         for k in row["kinetics"].as_array().unwrap() {
@@ -96,14 +105,12 @@ fn contract_and_rows_of_python() {
         }
     }
     let rows = s["rows"].as_array().unwrap();
-    assert_eq!(rows[0]["label"], "progenitore");
+    assert_eq!(rows[0]["label"], "parent");
     assert_eq!(rows[0]["id"], 0);
     let found = |m: f64, rt: f64| {
         rows.iter().any(|r| {
-            matches!(
-                r["label"].as_str(),
-                Some("progenitore" | "forte" | "possibile")
-            ) && (r["mz"].as_f64().unwrap() - m).abs() <= 0.35
+            matches!(r["label"].as_str(), Some("parent" | "strong" | "possible"))
+                && (r["mz"].as_f64().unwrap() - m).abs() <= 0.35
                 && r["ref_rt"].as_f64().is_some_and(|x| (x - rt).abs() <= 0.25)
         })
     };
@@ -119,12 +126,34 @@ fn contract_and_rows_of_python() {
     );
     for r in rows
         .iter()
-        .filter(|r| matches!(r["label"].as_str(), Some("forte" | "possibile")))
+        .filter(|r| matches!(r["label"].as_str(), Some("strong" | "possible")))
     {
         let id = r["id"].as_i64().unwrap();
         let det: Value =
             serde_json::from_str(&detail(&d, id, |k| Ok(open(&idxs[k]))).unwrap()).unwrap();
         detail_like_python(&det, &g, id);
+        states_beside_snr(&det);
+    }
+}
+
+/// The value-state word beside the S/N of every file's cell, in `rows[]` and on the peak drawn on the trace.
+fn states_beside_snr(det: &Value) {
+    let words = ["detected", "forced", "filled", "absent"];
+    for (row, tr) in det["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(det["traces"].as_array().unwrap())
+    {
+        let st = row["state"].as_str().expect("state beside snr");
+        assert!(words.contains(&st), "{st}");
+        assert!(row["snr"].is_number());
+        if row["detected"] == true {
+            assert_eq!(st, "detected");
+        }
+        if tr["peak"].is_object() {
+            assert_eq!(tr["peak"]["state"], row["state"]);
+        }
     }
 }
 
@@ -172,7 +201,7 @@ fn no_level_only_prediction() {
     for r in rows {
         assert!(r["level"].is_null(), "{r}");
         let shown =
-            matches!(r["label"].as_str(), Some("forte" | "possibile")) && r["kind"] != "unexpected";
+            matches!(r["label"].as_str(), Some("strong" | "possible")) && r["kind"] != "unexpected";
         match r["pred"].as_i64() {
             Some(p) => assert!(shown && (2..=4).contains(&p), "{r}"),
             None => assert!(!shown || r["formula"] == "", "{r}"),
@@ -206,7 +235,7 @@ fn isotope_and_offset() {
         "offset {}",
         o.offset
     );
-    let strong = |e: &&lr::Entry| matches!(e.label, "forte" | "possibile");
+    let strong = |e: &&lr::Entry| matches!(e.label, "strong" | "possible");
     assert!(
         !d.entries
             .iter()
@@ -305,7 +334,15 @@ fn ms2_files_give_the_fragments_and_the_transitions() {
     assert!((frags[0]["mz"].as_f64().unwrap() - (parent.mz_x - 17.0)).abs() < 0.01);
     let t = p["transitions"].as_array().unwrap();
     assert_eq!(t.len(), 3);
-    assert!((t[0]["Q3_consigliato"].as_f64().unwrap() - (parent.mz_x - 17.0 - SHIFT)).abs() < 0.1);
+    // the detail with the MS2 and the transitions has English keys and values too
+    let mut bad = Vec::new();
+    english(&p, "detail", &mut bad);
+    assert!(
+        bad.is_empty(),
+        "Italian in the MS2 detail: {:?}",
+        kinds(bad)
+    );
+    assert!((t[0]["q3_suggested"].as_f64().unwrap() - (parent.mz_x - 17.0 - SHIFT)).abs() < 0.1);
     let other = d.entries.iter().find(|e| e.steps > 0).expect("a product");
     assert_eq!(get(other.id)["ms2"]["scans"], 0);
 }

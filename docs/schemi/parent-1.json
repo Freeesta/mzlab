@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parent/1",
+  "title": "parent/1: the card of the parent compound (formula, masses, adducts, isotope pattern, predicted logP and pKa, reference MS2)",
+  "description": "The answer of `mzlab-cli mol parent`, the parentcard `.wasm` `parent`, the app (`feat/grafo` kind `parent`) and the Flow input `parent`: one function, crates/mzlab-feat/src/chem/parent_card.rs, built from `mol draw`, `mol measure`, `ion adducts` and `ion pattern`. `formula`, `smiles`, `adduct` and `rt` are the keys of the old parent file, so a card is also a valid parent file for the steps that take one. logP and pKa are predictions and say so (`basis`); `choices` lists every automatic choice.",
+  "type": "object",
+  "required": ["schema", "name", "input", "smiles", "formula", "charge", "mass", "average", "adduct", "adducts", "isotopes", "predicted", "rt", "ms2", "choices", "warnings"],
+  "properties": {
+    "schema": { "const": "parent/1" },
+    "name": { "type": "string", "description": "the name given, else the title of the molfile or the database name" },
+    "input": {
+      "type": "object",
+      "required": ["kind", "spec"],
+      "properties": {
+        "kind": { "type": "string", "description": "smiles, molfile, name or inchikey" },
+        "spec": { "type": "string", "description": "the spec as given; a molfile is kept as the word molfile" }
+      }
+    },
+    "smiles": { "type": ["string", "null"], "description": "the SMILES as typed, else written from the structure; null when an atom is no element of the table" },
+    "formula": { "type": "string", "description": "molecular formula, Hill order" },
+    "charge": { "type": "integer", "description": "net charge of the structure; a charged structure gets no adduct" },
+    "mass": { "type": ["number", "null"], "description": "monoisotopic mass, Da, 6 decimals" },
+    "average": { "type": ["number", "null"], "description": "average mass, Da" },
+    "adduct": { "type": ["string", "null"], "description": "the ion the steps use (default [M+H]+); null for a charged structure" },
+    "adducts": {
+      "type": "object",
+      "required": ["positive", "negative"],
+      "description": "the common adducts of the adduct table per polarity, m/z to 4 decimals",
+      "properties": {
+        "positive": { "$ref": "#/$defs/adducts" },
+        "negative": { "$ref": "#/$defs/adducts" }
+      }
+    },
+    "isotopes": {
+      "type": "array",
+      "description": "unit-resolution pattern of the first common adduct of each polarity",
+      "items": {
+        "type": "object",
+        "required": ["adduct", "peaks"],
+        "properties": {
+          "adduct": { "type": "string" },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["off", "mz", "pct"],
+              "properties": {
+                "off": { "type": "integer", "minimum": 0, "description": "mass offset from the monoisotopic peak" },
+                "mz": { "type": "number" },
+                "pct": { "type": "number", "description": "percent of the most abundant peak" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "predicted": {
+      "type": "object",
+      "required": ["logp", "pka"],
+      "properties": {
+        "logp": {
+          "type": "object",
+          "required": ["value", "basis", "method"],
+          "properties": { "value": { "type": ["number", "null"] }, "basis": { "const": "prediction" }, "method": { "type": "string" } }
+        },
+        "pka": {
+          "type": ["object", "null"],
+          "description": "typical pKa of each ionisable group from a table (none is computed); null when the structure graph cannot be built",
+          "required": ["basis", "method", "ph", "charge", "groups"],
+          "properties": {
+            "basis": { "const": "prediction" },
+            "method": { "type": "string" },
+            "ph": { "type": "number" },
+            "charge": { "type": "integer", "description": "net charge of the form at `ph`" },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["group", "kind", "pka", "atom"],
+                "properties": {
+                  "group": { "type": "string" },
+                  "kind": { "enum": ["acid", "base"] },
+                  "pka": { "type": "number" },
+                  "atom": { "type": "integer", "minimum": 0, "description": "index of the atom in the structure record" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rt": { "type": ["number", "null"], "description": "retention time of the parent, min" },
+    "ms2": {
+      "type": ["object", "null"],
+      "description": "the link to a reference MS2: the file name, its SHA-256 and the scan; the file is not read or kept",
+      "required": ["file", "sha256", "scan"],
+      "properties": {
+        "file": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "scan": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "choices": { "$ref": "#/$defs/notes" },
+    "warnings": { "$ref": "#/$defs/notes" }
+  },
+  "$defs": {
+    "adducts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["adduct", "mz"],
+        "properties": { "adduct": { "type": "string" }, "mz": { "type": "number" } }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "value"],
+        "properties": { "key": { "type": "string" }, "value": { "type": "string" } }
+      }
+    }
+  }
+}

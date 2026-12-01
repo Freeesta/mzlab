@@ -58,7 +58,7 @@ try:
             pg.keyboard.press("Backspace"); wait_for_js(pg, M + ".zoom===null")
             pg.keyboard.press("0"); wait_for_js(pg, ZNULL); assert z() == [None, None], z()
             pg.mouse.move(*at(.5, .5)); ctrl_wheel(pg, 0, -300); wait_for_js(pg, f"{M}.zoom"); assert z()[0]
-            hd_click(pg, ".pnl.map [data-a=fit]"); wait_for_js(pg, ZNULL); assert z() == [None, None], z()
+            bar(pg, ".pnl.map", "fit"); wait_for_js(pg, ZNULL); assert z() == [None, None], z()
         step("box zoom, Backspace = whole view, 0 and the button = whole view", boxz)
         def full():
             pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("f"); wait_for_js(pg, f"{M}.el.classList.contains('max') && {M}.el.classList.contains('mzmir')")
@@ -92,7 +92,7 @@ try:
         step("arrows: next scan, one bin, Shift = apex of the XIC / next peak of the spectrum", keys)
         def lock():
             x, y = at(.4, .5); rclick(x, y)
-            pg.click("#ctx [role=menuitemcheckbox]"); wait_for_js(pg, f"!!{M}._mz.lock")                  # right click = the menu; «Lock the sight» is in it
+            pg.click("#ctx [role=menuitemcheckbox]"); wait_for_js(pg, f"!!{M}._mz.lock")                  # right click = the menu; «Lock sight» is in it
             lk = pg.evaluate(f"{M}._mz.lock"); assert lk, lk
             pg.mouse.move(x + 80, y + 40); frames(pg, 4); assert pg.evaluate(f"MAPPA.point({M})") == lk          # the mouse is free, the point stays
             assert pg.evaluate(f"!!{M}._mz.lock && !!{M}._mz.dot")

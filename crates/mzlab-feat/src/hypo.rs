@@ -4,6 +4,8 @@
 //! One pass, no loop to convergence: the order is fixed (mass, then label), so two runs give the same `Registry` byte for byte.
 //! A hypothesis is a place to look, never a verdict: what it finds is graded by `target`.
 
+pub mod biot;
+mod filter;
 mod rules;
 mod sources;
 mod structure;
@@ -18,7 +20,7 @@ pub use rules::{
     parse_delta, Counts, Dir, Rule, Rules, FORMAT as RULES_FORMAT, VERSION as RULES_VERSION,
 };
 pub(crate) use sources::from_rules;
-pub use sources::{FamilyBase, Imported};
+pub use sources::{FamilyBase, GenCount, GenLog, Imported};
 pub use structure::Structure;
 
 /// Bits of `Hypothesis::sources`.
@@ -29,9 +31,9 @@ pub const SRC_IMPORTED: u8 = 8;
 pub const SRC_CLEAVAGE: u8 = 16;
 pub const SRC_NETWORK: u8 = 32;
 
-pub const REGISTRY_FORMAT: &str = "hypotheses/2";
+pub const REGISTRY_FORMAT: &str = "hypotheses/3";
 
-/// Refuses a registry of another format or version (`hypotheses/2` and its Italian source names are not converted): `error.hypo.registryFormat`.
+/// Refuses a registry of another format or version (`hypotheses/2`, with its Italian outcome names, is not converted): `error.hypo.registryFormat`.
 pub fn check_registry_format(v: &mzlab_core::json::Value) -> std::result::Result<(), String> {
     match v.get("format").and_then(mzlab_core::json::Value::str) {
         Some(REGISTRY_FORMAT) => Ok(()),
@@ -60,6 +62,16 @@ pub struct HypoParams {
     pub other_polarity: bool,
     /// Unit resolution: two formulas of the same nominal m/z and adduct are one hypothesis, the others are its alternatives.
     pub nominal: bool,
+    /// Keep only candidates reachable from the parent in `filter_steps` steps whose M+2/M is within `m2_tol` of the reference (off by default).
+    pub formula_filter: bool,
+    pub filter_steps: u8,
+    pub m2_tol: f64,
+    /// Observed M+2/M of the parent; without it the ratio of the parent's formula.
+    pub m2_ref: Option<f64>,
+    /// Most formulas one generation of the rules keeps (0 = no cap); the rest is counted as cut. Written with the log of the generations.
+    pub max_per_generation: usize,
+    /// Write the `generations` block (rules used, counts per generation) in the registry, also without a cap.
+    pub generation_log: bool,
 }
 
 impl Default for HypoParams {
@@ -71,6 +83,12 @@ impl Default for HypoParams {
             max_suspects: 500,
             other_polarity: false,
             nominal: false,
+            formula_filter: false,
+            filter_steps: 2,
+            m2_tol: 0.1,
+            m2_ref: None,
+            max_per_generation: 0,
+            generation_log: false,
         }
     }
 }
@@ -94,6 +112,8 @@ pub struct Hypothesis {
     pub rt_ref: Option<f32>,
     /// Other ways to the same formula, with the same or more steps.
     pub alternatives: Vec<String>,
+    /// Where an imported compound came from (tool, reaction, enzyme, precursor); empty otherwise and then not written in the registry.
+    pub provenance: String,
 }
 
 /// What the search of one hypothesis gave (filled by `target`).
@@ -113,6 +133,10 @@ pub struct Registry {
     pub polarity: i8,
     /// Suspect hits left out by `max_suspects`.
     pub suspects_cut: u32,
+    /// What the formula filter did; `None` when it was off.
+    pub filter: Option<filter::FilterLog>,
+    /// The rules used and the counts per generation; `None` unless `generation_log` or a cap asked for it.
+    pub generations: Option<GenLog>,
 }
 
 pub struct Inputs<'a> {
@@ -212,12 +236,10 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
         match out.last_mut() {
             Some(l) if same_ion(l, &h, nominal) => {
                 l.sources |= h.sources;
-                let other = if l.formula == h.formula {
-                    h.label
-                } else {
-                    format!("{} ({})", h.formula, h.label)
-                };
-                if other != l.label && !l.alternatives.contains(&other) {
+                // one format for every alternative, `FORMULA (PATH)`, also when the formula is the leader's
+                let other = format!("{} ({})", h.formula, h.label);
+                let leader = l.formula == h.formula && l.label == h.label;
+                if !leader && !l.alternatives.contains(&other) {
                     l.alternatives.push(other);
                 }
                 l.level = if l.level == 0 {
@@ -228,6 +250,11 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
                     l.level.min(h.level)
                 };
                 l.rt_ref = l.rt_ref.or(h.rt_ref);
+                if l.provenance.is_empty() {
+                    l.provenance = h.provenance;
+                } else if !h.provenance.is_empty() && !l.provenance.contains(&h.provenance) {
+                    l.provenance = format!("{} | {}", l.provenance, h.provenance);
+                }
             }
             _ => out.push(h),
         }
@@ -243,7 +270,7 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
 pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry> {
     let parent = elements::parse_formula(inp.parent)?;
     let pc = counts_of(&parent);
-    let mut raw = sources::from_rules(rules, &pc, inp.groups, p);
+    let (mut raw, gens) = sources::from_rules_log(rules, &pc, inp.groups, p);
     raw.extend(sources::from_fragments(inp.fragments, &pc, p)?);
     raw.extend(sources::from_fragment_products(
         rules,
@@ -259,6 +286,12 @@ pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry>
     }
     raw.extend(sources::from_families(inp.families, p));
     raw.extend(sources::from_imported(inp.imported, p)?);
+    let (raw, filter) = if p.formula_filter {
+        let (r, log) = filter::apply(raw, rules, &pc, inp.groups, p);
+        (r, Some(log))
+    } else {
+        (raw, None)
+    };
     let hyps = merge(raw, p.nominal);
     let outcomes = vec![Outcome::NotSearched; hyps.len()];
     Ok(Registry {
@@ -267,6 +300,8 @@ pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry>
         rules_version: rules.version,
         polarity: p.polarity,
         suspects_cut: cut,
+        filter,
+        generations: (p.generation_log || p.max_per_generation > 0).then_some(gens),
     })
 }
 
@@ -304,8 +339,14 @@ impl Registry {
             .count()
     }
 
-    /// The registry as JSON (`hypotheses/2`): the base of the SHA-256 that compares two runs.
+    /// The registry as JSON (`hypotheses/3`): the base of the SHA-256 that compares two runs.
     pub fn to_json(&self) -> String {
+        self.to_json_with("")
+    }
+
+    /// The same with the log of the imported lists (`biot::log_json`, a JSON object) as the member `imported`; empty `imported` writes none, so every registry
+    /// without a list keeps its bytes.
+    pub fn to_json_with(&self, imported: &str) -> String {
         let mut o = Out::default();
         o.raw("{\"format\":")
             .str(REGISTRY_FORMAT)
@@ -319,6 +360,24 @@ impl Registry {
             .int(self.found() as i64)
             .raw(",\"suspects_cut\":")
             .int(self.suspects_cut as i64);
+        if let Some(f) = &self.filter {
+            o.raw(",\"filter\":{\"steps\":").int(i64::from(f.steps));
+            o.raw(",\"m2_tol\":").num(f.m2_tol);
+            o.raw(",\"m2_ref\":").num(round(f.m2_ref, 6));
+            o.raw(",\"m2_source\":").str(f.m2_source);
+            o.raw(",\"seen\":").int(f.seen as i64);
+            o.raw(",\"kept\":").int(f.kept as i64);
+            o.raw(",\"unreachable\":").int(f.unreachable as i64);
+            o.raw(",\"m2_off\":").int(f.m2_off as i64);
+            o.raw(",\"unchecked\":").int(f.unchecked as i64);
+            o.raw(",\"structural\":").int(f.structural as i64).raw("}");
+        }
+        if let Some(g) = &self.generations {
+            generations_json(&mut o, g);
+        }
+        if !imported.is_empty() {
+            o.raw(",\"imported\":").raw(imported);
+        }
         o.raw(",\"hypotheses\":[");
         for (i, (h, out)) in self.hyps.iter().zip(&self.outcomes).enumerate() {
             if i > 0 {
@@ -329,6 +388,30 @@ impl Registry {
         o.raw("]}");
         o.0
     }
+}
+
+/// The `generations` block: the rules the parent could use and, per generation (chained reactions), the net formulas formed and the ones the cap cut.
+fn generations_json(o: &mut Out, g: &GenLog) {
+    o.raw(",\"generations\":{\"profile\":").str(&g.profile);
+    o.raw(",\"max_per_generation\":").int(i64::from(g.cap));
+    o.raw(",\"rules_skipped\":").int(i64::from(g.skipped));
+    o.raw(",\"rules\":[");
+    for (i, r) in g.rules.iter().enumerate() {
+        if i > 0 {
+            o.raw(",");
+        }
+        o.str(r);
+    }
+    o.raw("],\"counts\":[");
+    for (i, c) in g.counts.iter().enumerate() {
+        if i > 0 {
+            o.raw(",");
+        }
+        o.raw("{\"generation\":").int(i64::from(c.generation));
+        o.raw(",\"formed\":").int(i64::from(c.formed));
+        o.raw(",\"cut\":").int(i64::from(c.cut)).raw("}");
+    }
+    o.raw("]}");
 }
 
 fn hypothesis_json(o: &mut Out, h: &Hypothesis, out: Outcome) {
@@ -362,10 +445,14 @@ fn hypothesis_json(o: &mut Out, h: &Hypothesis, out: Outcome) {
         }
         o.str(a);
     }
-    o.raw("],\"outcome\":");
+    o.raw("]");
+    if !h.provenance.is_empty() {
+        o.raw(",\"provenance\":").str(&h.provenance);
+    }
+    o.raw(",\"outcome\":");
     match out {
-        Outcome::NotSearched => o.str("non_cercata"),
-        Outcome::NotFound => o.str("non_trovata"),
+        Outcome::NotSearched => o.str("not_searched"),
+        Outcome::NotFound => o.str("not_found"),
         Outcome::Found(n) => o.raw("{\"rows\":").int(n as i64).raw("}"),
     };
     o.raw("}");

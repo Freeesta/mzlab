@@ -1,6 +1,6 @@
 //! The route `feat/grafo` with `kind: "labels"` gives the same `label/1` as `mzlab_feat::chem::labels::labels_json` (the function of the `.wasm`
 //! `grafo` and of `mzlab-cli mol label`), with the request as an object or as text (a bracket delta too), and keeps the key of an error; `kind: "cut"` gives `cut/1` the same way;
-//! `kind: "analysis"` gives `analysis/1`, `kind: "sel"` `selection/1` and `kind: "link"` `link/1` (every case of `tests/dati/link_golden.json`) the same way; `kind: "fragments"` gives the `frag/1` bytes of the fixture `tests/dati/frag_radicale.json`, `kind: "check"` the `check/1` bytes of `tests/dati/check_disegno.json`, `kind: "cip"` the `cip/1` bytes of `tests/dati/cip_disegno.json`, `kind: "descriptors"` the `descriptors/1` bytes of every case of `tests/dati/descriptors_disegno.json` (V2000 and V3000), `kind: "sdf"` the `sdf/1` bytes of `tests/dati/sdf_disegno.json`, and `kind: "mech"` the `mechanism/1` bytes of `tests/dati/mechanism_mclafferty.json`.
+//! `kind: "analysis"` gives `analysis/1`, `kind: "sel"` `selection/1` and `kind: "link"` `link/1` (every case of `tests/dati/link_golden.json`) the same way; `kind: "fragments"` gives the `frag/1` bytes of the fixture `tests/dati/frag_radicale.json`, `kind: "check"` the `check/1` bytes of `tests/dati/check_disegno.json`, `kind: "cip"` the `cip/1` bytes of `tests/dati/cip_disegno.json`, `kind: "descriptors"` the `descriptors/1` bytes of every case of `tests/dati/descriptors_disegno.json` (V2000 and V3000), `kind: "parent"` the `parent/1` bytes of every case of `tests/dati/parent_card.json`, `kind: "sdf"` the `sdf/1` bytes of `tests/dati/sdf_disegno.json`, and `kind: "mech"` the `mechanism/1` bytes of `tests/dati/mechanism_mclafferty.json`.
 
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
@@ -218,6 +218,36 @@ fn cip_route_gives_the_bytes_of_the_fixture() {
         &[],
     );
     assert_eq!(bad.err().map(|e| e.key), Some("error.cip.molfile"));
+    // past the work limit and past the node cap: the key and evidence of tests/dati/cip_complex.json and cip_digraph.json
+    for t in [
+        include_str!("../../../tests/dati/cip_complex.json"),
+        include_str!("../../../tests/dati/cip_digraph.json"),
+    ] {
+        let fx: serde_json::Value = serde_json::from_str(t).unwrap();
+        let e = st
+            .rpc(
+                "feat/grafo",
+                &json!({"kind": "cip", "request": fx["request"].clone()}),
+                &[],
+            )
+            .err()
+            .unwrap();
+        assert_eq!(e.key, fx["error_key"].as_str().unwrap());
+        let params: serde_json::Map<String, serde_json::Value> = e
+            .params
+            .iter()
+            .map(|(k, v)| (k.to_string(), json!(v)))
+            .collect();
+        assert_eq!(serde_json::Value::Object(params), fx["params"]);
+        // the two-centre drawing keeps the label of one centre and reports the other in `capped`
+        if let Some(p) = fx.get("partial") {
+            let p2 = json!({"kind": "cip", "request": p["request"].clone()});
+            assert_eq!(
+                text(st.rpc("feat/grafo", &p2, &[]).unwrap()),
+                p["cip"].as_str().unwrap()
+            );
+        }
+    }
 }
 
 #[test]
@@ -241,6 +271,29 @@ fn descriptors_route_gives_the_bytes_of_the_fixture() {
         &[],
     );
     assert_eq!(bad.err().map(|e| e.key), Some("error.descr.molfile"));
+}
+
+#[test]
+fn parent_route_gives_the_bytes_of_the_fixture() {
+    // the same fixture is checked against the parentcard `.wasm` and `mzlab-cli mol parent` in tests/test_parent_wasm.py
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/parent_card.json")).unwrap();
+    let st = State::new();
+    for c in fx["cases"].as_array().unwrap() {
+        let p = json!({"kind": "parent", "request": c["request"].clone()});
+        assert_eq!(
+            text(st.rpc("feat/grafo", &p, &[]).unwrap()),
+            c["parent"].as_str().unwrap(),
+            "{}",
+            c["name"]
+        );
+    }
+    let bad = st.rpc(
+        "feat/grafo",
+        &json!({"kind": "parent", "request": {"spec": "smiles:CCO", "rt": -1}}),
+        &[],
+    );
+    assert_eq!(bad.err().map(|e| e.key), Some("err.parent.rt"));
 }
 
 /// Standard base64 with padding, written here and not borrowed from the engine: the route's own decoder is under test.

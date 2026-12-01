@@ -280,7 +280,7 @@ async function nbSync() {
   if (!nbEverLoaded) return;
   try {
     const r = nbClean(await (await fetch("api/notebook")).json()); nbRemote = r;
-    for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = JSON.parse(JSON.stringify(r[k])); }
+    for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
   } catch (_) { /* offline engine: nothing to refresh */ }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") nbSync(); });
@@ -506,7 +506,7 @@ function hostWidth() {
 function fitWidth() {
   const w = Q("#dpanels").clientWidth; if (w < 100) return;
   const st = stackOrder();
-  E.panels.forEach((/** @type {Pannello} */ p) => { if (p.full && !dockedP(p) && !hasDocked(p) && !LAYOUT.inRiga(p, st) && Math.abs(p.w - w) > 1) { p.x = 0; p.w = w; apply(p); } });
+  E.panels.forEach((/** @type {Pannello} */ p) => { p._hw = w; if (p.full && !dockedP(p) && !hasDocked(p) && !LAYOUT.inRiga(p, st) && Math.abs(p.w - w) > 1) { p.x = 0; p.w = w; apply(p); } });      // _hw: the host width of the last fit; a size notice (pannelli.js onSize) that sees the host moved since is a panel a frame behind, not a hand on the resize corner
   // panels side by side follow the width too (and stack when it is too narrow)
   const rows = st.some((/** @type {Bag} */ q) => LAYOUT.inRiga(q, st));
   // Full Scan and MS2 of a DDA file side by side only when the page is wide enough
@@ -888,7 +888,6 @@ function renderNav() {
 Q("#fprev").onclick = () => goFile(-1); Q("#fnext").onclick = () => goFile(1);
 Q("#fsel").onchange = (/** @type {Event & { target: HTMLSelectElement }} */ e) => activeFile(+e.target.value);
 // ← → (scan by scan or file by file), Maiusc + ← →, Spazio and Esc: see scroll.js (scrollKeys)
-document.addEventListener("pointerdown", e => { const t = /** @type {Element} */ (e.target); if (E.active && t.closest("#dpanels") && !t.closest(".pnl")) setActive(null); });
 // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom: the function declaration of a classic script wins at run time
 function toolbar() {
   if (window.BANCO) BANCO.bar();       // high-resolution bench: its toolbar (banco.js)
@@ -948,6 +947,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     } else {
       d.textContent = (it.check ? "\u2713 " : "") + it.label;
     }
+    if (it.key && !it.soloIcona) d.dataset.key = it.key;
     if (it.tip || it.soloIcona) d.title = it.tip || it.label;
     if (it.aria) d.setAttribute("aria-label", it.aria);
     d.setAttribute("role", it.check != null ? "menuitemcheckbox" : "menuitem");

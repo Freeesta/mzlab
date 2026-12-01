@@ -1,0 +1,47 @@
+# `estimate`: detection parameters measured on the data (AU-6, slice 1)
+
+`mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--emit-set PLAN.json] [--json] [--out PATH]`
+(`estimate_cmd.rs`; engine `mzlab_core::estimates::route`, schema `estimate/1`, `docs/schemi/estimate-1.json`).
+
+## What it does
+`estimate/1` (this command, singular: many files put together) is not `estimates/1` (plural: one file, the output of the Flow step `features.estimate`, which the files of `estimate/1` carry).
+- Each file is measured by the per-file engine of `features.estimate@1` (`run_estimate::estimate_of`, the same function `flow run` and the site call): `estimates/1`.
+- The aggregate gives, per value (`noise_floor`, `min_height`, `ppm`, `da`, `fwhm`, `rt_tol`, `dead`, `defect`), the median over the files with min, max, points and the per-file figures.
+- The plan parameters those values would set (`params`): `INSTANCE.NAME=VALUE` for `--set`, the value now in the plan (`current`), the measure (`from`), the rule and the evidence. Nothing is written to a plan.
+  Without a plan the instance is the last part of the step id (`detect`, `align`, `gapfill`); with `--emit-set PLAN.json` it is the id of each instance of the step in that plan, and the output is the `--set` lines with the evidence as a comment.
+- Mapping (`estimates.rs`, `TARGETS`): `noise_floor` -> `features.detect.floor`, `features.gapfill.floor`; `min_height` -> `features.detect.min_height`; `defect` -> `features.detect.mass_defect`; `ppm` -> `features.align.ppm`, `features.gapfill.ppm` (ppm axis); `da` -> `features.align.tol_da`, `features.gapfill.tol_da` (Da axis); `rt_tol` -> `features.gapfill.rt_tol`; `fwhm` -> `features.detect.peak_width_s`; `dead` -> `tp.dig_lr.rt_min` (Da axis). Proposed values are the median to 4 significant figures.
+- `fwhm` is in minutes and `peak_width_s` is a pair in seconds of CentWave only (the same rule as `llm params` R-width-1): the proposal is `[0.5, 2]` times the median FWHM in seconds, its `unit`, `min` and `max` are seconds too, and the `--set` line writes the pair `low,high`.
+  With a plan only an instance that names `algorithm` centwave gets it; the others (`masstrace` is the default) are in `skipped` with reason `algorithm` and their `instance`.
+  Without a plan the line is printed for the default instance `detect` and its rule says `centwave only`. The other algorithms have no width parameter (`min_width` is already a multiple of the FWHM, `min_points` needs the MS1 cycle that `estimates/1` does not carry).
+- `dead` (the end of the void front, minutes) sets `tp.dig_lr.rt_min`, the end of the dead volume of the unit-resolution series (`dead_factor` x it is where the apex may start); on the ppm axis it is `skipped` (`axis`), as `llm params` R-win-1 does.
+- The `rule` of each proposal names the group that fed it (polarity, axis, number of files). `points` is evidence (peaks behind a ppm, Da or fwhm value), never the weight of the median: every file counts once.
+- `skipped` says why a parameter is not proposed: `axis` (it is for the other axis), `noValue` (not measured), `noInstance` (the plan has no instance of the step), `algorithm` (an instance, named in `instance`, does not say the algorithm of the parameter).
+
+## The nominal-resolution hint (`hints`)
+- On a unit-axis file whose recipe has not the `nominal` profile, `features.estimate` runs one more detection with the profile's values (`mzlab_feat::nominal_hint::signature`, `nominal_note.rs`) and writes the `nominal` member of `estimates/1`: `rows` (candidate rows after the profile's grid merge), `between` and `between_share` (rows under `height_now` and over `height_nominal`: low-mass products the `lr` height drops), `split` and `split_share` (ions on both grids farther apart than `reach_now` and within `reach_nominal`: one ion in two rows), the cuts and `hint`.
+- `hint` is true when a share reaches its cut: `hint_between` (default 0.1) or `hint_split` (default 0.05), advanced parameters of `features.estimate` (`--set` in a plan; both are printed in the member). High-resolution files and recipes that already name the profile have no `nominal` member.
+- `estimate/1` carries `hints`: one entry per `features.detect` instance (`det.preset=nominal`, with `files` of `of` showing it and the median shares) and the note `note.estimate.nominal`; the table and `--emit-set` print it as a line that says it is not applied. It is never in `params`: the profile stays the user's choice (`mzfeat-lr.md`). The Pipeline panel of the site and of the app shows the member's numbers under the profile switch (`mzfeat-wasm-panel.md`).
+
+## RT drift between files (`drift`)
+- Each file's `estimates/1` carries `anchors`: its 40 strongest features as `[m/z, apex RT, height]` (`params_drift::anchors_json`). The aggregator (`estimates_drift.rs`) takes the file with most anchors as the reference and matches each of its anchors in every other file: same m/z (0.5 Da on the Da axis, 10 ppm on ppm), one feature within `search` minutes (default 1), no rival of at least half its height, and no isomer of the anchor in the reference window.
+- Per file `drift.files[]`: `anchors` matched, `moved` (anchors shifted by `moved` minutes or more, default 0.1), `rivals` left out, and the `median`, `min` and `max` of RT in the file minus RT in the reference. A file with fewer than 3 matched anchors is `few` and counts for nothing; one with at least 3 moved anchors is `drifts`, the others `steady`.
+- Files that drift give `INSTANCE.rt_warp=piecewise` in `params` (`from` drift, `evidence` text) for every instance of `features.union` and `features.align` in the plan (`union` and `align` without one); `--emit-set` prints it with the evidence as a comment. Never applied; `drift` is `null` with fewer than two files that carry anchors. `moved` and `search` are the optional `drift` object of the request (`{"min", "search"}`) and are printed in the member.
+- The RT correction itself (curve fitted on anchors found with a coarse alignment) is `rtwarp.rs`; the quant `rt_ref` measures one internal reference per file (`quant-targets.md`) and is not used here, since a non-targeted series has no named reference.
+
+## Choices that are logged (`choices`, `left_out`, `notes`)
+- Files that do not agree on polarity and axis: the group most files share gives the values; the others are in `left_out`; note `warn.estimate.mixed`.
+- Fewer than 3 files: the values are given with `note.estimate.fewFiles`, never refused.
+- An estimate is a measurement of THESE files, not a setting; the user decides.
+
+## Exit codes
+0 done, 1 a file gave no estimate or an error (the others are answered), or no value has a median, 2 usage, 3 the plan is not a plan (`err.flow.shape`, `err.flow.json`), 4 a file or the plan is missing, 5 unknown sample, 6 output not written.
+
+## Parity
+What ships: the aggregator in the `rotte` `.wasm` (`estimate_set`) and the app op `lr_estimate`; no page code calls them, because the site has no command line (its Flow runs `features.estimate` per file in `hr`). The `.wasm` leg of `parity_estimate.rs` only runs with `MZLAB_WASM_PKG`, which `tests/test_parita_rotte_app.py` sets after building the module; a plain `cargo test` skips it.
+`hints` and the note come from `estimates_hint.rs`, the same Rust in the three. `lr_estimate` (app, `rpc_lr.rs`) and `estimate_set` (`rotte` `.wasm`) take `{"files": [estimates/1 or {file, error}], "plan": mzflow/2 or null}` and give the same bytes as the CLI core (the CLI adds `citation`): `parity_estimate.rs`. The per-file `estimates/1` is the Flow step `features.estimate` in the site (`hr`). Tests: `estimate_cmd_tests.rs`.
+
+## With `llm params`
+`mzlab-cli llm params FILE... --estimate` quotes the aggregate of this command on every rule proposal that sets the same step parameter (`llm-params.md`, "The estimate quoted next to a proposal"); the rule texts of `llm params` live in `params_rules::TARGETS`.
+
+## Not in this slice (follow-ups)
+Blank level per m/z band (needs the sample roles of AU-2), `moved` and `search` of the drift as options of the command, proposing `loess` or `ransac` for the curved drift.

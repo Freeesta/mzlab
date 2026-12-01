@@ -1,16 +1,25 @@
 """The table bridge of mzFinder in WebAssembly (crates/mzlab-feat-table-wasm) gives the same bytes as the native example `table`: the view, the report, the CSV
 full (with the words of mzmine too), the FBMN quantification table, the MGF and the SIRIUS `.ms` have the same SHA-256 through Node as natively. The series is the
-synthetic one of tools/feat_mirato.py (profile `piccolo`), aligned by the native example `native`. Skipped without cargo, the wasm32 target, wasm-bindgen, node or numpy."""
+synthetic one of tools/feat_mirato.py (profile `piccolo`), aligned by the native example `native`. Skipped on a machine without cargo, the wasm32 target, wasm-bindgen, node or numpy; in CI (GITHUB_ACTIONS) those are
+required and a missing one fails. Run by the `solo311` shard of test.yml (tools/pytest_solo_311.txt)."""
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build
+from cargo_util import build, cli, cli_argv
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
+CI = bool(os.environ.get("GITHUB_ACTIONS"))
+# skipped on a machine without the tools, but never silently in CI: there it must run
+pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+
+
+def test_the_tools_are_there_in_ci():
+    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 SPEC = {"normalize": {"method": "sum"}, "filter": [{"rule": "min_detected", "value": 2}]}
 
 
@@ -18,15 +27,20 @@ def run(*a):
     return subprocess.run(a, cwd=ROOT, check=True, capture_output=True, encoding="utf-8").stdout
 
 
-def samples_json(idx):
+def samples_json(idx, blank=None):
     rows = [{"blank_kind": None, "compound": "", "concentration": None, "concentration_unit": None, "file": Path(p).stem + ".mzML", "injection_order": i + 1, "istd": False,
-             "kind": "sample", "note": "", "replicate": 1, "series": "", "sha256": "00" * 32, "time": None, "time_confirmed": False, "time_min": None, "time_unit": "min"} for i, p in enumerate(idx)]
+             "kind": "blank" if i == blank else "sample", "note": "", "replicate": 1, "series": "", "sha256": "00" * 32, "time": None, "time_confirmed": False, "time_min": None, "time_unit": "min"} for i, p in enumerate(idx)]
     return json.dumps({"schema": "samples/1", "samples": rows})
 
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
-    pytest.importorskip("numpy")
+    try:
+        import numpy  # noqa: F401  (tools/feat_mirato.py needs it)
+    except ImportError:
+        if CI:
+            raise
+        pytest.skip("numpy not available")
     root = tmp_path_factory.mktemp("table")
     ser = root / "ser"
     run("python3", "tools/feat_mirato.py", "--seed", "2", "--profile", "piccolo", "--scale", "1.0", "--out", str(ser))
@@ -72,3 +86,110 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     assert (nat / "features.csv").read_text().splitlines()[0].startswith("id;mz;rt;")
     assert len(json.loads((nat / "features.rows.json").read_text())["hojas"][0]["filas"]) == len(full)
     assert json.loads((nat / "report.json").read_text())["schema"] == "report/2"
+
+
+def test_wasm_and_native_give_the_same_blank_evidence_for_the_plain_ratio_filter(built):
+    """AU-7 slice 2: the plain `blank` rule (default options) writes `counts.blank` too, the same bytes in the app engine and in the .wasm. The ratio is huge, so every row
+    with a peak in the blank is dropped and the evidence cannot be empty."""
+    root, idx, pkg, table = built
+    ratio = 1e9
+    (root / "samples_blank.json").write_text(samples_json(idx, blank=0))
+    (root / "spec_blank.json").write_text(json.dumps({"normalize": {"method": "none"}, "filter": [{"rule": "blank", "value": ratio}]}))
+    args = [str(table), str(root / "samples_blank.json"), str(root / "spec_blank.json"), "1", *idx]
+    views = {}
+    for name, cmd in (("nat", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"{name}-blank"
+        out.mkdir()
+        run(*cmd, str(out), *args)
+        views[name] = (out / "view.json").read_bytes()
+    assert views["nat"] == views["wasm"]
+    blank = json.loads(views["nat"])["counts"]["blank"]
+    assert blank["quantity"] == "area" and blank["fold"] == ratio and blank["groups"] == 1
+    assert blank["dropped_total"] > 0 and len(blank["dropped"]) == min(blank["dropped_total"], 200)
+    assert blank["truncated"] is (blank["dropped_total"] > len(blank["dropped"]))
+    for rid, value, level, fold in blank["dropped"]:
+        assert level > 0 and fold == pytest.approx(value / level) and fold < ratio, (rid, value, level, fold)
+    assert blank["fallback_all"] == {"total": 0, "files": []} and "ungrouped_all" not in blank
+
+
+def test_cli_table_row_gives_the_bytes_of_the_app_and_of_the_wasm(built):
+    """TABLE-ROW-CLI: `mzlab-cli table row` prints row/2 and row_traces/2 (one per line) with the bytes of the native example (the app function) and of the .wasm, and an id the table
+    does not have is exit 5."""
+    root, idx, pkg, table = built
+    args = [str(table), str(root / "samples.json"), "-", "1", *idx]
+    outs = {}
+    for name, cmd in (("nat", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"{name}-row"
+        out.mkdir()
+        run(*cmd, str(out), *args)
+        outs[name] = (out / "row.json").read_text() + "\n" + (out / "row_traces.json").read_text() + "\n"
+    assert outs["nat"] == outs["wasm"]
+    got = cli("table", "row", str(table), "--id", "3", "--samples", str(root / "samples.json"), "--traces", "--index", str(Path(idx[0]).parent), runner=run)
+    assert got == outs["nat"]
+    row = json.loads(got.split("\n")[0])
+    assert row["schema"] == "row/2" and row["id"] == 3 and len(row["cells"]) == len(idx)
+    bad = subprocess.run([*cli_argv("table", "row", str(table), "--id", "99999999")], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
+
+
+def test_cli_table_row_set_gives_the_bytes_of_the_app_and_of_the_wasm(built):
+    """PHONE-TRACES: the `row_traces_set/1` file (a header line, then one `row_traces/2` per row) is the same text from the .wasm, the native example (the app function) and
+    `mzlab-cli table row --id LIST|all --traces`; its lines are the ones `--traces` prints for one id, and the header holds the SHA-256 of the table."""
+    import hashlib
+
+    root, idx, pkg, table = built
+    args = [str(table), str(root / "samples.json"), "-", "1", *idx]
+    outs = {}
+    for name, cmd in (("nat", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"{name}-set"
+        out.mkdir()
+        run(*cmd, str(out), *args)
+        outs[name] = tuple((out / f).read_text() for f in ("row_traces_set.mztraces", "row_traces_all.mztraces"))
+    assert outs["nat"] == outs["wasm"]
+    some, everything = outs["nat"]
+    flags = ["--samples", str(root / "samples.json"), "--traces", "--index", str(Path(idx[0]).parent)]
+    assert cli("table", "row", str(table), "--id", "3,1,2", *flags, runner=run) == some
+    assert cli("table", "row", str(table), "--id", "all", *flags, runner=run) == everything
+    head, *lines = some.splitlines()
+    head = json.loads(head)
+    assert head["schema"] == "row_traces_set/1" and head["ids"] == [3, 1, 2] and head["rows"] == 3 == len(lines)
+    assert head["table_sha256"] == hashlib.sha256(table.read_bytes()).hexdigest()
+    assert [json.loads(l)["id"] for l in lines] == [3, 1, 2] and all(json.loads(l)["schema"] == "row_traces/2" for l in lines)
+    one = cli("table", "row", str(table), "--id", "3", *flags, runner=run).splitlines()[1]
+    assert lines[0] == one
+    n = json.loads(everything.splitlines()[0])
+    assert n["rows"] == len(everything.splitlines()) - 1 and n["ids"] == list(range(1, n["rows"] + 1))
+
+
+def test_the_wasm_the_native_example_and_the_cli_give_the_same_tables_entry(built):
+    """`tables/1`: the entry of the table is the same text from the .wasm (OPFS-style reads), the native function and `mzlab-cli flow tables` over a run folder whose
+    `prov.json` names the same step as the one the page passes."""
+    root, idx, pkg, table = built
+    args = [str(table), str(root / "samples.json"), "-", "1", *idx]
+    entries = {}
+    for name, cmd in (("nat", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"{name}-entry"
+        out.mkdir()
+        run(*cmd, str(out), *args)
+        entries[name] = (out / "entry.json").read_text()
+    assert entries["nat"] == entries["wasm"]
+    folder = root / "run"
+    folder.mkdir()
+    (folder / "series.mzfeat").write_bytes(table.read_bytes())
+    prov = {"schema": "prov/1", "entity": {}, "activity": {"series": {"step": "features.gapfill@1", "ms": 12.34, "warnings": []}}}
+    (folder / "prov.json").write_text(json.dumps(prov))
+    got = cli("flow", "tables", str(folder), "--json").stdout
+    assert '"tables":[' + entries["nat"] + "]" in got
+    entry = json.loads(entries["nat"])
+    assert entry["name"] == "series.mzfeat" and entry["rows"] > 0 and entry["step"] == "features.gapfill@1" and entry["ms"] == 12.3
+
+
+def test_a_file_from_disk_has_the_same_entry_from_its_head_in_the_wasm_and_the_cli(built, tmp_path):
+    """A `.mzfeat` chosen from disk: the .wasm reads only the header and the meta (the reader fails past them), `mzlab-cli flow tables FILE` reads the head of the
+    file, and the app's route does the same through `entry_head`; the entry is the same text, without a step."""
+    root, idx, pkg, table = built
+    (tmp_path / "series.mzfeat").write_bytes(table.read_bytes())
+    wasm = run("node", str(ROOT / "tests/feat_table_head_node.js"), str(pkg), str(table), "series.mzfeat")
+    got = cli("flow", "tables", str(tmp_path / "series.mzfeat"), "--json").stdout
+    assert '"tables":[' + wasm + "]" in got
+    assert json.loads(wasm)["rows"] > 0 and "step" not in json.loads(wasm)

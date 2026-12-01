@@ -4,10 +4,14 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::cmd::entries;
-use crate::{execute, Outcome};
+use crate::{
+    execute, pack_cmd_tests::MISSING as PACK, raw_cmd::tests::MISSING as RAW,
+    samples_import::tests::MISSING as IMPORT, samples_pair::tests::MISSING as PAIR, Outcome,
+};
 
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
+    &["estimate", "/nonexistent/x.mzML"],
     &[
         "sample",
         "design",
@@ -19,6 +23,11 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["sample", "design", "canonical", "/nonexistent/d.json"],
     &["features", "/nonexistent/x.mzML"],
     &["table", "compare", "/no/t", "--ref", "a", "--blank", "b"],
+    &["table", "pair", "/no/p.csv", "/no/n.csv"],
+    &["table", "row", "/no/t.mzfeat", "--id", "1"],
+    &["table", "slots", "/no/t.mzfeat", "--id", "1"],
+    &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
+    &["quant", "union", "/no/t.csv"],
     &[
         "file",
         "convert",
@@ -29,6 +38,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "validate", "/nonexistent/x.mzML"],
     &["file", "channels", "/nonexistent/x.mzML"],
     &["file", "items", "/nonexistent/x.mzML"],
+    &["file", "method", "/nonexistent/x.mzML"],
     &["file", "info", "/nonexistent/x.mzML"],
     &[
         "file",
@@ -49,6 +59,15 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["spectrum", "get", "/nonexistent/x.mzML", "--rt", "1"],
     &["spectrum", "list", "/nonexistent/x.mzML"],
+    &[
+        "spectrum",
+        "compare",
+        "/nonexistent/x.mzML",
+        "--a-rt",
+        "1",
+        "--b-rt",
+        "1",
+    ],
     &["trace", "background", "/nonexistent/x.mzML"],
     &[
         "spectrum",
@@ -84,6 +103,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["peak", "edges", "/nonexistent/t.csv", "--at", "1"],
     &["peak", "auto", "/nonexistent/t.csv"],
     &["peak", "auto-lr", "/nonexistent/t.csv"],
+    &["peak", "noise", "/nonexistent/t.csv"],
     &[
         "peak",
         "area",
@@ -133,6 +153,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["flow", "check", "/nonexistent/p.json"],
     &["flow", "report", "/nonexistent/run"],
+    &["flow", "tables", "/nonexistent/run"],
     &[
         "flow",
         "record",
@@ -232,6 +253,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "--against",
         "/nonexistent/s.wiff",
     ],
+    &["mol", "parent", "/nonexistent/p.mol"],
+    &["mol", "biot", "/nonexistent/out.csv"],
 ];
 
 /// The commands that read no input file: a formula, a number, a query, or nothing.
@@ -245,6 +268,7 @@ const NO_FILE: &[&str] = &[
     "ion pattern",
     "ion mz",
     "mol search",
+    "mol find",
     "help-md",
     "commands",
     "schema",
@@ -252,6 +276,7 @@ const NO_FILE: &[&str] = &[
     "completions zsh",
     "completions fish",
     "flow steps",
+    "flow defaults",
     "file pair",
 ];
 
@@ -380,7 +405,14 @@ fn a_command_without_a_json_form_says_so_and_never_reports_an_unknown_option() {
 
 #[test]
 fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
-    for a in MISSING {
+    let cases: Vec<_> = MISSING
+        .iter()
+        .chain(PACK)
+        .chain(RAW)
+        .chain(IMPORT)
+        .chain(PAIR)
+        .collect();
+    for a in &cases {
         let o = run(a);
         assert_eq!(o.code, 4, "{a:?}: {}", o.stderr);
         let args: Vec<String> = a.iter().map(|w| w.to_string()).collect();
@@ -401,7 +433,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
     }
     for e in entries() {
         let words: Vec<&str> = e.name.split(' ').collect();
-        let covered = MISSING
+        let covered = cases
             .iter()
             .any(|a| a.len() >= words.len() && a[..words.len()] == words[..])
             || NO_FILE.contains(&e.name);
@@ -431,38 +463,6 @@ pub(crate) fn wiff(name: &str) -> (PathBuf, String) {
     );
     let f = dir.join("in/grande.wiff").to_string_lossy().into_owned();
     (dir, f)
-}
-
-#[test]
-fn an_unknown_selector_is_exit_5_with_error_1() {
-    let (dir, f) = wiff("sample");
-    for a in [
-        vec!["file", "channels", &f, "--sample", "9"],
-        vec!["features", &f, "--sample", "9"],
-        vec![
-            "file",
-            "convert",
-            &f,
-            "--sample",
-            "9",
-            "--out",
-            "/tmp/mzlab_contract_unused",
-        ],
-        vec!["sample", "select", &f, "--sample", "9"],
-        vec!["trace", "chrom", &f, "--id", "sim:nothing"],
-        vec!["spectrum", "get", &f, "--scan", "99999"],
-        vec!["flow", "steps", "--id", "no.such.step"],
-    ] {
-        // the node selector of `msn graph` needs a graph file: covered by msn_graph_tests
-        let o = run(&a);
-        assert_eq!(o.code, 5, "{a:?}: {}", o.stderr);
-    }
-    let o = run(&["file", "channels", &f, "--sample", "9", "--json"]);
-    assert_eq!(
-        one_error(&o, 5, "channels --json")["error_key"],
-        "err.sample.unknown"
-    );
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]

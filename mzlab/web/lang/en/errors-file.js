@@ -27,6 +27,9 @@ I18N.add("en", {
   "err.file.unknown": "The program did not receive the file ({detail}): try loading it again.",
   "err.file.read": "The file could not be read from byte {offset} ({length} bytes): it is shorter than expected, or it was moved, changed or closed after it was chosen. Choose the file again; if the copy may be incomplete, copy it again.",
   "err.file.index": "The index of the file could not be built ({detail}).",
+  "err.store.write": "{name} could not be saved in the data folder of the app ({detail}). Nothing was changed: free some disk space or check that the folder can be written, then try again.",
+  "err.store.read": "{name} could not be read from the data folder of the app ({detail}). Nothing was changed.",
+  "err.store.damaged": "{name} in the data folder of the app could not be read, so it was set aside as {kept} (nothing was deleted) and a new, empty one starts now.",
   "err.file.raw": "The .raw file (Thermo) or the .raw folder (Waters) cannot be read: the whole file is needed, with all its files ({detail}).",
   "err.file.rawTruncated": "The Thermo .raw file is cut short: it is {size} bytes long and the “{stage}” part needs at least {needed}, so no scan can be read. Copy the whole file again.",
   "err.file.rawUnfinished": "This .raw file (Thermo) holds no scans to read: either the acquisition stopped before the instrument closed the file, so no scan index was written, or the run recorded no scan. Nothing was opened and nothing was written. If the acquisition was still running, copy the file again once it has finished, or export or recover it again from the instrument PC.",
@@ -70,8 +73,14 @@ I18N.add("en", {
   "err.file.gzStream": "This browser cannot unpack a .gz file piece by piece into its storage (OPFS): unpack the file first (for example with 7-Zip) and open the .mzML or .mzXML, or use the app.",
   "warn.file.mzmlFewer": "The list of spectra in the file declares more spectra than the file holds: the ones it holds are read and written, the count of the list is wrong. Check the copy of the file.",
   "warn.file.truncated": "The file ends before some of the scans it declares: what it holds is read and written, the rest is missing. Check the copy of the file.",
+  "err.pack.manifest": "The pack manifest cannot be used: {detail}. Fetch the .pack.json file again.",
+  "err.pack.path": "The path {path} is not a plain relative name (it is empty, absolute, or has a .., a backslash or a colon), so nothing was written for it.",
+  "err.pack.duplicate": "The paths {path} and {other} cannot both be written: they differ only in letter case (one file on macOS or Windows) or one is a file named like the folder of the other. Rename one of them and pack again.",
+  "err.pack.exists": "{path} already exists ({count} existing in all), so nothing was written. Use --force to replace existing files.",
+  "err.pack.growing": "The file {path} changed size while it was read, so it is probably still being written. Wait until it is complete, then pack again.",
   "warn.file.damaged": "Some spectra of the file do not decode (their data are damaged): they are left out with no points and counted, the rest is read and written. Check the copy of the file.",
   "warn.file.brukerCutBin": "The analysis.tdf_bin (or analysis.tsf_bin) file of this .d folder ends before some of the frames analysis.tdf lists: the spectra of the whole frames are read and written, those of the frames past its end are missing. Copy the whole .d folder again.",
   "warn.file.memberMissing": "A data file of the folder is missing (for example _FUNC002.DAT): the scans its index lists are not read, the rest is read and written. Check the copy of the folder.",
-  "warn.file.recordWidth": "A function of the folder stores its points in a record size mzLab does not decode: its scans are not read, the rest is read and written."
+  "warn.file.recordWidth": "A function of the folder stores its points in a record size mzLab does not decode: its scans are not read, the rest is read and written.",
+  "warn.file.nameMz": "The name {name} carries the mass {name_mz}, but the nearest precursor of the file is {precursor} (difference {delta} m/z). A name is free text and nothing is blocked: check that the name belongs to this file."
 });

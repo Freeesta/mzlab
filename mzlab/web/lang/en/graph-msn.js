@@ -68,7 +68,7 @@ I18N.add("en", {
   "msngrafo.zoom.aria": "Zoom and move the graph",
   "msngrafo.zoom.in": "Zoom in",
   "msngrafo.zoom.out": "Zoom out",
-  "msngrafo.zoom.fit": "Normal size",
+  "msngrafo.zoom.fit": "1:1 normal size",
   "msngrafo.v.aria.levels": "levels {levels}",
   "msngrafo.v.aria.rel": "{rel} % of the base peak",
   "msngrafo.v.aria.formula": "formula {f}",

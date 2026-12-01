@@ -5,11 +5,10 @@
 // Classic helpers used by name: E, J, I18N, PAL, DASHES, fdash, getMrm, shownFor, ctl, draw, uiSave, COMMANDS, addPanel, reveal, openWithUndo, renderFiles, renderFileList, toolbar.
 (() => {
   /** @typedef {{ key: string, name: string, sim: boolean }} Ione */
-  /** transitions of a file, read once: k|file -> list @type {Map<string, Ione[]>} */
-  const LIST = new Map();
+  /** transitions of a file, read once, by the file object itself (never by its position k: moving a file in the list renumbers k) @type {WeakMap<object, Ione[]>} */
+  const LIST = new WeakMap();
   /** a file of an experiment made of transitions (no spectra), the engine's «empty» kind (no experiment) and a panel of transitions: read from ESP, never by name */
   const isTr = (/** @type {any} */ f) => ESP.voce(f.kind)?.spettri === false, isNone = (/** @type {any} */ f) => !ESP.voce(f.kind), panelTr = (/** @type {any} */ p) => ESP.mrm(p), tabTr = (/** @type {any} */ p) => ESP.voce(p.tab)?.spettri === false;
-  const keyOf = (/** @type {number} */ k) => `${k}|${E.files[k] ? E.files[k].file : ""}`;
   const trKey = (/** @type {{q1?: any, q3?: any, idx?: number}} */ t) => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${t.q1}>${t.q3}`;
   /** the key of a SIM channel from its id: the Q1 m/z, or «i<N>» (its place in the experiment) when the reader gave no Q1 @param {string} id */
   const chKey = id => { const q = /Q1=([\d.]+)/.exec(id), t = /transition=(\d+)/.exec(id); return q ? String(+q[1]) : t ? `i${t[1]}` : ""; };
@@ -38,7 +37,7 @@
           ions = c.channels.filter((/** @type {any} */ x) => x.family === "sim").map((/** @type {any} */ x) => ({ key: chKey(x.id), name: "", sim: true }));
         }
       } catch (e) { return; }
-      LIST.set(keyOf(f.k), ions);
+      LIST.set(E.files[f.k] || f, ions);
       const s = ions.length && ions.every(x => x.sim) ? ions.length : 0;
       if (f.sim !== s) { f.sim = s; changed = true; }
     }));
@@ -56,21 +55,109 @@
   /** the transitions (or ions) of the MRM-kind files in view, merged by key, in the order of the files: [{ key, name, sim }] @param {any} p */
   function ions(p) {
     /** @type {Map<string, Ione>} */ const m = new Map();
-    (panelTr(p) ? filesOf(p) : !tabTr(p) ? [] : E.files.filter((/** @type {any} */ f) => isTr(f) && f.vis && !f.gone)).forEach((/** @type {any} */ f) => (LIST.get(keyOf(f.k)) || []).forEach(x => { if (!m.has(x.key)) m.set(x.key, x); }));
-    // transitions of one precursor keep the file order but the quantifier comes first (its name, from the method, starts with «Quant»)
-    const rank = (/** @type {Ione} */ x) => /^quant/i.test(x.name) ? 0 : 1, q1 = (/** @type {Ione} */ x) => x.key.split(">")[0], l = [...m.values()], first = new Map(/** @type {[string, number][]} */ (l.map((x, i) => [q1(x), i])).reverse());
+    (panelTr(p) ? filesOf(p) : !tabTr(p) ? [] : E.files.filter((/** @type {any} */ f) => isTr(f) && f.vis && !f.gone)).forEach((/** @type {any} */ f) => (LIST.get(f) || []).forEach(x => { if (!m.has(x.key)) m.set(x.key, x); }));
+    return sortIons([...m.values()]);
+  }
+  /** transitions of one precursor keep the order they come in but the quantifier comes first (its name, from the method, starts with «Quant»); the order of the list AND the place of an ion in the palette @param {Ione[]} l */
+  function sortIons(l) {
+    const rank = (/** @type {Ione} */ x) => /^quant/i.test(x.name) ? 0 : 1, q1 = (/** @type {Ione} */ x) => x.key.split(">")[0], first = new Map(/** @type {[string, number][]} */ (l.map((x, i) => [q1(x), i])).reverse());
     return l.map((x, i) => ({ x, i })).sort((a, b) => (first.get(q1(a.x)) ?? 0) - (first.get(q1(b.x)) ?? 0) || rank(a.x) - rank(b.x) || a.i - b.i).map(o => o.x);
   }
-  /** colour and line style of a trace of an MRM / SIM overlay: colour = the sample (its square in the file list), so overlaid samples compare at a glance;
-   * channels of one sample differ by dash. A lone sample with more channels than dash patterns keeps one palette colour per channel (dashes would repeat).
-   * @param {any} f the file @param {number} ci place of the channel among those plotted @param {number} nCh channels plotted @param {number} nFiles files plotted */
-  function style(f, ci, nCh, nFiles) {
-    if (nFiles === 1 && nCh > DASHES.length) return { color: PAL[ci % PAL.length], dash: [] };
-    return { color: f.color, dash: nCh === 1 ? fdash(f) : DASHES[ci % DASHES.length] };
+  /** the place of a file among the files of transitions of the session, by its key (never by the order of the file list, so moving a file does not change its dash) @param {any} f */
+  const rankOf = f => Math.max(0, E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).map((/** @type {any} */ x) => x.k).sort((a, b) => a - b).indexOf(f.k));
+  /** colour and line style of a trace of an MRM / SIM overlay. Rule: every ion has ITS OWN colour, PAL[place % PAL.length], where the place is that of the ion among ALL ions of the panel
+   * (sortIons order), never among the ticked ones, so ticking, unticking, stacking or moving a file never recolours a trace. Samples are told apart by dash (the sample's rank picks the pattern, the first is solid) and
+   * each round of the palette (ion 12, 13... take the colours again) shifts the pattern by one, so (colour, dash) stays distinct for 48 ions. A lone ion keeps the colour of its sample.
+   * @param {any} f the file @param {number} ci place of the ion among all of the panel @param {number} nCh ions of the panel @param {number} [rank] sample rank (0 = the swatch of the list: the solid line) */
+  function style(f, ci, nCh, rank = rankOf(f)) {
+    if (nCh <= 1) return { color: f.color, dash: fdash(f) };
+    return { color: PAL[ci % PAL.length], dash: DASHES[(rank + Math.floor(ci / PAL.length)) % DASHES.length] };
+  }
+
+  /** CSS background of a trace sample: the colour, or the dash pattern of the trace in that colour (as the legend draws it) @param {string} c @param {number[]} d */
+  const paint = (c, d) => d && d.length ? `repeating-linear-gradient(90deg,${c} 0 4px,transparent 4px 7px)` : c;
+  /** the line of every channel of a panel as the drawing used it, key -> { c: colour or null (a lone ion of several samples), d: dash }. The drawing writes it from the
+   * same style() call as the traces and the lists read it, so a row and its trace cannot differ. True when it changed (the lists must be written again) @param {any} p @param {Record<string, any>} look */
+  const keep = (p, look) => { const a = JSON.stringify(look); if (a === p._lookS) return false; p._look = look; p._lookS = a; return true; };
+  /** the line of an ion, in the form keep() stores it: its colour (null for a lone ion plotted for several samples: the colour is then the sample's) and the dash of the first sample @param {{ color: string, dash: number[] }} st @param {number} nCh @param {number} nFiles */
+  const lookOf = (st, nCh, nFiles) => ({ c: nCh > 1 || nFiles === 1 ? st.color : null, d: st.dash });
+  /** the swatch of a row of a list: the line of its trace, dimmed while the row is unticked; the text stays beside it (colour is never the only mark). Nothing known (a channel never drawn): an empty box of the same width
+   * @param {any} p @param {string} key @param {boolean} on */
+  function swatch(p, key, on) { return swatchOf(p._look && p._look[key], on); }
+  /** the same swatch from a line {c, d} (c null: the colour of the text); a list whose line is not an ion's (the DAD curve of a file) builds it with this too @param {{ c: string | null, d: number[] } | undefined} l @param {boolean} on */
+  function swatchOf(l, on) {
+    if (!l) return `<span class="trsw none" aria-hidden="true"></span>`;
+    const c = l.c || "currentColor";
+    return `<span class="trsw${on ? "" : " off"}" aria-hidden="true" data-tc="${EH(l.c || "")}" data-td="${l.d.join(",")}" style="color:${EH(c)};background:${EH(paint(c, l.d))}"></span>`;
+  }
+  /** a row of a list or a trace under the mouse or the focus: the others fade, no line changes width (cleared with null); one redraw per frame @param {any} p @param {string | null} key */
+  function lit(p, key) {
+    if ((p._hl ?? null) === key) return;
+    p._hl = key; if (p._hlQ) return; p._hlQ = 1;
+    FRAME.next(() => { p._hlQ = 0; if (p.el && p.el.isConnected) draw(p); });
+  }
+
+  /** WCAG relative luminance and contrast of [r,g,b] triples (0-255) @param {number[]} a */
+  const lumOf = a => a.map((v, k) => { v /= 255; return (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][k]; }).reduce((x, y) => x + y);
+  /** @param {number[]} a @param {number[]} b */
+  const crOf = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  /** @param {string} s */
+  const hexOf = s => { const m = /^#([0-9a-f]{6})$/i.exec((s || "").trim()); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+  /** the border of a key box is the key colour itself; only a colour under 3:1 against the popup (a pale yellow in light mode) is moved toward the text colour in 5% steps, as little as it takes
+   * @param {string} c a #rrggbb key colour @returns {string} */
+  function keyBorder(c) {
+    const k = hexOf(c), cs = getComputedStyle(document.documentElement), pn = hexOf(cs.getPropertyValue("--panel")), ink = hexOf(cs.getPropertyValue("--ink"));
+    if (!k || !pn || !ink) return c;
+    for (let t = 0; t <= 100; t += 5) { const m = k.map((v, i) => Math.round(v + (ink[i] - v) * t / 100)); if (t === 100 || crOf(m, pn) >= 3) return t ? "#" + m.map(v => v.toString(16).padStart(2, "0")).join("") : c; }
+    return c;
+  }
+  /** the checkbox of a picker row carries the line of its trace: the box border (unticked) or fill (ticked) is the colour, a dashed border marks a dashed trace, a light colour is flagged (data-lt) so the tick is dark; "" for a channel never drawn
+   * @param {any} p @param {string} key */
+  function ckLook(p, key) {
+    const l = p._look && p._look[key]; if (!l) return "";
+    const k = hexOf(l.c || ""), lum = k ? lumOf(k) : 0;
+    return ` data-tc="${EH(l.c || "")}" data-td="${l.d.join(",")}"${lum > 0.179 ? " data-lt" : ""} style="--tk:${EH(l.c || "currentColor")};--tkb:${EH(k ? keyBorder(l.c) : l.c || "currentColor")}"`;      // a light fill (WCAG luminance above 0.179) takes a dark tick
+  }
+  /** the keys of an XIC panel (traces t<id>, files f<k>) and of the MS2 transitions, written by the drawing from the same style() call as the traces; the legend and the select read them.
+   * XIC: a lone trace keeps the colour of its file, several take the palette and the files tell apart by dash @param {any} p @param {any[]} ts the traces @param {any[]} sf the files drawn */
+  function xicLook(p, ts, sf) {
+    const n = ts.length; if (!sf.length) return;
+    keep(p, { ...Object.fromEntries(ts.map((t, ti) => ["t" + t.id, lookOf(style(sf[0], ti, n, 0), n, sf.length)])), ...Object.fromEntries(sf.map((f, fi) => ["f" + f.k, { c: n > 1 ? "var(--muted)" : f.color, d: style(f, 0, n, fi).dash }])) });
+  }
+  /** the line of every MS2 transition (place among ALL listed, never among the drawn); true when it or the set drawn changed (the select and its key must be written again)
+   * @param {any} p @param {string[]} keys @param {any[]} mf the files @param {number} max cap of «every transition» @returns {boolean} */
+  function ms2Look(p, keys, mf, max) {
+    const sh = ms2Shown(p, max).join("|"), moved = sh !== p._shS; p._shS = sh;
+    return (!!mf.length && keep(p, Object.fromEntries(keys.map((k, i) => [k, lookOf(style(mf[0], i, keys.length, 0), keys.length, mf.length)])))) || moved;
+  }
+  /** the transitions the MS2 select draws now: one, every one up to max, or none @param {any} p @param {number} max @returns {string[]} */
+  const ms2Shown = (p, max) => !p.tr ? [] : p.tr === "__all" ? (p._trs || []).slice(0, max).map((/** @type {any} */ t) => t.key) : [p.tr];
+  /** the square before the text of an option of the select, filled while its trace is drawn @param {any} p @param {string} key @param {number} max */
+  const ms2Mark = (p, key, max) => I18N.t(ms2Shown(p, max).includes(key) ? "ctl.ms2tr.mark.on" : "ctl.ms2tr.mark.off");
+  /** the colour of that square (the trace's, dimmed while it is not drawn) as a style attribute; nothing while no colour is known @param {any} p @param {string} key @param {number} max */
+  const ms2Tone = (p, key, max) => { const c = p._look && p._look[key] && p._look[key].c; return c ? ` style="color:${ms2Shown(p, max).includes(key) ? EH(c) : `color-mix(in srgb, ${EH(c)} 55%, transparent)`}"` : ""; };
+  /** the key beside the MS2 select: one swatch per transition drawn, from the same p._look @param {any} p @param {number} max */
+  const ms2Key = (p, max) => { const k = ms2Shown(p, max).filter(x => p._look && p._look[x]); return k.length ? `<span class="trkey">${k.map(x => `<span class="trk" tabindex="0" data-lk="${EH(x)}" title="${EH(x)}" aria-label="${EH(x)}">${swatch(p, x, true)}</span>`).join("")}</span>` : ""; };
+  /** hover or focus of an entry with data-lk draws its trace on, the others fade (the select: the one it has chosen) @param {any} p @param {Element} box @param {string} sel */
+  function wireLit(p, box, sel) {
+    box.querySelectorAll(sel).forEach((/** @type {HTMLElement} */ e) => {
+      const key = () => e.dataset.lk || (e.tagName === "SELECT" && p.tr && p.tr !== "__all" ? p.tr : null), set = (/** @type {boolean} */ on) => () => lit(p, on ? key() : null);
+      for (const [a, b] of [["pointerenter", "pointerleave"], ["focus", "blur"]]) { e.addEventListener(a, set(true)); e.addEventListener(b, set(false)); }
+      if (e.tabIndex >= 0 && e.tagName !== "SELECT") e.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); e.click(); } });
+    });
   }
 
   /** the keys the panel plots now (all when it names none) @param {any} p @param {Ione[]} all */
   const picked = (p, all) => { if (!panelTr(p)) return []; const tr = mrmSel(p.tr, all.map(x => x.key)); return !tr ? all.map(x => x.key) : (Array.isArray(tr) ? tr : [tr]); };
+
+  /** the swatch of a row of the «Extract ion ›» submenu, as a CSS background: the line the panel drew for that ion (p._look); a panel that does not draw it yet (a chromatogram that would open an MRM panel) gets the line the panel will draw, from the same style() call with the place of the ion in this list
+   * @param {any} p @param {string} key @param {number} i place of the ion @param {number} n ions of the list */
+  function lookFor(p, key, i, n) {
+    let l = panelTr(p) && p._look && p._look[key];
+    if (!l) { const fs = E.files.filter((/** @type {any} */ f) => isTr(f) && f.vis && !f.gone); if (!fs.length) return undefined; l = lookOf(style(fs[0], i, n, 0), n, fs.length); }
+    return l;
+  }
+  const swatchCss = (/** @type {any} */ p, /** @type {string} */ key, /** @type {number} */ i, /** @type {number} */ n) => { const l = lookFor(p, key, i, n); return l ? paint(l.c || "currentColor", l.d) : undefined; };
 
   /** the entries of the «Extract ion ›» submenu: «All», then one per ion; click = only this one, Ctrl/⌘+click adds or removes it, Shift+click takes the range
    * from the last one clicked @param {any} c the context of the menu @returns {any[]} */
@@ -82,6 +169,7 @@
     };
     const out = [{ name: T("canali.sim.all"), check: cur.size === all.length && all.length > 0, run: () => set(all.map(x => x.key)), aria: T("canali.sim.all") }];
     all.forEach((x, i) => out.push({
+      color: swatchCss(p, x.key, i, all.length), tone: (lookFor(p, x.key, i, all.length) || {}).c || "", hover: (/** @type {boolean} */ on) => lit(p, on ? x.key : null),
       name: x.name ? `${label(x.key)} ${x.name}` : label(x.key), check: cur.has(x.key), aria: label(x.key) + (x.name ? " " + x.name : ""),
       // @ts-ignore the event comes from the menu
       run: (/** @type {MouseEvent | undefined} */ ev) => {
@@ -101,7 +189,7 @@
   /** the transition table of the «Method» panel of a SIM sample: name, Q1 and dwell only (a SIM ion has no Q3 or collision energy), «—» for a value the file does not give; null for an MRM table @param {any[]} tr */
   function methodTable(tr) {
     if (!tr.length || !tr.every(t => t.q3 == null)) return null;
-    const v = (/** @type {any} */ x) => x == null || x === "" ? "—" : String(x);
+    const v = (/** @type {any} */ x) => x == null || x === "" ? "—" : METODO_DOC.shown(x);     // the display rule of the Method window: two decimals
     return h`<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Dwell (ms)</th></tr>${raw(tr.map(t => h`<tr><td>${t.name || "—"}</td><td class="num">${v(t.q1)}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : "—"}</td></tr>`).join(""))}</table>`;
   }
 
@@ -129,16 +217,14 @@
   }
   /** the saved value of the «Area» toggle of a panel (undefined for the other types) @param {any} p */
   const areaOf = p => panelTr(p) ? p.area !== false : undefined;
-  /** the «Area» button of the toolbar of an MRM / SIM panel @param {string} type */
-  const areaBtn = type => !ESP.mrm({ type }) ? "" : `<button type="button" class="bt tgl" data-a="area" aria-pressed="true" aria-label="${EH(I18N.t("ctl.area.title"))}" title="${EH(I18N.t("ctl.area.title"))}">${EH(I18N.t("ctl.area"))}</button>`;
-  /** @param {any} p */
-  function syncArea(p) { const b = p.el && p.el.querySelector('[data-a="area"]'); if (b) { b.classList.toggle("on", p.area !== false); b.setAttribute("aria-pressed", String(p.area !== false)); } }
-  /** @param {any} p */
-  function wireArea(p) { const b = p.el.querySelector('[data-a="area"]'); if (b) b.onclick = () => { p.area = p.area === false; syncArea(p); draw(p); uiSave(); }; }
+  // the «Area» toggle of the header of an MRM / SIM panel (drawn by AZIONI.bar, azioni-barra.js)
+  AZIONI.register({ id: "panel.area", group: "tools", views: ["chrom", "xic", "mrm"], menu: false, barra: true, scope: "panel", bar: "t", bid: "area", ti: "ctl.area.title", al: "=", tx: () => EH(I18N.t("ctl.area")), cl: "bt tgl", toggle: 1, at: ' type="button"',
+    visible: (/** @type {any} */ c) => !!ESP.mrm({ type: c.view }), checked: (/** @type {any} */ c) => c.p.area !== false, name: () => I18N.t("ctl.area.title"), svg: () => "",
+    run: (/** @type {any} */ c) => { c.p.area = c.p.area === false; AZIONI.refresh(c); draw(c.p); uiSave(); } });
 
   // a file of transitions or SIM ions has no XIC: the same place of the menu holds the ions to extract (a submenu, a check mark each)
   AZIONI.register({ id: "mrm.estrai", group: "xic", views: ["chrom", "mrm"], visible: (/** @type {any} */ c) => c.p.kind !== "pda" && ions(c.p).length > 0,
     name: (/** @type {any} */ c) => I18N.t(ions(c.p).every(x => x.sim) ? "canali.sim.extract" : "canali.tr.extract"), submenu: (/** @type {any} */ c) => rows(c) });
 
-  window.SIMUI = { chKey, label, methodTable, cell, button, fill, areaOf, areaBtn, syncArea, wireArea, n, mark, filesOf, panelSim, allSim, ions, style, rows, area, trKey };
+  window.SIMUI = { chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, rows, area, trKey, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
 })();

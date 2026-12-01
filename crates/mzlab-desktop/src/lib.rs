@@ -5,6 +5,7 @@
 mod conv_queue;
 #[cfg(test)]
 mod conv_queue_tests;
+pub mod conv_save;
 mod conv_stamp;
 #[cfg(feature = "app")]
 pub mod dialog;
@@ -13,17 +14,20 @@ pub mod download_sources;
 pub mod engine;
 mod feat;
 mod feat_attributio;
+mod feat_estimate;
 mod feat_finder;
 mod feat_graph;
 mod feat_import;
 mod feat_msn;
 mod feat_progress;
+mod feat_row;
 mod feat_untargeted;
 mod flow_live;
 mod flow_progress;
 mod flow_reuse;
 mod flow_run;
 mod flow_stage;
+mod flow_tables;
 pub mod folder;
 pub mod idxbuild;
 mod idxbuild_nat;

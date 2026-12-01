@@ -1,5 +1,5 @@
 """Private validation of the Rust library engine (crates/mzlab-lib) against the data repository: the same checks as tests/test_hr_identificazione.py
-(which runs the JS search), through `cargo run --example validate`. Skipped without the data repository or without cargo. The compound is never
+(it used to run the removed JS search), through `cargo run --example validate`. Skipped without the data repository or without cargo. The compound is never
 named here: the expected library entry is read from the data (the highest-scoring identity of the parent)."""
 import importlib.util
 import json

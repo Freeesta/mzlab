@@ -9,6 +9,23 @@ use mzlab_core::idxread::Index;
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::core;
 
+/// The step the entry names (the Node script passes the same text, the CLI test writes it as a `prov.json`).
+const MADE: &str =
+    r#"{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0}"#;
+
+/// The `tables/1` entry of the table, as the page asks the wasm for it.
+fn entry(table: &[u8], size: u64) -> String {
+    let made = mzlab_core::json::parse(MADE.as_bytes()).expect("made");
+    let made = mzlab_feat::tables::Made::from_json(&made);
+    mzlab_feat::tables::entry("series.mzfeat", &mut Slice(table), size, made.as_ref())
+        .expect("entry")
+}
+
+/// The row of `row.json` and `row_traces.json`: MZLAB_ROW_ID, default 3. Their window is 0, the one of the table, as `table row --traces` takes without `--ppm`.
+fn row_id() -> u32 {
+    std::env::var("MZLAB_ROW_ID").map_or(3, |v| v.parse().expect("MZLAB_ROW_ID"))
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let (out, table, samples) = (
@@ -74,12 +91,36 @@ fn main() {
             core::ms2_file(&mut r(), size, &samples, &spec, &sha, pol, kind, open).expect("ms2"),
         );
     }
+    put("entry.json", entry(&table, size));
     put(
         "row.json",
-        core::row_json(&mut r(), size, &samples, 3).expect("row"),
+        core::row_json(&mut r(), size, &samples, row_id()).expect("row"),
     );
     put(
         "row_traces.json",
-        core::row_traces_json(&mut r(), size, &samples, 3, 5.0, open).expect("traces"),
+        core::row_traces_json(&mut r(), size, &samples, row_id(), 0.0, open).expect("traces"),
     );
+    for (name, text) in sets(&table, size, &samples, open) {
+        put(name, text);
+    }
+}
+
+/// The file of a phone: three rows in the order asked, and every row (`--id all`).
+fn sets(
+    table: &[u8],
+    size: u64,
+    samples: &str,
+    open: impl Fn(usize) -> mzlab_core::error::Result<Index<File>> + Copy,
+) -> Vec<(&'static str, String)> {
+    let ids: [(&str, Vec<u32>); 2] = [
+        ("row_traces_set.mztraces", vec![3, 1, 2]),
+        ("row_traces_all.mztraces", vec![]),
+    ];
+    ids.into_iter()
+        .map(|(name, ids)| {
+            let text = core::row_traces_set_text(&mut Slice(table), size, samples, &ids, 0.0, open)
+                .expect("set");
+            (name, text)
+        })
+        .collect()
 }

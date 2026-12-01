@@ -31,7 +31,8 @@ pub fn tp_parent(parent: &str) -> String {
 }
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
-/// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules.
+/// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules; `imported` is the text of each file of the `imported` input
+/// (BioTransformer CSV or `imported/1`), none without one.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn tp_generate(
@@ -39,8 +40,13 @@ pub fn tp_generate(
     parent: &str,
     structure: &str,
     params: &str,
+    imported: Vec<String>,
 ) -> std::result::Result<String, wasm_bindgen::JsValue> {
     let run = || -> Result<String> {
+        let mut list = Vec::new();
+        for text in &imported {
+            list.push(mzlab_feat::hypo::biot::read_list(text.as_bytes())?);
+        }
         let p = read_parent(parent.as_bytes());
         let formula = parent_formula(&p, structure)?;
         let set = parse(params.as_bytes())?;
@@ -49,6 +55,7 @@ pub fn tp_generate(
             &formula,
             structure,
             &hypo_params(&|n| set.get(n).cloned()),
+            &list,
         )
     };
     run().map_err(crate::js_err)
@@ -80,7 +87,7 @@ pub fn series_estimates(
     run().map_err(crate::js_err)
 }
 
-/// What `tp_link_evidence` gives the page: the table with `tp/1` and what `tp_link_interp` (the .wasm `interp`) needs next.
+/// What `tp_link_evidence` gives the page: the table with `tp/2` and what `tp_link_interp` (the .wasm `interp`) needs next.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub struct LinkEvidence {
@@ -90,11 +97,11 @@ pub struct LinkEvidence {
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 impl LinkEvidence {
-    /// The `.mzfeat` bytes with the block `tp/1`.
+    /// The `.mzfeat` bytes with the block `tp/2`.
     pub fn table(&self) -> Vec<u8> {
         self.inner.with_tp.clone()
     }
-    /// The registry `hypotheses/2` the search annotated.
+    /// The registry `hypotheses/3` the search annotated.
     pub fn registry(&self) -> String {
         self.inner.registry.clone()
     }
@@ -111,7 +118,7 @@ impl LinkEvidence {
     }
 }
 
-/// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/2` of `tp.generate`, the `.mzfeat` of
+/// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/3` of `tp.generate`, the `.mzfeat` of
 /// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
 /// the stored peaks of each file (Uint8Arrays in the order of the indexes) and the `.mzidx` read as `index_read(k, offset, length)` with `index_sizes[k]` bytes.
 #[cfg(feature = "proofs")]
@@ -172,4 +179,11 @@ pub fn tp_link_evidence(
     run()
         .map(|inner| LinkEvidence { inner })
         .map_err(crate::js_err)
+}
+
+/// BioTransformer by file exchange (`run_tp::biot_text`): `{"parent": TEXT}` gives the input file for the parent, `{"read": CSV}` the `imported/1` list of an output.
+#[cfg(feature = "proofs")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn tp_biot(request: &str) -> std::result::Result<String, wasm_bindgen::JsValue> {
+    crate::run_tp::biot_text(request).map_err(crate::js_err)
 }

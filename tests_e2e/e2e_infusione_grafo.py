@@ -190,10 +190,10 @@ try:
             pg.click("#ig-collapse"); assert len(ids()) == n
         step("filters: best path only, min %, highest MS level, close and open a subtree", filters)
         def structures():
-            assert pg.locator(".ig-node[data-id=n0] .ig-thumb").count() == 1, "the molecule is drawn at the root"
-            assert pg.locator(".ig-node[data-id=n1] .ig-thumb").count() == 0, "no drawing without cuts"
-            hl = pg.evaluate("[...document.querySelectorAll('.ig-node[data-id=n2] .ig-thumb .ig-hl')].map(c => +c.getAttribute('data-atom')).sort((a, b) => a - b)")
-            assert hl == SX["candidates"][0]["cuts"][0]["piece"], (hl, pg.evaluate("document.querySelector('.ig-node[data-id=n2] .ig-thumb .ig-hl').outerHTML"))
+            assert pg.locator(".ig-tg[data-for=n0] .ig-thumb").count() == 1, "the molecule is drawn at the root"
+            assert pg.locator(".ig-tg[data-for=n1] .ig-thumb").count() == 0, "no drawing without cuts"
+            hl = pg.evaluate("[...document.querySelectorAll('.ig-tg[data-for=n2] .ig-thumb .ig-hl')].map(c => +c.getAttribute('data-atom')).sort((a, b) => a - b)")
+            assert hl == SX["candidates"][0]["cuts"][0]["piece"], (hl, pg.evaluate("document.querySelector('.ig-tg[data-for=n2] .ig-thumb .ig-hl').outerHTML"))
             assert pg.locator(".ig-node[data-id=n2] .ig-hyp").count() == 1
             pg.click(".ig-node[data-id=n2]"); pg.wait_for_selector(".ig-hypo svg .ig-hl", timeout=10000)
             assert pg.locator(".ig-hypo svg .ig-hl").count() == len(hl)
@@ -204,7 +204,7 @@ try:
             ax = axe_path()
             if not ax: return
             pg.add_script_tag(path=ax)
-            v = pg.evaluate("axe.run('#ig-wrap, #ig-bar2, #ig-node', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.map(v => [v.id, v.impact, v.nodes.length]))")
+            v = pg.evaluate("axe.run('#ig-wrap, #ig-bar2, #ig-node', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0, 3).map(n => n.target.join(' '))]))")
             assert not v, v
         step("axe-core: the graph, the view bar and the node panel have no violation (when axe is installed)", axe)
         def exports():
@@ -278,7 +278,7 @@ try:
         AXE = axe_path()
         def axe():
             pg.add_script_tag(path=AXE)
-            v = pg.evaluate("axe.run('#hrinfo', {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r=>r.violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.length]))")
+            v = pg.evaluate("axe.run('#hrinfo', {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r=>r.violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.length,v.nodes.slice(0,3).map(n=>n.target.join(' '))]))")
             assert not v, v
         if AXE: step("axe: the tab has no serious or critical violation", axe)
         def pol():
@@ -350,8 +350,8 @@ try:
             assert "N2-C3" in txt and "138.066" in txt and "ppm" in txt, txt
             assert pg4.locator(".ig-cuts caption").count() == 1 and pg4.locator(".ig-cuts th[scope=col]").count() == 6
             assert not [m for m in pg4.evaluate("window.MZLAB_LR_MISS || []") if "msn_grafo" in m], pg4.evaluate("window.MZLAB_LR_MISS")
-            pg4.wait_for_selector(".ig-node[data-id=n3] .ig-thumb .ig-hl", timeout=30000)
-            assert pg4.locator(".ig-node[data-id=n0] .ig-thumb").count() == 1
+            pg4.wait_for_selector(".ig-tg[data-for=n3] .ig-thumb .ig-hl", timeout=30000)
+            assert pg4.locator(".ig-tg[data-for=n0] .ig-thumb").count() == 1
         if "msngrafo" in FEAT: step("the real engine answers the cut table of a node (no stand-in)", real_cuts)
         else: print("SKIP the real engine: no msngrafo .wasm in site/static/wasm-feat (tools/build_feat_wasm.sh site/static)")
         errs = [e for e in r.errs if e[0] in ("pageerror",)]

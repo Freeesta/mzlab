@@ -8,6 +8,12 @@
 const CONV = {
   files: new Map(),
   compression: "standard", // «Download .mzML»: "standard" (zlib), "smallest" (zlib and MS-Numpress) or "none"; the same names as `convert --compression`
+  nameBy: "file",          // «Name files by»: "file" (the name in the list) or "sample" (the sample name of the reader, from the route `mzml_names` of the engine: `convert --name sample`)
+  meta: /** @type {Map<string, { members: { name: string, blob: Blob }[], c: number, id: number }>} */ (new Map()),   // list name -> the members and sample of a maker's file (NATIVO.sample): the reader's sample name is asked for when «sample name» is chosen
+  renames: /** @type {Map<string, { out: string, note: string | null }>} */ (new Map()),                                // list name -> the name and note the route gave, for the files of `sig`
+  notes: /** @type {string[]} */ ([]),   // the notes of the route (every automatic rename), shown under the choice
+  sig: "",
+  busy: /** @type {Promise<void> | null} */ (null),
   // rough size of the mzML as a fraction of the maker's file, by kind of compression (shown as an estimate before the conversion; the real size is shown after)
   RATIO: /** @type {Record<string, number>} */ ({ standard: 1, smallest: 0.55, none: 1.6 }),
   key(/** @type {string} */ name) { return this.compression + ":" + name; },
@@ -32,7 +38,7 @@ const CONV = {
   sources: /** @type {Map<string, { fam: string, mem: { name: string, blob: Blob }[], c: number, gz?: File }>} */ (new Map()),
   add(/** @type {string} */ name, /** @type {Blob} */ blob, /** @type {{ fam: string, mem: { name: string, blob: Blob }[], c: number, gz?: File } | undefined} */ src) { this.files.set(name, blob); if (src) this.sources.set(name, src); },
   // samples that left the list: their mzML and source go, so a later file of the same name is neither taken for them (NATIVO.cachedModulo) nor downloaded as them
-  forget(/** @type {string[]} */ names) { for (const n of names) { this.files.delete(n); this.sources.delete(n); for (const k of [...this.made.keys()]) if (k.slice(k.indexOf(":") + 1) === n) this.made.delete(k); } },
+  forget(/** @type {string[]} */ names) { for (const n of names) { this.files.delete(n); this.sources.delete(n); this.meta.delete(n); for (const k of [...this.made.keys()]) if (k.slice(k.indexOf(":") + 1) === n) this.made.delete(k); } },
   // the mzML the module wrote into conv/ is copied into the engine's store (files/) by the loading: the reference moves to that copy and conv/ lets its own go (else two copies of each sample)
   async settle(/** @type {string} */ name) {
     const b = this.files.get(name);
@@ -77,18 +83,49 @@ const CONV = {
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }
     finally { if (temp) window.GZFLUSSO.drop(temp); }
   },
+  // the files that can be saved, in the order of the list
+  listed() { return [...new Set([...this.files.keys(), ...this.native()])]; },
+  // the name a file is saved under: its own, or with «sample name» the one the route gave
+  nameOf(/** @type {string} */ name) { const r = this.nameBy === "sample" ? this.renames.get(name) : null; return r ? r.out : name; },
+  // the names of every file as the engine gives them (`api/samples/mzml_names`, the function of `mzlab-cli file convert --name sample`): the page only tells it, per file, the file it came from, the sample
+  // name the reader reports and the sample number; the cleaning, the clashes and the notes are the engine's. A file with no sample name (a plain mzML) keeps its name.
+  async syncNames() {
+    const list = this.listed(), sig = this.nameBy + "\n" + list.join("\n");
+    if (this.busy) await this.busy;
+    if (sig === this.sig) { if (this.notes.length) await this.paintNotes(); return; }
+    this.sig = sig; this.renames = new Map(); this.notes = [];
+    if (this.nameBy === "sample" && list.length) {
+      this.busy = loadScript("m:conv-names.js").then(() => /** @type {any} */ (window).CONVNAMES.ask(this, list)).catch(() => null).finally(() => { this.busy = null; });      // never rejects (a second caller awaits it): null = conv-names.js did not load
+      const ok = await /** @type {Promise<any>} */ (this.busy);
+      if (ok === null) this.notes = [I18N.t("conv.nameby.load")]; if (!ok) this.sig = "";      // no names: the next save asks again
+    }
+    await this.paintNotes();
+  },
+  // the notes under the choice: conv-names.js paints them; when it could not be loaded the note is written here (nothing shown and nothing to clear: no-op)
+  async paintNotes() {
+    if (/** @type {any} */ (window).CONVNAMES) { /** @type {any} */ (window).CONVNAMES.paint(this); return; }
+    const u = document.getElementById("cvnotes"); if (!u || (!this.notes.length && u.hidden !== false)) return;
+    u.replaceChildren(...this.notes.map(t => { const li = document.createElement("li"); li.textContent = t; return li; })); u.hidden = !this.notes.length;
+  },
+  async setNameBy(/** @type {string} */ v) {
+    this.nameBy = v === "sample" ? "sample" : "file"; this.sig = "";
+    const s = /** @type {HTMLSelectElement | null} */ (document.getElementById("cvnameby")); if (s) s.value = this.nameBy;
+    await this.syncNames();
+  },
   // saves one: the system dialog in the desktop app, a normal download in the browser; resolves to false if the user cancelled or could not save
   async download(/** @type {string} */ name) {
     let blob = this.held(name);
     if (!blob && this.writes(name)) blob = await this.make(name);
     if (!blob) return false;
     if (!window.MZLAB_DESKTOP && !await this.valid(blob, name)) return false;
+    await this.syncNames();
+    const out = this.nameOf(name);
     if (window.MZLAB_DESKTOP) {
       if (blob.mzlabId == null || !/** @type {any} */ (window).MZLAB_SAVE_MZML) return false;
-      try { const ok = !!(await /** @type {any} */ (window).MZLAB_SAVE_MZML(blob.mzlabId, name)); return ok; }
+      try { const ok = !!(await /** @type {any} */ (window).MZLAB_SAVE_MZML(blob.mzlabId, out)); return ok; }
       catch (e) { const n = document.getElementById("up"); if (n) { const d = document.createElement("div"); d.className = "note"; d.textContent = I18N.t("conv.dl.needsApp"); n.appendChild(d); setTimeout(() => d.remove(), 12000); } return false; }
     }
-    saveBlob(blob, name, 60000);
+    saveBlob(blob, out, 60000);
     return true;
   },
   // the check of `mzlab-cli file convert` (the app makes it natively): an mzML the validator calls INVALID is not saved; each Blob is checked once
@@ -132,7 +169,7 @@ const CONV = {
     this.paintSizes(); const e = document.getElementById("cvest"); if (e) e.textContent = this.estimate();
     if (name == null) await this.downloadAll(); else await this.download(name);
   },
-  async downloadAll() { for (const n of new Set([...this.files.keys(), ...this.native()])) { await this.download(n); if (!window.MZLAB_DESKTOP) await new Promise(r => setTimeout(r, 400)); } },
+  async downloadAll() { await this.syncNames(); for (const n of this.listed()) { await this.download(n); if (!window.MZLAB_DESKTOP) await new Promise(r => setTimeout(r, 400)); } },
 };
 
 // desktop app: the mzML files the background queue (conv_queue.rs) makes of the maker's files of the list. State of each file: queued | run | done | failed | cancelled.
@@ -170,12 +207,8 @@ const CONVQ = {
     const s = this.st.get(name); if (!s) return "";
     return s.state === "done" ? I18N.t("conv.q.done") : s.state === "failed" ? I18N.t("conv.q.fail", { msg: DIAG.pulisci(s.error, 160) }) : s.state === "cancelled" ? "" : I18N.t(s.state === "run" ? "conv.q.run" : "conv.q.wait");
   },
-  // one folder, one click: every ready mzML goes there
-  async saveAll() {
-    const f = typeof window !== "undefined" && /** @type {any} */ (window).MZLAB_SAVE_MZML_DIR; if (!f) return;
-    try { const n = await f(); if (n != null) { const box = document.getElementById("up"); if (box) { const d = document.createElement("div"); d.className = "note"; d.setAttribute("role", "status"); d.textContent = I18N.t("conv.q.saved", { n }); box.appendChild(d); setTimeout(() => d.remove(), 8000); } } }
-    catch (e) { const box = document.getElementById("up"); if (box) { const d = document.createElement("div"); d.className = "note"; d.textContent = I18N.t("conv.dl.needsApp"); box.appendChild(d); setTimeout(() => d.remove(), 12000); } }
-  },
+  // one folder, one click: every ready mzML goes there (the body is conversione-carta.js)
+  async saveAll() { await loadScript("m:conversione-carta.js"); await /** @type {any} */ (window).CONVSAVEALL(); },
 };
 
 // the files being read, converted and indexed (the samples of a maker's file, the files a module converts), as rows of the list of the files (index.html renderFiles) from the moment
@@ -219,7 +252,7 @@ const CONVROWS = {
     const r = this.find(name); if (!r || CONV_FINAL.includes(r.state)) return;
     if (r.mono && pc != null) pc = Math.max(pc, r.pc || 0, r.floor || 0);
     const was = r.state, was_pc = r.pc, was_sub = r.sub ? r.sub.done : -1, now = Date.now();
-    r.state = state; r.pc = pc == null ? null : pc; if (r.pc != null) r.bar = r.pc; if (sub !== undefined) r.sub = sub && sub.total ? sub : null; if (det !== undefined) r.det = det && det.total ? det : null;
+    r.state = state; if (was === "choose" && state !== "choose") r.t0 = now; r.pc = pc == null ? null : pc; if (r.pc != null) r.bar = r.pc; if (sub !== undefined) r.sub = sub && sub.total ? sub : null; if (det !== undefined) r.det = det && det.total ? det : null;
     if (was !== state || was_pc !== r.pc || (r.sub ? r.sub.done : -1) !== was_sub || det) r.seen = now;
     if (was !== state) { (r.tr = r.tr || []).push(`${((now - (r.t0 || now)) / 1000).toFixed(1)} s ${state}${r.pc == null ? "" : " " + r.pc + "%"}`); this.fill(r); } else if (r.seen === now) this.queue(r);
   },
@@ -309,22 +342,23 @@ const CONVROWS = {
   },
   // the one summary of the loading: «3 of 5 ready · 0:12»; the screen readers hear it (a polite region of its own) only when the count of the ready files changes, never the clock
   ready() {
-    const n = this.rows.length, done = n - this.running().length, t0 = minOf(this.rows.map(r => r.t0 || Date.now()));
+    const n = this.rows.length, done = n - this.running().length, going = this.rows.filter(r => r.state !== "choose"), t0 = minOf(going.map(r => r.t0 || Date.now()));
     if (typeof document !== "undefined" && this.liveN !== done + "/" + n) {
       this.liveN = done + "/" + n;
       let el = document.getElementById("cvlive");
       if (!el) { el = document.createElement("div"); el.id = "cvlive"; el.className = "sr-only"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
       el.textContent = I18N.t("load.prog.count", { done, n });
     }
-    return I18N.t("conv.row.ready", { done, n, time: convElapsed(Date.now() - t0) });
+    return going.length ? I18N.t("conv.row.ready", { done, n, time: convElapsed(Date.now() - t0) }) : I18N.t("conv.row.choosing");      // every file waits for the user's choice: no count, no clock
   },
   // the bar over the table: the buttons of the converted files and the options. It is always there while a table is, so nothing appears or goes away at the phases; what is not
   // needed is invisible (data-off) and cannot be reached
   tools() {
     /** @param {string} k @param {Bag} [p] */ const T = (k, p) => I18N.t(k, p);
     const st = this.toolState(), off = (/** @type {boolean} */ on) => (on ? "" : " data-off inert");
-    return `<div class="cvtool"><div class="cvr2"><details class="muted sm" id="advconv" data-cvtool="adv"${off(st.adv)}><summary>${T("conv.adv")}</summary><label>${T("conv.comp")} <select id="cvcomp">${[["standard", T("conv.comp.standard")], ["smallest", T("conv.comp.smallest")], ["none", T("conv.comp.none")]].map(([k, t]) => `<option value="${k}"${CONV.compression === k ? " selected" : ""}>${t}</option>`).join("")}</select></label> <button type="button" class="hq" data-help="compressione" title="${I18N.t("common.help")}" aria-label="${I18N.t("common.help")}">?</button> <span id="cvest" class="muted" aria-live="polite">${CONV.estimate()}</span></details>` +
-      `<button type="button" class="sec sm" id="saveall" data-cvtool="save"${off(st.save)} title="${T("conv.q.saveTitle")}">${T("conv.q.save")}</button><button type="button" class="sec sm dlic" id="dlall" data-cvtool="dl"${off(st.dl)} aria-haspopup="menu" aria-label="${T("conv.dlall")}" title="${T("conv.dlall")}">${CONV.ICON}</button><button type="button" class="sec sm" id="rmall">${T("load.table.removeAll")}</button></div></div>`;
+    return `<div class="cvtool"><div class="cvr2"><details class="muted sm" id="advconv" data-cvtool="adv"${off(st.adv)}><summary>${T("conv.adv")}</summary><label>${T("conv.comp")} <select id="cvcomp">${[["standard", T("conv.comp.standard")], ["smallest", T("conv.comp.smallest")], ["none", T("conv.comp.none")]].map(([k, t]) => `<option value="${k}"${CONV.compression === k ? " selected" : ""}>${t}</option>`).join("")}</select></label> <button type="button" class="hq" data-help="compressione" title="${I18N.t("common.help")}" aria-label="${I18N.t("common.help")}">?</button> <span id="cvest" class="muted" aria-live="polite">${CONV.estimate()}</span>` +
+      `<br><label>${T("conv.nameby")} <select id="cvnameby" title="${T("conv.nameby.title")}">${[["file", T("conv.nameby.file")], ["sample", T("conv.nameby.sample")]].map(([k, t]) => `<option value="${k}"${CONV.nameBy === k ? " selected" : ""}>${t}</option>`).join("")}</select></label></details>` +
+      `<button type="button" class="sec sm" id="saveall" data-cvtool="save"${off(st.save)} title="${T("conv.q.saveTitle")}">${T("conv.q.save")}</button><button type="button" class="sec sm dlic" id="dlall" data-cvtool="dl"${off(st.dl)} aria-haspopup="menu" aria-label="${T("conv.dlall")}" title="${T("conv.dlall")}">${CONV.ICON}</button><button type="button" class="sec sm" id="rmall">${T("load.table.removeAll")}</button></div><div role="status" aria-live="polite"><ul class="muted sm" id="cvnotes" hidden></ul></div></div>`;
   },
   // the table of the loading: the columns have a fixed width from the first row, so no phase moves them; `head` = the row of headings, `body` = the rows, `conc` = the concentration column is there
   table(/** @type {string} */ head, /** @type {string} */ body, conc = true, extra = 0) {
@@ -442,9 +476,9 @@ function freeMzml(/** @type {string} */ base, /** @type {string} */ ext, /** @ty
   }
 }
 // name of the mzML of a sample of a SCIEX .wiff: its DATA name, else "x.mzML" or "x_s3.mzML" (sample number, for a sample without a name in a .wiff with several);
-// a name already taken goes through the counter of freeMzml ("S.wiff.mzML", "S_2.wiff.mzML"), the same as a .raw
-function wiffName(/** @type {string} */ stem, /** @type {number | string} */ sample, /** @type {boolean} */ several, /** @type {Iterable<string> | null | undefined} */ taken, /** @type {string | null | undefined} */ sampleName) {
-  const nm = sampleName == null ? null : String(sampleName);
+// a name taken by ANOTHER kind of file goes through the counter of freeMzml ("S.wiff.mzML"), as a .raw; `label` (the engine's `sample_labels`, the column of `features --sample`) replaces the cleaning for a file with several: the mzML is the label without its extension, "#" as "_" (`hashFree`)
+function wiffName(/** @type {string} */ stem, /** @type {number | string} */ sample, /** @type {boolean} */ several, /** @type {Iterable<string> | null | undefined} */ taken, /** @type {string | null | undefined} */ sampleName, /** @type {string | null | undefined} */ label) {
+  if (label) return freeMzml(label.replace(/\.[^.]*$/, "").replace(/#/g, "_"), ".wiff", new Set([...(taken || [])].map(n => String(n).toLowerCase())));  const nm = sampleName == null ? null : String(sampleName);
   // the reader names a lone sample without a DATA name "<file> #<number>" (names.rs): the extension as the file has it, the number of the container
   const given = nm != null && !(nm.startsWith(stem) && /^\.wiff #\d+$/i.test(nm.slice(stem.length)));
   const clean = given ? String(nm).trim().replace(/[/\\:*?"<>|#]/g, "_").slice(0, 120) : "";
@@ -453,9 +487,9 @@ function wiffName(/** @type {string} */ stem, /** @type {number | string} */ sam
   return freeMzml(base, ".wiff", used);
 }
 // the short word of the state of a row (CONVROWS.short): the phase without numbers
-function convStKey(/** @type {string} */ state) { return /** @type {Record<string, string>} */ ({ open: "conv.st.open", nopen: "conv.st.open", get: "conv.st.get", load: "conv.st.load", idx: "conv.st.index", index: "conv.st.index", wait: "conv.st.wait", engine: "conv.st.engine", run: "conv.st.run", conv: "conv.st.conv", nread: "conv.st.read", nscan: "conv.st.scans", nchrom: "conv.st.chrom" })[state] || "conv.st.wait"; }
+function convStKey(/** @type {string} */ state) { return /** @type {Record<string, string>} */ ({ choose: "conv.st.choose", open: "conv.st.open", nopen: "conv.st.open", get: "conv.st.get", load: "conv.st.load", idx: "conv.st.index", index: "conv.st.index", wait: "conv.st.wait", engine: "conv.st.engine", run: "conv.st.run", conv: "conv.st.conv", nread: "conv.st.read", nscan: "conv.st.scans", nchrom: "conv.st.chrom" })[state] || "conv.st.wait"; }
 // the text key of the state of a row of the files being converted (CONVROWS)
-function convRowKey(/** @type {string} */ state) { return /** @type {Record<string, string>} */ ({ open: "conv.row.open", get: "conv.row.get", load: "conv.row.loadn", idx: "conv.row.idx", wait: "conv.row.wait", engine: "conv.row.engine", run: "conv.row.run", conv: "conv.row.conv", index: "conv.row.index", nread: "conv.row.nread", nopen: "conv.row.nopen", nscan: "conv.row.nscan", nchrom: "conv.row.nchrom", cancel: "conv.row.cancel" })[state] || "conv.row.wait"; }
+function convRowKey(/** @type {string} */ state) { return /** @type {Record<string, string>} */ ({ choose: "conv.row.choose", open: "conv.row.open", get: "conv.row.get", load: "conv.row.loadn", idx: "conv.row.idx", wait: "conv.row.wait", engine: "conv.row.engine", run: "conv.row.run", conv: "conv.row.conv", index: "conv.row.index", nread: "conv.row.nread", nopen: "conv.row.nopen", nscan: "conv.row.nscan", nchrom: "conv.row.nchrom", cancel: "conv.row.cancel" })[state] || "conv.row.wait"; }
 // "m:ss" or "h:mm:ss" from milliseconds
 function convElapsed(/** @type {number} */ ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;

@@ -3,23 +3,25 @@
 
 use mzlab_core::calib::{Model, Weight};
 use mzlab_core::error::{Error, Result};
+use mzlab_core::flow::states;
 use mzlab_core::json::Value;
 
 use super::quant::{fields, param};
 
-/// The values of `peak` (`chrom.transitions`) that are a peak: `edge` (cut at the edge of the window) is kept by default and logged, the user can
-/// leave it out with `exclude`; any other value is no response, logged too.
-const PEAK_OK: [&str; 2] = ["ok", "edge"];
+/// The state of a `peak` cell (`chrom.transitions`): `ok` and `edge` (cut at the edge of the window) were found (`detected`), `no_peak` is `absent`, any
+/// other value `na`. A response is a number only in a state the `states` parameter accepts (default `detected`: `ok` and `edge`, `edge` logged, and the
+/// user can leave a point out with `exclude`); any other row is no response, logged too.
+use mzlab_feat::value_state::flag_state;
 
 /// One CSV: its delimiter, lower-case header and rows with their line numbers.
-struct Csv {
-    d: char,
-    head: Vec<String>,
-    rows: Vec<(usize, Vec<String>)>,
+pub(super) struct Csv {
+    pub(super) d: char,
+    pub(super) head: Vec<String>,
+    pub(super) rows: Vec<(usize, Vec<String>)>,
 }
 
 impl Csv {
-    fn read(bytes: &[u8], bad: impl Fn(String) -> Error) -> Result<Csv> {
+    pub(super) fn read(bytes: &[u8], bad: impl Fn(String) -> Error) -> Result<Csv> {
         let text = String::from_utf8_lossy(bytes);
         let mut lines = text
             .lines()
@@ -35,11 +37,11 @@ impl Csv {
         let rows = lines.map(|(n, l)| (n, fields(l, d))).collect();
         Ok(Csv { d, head, rows })
     }
-    fn col(&self, name: &str) -> Option<usize> {
+    pub(super) fn col(&self, name: &str) -> Option<usize> {
         self.head.iter().position(|h| h == name)
     }
     /// A number of a cell; a decimal comma is read when the delimiter is not `,`. `Ok(None)` for an empty cell.
-    fn num(&self, s: &str) -> std::result::Result<Option<f64>, ()> {
+    pub(super) fn num(&self, s: &str) -> std::result::Result<Option<f64>, ()> {
         if s.is_empty() {
             return Ok(None);
         }
@@ -56,7 +58,7 @@ impl Csv {
     }
 }
 
-fn cell(f: &[String], c: Option<usize>) -> &str {
+pub(super) fn cell(f: &[String], c: Option<usize>) -> &str {
     c.and_then(|c| f.get(c)).map(String::as_str).unwrap_or("")
 }
 
@@ -76,6 +78,8 @@ pub(super) struct Resp {
     pub(super) peak: Option<String>,
     /// an S/N ≤ 0 of a peak, left out of the S/N limits
     pub(super) bad_snr: Option<f64>,
+    /// the S/N as the file gives it, for any row (also one that is not a peak or has S/N ≤ 0): evidence of the state, never used in a limit
+    pub(super) seen_snr: Option<f64>,
 }
 
 /// A row of the responses that is not a peak: (analyte or empty, line, reason).
@@ -83,7 +87,11 @@ pub(super) type Skipped = (String, usize, &'static str);
 
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
 /// `sum` rows of `chrom.transitions` are skipped and returned, so that the log can say so.
-pub(super) fn parse_responses(bytes: &[u8], by_height: bool) -> Result<(Vec<Resp>, Vec<Skipped>)> {
+pub(super) fn parse_responses(
+    bytes: &[u8],
+    by_height: bool,
+    accepted: u8,
+) -> Result<(Vec<Resp>, Vec<Skipped>)> {
     let bad = |d: String| Error::new("err.flow.curve.responses").with("detail", d);
     let csv = Csv::read(bytes, bad)?;
     let need = |n: &str| csv.col(n).ok_or_else(|| bad(format!("no column {n}")));
@@ -113,7 +121,7 @@ pub(super) fn parse_responses(bytes: &[u8], by_height: bool) -> Result<(Vec<Resp
                 .with("sample", s));
         }
         let status = cell(f, peak);
-        let is_peak = peak.is_none() || PEAK_OK.contains(&status);
+        let is_peak = peak.is_none() || states::has(accepted, flag_state(status));
         let value = csv
             .num(cell(f, Some(signal)))
             .map_err(|_| row_err("responses", *n, "signal"))?;
@@ -127,6 +135,7 @@ pub(super) fn parse_responses(bytes: &[u8], by_height: bool) -> Result<(Vec<Resp
             snr: sn.filter(|v| *v > 0.0 && is_peak),
             peak: (peak.is_some() && status != "ok").then(|| status.to_string()),
             bad_snr: sn.filter(|v| *v <= 0.0 && is_peak),
+            seen_snr: sn,
         });
     }
     if out.is_empty() {
@@ -220,6 +229,8 @@ pub(super) struct Settings {
     pub(super) istd: Vec<(String, String)>,
     /// (analyte or `*`, sample, the user's reason)
     pub(super) exclude: Vec<(String, String, String)>,
+    /// The value states a response may have to be used (`mzlab_core::flow::states`).
+    pub(super) states: u8,
 }
 
 pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
@@ -285,6 +296,10 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
             _ => return Err(bad_param("exclude", item)),
         }
     }
+    let states = match param(params, "states").and_then(|v| v.str()) {
+        None => states::accepted("quant.curve", &[]),
+        Some(list) => states::parse(list).map_err(|w| bad_param("states", w))?,
+    };
     Ok(Settings {
         by_height: signal == "height",
         model,
@@ -292,5 +307,6 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         zero,
         istd,
         exclude,
+        states,
     })
 }

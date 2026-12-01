@@ -37,7 +37,7 @@ window.MAPPA = (() => {
     /** @type {any} */ (window).requestIdleCallback ? /** @type {any} */ (window).requestIdleCallback(go, { timeout: 8000 }) : setTimeout(go, 2000);
   }
 
-  // ---------------------------------------------------------------- DOM: grid with the map, the overlay (crosshair) and the two margin plots
+  // -------- DOM: grid with the map, the overlay (crosshair) and the two margin plots
   function init(/** @type {Pannello} */ p) {
     if (p._mzInit || !p.cv) return; p._mzInit = true;
     preload3d(); /** @type {any} */ (window).MAPPA_WARM?.();
@@ -58,7 +58,7 @@ window.MAPPA = (() => {
     cv.addEventListener("keydown", e => key(p, e));
     document.addEventListener("keyup", e => { if (p.cv.isConnected) shiftUp(p, e); }, { signal: p._ac.signal });
     p.el.addEventListener("keydown", e => { if (isMax(p) && e.target === p.el) key(p, e); });
-    const tbs = p.el.querySelector(".tbs"); tbs.insertBefore(navBar(p), tbs.children[1] || null); navSync(p); touchInit(p, cv);
+    touchInit(p, cv);
     const ro = FRAME.ro(cv, () => { if (mirOn(p)) { overlay(p); margins(p); } });
     // the margin plots follow their own box too: it changes without the map's (the panel grows by the XIC, a hidden canvas is shown)
     const roMargins = MAPMARGINI.watch([sp, xc], () => { if (mirOn(p)) margins(p); });
@@ -91,13 +91,13 @@ window.MAPPA = (() => {
   }
   const is2dView = (/** @type {Pannello} */ p) => p.type === "map";
 
-  // ---------------------------------------------------------------- the true zoom: the region in view on new bins, asked 150 ms after the last change
+  // -------- the true zoom: the region in view on new bins, asked 150 ms after the last change
   function normFactor(/** @type {ArrayLike<number>} */ m, /** @type {string} */ norm) {
     if (norm !== "max" && norm !== "tic") return 1;
     let t = 0; for (let i = 0; i < m.length; i++) t = norm === "max" ? Math.max(t, m[i]) : t + m[i];
     return t > 0 ? (norm === "max" ? 1 : 1000) / t : 1;
   }
-  // ---------------------------------------------------------------- the difference (extends the one of explore.js): computed by the server in numpy
+  // -------- the difference (extends the one of explore.js): computed by the server in numpy
   // with a tolerance in RT (the reference is replaced by its local maximum over +-0.1 min: background lines and small drifts cancel); what it shows
   // (all | increases only | decreases only) and the noise threshold (fraction of the 99.5th percentile) are choices of this browser
   const diffOpt = (diff = true) => ({ show: PREF.neg === false ? "up" : "all", thr: PREF.thr ?? (diff ? 0.02 : 0.004), rttol: PREF.rttol ?? 0.1, fix: !!PREF.fix });
@@ -191,7 +191,7 @@ window.MAPPA = (() => {
   }
   const binDa = (/** @type {Pannello} */ p) => { const s = st(p), a = p._a; if (s.reg && (p.zoom || p.zoomY)) return s.reg.dmz; return a && a.dmz ? a.dmz : 1; };
 
-  // ---------------------------------------------------------------- after the map is drawn: overlay and margins
+  // -------- after the map is drawn: overlay and margins
   function after(/** @type {Pannello} */ p) {
     init(p); layout(p);
     const s = st(p), a = p._a; if (!a || !s.ov) return;
@@ -215,12 +215,12 @@ window.MAPPA = (() => {
     const pt = point(p), on = mirOn(p) && !s.ex; s.dot = null;
     if (pt && (on || s.lock) && pt.rt >= a.x0 && pt.rt <= a.x1 && pt.mz >= a.y0 && pt.mz <= a.y1) {
       const x = Math.round(a.X(pt.rt)) + .5, y = Math.round(a.Y(pt.mz)) + .5;
-      g.save(); g.strokeStyle = ecss("--ink"); g.globalAlpha = s.lock ? .9 : .6; g.lineWidth = 1; if (!s.lock) g.setLineDash([4, 3]);
+      g.save(); MAPCURSORE.line(g, ecss, s, "cross", 1, !s.lock);
       g.beginPath(); g.moveTo(M.l, y); g.lineTo(a.W - M.r, y); g.moveTo(x, M.t); g.lineTo(x, a.H - M.b); g.stroke(); g.setLineDash([]);
       if (s.lock) lockDot(g, a.X(pt.rt), a.Y(pt.mz), s);                  // the locked point: a small dot exactly on it
       g.restore();
     }
-    readout(p); navSync(p);
+    readout(p);
   }
   // the mark of a locked point: a dot with a dark outline and an accent fill, centred on (x, y); s.dot keeps the centre for the tests
   function lockDot(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {Record<string, any>} */ s) {
@@ -232,7 +232,7 @@ window.MAPPA = (() => {
   }
   const liveSync = (/** @type {Pannello} */ p) => MAPCURSORE.sync(p, { st, is2d, point, mzd, T, MIRINO });   // chip and XIC dot of the cursor (mappa-cursore.js)
 
-  // ---------------------------------------------------------------- the two plots at the margins: spectrum of the scan (m/z aligned with the map) and XIC (RT aligned)
+  // -------- the two plots at the margins: spectrum of the scan (m/z aligned with the map) and XIC (RT aligned)
   // Asked only for what the point needs and the page does not hold: the scan is found in the page on the RT axis of the file (/api/scan_axis, once), the
   // spectrum comes from /api/spectra by position and only when the scan changes, the XIC only when the window changes. One request at a time, the newest
   // point wins (MIRINO.latest, at most once per frame); what has not arrived yet is a preview read from the matrix of the map, marked as such.
@@ -336,7 +336,7 @@ window.MAPPA = (() => {
   function show(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
     const s = st(p); if (s.sp.hidden && s.xc.hidden) return;
     const uv = !!(p._a && p._a.pda), sp = uv ? null : specFor(p, pt), xi = uv ? null : xicFor(p, pt), pv = uv || !sp || !xi ? preview(p, pt) : null;      // a DAD map: UV spectrum and trace read from its matrix (exact), never the MS routes
-    if (uv && p.stripMs === "ms" && window.MAPDAD) return window.MAPDAD.ms(p, pt, { st, canvasOf, M, ecss, fpx, XICDRAW, MAPMARGINI, MIRINO, axisWait, getScan }); if (MEAS && pv) window.__mirPrev = (window.__mirPrev || 0) + 1;
+    if (uv && p.stripMs === "ms" && window.MAPDAD) return window.MAPDAD.ms(p, pt, { st, canvasOf, M, ecss, fpx, XICDRAW, MAPMARGINI, MAPCURSORE, MIRINO, axisWait, getScan }); if (MEAS && pv) window.__mirPrev = (window.__mirPrev || 0) + 1;
     // what the two plots hold (read by e2e_mappa_mirino)
     s.shown = { pt, sp: sp ? sp.key : null, xi: xi ? xi.key : null, uv: uv ? pv : null };
     drawSide(p, pt, sp || (pv && pv.spec) || s.spec, !sp && !uv); drawBottom(p, pt, xi || (pv && pv.xic) || s.xic, !xi && !uv);
@@ -377,8 +377,7 @@ window.MAPPA = (() => {
   const xicTol = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? HR.tolDa(f, mz, f.lv || 1) : 0.5;
   const xicCentre = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? mz : Math.round(mz) + 0.3;
   const canvasOf = (/** @type {Record<string, any>} */ c) => MAPMARGINI.sized(c, devicePixelRatio);
-  // m/z labels of the sideways spectrum: beyond the tip of the bar (fixed gap) with a halo of the panel colour; if they do not fit they go above the bar,
-  // to the left of the tip, so the bar never crosses its own text. The most intense peaks come first, a label never sits on another (by S/N, see MAPREND.pick). s.lbls keeps the boxes.
+  // m/z labels of the side spectrum: beyond the bar tip with a panel-colour halo, else above the bar; never on another label (by S/N, MAPREND.pick). s.lbls keeps the boxes.
   function sideLabels(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ W, /** @type {number[]} */ order, /** @type {(i: number) => Record<string, any>} */ get, /** @type {number} */ x0, /** @type {Record<string, any>} */ s, limit = 8, /** @type {{y: number, end: number} | null} */ guide = null, /** @type {number} */ cur = -1) {
     /** @type {Record<string, any>[]} */ const out = []; s.lbls = out; g.font = fpx(12.5); g.textAlign = "left"; g.lineJoin = "round"; g.lineWidth = 3.5; g.strokeStyle = ecss("--panel"); g.fillStyle = ecss("--ink");
     const px = parseFloat(g.font) || 12.5, asc = Math.round(px * .8), hh = Math.round(px * 1.05);
@@ -456,12 +455,12 @@ window.MAPPA = (() => {
     const inWin = pt.mz >= a.y0 && pt.mz <= a.y1, gy = inWin ? Math.round(Y(pt.mz)) + .5 : 0, gEnd = mk >= 0 ? tipOf(mk) : x1;
     s.gd = inWin ? { y: gy, end: gEnd } : null;   // kept for the tests
     s.curPk = inWin && mk >= 0 ? sp.mz[mk].toFixed(mzd(p)) : null;   // the chip of the cursor names it
-    if (inWin) { g.save(); g.strokeStyle = ecss("--ink"); g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, gy); g.lineTo(gEnd, gy); g.stroke(); g.setLineDash([]);
-      if (mk >= 0) { g.beginPath(); g.moveTo(gEnd + .5, gy - 4); g.lineTo(gEnd + .5, gy + 4); g.stroke(); }   // clear end mark at the tip
+    if (inWin) { g.save(); MAPCURSORE.line(g, ecss, s, "guide"); g.beginPath(); g.moveTo(x0, gy); g.lineTo(gEnd, gy); g.stroke(); g.setLineDash([]);
+      if (mk >= 0) { g.beginPath(); g.moveTo(gEnd + .5, gy - 2.5); g.lineTo(gEnd + .5, gy + 2.5); g.stroke(); }   // small tick at the tip
       g.restore();
     }
-    // the peak under the cursor: its own bar, thicker and in the ink colour, over the others without covering them (2.5 px against 1 px)
-    if (inWin && mk >= 0) { const by = Math.round(Y(sp.mz[mk])) + .5; g.save(); g.strokeStyle = ecss("--ink"); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0, by); g.lineTo(tipOf(mk), by); g.stroke(); g.restore(); }
+    // the peak under the cursor: its own bar, 1.5 px against 1 px
+    if (inWin && mk >= 0) { const by = Math.round(Y(sp.mz[mk])) + .5; g.save(); MAPCURSORE.line(g, ecss, s, "bar", 1.5, false); g.beginPath(); g.moveTo(x0, by); g.lineTo(tipOf(mk), by); g.stroke(); g.restore(); }
     sideLabels(g, W, kept.map((/** @type {Record<string, any>} */ c) => c.i), (/** @type {number} */ i) => ({ y: Y(sp.mz[i]), tip: tipOf(i), t: sp.mz[i].toFixed(mzd(p)), i }), x0, s, dn.limit, inWin ? { y: gy, end: gEnd } : null, inWin ? mk : -1);
     g.fillStyle = ink; g.fillText(sg ? `A − B · RT ${sp.rt.toFixed(2)}` : `${T("mappa.read.scan", { n: sp.sid + 1 })} · RT ${sp.rt.toFixed(2)}`, x0 + 4, Math.min(H - 4, mapBot + 14));
   }
@@ -517,11 +516,11 @@ window.MAPPA = (() => {
     g.fillStyle = ecss("--ink"); g.textAlign = "left";
     const lo = xi.c - xi.tol, hi = xi.c + xi.tol;
     g.fillText(xi.uv ? T(sg ? "mappa.uv.botDiff" : "mappa.uv.bot", { lo: lo.toFixed(1), hi: hi.toFixed(1), max: fmt(ymax) }) : prev ? `XIC · ${T("mappa.preview")}` : `XIC${sg ? " A − B" : ""} ${lo.toFixed(isHrF(a.f) ? 4 : 1)}–${hi.toFixed(isHrF(a.f) ? 4 : 1)} · max ${fmt(ymax)}${tic ? " · " + T("mappa.bot.tic") : ""}`, ml + 4, mt + 8);
-    if (pt.rt >= a.x0 && pt.rt <= a.x1) { g.strokeStyle = ecss("--ink"); g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(pt.rt) + .5, mt); g.lineTo(X(pt.rt) + .5, H - mb); g.stroke(); g.setLineDash([]); }
+    if (pt.rt >= a.x0 && pt.rt <= a.x1) { g.save(); MAPCURSORE.line(g, ecss, s, "rt"); g.beginPath(); g.moveTo(X(pt.rt) + .5, mt); g.lineTo(X(pt.rt) + .5, H - mb); g.stroke(); g.restore(); }
     liveSync(p);
   }
 
-  // ---------------------------------------------------------------- mouse
+  // -------- mouse
   // Shift held while the pointer moves with no button down: the sight is held on the line or the column picked by the first pixels (same m/z or same RT),
   // so the spectrum and the XIC at the margins follow a straight line; releasing Shift frees it. s.sl = { ax, rt, mz, x, y } (anchor point and pixel); s.lpx = last pixel
   function shiftSight(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ s, /** @type {number} */ px, /** @type {number} */ py) {
@@ -595,7 +594,7 @@ window.MAPPA = (() => {
     showMenu(ad2(p, pt), { preventDefault() {}, clientX: r.left + (kbd ? r.width / 2 : 0), clientY: kbd ? r.top + r.height / 2 : r.bottom + 4, kbd: !!kbd });
   }
 
-  // ---------------------------------------------------------------- keyboard (focus on the map, or the expanded map; never inside a text field)
+  // -------- keyboard (focus on the map, or the expanded map; never inside a text field)
   function key(/** @type {Pannello} */ p, /** @type {KeyboardEvent} */ e) {
     if (p.type !== "map" || /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest("input,textarea,select,[contenteditable='true']")) return;
     if (e.ctrlKey || e.metaKey) return;
@@ -610,7 +609,7 @@ window.MAPPA = (() => {
     if (s.ex && window.MAPEX && MAPEX.key(p, e)) { done(); return; }
     if (k === "m" || k === "M") { done(); s.mir = !mirOn(p); layout(p); draw(p); return; }
     if (k === "l" || k === "L") { done(); ad2(p, null).toggleLock(); return; }
-    if (k === "Escape") { if (s.lock) { done(); unlock(p); navSync(p); } return; }       // Esc: unlock
+    if (k === "Escape") { if (s.lock) { done(); unlock(p); } return; }       // Esc: unlock
     if (k === "Home") { done(); whole(p); return; }
     if (k === "+" || k === "=") { done(); ad2(p, null).zoomBy(0.7); return; }
     if (k === "-" || k === "_") { done(); ad2(p, null).zoomBy(1 / 0.7); return; }
@@ -662,7 +661,7 @@ window.MAPPA = (() => {
   }
 
 
-  // ---------------------------------------------------------------- marked points (variant A, for everybody): the student marks, the program MEASURES.
+  // -------- marked points (variant A, for everybody): the student marks, the program MEASURES.
   // Tool «Segna» (button or S): a click adds a numbered point on the local maximum (+-0.2 min, +-1 bin); Canc removes the chosen one; a point can be
   // dragged. Saved in the notebook (NB.mappaPunti) for each pair of files. Table under the map: numbers only, never a name or a verdict.
   const pairKey = (/** @type {Pannello} */ p) => { const a = p._a; if (!a || !a.f) return null; return `${a.f.file}|${a.ref ? a.ref.file : ""}|${a.f.lv || 1}`; };
@@ -716,7 +715,7 @@ window.MAPPA = (() => {
     };
     const up = async (/** @type {MouseEvent} */ ev) => {
       removeEventListener("mousemove", mv); removeEventListener("mouseup", up); guide(p, null);
-      if (moved) { const at = await snapAt(p, list[i].rt, list[i].mz); if (at) { if (ax !== "y") list[i].rt = at.rt; if (ax !== "x") list[i].mz = at.mz; } ptsSave(p); step.fine(); }
+      if (moved) { const at = await snapAt(p, list[i].rt, list[i].mz); if (at) { if (ax !== "y") list[i].rt = at.rt; if (ax !== "x") list[i].mz = at.mz; } ptsSave(p); step.end(); }
       overlay(p); table(p);
     };
     addEventListener("mousemove", mv); addEventListener("mouseup", up);
@@ -743,7 +742,7 @@ window.MAPPA = (() => {
     newSpec(p, r0, r1, f.k);
   }
 
-  // ---------------------------------------------------------------- navigation: ONE list of commands (CMDS) for the right-click menu of the 2D map and of the 3D viewer,
+  // -------- navigation: ONE list of commands (CMDS) for the right-click menu of the 2D map and of the 3D viewer,
   // the bar on the map, the command palette (barra.js reads CMDS) and the sheet of gestures. An «adapter» says where a command acts:
   //   { kind: "2d" | "3d", p, pt() -> {rt, mz, v?} | null, locked(), toggleLock(), resetAll(), zoomBy(f), view?(n), after?() }
   const SV = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
@@ -766,7 +765,7 @@ window.MAPPA = (() => {
     const pt = () => { const q = s.lock || at || point(p); return q ? { ...q, v: valueAt(p, q.rt, q.mz) } : null; };
     return {
       view: "map", kind: "2d", p, pt, locked: () => !!s.lock,
-      toggleLock: () => { if (s.lock) unlock(p); else { s.lock = { ...(at || point(p) || mid()) }; s.kp = null; overlay(p); margins(p); } navSync(p); },
+      toggleLock: () => { if (s.lock) unlock(p); else { s.lock = { ...(at || point(p) || mid()) }; s.kp = null; overlay(p); margins(p); } },
       marked: () => { const q = pt(); return !!q && markedAt(p, q) >= 0; },
       toggleMark: () => { const q = pt(); if (!q) return; const i = markedAt(p, q); if (i >= 0) delPoint(p, i); else addPointAt(p, q.rt, q.mz, p._a.dmz); },
       resetAll: () => whole(p),
@@ -794,14 +793,14 @@ window.MAPPA = (() => {
     cmd("mapspec", "extract", "spec", V2, { ...short("mapspec"), available: hasPt, run: (/** @type {Record<string, any>} */ ad) => extract(ad, "spec") }),
     cmd("maplock", "lock", "lock", V2, { checked: (/** @type {Record<string, any>} */ ad) => ad.locked(), run: (/** @type {Record<string, any>} */ ad) => ad.toggleLock() }),
     cmd("mapmark", "lock", "mark", ["map"], { available: hasPt, checked: (/** @type {Record<string, any>} */ ad) => ad.marked(), run: (/** @type {Record<string, any>} */ ad) => ad.toggleMark() }),
-    cmd("mapreset", "view", "home", V2, { run: (/** @type {Record<string, any>} */ ad) => ad.resetAll() }),
-    cmd("map3top", "view", "top", ["map3d"], { run: (/** @type {Record<string, any>} */ ad) => ad.camera(1) }),
-    cmd("map3rt", "view", "side", ["map3d"], { run: (/** @type {Record<string, any>} */ ad) => ad.camera(2) }),
-    cmd("map3mz", "view", "spec", ["map3d"], { run: (/** @type {Record<string, any>} */ ad) => ad.camera(3) }),
-    cmd("mapzin", "zoom", "plus", V2, { menu: false, run: (/** @type {Record<string, any>} */ ad) => ad.zoomBy(0.7) }),
-    cmd("mapzout", "zoom", "minus", V2, { menu: false, run: (/** @type {Record<string, any>} */ ad) => ad.zoomBy(1 / 0.7) }),
-    cmd("mapcopy", "copy", "copy", V2, { available: hasPt, run: async (/** @type {Record<string, any>} */ ad) => { const q = ad.pt(); if (!q) return; try { await navigator.clipboard.writeText(ptText(q)); nearMsg(T("mapnav.copied")); } catch (e) { nearMsg(T("mapnav.copyFail")); } } }),
-    cmd("maphelp", "help", "help", V2, { run: (/** @type {Record<string, any>} */ ad) => help(ad.kind) })
+    cmd("mapreset", "view", "home", V2, { scope: "panel", run: (/** @type {Record<string, any>} */ ad) => ad.resetAll() }),
+    cmd("map3top", "view", "top", ["map3d"], { scope: "panel", run: (/** @type {Record<string, any>} */ ad) => ad.camera(1) }),
+    cmd("map3rt", "view", "side", ["map3d"], { scope: "panel", run: (/** @type {Record<string, any>} */ ad) => ad.camera(2) }),
+    cmd("map3mz", "view", "spec", ["map3d"], { scope: "panel", run: (/** @type {Record<string, any>} */ ad) => ad.camera(3) }),
+    cmd("mapzin", "zoom", "plus", V2, { scope: "panel", menu: false, run: (/** @type {Record<string, any>} */ ad) => ad.zoomBy(0.7) }),
+    cmd("mapzout", "zoom", "minus", V2, { scope: "panel", menu: false, run: (/** @type {Record<string, any>} */ ad) => ad.zoomBy(1 / 0.7) }),
+    cmd("mapcopy", "copy", "copy", V2, { available: hasPt, run: async (/** @type {Record<string, any>} */ ad) => { const q = ad.pt(); if (!q) return; try { await clipboardCopy({ "text/plain": ptText(q) }); nearMsg(T("mapnav.copied")); } catch (e) { nearMsg(T("mapnav.copyFail")); } } }),
+    cmd("maphelp", "help", "help", V2, { scope: "panel", run: (/** @type {Record<string, any>} */ ad) => help(ad.kind) })
   ];
   const runCmd = (/** @type {string} */ id, /** @type {Record<string, any>} */ ad) => AZIONI.run(id, /** @type {{ view: string, [k: string]: any }} */ (ad));
   // the items of the right-click menu (shared component: menu() in explore.js): where the commands act, then the actions of the view
@@ -813,10 +812,10 @@ window.MAPPA = (() => {
   function holdSight(/** @type {Record<string, any>} */ ad) {
     if (ad.kind !== "2d") return; const s = st(ad.p), q = ad.pt(), m = Q("#ctx"); if (!q || s.lock) return;
     s.frz = { rt: q.rt, mz: q.mz }; s.kp = null; frame(ad.p);
-    const mo = new MutationObserver(() => { if (!m.hidden) return; mo.disconnect(); s.frz = null; frame(ad.p); navSync(ad.p); });
+    const mo = new MutationObserver(() => { if (!m.hidden) return; mo.disconnect(); s.frz = null; frame(ad.p); });
     mo.observe(m, { attributes: true, attributeFilter: ["hidden"] });
   }
-  function showMenu(/** @type {Record<string, any>} */ ad, /** @type {MenuEv} */ ev) { if (ad.host) ad.host(); menu(ev, itemsFor(ad)); holdSight(ad); }
+  function showMenu(/** @type {Record<string, any>} */ ad, /** @type {MenuEv} */ ev) { if (!window.PANELMENU) { loadScript("panel-menu.js").then(() => showMenu(ad, ev)); return; } if (ad.host) ad.host(); menu(ev, itemsFor(ad)); holdSight(ad); }
   // zoom around a point (default: the middle of the view); axes "x" = RT, "y" = m/z
   function scaleView(/** @type {Pannello} */ p, /** @type {number} */ f, /** @type {Record<string, any> | null} */ c, /** @type {string} */ axes) {
     const a = p._a, x = c ? c.rt : (a.x0 + a.x1) / 2, y = c ? c.mz : (a.y0 + a.y1) / 2;
@@ -838,13 +837,12 @@ window.MAPPA = (() => {
     const x0 = rt - (rt - a.x0) * f, x1 = rt + (a.x1 - rt) * f, y0 = mz - (mz - a.y0) * f, y1 = mz + (a.y1 - mz) * f, sx = (x1 - x0) / w * (c.x - last.x), sy = (y1 - y0) / h * (c.y - last.y);
     p.zoom = clampV(x0 - sx, x1 - sx, a.full[0], a.full[1]); p.zoomY = clampV(y0 + sy, y1 + sy, a.fullY[0], a.fullY[1]);
   }
-  // ---- the bar on the map: reset, zoom, lock, gestures (the same commands)
-  // 2D: the reset is the «fit» button of the panel head
-  /** @type {Record<string, string[]>} */ const BAR = { "2d": ["mapzin", "mapzout", "maphelp"], "3d": ["mapreset", "mapzin", "mapzout", "maplock", "maphelp"] };
-  // the buttons sit in the toolbar of the panel (2D: the head, with the same .bt look as the others) or in the header of the side column (3D); nothing floats over the data
-  function barFor(/** @type {() => Record<string, any>} */ getAd, kind = "2d") {
-    const b = document.createElement("span"); b.className = "tbg mznav hdkeep"; b.setAttribute("role", "toolbar"); b.setAttribute("aria-label", T("mapnav.bar"));  // hdkeep: zoom and gestures stay in sight, fitHd moves the other groups first
-    b.innerHTML = BAR[kind].map((/** @type {string} */ id) => `<button type="button"${kind === "2d" ? ' class="bt"' : ""} data-nav="${id}" title="${EH(T(`cmd.${id}.tip`))}" aria-label="${EH(T(`cmd.${id}.name`))}"${id === "maplock" ? ' aria-pressed="false"' : ""}>${SV(ICO[/** @type {any} */ (AZIONI.get(id)).ic])}</button>`).join("");
+  // ---- the bar of the 3D view: reset, zoom, lock, gestures (on the 2D map they are panel-bar actions)
+  /** @type {Record<string, string[]>} */ const BAR = { "3d": ["mapreset", "mapzin", "mapzout", "maplock", "maphelp"] };
+  // the buttons sit in the header of the side column of the 3D view; nothing floats over the data
+  function barFor(/** @type {() => Record<string, any>} */ getAd, kind = "3d") {
+    const b = document.createElement("span"); b.className = "tbg mznav"; b.setAttribute("role", "toolbar"); b.setAttribute("aria-label", T("mapnav.bar"));
+    b.innerHTML = BAR[kind].map((/** @type {string} */ id) => `<button type="button" data-nav="${id}" title="${EH(T(`cmd.${id}.tip`))}" aria-label="${EH(T(`cmd.${id}.name`))}"${id === "maplock" ? ' aria-pressed="false"' : ""}>${SV(ICO[/** @type {any} */ (AZIONI.get(id)).ic])}</button>`).join("");
     b.addEventListener("click", e => { const x = /** @type {any} */ (e.target).closest("button[data-nav]"); if (x) { e.stopPropagation(); runCmd(x.dataset.nav, getAd()); } });
     b.addEventListener("mousemove", e => e.stopPropagation());
     lockBtn(b, false); return b;
@@ -855,8 +853,6 @@ window.MAPPA = (() => {
     b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on); b.innerHTML = SV(on ? ICO.lock : ICO.unlock);
     const nm = T(on ? "cmd.maplock.off.name" : "cmd.maplock.name"); b.title = nm; b.setAttribute("aria-label", nm);
   }
-  const navBar = (/** @type {Pannello} */ p) => { const b = barFor(() => ad2(p, null)); st(p).nav = b; return b; };
-  const navSync = (/** @type {Pannello} */ p) => { const s = st(p); lockBtn(s.nav, !!s.lock); };
   // ---- «Correzione» of the map: one at a time (none | a file | the background of a stretch | the automatic background), like the chromatograms and the spectrum.
   // p.corr: undefined = an old panel (converted at the first draw from p.ref and from the old global switch PREF.bg), "" = follow the reference of the session, "none", "file" (p.ref), "tract" (p.bgr = [rt0, rt1]), "auto".
   function corrInit(/** @type {Pannello} */ p) { if (p.corr === undefined) p.corr = p.ref !== "" && p.ref != null ? "file" : PREF.bg ? "auto" : ""; }
@@ -903,7 +899,6 @@ window.MAPPA = (() => {
     const s = st(p); if (on === undefined) on = !s.ex;
     if (!window.MAPEX) { try { window.MAPEX = await import("./mappa-estrai.js"); } catch (e) { console.error(e); nearMsg(T("mapex.err")); return; } }
     if (on) MAPEX.start(p); else MAPEX.stop(p);
-    navSync(p);
   }
   // the panel is px taller while a block under the map is shown (0 = gone); the amount may change
   function grow(/** @type {Pannello} */ p, /** @type {string} */ key, /** @type {number} */ px) {
@@ -961,13 +956,13 @@ window.MAPPA = (() => {
       // no mouse events after a gesture (they would be a box zoom)
       if (moved) { st(p).gestAt = Date.now(); if (e.cancelable) e.preventDefault(); uiSave(); return; }
       const now = Date.now(), c = e.changedTouches[0], r = cv.getBoundingClientRect(), q = at(c, r);
-      if (lastTap && now - lastTap.t < 350 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 30) { lastTap = null; if (e.cancelable) e.preventDefault(); st(p).dtap = now; dbl(p, q.x); navSync(p); return; }
+      if (lastTap && now - lastTap.t < 350 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 30) { lastTap = null; if (e.cancelable) e.preventDefault(); st(p).dtap = now; dbl(p, q.x); return; }
       lastTap = { t: now, x: q.x, y: q.y };
     };
     cv.addEventListener("touchend", end); cv.addEventListener("touchcancel", () => { clearTimeout(lp); g = null; });
   }
 
-  // ---------------------------------------------------------------- buttons in the controls of the map: mark, snap, sight, 3D
+  // -------- buttons in the controls of the map: mark, snap, sight, 3D
   function decorate(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ c) {
     if (p.type !== "map") return;
     const hasRef = corrState(p).now[0] === "f", o = diffOpt(hasRef), pal = PREF.pal === "cividis" ? "cividis" : "viridis";

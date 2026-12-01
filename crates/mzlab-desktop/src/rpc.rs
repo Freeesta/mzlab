@@ -178,7 +178,7 @@ impl State {
                 text(out)
             }
             "route" => match eng.idx.get_mut(&u("slot")) {
-                Some(r) => opt(r.handle(s("path"), &q())?),
+                Some(r) => opt(mzlab_core::rawinfo::handle(r, s("path"), &q())?),
                 None => text(""),
             },
             "scaninfo" => match eng.idx.get(&u("slot")) {
@@ -274,9 +274,11 @@ impl State {
                 }
             }
             "subxic" => match eng.idx.get_mut(&u("slot")) {
-                Some(r) => opt(mzlab_core::subxic::subxic(r, p["k"].as_i64().unwrap_or(-1), &q())?),
-                None => text(""),
+                Some(r) => opt(mzlab_core::subxic::subxic(r, p["k"].as_i64().unwrap_or(-1), &q())?), None => text(""),
             },
+            "filemethod" => text(mzlab_core::filemethod::document(p["sample"].as_u64().map(|x| x as u32), Some(s("method")).filter(|m| !m.is_empty()), s("items"))?),
+            "ionfacts" => text(mzlab_core::ionfacts::read_json(s("method"), s("scan_type"))?),
+            "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?),
             "ticbg" => opt(mzlab_core::ticbg_route::route_files(&mut eng.idx, u("slot"), p["blank"].as_i64().unwrap_or(-1), &q())?),
             "map" => {
                 let metas = session_items(s("items"))?;
@@ -355,7 +357,7 @@ impl State {
                 }
                 text(pl.finish(&rows))
             }
-            "manint" => text(mzlab_core::manint::table_text(s("files"), s("windows"), p["sums"].as_bool() == Some(true) || s("sums") == "true").unwrap_or_else(|e| format!("E{}", e.to_json()))),
+            "manint" | "manionchoices" => { let (f, w, sums, ions) = (s("files"), s("windows"), p["sums"].as_bool() == Some(true) || s("sums") == "true", s("ions")); text(match (op, ions) { ("manionchoices", i) => mzlab_core::manint::choices_text(f, i), (_, "") => mzlab_core::manint::table_text(f, w, sums), (_, i) => mzlab_core::manint::table_text_ions(f, w, sums, i) }.unwrap_or_else(|e| format!("E{}", e.to_json()))) }
             "follow" => text(mzlab_core::manint::follow_text(s("files"), s("window")).unwrap_or_else(|e| format!("E{}", e.to_json()))),
             "auto" => text(mzlab_core::manint::auto_text(s("files"), s("params")).unwrap_or_else(|e| format!("E{}", e.to_json()))),
             "valleys" => text(mzlab_core::manint::valleys_text(s("files"), s("window"), p["depth"].as_f64().unwrap_or(f64::NAN)).unwrap_or_else(|e| format!("E{}", e.to_json()))),
@@ -381,15 +383,13 @@ impl State {
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine
                 let b = self.indexer()?;
-                for n in p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()) {
-                    b.cancel(n);
-                }
+                p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).for_each(|n| b.cancel(n));
                 return text("{}");
             }
             "lr_warm" => return self.lr_warm(p),                                            // the index of a file of the pointed folder, built ahead (`rpc_warm.rs`): it does not hold the engine
             "lr_warm_claim" => return self.lr_warm_claim(p),
             "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
-            "natdefault" | "natselect" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
+            "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
             "natsame" => return self.nat_same(p),                                           // the same dataset given again
             "nat2mzml" => return self.nat_to_mzml(p),
             "natregistro" => return self.nat_registry(p),                                   // one series of the instrument log of a .raw, read on request

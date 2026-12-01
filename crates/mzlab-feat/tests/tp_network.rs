@@ -137,6 +137,7 @@ fn hyp(formula: &str, steps: u8) -> Hypothesis {
         dir: Dir::Free,
         rt_ref: None,
         alternatives: Vec::new(),
+        provenance: String::new(),
     }
 }
 
@@ -156,6 +157,8 @@ fn the_next_round_starts_from_the_accepted_products_and_stops_at_the_third_step(
         rules_version: 1,
         polarity: 1,
         suspects_cut: 0,
+        filter: None,
+        generations: None,
     };
     let mut signs = vec![[NONE; 10]; 3];
     signs[1][5] = FOR;

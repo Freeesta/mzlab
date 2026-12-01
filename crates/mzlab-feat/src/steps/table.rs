@@ -3,7 +3,6 @@
 
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
-use super::tabui::{INTERP_CEILING, INTERP_WASM};
 use super::{FEAT_CEILING, FEAT_WASM};
 
 /// The steps that run in the `feat (detect)` module.
@@ -150,7 +149,7 @@ fn warp_params() -> Vec<Param> {
 
 /// `features.gapfill`: integrates the raw traces where a file has no feature (`gapfill`).
 pub(super) fn gapfill() -> Step {
-    let params = vec![
+    let mut params = vec![
         Param::number("floor", "Noise floor")
             .min(0.0)
             .default_num(20_000.0)
@@ -183,12 +182,8 @@ pub(super) fn gapfill() -> Step {
             .unit("scans")
             .doc("A trace longer than this is background and is not taken")
             .advanced(),
-        Param::choice("dedup", "Merge duplicate rows", &["auto", "off"])
-            .default_str("auto")
-            .doc("Unit resolution only: of two rows within 0.6 Da and the RT tolerance whose areas correlate (r of at least 0.9 over 3 files) keeps the one with the higher maximum height; areas are never summed")
-            .tip("Unit resolution only: merges rows within 0.6 Da whose areas correlate, keeping the taller one; areas are never summed.")
-            .advanced(),
     ];
+    params.extend(super::table_algo::dedup_params());
     Step {
         ins: vec![
             Port::new("table", DataType::Table, "Aligned feature table").lineage(),
@@ -288,10 +283,10 @@ fn blank_params() -> Vec<Param> {
             .doc("detected counts only the blank cells the detection found (a gap-filled or missing blank cell is 0, as in mzmine); all also counts the gap-filled blank cells, the behaviour of version 1")
             .tip("Which blank cells set the blank level: only the detected ones, or the gap-filled ones too."),
         Param::boolean("blank_subtract", "Subtract the blank")
-            .doc("The view shows sample minus ratio times the blank level, not below 0, instead of only filtering; area or normalised area only; the ratio is at least 1 when any blank option is set"),
+            .doc("The view shows sample minus ratio times the blank level, not below 0, instead of only filtering, on the quantity chosen (areas, or heights when the quantity is height); each sample uses the blanks of its own batch or matrix with the matching below; the ratio is at least 1 when any blank option is set; the counts list the first 200 dropped rows with their fold (dropped_total, truncated) and the files that used all blanks"),
         Param::choice("blank_match", "Blank matching", &["all", "batch", "matrix"])
             .default_str("all")
-            .doc("all compares every sample with all blanks; batch or matrix compares each sample only with the blanks of its batch or matrix (samples/1), and a sample with none falls back to all blanks, listed per file in the counts as blank_fallback; not with the subtraction")
+            .doc("all compares every sample with all blanks; batch or matrix compares each sample only with the blanks of its batch or matrix (samples/1), and a sample with none falls back to all blanks, listed per file in the counts as blank_fallback")
             .tip("Compare each sample only with the blanks of its batch or matrix; others use all blanks."),
         Param::boolean("blank_keep_istd", "Keep the internal standard")
             .doc("The internal-standard row skips the blank rule, because it is spiked in the blanks too; needs the normalisation istd"),
@@ -439,38 +434,6 @@ pub(super) fn export_annotations() -> Step {
             "export.annotations",
             "Export annotations",
             "Writes one CSV with, for every feature, the candidates of every identification method of the plan side by side (standard, library, in silico, suspect, formula), each with its own score and name, and the level and reason annot.level gave. It adds no identity and raises no level.",
-        )
-    }
-}
-
-/// `export.inclusion`: the inclusion list of the products expected in the plan, to inject the samples again in targeted MS2 (`export_inclusione`).
-pub(super) fn export_inclusion() -> Step {
-    let params = vec![
-        Param {
-            list: Some("adducts"),
-            ..Param::text("adducts", "Adducts")
-        }
-            .doc("Adducts of the ion table separated by commas, or a list of your own as a CSV with the header name;delta;charge;comment; one row per product and adduct; left empty it is [M-H]- for products linked in negative mode and [M+H]+ otherwise"),
-        Param::number("rt_window", "RT half window")
-            .min(0.0)
-            .default_num(0.5)
-            .unit("min")
-            .doc("Each row spans the expected RT of the product plus and minus this; the start is never below 0"),
-    ];
-    Step {
-        ins: vec![Port::new("tp", DataType::Tp, "Expected products with their RT (a JSON list, or the table of tp.link)")],
-        outs: vec![Port::new("report", DataType::Report, "Inclusion list as CSV").format("csv")],
-        params,
-        runs_in: RunsIn {
-            wasm: Some(INTERP_WASM),
-            wasm_ceiling_bytes: Some(INTERP_CEILING),
-            native: true,
-        },
-        errors: vec!["error.export.adduct", "error.newerFormat", "error.tpNoBlock", "error.rete.noInterp"],
-        ..Step::core(
-            "export.inclusion",
-            "Export inclusion list",
-            "Writes the m/z and RT windows of the expected products as a CSV in the columns of the inclusion list of mzFinder, sorted by RT; it adds no level and no verdict.",
         )
     }
 }

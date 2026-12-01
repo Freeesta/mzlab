@@ -153,7 +153,7 @@ onmessage = async ev => {
     else if (m.op === "chart.views") postMessage({ id: m.id, ok: true, views: mod.chart_views(m.sources) });
     else if (m.op === "chart.make") postMessage({ id: m.id, ok: true, chart: mod.chart_validate(m.spec, m.sources) });
     else if (m.op === "inspect.build") postMessage({ id: m.id, ok: true, inspection: mod.inspect_build(m.sources, m.budget || 30000) });
-    else if (m.op === "params.propose") postMessage({ id: m.id, ok: true, proposal: mod.params_propose(m.inspection, m.answers || "", m.steps) });
+    else if (m.op === "params.propose") postMessage({ id: m.id, ok: true, proposal: mod.params_propose(m.inspection, m.answers || "", m.steps, m.estimate || undefined) });
     else if (m.op === "chart.presets") postMessage({ id: m.id, ok: true, charts: mod.chart_presets(m.sources) });
     else if (m.op === "agent.new") {
       agent = new mod.Agent(m.provider === DEMO ? (await loadDemo()).text : toolsText, m.provider, m.model, m.level, !!m.research);

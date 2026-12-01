@@ -138,6 +138,17 @@ fn reference_columns(inp: &RefIn) -> R<Vec<usize>> {
     Ok(ref_cols)
 }
 
+/// The pseudocount from the positive values of the blanks, else of the reference, else the floor: `max(floor, 3 x median)` and where it comes from.
+pub fn noise_pseudocount(blank: Vec<f64>, reference: Vec<f64>, floor: f64) -> (f64, &'static str) {
+    for (pos, name) in [(blank, "blanks"), (reference, "reference")] {
+        let pos: Vec<f64> = pos.into_iter().filter(|&v| v > 0.0).collect();
+        if !pos.is_empty() {
+            return (floor.max(NOISE_FACTOR * median(pos)), name);
+        }
+    }
+    (floor, "floor")
+}
+
 /// The pseudocount (area units) and where it comes from: given, the noise of the blanks, of the reference, or the floor.
 fn pseudocount(inp: &RefIn, ref_cols: &[usize], o: &RefOpts) -> (f64, &'static str) {
     if let Some(p) = o.pseudo {
@@ -147,13 +158,8 @@ fn pseudocount(inp: &RefIn, ref_cols: &[usize], o: &RefOpts) -> (f64, &'static s
     if bl.is_empty() {
         bl = (0..inp.roles.len()).filter(|&i| inp.roles[i] == "blank").collect();
     }
-    for (cols, name) in [(bl.as_slice(), "blanks"), (ref_cols, "reference")] {
-        let pos: Vec<f64> = inp.matrix.iter().flat_map(|r| cols.iter().map(move |&c| r[c])).filter(|&v| v > 0.0).collect();
-        if !pos.is_empty() {
-            return (o.floor.max(NOISE_FACTOR * median(pos)), name);
-        }
-    }
-    (o.floor, "floor")
+    let values = |cols: &[usize]| inp.matrix.iter().flat_map(|r| cols.iter().map(move |&c| r[c])).collect::<Vec<f64>>();
+    noise_pseudocount(values(&bl), values(ref_cols), o.floor)
 }
 
 fn setup<'a>(inp: &'a RefIn<'a>, o: &'a RefOpts, ref_cols: &[usize]) -> R<(Ctx<'a>, &'static str)> {

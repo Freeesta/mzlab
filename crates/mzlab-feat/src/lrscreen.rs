@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use mzlab_core::centroids::{centroid_index, Over};
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
+pub use mzlab_core::rawinfo::LabelCheck;
 
 use crate::recipe::Recipe;
 
@@ -45,6 +46,9 @@ pub struct Screen {
     pub centroid: Switch,
     pub recenter: Switch,
     pub dedup: Switch,
+    /// `dedup_overlap` of `features.gapfill`: the least share of the narrower peak two rows must overlap in a file where both were detected for the
+    /// `overlap` rule to merge them; `None` is the default (`lrscreen_dedup::DEFAULT_OVERLAP`), 0 turns the rule off.
+    pub dedup_overlap: Option<f64>,
     /// Set by `adjusted` when `centroid` acts on the file or the series the recipe was made for (profile scans centroided). Only then does `auto` enter the
     /// text: a file that is centroided already keeps the recipe text, and so the bytes, it had before the switch existed.
     pub centroided: bool,
@@ -53,10 +57,40 @@ pub struct Screen {
     /// The offset of each file as resolved for the run in hand (empty: none), subtracted from the features' m/z and added to the fill windows. Set by
     /// `lrscreen_offset::resolve` at the start of a run; never part of the text.
     pub offsets: Offsets,
+    /// Whether `centroid_wanted` said yes to each file, decided where the whole index is open (`series_js::series_recipe`; the page's gap fill reads lean
+    /// indexes, which hold no scan table to decide on). Empty: each file decides for itself. Never part of the text.
+    pub centroid_files: Vec<bool>,
+    /// The gap-filling floor each file estimated on its own profile (`Recipe::fill.floor` of that file), set only when the files differ (`set_file_floors`);
+    /// empty: every file fills at `Recipe::fill.floor`. Never part of the text: the files it comes from are the key of every cache that holds the bytes.
+    pub file_floors: Vec<f64>,
     pub evidence: Option<Evidence>,
 }
 
 impl Screen {
+    /// Keeps the floor each file of the series estimated, but only if two of them differ, so a series with one estimate keeps its recipe, and its bytes.
+    pub fn set_file_floors(&mut self, floors: Vec<f64>) {
+        let same = floors.windows(2).all(|w| w[0] == w[1]);
+        self.file_floors = if same { Vec::new() } else { floors };
+    }
+
+    /// The gap-filling floor of file `k`: its own estimate, or `base` when the series has one.
+    pub fn fill_floor(&self, k: usize, base: f64) -> f64 {
+        self.file_floors.get(k).copied().unwrap_or(base)
+    }
+
+    /// The switches (`read`) and the number `dedup_overlap` of the params object `v`; a value outside 0..=1 or a missing key keeps the threshold.
+    pub fn read_json(&mut self, v: &mzlab_core::json::Value) {
+        use mzlab_core::json::Value;
+        self.read(|k| v.get(k).and_then(Value::str));
+        if let Some(x) = v
+            .get("dedup_overlap")
+            .and_then(Value::f64)
+            .filter(|x| (0.0..=1.0).contains(x))
+        {
+            self.dedup_overlap = Some(x);
+        }
+    }
+
     /// The switches `get` names (`centroid`, `recenter`, `dedup`) as texts; an unknown text or a missing key keeps the switch. Only `centroid` has `on`.
     pub fn read<'a>(&mut self, get: impl Fn(&str) -> Option<&'a str>) {
         let pick = |k: &str, on: bool, now: Switch| {
@@ -99,7 +133,8 @@ pub struct Shift {
     pub applied: bool,
 }
 
-/// A row dropped because it is the same ion as the one kept: (m/z, RT) of each, the distances and the Pearson r of their areas.
+/// A row dropped because it is the same ion as the one kept: (m/z, RT) of each, the distances and the evidence of the rule that merged them. `r` (Pearson
+/// r of the areas) and `overlap` (median share of the narrower peak the two cover, over the files where both were detected) are NaN when not computable.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Merge {
     pub kept: (f64, f64),
@@ -107,6 +142,29 @@ pub struct Merge {
     pub dmz_da: f64,
     pub drt_min: f64,
     pub r: f64,
+    /// `correlation` (r at or above `MIN_R`) or `overlap` (overlap at or above `threshold`).
+    pub rule: &'static str,
+    pub overlap: f64,
+    /// Median share of the wider peak the two cover (the `overlap` rule needs half the threshold).
+    pub overlap_wide: f64,
+    /// Files where both rows were detected / have an area, and the threshold of the rule that decided.
+    pub shared: usize,
+    pub threshold: f64,
+    /// Highest cell height of the kept and the dropped row.
+    pub height: (f64, f64),
+}
+
+/// Two rows left within the dedup window: the numbers `dedup` saw and why neither rule merged them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Near {
+    pub a: (f64, f64),
+    pub b: (f64, f64),
+    pub dmz_da: f64,
+    pub drt_min: f64,
+    pub r: f64,
+    pub overlap: f64,
+    pub overlap_wide: f64,
+    pub shared: usize,
 }
 
 #[derive(Debug, Default)]
@@ -116,6 +174,8 @@ pub struct Log {
     /// The m/z offset of each file (`mz_offset` of `features.align`), in the order of the files.
     pub offsets: Vec<mzlab_core::mzcal::Offset>,
     pub merged: Vec<Merge>,
+    /// Pairs of rows still within the dedup window after the merges (the hint that `dedup_overlap` exists).
+    pub near: Vec<Near>,
     pub choices: Vec<Choice>,
 }
 
@@ -180,18 +240,83 @@ fn ms1_share<R: ReadAt>(index: &Index<R>) -> (usize, usize) {
     (ms1().filter(|s| s.profile).count(), ms1().count())
 }
 
-/// Whether `r` centroids this file before detecting: the unit axis, and `on`, or `auto` with at least half of the MS1 scans in profile mode.
-pub fn centroid_wanted<R: ReadAt>(index: &Index<R>, r: &Recipe) -> bool {
+/// The cut-offs behind `LabelCheck::sparse`, the ones of `raw info` (`spectrum_type`): whole numbers for the notice, the report and the log.
+pub struct Cuts {
+    /// Sparse below this share of the points in runs (percent); a fine grid from this share of the spacings (percent).
+    pub runs_pct: usize,
+    pub fine_pct: usize,
+    /// A run: at least this many points, no further apart than this (mDa) on average; a fine spacing: under this (mDa).
+    pub run_points: usize,
+    pub run_step_mda: usize,
+    pub fine_step_mda: usize,
+    /// The peak-width cue: sparse only below this share (percent) of the points in short runs of this many points.
+    pub short_pct: usize,
+    pub short_points: usize,
+    /// A short run's points are at least this far apart on average (mDa).
+    pub short_step_mda: usize,
+    /// Points in short runs a profile needs at least.
+    pub short_min: usize,
+}
+
+pub fn cuts() -> Cuts {
+    use mzlab_core::spectrum_type as t;
+    let pct = |v: f64| (v * 100.0).round() as usize;
+    let mda = |v: f64| (v * 1000.0).round() as usize;
+    Cuts {
+        runs_pct: pct(t::SPARSE_BELOW),
+        fine_pct: pct(t::FINE_SHARE),
+        run_points: t::RUN_POINTS,
+        run_step_mda: mda(t::MAX_STEP),
+        fine_step_mda: mda(t::FINE_STEP),
+        short_pct: pct(t::SHORT_SHARE),
+        short_points: t::SHORT_POINTS,
+        short_step_mda: mda(t::SHORT_MIN_STEP),
+        short_min: t::SHORT_MIN_POINTS,
+    }
+}
+
+/// The label of an MS1 level against its points: `None` unless at least half of its scans are labelled profile (a centroid label is never questioned).
+pub fn label_check<R: ReadAt>(index: &mut Index<R>) -> Option<LabelCheck> {
+    let (profile, scans) = ms1_share(index);
+    if !is_profile(profile, scans) {
+        return None;
+    }
+    // probed once per index (a read of up to 64 scans); the share above is cheap and decides first, as a lean index has no scans yet
+    if let Some(done) = &index.label {
+        return done.clone();
+    }
+    let got = probed(index, profile, scans);
+    index.label = Some(got.clone());
+    got
+}
+
+fn probed<R: ReadAt>(index: &mut Index<R>, profile: usize, scans: usize) -> Option<LabelCheck> {
+    let p = mzlab_core::rawinfo::probe_index(index, 1, None, mzlab_core::rawinfo::PROBE).ok()?;
+    let (_, _, runs) = mzlab_core::rawinfo::spectrum_type(Some(&p));
+    let pct = |v: Option<f64>| v.map_or(0, |v| (v * 100.0).round() as usize);
+    Some(LabelCheck {
+        profile,
+        scans,
+        probed: p.scans.len(),
+        points: runs.points(),
+        spacings: runs.spacings(),
+        runs_pct: pct(runs.runs_share()),
+        fine_pct: pct(runs.fine_share()),
+        short_pct: pct(runs.short_share()),
+        sparse: runs.runs_share().is_some() && runs.sparse(),
+    })
+}
+
+/// Whether `r` centroids this file before detecting: the unit axis, and `on`, or `auto` with at least half of the MS1 scans labelled profile whose
+/// points are not sparse ion counts (the label alone never decides: centroiding counts that are centroids already costs time and counts).
+pub fn centroid_wanted<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> bool {
     if !r.is_lr() {
         return false;
     }
     match r.screen.centroid {
         Switch::Off => false,
         Switch::On => true,
-        Switch::Auto => {
-            let (p, n) = ms1_share(index);
-            is_profile(p, n)
-        }
+        Switch::Auto => label_check(index).is_some_and(|c| !c.sparse),
     }
 }
 
@@ -206,6 +331,27 @@ pub fn centroids_of<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> Result<Optio
     if !centroid_wanted(index, r) {
         return Ok(None);
     }
+    centroids_built(index)
+}
+
+/// `centroids_of` for file `k` of a series: the decision kept in `Screen::centroid_files` when there is one (so an index opened lean, with no scan table
+/// to decide on, gets the answer of the whole one), and the scan table loaded now for the file that is centroided.
+pub fn centroids_of_file<R: ReadAt>(
+    index: &mut Index<R>,
+    r: &Recipe,
+    k: usize,
+) -> Result<Option<Centroids>> {
+    let Some(&wanted) = r.screen.centroid_files.get(k) else {
+        return centroids_of(index, r);
+    };
+    if !wanted {
+        return Ok(None);
+    }
+    index.load_scans()?;
+    centroids_built(index)
+}
+
+fn centroids_built<R: ReadAt>(index: &mut Index<R>) -> Result<Option<Centroids>> {
     let Some(c) = centroid_index(index, Over::default())? else {
         return Ok(None);
     };
@@ -219,6 +365,12 @@ pub fn centroids_of<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> Result<Optio
 /// `r` for the centroids of the file when it is centroided: the channel defect and the floors come from the centroid points (a per-point floor of a
 /// profile file would cut the centroid areas), unless the recipe holds a value of its own. The same recipe is used to detect, to fill and to rebuild.
 pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe> {
+    if r.is_lr()
+        && r.screen.centroid == Switch::Auto
+        && let Some(c) = label_check(index).filter(|c| c.sparse)
+    {
+        choose(&r, "centroid", "off", label_reason(&c));
+    }
     let Some(c) = centroids_of(index, &r)? else {
         return Ok(r);
     };
@@ -239,6 +391,15 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
         r.fill.floor = now.fill.floor;
     }
     Ok(r)
+}
+
+/// The reason logged when `auto` leaves a profile-labelled file as it is: the numbers, the cut-offs they were judged by, and what the user can do instead.
+pub fn label_reason(c: &LabelCheck) -> String {
+    let k = cuts();
+    format!(
+        "{} of {} MS1 scans are labelled profile but their points are sparse ion counts: of {} points in {} scans probed, {} % are in runs (at least {} points, {} mDa apart at most; sparse below {} %) and {} % of the {} spacings are under {} mDa (a fine grid from {} %) and {} % are in short runs of {} points at least {} mDa apart (a profile from {} % and {} points); centroid skipped; centroid=on forces it, file convert --spectrum centroid relabels",
+        c.profile, c.scans, c.points, c.probed, c.runs_pct, k.run_points, k.run_step_mda, k.runs_pct, c.fine_pct, c.spacings, k.fine_step_mda, k.fine_pct, c.short_pct, k.short_points, k.short_step_mda, k.short_pct, k.short_min
+    )
 }
 
 /// Adds a choice to the evidence of the recipe, if it has one.

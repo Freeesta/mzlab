@@ -1,5 +1,5 @@
 //! What `tp.generate` does, shared by the native executor (`mzlab-cli`, `flow_generate.rs`) and the browser (the export `tp_generate` below): the parent file, the
-//! parameters of the hypotheses and the registry `hypotheses/2`. The structure graph of a SMILES comes in as text (the CLI makes it with `chem`, the page with the
+//! parameters of the hypotheses and the registry `hypotheses/3`. The structure graph of a SMILES comes in as text (the CLI makes it with `chem`, the page with the
 //! `grafo` .wasm), so this module needs no chemistry. The same goes for `tp.link@2` up to the proofs (`link_evidence`, export `tp_link_evidence`): the interpretation of
 //! the rows comes after, from the `LinkRun` this gives (`interp.rs`).
 
@@ -9,7 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_feat::hypo::{generate, HypoParams, Inputs, Rules, Structure};
+use mzlab_feat::hypo::{biot, generate, HypoParams, Imported, Inputs, Rules, Structure};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
@@ -111,28 +111,42 @@ pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
         max_suspects: num("max_suspects").map_or(d.max_suspects, |v| v as usize),
         other_polarity: flag("other_polarity", d.other_polarity),
         nominal: flag("nominal", d.nominal),
+        formula_filter: flag("formula_filter", d.formula_filter),
+        filter_steps: num("filter_steps").map_or(d.filter_steps, |v| v as u8),
+        m2_tol: num("m2_tol").unwrap_or(d.m2_tol),
+        m2_ref: num("m2_ref"),
+        max_per_generation: num("max_per_generation").map_or(d.max_per_generation, |v| v as usize),
+        generation_log: flag("generation_log", d.generation_log),
     }
 }
 
-/// `hypotheses/2` text of a parent under the rules (`regole_tp_3.json` bytes): what the engine could find, never a verdict.
+/// `hypotheses/3` text of a parent under the rules (`regole_tp_3.json` bytes) and the imported compounds (a BioTransformer list, `hypo::biot`): what the engine
+/// could find, never a verdict.
 pub fn generate_text(
     rules: &[u8],
     formula: &str,
     structure: &str,
     hp: &HypoParams,
+    lists: &[biot::Parsed],
 ) -> Result<String> {
     let st = Structure::parse(structure)?;
     st.check_parent(formula)?;
+    let imported: Vec<Imported> = lists.iter().flat_map(|l| l.kept.iter().cloned()).collect();
     let inp = Inputs {
         parent: formula,
         suspects: None,
         families: &[],
-        imported: &[],
+        imported: &imported,
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
     let rules = Rules::parse_profile(rules, st.profile.as_deref())?;
-    Ok(generate(&rules, &inp, hp)?.to_json())
+    let log = if lists.is_empty() {
+        String::new()
+    } else {
+        biot::log_json(lists)
+    };
+    Ok(generate(&rules, &inp, hp)?.to_json_with(&log))
 }
 
 /// The parent of a link: neutral formula, SMILES (empty for a formula), the structure text of the SMILES and the time the parent file gives.
@@ -143,7 +157,7 @@ pub struct LinkParent<'a> {
     pub rt: Option<f64>,
 }
 
-/// What the proofs leave for the interpretation: the table with `tp/1`, the registry the search annotated, the parent as the interpretation reads it,
+/// What the proofs leave for the interpretation: the table with `tp/2`, the registry the search annotated, the parent as the interpretation reads it,
 /// the polarity and the time of the parent, and the position of the infusion file in the series.
 pub struct LinkRun {
     pub with_tp: Vec<u8>,
@@ -212,7 +226,7 @@ fn parent_rt(table: &[u8], mz: f64) -> Result<f64> {
         .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
 }
 
-/// The hypotheses, the search in the series and the proofs on `table` for the parent `p`; `hypotheses` has to be the `hypotheses/2` of `tp.generate` for this
+/// The hypotheses, the search in the series and the proofs on `table` for the parent `p`; `hypotheses` has to be the `hypotheses/3` of `tp.generate` for this
 /// parent in this polarity. `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
 #[allow(clippy::too_many_arguments)]
 pub fn link_evidence<I: ReadAt>(
@@ -243,7 +257,7 @@ pub fn link_evidence<I: ReadAt>(
             nominal,
             ..HypoParams::default()
         };
-        Ok(hypotheses.trim() == generate_text(rules, p.formula, p.structure, &hp)?)
+        Ok(hypotheses.trim() == generate_text(rules, p.formula, p.structure, &hp, &[])?)
     };
     if !same(unit)? && !(unit && same(false)?) {
         return Err(Error::new("err.flow.link.hypotheses").with("parent", p.formula));
@@ -284,4 +298,19 @@ pub fn link_evidence<I: ReadAt>(
         polarity,
         infusion: roles.infusion.first().copied(),
     })
+}
+
+/// BioTransformer by file exchange, one request `{"parent": TEXT}` or `{"read": CSV}` (`hypo::biot`): the first gives the input file of the tool for the parent (a
+/// parent file as `read_parent` reads it that holds a SMILES; its `name` is the ID), the second the `imported/1` list of an output file, with the rows it left out.
+pub fn biot_text(request: &str) -> Result<String> {
+    let v = parse(request.as_bytes())?;
+    if let Some(csv) = v.get("read").and_then(Value::str) {
+        return Ok(biot::list_json(&biot::read_csv(csv)?));
+    }
+    let text = v.get("parent").and_then(Value::str).unwrap_or("");
+    let name = parse(text.trim().as_bytes())
+        .ok()
+        .and_then(|j| j.get("name").and_then(Value::str).map(str::to_string))
+        .unwrap_or_default();
+    biot::export_input(&name, &read_parent(text.as_bytes()).smiles)
 }

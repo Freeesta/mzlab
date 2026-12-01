@@ -9,7 +9,9 @@ const KNOWN: &[(&str, &str)] = &[];
 const BY_FORMAT: &[&str] = &[
     "export.annotations.table <- tp.filter.table",
     "export.mztab.table <- tp.filter.table",
+    "export.mztab.table <- tp.suspects.table",
     "export.table_csv.table <- tp.filter.table",
+    "export.table_csv.table <- tp.suspects.table",
     "features.gapfill.table <- tp.filter.table",
     "features.group.table <- tp.filter.table",
     "spectra.chimeric.features <- tp.filter.table",
@@ -26,8 +28,11 @@ const BY_FORMAT: &[&str] = &[
     "spectra.msn_graph.molecules <- table with no row",
     "spectra.msn_graph.molecules <- table.filter.table",
     "table.filter.table <- tp.filter.table",
+    "table.filter.table <- tp.suspects.table",
+    "table.kinetic_class.table <- tp.suspects.table",
     "table.kmd.table <- tp.filter.table",
     "table.match.table <- tp.filter.table",
+    "table.match.table <- tp.suspects.table",
     "table.plausible.table <- tp.filter.table",
     "table.stats.table <- tp.filter.table",
     "tp.link.table <- tp.filter.table",
@@ -37,12 +42,20 @@ const BY_FORMAT: &[&str] = &[
 /// only, never the rows of a table, so these stay check-OK and must fail at run with that key: the run, not the check, is where they are caught.
 const BY_DATA: &[(&str, &str)] = &[
     (
+        "export.inclusion.table <- table of one sample",
+        "error.badSamples",
+    ),
+    (
         "export.mztab.table <- table of one sample",
         "error.badSamples",
     ),
     (
         "export.table_csv.table <- table of one sample",
         "error.badSamples",
+    ),
+    (
+        "features.union.table <- table with no row",
+        "err.union.empty",
     ),
     (
         "table.filter.table <- table of one sample",

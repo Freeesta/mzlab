@@ -133,6 +133,8 @@
   /** the label of the row for screen readers @param {Nodo} n */
   /** @param {Nodo} n @param {string} et */
   const rowLabelOf = (n, et) => n.n ? T("canali.row", { et, n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }) : et;
+  /** the key a row has in p._look and on its trace (tk): a transition / SIM ion its own key, any other channel its group @param {Nodo} n @param {any} [_o] */
+  const key = (/** @type {Nodo} */ n, /** @type {boolean} */ _o) => isTr(n) ? nodeKey(n) : n.group;
   /** the rows of the tree (a collapsed parent hides its descendants); a SIM picker (sim) shows the m/z alone, the rest in the hover text
    * @param {any} p @param {Nodo[]} tree @param {Set<string>} sel @param {boolean} onlySrm @param {number} nfiles @param {boolean} [sim] */
   function rows(p, tree, sel, onlySrm, nfiles, sim = false) {
@@ -145,7 +147,7 @@
     return vis.map(n => {
       const lv = onlySrm ? 1 : depth(n), has = n.kids.length > 0 && !onlySrm, open = has && !col.has(n.group), et = sim && n.family === "sim" ? simShort(n, mixed) : label(n);
       const t = sim ? (n.n ? T("canali.row", { et: n.label, n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }) : n.label) : tip(n);
-      const ck = onlySrm ? `<span class="can-hit" aria-hidden="true" title="${EH(T("canali.pick.ck", { et }))}"><span class="can-ck"></span></span>` : `<span class="can-ck" aria-hidden="true"></span>`;
+      const ck = onlySrm ? `<span class="can-hit" aria-hidden="true" title="${EH(T("canali.pick.ck", { et }))}"><span class="can-ck"${SIMUI.ckLook(p, key(n, onlySrm))}></span></span>` : `<span class="can-ck" aria-hidden="true"${SIMUI.ckLook(p, key(n, onlySrm))}></span>`;
       const head = `<div class="can-row" role="treeitem" aria-level="${lv}" aria-selected="${sel.has(n.group)}"${has ? ` aria-expanded="${open}"` : ""} tabindex="-1" data-group="${EH(n.group)}" ${sim ? ` aria-label="${EH(rowLabelOf(n, et))}"` : n.n ? ` aria-description="${EH(T("canali.row.desc", { n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }))}"` : ""}${t ? ` title="${EH(t)}"` : ""}>` +
         `<span class="can-in" style="padding-left:${(lv - 1) * 14}px"><span class="can-car" aria-hidden="true">${has ? (open ? "▾" : "▸") : ""}</span>${ck}<span class="can-et">${EH(et)}</span></span>`;
       if (sim) return head + `</div>`;
@@ -180,15 +182,23 @@
     if (only && !raw.length) return "";
     const tree = only ? raw : msTree(raw, cx || null), sel = ticked(p, tree), open = !!p._canOpen, sim = only && isSim(tree);
     // the how-to reaches screen readers (aria-describedby) and the hover text of the list; on screen the rows speak for themselves
-    const hint = `can-hint-${EH(String(p.id))}`, nTr = tree.filter(isTr).length, tools = only ? `<div class="can-tb"><span class="can-hint sr-only" id="${hint}">${EH(T("canali.pick.hint"))}</span><button type="button" class="sec sm can-all" aria-label="${EH(T("canali.pick.all.aria"))}" aria-pressed="${sel.size === nTr}">${EH(T("canali.pick.all"))}</button><button type="button" class="sec sm can-none" aria-label="${EH(T("canali.pick.none.aria"))}" aria-pressed="${!sel.size}">${EH(T("canali.pick.none"))}</button></div>` : "";
-    const head = sim || ms2 ? `<div class="can-hd" aria-hidden="true"><span>${T("canali.col.canale")}</span></div>` : `<div class="can-hd" aria-hidden="true"><span>${T("canali.col.canale")}</span><span>${T("canali.col.sigla")}</span><span title="${EH(T("canali.col.n.title"))}">${T("canali.col.n")}</span><span title="${EH(T("canali.col.rt.title"))}">${T("canali.col.rt")}</span>${files.length > 1 ? `<span>${T("canali.col.file")}</span>` : ""}</div>`;
+    const hint = `can-hint-${EH(String(p.id))}`, nTr = tree.filter(isTr).length;
+    // All / None: one slim row between the trees (buttons are not tree children), with the name of the ion group at its left when other kinds (PDA, DAD) stand above it
+    const tools = (/** @type {string} */ name) => only ? `<div class="can-tb${name ? " can-dv" : ""}">${name ? `<span class="can-gh" aria-hidden="true">${EH(name)}</span>` : ""}<span class="can-hint sr-only" id="${hint}">${EH(T("canali.pick.hint"))}</span><button type="button" class="sec sm can-all" aria-label="${EH(T("canali.pick.all.aria"))}" aria-pressed="${sel.size === nTr}">${EH(T("canali.pick.all"))}</button><button type="button" class="sec sm can-none" aria-label="${EH(T("canali.pick.none.aria"))}" aria-pressed="${!sel.size}">${EH(T("canali.pick.none"))}</button></div>` : "";
+    // a SIM list has one column: no header row; the other lists name their columns
+    const head = sim ? "" : ms2 ? `<div class="can-hd" aria-hidden="true"><span>${T("canali.col.canale")}</span></div>` : `<div class="can-hd" aria-hidden="true"><span>${T("canali.col.canale")}</span><span>${T("canali.col.sigla")}</span><span title="${EH(T("canali.col.n.title"))}">${T("canali.col.n")}</span><span title="${EH(T("canali.col.rt.title"))}">${T("canali.col.rt")}</span>${files.length > 1 ? `<span>${T("canali.col.file")}</span>` : ""}</div>`;
     const grp = (/** @type {string} */ name, /** @type {string} */ body) => body ? `<div role="group" aria-label="${EH(name)}"><div class="can-gh" aria-hidden="true">${EH(name)}</div>${body}</div>` : "";
-    const [uv, det, log] = cx ? others(cx) : [[], [], []], c0 = ms2 ? "ms2" : p.kind, kinds = grp(T("canali.grp.uv"), kindRows(p, uv, c0)) + grp(T("canali.grp.det"), kindRows(p, det, c0));
+    // a transition / SIM picker names its groups for screen readers only: no header row on screen
+    const quiet = (/** @type {string} */ name, /** @type {string} */ body) => body ? `<div role="group" aria-label="${EH(name)}">${body}</div>` : "";
+    const [uv, det, log] = cx ? others(cx) : [[], [], []], c0 = ms2 ? "ms2" : p.kind, sec = only ? quiet : grp, kinds = sec(T("canali.grp.uv"), kindRows(p, uv, c0)) + sec(T("canali.grp.det"), kindRows(p, det, c0));
     const ms = ms2 ? kindRows(p, [["ms2", T("ctl.ms2scans"), T("ctl.noMs2")]], c0) : rows(p, tree, sel, only, files.length, only && sim);
-    const body = only && !kinds ? ms : grp(T("canali.grp.ms"), ms) + kinds + grp(T("canali.grp.log"), kindRows(p, log));
+    // PDA / DAD and the detectors first (one tree, one choice), then the ions under a slim divider that carries All / None (a second tree, many choices)
+    const tree1 = (/** @type {string} */ b, /** @type {string} */ more = " aria-multiselectable=\"true\"") => `<div role="tree" aria-label="${EH(T("canali.btn"))}"${more} class="can-tree">${b}</div>`;
+    const ions = tree1(kinds ? quiet(T("canali.grp.ms"), ms) : ms, ` aria-multiselectable="true" aria-describedby="${hint}" title="${EH(T("canali.pick.hint"))}"`);
+    const pop = only ? (kinds ? tree1(kinds, "") + tools(T("canali.grp.ms")) + ions : tools("") + ions) : tree1(grp(T("canali.grp.ms"), ms) + kinds + grp(T("canali.grp.log"), kindRows(p, log)));
     const txt = ms2 ? T("ctl.ms2scans") : only ? onlyText(tree, sel, sim) : summary(p, tree, /** @type {Ctx} */ (cx)), aria = only ? T("canali.btn.aria", { n: sel.size, v: txt }) : T("canali.kind.aria", { v: txt });
     return `<span class="can"><button class="bt canb" type="button" data-o="${only ? "canali" : "kind"}" aria-haspopup="tree" aria-expanded="${open}" title="${EH(T(only ? "canali.btn.title" : "ctl.kind.title"))}" aria-label="${EH(aria)}"><span class="can-bt">${EH(txt)}</span><span class="can-dn" aria-hidden="true">▾</span></button>` +
-      `<div class="sp-pop can-pop${sim ? " can-sim" : ""}" ${open ? "" : "hidden"}>${tools}${head}<div role="tree" aria-label="${EH(T("canali.btn"))}" aria-multiselectable="true"${only ? ` aria-describedby="${hint}" title="${EH(T("canali.pick.hint"))}"` : ""} class="can-tree">${body}</div></div></span>`;
+      `<div class="sp-pop can-pop${sim ? " can-sim" : ""}" ${open ? "" : "hidden"}>${head}${pop}</div></span>`;
   }
 
   /** a picker of SIM ions only (no MRM transition) @param {Nodo[]} tree */
@@ -242,7 +252,7 @@
   }
   /** the focus moves among the visible rows @param {HTMLElement} row @param {number} d */
   function moveFocus(row, d) {
-    const all = [...(row.closest("[role=tree]") || document).querySelectorAll(".can-row")], i = all.indexOf(row), t = /** @type {HTMLElement | undefined} */ (all[Math.max(0, Math.min(all.length - 1, i + d))]);
+    const all = [...(row.closest(".can-pop") || document).querySelectorAll(".can-row")], i = all.indexOf(row), t = /** @type {HTMLElement | undefined} */ (all[Math.max(0, Math.min(all.length - 1, i + d))]);
     if (t) { all.forEach(r => r.setAttribute("tabindex", "-1")); t.setAttribute("tabindex", "0"); t.focus(); }
   }
   /** the events of the control of a panel (after ctl() wrote it) @param {any} p @param {HTMLElement} c */
@@ -255,7 +265,7 @@
     // a transition / SIM panel lists its own rows (msTree keeps only the families the chromatogram draws, no SIM ion)
     const only = ESP.mrm(p), tree = only ? albero(filesOf(p)) : msTree(albero(filesOf(p)), null);
     [[".can-all", pickAll], [".can-none", pickNone]].forEach(([q, f]) => { const x = /** @type {HTMLElement | null} */ (pop.querySelector(/** @type {string} */ (q))); if (x) { x.onclick = () => /** @type {Function} */ (f)(p); x.onkeydown = e => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }; } });
-    const place = () => { if (pop.hidden) return; const op = /** @type {HTMLElement} */ (pop.offsetParent || p.el), pr = op.getBoundingClientRect(), br = b.getBoundingClientRect(); pop.style.left = Math.max(4, Math.min(br.left - pr.left, op.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px"; };
+    const place = () => { if (pop.hidden) return; const op = /** @type {HTMLElement} */ (pop.offsetParent || p.el), pr = op.getBoundingClientRect(), br = b.getBoundingClientRect(); const vw = document.documentElement.clientWidth, l = Math.max(4, Math.min(br.left - pr.left, op.clientWidth - pop.offsetWidth - 6)); /* then inside the screen too (phone): shift left, never past its left edge */ pop.style.left = Math.max(4 - pr.left, Math.min(l, vw - 4 - pop.offsetWidth - pr.left)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px"; };
     const rowsOf = () => [...pop.querySelectorAll(".can-row")].filter(x => /** @type {HTMLElement} */ (x).offsetParent);
     const focusRow = (/** @type {Element | null | undefined} */ r) => { if (!r) return; pop.querySelectorAll(".can-row").forEach(x => x.setAttribute("tabindex", "-1")); r.setAttribute("tabindex", "0"); /** @type {HTMLElement} */ (r).focus({ preventScroll: true }); };
     const set = (/** @type {boolean} */ v) => { p._canOpen = v; pop.hidden = !v; b.setAttribute("aria-expanded", String(v)); if (v) { place(); focusRow(pop.querySelector(".can-row[aria-selected=true]") || pop.querySelector(".can-row")); } };
@@ -271,6 +281,9 @@
         p._canFocus = group || kind;
         act(only && !(/** @type {HTMLElement} */ (e.target)).closest(".can-hit") && !e.ctrlKey && !e.metaKey);
       };
+      // the row under the mouse or the focus: its trace is drawn on, the others fade (a row of another kind has no trace here)
+      const node = tree.find(n => n.group === group), hk = node && window.SIMUI ? key(node, only) : null;
+      if (hk != null) { row.onpointerenter = row.onfocus = () => SIMUI.lit(p, hk); row.onpointerleave = row.onblur = () => SIMUI.lit(p, null); }
       row.onkeydown = e => {
         // the tree owns its keys: the page-wide handlers (Space = play the scans, arrows = step them) must not see them
         if (/^(Arrow(Up|Down|Left|Right)|Home|End| |Enter)$/.test(e.key)) e.stopPropagation();
@@ -302,20 +315,30 @@
   async function series(p, files) {
     const list = chosen(p).filter((/** @type {string} */ o) => !(p.kind === "bpc" && o === "tic")), miss = [];
     await Promise.all(files.map((/** @type {any} */ f) => canali(f.k).catch(() => null)));
-    const one = list.length === 1, out = [];
+    const one = list.length === 1, out = [], sims = window.SIMUI ? SIMUI : null, tr = albero(files).filter(isTr), grpKey = new Map(tr.map(n => [n.group, nodeKey(n)])), allSr = tr.map(nodeKey);
+    // SIM / SRM: the colour is that of the ion, by its place among ALL the ions of the panel (SIMUI.style); the other channels keep a slot of the panel (the first ticked takes the first colour)
+    const ions = sims ? sims.ions(p).map((/** @type {any} */ x) => x.key) : [], keys = ions.length && allSr.every(k => ions.includes(k)) ? ions : allSr;
+    const slots = /** @type {Map<string, number>} */ (p._slot ||= new Map()), slot = (/** @type {string} */ g) => { if (!slots.has(g)) slots.set(g, slots.size); return /** @type {number} */ (slots.get(g)); };
+    const sty = (/** @type {any} */ f, /** @type {number} */ fi, /** @type {string} */ g, /** @type {number | undefined} */ rank = undefined) => {
+      const k = grpKey.get(g);
+      if (k != null && sims) return sims.style(f, keys.indexOf(k), keys.length, rank);
+      return { color: one ? f.color : PAL[slot(g) % PAL.length], dash: one ? fdash(f) : fi > 0 ? DASHES[fi % 4] : [] };
+    };
+    // the line of every row of the picker, written once here from the same call as the traces (the swatches of the rows read it)
+    const look = /** @type {Record<string, any>} */ ({}), first = files[0];
+    if (first && sims) [...new Set([...tr.map(n => n.group), ...list, ...slots.keys()])].forEach(g => { look[grpKey.get(g) ?? g] = sims.lookOf(sty(first, 0, g, 0), grpKey.has(g) ? keys.length : one ? 1 : 2, files.length); });
     for (let ci = 0; ci < list.length; ci++) {
       const group = list[ci];
       const got = await Promise.all(files.map(async (/** @type {any} */ f, /** @type {number} */ fi) => {
         const c = find(f.k, group);
         if (!c) { miss.push({ f, group }); return null; }
         const t = await traccia(f.k, c, { kind: p.kind, mz0: p.mz0, mz1: p.mz1 }); if (!t || !t.rt.length) return null;
-        const et = c.label;
-        // SIM / SRM channels: colour = sample, dash = channel (SIMUI.style); other channels: colour = channel, dash = file
-        const sr = c.family === "sim" || c.family === "srm", st = sr && window.SIMUI ? SIMUI.style(f, ci, list.length, files.length) : { color: one ? f.color : PAL[ci % PAL.length], dash: one ? fdash(f) : fi > 0 ? DASHES[fi % 4] : [] };
-        return { x: t.rt, y: t.y, k: f.k, key: `c|${f.k}|can|${group}`, ion: et, time: f.time, color: st.color, dash: st.dash, name: one ? f.label : files.length > 1 ? (sr ? `${f.label} · ${et}` : `${et} · ${f.label}`) : et, tid_label: et };
+        const et = c.label, sr = c.family === "sim" || c.family === "srm", st = sty(f, fi, group);
+        return { x: t.rt, y: t.y, k: f.k, key: `c|${f.k}|can|${group}`, ion: et, tk: grpKey.get(group) ?? group, time: f.time, color: st.color, dash: st.dash, name: one ? f.label : files.length > 1 ? (sr ? `${f.label} · ${et}` : `${et} · ${f.label}`) : et, tid_label: et };
       }));
       got.forEach(s => { if (s) out.push(s); });
     }
+    if (sims && sims.keep(p, look)) ctl(p);
     p._canMiss = miss.map(m => ({ f: m.f, label: (albero(files).find(n => n.group === m.group) || { label: m.group }).label, one }));
     return out;
   }

@@ -10,6 +10,8 @@ pub mod check;
 #[cfg(feature = "check")]
 pub mod cip;
 #[cfg(feature = "check")]
+mod cip_drawing;
+#[cfg(feature = "check")]
 mod cip_rank;
 pub mod cut;
 #[cfg(feature = "check")]
@@ -41,13 +43,21 @@ mod edit;
 #[cfg(feature = "check")]
 mod edit_end;
 #[cfg(feature = "check")]
+mod edit_group;
+#[cfg(feature = "check")]
+mod edit_ids;
+#[cfg(feature = "check")]
 mod edit_op;
 #[cfg(feature = "check")]
 mod edit_set;
+#[cfg(feature = "check")]
+mod edit_sprout;
+#[cfg(feature = "check")]
+mod edit_xy;
 pub mod fragmenter;
 pub mod fragments;
 pub mod graph;
-#[cfg(feature = "record")]
+#[cfg(any(feature = "record", feature = "check"))]
 mod graph_record;
 mod groups;
 #[cfg(all(feature = "check", feature = "sub"))]
@@ -58,7 +68,10 @@ pub mod mech;
 #[cfg(feature = "sub")]
 pub mod moiety;
 mod molfile_read;
+#[cfg(feature = "check")]
+pub mod parent_card;
 pub mod positions;
+pub mod protomer;
 pub mod rules;
 mod rules_site;
 #[cfg(feature = "check")]

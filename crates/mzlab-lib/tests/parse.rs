@@ -1,4 +1,4 @@
-//! The parser keeps the rules of the JS `LibParser` (tests/test_libreria.py) and adds JSON and MassBank records.
+//! The parser keeps the rules of the former JS `LibParser` (removed) and adds JSON and MassBank records.
 use mzlab_lib::parse::{detect, parse_all, Format, Parser, Stats};
 use mzlab_lib::spec::Spectrum;
 

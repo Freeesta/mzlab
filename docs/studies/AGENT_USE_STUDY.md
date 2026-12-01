@@ -50,7 +50,7 @@ Rank = agent time saved per campaign × how often it blocks, divided by cost. Si
 | 5 | AU-5 | `flow defaults STEP` printing `step-params/1` (every parameter with default or "off when empty", type, limits, unit, `--set` key) | one call answers "what can I change" with the real names | S | CONTRACT-ENGLISH | no |
 | 6 | AU-4 | one alignment over many series: union target list from per-series tables, then one targeted pass over all files (`features.union` + QUANT-TARGETS step) | one table per polarity for a whole campaign, as MZmine gives | M | QUANT-TARGETS | no |
 | 7 | AU-6 | `estimate` route: `mzlab-cli estimate FILE... --axis da --json` and `--emit-set` (the `--set` lines), plus blank level and RT drift for LR | parameters from the data, shown and logged, the user decides | M | AU-5 | no |
-| 8 | AU-7 | blank subtraction at unit mass: allow `height` and `batch`/`matrix` matching in `blank_subtract` | LR tables use height; the fold-change filter already exists | M | AU-2 | no |
+| 8 | AU-7 | blank subtraction at unit mass: allow `height` and `batch`/`matrix` matching in `blank_subtract` | LR tables use height; the fold-change filter already exists. Slice 1 done: `blank_subtract` on height and by batch/matrix, `counts.blank` evidence; follow-ups: evidence for plain filters, a dedicated CLI summary | M | AU-2 | no |
 | 9 | AU-9 | `file pack` / `file unpack` / `file verify-pack`: split parts plus a `pack/1` manifest with SHA-256 per file and per part | moving 245 vendor files between a lab PC and a VM without loss, verified | M | none | no |
 | 10 | AU-10 | `features.companions@1` at nominal mass: M+1/M+2 evidence, co-eluting correlated pairs, in-source fragment candidates, as edges, never merged rows | `features.group` covers HR only; MZmine's ppm filter is useless at unit mass | M-L | AU-3 | no |
 | 11 | AU-11 | `mzlab-cli mcp --root FOLDER`: stdio MCP server over the CLI with propose → review → execute and a sharing level fixed by the user | desktop assistants (Claude Desktop, Cowork) can drive mzLab without a shell | L | AU-5, AU-6, AU-8 | the owner's "go" (`llm-choices.md`) |
@@ -101,6 +101,8 @@ Acceptance tests:
 - A shift of 0.2 min applied to series 2 still merges with `rt_warp=piecewise`, and not with `off`; both are logged.
 - Union followed by `quant.targets` gives one table per polarity whose cells for series 1 equal the per-series targeted pass.
 
+Status: slice 1 of AU-4 is `mzlab-cli quant union` (the union rule of option C on the per-series feature CSVs, `rt_warp` off or piecewise, `union/1`, the app op `lr_union` and the site's `rotte` `.wasm`); slice 2 is the Flow step `features.union@1` (one alignment per series in, the `quant.targets` list and `union/1` out, same engine on the site and in `flow run`); reading `datafile:` tables stays open (`docs/agenti/quant-targets.md`).
+
 ## 2. Value states end to end
 Today: `aligned.rs` has DETECTED, TARGETED, FILLED, ABSENT, NA; gap filling never counts a filled cell as detected; the CSV column `datafile:<F>:feature_state` prints DETECTED, FILLED, TARGETED (ESTIMATED with the MZmine option) and prints ABSENT and NA both as UNKNOWN; `peakchk` demotes a failed detection to FILLED; the targeted pass marks estimated peaks with a `qreason` bit (off by default).
 
@@ -120,6 +122,8 @@ Acceptance tests:
 - `snr` in the CSV equals `q_snr` of `row/2` for every cell.
 - `table.stats` on a table with FILLED cells excludes them by default, and `prov/1` names the states used.
 - The MZmine-format export still prints ESTIMATED for FILLED and TARGETED (golden file unchanged).
+
+Status: slices 1-2 of AU-3 (state and S/N in the concentration outputs, the Dig detail, `peak auto-lr`, `peak table`, `chrom.transitions`) are in `docs/agenti/value-states.md`, with the follow-ups still open (aligned CSV `snr` and the ABSENT/NA split, `table.stats` state filters).
 
 ## 3. CSV sample metadata and blank subtraction with fold change
 ### 3.1 Metadata CSV

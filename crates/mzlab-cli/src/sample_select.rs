@@ -1,5 +1,5 @@
 //! `--sample 1,3,5` / `2-4` of the commands that open a multi-sample file (`convert`, `channels`, `features`, `sample select`): the text is parsed and
-//! checked against the ids the file lists by `mzlab_core::readers::selection` (the very code of the site's `sample_selection`). Only the container and the
+//! checked against the ids the file lists by `mzlab_core::readers::selection` (the CLI's own route: the page chooser ticks boxes and has no text list). Only the container and the
 //! index are read to check it. Exit codes: 2 for a text that is not a list, 5 for an id the file does not have (the ids present are named).
 
 use std::path::Path;
@@ -34,14 +34,35 @@ pub(crate) fn present(path: &Path) -> Result<Vec<u32>> {
     Ok(l.samples().iter().map(|s| s.id).collect())
 }
 
-/// The ids and section bytes (0 when the reader gives none) of the samples of `path`, from the container and index alone.
-pub(crate) fn sized(path: &Path) -> Result<(Vec<u32>, Vec<u64>)> {
+/// How many samples `path` holds when it holds several (best effort: an mzML, an index or a file the listing cannot read has none to choose from).
+pub(crate) fn several(path: &Path) -> Option<usize> {
+    let low = path.to_string_lossy().to_lowercase();
+    if [".mzml", ".mzml.gz", ".mzxml", ".mzidx"]
+        .iter()
+        .any(|e| low.ends_with(e))
+    {
+        return None;
+    }
+    present(path).ok().map(|p| p.len()).filter(|n| *n > 1)
+}
+
+/// The ids and names of the samples of `path`, from the container and index alone.
+pub(crate) fn named(path: &Path) -> Result<Vec<(u32, String)>> {
     let fs = crate::flow_set::file_set(path)?;
     let l = mzlab_lettori::open_listing(fs, &Limits::desktop())?;
+    Ok(l.samples().iter().map(|s| (s.id, s.name.clone())).collect())
+}
+
+/// The ids, section bytes (0 when the reader gives none) and the ids that acquired nothing of the samples of `path`, from the container and index alone.
+pub(crate) fn sized(path: &Path) -> Result<(Vec<u32>, Vec<u64>, Vec<u32>)> {
+    let fs = crate::flow_set::file_set(path)?;
+    let mut l = mzlab_lettori::open_listing(fs, &Limits::desktop())?;
+    let empty = mzlab_core::readers::empty_ids(&mut *l);
     let s = l.samples();
     Ok((
         s.iter().map(|x| x.id).collect(),
         s.iter().map(|x| x.size.unwrap_or(0)).collect(),
+        empty,
     ))
 }
 
@@ -79,6 +100,9 @@ pub(crate) fn fail(e: &Error) -> Outcome {
         o
     }
 }
+
+#[path = "sample_members.rs"]
+pub(crate) mod members;
 
 #[cfg(test)]
 #[path = "sample_select_tests.rs"]

@@ -21,11 +21,14 @@
           "export.mztab",
           "export.table_csv",
           "features.align",
+          "features.companions",
           "features.detect",
           "features.estimate",
           "features.gapfill",
           "features.group",
+          "features.pair",
           "features.table",
+          "features.union",
           "formula.ms1",
           "formula.ms2",
           "import.raw",
@@ -38,6 +41,8 @@
           "qc.run_order",
           "quant.calibrate",
           "quant.curve",
+          "quant.kinetics",
+          "quant.targets",
           "report.methods",
           "rt.predict",
           "screen.suspects",
@@ -54,6 +59,7 @@
           "table.compare",
           "table.drift",
           "table.filter",
+          "table.kinetic_class",
           "table.kmd",
           "table.match",
           "table.pca",
@@ -65,7 +71,8 @@
           "tp.link",
           "tp.network",
           "tp.position",
-          "tp.review"
+          "tp.review",
+          "tp.suspects"
         ]
       }
     },
@@ -90,12 +97,15 @@
               "export.mztab@1",
               "export.table_csv@1",
               "features.align@1",
+              "features.companions@1",
               "features.detect@2",
               "features.estimate@1",
               "features.gapfill@1",
               "features.group@1",
               "features.ms2_link@1",
+              "features.pair@1",
               "features.table@1",
+              "features.union@1",
               "formula.ms1@1",
               "formula.ms2@1",
               "import.raw@1",
@@ -108,6 +118,8 @@
               "qc.run_order@1",
               "quant.calibrate@1",
               "quant.curve@1",
+              "quant.kinetics@1",
+              "quant.targets@1",
               "report.methods@1",
               "rt.predict@1",
               "screen.suspects@1",
@@ -125,6 +137,7 @@
               "table.compare@1",
               "table.drift@1",
               "table.filter@2",
+              "table.kinetic_class@1",
               "table.kmd@1",
               "table.match@1",
               "table.pca@1",
@@ -136,7 +149,8 @@
               "tp.link@2",
               "tp.network@1",
               "tp.position@1",
-              "tp.review@1"
+              "tp.review@1",
+              "tp.suspects@1"
             ]
           }
         },
@@ -462,13 +476,18 @@
           {
             "properties":{
               "step":{"const":"convert.mzml@1"},
-              "name":{"enum":["peaks","zlib_level","numpress","dad"]},
+              "name":{"enum":["peaks","spectrum","zlib_level","numpress","dad"]},
               "value":{
                 "anyOf":[
                   {
                     "enum":["file","profile","mzlab"],
                     "default":"file",
                     "description":"file: the points the file holds (the centroids of the maker where it has them, else the profile, which the next step reduces to peaks and the run reports); profile: the profile points of the file, an error where it has none; mzlab: our own centroids, with parameters estimated on the sample and written in the mzML (MS:1000035)"
+                  },
+                  {
+                    "enum":["auto","centroid","profile"],
+                    "default":"auto",
+                    "description":"The spectrum-type term of the mzML (MS:1000127 centroid, MS:1000128 profile); the points are not changed. auto: what the reader says, except that sparse data (isolated ion counts, no continuous trace) are written as centroid; centroid / profile: every spectrum as asked. The decision is logged and written in the run of the mzML"
                   },
                   {
                     "type":"integer",
@@ -521,7 +540,7 @@
           {
             "properties":{
               "step":{"const":"export.inclusion@1"},
-              "name":{"enum":["adducts","rt_window"]},
+              "name":{"enum":["adducts","rt_window","blank_fold","blank_tol"]},
               "value":{
                 "anyOf":[
                   {
@@ -533,6 +552,17 @@
                     "minimum":0,
                     "default":0.5,
                     "description":"Each row spans the expected RT of the product plus and minus this; the start is never below 0"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":3,
+                    "description":"With a table and its samples wired: an ion whose best sample area is under this many times its mean blank area is marked contaminant=yes; no row is removed"
+                  },
+                  {
+                    "type":"number",
+                    "default":0,
+                    "description":"m/z tolerance that matches an ion to a table row: ppm, negative = Da; 0 = 10 ppm, or 0.5 Da for a unit-resolution table"
                   }
                 ]
               }
@@ -695,6 +725,125 @@
           },
           {
             "properties":{
+              "step":{"const":"features.companions@1"},
+              "name":{
+                "enum":[
+                  "rt_tol",
+                  "min_corr",
+                  "weak_corr",
+                  "min_corr_samples",
+                  "da_tol",
+                  "adducts",
+                  "losses",
+                  "iso_group",
+                  "iso_min_corr",
+                  "iso_ratio_min",
+                  "iso_ratio_max",
+                  "iso_m2_max",
+                  "spill_min",
+                  "spill_max",
+                  "max_edges"
+                ]
+              },
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.1,
+                    "description":"Largest distance between the RT of two rows that are companions"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":-1,
+                    "maximum":1,
+                    "default":0.9,
+                    "description":"Smallest height correlation over the files for an edge; mass alone never gives one"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":-1,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"Pairs with a fitting mass difference and a correlation between this and the edge level are listed as weak"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":2,
+                    "default":3,
+                    "description":"The heights are compared only when both rows are measured in at least this many files"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.4,
+                    "description":"How far an m/z difference may be from a nominal difference of the lists"
+                  },
+                  {
+                    "type":"string",
+                    "default":"17,22,38,41,63",
+                    "description":"Comma-separated nominal differences (Da) from [M+H]+ to its adducts: 17 NH4, 22 Na, 38 K, 41 H+acetonitrile, 63 Na+acetonitrile"
+                  },
+                  {
+                    "type":"string",
+                    "default":"17,18,28,42,44,46",
+                    "description":"Comma-separated nominal differences (Da) of in-source fragments: 17 NH3, 18 H2O, 28 CO, 42 C2H2O, 44 CO2, 46 HCOOH"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Adds an isotopes section: M, M+1 and M+2 rows grouped by the rules below, and a +1 channel that holds spill_min to spill_max of M flagged as spill-over instead of an isotope"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":-1,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"An ion at M+1 or M+2 whose height correlation with M is below this is never an isotope"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.01,
+                    "description":"A +1 ion below this ratio to M is not grouped as an isotope"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.5,
+                    "description":"A +1 ion above this ratio to M (and outside the spill-over band) is not grouped as an isotope"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":1,
+                    "description":"A +2 ion above this ratio to M is not grouped as an isotope"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.5,
+                    "description":"A correlated +1 channel holding at least this share of M is flagged as instrument spill-over, with its ratio and correlation"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.8,
+                    "description":"Upper end of the spill-over band of the +1 to M ratio"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "default":20000,
+                    "description":"Edges kept at most; the others are counted in counts.dropped and never silently lost"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"features.detect@2"},
               "name":{
                 "enum":[
@@ -715,6 +864,7 @@
                   "stitch",
                   "min_width",
                   "min_snr",
+                  "grid_touch",
                   "centroid",
                   "isotopes",
                   "iso_ppm",
@@ -746,7 +896,7 @@
               "value":{
                 "anyOf":[
                   {"enum":["masstrace","centwave","adap_localmin","threshold"]},
-                  {"enum":["hr","lr"]},
+                  {"enum":["hr","lr","nominal"]},
                   {"enum":[1,-1,0],"default":1,"description":"1 positive, -1 negative, 0 all MS1 scans"},
                   {
                     "type":"number",
@@ -809,6 +959,13 @@
                     "minimum":0,
                     "default":0,
                     "description":"A feature whose apex is below this many times the noise of its flanks is dropped; 0 = off"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":0.5,
+                    "default":0.1,
+                    "description":"Unit axis only: two rows of the two grids at one retention time are one ion when their centroids are within this distance; a scattering centroid splits an ion above the default"
                   },
                   {
                     "enum":["auto","on","off"],
@@ -934,11 +1091,25 @@
           {
             "properties":{
               "step":{"const":"features.estimate@1"},
-              "name":{"enum":["polarity","axis"]},
+              "name":{"enum":["polarity","axis","hint_between","hint_split"]},
               "value":{
                 "anyOf":[
                   {"enum":[1,-1,0],"default":1,"description":"1 positive, -1 negative, 0 all MS1 scans"},
-                  {"enum":["ppm","Da"],"default":"ppm","description":"m/z axis"}
+                  {"enum":["ppm","Da"],"default":"ppm","description":"m/z axis"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.1,
+                    "description":"Unit axis only: names the nominal profile when this share of rows lies between the two heights."
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.05,
+                    "description":"Unit axis only: names the nominal profile when this share of rows is one ion split across the two grids."
+                  }
                 ]
               }
             },
@@ -958,6 +1129,7 @@
                   "max_gap",
                   "long_trace",
                   "dedup",
+                  "dedup_overlap",
                   "intensity_tol",
                   "abs_da"
                 ]
@@ -996,6 +1168,13 @@
                     "enum":["auto","off"],
                     "default":"auto",
                     "description":"Unit resolution only: of two rows within 0.6 Da and the RT tolerance whose areas correlate (r of at least 0.9 over 3 files) keeps the one with the higher maximum height; areas are never summed"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"Unit resolution only: rows within 0.6 Da and the RT tolerance whose peaks, in the files where both were detected, cover at least this share of the narrower one (and half of it of the wider one), in 2 files or the only file, are one ion (a shoulder or broad top cut in two); 0 = off"
                   },
                   {
                     "type":"number",
@@ -1132,6 +1311,46 @@
           },
           {
             "properties":{
+              "step":{"const":"features.pair@1"},
+              "name":{"enum":["rt_tol","mass_tol","mass_unit","pos_adducts","neg_adducts"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":60,
+                    "default":0.1,
+                    "description":"Largest RT difference of the two ions of a pair; the RT axes of the two methods are compared as they are, with no map"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1000,
+                    "default":5,
+                    "description":"Largest difference of the two neutral masses, in the unit below; a unit-mass table needs Da (0.4 is a usual choice)"
+                  },
+                  {
+                    "enum":["ppm","da"],
+                    "default":"ppm",
+                    "description":"The unit of the mass tolerance: ppm of the neutral mass, or Da"
+                  },
+                  {
+                    "type":"string",
+                    "default":"[M+H]+",
+                    "description":"Comma-separated adducts of the positive table: names of the adduct table ([M+H]+, [M+Na]+, [M+NH4]+, ...) or LABEL:SHIFT, the mass the adduct adds to M for a singly charged ion"
+                  },
+                  {
+                    "type":"string",
+                    "default":"[M-H]-",
+                    "description":"Comma-separated adducts of the negative table: names of the adduct table ([M-H]-, [M+HCOO]-, [M+Cl]-, ...) or LABEL:SHIFT (negative for a loss)"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"features.table@1"},
               "name":{"enum":["polarity","mode","floor","min_height","min_points","ppm","rt_tol"]},
               "value":{
@@ -1143,6 +1362,67 @@
                   {"type":"integer","minimum":1,"description":"Minimum points"},
                   {"type":"number","minimum":0,"description":"m/z tolerance"},
                   {"type":"number","minimum":0,"description":"RT tolerance"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"features.union@1"},
+              "name":{"enum":["da","rt_tol","rt_warp","rt_gap","min_series","pad","polarity","origin"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0.001,
+                    "maximum":5,
+                    "default":0.5,
+                    "description":"Rows of different series are one target when their m/z differ by no more than this"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0.001,
+                    "maximum":5,
+                    "default":0.1,
+                    "description":"... and their RT, after the map, by no more than this; the window of a row without one is its RT plus and minus this"
+                  },
+                  {
+                    "enum":["off","piecewise"],
+                    "default":"off",
+                    "description":"piecewise maps every other series onto the first from the rows both hold (fewer than 3 anchors: no map, logged)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0.001,
+                    "maximum":5,
+                    "default":0.5,
+                    "description":"Widest RT gap between two rows that may serve as an anchor of the map"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":1000,
+                    "default":1,
+                    "description":"A target seen in fewer series is listed as dropped and not written; 1 keeps every row"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":5,
+                    "default":0,
+                    "description":"Minutes added on both sides of every window"
+                  },
+                  {
+                    "enum":["any","+","-"],
+                    "default":"any",
+                    "description":"The polarity of the rows (a table holds none): + or -, any = every scan; run one list per polarity"
+                  },
+                  {
+                    "enum":["off","on"],
+                    "default":"off",
+                    "description":"on writes the series each target came from (an origin column in the list, a list in union/1); off leaves the bytes of a run as they were"
+                  }
                 ]
               }
             },
@@ -1421,7 +1701,7 @@
           {
             "properties":{
               "step":{"const":"quant.curve@1"},
-              "name":{"enum":["signal","model","weight","zero","istd","exclude"]},
+              "name":{"enum":["signal","model","weight","zero","istd","exclude","states"]},
               "value":{
                 "anyOf":[
                   {"enum":["area","height"],"default":"area","description":"Signal of the peak"},
@@ -1445,6 +1725,224 @@
                     "type":"string",
                     "default":"",
                     "description":"analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of the response states used, taken from the peak flag; the default is detected"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"quant.kinetics@1"},
+              "name":{"enum":["ids","use_t0","missing","uv_mode","uv_rt","uv_rt_tol","uv_tol","boot","seed"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Ids of the areas table separated by semicolons; empty = every id."
+                  },
+                  {
+                    "type":"boolean",
+                    "default":true,
+                    "description":"The files with role t0 join every series at their time (0 when the samples give none; logged)."
+                  },
+                  {
+                    "enum":["skip","zero"],
+                    "default":"skip",
+                    "description":"Skip leaves the point out and counts it; zero gives it an area of 0."
+                  },
+                  {
+                    "enum":["normalise","check"],
+                    "default":"normalise",
+                    "description":"Normalise divides each area by its file's UV factor; check only reports the factors."
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Apex of the UV peak that does not react; 0 takes the median apex of the largest peak."
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.2,
+                    "description":"A file whose UV peak is farther than this from the reference RT has no reference peak."
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":10,
+                    "description":"A file whose factor differs from 1 by more than this is flagged uv_off and warned; it is never dropped."
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":10,
+                    "default":200,
+                    "description":"Residual bootstrap of k for its 95 % interval."
+                  },
+                  {"type":"integer","minimum":0,"default":0,"description":"Bootstrap seed"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"quant.targets@1"},
+              "name":{
+                "enum":[
+                  "da",
+                  "min_sn",
+                  "min_points",
+                  "min_shape",
+                  "min_half",
+                  "max_fwhm",
+                  "max_asym",
+                  "offset",
+                  "rt_ref",
+                  "rt_span",
+                  "ions",
+                  "scan_type",
+                  "fill_ms",
+                  "dwell_ms",
+                  "scan_s",
+                  "step_da",
+                  "mass_lo",
+                  "mass_hi",
+                  "blank_pattern",
+                  "ms_level",
+                  "smooth_half",
+                  "valley"
+                ]
+              },
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0.001,
+                    "maximum":5,
+                    "default":0.5,
+                    "description":"Every trace sums the signal within this of the target m/z (after the offset)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"A peak under this is reported with its numbers and flagged below_threshold; it does not count as detected"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "default":5,
+                    "description":"A peak with fewer points between its edges is flagged bad_shape"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"A peak whose correlation with a Gaussian of the same apex and width is under this is flagged bad_shape"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "default":0,
+                    "description":"A peak with fewer scans in an unbroken run at or over half its height is flagged bad_shape; 0 = off. Noise blips are one or two scans wide"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"A peak wider than this at half height is flagged bad_shape; 0 = off"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"A peak whose right/left (or left/right) width at 10 % of the height is over this is flagged bad_shape; 1 or more, 0 = off"
+                  },
+                  {
+                    "type":"string",
+                    "default":"0",
+                    "description":"Observed minus true m/z: 0, a number of Da (|D| <= 0.6), auto (measured in each file and polarity on the first standard or parent row; none: 0, logged) or auto:MZ[@RT]"
+                  },
+                  {
+                    "type":"string",
+                    "default":"off",
+                    "description":"Follow an internal reference between batches: off, auto (first standard or parent row) or a target id, each with an optional @RT where it is expected (else its window centre); every window moves by the apex found minus that, per file; the log and the rt_shift_min column say what was done"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0.05,
+                    "maximum":5,
+                    "default":0.6,
+                    "description":"The reference apex is looked for in its window widened by this on each side (rt_ref on)"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Also write area, height and S/N in ions (area_ions, height_ions, sn_ions) with the factor of each file and polarity (ions_per_cps, ion_source, ion_scan_type); the cps columns do not change. The factor is the time of a point from the method values below, else 1 / the ion quantum of the file; the log says which, per file"
+                  },
+                  {
+                    "enum":["auto","ems","epi","q1","sim","other"],
+                    "default":"auto",
+                    "description":"The scan type that sets the time of a point (ions on): auto reads it from the scans of each file"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Dwell time of a sim scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Scan time of a q1 scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"
+                  },
+                  {"type":"number","minimum":0,"default":0,"description":"Step of a q1 scan (ions on); 0 = not given"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Lowest mass of a q1 scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Highest mass of a q1 scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"
+                  },
+                  {"type":"integer","minimum":1,"maximum":10,"default":1,"description":"MS level"},
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "maximum":30,
+                    "default":0,
+                    "description":"Savitzky-Golay half window of the detection copy (peak auto-lr); 0 = automatic per trace, written in the smooth_half column"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":100,
+                    "default":10,
+                    "description":"Two peaks are split when the valley between them is under this % of the lower apex (peak auto-lr)"
                   }
                 ]
               }
@@ -2346,12 +2844,12 @@
                   },
                   {
                     "type":"boolean",
-                    "description":"The view shows sample minus ratio times the blank level, not below 0, instead of only filtering; area or normalised area only; the ratio is at least 1 when any blank option is set"
+                    "description":"The view shows sample minus ratio times the blank level, not below 0, instead of only filtering, on the quantity chosen (areas, or heights when the quantity is height); each sample uses the blanks of its own batch or matrix with the matching below; the ratio is at least 1 when any blank option is set; the counts list the first 200 dropped rows with their fold (dropped_total, truncated) and the files that used all blanks"
                   },
                   {
                     "enum":["all","batch","matrix"],
                     "default":"all",
-                    "description":"all compares every sample with all blanks; batch or matrix compares each sample only with the blanks of its batch or matrix (samples/1), and a sample with none falls back to all blanks, listed per file in the counts as blank_fallback; not with the subtraction"
+                    "description":"all compares every sample with all blanks; batch or matrix compares each sample only with the blanks of its batch or matrix (samples/1), and a sample with none falls back to all blanks, listed per file in the counts as blank_fallback"
                   },
                   {
                     "type":"boolean",
@@ -2406,6 +2904,41 @@
                     "description":"m/z of the internal standard, with its RT: the nearest row (5 ppm, 0.2 min) is the standard; used with the normalisation istd when no row id is set"
                   },
                   {"type":"number","minimum":0,"description":"RT of the internal standard; used with its m/z"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"table.kinetic_class@1"},
+              "name":{"enum":["quantity","factor","pseudocount","floor","drop"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"Ratio a feature must reach against T0, the blank and the dark control"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"A course that peaks inside the series and ends at or below this fraction of its peak is a bell"
+                  }
                 ]
               }
             },
@@ -2684,7 +3217,7 @@
           {
             "properties":{
               "step":{"const":"table.stats@1"},
-              "name":{"enum":["pseudocount","floor"]},
+              "name":{"enum":["pseudocount","floor","states"]},
               "value":{
                 "anyOf":[
                   {
@@ -2697,6 +3230,10 @@
                     "minimum":0,
                     "default":1000,
                     "description":"Smallest estimated pseudocount, and the one used when no file gives a noise level"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of the cell states whose area counts, the others being missing; the default is every table state"
                   }
                 ]
               }
@@ -2721,7 +3258,11 @@
                   "max_fwhm_s",
                   "min_points",
                   "dead_factor",
-                  "parent_decay"
+                  "parent_decay",
+                  "merge_da",
+                  "merge_rt_min",
+                  "one_ion",
+                  "noise_sd_weight"
                 ]
               },
               "value":{
@@ -2739,7 +3280,15 @@
                   {"type":"number","minimum":0,"default":60,"description":"Max. FWHM of a peak"},
                   {"type":"integer","minimum":1,"default":5,"description":"Min. scans of a peak"},
                   {"type":"number","minimum":0,"default":1.5,"description":"Dead-volume factor"},
-                  {"type":"boolean","default":true,"description":"Parent must fall over time"}
+                  {"type":"boolean","default":true,"description":"Parent must fall over time"},
+                  {"type":"number","minimum":0,"default":0.3,"description":"Merge split rows within"},
+                  {"type":"number","minimum":0,"default":0.3,"description":"Merge split rows within RT"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"R1, evidence only: empty = auto (the quantum of each XIC), 0 = off"
+                  },
+                  {"type":"number","minimum":0,"default":0.5,"description":"SD weight of the noise floor"}
                 ]
               }
             },
@@ -2775,7 +3324,23 @@
           {
             "properties":{
               "step":{"const":"tp.generate@1"},
-              "name":{"enum":["algorithm","polarity","max_steps","min_mz","max_suspects","other_polarity","nominal"]},
+              "name":{
+                "enum":[
+                  "algorithm",
+                  "polarity",
+                  "max_steps",
+                  "max_per_generation",
+                  "generation_log",
+                  "min_mz",
+                  "max_suspects",
+                  "other_polarity",
+                  "formula_filter",
+                  "filter_steps",
+                  "m2_tol",
+                  "m2_ref",
+                  "nominal"
+                ]
+              },
               "value":{
                 "anyOf":[
                   {"enum":["rule_chain"]},
@@ -2786,6 +3351,17 @@
                     "maximum":4,
                     "default":2,
                     "description":"Most reactions chained from the parent; one hypothesis per net change of formula, the fewest steps first"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Most net formulas one generation keeps, the best prediction level first; 0 means no cap"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Writes the rules used and the formulas formed per generation in the registry (written also when a cap is set)"
                   },
                   {"type":"number","minimum":0,"default":50,"description":"Lowest m/z"},
                   {
@@ -2798,6 +3374,29 @@
                     "type":"boolean",
                     "default":false,
                     "description":"Expected members of a family in the other polarity too ([M-H]- of a positive base and the reverse)"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Keeps only hypotheses reachable from the parent in filter_steps rule steps whose expected M+2/M is within m2_tol of the parent's; the counts of what it left out are written in the registry"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":4,
+                    "default":2,
+                    "description":"Most rule steps from the parent for a hypothesis to stay (formula filter on)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.1,
+                    "description":"Largest difference between the expected M+2/M of a hypothesis and the reference ratio (formula filter on)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Observed M+2/M of the parent (for example from raw isotopes); without it the ratio of the parent's formula is used"
                   },
                   {
                     "type":"boolean",
@@ -2943,6 +3542,39 @@
           {
             "properties":{"step":{"const":"tp.review@1"},"name":{"enum":["algorithm"]},"value":{"enum":["level_rules"]}},
             "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"tp.suspects@1"},
+              "name":{"enum":["algorithm","rt","rt_win","rt_end"]},
+              "value":{
+                "anyOf":[
+                  {"enum":["rows"]},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":600,
+                    "default":0,
+                    "description":"RT of the parent; every hypothesis without an RT of its own is searched around it (0 = unknown: the whole run)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":600,
+                    "default":1,
+                    "description":"Half-width of the RT window around the parent RT, or around the RT a hypothesis carries"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":600,
+                    "default":60,
+                    "description":"Upper edge of the window of a hypothesis when no RT is known"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
           }
         ]
       }
@@ -2989,12 +3621,15 @@
                 "export.mztab@1",
                 "export.table_csv@1",
                 "features.align@1",
+                "features.companions@1",
                 "features.detect@2",
                 "features.estimate@1",
                 "features.gapfill@1",
                 "features.group@1",
                 "features.ms2_link@1",
+                "features.pair@1",
                 "features.table@1",
+                "features.union@1",
                 "formula.ms1@1",
                 "formula.ms2@1",
                 "import.raw@1",
@@ -3007,6 +3642,8 @@
                 "qc.run_order@1",
                 "quant.calibrate@1",
                 "quant.curve@1",
+                "quant.kinetics@1",
+                "quant.targets@1",
                 "report.methods@1",
                 "rt.predict@1",
                 "screen.suspects@1",
@@ -3024,6 +3661,7 @@
                 "table.compare@1",
                 "table.drift@1",
                 "table.filter@2",
+                "table.kinetic_class@1",
                 "table.kmd@1",
                 "table.match@1",
                 "table.pca@1",
@@ -3035,7 +3673,8 @@
                 "tp.link@2",
                 "tp.network@1",
                 "tp.position@1",
-                "tp.review@1"
+                "tp.review@1",
+                "tp.suspects@1"
               ]
             },
             "maxItems":40

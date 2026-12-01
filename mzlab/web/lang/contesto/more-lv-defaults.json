@@ -1,5 +1,4 @@
 {
-  "phone.about.title": "Title of the \"i\" tab on smartphones; {app} = program name.",
   "methwarn.item": "Warning above the panels; {method} = name of the .dam, {expects} = experiment type of the method (Full Scan, MS2, MRM), {files} = types of the open files, already joined (e.g. \"Full Scan and MRM\").",
   "methwarn.and": "Joins two experiment names: \"Full Scan and MRM\".",
   "panel.title.ticMs2": "Title of the product TIC chromatogram with a single precursor; {ms} = level (MS², MS³).",
@@ -14,6 +13,7 @@
   "panel.title.xicOne": "Title of a panel with a single XIC; {label} = its label.",
   "panel.rul.title": "The quoted name is the menu entry spec.measure.",
   "hov.rt": "Header of the chart hover; {v} = retention time in minutes.",
+  "hov.guide": "Label on the dashed hover guide of a chromatogram, also its accessible name; it says the line only follows the pointer; {v} = time in minutes.",
   "hov.time": "Header of the chromatogram hover; {v} = time in minutes.",
   "hov.nm": "Header of the hover; {v} = wavelength in nm.",
   "hov.mau": "Absorbance value in the hover; {v} = number, unit mAU.",
@@ -23,6 +23,7 @@
   "panel.num.title": "Tooltip on the panel number; {n} = number (1-9), it is also the key to press.",
   "panel.rt.held": "Retention time label next to the title of a frozen spectrum (not following the cursor); {rt} = already formatted time, e.g. \"12.34 min\" or \"12.30-12.50 min\".",
   "panel.pair.to": "Tooltip on the \"→ n\" label of the source chart; {n} = number of the panel (spectrum) that follows it.",
+  "panel.pair.to.uv": "Tag on a chromatogram that has a linked UV spectrum below it; {n} = panel number.",
   "panel.scanOf": "Label in the header of a chromatogram with several overlaid files that drives a spectrum: {f} = name of the active file, whose scans these are.",
   "map.hov.bin": "Mouse box on the 2D map; {lo} and {hi} = ends of the cell in m/z.",
   "map.leg2d.mean": "Legend of the 2D map; {scale} = color scale (square root/linear/log).",

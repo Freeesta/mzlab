@@ -244,3 +244,65 @@ fn score_terms_open_the_combined_score_and_leave_it_unchanged() {
         );
     }
 }
+
+/// m/z of the ion `formula` (monoisotopic atoms of C, H, O) with charge `z` of the sign `sign`: the atoms plus (minus) `z` electrons, per charge.
+fn ion_mz(c: f64, h: f64, o: f64, z: i32, sign: i32) -> f64 {
+    const ELECTRON: f64 = 0.000_548_579_909_46;
+    let m = c * 12.0 + h * 1.007_825_032_23 + o * 15.994_914_619_57;
+    (m - sign as f64 * z as f64 * ELECTRON) / z as f64
+}
+
+/// The exact m/z of the ion C16H26O12 at charge 2 and 3, searched as an anion and as a cation.
+#[test]
+fn a_multiply_charged_anion_is_searched_with_the_electrons_on_the_right_side() {
+    for (z, c, h, o, formula) in [
+        (2, 16.0, 26.0, 12.0, "C16H26O12"),
+        (3, 24.0, 38.0, 18.0, "C24H38O18"),
+    ] {
+        for (ion, sign) in [("[M-H]-", -1), ("[M+H]+", 1)] {
+            let mz = ion_mz(c, h, o, z, sign);
+            let opts = Opts {
+                ion: ion.into(),
+                z: Some(z),
+                elements: Some("C:0-30,H:0-60,O:0-20".into()),
+                max_results: 100,
+                ..Opts::default()
+            };
+            // a lone peak: no pattern, the mass term alone ranks
+            let r = identify(&[mz], &[1e6], mz, &opts).unwrap();
+            let k = r
+                .candidates
+                .iter()
+                .find(|k| k.formula == formula)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{ion} z={z}: {formula} lost: {:?}",
+                        r.candidates.iter().map(|k| &k.formula).collect::<Vec<_>>()
+                    )
+                });
+            assert!(k.error_ppm.abs() < 0.01, "{ion} z={z}: {}", k.error_ppm);
+            assert_eq!(k.mass_term, 1.0, "{ion} z={z}");
+            // the JSON names the ion that was searched
+            let j: Value = serde_json::from_str(&to_json(&r)).unwrap();
+            let want = if sign < 0 { "[M]-" } else { "[M]+" };
+            assert_eq!(j["ion_searched"], want, "{ion} z={z}");
+        }
+    }
+}
+
+/// Charge 1 is searched as the ion the user set, and its JSON carries no extra key (the bytes of `formula_id/1` do not move).
+#[test]
+fn a_singly_charged_ion_keeps_its_ion_and_its_bytes() {
+    let mz = ion_mz(8.0, 10.0, 6.0, 1, -1) + 1.007_825_032_23;
+    let opts = Opts {
+        ion: "[M-H]-".into(),
+        z: Some(1),
+        ..Opts::default()
+    };
+    let r = identify(&[mz], &[1e6], mz, &opts).unwrap();
+    assert!(r
+        .candidates
+        .iter()
+        .any(|k| k.formula == "C8H11O6" || k.neutral.as_deref() == Some("C8H12O6")));
+    assert!(!to_json(&r).contains("ion_searched"));
+}

@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -15,7 +16,7 @@ import zlib
 from pathlib import Path
 
 import pytest
-from cargo_util import example_argv, installed
+from cargo_util import example_argv, installed, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -49,11 +50,9 @@ _packages = {}
 def package(tools, fam):
     """The module of the family, built as the site builds it (no wasm-opt: it does not change what the code computes) and packed for Node."""
     if fam not in _packages:
-        if not installed("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", fam):
-            b = run(["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", fam])
-            assert b.returncode == 0, b.stderr[-2000:]
+        module = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", fam)   # the copy of this family, not target/'s
         out = tools["tmp"] / f"pkg_{fam}"
-        w = run(["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), str(ROOT / "target/wasm32-unknown-unknown/release/mzlab_lettori_wasm.wasm")])
+        w = run(["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), str(module)])
         assert w.returncode == 0, w.stderr[-2000:]
         _packages[fam] = out
     return _packages[fam]
@@ -168,6 +167,16 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
     cli = da_cli(tools, fam, ds)
     wasm = da_wasm(tools, fam, ds)
     assert sha(wasm) == sha(cli), (fam, len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_writes_it(tools):
+    """The example `synthetic` opens the grouped numpress mzML with the native reader and writes the mzML it gives (`native.mzML`); the module must write the same bytes."""
+    synthetic(tools["tmp"])
+    d = tools["tmp"] / "synthetic" / "numpress_groups"
+    wasm = da_wasm(tools, "aperti", d / "grouped.mzML")
+    native = (d / "native.mzML").read_bytes()
+    assert b"MS:1000129" in native and b"MS:1002314" not in native
+    assert sha(wasm) == sha(native), (len(wasm), len(native), first_diff(wasm, native))
 
 
 def test_waters_index_marks_equal_the_cli(tools):

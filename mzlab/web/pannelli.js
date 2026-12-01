@@ -70,7 +70,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
     const c = (idx.get(src) - 1) % 4 + 1;
     /** @type {[Pannello, string, Pannello, string][]} */ ([[src, "→", sp, "panel.pair.to"], [sp, "←", src, "spec.follow.aria"]]).forEach(([a, arrow, b, key]) => {
       a.el.dataset.pair = String(c);
-      tag(a, arrow, b.num, I18N.t(key, { n: b.num }), b);
+      tag(a, arrow, b.num, I18N.t(sp.uv ? (a === sp ? "spec.follow.uv.aria" : "panel.pair.to.uv") : key, { n: b.num }), b);
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
         /** @type {Bag} */ (a.el)._pairBound = true;
         const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
@@ -79,6 +79,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
       }
       a._mate = b;
     });
+    if (sp.uv && src.cur != null) cursorLine(src);
   });
   paintScanOf();
 }
@@ -92,7 +93,7 @@ document.addEventListener("keydown", e => {
   if (S.view !== "data" || e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || "") || Q("dialog[open]")) return;
   if (fsPanel()) return;
   const q = tabPanels().filter((/** @type {Pannello} */ x) => x.el).sort(LAYOUT.ordine)[Number(e.key) - 1]; if (!q) return;
-  setActive(q); front(q.el); window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + q.y - hdrH() - 12, behavior: "smooth" });
+  setActive(q); front(q.el); window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + q.y - hdrH() - 12, behavior: FRAME.behavior() });
 });
 function fitHost() { syncWorkEmpty(); if (window.DDA) DDA.sync(); numberPanels(); if (window.ARRANGE) ARRANGE.sync(); Q("#dpanels").style.height = maxOf(tabPanels().map((/** @type {Pannello} */ p) => p.y + p.h + 16), tabPanels().length ? 0 : 520) + "px"; pairArrows(); }
 // MS2 tab: a short arrow between the precursor chromatogram (above) and the product-ion spectrum it feeds (below)
@@ -124,9 +125,9 @@ const apply = (/** @type {Pannello} */ p) => { p.el.style.left = p.x + "px"; p.e
 // a panel just asked for may be below the fold: the page scrolls to it and its border flashes (only the scroll under reduced motion)
 function reveal(/** @type {Pannello} */ p) {
   if (!p || !p.el) return p;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = FRAME.calm();
   FRAME.next(() => FRAME.next(() => {
-    p.el.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    p.el.scrollIntoView({ block: "nearest", behavior: FRAME.behavior() });
     if (!calm) { p.el.classList.remove("flash"); void p.el.offsetWidth; p.el.classList.add("flash"); setTimeout(() => p.el.classList.remove("flash"), 1100); }
   }));
   return p;
@@ -170,8 +171,8 @@ function closePanel(/** @type {Pannello} */ p) {
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
   if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
-  if (E.active === p) setActive(null);
   STATO.rimuovi(p, "close");
+  if (E.active === p) setActive(null); // after the removal (PBAR.sync)
 }
 
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
@@ -303,23 +304,10 @@ function addPanel(type, o, after) {
   Object.assign(p, g);
   const el = document.createElement("div");
   el.className = "card pnl " + type;
-  el.innerHTML = `<div class="hd"><span class="pnum" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}${(() => {
-    // button groups, separated by a vertical bar: [zoom + reset] | [integration] | [XIC] | [PNG / Excel] □ ×
-    const lens = type === "chrom" || type === "xic" || type === "mrm";
-    const fit = `<button class="bt" data-a="fit" disabled title="${I18N.t("panel.fit.title")}">${IC_FIT}</button>`;
-    const gv = `<span class="tbg">${lens ? `<button class="bt" data-a="izoom" title="${I18N.t("panel.izoom.title")}">${IC_ZOOM}</button>` : ""}${fit}</span>`;
-    const gxb = type === "spec" ? `<span class="tbg"><button class="bt xbb" data-a="xicb" aria-pressed="false" title="${I18N.t("xicbtn.title")}" aria-label="${I18N.t("xicbtn.aria")}">XIC</button><button class="bt xbl" data-a="xicl" hidden aria-haspopup="dialog" aria-expanded="false" title="${I18N.t("xicbtn.ion.title")}"></button></span>` : "";
-    const gs = type === "spec" ? `<span class="tbg"><button class="bt" data-a="rul" title="${I18N.t("panel.rul.title")}">${IC_RULER}</button><button class="bt" data-a="par" title="${I18N.t("panel.par.title")}" aria-label="${I18N.t("panel.par.aria")}">&#9662;</button><button class="bt${specRel(p) ? " on" : ""}" data-a="rel" title="${I18N.t("panel.rel.title")}">%</button><button class="bt" data-a="lock" aria-pressed="false" title="${I18N.t("lock.off.title")}" aria-label="${I18N.t("lock.off.title")}">${IC_UNLOCK}</button></span>` : "";
-    const gl = lens ? `<span class="tbg"><button class="bt${p.tl ? " on" : ""}" data-a="tlink" aria-pressed="${!!p.tl}" aria-label="${I18N.t("panel.tlink.aria")}" title="${I18N.t("panel.tlink.title")}">${IC_SYNC}</button></span>` : "";
-    const gi = lens ? `<span class="tbg"><button class="bt" data-a="iauto" title="${I18N.t("panel.iauto.title")}">${IC_AUTO}</button><button class="bt iall" type="button" data-a="iall" aria-haspopup="true" title="${I18N.t("panel.iall.title")}" aria-label="${I18N.t("panel.iall.title")}">&#9662;</button><button class="bt" data-a="iman" title="${I18N.t("panel.iman.title")}">${IC_MAN}</button><button class="bt" data-a="idel" title="${I18N.t("panel.idel.title")}">${IC_DEL_INT}</button><select class="bt" data-a="intf" hidden title="${I18N.t("panel.intf.title")}"></select><button class="bt" data-a="iclr" hidden title="${I18N.t("panel.iclr.title")}">${I18N.t("panel.iclr")}</button></span>` : "";
-    const gt = lens ? `<span class="tbg"><button type="button" class="bt tgs" data-a="smooth" aria-pressed="false" aria-label="${I18N.t("ctl.smooth")}" title="${I18N.t("ctl.smooth.title")}">${IC_SMOOTH}</button><button type="button" class="bt tgl" data-a="log" aria-pressed="false" aria-label="${I18N.t("ctl.log.aria")}" title="${I18N.t("ctl.log.title")}">${I18N.t("ctl.log")}</button>${window.SIMUI ? SIMUI.areaBtn(type) : ""}</span>` : "";
-    const gx = type === "chrom" ? `<span class="tbg"><button class="bt" data-a="xic" ${ms2Chrom(p) ? "disabled " : ""}title="${I18N.t(ms2Chrom(p) ? "panel.xic.off" : "panel.xic.title")}">XIC</button></span>` : "";
-    const go = `<span class="tbg"><button class="bt" data-a="dl" title="${I18N.t("panel.dl.title")}" aria-label="${I18N.t("panel.dl.title")}">${IC_DL.replace(";margin-right:4px", "")}</button></span>`;
-    const more = `<button class="bt hmb" type="button" data-a="more" hidden aria-haspopup="true" aria-expanded="false" title="${I18N.t("panel.more.title")}" aria-label="${I18N.t("panel.more.title")}">\u22EF</button><span class="hmore" hidden role="group" aria-label="${I18N.t("panel.more.title")}"></span>`;
-    return `<span class="tbs">${gxb + gv + gl + gs + gi + gt + gx + go}${more}<button class="bt fsb" data-a="max" title="${I18N.t("panel.max.title")}">${IC_FS}</button><button class="x" title="${I18N.t("panel.close")}">&times;</button></span>`;
-  })()}</div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
+  el.innerHTML = `<div class="hd"><span class="pnum" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}<span class="tbs"></span></div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
   p._ac = new AbortController();
   p.el = el; p.vl = el.querySelector(".vl"); p.cl = el.querySelector(".cl"); p.ch = el.querySelector(".clh"); p.tip = el.querySelector(".tip"); p.cv = el.querySelector("canvas"); p.rd = el.querySelector(".rd"); p.leg = el.querySelector(".leg"); p.leg2 = el.querySelector(".leg2"); p.corrbar = el.querySelector(".corrbar");
+  AZIONI.bar({ view: type, p }, /** @type {HTMLElement} */ (el.querySelector(".tbs")));
   Q("#dpanels").appendChild(el);
   STATO.aggiungi(p, "open"); apply(p); fitHost();
   // move (drag the header), bring to front, resize (handle at the bottom right), maximize
@@ -342,7 +330,7 @@ function addPanel(type, o, after) {
   let skip = 2;  // the first notification of each of the two watched elements is the initial size
   const onSize = () => {
     if (skip > 0) { skip--; return; }
-    if (!el.classList.contains("max") && el.offsetWidth > 60) { p.w = el.offsetWidth; p.h = el.offsetHeight; const row = p.full && LAYOUT.inRiga(p, stackOrder()); if (row) LAYOUT.altezza(p, E.panels); if (p.full && !row && !dockedP(p) && !hasDocked(p) && Math.abs(p.w - Q("#dpanels").clientWidth) > 8) p.full = false; if (p.full) relayout(); fitHost(); uiSave(); }
+    if (!el.classList.contains("max") && el.offsetWidth > 60) { p.w = el.offsetWidth; p.h = el.offsetHeight; const row = p.full && LAYOUT.inRiga(p, stackOrder()); if (row) LAYOUT.altezza(p, E.panels); if (p.full && !row && !dockedP(p) && !hasDocked(p) && Math.abs(p.w - Q("#dpanels").clientWidth) > 8) { if (p._hw != null && Math.abs(Q("#dpanels").clientWidth - p._hw) > 1) fitWidth(); else p.full = false; } if (p.full) relayout(); fitHost(); uiSave(); }
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => drawSized(p));
     if (p._fitW !== el.offsetWidth) { p._fitW = el.offsetWidth; fitHdNow(p); }  // both observers fire: one fit per width
   };
@@ -354,53 +342,16 @@ function addPanel(type, o, after) {
     // on the way out the page goes back to where it was at once (no smooth scroll, whatever the page style says)
     if (on) { setActive(p); front(el); /** @type {any} */ (p)._sy = scrollY; } else if (/** @type {any} */ (p)._sy != null) { const y = /** @type {any} */ (p)._sy; scrollTo({ top: y, behavior: "instant" }); FRAME.next(() => scrollTo({ top: y, behavior: "instant" })); }
     fsB.title = I18N.t(on ? "panel.max.exit" : "panel.max.title");
+    AZIONI.refresh({ view: p.type, p });   // the bar's expand button shows the same
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => { draw(p); setTimeout(() => draw(p), 120); });
   };
-  fsB.onclick = () => p._setMax(!el.classList.contains("max"));
   hdMoreInit(p);
   ARRANGE.grip(p);
-  el.querySelector('[data-a="fit"]').onclick = () => { pushZh(p); p.zoom = null; p.zoomY = null; if (p.type === "spec") p.lock = null; draw(p); uiSave(); };
-  const lkB = el.querySelector('[data-a="lock"]'); if (lkB) lkB.onclick = () => toggleLock(p);
-  const rulB = el.querySelector('[data-a="rul"]'); if (rulB) rulB.onclick = () => { COMMANDS.run("spec.ruler", p, () => { p.rul = !p.rul; rulB.classList.toggle("on", p.rul); if (!p.rul && p.meas && p.meas.ref != null && !p.meas.list.length) { p.meas = null; draw(p); } }); };
-  if (p.type === "spec") { if (window.XICBTN) XICBTN.wire(p); if (window.TABPICCHI) TABPICCHI.wire(p); }
-  const relB = el.querySelector('[data-a="rel"]'); if (relB) relB.onclick = () => { COMMANDS.run("spec.display", p, () => { relB.classList.toggle("on", p.rel = !specRel(p)); }); draw(p); uiSave(); };
-  const parB = el.querySelector('[data-a="par"]'); if (parB) parB.onclick = () => specParams(p, parB);
-  const smB = el.querySelector('[data-a="smooth"]'); if (smB) smB.onclick = () => { pushFields(p, "history.smooth"); p.smooth = !p.smooth; syncTb(p); draw(p); uiSave(); }; if (window.SIMUI) SIMUI.wireArea(p);
-  const lgB = el.querySelector('[data-a="log"]'); if (lgB) lgB.onclick = () => { if (lgB.disabled) return; COMMANDS.run("panel.source", p, () => { p.log = !p.log; }); syncTb(p); draw(p); uiSave(); };
-  const tlB = el.querySelector('[data-a="tlink"]'); if (tlB) tlB.onclick = () => toggleTl(p);
-  const dlB = el.querySelector('[data-a="dl"]');
-  if (dlB) dlB.onclick = (/** @type {MouseEvent} */ e) => {
-    e.stopPropagation();  // else the click reaches the document and closes the menu at once
-    menu(e, [
-      { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
-        let cvs; p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
-        try { await draw(p); cvs = whiteCanvas(p.cv, plotCaption(p)); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
-        cvs.toBlob(async b => {
-          let out = b; try { out = await (await import("./png-meta.js")).pngWithMeta(/** @type {Blob} */ (b), plotMeta(p)); } catch (e) { }
-          saveBlob(out, plotName(p) + ".png");
-        });
-      }},
-      ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.excel"), icon: IC_DL, fn: () => {
-        const t = plotSheets(p); if (t) dlx(plotName(p) + ".xlsx", t, { p, table: "plot" }); else info(I18N.t("panel.dl.nodata"));
-      }}]),
-      ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.csv"), icon: IC_DL, fn: () => {
-        const t = plotSheets(p); if (t) dlc(plotName(p) + ".xlsx", t, { p, table: "plot" }); else info(I18N.t("panel.dl.nodata"));
-      }}]),
-      ...(p.type === "spec" ? [...(window.TABPICCHI && !p.uv ? [TABPICCHI.item(p, IC_DL)] : []), ...AZIONI.downloads({ view: "spec", p, a: p._a })] : []),
-      ...(window.BANCO && BANCO.on() ? [{ label: I18N.t("panel.dl.copyPng"), fn: () => BANCO.copyPng(p) }, ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.copyData"), fn: () => BANCO.copyText(p) }])] : [])
-    ]);
-  };
-  const bZ = el.querySelector('[data-a="izoom"]'), bA = el.querySelector('[data-a="iauto"]'), bM = el.querySelector('[data-a="iman"]'), bD = el.querySelector('[data-a="idel"]'), bX = el.querySelector('[data-a="xic"]');
-  if (bA) {  // tools (one at a time): zoom (drag an interval), automatic integration (click a peak), manual integration (drag an interval), delete integration (click a peak)
-    const /** @type {Record<string, Element | null>} */ btns = { zoom: bZ, auto: bA, man: bM, idel: bD };
-    const setMode = (/** @type {string} */ m) => { p.imode = p.imode === m ? null : m; if (p.imode && p.imode !== "zoom") toOverlaid(p); Object.entries(btns).forEach(([k, b]) => { if (b) b.classList.toggle("on", p.imode === k); }); p.cv.style.cursor = p.imode === "zoom" ? "zoom-in" : p.imode === "idel" ? "pointer" : p.imode ? "cell" : "crosshair"; refreshIntf(p); cursorLine(p); };
-    if (p.imode && btns[p.imode]) { /** @type {Element} */ (btns[p.imode]).classList.add("on"); p.cv.style.cursor = p.imode === "idel" ? "pointer" : "cell"; }  // MRM panels open with the manual integration tool ready
-    bZ.onclick = () => setMode("zoom"); bA.onclick = () => setMode("auto"); bM.onclick = () => setMode("man"); if (bD) bD.onclick = () => setMode("idel");
-    el.querySelector('[data-a="iclr"]').onclick = () => { if (p.ints.length) delInts(p, [...p.ints]); }; el.querySelector('[data-a="iall"]').onclick = (/** @type {MouseEvent} */ e) => intMenu(p, e);
-    el.querySelector('[data-a="intf"]').onchange = (/** @type {Event} */ e) => { p.intf = /** @type {HTMLSelectElement} */ (e.target).value; };
+  if (p.type === "spec" && window.XICBTN) XICBTN.wire(p);
+  if (["chrom", "xic", "mrm"].includes(type)) {  // tools (one at a time): zoom (drag an interval), automatic integration (click a peak), manual integration (drag an interval), delete integration (click a peak); the buttons follow p.imode (AZIONI.refresh)
+    p._mode = (/** @type {string} */ m) => { p.imode = p.imode === m ? null : m; if (p.imode && p.imode !== "zoom") toOverlaid(p); AZIONI.refresh({ view: p.type, p }); p.cv.style.cursor = p.imode === "zoom" ? "zoom-in" : p.imode === "idel" ? "pointer" : p.imode ? "cell" : "crosshair"; cursorLine(p); };
+    if (p.imode) p.cv.style.cursor = p.imode === "idel" ? "pointer" : "cell";  // MRM panels open with the manual integration tool ready
   }
-  if (bX) bX.onclick = () => p.kind === "pda" ? wlOpen(p) : openXic(null, { after: p });  // under this chromatogram (xwc.js on a DAD)
-  el.querySelector(".x").onclick = () => closePanelWithUndo(p);
   el.querySelector(".ttl").ondblclick = async () => { const v = await ask(I18N.t("panel.rename.prompt"), ptitle(p.title)); if (v) { COMMANDS.run("panel.rename", p, () => { p.title = v === ptitle(p.title) ? p.title : v; }); ctl(p); uiSave(); } };
   attach(p); ctl(p); p.ready = draw(p);
   return p;
@@ -470,7 +421,7 @@ function front(/** @type {HTMLElement} */ el) {
   if (E.z > 5000) { E.panels.slice().sort((/** @type {Pannello} */ a, /** @type {Pannello} */ b) => (+a.el.style.zIndex || 0) - (+b.el.style.zIndex || 0)).forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { q.el.style.zIndex = String(10 + i); }); E.z = 10 + E.panels.length; el.style.zIndex = String(++E.z); }
 }
 // active panel (outlined): its cursor can be moved scan by scan with the arrow keys
-function setActive(/** @type {Pannello | null} */ p) { STATO.attiva(p, "activate"); E.panels.forEach((/** @type {Pannello} */ q) => q.el.classList.toggle("act", q === p)); if (window.BANCO) BANCO.sync2(); }
+function setActive(/** @type {Pannello | null} */ p) { STATO.attiva(p, "activate"); E.panels.forEach((/** @type {Pannello} */ q) => q.el.classList.toggle("act", q === p)); if (window.BANCO) BANCO.sync2(); if (window.PBAR) PBAR.sync(); }
 // MS2 precursor chromatograms: scans are sparse (one every few cycles) and many are empty. Nearest scan WITH data, either around x (d = 0)
 // or strictly beyond x in the direction d; g = half the smaller gap to its neighbours, so the spectrum window holds that scan and no other.
 function ms2Near(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type {number} */ d) {
@@ -552,16 +503,14 @@ function afterDraw(/** @type {Pannello} */ p) {
   rtLabel(p);
   window.SPECROWS?.update(p);
   if (window.BANCO) BANCO.header(p);
-  const btn = p.el.querySelector('[data-a="fit"]'), z = !!(p._a && (p.zoom || p.zoomY));
+  const z = !!(p._a && (p.zoom || p.zoomY));
   if (p.type !== "spec" && p.type !== "map" && p._rngOn != null && p._rngOn !== rngIsOn(p)) ctl(p);  // the «Range» button follows zooming too
   window.ZRESET?.sync(p, z);  // «Reset zoom» of the «Range» popover (zoom-reset.js)
-  if (btn) btn.disabled = !z;  // always there (the layout does not jump), active only when zoomed
-  lockButton(p); cursorLine(p);
+  AZIONI.refresh({ view: p.type, p });  // the tool buttons follow p
+  cursorLine(p);
   placeLeg(p);
   { const hd = p.el.querySelector(".hd"); if (hd && hdOver(hd, hd.querySelector(".ctl"))) fitHdSoon(p); }  // the header changed: fit it again
   if (window.TDATI_P) TDATI_P.update(p);  // table of the data and description for screen readers (tdati.js)
-  const cb = p.el.querySelector('[data-a="iclr"]'); if (cb) cb.hidden = !p.ints.length;
-  refreshIntf(p);
   const zb = zoomBar(p);
   if (!(p._a && (p.zoom || p.zoomY)) || p._exp) { zb.hidden = true; return; }
   const a = p._a, g = p.cv.getContext("2d"), bw = 90, x = a.W - M.r - bw, y = 3, f0 = a.full[0], f1 = a.full[1], u = p.type === "spec" ? "m/z" : "RT";
@@ -693,6 +642,27 @@ function corrInfoWire(/** @type {Pannello} */ p, /** @type {HTMLElement} */ b) {
 }
 /** MS2 scans of file x whose precursor is v (the 0.6 Da window of the unit-resolution experiments). */
 const ms2Scans = (/** @type {MzFile} */ x, /** @type {number} */ v) => (x.ms2_exps || []).filter((/** @type {Bag} */ e) => e.prec != null && Math.abs(e.prec - v) < 0.6).reduce((/** @type {number} */ t, /** @type {Bag} */ e) => t + e.n, 0);
+function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
+  e.stopPropagation();  // else the click reaches the document and closes the menu at once
+  menu(e, [
+    { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
+      let cvs; p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
+      try { await draw(p); cvs = whiteCanvas(p.cv, plotCaption(p)); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
+      cvs.toBlob(async b => {
+        let out = b; try { out = await (await import("./png-meta.js")).pngWithMeta(/** @type {Blob} */ (b), plotMeta(p)); } catch (e) { }
+        saveBlob(out, plotName(p) + ".png");
+      });
+    }},
+    ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.excel"), icon: IC_DL, fn: () => {
+      const t = plotSheets(p); if (t) dlx(plotName(p) + ".xlsx", t, { p, table: "plot" }); else info(I18N.t("panel.dl.nodata"));
+    }}]),
+    ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.csv"), icon: IC_DL, fn: () => {
+      const t = plotSheets(p); if (t) dlc(plotName(p) + ".xlsx", t, { p, table: "plot" }); else info(I18N.t("panel.dl.nodata"));
+    }}]),
+    ...(p.type === "spec" ? [...(window.TABPICCHI && !p.uv ? [TABPICCHI.item(p, IC_DL)] : []), ...AZIONI.downloads({ view: "spec", p, a: p._a })] : []),
+    ...(window.BANCO && BANCO.on() ? [{ label: I18N.t("panel.dl.copyPng"), fn: () => BANCO.copyPng(p) }, ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.copyData"), fn: () => BANCO.copyText(p) }])] : [])
+  ]);
+}
 function ctl(/** @type {Pannello} */ p) {
   hdRestore(p);
   const c = p.el.querySelector(".ctl"), t = p.el.querySelector(".ttl"), wl = p.type === "chrom" ? wlCtl(p) : "";
@@ -736,7 +706,7 @@ function ctl(/** @type {Pannello} */ p) {
   const parBox = (/** @type {string} */ inner) => `<span class="cpar"><button class="bt rngb${rngOn ? " on" : ""}" type="button" data-a="cpar" aria-expanded="${!!p._parOpen}" title="${I18N.t("ctl.range.title")}" aria-description="${I18N.t("ctl.range.note")}" aria-label="${I18N.t("ctl.range")}${rngOn ? " (" + I18N.t("ctl.range.set") + ")" : ""}">${IC_RANGE}<span>${I18N.t("ctl.range")}</span></button><span class="sp-pop cpop" ${p._parOpen ? "" : "hidden"}>${inner}${window.ZRESET?.btn(p) ?? ""}</span>${rngOn ? `<button class="bt rngx" type="button" data-a="rngx" title="${I18N.t("ctl.range.clear")}" aria-label="${I18N.t("ctl.range.clear")}">&times;</button>` : ""}</span>`;
   const uvCx = { hasScan: false, hasPda, an: anKinds, reg: false }, uvAny = hasPda || anKinds.length > 0;
   const kindSel = ms2c && uvAny ? CANALI.html(p, { ...uvCx, ms2: true }) : ms2c ? `<select disabled title="${NOMS2}"><option>${I18N.t("ctl.ms2scans")}</option></select>` : null;
-  const trSel = ms2c && (p._trs || []).length ? `<select data-o="tr" title="${I18N.t("ctl.ms2tr.title")}"><option value="" ${!p.tr ? "selected" : ""}>${I18N.t("ctl.ms2tr.none")}</option><option value="__all" ${p.tr === "__all" ? "selected" : ""}>${I18N.t("ctl.ms2tr.all")}</option>${ms2trOptions(p)}</select>` : "";
+  const trSel = ms2c && (p._trs || []).length ? `<select data-o="tr" title="${I18N.t("ctl.ms2tr.title")}"><option value="" ${!p.tr ? "selected" : ""}>${I18N.t("ctl.ms2tr.none")}</option><option value="__all" ${p.tr === "__all" ? "selected" : ""}>${I18N.t("ctl.ms2tr.all")}</option>${ms2trOptions(p)}</select>${SIMUI.ms2Key(p, MS2TR_MAX)}` : "";
   const canBtn = p.type === "chrom" ? "" : window.CANALI?.html(p, mrmP && uvAny ? uvCx : undefined) ?? "";
   if (p.type === "chrom") c.innerHTML = `${kindSel || `${CANALI.html(p, { hasScan, hasPda, an: anKinds, reg: !!(window.REGISTRO && REGISTRO.has(TF)) })}${p.kind === "reg" && window.REGISTRO ? REGISTRO.picker(p, TF) : ""}`}${trSel}${view}${corr}<span class="ibkslot"></span>${parBox(`${p.kind === "pda" ? wl : isAnalog(p.kind) ? "" : precSel + (hasScan ? mzbar : "")}${rtbar}${p.type === "chrom" && p.tab === "full" && E.files.some((/** @type {MzFile} */ x) => x.ms2_events) ? chk("ms2tri", I18N.t("ctl.ms2tri"), false, "", I18N.t("ctl.ms2tri.title")) : ""}`)}`;
   if (p.type === "xic") {
@@ -811,28 +781,18 @@ function ctl(/** @type {Pannello} */ p) {
     else if (k === "snipw") x.onchange = () => { pushFields(p, "history.background"); p.fondo.w = Math.max(0.2, numIt(x.value) || 1); draw(p); uiSave(); };
         else x.onchange = () => choosePanelOption(p, k, x);
   });
+  if (p.type === "chrom") SIMUI.wireLit(p, c, ".trkey [data-lk], select[data-o=tr]");
   window.CANALI?.wire(p, c);
   if (window.REGISTRO && p.kind === "reg") REGISTRO.wire(p, c);  // registro-serie.js: the search box of the channels
-  syncTb(p);
+  AZIONI.refresh({ view: p.type, p });
   fitHdSoon(p);
 }
 function rngIsOn(/** @type {Pannello} */ p) {
   const ms2c = ms2Chrom(p);
   return (p.type !== "mrm" && !(p.type === "chrom" && p.kind === "pda") && (p.mz0 != null || p.mz1 != null)) || !!p.zoom || (p.type === "chrom" && p.prec != null && /** @type {unknown} */ (p.prec) !== "" && !ms2c);
 }
-// state of the smoothing and log buttons of the right-hand group (they live in the static header, not in ctl)
-function syncTb(/** @type {Pannello} */ p) {
-  const el = p.el; if (!el) return;
-  const ms2c = ms2Chrom(p);
-  const sm = el.querySelector('[data-a="smooth"]'), lg = el.querySelector('[data-a="log"]'); if (window.SIMUI) SIMUI.syncArea(p);
-  if (sm) { const tip = I18N.t(p.type === "mrm" ? "ctl.mrm.smooth.title" : "ctl.smooth.title"); sm.classList.toggle("on", !!p.smooth); sm.setAttribute("aria-pressed", String(!!p.smooth)); sm.title = tip; }
-  if (lg) {
-    const off = ms2c || (p.type === "chrom" && p.kind === "pda"); if (ms2c) p.log = false;
-    lg.disabled = off; lg.classList.toggle("on", !!p.log && !off); lg.setAttribute("aria-pressed", String(!!p.log && !off)); lg.title = off && ms2c ? I18N.t("ctl.noMs2") : I18N.t("ctl.log.title");
-  }
-}
 // ---- one header row: what does not fit goes into «⋯» (nodes moved with their handlers, put back when there is room); nothing wraps or is cut.
-// Order: the NL note, then the icon groups from the right, then the controls from the right.
+// Order: the NL note, then the controls from the right. The tool buttons live in the panel bar (pbar.js): only the selectors of the header move into «⋯».
 function hdRestore(/** @type {Pannello} */ p) {
   const l = p._hm || []; p._hm = [];
   l.slice().reverse().forEach((/** @type {HTMLElement & Bag} */ n) => { if (n._ph) { n._ph.replaceWith(n); n._ph = null; } n.classList.remove("hd-ov"); });
@@ -857,8 +817,8 @@ function fitHd(/** @type {Pannello} */ p) {
     const over = () => hdOver(hd, c);
     if (!over()) return;
     mb.hidden = false;
-    const cands = [...el.querySelectorAll(".bnl")], groups = [...el.querySelectorAll(".tbs > .tbg")].filter(g => !g.matches(".hdkeep") && !g.querySelector(".xbb, .hdkeep")).reverse(), kids = c ? [...c.children].slice(1).reverse() : [];
-    const list = [...cands, ...groups, ...kids], w = list.map(n => n.hidden ? 0 : n.offsetWidth), gone = /** @type {HTMLElement[]} */ ([]);
+    const cands = [...el.querySelectorAll(".bnl")], kids = c ? [...c.children].slice(1).reverse() : [];
+    const list = [...cands, ...kids], w = list.map(n => n.hidden ? 0 : n.offsetWidth), gone = /** @type {HTMLElement[]} */ ([]);
     const put = (/** @type {HTMLElement & Bag} */ n) => { p._hm.push(n); if (n.classList.contains("bnl")) return n.classList.add("hd-ov"); const ph = document.createComment(""); n._ph = ph; n.replaceWith(ph); more.appendChild(n); };
     // a node frees at most its width + a gap: while the overflow is larger it moves with no reflow
     let need = hd.scrollWidth - hd.clientWidth - 1, j = 0;
@@ -1072,5 +1032,5 @@ function choosePanelOption(/** @type {Pannello} */ p, /** @type {string} */ k, /
 const SORGENTE = ["k", "kSet", "level", "prec", "all", "kind", "channels", "mode", "mz0", "mz1", "tr", "mapKind", "norm", "scale", "gamma", "log", "meas", "zoom", "zoomY", "bw0", "bw1", "bwi", "xw"];
 COMMANDS.handler("panel.source", {
   read: (/** @type {Pannello} */ p) => JSON.stringify([SORGENTE.filter(k => p[k] !== undefined).map(k => [k, p[k]]), p.fondo]),  // the background setting is reset by a mode choice
-  apply: (/** @type {Pannello} */ p, /** @type {string} */ snap) => { const [campi, bg] = JSON.parse(snap), o = new Map(campi); if (bg == null) delete p.fondo; else p.fondo = bg; SORGENTE.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); ctl(p); syncTb(p); },
+  apply: (/** @type {Pannello} */ p, /** @type {string} */ snap) => { const [campi, bg] = JSON.parse(snap), o = new Map(campi); if (bg == null) delete p.fondo; else p.fondo = bg; SORGENTE.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); ctl(p); },
 });

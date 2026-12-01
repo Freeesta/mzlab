@@ -1,4 +1,4 @@
-//! The inclusion list written from the expected products of a plan (`tp/1` rows or hypotheses) and the adducts chosen: one row per product and adduct,
+//! The inclusion list written from the expected products of a plan (`tp/2` rows or hypotheses) and the adducts chosen: one row per product and adduct,
 //! with an RT window around the expected RT, in the columns of the list of mzFinder (`finder_base::inclusion::inclusion_row`), sorted by RT. Used by the
 //! `export.inclusion` step; it never raises a level and adds no verdict.
 
@@ -6,7 +6,9 @@ use crate::sortc::SortC;
 use mzlab_core::elements;
 use mzlab_core::error::Result;
 
-use crate::finder_base::inclusion::{inclusion_row, INCLUSION_HEADER};
+use crate::contaminant::{Check, Evidence};
+use crate::finder_base::inclusion::{inclusion_row, num, INCLUSION_HEADER};
+use mzlab_core::json::round;
 
 /// A product expected in the samples: neutral formula, expected RT in minutes and the priority written in the note.
 #[derive(Debug, Clone, PartialEq)]
@@ -85,6 +87,17 @@ pub fn inclusion_expected_by(
     shifts: &[f64],
     half_window: f64,
 ) -> Result<String> {
+    inclusion_expected_flagged(products, shifts, half_window, None)
+}
+
+/// `inclusion_expected_by` with the blank check of a feature table: every row gets the columns `contaminant` (`yes`, `no`, `unknown`), `blank_fold`,
+/// `blank_value` and `rule` (the evidence of `contaminant::Check`); no row is removed. Without a check the list is byte for byte the plain one.
+pub fn inclusion_expected_flagged(
+    products: &[Expected],
+    shifts: &[f64],
+    half_window: f64,
+    check: Option<&Check>,
+) -> Result<String> {
     let mut rows: Vec<(f64, f64, String, String)> = Vec::new();
     for p in products {
         let neutral = match p.ion_mz {
@@ -95,12 +108,11 @@ pub fn inclusion_expected_by(
         for shift in own.as_ref().map_or(shifts, |o| &o[..]) {
             let mz = neutral + shift;
             let (start, end) = ((p.rt - half_window).max(0.0), p.rt + half_window);
-            rows.push((
-                start,
-                mz,
-                p.formula.clone(),
-                inclusion_row(mz, start, end, &p.formula, p.priority),
-            ));
+            let mut line = inclusion_row(mz, start, end, &p.formula, p.priority);
+            if let Some(c) = check {
+                line.push_str(&flag_columns(&c.judge(mz, start, end)));
+            }
+            rows.push((start, mz, p.formula.clone(), line));
         }
     }
     rows.sortc_by(|a, b| {
@@ -108,9 +120,25 @@ pub fn inclusion_expected_by(
             .then(a.1.total_cmp(&b.1))
             .then_with(|| a.2.cmp(&b.2))
     });
-    let mut lines = vec![INCLUSION_HEADER.to_string()];
+    let mut lines = vec![match check {
+        Some(_) => format!("{INCLUSION_HEADER},{FLAG_HEADER}"),
+        None => INCLUSION_HEADER.to_string(),
+    }];
     lines.extend(rows.into_iter().map(|r| r.3));
     Ok(lines.join("\n"))
+}
+
+/// The header of the columns the blank check adds.
+const FLAG_HEADER: &str = "contaminant,blank_fold,blank_value,rule";
+
+fn flag_columns(e: &Evidence) -> String {
+    let fold = e.fold.map_or(String::new(), |f| num(round(f, 2)));
+    format!(
+        ",{},{fold},{},\"{}\"",
+        e.flag,
+        num(round(e.blank, 1)),
+        e.rule
+    )
 }
 
 #[cfg(test)]

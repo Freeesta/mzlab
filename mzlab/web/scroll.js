@@ -93,17 +93,10 @@ function lockSync(p, k, x0a, x1a, ymaxA, inRange, one) {
   const need = inRange(x0a, x1a) * 1.12; if (need > lk.ymax) lk.ymax = need;
   return lk;
 }
-function lockButton(p) {
-  const b = p.el && p.el.querySelector('[data-a="lock"]'); if (!b) return;
-  const on = !!p.lock;
-  b.innerHTML = on ? IC_LOCK : IC_UNLOCK; b.classList.toggle("on", on);
-  b.hidden = !!p._exp; b.setAttribute("aria-pressed", String(on));
-  b.title = b.ariaLabel = I18N.t(on ? "lock.on.title" : "lock.off.title");
-}
 function toggleLock(p) {
   if (p.lock) p.lock = null;
   else { const a = p._a; p.zoomY = null; p.lock = a ? { ymax: a.ymax, z: p.zoom ? p.zoom.join() : "", k: a.data[0].f.k, fresh: p.si != null } : { pending: true }; }
-  lockButton(p); draw(p); uiSave();
+  AZIONI.refresh({ view: p.type, p }); draw(p); uiSave();
 }
 
 // ---- cheap redraws
@@ -143,7 +136,7 @@ function cursorLine(p) {
   c.style.maskImage = c.style.webkitMaskImage = gaps.length ? `linear-gradient(to bottom, ${gaps.map((/** @type {any} */ l) => `#000 ${Math.max(0, l.y - M.t)}px, transparent ${Math.max(0, l.y - M.t)}px, transparent ${l.y + l.h - M.t}px, #000 ${l.y + l.h - M.t}px`).join(", ")})` : "";
   if (!h) return;
   h.hidden = !!p._exp || p.imode === "man" || p.imode === "auto" || p.imode === "idel"; h.style.left = c.style.left; h.style.top = p.cv.offsetTop + M.t + "px";
-  const t = I18N.t("cursor.handle"); h.setAttribute("aria-label", t); h.title = t;
+  const sp = E.panels.find((/** @type {any} */ s) => s.type === "spec" && s.link === p.id && s.num), t = sp ? I18N.t("cursor.handle.linked", { rt: p.cur.toFixed(2), n: sp.num }) : I18N.t("cursor.handle"); h.setAttribute("aria-label", t); h.title = t;
   if (a.full) { h.setAttribute("aria-valuemin", a.full[0].toFixed(2)); h.setAttribute("aria-valuemax", a.full[1].toFixed(2)); }
   h.setAttribute("aria-valuenow", p.cur.toFixed(2)); h.setAttribute("aria-valuetext", I18N.t("cursor.handle.value", { rt: p.cur.toFixed(2) }) + (window.GRADIENTE && p.overlay ? GRADIENTE.cursorText(p) : ""));
 }
@@ -187,6 +180,8 @@ function keyLoop() {
 document.addEventListener("keyup", e => { if (e.key === " " && PLAY.space) { PLAY.space = false; e.preventDefault(); } });
 ESC.registra({ id: "riproduzione", prio: 40, aperto: () => S.view === "data" && (!!PLAY.p || !!KEY.dir), chiudi: () => { playStop(); KEY.dir = 0; } });
 const typingNow = () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || "") || !!Q("dialog[open]");
+// Space on a button or link outside the panels and the panel bar (a tab's list, a row) activates it; the panel bar always selects a panel, so play must not take the key
+const ownKey = (/** @type {EventTarget | null} */ t) => { const el = /** @type {Element | null} */ (t); return !!el?.closest?.("button, a[href], [role=button], summary") && !el.closest("#dpanels, #pbar"); };
 document.addEventListener("keydown", e => {
   if (S.view !== "data") return;
   if (!E.files.length || typingNow() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -195,6 +190,7 @@ document.addEventListener("keydown", e => {
   // a table box that scrolls sideways (.qq-scroll, focusable) keeps the arrows: they scroll it
   if (/** @type {Element} */ (e.target).closest?.(".qq-scroll")) return;
   if (e.key === " ") {
+    if (ownKey(e.target)) return;
     const ap = walkTarget(true); if (!ap) return;
     e.preventDefault(); PLAY.space = true; if (e.repeat) return;
     if (PLAY.p) playStop(); else playStart(ap);
@@ -216,7 +212,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => {
   if ((e.key === "ArrowRight" && KEY.dir > 0) || (e.key === "ArrowLeft" && KEY.dir < 0)) KEY.dir = 0;
   // a focused button must not be "clicked" by the Space that started the play
-  if (e.key === " " && walkTarget(true) && S.view === "data" && !typingNow()) e.preventDefault();
+  if (e.key === " " && !ownKey(e.target) && walkTarget(true) && S.view === "data" && !typingNow()) e.preventDefault();
 });
 addEventListener("blur", () => { KEY.dir = 0; });
 document.addEventListener("pointerdown", () => playStop(), true);      // a click or a touch stops the play

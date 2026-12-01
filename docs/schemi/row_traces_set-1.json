@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "row_traces_set/1",
+  "title": "row_traces_set/1: the traces of chosen rows in one file",
+  "description": "Printed by `mzlab-cli table traces`, the same bytes as `table_row_traces_set` of the site and `row_traces_set` of the app: JSON lines. Line 1 is this header; every line after it is one row_traces/2 document, in the order of `ids`. The file is named `TABLE.mztraces` beside `TABLE.mzfeat`, and the phone view of the tables reads it, since a phone holds no .mzidx. `table_sha256` is the SHA-256 of the table the traces were read for: a file made for another table is not used. Code: crates/mzlab-feat/src/row.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "table_sha256",
+    "ppm",
+    "rows",
+    "ids"
+  ],
+  "properties": {
+    "schema": {
+      "const": "row_traces_set/1"
+    },
+    "table_sha256": {
+      "type": "string",
+      "description": "SHA-256 of the .mzfeat, lower-case hex."
+    },
+    "ppm": {
+      "type": "number",
+      "description": "The window of the XIC around the m/z, signed as `--ppm` is (ppm if positive, minus Da if negative); by default the window of the table."
+    },
+    "rows": {
+      "type": "integer",
+      "description": "How many row_traces/2 lines follow."
+    },
+    "ids": {
+      "type": "array",
+      "description": "The id of each of those lines, in order.",
+      "items": {
+        "type": "integer"
+      }
+    }
+  }
+}

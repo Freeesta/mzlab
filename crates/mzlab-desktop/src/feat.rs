@@ -275,22 +275,12 @@ impl State {
                     |k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())),
                 )?
             }
-            "row" => t::row_json(
-                &mut at,
-                size,
-                s("samples"),
-                p["id"].as_u64().unwrap_or(0) as u32,
-            )?,
-            "row_traces" => {
+            "row" | "slots" => super::feat_row::text(kind, &mut at, size, p)?,
+            "row_traces" | "row_traces_set" => {
                 let ns = names(p);
-                t::row_traces_json(
-                    &mut at,
-                    size,
-                    s("samples"),
-                    p["id"].as_u64().unwrap_or(0) as u32,
-                    p["ppm"].as_f64().unwrap_or(5.0),
-                    |k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())),
-                )?
+                super::feat_row::traces(kind, &mut at, size, p, |k| {
+                    self.open_idx(ns.get(k).map_or("", |n| n.as_str()))
+                })?
             }
             _ => return Err(Error::new("rpc.unknown")),
         })
@@ -413,6 +403,7 @@ impl State {
             "feat/polpair" => self.feat_polpair(p),
             "feat/version" => text(format!("\"{}\"", mzlab_feat::CRATE_VERSION)),
             "feat/preview" => self.feat_preview(p),
+            "feat/estimate" => self.feat_estimate(p),
             "feat/family" => self.feat_family(p),
             "feat/files" => self.feat_files(),
             "feat/import" => self.op_import(p),

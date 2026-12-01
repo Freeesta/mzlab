@@ -1,6 +1,6 @@
 //! The pipeline of the bridge on files, natively (the recipe fits the first index: high or unit resolution, as the site chooses it): the reference of the byte-for-byte test against the `.wasm` (`tests/test_feat_wasm.py`).
 //!
-//!     cargo run --release -p mzlab-feat-wasm --example native -- OUT_DIR file.mzidx... [--recipe JSON] [--budget-mb N]
+//!     cargo run --release -p mzlab-feat-wasm --example native -- OUT_DIR file.mzidx... [--recipe JSON] [--budget-mb N] [--notes]
 //!
 //! With `--budget-mb` the steps run as the browser runs them under that memory budget: outputs written at offsets to files (hashed on the way), the series
 //! read file by file, slabs and streams when the budget asks for them. The lines printed are the same as without it.
@@ -64,6 +64,25 @@ fn sink(out: &str, name: &str) -> Hashing<FileSink> {
     ))
 }
 
+/// The recipe the alignment of `files` runs with: the one of the first index and, on the unit axis, the gap-filling floor each file's own recipe gives
+/// (`Screen::file_floors`), as `series_recipe` of the `.wasm` does.
+fn series_recipe(recipe: &str, files: &[String]) -> mzlab_feat::recipe::Recipe {
+    let mut r = run::recipe_for(recipe, &mut open(&files[0])).expect("recipe");
+    if r.detect.axis.is_da() {
+        let floors = files
+            .iter()
+            .map(|p| {
+                run::recipe_for(recipe, &mut open(p))
+                    .expect("recipe")
+                    .fill
+                    .floor
+            })
+            .collect();
+        r.screen.set_file_floors(floors);
+    }
+    r
+}
+
 /// The pipeline under a budget, outputs to files; prints the same lines.
 #[allow(clippy::too_many_arguments)]
 fn budgeted(
@@ -77,7 +96,7 @@ fn budgeted(
     pmz: f64,
     prt: f64,
 ) {
-    let r = run::recipe_for(recipe, &mut open(&files[0])).expect("recipe");
+    let r = series_recipe(recipe, files);
     let budget = MemBudget::mb(mb);
     for p in files {
         let mut s = sink(out, &format!("{}.mzfeatf", base(p)));
@@ -99,8 +118,18 @@ fn budgeted(
         last = (d, t);
     };
     let mut pace = mzlab_core::pace::Pace::new(&mut tell);
-    run::align_to_spilling(&mut stored, &budget, &r, None, |k| Ok(open(&files[k])), &mut s, None, None, &mut |d, t| pace.at(d, t))
-        .unwrap_or_else(|e| panic!("align: {e}"));
+    run::align_to_spilling(
+        &mut stored,
+        &budget,
+        &r,
+        None,
+        |k| Ok(open(&files[k])),
+        &mut s,
+        None,
+        None,
+        &mut |d, t| pace.at(d, t),
+    )
+    .unwrap_or_else(|e| panic!("align: {e}"));
     eprintln!("align steps {steps} last {} of {}", last.0, last.1);
     println!("series.mzfeat {}", s.finish().2);
     if parent.is_empty() {
@@ -133,6 +162,7 @@ fn main() {
         (String::new(), String::new(), f64::NAN, f64::NAN);
     let mut structure = String::new();
     let mut budget_mb = f64::NAN;
+    let mut notes = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut next = || args.next().expect("value");
@@ -146,14 +176,17 @@ fn main() {
             "--parent-mz" => pmz = next().parse().expect("number"),
             "--parent-rt" => prt = next().parse().expect("number"),
             "--budget-mb" => budget_mb = next().parse().expect("number"),
+            "--notes" => notes = true,
             _ if out.is_empty() => out = a,
             _ => files.push(a),
         }
     }
     if budget_mb.is_finite() {
-        return budgeted(&files, &recipe, &out, budget_mb, &parent, &structure, &rules, pmz, prt);
+        return budgeted(
+            &files, &recipe, &out, budget_mb, &parent, &structure, &rules, pmz, prt,
+        );
     }
-    let r = run::recipe_for(&recipe, &mut open(&files[0])).expect("recipe");
+    let r = series_recipe(&recipe, &files);
     let t0 = Instant::now();
     let mut stored = Vec::new();
     for p in &files {
@@ -162,6 +195,14 @@ fn main() {
         let rf = run::recipe_for(&recipe, &mut ix).expect("recipe");
         let b = run::detect(&mut ix, &base(p), &rf).expect("detect");
         println!("{}.mzfeatf {}", base(p), sha(&b));
+        if notes {
+            let n = mzlab_ops::run::feat::lr_note::note_of(&rf, &mut ix).notices;
+            println!(
+                "{}.notes {}",
+                base(p),
+                mzlab_ops::run::feat::lr_note::notices_text(&n)
+            );
+        }
         std::fs::write(Path::new(&out).join(format!("{}.mzfeatf", base(p))), &b).expect("write");
         stored.push(b);
     }

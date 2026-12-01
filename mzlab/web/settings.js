@@ -6,6 +6,7 @@
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
+loadScript("pbar.js");   // the shared panel bar: always on
 function a11yRead() { return lsObj(NOMI.KEY("a11y")); }
 function a11yApply(o) {
   const r = document.documentElement;

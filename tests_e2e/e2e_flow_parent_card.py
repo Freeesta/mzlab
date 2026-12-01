@@ -1,0 +1,105 @@
+"""Flow, the parent card (flow/lazy/flow-parent-card.js): under the parent box, the parent/1 card of the structure (molkit .wasm route `parent`): formula, adducts, isotopes, logP and pKa
+marked as predictions; the ion and the retention time are kept in the stored text, which still holds the keys of an old parent file; a reference MS2 keeps its file name, SHA-256 and scan
+(the file itself is not kept); the Draw button takes the structure of the canvas. Synthetic molecules only. Builds the site and the engine .wasm.
+Run from the repo root: python3 tests_e2e/e2e_flow_parent_card.py"""
+import json, shutil, subprocess, sys, tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib import free_port, wait_for_js
+if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
+    print("SKIP cargo and wasm-bindgen are needed to build crates/mzlab-wasm"); sys.exit(0)
+PORT = free_port(); steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
+
+tmp = Path(tempfile.mkdtemp(prefix="flow_pcard_")); site = tmp / "site"
+subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
+from lib_sito import add_wasm; add_wasm(site)
+srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+import socket
+for _ in range(2000):
+    try: socket.create_connection(("127.0.0.1", PORT), timeout=1).close(); break
+    except OSError: pass
+errs = []
+SAVED = "() => JSON.parse(FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name))"
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1400, "height": 1000}, reduced_motion="reduce").new_page()
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}")
+        pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
+        pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
+        pg.wait_for_function("window.FLOW && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
+        pg.evaluate("() => { const S = FLOW.current; FLOW.addInput(S.plan, 'structure'); S.redraw(); }")
+        BOX = ".flx-parent-box input[role=combobox]"
+        def open_node():
+            pg.click('.fln:has-text("Parent structure")'); wait_for_js(pg, "document.querySelector('.flx-parent-box input[role=combobox]')")
+        def options(): return pg.locator(".flx-parent-box [role=option]").all_inner_texts()
+
+        CARD = ".flx-pcard"
+        def stored(): return pg.evaluate(SAVED)
+        def sha(data): return __import__("hashlib").sha256(data).hexdigest()
+
+        def card_from_smiles():
+            open_node(); pg.fill(BOX, "O=C(O)c1ccccc1Cl"); pg.press(BOX, "Enter")
+            wait_for_js(pg, "document.querySelector('.flx-pcard') && /C7H5ClO2/.test(document.querySelector('.flx-pcard').textContent)")
+            t = pg.inner_text(CARD)
+            assert "[M-H]- 154.9905" in t and "[M+H]+ 157.0051" in t, t
+            assert "prediction" in t and "logP" in t and "pKa" in t and "carboxylic acid" in t, t
+        step("a SMILES gives the card: formula, adducts per polarity, logP and pKa as predictions", card_from_smiles)
+
+        def ion_and_rt():
+            pg.select_option(CARD + " select", "[M-H]-")
+            wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('parent/1')")
+            j = stored()
+            assert j["schema"] == "parent/1" and j["adduct"] == "[M-H]-" and j["formula"] == "C7H5ClO2" and j["smiles"], j
+            assert j["predicted"]["logp"]["basis"] == "prediction" and j["predicted"]["pka"]["basis"] == "prediction", j
+            pg.fill(CARD + " input[type=number] >> nth=0", "6.5"); pg.press(CARD + " input[type=number] >> nth=0", "Tab")
+            wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('\"rt\":6.5')")
+            assert stored()["rt"] == 6.5 and stored()["adduct"] == "[M-H]-"
+        step("the ion and the retention time are kept in the card, with the keys of an old parent file", ion_and_rt)
+
+        def ms2():
+            data = b"stand-in for a reference MS2 file\n"
+            pg.fill(CARD + " .flx-pcard-scan", "12")
+            pg.set_input_files(CARD + " input[type=file]", files=[{"name": "ref_ms2.mzML", "mimeType": "application/octet-stream", "buffer": data}])
+            wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('ref_ms2.mzML')")
+            m = stored()["ms2"]
+            assert m == {"file": "ref_ms2.mzML", "sha256": sha(data), "scan": 12}, m
+            assert stored()["adduct"] == "[M-H]-" and stored()["rt"] == 6.5, "the card keeps what was set"
+            assert "ref_ms2.mzML" in pg.inner_text(CARD)
+        step("a reference MS2 keeps its file name, SHA-256 and scan; the rest of the card stays", ms2)
+
+        def scan_first():
+            pg.click(CARD + " button:has-text('Remove')")
+            wait_for_js(pg, "!FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('ref_ms2.mzML')")
+            pg.fill(CARD + " .flx-pcard-scan", "")
+            pg.set_input_files(CARD + " input[type=file]", files=[{"name": "x.mzML", "mimeType": "application/octet-stream", "buffer": b"x"}])
+            wait_for_js(pg, "/scan number/.test(document.querySelector('.flx-pcard').textContent)")
+            assert stored()["ms2"] is None
+        step("a file without a scan number is refused with a message and the reference is removable", scan_first)
+
+        def draw_button():
+            assert pg.locator(CARD + " button:has-text('Take the drawing')").is_hidden(), "Draw is not running: no button"
+            pg.evaluate("() => { window.TPDraw = { ready: () => true, smiles: async () => 'NCC(=O)O' }; FLOW.current.redraw(); }")
+            open_node(); wait_for_js(pg, "document.querySelector('.flx-pcard button') && [...document.querySelectorAll('.flx-pcard button')].some(b => !b.hidden && /Take the drawing/.test(b.textContent))")
+            pg.click(CARD + " button:has-text('Take the drawing')")
+            wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('NCC(=O)O')")
+            j = stored(); assert j["schema"] == "parent/1" and j["formula"] == "C2H5NO2" and j["adduct"] == "[M-H]-", j
+        step("the Draw button takes the structure of the canvas and keeps the ion", draw_button)
+
+        def bad():
+            pg.fill(BOX, "C(("); pg.press(BOX, "Enter")
+            wait_for_js(pg, "document.querySelector('.flx-pcard [role=status], .flx-pcard [role=alert]')")
+        step("a SMILES the engine cannot read leaves the node without a card and says so", bad)
+        pg.screenshot(path=str(tmp / "parent_card.png"))
+        print("screenshot", tmp / "parent_card.png")
+        b.close()
+finally:
+    srv.terminate()
+for s in steps: print(s)
+print("page errors:", errs)
+sys.exit(1 if any(s[1] != "ok" for s in steps) or errs else 0)

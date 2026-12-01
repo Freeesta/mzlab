@@ -53,10 +53,11 @@
     const sel = /** @type {HTMLSelectElement} */ (el("select", { class: "flx-parent-adduct", "aria-label": "What the typed formula or m/z is" }));
     const row = el("label", { class: "fl-note flx-parent-kind" }, "The typed formula or m/z is ", sel);
     row.hidden = true;
-    const box = el("div", { class: "flx-smp flx-parent-box" }, host, row, say);
+    const card = F.parentCard ? F.parentCard(S, input, () => { show(); if (S.redraw) S.redraw(); }) : null;
+    const box = el("div", { class: "flx-smp flx-parent-box" }, host, row, say, ...(card ? [card] : []));
     const old = savedOf(F.parentText(S, input.name));
     let text = old && old.typed ? String(old.typed.text || "") : "", chosen = old && old.name ? String(old.name) : "";
-    const show = () => { const j = savedOf(F.parentText(S, input.name)); say.textContent = j ? summary(j, input.sha256) : F.parentText(S, input.name) ? "SMILES or text kept as typed (neutral) · SHA-256 " + input.sha256.slice(0, 12) + "…" : "No parent yet."; };
+    const show = () => { const j = savedOf(F.parentText(S, input.name)); say.textContent = j ? summary(j, input.sha256) : F.parentText(S, input.name) ? "SMILES or text kept as typed (neutral) · SHA-256 " + input.sha256.slice(0, 12) + "…" : "No parent yet."; if (card) card.refresh(); };
     app("molecules-field.js").then(async c => {
       const a = await app("molecules-archive.js");
       const names = await a.adducts();

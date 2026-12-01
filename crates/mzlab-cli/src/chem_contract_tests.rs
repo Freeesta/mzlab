@@ -84,6 +84,7 @@ fn every_answer_opens_with_its_schema_and_none_has_a_format_key() {
         (vec!["mol", "mech", &mf], "mechanism/1"),
         (vec!["mol", "draw", "smiles:CCO", "--json"], "draw/1"),
         (vec!["mol", "open", &mol], "open/1"),
+        (vec!["mol", "parent", "smiles:CCO", "--json"], "parent/1"),
         (
             vec!["mol", "search", "--sub", "CO", "CCO"],
             "substructure/1",
@@ -121,8 +122,9 @@ fn every_chemistry_entry_with_one_schema_names_it() {
         crate::cmd::entries().filter(|e| e.name.starts_with("mol ") || e.name.starts_with("ion "))
     {
         assert!(!e.exits.is_empty(), "{}: no exit list", e.name);
-        // mol export is text; mol search and mol draw have two documents (draw/1, draw-image/1): the others carry one tag
-        if !matches!(e.name, "mol export" | "mol search" | "mol draw") {
+        // text (export), two documents (search, draw, biot) or a bare list (find) carry no single tag
+        let sub = e.name.split(' ').nth(1).unwrap_or("");
+        if !["export", "search", "draw", "find", "biot"].contains(&sub) {
             assert!(!e.schema.is_empty(), "{}: no schema", e.name);
         }
     }

@@ -3,6 +3,9 @@
 
 use crate::cmd::{entries, Entry};
 mod doc;
+mod find;
+pub(crate) mod related;
+mod related_rows;
 pub(crate) use doc::catalog_json;
 #[cfg(test)]
 pub(crate) use doc::exits_of;
@@ -22,19 +25,18 @@ const GLOBAL: &[(&str, &str)] = &[
 
 /// What a flag means, by name; the usage line says only its value.
 const FLAG_HELP: &[(&str, &str)] = &[
-    ("--out", "output file, not stdout"),
-    ("--notes", "features-notes/1 file"),
-    ("--report", "features-report/1 file"),
-    ("--centroid", "profile scans: auto, on, off"),
-    (
-        "--mz-offset",
-        "observed-true Da (|DA|<=0.6), or auto:MZ[@RT] on a known ion",
-    ),
+    ("--out", "output file"),
+    ("--figure", "SVG file"),
+    ("--notes", "features-notes/1"),
+    ("--report", "features-report/1"),
+    ("--centroid", "profile scans"),
+    ("--mz-offset", "Da, or auto:MZ[@RT]"),
     ("--check", "exit 1 if changed"),
     ("--set", "NAME=VALUE"),
     ("--sample", "ids: 1,3,5 or 2-4"),
     ("--no-points", "omit the MS2 points"),
     ("--samples", "samples/1 file"),
+    ("--table", "aligned .mzfeat"),
     ("--from", "window start, min"),
     ("--to", "window end, min"),
     ("--at", "retention time, min"),
@@ -42,20 +44,27 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--id", "flow step or channel id"),
     ("--budget", "size budget"),
     ("--hide-names", "neutral names"),
+    ("--estimate", "quote estimate/1"),
     ("--demo", "demo subset"),
     ("--preset", "polarity preset"),
     ("--turn", "turn"),
     ("--tables", "JSON tables"),
     ("--sub", "substructure query"),
-    ("--dry-run", "check only, write nothing"),
+    ("--db", "catalogue CSV"),
+    ("--user", "your molecules/1 JSON or CSV"),
+    ("--dry-run", "check only"),
     ("--summary", "numbers only, msn-summary/1"),
     ("--strict", "also check hashes"),
     ("--rules", "use the rules"),
     ("--roles", "JSON file roles"),
-    ("--name", "answer name"),
+    ("--name", "answer name; convert: file or sample"),
+    ("--text", "plain table, not JSON"),
     ("--match", "also list compatible"),
     ("--full", "every part + SHA-256"),
-    ("--rt", "window in min: A or A,B"),
+    ("--probe", "scans to read"),
+    ("--limit", "max rows, default 50"),
+    ("--offset-ion", "known ion for the offset"),
+    ("--rt", "min: A,B or A"),
     ("--ms-level", "MS level, default 1"),
     ("--baseline", "baseline mode"),
     ("--noise", "noise method"),
@@ -70,24 +79,43 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--windows", "JSON file of windows"),
     ("--auto", "engine peaks, as JSON"),
     ("--traces", "JSON file of traces"),
-    ("--columns", "sn, fig, quality"),
-    ("--max-shift", "farthest a followed window moves, min"),
+    ("--columns", "sn, fig, quality, state"),
+    ("--max-shift", "max window shift, min"),
     ("--polarity", "+ or -"),
     ("--mz", "m/z"),
-    ("--sweep", "LO:HI:STEP, = --mz list; --tol default STEP/2"),
+    ("--ions", "also in ions"),
+    ("--scan-type", "scan type"),
+    ("--sweep", "LO:HI:STEP; --tol default STEP/2"),
     ("--ppm", "ppm"),
     ("--rt-tol", "RT window, min"),
     ("--inspection", "inspection/1, or -"),
     ("--answers", "answers"),
     ("--da", "tolerance, Da"),
+    ("--side", "min side width, min"),
+    ("--gap", "window-side gap, min"),
+    ("--bin", "bins: nominal or 0.1"),
+    ("--top", "bins kept by net, 0 = all"),
+    ("--mz-range", "m/z range kept: LO,HI"),
+    ("--channel", "channel id, e.g. ms:ms1"),
     ("--tol", "10ppm or 0.2da"),
     ("--smooth", "3 or 5 points"),
     ("--n", "points per extreme"),
     ("--scan", "scan number"),
-    ("--minus", "blank file to subtract"),
-    ("--minus-sample", "sample of the blank"),
+    ("--a-rt", "A: min or A,B"),
+    ("--b-rt", "B: min or A,B"),
+    ("--a-scan", "A: scan no"),
+    ("--b-scan", "B: scan no"),
+    ("--a-precursor", "A: precursor"),
+    ("--b-precursor", "B: precursor"),
+    ("--a-mz-offset", "A: DA|auto:MZ"),
+    ("--b-mz-offset", "B: DA|auto:MZ"),
+    ("--minus", "blank to subtract"),
+    ("--minus-sample", "blank's sample"),
     ("--minus-rt", "blank window, min"),
-    ("--format", "output format (values in the usage line)"),
+    ("--fill-ms", "fill time, ms"),
+    ("--bin", "mass bins"),
+    ("--sum", "add the window's scans"),
+    ("--format", "values: the usage line"),
     ("--formula", "start ion formula"),
     ("--decoy", "decoy spectra seed"),
     ("--conv", "conversation"),
@@ -104,6 +132,24 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--quantity", "area or height"),
     ("--factor", "ratio threshold"),
     ("--pseudocount", "auto or a number"),
+    ("--force", "replace existing"),
+    ("--parts", "parts folder"),
+    ("--part-size", "part size, e.g. 25MB"),
+    ("--find", "task words"),
+    ("--targets", "targets CSV or JSON"),
+    ("--min-sn", "lowest detected S/N"),
+    ("--offset", "m/z offset"),
+    ("--blank-pattern", "blank file name globs"),
+    ("--rt-ref", "RT reference: off, auto, id"),
+    ("--log", "log file"),
+    ("--index", "folder of .mzidx files"),
+    ("--workers", "files at once"),
+    ("--rt-warp", "RT map: off or piecewise"),
+    ("--rt-gap", "max anchor RT gap, min"),
+    ("--min-series", "targets in >=N series"),
+    ("--pad", "widen every window, min"),
+    ("--axis", "m/z axis: da or ppm"),
+    ("--emit-set", "plan to name the instances"),
 ];
 
 /// A value placeholder that gives its flag a type the placeholder alone cannot (`N` is a number or a name).
@@ -131,16 +177,13 @@ const CSV: &[&str] = &["features", "peak table"];
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[
     (exit::OK, "ok"),
-    (exit::DATA, "data error, partial outputs written"),
+    (exit::DATA, "data error; partial output"),
     (exit::USAGE, "usage"),
     (exit::INTEGRITY, "plan, schema or integrity"),
     (exit::INPUT, "input missing or unreadable"),
-    (
-        exit::SELECTOR,
-        "selector not found (sample, channel, node, step)",
-    ),
+    (exit::SELECTOR, "selector not found"),
     (exit::OUTPUT, "output write or external source failure"),
-    (exit::INTERNAL, "internal error (a bug): any command"),
+    (exit::INTERNAL, "internal error (a bug)"),
     (exit::GROWING, "input still being written"),
 ];
 
@@ -336,14 +379,29 @@ pub(crate) fn usage_of(e: &Entry) -> Usage {
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut json = false;
     let mut path = Vec::new();
+    let mut find: Option<Vec<String>> = None;
     for a in args {
         match a.as_str() {
             "--json" => json = true,
+            // a second --find adds its words to the first
+            "--find" => {
+                find.get_or_insert_with(Vec::new);
+            }
             s if s.starts_with('-') => {
                 return Outcome::fail(&format!("unknown option {s}"));
             }
-            _ => path.push(a),
+            // after --find every word is a task word
+            _ => match find.as_mut() {
+                Some(q) => q.push(a),
+                None => path.push(a),
+            },
         }
+    }
+    if let Some(q) = find {
+        if !path.is_empty() {
+            return Outcome::fail("commands takes PATH... or --find WORDS..., not both");
+        }
+        return find::run(&q, json);
     }
     if !entries().any(|e| under(e, &path)) {
         let err = mzlab_core::Error::new("err.cli.command.unknown").with("path", path.join(" "));

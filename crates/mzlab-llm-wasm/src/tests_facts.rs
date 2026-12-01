@@ -39,8 +39,26 @@ fn params_propose_gives_the_bytes_of_the_cli() {
         "/../../docs/schemi/steps-1.json"
     ))
     .unwrap();
-    let out = params_propose(data("inspection_g01.json").trim_end(), "", &steps).unwrap();
+    let out = params_propose(data("inspection_g01.json").trim_end(), "", &steps, None).unwrap();
     assert_eq!(out + "\n", data("proposal_g01.json"));
-    let e = params_propose("not json", "", &steps).unwrap_err();
+    let e = params_propose("not json", "", &steps, None).unwrap_err();
     assert!(e.contains("err.llm.params.input"), "{e}");
+}
+
+#[test]
+fn params_propose_quotes_the_estimate_with_the_bytes_of_the_cli() {
+    let steps = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/schemi/steps-1.json"
+    ))
+    .unwrap();
+    let est = data("estimate_g01.json");
+    let out = params_propose(
+        data("inspection_g01.json").trim_end(),
+        "",
+        &steps,
+        Some(est.trim_end().to_string()),
+    )
+    .unwrap();
+    assert_eq!(out + "\n", data("proposal_g01_estimate.json"));
 }

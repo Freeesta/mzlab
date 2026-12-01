@@ -76,3 +76,89 @@ fn peak_area_is_the_core_text() {
     assert_eq!(super::peak_area(&rt, &y, 0.0, 1.5, 0, &[]), "");
     assert_eq!(super::peak_area(&rt, &y, 0.0, 1.5, 2, &[1.0]), "");
 }
+
+#[test]
+fn noise_floor_is_the_core_text() {
+    use mzlab_core::ionstat::{floor_json, measure, FloorAsk, FloorParams};
+    // ion counts of 2222 cps: zero but for one ion now and then, a peak of 2, 3, 2 ions at 1.0 min
+    let rt: Vec<f64> = (0..100).map(|i| f64::from(i) * 0.02).collect();
+    let mut y: Vec<f64> = (0..100)
+        .map(|i| if i % 30 == 4 { 2222.0 } else { 0.0 })
+        .collect();
+    y[49..52].copy_from_slice(&[4444.0, 6666.0, 4444.0]);
+    let ask = FloorAsk {
+        peak: Some((0.95, 1.05)),
+        ..FloorAsk::default()
+    };
+    let want = floor_json(&measure(&rt, &y, ask, FloorParams::default()).unwrap());
+    let nan = f64::NAN;
+    assert_eq!(
+        super::noise_floor(&rt, &y, &[nan, nan, 0.95, 1.05], &[]),
+        want
+    );
+    assert!(
+        want.contains("\"one_ion\":2222,\"one_ion_source\":\"auto\""),
+        "{want}"
+    );
+    assert_eq!(
+        super::noise_floor(&rt, &y, &[nan, nan, -1.0, 5.0], &[]),
+        "E{\"key\":\"err.noise.noBackground\"}"
+    );
+}
+
+#[test]
+fn lr_click_is_the_core_text() {
+    use mzlab_core::peakq_click::{lr_click, ClickGuard};
+    use mzlab_core::peakq_lr::LrParams;
+    let (rt, y) = trace();
+    let want = lr_click(
+        &rt,
+        &y,
+        2.02,
+        true,
+        &LrParams::default(),
+        &ClickGuard::default(),
+    )
+    .to_json();
+    let d = LrParams::default();
+    let params = [d.win, d.edge_frac, d.sn_min, d.multi, d.tail];
+    assert_eq!(
+        super::lr_click(&rt, &y, 2.02, true, &params, &[5.0, 3.0, 0.25, 0.0]),
+        want
+    );
+    assert!(want.starts_with("{\"ok\":true,\"edges\":["), "{want}");
+    assert_eq!(super::lr_click(&rt, &y, 2.02, true, &params, &[5.0]), "");
+}
+
+/// The golden of `mzlab-core` (tests/data/click_golden.*): the page engine gives its exact bytes for every case, kept, refused and forced.
+#[test]
+fn lr_click_matches_the_golden_bytes() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../mzlab-core/tests/data");
+    let csv = std::fs::read_to_string(format!("{dir}/click_golden.csv")).unwrap();
+    let golden = std::fs::read_to_string(format!("{dir}/click_golden.txt")).unwrap();
+    let (rt, y): (Vec<f64>, Vec<f64>) = csv
+        .lines()
+        .skip(1)
+        .map(|l| {
+            let (a, b) = l.split_once(',').unwrap();
+            (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())
+        })
+        .unzip();
+    let d = mzlab_core::peakq_lr::LrParams::default();
+    let params = [d.win, d.edge_frac, d.sn_min, d.multi, d.tail];
+    let mut lines = golden.lines();
+    let mut cases = 0;
+    while let (Some(head), Some(want)) = (lines.next(), lines.next()) {
+        let f: Vec<&str> = head.split(' ').collect();
+        let at: f64 = f[0].trim_start_matches("at=").parse().unwrap();
+        let (mrm, force) = (f[1] == "mrm=1", f[2] == "force=1");
+        let g = [5.0, 3.0, 0.25, if force { 1.0 } else { 0.0 }];
+        assert_eq!(
+            super::lr_click(&rt, &y, at, mrm, &params, &g),
+            want,
+            "{head}"
+        );
+        cases += 1;
+    }
+    assert_eq!(cases, 5);
+}

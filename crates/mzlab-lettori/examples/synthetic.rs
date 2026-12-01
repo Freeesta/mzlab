@@ -1,27 +1,12 @@
 //! Writes the synthetic Thermo, Bruker and ANDI datasets of the reader tests (invented numbers, no lab data) to a folder, so that
 //! tests/test_lettori_parita.py can feed the same bytes to the .wasm modules and to `mzlab-cli file convert`. A test tool: it never enters a .wasm.
 //!   sintetici OUTDIR
-use mzlab_core::readers::{FileSet, Member};
 use std::path::Path;
 
-#[path = "../tests/common/andi.rs"]
-mod andi;
+#[path = "../tests/common/mod.rs"]
+mod common;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
-#[path = "../tests/common/thermo.rs"]
-mod thermo;
-
-/// The helper the shared ANDI module expects from its parent.
-fn file_set(name: &str, byte: Vec<u8>) -> FileSet {
-    FileSet {
-        members: vec![Member {
-            name: name.into(),
-            dim: byte.len() as u64,
-            data: Box::new(byte),
-            sha1: None,
-        }],
-    }
-}
 
 fn main() {
     let out = std::env::args().nth(1).expect("usage: sintetici OUTDIR");
@@ -31,10 +16,10 @@ fn main() {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, b).unwrap();
     };
-    w("thermo/synt.raw", thermo::Raw::tsq(63, 12).bytes());
+    w("thermo/synt.raw", common::thermo::Raw::tsq(63, 12).bytes());
     // one of every damaged unit: a controller before the MS one and an analog one that cannot be read, a scan pointing past the end, a record that does
     // not decode; every other scan and the sound analog channel are read
-    let mut d = thermo::Raw::tsq(63, 12);
+    let mut d = common::thermo::Raw::tsq(63, 12);
     (d.stray_first, d.analog) = (true, vec![true, false]);
     (d.entry_past_the_end, d.entry_too_big) = (Some(4), Some(7));
     w("thermo_damaged/damaged.raw", d.bytes());
@@ -54,5 +39,21 @@ fn main() {
         "bruker_damaged/damaged.d/analysis.tdf_bin",
         b.iter().copied().cycle().take(3 * b.len()).collect(),
     );
-    w("andi/synt.cdf", andi::andi_ms(&andi::FLAT_RUN));
+    // a numpress mzML with its terms in param groups, and the mzML the native reader writes from it (the module must write the same bytes)
+    let grouped = common::np_groups::twins(mzlab_core::numpress::Np::Slof, true).1;
+    let mut l = common::open(grouped.clone());
+    w("numpress_groups/grouped.mzML", grouped);
+    // the conversion the module's `to_mzml` runs (indexed mzML, standard compression, optical matrix on)
+    let opz = mzlab_core::mzmlwrite::compression_options("standard").expect("standard");
+    let conv = mzlab_core::readers_mzml::Conversion {
+        steps: Some(&[]),
+        opz: mzlab_core::mzmlwrite::Options { dad: true, ..opz },
+        ..Default::default()
+    };
+    let native = conv.write(l.as_mut(), 0, Vec::new(), &mut |_, _| {});
+    w("numpress_groups/native.mzML", native.expect("native write"));
+    w(
+        "andi/synt.cdf",
+        common::andi::andi_ms(&common::andi::FLAT_RUN),
+    );
 }

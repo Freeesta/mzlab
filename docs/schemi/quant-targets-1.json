@@ -1,0 +1,728 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quant-targets/1",
+  "title": "quant-targets/1: every target of a table integrated in every file",
+  "description": "The answer of `mzlab-cli quant targets --json`: the rows of the long table (the CSV of the command and of the Flow step `quant.targets@1`, one row per file and target, in input order, never hidden) and the log. Peaks are found by the peak auto-lr engine inside each target's RT window; every row has a state: detected (no flag among no_scans, no_peak, below_threshold, bad_shape), forced or absent. Code: crates/mzlab-feat/src/quant_targets/.",
+  "type": "object",
+  "required": [
+    "schema",
+    "rows",
+    "log"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "quant-targets/1"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "id",
+          "area",
+          "height",
+          "sn",
+          "rt",
+          "flag",
+          "state",
+          "points",
+          "shape",
+          "start_rt",
+          "end_rt",
+          "peaks_in_window",
+          "smooth_half",
+          "mz_offset_da"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "File name as given (no folder)."
+          },
+          "id": {
+            "type": "string",
+            "description": "Target id of the table."
+          },
+          "area": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Area of the peak, counts x s (null: no peak)."
+          },
+          "height": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Apex height, counts."
+          },
+          "sn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Signal-to-noise of the peak (peak auto-lr noise)."
+          },
+          "rt": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Apex RT, min."
+          },
+          "flag": {
+            "type": "string",
+            "pattern": "^(ok|(no_scans|no_peak|below_threshold|bad_shape|edge|in_blank)(;(below_threshold|bad_shape|edge|in_blank))*)$",
+            "description": "ok, or the flags joined by ';': no_scans, no_peak, below_threshold, bad_shape, edge, in_blank."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "detected",
+              "forced",
+              "absent"
+            ],
+            "description": "detected: a peak with S/N >= min_sn and an acceptable shape; forced: a peak under min_sn or the shape minimum, its numbers kept and flagged; absent: no peak in the window or no scan (numbers null). No value is gap-filled."
+          },
+          "points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Scans between the edges of the peak."
+          },
+          "shape": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Correlation of the peak with a Gaussian of the same apex and width (peakq::quality)."
+          },
+          "start_rt": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Left edge, min."
+          },
+          "end_rt": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Right edge, min."
+          },
+          "peaks_in_window": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Peaks with their apex inside the window; the row is the tallest."
+          },
+          "smooth_half": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Savitzky-Golay half window the detection used on this trace."
+          },
+          "mz_offset_da": {
+            "type": "number",
+            "description": "m/z offset (observed - true) applied to this trace, Da."
+          },
+          "rt_shift_min": {
+            "type": "number",
+            "description": "Only with rt_ref on: minutes the window of this row was moved in its file (the rt column stays the measured apex)."
+          },
+          "area_ions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: ions in the peak (the points summed, each times the seconds it accumulates ions; null: no peak or no factor)."
+          },
+          "height_ions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: apex height in ions."
+          },
+          "sn_ions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: the Poisson S/N of the peak on the floor of one ion at this factor."
+          },
+          "ions_per_cps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with ions on: the seconds one point accumulates ions, ions = cps x this (null: the file gave no factor)."
+          },
+          "ion_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "method",
+              "data",
+              null
+            ],
+            "description": "Only with ions on: where the factor comes from, the method values given or the data estimate 1 / ion quantum of the file."
+          },
+          "ion_scan_type": {
+            "type": "string",
+            "enum": [
+              "ems",
+              "epi",
+              "q1",
+              "sim",
+              "other"
+            ],
+            "description": "Only with ions on: the scan type the factor was worked out for (named, or read from the scans of the file)."
+          }
+        }
+      }
+    },
+    "log": {
+      "type": "object",
+      "description": "quant-targets-log/1: the log --log writes and the log port of the step.",
+      "required": [
+        "schema",
+        "params",
+        "files",
+        "choices",
+        "decisions",
+        "warnings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "quant-targets-log/1"
+        },
+        "params": {
+          "type": "object",
+          "required": [
+            "da",
+            "min_sn",
+            "min_points",
+            "min_shape",
+            "min_half",
+            "max_fwhm",
+            "max_asym",
+            "offset",
+            "blank_pattern",
+            "ms_level",
+            "smooth_half",
+            "valley"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "da": {
+              "type": "number"
+            },
+            "min_sn": {
+              "type": "number"
+            },
+            "min_points": {
+              "type": "integer"
+            },
+            "min_shape": {
+              "type": "number"
+            },
+            "min_half": {
+              "type": "integer",
+              "description": "Fewest scans in an unbroken run at or over half the height; 0 = gate off."
+            },
+            "max_fwhm": {
+              "type": "number",
+              "description": "Widest peak at half height, seconds; 0 = gate off."
+            },
+            "max_asym": {
+              "type": "number",
+              "description": "Largest asymmetry at 10 % of the height (larger of right/left and left/right, 1 = symmetric); 0 = gate off."
+            },
+            "offset": {
+              "type": "string"
+            },
+            "blank_pattern": {
+              "type": "string"
+            },
+            "ms_level": {
+              "type": "integer"
+            },
+            "smooth_half": {
+              "type": "integer"
+            },
+            "valley": {
+              "type": "number"
+            },
+            "rt_ref": {
+              "type": "string",
+              "description": "Only with rt_ref on: off, auto, ID or either with @RT."
+            },
+            "rt_span": {
+              "type": "number",
+              "description": "Only with rt_ref on: half-width added to the reference window, min."
+            },
+            "ions": {
+              "type": "boolean",
+              "description": "Only with ions on: always true."
+            },
+            "scan_type": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "ems",
+                "epi",
+                "q1",
+                "sim",
+                "other"
+              ],
+              "description": "Only with ions on: the scan type named, auto = read from the scans of each file."
+            },
+            "fill_ms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "dwell_ms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "scan_s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "step_da": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "mass_lo": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            },
+            "mass_hi": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Only with ions on: method value of the ion scale as given (null: not given)."
+            }
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "blank",
+              "offsets",
+              "detected",
+              "forced",
+              "detected_min"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "blank": {
+                "type": "boolean"
+              },
+              "detected": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Rows of this file without no_scans, no_peak, below_threshold, bad_shape."
+              },
+              "forced": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Rows of this file with a peak that missed a check (state forced): their evidence is in decisions."
+              },
+              "offsets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "polarity",
+                    "mz_offset_da",
+                    "reference",
+                    "evidence"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "polarity": {
+                      "enum": [
+                        "+",
+                        "-",
+                        "any"
+                      ]
+                    },
+                    "mz_offset_da": {
+                      "type": "number"
+                    },
+                    "reference": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The reference row measured (offset auto)."
+                    },
+                    "evidence": {
+                      "type": "object",
+                      "description": "The mzcal evidence of the offset (mode, ion, scans, apex, spread, S/N)."
+                    }
+                  }
+                }
+              },
+              "detected_min": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The weakest detected peaks of this file: the smallest S/N and the fewest scans at or over half height among its detected rows, each with the id of its target, so the user sees how close the accepted peaks are to the thresholds. null when the file has no detected row.",
+                "required": [
+                  "sn",
+                  "sn_id",
+                  "half_pts",
+                  "half_pts_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "sn": {
+                    "type": "number"
+                  },
+                  "sn_id": {
+                    "type": "string"
+                  },
+                  "half_pts": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "half_pts_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "rt_ref": {
+                "type": "object",
+                "description": "Only with rt_ref on: the evidence of the internal reference in this file.",
+                "required": [
+                  "reference",
+                  "expected_rt",
+                  "apex_rt",
+                  "sn",
+                  "search",
+                  "peaks_in_search",
+                  "runner_up",
+                  "shift_min",
+                  "status"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "reference": {
+                    "type": "string"
+                  },
+                  "expected_rt": {
+                    "type": "number"
+                  },
+                  "apex_rt": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "sn": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "search": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "RT window the apex was looked for in, min."
+                  },
+                  "peaks_in_search": {
+                    "type": "integer",
+                    "description": "How many peaks the search window holds (0 in a blank, which is not measured)."
+                  },
+                  "runner_up": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "The second tallest peak of the search window, null when there is none: a rival of at least half the height (and over min_sn) makes the status ambiguous.",
+                    "required": [
+                      "apex_rt",
+                      "height_ratio"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "apex_rt": {
+                        "type": "number"
+                      },
+                      "height_ratio": {
+                        "type": "number",
+                        "description": "Its height over the tallest peak."
+                      }
+                    }
+                  },
+                  "shift_min": {
+                    "type": "number",
+                    "description": "Applied to every window of the file; 0 for every status but ok."
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "edge",
+                      "ambiguous",
+                      "weak",
+                      "not_found",
+                      "blank"
+                    ],
+                    "description": "ok: applied. edge: the apex is on the border of the search window (a clipped peak). ambiguous: a second peak of at least half the height. weak: under the S/N, points or shape limits. not_found: no peak. blank: a blank file, not measured."
+                  }
+                }
+              },
+              "ion_scale": {
+                "type": "array",
+                "description": "Only with ions on: the factor of each polarity group of this file with its evidence and the log of its choice (the members of `raw xic --ions`).",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "polarity",
+                    "ion_scale",
+                    "ion_scale_choice"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "polarity": {
+                      "type": "string",
+                      "enum": [
+                        "+",
+                        "-",
+                        "any"
+                      ]
+                    },
+                    "ion_scale": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "ionscale::Factor: scan_type, ions_per_cps, cps_per_ion, source, field, data_ions_per_cps, ratio, agree, missing (null: no factor)."
+                    },
+                    "ion_scale_choice": {
+                      "type": "object",
+                      "description": "scan_type, scan_type_from and the evidence behind the factor."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "value",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "description": "The evidence of every row that is not detected: a peak that missed a check (state forced) lists every check with the value measured, its limit and whether it passed (limit null: a shape gate that is off, its value is shown only); a row with no peak (state absent) has the reason in flag (no_peak or no_scans) and no checks. A detected row is not listed: its numbers are in the table and the weakest ones of each file in files[].detected_min.",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "id",
+              "state",
+              "flag",
+              "checks"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "forced",
+                  "absent"
+                ]
+              },
+              "flag": {
+                "type": "string",
+                "description": "The flags of the row joined with ';' (below_threshold, bad_shape, edge, in_blank; no_peak or no_scans for an absent row)."
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "value",
+                    "limit",
+                    "op",
+                    "pass"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "enum": [
+                        "sn",
+                        "points",
+                        "shape",
+                        "half_pts",
+                        "fwhm_s",
+                        "asym"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "null: the trace gave no number (an asymmetry on a peak that does not come down inside its limits); such a check passes."
+                    },
+                    "limit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "null: a shape gate that is off (min_half, max_fwhm, max_asym = 0); the check is listed for its value and always passes."
+                    },
+                    "op": {
+                      "enum": [
+                        ">=",
+                        "<="
+                      ]
+                    },
+                    "pass": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "description": "Empty for an absent row."
+              }
+            }
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "hints": {
+      "type": "array",
+      "description": "Only in the CLI answer and only when the data point at a switch (the site has none): the note.quant.targets.* keys of the language files with their words and the text.",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "params",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "description": "Only with --sample: one entry per sample chosen of a file with several, in table order. `name` is the file name its rows carry (the label rule of features --sample: the sample name with the extension of its file, NAME (FILE #ID) when two names collide), `member` is FILE@ID, `label` how the name was made. The same words are on stderr (note.features.column*).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "member",
+          "sample_id",
+          "sample",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "member": {
+            "type": "string"
+          },
+          "sample_id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sample": {
+            "type": "string",
+            "description": "The sample name the file gives."
+          },
+          "label": {
+            "enum": [
+              "own",
+              "tie",
+              "numbered"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

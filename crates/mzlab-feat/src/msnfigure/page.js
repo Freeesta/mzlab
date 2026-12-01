@@ -29,7 +29,9 @@ const say = text => { $("status").textContent = text; };
 function applyZoom() {
   const svg = $("graph").querySelector("svg");
   if (svg) { svg.setAttribute("width", String(Math.round(Number(svg.viewBox.baseVal.width) * zoom))); svg.setAttribute("height", String(Math.round(Number(svg.viewBox.baseVal.height) * zoom))); }
-  $("z-reset").textContent = Math.round(zoom * 100) + " %";
+  const pct = Math.round(zoom * 100) + " %";
+  $("z-reset").textContent = pct;
+  $("z-reset").setAttribute("aria-label", "Reset zoom, " + pct);   // the name contains the text the button shows (WCAG 2.5.3)
 }
 
 function draw() {

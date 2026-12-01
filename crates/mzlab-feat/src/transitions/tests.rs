@@ -138,7 +138,7 @@ fn the_example_table_reads_and_its_isobaric_rows_share_a_group() {
 #[test]
 fn each_row_takes_its_peak_inside_its_window_and_says_why_it_has_none() {
     let text = channels_text(&params("peaks"), TABLE, &samples()).unwrap();
-    assert!(text.starts_with("sample,name,isomer_group,q1,q3,polarity,rt,rt_window,apex_rt,area,height,snr,fwhm_s,peak,baseline,below\n"));
+    assert!(text.starts_with("sample,name,isomer_group,q1,q3,polarity,rt,rt_window,apex_rt,area,height,snr,fwhm_s,peak,baseline,below,state\n"));
     assert_eq!(text.lines().count(), 1 + 2 * 7);
     for (sample, name, apex) in [
         ("s1.mzML", "isoA", 2.5),
@@ -162,6 +162,10 @@ fn each_row_takes_its_peak_inside_its_window_and_says_why_it_has_none() {
     assert_eq!(get(&line(&text, "s1.mzML", "wrongPol"), "peak"), "no_trace");
     assert_eq!(get(&line(&text, "s1.mzML", "srm"), "peak"), "no_trace");
     assert_eq!(get(&line(&text, "s1.mzML", "unknown"), "peak"), "no_rt");
+    // the value-state word beside every flag: a number is `detected`, a window without a peak `absent`, nothing measured `na`
+    assert_eq!(get(&line(&text, "s1.mzML", "isoA"), "state"), "detected");
+    assert_eq!(get(&line(&text, "s1.mzML", "wrongPol"), "state"), "na");
+    assert_eq!(get(&line(&text, "s1.mzML", "unknown"), "state"), "na");
     // the same bytes on every call
     assert_eq!(
         text,
@@ -178,6 +182,7 @@ fn a_window_without_a_peak_is_no_peak() {
         "no_peak",
         "{text}"
     );
+    assert_eq!(get(&line(&text, "s1.mzML", "flat"), "state"), "absent");
     let wide = channels_text(&params("table"), t, &samples()).unwrap();
     assert!(
         wide.lines().nth(1).unwrap().ends_with(",,,,,0,,,zero"),
@@ -227,6 +232,25 @@ fn the_rows_without_rt_get_the_peaks_of_their_channel_sorted_by_area() {
 }
 
 #[test]
+fn a_one_point_spike_does_not_hide_the_candidates_of_its_channel() {
+    let mut spiked = sim(1);
+    // a detector glitch above both isomers of 237.1, between the two peaks
+    spiked[0].y[150] += 1.0e6;
+    let s = vec![("s1.mzML".to_string(), spiked)];
+    let text = channels_text(&params("candidates"), TABLE, &s).unwrap();
+    let rts: Vec<f64> = text
+        .lines()
+        .skip(1)
+        .map(|l| l.split(',').nth(8).unwrap().parse().unwrap())
+        .collect();
+    assert_eq!(rts.len(), 2, "{text}");
+    assert!(
+        (rts[0] - 2.5).abs() < 0.03 && (rts[1] - 4.0).abs() < 0.03,
+        "{text}"
+    );
+}
+
+#[test]
 fn an_empty_table_or_files_without_channels_are_refused() {
     let e = channels_text(&params("peaks"), "name;q1\n", &samples()).unwrap_err();
     assert_eq!(e.key, "err.transitions.empty");
@@ -267,7 +291,7 @@ fn from_zero_the_area_is_the_trapezoid_of_the_trace_between_the_same_edges() {
         .lines()
         .next()
         .unwrap()
-        .ends_with(",peak,baseline,below"));
+        .ends_with(",peak,baseline,below,state"));
     let mut p = params("peaks");
     p.push(("baseline".into(), Value::Str("zero".into())));
     let zero = channels_text(&p, TABLE, &s).unwrap();
@@ -277,7 +301,7 @@ fn from_zero_the_area_is_the_trapezoid_of_the_trace_between_the_same_edges() {
         .lines()
         .next()
         .unwrap()
-        .ends_with(",peak,baseline,below"));
+        .ends_with(",peak,baseline,below,state"));
     let (e, z) = (
         line(&edges, "s1.mzML", "ionB"),
         line(&zero, "s1.mzML", "ionB"),

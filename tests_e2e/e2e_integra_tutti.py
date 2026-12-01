@@ -28,7 +28,7 @@ try:
         wait_for_js(pg, f"(()=>{{const p={M};return !!(p&&p._a&&p._a.sr&&p._a.sr.length>=1)}})()")
         pg.evaluate(f"{M}.ints=[]")
         def every_peak():
-            hd_click(pg, ".pnl.mrm [data-a=iall]", keep=True)
+            bar(pg, ".pnl.mrm", "iall", keep=True)
             pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.all')")).first.click()
             wait_for_js(pg, f"{M}.ints.length>0", timeout=30000)
             assert pg.evaluate(f"{M}._a.sr[0].name").endswith("triple")
@@ -57,12 +57,20 @@ try:
         step("each record is the engine's peak: same baseline, same area", same_area)
         pg.screenshot(path=str(HERE / "shots" / "integra_tutti.png"))
         def parity():
-            for pk, sets in (("{}", []), ("{lrSmooth:7,lrValley:20,lrSn:4,lrSplit:1}", ["lr_half=3", "lr_valley=20", "lr_sn=4", "lr_split=valley"])):
+            # the names of --set are the names of the output "params" (valley a fraction); the old dialog names stay as aliases and give the same bytes
+            new = ["half=3", "valley=0.2", "sn=4", "split=valley"]
+            old = ["lr_half=3", "lr_valley=20", "lr_sn=4", "lr_split=valley"]
+            def argv(sets):
+                return cli_argv("peak", "auto-lr", "-", *[a for x in sets for a in ((("--split", x.split("=")[1])) if x.endswith(("split=valley",)) else ("--set", x))])
+            for pk, sets in (("{}", []), ("{lrSmooth:7,lrValley:20,lrSn:4,lrSplit:1}", new)):
                 pg.evaluate(f"(async()=>{{const s={M}._a.sr[0];window.__csv=s.x.map((t,i)=>t+','+s.y[i]).join('\\n');window.__lr=await QUALITA.lrAuto(s.x,s.y,0,1e9,INTTUTTI.engineParams({{...PK,...{pk}}}))}})()")
                 wait_for_js(pg, "typeof window.__lr==='string'")
                 site, csv = pg.evaluate("window.__lr"), pg.evaluate("window.__csv")
-                out = subprocess.run(cli_argv("peak", "auto-lr", "-", *[a for x in sets for a in ((("--split", x.split("=")[1])) if x.startswith("lr_split=") else ("--set", x))]), input=csv, capture_output=True, text=True, cwd=ROOT, check=True).stdout
+                out = subprocess.run(argv(sets), input=csv, capture_output=True, text=True, cwd=ROOT, check=True).stdout
                 assert out == site + "\n", (out[:300], site[:300])
+                if sets:
+                    legacy = subprocess.run(argv(old), input=csv, capture_output=True, text=True, cwd=ROOT, check=True)
+                    assert legacy.stdout == out and "lr_sn is the old name of sn" in legacy.stderr, (legacy.stdout[:200], legacy.stderr[:200])
                 assert json.loads(site)["params"]["split"] == ("valley" if sets else "drop") and len(json.loads(site)["peaks"]) == 3
                 pg.evaluate("window.__lr=null")
         step("the page engine and mzlab-cli peak auto-lr give the same bytes", parity)
@@ -74,7 +82,7 @@ try:
             assert pg.evaluate(f"{M}.ints.length") == n                                     # a second run adds nothing over the peaks already there
         step("one undo removes all of them; a second run adds no overlapping window", undo_again)
         def dialog():
-            hd_click(pg, ".pnl.mrm [data-a=iall]", keep=True)        # a narrow header moves it into «⋯»
+            bar(pg, ".pnl.mrm", "iall", keep=True)        # a narrow header moves it into «⋯»
             pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.params')")).first.click()
             pg.wait_for_selector("#bigdlg [data-pk=lrSmooth]")
             box = pg.evaluate("(()=>{const r=document.querySelector('#bigdlg').getBoundingClientRect();return [r.bottom,innerHeight]})()")

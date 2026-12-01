@@ -20,14 +20,25 @@ const JSON_FLAG: &[&str] = &[
     "flow verify",
     "flow command",
     "flow steps",
+    "flow defaults",
+    "flow tables",
     "table compare",
+    "table pair",
+    "quant targets",
+    "quant union",
+    "estimate",
     "commands",
     "file validate",
     "file convert",
     "file pair",
+    "file pack",
+    "file unpack",
+    "file check-pack",
     "file list",
     "ion elements",
     "mol draw",
+    "mol parent",
+    "mol biot",
     "peak table",
     "msn lib export",
     "db normative build",
@@ -36,6 +47,9 @@ const JSON_FLAG: &[&str] = &[
 
 /// Commands whose stdout is JSON anyway: `--json` changes nothing, except that a failure is an `error/1` as well.
 const JSON_DEFAULT: &[&str] = &[
+    "file method",
+    "table row",
+    "table slots",
     "flow report",
     "flow record",
     "msn lib add",
@@ -58,16 +72,23 @@ const JSON_DEFAULT: &[&str] = &[
     "mol link",
     "mol cut",
     "mol mech",
+    "mol find",
     "mol search",
     "file channels",
     "file items",
     "file info",
     "file index",
+    "raw info",
+    "raw cache",
+    "raw xic",
+    "raw scan",
+    "raw isotopes",
     "file inventory",
     "trace chrom",
     "trace xic",
     "spectrum get",
     "spectrum list",
+    "spectrum compare",
     "file verify",
     "spectrum dda-window",
     "ion pattern",
@@ -78,6 +99,7 @@ const JSON_DEFAULT: &[&str] = &[
     "peak edges",
     "peak auto",
     "peak auto-lr",
+    "peak noise",
     "peak area",
     "peak window",
     "schema",
@@ -283,7 +305,8 @@ integrity; 4 input missing or unreadable; 5 selector not found (sample, channel,
 const HEAD: &str = "mzlab-cli features: the feature table of one or more LC-MS files as CSV, from the engine of the mzLab app.";
 const TAIL: &str = "  FILE...            mzML, or any single file the app reads (.raw, mzXML, .cdf, ...); several files form one series, in the order given
   --sample LIST      of a file with several samples (.wiff) only these, by id: 1,3,5 or 2-4, each one a member of the series (the others are
-                     not read; an id the file does not have: exit 5); without it the first sample of such a file
+                     not read; an id the file does not have: exit 5); without it the first sample of such a file. A column is the sample name plus
+                     the file's extension (NAME.wiff); two equal names become NAME (FILESTEM #ID).wiff; stderr logs every column
   --centroid MODE    unit resolution: auto (default) centroids a file that is mostly profile scans before detecting, on does it for every such file, off
                      detects the profile points as they are; high-resolution files are never centroided here
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the
@@ -293,8 +316,15 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
   --dry-run          print features-plan/1 (members, unit/profile/centroid decision of each, recipe) and write nothing
   --out PATH         a .csv file, or a folder (then features.csv is written in it); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
-  --params FILE.json the numbers of the panel Pipeline: {\"polarity\", \"mode\", \"floor\", \"min_height\", \"min_points\", \"ppm\", \"rt_tol\", \"fill\"}
-  --help             this text";
+  --params FILE.json the numbers of the panel Pipeline: {\"polarity\", \"mode\", \"floor\", \"min_height\", \"min_points\", \"ppm\", \"rt_tol\", \"fill\", \"dedup_overlap\", \"preset\"}
+  --help             this text
+
+one peak split in two rows (a shoulder, a broad top)? unit resolution merges them when their peaks overlap by 0.5 of the narrower one; each merge is in the --report
+(merged: rule, overlap, r, heights) and rows left close are in near. To change it: {\"dedup_overlap\": 0.3} in --params (0 = no overlap merge, as before);
+in a Flow plan --set gapfill1.dedup_overlap=0.3
+
+low-mass products lost or one ion in two rows at nominal resolution (triple quadrupole, QTRAP)? {\"preset\": \"nominal\"} in --params lowers the floor and the minimum height and widens the
+merge of the two grids; the --report names the profile it ran with and its numbers (choices: profile). In a Flow plan --set detect.preset=nominal; `flow defaults features.detect` lists every value";
 
 /// `mzlab-cli`, `--help`/`-h` and `--version`/`-V`: the answers that name no command.
 pub(crate) fn top_level(args: &[String]) -> Option<Outcome> {
@@ -342,7 +372,7 @@ pub(crate) fn help() -> Outcome {
 pub(crate) fn features_help() -> Outcome {
     let line = entries()
         .find(|e| e.name == "features")
-        .map_or("", |e| e.help);
+        .map_or("", |e| e.help.split("   ").next().unwrap_or(e.help));
     let text = format!(
         "{HEAD}\n\nusage: {line}\n\n{TAIL}\n\n{}\n",
         crate::citation::reminder()

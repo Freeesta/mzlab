@@ -1,10 +1,11 @@
 //! Which atoms and double bonds of a record can carry stereo: `stereo_sites` lists them and `with_stereo_sites` turns a record into
 //! "defined where written, `unknown` where it could be, nothing elsewhere". A site needs a chemically fit atom or bond and substituents
 //! that differ; substituents that only differ through stereo elsewhere (ring cis/trans, pseudo-asymmetric centres) are settled by trying
-//! to flip the element in records whose other sites are given values and comparing canonical forms.
+//! to flip the element in records whose other sites are given values and comparing canonical forms, each piece alone (pieces are independent).
 
 use crate::model::{Cfg, Mol, Parity, Status, Stereo, StereoGroup};
 use crate::sortm::SortM;
+use std::cell::Cell;
 
 /// Number of random assignments of the other sites tried before a site is declared not stereogenic.
 const TRIES: usize = 64;
@@ -16,16 +17,80 @@ const LONE_PAIR: usize = 1;
 impl Mol {
     /// The sites of the molecule, tetrahedral centres first, then double bonds, each in ascending order. Whatever stereo the record carries is ignored.
     pub fn stereo_sites(&self) -> Vec<Site> {
+        self.stereo_sites_counted().0
+    }
+
+    /// The sites and the canonicalisation work their flip tests took. Stereo of different pieces is independent (a flip changes the
+    /// multiset of pieces only if it changes its own piece), so each piece is tested alone: equal pieces add up instead of multiplying.
+    pub(crate) fn stereo_sites_counted(&self) -> (Vec<Site>, u64) {
+        self.sites_tested(None, u64::MAX).unwrap_or_default()
+    }
+
+    /// Which of `wanted` are sites, ascending: what `stereo_sites` keeps of them, testing no other candidate (the other candidates of a
+    /// piece still take values in each test). Fails when the flip tests of one piece pass `limit` work units, with what that piece holds.
+    pub fn stereo_sites_among(&self, wanted: &[Site], limit: u64) -> Result<Vec<Site>, SitesOver> {
+        self.sites_tested(Some(wanted), limit).map(|r| r.0)
+    }
+
+    fn sites_tested(
+        &self,
+        wanted: Option<&[Site]>,
+        limit: u64,
+    ) -> Result<(Vec<Site>, u64), SitesOver> {
         let base = self.stripped();
         let cands = base.candidates();
+        let work = Cell::new(0u64);
+        let (piece, count) = base.piece_labels();
         let mut out = Vec::new();
-        for (i, c) in cands.iter().enumerate() {
-            if c.sure || base.flips(&cands, i) {
-                out.push(c.site);
+        // plain loops: iterator adapters cost the `.wasm` more
+        for k in 0..count {
+            // a single piece, or one that cannot be cut out, is tested in the whole record with its own numbering
+            let one = (count > 1).then(|| base.only_piece(&piece, k)).flatten();
+            // atoms of a cut-out piece keep their relative order, so a local index is the rank among the piece's atoms
+            let mut local = vec![0u32; piece.len()];
+            let mut size = 0;
+            for a in 0..piece.len() {
+                if piece[a] == k {
+                    local[a] = if one.is_some() { size } else { a as u32 };
+                    size += 1;
+                }
+            }
+            let (mut mine, mut sites) = (Vec::new(), Vec::new());
+            for c in &cands {
+                let (first, s) = match c.site {
+                    Site::Tetra(a) => (a, Site::Tetra(local[a as usize])),
+                    Site::Db(a, b) => (a, Site::Db(local[a as usize], local[b as usize])),
+                };
+                if piece[first as usize] == k {
+                    mine.push(c);
+                    sites.push(s);
+                }
+            }
+            let m = one.as_ref().unwrap_or(&base);
+            let start = work.get();
+            let stop = start.saturating_add(limit);
+            for (i, c) in mine.iter().enumerate() {
+                if wanted.is_some_and(|w| !w.contains(&c.site)) {
+                    continue;
+                }
+                let site = c.sure || {
+                    let Some(f) = m.flips_within(&sites, i, &work, stop) else {
+                        return Err(SitesOver {
+                            atoms: size as usize,
+                            sites: mine.len(),
+                            work: work.get() - start,
+                            first: piece.iter().position(|&p| p == k).unwrap_or(0) as u32,
+                        });
+                    };
+                    f
+                };
+                if site {
+                    out.push(c.site);
+                }
             }
         }
         out.sortm();
-        out
+        Ok((out, work.get()))
     }
 
     /// The record with stereo only on its sites: a written element is kept, a site without one becomes `unknown`, any other element is dropped
@@ -129,8 +194,8 @@ impl Mol {
         out
     }
 
-    /// Whether flipping candidate `i` changes the molecule for some values of the other candidates.
-    fn flips(&self, cands: &[Cand], i: usize) -> bool {
+    /// Whether flipping candidate `i` changes the molecule for some values of the other candidates; `None` once `work` would pass `stop`.
+    fn flips_within(&self, cands: &[Site], i: usize, work: &Cell<u64>, stop: u64) -> Option<bool> {
         let others: Vec<usize> = (0..cands.len()).filter(|&j| j != i).collect();
         let mut state = 0x9E37_79B9_7F4A_7C15u64;
         let total = if others.len() <= 5 {
@@ -155,16 +220,23 @@ impl Mol {
                 let mut v: Vec<(Site, bool)> = others
                     .iter()
                     .zip(&bits)
-                    .map(|(&j, &b)| (cands[j].site, b))
+                    .map(|(&j, &b)| (cands[j], b))
                     .collect();
-                v.push((cands[i].site, flip));
-                self.with_values(&v).canonical().core_json()
+                v.push((cands[i], flip));
+                let done = self
+                    .with_values(&v)
+                    .canonical_within(stop.saturating_sub(work.get()));
+                let w = match &done {
+                    Ok((_, w)) | Err(w) => *w,
+                };
+                work.set(work.get().saturating_add(w));
+                done.ok().map(|(m, _)| m.core_json())
             };
-            if given(true) != given(false) {
-                return true;
+            if given(true)? != given(false)? {
+                return Some(true);
             }
         }
-        false
+        Some(false)
     }
 
     /// The record with every given site defined; `true` = clockwise / cis.
@@ -401,6 +473,15 @@ struct Cand {
     sure: bool,
 }
 
+/// The piece whose flip tests passed the limit of `stereo_sites_among`: its atoms, candidate sites, work done and first atom (record index).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SitesOver {
+    pub atoms: usize,
+    pub sites: usize,
+    pub work: u64,
+    pub first: u32,
+}
+
 /// A place in a record where stereo can exist.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Site {
@@ -409,3 +490,7 @@ pub enum Site {
     /// Double bond `a`-`b` with `a < b`.
     Db(u32, u32),
 }
+
+#[cfg(test)]
+#[path = "sites_tests.rs"]
+mod tests;
