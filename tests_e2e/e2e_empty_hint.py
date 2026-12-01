@@ -230,6 +230,8 @@ try:
 
         def xic_off():
             # the button is not on screen (a shut or collapsed toolbar): the line says what to do in words, no arrow
+            # (the click of the previous step scrolled the page to reach the prompt: back to the top, where the toolbar is on screen)
+            pg.evaluate("document.scrollingElement.scrollTop = 0"); frames(pg, 3)
             pg.evaluate("document.querySelector('#np-xic').style.display = 'none'"); frames(pg, 6)
             s = out(pg, X, "#np-xic", "xic, button hidden", arrow=False); need(s["text"].startswith("Add an XIC with the"), s)
             pg.evaluate("document.querySelector('#np-xic').style.display = ''"); frames(pg, 6); out(pg, X, "#np-xic", "xic, button back")

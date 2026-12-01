@@ -100,7 +100,7 @@ fn the_row_and_its_traces_are_the_bytes_of_the_engine() {
         mzlab_core::idxread::Index::open(f.clone(), f.len() as u64)
     };
     let traces =
-        core::row_traces_json(&mut Slice(&c.table), size, &c.samples, id, 5.0, idx).unwrap();
+        core::row_traces_json(&mut Slice(&c.table), size, &c.samples, id, 0.0, idx).unwrap();
     assert!(traces.starts_with("{\"schema\":\"row_traces/2\""));
     let args = a(&[
         &p(&c, "t.mzfeat"),
@@ -276,7 +276,7 @@ fn a_set_is_the_bytes_of_the_engine_and_each_line_is_a_row_traces() {
         c.table.len() as u64,
         &c.samples,
         &[id],
-        5.0,
+        0.0,
         idx_of(&c),
     )
     .unwrap();
@@ -287,7 +287,7 @@ fn a_set_is_the_bytes_of_the_engine_and_each_line_is_a_row_traces() {
         "{head}"
     );
     assert!(
-        head.ends_with(&format!(",\"ppm\":5,\"rows\":1,\"ids\":[{id}]}}")),
+        head.ends_with(&format!(",\"ppm\":-0.35,\"rows\":1,\"ids\":[{id}]}}")),
         "{head}"
     );
     let (_, both, _) = run(&a(&[

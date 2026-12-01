@@ -1,44 +1,42 @@
 # Roadmap queue (CODA)
 
-The queue of ready-to-run roadmap tasks. The coordinator never has to remember what to open next: every row has a ready prompt file.
+The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 
 ## How it works
 1. One row is one task; the table below is in launch order, by impact: correctness, lost data, discoverability, the rest, follow-ups, the `raw` commands.
-2. A row is launched by opening a chat titled `DEV <ID>` whose prompt is `Read docs/coda/prompt/<id>.md and do it` (so a forgotten coordinator loses nothing).
-3. A row whose chat or PR is open is skipped. A task already implemented on main is a discoverability row (`FIND-*`), never dropped: the task is to find why the feature was not reached and fix that. The coordinator checks open chats and PRs; this file holds no running state, so it never needs a push to `main`.
-4. At most the owner's global chat cap of worker chats is open at once, mzDraw included (the coordinator holds the current number); Sonnet only. Chats started with an inline prompt have no row; the PR of each is named below as `chat:<ID>`.
-5. A row whose `needs first` names ids is launched only after those rows are gone (merged); `chat:<ID>` is a running chat with no row: wait for its PR to merge (its PR deletes the token); `-` means it can start now.
+2. A row is launched by opening a chat titled `DEV <ID>` whose prompt is `Read docs/coda/prompt/<id>.md and do it`.
+3. A row whose chat or PR is open is skipped. A task already implemented on main is a discoverability row (`FIND-*`), never dropped: find why the feature was not reached and fix that. The coordinator checks open chats and PRs; this file holds no running state.
+4. At most the owner's global chat cap of worker chats is open at once, mzDraw included; Sonnet only.
+5. A row whose `needs first` names ids is launched only after those rows are gone (merged); `chat:<ID>` is a chat started with an inline prompt, with no row (its PR deletes the token); `-` means it can start now.
 6. A row with `needs owner decision: <what>` is not launched by the coordinator; the owner answers first.
-7. A chat's PR deletes its row and `docs/coda/prompt/<id>.md`, deletes its id from the `needs first` cell of other rows, and adds one row plus one prompt per follow-up named in its PR body. The queue is therefore always current at merge.
+7. A chat's PR deletes its row and `docs/coda/prompt/<id>.md`, deletes its id from the `needs first` cell of other rows, and adds one row plus one prompt per follow-up named in its PR body.
 8. If the task turns out blocked or obsolete, the PR says so and still removes the row.
-9. Every prompt starts with `Read docs/coda/BRIEF.md.` (the shared rules) and is at most 3,500 B; ids are upper case words joined by hyphens, at most 24 characters.
-10. `python3 tools/controlla_coda.py` checks all of this (it also runs inside `python3 tools/controlla.py`).
+9. Every prompt starts with `Read docs/coda/BRIEF.md.` and is at most 3,500 B; ids are upper case words joined by hyphens, at most 24 characters.
+10. `python3 tools/controlla_coda.py` checks all of this.
 
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
+| FLOW-RUN-LOCK | `docs/coda/prompt/FLOW-RUN-LOCK.md` | - | S1: two `flow run` on one `--out` end with exit 0 and a wrong table |
+| PEAK-TABLE-WINDOWS | `docs/coda/prompt/PEAK-TABLE-WINDOWS.md` | - | S1: `peak table --windows W --columns` drops every row, exit 0 |
 | EDGES-ANCHORS-ENGINE | `docs/coda/prompt/EDGES-ANCHORS-ENGINE.md` | - | follow-up of the `edges` area: `integ()` on an HR `base` and the `edge3` that places handles are still JavaScript arithmetic |
-| KMD-SERIES-MULTIPLE | `docs/coda/prompt/KMD-SERIES-MULTIPLE.md` | - | audit C, S1: a Kendrick series rounds any spacing to "1 unit" (a +NO ladder is a perfect CF2 series) |
-| LIB-JS-FALLBACK | `docs/coda/prompt/LIB-JS-FALLBACK.md` | needs owner decision: remove the JavaScript library engine or make it equal to Rust | audit C, S1: the JavaScript library search scores differently from Rust |
 | E2E-SKIP-COUNTS-GREEN | `docs/coda/prompt/E2E-SKIP-COUNTS-GREEN.md` | - | audit C: `verifica.py` counts an e2e script that prints SKIP as passed (49 scripts) |
 | PYTEST-WASM-SKIP-CI | `docs/coda/prompt/PYTEST-WASM-SKIP-CI.md` | - | audit C: 38 pytest wasm legs skip in CI when a tool or build is missing |
-| CI-FILTER-HOLES | `docs/coda/prompt/CI-FILTER-HOLES.md` | - | audit C: `rust-ok` and `sito` go green without running on embedded files and `tests/golden` |
 | TEST-NEVER-RUN | `docs/coda/prompt/TEST-NEVER-RUN.md` | - | audit C: the RDKit site reference and the openpyxl check never run in CI |
 | GOLDEN-CHECK-LENGTHS | `docs/coda/prompt/GOLDEN-CHECK-LENGTHS.md` | - | audit C: `golden.py --verify` pairs lists with `zip` and misses lost traces |
 | PAGES-GATE-NO-RUN | `docs/coda/prompt/PAGES-GATE-NO-RUN.md` | - | audit C: the deploy gate closed on a green commit ("no push run") |
 | AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
-| NUMPRESS-PARAM-GROUPS | `docs/coda/prompt/NUMPRESS-PARAM-GROUPS.md` | - | S1: a numpress mzML loses MS level, polarity and precision that live in a param group |
+| FORMULA-MS1-WIRING | `docs/coda/prompt/FORMULA-MS1-WIRING.md` | - | S2: `formula.ms1` fails on the `.mzfeat` and `.mzidx` of its own plan |
+| PEAK-AREA-DEFS | `docs/coda/prompt/PEAK-AREA-DEFS.md` | - | S2: one window, two `area` and S/N from `peak auto-lr` and `peak table` |
+| CLI-ERROR-NEXT-STEP | `docs/coda/prompt/CLI-ERROR-NEXT-STEP.md` | - | S2: five errors name the wrong cause or no next step |
+| AUDIT-CLI-LOW | `docs/coda/prompt/AUDIT-CLI-LOW.md` | - | CLI audit: queue the 13 parked S3 and S4 findings when the file has room |
 | MZML-DAD-TERMS | `docs/coda/prompt/MZML-DAD-TERMS.md` | - | S1: the optical rows and the trace unit of an mzML still search `accession="..."` in the raw text (param groups, single quotes) |
 | AGILENT-CAL-ORDINAL | `docs/coda/prompt/AGILENT-CAL-ORDINAL.md` | - | S1: Agilent Q-TOF, every scan after a dropped record takes the mass calibration of the scan before |
 | SPECTRUM-CELL-MZ | `docs/coda/prompt/SPECTRUM-CELL-MZ.md` | - | S1: a spectrum cell with zero or negative summed intensity comes back at m/z 0 or 1e27 (engine; drop if AUDIT-A has it) |
-| APP-STORE-WRITES | `docs/coda/prompt/APP-STORE-WRITES.md` | - | S1: the app drops write errors of `kv.json` and `molecules.json` and overwrites a damaged file |
 | CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
 | WATERS-IDX-AMBIGUOUS | `docs/coda/prompt/WATERS-IDX-AMBIGUOUS.md` | - | S1: Waters, an unknown mark byte with a row count multiple of 15 reads a whole function as 0 scans |
-| STATS-ZERO-VARIANCE | `docs/coda/prompt/STATS-ZERO-VARIANCE.md` | - | AUDIT-A S1: `table.stats` gives p = 0.015 (Welch 5 vs 10) or F = 72 (ANOVA) to a row absent in every file: variance of equal values is 1e-30, not 0 |
-| IONNET-CHARGE2 | `docs/coda/prompt/IONNET-CHARGE2.md` | - | AUDIT-A S1: `features.group` reads 507 of 1000 synthetic z = 2 envelopes as charge 1, 2, 1 (charge decided per pair, not per envelope) |
 | NORM-UNSCALED-CELLS | `docs/coda/prompt/NORM-UNSCALED-CELLS.md` | - | AUDIT-A S1: a file with no normalisation factor (blank without the internal standard) is written as area 0 and read as a clean blank |
-| PEAK1D-SPIKE-SPAN | `docs/coda/prompt/PEAK1D-SPIKE-SPAN.md` | - | AUDIT-A S1: one spike makes `peak1d::peaks` drop the real peaks of the trace (`chrom.transitions`, DAD peaks) |
-| ROW-TRACES-AXIS | `docs/coda/prompt/ROW-TRACES-AXIS.md` | - | AUDIT-A S1: `table row --traces` uses 5 ppm on a unit-resolution table (empty XIC) and always the positive scans |
+| ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-FILE-ESTIMATES | `docs/coda/prompt/PROV-FILE-ESTIMATES.md` | - | AUDIT-A S1: `prov/1` records the estimated floor and mass defect of the first file only; the other files used their own |
 | MZML-TAG-WHITESPACE | `docs/coda/prompt/MZML-TAG-WHITESPACE.md` | - | S2: a valid mzML with a newline after `<spectrum` is refused; uncapped index-list read |
 | READER-CRAFTED-INPUT | `docs/coda/prompt/READER-CRAFTED-INPUT.md` | - | S2: four panics (Waters, Bruker, mzML, numpress) and an Agilent xsd hang on cut or crafted files; seeds |
@@ -128,6 +126,11 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test needs Federico's Mac (and a Firefox install) | try the closable browser notice in real Safari and Firefox, not only Chromium with `?cap-off=` |
 | MENU-LABELS-LEFTOVERS | `docs/coda/prompt/MENU-LABELS-LEFTOVERS.md` | - | short wording (no articles) for aria names of menu entries, dialog and side-panel button labels, and help text that quotes an old entry name |
 | TIP-SINGLE-FILE-LEGEND | `docs/coda/prompt/TIP-SINGLE-FILE-LEGEND.md` | needs owner decision: whether a single-file session drops the file name from the legends and other readouts too | the chromatogram hover box drops the file name with one file loaded; the legend chips, the XIC lens and the peak label box still repeat it |
+| UI-MORE-REMOVE | `docs/coda/prompt/UI-MORE-REMOVE.md` | - | remove the app-bar "More" menu; Search lists what is not in the bar |
+| UI-XIC-ONE-ENTRY | `docs/coda/prompt/UI-XIC-ONE-ENTRY.md` | needs owner decision: X1 (panel bar owns XIC) or X2 (top row keeps it) | one XIC entry; hint, tour and Search follow |
+| UI-HIDE-IDLE | `docs/coda/prompt/UI-HIDE-IDLE.md` | - | hide bar and header controls that can do nothing with one file |
+| UI-NAMES | `docs/coda/prompt/UI-NAMES.md` | - | one name per thing in bars and headers |
+| AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | needs owner decision: which parked item, one at a time | packages 5-12 of `docs/studies/UI_MENUS_STUDY.md` |
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
 | NIGHT-WINDOWS-PYTEST | `docs/coda/prompt/NIGHT-WINDOWS-PYTEST.md` | - | six pytest tests red on the Windows runner of the nightly (`test_cli_prebuilt` x3, `test_controlla_coda`, `test_parita_pack`, `test_parent_wasm`), also red on main: fix the cause, same assertions |
 | NIGHT-FF-WEBKIT-E2E | `docs/coda/prompt/NIGHT-FF-WEBKIT-E2E.md` | - | nightly Firefox `e2e_a11y_dati` (snap button contrast in forced colours) and WebKit `e2e_safari_ipad` (tap outside finds no empty point), also red on main |
@@ -137,3 +140,7 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | PHONE-TRACES-SITE | `docs/coda/prompt/PHONE-TRACES-SITE.md` | - | the page writes the `.mztraces` of a table beside it in OPFS (the wasm route `table_row_traces_set` exists, no page plumbing or button yet), so a phone gets charts without the CLI |
 | TRACES-SET-DRYRUN | `docs/coda/prompt/TRACES-SET-DRYRUN.md` | - | `table row --id LIST or all --traces --dry-run`: the ids, the files and the size of the `.mztraces`, once the compact catalog has bytes to spare |
 | CLI-OTHER-OUT-FLAGS | `docs/coda/prompt/CLI-OTHER-OUT-FLAGS.md` | - | the output flags other than `--out` (`--report`, `--notes`, `--emit-set`, `--full`) can still overwrite an input |
+| APP-FILES-JSON-DAMAGED | `docs/coda/prompt/APP-FILES-JSON-DAMAGED.md` | - | S1: `files.json` of the app is read as empty when unparsable and the next save replaces it; list, remove and the resets drop their write errors |
+| APP-STORE-NOTICE-SHOWN | `docs/coda/prompt/APP-STORE-NOTICE-SHOWN.md` | - | S2: the page swallows the error of `lr_kv_get` at start, so a damaged `kv.json` set aside by the app is never shown to the user |
+| MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |
+| E2E-IMPAGINAZIONE-FLAKE | `docs/coda/prompt/E2E-IMPAGINAZIONE-FLAKE.md` | - | `e2e_impaginazione` fails now and then in CI and passes in others (runs in its prompt): show the failure, reproduce it, fix the cause |
