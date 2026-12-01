@@ -126,8 +126,9 @@ function sync(/** @type {Bag} */ p) {
       const b = old.shift() || button(p), first = e === lo(it), [t, px, py] = first ? L : H; b._it = it; b._e = e; b._s = s; b.dataset.e = first ? "0" : "1"; p._ep.push(b);
       const x = p.cv.offsetLeft + px + (first ? -d : d), y = p.cv.offsetTop + py;
       const out = px < M.l - 2 || px > a.W - M.r + 2 || py < M.t - 2 || py > a.H - M.b + 2;
+      // 23.9, not 24: the spread above puts the two ends of a narrow window exactly 24 px apart, and float noise must not hide the second one
       const held = b.classList.contains("on") || document.activeElement === b;
-      b.hidden = out || (!held && pts.some(q => Math.abs(q[0] - x) < 24 && Math.abs(q[1] - y) < 24));
+      b.hidden = out || (!held && pts.some(q => Math.abs(q[0] - x) < 23.9 && Math.abs(q[1] - y) < 23.9));
       if (!b.hidden) pts.push([x, y]);
       b.style.left = x + "px"; b.style.top = y + "px";
       const v = label(it, e, t, baseY(s, it, t)); b.setAttribute("aria-label", v); b.title = v;
