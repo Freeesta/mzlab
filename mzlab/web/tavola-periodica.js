@@ -101,7 +101,7 @@ ${classCss}
           `<span class="pt-t"><span>${e.z}</span>${mark ? `<i class="pt-m" data-m="${mark}" aria-hidden="true"></i>` : ""}</span> <b>${e.symbol}</b> <small>${shown}</small></button>`;   // the spaces keep the words apart for axe (Label in Name); a flex container ignores them
       }).join("");
       const keys = classes.map(c => `<button type="button" class="pt-key" data-k="${c.key}" aria-pressed="false" title="${EH(t("tbl.pt.tip.class"))}"><span class="pt-sw" data-k="${c.key}" aria-hidden="true"></span>${EH(c.name)}</button>`).join("");
-      const legend = `<div class="pt-leg" role="group" aria-label="${EH(t("tbl.pt.legend"))}">${keys}<span>${t("tbl.pt.key.use")}</span><span>${t("tbl.pt.key.mark")}</span><span title="${EH(t("tbl.pt.tip.one"))}">1 ${t("tbl.pt.key.one")}</span><span title="${EH(t("tbl.pt.tip.m2"))}">+2 ${t("tbl.pt.key.m2")}</span></div>`;
+      const legend = `<div class="pt-leg" role="group" aria-label="${EH(t("tbl.pt.legend"))}">${keys}</div>`;
       // Data sources (kept here, not shown in the page): see crates/mzlab-core/src/periodic.rs. Hovering or focusing an element shows its card
       // (click or Enter pins it); the elements of the formulas are boxed with the accent colour.
       return `${legend}<div class="pt" role="group" aria-label="${EH(t("icon.pt"))}">${cells}<div class="pt-info" id="pt-info" tabindex="0" role="region" aria-label="${EH(t("tbl.pt.info"))}" aria-live="polite">${info(EL.C)}</div></div>`;
