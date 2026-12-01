@@ -89,7 +89,7 @@ try:
             need(len(log) >= 12 and any("min" in l for l in log) and any(s in l for s in SAMPLES for l in log), log)
         step("the live status says every number the engine used; the log lists the peaks per file", status)
         def labels():
-            lb = pg.evaluate("E.panels.find(q => q.type === 'mrm' && q._a)._a.lbls.filter(l => l.int).map(l => l.text)")
+            lb = pg.evaluate("(async () => { const p = E.panels.find(q => q.type === 'mrm' && q._a), o = []; for (const i of p.ints) { p.isel = i.id; await draw(p); o.push(...p._a.lbls.filter(l => l.int && l.int.id === i.id).map(l => l.text)); } p.isel = null; await draw(p); return o; })()")      # overlaid: one integration is labelled at a time (the selected one)
             need(len(lb) == len(pg.evaluate(ROWS)) and all(l.startswith("A = ") or "=" in l for l in lb), lb)
         step("every peak has its area label (the usual ones)", labels)
         def parity():

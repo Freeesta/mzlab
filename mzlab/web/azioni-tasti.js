@@ -10,12 +10,14 @@
   const T = (k, v) => I18N.t(k, v);
   /** @param {any} o */
   const reg = o => AZIONI.register({ menu: false, ...o });
-  // the same actions that the right-click menu offers, now with a key (X, Enter): the menu keeps them, the key is a field of their registration
+  // actions of the right-click menu that also have a key (a field of their registration)
   const V = ["chrom", "xic", "mrm"];
-  // integration at the cursor: the automatic one, as the entry «Integrate automatically» of the menu
+  // integration at the cursor: «Integrate automatically»; Shift+I: «Integrate all channels at RT» (never forced)
   reg({ id: "chrom.intAuto", group: "tools", order: 1, views: V, iconKey: "area", shortcut: { key: "i", where: "chart", label: "scorc.integra" },
     name: () => T("scorc.integra"), tip: () => T("scorc.integra.tip"), available: (/** @type {any} */ c) => typeof autoInt === "function" && typeof intTargets === "function" && !!c.p._a,
     run: (/** @type {any} */ c) => { if (guardInt(c.p)) intClick(c.p, c.x, c.py); } });
+  reg({ id: "chrom.intAtRt", group: "tools", views: V, iconKey: "area", shortcut: { key: "i", shift: true, where: "chart", label: "int.menu.atrt" }, name: () => T("int.menu.atrt"),
+    available: (/** @type {any} */ c) => !!c.p._a?.sr?.[1], run: (/** @type {any} */ c) => guardInt(c.p) && ICK("atRt", c.p, c.x) });
   // measure from the highest visible peak (like «Measure from peak» of the menu)
   reg({ id: "spec.measureKey", group: "tools", views: ["spec"], iconKey: "measure", shortcut: { key: "r", where: "chart", label: "scorc.misura" },
     name: () => T("scorc.misura"), tip: () => T("scorc.misura.tip"), available: (/** @type {any} */ c) => c.has && typeof measSet === "function", run: (/** @type {any} */ c) => measSet(c.p, c.m) });
