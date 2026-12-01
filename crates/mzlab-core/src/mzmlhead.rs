@@ -12,7 +12,7 @@ mod tags;
 mod windows;
 
 use params::{names, with_texts};
-use tags::find_tag;
+pub(crate) use tags::find_tag;
 
 /// Values an array may inflate to at least (see `decode`).
 const MIN_VALUES: usize = 8 << 20;

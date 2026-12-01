@@ -34,6 +34,24 @@ impl<R: ReadAt> Source<'_, R> {
     }
 }
 
+/// Start of the next element named `tag` (`b"<spectrum"`): the name must be followed by XML white space, so `<spectrumList` does not count.
+pub(super) fn find_tag(h: &[u8], tag: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    while let Some(p) = find(h.get(at..)?, tag) {
+        let p = at + p;
+        if h.get(p + tag.len()).is_some_and(|c| matches!(c, b' ' | b'\t' | b'\r' | b'\n')) {
+            return Some(p);
+        }
+        at = p + 1;
+    }
+    None
+}
+
+/// Whether `h` (10 bytes) is the start of a `<spectrum` element.
+pub(super) fn is_spectrum_tag(h: &[u8]) -> bool {
+    h.len() == 10 && find_tag(h, b"<spectrum") == Some(0)
+}
+
 /// Where `pat` first is in `h`.
 pub(super) fn find(h: &[u8], pat: &[u8]) -> Option<usize> {
     let (&first, rest) = pat.split_first()?;

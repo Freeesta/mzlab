@@ -393,6 +393,16 @@ fn is_hr(rows: &[&Row]) -> bool {
 }
 
 impl<R: ReadAt> Source<'_, R> {
+    /// Whether the first and the last offset of a list start a `<spectrum` tag.
+    fn starts_spectra(&mut self, offs: &[u64]) -> Result<bool> {
+        for o in [offs[0], *offs.last().unwrap()] {
+            if o + 10 > self.size || !is_spectrum_tag(&self.read(o, o + 10)?) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     /// `_spectrum_offsets`
     fn offsets(&mut self) -> Result<Option<Vec<u64>>> {
         let n = self.size;
@@ -411,6 +421,10 @@ impl<R: ReadAt> Source<'_, R> {
             return Ok(None);
         };
         if off >= n {
+            return Ok(None);
+        }
+        // a real list is a few dozen bytes per scan; a stale offset near the start would read the whole file
+        if n - off > INDEX_LIST_CAP {
             return Ok(None);
         }
         let blob = self.read(off, n)?;
@@ -444,17 +458,18 @@ impl<R: ReadAt> Source<'_, R> {
         if offs.is_empty() || offs.windows(2).any(|w| w[1] <= w[0]) {
             return Ok(None);
         }
-        for o in [offs[0], *offs.last().unwrap()] {
-            if o + 10 > n || self.read(o, o + 10)? != b"<spectrum " {
-                return Ok(None);
-            }
+        if !self.starts_spectra(&offs)? {
+            return Ok(None);
         }
         Ok(Some(offs))
     }
 }
 
 mod source;
-use source::{find, Source};
+use source::{find, find_tag, is_spectrum_tag, Source};
+
+/// Largest index list that is read (128 MiB, about 3 million scans); a longer one is taken as a stale offset and the file is walked.
+const INDEX_LIST_CAP: u64 = 128 << 20;
 mod analyzer;
 mod guess;
 mod head_read;
@@ -568,12 +583,12 @@ fn read_walked<R: ReadAt>(
     let mut buf: Vec<u8> = Vec::new();
     let mut buf_off = 0u64;
     loop {
-        // find "<spectrum " from pos
+        // find the `<spectrum` tag from pos
         let a = loop {
             let rel = pos.saturating_sub(buf_off) as usize;
             if buf_off <= pos
                 && rel <= buf.len()
-                && let Some(p) = find(&buf[rel..], b"<spectrum ")
+                && let Some(p) = find_tag(&buf[rel..], b"<spectrum")
             {
                 break Some(pos + p as u64);
             }
