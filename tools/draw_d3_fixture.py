@@ -70,6 +70,12 @@ CASES = [
     ("atoms.xy length mismatch", "CCO", [{"op": "atoms.xy", "atoms": [0, 1], "xy": [[0, 0]]}]),
     ("atoms.xy unknown atom", "CCO", [{"op": "atoms.xy", "atoms": [9], "xy": [[0, 0]]}]),
     ("atoms.xy units mixed", "CCO", [{"op": "atoms.xy", "atoms": [0], "xy": [[0, 0]], "xy_a": [[0, 0]]}]),
+    ("atom.set on a list of atoms", "CCO", [{"op": "atom.set", "ids": [0, 2], "iso": 13, "label": "X"}]),
+    ("bond.set on a list of bonds", "CCO", [{"op": "bond.set", "bonds": [[0, 1], [2, 1]], "o": 2}]),
+    ("atom.set list with an unknown atom", "CCO", [{"op": "atom.set", "ids": [0, 9], "iso": 13}]),
+    ("atom.set id and ids", "CCO", [{"op": "atom.set", "id": 0, "ids": [0], "iso": 13}]),
+    ("bond.set list with an unknown bond", "CCO", [{"op": "bond.set", "bonds": [[0, 1], [0, 2]], "o": 2}]),
+    ("bond.set empty list", "CCO", [{"op": "bond.set", "bonds": [], "o": 2}]),
     ("atoms.xy not finite", "CCO", '[{"op":"atoms.xy","atoms":[0],"xy":[[1e999,0]]}]'),
 ]
 

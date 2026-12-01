@@ -20,6 +20,11 @@ CASES = {
     "gap": ([{"id": i, "mz": m, "rt": 1 + i} for i, m in enumerate([PFCA[0], PFCA[1], PFCA[3], PFCA[4]])], {"minMembers": 3}),
     "short": ([{"id": i, "mz": m} for i, m in enumerate(PFCA[:2])], {"minMembers": 3}),
     "ch2": ([{"id": i, "mz": 100.0 + 14.01565006 * i + 0.0004 * (i % 2), "rt": 2.0 + i} for i in range(6)] + [{"id": 50, "mz": 413.0}], {"unit": "CH2", "tolMDa": 2, "minMembers": 4}),
+    # Ladders whose spacing is not a whole number of CF2 units: +NO (29.998) gave "steps": [1, 1, 1] and +CO gave a step of 0.
+    "no": ([{"id": i, "mz": m, "rt": 1 + i} for i, m in enumerate([300.0, 329.997989, 359.995978, 389.993967])], {"unit": "CF2", "tolMDa": 3, "minMembers": 3}),
+    "co": ([{"id": i, "mz": m} for i, m in enumerate([300.0, 327.994915, 349.996806])], {"unit": "CF2", "tolMDa": 3, "minMembers": 3}),
+    # A true CF2 ladder of four with a +CO intruder and an intruder of another class (remainder 23, same KMD window): only the ladder is a series.
+    "intruder": ([{"id": i, "mz": m, "rt": 1 + i} for i, m in enumerate([300.0, 349.996806, 399.993613, 449.990419, 327.994915, 422.99198])], {"unit": "CF2", "tolMDa": 3, "minMembers": 3}),
 }
 
 M = {"C": 12.0, "H": 1.00782503223, "F": 18.99840316273, "O": 15.99491461957}
@@ -99,9 +104,14 @@ def analyse(features, opts):
         e = s
         while e + 1 < len(order) and rows[order[e + 1]]["kmd"] - rows[order[s]]["kmd"] <= 2 * tol:
             e += 1
-        grp = [order[k] for k in range(s, e + 1)]
-        distinct_nkm = set(rows[k]["nkm"] for k in grp)
-        if len(distinct_nkm) >= min_members:
+        window = [order[k] for k in range(s, e + 1)]
+        # One remainder class of the nominal Kendrick mass modulo the unit's nominal mass per series: every step is a whole number of units.
+        found = 0
+        for c in sorted({rows[k]["nkm"] % u["nominal"] for k in window}):
+            grp = [k for k in window if rows[k]["nkm"] % u["nominal"] == c]
+            distinct_nkm = set(rows[k]["nkm"] for k in grp)
+            if len(distinct_nkm) < min_members:
+                continue
             mem = sorted(grp, key=lambda k: (rows[k]["nkm"], rows[k]["kmd"]))
             kmds = [rows[k]["kmd"] for k in grp]
             steps = []
@@ -121,11 +131,10 @@ def analyse(features, opts):
                 "rho": rho,
             }
             series.append(ser)
+            found += 1
             for k in mem:
                 rows[k]["series"] = ser["n"]
-            s = e + 1
-        else:
-            s += 1
+        s = e + 1 if found else s + 1
     return {"unit": u, "tolMDa": opts.get("tolMDa", 3), "minMembers": min_members, "rows": rows, "series": series}
 
 

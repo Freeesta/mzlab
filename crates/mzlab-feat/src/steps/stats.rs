@@ -126,7 +126,8 @@ pub(super) fn kmd() -> Step {
             .min(0.0)
             .default_num(3.0)
             .unit("mDa")
-            .doc("Width of the KMD window of a series"),
+            .doc("Width of the KMD window of a series")
+            .tip("Width of the KMD window; inside it a series keeps only ions that differ by whole units."),
         Param::integer("min_members", "Minimum members")
             .min(2.0)
             .default_num(3.0)
