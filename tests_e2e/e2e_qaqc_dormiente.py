@@ -30,8 +30,8 @@ try:
         def spento():
             assert not pg.evaluate("window.FEATURES.qaqc") and not pg.evaluate(HAS), "no QA/QC element in the DOM"
             assert "QA/QC" not in pg.inner_text("#stbar"), pg.inner_text("#stbar")
-            pg.click("#tb-more"); pg.wait_for_selector("#stmenu"); assert "QA/QC" not in pg.inner_text("#stmenu"); pg.keyboard.press("Escape")
-        step("off (default): not in the DOM, the bar or «Altro»", spento)
+            assert "QA/QC" not in open_search(pg); pg.keyboard.press("Escape")
+        step("off (default): not in the DOM, the bar or Search's «Not in the bar»", spento)
 
         def palette_off():
             for q in ("qaqc", "QA/QC", "quality control", "report"):

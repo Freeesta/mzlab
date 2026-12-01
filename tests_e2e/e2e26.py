@@ -21,12 +21,12 @@ try:
             assert pg.get_attribute("header .logo", "alt") == "mzLab"
             for w in (360, 768, 1500):
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 3)
-                if w < 600:      # very narrow: everything but File is in «More»
-                    assert not pg.is_visible("#np-addloss"); pg.click("#tb-more"); pg.locator("#stmenu button", has_text="Adducts & losses").click(); pg.click("#al-t-losses")
+                if w < 600:      # very narrow: everything but File is in Search
+                    assert not pg.is_visible("#np-addloss"); open_search(pg); search_run(pg, "Adducts & losses"); pg.click("#al-t-losses")
                 elif pg.is_visible("#np-addloss"):
                     pg.click("#np-addloss"); pg.click("#al-t-losses")
-                else:      # the toolbar keeps one row: at 768 px the tools that do not fit go to «More»
-                    pg.click("#tb-more"); pg.locator("#stmenu button", has_text="Adducts & losses").click(); pg.click("#al-t-losses")
+                else:      # the toolbar keeps one row: at 768 px the tools that do not fit go to Search
+                    open_search(pg); search_run(pg, "Adducts & losses"); pg.click("#al-t-losses")
                 wait_for_js(pg, "!!document.querySelector('#sb-panel-losses') && document.querySelector('#sb-panel-losses').offsetParent !== null")
                 assert pg.is_visible("#sb-panel-losses") and pg.inner_text("#sb-title") == "Adducts & losses", w
                 close_side(pg); frames(pg, 3); assert not pg.is_visible("#dfiles"), w

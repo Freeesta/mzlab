@@ -3,7 +3,7 @@
 "use strict";
 // Search box (the 🔍 button of the toolbar, Ctrl+K / ⌘K): one field for commands, numbers and formulas.
 // Words are looked up among the commands of BARRA.commands (by name, without accents, by partial words); a number or a
-// formula also gets "compatible with" rows from ricerca.js (shown above the commands). Empty: the recent commands.
+// formula also gets "compatible with" rows from ricerca.js (shown above the commands). Empty: first what is not in the bar at this width, then the recent commands.
 // Enter runs, ↑ ↓ move, Esc closes. The list of commands is the one of barra.js: nothing is registered here.
 
 // Pure helpers of the box, outside the module closure (the closure keeps only the state and the DOM).
@@ -112,10 +112,12 @@ const PALETTE = (() => {
     const my = ++seq, s = q.trim();
     clearTimeout(timer);
     sel = 0;
-    const cmds = s ? search(q).slice(0, MAX_CMD).map(palCmdRow) : palRecentIds().map(id => candidates().find(c => c.id === id)).filter(Boolean).map(palCmdRow);
+    const outIds = new Set(s ? [] : BARRA.notInBar().map(c => c.id));
+    const cmds = s ? search(q).slice(0, MAX_CMD).map(palCmdRow) : palRecentIds().filter(id => !outIds.has(id)).map(id => candidates().find(c => c.id === id)).filter(Boolean).map(palCmdRow);
+    const out = s ? [] : BARRA.notInBar().map(palCmdRow);      // the tools and links that are not in the bar at this width come first
     const cmdBlock = { title: t(s ? "pal.grp.commands" : "pal.grp.recent"), rows: cmds };
     const rich = s && window.RICERCA && RICERCA.classify(s) !== "word";
-    paint([cmdBlock], !!rich);
+    paint([...(out.length ? [{ title: t("pal.grp.notinbar"), rows: out }] : []), cmdBlock], !!rich);
     if (!rich) return;
     // numbers and formulas ask the engine: a short wait so that a fast typist does not send every key
     timer = window.setTimeout(async () => {

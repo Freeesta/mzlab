@@ -52,7 +52,7 @@ try:
         load(pg, [D / "S_t0.mzML", D / "S_t30.mzML", D / "S_t60.mzML", D / "Blank_1.mzML"], 4)
         def lr_sections():
             assert pg.locator("#stbar [data-cmd=stat]").count() == 0 and pg.locator("#np-stat").count() == 0, "no button for it"
-            pg.click("#tb-more"); pg.wait_for_selector("#stmenu"); assert "Statistics" not in pg.inner_text("#stmenu"), "and not in «More»"; pg.keyboard.press("Escape")
+            assert "Statistics" not in open_search(pg), "and not in «Not in the bar»"; pg.keyboard.press("Escape")
             for q in ("statistics", "PCA", "blank", "time course"):
                 pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])")
                 pg.keyboard.type(q); pg.wait_for_timeout(250); assert "Series statistics" in pg.inner_text("#pal-l"), q

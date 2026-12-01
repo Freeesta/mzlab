@@ -23,7 +23,7 @@ FIT = """(() => {
   const tops = [...h.children].filter(e => e.offsetParent && e.getBoundingClientRect().height).map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
   const btns = [...bar.querySelectorAll('.tb')].filter(b => !b.hidden && b.offsetParent);
   return {rows: Math.max(...tops) - Math.min(...tops), hh: h.getBoundingClientRect().height, clipped: btns.filter(b => { const q = b.getBoundingClientRect(); return q.right > br.right + 1 || q.left < br.left - 1; }).map(b => b.dataset.cmd || b.dataset.cmdMain || b.dataset.cmdCar),
-    cut: btns.filter(b => [...b.querySelectorAll('.tl')].some(l => l.offsetParent && l.scrollWidth > l.clientWidth + 1)).map(b => b.dataset.cmd), n: btns.length, lab: bar.classList.contains('lab-all'), lvl: bar.classList.contains('lab-all') ? 'all' : bar.classList.contains('lab-main') ? 'main' : 'none', dropped: (document.querySelector('#tb-more').dataset.dropped || ''), wrapped: btns.filter(b => b.getBoundingClientRect().height > 48).length};
+    cut: btns.filter(b => [...b.querySelectorAll('.tl')].some(l => l.offsetParent && l.scrollWidth > l.clientWidth + 1)).map(b => b.dataset.cmd), n: btns.length, lab: bar.classList.contains('lab-all'), lvl: bar.classList.contains('lab-all') ? 'all' : bar.classList.contains('lab-main') ? 'main' : 'none', dropped: (document.querySelector('#stbar').dataset.dropped || ''), wrapped: btns.filter(b => b.getBoundingClientRect().height > 48).length};
 })()"""
 
 try:
@@ -45,21 +45,21 @@ try:
             assert pg.get_attribute("#stbar", "role") == "toolbar" and pg.get_attribute("#stbar", "aria-label") == "Tools"
             assert pg.locator("#sidebar-tablist").count() == 0, "no rail"
             ids = pg.evaluate("[...document.querySelectorAll('#stbar > button[data-cmd]')].filter(b=>!b.hidden).map(b=>b.dataset.cmd)")
-            assert ids == ["file", "addloss", "lists", "ptable", "more", "search"], ids
+            assert ids == ["file", "addloss", "lists", "ptable", "search"], ids
             lab = pg.evaluate("[...document.querySelectorAll('#stbar > button[data-cmd]')].filter(b=>!b.hidden).map(b=>b.innerText.trim())")
-            assert lab == ["Files", "Adducts & losses", "Contaminants", "Table", "More", "Search"], lab
+            assert lab == ["Files", "Adducts & losses", "Contaminants", "Table", "Search"], lab
             for b in pg.query_selector_all("#stbar > button[data-cmd]"):
                 if b.is_visible(): assert b.get_attribute("aria-label") and b.get_attribute("title") and b.query_selector("svg"), b.get_attribute("data-cmd")
-            assert pg.evaluate("document.querySelectorAll('header button#np-pc, header button#np-bt').length") == 0, "PubChem and BioTransformer only in «More»"
+            assert pg.evaluate("document.querySelectorAll('header button#np-pc, header button#np-bt').length") == 0, "PubChem and BioTransformer are no bar buttons"
             assert pg.is_visible("#dfiles") and pg.evaluate("BARRA.curTab") == "file", "first start on a wide screen: the File panel is open"
         step("barra in the header (role toolbar), file/adducts & losses (with the calculator)/lists/table in this order, words under the icons, no rail, File panel open at first start", bar)
 
         def other_menu():
-            pg.click("#tb-more"); pg.wait_for_selector("#stmenu")
-            t = pg.inner_text("#stmenu"); assert "PubChem" in t and "BioTransformer" in t, t
-            assert pg.get_attribute("#stmenu", "role") == "menu" and pg.get_attribute("#tb-more", "aria-expanded") == "true"
-            pg.keyboard.press("Escape"); assert pg.locator("#stmenu").count() == 0 and pg.evaluate("document.activeElement.id") == "tb-more"
-        step("«More» menu: PubChem and BioTransformer, Esc closes and gives the focus back", other_menu)
+            assert pg.locator("#tb-more").count() == 0, "no More button"
+            t = open_search(pg); assert "Not in the bar" in t and "PubChem" in t and "BioTransformer" in t, t
+            assert pg.locator("#pal-l li[role=option]").count() >= 2 and pg.get_attribute("#tb-search", "title").find("not in the bar") > 0
+            pg.keyboard.press("Escape"); assert not pg.is_visible("#paletta") and pg.evaluate("document.activeElement.id") == "tb-search"
+        step("empty Search lists «Not in the bar» (PubChem, BioTransformer), Esc closes and gives the focus back", other_menu)
 
         def open_close():
             close_side(pg); gone("#dfiles"); wait_for_js(pg, FOLLOW)      # open at first start: close it, then reopen with the tool button
@@ -167,7 +167,7 @@ try:
         step("state remembered after reload (open, side, width, tool); old states (pinned, bad side, width 0 or huge) are cleaned", ricorda)
 
         def widths():
-            # the richest level that fits: words on every button from 1280 px; a narrower bar loses words, then groups (into «More»), never a button cut or wrapped
+            # the richest level that fits: words on every button from 1280 px; a narrower bar loses words, then groups (into Search), never a button cut or wrapped
             for panel in (False, True):
                 pg.evaluate("BARRA.show('file',{noFocus:true})" if panel else "BARRA.close(false)")
                 for w, h in ((1280, 800), (1440, 900), (1500, 1000), (1680, 1000), (1024, 1366), (1366, 1024), (900, 900), (820, 1180)):
@@ -179,12 +179,26 @@ try:
                     assert pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1, (w, panel)
                     names = pg.evaluate("[...document.querySelectorAll('#stbar .tb')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.getAttribute('aria-label'))"); assert all(names), (w, names)
                     if f["dropped"]:
-                        pg.click("#tb-more"); pg.wait_for_selector("#stmenu")
-                        txt = pg.inner_text("#stmenu")
+                        txt = open_search(pg)
                         for d in f["dropped"].split(","): assert pg.evaluate(f"BARRA.name(BARRA.byId('{d}'))") in txt, (w, d, txt)
                         pg.keyboard.press("Escape")
             pg.evaluate("BARRA.close(false)"); pg.set_viewport_size({"width": 1500, "height": 1000})
-        step("measured labels: words on every button from 1280 px, fewer words then fewer groups below, nothing wrapped or cut (with and without the panel, iPad included); the rest is in «More»", widths)
+        step("measured labels: words on every button from 1280 px, fewer words then fewer groups below, nothing wrapped or cut (with and without the panel, iPad included); the rest is in Search", widths)
+
+        def union():
+            # every tool of the bar is a button or a row of the empty Search, at each width
+            for w, h in ((390, 800), (600, 800), (900, 900), (1440, 900)):
+                resize(w, h)
+                r = pg.evaluate("""(() => { const bar = document.querySelector('#stbar'), on = new Set([...bar.querySelectorAll('[data-cmd]')].filter(b => !b.hidden && b.offsetParent).map(b => b.dataset.cmd));
+                  [...bar.querySelectorAll('[data-cmd-main]')].filter(b => b.offsetParent).forEach(b => BARRA.byId(b.dataset.cmdMain).items.forEach(i => on.add(i)));
+                  const out = new Set(BARRA.notInBar().map(c => c.id));
+                  return { miss: BARRA.commands.filter(c => !c.hr && !c.item && !c.items && (c.bar === undefined || c.bar === "end" || c.link) && BARRA.visible(c) && !on.has(c.id) && !out.has(c.id)).map(c => c.id), out: [...out] }; })()""")
+                assert not r["miss"], (w, r)
+                txt = open_search(pg)
+                for d in r["out"]: assert pg.evaluate(f"BARRA.name(BARRA.byId('{d}'))") in txt, (w, d, txt)
+                pg.keyboard.press("Escape")
+            resize(1500, 1000)
+        step("at 390, 600, 900 and 1440 px every tool of the bar is a button or a row of the empty Search", union)
 
         def preferenza():
             resize(1500, 1000); wait_for_js(pg, "document.documentElement.dataset.barLab === 'all'")
@@ -215,7 +229,7 @@ try:
 
         def hr_bar():
             ids = pg.evaluate("[...document.querySelectorAll('#stbar button[data-cmd],#stbar [data-cmd-main]')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
-            assert ids == ["file", "addloss", "lists", "ptable", "scan", "form", "idn", "more", "search"], ids
+            assert ids == ["file", "addloss", "lists", "ptable", "scan", "form", "idn", "search"], ids
             pg.set_viewport_size({"width": 1800, "height": 1000}); wait_for_js(pg, "document.documentElement.dataset.barLab === 'all'")        # the words need room: the panel pill takes its own word from the bar
             lab = pg.evaluate("[...document.querySelectorAll('#stbar button.tb')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.innerText.trim()).filter(Boolean)")
             assert all(x in lab for x in ("Scan", "Formulas", "Libraries")), lab         # the HR group keeps its words as long as the main tools do
@@ -312,10 +326,9 @@ try:
                 stage(q, [EX]); q.click("text=Load data"); ready(q); q.wait_for_function("typeof E !== 'undefined' && E.files.length>=1", timeout=60000); ready(q)     # the session lives in the browser: a new context opens the file itself
                 assert q.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1, "the page does not scroll sideways"
                 vis = q.evaluate("[...document.querySelectorAll('#stbar > button[data-cmd],#stbar [data-cmd-main]')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
-                assert vis == ["file", "more", "search"], vis
-                q.click("#tb-more"); q.wait_for_selector("#stmenu")
-                t = q.inner_text("#stmenu"); assert "Adducts & losses" in t and "Periodic table" in t and "PubChem" in t, t
-                q.locator("#stmenu button", has_text="Adducts & losses").click(); shown("#calcdlg", q); wait_for_js(q, "document.querySelector('#dfiles').getBoundingClientRect().width <= 391")
+                assert vis == ["file", "search"], vis
+                t = open_search(q); assert "Adducts & losses" in t and "Periodic table" in t and "PubChem" in t, t
+                search_run(q, "Adducts & losses"); shown("#calcdlg", q); wait_for_js(q, "document.querySelector('#dfiles').getBoundingClientRect().width <= 391")
                 assert q.is_visible("#calcdlg") and q.evaluate("document.querySelector('#dfiles').getBoundingClientRect().width") <= 390 + 1
                 q.evaluate("BARRA.close(false)")
                 assert q.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1
