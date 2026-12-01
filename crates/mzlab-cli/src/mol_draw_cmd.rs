@@ -300,5 +300,8 @@ pub(crate) fn resolve(spec: &str) -> Result<String, Outcome> {
 }
 
 #[cfg(test)]
+#[path = "mol_draw_lists_tests.rs"]
+mod lists_tests;
+#[cfg(test)]
 #[path = "mol_draw_tests.rs"]
 mod tests;
