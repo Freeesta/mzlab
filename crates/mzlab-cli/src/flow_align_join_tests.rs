@@ -29,7 +29,7 @@ fn gauss(k: f64, apex: f64, h: f64, sigma: f64) -> f64 {
 /// One centroid MS1 run of file `f` (0, 1, 2), 0.02 min a scan: the drifting ion with its apex at scan 100 + 8 f (2.00, 2.16, 2.32 min) and the ion at
 /// 3 min, a peak in files a and b, a ramp from 5e3 to 2e4 across 2.7-3.3 min in file c; the ion at 4 min, 5e5 high in files a and b, 1.2e4 in file c;
 /// two flat traces at 1e3 keep every scan non-empty.
-fn mzml(f: usize) -> String {
+pub(crate) fn mzml(f: usize) -> String {
     let mut x = format!(
         r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count="{SCANS}">"#
     );

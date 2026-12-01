@@ -41,6 +41,16 @@ const BY_FORMAT: &[&str] = &[
 /// The pairs refused by their data, not by the plan: a table of one file with the samples of six (`error.badSamples`). The check reads the plan
 /// only, never the rows of a table, so these stay check-OK and must fail at run with that key: the run, not the check, is where they are caught.
 const BY_DATA: &[(&str, &str)] = &[
+    // the files of a table are matched by the sample name its columns record; a file named like no column is a fact of the data
+    (
+        "formula.ms1.features <- features.table.report",
+        "err.flow.formula.file",
+    ),
+    ("formula.ms1.index <- mzML file", "err.flow.formula.file"),
+    (
+        "formula.ms1.index <- spectra.centroid.mzml",
+        "err.flow.formula.file",
+    ),
     (
         "export.inclusion.table <- table of one sample",
         "error.badSamples",

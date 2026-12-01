@@ -4,11 +4,13 @@
 //! MS1 scans of each file (`[M+H]+` or `[M-H]-`); a written `ion` of the other polarity is kept and its rows carry `warn.flow.formula.ion`.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::Index;
 use mzlab_core::json::{Out, Value};
-use mzlab_core::mzml::Run;
+use mzlab_core::mzml::{Run, Spectrum};
 use mzlab_core::mzml_estimate;
 
 use crate::flow_ms2::{num, read_table, Named, Table};
+use crate::store_read::Slice;
 use crate::untargeted::formula_id::{identify, to_json, Opts};
 
 fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a Value> {
@@ -72,6 +74,71 @@ fn ion_of_file(params: &[(String, Value)], run: &Run) -> (String, bool) {
     }
 }
 
+/// Whether the bytes are a `.mzidx` (the scan index `index.mzidx` writes) and not an mzML text.
+fn is_index(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"MZIDX")
+}
+
+/// The MS1 scans of an index as a `Run` (all polarities, in scan order): the peaks of the sections `1/+`, `1/-`, `1/?` regrouped by scan.
+fn run_of_index(bytes: &[u8]) -> Result<Run> {
+    let mut ix = Index::open(Slice(bytes), bytes.len() as u64)?;
+    let mut spectra: Vec<Spectrum> = Vec::new();
+    for pol in [1i8, -1, 0] {
+        let Some(si) = ix.section_of(1, Some(pol)) else {
+            continue;
+        };
+        let ids = ix.arrays(si)?.scan_ids.clone();
+        let n = ix.sections[si].n_peaks;
+        let mut peaks: Vec<(Vec<f64>, Vec<f32>)> = vec![Default::default(); ids.len()];
+        ix.each_peak(si, 0, n, |p, mz, it| {
+            if let Some(e) = peaks.get_mut(p) {
+                e.0.push(mz);
+                e.1.push(it as f32);
+            }
+        })?;
+        for (g, (mz, intensity)) in ids.iter().zip(peaks) {
+            let Some(s) = (*g >= 0).then(|| ix.scans.get(*g as usize)).flatten() else {
+                continue;
+            };
+            spectra.push(Spectrum {
+                index: *g as usize,
+                id: format!("scan={}", *g + 1),
+                level: 1,
+                rt: s.rt,
+                polarity: s.polarity,
+                profile: s.profile,
+                filter: s.filter.clone(),
+                precursor: None,
+                mz,
+                intensity,
+                wide: None,
+            });
+        }
+    }
+    spectra.sort_by_key(|s| s.index);
+    Ok(Run {
+        spectra,
+        ..Run::default()
+    })
+}
+
+/// The bytes the MS1 scans of a file take in memory: the estimate of `mzml_estimate` for an mzML, the peaks of the MS1 sections (12 bytes each) for an index.
+fn decoded_bytes(file: &[u8], held: usize) -> Result<usize> {
+    if !is_index(file) {
+        return Ok(mzml_estimate::bytes(
+            &mzml_estimate::inputs(file),
+            held.max(file.len()),
+        ));
+    }
+    let ix = Index::open(Slice(file), file.len() as u64)?;
+    let peaks: u64 = [1i8, -1, 0]
+        .iter()
+        .filter_map(|p| ix.section_of(1, Some(*p)))
+        .map(|si| ix.sections[si].n_peaks)
+        .sum();
+    Ok(held.max(file.len()) + peaks as usize * 12)
+}
+
 fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |p| p.0)
 }
@@ -116,7 +183,18 @@ fn file_of_rows(t: &Table, names: &[&str]) -> Result<Vec<usize>> {
             });
             best.and_then(|b| names.iter().position(|n| stem(n) == b.0))
                 .or(if names.len() == 1 { Some(0) } else { None })
-                .ok_or_else(|| Error::new("err.flow.formula.file"))
+                // a table that records no sample name is read in the order of its files
+                .or(best
+                    .filter(|b| b.0.is_empty() && t.areas.len() == names.len())
+                    .and_then(|b| t.areas.iter().position(|a| a.1 == b.1)))
+                .ok_or_else(|| {
+                    Error::new("err.flow.formula.file")
+                        .with("column", best.map_or("", |b| b.0.as_str()))
+                        .with(
+                            "files",
+                            names.iter().map(|n| stem(n)).collect::<Vec<_>>().join(", "),
+                        )
+                })
         })
         .collect()
 }
@@ -192,9 +270,12 @@ pub fn ms1_rows(
     if rows.is_empty() {
         return Ok(Vec::new());
     }
-    let x = mzml_estimate::inputs(file.1);
-    mzml_estimate::check(mzml_estimate::bytes(&x, held.max(file.1.len())), cap)?;
-    let run = mzlab_core::mzml::read(file.1)?;
+    mzml_estimate::check(decoded_bytes(file.1, held)?, cap)?;
+    let run = if is_index(file.1) {
+        run_of_index(file.1)?
+    } else {
+        mzlab_core::mzml::read(file.1)?
+    };
     let warn;
     (o.ion, warn) = ion_of_file(params, &run);
     rows.into_iter()

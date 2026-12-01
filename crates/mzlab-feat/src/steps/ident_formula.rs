@@ -59,7 +59,7 @@ pub(super) fn ms1() -> Step {
             // the CSV of features.table; a .mzfeat stays accepted as the identify template wires it today
             Port::new("features", DataType::Table, "Aligned feature table")
                 .accepts(&[DataType::Report])
-                .formats(&["csv", "mzfeat"])
+                .formats(&["csv:table", "mzfeat"])
                 .requires(hr()),
             Port::new("index", DataType::Mzidx, "Scan index (MS1 at the apex)")
                 .many()
