@@ -193,7 +193,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok((Vec::new(), Vec::new(), 0));
         }
         // cells come in order because the peaks do
-        let (mut cell, mut sy, mut smy) = (i64::MIN, 0.0f64, 0.0f64);
+        let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
         let (mut cm, mut cy) = (Vec::new(), Vec::new());
         let total = self.idx.sections[si].n_peaks;
         self.idx.each_peak(si, 0, total, |pos, m, v| {
@@ -203,17 +203,16 @@ impl<R: ReadAt> Routes<R> {
             let c = cells.key(m);
             if c != cell {
                 if cell != i64::MIN {
-                    cm.push(smy / sy.max(1e-12));
-                    cy.push(sy);
+                    cm.push(acc.mz());
+                    cy.push(acc.sy);
                 }
-                (cell, sy, smy) = (c, 0.0, 0.0);
+                (cell, acc) = (c, Default::default());
             }
-            sy += v;
-            smy += v * m;
+            acc.add(v, m);
         })?;
         if cell != i64::MIN {
-            cm.push(smy / sy.max(1e-12));
-            cy.push(sy);
+            cm.push(acc.mz());
+            cy.push(acc.sy);
         }
         if matches!(cells, Cells::Nominal) {
             let (mz, y) = per_nominal(&cm, &cy);
@@ -355,24 +354,24 @@ impl<R: ReadAt> Routes<R> {
 /// The cells of a spectrum (in order of m/z) merged per nominal mass: intensities added, m/z weighted by them.
 fn per_nominal(mz: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let (mut om, mut oy) = (Vec::<f64>::new(), Vec::<f64>::new());
-    let (mut key, mut sx) = (i64::MIN, 0.0f64);
+    let (mut key, mut acc) = (i64::MIN, crate::analysis::Acc::default());
     for (&m, &v) in mz.iter().zip(y) {
         let k = nominal(m);
         if k != key {
-            if let (Some(t), Some(last)) = (oy.last(), om.last_mut()) {
-                *last = sx / t.max(1e-12);
+            if let Some(last) = om.last_mut() {
+                *last = acc.mz();
             }
-            (key, sx) = (k, 0.0);
+            (key, acc) = (k, Default::default());
             om.push(m);
             oy.push(0.0);
         }
-        sx += m * v;
+        acc.add(v, m);
         if let Some(t) = oy.last_mut() {
             *t += v;
         }
     }
-    if let (Some(t), Some(last)) = (oy.last(), om.last_mut()) {
-        *last = sx / t.max(1e-12);
+    if let Some(last) = om.last_mut() {
+        *last = acc.mz();
     }
     (om, oy)
 }

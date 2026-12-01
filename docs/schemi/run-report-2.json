@@ -41,6 +41,7 @@
      "mem_mb": {"type": "number", "minimum": 0},
      "via": {"enum": ["memory", "slabs", "refused"]},
      "files": {"type": "object", "description": "A per-file step that says what it did with each input (spectra.centroid: via centroided | passthrough, with the fwhm and threshold it used).", "additionalProperties": {"type": "object", "required": ["via"], "properties": {"via": {"enum": ["centroided", "passthrough"]}}}},
+     "by_file": {"type": "object", "description": "Where the files of a per-file step did not all use the same value of a parameter it estimates (or the same preset, key preset): name -> one {file, value, proof?} per file in input order, as in prov/1; such a name is not in params.", "additionalProperties": {"type": "array", "items": {"type": "object", "required": ["file", "value"]}}},
      "warnings": {"type": "array", "items": {"type": "string"}},
      "params_sha256": {"type": "string"},
      "params": {

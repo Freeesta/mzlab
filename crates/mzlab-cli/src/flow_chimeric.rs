@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 
-use crate::flow::{all_inputs, io, one_input, read_one, Exec, FileRunner};
+use crate::flow::{all_inputs, one_input, read_one, Exec, FileRunner};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::mzml_estimate;
@@ -347,6 +347,6 @@ fn chimeric_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         all.as_deref(),
     );
     let out = r.work.join(format!("{}.mgf", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Spectra)
 }

@@ -267,6 +267,7 @@ impl AgilentD {
         for (k, s) in d.scans.iter().enumerate() {
             let n = s.mz.len() as u32;
             records.push(ScanRec {
+                ordinal: k,
                 id: k as i32 + 1,
                 method_id: 1,
                 segment: 0,

@@ -8,8 +8,10 @@ use std::sync::{Arc, Mutex};
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
+use crate::mzml::decode_head;
 use crate::mzmlarray::{Inflate, Want};
-use crate::mzmlhead::{arrays, attr, decode, decode_with, find, text, Mzml};
+use crate::mzmlhead::{find, text, Mzml};
+use crate::spechead::{self, ArrayHead, Groups, Head, RtUnit};
 use crate::wiff::dad::DadData;
 
 /// Bytes read per step when walking the file for UV spectra.
@@ -19,6 +21,8 @@ const PROBE: u64 = 64 << 10;
 /// Matrices held at most, and their values (f32) in total: the oldest go first.
 const HELD_MAX: usize = 16;
 const HELD_VALUES: usize = 64 << 20;
+/// Values an array may inflate to at least: the declared length of a matrix array is shorter than the array.
+const MIN_VALUES: usize = 8 << 20;
 
 /// The matrices already read, by fingerprint of the file; `None` = the file has none (a file without a DAD is not walked again).
 type Held = Vec<(u64, Option<Arc<DadData>>)>;
@@ -28,12 +32,14 @@ impl<R: ReadAt> Mzml<R> {
     /// The optical matrix of the file, or `None` when it has no more than the 1D PDA trace.
     pub fn dad(&mut self) -> Result<Option<DadData>> {
         let tail = self.chrom_tail()?;
-        let from_tail = tail.as_deref().and_then(|t| {
-            arrays(t)
-                .into_iter()
-                .find(|(head, _)| head.contains("value=\"dad_matrix\""))
-                .and_then(|(head, data)| from_array(&head, data))
-        });
+        let groups = match &tail {
+            Some(t) => self.groups_of(t)?,
+            None => Groups::new(),
+        };
+        let from_tail = match tail.as_deref() {
+            Some(t) => matrix_of(t, &groups)?,
+            None => None,
+        };
         let Some(mut d) = (match from_tail {
             Some(d) => Some(d),
             None => self.dad_spectra()?,
@@ -41,8 +47,10 @@ impl<R: ReadAt> Mzml<R> {
             return Ok(None);
         };
         // the trace is kept only when it has one point per matrix row
-        if let Some(twc) = tail.as_deref().and_then(twc_trace)
-            && twc.len() == d.time_min.len()
+        if let Some(twc) = match tail.as_deref() {
+            Some(t) => twc_trace(t, &groups)?,
+            None => None,
+        } && twc.len() == d.time_min.len()
         {
             d.twc_mau = twc;
         }
@@ -117,13 +125,16 @@ impl<R: ReadAt> Mzml<R> {
                     break;
                 };
                 let block = &chunk[a..b + 11];
-                if find(block, b"MS:1000804", 0).is_some()
-                    && let Some((t, w, y)) = uv_row(block, &mut inf, &grid)
+                // the term sits in the block or, with a param group, in the group it refers to: only those blocks are parsed
+                let groups = self.groups_of(block)?;
+                if (find(block, b"MS:1000804", 0).is_some()
+                    || find(block, b"referenceableParamGroupRef", 0).is_some())
+                    && let Some((t, w, y)) = uv_row(block, &groups, &mut inf, &grid)?
                 {
-                    if let Some((w, head, data)) = w
+                    if let Some((w, head)) = w
                         && grid.wl.is_empty()
                     {
-                        grid = Grid { wl: w, head, data };
+                        grid = Grid { wl: w, head };
                     }
                     // a row on another wavelength grid cannot join the matrix
                     if y.len() == grid.wl.len() {
@@ -146,33 +157,52 @@ impl<R: ReadAt> Mzml<R> {
     }
 }
 
-/// `<userParam name="key" value="..."/>` of an array head, as a number.
-fn user(head: &str, key: &str) -> Option<f64> {
-    let k = format!("<userParam name=\"{key}\" value=\"");
-    let s = head.find(&k)? + k.len();
-    head[s..].split('"').next()?.trim().parse().ok()
+/// A decoded array, or `None` for a damaged one (the row is dropped); a file that does not say its number type is refused outright.
+fn kept<T>(r: Result<T>) -> Result<Option<T>> {
+    match r {
+        Ok(v) => Ok(Some(v)),
+        Err(e) if e.key == "err.file.mzmlPrecision" => Err(e),
+        Err(_) => Ok(None),
+    }
+}
+
+/// The header of the `<chromatogram>` or `<spectrum>` in `block`, with the text of its arrays.
+fn head_of(block: &[u8], groups: &Groups) -> Option<Head> {
+    spechead::parse_binary(&text(block), groups)
 }
 
 /// The absorbance of the standard `<chromatogram id="TWC">` (`MS:1000813` / `MS:1000812`) in `list`.
-fn twc_trace(list: &[u8]) -> Option<Vec<f64>> {
+fn twc_trace(list: &[u8], groups: &Groups) -> Result<Option<Vec<f64>>> {
     let mut at = 0;
     while let Some(a) = find(list, b"<chromatogram ", at) {
-        let b = find(list, b"</chromatogram>", a)?;
-        let block = &list[a..b];
+        let Some(b) = find(list, b"</chromatogram>", a) else {
+            return Ok(None);
+        };
+        let block = &list[a..b + 15];
         at = b;
-        let h = text(&block[..find(block, b"<binaryDataArrayList", 0).unwrap_or(block.len())]);
-        if !(h.contains("id=\"TWC\"") || h.contains("MS:1000813") || h.contains("MS:1000812")) {
+        let Some(h) = head_of(block, groups) else {
+            return Ok(None);
+        };
+        if !(h.id == "TWC" || h.terms.has("MS:1000813") || h.terms.has("MS:1000812")) {
             continue;
         }
+        let item = h.id.clone();
         let mut y = None;
-        for (head, data) in arrays(block) {
-            if head.contains("MS:1000515") {
-                y = decode(&head, data, 0).ok();
+        for arr in h.arrays {
+            if arr.terms.has("MS:1000515") {
+                y = kept(decode_head(
+                    arr,
+                    &item,
+                    MIN_VALUES,
+                    &mut Inflate::new(),
+                    Want::F64,
+                ))?
+                .map(|v| v.0);
             }
         }
-        return y.filter(|v| !v.is_empty());
+        return Ok(y.filter(|v| !v.is_empty()));
     }
-    None
+    Ok(None)
 }
 
 /// A matrix of `nt` rows by `nl` columns on a uniform grid, or `None` when the shape does not fit the values.
@@ -199,12 +229,52 @@ fn build(times: Vec<f64>, wl: Vec<f64>, mat: Vec<f32>) -> Option<DadData> {
     })
 }
 
-/// The `dad_matrix` array of one `<chromatogram>` block, with the time and wavelength axes its `userParam`s give (minutes, nanometres).
-fn from_array(head: &str, data: &[u8]) -> Option<DadData> {
-    let (nt, nl) = (user(head, "n_rt")? as usize, user(head, "n_wl")? as usize);
-    let (t0, t1) = (user(head, "rt_start")?, user(head, "rt_stop")?);
-    let (w0, step) = (user(head, "wl_start")?, user(head, "wl_step")?);
-    let vals = decode(head, data, nt.saturating_mul(nl)).ok()?;
+/// The `dad_matrix` array of the chromatograms in `list`, with the time and wavelength axes its `userParam`s give (minutes, nanometres).
+fn matrix_of(list: &[u8], groups: &Groups) -> Result<Option<DadData>> {
+    let mut at = 0;
+    while let Some(a) = find(list, b"<chromatogram ", at) {
+        let Some(b) = find(list, b"</chromatogram>", a) else {
+            break;
+        };
+        at = b;
+        let Some(h) = head_of(&list[a..b + 15], groups) else {
+            break;
+        };
+        let item = h.id.clone();
+        if let Some(arr) = h
+            .arrays
+            .into_iter()
+            .find(|x| x.terms.0.iter().any(|t| t.value == "dad_matrix"))
+        {
+            return from_array(arr, &item);
+        }
+    }
+    Ok(None)
+}
+
+fn from_array(arr: ArrayHead, item: &str) -> Result<Option<DadData>> {
+    let user = |k: &str| arr.terms.user(k)?.trim().parse::<f64>().ok();
+    let axes = (|| {
+        Some((
+            (user("n_rt")? as usize, user("n_wl")? as usize),
+            (user("rt_start")?, user("rt_stop")?),
+            (user("wl_start")?, user("wl_step")?),
+        ))
+    })();
+    let Some(((nt, nl), (t0, t1), (w0, step))) = axes else {
+        return Ok(None);
+    };
+    let limit = nt.saturating_mul(nl).max(MIN_VALUES);
+    let Some((vals, _)) = kept(decode_head(
+        arr,
+        item,
+        limit,
+        &mut Inflate::new(),
+        Want::F64,
+    ))?
+    else {
+        return Ok(None);
+    };
     let at = |n: usize, a: f64, d: f64| (0..n).map(|i| a + d * i as f64).collect::<Vec<_>>();
     let dt = if nt > 1 {
         (t1 - t0) / (nt - 1) as f64
@@ -213,53 +283,60 @@ fn from_array(head: &str, data: &[u8]) -> Option<DadData> {
     };
     #[allow(clippy::cast_possible_truncation)]
     let mat = vals.iter().map(|&v| v as f32).collect();
-    build(at(nt, t0, dt), at(nl, w0, step), mat)
+    Ok(build(at(nt, t0, dt), at(nl, w0, step), mat))
 }
 
-/// The wavelength axis of the first row and the text it was decoded from.
+/// (time in minutes, the new wavelength axis with its array, absorbance) of one optical row.
+type UvRow = (f64, Option<(Vec<f64>, ArrayHead)>, Vec<f32>);
+
+/// The wavelength axis of the first row and the array (terms and text) it was decoded from.
 #[derive(Default)]
 struct Grid {
     wl: Vec<f64>,
-    head: String,
-    data: Vec<u8>,
+    head: ArrayHead,
 }
 
-/// One `<spectrum>` with `MS:1000804`: (time in minutes, the wavelengths with the text they come from when they are not those of `grid`, absorbance).
-/// A row whose wavelength text is the one of `grid` is not decoded again; its length is the one of `grid`.
-#[allow(clippy::type_complexity)]
-fn uv_row(
-    block: &[u8],
-    inf: &mut Inflate,
-    grid: &Grid,
-) -> Option<(f64, Option<(Vec<f64>, String, Vec<u8>)>, Vec<f32>)> {
-    let list = find(block, b"<binaryDataArrayList", 0)?;
-    let h = text(&block[..list]);
-    let p = h.find("accession=\"MS:1000016\"")?;
-    let tag = &h[h[..p].rfind('<')?..p + h[p..].find('>')?];
-    let mut rt: f64 = attr(tag, "value")?.parse().ok()?;
-    if crate::mzml::is_seconds(attr(tag, "unitName"), attr(tag, "unitAccession")) {
-        rt /= 60.0;
-    }
+/// One `<spectrum>` with `MS:1000804`: (time in minutes, the wavelengths with the array they come from when they are not those of `grid`, absorbance).
+/// A row whose wavelength array is the one of `grid` is not decoded again; its length is the one of `grid`.
+fn uv_row(block: &[u8], groups: &Groups, inf: &mut Inflate, grid: &Grid) -> Result<Option<UvRow>> {
+    let Some(h) = head_of(block, groups).filter(|h| h.terms.has("MS:1000804")) else {
+        return Ok(None);
+    };
+    let Some(rt) = h
+        .terms
+        .get("MS:1000016")
+        .and_then(|t| Some(t.float()? * RtUnit::of(t).minutes()))
+    else {
+        return Ok(None);
+    };
+    let item = h.id.clone();
     let (mut wl, mut same, mut ab) = (None, false, None);
-    for (head, data) in arrays(block) {
-        if head.contains("MS:1000617") {
-            if !grid.wl.is_empty() && head == grid.head && data == grid.data.as_slice() {
+    for arr in h.arrays {
+        if arr.terms.has("MS:1000617") {
+            if !grid.wl.is_empty() && arr == grid.head {
                 same = true;
             } else {
-                let a = decode_with(&head, data, 0, inf, Want::F64).ok()?.0;
-                wl = Some((a, head, data.to_vec()));
+                let Some((a, _)) = kept(decode_head(arr.clone(), &item, 0, inf, Want::F64))? else {
+                    return Ok(None);
+                };
+                wl = Some((a, arr));
             }
-        } else if head.contains("MS:1000515") {
-            ab = Some(decode_with(&head, data, 0, inf, Want::F32).ok()?.1);
+        } else if arr.terms.has("MS:1000515") {
+            let Some((_, b)) = kept(decode_head(arr, &item, 0, inf, Want::F32))? else {
+                return Ok(None);
+            };
+            ab = Some(b);
         }
     }
-    let ab = ab?;
-    let n = match (&wl, same) {
-        (Some((a, _, _)), _) => a.len(),
-        (None, true) => grid.wl.len(),
-        _ => return None,
+    let Some(ab) = ab else {
+        return Ok(None);
     };
-    (n == ab.len() && n > 0).then_some((rt, wl, ab))
+    let n = match (&wl, same) {
+        (Some((a, _)), _) => a.len(),
+        (None, true) => grid.wl.len(),
+        _ => return Ok(None),
+    };
+    Ok((n == ab.len() && n > 0).then_some((rt, wl, ab)))
 }
 
 #[cfg(test)]
@@ -269,3 +346,7 @@ mod tests;
 #[cfg(test)]
 #[path = "mzml_dad_grid_tests.rs"]
 mod grid_tests;
+
+#[cfg(test)]
+#[path = "mzml_dad_terms_tests.rs"]
+mod terms_tests;

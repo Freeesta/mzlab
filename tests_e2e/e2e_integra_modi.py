@@ -17,7 +17,7 @@ def step(name, fn):
 D = HERE / "shots" / "integra_modi_tmp"; D.mkdir(parents=True, exist_ok=True)
 LRF = D / "B_FullMass-t30.mzML"
 ds.full_scan(LRF, 30, np.random.default_rng(2026))
-IB = {"zero": 1, "line": 2}
+IB = {"zero": 1, "line": 2, "edges": 3}
 PN = "E.panels.find(q=>q.type==='xic')"
 IT = PN + ".ints[0]"
 
@@ -47,7 +47,7 @@ def engine(pg, m, line=None):
 def settle(pg, m):
     """until the engine answers the panel shows the previous measure: wait for the engine's number for the record's current line"""
     e = engine(pg, IB[m], pg.evaluate(f"{IT}.bl||[]"))
-    wait_for_js(pg, f"{IT}.area==={e['area']!r} && {IT}.below==={e['below']!r}")
+    wait_for_js(pg, f"{IT}.area==={e['area']!r}" + (f" && {IT}.below==={e['below']!r}" if "below" in e else ""))   # `edges` has no `below`
     return e
 
 def point(pg, k):
@@ -65,13 +65,14 @@ try:
             assert v["bm"] == "zero", v
             settle(pg, "zero"); assert pg.evaluate(f"{IT}.area") == engine(pg, 1)["area"]
         step("a new integration is measured from zero, by the engine, and its record names the mode", from_zero)
-        # a record saved before the default changed has no `bm`: it is drawn with integ(), the edge line of always
+        # a record saved before the default changed has no `bm`: it is measured as `edges`, the line between the edges of always, by the engine
         pg.evaluate(f"(()=>{{const p={PN},i={IT};delete i.bm;delete i.below;draw(p)}})()")
-        wait_for_js(pg, f"(()=>{{const p={PN},s=p._a.sr[0],i={IT};return i.area===integ(s,i.a,i.b).area}})()")
-        old = pg.evaluate(f"(()=>{{const p={PN},s=p._a.sr[0],i={IT};return {{area:i.area,integ:integ(s,i.a,i.b).area,keys:Object.keys(JSON.parse(JSON.stringify(i))).sort()}}}})()")
+        want = engine(pg, 3)["area"]
+        wait_for_js(pg, f"{IT}.area==={want!r}")
+        old = pg.evaluate(f"(()=>{{const p={PN},i={IT};return {{area:i.area,integ:{want!r},keys:Object.keys(JSON.parse(JSON.stringify(i))).sort()}}}})()")
         res = {}
         def unchanged():
-            assert old["area"] == old["integ"], old                                  # the line between the edges: the JS number of always
+            assert old["area"] == old["integ"], old                                  # the line between the edges: the engine's number
             assert not {"bm", "bl", "below", "lvl"} & set(old["keys"]), old["keys"]  # a record without a mode saves the fields it had
         step("a record without a mode keeps its area and its fields", unchanged)
         def dialog_keys():
@@ -96,7 +97,7 @@ try:
             assert abs(l["area"] - res["edges"]) <= 1e-9 * res["edges"], (l, res)  # the line starts on the edge line: the same area as the edges
             res["line"] = l["area"]
             e = mode(pg, "edges")
-            assert e["bm"] == "edges" and e["area"] == res["edges"], (e, res)   # chosen in the dialog: written, the number of integ()
+            assert e["bm"] == "edges" and e["area"] == res["edges"], (e, res)   # chosen in the dialog: written, the engine's edges number
             mode(pg, "line")
             wait_for_js(pg, "!!document.querySelector('#manint-h')", timeout=60000)
             tab = pg.evaluate("(async () => { const h = document.querySelector('#manint-h'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); await new Promise(r => setTimeout(r, 1500)); return document.querySelector('#manint-x').innerText; })()")

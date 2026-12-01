@@ -21,11 +21,15 @@ use mzlab_core::step::DataType;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::slabs::{self, Stored};
 use mzlab_ops::run::feat::run;
-use mzlab_ops::run::feat::run::meta::{recipe, written};
+use mzlab_ops::run::feat::run::meta::{recipe_adjusted, written};
 
 #[cfg(test)]
 #[path = "flow_record_tests.rs"]
-mod flow_record_tests;
+pub(crate) mod flow_record_tests;
+
+#[cfg(test)]
+#[path = "flow_prov_estimates_tests.rs"]
+mod flow_prov_estimates_tests;
 
 #[path = "flow_indexes.rs"]
 pub(crate) mod flow_indexes;
@@ -74,8 +78,10 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let label = job.inputs[0].1[0].label.clone().unwrap_or_default();
     let gate = r.gate(job);
     let mut pace = gate.pace();
+    let part = crate::flow_out::lock::part_of(&out);
     let built =
-        crate::flow_pace::build_index_with(&source, &label, &out, budget, &mut pace, &gate.stop);
+        crate::flow_pace::build_index_with(&source, &label, &part, budget, &mut pace, &gate.stop);
+    let built = crate::flow_out::lock::finish_part(&part, &out, built);
     // what the read lost (a vendor file), the counts the index keeps as `source.lost`: the site reads that key of the index it keeps
     let lost = match built {
         Ok(lost) => lost,
@@ -109,9 +115,11 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // one open of the index serves the recipe and the detection
     let gate = r.gate(job);
     let mut index = open_gated(&path, &gate)?;
-    let (recipe, estimates) = recipe(job, run::recipe_for_estimated("", &mut index)?)?;
-    // unit resolution: a profile file is centroided first, so its defect and floors come from the centroids (`lrscreen`)
-    let recipe = mzlab_feat::lrscreen::adjusted(&mut index, recipe)?;
+    let base = run::recipe_for_estimated("", &mut index)?;
+    // unit resolution: a profile file is centroided first, so its defect and floors come from the centroids (`lrscreen`); the record names the values after
+    // that adjustment, the ones the detection used
+    let (recipe, estimates) =
+        recipe_adjusted(job, base, |r| mzlab_feat::lrscreen::adjusted(&mut index, r))?;
     let name = r.source_name(input);
     // refused with its numbers before it grows past the working memory of this job, as the page refuses it (`estimate::detect_fits`)
     mzlab_ops::run::feat::estimate::detect_fits(
@@ -124,7 +132,7 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // The weak candidates are made here, with the other files of the level at the same time, so the alignment and the gap filling do not detect again.
     let weak = run::detect_weak(&mut index, &recipe)?;
     std::fs::write(weak_path(&out), weak).map_err(io)?;
-    std::fs::write(&out, bytes).map_err(io)?;
+    crate::flow_out::lock::put(&out, bytes)?;
     let a = r.keep(out, DataType::Peaks)?;
     let layers = vec![(job.step.id.to_string(), written(job))];
     r.trace(
@@ -203,7 +211,7 @@ fn table(
         &mut pace,
     )?;
     let out = out_path(r, job, "mzfeat");
-    std::fs::write(&out, bytes).map_err(io)?;
+    crate::flow_out::lock::put(&out, bytes)?;
     let a = r.keep(out, DataType::Table)?;
     lin.layers.push((job.step.id.to_string(), written(job)));
     r.trace(&a, lin);
@@ -391,11 +399,14 @@ type Written = (bool, u64, String, Losses, (usize, usize), String);
 pub(crate) fn write_mzml_with(
     path: &Path,
     label: Option<&str>,
-    out: &Path,
+    target: &Path,
     (peaks, opz, spectrum): (Peaks, Options, SpectrumType),
     step: &mut dyn FnMut(usize, usize),
     stop: &Stop,
 ) -> Result<Written> {
+    // written under a temporary name and renamed when whole, so a dead run leaves no half file under the real one
+    let out_buf = crate::flow_out::lock::part_of(target);
+    let out = out_buf.as_path();
     let mut pace = mzlab_core::pace::Pace::new(step);
     let mut reader = mzlab_lettori::open(crate::flow_set::file_set(path)?, &Limits::desktop())?;
     let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
@@ -441,6 +452,7 @@ pub(crate) fn write_mzml_with(
     match written {
         // asked again once the scans are decoded: a Thermo scan that does not decode is counted only then (`warn.raw.damaged`)
         Ok((bytes, sha256, flagged)) => {
+            std::fs::rename(out, target).map_err(io)?;
             let after = reader.losses(sample)?;
             match after.report(path) {
                 Some(t) if after != lost => eprintln!("{t}"),
@@ -468,7 +480,7 @@ pub(crate) fn table_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let csv = crate::features(&files, &job.resolved.text(), &tmp);
     let _ = std::fs::remove_dir_all(&tmp);
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, csv?).map_err(io)?;
+    crate::flow_out::lock::put(&out, csv?)?;
     r.keep(out, DataType::Report)
 }
 

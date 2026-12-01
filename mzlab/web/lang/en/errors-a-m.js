@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "err.manint.windows": "The windows file {file} must be JSON: a list of windows, or an object {\"windows\": [...]} with at least one window.",
   "err.manint.channel": "An integration window names no trace of the open files.",
   "err.manint.maxShift": "The farthest a followed window may move (max_shift) is a number of minutes, 0 or more.",
   "err.manint.ions": "Unknown scan type of the ion scale of the integrations table: {scan_type} (ems, epi, q1, sim, other).",
@@ -142,6 +143,7 @@ I18N.add("en", {
   "err.cli.out": "The output {path} cannot be written.",
   "err.cli.out.input": "--out {path} is also an input ({input}) or a file inside one: give another path, an input is never overwritten.",
   "err.cli.out.dash": "--out - is not stdout: leave --out out to print to stdout, or name a file.",
+  "err.cli.run.busy": "The run folder {path} is in use by another run: it has one writer at a time.",
   "err.cli.input.missing": "The input {input} was not found: pass the file, or the folder that holds it, with --in.",
   "err.cli.input.twice": "The input {input} was given more than once.",
   "err.cli.command.unknown": "No command is named “{path}”: mzlab-cli commands lists them.",

@@ -14,7 +14,7 @@ function colorSpot(r, w, h) {
 function pickFileColor(f) {
   const sw = Q(`#flst .fl .nm[data-k="${f.k}"]`)?.closest(".fl")?.querySelector(":scope > i"), r = sw ? sw.getBoundingClientRect() : { left: 0, bottom: 0 }, at = colorSpot(r, COLOR_BOX.w, COLOR_BOX.h);
   const i = document.createElement("input"); i.type = "color"; i.value = /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#0072B2"; i.setAttribute("aria-label", I18N.t("files.color.custom")); i.style.cssText = `position:fixed;left:${at.x}px;top:${at.y}px;width:1px;height:1px;opacity:0;border:0;padding:0`;
-  i.onchange = () => { fileViewDo(() => { f.color = i.value; f.colorSet = true; }); renderFileList(); redrawAll(); uiSave(); };
+  i.onchange = () => { fileViewDo(() => { f.color = i.value; f.colorSet = true; }); renderFileList(); renderNav(); redrawAll(); uiSave(); };
   i.addEventListener("change", () => i.remove()); document.body.appendChild(i);
   try { i.showPicker(); } catch (_) { i.click(); }
 }
@@ -34,7 +34,7 @@ function colorFile(f, ev) {
   const cur = String(f.color).toLowerCase();
   // the swatches are real buttons: h`` returns a plain string, so a nested h`` would be escaped as text; wrap it in raw()
   d.innerHTML = h`<div class="sm" style="margin-bottom:4px">${raw(I18N.t("files.color.of", { label: EH(f.label) }))}</div><div class="sw">${raw(OKABE.map(c => h`<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="${I18N.t("files.color.swatch", { c })}" aria-pressed="${c.toLowerCase() === cur}"></button>`).join(""))}</div><label class="sm">${raw(I18N.t("files.color.custom"))} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#1f77b4"}"></label>`;
-  const set = c => { fileViewDo(() => { f.color = c; f.colorSet = true; }); d.remove(); renderFileList(); redrawAll(); uiSave(); };
+  const set = c => { fileViewDo(() => { f.color = c; f.colorSet = true; }); d.remove(); renderFileList(); renderNav(); redrawAll(); uiSave(); };
   d.querySelectorAll("[data-c]").forEach(b => b.onclick = () => set(b.dataset.c));
   d.querySelector("input").onchange = e => set(e.target.value);
   d.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); d.remove(); } });

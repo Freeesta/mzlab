@@ -1,7 +1,7 @@
 //! The native executor of `structure.moiety@1`: the rows of a candidate table that contain (or lack) a moiety. The table is
 //! `mzlab_feat::chem::moiety::moiety_text`, shared with the browser (`molkit`, `flow_moiety`); this file only reads and writes the files. Called by `flow.rs`.
 
-use crate::flow::{io, read_one, Exec, FileRunner};
+use crate::flow::{read_one, Exec, FileRunner};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
@@ -15,6 +15,6 @@ fn moiety_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let table = read_one(r, job, "candidates")?;
     let text = moiety_text(&Value::Obj(job.resolved.params.clone()), &table.1)?;
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Candidates)
 }

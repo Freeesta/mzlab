@@ -33,7 +33,7 @@ const IONS: [(f64, f64, f64); 4] = [
 
 /// A profile file (0.1 Da grid, calibration shift +0.3 Da) whose baseline noise has the scale `noise`, so the noise lump, and the floor estimated from it, differ
 /// between files.
-fn profile_mzml(seed: u64, noise: f64, weak: f64) -> Vec<u8> {
+pub(crate) fn profile_mzml(seed: u64, noise: f64, weak: f64) -> Vec<u8> {
     let mut rng = Lcg(seed);
     let mut w = MzmlWriter::new(
         Vec::new(),

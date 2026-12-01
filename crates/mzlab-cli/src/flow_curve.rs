@@ -8,7 +8,7 @@ use mzlab_core::flow::Job;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 use mzlab_ops::run::table::curve::curve_text;
 
-use crate::flow::{io, read_one, FileRunner, Made};
+use crate::flow::{read_one, FileRunner, Made};
 
 #[path = "flow_kinetics.rs"]
 pub(crate) mod kinetics;
@@ -81,8 +81,8 @@ pub(crate) fn curve_job(r: &FileRunner, job: &Job) -> Result<Made> {
         r.work.join(format!("{id}.json")),
         r.work.join(format!("{id}.csv")),
     );
-    std::fs::write(&jpath, json).map_err(io)?;
-    std::fs::write(&cpath, csv).map_err(io)?;
+    crate::flow_out::lock::put(&jpath, json)?;
+    crate::flow_out::lock::put(&cpath, csv)?;
     let mut made = Made::new("calibration", r.keep(jpath, DataType::Report)?);
     made.extra = Some(("concentrations", r.keep(cpath, DataType::Report)?));
     made.warnings = warnings;

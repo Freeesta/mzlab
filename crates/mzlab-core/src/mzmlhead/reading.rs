@@ -1,6 +1,7 @@
 //! Whole-header and time-axis readers of `Mzml` that stream or decode only what they need (polarity of the header, time array of a chromatogram).
 
 use super::*;
+use crate::mzmlarray::Inflate;
 use crate::spechead::{self, Groups};
 
 const GROUP_REF: &[u8] = b"referenceableParamGroupRef";
@@ -56,7 +57,7 @@ impl<R: ReadAt> Mzml<R> {
     }
 
     /// The param groups of the file when `chunk` refers to one (read once from the header and kept), else none: a file without them costs no read.
-    pub(super) fn groups_of(&mut self, chunk: &[u8]) -> Result<Groups> {
+    pub(crate) fn groups_of(&mut self, chunk: &[u8]) -> Result<Groups> {
         if find(chunk, GROUP_REF, 0).is_none() {
             return Ok(Groups::new());
         }

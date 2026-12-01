@@ -64,6 +64,9 @@ pub struct Mem {
     pub via: &'static str,
 }
 
+/// One parameter (or `preset`) with what each file used: `(file, value, proof)` in input order.
+pub type ByFile = (String, Vec<(String, Value, Value)>);
+
 /// What one instance did.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Activity {
@@ -78,6 +81,9 @@ pub struct Activity {
     pub params_sha256: String,
     /// Parameter, proof of the estimate.
     pub estimates: Vec<(String, Value)>,
+    /// What each file used where the files disagree (a per-file step estimates on its own file): parameter (or `preset`) -> `(file, value, proof)` in input
+    /// order. A name is here instead of in `params` and `estimates` when the files did not all use the same value.
+    pub by_file: Vec<ByFile>,
     /// Input of the plan, what the step says of it: only the per-file steps that tell write it.
     pub files: Vec<(String, Value)>,
     /// The value states a statistic accepted (`states::accepted`, a bit mask over the vocabulary; 0 = none): only the steps with a `states` parameter write it.
@@ -131,6 +137,29 @@ fn states_member(o: &mut Out, mask: u8) {
     o.raw("]");
 }
 
+/// `"by_file":{"name":[{"file","value","proof"?}]}`: what each file used where the files disagree, in input order. Out of line like `states_member`.
+#[inline(never)]
+pub fn by_file_member(o: &mut Out, by: &[ByFile]) {
+    let mut by: Vec<_> = by.iter().collect();
+    crate::sortc::slice_by(&mut by, |a, b| a.0.cmp(&b.0));
+    o.raw(",\"by_file\":{");
+    for (k, (name, list)) in by.into_iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(name).raw(":[");
+        for (j, (file, value, proof)) in list.iter().enumerate() {
+            o.raw(if j > 0 { "," } else { "" })
+                .raw("{\"file\":")
+                .str(file);
+            o.raw(",\"value\":").raw(&value_text(value));
+            if *proof != Value::Null {
+                o.raw(",\"proof\":").raw(&value_text(proof));
+            }
+            o.raw("}");
+        }
+        o.raw("]");
+    }
+    o.raw("}");
+}
+
 fn activity(o: &mut Out, a: &Activity) {
     o.str(&a.instance).raw(":{\"step\":").str(&a.step);
     if let Some(x) = &a.algorithm {
@@ -145,6 +174,9 @@ fn activity(o: &mut Out, a: &Activity) {
     if !a.estimates.is_empty() {
         o.raw(",\"estimates\":");
         object(o, &a.estimates);
+    }
+    if !a.by_file.is_empty() {
+        by_file_member(o, &a.by_file);
     }
     if !a.files.is_empty() {
         o.raw(",\"files\":");

@@ -27,7 +27,7 @@ try:
             n = pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.link!=null).length")
             assert n >= 1
             assert pg.evaluate("E.panels.filter(p=>p.el&&p.el.dataset.pair).length") >= 2 * n
-            assert pg.evaluate("[...document.querySelectorAll('.pnl[data-pair] .ppair')].every(x=>/^[\u2192\u2190] \\d+$/.test(x.textContent))")
+            assert pg.evaluate("[...document.querySelectorAll('.pnl[data-pair] .ppair')].every(x=>/^[\u2192\u2190] #\\d+$/.test(x.textContent))")
             pg.evaluate("document.querySelector('.pnl[data-pair]').dispatchEvent(new MouseEvent('mouseenter'))")
             assert pg.evaluate("document.querySelectorAll('.pnl.pair-hi').length") == 1
         step("a spectrum and its chromatogram are paired (bar, tag, hover)", pairs)

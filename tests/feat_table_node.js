@@ -26,10 +26,12 @@ put("check.json", w.table_check(readTable, bytes.length, samples, spec, pol, "")
 put("plausible.json", w.table_plausible(readTable, bytes.length, ""));
 for (const [name, kind] of [["full.csv", "full"], ["full_mzmine.csv", "full_mzmine"], ["quant.csv", "quant"], ["features.csv", "csv_semicolon"], ["features.rows.json", "xlsx_rows"]])
   put(name, w.export_table(readTable, bytes.length, samples, spec, sha, pol, kind));
+if (process.env.MZLAB_TABLES_ONLY) process.exit(0); // no index files: stop before the MS2 and trace files
 for (const [name, kind] of [["ms2.mgf", "mgf"], ["sirius.ms", "sirius"]])
   put(name, w.export_ms2(readTable, bytes.length, samples, spec, sha, pol, kind, readIdx, sizes));
 put("entry.json", w.table_entry(readTable, bytes.length, "series.mzfeat", '{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0}'));
-put("row.json", w.table_row(readTable, bytes.length, samples, 3));
-put("row_traces.json", w.table_row_traces(readTable, bytes.length, samples, 3, readIdx, sizes, 5.0));
-put("row_traces_set.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([3, 1, 2]), readIdx, sizes, 5.0));
-put("row_traces_all.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([]), readIdx, sizes, 5.0));
+const rowId = Number(process.env.MZLAB_ROW_ID || 3); // the row of row.json and row_traces.json; a window of 0 is the one of the table
+put("row.json", w.table_row(readTable, bytes.length, samples, rowId));
+put("row_traces.json", w.table_row_traces(readTable, bytes.length, samples, rowId, readIdx, sizes, 0.0));
+put("row_traces_set.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([3, 1, 2]), readIdx, sizes, 0.0));
+put("row_traces_all.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([]), readIdx, sizes, 0.0));

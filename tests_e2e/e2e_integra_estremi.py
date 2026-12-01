@@ -119,7 +119,7 @@ try:
         def touch():
             tp = r.b.new_page(viewport={"width": 1024, "height": 768}, has_touch=True, reduced_motion="reduce"); tp.add_init_script(SKIP)
             tp.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(tp, "typeof E==='object' && !!document.querySelector('#pick')")
-            load(tp, [LRF], 4000, 1); xic(tp, "364"); integrate(tp, 14.3)
+            load(tp, [LRF], 4000, 1); xic(tp, "194"); integrate(tp, 14.3)
             tp.locator(".iep[data-e='0']").scroll_into_view_if_needed()
             v = rec(tp); x, y, b = handle(tp, "0"); assert b["width"] >= 24, b
             cdp = tp.context.new_cdp_session(tp)

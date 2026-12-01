@@ -40,6 +40,7 @@ const INPUT_KEYS: &[&str] = &[
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",
+    "err.cli.run.busy",
     "err.normative.io",
     "err.normative.fetch",
     "err.normative.large",
@@ -81,6 +82,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.flow.step",
     "err.flow.input.",
     "err.flow.unknownStep",
+    "err.manint.windows",
     "err.mzrun.",
     "err.design.",
     "err.llm.eval.case",

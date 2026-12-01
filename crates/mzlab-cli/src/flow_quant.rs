@@ -7,7 +7,7 @@ use mzlab_core::flow::Job;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 use mzlab_ops::run::table::quant::{quant_text, DEFAULT_MZ_TOL, DEFAULT_RT_TOL};
 
-use crate::flow::{io, read_one, FileRunner, Made};
+use crate::flow::{read_one, FileRunner, Made};
 
 /// The descriptor of `quant.calibrate@1`: feature table, curves CSV and samples in, the concentrations as CSV out.
 pub fn quant_step() -> Step {
@@ -57,7 +57,7 @@ pub(crate) fn quant_job(r: &FileRunner, job: &Job) -> Result<Made> {
     );
     let (text, warnings) = quant_text(&job.resolved.params, &table.1, &curves.1, &samples.1)?;
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     let mut made = Made::new("concentrations", r.keep(out, DataType::Report)?);
     made.warnings = warnings;
     Ok(made)

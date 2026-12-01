@@ -8,6 +8,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{lineage_from_text, value_text, Job, Layer};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{Out, Value};
+use mzlab_feat::lrscreen;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::slabs::{rows_of, stima, Stored};
 use mzlab_feat::steps::recipe_map;
@@ -38,8 +39,19 @@ pub type Estimate = (String, Value, Value);
 
 /// The recipe of `job`: `base` with what the plan writes, and the values the plan leaves out that differ from the canonical ones (the estimates).
 pub fn recipe(job: &Job, base: Recipe) -> Result<(Recipe, Vec<Estimate>)> {
+    recipe_adjusted(job, base, Ok)
+}
+
+/// `recipe`, with `adjust` applied to the recipe the plan wrote before the estimates are read from it: what a file adjusts (`lrscreen::adjusted` on a profile
+/// unit-resolution file: floor, axis) is then what the record names, not the value before the adjustment.
+pub fn recipe_adjusted(
+    job: &Job,
+    base: Recipe,
+    adjust: impl FnOnce(Recipe) -> Result<Recipe>,
+) -> Result<(Recipe, Vec<Estimate>)> {
     let r = &job.resolved;
-    recipe_of(job.step.id, &written(job), (&r.params, &r.noresult), base)
+    let w = written(job);
+    recipe_of(job.step.id, &w, (&r.params, &r.noresult), base, adjust)
 }
 
 /// `recipe` of a step `step` with what the plan writes `w`, its canonical values and the names that do not change the result.
@@ -48,8 +60,10 @@ fn recipe_of(
     w: &[(String, Value)],
     (resolved, noresult): (&[(String, Value)], &[String]),
     mut base: Recipe,
+    adjust: impl FnOnce(Recipe) -> Result<Recipe>,
 ) -> Result<(Recipe, Vec<Estimate>)> {
     recipe_map::apply(&mut base, step, w)?;
+    let mut base = adjust(base)?;
     // a floor the plan writes is the floor of every file
     if step == "features.gapfill" && w.iter().any(|x| x.0 == "floor") {
         base.screen.file_floors.clear();
@@ -153,7 +167,13 @@ pub fn job_meta_series<R: ReadAt>(
         with_file_floors(&mut r, n, open, &l.layers)?;
         r
     };
-    let (mut recipe, estimates) = recipe_of(&l.step, &l.params, (&l.resolved, &l.noresult), base)?;
+    // a detection reads the floor and the axis its file adjusts (`lrscreen::adjusted`), as `flow run` does
+    let adjust = |r| match detect {
+        true => lrscreen::adjusted(own, r),
+        false => Ok(r),
+    };
+    let (mut recipe, estimates) =
+        recipe_of(&l.step, &l.params, (&l.resolved, &l.noresult), base, adjust)?;
     recipe.fill_gaps = l.step == "features.gapfill";
     let mem = match stored {
         Some(src) if !detect => {

@@ -397,6 +397,9 @@ pub fn valleys_text(files: &str, window: &str, depth: f64) -> Result<String> {
     Ok(format!("{{\"splits\":[{}]}}", at.join(",")))
 }
 
+#[path = "manint_doc.rs"]
+mod doc;
+pub use doc::{windows_doc, windows_list};
 /// The table for `files` (JSON `[{"name", "transitions"}]`, `transitions` as `/api/mrm` gives them) and `windows` (JSON `[{"file", "tr", "a", "b",
 /// "baseline"?, "line"?, "label"?, "splits"?}]`: index of the file, index of its transition, the edges in min, the name the user gave the window, last
 /// column, the times of its drop lines; `follow` windows may carry `max_shift`, min). `windows` may also be `{"windows": [...], "columns": [...],
@@ -449,6 +452,7 @@ fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) 
 #[path = "manint_edges.rs"]
 mod edges;
 use edges::{drop_line, edge3, edges_area};
+pub use edges::{edges_json, edges_measure, EdgesMeasure};
 #[path = "manint_csv.rs"]
 mod csv;
 use csv::csv_text;
@@ -473,6 +477,9 @@ pub use auto::auto_text;
 #[cfg(test)]
 #[path = "manint_auto_tests.rs"]
 mod auto_tests;
+#[cfg(test)]
+#[path = "manint_edges_tests.rs"]
+mod edges_tests;
 #[cfg(test)]
 #[path = "manint_ext_tests.rs"]
 mod ext_tests;

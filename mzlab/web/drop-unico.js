@@ -18,8 +18,7 @@ const DROP = (() => {
       if (!ready(e) || !e.dataTransfer) return;
       e.preventDefault(); e.stopPropagation();
       keep(e.dataTransfer);
-      if (o.kind === "dam") upload([...e.dataTransfer.files], "dam");
-      else if (!CartCarica.fromDrop(e)) upload([...e.dataTransfer.files], "data");
+      if (!CartCarica.fromDrop(e)) upload([...e.dataTransfer.files], "data");
     }, true);
   }
   addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", e => e.preventDefault());

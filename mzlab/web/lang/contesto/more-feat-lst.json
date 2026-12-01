@@ -1,5 +1,4 @@
 {
-  "help.header.build": "Last line of the (i) box in the header: which build this is, so a build of main can be told from another; {version} = X.Y.Z, {commit} = first 12 hex of the commit, {date} = commit date YYYY-MM-DD (\"?\" when unknown).",
   "help.header.app": "Link in the (i) box of the header to the rolling pre-release of the desktop app built from main (docs/download-app.md); the link text only.",
   "help.header.body": "Box of the (i) button in the header: free, open source, no data uploaded, version in progress, address for suggestions (three paragraphs, only these); {app} = program name.",
   "header.about": "Title and alternative text of the \"i\" button at the top right; {app} = program name.",
@@ -89,7 +88,10 @@
   "kmd.row.aria": "Accessible label of a row or of a point. {mz} = m/z, {rt} = RT.",
   "kmd.series.aria": "Accessible label of a row of the series table. {n} = series number, {m} = members.",
   "kmd.sum": "Summary above the KMD chart. {n} = ions, {s} = candidate series, {k} = ions in a series, {unit} = repeating unit.",
-  "fondo.chip.auto": "Label of the automatic background below the chart. {min} and {max} = minimum and maximum of the removed baseline, in cps (already formatted).",
+  "fondo.opt": "Summary of the folded options of the background chip.",
+  "ibk.clip.title": "Tooltip of the checkbox that shows negative values as zero in the drawing only.",
+  "ibk.off.title": "Tooltip of the Remove button of the background chip (automatic baseline or stretch).",
+  "fondo.chip.auto": "Sentence under the chart after choosing Correction > Automatic background; {min} and {max} = lowest and highest level of the removed baseline in cps (already formatted); {tip} = escaped text of fondo.chip.auto.title, shown as a tooltip on the muted numbers.",
   "inf.skip": "Tooltip of a row of the precursor tree: how many generations are missing between the node and its parent ({n}).",
   "llm.consent.state": "Row of the assistant settings; {n} = number of providers the user has given consent for.",
   "llm.consenso.where": "Consent window; {host} = name of the external service the requests would go to (e.g. a model provider).",

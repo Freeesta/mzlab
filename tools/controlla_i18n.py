@@ -80,12 +80,12 @@ CRATE_KEY = re.compile(r"""\"((?:err|error|warn|note)\.[A-Za-z0-9_]+(?:\.[A-Za-z
 
 
 def crate_keys(cli: bool = False) -> dict[str, str]:
-    """Literal message keys of the Rust the page reaches (`cli`: also the CLI, whose terminal text is this catalogue): key -> first file."""
+    """Literal message keys of the Rust the page reaches (`cli`: also the CLI and the app, whose errors reach the page as keys): key -> first file."""
     out: dict[str, str] = {}
     for p in sorted((ROOT / "crates").rglob("*.rs")):
         rel = p.relative_to(ROOT).as_posix()
         parts = rel.split("/")
-        if (parts[1] in EXCLUDED_CRATES and not (cli and parts[1] == "mzlab-cli")) or "tests" in parts or "examples" in parts or "benches" in parts or p.stem.endswith("_tests") or p.stem.startswith("tests"):
+        if (parts[1] in EXCLUDED_CRATES and not (cli and parts[1] in ("mzlab-cli", "mzlab-desktop"))) or "tests" in parts or "examples" in parts or "benches" in parts or p.stem.endswith("_tests") or p.stem.startswith("tests"):
             continue
         for k in CRATE_KEY.findall(p.read_text(encoding="utf-8", errors="replace")):
             out.setdefault(k, rel)
@@ -436,7 +436,7 @@ TOOL_RE = re.compile(r"MSConvert|ProteoWizard|PubChem|BioTransformer|Ketcher|Ope
 NAME_FORMAT_OK = {"cart.method", "cart.method.one", "cart.none", "conv.help.step1", "err.file.agilent", "err.file.agilentCalibration", "err.file.agilentNoEngine", "err.file.brukerBaf", "err.file.brukerCalibration", "err.file.brukerDamaged", "err.file.brukerFlex", "err.file.brukerFtms",
              "err.file.brukerNoBin", "err.file.brukerYep", "err.file.raw", "err.file.rawDamaged", "err.file.rawTruncated", "err.file.rawUnfinished", "err.file.rawVersion", "err.file.shimadzu", "err.file.wiff",
              "help.filegrandi.body", "method.m.title", "predef.guide.linux.cmd", "predef.settings.title", "predef.text", "uv.none"}
-NAME_TOOL_OK = {"error.biot.columns", "error.biot.empty", "error.biot.format", "error.biot.smiles", "cmd.bio.kw", "cmd.bio.lab", "cmd.bio.name", "cmd.bio.tip", "cmd.more.tip", "cmd.pubchem.kw", "cmd.pubchem.lab", "cmd.pubchem.name",
+NAME_TOOL_OK = {"error.biot.columns", "error.biot.empty", "error.biot.format", "error.biot.smiles", "cmd.bio.kw", "cmd.bio.lab", "cmd.bio.name", "cmd.bio.tip", "cmd.pubchem.kw", "cmd.pubchem.lab", "cmd.pubchem.name",
            "cmd.pubchem.tip", "conv.help.step1", "conv.help.step2", "ctx.spec.exportMassbank", "draw.error.ketcherNotStarted", "draw.tools.file",
            "err.file.notAccepted", "err.file.wiff", "err.file.wiffMassRange", "err.file.wiffNeeds2", "err.file.wiffPeriods", "err.file.wiffScanType", "err.memory.over4gb", "err.memory.tooBig",
            "fair.mb.note", "fair.mb.title", "help.filegrandi.body", "help.prop.body", "help.start.body", "lib.avail.intro", "lib.intro", "load.hrnote", "draw.link.pubchem", "draw.link.pubchem.title", "draw.link.other.title", "draw.link.pubchem-exact", "draw.link.pubchem-similar", "draw.link.pubchem-sub", "draw.link.biotransformer", "draw.link.copied.pubchem-exact", "draw.link.copied.pubchem-similar", "draw.link.copied.pubchem-sub"}

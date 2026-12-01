@@ -8,6 +8,8 @@ use super::drift;
 pub(super) enum Via {
     Same,
     Band,
+    /// Half the points a peak has (median FWHM over median MS1 cycle), at least 3 (R-pts-1 of `llm params`); needs the `cycle` measure too.
+    Points,
 }
 
 /// A parameter of a step a measure can set: the measure, the step id, the parameter, the axis it needs (`""` any), how the value is made and
@@ -53,6 +55,11 @@ pub(super) const TARGETS: &[Target] = &[
         via: Via::Band,
         algorithm: "centwave",
         ..t("fwhm", "features.detect", "peak_width_s", "")
+    },
+    // every algorithm has `min_points`
+    Target {
+        via: Via::Points,
+        ..t("fwhm", "features.detect", "min_points", "")
     },
     // the end of the dead volume of the unit-resolution series (the void front is not chromatography)
     t("dead", "tp.dig_lr", "rt_min", "Da"),

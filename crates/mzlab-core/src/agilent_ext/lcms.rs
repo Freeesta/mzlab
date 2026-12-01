@@ -64,15 +64,6 @@ impl AgilentD {
         r.extra.get(k).copied()
     }
 
-    /// The position of the record in `records` (scan ids count from 1 in the runs seen; searched when they do not).
-    fn position(&self, r: &ScanRec) -> Option<usize> {
-        let guess = (r.id as usize).checked_sub(1)?;
-        if self.records.get(guess).is_some_and(|x| x.id == r.id) {
-            return Some(guess);
-        }
-        self.records.iter().position(|x| x.id == r.id)
-    }
-
     fn read_block<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<Vec<u8>> {
         if r.bytes as u64 > MAX_BLOCK {
             return Err(Error::memory_budget());
@@ -93,7 +84,7 @@ impl AgilentD {
         let own = self
             .extra_of_record(r, "MassCalOffset")
             .is_some_and(|v| v > 0.0);
-        let at = self.position(r);
+        let at = Some(r.ordinal);
         let named = |detail: String| {
             Error::new("err.file.agilentCalibration")
                 .with("scan", r.id.to_string())

@@ -7,7 +7,7 @@ use mzlab_core::json::Value;
 use mzlab_core::step::DataType;
 use mzlab_ops::run::feat::run_estimate::estimate_of;
 
-use crate::flow::{io, FileRunner, Made};
+use crate::flow::{FileRunner, Made};
 use crate::flow_base::{open, out_path};
 use crate::flow_nature::written;
 
@@ -25,7 +25,7 @@ pub(crate) fn estimate_job(r: &FileRunner, job: &Job) -> Result<Made> {
         .collect();
     let (text, estimates) = estimate_of(&mut index, &r.source_name(input), &given)?;
     let out = out_path(r, job, "json");
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     Ok(Made {
         estimates,
         ..Made::new("estimates", r.keep(out, DataType::Qc)?)
