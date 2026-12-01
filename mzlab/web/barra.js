@@ -727,8 +727,7 @@ const BARRA = (() => {
     document.body.appendChild(m);
     anchor.setAttribute("aria-expanded", "true");
     const ar = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-    m.style.top = Math.min(Math.round(ar.bottom + 4), Math.max(8, innerHeight - mh - 8)) + "px";
-    m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, ar.right - mw > 8 && ar.left + mw > innerWidth - 8 ? ar.right - mw : ar.left)) + "px";
+    PLACE.at(m, ar.left + mw > innerWidth - 8 ? ar.right - mw : ar.left, ar.bottom + 4, ar.top - 4, 8);
     const btns = [...m.querySelectorAll("button")];
     (m.querySelector("[aria-checked=true]") || btns[0]).focus();
     m.addEventListener("keydown", e => {

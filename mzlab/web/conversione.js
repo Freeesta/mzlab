@@ -159,8 +159,8 @@ const CONV = {
       if (e.key === "Escape") { e.preventDefault(); close(true); } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); it[(i + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus(); } else if (e.key === "Tab") close(false);
     };
     document.body.append(m); anchor.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
-    const r = anchor.getBoundingClientRect(), w = m.offsetWidth;
-    m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px"; m.style.top = r.bottom + 4 + "px";
+    const r = anchor.getBoundingClientRect();
+    PLACE.at(m, r.left, r.bottom + 4, r.top - 4, 8);
     /** @type {HTMLElement} */ (m.firstElementChild).focus();
   },
   // saves in the format picked in the menu (the advanced select and the estimate follow)
