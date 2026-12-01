@@ -12,9 +12,13 @@ use crate::flow::{steps, DoneFn, FileRunner, Meter};
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::Error;
 
+use crate::emit::write_whole as whole;
 use crate::flow_json::{fail, Style, JSONL_MARK};
 use crate::flow_run::{fill_inputs, prepare, problem_text, prov_text, run_checked};
 use crate::Outcome;
+
+#[path = "flow_lock.rs"]
+pub(crate) mod lock;
 
 /// Runs `ready` (the checked, expanded form of `plan`) with the inputs `found` and writes the run folder `out`; the steps whose result is already in
 /// the cache of `out` are taken again, unless `fresh`; `budget_mb` fixes the memory of the alignment.
@@ -32,6 +36,18 @@ pub(crate) fn write_run(
         let msg = format!("{}: {e}", out.display());
         return fail(&err, &msg, "--out must be a folder that can be written");
     }
+    let _lock = match lock::RunLock::take(&out) {
+        Ok((l, left)) => {
+            if let Some(n) = left {
+                eprintln!("note: {n}");
+            }
+            l
+        }
+        Err(b) => {
+            let (err, msg, hint) = lock::busy_error(&out, b);
+            return fail(&err, &msg, &hint);
+        }
+    };
     let text = plan_json(plan);
     let mut order: Vec<String> = plan_order(ready)
         .unwrap_or_default()
@@ -43,7 +59,7 @@ pub(crate) fn write_run(
         order.push(JSONL_MARK.into());
     }
     let runner = FileRunner::located(&out, found, order, meter, fresh).with_budget(budget_mb);
-    let written = std::fs::write(out.join("plan.json"), &text);
+    let written = whole(&out.join("plan.json"), text.as_bytes());
     let ran = written.map_err(crate::flow::io).and_then(|_| {
         if st.events {
             run_events(ready, text.as_bytes(), runner, &out, workers)
@@ -61,7 +77,7 @@ pub(crate) fn write_run(
             )
         }
     };
-    if let Err(e) = std::fs::write(out.join("prov.json"), &prov) {
+    if let Err(e) = whole(&out.join("prov.json"), prov.as_bytes()) {
         let err = Error::new("err.cli.out").with("path", out.join("prov.json").display());
         return fail(
             &err,
@@ -70,7 +86,7 @@ pub(crate) fn write_run(
         );
     }
     let run_report = crate::flow_report::report(&out)
-        .and_then(|c| std::fs::write(out.join("report.json"), c).map_err(crate::flow::io));
+        .and_then(|c| whole(&out.join("report.json"), c.as_bytes()).map_err(crate::flow::io));
     if let Err(e) = run_report {
         let err = Error::new("err.cli.out").with("path", out.join("report.json").display());
         let hint = "prov.json and the files of the steps are written";
@@ -168,6 +184,18 @@ pub fn run_plan_notify(
         let list: Vec<String> = problems.iter().map(problem_text).collect();
         mzlab_core::flow::check_error(&problems).with("problems", list.join(" "))
     })?;
+    // one writer per folder; a run without a cache (`fresh` None) keeps nothing there
+    let _lock = match fresh {
+        Some(_) => Some(
+            lock::RunLock::take(work)
+                .map_err(|b| {
+                    let (err, msg, hint) = lock::busy_error(work, b);
+                    err.with("message", msg).with("hint", hint)
+                })?
+                .0,
+        ),
+        None => None,
+    };
     let runner = FileRunner::cached(dir, work, meter, fresh).with_done(done);
     run_checked(&plan, text, &runner, workers)
 }

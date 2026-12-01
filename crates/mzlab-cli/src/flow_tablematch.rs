@@ -1,7 +1,7 @@
 //! The native executor of `table.match@1`: the MS2 spectrum of every row of the aligned table (`ms2_file`, the MGF of the export, so the page and the plan
 //! pick the same scan) scored against a library with the engine of `spectra.match`. The query of a hit is the id of the row in the table.
 
-use crate::flow::{io, read_one, Exec, FileRunner};
+use crate::flow::{read_one, Exec, FileRunner};
 use crate::flow_match::match_text;
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
@@ -40,6 +40,6 @@ fn table_match_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let mgf = rows_mgf(r, job)?;
     let text = match_text(job, ("rows.mgf", mgf.as_bytes()), (&library.0, &library.1))?;
     let out = r.work.join(format!("{}.json", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Candidates)
 }

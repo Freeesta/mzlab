@@ -2,7 +2,7 @@
 // @ts-noany
 "use strict";
 // Toolbar of the header (#stbar) and drawer ("cassetto") of the Dati view, LR and HR.
-// One list of commands (CMD): the toolbar, its menus, "Altro" and the command palette are all built from it, so a new
+// One list of commands (CMD): the toolbar, its menus and the command palette are all built from it, so a new
 // button is added in ONE place (id, i18n keys cmd.<id>.lab / .name / .tip, icon, run, visible).
 // Side panel (#dfiles): hidden, or docked at full height to the left or right edge; the workspace (#v-workspace) always shrinks to the
 // space left, never sits under it. Always-visible header button #sb-toggle (and Ctrl/Cmd+B) shows/hides it; a tool button shows the panel
@@ -23,7 +23,7 @@ const BARRA = (() => {
   const MAIN = new Set(["file", "calc", "addloss", "lists", "scan", "form", "idn"]);      // the tools that keep their words longest
   const LEVELS = ["all", "main", "none"];
   const HYST = 8;                   // px of slack asked before a richer level comes back (no flicker at the edge)
-  const DROP_ORDER = ["ptable", "qaqc", "lists", "addloss", "idn", "form", "scan", "search"];       // first to go into "Altro" (File never does; Search last, still on ⌘K)
+  const DROP_ORDER = ["ptable", "qaqc", "lists", "addloss", "idn", "form", "scan"];       // first to go from the bar, in this order: Search lists them (File and Search never go)
 
   let _tab = "file";
   let _prev = "";                   // the tool shown before the current one while the panel stayed open: a second click on the current one goes back to it
@@ -142,11 +142,11 @@ const BARRA = (() => {
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
-    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in "Altro"; external links, rare: in "Altro"
+    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, listed by Search under "Not in the bar"
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
     { id: "labcont", feature: "lists", search: true, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
-    { id: "pubchem", dom: "np-pc", more: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
-    { id: "bio", dom: "np-bt", more: true, ic: () => ICONS.ext, run: () => window.openBT && window.openBT() }
+    { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
+    { id: "bio", bar: false, link: true, ic: () => ICONS.ext, run: () => window.openBT && window.openBT() }
   ];
   // the commands of the 2D map (the list lives in mappa.js, one for the menu, the bar on the map and here) and the arrangement ones: only in the palette; added once, by BARRA.late() when mappa.js / arrange.js load after this file (first paint)
   const lateCmds = () => {
@@ -157,7 +157,7 @@ const BARRA = (() => {
     if (typeof AZIONI !== "undefined") AZIONI.actions.filter((/** @type {{ id: string, group: string, views: string[], iconKey?: string, [k: string]: any }} */ a) => a.group === "disp").forEach((/** @type {{ id: string, group: string, views: string[], iconKey?: string, [k: string]: any }} */ a) => addCmd({ id: a.id, bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg(a.iconKey || ""), visible: () => { const c = inData() && dispCtx(); return !!c && AZIONI.shown(a, c) && AZIONI.ready(a, c); }, run: () => { const c = dispCtx(); if (c) AZIONI.run(a.id, c); } }));
   }; lateCmds();
   // the two clean slates (reset.js): a short question says what is lost; also in the gear
-  CMD.forEach(c => { if (c.search) { c.bar = false; delete c.more; } });      // a command found only by the search lives in no bar and no menu
+  CMD.forEach(c => { if (c.search) c.bar = false; });      // a command found only by the search lives in no bar
   /** @type {(id: any) => any} */
   const byId = id => CMD.find(c => c.id === id);
   const clickEl = (/** @type {string} */ sel) => { const e = Q1(sel); if (e) e.click(); };
@@ -525,18 +525,17 @@ const BARRA = (() => {
     const bar = Q1("#stbar");
     if (!bar) return;
     const hadFocus = bar.contains(document.activeElement) ? /** @type {Element} */ (document.activeElement).getAttribute("data-cmd") || /** @type {Element} */ (document.activeElement).getAttribute("data-cmd-main") || /** @type {Element} */ (document.activeElement).getAttribute("data-cmd-car") : null;
-    const common = CMD.filter(c => !c.hr && !c.item && !c.more && c.bar !== false && c.bar !== "end" && (!c.feature || /** @type {Record<string, boolean>} */ (FEATURES)[c.feature]));
+    const common = CMD.filter(c => !c.hr && !c.item && c.bar !== false && c.bar !== "end" && (!c.feature || /** @type {Record<string, boolean>} */ (FEATURES)[c.feature]));
     const hr = CMD.filter(c => c.hr);
     let h = common.map(c => btnHtml(c)).join("");
     h += `<span class="tb-sep" role="separator" data-hrgrp="1"></span>`;
     h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb"))).join("");
     h += `<span class="tb-sep" role="separator" data-sep2="1"></span>`;
-    h += `<button type="button" class="tb" id="tb-more" data-cmd="more" aria-haspopup="menu" aria-expanded="false" title="${EHs(t("cmd.more.name"))}" aria-label="${EHs(t("cmd.more.name"))}"><span class="ti">${ICONS.more}</span><span class="tl">${EHs(t("cmd.more.lab"))}</span></button>`;
     h += CMD.filter(c => c.bar === "end").map(c => btnHtml(c)).join("");
     bar.innerHTML = h;
     bar.querySelectorAll("button[data-cmd]").forEach((/** @type {HTMLElement} */ b) => {
       const c = byId(b.dataset.cmd);
-      b.onclick = () => { if (b.dataset.cmd === "more") openMoreMenu(b); else if (c && c.run) c.run(null, b); };
+      b.onclick = () => { if (c && c.run) c.run(null, b); };
     });
     bar.querySelectorAll("[data-cmd-main]").forEach((/** @type {HTMLElement} */ b) => {
       b.onclick = () => { _opener = null; const c = byId(_last[/** @type {string} */ (b.dataset.cmdMain)]); toggleItem(c); };
@@ -561,14 +560,12 @@ const BARRA = (() => {
     const bar = Q1("#stbar");
     if (!bar) return;
     CMD.forEach(c => {
-      if (c.item || c.more || c.bar === false) return;
+      if (c.item || c.bar === false) return;
       const el = bar.querySelector(`[data-cmd="${c.id}"]`);
       if (el) el.hidden = !onBar(c) || _dropped.has(c.id);
     });
     const hrOn = isHrMode() && inData();
     bar.querySelector('[data-hrgrp]').hidden = !hrOn;
-    const more = bar.querySelector("#tb-more");
-    if (more) more.hidden = false;
     const s2 = bar.querySelector("[data-sep2]");
     if (s2) s2.hidden = false;
   }
@@ -600,7 +597,7 @@ const BARRA = (() => {
   }
 
   // Measured layout: the richest label level that fits (words on all, on the main tools, none); then the least used groups move into
-  // "Altro". Never a second row, nothing cut. One measure per frame (schedFit), whatever fires it.
+  // Search's "Not in the bar" list. Never a second row, nothing cut. One measure per frame (schedFit), whatever fires it.
   function setLevel(/** @type {string} */ lv) {
     const bar = /** @type {HTMLElement} */ (Q1("#stbar"));
     bar.classList.toggle("lab-all", lv === "all");
@@ -623,7 +620,7 @@ const BARRA = (() => {
       const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
       return kids.reduce((s, e) => { const cs = getComputedStyle(e); return s + e.getBoundingClientRect().width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0); }, 0) + Math.max(0, kids.length - 1) * gap;
     };
-    const phone = window.innerWidth < PHONE_W;        // very narrow: everything but File and Search goes into "Altro"
+    const phone = window.innerWidth < PHONE_W;        // very narrow: everything but File and Search leaves the bar (Search lists it)
     const tryLv = phone ? ["none"] : LEVELS;
     let chosen = tryLv[tryLv.length - 1];
     for (const lv of tryLv) {
@@ -634,15 +631,14 @@ const BARRA = (() => {
     setLevel(chosen);
     _lvl = chosen;
     let i = 0;
-    while (i < DROP_ORDER.length && (need() > avail() || phone && DROP_ORDER[i] !== "search")) {      // a phone drops all but Search, which leaves only when it does not fit
+    while (i < DROP_ORDER.length && (need() > avail() || phone)) {      // a phone drops all of them
       const id = DROP_ORDER[i++];
       const c = byId(id);
       if (!c || !onBar(c)) continue;
       _dropped.add(id);
       syncVisibility();
     }
-    const more = bar.querySelector("#tb-more");
-    if (more) more.dataset.dropped = [..._dropped].join(",");
+    bar.dataset.dropped = [..._dropped].join(",");
     const rov = bar.querySelector(".tb[tabindex='0']");
     if (!rov || rov.hidden || rov.offsetParent === null) setRover(firstItem());
     const dt = performance.now() - t0;
@@ -697,7 +693,7 @@ const BARRA = (() => {
     its[j].focus();
   }
 
-  // ---------------------------------------------------------------- menus (groups, "Altro")
+  // ---------------------------------------------------------------- menus (groups)
   function closeMenu(/** @type {boolean} */ restore) {
     const m = Q1("#stmenu");
     if (!m) return;
@@ -758,23 +754,6 @@ const BARRA = (() => {
     const c = byId(anchor.dataset.cmdCar);
     openMenu(anchor, groupRows(c));
   }
-  function openMoreMenu(/** @type {HTMLElement} */ anchor) {
-    if (Q1("#stmenu") && /** @type {Bag} */ (Q1("#stmenu"))._anchor === anchor) return closeMenu(true);
-    const rows = [];
-    const gone = [...CMD.filter(c => !c.item && !c.more && !c.hr), ...CMD.filter(c => c.hr)].filter(c => _dropped.has(c.id));
-    gone.forEach(c => {
-      if (c.items) {
-        rows.push({ head: name(c) });
-        c.items.filter((/** @type {string} */ id) => visible(byId(id))).forEach((/** @type {string} */ id) => { const it = byId(id); rows.push({ label: name(it), ic: it.ic(), fn: () => { _opener = anchor; it.run(); } }); });
-      } else {
-        rows.push({ label: name(c), ic: c.ic(), fn: () => { _opener = anchor; if (c.run) c.run(); } });
-      }
-    });
-    if (gone.length) rows.push({ sep: true });
-    CMD.filter(c => c.more).forEach(c => rows.push({ label: name(c), ic: c.ic(), dom: c.dom, title: tip(c), fn: () => c.run() }));
-    openMenu(anchor, rows);
-  }
-
   // ---------------------------------------------------------------- resizer (width of the drawer)
   function bindResizer() {
     const handle = Q1("#sidebar-resize-handle");
@@ -1078,6 +1057,8 @@ const BARRA = (() => {
     hintShow,
     hintClose,
     commands: CMD,
+    // the commands that are not a button of the bar at this width: the two web links and the tools that fit() dropped; Search lists them first
+    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && (c.link || _dropped.has(c.id))),
     late: lateCmds,
     setTab: show,
     show,

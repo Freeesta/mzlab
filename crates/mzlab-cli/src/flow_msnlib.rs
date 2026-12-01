@@ -8,7 +8,7 @@ use mzlab_core::json::{parse, Value};
 use mzlab_core::msngraph;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
-use crate::flow::{io, read_one, Exec, FileRunner};
+use crate::flow::{read_one, Exec, FileRunner};
 
 /// The executors of the two steps, read by the runner after its own list.
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
@@ -134,7 +134,7 @@ pub(crate) fn library_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         "msp"
     };
     let out = r.work.join(format!("{}.{ext}", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Library)
 }
 
@@ -145,6 +145,6 @@ pub(crate) fn table_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         .unwrap_or("modifications");
     let text = msngraph::table_text(&g, view, flag(job, "clean"));
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Report)
 }

@@ -65,6 +65,6 @@ fn figure_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         figure_text(&graph, format, view)?.into_bytes()
     };
     let out = r.work.join(format!("{}.{format}", job.instance.id));
-    std::fs::write(&out, bytes).map_err(crate::flow::io)?;
+    crate::flow_out::lock::put(&out, bytes)?;
     r.keep(out, DataType::Report)
 }

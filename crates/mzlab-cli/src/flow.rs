@@ -273,7 +273,7 @@ pub(crate) fn write_made(
     ty: DataType,
 ) -> Result<Artifact> {
     let out = r.work.join(format!("{}.json", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, ty)
 }
 
@@ -313,7 +313,7 @@ fn ms2_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         r.cap(),
     )?;
     let out = r.work.join(format!("{}.mgf", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Spectra)
 }
 

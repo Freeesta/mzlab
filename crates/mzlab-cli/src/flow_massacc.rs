@@ -1,7 +1,7 @@
 //! `qc.mass_accuracy@1` natively: the mass error of every file measured on the lab background ions, the internal standards and the standards of the user (`massacc::run`), and the
 //! feature table with its m/z corrected when a model is chosen. Raw data and indexes are only read. Called by `flow.rs`; the browser runs the same `massacc::run` in the `table` module.
 
-use crate::flow::{all_inputs, io, read_one, Exec, FileRunner, Made};
+use crate::flow::{all_inputs, read_one, Exec, FileRunner, Made};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::Job;
 use mzlab_core::json::Value;
@@ -113,12 +113,12 @@ fn mass_job(r: &FileRunner, job: &Job) -> Result<Made> {
         &p,
     )?;
     let json = r.work.join(format!("{}.json", job.instance.id));
-    std::fs::write(&json, &out.json).map_err(io)?;
+    crate::flow_out::lock::put(&json, &out.json)?;
     let mut made = Made::new("massacc", r.keep(json, DataType::Qc)?);
     made.warnings = out.warnings;
     if let Some(bytes) = out.table {
         let path = r.work.join(format!("{}.mzfeat", job.instance.id));
-        std::fs::write(&path, bytes).map_err(io)?;
+        crate::flow_out::lock::put(&path, bytes)?;
         made.extra = Some(("table", r.keep(path, DataType::Table)?));
     }
     Ok(made)
