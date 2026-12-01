@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "err.manint.windows": "The windows file {file} must be JSON: a list of windows, or an object {\"windows\": [...]} with at least one window.",
   "err.manint.channel": "An integration window names no trace of the open files.",
   "err.manint.maxShift": "The farthest a followed window may move (max_shift) is a number of minutes, 0 or more.",
   "err.manint.ions": "Unknown scan type of the ion scale of the integrations table: {scan_type} (ems, epi, q1, sim, other).",
