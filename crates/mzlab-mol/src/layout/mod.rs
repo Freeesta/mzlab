@@ -4,10 +4,12 @@
 //! `.wasm`. Fragments (salts, mixtures) are laid out one by one, left to right, largest first.
 
 mod clean;
+mod free;
 mod grow;
 mod place;
 mod rings;
 pub mod trig;
+pub use free::free_xy;
 
 use crate::sortm::SortM;
 use std::collections::VecDeque;

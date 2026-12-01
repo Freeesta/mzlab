@@ -14,6 +14,8 @@ mod drawing;
 mod elements;
 mod kekule;
 mod layout;
+/// Position of a new atom bonded to a placed one when none is given: one ideal bond length away in the free direction (`layout/free.rs`).
+pub use layout::free_xy;
 /// The layout's own sine, cosine and angle (no libm): the 2D drawing code of `mzlab-feat` uses them so its bytes match in the `.wasm`.
 pub use layout::trig;
 mod model;

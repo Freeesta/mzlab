@@ -16,14 +16,28 @@ use mzlab_feat::view::{self, View};
 
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.
 fn load<R: ReadAt>(r: &mut R, size: u64, samples_json: &str) -> Result<(Aligned, Vec<Sample>)> {
+    load_with_recipe(r, size, samples_json).map(|(t, s, _)| (t, s))
+}
+
+/// `load` and the recipe text of the table (empty when it holds none).
+fn load_with_recipe<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+) -> Result<(Aligned, Vec<Sample>, String)> {
     let (t, meta) = read_table_from(r, size)?;
+    let recipe = meta
+        .get("recipe")
+        .and_then(|v| v.str())
+        .unwrap_or("")
+        .to_string();
     let text =
         mzlab_core::samples::order_like(samples_json, &mzlab_feat::store::input_names(&meta))?;
     let s = samples::from_json(text.as_bytes())?;
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));
     }
-    Ok((t, s))
+    Ok((t, s, recipe))
 }
 
 /// The duplicate window of the rules in `spec` is in Da on a unit-resolution table (`dup_da`) and in ppm on the other (`dup_ppm`); the wrong one is `err.flow.param.axis`.
@@ -361,7 +375,7 @@ pub fn slots_json<R: ReadAt>(
     mzlab_feat::slots::slots(&t, &s, id, output)
 }
 
-/// The `row_traces/2` of the row with `id`, read from the index of every file (`open(k)`), within `ppm` of its m/z.
+/// The `row_traces/2` of the row with `id`, read from the index of every file (`open(k)`), within `ppm` of its m/z (positive ppm, negative Da, 0 = the window of the table: `row::look`).
 pub fn row_traces_json<R: ReadAt, I: ReadAt>(
     r: &mut R,
     size: u64,
@@ -370,8 +384,8 @@ pub fn row_traces_json<R: ReadAt, I: ReadAt>(
     ppm: f64,
     open: impl FnMut(usize) -> Result<Index<I>>,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    row::traces(&t, &s, id, open, ppm)
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
+    row::traces(&t, &s, id, open, row::look(&recipe, ppm))
 }
 
 /// The `row_traces_set/1` file of the rows `ids` (empty: all), from the index of every file (`open(k)`), opened once; it records the SHA-256 of the table.
@@ -384,8 +398,8 @@ pub fn row_traces_set_text<R: ReadAt, I: ReadAt>(
     open: impl FnMut(usize) -> Result<Index<I>>,
 ) -> Result<String> {
     let sha = mzlab_core::budget::sha256_hex_at(r, size)?;
-    let (t, s) = load(r, size, samples_json)?;
-    mzlab_feat::rowset::traces_set(&t, &s, ids, &sha, open, ppm)
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
+    mzlab_feat::rowset::traces_set(&t, &s, ids, &sha, open, row::look(&recipe, ppm))
 }
 
 /// `samples/1`: `op` is `propose`, `validate`, `per_tp`, `canonical` or `digest` (`mzlab_core::samples::route_finder`: the rest is over the cap of this .wasm, `rotte` serves it).

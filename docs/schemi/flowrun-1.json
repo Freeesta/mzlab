@@ -102,6 +102,17 @@
               "type": "object"
             }
           },
+          "by_file": {
+            "type": "object",
+            "description": "where the files of a per-file step did not all use the same value of a parameter it estimates (or the same preset, key preset): name -> one {file, value, proof?} per file in input order, as in prov/1; absent when every file used the same",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["file", "value"]
+              }
+            }
+          },
           "error": {
             "type": "object",
             "required": [

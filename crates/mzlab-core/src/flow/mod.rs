@@ -33,7 +33,8 @@ pub use migrate::{migrate, migrate_name, Migrated, MIGRATIONS};
 pub use order::{levels, plan_order};
 pub use parse::{instance_id_ok, parse};
 pub use prov::{
-    build_agent, prov_json, prov_json_llm, prov_with_llm, Activity, Agent, ErrorRecord, LlmRef, Mem,
+    build_agent, by_file_member, prov_json, prov_json_llm, prov_with_llm, Activity, Agent,
+    ErrorRecord, LlmRef, Mem,
 };
 pub use run::{
     check_run, execute, file_roots, record, record_jobs, record_route, work, Artifact, Core, Ctx,

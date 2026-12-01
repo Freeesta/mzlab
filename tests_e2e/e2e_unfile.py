@@ -22,6 +22,7 @@ try:
         step("toolbar: arrows and selector disabled", toolbar)
         def panels():
             assert all(dis("[data-o=mode]")) and dis("[data-o=mode]"), dis("[data-o=mode]")
+            assert all(pg.evaluate("s=>[...document.querySelectorAll(s)].map(x=>x.hidden)", "[data-o=mode]")), "one file: the layout selector is hidden, not just disabled"
             assert all(pg.evaluate("[...document.querySelectorAll('[data-o=all]')].map(x=>x.disabled)")) 
             assert all(dis("[data-o=ref]"))
         step("panels: overlay/stack, overlay files, difference disabled", panels)

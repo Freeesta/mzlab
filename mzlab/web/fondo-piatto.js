@@ -80,3 +80,5 @@ const FONDOP = (() => {
   }
   return { is, item, wants, menu, auto, on, put, step, restore, gripAt, begin, drawGrip, chip, wire };
 })();
+// the legend note keeps only a subtracted file: the chip (baseline-chip.js) already says baseline / stretch
+const fondoCorrNote = all => { const c = (all.find(x => x.corr) || {}).corr, r = c && c.split(I18N.t("corr.note.baseline")).join("").split(I18N.t("corr.note.ibk")).join("").trim(); return r ? I18N.t("leg.note.corr", { corr: r }) : ""; };

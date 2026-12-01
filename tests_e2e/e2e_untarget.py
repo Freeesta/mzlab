@@ -175,5 +175,5 @@ try:
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
-bad = [e for e in errs if not (isinstance(e, tuple) and "wasm-lib" in str(e[1]))]          # the .wasm of the library engine exists only in the CI build: the page then uses the JavaScript path
+bad = [e for e in errs if not (isinstance(e, tuple) and "wasm-lib" in str(e[1]))]          # the .wasm of the library engine exists only in the CI build: 
 print("  ", ("browser errors", "ok" if not bad else "FAIL " + str(bad[:3])))

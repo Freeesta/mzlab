@@ -54,7 +54,8 @@ pub(super) fn unlisted(c: &mut Folder, n: usize) -> Result<(usize, usize)> {
         }
         funs += 1;
         if let Some(b) = c.read_run(&name("IDX"))? {
-            rows += idx::whole_rows(&b);
+            let dat = c.search(&name("DAT"));
+            rows += idx::whole_rows(&b, dat.map_or(0, |i| c.fs.members[i].dim));
         }
     }
     Ok((funs, rows))

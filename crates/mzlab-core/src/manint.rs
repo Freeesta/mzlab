@@ -449,6 +449,7 @@ fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) 
 #[path = "manint_edges.rs"]
 mod edges;
 use edges::{drop_line, edge3, edges_area};
+pub use edges::{edges_json, edges_measure, EdgesMeasure};
 #[path = "manint_csv.rs"]
 mod csv;
 use csv::csv_text;
@@ -473,6 +474,9 @@ pub use auto::auto_text;
 #[cfg(test)]
 #[path = "manint_auto_tests.rs"]
 mod auto_tests;
+#[cfg(test)]
+#[path = "manint_edges_tests.rs"]
+mod edges_tests;
 #[cfg(test)]
 #[path = "manint_ext_tests.rs"]
 mod ext_tests;
