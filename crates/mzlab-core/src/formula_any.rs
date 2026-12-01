@@ -36,7 +36,7 @@ pub fn parse_formula_lenient(s: &str) -> std::collections::BTreeMap<String, u64>
 pub fn parse_formula_any(s: &str) -> Result<Formula> {
     parse_with(s, &|e| {
         mass_of(e).is_some()
-            || (nuclide(e, None).is_some() && (e.len() == 1 || mass_of(&e[..1]).is_none()))
+            || (nuclide(e, None).is_some() && e.len() > 1 && mass_of(&e[..1]).is_none())
     })
 }
 

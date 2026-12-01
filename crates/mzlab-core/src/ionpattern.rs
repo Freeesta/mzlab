@@ -3,8 +3,9 @@
 //! (simulated pattern) of the page, the app and `mzlab-cli ion pattern`; the fine structure of high resolution is `isoscore::fine_pattern`.
 
 use crate::adduct_table::composition;
-use crate::elements::{parse_formula, ELECTRON};
+use crate::elements::ELECTRON;
 use crate::error::{Error, Result};
+use crate::formula_any::parse_formula_any;
 use crate::isoscore::isotopes_of;
 use crate::json::Out;
 use std::collections::BTreeMap;
@@ -88,7 +89,7 @@ pub fn unit_pattern(counts: &BTreeMap<String, i64>, z: i32) -> Result<Vec<UnitPe
 
 fn add_formula(n: &mut BTreeMap<String, i64>, text: &str, times: i64) -> Result<()> {
     if !text.is_empty() {
-        for (el, k) in parse_formula(text)? {
+        for (el, k) in parse_formula_any(text)? {
             *n.entry(el).or_insert(0) += times * k as i64;
         }
     }
