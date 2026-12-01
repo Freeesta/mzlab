@@ -70,7 +70,7 @@ impl Ed {
             .ok_or_else(|| op.err("unknown_bond", &pair(a, b)))
     }
 
-    fn element(op: &Op, el: &str) -> Result<()> {
+    pub(super) fn element(op: &Op, el: &str) -> Result<()> {
         if is_element(el) {
             Ok(())
         } else {
@@ -80,7 +80,7 @@ impl Ed {
 
     /// The fields of an atom shared by `atom.add` and `atom.set`: charge, isotope, radical, hydrogens, label (an empty one clears it).
     #[inline(never)]
-    fn atom_fields(&mut self, op: &Op, id: u32) -> Result<()> {
+    pub(super) fn atom_fields(&mut self, op: &Op, id: u32) -> Result<()> {
         let el = op.text("el")?;
         if let Some(el) = el {
             Self::element(op, el)?;
@@ -485,6 +485,7 @@ pub(super) fn apply(d: &mut Drawn, edit: &Value) -> Result<()> {
             "move" => ed.move_atoms(&op),
             "merge" => ed.merge(&op),
             "stereo.group" => ed.stereo_group(&op),
+            "sprout" => ed.sprout(&op),
             "atoms.xy" => ed.atoms_xy(&op),
             _ => Err(op.err("unknown_op", name)),
         }?;

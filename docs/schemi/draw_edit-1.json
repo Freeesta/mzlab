@@ -437,6 +437,54 @@
               "description": "[[x, y], ...] in angstrom, one point per atom"
             }
           }
+        },
+        {
+          "type": "object",
+          "description": "A new atom bonded to an existing one, in one operation. The new atom gets the next free id (as atom.add without id). Without x, y (or x_a, y_a) it is placed around the fixed atoms, once, at the end of the patch. The exact inverse is remove of the new id (its bond goes with it).",
+          "required": [
+            "op",
+            "atom",
+            "el"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "sprout"
+            },
+            "atom": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "the existing atom the new one is bonded to: an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+              "maximum": 2147483647
+            },
+            "el": {
+              "type": "string",
+              "description": "element symbol"
+            },
+            "o": {
+              "type": "integer",
+              "enum": [
+                1,
+                2,
+                3
+              ],
+              "description": "bond order, single by default"
+            },
+            "x": {
+              "type": "number",
+              "description": "bond lengths (1.0 = 1.5 angstrom); with y"
+            },
+            "y": {
+              "type": "number"
+            },
+            "x_a": {
+              "type": "number",
+              "description": "angstrom; with y_a; never mixed with x, y"
+            },
+            "y_a": {
+              "type": "number"
+            }
+          }
         }
       ]
     }
