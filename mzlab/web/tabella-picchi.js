@@ -1,12 +1,11 @@
 // @ts-strict
 "use strict";
-// Peak table of the spectrum panel (button «Tabella picchi»): a small popover with the peak list the chart draws (p._a.data[0].d), the facts of the spectrum
+// Peak table of the spectrum panel (button «Tabella picchi», the action `panel.tabp` of azioni-barra.js): a small popover with the peak list the chart draws (p._a.data[0].d), the facts of the spectrum
 // and four controls (threshold, max rows, sort, only labelled). Output: COPY (TSV + html on the clipboard, or Ctrl/Cmd+C on the table) and CSV (also in the panel download menu).
 // Classic helpers h and raw (html-sicuro.js) build every HTML string. Numbers are data: I18N.num, always with the decimal point. Classic helpers used by name: E, I18N. State per panel in p._tp.
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
-  const IC = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6h13M1.5 9.7h13M6 6v7.5"/></svg>';
   /** @param {any} p */
   const st = p => p._tp || (p._tp = { thr: 2, max: 50, sort: "mz", lab: false, pop: null, tm: 0 });
   /** the facts of the spectrum shown: [label, value] @param {any} p */
@@ -68,7 +67,7 @@
   function close(p, back) {
     const s = st(p); if (!s.pop) return;
     s.pop.remove(); s.pop = null;
-    const b = /** @type {HTMLElement | null} */ (p.el.querySelector('[data-a="tabp"]')); if (b) { b.setAttribute("aria-expanded", "false"); if (back) b.focus({ preventScroll: true }); }
+    AZIONI.expanded(p, "tabp", false); if (back) AZIONI.btn(p, "tabp")?.focus({ preventScroll: true });
   }
   /** TSV + html on the clipboard; plain text alone when the browser has no ClipboardItem @param {any} p */
   async function copy(p) {
@@ -92,9 +91,9 @@
       <div class="tp-sc" tabindex="0" role="region" aria-label="${T("tabp.title")}"><table></table></div>
       <div class="tp-ft"><button type="button" class="bt" data-f="copy">${T("tabp.copy")}</button><button type="button" class="bt" data-f="csv">${T("tabp.csv")}</button><button type="button" class="bt" data-f="no">${T("tabp.close")}</button><span class="sm tp-n"></span><span class="sm tp-ok" role="status" aria-live="polite"></span></div>`;
     p.el.appendChild(pop); s.pop = pop;
-    const b = /** @type {HTMLElement} */ (p.el.querySelector('[data-a="tabp"]')), pr = p.el.getBoundingClientRect(), br = b.getBoundingClientRect();
-    b.setAttribute("aria-expanded", "true");
-    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px";
+    const pr = p.el.getBoundingClientRect(), hd = p.el.querySelector(".hd"), br = (AZIONI.btn(p, "tabp") || hd || p.el).getBoundingClientRect(), hb = hd?.getBoundingClientRect().bottom || br.bottom;
+    AZIONI.expanded(p, "tabp", true);
+    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = Math.max(br.bottom, hb) - pr.top + 4 + "px";   // under the panel header, also when the opener is the bar's button
     pop.addEventListener("input", e => {
       const t = /** @type {HTMLInputElement} */ (e.target), f = t.dataset.f;
       if (f === "thr") { const v = CAMPI.num(t.value); if (v != null && isFinite(v) && v >= 0 && v <= 100) s.thr = Math.max(0, Math.min(100, v)); }
@@ -116,15 +115,7 @@
     render(p);
     /** @type {HTMLElement} */ (pop.querySelector('[data-f="thr"]')).focus();
   }
-  /** the toolbar button, in its own group before the «⋯» menu @param {any} p */
-  function wire(p) {
-    if (p.el.querySelector('[data-a="tabp"]')) return;
-    const b = document.createElement("button"); b.type = "button"; b.className = "bt tpb"; b.dataset.a = "tabp"; b.title = T("tabp.btn.title"); b.setAttribute("aria-label", T("tabp.btn.title"));
-    b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false"); b.innerHTML = IC; b.onclick = () => open(p);
-    const g = document.createElement("span"); g.className = "tbg"; g.append(b);
-    const mb = p.el.querySelector('.tbs [data-a="more"]'); if (mb) mb.before(g); else p.el.querySelector(".tbs")?.append(g);
-  }
   /** after every drawing: the table follows the scan; a spectrum with no peaks closes it @param {any} p */
   function sync(p) { const s = p._tp; if (s && s.pop) render(p); }
-  window.TABPICCHI = { wire, sync, rows, facts, open, close, save, item, tsv };
+  window.TABPICCHI = { sync, rows, facts, open, close, save, item, tsv };
 })();

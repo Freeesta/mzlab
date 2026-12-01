@@ -67,9 +67,9 @@ try:
             pg.evaluate(f"{MRM}.el.querySelector('[data-o=canali]').click()")
             wait_for_js(pg, f"!!{MRM}.el.querySelector('.can-pop:not([hidden]) [data-kind=pda]')")
             got = pg.evaluate(f"[...{MRM}.el.querySelectorAll('.can-pop [role=group]')].map(g => [g.getAttribute('aria-label'), g.querySelectorAll('.can-row').length])")
-            assert [g[0] for g in got] == ["Mass spectrometry", "UV/Vis"] and got[0][1] >= 2 and got[1][1] == 1, got
+            assert [g[0] for g in got] == ["UV/Vis", "Mass spectrometry"] and got[0][1] == 1 and got[1][1] >= 2, got       # the DAD row stands above the ions
             assert pg.evaluate(f"{MRM}.el.querySelector('.can-pop [data-kind=pda]').getAttribute('title')") == pg.evaluate("I18N.t('ctl.kind.pda.title')")
-        step("MRM tab: the transition picker has a «UV/Vis» group with the DAD row", mrm_row)
+        step("MRM tab: the transition picker has the DAD row above the transitions", mrm_row)
         if AXE:
             pg.add_script_tag(path=AXE)
             step("axe: the open MRM picker with the UV/Vis group", lambda: axe_ok(pg, ".pnl.mrm .can-pop"))
@@ -77,11 +77,11 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, f"{MRM}.el.querySelector('.can-pop').hidden")
             assert pg.evaluate("document.activeElement.dataset.o") == "canali"
             pg.keyboard.press("ArrowDown"); wait_for_js(pg, f"!{MRM}.el.querySelector('.can-pop').hidden && document.activeElement.classList.contains('can-row')")
-            pg.keyboard.press("End"); assert pg.evaluate("document.activeElement.dataset.kind") == "pda"
-            pg.keyboard.press("ArrowUp"); assert pg.evaluate("document.activeElement.dataset.group || ''").startswith("srm"), pg.evaluate("document.activeElement.outerHTML.slice(0, 200)")
-            pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter")
+            pg.keyboard.press("Home"); assert pg.evaluate("document.activeElement.dataset.kind") == "pda"
+            pg.keyboard.press("ArrowDown"); assert pg.evaluate("document.activeElement.dataset.group || ''").startswith("srm"), pg.evaluate("document.activeElement.outerHTML.slice(0, 200)")
+            pg.keyboard.press("ArrowUp"); pg.keyboard.press("Enter")
             wait_for_js(pg, f"!!{UV('mrm')} && !!{UV('mrm')}._a && {UV('mrm')}._a.sr.length === shownFor({UV('mrm')}).length", timeout=60000)
-        step("keyboard: Esc closes, ArrowDown opens, End reaches the DAD row, Enter opens the DAD panel", mrm_keys)
+        step("keyboard: Esc closes, ArrowDown opens, Home reaches the DAD row, Enter opens the DAD panel", mrm_keys)
         def mrm_panel():
             got = pg.evaluate(f"(() => {{ const m = {MRM}, q = {UV('mrm')}, st = stackOrder(); return {{ tab: E.tab, n: E.panels.filter(x => x.tab === 'mrm' && x.type === 'chrom').length, after: st.indexOf(q) === st.indexOf(m) + 1, tl: q.tl, kind: q.kind, max: q._a.sr.map(s => Math.max(...s.y)), focus: q.el.contains(document.activeElement), btn: q.el.querySelector('[data-o=kind]').textContent }}; }})()")
             assert got["tab"] == "mrm" and got["n"] == 1 and got["after"] and got["tl"] and got["kind"] == "pda" and got["focus"], got
@@ -94,8 +94,13 @@ try:
             open_kind(pg, "ms2"); wait_for_js(pg, f"!!{MS2} && !!{MS2}.el.querySelector('[data-o=kind]')", timeout=30000)
             pick(MS2, "pda")
             wait_for_js(pg, f"!!{UV('ms2')} && !!{UV('ms2')}._a && {UV('ms2')}._a.sr.length === 1", timeout=60000)
-            got = pg.evaluate(f"(() => {{ const m = {MS2}, q = {UV('ms2')}, st = stackOrder(); return {{ tab: E.tab, kind: m.kind, after: st.indexOf(q) === st.indexOf(m) + 1, max: Math.max(...q._a.sr[0].y), xic: q.el.querySelector('[data-a=xic]').disabled, mxic: m.el.querySelector('[data-a=xic]').disabled }}; }})()")
-            assert got["tab"] == "ms2" and got["kind"] == "tic" and got["after"] and not got["xic"] and got["mxic"], got
+            got = pg.evaluate(f"(() => {{ const m = {MS2}, q = {UV('ms2')}, st = stackOrder(); return {{ tab: E.tab, kind: m.kind, after: st.indexOf(q) === st.indexOf(m) + 1, max: Math.max(...q._a.sr[0].y) }}; }})()")
+            assert got["tab"] == "ms2" and got["kind"] == "tic" and got["after"], got
+            def hidden(panel):      # the XIC button of the bar while `panel` is selected: unavailable = hidden, never greyed
+                pg.evaluate(f"setActive({panel})"); wait_for_js(pg, f"!!AZIONI.btn({panel}, 'xic')")
+                return pg.evaluate(f"AZIONI.btn({panel}, 'xic').hidden")
+            assert not hidden(UV("ms2")), "the DAD panel keeps its XWC button"
+            assert hidden(MS2), "the MS2 chromatogram has no XIC button in the bar"
             assert abs(got["max"] - TRUE["twc_max"]) < 0.01 * TRUE["twc_max"], got
         step("MS2 tab: the chromatogram picker has «MS2» and the DAD row, which opens the TWC under it (the MS2 chromatogram stays on its scans)", ms2_row)
         if AXE:

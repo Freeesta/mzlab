@@ -152,6 +152,27 @@ fn experiment_type(e: &crate::methodinfo::Experiment) -> Option<&'static str> {
     matches!(e.kind, Kind::Mrm(_)).then_some("MRM")
 }
 
+/// The `transitions` array of an MRM experiment.
+fn transitions_json(tr: &[crate::methodinfo::Transition]) -> V {
+    V::Arr(
+        tr.iter()
+            .filter_map(|t| {
+                obj(vec![
+                    ("q1", num(Some(t.q1))),
+                    ("q3", num(Some(t.q3))),
+                    ("dwell_ms", num(Some(t.dwell))),
+                    ("ce_eV", num(t.ce)),
+                    ("dp_V", num(t.dp)),
+                    ("ep_V", num(t.ep)),
+                    ("cep_V", num(t.cep)),
+                    ("cxp_V", num(t.cxp)),
+                    ("name", text(&t.name)),
+                ])
+            })
+            .collect(),
+    )
+}
+
 /// `ms`: the source and the experiments of a method (one period: the file does not say where a period ends). `source_type`: the kind of
 /// source as the instrument reported it (the log of a `.wiff`: «Turbo Spray»); a method alone does not say, so it is absent then.
 pub fn ms_section(m: &Method, source_type: Option<&str>) -> Option<V> {
@@ -160,42 +181,41 @@ pub fn ms_section(m: &Method, source_type: Option<&str>) -> Option<V> {
         .iter()
         .filter_map(|e| {
             let (mz, transitions) = match &e.kind {
-                Kind::Mrm(tr) => (
-                    None,
-                    V::Arr(
-                        tr.iter()
-                            .filter_map(|t| {
-                                obj(vec![
-                                    ("q1", num(Some(t.q1))),
-                                    ("q3", num(Some(t.q3))),
-                                    ("dwell_ms", num(Some(t.dwell))),
-                                    ("ce_eV", num(t.ce)),
-                                    ("dp_V", num(t.dp)),
-                                    ("ep_V", num(t.ep)),
-                                    ("cep_V", num(t.cep)),
-                                    ("cxp_V", num(t.cxp)),
-                                    ("name", text(&t.name)),
-                                ])
-                            })
-                            .collect(),
-                    ),
-                ),
+                Kind::Mrm(tr) => (None, transitions_json(tr)),
                 Kind::Scan { range, .. } => (
                     range.map(|r| V::Arr(vec![V::Num(r[0]), V::Num(r[1])])),
                     V::Arr(vec![]),
                 ),
             };
-            let ce = match &e.kind {
-                Kind::Scan { ce, .. } if !ce.is_empty() => {
-                    Some(V::Arr(ce.iter().map(|&c| V::Num(c)).collect()))
-                }
-                _ => None,
+            let list =
+                |v: &[f64]| (!v.is_empty()).then(|| V::Arr(v.iter().map(|&c| V::Num(c)).collect()));
+            let (ce, ces, dp, precursor, code) = match &e.kind {
+                Kind::Scan {
+                    ce,
+                    ces,
+                    dp,
+                    precursor,
+                    code,
+                    ..
+                } => (list(ce), list(ces), list(dp), num(*precursor), *code),
+                Kind::Mrm(_) => (None, None, None, None, None),
             };
+            let scan_type = crate::wiff::modes::tag(code).map(V::s);
             obj(vec![
                 ("index", Some(V::Num(e.index as f64))),
                 ("type", experiment_type(e).map(V::s)),
                 ("mz", mz),
+                ("scan_type", scan_type),
+                ("precursor_mz", precursor),
                 ("ce_eV", ce),
+                ("ces_eV", ces),
+                ("dp_V", dp),
+                // damaged streams of the experiment (counted here, never dropped silently)
+                (
+                    "damaged",
+                    (!e.damaged.is_empty())
+                        .then(|| V::Arr(e.damaged.iter().map(|d| V::s(*d)).collect())),
+                ),
                 ("parameters", Some(params(&m.compound))),
                 ("transitions", Some(transitions)),
             ])
@@ -229,12 +249,19 @@ pub fn lc_sections(lc: &Lc) -> (Option<V>, Option<V>) {
             ])
         })
         .collect();
+    let sources = obj(lc
+        .src
+        .iter()
+        .filter(|(k, _)| *k != "pda")
+        .map(|(k, s)| (*k, obj(vec![("kind", text(s.kind)), ("at", text(&s.at))])))
+        .collect());
     let lc_v = obj(vec![
         ("gradient", Some(V::Arr(grad))),
         ("flow_mL_min", num(lc.flow)),
         ("B_start_pct", num(lc.b0)),
         ("oven_C", num(lc.oven)),
         ("duration_min", num(lc.run_time)),
+        ("sources", sources),
     ]);
     let p = &lc.pda;
     let channels: Vec<V> = lc
@@ -255,9 +282,17 @@ pub fn lc_sections(lc: &Lc) -> (Option<V>, Option<V>) {
         ("cell_C", num(p.cell)),
         ("slit_nm", num(p.slit)),
         ("channels", Some(V::Arr(channels))),
+        (
+            "source",
+            lc.src
+                .iter()
+                .find(|(k, _)| *k == "pda")
+                .and_then(|(_, s)| obj(vec![("kind", text(s.kind)), ("at", text(&s.at))])),
+        ),
     ]);
     // a detector with only its type is no information: it exists when the method says something about it
-    let det = det.filter(|d| matches!(d, V::Obj(f) if f.len() > 1));
+    let det = det
+        .filter(|d| matches!(d, V::Obj(f) if f.iter().filter(|(k, _)| *k != "source").count() > 1));
     (lc_v, det.map(|d| V::Arr(vec![d])))
 }
 

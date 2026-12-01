@@ -58,9 +58,12 @@ fn word_span(low: &[char], words: &[&str]) -> Option<(usize, usize)> {
         while e < low.len() && low[e].is_ascii_alphanumeric() {
             e += 1;
         }
-        let tok: String = low[i..e].iter().collect();
+        let tok = &low[i..e];
+        // the words are ASCII: their length in bytes is their length in characters
         let hit = words.iter().any(|w| {
-            tok == *w || (tok.starts_with(w) && tok[w.len()..].chars().all(|c| c.is_ascii_digit()))
+            tok.len() >= w.len()
+                && tok.iter().zip(w.chars()).all(|(a, b)| *a == b)
+                && tok[w.len()..].iter().all(char::is_ascii_digit)
         });
         if hit {
             return Some((i, e));
@@ -156,21 +159,45 @@ fn conc_span(s: &[char], conc: f64, unit: Option<&str>) -> Option<(usize, usize)
     None
 }
 
-/// The span that decided the role: its word, or the time for a time zero.
-fn kind_span(low: &[char], c: &Sample, by_time: Option<(usize, usize)>) -> Option<(usize, usize)> {
-    let words: &[&str] = match c.kind.as_str() {
-        "infusion" => &["infusion", "infusione", "fia"],
-        "dark" => &["dark", "buio", "adsorption"],
+const INFUSION_WORDS: [&str; 3] = ["infusion", "infusione", "fia"];
+
+/// The word of `name` that gave `kind` (case kept, "" when none is found): the evidence of a role read from a name that has no `Sample` yet.
+pub(super) fn role_word(name: &str, kind: &str) -> String {
+    let low: Vec<char> = name.to_lowercase().chars().collect();
+    let words: &[&str] = match kind {
+        "dark" => &super::names::DARK_WORDS,
         "qc" => &["qc"],
         "blank" => &BLANK_WORDS,
-        "calibration" => &[
-            "cal",
-            "calib",
-            "calibr",
-            "calibrazione",
-            "taratura",
-            "curva",
-        ],
+        "std" => &STD_WORDS,
+        "infusion" => &INFUSION_WORDS,
+        "calibration" => &super::names::CAL_WORDS,
+        _ => return String::new(),
+    };
+    // a name with capitals that change length has no span (as in `propose_explained`)
+    let chars: Vec<char> = name.chars().collect();
+    match word_span(&low, words) {
+        Some((a, b)) if low.len() == chars.len() => chars[a..b].iter().collect(),
+        _ => String::new(),
+    }
+}
+
+/// The span that decided the role: its word, or the time for a time zero.
+fn kind_span(
+    low: &[char],
+    stem: (&[char], usize),
+    c: &Sample,
+    by_time: Option<(usize, usize)>,
+) -> Option<(usize, usize)> {
+    let words: &[&str] = match c.kind.as_str() {
+        "infusion" => &INFUSION_WORDS,
+        // a dark word, else the lone `d` the role was read from (in the stem, after a condition)
+        "dark" => {
+            return word_span(low, &super::names::DARK_WORDS)
+                .or_else(|| super::names::lone_d(stem.0).map(|(a, b)| (a + stem.1, b + stem.1)))
+        }
+        "qc" => &["qc"],
+        "blank" => &BLANK_WORDS,
+        "calibration" => &super::names::CAL_WORDS,
         "std" => &STD_WORDS,
         "t0" => return by_time,
         _ => return None,
@@ -228,7 +255,7 @@ pub fn of_file(name: &str, c: &Sample, stem: &str, time: Option<(usize, usize)>)
         };
     }
     let by_time = time.map(|(a, b)| (a + off, b + off));
-    if let Some((a, b)) = kind_span(&low, c, by_time) {
+    if let Some((a, b)) = kind_span(&low, (&stem_low, off), c, by_time) {
         push(&mut items, "kind", a, b);
     }
     if let Some((a, b)) = blank_span(&low, c) {

@@ -80,6 +80,8 @@ pub struct Activity {
     pub estimates: Vec<(String, Value)>,
     /// Input of the plan, what the step says of it: only the per-file steps that tell write it.
     pub files: Vec<(String, Value)>,
+    /// The value states a statistic accepted (`states::accepted`, a bit mask over the vocabulary; 0 = none): only the steps with a `states` parameter write it.
+    pub states: u8,
     pub used: Vec<String>,
     pub generated: Vec<String>,
     pub ms: f64,
@@ -115,6 +117,20 @@ fn object(o: &mut Out, kv: &[(String, Value)]) {
     o.raw("}");
 }
 
+/// `"states":[...]`: the words of the mask in the order of the vocabulary. One copy, out of line (this module is linked into the nearly full `rotte`).
+#[inline(never)]
+fn states_member(o: &mut Out, mask: u8) {
+    o.raw(",\"states\":[");
+    let mut sep = "";
+    for (i, w) in crate::value_word::STATES.iter().enumerate() {
+        if mask >> i & 1 == 1 {
+            o.raw(sep).str(w);
+            sep = ",";
+        }
+    }
+    o.raw("]");
+}
+
 fn activity(o: &mut Out, a: &Activity) {
     o.str(&a.instance).raw(":{\"step\":").str(&a.step);
     if let Some(x) = &a.algorithm {
@@ -133,6 +149,9 @@ fn activity(o: &mut Out, a: &Activity) {
     if !a.files.is_empty() {
         o.raw(",\"files\":");
         object(o, &a.files);
+    }
+    if a.states != 0 {
+        states_member(o, a.states);
     }
     o.raw(",\"used\":");
     strs(o, &a.used);

@@ -1,7 +1,7 @@
 //! What a `.wiff` says of each sample from the container and the `Idx` rows alone (`Reader::listing`): counts, times, TIC, section bytes, experiment kinds,
 //! polarity and the method file. The `.wiff.scan` is never read here; a copy cut short shows as index rows lying past its end (`missing`).
 
-use super::modes::{mode, Output};
+use super::modes::{mode, type_label, Output};
 use super::reader::{member, wiff_member, WiffReader, SCAN};
 use super::Wiff;
 use crate::error::{Error, Result};
@@ -9,15 +9,28 @@ use crate::ole::Ole;
 use crate::readers::{FileSet, Limits, Listing, Summary};
 
 /// Scans the index places in the data file, and the bytes of the section: the numbers the sample list holds before any block is read. A block counts as a scan
-/// when its row holds points, or (IDA: the rows hold no count) when its experiment acquires scans.
+/// when its row holds points, or (IDA: the rows hold no count) when its experiment acquires scans. A sample with no scan at all but MRM or SIM blocks (one
+/// block per cycle, which the index gives no point count for) counts those cycles instead, so that a SIM sample never lists as having nothing.
 pub(super) fn counts(w: &Wiff) -> (usize, u64) {
     let scan = |r: &super::Record| {
         !r.cut(w.scan_len)
             && (r.points > 0.0
                 || (r.points.is_nan() && r.size > 0 && w.scan_experiment(r.experiment)))
     };
+    let cycle = |r: &super::Record| {
+        !r.cut(w.scan_len)
+            && r.size > 0
+            && !w.scan_experiment(r.experiment)
+            && (r.points.is_nan() || r.points <= 0.0)
+    };
     let size = w.records.iter().map(|r| u64::from(r.size)).sum();
-    (w.records.iter().filter(|r| scan(r)).count(), size)
+    let scans = w.records.iter().filter(|r| scan(r)).count();
+    let n = if scans > 0 {
+        scans
+    } else {
+        w.records.iter().filter(|r| cycle(r)).count()
+    };
+    (n, size)
 }
 
 /// The scan count and the index bytes of a sample as `open_with` lists it: the index's for a listing, the built scans' (no size) otherwise.
@@ -59,6 +72,17 @@ fn summary(w: &Wiff, method: Option<String>) -> Summary {
         ("mrm", has(&|e| out(e).is_some_and(|x| x.0 == Output::Srm))),
         ("dad", w.dad.is_some()),
     ];
+    // the label of every used experiment (`modes::type_label` from its scan-type code), each once in experiment order, then the detector
+    let mut types: Vec<&'static str> = Vec::new();
+    for e in &used {
+        let t = type_label(e.code);
+        if !types.contains(&t) {
+            types.push(t);
+        }
+    }
+    if w.dad.is_some() {
+        types.push("DAD");
+    }
     let signs: Vec<i8> = used
         .iter()
         .map(|e| w.polarity_of(e))
@@ -77,6 +101,7 @@ fn summary(w: &Wiff, method: Option<String>) -> Summary {
     });
     Summary {
         kinds: kinds.iter().filter(|k| k.1).map(|k| k.0).collect(),
+        types,
         polarity,
         rt: rows.clone().map(|r| r.time_min).fold(None, |a, t| match a {
             None => Some((t, t)),

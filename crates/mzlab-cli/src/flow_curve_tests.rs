@@ -70,10 +70,10 @@ fn the_synthetic_series_gives_the_golden_files() {
     // u1 is below and u4 above the calibrated range, the QC is back within 15 %
     assert!(csv
         .lines()
-        .any(|l| l.starts_with("A,u1,") && l.ends_with(",below_range")));
+        .any(|l| l.starts_with("A,u1,") && l.contains(",below_range,below_loq,")));
     assert!(csv
         .lines()
-        .any(|l| l.starts_with("A,u4,") && l.ends_with(",above_range")));
+        .any(|l| l.starts_with("A,u4,") && l.contains(",above_range,detected,")));
     let qc: f64 = csv
         .lines()
         .find(|l| l.starts_with("A,qc1,"))
@@ -97,5 +97,43 @@ fn bad_parameters_fail_the_step_and_the_defaults_run() {
     ));
     let (json, _, _) = run(&d, r#"{"model":"quadratic","zero":true,"signal":"height"}"#).unwrap();
     assert!(json.contains(r#""model":"quadratic""#) && json.contains(r#""zero":true"#));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// The responses with a `peak` column: the first row is flagged `no_peak` (a window without a peak that still carries an area), the others `ok`.
+fn flagged(d: &Path) {
+    let text = std::fs::read_to_string(d.join("responses.csv")).unwrap();
+    let mut lines = text.lines();
+    let mut out = format!("{},peak\n", lines.next().unwrap());
+    for (i, l) in lines.enumerate() {
+        out.push_str(&format!("{l},{}\n", if i == 0 { "no_peak" } else { "ok" }));
+    }
+    std::fs::write(d.join("responses.csv"), out).unwrap();
+}
+
+#[test]
+fn the_states_parameter_chooses_the_responses_and_prov_names_it() {
+    let d = dir("states");
+    let (_, csv, prov) = run(&d, PARAMS).unwrap();
+    assert!(prov.contains(r#""states":["detected"]"#), "{prov}");
+    // naming the default changes no byte
+    let (_, same, prov) = run(
+        &d,
+        r#"{"istd":"IS","exclude":"B|std8|saturated detector","states":"detected"}"#,
+    )
+    .unwrap();
+    assert_eq!(same, csv);
+    assert!(prov.contains(r#""states":["detected"]"#), "{prov}");
+    // a flagged window is left out by default and used when `absent` is accepted
+    flagged(&d);
+    let (_, narrow, _) = run(&d, PARAMS).unwrap();
+    let (_, wide, prov) = run(
+        &d,
+        r#"{"istd":"IS","exclude":"B|std8|saturated detector","states":"detected,absent"}"#,
+    )
+    .unwrap();
+    assert_ne!(narrow, wide);
+    assert!(prov.contains(r#""states":["detected","absent"]"#), "{prov}");
+    assert!(run(&d, r#"{"states":"detected,present"}"#).is_err());
     let _ = std::fs::remove_dir_all(&d);
 }

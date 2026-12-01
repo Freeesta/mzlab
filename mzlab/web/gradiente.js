@@ -28,19 +28,6 @@ const any = () => [...cache.values()].some(Boolean);
 const forget = () => cache.clear();
 document.addEventListener("nbreset", () => { forget(); });
 
-// ---- the read-only section in the Method window (files without a gradient in the .dam): the gradient comes only from the file's own metadata
-const SRC = { dam: "grad.src.dam", raw: "grad.src.raw", file: "grad.src.file" };
-
-async function html(/** @type {FileAperto} */ f) {
-  const g = await get(f);
-  if (!g) return "";
-  let h = `<section class="msec" id="grad-sec"><h4>${T("grad.title")}</h4>`;
-  h += `<div class="sm" style="margin:0 0 6px">${T((/** @type {Record<string, string>} */ (SRC))[g.source] || "grad.src.file")}${g.nonlinear ? " · " + T("grad.nonlinear") : ""}</div>`;
-  h += typeof lcHtml === "function" ? lcHtml({ gradient: g.points, run_time: g.run_time }, () => "") : "";
-  return h + "</section>";
-}
-
-
 // ---- the gradient drawn over a chromatogram: right axis 0-100 %B, ramps, area at 10 %, dashed (never colour alone)
 const pending = new Set();
 const filesOf = (/** @type {Bag} */ p) => (typeof shownFor === "function" ? shownFor(p) : []);
@@ -179,9 +166,9 @@ const cursorText = (/** @type {Bag} */ p) => { if (p.overlay === "press") { cons
 // the overlays of the chromatogram menu (registry actions/1): the pressure trace and the gradient over the graph
 if (typeof AZIONI !== "undefined") {
   /** @param {string} id @param {string} name @param {string} aria @param {(c: any) => boolean} have */
-  const over = (id, name, aria, have) => AZIONI.register({ id: "chrom." + id, group: "view", views: ["chrom", "xic", "mrm"], visible: have, checked: (/** @type {Bag} */ c) => c.p.overlay === id,
+  const over = (id, name, aria, have) => AZIONI.register({ id: "chrom." + id, group: "view", scope: "panel", views: ["chrom", "xic", "mrm"], visible: have, checked: (/** @type {Bag} */ c) => c.p.overlay === id,
     name: () => T(name), aria: () => T(aria), run: (/** @type {Bag} */ c) => { COMMANDS.run("spec.display", c.p, () => { c.p.overlay = c.p.overlay === id ? null : id; }); drawSoon(c.p); uiSave(); } });
   over("press", "ctx.chrom.press", "ctx.chrom.press.aria", c => pressHave(c.p) && !isAnalog(c.p.kind));
   over("grad", "ctx.chrom.grad", "ctx.chrom.grad.aria", c => have(c.p));
 }
-window.GRADIENTE = { pressHave, get, html, any, forget, ensure, have, curve, at, reading, draw, hover, needR, rightLayout, fitTitle, cursorText, colorOf };
+window.GRADIENTE = { pressHave, get, any, forget, ensure, have, curve, at, reading, draw, hover, needR, rightLayout, fitTitle, cursorText, colorOf };

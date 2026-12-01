@@ -69,7 +69,7 @@ function syncWork(/** @type {boolean} */ force = false) {
   // the content fades in once in place of the landing (opacity only, transizioni.css)
   // the class leaves when the fade ends (a long task on a slow machine must not remove it before the first frame, or the fade never starts); the timer is only the fallback
   if ((was === "landing" || was === "add") && w === "panels") {
-    const v = workQ("#v-data"), end = (/** @type {AnimationEvent} */ e) => { if (e.animationName === "tr-fade") done(); }, done = () => { v.classList.remove("opn-rev"); v.removeEventListener("animationend", end); };
+    const v = workQ("#v-data"), end = (/** @type {AnimationEvent} */ e) => { if (e.animationName === "tr-fade") done(); }, done = () => { endReveal(v); v.removeEventListener("animationend", end); };
     v.classList.add("opn-rev"); v.addEventListener("animationend", end); setTimeout(done, 2000);
   }
   // the side panel takes the width of the names once a file is shown (barra.js)
@@ -96,8 +96,7 @@ function tableToView() {
     applyView(); window.scrollTo(0, 0);
   }
   h.tabIndex = -1;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  t.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  t.scrollIntoView({ behavior: FRAME.behavior(), block: "start" });
   h.focus({ preventScroll: true });
 }
 workQ("#samptab").onclick = tableToView;

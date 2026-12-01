@@ -7,7 +7,7 @@ use mzlab_core::{Error, Result};
 use serde_json::Value;
 
 /// Standard base64 (RFC 4648, padding optional, whitespace ignored) to bytes; None for any other character.
-fn from_base64(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn from_base64(text: &str) -> Option<Vec<u8>> {
     let (mut out, mut acc, mut bits) = (Vec::with_capacity(text.len() / 4 * 3), 0u32, 0u32);
     for c in text
         .bytes()

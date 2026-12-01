@@ -10,7 +10,7 @@ const BANCO = (() => {
   const st = document.createElement("style");
   st.textContent = `.hrw .pnl.act:not([data-pair]){box-shadow:inset 3px 0 0 var(--accent),0 1px 4px rgba(60,50,20,.08)}
 .bfw{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.bfw select{max-width:21em;min-width:9em}.bfw .pin{padding:2px 5px}.bfw .pin.on{background:var(--sel);color:var(--accent);border-color:var(--accent)}
-.hrw #g-add,.hrw .pnl.spec [data-a="par"]{display:none}
+.hrw #g-add{display:none}
 #hrbar{display:inline-flex;align-items:center;gap:var(--sp-4)}#hrbar[hidden]{display:none}
 #hrbar [hidden]{display:none!important}#hrbar .hg{display:inline-flex;align-items:center;gap:4px}#hrbar .hg+.hg{border-left:1px solid var(--line);padding-left:8px}
 #hrbar button{min-width:32px;height:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:4px}#hrbar button:disabled{opacity:.35;cursor:default}#tools.nolab #hrbar .hl{display:none}
@@ -98,7 +98,7 @@ const BANCO = (() => {
     const base = rest.reduce((m, q) => Math.max(m, q.riga ?? -1), -1) + 1; c.riga = base; sp.riga = base + 1;
     const order = rest.slice(); order.splice(at, 0, c, sp);
     placeRows(order); E.panels.sort(LAYOUT.ordine); relayout(); fitHost(); setActive(c);
-    c.ready.then(() => { goScan(c, s.sid, s.rt, fk.k); c.el.scrollIntoView({ block: "center", behavior: "smooth" }); });
+    c.ready.then(() => { goScan(c, s.sid, s.rt, fk.k); c.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); });
     uiSave();
   }
   async function scanPicker(p, btn) {
@@ -321,7 +321,7 @@ const BANCO = (() => {
     const q = E.panels.reduce((m, x) => Math.max(m, x.y + x.h + pnlGap()), 0), w = hostWidth();
     const o = { tab, x: 0, y: q, w, h: type === "map" ? 420 : 300, full: true };
     const n = openWithUndo(type === "spec" ? addPanel("spec", { ...o, k: f.k, level: f.lv || 1, link: null }) : addPanel(type, o));
-    relayout(); fitHost(); setActive(n); n.el.scrollIntoView({ block: "center", behavior: "smooth" }); uiSave();
+    relayout(); fitHost(); setActive(n); n.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); uiSave();
   }
   function subXicCell() { let a = act(); if (!a || a.type !== "chrom") { addCell("chrom"); a = act(); } if (a && a.type === "chrom") subXic(a); }
   function retype(type) {
@@ -425,6 +425,12 @@ const BANCO = (() => {
     L.querySelectorAll(".hd span").forEach(h => { h.onclick = () => { const c = h.dataset.c; sd = sk === c ? -sd : 1; sk = c; idx.sort((x, y) => sd * ((t[c][x] ?? -Infinity) - (t[c][y] ?? -Infinity)) || x - y); L.scrollTop = 0; paint(true); }; });
     paint();
     if (cur != null) { const i0 = t.rt.findIndex(v => v >= cur - 1e-4); if (i0 >= 0) { L.scrollTop = Math.max(0, i0 * H - 40); paint(); } }
+    // the name/precursor warning of the file (file_method/1, docs/agenti/method.md) above the list; it never blocks the list
+    const warn = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.nameWarning(f), () => "");
+    if (!warn || tok !== ist.tok || !L.isConnected) return;
+    b.insertAdjacentHTML("afterbegin", warn);
+    const w = /** @type {HTMLElement} */ (b.firstElementChild);
+    L.style.height = `calc(100% - ${w.offsetHeight + 6}px)`; paint(true);
   }
   async function tFil(b, p, tok) {
     const f = cFile(p); if (!f) return void (b.innerHTML = `<div class="muted">${I18N.t("bn.pickCell")}</div>`);
@@ -491,7 +497,7 @@ const BANCO = (() => {
     b.querySelector("#hri-new").onclick = async () => {
       if (!sp) return nearMsg(I18N.t("bn.needSpec")); const o = await read(); if (!o) return;
       const n = addPanel("spec", { tab: sp.tab, k: sp.k, level: sp.level, r0: sp.r0, r1: sp.r1, filt: sp.filt || null, title: PT.isosim, link: null, x: 0, y: E.panels.reduce((m, q) => Math.max(m, q.y + q.h + pnlGap()), 0), w: hostWidth(), h: 300, full: true });
-      relayout(); fitHost(); await apply(n, o, false); setActive(n); n.el.scrollIntoView({ block: "center", behavior: "smooth" }); uiSave();
+      relayout(); fitHost(); await apply(n, o, false); setActive(n); n.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); uiSave();
     };
     b.querySelector("#hri-off").onclick = () => { if (sp) { COMMANDS.run("spec.isotopes", sp, () => { sp.iso = null; }); draw(sp); } };
   }

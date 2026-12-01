@@ -10,7 +10,8 @@ pub mod minimize;
 pub mod mol3d;
 #[cfg(feature = "record")]
 pub mod mol3d_record;
-pub mod protomer;
+/// The table of typical pKa moved to `mzlab-feat` (the molkit `.wasm` carries it for the parent card); the path stays.
+pub use mzlab_feat::chem::protomer;
 pub mod react;
 pub mod step;
 pub mod xtb;

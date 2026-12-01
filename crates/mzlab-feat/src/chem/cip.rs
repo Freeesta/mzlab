@@ -7,11 +7,18 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Out};
 use mzlab_mol::{atomic_number, Cfg, Mol, Parity, Site, Status, Stereo};
+use std::cell::Cell;
 
+pub use super::cip_drawing::drawing_labels;
 use super::cip_rank::{handed, Centre, Chem, Digraph, NO_ATOM, RULES};
 
 /// Above this many atoms no label is given (small molecules only).
 const MAX_ATOMS: usize = 400;
+/// Work allowed on one structure (connected piece) of a drawing, for each of two stages: the flip tests that tell whether its defined
+/// elements sit on stereo sites (canonical-search units) and the digraphs of its labels (nodes made and compared). Both grow exponentially
+/// with the rings whose arms only stereo tells apart in one chain; past the limit the drawing is refused (`error.cip.tooComplex`), never
+/// labelled in part. About half a second of native work.
+pub const WORK_LIMIT: u64 = 8_000_000;
 
 fn chem_of(m: &Mol) -> Chem {
     let n = m.atoms.len();
@@ -54,6 +61,9 @@ fn chem_of(m: &Mol) -> Chem {
         adj,
         db: Vec::new(),
         tetra: vec![None; n],
+        spent: Cell::new(0),
+        limit: u64::MAX,
+        capped: Cell::new(false),
     }
 }
 
@@ -218,39 +228,50 @@ fn bond_label(c: &Chem, s: &Stereo, upto: usize) -> Option<u8> {
 
 /// Labels of every defined unit: centres as (atom, value, lowercase), bonds as (a, b, value). The E/Z of the double bonds feed rule 3
 /// (found first by rules 1a to 2, then again with rule 3); auxiliary R/S for rule 5 come from each digraph itself.
-type Labels = (Vec<(u32, u8, bool)>, Vec<(usize, usize, u8)>);
+pub(super) type Labels = (Vec<(u32, u8, bool)>, Vec<(usize, usize, u8)>);
 
-fn labels(m: &Mol, units: &[&Stereo]) -> Labels {
+/// The labels, the work done, whether the digraph of a double bond reached `NODE_CAP` (its E/Z feeds rule 3 of the others) and the centres
+/// whose digraph reached it (each loses only its own label). Every unit feeds the rules; only those with `ranked` set are labelled.
+pub(super) fn labels(
+    m: &Mol,
+    units: &[&Stereo],
+    ranked: &[bool],
+    limit: u64,
+) -> (Labels, u64, bool, Vec<u32>) {
     let mut c = chem_of(m);
+    c.limit = limit;
     for s in units {
         if let Some((at, cen)) = centre_of(s) {
             c.tetra[at] = Some(cen);
         }
     }
+    let db_capped = Cell::new(false);
     let bonds = |c: &Chem, upto: usize| -> Vec<(usize, usize, u8)> {
-        units
-            .iter()
-            .filter_map(|s| match s {
-                Stereo::Db { a, b, .. } => {
-                    bond_label(c, s, upto).map(|v| (*a as usize, *b as usize, v))
-                }
-                Stereo::Tetra { .. } => None,
-            })
-            .collect()
+        let mut out = Vec::new();
+        for (s, _) in units.iter().zip(ranked).filter(|u| *u.1) {
+            if let Stereo::Db { a, b, .. } = s {
+                c.capped.set(false);
+                out.extend(bond_label(c, s, upto).map(|v| (*a as usize, *b as usize, v)));
+                db_capped.set(db_capped.get() || c.capped.get());
+            }
+        }
+        out
     };
     for upto in [2, 3] {
         c.db = bonds(&c, upto);
     }
-    let centres = units
-        .iter()
-        .filter_map(|s| match s {
-            Stereo::Tetra { c: at, .. } => {
-                centre_label(&c, *at as usize, RULES - 1).map(|(v, p)| (*at, v, p))
+    let (mut centres, mut capped) = (Vec::new(), Vec::new());
+    for (s, _) in units.iter().zip(ranked).filter(|u| *u.1) {
+        if let Stereo::Tetra { c: at, .. } = s {
+            c.capped.set(false);
+            centres.extend(centre_label(&c, *at as usize, RULES - 1).map(|(v, p)| (*at, v, p)));
+            if c.capped.get() {
+                capped.push(*at);
             }
-            Stereo::Db { .. } => None,
-        })
-        .collect();
-    (centres, bonds(&c, RULES - 1))
+        }
+    }
+    let bonds = bonds(&c, RULES - 1);
+    ((centres, bonds), c.spent.get(), db_capped.get(), capped)
 }
 
 /// CIP descriptors of a record: `R`/`S`/`r`/`s` per centre and `E`/`Z` per double bond, for the defined elements that sit on one of `sites`.
@@ -258,11 +279,13 @@ fn labels(m: &Mol, units: &[&Stereo]) -> Labels {
 pub struct CipLabels {
     pub atoms: Vec<(u32, &'static str)>,
     pub bonds: Vec<(u32, u32, &'static str)>,
+    /// Centres on a site left without a label because their digraph reached `NODE_CAP`.
+    pub capped: Vec<u32>,
 }
 
-pub fn cip_labels(m: &Mol, sites: &[Site]) -> CipLabels {
-    let units: Vec<&Stereo> = m
-        .stereo
+/// The defined elements of a record, in its order.
+pub(super) fn defined(m: &Mol) -> Vec<&Stereo> {
+    m.stereo
         .iter()
         .filter(|s| {
             matches!(
@@ -276,27 +299,40 @@ pub fn cip_labels(m: &Mol, sites: &[Site]) -> CipLabels {
                 }
             )
         })
-        .collect();
-    let (centres, bonds) = labels(m, &units);
+        .collect()
+}
+
+/// The names of the labels that sit on one of `sites`.
+pub(super) fn named(centres: Labels, sites: &[Site]) -> CipLabels {
     // by value (1 S or E, 2 R or Z) and case
     const NAMES: [&str; 6] = ["S", "R", "s", "r", "E", "Z"];
     let mut l = CipLabels {
         atoms: Vec::new(),
         bonds: Vec::new(),
+        capped: Vec::new(),
     };
-    for (at, v, low) in centres {
+    for (at, v, low) in centres.0 {
         if sites.contains(&Site::Tetra(at)) {
             l.atoms
                 .push((at, NAMES[usize::from(v - 1) + 2 * usize::from(low)]));
         }
     }
-    for (a, b, v) in bonds {
+    for (a, b, v) in centres.1 {
         let (a, b) = (a as u32, b as u32);
         if sites.contains(&Site::Db(a, b)) {
             l.bonds.push((a, b, NAMES[usize::from(v + 3)]));
         }
     }
     l
+}
+
+/// Without a work limit; a label whose digraph reaches `NODE_CAP` is left out (the figure of `draw_cip.rs`).
+pub fn cip_labels(m: &Mol, sites: &[Site]) -> CipLabels {
+    let units = defined(m);
+    named(
+        labels(m, &units, &vec![true; units.len()], u64::MAX).0,
+        sites,
+    )
 }
 
 /// `cip/1` of a request `{"molfile": "..."}`: `skip` (`query`, `kekule`, `tooBig`) says why a drawing gets no labels at all.
@@ -306,7 +342,7 @@ pub fn cip_json(request: &str) -> Result<String> {
         .get("molfile")
         .and_then(json::Value::str)
         .ok_or_else(|| Error::new("error.cip.request"))?;
-    let d = Mol::drawing_from_molfile(mf).map_err(|_| Error::new("error.cip.molfile"))?;
+    let d = Mol::drawing_unsited(mf).map_err(|_| Error::new("error.cip.molfile"))?;
     let skip = if d.mol.atoms.len() > MAX_ATOMS {
         Some("tooBig")
     } else if !d.query_atoms.is_empty() || !d.query_bonds.is_empty() {
@@ -317,10 +353,11 @@ pub fn cip_json(request: &str) -> Result<String> {
         None
     };
     let l = match skip {
-        None => cip_labels(&d.mol, &d.sites),
+        None => drawing_labels(&d)?,
         Some(_) => CipLabels {
             atoms: Vec::new(),
             bonds: Vec::new(),
+            capped: Vec::new(),
         },
     };
     let mut o = Out::default();
@@ -336,6 +373,13 @@ pub fn cip_json(request: &str) -> Result<String> {
         o.raw(",\"label\":").str(label).raw("}");
     }
     o.raw("]");
+    if !l.capped.is_empty() {
+        o.raw(",\"capped\":[");
+        for (i, at) in l.capped.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).int(i64::from(*at));
+        }
+        o.raw("]");
+    }
     if let Some(s) = skip {
         o.raw(",\"skip\":").str(s);
     }

@@ -41,6 +41,15 @@ def test_a_missing_member_shows_as_a_step_of_two_and_a_short_series_is_not_repor
     assert short["series"] == [] and all(x["series"] is None for x in short["rows"])
 
 
+def test_a_spacing_that_is_not_a_whole_number_of_units_is_never_a_series():
+    """+NO (30 Da) used to read as CF2 steps of 1 (30 / 50 rounds to 1); the series is built within one remainder class of the nominal Kendrick mass."""
+    assert GOLDEN["no"]["series"] == [] and all(x["series"] is None for x in GOLDEN["no"]["rows"])
+    assert GOLDEN["co"]["series"] == [], "+CO leaves only two ions of the class of the CF2 ladder"
+    s = GOLDEN["intruder"]["series"]
+    assert len(s) == 1 and s[0]["members"] == [0, 1, 2, 3] and s[0]["steps"] == [1, 1, 1]
+    assert all(GOLDEN["intruder"]["rows"][i]["series"] is None for i in (4, 5))
+
+
 def test_another_unit_regroups_the_same_ions():
     ch2 = GOLDEN["ch2"]
     assert len(ch2["series"]) == 1

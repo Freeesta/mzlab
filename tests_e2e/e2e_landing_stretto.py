@@ -26,7 +26,7 @@ try:
         pg.wait_for_selector("#drop", state="attached"); frames(pg, 6)
         s0 = pg.evaluate(STATE)
         step("landing: the side panel is closed and the drop area is in view", lambda: (_ for _ in ()).throw(AssertionError(s0)) if s0["sb_open"] or not s0["drop"] else None)
-        step("landing: the toggle says «Files (0)»", lambda: (_ for _ in ()).throw(AssertionError(s0["toggle"])) if "(0)" not in (s0["toggle"] or "") or s0["toggle_aria"] != s0["toggle"] else None)
+        step("landing: the toggle says «Files (0)»", lambda: (_ for _ in ()).throw(AssertionError(s0["toggle"])) if "(0)" not in (s0["toggle"] or "") or s0["toggle_aria"] else None)   # no aria-label: the name is the visible text (area-lavoro.js, WCAG 2.5.3)
         step("landing: no horizontal scroll", lambda: (_ for _ in ()).throw(AssertionError(s0)) if s0["page_sw"] > s0["iw"] else None)
         L.drop_files(pg, lr, "#drop")
         pg.wait_for_function("document.querySelectorAll('#flist tbody tr').length >= %d" % len(lr), timeout=90000); ready(pg)

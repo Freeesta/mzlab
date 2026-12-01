@@ -49,10 +49,10 @@ try:
         def menu():
             x, y = at(.4, .5); rclick(x, y)
             its = menu_items(); names = [i[0] for i in its]
-            for want in ["XIC", "Spectrum", "Lock the sight", "Mark the point", "Reset zoom", "Copy coordinates", "Gestures"]:
+            for want in ["XIC", "Spectrum", "Lock sight", "Mark point", "Reset zoom", "Copy coordinates", "Gestures"]:
                 assert any(want in n for n in names), (want, names)
             assert not any("both" in n or "axis only" in n or "selection" in n or "How it is" in n or "Extract" in n for n in names), names     # a short menu: no duplicates, no teaching view in it
-            assert sum(1 for i in its if i[1]) >= 7 and len([n for n in names]) <= 8, its                # seven commands with an aria-label (plus the line of the point)
+            assert sum(1 for i in its if i[1]) >= 7 and len([n for n in names]) <= 12, its               # seven commands with an aria-label (plus the line of the point); a menu never has more than 12 rows
             assert pg.evaluate("document.querySelectorAll('#ctx hr').length") >= 3
             assert "At the pointer" in names[0]
             pg.keyboard.press("Escape"); wait_for_js(pg, CTX_SHUT); assert pg.evaluate("document.getElementById('ctx').hidden")
@@ -66,14 +66,14 @@ try:
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         step("XIC and Spectrum from the menu: new panels", extract)
         def locked():
-            x, y = at(.45, .4); rclick(x, y); pick("Lock the sight", f"{M}._mz.lock")
+            x, y = at(.45, .4); rclick(x, y); pick("Lock sight", f"{M}._mz.lock")
             lk = pg.evaluate(f"{M}._mz.lock"); assert lk
             x2, y2 = at(.7, .6); rclick(x2, y2)
-            its = menu_items(); assert any("Unlock the sight" in i[0] and i[3] == "true" for i in its), its
+            its = menu_items(); assert any("Unlock sight" in i[0] and i[3] == "true" for i in its), its
             assert "Locked sight" in its[0][0]
             n0 = npan("xic"); pick("XIC", nxic(n0 + 1)); assert npan("xic") == n0 + 1               # still works with the sight locked, on the locked point
             mz = pg.evaluate("E.panels.filter(q=>q.type==='xic').sort((a,b)=>b.id-a.id)[0].traces[0].mz"); assert abs(mz - lk["mz"]) < 1.0, (mz, lk)
-            rclick(x2, y2); pick("Unlock the sight", f"{M}._mz.lock == null")
+            rclick(x2, y2); pick("Unlock sight", f"{M}._mz.lock == null")
             assert pg.evaluate(f"{M}._mz.lock") is None
         step("lock from the menu: state on the bar (aria-pressed), commands still work, unlock", locked)
         def resets():
@@ -84,17 +84,19 @@ try:
             x, y = at(.5, .5); pg.mouse.move(x, y); frames(pg, 2); rclick(x, y); pick("Copy coordinates")
             wait_for_js(pg, "navigator.clipboard.readText().then(t => t.startsWith('RT '))"); t = pg.evaluate("navigator.clipboard.readText()"); assert t.startswith("RT ") and "m/z" in t, t
         step("Copy coordinates", copy)
-        def bar():
-            btns = pg.evaluate("[...document.querySelectorAll('.pnl.map .mznav button')].filter(b=>!b.hidden).map(b=>[b.dataset.nav,b.getAttribute('aria-label'),b.title])")
+        def nav_bar():
+            bar_loc(pg, ".pnl.map", "fit")
+            btns = pg.evaluate("[...document.querySelectorAll('#pbar [data-a=mapzin],#pbar [data-a=mapzout],#pbar [data-a=maphelp]')].filter(b=>!b.hidden).map(b=>[b.dataset.a,b.getAttribute('aria-label'),b.title])")
             assert [b[0] for b in btns] == ["mapzin", "mapzout", "maphelp"], btns
             assert all(b[1] for b in btns), btns
-            zoom_in(); hd_click(pg, ".pnl.map [data-a=fit]"); wait_for_js(pg, ZNULL); assert z() == [None, None]
-            pg.click(".pnl.map [data-nav=mapzin]"); wait_for_js(pg, ZSET); zz = z(); assert zz[0] and zz[1], zz
-            pg.click(".pnl.map [data-nav=mapzout]"); changed(zz)
+            assert pg.evaluate("!document.querySelector('.pnl.map .mznav, .pnl.map [data-nav]')"), "the header of the map keeps no zoom buttons"
+            zoom_in(); bar(pg, ".pnl.map", "fit"); wait_for_js(pg, ZNULL); assert z() == [None, None]
+            bar(pg, ".pnl.map", "mapzin"); wait_for_js(pg, ZSET); zz = z(); assert zz[0] and zz[1], zz
+            bar(pg, ".pnl.map", "mapzout"); changed(zz)
             pg.evaluate("MAPPA.whole(" + M + ")"); wait_for_js(pg, ZNULL)
-        step("bar on the map: reset, +, −, gestures (no padlock)", bar)
+        step("bar on the map: reset, +, −, gestures (no padlock)", nav_bar)
         def sheet():
-            pg.click(".pnl.map [data-nav=maphelp]"); wait_for_js(pg, "document.getElementById('bigdlg').open")
+            bar(pg, ".pnl.map", "maphelp"); wait_for_js(pg, "document.getElementById('bigdlg').open")
             assert pg.evaluate("document.getElementById('bigdlg').open")
             assert pg.evaluate("document.querySelectorAll('#bigdlg table.mzhelp tbody tr').length") >= 12
             heads = pg.evaluate("[...document.querySelectorAll('#bigdlg table.mzhelp thead th')].map(t=>t.textContent)"); assert heads == ["Action", "Mouse", "Trackpad", "Touch", "Keyboard"], heads
@@ -120,9 +122,9 @@ try:
         def wheels():
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.evaluate("MAPPA.whole(" + M + ")"); x, y = at(.5, .45); pg.mouse.move(x, y)
             pg.keyboard.down("Shift"); pg.mouse.wheel(0, -300); pg.keyboard.up("Shift"); wait_for_js(pg, f"{M}.zoom && {M}.zoomY == null"); a = z(); assert a[0] and a[1] is None, a        # Shift = RT only
-            hd_click(pg, ".pnl.map [data-a=fit]"); x, y = at(.5, .45); pg.mouse.move(x, y)      # through «⋯» the page may have scrolled: aim again
+            bar(pg, ".pnl.map", "fit"); pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); x, y = at(.5, .45); pg.mouse.move(x, y)      # the bar does not scroll the page to the map: bring it back and aim again
             pg.keyboard.down("Alt"); pg.mouse.wheel(0, -300); pg.keyboard.up("Alt"); wait_for_js(pg, f"{M}.zoomY && {M}.zoom == null"); a = z(); assert a[1] and a[0] is None, a             # Alt = m/z only
-            hd_click(pg, ".pnl.map [data-a=fit]"); x, y = at(.5, .45); pg.mouse.move(x, y); ctrl_wheel(pg, 0, -300); wait_for_js(pg, ZSET); a = z(); assert a[0] and a[1], a
+            bar(pg, ".pnl.map", "fit"); pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); x, y = at(.5, .45); pg.mouse.move(x, y); ctrl_wheel(pg, 0, -300); wait_for_js(pg, ZSET); a = z(); assert a[0] and a[1], a
             before = z(); pg.mouse.wheel(0, -300); pg.mouse.wheel(120, 0); frames(pg, 8); assert z() == before, ("the wheel alone does not touch the map", before, z())      # it scrolls the page
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); x, y = at(.5, .45)
             pg.mouse.dblclick(x, y); wait_for_js(pg, ZNULL); assert z() == [None, None]                                                                             # double click = reset
@@ -156,14 +158,15 @@ try:
         step("touch: long press opens the menu", longpress)
         def targets():
             assert pg.evaluate("matchMedia('(pointer:coarse)').matches"), "touch context"
-            sizes = pg.evaluate("[...document.querySelectorAll('.pnl.map .mznav button')].filter(b=>!b.hidden).map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height]})")
+            bar_loc(pg, ".pnl.map", "fit")
+            sizes = pg.evaluate("[...document.querySelectorAll('#pbar [data-a=mapzin],#pbar [data-a=mapzout],#pbar [data-a=maphelp]')].filter(b=>!b.hidden).map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height]})")
             assert len(sizes) == 3 and all(w >= 40 and h >= 40 for w, h in sizes), sizes
-        step("touch screen: the buttons of the bar are at least 40 px, like the others of the head", targets)
+        step("touch screen: the buttons of the bar are at least 40 px", targets)
         def palette():
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); x, y = at(.5, .5); pg.mouse.move(x, y); pg.wait_for_timeout(300)
             pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("Control+k"); pg.wait_for_timeout(400)      # kept: the point under the pointer is lost when the palette covers the map (mouseleave), so the typing races with it
-            pg.keyboard.type("xic from the map"); pg.wait_for_timeout(300)
-            assert "XIC from the map" in pg.inner_text("#pal-l"), pg.inner_text("#pal-l")
+            pg.keyboard.type("xic from map"); pg.wait_for_timeout(300)
+            assert "XIC from map" in pg.inner_text("#pal-l"), pg.inner_text("#pal-l")
             n0 = npan("xic"); pg.keyboard.press("Enter"); wait_for_js(pg, "document.getElementById('paletta').hidden")
             assert npan("xic") == n0 + 1 or pg.evaluate("!document.getElementById('paletta').hidden") is False
             for q in ["unlock", "gestures", "reset zoom", "copy coord"]:

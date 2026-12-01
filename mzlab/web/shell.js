@@ -46,7 +46,7 @@ function applyView(){const v=S.view,d=v==="data";
 // the header stays in view (sticky): --hh is its real height (it can wrap on a narrow window), used by the file list, the full-screen panel and the scrolls to a panel
 {const hd=document.querySelector("header"),hh=()=>{document.documentElement.style.setProperty("--hh",Math.ceil(hd.getBoundingClientRect().height)+"px");hd.classList.toggle("scrolled",scrollY>4)};
  hh();addEventListener("scroll",()=>hd.classList.toggle("scrolled",scrollY>4),{passive:true});addEventListener("resize",hh);new ResizeObserver(hh).observe(hd)}
-window.hdrH=()=>document.querySelector("header").offsetHeight;
+window.hdrH=()=>document.querySelector("header").offsetHeight+(window.PBAR?PBAR.height():0);
 // Back and Forward walk through the views
 /** @param {boolean} [fromHistory] */ function setView(/** @type {string} */ v,fromHistory){STATO.vista(v,"view");applyView();if(!fromHistory&&VIEW_HASH[v]&&location.hash!=="#/"+VIEW_HASH[v])history.pushState(null,"","#/"+VIEW_HASH[v]);}
 document.querySelectorAll("#nav button:not([data-late])").forEach(b=>b.onclick=()=>setView(b.dataset.v));
@@ -147,7 +147,7 @@ function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
         if(nk){const i=F.findIndex((/** @type {FileRiga} */ q)=>q.name===nk.name),b=el.querySelector(nk.rm?`[data-rm="${i}"]`:nk.mv?`[data-mv="${CSS.escape(nk.name)}"]`:`[data-i="${i}"][data-k="${nk.k}"]`);if(b){b.focus();if(b.type==="text")b.setSelectionRange(b.value.length,b.value.length)}}};
       setTimeout(go,0)};
     if(x.dataset.k==="conc")x.addEventListener("keydown",(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"){F[+x.dataset.i].gC=false;x.classList.remove("guess");x.title="";modeNote()}})});
-  el.querySelectorAll("[data-dl]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=()=>CONV.menu(b,b.dataset.dl||null));const npc=$("#cvcomp");if(npc)npc.onchange=()=>{CONV.compression=npc.value;CONV.paintSizes();const e=$("#cvest");if(e)e.textContent=CONV.estimate()};const dla=$("#dlall");if(dla)dla.onclick=()=>CONV.menu(dla,null);const rma=$("#rmall");if(rma)rma.onclick=confirmRemoveAll;const sva=$("#saveall");if(sva)sva.onclick=()=>CONVQ.saveAll();
+  el.querySelectorAll("[data-dl]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=()=>CONV.menu(b,b.dataset.dl||null));const npc=$("#cvcomp");if(npc)npc.onchange=()=>{CONV.compression=npc.value;CONV.paintSizes();const e=$("#cvest");if(e)e.textContent=CONV.estimate()};const nbs=$("#cvnameby");if(nbs)nbs.onchange=()=>CONV.setNameBy(nbs.value);if(CONV.nameBy==="sample")CONV.syncNames();const dla=$("#dlall");if(dla)dla.onclick=()=>CONV.menu(dla,null);const rma=$("#rmall");if(rma)rma.onclick=confirmRemoveAll;const sva=$("#saveall");if(sva)sva.onclick=()=>CONVQ.saveAll();
   const tuEl=$("#tunit");if(tuEl)tuEl.onchange=()=>{tunitSet(tuEl.value);renderFiles();if(typeof renderFileList==="function"&&E.files.length)renderFileList()};
   const cu=$("#cunit");if(cu)cu.onchange=()=>{const k=cu.value,r=CU[ST.unit][1]/CU[k][1];F.forEach((/** @type {FileRiga} */ f)=>{if(f.conc!=null)f.conc=roundc(f.conc*r)});ST.unit=k;renderFiles()};
   el.querySelectorAll("[data-rm]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=async()=>{try{const f=F[+b.dataset.rm];
@@ -215,7 +215,7 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
   const kinds=new Set(),twins=new Set();
   for(const f of files.filter(isW)){const sc=/\.scan$/i.test(f.name),stem=f.name.replace(/\.wiff(\.scan)?$/i,""),k=CartCarica.pairKey(f,stem),e=WIFF_WAIT.get(k)||{stem};if(kinds.has(k+sc))twins.add(k);kinds.add(k+sc);e[sc?"scan":"wiff"]=f;if(!sc)e.stem=stem;WIFF_WAIT.set(k,e);dropped.add(k)}
   for(const k of twins){const e=WIFF_WAIT.get(k);WIFF_WAIT.delete(k);dropped.delete(k);res.errs.push([T("load.wiffTwin"),e.stem+".wiff"])}
-  const taken=[...res.files.map((/** @type {FileRiga} */ x)=>x.name),...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name)],pairs=[];
+  const taken=[...res.files.map((/** @type {FileRiga} */ x)=>x.name),...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name)],pairs=/** @type {any[]} */ ([]);
   // a pair is in the list as soon as its two files are together, before anything is read
   for(const [k,e] of [...WIFF_WAIT]){
     // a .wiff alone: after the loading it may turn out to be the method of an mzML (loneWiffs)
@@ -223,27 +223,39 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
     WIFF_WAIT.delete(k);e.row=e.stem+".wiff";pairs.push(e);CONVROWS.add(e.row,"open",memDesc([e.wiff,e.scan]))}
   // a file with several samples: the user ticks which to open (wiff-choose.js; the engine lists them from the index, the setting is in Settings); null = nothing to ask
   let pick=/** @type {any} */ (null);const pickMode=typeof uipPickMode==="function"?uipPickMode():"several";
-  if(pairs.length&&!(signal&&signal.aborted)&&pickMode!=="never"){try{await loadScript("wiff-choose.js");pick=await WIFFCHOOSE.ask(pairs.map(e=>({key:e.row,name:e.wiff.name,mem:[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}]})),rb,pickMode)}catch(x){pick=null;(res.notes=res.notes||[]).push(T("pick.failed",{reason:String(x&&/** @type {any} */ (x).message||x)}))}}
+  for(const e of pairs)e.nkey=NATIVO.key(e.stem);      // ONE key per dataset: the dialog's copies ahead and the opening land on the same stores
+  const unpre=(/** @type {{ nkey: string }} */ e)=>{if(pick&&pick.prefetch)Promise.resolve(rb.nativeUnprefetch(e.nkey,null,true)).catch(()=>{})};      // the dialog's copies of a pair no sample will use: holds go, unused stores are removed
+  if(pairs.length&&!(signal&&signal.aborted)&&pickMode!=="never"){try{await loadScript("wiff-choose.js");pick=await WIFFCHOOSE.ask(pairs.map(e=>({key:e.row,name:e.wiff.name,nkey:e.nkey,mem:[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],cached:(/** @type {unknown} */ j)=>NATIVO.cached(rb,[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],ST.files||[],async()=>j).then((/** @type {unknown} */ h)=>!!h,()=>false)})),rb,pickMode,{show:()=>pairs.forEach(e=>CONVROWS.set(e.row,"choose"))})}catch(x){pick=null;(res.notes=res.notes||[]).push(T("pick.failed",{reason:String(x&&/** @type {any} */ (x).message||x)}))}}
+  for(const e of pairs)CONVROWS.set(e.row,"open");      // the dialog is gone: the neutral «Choose samples» ends and the clock of the opening starts
+  // the name of each chosen sample of a file with several: the engine's column label (`sample_labels`, the one of `features --sample`), over every chosen sample of the loading at once so that
+  // two samples of one name, in one file or two, are told apart by their file and number; without a choice (setting "never") the samples of the pair alone
+  const LB=/** @type {Map<string, string>} */ (new Map());
+  const labelSamples=async(/** @type {{ k: string, file: string, id: number, sample: string }[]} */ ms)=>{if(ms.length<2||!rb||!rb.nativeAsk)return;try{const r=await rb.nativeAsk({op:"natlabels",members:ms.map(m=>({file:m.file,id:m.id,sample:m.sample}))});r.labels.forEach((/** @type {{ label: string }} */ l,/** @type {number} */ i)=>LB.set(ms[i].k,l.label))}catch(_){}};
+  if(pick&&pick.picks)await labelSamples(pairs.flatMap(e=>{const ids=pick.picks.get(e.row),all=pick.names&&pick.names.get(e.row)||[];return ids&&all.length>1?all.filter((/** @type {{ id: number }} */ s)=>ids.includes(s.id)).map((/** @type {{ id: number, name: string }} */ s)=>({k:e.row+"#"+s.id,file:e.wiff.name,id:s.id,sample:s.name})):[]}));
   // each sample (injection) is a file of the list: the .wiff and the .wiff.scan are read as they are
   for(const e of pairs){
-    if(signal&&signal.aborted){CONVROWS.finish(e.row,"cancel");continue}
+    if(signal&&signal.aborted){unpre(e);CONVROWS.finish(e.row,"cancel");continue}
     const want=/** @type {number[] | null} */ (pick&&pick.picks?pick.picks.get(e.row)||null:null),partial=!!want&&want.length<(pick.total.get(e.row)||0);
-    if(pick&&(pick.cancelled||(want&&!want.length))){CONVROWS.finish(e.row,"cancel");(res.notes=res.notes||[]).push(T("pick.cancelled",{name:e.wiff.name}));continue}
+    if(pick&&(pick.cancelled||(want&&!want.length))){unpre(e);CONVROWS.drop(e.row);continue}      // a deliberate cancel is no news: no notice
     // a cache hit comes before anything is read; else the engine parses the pair while the module probes it (two workers), and a «variant» pair drops the parse
     try{const mem=[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],M0=window.LETTORI_MOD;let sp=/** @type {Promise<{ samples: any[] }> | null} */ (null);const parsed=()=>sp||(sp=rb.nativeSamples(mem));
-      const hit=partial?null:await NATIVO.cached(rb,mem,ST.files||[],parsed);if(hit){for(const x of hit){CONVROWS.add(x.name,"open");CONVROWS.finish(x.name,"done",{scans:x.n_spectra||x.scans||0,kind:(x.mixed||[]).length>1?"mixed":x.kind,missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(x.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(x.name))||"",cached:true})}CONVROWS.drop(e.row);continue}      // the same pair again: its samples are in the list with their index, nothing is copied or read again
+      const hit=partial?null:await NATIVO.cached(rb,mem,ST.files||[],parsed);if(hit){for(const x of hit){CONVROWS.add(x.name,"open");CONVROWS.finish(x.name,"done",{scans:x.n_spectra||x.scans||0,kind:(x.mixed||[]).length>1?"mixed":x.kind,missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(x.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(x.name))||"",cached:true})}unpre(e);CONVROWS.drop(e.row);continue}      // the same pair again: its samples are in the list with their index, nothing is copied or read again (the copies the dialog made ahead go)
       const probing=M0&&window.LETTORI_FAM.sciex.sonda;if(probing)parsed().catch(()=>{});const pr=probing?await M0.probe("sciex",mem).catch(()=>null):null;      // an engine error counts only when the module does not take the pair
-      if(pr&&pr.reasons.includes("variant")){const cs=pr.samples.length?pr.samples:[{id:1}];cs.forEach((/** @type {{ id: number, name?: string, size?: number }} */ x,/** @type {number} */ i)=>{if(want&&pr.samples.length&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,cs.length>1,taken,x.name);taken.push(nm);res.files.push(M0.stand(nm,mem,i,"sciex",x.size,pr.samples.length?undefined:e.wiff.name))});CONVROWS.drop(e.row);continue}
-      const pj=await parsed(),s=pj.samples,key=NATIVO.key(e.stem);
+      if(pr&&pr.reasons.includes("variant")){const cs=pr.samples.length?pr.samples:[{id:1}];cs.forEach((/** @type {{ id: number, name?: string, size?: number }} */ x,/** @type {number} */ i)=>{if(want&&pr.samples.length&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,cs.length>1,taken,x.name);taken.push(nm);res.files.push(M0.stand(nm,mem,i,"sciex",x.size,pr.samples.length?undefined:e.wiff.name))});unpre(e);CONVROWS.drop(e.row);continue}
+      const pj=await parsed(),s=pj.samples,key=e.nkey;
       // the .wiff.scan holds sections the .wiff index does not list (copied during the acquisition): ONE calm note for the pair, the sections are samples of the list
       if(pj.unindexed)(res.notes=res.notes||[]).push(e.wiff.name+": "+T("warn.wiff.unindexed",{n:pj.unindexed.recovered+pj.unindexed.skipped,recovered:pj.unindexed.recovered,skipped:pj.unindexed.skipped}));
       // × on the row of the pair while it was parsed: its samples are not made (they would open by themselves)
-      if(OPENNOW.held(e.row)){CONVROWS.finish(e.row,"cancel");continue}
+      if(OPENNOW.held(e.row)){unpre(e);CONVROWS.finish(e.row,"cancel");continue}
       // a subset chosen: the engine plans which byte ranges of the pair those samples need (the same plan as `mzlab-cli sample select --ranges`) and only they are copied to OPFS; the app reads in place
       let ranges=/** @type {Record<string, number[][]> | null} */ (null);let rangesTag="";
-      if(partial&&want&&!window.MZLAB_DESKTOP){try{const pl=await rb.nativePlan(mem,want.join(","));rangesTag=String(pl.tag||"");ranges=Object.fromEntries(pl.members.map((/** @type {{ name: string, ranges: number[][] }} */ m)=>[m.name,m.ranges]))}catch(x2){(res.notes=res.notes||[]).push(T("pick.rangeFailed",{name:e.wiff.name,reason:String(x2&&/** @type {any} */ (x2).message||x2)}))}}
-      s.forEach((/** @type {{ id: number, name?: string, size?: number, why?: string }} */ x,/** @type {number} */ i)=>{if(want&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,s.length>1,taken,x.name),f=NATIVO.sample(nm,key,mem,i,x.id,false,x.size);if(ranges){f.mzlabNat.ranges=ranges;f.mzlabNat.tag=rangesTag}taken.push(nm);if(x.why)WHY.set(nm,x.why);if(pr)f.mzlabNat.probed=pr;res.files.push(f)})}      // the module's answer for the pair holds for its samples (moduloWants)
-    catch(x_){const x=/** @type {Lanciato} */(x_);const M=window.LETTORI_MOD,fam=M&&x.json?M.retriable(x.json.error||x.json.error_key):"";if(fam)res.files.push(M.stand(wiffName(e.stem,1,false,taken),[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],0,fam,undefined,e.wiff.name));
+      // the dialog copied each ticked sample ahead by the plan of that ONE sample (wiff-choose.js, rust-prefetch.js): the opening asks the same plan (the dialog's, or its own) so the copy is found in place
+      const own=/** @type {Map<number, { ranges: Record<string, number[][]>, tag: string, whole: boolean }>} */ (new Map()),dlgPlans=pick&&pick.plans&&pick.plans.get(e.row),fail=(/** @type {unknown} */ x2)=>(res.notes=res.notes||[]).push(T("pick.rangeFailed",{name:e.wiff.name,reason:String(x2&&/** @type {any} */ (x2).message||x2)}));
+      if(want&&pick.prefetch&&!window.MZLAB_DESKTOP){try{for(const id of want)own.set(id,(dlgPlans&&dlgPlans.get(id))||await WIFFCHOOSE.plan(rb,mem,id));if([...own.values()].some(g=>g.whole))own.clear()}catch(x2){own.clear();fail(x2)}if(!own.size)unpre(e)}      // a whole plan (a reader with no section positions) has nothing to copy apart: the pair is copied once, as before
+      if(!own.size&&partial&&want&&!window.MZLAB_DESKTOP){try{const pl=await rb.nativePlan(mem,want.join(","));rangesTag=String(pl.tag||"");ranges=Object.fromEntries(pl.members.map((/** @type {{ name: string, ranges: number[][] }} */ m)=>[m.name,m.ranges]))}catch(x2){fail(x2)}}
+      if(s.length>1&&!s.some((/** @type {{ id: number }} */ x)=>LB.has(e.row+"#"+x.id)))await labelSamples(s.filter((/** @type {{ id: number }} */ x)=>!want||want.includes(x.id)).map((/** @type {{ id: number, name?: string }} */ x)=>({k:e.row+"#"+x.id,file:e.wiff.name,id:x.id,sample:x.name||""})));
+      s.forEach((/** @type {{ id: number, name?: string, size?: number, why?: string }} */ x,/** @type {number} */ i)=>{if(want&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,s.length>1,taken,x.name,s.length>1?LB.get(e.row+"#"+x.id):null),f=NATIVO.sample(nm,key,mem,i,x.id,false,x.size);const og=own.get(x.id);if(og){f.mzlabNat.ranges=og.ranges;f.mzlabNat.tag=og.tag}else if(ranges){f.mzlabNat.ranges=ranges;f.mzlabNat.tag=rangesTag}taken.push(nm);if(x.why)WHY.set(nm,x.why);if(pr)f.mzlabNat.probed=pr;res.files.push(f)})}      // the module's answer for the pair holds for its samples (moduloWants)
+    catch(x_){unpre(e);const x=/** @type {Lanciato} */(x_);const M=window.LETTORI_MOD,fam=M&&x.json?M.retriable(x.json.error||x.json.error_key):"";if(fam)res.files.push(M.stand(wiffName(e.stem,1,false,taken),[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],0,fam,undefined,e.wiff.name));
       // the pair cannot be read: the error stays on its row, with «Details» and the trace
       else{const er=x.json?I18N.err(x.json):x;CONVROWS.finish(e.row,"fail",{msg:er.message,diag:DIAG.da(er,{name:e.scan.name,size:e.wiff.size+e.scan.size})});continue}}
     CONVROWS.drop(e.row)}
@@ -454,7 +466,7 @@ $("#hrmix-lr").onclick=()=>{if(OPENNOW.world()!==null)OPENNOW.toWorld(false);els
 // «Back to work!» (and Esc) leave the landing reopened by «+» or left by closing every panel: the panels come back as they were, the scroll too; with no panel left the first file is shown
 function backToWork(){if(!WORKBACK.on())return;const y=_addY;STATO.aggiunta(false,"back-to-work");
   workClosedAll(false);if(!E.panels.some((/** @type {Pannello} */ p)=>p.el)){const f=E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.k===E.cur)||E.files.find((/** @type {FileAperto} */ g)=>!g.gone);if(f)soloFile(f)}
-  applyView();if(y!=null)setTimeout(()=>window.scrollTo(0,y),0)}
+  applyView();if(y!=null)window.scrollTo(0,y)}
 const WORKBACK={on:()=>!!(S.sess&&S.view==="data"&&!S.opening&&typeof E!=="undefined"&&E.files.some((/** @type {FileAperto} */ f)=>!f.gone)&&["add","landing"].includes($("#v-workspace").dataset.work||""))};
 $("#backwork").onclick=backToWork;
 document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.defaultPrevented||!WORKBACK.on())return;const a=document.activeElement;

@@ -133,6 +133,8 @@ fn hypothesis(g: &mut Get) -> Result<Hypothesis> {
         },
         rt_ref: (has != 0).then_some(rt),
         alternatives: Vec::new(),
+        // the proofs do not read where a hypothesis came from
+        provenance: String::new(),
     })
 }
 
@@ -204,6 +206,8 @@ pub fn load(bytes: &[u8]) -> Result<HypoRun> {
             rules_version,
             polarity,
             suspects_cut: 0,
+            filter: None,
+            generations: None,
         },
         result: TargetResult {
             n_files,

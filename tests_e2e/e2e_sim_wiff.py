@@ -3,7 +3,7 @@ samples, seven ions at a 0.8 s cycle, an isomer pair in one channel; no laborato
 log is skipped with a note); windows integrated on the ion traces fill the card «Manual integrations» under the chart (collapsible and remembered,
 height of its rows up to a cap, then a scroll with a sticky header, nothing above it moves), one row per window grouped by channel, each with a name the user types; the card, its CSV
 export, the engine's sum rows and «Copy table» (tab-separated) are the bytes of `mzlab-cli peak table` on the same .wiff and windows (after the provenance line);
-a row's Delete removes the integration; «Split at the valleys» (V) proposes the engine's drop line (`mzlab-cli peak split`), moved by mouse, keys and finger and
+a row's Delete removes the integration; «Split at valleys» (V) proposes the engine's drop line (`mzlab-cli peak split`), moved by mouse, keys and finger and
 confirmed into one row per part; a window drawn on one sample is applied to the other samples chosen in the left panel, measured on each by the engine, with a row of the table; the channels of a sample equal `mzlab-cli file channels`. The copy whose .wiff.scan is cut at 60 % measures the
 points before the cut. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI. Run from the repo root: python3 tests_e2e/e2e_sim_wiff.py"""
 # covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-segue.js, mzlab/web/integra-valli.js, mzlab/web/sim-ui.js, tools/wiff_sim.py
@@ -275,7 +275,7 @@ try:
             rows = pg.evaluate("[...document.querySelectorAll('#manint tbody tr')].map(r => r.textContent)")
             need(sum(pg.evaluate("I18N.t('int.base.line')") in x for x in rows) >= 2, rows)
             # «Clear integrations» empties the panel; undo brings every integration back
-            k = pg.evaluate(f"{P}.ints.length"); pg.evaluate(f"{P}.el.querySelector('[data-a=iclr]').click()")
+            k = pg.evaluate(f"{P}.ints.length"); bar(pg, ".pnl.mrm", "iclr")
             wait_for_js(pg, f"{P}.ints.length === 0", timeout=10000)
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length === {k}", timeout=10000)
             pg.evaluate(f"(() => {{ const p = {P}; p.zoom = null; draw(p); }})()")
@@ -286,7 +286,7 @@ try:
             wait_for_js(pg, "E.panels.find(q => q.type === 'mrm' && q._a)._a.sr.length === 4", timeout=30000)
             h = pg.evaluate("(() => { const a = E.panels.find(q => q.type === 'mrm' && q._a)._a; return [a.sr[0].ion, a.sr.length, a.hov(a.W / 2, a.H / 2).html]; })()")
             ion, n, html = h
-            assert n == 4 and html.count(ion) == 1 and html.startswith("<b>") and f" · {ion}</b>" in html and html.count("<div>") == 4, h
+            assert n == 4 and html.count(ion) == 1 and html.startswith("<b>") and f" · {ion}</b>" in html and html.count("<div") == 4 and html.count(" class=\"top\"") == 1, h
             all_ions(pg)
         step("one channel over several samples: the hover text names the channel once", hover_once)
         def split():
@@ -402,7 +402,7 @@ try:
             need(pg.evaluate(f"{P}.ints.find(i => i.id === {it}).splits") is None, "no drop line: whole again")
             menu = pg.evaluate("AZIONI.actions.find(a => a.id === 'int.split')")
             need(menu and menu["shortcut"]["key"] == "v", menu)
-        step("«Split at the valleys»: the engine's drop line (= peak split), moved by mouse, keys and finger, confirmed into one row per part (= peak table), undo, depth, Esc", split)
+        step("«Split at valleys»: the engine's drop line (= peak split), moved by mouse, keys and finger, confirmed into one row per part (= peak table), undo, depth, Esc", split)
         def split_hand():
             need = lambda c, m: c or throw(m)
             P = "E.panels.find(q => q.type === 'mrm' && q._a)"

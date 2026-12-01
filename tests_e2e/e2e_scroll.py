@@ -16,7 +16,7 @@ try:
         pg.set_input_files("#pick", [mz(f) for f in FILES])
         pg.click("text=Load data"); ready(pg)
         def lockclick():             # the click on the lock makes the spectrum the active panel: give the chromatogram the focus back
-            pg.click(".pnl.spec [data-a=lock]"); pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")
+            bar(pg, ".pnl.spec", "lock"); pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")
         st = lambda: pg.evaluate(f"(()=>{{const s={SPEC};return {{si:s.si,x0:s._a&&s._a.x0,x1:s._a&&s._a.x1,ymax:s._a&&s._a.ymax,lock:!!s.lock,r0:s.r0,r1:s.r1,cur:E.active&&E.active.cur,leg:s.leg.textContent}}}})()")
         # cursor a little before the peak (14.3 min) in the first full-scan chromatogram
         def put_cursor(rt=14.0):
@@ -37,7 +37,8 @@ try:
             walk()
             a0 = st(); assert not a0["lock"] and a0["si"] is not None, a0               # the lock is open by default and the arrows never close it
             lockclick(); wait_for_js(pg, f"{SPEC}.lock"); a0 = st(); assert a0["lock"], a0
-            assert pg.evaluate(f"document.querySelector('.pnl.spec [data-a=lock]').classList.contains('on')")
+            assert bar_loc(pg, ".pnl.spec", "lock").evaluate("b => b.classList.contains('on')"), "the lock button of the bar shows it on"
+            pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")           # reading the bar selected the spectrum: the chromatogram keeps the focus for the walk
             ys = [a0["ymax"]]
             for i in range(30):
                 walk(); frames(pg, 2)
@@ -93,7 +94,7 @@ try:
             a1 = st(); assert a1["lock"] and a1["x0"] > a0["x0"] and a1["x1"] < a0["x1"], (a0, a1)
             for i in range(5): walk()
             frames(pg, 2); a2 = st(); assert a2["x0"] == a1["x0"] and a2["x1"] == a1["x1"], (a1, a2)
-            pg.click(".pnl.spec [data-a=fit]"); wait_for_js(pg, f"!{SPEC}.lock"); assert not st()["lock"], "Whole view unlocks"
+            bar(pg, ".pnl.spec", "fit"); wait_for_js(pg, f"!{SPEC}.lock"); assert not st()["lock"], "Whole view unlocks"
             lockclick(); wait_for_js(pg, f"{SPEC}.lock"); assert st()["lock"]
             put_cursor(14.0); assert not st()["lock"], "a new click on the chromatogram unlocks"
         step("lock: only the student closes it; opens with click / double click / Whole view / new click", lock_open_close)

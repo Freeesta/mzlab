@@ -99,7 +99,9 @@ pub fn steps() -> Vec<Step> {
     all.extend([
         crate::flow_quant::quant_step(),
         crate::flow_curve::curve_step(),
+        crate::flow_curve::kinetics::kinetics_step(),
         crate::flow_massacc::massacc_step(),
+        crate::flow_quant_targets::quant_targets_step(),
     ]);
     all.extend([mzlab_feat::steps::run_order(), mzlab_feat::steps::methods()]);
     all.push(mzlab_feat::steps::export_annotations());
@@ -168,6 +170,8 @@ pub struct FileRunner {
     pub(crate) dir: PathBuf,
     pub(crate) work: PathBuf,
     pub(crate) inputs: HashMap<String, PathBuf>,
+    /// The column label of each `NAME@ID` input of a file with several samples (`sample_label`), made once at the first use.
+    pub(crate) columns: std::sync::OnceLock<HashMap<String, String>>,
     meter: Option<Meter>,
     pub(crate) made: Mutex<HashMap<String, PathBuf>>,
     pub(crate) lineage: Mutex<trace::Traced>,
@@ -191,6 +195,7 @@ impl FileRunner {
             dir: dir.to_path_buf(),
             work: work.to_path_buf(),
             inputs: HashMap::new(),
+            columns: std::sync::OnceLock::new(),
             meter,
             made: Mutex::new(HashMap::new()),
             lineage: Mutex::default(),
@@ -406,6 +411,7 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(rtpredict::EXECUTORS)
         .chain(plausible::EXECUTORS)
         .chain(crate::flow_massacc::EXECUTORS)
+        .chain(crate::flow_quant_targets::EXECUTORS)
         .chain(flow_runorder::EXECUTORS)
         .chain(flow_moiety::EXECUTORS)
         .chain(flow_methods::EXECUTORS)
@@ -413,6 +419,9 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(crate::flow_transitions::EXECUTORS)
         .chain(crate::flow_drift::EXECUTORS)
         .chain(crate::flow_group::EXECUTORS)
+        .chain(crate::flow_companions::EXECUTORS)
+        .chain(crate::flow_union::EXECUTORS)
+        .chain(crate::flow_curve::kinetics::EXECUTORS)
 }
 
 /// Does the native runner execute the step `id`?

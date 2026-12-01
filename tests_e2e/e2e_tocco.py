@@ -19,6 +19,8 @@ try:
         def T(kind, pts): cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)]})
         def pen(kind, x, y, **kw): cdp.send("Input.dispatchMouseEvent", {"type": kind, "x": x, "y": y, "button": "left" if kind != "mouseMoved" or kw.get("buttons") else "none", "buttons": kw.get("buttons", 0), "clickCount": 1 if kind != "mouseMoved" else 0, "pointerType": "pen"})
         def wait(ms=250): hold(pg, ms)        # gestures are timed (long press, double tap): real pauses
+        def tool(P, id):      # press a tool of the shared bar for the panel expression P: select it, wait for its bar, click the button
+            pg.evaluate(f"setActive({P})"); wait_for_js(pg, f"!!AZIONI.btn({P}, '{id}')"); pg.evaluate(f"AZIONI.btn({P}, '{id}').click()")
         pg.set_input_files("#pick", [mz("B_FullMass-t0"), mz("B_FullMass-t15")]); wait(1000)
         pg.click("text=Load data"); wait(4500)
         pg.evaluate("setTab('full',true)"); wait(800)
@@ -39,7 +41,7 @@ try:
             s = pg.evaluate(f"{CH}.sel"); assert s and abs(s[0] - 13) < 0.3 and abs(s[1] - 15) < 0.3, s
         step("one finger drag selects an interval", drag)
         def zoomtool():
-            pg.evaluate(f"{CH}.el.querySelector('[data-a=izoom]').click()"); wait(200)
+            tool(CH, "izoom"); wait(200)
             x0, x1, y = X(12), X(16), Ymid(); T("touchStart", [(x0, y)]); wait(60)
             for k in range(1, 9): T("touchMove", [(x0 + (x1 - x0) * k / 8, y + 20)]); wait(30)
             T("touchEnd", []); wait(500)
@@ -141,7 +143,7 @@ try:
                 T("touchStart", [(x0, y)]); wait(60)
                 for k in range(1, 9): T("touchMove", [(x0 + (x1 - x0) * k / 8, y)]); wait(30)
                 T("touchEnd", []); wait(500)
-            pg.evaluate(f"{XP}.el.querySelector('[data-a=iman]').click()"); fdrag(xq(13.9), xq(14.8))
+            tool(XP, "iman"); fdrag(xq(13.9), xq(14.8))
             wait_for_js(pg, f"{XP}.ints.length==1"); pg.evaluate(f"{XP}.imode=null; ctl({XP})"); frames(pg, 2)
             b0 = pg.evaluate(f"{XP}.ints[0].b"); x = xq(b0) + 10; fdrag(x, x + 40)
             b1 = pg.evaluate(f"{XP}.ints[0].b"); assert b1 > b0 + 0.1, (b0, b1, pg.evaluate(f"{XP}.sel"))

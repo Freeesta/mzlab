@@ -1,7 +1,8 @@
 //! Descriptors of the statistics steps over the feature table (`stat/`): `table.stats`, `table.pca`, `table.kmd`, `table.compare`. They run natively and in the `.wasm` `flowstat` (`flow_stat`;
-//! `table.compare` in `flowcompare`, `flow_compare`), never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
+//! `table.compare` in `flowcompare`, `flow_compare`; `table.kinetic_class` in `flowkinclass`), never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
 
 use crate::plausible::Limits;
+use mzlab_core::statref::{RefOpts, FLOOR};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
 fn flowstat() -> RunsIn {
@@ -9,6 +10,14 @@ fn flowstat() -> RunsIn {
         wasm: Some("flowstat"),
         wasm_ceiling_bytes: Some(super::FEAT_CEILING),
         native: true,
+    }
+}
+
+/// `table.kinetic_class` has a `.wasm` of its own too: the shape fits and the bootstrap took `flowcompare` +21 %, over the growth rule.
+fn flowkinclass() -> RunsIn {
+    RunsIn {
+        wasm: Some("flowkinclass"),
+        ..flowstat()
     }
 }
 
@@ -33,6 +42,9 @@ pub(super) fn stats() -> Step {
             .unit("area")
             .advanced()
             .doc("Smallest estimated pseudocount, and the one used when no file gives a noise level"),
+        Param::text("states", "Accepted states")
+            .advanced()
+            .doc("Comma list of the cell states whose area counts, the others being missing; the default is every table state"),
     ];
     Step {
         ins: vec![
@@ -114,7 +126,8 @@ pub(super) fn kmd() -> Step {
             .min(0.0)
             .default_num(3.0)
             .unit("mDa")
-            .doc("Width of the KMD window of a series"),
+            .doc("Width of the KMD window of a series")
+            .tip("Width of the KMD window; inside it a series keeps only ions that differ by whole units."),
         Param::integer("min_members", "Minimum members")
             .min(2.0)
             .default_num(3.0)
@@ -159,11 +172,39 @@ pub(super) fn compare() -> Step {
         outs: vec![Port::new("report", DataType::Report, "Each feature against the reference and the blank (compare/1)")],
         params,
         runs_in: flowcompare(),
-        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.samples", "err.compare.quantity", "err.stat.ref.notreated"],
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.stat.ref.notreated"],
         ..Step::core(
             "table.compare",
             "Compare to reference and blank",
             "Each feature against the reference (t0) and the blank columns: levels, ratios, log2 fold changes, shape over time and a class (candidate, blank_artefact, decreasing, unchanged, no_signal) that only sorts and filters; every row is kept.",
+        )
+    }
+}
+
+/// `table.kinetic_class`: one class per feature and condition (bell, rising, decreasing, background) with Max/T0, Max/blank, treated/dark, tmax and t1/2 (`flow_kinetic_class`).
+/// The defaults are those of `table.compare` (`RefOpts::default()`, `FLOOR`); the file is opt-in, no existing output changes.
+pub(super) fn kinetic_class() -> Step {
+    let d = RefOpts::default();
+    let params = vec![
+        Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").doc("area or height; a CSV table carries areas only"),
+        Param::number("factor", "Factor").min(0.0).default_num(d.factor).doc("Ratio a feature must reach against T0, the blank and the dark control"),
+        Param::number("pseudocount", "Pseudocount").min(0.0).doc("Added to both sides of every ratio; default 3 x the median of the positive blank values"),
+        Param::number("floor", "Pseudocount floor").min(0.0).default_num(FLOOR).advanced().doc("Smallest estimated pseudocount"),
+        Param::number("drop", "Fall of a bell").min(0.0).max(1.0).default_num(d.drop).advanced().doc("A course that peaks inside the series and ends at or below this fraction of its peak is a bell"),
+    ];
+    Step {
+        ins: vec![
+            Port::new("table", DataType::Table, "Feature table"),
+            Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
+        ],
+        outs: vec![Port::new("report", DataType::Report, "One class per feature and condition (kinetic-class/1)")],
+        params,
+        runs_in: flowkinclass(),
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.kinclass.noTreated"],
+        ..Step::core(
+            "table.kinetic_class",
+            "Kinetic class",
+            "A class per feature and condition from its time course: bell (rise and fall), rising, decreasing or background, with Max/T0, Max/blank, treated/dark, tmax and t1/2; replicate means with their n; a class only sorts, every row is kept.",
         )
     }
 }

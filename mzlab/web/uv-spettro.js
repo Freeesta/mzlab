@@ -45,16 +45,25 @@ const reason = j => (j && j.error_key ? I18N.t(j.error_key, j.params || {}) : T(
 
 /**
  * A new UV spectrum under the panel `from`: the mean spectrum of the times r0..r1 (minutes of the DAD) of file `k`; a message and no panel when the file has no matrix.
- * @param {any} from @param {number} k @param {number} r0 @param {number} r1
+ * `via` ("dbl" or "menu") is only the words of the subtitle: how the spectrum was asked for.
+ * @param {any} from @param {number} k @param {number} r0 @param {number} r1 @param {string} [via]
  */
-export async function open(from, k, r0, r1) {
+export async function open(from, k, r0, r1, via) {
   // the held matrix answers at once; without it one request reads it (the engine keeps it), and api/uvspec only words a file that has none
   const slow = MAT[k] || !from || typeof stepMsg !== "function" ? null : setTimeout(() => { stepMsg(from, T("uv.reading"), false, true); from.el.setAttribute("aria-busy", "true"); }, 150);
   const has = await ensureMat(k);
   if (slow) { clearTimeout(slow); if (from.el.getAttribute("aria-busy")) { stepMsg(from, "", false, false); from.el.removeAttribute("aria-busy"); } }
   if (!has) try { await load(k, r0, r1); } catch (e) { if (window.toast) toast(/** @type {any} */ (e)?.error_key === "err.pda.none" ? T("uv.none") : reason(e)); return null; }
   const link = from && ["chrom", "xic", "mrm"].includes(from.type) ? from.id : null;
-  return newSpec(from, r0, r1, k, link, { uv: true, title: "@uv", ks: pdaKs(from, k), wl: from && from.kind === "pda" && from.mz0 != null ? [from.mz0, from.mz1 ?? from.mz0] : null });
+  return newSpec(from, r0, r1, k, link, { uv: true, via, title: "@uv", ks: pdaKs(from, k), wl: from && from.kind === "pda" && from.mz0 != null ? [from.mz0, from.mz1 ?? from.mz0] : null });
+}
+/** Where the spectrum comes from (the boxed legend `leg2`, wrapped inside the plot): the source panel, how it was asked for and, when the source is shown later by «Align DAD and mass», the delay between the two clocks. @param {any} p @param {number} rt DAD time of the spectrum */
+function provenance(p, rt) {
+  const src = p.src != null ? E.panels.find((/** @type {any} */ q) => q.id === p.src) : null;
+  if (!src) return "";
+  const how = p.via === "dbl" ? T("uv.how.dbl") : p.via === "menu" ? T("uv.how.menu") : "", sh = window.DISP ? DISP.pdaShift(src) : 0, live = p.link === src.id;
+  const where = T("uv.leg.from", { n: src.num || "?", title: src.title && window.TITOLI ? TITOLI.di(src) : String(src.title || ""), how: how ? ` · ${how}` : "", live: T(live ? "uv.leg.live" : "uv.leg.fixed") });
+  return h`<span class="uvsrc">${where}</span>` + (sh ? h`<span class="uvsrc">${T("uv.leg.shift", { t: (rt + sh).toFixed(2), d: sh.toFixed(2), rt: rt.toFixed(2) })}</span>` : "");
 }
 /** The PDA files the panel `src` shows (its overlaid samples), `k` first; just [k] for a map or a lone file. @param {any} src @param {number} k @returns {number[]} */
 function pdaKs(src, k) {
@@ -90,10 +99,10 @@ export async function draw(p) {
   const tok = p._tok = (p._tok || 0) + 1;
   const { g, W, H } = setup(p.cv);
   /** @param {string} t */
-  const say = t => { g.clearRect(0, 0, W, H); g.fillStyle = ecss("--muted"); g.fillText(t, M.l, 30); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; };
+  const say = async (/** @type {string} */ t, pick = false) => { g.clearRect(0, 0, W, H); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };
   const f = E.files[p.k];
   import("./xwc.js").then(m => (/** @type {any} */ (window).XWC = m).dressSpec(p));      // the XWC split button of the spectrum
-  if (!f || p.r0 == null) return say(T("spec.pickRange"));
+  if (!f || p.r0 == null) return say(T("spec.pickRange"), true);
   /** @param {number} k @returns {Promise<any>} the slice of file k at r0..r1, or the answer of api/uvspec, or the error */
   const one = async k => {
     if (MAT[k] || await ensureMat(k)) return sliceUv(MAT[k], p.r0, p.r1);
@@ -104,10 +113,11 @@ export async function draw(p) {
   /** @type {{ f: any, nm: number[], y: number[], d: any }[]} */
   const ser = []; got.forEach((d, i) => { if (d && !d.err && d.nm && d.nm.length) ser.push({ f: E.files[ks[i]], nm: d.nm, y: d.mau, d }); });
   if (!ser.length) { const e = got[0] && got[0].err; return say(e && e.error_key !== "err.pda.none" ? reason(e) : T("uv.none")); }
+  /** @type {any} */ (window).EMPTYHINT?.clear(p);
   const d = ser[0].d, nm = ser[0].nm, y = ser[0].y;
   const full = [minOf(ser.map(s => s.nm[0])), maxOf(ser.map(s => s.nm[s.nm.length - 1]))], x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
   let lo = 0, hi = 0; for (const s of ser) for (const v of s.y) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  const pad = (hi - lo || 1) * (window.ETPK && ETPK.on(p, 1) ? 0.16 : 0.06), yfull = [lo < 0 ? lo - pad : 0, hi + pad];
+  const pad = (hi - lo || 1) * (window.ETPK && ETPK.on(p, 1) ? 0.16 : 0.06), yfull = [lo < 0 ? lo - pad : 0, (hi + pad) / (1 - (p._legPad || 0))];      // _legPad: room above the curve when no corner is free for the boxed legend (legende.js)
   if (p.lock && p.lock.pending) { p.lock.y = yfull[1]; p.lock.pending = false; }
   const y0 = p.zoomY ? p.zoomY[0] : yfull[0], y1 = p.zoomY ? p.zoomY[1] : p.lock && p.lock.y != null ? p.lock.y : yfull[1];
   const pw = W - M.l - M.r, ph = H - M.t - M.b, X = (/** @type {number} */ v) => M.l + (v - x0) / (x1 - x0) * pw, Y = (/** @type {number} */ v) => H - M.b - (v - y0) / (y1 - y0) * ph;
@@ -132,7 +142,10 @@ export async function draw(p) {
       const rows = ser.length > 1 ? ser.map(s => `<div><i style="background:${s.f.color}"></i>${EH(s.f.label)} <b>${T("hov.mau", { v: s.y[near(s.nm, w)].toFixed(2) })}</b></div>`).join("") : `<div>${T("map.hov.mean")}: <b>${T("hov.mau", { v: y[i].toFixed(2) })}</b></div>`;
       return { px: X(nm[i]), html: `<b>${T("hov.nm", { v: nm[i].toFixed(0) })}</b>${rows}` }; } };
   if (window.ETPK) ETPK.drawUv(p, g, { nm, y, X, Y, x0, x1, W });       // wavelength of the absorbance maxima of the first sample (etichette-picchi.js)
-  p.leg.innerHTML = ser.map(s => h`<span><i style="background:${s.f.color}"></i>${s.f.label}</span>`).join(" ") + h` · <span>${T(d.n > 1 ? "uv.leg.mean" : "uv.leg.one", { rt, n: d.n })}</span>`;
-  if (p.leg2) p.leg2.innerHTML = "";
+  p.leg.innerHTML = h`<span class="uvfl">${raw(ser.map(s => h`<span><i style="background:${s.f.color}"></i>${s.f.label}</span>`).join(" "))}</span><span class="uvsep"> · </span><span class="uvrt">${T(d.n > 1 ? "uv.leg.mean" : "uv.leg.one", { rt, n: d.n })}</span>`;
+  if (p.leg2) p.leg2.innerHTML = provenance(p, d.rt0);
+  g.save(); g.font = fpx(12); const tw = g.measureText(T("uv.axis.x")).width; g.restore();      // the legend on the title row stays right of the x title; what does not fit is cut, the file names first
+  p.leg.style.maxWidth = Math.max(0, W - M.r - 6 - ((M.l + W - M.r) / 2 + tw / 2 + 8)) + "px"; p.leg.classList.remove("uvnarrow");
+  if ([...p.leg.children].some(c => c.scrollWidth > c.clientWidth + 1)) p.leg.classList.add("uvnarrow");
   p.r0 = d.rt0; p.r1 = d.rt1;
 }

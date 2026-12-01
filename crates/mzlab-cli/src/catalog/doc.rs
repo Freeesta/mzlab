@@ -54,17 +54,20 @@ fn global_help(name: &str) -> &'static str {
         .map_or("", |(_, h)| *h)
 }
 
-/// `with_help` false: the flag is described once at the top of the compact listing (`flag_help`); `with_type` false: its type is in `flag_type`.
-fn flag_json(
-    f: &Flag,
-    with_required: bool,
-    with_help: bool,
-    with_type: bool,
+/// What a flag object shows. The compact listing sets `help` false for a flag described once at the top (`flag_help`), `kind` false for one typed in
+/// `flag_type`, and `derived` false: `required`, `repeat` and an enum's values are then read from the synopsis (`flag_help_note`).
+#[derive(Clone, Copy)]
+struct Show {
+    help: bool,
+    kind: bool,
+    derived: bool,
     global: bool,
-) -> Value {
+}
+
+fn flag_json(f: &Flag, show: Show) -> Value {
     // Members that are null or false are left out: `commands --json` stays small.
     let mut o = Obj::new().put("name", text(&f.name));
-    if with_type {
+    if show.kind {
         o = o.put("type", text(f.kind));
     }
     if let Some(u) = f.unit {
@@ -73,31 +76,33 @@ fn flag_json(
     if let Some(d) = &f.default {
         o = o.put("default", text(d));
     }
-    if !f.values.is_empty() {
+    // an enum flag lists its values only in the full form: the compact one leaves them to the synopsis (`a|b|c`)
+    if !f.values.is_empty() && (show.derived || f.kind != "enum") {
         o = o.put(
             "enum",
             Value::Arr(f.values.iter().map(|v| text(v)).collect()),
         );
     }
-    if with_help {
-        let h = if global {
+    if show.help {
+        let h = if show.global {
             global_help(&f.name)
         } else {
             help_of(&f.name)
         };
         o = o.put("help", text(h));
     }
-    if f.repeat {
+    // `repeat` (the value ends `...`) and `required` (written outside `[ ]` and `( )`) are read from the synopsis in the compact listing
+    if show.derived && f.repeat {
         o = o.b("repeat", true);
     }
-    if with_required && f.required {
+    if show.derived && f.required {
         o = o.b("required", true);
     }
     o.done()
 }
 
 /// The stdout of `name`: its format and the schema the entry names.
-fn stdout_json(e: &Entry) -> Value {
+fn stdout_json(e: &Entry, compact: bool) -> Value {
     let json = crate::cmd::json_by_default(e.name);
     let format = if json {
         "json"
@@ -106,12 +111,17 @@ fn stdout_json(e: &Entry) -> Value {
     } else {
         "text"
     };
-    let mut o = Obj::new().put("format", text(format));
+    let json_flag = !json && crate::cmd::reads_json(e.name);
+    let mut o = Obj::new();
+    // the compact listing says once what a command with a `json_flag` prints without it (`stdout_note`): text
+    if !(compact && (json || json_flag && format == "text")) {
+        o = o.put("format", text(format));
+    }
     // like every other member, a schema that is not there is left out
     if !e.schema.is_empty() {
         o = o.put("schema", text(e.schema));
     }
-    if !json && crate::cmd::reads_json(e.name) {
+    if json_flag {
         o = o.b("json_flag", true);
     }
     o.done()
@@ -158,7 +168,7 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
 }
 
 /// The usage line without its optional parts: a command line that runs as it stands once the names are replaced.
-fn skeleton(u: &Usage) -> String {
+pub(super) fn skeleton(u: &Usage) -> String {
     let toks = tokens(&u.synopsis);
     let kept: Vec<&str> = toks
         .iter()
@@ -168,8 +178,41 @@ fn skeleton(u: &Usage) -> String {
     format!("mzlab-cli {}", kept.join(" "))
 }
 
+/// Whether the compact listing leaves out the `args` of `u`: every argument is a path (or the `...` rest), so the operand words of the synopsis give them.
+fn args_derivable(u: &Usage) -> bool {
+    u.args.iter().all(|a| a.kind == "path" || a.kind == "rest")
+}
+
+/// The arguments of the usage line; the whole listing marks the exception, an argument in brackets (`optional`), the path listing says `required`.
+fn args_json(u: &Usage, compact: bool) -> Vec<Value> {
+    u.args
+        .iter()
+        .map(|a| {
+            let mut o = Obj::new().put("name", text(&a.name));
+            if !(compact && (a.kind == "path" || a.kind == "rest" && a.name == "...")) {
+                o = o.put("kind", text(a.kind));
+            }
+            if compact && !a.required {
+                o = o.b("optional", true);
+            } else if !compact && a.required {
+                o = o.b("required", true);
+            }
+            if a.repeat {
+                o = o.b("repeat", true);
+            }
+            o.done()
+        })
+        .collect()
+}
+
+/// The flags the compact listing leaves out of `flags` (`flag_help_note`): `--json` (global, and `stdout.json_flag` says the command reads it) and an
+/// optional `--out`; the synopsis shows both, `flag_help` and `flag_type` describe them.
+pub(super) fn implied(f: &Flag) -> bool {
+    f.name == "--json" || f.name == "--out" && !f.required
+}
+
 /// `compact`: leave out what the top of the listing or the usage line already says (`flag_help`, `flag_type`, an argument of kind `path`,
-/// the derived exit codes, a skeleton example).
+/// the derived exit codes, a skeleton example, a stdout of JSON without a schema).
 fn command_json(
     e: &Entry,
     compact: bool,
@@ -186,53 +229,51 @@ fn command_json(
     let mut o = Obj::new()
         .put("path", text(e.name))
         .put("synopsis", text(&u.synopsis))
-        .put("summary", text(&u.summary))
-        .put(
-            "args",
-            Value::Arr(
-                u.args
-                    .iter()
-                    .map(|a| {
-                        let mut o = Obj::new().put("name", text(&a.name));
-                        if !(compact && (a.kind == "path" || a.kind == "rest" && a.name == "...")) {
-                            o = o.put("kind", text(a.kind));
-                        }
-                        if a.required {
-                            o = o.b("required", true);
-                        }
-                        if a.repeat {
-                            o = o.b("repeat", true);
-                        }
-                        o.done()
-                    })
-                    .collect(),
-            ),
-        )
-        .put(
-            "flags",
-            Value::Arr(
-                u.flags
-                    .iter()
-                    .map(|f| {
-                        let shared = compact && uses.get(&f.name) > Some(&1);
-                        // the type is the flag's own, else its `flag_type`, else string
-                        let typed = compact
-                            && match types.get(&f.name) {
-                                Some(k) => *k == f.kind,
-                                None => f.kind == "string",
-                            };
-                        flag_json(f, true, !shared, !typed, false)
-                    })
-                    .collect(),
-            ),
-        )
-        .put("stdout", stdout_json(e));
-    if u.stdin {
+        .put("summary", text(&u.summary));
+    let args = args_json(&u, compact);
+    let flags: Vec<Value> = u
+        .flags
+        .iter()
+        .filter(|f| !(compact && implied(f)))
+        .map(|f| {
+            let shared = compact && uses.get(&f.name) > Some(&1);
+            // the type is the flag's own, else its `flag_type`, else string
+            let typed = compact
+                && match types.get(&f.name) {
+                    Some(k) => *k == f.kind,
+                    None => f.kind == "string",
+                };
+            flag_json(
+                f,
+                Show {
+                    help: !shared,
+                    kind: !typed,
+                    derived: !compact,
+                    global: false,
+                },
+            )
+        })
+        .collect();
+    // the whole listing leaves out an empty list (`flag_help_note` says so)
+    if !(compact && (args.is_empty() || args_derivable(&u))) {
+        o = o.put("args", Value::Arr(args));
+    }
+    if !(compact && flags.is_empty()) {
+        o = o.put("flags", Value::Arr(flags));
+    }
+    // the most common format, JSON, is said once at the top (`stdout_note`): no format, and no stdout when nothing else is left
+    if !(compact && crate::cmd::json_by_default(e.name) && e.schema.is_empty()) {
+        o = o.put("stdout", stdout_json(e, compact));
+    }
+    if u.stdin && !compact {
         o = o.b("stdin", true);
     }
     if !compact || exits != derived_exits(e, &u) {
         let v = exits.iter().map(|c| Value::Num(f64::from(*c))).collect();
         o = o.put("exit_codes", Value::Arr(v));
+    }
+    if !compact {
+        o = related(o, e.name);
     }
     if !compact || examples != [skeleton(&u)] {
         o = o.put(
@@ -241,6 +282,20 @@ fn command_json(
         );
     }
     o.done()
+}
+
+/// The full form names the related commands and steps and the one call that replaces a loop of this one (`related.rs`).
+fn related(mut o: Obj, name: &str) -> Obj {
+    if let Some(r) = super::related::of(name) {
+        o = o.put(
+            "see_also",
+            Value::Arr(r.also.iter().map(|a| text(a)).collect()),
+        );
+        if !r.bulk.is_empty() {
+            o = o.put("bulk", text(r.bulk));
+        }
+    }
+    o
 }
 
 /// Whether the words `path` are the start of the name of `e`.
@@ -264,7 +319,15 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                 kind: if *n == "--cache" { "path" } else { "bool" },
                 ..Flag::default()
             };
-            flag_json(&f, false, true, true, true)
+            flag_json(
+                &f,
+                Show {
+                    help: true,
+                    kind: true,
+                    derived: false,
+                    global: true,
+                },
+            )
         })
         .collect();
     let uses = flag_uses();
@@ -290,12 +353,13 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .done();
         doc = doc
             .b("compact", true)
-            .put("detail", text("mzlab-cli commands --json PATH... gives each command in full"))
+            .put("detail", text("commands --json PATH... gives each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("no flag help: see flag_help; no flag type: see flag_type, else string; no arg kind: path, or `...` (rest)"))
-            .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 a `flow ` path or VERDICT; +4 a path or rest argument or a path flag but --out; +5 --sample, --id or a `sample `, `dad ` or `msn graph` path; +6 --out; exact: `commands --json PATH`"))
-            .put("examples_note", text("no examples: `mzlab-cli ` + the synopsis without [optional] groups and `...`"));
+            .put("flag_help_note", text("left out = derived: help, type = flag_help, flag_type (else string); required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = none; --json, optional --out: synopsis only"))
+            .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
+            .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
+            .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }

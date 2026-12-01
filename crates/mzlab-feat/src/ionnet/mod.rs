@@ -1,10 +1,11 @@
 //! `features.group@1`: groups the rows of a per-ion table that are one compound (isotopologues, adducts, multimers) without merging them: every row
 //! stays, with a group id, its ion species and neutral mass when the evidence gives one, plus the edges (`ionnet/1`) that a molecular network reads.
-//! Correlation from the table (`pairs`), then isotopes and ion identity networking (`net`); bytes in, text out for `flow run` and the `flowtab` `.wasm`.
+//! Correlation from the table (`pairs`), then isotopes (`iso`) and ion identity networking (`net`); bytes in, text out for `flow run` and the `flowtab` `.wasm`.
 
 pub mod ions;
+mod iso;
 mod net;
-mod pairs;
+pub(crate) mod pairs;
 
 use crate::store::{origin_from_meta, read_table};
 use crate::table::Aligned;
@@ -98,12 +99,12 @@ fn group_within(t: &Aligned, p: &Params, cap: usize) -> std::result::Result<Grou
     let n = t.len();
     let corr = pairs::all(t, p, cap)?;
     let (mut iso, mut charge) = (vec![0u8; n], vec![0i8; n]);
-    let iso_edges = net::isotopes(t, p, &corr, &mut iso, &mut charge);
+    let (iso_edges, left) = iso::isotopes(t, p, &corr, &mut iso, &mut charge);
     let (mut ion, mut neutral) = (vec![None; n], vec![f64::NAN; n]);
     let ion_edges = net::identities(t, p, &corr, &iso, &charge, &mut ion, &mut neutral);
     let group = net::components(n, iso_edges.iter().chain(&ion_edges).map(|e| (e.a, e.b)));
     let corr_group = net::components(n, corr.iter().map(|c| (c.a, c.b)));
-    let mut edges: Vec<Edge> = ion_edges.into_iter().chain(iso_edges).collect();
+    let mut edges: Vec<Edge> = ion_edges.into_iter().chain(iso_edges).chain(left).collect();
     // the pairs already linked, sorted for a binary search: a scan of `edges` per pair grew as rows^4 (12 730 rows took minutes);
     // `pairs::all` gives each pair once, so the correlation edges pushed below never need to join the list
     let mut linked: Vec<(usize, usize)> =

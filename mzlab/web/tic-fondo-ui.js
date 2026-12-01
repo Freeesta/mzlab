@@ -35,54 +35,43 @@ export async function series(p, fl) {
   }));
 }
 
-/** the button, made once in its own group before the download one; hidden on a trace the route does not serve @param {Bag} p */
+/** the icon of the button: the registry action `panel.ticbg` (azioni-barra.js) draws it from this lazy module and wires its pointer and keys with `wire` */
+export const icon = IC;
+/** redraws the button when what the route serves or the switch changed @param {Bag} p */
 export function mount(p) {
-  let b = /** @type {HTMLButtonElement | null} */ (p.el && p.el.querySelector('[data-a="ticbg"]'));
-  if (!b && p.el) {
-    b = document.createElement("button");
-    b.type = "button"; b.className = "bt tgl"; b.dataset.a = "ticbg"; b.innerHTML = IC;
-    b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false");
-    wire(p, b);
-    const g = document.createElement("span"); g.className = "tbg"; g.append(b);
-    const dl = /** @type {(HTMLElement & Bag) | null | undefined} */ (p.el.querySelector('[data-a="dl"]')?.closest(".tbg"));
-    // a tight header may hold the download group in «⋯»: the button goes before the place it left, in the header (fitHd then moves it if needed), never into the menu untracked
-    const at = dl && dl.closest(".hmore") ? dl._ph : dl;
-    if (at) at.before(g); else p.el.querySelector(".tbs")?.append(g);
-    fitHdSoon(/** @type {any} */ (p));
-  }
-  if (!b) return;
-  const g = /** @type {HTMLElement} */ (b.parentElement), show = applies(p), pressed = on(p);
-  if (g.hidden === show) { g.hidden = !show; fitHdSoon(/** @type {any} */ (p)); }
-  b.classList.toggle("on", pressed); b.setAttribute("aria-pressed", String(pressed));
-  const tip = T(pressed ? "ctl.ticbg.off" : "ctl.ticbg.on");
-  if (b.title !== tip) { b.title = tip; b.setAttribute("aria-label", tip); }
+  const sig = `${applies(p)}${on(p)}`;
+  if (p._tbSig !== sig) { p._tbSig = sig; AZIONI.refresh({ view: "chrom", p }); }
 }
 
-/** click toggles; right click, a long press, ↓, Shift+F10 or the menu key open the options @param {Bag} p @param {HTMLButtonElement} b */
-function wire(p, b) {
-  let timer = 0, long = false;
+/** the click of the action: toggles, unless it ends a long press that opened the options @param {Bag} p */
+export function press(p) {
+  if (p._tbLong) { p._tbLong = false; return; }
+  p.ticbg = { ...(p.ticbg || {}), on: !on(p) }; close(p); draw(p);
+}
+
+/** a long press, right click, ↓, Shift+F10 or the menu key open the options (the click itself is `press`) @param {Bag} p @param {HTMLButtonElement} b */
+export function wire(p, b) {
+  if (b.dataset.w) return; b.dataset.w = "1";   // once per button: the bar draws a new one when another panel is selected
+  let timer = 0;
   const stop = () => { clearTimeout(timer); timer = 0; };
-  b.addEventListener("pointerdown", e => { if (e.button !== 0) return; long = false; stop(); timer = window.setTimeout(() => { long = true; open(p, b); }, LONG_MS); });
+  b.addEventListener("pointerdown", e => { if (e.button !== 0) return; p._tbLong = false; stop(); timer = window.setTimeout(() => { p._tbLong = true; open(p, b); }, LONG_MS); });
   for (const t of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(t, stop);
-  b.addEventListener("click", () => {
-    if (long) { long = false; return; }
-    p.ticbg = { ...(p.ticbg || {}), on: !on(p) }; close(p); draw(p);
-  });
   b.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); open(p, b); });
   b.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); open(p, b); } });
 }
 
-/** @param {Bag} p */
-function close(p) {
+/** @param {Bag} p @param {boolean} [back] focus returns to the button that opened the options (Esc) */
+function close(p, back = false) {
   const pop = p.el && p.el.querySelector(".tb-pop"); if (!pop) return;
   if (p._tbOff) p._tbOff();
   pop.remove();
-  p.el.querySelector('[data-a="ticbg"]')?.setAttribute("aria-expanded", "false");
+  AZIONI.expanded(p, "ticbg", false);
+  if (back) AZIONI.btn(p, "ticbg")?.focus({ preventScroll: true });
 }
 
 /** the options of the removal, with no text on screen: each control says what it is in its aria-label and title @param {Bag} p @param {HTMLButtonElement} b */
 function open(p, b) {
-  if (p.el.querySelector(".tb-pop")) { close(p); return; }
+  if (p.el.querySelector(".tb-pop")) { close(p, true); return; }
   const o = p.ticbg = { mode: "auto", action: "subtract", ...(p.ticbg || {}) };
   const opt = (/** @type {string} */ v, /** @type {string} */ k, /** @type {unknown} */ cur) => h`<option value="${v}"${raw(String(cur) === v ? " selected" : "")}>${T(k)}</option>`;
   const sel = (/** @type {string} */ k, /** @type {string} */ key, /** @type {string} */ opts) => h`<select data-t="${k}" aria-label="${T(key)}" title="${T(key)}">${raw(opts)}</select>`;
@@ -107,11 +96,11 @@ function open(p, b) {
     if (o.mode !== "quiet" || (o.rt0 && o.rt1)) draw(p);         // a quiet window is asked for once both ends are written
   });
   Q("table").onclick = () => table(p);
-  pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(p); b.focus(); } });
+  pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(p, true); } });
   shape();
-  const br = b.getBoundingClientRect(), pr = p.el.getBoundingClientRect();
+  const pr = p.el.getBoundingClientRect(), br = (p.el.contains(b) ? b : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // a button in the bar is far from the panel: the options go under the header
   pop.style.top = Math.round(br.bottom - pr.top + 4) + "px"; pop.style.left = Math.max(8, Math.round(Math.min(br.left - pr.left, pr.width - 250))) + "px";
-  p.el.append(pop); b.setAttribute("aria-expanded", "true"); Q("mode").focus();
+  p.el.append(pop); AZIONI.expanded(p, "ticbg", true); Q("mode").focus();
   const ac = new AbortController(); p._tbOff = () => ac.abort();
   p._ac.signal.addEventListener("abort", () => ac.abort(), { once: true, signal: ac.signal });
   document.addEventListener("pointerdown", e => { const t = /** @type {HTMLElement} */ (e.target); if (!t.closest(".tb-pop") && !t.closest('[data-a="ticbg"]')) close(p); }, { capture: true, signal: ac.signal });

@@ -476,8 +476,8 @@ def xlsx_openpyxl(path):
 
 
 def dlmenu(pg, scope, kind):
-    """«Scarica ▾» of a panel: open the menu, then choose the PNG image or the Excel data (kind = 'png' | 'xlsx')."""
-    pg.locator(f"{scope} [data-a=dl]").first.click()
+    """«Download ▾» of a panel: open the menu, then choose the PNG image or the Excel data (kind = 'png' | 'xlsx')."""
+    bar(pg, scope, "dl")
     pg.locator("#ctx div", has_text="Image" if kind == "png" else "Excel").first.click()
 
 
@@ -491,3 +491,5 @@ def axe_path():
         return q if os.path.exists(q) else None
     except ImportError:
         return None
+
+from lib_barra import bar, bar_loc, bar_pick  # noqa: E402,F401  (the shared panel bar helpers live in their own file: this one is at its size limit)

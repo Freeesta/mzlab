@@ -2,12 +2,16 @@
 //! A thin wrapper: the index of each file is built as the desktop app builds it, the recipe comes from `run::recipe_for` (the one behind the panel
 //! "Pipeline"), the steps are `run::detect` and `run::align`, and the CSV is the export "full" of the table (`core::table_file`), so the numbers are the ones of the page.
 
-use std::path::Path;
-
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Error;
 
 mod argv;
 mod catalog;
+#[cfg(test)]
+mod catalog_implied_tests;
+#[cfg(test)]
+mod catalog_optional_tests;
+#[cfg(test)]
+mod catalog_restore_tests;
 #[cfg(test)]
 mod catalog_tests;
 mod channels_cmd;
@@ -22,6 +26,7 @@ pub mod convert;
 mod convert_dry;
 mod convert_entries;
 mod convert_help;
+mod convert_names;
 mod convert_report;
 mod dad_cmd;
 mod dad_ms;
@@ -29,11 +34,30 @@ mod dad_msat;
 mod design_cmd;
 mod emit;
 pub mod error_text;
+#[cfg(test)]
+mod json_stdout_tests;
+mod out_guard;
+#[cfg(test)]
+mod steps_compact_tests;
 pub(crate) use emit::emit;
+#[cfg(test)]
+mod convert_name_tests;
+#[cfg(test)]
+#[path = "convert_tests_spectrum.rs"]
+mod convert_tests_spectrum;
+mod estimate_cmd;
+#[cfg(test)]
+mod estimate_cmd_tests;
 pub mod exit;
 mod extract;
 #[cfg(test)]
+mod features_dedup_tests;
+#[cfg(test)]
 mod features_lr_tests;
+#[cfg(test)]
+mod features_nominal_tests;
+#[cfg(test)]
+mod features_profile_label_tests;
 mod features_series;
 mod file_index_cmd;
 mod file_info_cmd;
@@ -53,8 +77,13 @@ mod flow_centroid_tests;
 mod flow_chimeric;
 #[cfg(test)]
 mod flow_chimeric_tests;
+mod flow_companions;
+#[cfg(test)]
+mod flow_companions_tests;
 mod flow_compare;
+mod flow_convert_notes;
 mod flow_curve;
+mod flow_defaults;
 #[cfg(test)]
 mod flow_detect_adap_tests;
 #[cfg(test)]
@@ -123,6 +152,8 @@ mod flow_nature;
 #[cfg(test)]
 mod flow_neglr_tests;
 mod flow_network;
+#[cfg(test)]
+pub(crate) mod flow_nominal_tests;
 mod flow_out;
 mod flow_pace;
 #[cfg(test)]
@@ -134,6 +165,9 @@ mod flow_position;
 #[cfg(test)]
 mod flow_position_tests;
 mod flow_quant;
+mod flow_quant_targets;
+#[cfg(test)]
+mod flow_quant_targets_tests;
 mod flow_reactivity;
 #[cfg(test)]
 mod flow_reactivity_tests;
@@ -157,6 +191,9 @@ mod flow_tablematch;
 mod flow_tablematch_tests;
 mod flow_template;
 mod flow_transitions;
+mod flow_union;
+#[cfg(test)]
+mod flow_union_tests;
 mod idx_cache;
 mod idx_open;
 pub mod insilico_pack;
@@ -165,6 +202,7 @@ mod items_cmd;
 pub mod llm;
 mod llm_ctx;
 mod manual_table_cmd;
+mod method_cmd;
 mod mol_cut_cmd;
 mod mol_label_cmd;
 mod mol_search_cmd;
@@ -185,17 +223,40 @@ mod mzml_variants_tests;
 mod name_rule_tests;
 #[cfg(not(target_family = "wasm"))]
 pub mod normative;
+#[cfg(not(target_family = "wasm"))]
+mod pack_cmd;
+#[cfg(all(test, not(target_family = "wasm")))]
+mod pack_cmd_tests;
+#[cfg(not(target_family = "wasm"))]
+mod pack_read_cmd;
 mod pair_cmd;
 mod par;
 #[cfg(test)]
 mod peak_exits_tests;
+mod peak_noise_cmd;
 mod peaks_auto_cmd;
 mod peaks_auto_lr_cmd;
 mod peaks_edges_cmd;
 mod plain;
+mod quant_targets_cmd;
+mod quant_union_cmd;
+mod raw_cache_cmd;
+mod raw_cmd;
+mod raw_iso_cmd;
+mod raw_plan;
+mod raw_scan_cmd;
+mod raw_xic_ask;
+mod raw_xic_cmd;
+mod raw_xic_ions;
 mod renamed;
+pub mod repeat_hint;
+mod sample_label;
 mod sample_select;
+mod samples_check;
 mod samples_cmd;
+mod samples_import;
+mod samples_pair;
+mod samples_table;
 mod schema_cmd;
 mod spectrum_cmd;
 mod steps_cmd;
@@ -204,6 +265,7 @@ mod table_compare_cmd;
 mod table_compare_cmd_tests;
 mod trace_cmd;
 mod trace_xic;
+mod traces_in;
 #[cfg(not(target_family = "wasm"))]
 mod validate;
 mod wiff_cmd;
@@ -211,16 +273,8 @@ mod wiff_cmd;
 fn io(e: std::io::Error) -> Error {
     Error::new("err.file.index").with("detail", e)
 }
-
-/// The `.mzidx` of `path` written to `idx` with `budget` bytes of working memory: an mzML through its scan table, any other file or dataset (a `.wiff` with
-/// its `.wiff.scan`, a `.D`/`.d`/`.raw` folder) through the reader of the registry. `label` is the plan input (`NAME@ID` names the sample `ID`).
 pub(crate) use flow_pace::build_index_of;
-
-pub(crate) fn build_index(path: &Path, idx: &Path, budget: usize) -> Result<()> {
-    build_index_of(path, "", idx, budget)
-}
-
-pub(crate) use idx_open::open;
+pub(crate) use idx_open::{build_index, open};
 
 pub use features_series::{features, features_full, features_of, features_plan_of};
 
@@ -325,7 +379,6 @@ pub fn execute(args: &[String]) -> Outcome {
 
 #[cfg(test)]
 mod tests;
-
 #[cfg(test)]
 mod workflow_tests;
 
@@ -433,7 +486,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         }
         rest.retain(|a| a != "--json");
     }
-    let mut o = (e.run)(rest);
+    let mut o = out_guard::run(e.name, e.run, rest);
     // `index reused` / `index built`: what the cache did, beside the answer (a failure keeps its message first and alone)
     let notes = idx_cache::take_notes();
     if o.code == 0 {

@@ -1,4 +1,4 @@
-"""Controls of the RT x m/z map: they sit in the toolbar of the panel head (same .bt size as the others), nothing floats over the plot, there is no
+"""Controls of the RT x m/z map: they sit in the panel bar (same .bt size as the others), nothing floats over the plot, there is no
 «How it is extracted» button, and zoom, reset, lock (L) and full screen still work."""
 # covers: mzlab/web/azioni.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,29 +26,30 @@ try:
         menu_open = lambda: pg.evaluate("!document.querySelector('#ctx').hidden")
         settle = lambda: (ready(pg), pg.wait_for_timeout(400))
         def place():
-            r = pg.evaluate("""(()=>{const el=document.querySelector('.pnl.map'),hd=el.querySelector('.hd').getBoundingClientRect(),cv=el.querySelector('canvas').getBoundingClientRect(),
-              bs=[...el.querySelectorAll('.mznav button')].filter(b=>!b.hidden),o=[...el.querySelectorAll('.hd .tbg:not(.mznav) .bt')].filter(b=>!b.hidden);
+            bar_loc(pg, ".pnl.map", "fit")
+            r = pg.evaluate("""(()=>{const el=document.querySelector('.pnl.map'),pb=document.querySelector('#pbar').getBoundingClientRect(),cv=el.querySelector('canvas').getBoundingClientRect(),
+              bs=[...document.querySelectorAll('#pbar [data-a]')].filter(b=>['mapzin','mapzout','maphelp'].includes(b.dataset.a)&&!b.hidden),o=document.querySelector('#pbar [data-a=fit]');
               const ov=bs.map(b=>b.getBoundingClientRect()).some(r=>r.left<cv.right&&r.right>cv.left&&r.top<cv.bottom&&r.bottom>cv.top);
-              return {n:bs.length,inHead:bs.every(b=>b.closest('.hd')),overlap:ov,floating:bs.some(b=>b.closest('.mzgrid')),
-                h:bs.map(b=>b.getBoundingClientRect().height),ho:o.map(b=>b.getBoundingClientRect().height),names:bs.map(b=>b.dataset.nav),explain:!!el.querySelector('[data-nav=mapexplain]'),
-                row:bs.every(b=>{const r=b.getBoundingClientRect();return r.top>=hd.top-1&&r.bottom<=hd.bottom+1})}})()""")
-            assert r["n"] >= 3 and r["inHead"] and not r["floating"] and not r["overlap"] and r["row"], r
+              return {n:bs.length,inBar:bs.every(b=>b.closest('#pbar')),overlap:ov,floating:bs.some(b=>b.closest('.mzgrid')),
+                h:bs.map(b=>b.getBoundingClientRect().height),ho:[o.getBoundingClientRect().height],names:bs.map(b=>b.dataset.a),explain:!!el.querySelector('[data-nav=mapexplain]'),
+                row:bs.every(b=>{const r=b.getBoundingClientRect();return r.top>=pb.top-1&&r.bottom<=pb.bottom+1})}})()""")
+            assert r["n"] >= 3 and r["inBar"] and not r["floating"] and not r["overlap"] and r["row"], r
             assert r["names"][:2] == ["mapzin", "mapzout"] and "maplock" not in r["names"] and not r["explain"], r
             assert abs(r["h"][0] - r["ho"][0]) <= 1, r
-        step("controls are in the panel head, none over the plot, no «How it is extracted»", place)
+        step("controls are in the panel bar, none over the plot, no «How it is extracted»", place)
         def works():
             z = lambda: pg.evaluate(f"[{M}.zoom,{M}.zoomY]")
-            pg.click(".pnl.map [data-nav=mapzin]"); settle(); zz = z(); assert zz[0] and zz[1], zz
-            pg.click(".pnl.map [data-nav=mapzin]"); settle(); z2 = z(); assert z2[0][1] - z2[0][0] < zz[0][1] - zz[0][0], (zz, z2)
-            pg.click(".pnl.map [data-nav=mapzout]"); settle(); z3 = z(); assert not z3[0] or z3[0][1] - z3[0][0] > z2[0][1] - z2[0][0], z3
-            pg.click(".pnl.map [data-nav=mapzin]"); settle()
-            pg.click(".pnl.map [data-a=fit]"); settle(); assert z() == [None, None], z()
+            bar(pg, ".pnl.map", "mapzin"); settle(); zz = z(); assert zz[0] and zz[1], zz
+            bar(pg, ".pnl.map", "mapzin"); settle(); z2 = z(); assert z2[0][1] - z2[0][0] < zz[0][1] - zz[0][0], (zz, z2)
+            bar(pg, ".pnl.map", "mapzout"); settle(); z3 = z(); assert not z3[0] or z3[0][1] - z3[0][0] > z2[0][1] - z2[0][0], z3
+            bar(pg, ".pnl.map", "mapzin"); settle()
+            bar(pg, ".pnl.map", "fit"); settle(); assert z() == [None, None], z()
             assert pg.locator(".pnl.map [data-nav=maplock]").count() == 0                  # no padlock button on the 2D map: the lock is in the menu and on L
             pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("l"); settle(); assert pg.evaluate(f"!!{M}._mz.lock")
             pg.keyboard.press("l"); settle(); assert not pg.evaluate(f"!!{M}._mz.lock")
             w0 = pg.evaluate(f"{M}.el.getBoundingClientRect().width")
-            pg.click(".pnl.map [data-a=max]"); settle(); assert pg.evaluate(f"{M}.el.getBoundingClientRect().width") > w0 + 50
-            pg.click(".pnl.map [data-a=max]"); settle()
+            bar(pg, ".pnl.map", "max"); settle(); assert pg.evaluate(f"{M}.el.getBoundingClientRect().width") > w0 + 50
+            bar(pg, ".pnl.map", "max"); settle()
         step("zoom, reset, lock (L) and full screen still work", works)
         b.close()
     r.close()

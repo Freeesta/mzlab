@@ -14,6 +14,8 @@ use mzlab_core::flow::Artifact;
 use mzlab_feat::parent::parent_of;
 
 // `lib.rs` is at its line limit, so the module of `chrom.uv_peaks` hangs here, where the steps of the crate are listed.
+#[path = "flow_pairnotes.rs"]
+pub(crate) mod pairnotes;
 #[path = "flow_uv.rs"]
 pub(crate) mod uv;
 
@@ -65,6 +67,10 @@ pub fn dig_lr_step() -> Step {
             Param::integer("min_points", "Min. scans of a peak").min(1.0).default_num(d.min_points as f64),
             Param::number("dead_factor", "Dead-volume factor").min(0.0).default_num(d.dead_factor),
             Param::boolean("parent_decay", "Parent must fall over time").default_bool(d.parent_decay),
+            Param::number("merge_da", "Merge split rows within").min(0.0).default_num(d.merge_da).unit("Da"),
+            Param::number("merge_rt_min", "Merge split rows within RT").min(0.0).default_num(d.merge_rt_min).unit("min"),
+            Param::number("one_ion", "Cps of one ion (noise floor)").min(0.0).unit("cps").doc("R1, evidence only: empty = auto (the quantum of each XIC), 0 = off"),
+            Param::number("noise_sd_weight", "SD weight of the noise floor").min(0.0).default_num(d.noise_sd_weight),
         ],
         runs_in: RunsIn {
             wasm: Some("wasip1 (mzlab-cli)"),
@@ -142,6 +148,7 @@ pub(crate) fn dig_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         &mut ix,
         &mut Files(lin.peaks.clone()),
     )?;
+    pairnotes::print(&inputs.notes);
     let d = lr::dig(
         &inputs.files,
         &inputs.who,
@@ -151,5 +158,21 @@ pub(crate) fn dig_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         &mut |k| open(&indexes[k]).map_err(|e| e.key.to_string()),
     )
     .map_err(|e| Error::new("err.flow.dig").with("detail", e))?;
-    write_made(r, job, summary(&d, "{}") + "\n", DataType::Report)
+    let out = summary(&d, "{}");
+    notes(&out);
+    write_made(r, job, out + "\n", DataType::Report)
+}
+
+/// The log of the one-ion noise floor (`noise_floor.log` of the Dig, R1) on stderr as `note:` lines: the automatic choice, then each row that
+/// warns or fails; the data stay on stdout or in the artifact.
+fn notes(dig: &str) {
+    let Ok(v) = mzlab_core::json::parse(dig.as_bytes()) else {
+        return;
+    };
+    let Some(log) = v.get("noise_floor").and_then(|n| n.get("log")) else {
+        return;
+    };
+    for l in log.arr().iter().filter_map(|x| x.str()) {
+        eprintln!("note: {l}");
+    }
 }

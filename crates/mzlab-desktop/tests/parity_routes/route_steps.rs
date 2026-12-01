@@ -51,6 +51,105 @@ pub fn stat_steps() -> Vec<Value> {
     out
 }
 
+/// `raw isotopes` (`/api/rawiso`): the counts alone, with a formula and an adduct, changed thresholds, an offset, a mass with no peak, a question with no mass, a changed spill-over band and floor and an empty band, a refused adduct and the figure (`figure=1`: with a formula, without, a mass with no peak, and a refused value).
+fn iso_steps() -> Vec<Value> {
+    [
+        "?mz=241&rt=2.5,3.5",
+        "?mz=241&rt=2.5,3.5&formula=C6H12O6&adduct=[M%2BH]%2B",
+        "?mz=241&rt=2.5,3.5&formula=C6H12O6&min_counts=50&z_ok=1.5&z_bad=4&carbon_k=3",
+        "?mz=241&rt=2.5,3.5&mz_offset=0.3",
+        "?mz=900&rt=2.5,3.5",
+        "?rt=2.5,3.5",
+        "?mz=241&rt=2.5,3.5&adduct=[M%2BH]%2B",
+        "?mz=241&rt=2.5,3.5&formula=C6H12O6&figure=1",
+        "?mz=241&rt=2.5,3.5&figure=1",
+        "?mz=900&rt=2.5,3.5&figure=1",
+        "?mz=241&rt=2.5,3.5&figure=2",
+        "?mz=241&rt=2.5,3.5&spill_min=0.05&spill_max=0.2&iso_min_corr=0.3",
+        "?mz=241&rt=2.5,3.5&spill_min=0.9&spill_max=0.5",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/rawiso", "query": q}))
+    .to_vec()
+}
+
+/// `raw info`, `raw xic`, `raw scan` and `raw isotopes` on the index of slot 0 (`/api/rawinfo`, `/api/rawxic`, `/api/rawscan`, `/api/rawiso`, `docs/agenti/raw-access.md`): a short probe, a measured offset, a probe
+/// out of range; two masses (a peak and an empty one), changed thresholds, an m/z offset, a question with no time and a width out of range; then the
+/// slot reopened on the negative section and back on every section. The shared example holds positive scans only, so that negative section is the empty one; a
+/// file of alternating polarity (each section with its own answer) is `raw_pol.rs`. There is no `--sample` step: the app and the site answer a route over the
+/// index of one sample already chosen (a multi-sample file reaches them as one file per sample), so the sample choice is the CLI's, pinned CLI against wasm.
+pub fn raw_steps() -> Vec<Value> {
+    let info = ["?probe=8", "?probe=64&offset_mz=300", "?probe=0"]
+        .map(|q| json!({"op": "route", "slot": 0, "path": "/api/rawinfo", "query": q}));
+    let xic = [
+        "?mz=241.3,300.7&rt=2.5,3.5",
+        "?mz=241.3&rt=2.5,3.5&da=0.2&min_sn=5&min_points=4&alpha=0.01",
+        "?mz=241.0&rt=2.5,3.5&da=0.2&mz_offset=0.3",
+        "?mz=241.3",
+        "?mz=241.3&rt=2.5,3.5&da=0",
+        // the opt-in ion scale: the data estimate, a method dwell for a named scan type, a type that does not exist
+        "?mz=241.3&rt=2.5,3.5&ions=1",
+        "?mz=241.3&rt=2.5,3.5&ions=1&scan_type=sim&dwell_ms=5",
+        "?mz=241.3&rt=2.5,3.5&ions=1&scan_type=ms",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/rawxic", "query": q}));
+    // `trace xic --ions` (`/api/xicions`): the data estimate, a method dwell and a fill time for a named scan type, smoothing, an offset, a question without the opt-in
+    let xicions = [
+        "?mz=241.3,300.7&tol=0.5,0.5&ions=1",
+        "?mz=241.3&tol=0.5&ions=1&scan_type=sim&dwell_ms=5",
+        "?mz=241.3&tol=0.5&ions=1&scan_type=ems&fill_ms=5&smooth=3",
+        "?mz=241.0&tol=0.2&ions=1&mz_offset=0.3",
+        "?mz=241.3&tol=0.5",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/xicions", "query": q}));
+    let scan = [
+        "?rt=2.5,3.5",
+        "?rt=2.5,3.5&bin=0.1&top=0&min_z=2&min_net=0.5",
+        "?rt=2.5,3.5&mz_range=200,300&mz_offset=0.3&side_min=0.2&gap_min=0.1",
+        "?rt=2.5",
+        "?rt=2.5,3.5&bin=0.2",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/rawscan", "query": q}));
+    // `spectrum get --sum` evidence (`/api/specsum`): a window, with a fill time the user states, a fill time out of range and a question with no window
+    let sum = [
+        "?rt0=2.5&rt1=3.5&level=1",
+        "?rt0=2.5&rt1=3.5&level=1&fill_ms=20",
+        "?rt0=2.5&rt1=3.5&level=1&fill_ms=0",
+        "?level=1",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specsum", "query": q}));
+    // `spectrum get --peak auto` (`/api/specpeak`): a search range, changed window factor, side width and gap, a threshold no apex reaches, a bad value and a question with no range
+    let peak = [
+        "?rt0=1&rt1=5&level=1",
+        "?rt0=1&rt1=5&level=1&factor=3&side_min=0.2&gap_min=0.1&fill_ms=20",
+        "?rt0=1&rt1=5&level=1&min_sn=1000000",
+        "?rt0=1&rt1=5&level=1&factor=0",
+        "?rt0=1&rt1=5&level=1&tol_ppm=10",
+        "?rt0=1&rt1=5&level=1&tol_ppm=0",
+        "?level=1",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specpeak", "query": q}));
+    let pol = |p: i32| json!({"op": "idxopen", "slot": 0, "name": super::NAME, "pol": p});
+    let negative = [
+        ("/api/rawinfo", "?probe=8"),
+        ("/api/rawxic", "?mz=241.3&rt=2.5,3.5"),
+        ("/api/xicions", "?mz=241.3&tol=0.5&ions=1"),
+        ("/api/rawscan", "?rt=2.5,3.5"),
+        ("/api/rawiso", "?mz=241&rt=2.5,3.5"),
+    ]
+    .map(|(path, q)| json!({"op": "route", "slot": 0, "path": path, "query": q}));
+    info.into_iter()
+        .chain(xic)
+        .chain(xicions)
+        .chain(scan)
+        .chain(iso_steps())
+        .chain(sum)
+        .chain(peak)
+        .chain([pol(-1)])
+        .chain(negative)
+        .chain([pol(0)])
+        .collect()
+}
+
 /// Where two text answers first differ: the position and the text around it (a report is thousands of characters and the CI log keeps a tail).
 pub fn first_difference(a: &str, w: &str) -> String {
     let at = a
@@ -70,4 +169,32 @@ pub fn first_difference(a: &str, w: &str) -> String {
         near(a),
         near(w)
     )
+}
+
+/// The table of the `import` steps: a stem match, a case match, an unmatched row, duplicate rows, an unknown role, a wash and a name that looks like a number.
+const IMPORT_CSV: &str = "file,sample name,role,group\nMQ_blk,12,wash,G1\nmq_wash_1,B,blank,G1\nghost.mzML,C,std,G2\nTW_blk,D,QC,G2\nTW_blk,E,dark,G2\nMQ_std_BTZ_1ppm,F,maybe,\n";
+
+/// The design steps and the sample table import (`sample-import/1`): matches by name, case and stem, an unmatched row, duplicates, an unknown role, a wash, a name
+/// that looks like a number, other separators, a CSV without a file column, a samples base and a bad request.
+pub fn sample_steps() -> Vec<Value> {
+    let files = json!([{"name": "MQ_blk.mzML"}, {"name": "MQ_wash_1.mzML"}, {"name": "TW_blk.mzML"}, {"name": "MQ_std_BTZ_1ppm.mzML"}]);
+    let step = |body: Value| json!({"op": "lr_samples", "cop": "import", "body": body.to_string()});
+    let mut steps = design_steps();
+    steps.extend([
+        step(json!({"files": files, "text": IMPORT_CSV})),
+        step(json!({"files": files, "text": IMPORT_CSV.replace(',', ";")})),
+        step(json!({"files": files, "text": IMPORT_CSV.replace(',', "\t")})),
+        step(json!({"files": [{"name": "a.mzML"}], "text": "role\nstd\n"})),
+        step(json!({"text": "file\na\n"})),
+        step(json!({"files": files})),
+    ]);
+    steps
+}
+
+/// The import steps are not vacuous: four of the six give a `sample-import/1` (the other two are the same refusal in the app and the .wasm).
+pub fn check_import_answers(plan: &[Value], wasm: &[Value]) {
+    let n = plan.iter().zip(wasm).filter(|(s, _)| s["cop"] == "import").filter(|(_, w)| {
+        matches!(super::from_wasm(w), super::Got::Text(t) if t.contains("\"schema\":\"sample-import/1\""))
+    });
+    assert_eq!(n.count(), 4);
 }

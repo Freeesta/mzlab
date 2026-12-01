@@ -14,6 +14,7 @@ mod aligned_ops;
 #[cfg(feature = "attributio")]
 pub mod attributio;
 pub mod axis;
+pub mod blank_subtract;
 pub mod broad;
 pub mod broad_blank;
 mod broad_front;
@@ -23,12 +24,15 @@ mod channels;
 #[cfg(feature = "chem")]
 pub mod chem;
 pub mod classes;
+pub mod companions;
 pub mod deconvolve;
 pub mod detect_route;
 pub mod dia;
 pub mod drift;
 pub mod evid;
 pub mod export;
+#[cfg(any(feature = "legacy", feature = "interp"))]
+pub mod contaminant;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod export_inclusion;
 #[cfg(feature = "interp")]
@@ -54,6 +58,7 @@ pub mod flow_formula_ms2;
 pub mod flow_insilico;
 pub mod flow_level;
 pub mod flow_ms2;
+pub mod flow_suspects;
 #[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
@@ -62,6 +67,8 @@ pub mod flow_rtpredict;
 pub mod normative;
 pub mod flow_screen_suspects;
 pub mod flow_compare;
+pub mod flow_kinetic_class;
+mod flow_kinetic_class_cells;
 pub mod flow_stat;
 pub mod gapfill;
 pub mod groups;
@@ -90,8 +97,11 @@ pub mod msnfigure;
 pub mod ms2;
 pub mod ms2spec;
 pub mod nature;
+pub mod nominal_hint;
 pub mod norm;
 mod histbin;
+pub mod pair;
+pub mod polarity_pair;
 #[cfg(feature = "chem")]
 pub mod parent;
 pub mod parent_formula;
@@ -108,6 +118,7 @@ pub mod prof;
 mod prog;
 pub mod qc;
 pub mod quality;
+pub mod quant_targets;
 pub mod recipe;
 mod recipe_lr;
 pub mod regulatory;
@@ -117,8 +128,11 @@ pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
 pub mod row;
+pub mod rowlook;
 pub mod rowident;
 pub mod rowmeta;
+pub mod rowset;
+pub mod slots;
 pub mod rtmap;
 pub mod rtwarp;
 pub mod runorder;
@@ -129,13 +143,18 @@ mod slab_cuts;
 pub mod slabs;
 pub mod spill;
 pub use mzlab_core::sortc;
+pub use recipe_lr::NOMINAL_GRID_TOUCH;
+/// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.
+pub use aligned::{evidence_word, EVIDENCE};
 mod chunked;
+pub mod value_state;
 pub mod plausible;
 pub mod stat;
 pub mod steps;
 pub mod store;
 mod store_base;
 mod store_read;
+pub mod tables;
 pub mod suspects;
 pub mod suspects_listings;
 mod sweep;
@@ -151,6 +170,7 @@ mod trace_params;
 mod transf_base;
 pub mod trace_estimate;
 mod trace_text;
+pub mod union;
 #[cfg(feature = "untargeted")]
 pub mod untargeted;
 pub mod uv_bands;

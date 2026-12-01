@@ -32,6 +32,11 @@ const INPUT_KEYS: &[&str] = &[
     "err.msn.rules.document",
     "error.badIndex",
     "err.compare.input",
+    "err.compare.duplicate",
+    "err.kinclass.noTreated",
+    "err.quant.targets.table",
+    "err.quant.targets.empty",
+    "err.quant.targets.noFiles",
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",
@@ -39,17 +44,23 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.normative.fetch",
     "err.normative.large",
     "err.normative.parse",
+    "err.pack.exists",
 ];
 const SELECTOR_KEYS: &[&str] = &[
     "err.sample.unknown",
     "err.compare.selector",
+    "error.rowNotFound",
     "err.canali.unknown",
     "err.scan.unknown",
+    "err.scan.level",
+    "err.spectrum.compare.precursors",
+    "err.spectrum.compare.precursor",
     "err.msn.node",
     "err.mol.draw.not_found",
     "err.mol.draw.not_found_bare",
     "err.flow.step.unknown",
     "err.cli.command.unknown",
+    "err.cli.find.none",
     "err.cli.schema.unknown",
     "err.flow.instance",
     "err.llm.tool.unknown",
@@ -76,6 +87,15 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.llm.replay.format",
     "err.normative.pin",
     "err.normative.sources",
+    "err.pack.",
+    "err.union.table",
+    "err.union.empty",
+    "err.union.request",
+    "err.pair.table",
+    "err.pair.empty",
+    "err.pair.request",
+    "err.suspects.registry",
+    "err.suspects.empty",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
@@ -86,10 +106,14 @@ const DATA_KEYS: &[&str] = &[
     "err.dad.delayNoPeaks",
     "err.flow.cancelled",
     "err.run.data",
+    "err.raw.xic.rows",
     "err.llm.eval.loop",
     "err.llm.replay.mismatch",
     "err.llm.replay.exhausted",
     "err.spectrum.minus",
+    "err.spectrum.rebin.hr",
+    "err.spectrum.compare.empty",
+    "err.noise.noBackground",
 ];
 
 /// The chemistry keys that are not usage, one rule: content that cannot be read (a request, a molfile, a structure list) is input (4); a valid
@@ -113,6 +137,8 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.grafo.cut.order",
         "error.grafo.cut.radical",
         "error.check.tooBig",
+        "error.cip.tooComplex",
+        "error.cip.digraphTooBig",
         "error.sdf.tooBig",
         "error.descr.tooBig",
         "error.open.tooBig",
@@ -121,6 +147,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.anal.empty",
         "error.hilite.query",
         "err.mol.draw.tooBig",
+        "err.parent.formula",
     ];
     const CHEM_INPUT_KEYS: &[&str] = &[
         "error.label.request",
@@ -167,7 +194,7 @@ pub fn code_of_key(key: &str) -> u8 {
         "err.run.internal" => return INTERNAL,
         _ => {}
     }
-    if key == "err.file.wiffGrowing" {
+    if key == "err.file.wiffGrowing" || key == "err.pack.growing" {
         GROWING
     } else if INPUT_KEYS.contains(&key)
         || key.starts_with("err.file.")
@@ -178,7 +205,10 @@ pub fn code_of_key(key: &str) -> u8 {
         OUTPUT
     } else if SELECTOR_KEYS.contains(&key) {
         SELECTOR
-    } else if DATA_KEYS.contains(&key) || chem_code(key) == Some(DATA) {
+    } else if DATA_KEYS.contains(&key)
+        || key.starts_with("error.molecules.")
+        || chem_code(key) == Some(DATA)
+    {
         DATA
     } else if INTEGRITY_PREFIXES.iter().any(|p| key.starts_with(p)) {
         INTEGRITY
@@ -241,6 +271,9 @@ mod tests {
         assert_eq!(code_of_key("err.flow.compare.few"), USAGE);
         assert_eq!(code_of_key("err.pda.none"), DATA);
         assert_eq!(code_of_key("err.run.internal"), INTERNAL);
+        assert_eq!(code_of_key("err.suspects.registry"), INTEGRITY);
+        assert_eq!(code_of_key("err.suspects.empty"), INTEGRITY);
+        assert_eq!(code_of_key("err.suspects.param"), USAGE);
     }
 
     #[test]

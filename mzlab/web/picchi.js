@@ -26,7 +26,7 @@ const specColor = (/** @type {any} */ x) => (x.multi ? PAL[(x.idx + 3) % PAL.len
 /** @type {Record<string, number>} */
 // bmode = the baseline of new integrations: 0 zero (the default, as mzlab_core::baseline::DEFAULT), 1 edges, 2 line. The older key `base` (0 edges, 1 zero,
 // 2 line) was saved with every setting, so its 0 cannot tell a choice from the old default: only its line is carried over.
-const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, bmode: 0, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default
+const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 0, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default
 const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
 const BMODES = ["zero", "edges", "line"];
 function pkSave() { try { localStorage.setItem(NOMI.KEY("peaks"), JSON.stringify(PK)); } catch (e) { /* no storage */ } }
@@ -57,14 +57,9 @@ function intTargets(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {nu
   if (p.intf) { const s = a.sr.find((/** @type {Bag} */ q) => q.key === p.intf); if (s) return [s]; }
   return [intSeries(p, x, py)].filter(Boolean);
 }
-function refreshIntf(/** @type {Bag} */ p) {
-  const sel = p.el.querySelector('[data-a="intf"]'); if (!sel) return;
-  const on = (p.imode === "auto" || p.imode === "man") && p.type !== "chrom" && !p.intfFixed && p._a && p._a.sr && p._a.sr.length > 1;
-  sel.hidden = !on; if (!on) return;
-  const opts = [["", I18N.t("int.target.clicked")], ["all", I18N.t("int.target.all")], ...p._a.sr.map((/** @type {Bag} */ s) => [s.key, s.name])], sig = JSON.stringify(opts);
-  if (sel._sig !== sig) { sel._sig = sig; sel.innerHTML = opts.map(o => h`<option value="${o[0]}">${o[1]}</option>`).join(""); }
-  sel.value = p.intf || "";
-}
+/** the select «integrate: clicked / all / one trace» shows with a manual or automatic tool on a panel with several traces (action panel.intf) */
+const intfOn = (/** @type {Bag} */ p) => (p.imode === "auto" || p.imode === "man") && p.type !== "chrom" && !p.intfFixed && !!p._a && !!p._a.sr && p._a.sr.length > 1;
+const intfOpts = (/** @type {Bag} */ p) => intfOn(p) ? [["", I18N.t("int.target.clicked")], ["all", I18N.t("int.target.all")], ...p._a.sr.map((/** @type {Bag} */ s) => [s.key, s.name])].map(o => h`<option value="${o[0]}">${o[1]}</option>`).join("") : "";
 // a total trace (TIC, TWC) sums every ion or λ: no compound's area
 const canInt = (/** @type {Bag} */ p) => p.type !== "chrom" || ms2Chrom(p) || p.kind === "pda" && p.mz0 != null;
 // integration needs the traces on one axis: a stacked or cascade panel goes back to overlaid first (existing integrations stay in p.ints and are drawn as before)
@@ -85,7 +80,9 @@ const iLo = (/** @type {Bag} */ it) => Math.min(it.a, it.b), iHi = (/** @type {B
 const intClash = (p, key, a, b, skip) => p.ints.find((/** @type {Bag} */ i) => i !== skip && i.key === key && iLo(i) < b - INT_EPS && iHi(i) > a + INT_EPS) || null;
 function nearMsg(/** @type {string} */ t) {                                                     // short notice next to the mouse (role=status; Esc, pointer moving away or 2.5 s dismiss it)
   let d = Q("#qnote"); if (!d) { d = document.createElement("div"); d.id = "qnote"; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite"); d.style.cssText = "position:fixed;z-index:20000;max-width:300px;padding:6px 10px;border-radius:6px;background:#333;color:#fff;font:13px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none"; document.body.appendChild(d); }
-  const m = window._mxy || { x: 200, y: 200 }; d.textContent = t; d.hidden = false; d._at = { x: m.x, y: m.y, t: performance.now() }; d.style.left = Math.max(6, Math.min(innerWidth - 310, m.x + 14)) + "px"; d.style.top = Math.max(6, Math.min(innerHeight - 60, m.y - d.offsetHeight - 16)) + "px";      // above the pointer: the tooltip of a label opens below it
+  const m = window._mxy || { x: 200, y: 200 }; d.textContent = t; d.hidden = false; d._at = { x: m.x, y: m.y, t: performance.now() }; d.style.left = Math.max(6, Math.min(innerWidth - 310, m.x + 14)) + "px";
+  // opposite the hover box: the readout opens above the pointer, a label's below
+  const tip = document.querySelector(".pnl .tip:not([hidden])"), y = tip && tip.getBoundingClientRect().top < m.y ? m.y + 22 : m.y - d.offsetHeight - 16; d.style.top = Math.max(6, Math.min(innerHeight - 60, y)) + "px";
   clearTimeout(d._t); d._t = setTimeout(() => { d.hidden = true; }, 2500);
 }
 document.addEventListener("mousemove", e => { window._mxy = { x: e.clientX, y: e.clientY }; const d = Q("#qnote"); if (d && !d.hidden && d._at && Math.hypot(e.clientX - d._at.x, e.clientY - d._at.y) > 24) d.hidden = true; }, true);
@@ -142,19 +139,28 @@ async function autoAll(/** @type {Bag} */ p, /** @type {Bag} */ s) {
   add.forEach((/** @type {number[]} */ w) => p.ints.push(intRec(p, s, w[0], w[1], [w[0], w[2], w[1], w[3]])));
   draw(p);
 }
-// automatic integration at time x: refused on an integrated peak; next to one it stops at its border (the two peaks touch)
-async function autoInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ x) {
+// the window of a click at x with the engine's edges [l, r]: refused on an integrated peak; next to one it stops at its border (the two peaks touch)
+function clickWin(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ x, /** @type {number} */ l, /** @type {number} */ r) {
+  const c = p.ints.filter((/** @type {Bag} */ i) => i.key === s.key);
+  const on = c.find((/** @type {Bag} */ i) => iLo(i) + INT_EPS < x && x < iHi(i) - INT_EPS); if (on) { if (on.id === p._intCur && Date.now() - p._intT < 4000) { p.isel = on.id; draw(p); } else nearMsg(I18N.t("int.clash")); return null; }     // the peak just made or edited is not "another one": a click on it only selects it
+  p._intCur = null; c.forEach((/** @type {Bag} */ i) => { if (iHi(i) <= x + INT_EPS) l = Math.max(l, iHi(i)); if (iLo(i) >= x - INT_EPS) r = Math.min(r, iLo(i)); });
+  return r - l < 1e-6 ? null : [l, r];
+}
+/** The module of the click (integra-clic.js), loaded on first use. */
+const intClickMod = async () => { const W = /** @type {any} */ (window); if (!W.INTCLICK) await loadScript("m:integra-clic.js"); return W.INTCLICK; };
+// one click at time x on the trace s (integra-clic.js): the peak whose apex is nearest, refused with its evidence when it is junk (force keeps it)
+async function autoInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ x, force = false) {
   if (!window.QUALITA) { nearMsg(I18N.t("int.autoOff")); return; }
-  const ed = await autoEdges(s, x);
-  if (!ed) { nearMsg(I18N.t("int.belowSn")); return; }
-  let [l, r] = ed;
-  {
-    const c = p.ints.filter((/** @type {Bag} */ i) => i.key === s.key);
-    const on = c.find((/** @type {Bag} */ i) => iLo(i) + INT_EPS < x && x < iHi(i) - INT_EPS); if (on) { if (on.id === p._intCur && Date.now() - p._intT < 4000) { p.isel = on.id; draw(p); } else nearMsg(I18N.t("int.clash")); return; }     // the peak just made or edited is not "another one": a click on it only selects it
-    p._intCur = null; c.forEach((/** @type {Bag} */ i) => { if (iHi(i) <= x + INT_EPS) l = Math.max(l, iHi(i)); if (iLo(i) >= x - INT_EPS) r = Math.min(r, iLo(i)); });
-    if (r - l < 1e-6) return;
-  }
-  addInt(p, s, l, r);
+  const IC = await intClickMod();
+  const r = await IC.ask(s, x, force); if (!r) { nearMsg(I18N.t("int.autoOff")); return; }
+  if (!r.ok || !r.edges) { IC.refuse(p, s, r); return; }
+  const w = clickWin(p, s, x, r.edges[0], r.edges[1]);
+  if (w && addInt(p, s, w[0], w[1])) IC.done(p, s, r);
+}
+// the click of the page (integra-clic.js): the trace nearest the pointer, or all the visible ones when the panel says so; shift = keep a refused window
+const ICK = async (/** @type {string} */ f, /** @type {any[]} */ ...a) => (await intClickMod())[f](...a);
+async function intClick(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {number | null | undefined} */ py, force = false, mouse = false) {
+  return (await intClickMod()).go(p, x, py, force, mouse);
 }
 // integration whose filled area contains the pixel (used to select it with a click)
 function intAt(/** @type {Bag} */ p, /** @type {number} */ px, /** @type {number} */ py) {
@@ -168,11 +174,11 @@ function intAt(/** @type {Bag} */ p, /** @type {number} */ px, /** @type {number
 }
 // dialog of the automatic-integration settings (applies to every panel): two blocks side by side, one row per setting (label, field, one-line hint)
 function peakParams() {
-  const B = /** @type {Record<string, string>} */ ({ edgeFrac: "0:100", win: ">0", tail: ">0", snMin: "0:", multi: "0:100", hrSmooth: "3:99 i", hrSn: "0:", lrSmooth: "0:99 i", lrValley: "0:100", lrSn: "0:" });
+  const B = /** @type {Record<string, string>} */ ({ edgeFrac: "0:100", win: ">0", tail: ">0", snMin: "0:", multi: "0:100", hrSmooth: "3:99 i", hrSn: "0:", minPts: "0:99 i", minSn: "0:", lrSmooth: "0:99 i", lrValley: "0:100", lrSn: "0:" });
   const f = (/** @type {string} */ k) => `<label class="pk-row"><span>${I18N.t(`pk.${k}`)}</span><input data-pk="${k}" data-num="${B[k]}" value="${PK[k]}" inputmode="decimal"><span class="muted sm">${I18N.t(`pk.${k}.h`)}</span></label>`;
   const sec = (/** @type {string} */ k, /** @type {string[]} */ keys) => `<fieldset class="pk-sec"><legend>${I18N.t(`pk.sec.${k}`)}</legend>${keys.map(f).join("")}</fieldset>`;
   big(I18N.t("pk.title"), `<div class="muted sm pk-intro">${I18N.t("pk.intro")}</div>
-    <div class="pk-grid">${sec("lr", ["edgeFrac", "win", "tail", "snMin", "multi"])}${sec("hr", ["hrSmooth", "hrSn"])}${sec("lrall", ["lrSmooth", "lrValley", "lrSn"]).replace("</fieldset>", `<label class="pk-row"><span>${I18N.t("pk.lrSplit")}</span><select data-pk="lrSplit">${[0, 1].map(v => `<option value="${v}"${PK.lrSplit === v ? " selected" : ""}>${I18N.t(`pk.split.${v}`)}</option>`).join("")}</select><span class="muted sm">${I18N.t("pk.lrSplit.h")}</span></label></fieldset>`)}<fieldset class="pk-sec"><legend>${I18N.t("pk.sec.base")}</legend><label class="pk-row"><span>${I18N.t("pk.base")}</span><select data-pk="bmode">${BMODES.map((k, v) => `<option value="${v}"${PK.bmode === v ? " selected" : ""}>${I18N.t(`int.base.${k}`)}</option>`).join("")}</select><span class="muted sm">${I18N.t("pk.base.h")}</span></label></fieldset></div>
+    <div class="pk-grid">${sec("lr", ["edgeFrac", "win", "tail", "snMin", "multi"])}<div class="pk-stack">${sec("hr", ["hrSmooth", "hrSn"])}${sec("guard", ["minPts", "minSn"])}</div>${sec("lrall", ["lrSmooth", "lrValley", "lrSn"]).replace("</fieldset>", `<label class="pk-row"><span>${I18N.t("pk.lrSplit")}</span><select data-pk="lrSplit">${[0, 1].map(v => `<option value="${v}"${PK.lrSplit === v ? " selected" : ""}>${I18N.t(`pk.split.${v}`)}</option>`).join("")}</select><span class="muted sm">${I18N.t("pk.lrSplit.h")}</span></label></fieldset>`)}<fieldset class="pk-sec"><legend>${I18N.t("pk.sec.base")}</legend><label class="pk-row"><span>${I18N.t("pk.base")}</span><select data-pk="bmode">${BMODES.map((k, v) => `<option value="${v}"${PK.bmode === v ? " selected" : ""}>${I18N.t(`int.base.${k}`)}</option>`).join("")}</select><span class="muted sm">${I18N.t("pk.base.h")}</span></label></fieldset></div>
     <div class="pk-act"><button id="pk-def" type="button">${I18N.t("pk.default")}</button> <button id="pk-ok" type="button" class="go">${I18N.t("pk.apply")}</button></div>`, () => {
     const rdv = () => document.querySelectorAll("#bigbody [data-pk]").forEach(i => { i.value = String(PK[i.dataset.pk]); });
     Q("#pk-def").onclick = () => { COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => Object.assign(PK, PK_DEF)); pkSave(); rdv(); };
@@ -192,7 +198,7 @@ function intMenuItems(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {
   if (p.ints.length) items.push({ label: I18N.t("int.menu.delAll"), icon: IC_DEL_INT, fn: () => delInts(p, [...p.ints]) });
   if (nearInt || p.ints.length) items.push("-");
   items.push({ label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams });
-  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (!guardInt(p)) return; intTargets(p, x, py).forEach((/** @type {Bag} */ s) => autoInt(p, s, x)); } }, { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []));
+  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py); } }, { label: I18N.t("int.menu.force"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py, true); } }, ...(a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.atrt"), icon: IC_AUTO, fn: () => { if (guardInt(p)) ICK("atRt", p, x); } }] : []), ...(p.ints.length && a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.sameAll"), icon: IC_AUTO, fn: () => ICK("sameAll", p, x) }] : []), { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []));
   if (p.sel && p.sel[1] > p.sel[0]) items.push({ label: I18N.t("int.menu.zoomSel"), icon: IC_ZOOM, fn: () => { const [s0, s1] = p.sel; const w = (s1 - s0) * 0.1; zoomTo(p, s0 - w, s1 + w); } });
   return items;
 }
@@ -269,7 +275,7 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
 async function drawSpec(p, snapped) {
   if (p.iso && p._isoKey != null && p._isoKey !== JSON.stringify(p.zoom)) { p.iso = null; p._isoKey = null; }      // the student moved the zoom: the isotope simulation switches off
   const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
-  const say = (/** @type {string} */ t) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); g.fillStyle = ecss("--muted"); g.fillText(t, M.l, 30); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; p._say = t; };      // _say: the same words for the screen reader (tdati-pannelli.js)
+  const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
   const isDda = p.dda != null && !!window.DDA;                // MS2 panel of a DDA trio: shows one MS2 scan of the file (dda.js), whatever file is selected in the toolbar
   if (!isDda && !p.all && p.level === 1 && E.files[/** @type {number} */ (p.k)] && !E.files[/** @type {number} */ (p.k)].vis) { const v = shownFor(p).find((/** @type {Bag} */ x) => scanFiles([x]).length); if (v) { p.k = v.k; p.kSet = false; ctl(p); } }      // the file of the spectrum was unticked: the first ticked one
   const targetK = p.link ? /** @type {number} */ (p.k) : (E.browse && (!p.tab || p.tab === E.tab) ? E.cur : /** @type {number} */ (p.k));
@@ -291,13 +297,13 @@ async function drawSpec(p, snapped) {
     files = other;
   }
   if (isDda) { const m = DDA.waiting(p); if (m) return say(m); }
-  else if (p.r0 == null) return say(I18N.t("spec.pickRange"));
+  else if (p.r0 == null) return say(I18N.t("spec.pickRange"), true);
   const sref = window.SUBREF ? SUBREF.eff(p) : null;          // the reference of the session (or the file chosen in «fondo»): same window of time, factor of the session
   const bgOf = await FONDOSP.bgOf(p, files, sref);          // the stretch typed, the automatic one (from the TIC), or the file chosen as reference
   // scan-by-scan walk (arrows): one file, no background subtraction -> the scan comes from the cache of neighbouring scans, not from a window request
   const one = !isDda && files.length === 1 && p.si != null && !bgOf(files[0]) && !p._exp;
   if (one && p.lock && p.lock.fresh) await scFetch(files[0].k, p.level, prk(p.prec, p.filt), p.si - SC_AHEAD, p.si + SC_AHEAD).catch(() => {});   // the axes of the walk look at +-20 scans
-  const rel = specRel(p); p.el.querySelector('[data-a="rel"]')?.classList.toggle("on", rel);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1); the button follows
+  const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1)
   const hrp = !!window.HR && HR.anyHr(files, p.level), DECP = p.dec ?? (window.HR ? HR.dec(files, p.level) : 1);       // high resolution: the m/z are the centroids of the file, written with the decimals of the profile
   const relScale = (/** @type {Bag} */ d) => { let mx = 1e-9; for (const v of d.y) if (v > mx) mx = v; const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v >= mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v >= mx ? 100 : v * k) : d.py }; };
   /** @type {Bag[]} */ const reqs = [];
@@ -334,7 +340,7 @@ async function drawSpec(p, snapped) {
     return say(I18N.t("spec.noScan"));
   }
   // everything is known: only now the canvas is cleared and drawn again, in one go (until then the previous spectrum stays on the screen)
-  const { g, W, H: HF } = setup(p.cv);
+  const { g, W, H: HF } = setup(p.cv); /** @type {any} */ (window).EMPTYHINT?.clear(p);
   const H = HF;
   const isDiff = data.some(x => x.d.diff), relY = rel && !isDiff;            // a difference from the reference: bars up (higher in the sample) and down (higher in the reference)
   const lineOf = (/** @type {Bag} */ x) => x.d.pmz && !p.sticks;                  // a profile file is drawn as a line (the peaks are drawn as bars only if the student asks)

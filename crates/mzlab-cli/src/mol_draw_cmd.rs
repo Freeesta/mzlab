@@ -24,9 +24,9 @@ usage: mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set
   --set scale    pixels per angstrom of svg/png, 8 to 80 (default 24)
   --set cip      on (default) or off: R/S and E/Z marks of the picture
   --set highlight  0,1,0-1@red;5@blue: atoms, bonds a-b, a colour name (red orange yellow green cyan blue purple pink gray)
-  --set edit     a patch (schema draw_edit/1): a JSON list of operations (atom.add|atom.set|bond.add|bond.set|remove|move|merge), as text
-                 or @PATH, all or none, at most 1000 operations and 65536 bytes; x, y, dx, dy are in bond lengths (1.0 = 1.5 angstrom),
-                 x_a, y_a, dx_a, dy_a in angstrom, never mixed in one operation
+  --set edit     a patch (schema draw_edit/1): a JSON list of operations (atom.add|atom.set|bond.add|bond.set|remove|move|merge|
+                 stereo.group|atoms.xy|sprout), as text or @PATH, all or none, at most 1000 operations and 65536 bytes; x, y, dx, dy are in bond lengths
+                 (1.0 = 1.5 angstrom), x_a, y_a, dx_a, dy_a in angstrom, never mixed in one operation
   --out PATH     write there instead of the standard output
 
 KET and CDXML are open formats written from their public documentation, not tested against ChemDraw or Ketcher.
@@ -251,7 +251,7 @@ fn read_patch(path: &str) -> Result<String, Outcome> {
 }
 
 /// The `--set db=PATH` CSV: a missing or unreadable file is `err.cli.file` (exit 4), an oversized or non-UTF-8 one `err.mol.draw.db` (exit 4).
-fn read_db(path: &str) -> Result<String, Outcome> {
+pub(crate) fn read_db(path: &str) -> Result<String, Outcome> {
     let file = std::fs::File::open(path).map_err(|_| unreadable(path))?;
     read_capped(file, MAX_DB).map_err(|e| match e {
         NotRead::Unreadable => unreadable(path),
@@ -261,7 +261,7 @@ fn read_db(path: &str) -> Result<String, Outcome> {
 
 /// The text the library reads for `spec`: itself, or the molfile it names (`-` is the standard input). A path that is not there is an
 /// unreadable file (exit 4), not a name.
-fn resolve(spec: &str) -> Result<String, Outcome> {
+pub(crate) fn resolve(spec: &str) -> Result<String, Outcome> {
     if spec == "-" {
         return read_capped(std::io::stdin(), MAX_MOLFILE).map_err(|e| match e {
             NotRead::Unreadable => unreadable("-"),
@@ -299,6 +299,12 @@ fn resolve(spec: &str) -> Result<String, Outcome> {
     Ok(spec.to_string())
 }
 
+#[cfg(test)]
+#[path = "mol_draw_lists_tests.rs"]
+mod lists_tests;
+#[cfg(test)]
+#[path = "mol_draw_sprout_tests.rs"]
+mod sprout_tests;
 #[cfg(test)]
 #[path = "mol_draw_tests.rs"]
 mod tests;

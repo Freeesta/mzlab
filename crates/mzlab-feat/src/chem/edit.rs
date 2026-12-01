@@ -2,15 +2,17 @@
 //! index in the drawing the patch starts from; a new atom gets the next free id) while the patch runs, bonds are named by their two atoms.
 //! Coordinates the patch does not touch stay as they are; only atoms added without a position are placed, around the fixed ones. Stereo
 //! elements of atoms whose bonds changed are dropped and logged; a wedge set by the patch is read back by the molfile reader's own rules.
+//! Enhanced stereo groups follow the atoms (`stereo.group` sets them, `edit_group.rs`).
 //! Units: a bare `x`, `y`, `dx`, `dy` is in bond lengths (1.0 = 1.5 angstrom), the same names ending in `_a` are angstrom; never mixed.
 //! This file holds the operations; `edit_op.rs` reads their fields, `edit_end.rs` builds the record.
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{Out, Value};
+use mzlab_core::json::Value;
 use mzlab_mol::{is_element, Atom};
 
 use super::draw::{Drawn, MAX_ATOMS};
 use super::edit_end::finish;
+use super::edit_group::labels;
 use super::edit_op::{clip, fail, pair, r4, Op, MAX_ID};
 use super::edit_set::{weight, Index, Sets, Slot, MAX_BONDS, MAX_OPS, MAX_PATCH};
 
@@ -39,13 +41,6 @@ impl Drawn {
     }
 }
 
-/// The `label` of atom `i` in the scene, when the patch set one.
-pub(super) fn put_label(o: &mut Out, d: &Drawn, i: usize) {
-    if let Some(l) = d.label_at(i) {
-        o.raw(",\"label\":").str(l);
-    }
-}
-
 pub(super) struct Ed {
     pub(super) slots: Vec<Slot>,
     pub(super) bonds: Vec<(u32, u32, u8)>,
@@ -61,21 +56,21 @@ fn same(b: &(u32, u32, u8), x: u32, y: u32) -> bool {
 }
 
 impl Ed {
-    fn slot(&mut self, op: &Op, id: u32) -> Result<&mut Slot> {
+    pub(super) fn slot(&mut self, op: &Op, id: u32) -> Result<&mut Slot> {
         self.slots
             .iter_mut()
             .find(|s| s.id == id)
             .ok_or_else(|| op.err_id("unknown_atom", id))
     }
 
-    fn bond_at(&self, op: &Op, a: u32, b: u32) -> Result<usize> {
+    pub(super) fn bond_at(&self, op: &Op, a: u32, b: u32) -> Result<usize> {
         self.bonds
             .iter()
             .position(|x| same(x, a, b))
             .ok_or_else(|| op.err("unknown_bond", &pair(a, b)))
     }
 
-    fn element(op: &Op, el: &str) -> Result<()> {
+    pub(super) fn element(op: &Op, el: &str) -> Result<()> {
         if is_element(el) {
             Ok(())
         } else {
@@ -85,7 +80,7 @@ impl Ed {
 
     /// The fields of an atom shared by `atom.add` and `atom.set`: charge, isotope, radical, hydrogens, label (an empty one clears it).
     #[inline(never)]
-    fn atom_fields(&mut self, op: &Op, id: u32) -> Result<()> {
+    pub(super) fn atom_fields(&mut self, op: &Op, id: u32) -> Result<()> {
         let el = op.text("el")?;
         if let Some(el) = el {
             Self::element(op, el)?;
@@ -156,27 +151,15 @@ impl Ed {
             },
             xy,
             label: None,
+            stg: None,
+            stg_op: None,
         });
         self.next = self.next.max(id + 1);
         self.added.push(id);
         self.atom_fields(op, id)
     }
 
-    #[inline(never)]
-    fn atom_set(&mut self, op: &Op) -> Result<()> {
-        op.only(&["id", "el", "chg", "iso", "rad", "h", "label"])?;
-        let id = op.id("id")?;
-        self.slot(op, id)?;
-        if ["el", "chg", "iso", "rad", "h", "label"]
-            .iter()
-            .all(|k| op.v.get(k).is_none())
-        {
-            return Err(op.err("missing_field", "el, chg, iso, rad, h or label"));
-        }
-        self.atom_fields(op, id)
-    }
-
-    fn mark(&mut self, op: &Op, a: u32, b: u32, w: Option<i8>) {
+    pub(super) fn mark(&mut self, op: &Op, a: u32, b: u32, w: Option<i8>) {
         if let Some(w) = w {
             self.wedges.retain(|x| !(same(&(x.0, x.1, 0), a, b)));
             self.wedges.push((a, b, w, op.i));
@@ -203,24 +186,6 @@ impl Ed {
         self.sets.shape.add(a);
         self.sets.shape.add(b);
         let w = op.wedge()?;
-        self.mark(op, a, b, w);
-        Ok(())
-    }
-
-    #[inline(never)]
-    fn bond_set(&mut self, op: &Op) -> Result<()> {
-        op.only(&["a", "b", "o", "wedge"])?;
-        let (a, b) = (op.id("a")?, op.id("b")?);
-        let k = self.bond_at(op, a, b)?;
-        let (o, w) = (op.int("o", 1, 3)?, op.wedge()?);
-        if o.is_none() && w.is_none() {
-            return Err(op.err("missing_field", "o or wedge"));
-        }
-        if let Some(o) = o.filter(|&o| self.bonds[k].2 != o as u8) {
-            self.bonds[k].2 = o as u8;
-            self.sets.shape.add(a);
-            self.sets.shape.add(b);
-        }
         self.mark(op, a, b, w);
         Ok(())
     }
@@ -374,6 +339,7 @@ impl Ed {
     #[inline(never)]
     fn start(d: &Drawn) -> Ed {
         let m = &d.mol;
+        let stg = labels(m).0;
         let xy = |i: usize| {
             m.coords
                 .as_ref()
@@ -395,6 +361,8 @@ impl Ed {
                         .iter()
                         .find(|l| l.0 == i as u32)
                         .map(|l| l.1.clone()),
+                    stg: stg[i],
+                    stg_op: None,
                 })
                 .collect(),
             bonds: m.bonds.iter().map(|b| (b.a, b.b, b.o)).collect(),
@@ -484,6 +452,9 @@ pub(super) fn apply(d: &mut Drawn, edit: &Value) -> Result<()> {
             "remove" => ed.remove(&op),
             "move" => ed.move_atoms(&op),
             "merge" => ed.merge(&op),
+            "stereo.group" => ed.stereo_group(&op),
+            "sprout" => ed.sprout(&op),
+            "atoms.xy" => ed.atoms_xy(&op),
             _ => Err(op.err("unknown_op", name)),
         }?;
     }

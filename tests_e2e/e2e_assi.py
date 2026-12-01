@@ -33,27 +33,28 @@ try:
         def lock_y_only():
             pg.keyboard.press("ArrowRight"); wait_for_js(pg, SPEC + ".si != null")
             assert pg.evaluate(f"!{SPEC}.lock"), "open by default, the arrows do not close it"
-            pg.click(".pnl.spec [data-a=lock]"); wait_for_js(pg, SPEC + ".lock")
+            bar(pg, ".pnl.spec", "lock"); wait_for_js(pg, SPEC + ".lock")
             assert pg.evaluate(f"!!{SPEC}.lock")
             lk = pg.evaluate(f"(()=>{{const s={SPEC};return Object.keys(s.lock)}})()"); assert "x0" not in lk and "ymax" in lk, lk
-            b = pg.evaluate(f"(()=>{{const s={SPEC},e=s.el.querySelector('[data-a=lock]'),c=s.cv.getBoundingClientRect(),r=e.getBoundingClientRect();return {{bar:!!e.closest('.tbs,.hmore'),pressed:e.getAttribute('aria-pressed'),on:e.classList.contains('on'),label:!!e.getAttribute('aria-label'),above:r.bottom<=c.top+1}}}})()")
-            assert b["bar"] and b["pressed"] == "true" and b["on"] and b["label"] and b["above"], b          # in the button bar, never over the plot or the y axis numbers
+            bar_loc(pg, ".pnl.spec", "lock")
+            b = pg.evaluate(f"(()=>{{const s={SPEC},e=document.querySelector('#pbar [data-a=lock]'),c=s.cv.getBoundingClientRect(),r=e.getBoundingClientRect();return {{bar:!!e.closest('#pbar')&&!s.el.querySelector('[data-a=lock]'),pressed:e.getAttribute('aria-pressed'),on:e.classList.contains('on'),label:!!e.getAttribute('aria-label'),above:r.bottom<=c.top+1}}}})()")
+            assert b["bar"] and b["pressed"] == "true" and b["on"] and b["label"] and b["above"], b          # in the panel bar only, never over the plot or the y axis numbers
         step("lock: y only, button in the panel bar", lock_y_only)
         def no_yz():
             assert pg.evaluate("document.querySelectorAll('[data-a=yz]').length") == 0
         step("no 'y x10' button", no_yz)
         def box_xy():
             a0 = pg.evaluate(f"(()=>{{const p={CH};return {{x0:p._a.x0,x1:p._a.x1,ym:p._a.ymax}}}})()")
-            pg.click(".pnl.chrom [data-a=izoom] >> nth=0"); frames(pg, 3)
+            bar(pg, ".pnl.chrom", "izoom"); frames(pg, 3)
             u = pt(CH, "14.0", "p._a.ymax*0.9"); v = pt(CH, "14.6", "p._a.ymax*0.2")
             pg.mouse.move(u["x"], u["y"]); pg.mouse.down(); pg.mouse.move(v["x"], v["y"], steps=5); pg.mouse.up(); wait_for_js(pg, CH + ".zoom && " + CH + ".zoomY"); ready(pg)
             a = pg.evaluate(f"(()=>{{const p={CH};return {{z:p.zoom,zy:p.zoomY,ym:p._a.ymax}}}})()")
             assert a["z"] and abs(a["z"][0] - 14.0) < 0.1 and abs(a["z"][1] - 14.6) < 0.1, a
             assert a["zy"] and abs(a["ym"] - 0.9 * a0["ym"]) / a0["ym"] < 0.05 and a["zy"][0] > 0.1 * a0["ym"], (a, a0)
-            pg.click(".pnl.chrom [data-a=izoom] >> nth=0")                                    # lens off
+            bar(pg, ".pnl.chrom", "izoom")                                    # lens off
         step("lens + box zooms x and y together", box_xy)
         def line_y():
-            pg.click(".pnl.chrom [data-a=fit] >> nth=0"); wait_for_js(pg, CH + ".zoom == null && " + CH + ".zoomY == null"); frames(pg, 3)
+            bar(pg, ".pnl.chrom", "fit"); wait_for_js(pg, CH + ".zoom == null && " + CH + ".zoomY == null"); frames(pg, 3)
             x0 = pg.evaluate(f"{CH}._a.x0"); ym = pg.evaluate(f"{CH}._a.ymax")
             u = pt(CH, "p._a.x0", "p._a.ymax*0.8"); v = pt(CH, "p._a.x0", "p._a.ymax*0.1")
             pg.mouse.move(u["x"] - 30, u["y"]); pg.mouse.down(); pg.mouse.move(v["x"] - 30, v["y"], steps=5)
@@ -63,14 +64,14 @@ try:
             assert a["z"] is None and a["zy"] and abs(a["zy"][1] - 0.8 * ym) / ym < 0.06, a
         step("drag on the numbers left of the y axis: line, only y", line_y)
         def line_x():
-            pg.click(".pnl.chrom [data-a=fit] >> nth=0"); wait_for_js(pg, CH + ".zoom == null && " + CH + ".zoomY == null"); frames(pg, 3)
+            bar(pg, ".pnl.chrom", "fit"); wait_for_js(pg, CH + ".zoom == null && " + CH + ".zoomY == null"); frames(pg, 3)
             b = rect(CH); u = pt(CH, "14.0", "0"); v = pt(CH, "14.8", "0"); yy = b["t"] + b["h"] - 14
             pg.mouse.move(u["x"], yy); pg.mouse.down(); pg.mouse.move(v["x"], yy, steps=5)
             assert pg.evaluate(f"(()=>{{const z={CH}.el.querySelector('.zl');return !z.hidden&&z.classList.contains('h')}})()"), "a horizontal line while dragging"
             pg.mouse.up(); wait_for_js(pg, CH + ".zoom"); ready(pg)
             a = pg.evaluate(f"(()=>{{const p={CH};return {{z:p.zoom,zy:p.zoomY}}}})()")
             assert a["z"] and abs(a["z"][0] - 14.0) < 0.1 and abs(a["z"][1] - 14.8) < 0.1 and a["zy"] is None, a
-            pg.click(".pnl.chrom [data-a=fit] >> nth=0")
+            bar(pg, ".pnl.chrom", "fit")
         step("drag on the numbers under the x axis: line, only x", line_x)
         def spec_zoom():
             s0 = pg.evaluate(f"(()=>{{const s={SPEC};return {{ym:s._a.ymax,x0:s._a.x0,x1:s._a.x1}}}})()")
@@ -80,7 +81,7 @@ try:
             wait_for_js(pg, SPEC + ".zoom && " + SPEC + ".zoomY"); ready(pg)
             a = pg.evaluate(f"(()=>{{const s={SPEC};return {{z:s.zoom,zy:s.zoomY,x0:s._a.x0,x1:s._a.x1}}}})()")
             assert a["z"] and a["zy"] and a["x0"] > s0["x0"] and a["x1"] < s0["x1"], a
-            pg.click(".pnl.spec [data-a=fit]"); wait_for_js(pg, SPEC + ".zoom == null && " + SPEC + ".zoomY == null")
+            bar(pg, ".pnl.spec", "fit"); wait_for_js(pg, SPEC + ".zoom == null && " + SPEC + ".zoomY == null")
             assert pg.evaluate(f"{SPEC}.zoomY") is None and pg.evaluate(f"{SPEC}.zoom") is None
         step("spectrum: box zoom x+y, reset", spec_zoom)
         def old_notebook():

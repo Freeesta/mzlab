@@ -1,0 +1,273 @@
+//! The parameters of `quant.targets@1` (the defaults of its descriptor), read from the resolved parameters of a job, the CLI flags or the JSON the
+//! browser sends: one reader for the three, so a value means the same everywhere. A value out of its range is refused, never clamped.
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::ionscale::{Facts, ScanKind};
+use mzlab_core::json::Value;
+use mzlab_core::mzcal::Spec;
+
+/// How the m/z offset (observed - true) of each file is taken.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum OffsetMode {
+    /// A number of Da for every file (0 = none).
+    Fixed(f64),
+    /// Measured per file and polarity on the first `standard`/`parent` row of the targets (none: 0, logged).
+    Auto,
+    /// Measured per file on the ion the text names (`auto:MZ[@RT]`, the `--mz-offset` of `trace xic`).
+    Ion(Spec),
+}
+
+/// The internal reference the retention-time windows follow from file to file (`rt_ref`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum RtRef {
+    /// The windows stay where the table puts them (default).
+    Off,
+    /// The first `standard`/`parent` row (any polarity); `rt` = the RT it is expected at, else the centre of its window.
+    Auto { rt: Option<f64> },
+    /// The row with this id.
+    Id { id: String, rt: Option<f64> },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Params {
+    /// Half-window of every XIC, Da.
+    pub da: f64,
+    /// Lowest S/N of a detected peak.
+    pub min_sn: f64,
+    /// Fewest points and lowest Gaussian correlation (`peakq::quality`) of an acceptable shape.
+    pub min_points: usize,
+    pub min_shape: f64,
+    /// Shape gates on the width of the peak, all off (0) by default so the detected set does not move: scans in an unbroken run at or over half
+    /// the height (at least), full width at half maximum in seconds (at most), asymmetry at 10 % of the height as the larger of right/left and
+    /// left/right (at most, 1 = symmetric). A peak that misses one is `bad_shape`, its numbers kept.
+    pub min_half: usize,
+    pub max_fwhm: f64,
+    pub max_asym: f64,
+    pub offset: OffsetMode,
+    /// Comma list of case-insensitive globs over the file names: the blanks.
+    pub blank_pattern: String,
+    pub ms_level: u8,
+    /// Savitzky-Golay half window of the detection copy (points, 0 = automatic per trace) and valley depth in % (`peak auto-lr`).
+    pub smooth_half: usize,
+    pub valley_pct: f64,
+    pub rt_ref: RtRef,
+    /// The text of `rt_ref` as given (`auto`, `IS1@2.3`), for the log and the error.
+    pub rt_ref_text: String,
+    /// Half-width, minutes, added to each side of the reference window where its apex is looked for (`rt_ref` on).
+    pub rt_span: f64,
+    /// The opt-in ion scale: area, height and S/N in ions next to the cps ones, one factor per file and polarity (`quant_ions`).
+    pub ions: bool,
+    /// The scan type named (`None`: read from the scans of each file) and the method values given (a field left out gives the data estimate).
+    pub scan_type: Option<ScanKind>,
+    pub facts: Facts,
+}
+
+impl Default for Params {
+    fn default() -> Self {
+        Params {
+            da: 0.5,
+            min_sn: 3.0,
+            min_points: 5,
+            min_shape: 0.5,
+            min_half: 0,
+            max_fwhm: 0.0,
+            max_asym: 0.0,
+            offset: OffsetMode::Fixed(0.0),
+            blank_pattern: String::new(),
+            ms_level: 1,
+            smooth_half: 0,
+            valley_pct: 10.0,
+            rt_ref: RtRef::Off,
+            rt_ref_text: "off".into(),
+            rt_span: 0.6,
+            ions: false,
+            scan_type: None,
+            facts: Facts::default(),
+        }
+    }
+}
+
+pub(super) fn bad(name: &str, v: &str) -> Error {
+    Error::new("err.quant.targets.param")
+        .with("name", name.to_string())
+        .with("value", v.to_string())
+}
+
+fn text_of(v: &Value) -> String {
+    match v {
+        Value::Num(n) => n.to_string(),
+        Value::Str(s) => s.trim().to_string(),
+        Value::Bool(b) => b.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// The offset text: `0` or a number of Da (|D| <= 0.6), `auto`, or `auto:MZ[@RT]`.
+pub fn offset_of(t: &str) -> Result<OffsetMode> {
+    let t = t.trim();
+    if t.is_empty() {
+        return Ok(OffsetMode::Fixed(0.0));
+    }
+    if t.eq_ignore_ascii_case("auto") {
+        return Ok(OffsetMode::Auto);
+    }
+    Ok(match Spec::parse(t)? {
+        Spec::Zero => OffsetMode::Fixed(0.0),
+        Spec::Fixed(d) => OffsetMode::Fixed(d),
+        s => OffsetMode::Ion(s),
+    })
+}
+
+/// The `rt_ref` text: empty or `off`; `auto[@RT]`; or a target id, optionally `ID@RT` (RT = where the reference is expected, minutes; an id that
+/// itself ends in `@` and a number cannot be named, the number is read as the RT).
+pub fn rt_ref_of(t: &str, name: &str) -> Result<RtRef> {
+    let t = t.trim();
+    if t.is_empty() || t.eq_ignore_ascii_case("off") {
+        return Ok(RtRef::Off);
+    }
+    // a tail that is not a number is part of the id (`IS@b` names the row `IS@b`, or is refused when no row has it)
+    let tail = t.bytes().rposition(|b| b == b'@').and_then(|i| {
+        let x = t[i + 1..].trim().parse::<f64>().ok()?;
+        Some((t[..i].trim(), x))
+    });
+    let (head, rt) = match tail {
+        Some((h, x)) if x.is_finite() && x >= 0.0 => (h, Some(x)),
+        Some(_) => return Err(bad(name, t)),
+        None => (t, None),
+    };
+    if head.is_empty() {
+        return Err(bad(name, t));
+    }
+    Ok(if head.eq_ignore_ascii_case("auto") {
+        RtRef::Auto { rt }
+    } else {
+        RtRef::Id {
+            id: head.to_string(),
+            rt,
+        }
+    })
+}
+
+impl Params {
+    /// The parameters of `params`; an absent one keeps its default, a wrong one is `err.quant.targets.param` (or the `err.mz.offset.*` of the offset).
+    pub fn of(params: &[(String, Value)]) -> Result<Params> {
+        let mut p = Params::default();
+        for (k, v) in params {
+            let t = text_of(v);
+            let num = || t.parse::<f64>().ok().filter(|x| x.is_finite());
+            let count = |min: f64| num().filter(|x| *x >= min && x.fract() == 0.0);
+            match k.as_str() {
+                "da" => {
+                    p.da = num()
+                        .filter(|x| (0.001..=5.0).contains(x))
+                        .ok_or_else(|| bad(k, &t))?
+                }
+                "min_sn" => p.min_sn = num().filter(|x| *x >= 0.0).ok_or_else(|| bad(k, &t))?,
+                "min_points" => p.min_points = count(1.0).ok_or_else(|| bad(k, &t))? as usize,
+                "min_shape" => {
+                    p.min_shape = num()
+                        .filter(|x| (0.0..=1.0).contains(x))
+                        .ok_or_else(|| bad(k, &t))?
+                }
+                "min_half" => p.min_half = count(0.0).ok_or_else(|| bad(k, &t))? as usize,
+                "max_fwhm" => p.max_fwhm = num().filter(|x| *x >= 0.0).ok_or_else(|| bad(k, &t))?,
+                "max_asym" => {
+                    p.max_asym = num()
+                        .filter(|x| *x == 0.0 || *x >= 1.0)
+                        .ok_or_else(|| bad(k, &t))?
+                }
+                "offset" => p.offset = offset_of(&t)?,
+                "blank_pattern" => p.blank_pattern = t,
+                "ms_level" => {
+                    p.ms_level = count(1.0)
+                        .filter(|x| *x <= 10.0)
+                        .ok_or_else(|| bad(k, &t))? as u8
+                }
+                "smooth_half" => {
+                    p.smooth_half = count(0.0)
+                        .filter(|x| *x <= 30.0)
+                        .ok_or_else(|| bad(k, &t))? as usize
+                }
+                "valley" => {
+                    p.valley_pct = num()
+                        .filter(|x| (0.0..=100.0).contains(x))
+                        .ok_or_else(|| bad(k, &t))?
+                }
+                "rt_ref" => {
+                    p.rt_ref = rt_ref_of(&t, k)?;
+                    p.rt_ref_text = t.trim().to_string();
+                }
+                "rt_span" => {
+                    p.rt_span = num()
+                        .filter(|x| (0.05..=5.0).contains(x))
+                        .ok_or_else(|| bad(k, &t))?
+                }
+                "ions" | "scan_type" | "fill_ms" | "dwell_ms" | "scan_s" | "step_da"
+                | "mass_lo" | "mass_hi" => p.set_ion_key(k, &t)?,
+                _ => return Err(bad(k, &t)),
+            }
+        }
+        // a scan type or a method value says how to read the ion scale: without the opt-in it would be dropped without a word
+        if !p.ions && (p.scan_type.is_some() || p.facts != Facts::default()) {
+            return Err(Error::new("err.quant.targets.needsIons"));
+        }
+        super::ions::refuse(&p)?;
+        Ok(p)
+    }
+
+    /// One key of the ion scale: the opt-in, the scan type, or a method time (0 = not given, a negative or non-numeric value is refused).
+    fn set_ion_key(&mut self, k: &str, t: &str) -> Result<()> {
+        match k {
+            "ions" => {
+                self.ions = match t.to_lowercase().as_str() {
+                    "true" | "1" | "yes" => true,
+                    "false" | "0" | "no" | "" => false,
+                    _ => return Err(bad(k, t)),
+                }
+            }
+            "scan_type" => {
+                self.scan_type = match t {
+                    "" | "auto" => None,
+                    v => Some(ScanKind::parse(v).ok_or_else(|| bad(k, t))?),
+                }
+            }
+            _ => {
+                let v = t.parse::<f64>().ok().filter(|x| x.is_finite() && *x >= 0.0);
+                let v = Some(v.ok_or_else(|| bad(k, t))?).filter(|x| *x > 0.0);
+                match k {
+                    "fill_ms" => self.facts.fill_ms = v,
+                    "dwell_ms" => self.facts.dwell_ms = v,
+                    "scan_s" => self.facts.scan_s = v,
+                    "step_da" => self.facts.step_da = v,
+                    "mass_lo" => self.facts.mass_lo = v,
+                    _ => self.facts.mass_hi = v,
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The question of the ion scale (`quant_ions`): the scan type named and the method values, `None` without the opt-in.
+    pub fn ions_ask(&self) -> Option<(Option<ScanKind>, Facts)> {
+        self.ions.then_some((self.scan_type, self.facts))
+    }
+
+    /// The offset as the text the parameter takes (`0`, `0.24`, `auto`, `auto:MZ@RT`).
+    pub fn offset_text(&self) -> String {
+        match self.offset {
+            OffsetMode::Fixed(d) => format!("{d}"),
+            OffsetMode::Auto => "auto".into(),
+            OffsetMode::Ion(s) => s.to_string(),
+        }
+    }
+
+    /// Whether `name` is a blank: it matches one of the globs of `blank_pattern` (case-insensitive, `*` and `?`).
+    pub fn is_blank(&self, name: &str) -> bool {
+        let low: Vec<char> = name.to_lowercase().chars().collect();
+        self.blank_pattern
+            .split(',')
+            .map(str::trim)
+            .filter(|g| !g.is_empty())
+            .any(|g| mzlab_core::glob::glob(&g.to_lowercase().chars().collect::<Vec<_>>(), &low))
+    }
+}

@@ -30,7 +30,7 @@ try:
             pk = peak_x(364.4); pg.mouse.click(pk["x"], pk["y"] + 3, button="right"); wait_for_js(pg, CTX_OPEN)
             items = pg.evaluate("[...document.querySelectorAll('#ctx div')].map(d=>d.textContent)"); print(items)
             txt = " | ".join(items)
-            for want in ["m/z", "Extract the XIC of m/z", "Measure from this peak", "Annotate this peak…", "Isotope pattern of a formula…", "Freeze the spectrum"]: assert want in txt, (want, items)
+            for want in ["m/z", "Extract XIC of m/z", "Measure from peak", "Annotate peak…", "Isotope pattern of formula…", "Freeze spectrum"]: assert want in txt, (want, items)
             for bad in ["Where does this ion come from", "shape", "Simulate", "Compare with"]: assert bad not in txt, (bad, items)
             pg.keyboard.press("Escape")
         step("S1/S2: the right-click menu of the spectrum is short, no origin / ghost / simulation", menu)
@@ -49,7 +49,7 @@ try:
         def ruler():
             pg.evaluate(f"(()=>{{const p={SPEC};p.anns=[];p.zoom=null;p.zoomY=null;draw(p)}})()"); frames(pg, 3)
             a = peak_x(364.4); pg.mouse.click(a["x"], a["y"] + 3, button="right"); wait_for_js(pg, CTX_OPEN)
-            pg.locator("#ctx div", has_text="Measure from this peak").click(); wait_for_js(pg, f"{SPEC}.meas&&{SPEC}.meas.ref!=null")
+            pg.locator("#ctx div", has_text="Measure from peak").click(); wait_for_js(pg, f"{SPEC}.meas&&{SPEC}.meas.ref!=null")
             assert pg.evaluate(f"{SPEC}.meas.ref") is not None
             b = peak_x(194.2); pg.mouse.move(b["x"], b["y"] + 3); wait_for_js(pg, "(()=>{const t=document.querySelector('.pnl.spec .tip');return !!t&&t.textContent.includes('Δ')})()")
             tip = pg.inner_text(".pnl.spec .tip"); assert "Δ" in tip, tip
@@ -59,21 +59,21 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, f"{SPEC}.meas==null"); assert pg.evaluate(f"{SPEC}.meas") is None
         step("G1: ruler: reference, second peak fixes delta m/z (about 170, shown without sign), Esc removes", ruler)
         def ruler_btn():
-            pg.click(".pnl.spec [data-a=rul]"); a = peak_x(364.4); pg.mouse.click(a["x"], a["y"] + 3); wait_for_js(pg, f"{SPEC}.meas&&{SPEC}.meas.ref!=null")
+            bar(pg, ".pnl.spec", "rul"); a = peak_x(364.4); pg.mouse.click(a["x"], a["y"] + 3); wait_for_js(pg, f"{SPEC}.meas&&{SPEC}.meas.ref!=null")
             assert pg.evaluate(f"{SPEC}.meas.ref") is not None
             b = peak_x(152.2); pg.mouse.click(b["x"], b["y"] + 3); wait_for_js(pg, f"{SPEC}.meas.list.length===1"); assert len(pg.evaluate(f"{SPEC}.meas.list")) == 1
-            pg.click(".pnl.spec [data-a=rul]"); pg.evaluate(f"(()=>{{const p={SPEC};p.meas=null;draw(p)}})()")
+            bar(pg, ".pnl.spec", "rul"); pg.evaluate(f"(()=>{{const p={SPEC};p.meas=null;draw(p)}})()")
         step("G1: ruler button: first click = reference, second = measure", ruler_btn)
         def params():
             assert pg.evaluate(f"{SPEC}.level") == 1 and pg.evaluate(f"specRel({SPEC})") is False, "Full Scan: absolute"
-            pg.click(".pnl.spec [data-a=par]"); pg.wait_for_selector(".pnl.spec .sp-pop"); assert pg.locator(".pnl.spec .sp-pop").count() == 1
+            bar(pg, ".pnl.spec", "par"); pg.wait_for_selector(".pnl.spec .sp-pop"); assert pg.locator(".pnl.spec .sp-pop").count() == 1
             n0 = pg.evaluate(f"{SPEC}._a.lbls.filter(l=>!l.ann).length")
             pg.fill(".sp-pop [data-s=thr]", "60"); pg.press(".sp-pop [data-s=thr]", "Tab"); wait_for_js(pg, f"{n0} <= 1 || {SPEC}._a.lbls.filter(l=>!l.ann).length < {n0}")
             n1 = pg.evaluate(f"{SPEC}._a.lbls.filter(l=>!l.ann).length"); assert n1 < n0 or n0 <= 1, (n0, n1)
-            pg.keyboard.press("Escape"); pg.click(".pnl.spec [data-a=rel]"); wait_for_js(pg, f"{SPEC}._a.ymax < 200 && {SPEC}._a.yfull[1] < 200")      # since 8/10 the % axis is the «%» button of the panel, not a field of the popover
+            pg.keyboard.press("Escape"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"{SPEC}._a.ymax < 200 && {SPEC}._a.yfull[1] < 200")      # since 8/10 the % axis is the «%» button of the panel, not a field of the popover
             assert pg.evaluate(f"{SPEC}._a.ymax") < 200 and pg.evaluate(f"{SPEC}._a.yfull[1]") < 200, "y axis in %"
-            ypct = pg.evaluate(f"{SPEC}._a.ymax"); pg.click(".pnl.spec [data-a=rel]"); wait_for_js(pg, f"specRel({SPEC}) === false && {SPEC}._a.ymax !== {ypct}"); ready(pg); assert pg.evaluate(f"specRel({SPEC})") is False
-            pg.click(".pnl.spec [data-a=par]"); pg.wait_for_selector(".pnl.spec .sp-pop")
+            ypct = pg.evaluate(f"{SPEC}._a.ymax"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"specRel({SPEC}) === false && {SPEC}._a.ymax !== {ypct}"); ready(pg); assert pg.evaluate(f"specRel({SPEC})") is False
+            bar(pg, ".pnl.spec", "par"); pg.wait_for_selector(".pnl.spec .sp-pop")
             pg.select_option(".sp-pop [data-s=dec]", "2"); frames(pg, 2)
             pg.click(".sp-pop [data-s=reset]"); wait_for_js(pg, f"{SPEC}.thr === 5")
             assert pg.evaluate(f"{SPEC}.thr") == 5

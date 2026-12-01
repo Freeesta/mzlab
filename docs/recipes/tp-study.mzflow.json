@@ -1,0 +1,14 @@
+{"format":"mzflow/2","inputs":[{"name":"Blank_01.mzML","type":"raw"},{"name":"t0.mzML","type":"raw"},{"name":"Fe_t5.mzML","type":"raw"},{"name":"Fe_t15.mzML","type":"raw"},{"name":"Fe_t30.mzML","type":"raw"},{"name":"Cu_t5.mzML","type":"raw"},{"name":"Cu_t15.mzML","type":"raw"},{"name":"Cu_t30.mzML","type":"raw"},{"name":"samples.json","type":"samples"},{"name":"parent.json","type":"structure"}],"steps":[
+{"id":"idx","step":"index.mzidx@1","in":{"source":["file:Blank_01.mzML","file:t0.mzML","file:Fe_t5.mzML","file:Fe_t15.mzML","file:Fe_t30.mzML","file:Cu_t5.mzML","file:Cu_t15.mzML","file:Cu_t30.mzML"]}},
+{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
+{"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
+{"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}},
+{"id":"cls","step":"table.compare@1","in":{"table":"gap.table","samples":"file:samples.json"},"params":{"ref":"role:reference","blank":"role:blank"}},
+{"id":"gen","step":"tp.generate@1","in":{"parent":"file:parent.json","index":["idx.index"]}},
+{"id":"lnk","step":"tp.link@2","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"],"hypotheses":"gen.hypotheses"}},
+{"id":"flt","step":"tp.filter@2","in":{"tp":"lnk.tp","hypotheses":"gen.hypotheses"}},
+{"id":"sus","step":"tp.suspects@1","in":{"hypotheses":"gen.hypotheses"}},
+{"id":"uni","step":"features.union@1","in":{"table":["gap.table","sus.table"]},"params":{"origin":"on"}},
+{"id":"qt","step":"quant.targets@1","in":{"raw":["idx.index"],"targets":"uni.targets"},"params":{"offset":"auto","blank_pattern":"blank*"}},
+{"id":"kin","step":"quant.kinetics@1","in":{"areas":"qt.table","samples":"file:samples.json"}},
+{"id":"dig","step":"tp.dig_lr@1","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"]}}]}

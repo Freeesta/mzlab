@@ -260,11 +260,24 @@ function el(/** @type {string} */ tag, /** @type {Record<string, string | number
   return e;
 }
 
+/** A tooltip `<title>` hidden from assistive technology and from axe's visible text: the name of the box already says it, and a tooltip must not count as text the box shows (WCAG 2.5.3). */
+function tipEl(/** @type {string} */ text) {
+  const e = Object.assign(document.createElementNS(NS, "title"), { textContent: text });
+  e.setAttribute("aria-hidden", "true");
+  return e;
+}
+
+/** The pieces of a text with «m/z» in italics and the 2 of «MS2» as a real superscript, as the page writes them everywhere else (i18n.js does it for HTML; an SVG text can hold only tspans). */
+function marked(/** @type {string} */ text) {
+  return text.split(/(m\/z|MS2)/).filter(Boolean).flatMap(x => x === "m/z" ? [{ t: x, k: "it" }] : x === "MS2" ? [{ t: "MS", k: "n" }, { t: "2", k: "sup" }] : [{ t: x, k: "n" }]);
+}
+
 /** A text made of runs: plain text, subscript digits and superscript charge in tspans. @param {{ t: string, k: string }[]} parts */
 function runs(/** @type {Element} */ parent, /** @type {Record<string, string | number>} */ at, /** @type {{ t: string, k: string }[]} */ parts) {
   const e = el("text", at, parent);
   for (const p of parts) {
     if (p.k === "n") e.appendChild(document.createTextNode(p.t));
+    else if (p.k === "it") el("tspan", { "font-style": "italic", class: "ig-it" }, e, p.t);
     else el("tspan", { "baseline-shift": p.k === "sub" ? "sub" : "super", "font-size": "75%", class: p.k === "sub" ? "ig-sub" : "ig-sup" }, e, p.t);
   }
   return e;
@@ -351,18 +364,21 @@ function inline(/** @type {Element} */ parent, /** @type {string} */ text, /** @
 function drawNode(/** @type {Element} */ g, /** @type {any} */ j, /** @type {any} */ n, /** @type {any} */ x, /** @type {Box} */ b, /** @type {Layout} */ L, /** @type {Opts} */ o, /** @type {boolean} */ isSel, /** @type {boolean} */ hot, /** @type {number} */ hiddenBelow) {
   const t = o.t, m = boxModel(j, n, x, o, L.mode === "radial");
   const isRoot = !x.best.from, drawingText = isRoot ? o.root || (o.drawing && o.drawing(n.id)) : o.drawing && o.drawing(n.id);
-  const aria = m.aria.concat(hiddenBelow ? [t("msngrafo.v.aria.collapsed", { n: hiddenBelow })] : []);
+  const mzText = `m/z ${n.mz.toFixed(4)}` + (m.rel != null ? `  ·  ${m.rel.toFixed(1)} %` : ""), lvText = levelsText(x) + (hiddenBelow ? `  ·  ${t("msngrafo.v.hidden", { n: hiddenBelow })}` : "");
+  // The accessible name starts with the text the box shows, in the order it shows it (WCAG 2.5.3 label in name), then says what the numbers mean.
+  const shown = [x.common ? `×${x.incoming}` : "", mzText, lvText, ...m.lines.map((/** @type {any} */ l) => `${l.plain}  ${l.ppm}` + (l.proofs.length ? "  " + l.proofs.join(" ") : "")), m.more].filter(Boolean).join(" ");
+  const aria = [shown].concat(m.aria.slice(1), hiddenBelow ? [t("msngrafo.v.aria.collapsed", { n: hiddenBelow })] : []);
   const box = el("g", { class: "ig-node" + (isSel ? " sel" : "") + (hot ? " hot" : "") + (n.isolated ? " iso" : "") + (x.common ? " common" : ""), "data-id": n.id, tabindex: -1, role: "button", transform: `translate(${b.x},${b.y})`,
     "aria-pressed": String(isSel), "aria-label": aria.join(", ") }, g);
-  box.appendChild(Object.assign(document.createElementNS(NS, "title"), { textContent: nodeTip(j, n, x) }));
+  box.appendChild(tipEl(nodeTip(j, n, x)));
   el("rect", { width: b.w, height: b.h, rx: 6, class: "ig-box", "stroke-dasharray": n.isolated ? "0" : "5 3" }, box);
   if (x.common) {
     el("rect", { x: 3, y: 3, width: b.w - 6, height: b.h - 6, rx: 4, class: "ig-box2" }, box);
-    el("text", { x: b.w - 36, y: 17, class: "ig-com", "text-anchor": "end" }, box, `×${x.incoming}`).appendChild(Object.assign(document.createElementNS(NS, "title"), { textContent: t("msngrafo.v.common", { n: x.incoming }) }));
+    el("text", { x: b.w - 36, y: 17, class: "ig-com", "text-anchor": "end" }, box, `×${x.incoming}`).appendChild(tipEl(t("msngrafo.v.common", { n: x.incoming })));
   }
-  el("text", { x: 8, y: 17, class: "ig-mz" }, box, `m/z ${n.mz.toFixed(4)}` + (m.rel != null ? `  ·  ${m.rel.toFixed(1)} %` : ""));
-  el("text", { x: 8, y: 31, class: "ig-lvl" }, box, levelsText(x) + (hiddenBelow ? `  ·  ${t("msngrafo.v.hidden", { n: hiddenBelow })}` : ""));
-  if (m.amb) el("path", { d: `M${b.w - 16},8 l5,9 l-10,0 z`, class: "ig-amb" }, box).appendChild(Object.assign(document.createElementNS(NS, "title"), { textContent: t("msngrafo.amb") }));
+  runs(box, { x: 8, y: 17, class: "ig-mz" }, marked(mzText));
+  runs(box, { x: 8, y: 31, class: "ig-lvl" }, marked(lvText));
+  if (m.amb) el("path", { d: `M${b.w - 16},8 l5,9 l-10,0 z`, class: "ig-amb" }, box).appendChild(tipEl(t("msngrafo.amb")));
   let y = 48;
   m.lines.forEach(l => {
     const row = runs(box, { x: 8, y, class: "ig-cand" + (l.on ? " on" : "") }, [...l.parts, { t: `  ${l.ppm}`, k: "n" }]);
@@ -372,9 +388,17 @@ function drawNode(/** @type {Element} */ g, /** @type {any} */ j, /** @type {any
   if (m.more) { el("text", { x: 8, y, class: "ig-cand" }, box, m.more); y += LH; }
   if (!m.lines.length && !m.more) y += LH;
   if (drawingText) {
-    const s = inline(box, drawingText, { x: (b.w - DW) / 2, y: y - 6, width: DW, height: DH, "aria-hidden": "true", class: "ig-thumb" });
-    if (s && !isRoot) el("text", { x: 8, y: y + DH + 6, class: "ig-hyp" }, box, t("msngrafo.v.hyp"));
+    // The drawing sits in a sibling group with the transform of the box, not inside the button: axe counts the atom labels of an inline SVG as visible text of the button even under aria-hidden, and the name cannot start with them (WCAG 2.5.3). The group ignores the pointer, so a click on the drawing reaches the box.
+    const tg = el("g", { class: "ig-tg", "data-for": n.id, transform: `translate(${b.x},${b.y})`, "aria-hidden": "true" }, g);
+    const s = inline(tg, drawingText, { x: (b.w - DW) / 2, y: y - 6, width: DW, height: DH, "aria-hidden": "true", class: "ig-thumb" });
+    if (s && !isRoot) {
+      el("text", { x: 8, y: y + DH + 6, class: "ig-hyp" }, box, t("msngrafo.v.hyp"));
+      // The word is visible text of the box, so the name carries it right after the rest of the shown text (WCAG 2.5.3).
+      box.setAttribute("aria-label", [`${shown} ${t("msngrafo.v.hyp")}`, ...aria.slice(1)].join(", "));
+    }
   }
+  // The texts of the box are separate SVG elements with no space between them, so the visible text reads "80.8 %MS2C9H16..." while the name has spaces; a space after each one makes the two agree (WCAG 2.5.3).
+  for (const c of [...box.children]) if (c.tagName === "text") c.after(document.createTextNode(" "));
 }
 
 /**
@@ -386,7 +410,7 @@ export function drawVista(/** @type {HTMLElement} */ host, /** @type {any} */ j,
   const sel = o.sel || null, vis = visible(j, o), L = layout(j, o, vis), v = L.view;
   const vx = new Map(v.nodes.map((/** @type {any} */ x) => [x.id, x]));
   const { nodes: hot, arcs: hotArcs } = pathTo({ edges: vis.arcs }, sel);
-  const svg = /** @type {SVGSVGElement} */ (el("svg", { class: "ig-svg", viewBox: `0 0 ${L.w} ${L.h}`, width: L.w, height: L.h, role: "group", "data-mode": L.mode, "aria-label": o.t(L.mode === "radial" ? "msngrafo.v.graph.radial" : "msngrafo.graph.aria") }, null));
+  const svg = /** @type {SVGSVGElement} */ (el("svg", { class: "ig-svg", viewBox: `0 0 ${L.w} ${L.h}`, width: L.w, height: L.h, "data-nomark": "1", role: "group", "data-mode": L.mode, "aria-label": o.t(L.mode === "radial" ? "msngrafo.v.graph.radial" : "msngrafo.graph.aria") }, null));
   const defs = el("defs", {}, svg);
   el("path", { d: "M0,0 L8,4 L0,8 z", class: "ig-headp" }, el("marker", { id: "ig-head", viewBox: "0 0 8 8", refX: 8, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs));
   const g = el("g", { class: "ig-zoom" }, svg);

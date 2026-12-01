@@ -88,6 +88,7 @@
     "ft.tab.samples": "For every sample: type and time, area, state, apex RT and peak borders.",
     "ft.tab.identity": "Neutral mass, adduct, candidates with their evidence, proposed level and decided level.",
     "ft.tab.structure": "The product drawn on its parent: a certain site as a full structure, a ring as one bond from its centre, another zone in square brackets. Fragments rank positions; they do not prove one.",
+    "ft.tab.slots": "The slots of this feature: what the table holds, its source, what fills the empty ones.",
     "ft.tab.quality": "Peak shape, signal/noise, width, M+1 isotope, presence in blank and t0.",
     "ft.peak.borders": "Start and end of the peak (median of the files that detected it).",
     "ft.q.flags": "Peak warnings: irregular shape, low signal/noise, few points.",
@@ -144,6 +145,7 @@
     "tpmine.feat.degraded": "Table without proofs: not enough memory for the proofs on {files} files (phase {phase}, about {stima_mb} MB needed of {budget_mb} MB). The phases already finished are saved; split the series into smaller groups.",
     "tpmine.feat.restarted": "A worker of the pipeline stopped and was restarted: the step runs again.",
     "tpmine.feat.cancelled": "The pipeline was stopped.",
+    "tpmine.pipe.nominal.hint": "Unit-resolution signature: {between} of {rows} candidate rows ({between_pct}%, cut {cut_between_pct}%) lie between height {height_nominal} (this profile) and {height_now} (in force), and {split} ({split_pct}%, cut {cut_split_pct}%) are one ion split across the grids at a reach of {reach_now} Da that {reach_nominal} Da would merge. Tick the profile to apply it; nothing is applied by itself.",
     "tpmine.centroided": "{name} was in profile: Tabui works on centroids and used a centroided copy.",
   };
   /** English text of a key of the engine or of the pipeline; an unknown key shows the message of the engine, or the key itself @param {string} key @param {Record<string, any>} [params] */

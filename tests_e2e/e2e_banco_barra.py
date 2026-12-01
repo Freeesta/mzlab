@@ -11,6 +11,10 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_banco_barra.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+def bar_of(pg, expr, id):
+    """The #pbar button `id` of the panel given by the JS expression `expr` (selects it first)."""
+    pg.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return bar_loc(pg, ".pnl[data-e2e-pick]", id)
 D = synth("hrbarra")
 r = Run(port=8978, wd="/tmp/wd_hrbarra")
 try:
@@ -57,9 +61,9 @@ try:
         def copy_xls():
             pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")
             pg.evaluate("window.__clip=null;Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{window.__clip=t;return Promise.resolve()}},configurable:true})")
-            pg.evaluate("E.active.el.querySelector('[data-a=dl]').click()"); pg.click("#ctx >> text=Copy the data"); pg.wait_for_timeout(800)
+            bar_of(pg, "E.active", "dl").click(); pg.click("#ctx >> text=Copy data"); pg.wait_for_timeout(800)
             t = pg.evaluate("window.__clip"); assert t and "\t" in t and t.startswith("# mzLab ") and "RT" in t.split("\n")[1], (t or "")[:120]      # first line = provenance
-            with pg.expect_download(timeout=15000) as d: (pg.evaluate("E.active.el.querySelector('[data-a=dl]').click()"), pg.click("#ctx >> text=Excel"))
+            with pg.expect_download(timeout=15000) as d: (bar_of(pg, "E.active", "dl").click(), pg.click("#ctx >> text=Excel"))
             assert d.value.suggested_filename.endswith(".xlsx"), d.value.suggested_filename
         step("copy the data as text; export to Excel (menu of the cell)", copy_xls)
         def copy_png():
@@ -70,7 +74,7 @@ try:
                 writeText: () => Promise.reject(new DOMException('not allowed', 'NotAllowedError')),
                 write: items => { if (!live) { window.__clipNo = true; return Promise.reject(new DOMException('not allowed', 'NotAllowedError')); }
                   return items[0].getType('image/png').then(b => { window.__clipT = [items[0].types, b.size]; }); } } }); })()""")
-            pg.evaluate("E.active.el.querySelector('[data-a=dl]').click()"); pg.click("#ctx >> text=Copy the image")
+            bar_of(pg, "E.active", "dl").click(); pg.click("#ctx >> text=Copy image")
             wait_for_js(pg, "window.__clipT !== null || window.__clipNo", 15000)
             assert not pg.evaluate("window.__clipNo"), "the image reached the clipboard after the click was over (Safari refuses it and the PNG is downloaded instead)"
             types, size = pg.evaluate("window.__clipT"); assert types == ["image/png"] and size > 1000, (types, size)
@@ -103,6 +107,7 @@ try:
             same = {"pin": "pin", "del": "x", "norm": "disp", "peaks": "iauto", "copy": "dl", "xls": "dl", "zundo": "undo", "zredo": "redo", "zoom": "fit"}
             hd = set(pg.evaluate("[...document.querySelectorAll('.pnl .hd [data-a],.pnl .hd [data-bf]')].map(b=>b.dataset.a||b.dataset.bf)")) | {"x"}
             assert not [k for k in same if k in bar and same[k] in hd], bar
+            assert not pg.evaluate("[...document.querySelectorAll('.pnl .hd .tbs [data-a]')].map(b => b.dataset.a).filter(a => !['more', 'max'].includes(a))"), "the header of a cell holds only «⋯» and expand besides its own marks"
         step("no action is both in the bar above and in the header of a cell", no_dup)
         def cross():
             c = "E.panels.find(p=>p.type==='chrom')"

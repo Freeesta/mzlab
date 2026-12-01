@@ -4,6 +4,12 @@ use super::Entry;
 use crate::{features_full, features_plan_of, Outcome};
 use std::path::PathBuf;
 
+// declared here, not in lib.rs, which is at its line limit
+#[path = "../table_row_cmd.rs"]
+mod table_row_cmd;
+#[path = "../table_slots_cmd.rs"]
+mod table_slots_cmd;
+
 struct Args {
     files: Vec<PathBuf>,
     out: Option<PathBuf>,
@@ -87,33 +93,26 @@ fn parse(mut a: impl Iterator<Item = String>) -> std::result::Result<Option<Args
     Ok(Some(r))
 }
 
-/// The files and the sample labels of the series: with `--sample`, a file with several samples gives one member per selected sample (`NAME@ID`, in the
-/// order of the file), any other file is one member as it is; with no file of several samples the selection has nothing to apply to.
-fn expand(a: &Args) -> mzlab_core::error::Result<(Vec<PathBuf>, Vec<String>)> {
+/// The files and the labels of the series (`sample_members`): with `--sample`, one member per chosen sample of a file with several; without it, a file with several
+/// samples is its first sample and the output says how to choose.
+fn expand(a: &Args) -> mzlab_core::error::Result<(Vec<PathBuf>, Vec<String>, String)> {
     let Some(want) = &a.sample else {
-        return Ok((a.files.clone(), vec![String::new(); a.files.len()]));
+        let notes = a
+            .files
+            .iter()
+            .map(|f| {
+                crate::sample_select::members::first_sample_note(f, "note.features.firstSample")
+            })
+            .collect();
+        return Ok((a.files.clone(), vec![String::new(); a.files.len()], notes));
     };
-    let (mut files, mut labels, mut applied) = (Vec::new(), Vec::new(), false);
-    for f in &a.files {
-        let present = crate::sample_select::present(f)?;
-        if present.len() < 2 {
-            files.push(f.clone());
-            labels.push(String::new());
-            continue;
-        }
-        applied = true;
-        let name = f
-            .file_name()
-            .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-        for id in mzlab_core::readers::selection::resolve(&present, want)? {
-            files.push(f.clone());
-            labels.push(format!("{name}@{id}"));
-        }
-    }
-    if !applied {
-        return Err(mzlab_core::error::Error::new("err.sample.single"));
-    }
-    Ok((files, labels))
+    let m = crate::sample_select::members::expand(&a.files, want)?;
+    let notes = crate::sample_select::members::notes(&m);
+    Ok((
+        m.iter().map(|x| x.path.clone()).collect(),
+        m.into_iter().map(|x| x.label).collect(),
+        notes,
+    ))
 }
 
 /// `params` (the JSON text of the recipe, empty for the defaults) with the string key `key` set to `mode` (`--centroid`, `--mz-offset`).
@@ -168,10 +167,12 @@ fn run(args: Vec<String>) -> Outcome {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let k = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = std::env::temp_dir().join(format!("mzlab-cli-{}-feat{k}", std::process::id()));
+    let mut said = String::new();
     let r = std::fs::create_dir_all(&tmp)
         .map_err(crate::io)
         .and_then(|_| expand(&a))
-        .and_then(|(files, labels)| {
+        .and_then(|(files, labels, notes)| {
+            said = notes;
             let params = with_key(&a.params, "centroid", a.centroid.as_deref());
             let params = with_key(&params, "mz_offset", a.mz_offset.as_deref());
             if a.dry_run {
@@ -190,7 +191,9 @@ fn run(args: Vec<String>) -> Outcome {
     };
     if a.dry_run {
         // the plan is the only output: nothing is written, not even the notes of the indexes
-        return Outcome::ok(csv.into_bytes());
+        let mut plan = Outcome::ok(csv.into_bytes());
+        plan.stderr += &said;
+        return plan;
     }
     if let Err(e) = notes {
         return Outcome::fail(&e);
@@ -210,6 +213,7 @@ fn run(args: Vec<String>) -> Outcome {
             Outcome::ok(Vec::new())
         }
     };
+    done.stderr += &said;
     if let Some(p) = &a.report {
         let to = if p.is_dir() {
             p.join("features-report.json")
@@ -235,13 +239,54 @@ fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
-    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset DA|auto:MZ[@RT]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]",
+    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV",
     run,
 ), Entry::new(
     "table compare",
-    "mzlab-cli table compare TABLE --ref SEL --blank SEL [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]   each feature against the reference and the blank: candidate products",
+    "mzlab-cli table compare TABLE --ref SEL --blank SEL [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]   each feature vs reference and blank",
     crate::table_compare_cmd::run,
 )
 .schema("compare/1")
-.exits(&[0, 2, 4, 5, 6])
-.examples(&["mzlab-cli table compare features.csv --ref t0* --blank MQ*"])];
+.exits(&[0, 2, 4, 5, 6]),
+Entry::new(
+    "table row",
+    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2",
+    table_row_cmd::run,
+)
+.schema("row/2")
+.exits(&[0, 2, 4, 5, 6]),
+Entry::new(
+    "table slots",
+    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature's slots",
+    table_slots_cmd::run,
+)
+.schema("feature-slots/1")
+.exits(&[0, 2, 4, 5, 6]),
+Entry::new(
+    "table pair",
+    "mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT",
+    crate::table_compare_cmd::pair::run_cmd,
+)
+.schema("pair/1")
+.exits(&[0, 2, 3, 4, 6]),
+Entry::new(
+    "quant targets",
+    "mzlab-cli quant targets --targets FILE INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file",
+    crate::quant_targets_cmd::run,
+)
+.schema("quant-targets/1")
+.exits(&[0, 2, 4, 6]),
+Entry::new(
+    "quant union",
+    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list",
+    crate::quant_union_cmd::run,
+)
+.schema("union/1")
+.exits(&[0, 2, 3, 4, 6]),
+Entry::new(
+    "estimate",
+    "mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data",
+    crate::estimate_cmd::run,
+)
+.schema("estimate/1")
+.exits(&[0, 1, 2, 3, 4, 5, 6])];

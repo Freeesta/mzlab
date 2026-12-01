@@ -53,6 +53,8 @@ pub struct Recipe {
     /// Unit-resolution screening switches (`centroid`, `recenter`, `dedup`) and the collector of what they did; they add to the text only on the unit
     /// axis and only when not `off`.
     pub screen: crate::lrscreen::Screen,
+    /// The named profile the user asked for (`nominal`, even when a high-resolution recipe left it unapplied); not part of the text, only reported.
+    pub preset: Option<&'static str>,
 }
 
 /// The weak tier goes down to this fraction of the minimum height (3 times the noise when the minimum is 10 times).
@@ -99,6 +101,7 @@ impl Default for Recipe {
             join: None,
             peak_finder: None,
             screen: crate::lrscreen::Screen::default(),
+            preset: None,
         }
     }
 }
@@ -219,4 +222,24 @@ impl RecipeTexts for Recipe {
 /// True when the recipe text stored in the meta of a file or a table is the one of the unit-resolution profile (m/z axis in Da).
 pub fn is_unit_text(text: &str) -> bool {
     text.contains("axis: Da {")
+}
+
+/// The Da window of the alignment of a unit-resolution table, as minus Da, read from the recipe text stored in its meta (`align=FamAlignParams { ion:
+/// AlignParams { ppm: -0.35, ..`); `None` for a high-resolution table or a text that does not carry it.
+pub fn unit_window_text(text: &str) -> Option<f64> {
+    const KEY: &str = "align=FamAlignParams { ion: AlignParams { ppm: ";
+    let rest = &text[text.find(KEY)? + KEY.len()..];
+    let end = rest.find([',', ' '])?;
+    rest[..end].parse::<f64>().ok().filter(|v| *v < 0.0)
+}
+
+/// The polarity a table was detected in (`1` or `-1`), read from the recipe text stored in its meta; `None` when the detection took the file as it came.
+pub fn polarity_text(text: &str) -> Option<i8> {
+    if text.contains("polarity: Some(-1)") {
+        Some(-1)
+    } else if text.contains("polarity: Some(1)") {
+        Some(1)
+    } else {
+        None
+    }
 }

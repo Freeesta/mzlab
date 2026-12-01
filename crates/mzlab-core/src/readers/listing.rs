@@ -10,6 +10,9 @@ use crate::json::Out;
 pub struct Summary {
     /// `ms`, `ms2`, `sim`, `mrm`, `dad`, in that order.
     pub kinds: Vec<&'static str>,
+    /// The scan types the sample's experiments acquire as readable labels (`Full scan`, `SIM`, `MRM`, `Product ion`, ..., `DAD`), each once, in the order of the
+    /// experiments; the text the chooser and `sample list` show.
+    pub types: Vec<&'static str>,
     /// `+`, `-` or `both`.
     pub polarity: Option<&'static str>,
     /// First and last retention time (minutes).
@@ -41,7 +44,7 @@ pub fn samples_json(l: &mut dyn Reader) -> String {
     write(l, false)
 }
 
-/// The superset `samples_list/1`: `samples_json` plus `schema`, `bytes`, `scan` and, per sample, `kinds`, `polarity`, `rt`, `tic`, `method`, `missing`.
+/// The superset `samples_list/1`: `samples_json` plus `schema`, `bytes`, `scan` and, per sample, `kinds`, `types`, `polarity`, `rt`, `tic`, `method`, `missing`.
 /// A reader that opened the dataset without reading its data file (`readers::open_listing`) lists from the index alone.
 pub fn list_samples(l: &mut dyn Reader) -> String {
     write(l, true)
@@ -67,6 +70,45 @@ fn head(o: &mut Out, l: &dyn Reader, rich: bool, facts: &Listing) {
     }
 }
 
+/// Why sample `i` has nothing to show (`refused`, `inferred`, `empty`), or `None`. `(found, n)`: the samples the index lists and all of them; `sum` its summary.
+fn why_of(
+    l: &mut dyn Reader,
+    i: usize,
+    (found, n): (usize, usize),
+    sum: &Summary,
+) -> Option<&'static str> {
+    let refused = l.refused(i).is_some();
+    // a reader that listed without reading its data file says it itself: its chromatograms would be read from that file
+    let none = !refused
+        && l.samples()[i].scansioni == 0
+        && sum
+            .empty
+            .unwrap_or_else(|| l.chromatograms(i).is_ok_and(|v| v.is_empty()));
+    [
+        (refused, "refused"),
+        (i + found >= n && found > 0, "inferred"),
+        (none, "empty"),
+    ]
+    .into_iter()
+    .find(|w| w.0)
+    .map(|w| w.1)
+}
+
+/// The ids of the samples that acquired nothing (`why` = `empty` of `list_samples`): the ones a chooser never ticks. Read from the same listing as the page's.
+pub fn empty_ids(l: &mut dyn Reader) -> Vec<u32> {
+    let (found, _) = l.unindexed();
+    let n = l.samples().len();
+    let facts = l.listing();
+    let mut ids = Vec::new();
+    for i in 0..n {
+        let sum = facts.samples.get(i).cloned().unwrap_or_default();
+        if why_of(l, i, (found, n), &sum) == Some("empty") {
+            ids.push(l.samples()[i].id);
+        }
+    }
+    ids
+}
+
 /// JSON `{"format", "samples": [{"id", "name", "scans", "size"?, "why"?, "refused"?}], "unindexed"?: {"recovered", "skipped"}}`. `why` is `refused`
 /// (with the error as `refused`), `inferred` (rebuilt from sections the index does not list: the last `recovered` samples) or `empty` (no scans, no chromatograms).
 fn write(l: &mut dyn Reader, rich: bool) -> String {
@@ -89,19 +131,7 @@ fn write(l: &mut dyn Reader, rich: bool) -> String {
         } else {
             facts.samples.get(i).cloned().unwrap_or_default()
         };
-        // a reader that listed without reading its data file says it itself: its chromatograms would be read from that file
-        let none = refused.is_none()
-            && l.samples()[i].scansioni == 0
-            && sum
-                .empty
-                .unwrap_or_else(|| l.chromatograms(i).is_ok_and(|v| v.is_empty()));
-        let why = [
-            (refused.is_some(), "refused"),
-            (i + found >= n && found > 0, "inferred"),
-            (none, "empty"),
-        ]
-        .into_iter()
-        .find(|w| w.0);
+        let why = why_of(l, i, (found, n), &sum);
         let s = &l.samples()[i];
         o.raw(if i > 0 { ",{\"id\":" } else { "{\"id\":" })
             .int(i64::from(s.id))
@@ -115,7 +145,7 @@ fn write(l: &mut dyn Reader, rich: bool) -> String {
         if rich {
             summary_json(&mut o, &sum);
         }
-        if let Some((_, w)) = why {
+        if let Some(w) = why {
             o.raw(",\"why\":").str(w);
         }
         if let Some(e) = refused {
@@ -136,11 +166,18 @@ fn write(l: &mut dyn Reader, rich: bool) -> String {
     o.0
 }
 
-/// `kinds`, `polarity`, `rt`, `tic`, `method` and `missing` of a sample, each only when known (`missing` only when above 0).
+/// `kinds`, `types`, `polarity`, `rt`, `tic`, `method` and `missing` of a sample, each only when known (`missing` only when above 0).
 fn summary_json(o: &mut Out, s: &Summary) {
     if !s.kinds.is_empty() {
         o.raw(",\"kinds\":[");
         for (i, k) in s.kinds.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).str(k);
+        }
+        o.raw("]");
+    }
+    if !s.types.is_empty() {
+        o.raw(",\"types\":[");
+        for (i, k) in s.types.iter().enumerate() {
             o.raw(if i > 0 { "," } else { "" }).str(k);
         }
         o.raw("]");

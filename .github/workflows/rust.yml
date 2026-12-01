@@ -41,20 +41,12 @@ jobs:
           if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$' || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '^(crates/|vendor/|Cargo\.|rust-toolchain\.toml|\.cargo/|\.github/workflows/rust\.yml|deny\.toml|tools/controlla_rust\.py|tools/ci_binari_test\.py|tools/ci_cargo_mtime\.py|tools/ci_cache_fresca\.py|tools/clippy_base\.json|tools/feat_mirato\.py|tests/test_feat_wasm\.py|tests/feat_wasm_node\.js|tests/test_guardie_memoria\.py)'; then
-            echo "rust=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "rust=false" >> "$GITHUB_OUTPUT"
-          fi
-          # rust-core covers crates with no other project dependency: it runs only when one of them, the toolchain, the lockfile or the golden data changed
-          if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '^(crates/mzlab-(core|lettori|lib|mol|target)/|Cargo\.|rust-toolchain\.toml|vendor/|\.cargo/|tests/golden/|tools/ci_binari_test\.py|tools/ci_cargo_mtime\.py|\.github/workflows/rust\.yml)'; then
-            echo "core=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "core=false" >> "$GITHUB_OUTPUT"
-          fi
+          # rust and core come from tools/ci_inputs.py: the crates and toolchain files, plus every file the crates embed (include_str!) or name in a path literal (tests/golden, tests/dati, tests/data, mzlab/web/lang, docs/schemi ...);
+          # core is the same for the crates rust-core tests. A failure of the tool sets both to true.
+          python3 tools/ci_inputs.py rust "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
           # rust-misc-a tests Attributio, chem, llm: it runs only when one of those crates, or a crate they depend on, changed (tools/ci_crates_toccati.py; the stable toolchain
           # of the runner is enough for `cargo metadata`, the pinned one is not installed here). Any doubt (script failure, workflow or test-runner change) runs it.
-          if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '^(\.github/workflows/rust\.yml|tools/ci_binari_test\.py|tools/ci_crates_toccati\.py)$'; then
+          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '^(\.github/workflows/rust\.yml|tools/ci_binari_test\.py|tools/ci_crates_toccati\.py|tools/ci_inputs\.py|tools/ci_pytest_aree\.py)$'; then
             echo "misca=true" >> "$GITHUB_OUTPUT"
           else
             aff=$(RUSTUP_TOOLCHAIN=stable python3 tools/ci_crates_toccati.py "$BASE" "$GITHUB_SHA") || aff=ALL
@@ -62,7 +54,7 @@ jobs:
             if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(attributio-wasm|chem|chem-wasm|llm|llm-wasm) '; then echo "misca=true" >> "$GITHUB_OUTPUT"; else echo "misca=false" >> "$GITHUB_OUTPUT"; fi
           fi
           # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, deny.toml, vendor/ or this workflow changed
-          if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
+          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
             echo "deny=true" >> "$GITHUB_OUTPUT"
           else
             echo "deny=false" >> "$GITHUB_OUTPUT"
@@ -166,10 +158,10 @@ jobs:
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-feat-wasm --no-default-features --features detect
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-feat-wasm --no-default-features --features proofs
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-feat-table-wasm
-          cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-flowcal-wasm
+          cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-flowcal-wasm -p mzlab-flowkin-wasm -p mzlab-parent-wasm
       - name: No native dependencies in the WASM graph
         run: |
-          for p in mzlab-wasm mzlab-lib mzlab-lib-wasm mzlab-feat mzlab-feat-wasm mzlab-feat-table-wasm mzlab-flowcal-wasm mzlab-feat-grafo-wasm; do
+          for p in mzlab-wasm mzlab-lib mzlab-lib-wasm mzlab-feat mzlab-feat-wasm mzlab-feat-table-wasm mzlab-flowcal-wasm mzlab-flowkin-wasm mzlab-parent-wasm mzlab-feat-grafo-wasm; do
             tree=$(cargo tree --locked -e no-dev --target wasm32-unknown-unknown -p $p)
             if echo "$tree" | grep -E '(^|[^A-Za-z0-9_-])(memmap2|zstd-sys|libz-sys|cc) v'; then
               echo "::error::forbidden dependency in the WASM graph of $p"; exit 1
@@ -594,7 +586,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
+      - uses: EmbarkStudios/cargo-deny-action@81891abc19297b21343b15ef67dc61e4aea74fda # v2.1.4
         with:
           command: check licenses sources
 

@@ -1,0 +1,41 @@
+//! `feat/table` `row`, `slots`, `row_traces` and `row_traces_set`: the `row/2`, the `feature-slots/1` and the traces of the held table, the bytes of the site (`table_row`,
+//! `table_slots`, `table_row_traces`, `table_row_traces_set`) and of the CLI.
+
+use mzlab_core::error::Result;
+use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_ops::run::table::core as t;
+use serde_json::Value;
+
+/// `kind` is `row` or `slots`; `p` carries `samples`, `id` and, for `slots`, the `output` name of the table.
+pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> Result<String> {
+    let samples = p["samples"].as_str().unwrap_or("");
+    let id = p["id"].as_u64().unwrap_or(0) as u32;
+    if kind == "slots" {
+        t::slots_json(at, size, samples, id, p["output"].as_str().unwrap_or(""))
+    } else {
+        t::row_json(at, size, samples, id)
+    }
+}
+
+/// `kind` is `row_traces` (`id`) or `row_traces_set` (`ids`, empty = every row); `p` carries `samples` and `ppm`; `open(k)` gives the index of file `k`.
+pub(crate) fn traces<R: ReadAt, I: ReadAt>(
+    kind: &str,
+    at: &mut R,
+    size: u64,
+    p: &Value,
+    open: impl FnMut(usize) -> Result<Index<I>>,
+) -> Result<String> {
+    let samples = p["samples"].as_str().unwrap_or("");
+    let ppm = p["ppm"].as_f64().unwrap_or(0.0);
+    if kind == "row_traces" {
+        let id = p["id"].as_u64().unwrap_or(0) as u32;
+        return t::row_traces_json(at, size, samples, id, ppm, open);
+    }
+    let ids: Vec<u32> = p["ids"].as_array().map_or(Vec::new(), |a| {
+        a.iter()
+            .filter_map(|v| v.as_u64())
+            .map(|v| v as u32)
+            .collect()
+    });
+    t::row_traces_set_text(at, size, samples, &ids, ppm, open)
+}

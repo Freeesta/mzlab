@@ -49,6 +49,7 @@ fn hyp(mz: f64, formula: &str) -> Hypothesis {
         dir: Dir::Free,
         rt_ref: None,
         alternatives: Vec::new(),
+        provenance: String::new(),
     }
 }
 
@@ -60,6 +61,8 @@ fn registry(formula: &str) -> Registry {
         rules_version: 1,
         polarity: 1,
         suspects_cut: 0,
+        filter: None,
+        generations: None,
     }
 }
 

@@ -60,13 +60,14 @@ fn search_hits(v: &Value) -> String {
         .map_or(8, |x| x as usize);
     let ppm = v.get("ppm").and_then(|x| x.f64()).unwrap_or(10.0);
     let wide = v.get("wide").is_some_and(|x| x.bool() == Some(true));
+    let levels = v.get("levels").is_some_and(|x| x.bool() == Some(true));
     con(|a| {
         let hits = if wide {
             search_wide(&a.all, q, limit, ppm)
         } else {
             search(&a.all, q, limit, ppm)
         };
-        hits_json(&a.all, &hits)
+        hits_json(&a.all, &hits, levels)
     })
 }
 
@@ -78,6 +79,18 @@ fn one(v: &Value) -> String {
             .find(|m| m.id == id)
             .map_or("null".to_string(), record_json)
     })
+}
+
+/// The m/z of `m` as `ad`. A neutral molecule takes the adduct from the table. A charged one (`charge` ≠ 0, `mass` is already the ion's) is detected as itself:
+/// it answers only the adducts its own record lists (`[M]+`, `[M]2+`) with `mass / |charge|`, and nothing for `[M+H]+` and the like (a cation has no proton to take).
+fn mz_of(m: &Molecule, ad: &str) -> Option<f64> {
+    if m.load == 0 {
+        return ion_mz(m.mass, ad);
+    }
+    m.adducts
+        .iter()
+        .any(|a| a == ad)
+        .then(|| m.mass / f64::from(m.load.abs()))
 }
 
 /// `{"catalog": "hrms"}` (the catalogue it comes from), `{"collection": name}` (a collection) or `{"molecules": document}` (records that are not in the archive,
@@ -113,7 +126,7 @@ fn list(v: &Value) -> std::result::Result<String, Vec<RowError>> {
             j.raw(",\"mass\":").num(m.mass).raw(",\"mz\":[");
             for (k, ad) in ads.iter().enumerate() {
                 j.raw(if k > 0 { "," } else { "" });
-                j.opt(ion_mz(m.mass, ad).map(|x| round(x, 6)));
+                j.opt(mz_of(m, ad).map(|x| round(x, 6)));
             }
             j.raw("]}");
         }
@@ -130,7 +143,7 @@ fn bad(op: &str) -> Error {
     Error::new("error.badMolecules").with("op", op)
 }
 
-/// `op` is `load` (`{"catalog": csv, "user": document}`, each optional: what is missing stays), `search` (`{"q","limit","ppm","wide"}`), `ion` (`{"q","adduct"}`), `adducts` (the names of the adduct table), `get` (`{"id"}`), `list` (`{"collection","adducts"}`),
+/// `op` is `load` (`{"catalog": csv, "user": document}`, each optional: what is missing stays), `search` (`{"q","limit","ppm","wide","levels"}`), `ion` (`{"q","adduct"}`), `adducts` (the names of the adduct table), `get` (`{"id"}`), `list` (`{"collection","adducts"}`),
 /// `from_csv` (`{"csv","file","level","collection"}` to a document), `validate` (`{"csv"}`), or, on a `molecules/1` document, `to_csv`, `to_json`, `digest`.
 pub fn route(op: &str, input: &str) -> Result<String> {
     let v = || parse(input.as_bytes()).map_err(|_| bad(op));

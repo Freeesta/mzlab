@@ -112,21 +112,23 @@ const LIB = (() => {
   // the action of the spectrum menu (registry actions/1): «What is it?» (high resolution) or «Search the libraries» of an MS2 spectrum
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2,
     name: (/** @type {Bag} */ c) => I18N.t(isHr(c.p) ? "ctx.libWhat" : "ctx.libSearch"), run: (/** @type {Bag} */ c) => isHr(c.p) ? whatIs(c.p) : searchFrom(c.p) });
+  // two MS2 spectra of unit-resolution data against each other (`spectrum compare`): the card of spettro-confronto.js, loaded on first use
+  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.compare", group: "lib", order: 2, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2 && !isHr(c.p),
+    name: () => I18N.t("ctx.spec.compare"), run: async (/** @type {Bag} */ c) => { await loadScript("m:spettro-confronto.js"); /** @type {Bag} */ (window).SPCMP.open(c.p); } });
   // the chromatogram menu: the MS2 spectra of a high-resolution file against the libraries
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.identAll", group: "lib", views: ["chrom"], name: () => I18N.t("ctx.chrom.identAll"),
     visible: (/** @type {Bag} */ c) => !!window.HR && HR.isHr(E.files[c.k], 2) && E.files.some((/** @type {Bag} */ x) => x.file.split("#")[0] === E.files[c.k].file.split("#")[0] && x.kind === ESP.ms2), run: (/** @type {Bag} */ c) => identifyAll(c.k) });
-  // «MS2 at this RT…» on a total trace of a DDA file: the MS2 scan nearest in time goes to the MS2 panel (hidden when the file has no MS2)
+  // «MS2 at RT…» on a total trace of a DDA file: the MS2 scan nearest in time goes to the MS2 panel (hidden when the file has no MS2)
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.ms2AtRt", group: "extract", order: 2, views: ["chrom"], rows: (/** @type {Bag} */ c) => {
     const f = E.files[c.k]; if (!f || !f.dda || !window.DDA || !DDA.ms2Item(f) || c.x == null) return [];
     return [{ name: I18N.t("ctx.chrom.ms2AtRt"), tip: I18N.t("ctx.chrom.ms2AtRt.tip"), run: async () => {
       DDA.ensure(c.p); const s1 = E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.p.id && q.el), s2 = s1 && E.panels.find((/** @type {Bag} */ q) => q.id === s1.duo && q.el); if (!s2) return;
       const D = await DDA.get(f.k), i = DDA.nearest(D.rt, c.x); if (i < 0) return;
-      await DDA.selectMs2(s2, D.sid[i]); s2.el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      await DDA.selectMs2(s2, D.sid[i]); s2.el.scrollIntoView({ block: "nearest", behavior: FRAME.behavior() });
     } }];
   } });
-  let urlJs = false; try { urlJs = new URLSearchParams(location.search).get("libjs") === "1"; } catch (e) { /* no location */ }
-  // for the tests: which engine answers, and a way to kill it (the flag `?libjs=1` is known before the body)
-  const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); }, get fallback() { return core ? core.engine.fallback : urlJs; } };
+  // for the tests: the state of the engine, and a way to kill it
+  const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
   return { open: fwd("open"), addFiles: fwd("addFiles"), queryOf, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();

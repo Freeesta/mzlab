@@ -1,0 +1,101 @@
+"""`table.kinetic_class@1` in the `flowkinclass` .wasm (mzlab-feat-wasm, feature `flow_kinclass`, through Node: `flow_kinetic_class`, the function the browser calls) gives the same bytes as
+the native step of a `flow run` (the step has no command of its own: `mzlab-cli flow run` is its CLI route) on the same `.mzfeat` of the synthetic unit-resolution files of `tools/lr_synthetic.py`,
+with a samples file that gives T0, blank and one treated series. The classes themselves are tested in `crates/mzlab-feat/tests/kinetic_class.rs`. Skipped on a machine without cargo, wasm-bindgen, node
+or numpy; in CI (GITHUB_ACTIONS) a missing tool FAILS `test_the_tools_are_there_in_ci` and numpy is required, so the wasm leg never goes quiet."""
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+from cargo_util import CommandError, build, cli, run, wasm_module
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
+CI = bool(os.environ.get("GITHUB_ACTIONS"))
+# skipped on a machine without the tools, but never silently in CI: there it must run
+pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+
+NAMES = ["LR_bench-noise-s1.mzML", "LR_bench-blank-s1.mzML", "LR_bench-s1.mzML"]
+NODE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
+const [dir, params, name, table, samples] = process.argv.slice(1);
+try { process.stdout.write(w.flow_kinetic_class(params, name, fs.readFileSync(table), samples ? fs.readFileSync(samples) : new Uint8Array(0))); }
+catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
+
+
+def test_the_tools_are_there_in_ci():
+    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
+
+
+@pytest.fixture(scope="module")
+def work(tmp_path_factory):
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        if CI:
+            pytest.fail("numpy must be installed in CI: tools/lr_synthetic.py needs it")
+        pytest.skip("numpy not available")
+    d = tmp_path_factory.mktemp("kinclass")
+    import lr_synthetic
+    lr_synthetic.make(d, 1)
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_kinclass")))
+    build("-p", "mzlab-cli")
+    names = [str(d / n) for n in NAMES]
+    out = cli("sample", "table", *names).stdout
+    doc = json.loads(out[out.index("{"):])
+    # the first file is T0, the last one a treated series with a time, the middle one is the blank the CLI found
+    doc["samples"][0].update(kind="t0", time_min=0.0)
+    doc["samples"][2].update(series="A", time_min=10.0)
+    (d / "samples.json").write_text(json.dumps(doc), encoding="utf-8")
+    # a samples file that lists no sample: nothing is treated (the file names alone carry a time here, so no samples file at all would not refuse)
+    (d / "none.json").write_text(json.dumps({**doc, "samples": []}), encoding="utf-8")
+    plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}],
+            "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n for n in NAMES]}},
+                      {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
+                      {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
+                      {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
+                      {"id": "kc", "step": "table.kinetic_class@1", "in": {"table": "gap.table", "samples": "file:samples.json"}}]}
+    (d / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(d / "plan.json"), "--in", str(d), "--out", str(d / "run"))
+    return d
+
+
+def wasm(work, table, samples=None, params=None):
+    args = ["node", "-e", NODE, str(work / "pkg"), json.dumps(params or {}), table.name, str(table), str(samples) if samples else ""]
+    return run(*args).stdout
+
+
+def test_the_step_of_the_flow_and_the_wasm_write_the_same_bytes(work):
+    got = wasm(work, work / "run" / "gap.mzfeat", work / "samples.json")
+    assert not got.startswith("ERROR"), got
+    assert (work / "run" / "kc.json").read_text(encoding="utf-8") == got
+    doc = json.loads(got)
+    assert doc["schema"] == "kinetic-class/1" and doc["rows"] and {r["class"] for r in doc["rows"]} <= {"bell", "rising", "decreasing", "background"}
+    # the defaults are printed, as a user or an agent must see them
+    assert doc["params"]["factor"] == 3.0 and any(c["key"] == "factor" for c in doc["choices"])
+
+
+def test_a_given_threshold_gives_the_same_bytes_in_the_flow_and_the_wasm(work):
+    plan = json.loads((work / "plan.json").read_text(encoding="utf-8"))
+    plan["steps"][-1]["params"] = {"factor": 1.5}
+    (work / "plan_factor.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(work / "plan_factor.json"), "--in", str(work), "--out", str(work / "run_factor"))
+    got = wasm(work, work / "run" / "gap.mzfeat", work / "samples.json", {"factor": 1.5})
+    assert (work / "run_factor" / "kc.json").read_text(encoding="utf-8") == got
+    assert json.loads(got)["params"]["factor"] == 1.5
+
+
+def test_the_same_error_key_in_the_wasm_and_the_flow(work):
+    # a samples file that lists no sample: no treated column, the same key on both sides
+    got = wasm(work, work / "run" / "gap.mzfeat", work / "none.json")
+    assert got.startswith("ERROR") and "err.kinclass.noTreated" in got, got
+    plan = {"format": "mzflow/2", "inputs": [{"name": "gap.mzfeat", "type": "table"}, {"name": "none.json", "type": "samples"}],
+            "steps": [{"id": "kc", "step": "table.kinetic_class@1", "in": {"table": "file:gap.mzfeat", "samples": "file:none.json"}}]}
+    (work / "bad_plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    shutil.copy(work / "none.json", work / "run" / "none.json")   # the plan reads its inputs from one folder
+    with pytest.raises(CommandError) as e:
+        cli("flow", "run", str(work / "bad_plan.json"), "--in", str(work / "run"), "--out", str(work / "bad_run"))
+    assert "err.kinclass.noTreated" in e.value.stdout + e.value.stderr, (e.value.stdout, e.value.stderr)

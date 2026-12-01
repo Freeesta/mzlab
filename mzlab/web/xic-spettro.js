@@ -66,28 +66,16 @@
   /** @param {any} p */
   /** tooltip of the XIC button: the infusion note, «XIC of N files» in overlay, else the how-to @param {any} p @param {boolean} off */
   const tipOf = (p, off) => { const n = window.SPECBAR ? SPECBAR.nFiles(p) : 1; return off ? T("xicbtn.infusion") : n > 1 ? T("xicbtn.n", { n }) : T("xicbtn.title"); };
+  /** what the buttons xicb / xicl show: visible, off (infusion), pressed, tip, ion @param {any} p */
+  function ui(p) {
+    const s = st(p), vis = !p.uv && !ms2(p), off = vis && infusion(p);
+    return { vis, off, pend: vis && s.pend, tip: tipOf(p, off), ion: vis && s.sel ? ionText(p, s.sel) : null };
+  }
+  /** the state that depends on the file (an MS2 spectrum has no XIC of its own, an infusion none either) is cleared, then the bar draws it @param {any} p */
   function refresh(p) {
-    const s = st(p), b = p.el.querySelector('[data-a="xicb"]'), l = p.el.querySelector('[data-a="xicl"]'), pv = /** @type {HTMLButtonElement | null} */ (p.el.querySelector('[data-a="xicp"]'));
-    if (p.uv) { for (const x of [b, l, pv]) if (x) x.hidden = true; return; }          // a UV spectrum has no ion to extract
-    if (ms2(p)) { for (const x of [b, l]) if (x) x.hidden = true; s.pend = false; s.sel = null; return; }   // an MS2 spectrum has no XIC of its own
-    if (b) b.hidden = false;
-    const off = infusion(p);
-    if (off && (s.pend || s.sel)) { s.pend = false; s.sel = null; }
-    if (b) {
-      b.classList.toggle("on", s.pend); b.setAttribute("aria-pressed", String(s.pend));
-      const bt = /** @type {HTMLButtonElement} */ (b), tip = tipOf(p, off);
-      if (bt.disabled !== off) bt.disabled = off;
-      if (bt.title !== tip) bt.title = tip;
-    }
-    if (pv) {
-      const ok = lens.ok(p), on = !!UIP.xicLens && ok;
-      pv.classList.toggle("on", on); pv.setAttribute("aria-pressed", String(on));
-      if (pv.hidden === ok) pv.hidden = !ok;
-    }
-    if (l) {
-      l.hidden = !s.sel;
-      if (s.sel) { const t = ionText(p, s.sel); l.textContent = t; l.setAttribute("aria-label", T("xicbtn.ion.aria", { ion: t })); }
-    }
+    const s = st(p);
+    if (!p.uv && (ms2(p) || (infusion(p) && (s.pend || s.sel)))) { s.pend = false; s.sel = null; }
+    AZIONI.refresh({ view: "spec", p });                    // the XIC button, the arrow with the ion and the lens switch (xicp)
   }
   /** @param {any} p @param {string} msg */
   function say(p, msg) {
@@ -155,8 +143,8 @@
   /** called after every drawing of the spectrum @param {any} p */
   function sync(p) {
     if (window.XICLENS) XICLENS.sync(p);
-    { const xh = /** @type {HTMLElement | null} */ (p.el.querySelector('[data-a="xicb"]')); if (xh && !p.uv && xh.hidden !== ms2(p)) refresh(p); }   // the button follows the level shown
-    const s = ST.get(p), xb = /** @type {HTMLButtonElement | null} */ (p.el.querySelector('[data-a="xicb"]')); if (s && (infusion(p) !== xb?.disabled || (xb && xb.title !== tipOf(p, infusion(p))) || (p.el.querySelector('[data-a="xicp"]')?.getAttribute("aria-pressed") === "true") !== (!!UIP.xicLens && lens.ok(p)))) refresh(p);
+    refresh(p);   // the buttons follow the level, the infusion and the lens switch
+    const s = ST.get(p);
     if (!s || !live(p)) return;
     FRAME.cancel(s.raf); s.raf = FRAME.next(() => follow(p));
   }
@@ -206,7 +194,7 @@
   function closePop(p) {
     const s = st(p); if (!s.pop) return;
     s.pop.remove(); s.pop = null;
-    const l = p.el.querySelector('[data-a="xicl"]'); if (l) { l.setAttribute("aria-expanded", "false"); /** @type {HTMLElement} */ (l).focus({ preventScroll: true }); }
+    AZIONI.expanded(p, "xicl", false); AZIONI.btn(p, "xicl")?.focus({ preventScroll: true });   // the bar's arrow takes the focus back
   }
   /** the ion and its tolerance as two fields; Enter extracts (Shift+Enter: as one more trace), Esc closes @param {any} p */
   function openPop(p) {
@@ -226,9 +214,9 @@
     msg.className = "xb-err"; msg.setAttribute("role", "alert"); row.className = "xb-row";
     row.append(btn("go", T("xicbtn.pop.go")), btn("no", T("xicbtn.pop.close")));
     pop.append(field("mz", num(sel.m), T("xicbtn.pop.mz")), field("tol", num(sel.tol != null ? sel.tol : d.v), T("xicbtn.pop.tol", { unit })), msg, row);
-    const lb = /** @type {HTMLElement} */ (p.el.querySelector('[data-a="xicl"]')), pr = p.el.getBoundingClientRect(), br = lb.getBoundingClientRect();
-    p.el.appendChild(pop); s.pop = pop; lb.setAttribute("aria-expanded", "true");
-    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px";
+    const pr = p.el.getBoundingClientRect(), hd = p.el.querySelector(".hd"), br = (AZIONI.btn(p, "xicl") || hd || p.el).getBoundingClientRect(), hb = hd?.getBoundingClientRect().bottom || br.bottom;
+    p.el.appendChild(pop); s.pop = pop; AZIONI.expanded(p, "xicl", true);
+    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = Math.max(br.bottom, hb) - pr.top + 4 + "px";   // under the panel header, also when the opener is the bar's button
     const fm = /** @type {HTMLInputElement} */ (pop.querySelector('[data-f="mz"]')), ft = /** @type {HTMLInputElement} */ (pop.querySelector('[data-f="tol"]')), err = /** @type {HTMLElement} */ (pop.querySelector(".xb-err"));
     /** @param {boolean} add */
     const apply = add => {
@@ -247,24 +235,8 @@
   }
 
   // ---------------------------------------------------------------- hooks used by the classic scripts
-  /** the toolbar of one spectrum panel @param {any} p */
-  function wire(p) {
-    const b = /** @type {HTMLElement | null} */ (p.el.querySelector('[data-a="xicb"]')), l = /** @type {HTMLElement | null} */ (p.el.querySelector('[data-a="xicl"]'));
-    if (!b || !l || /** @type {any} */ (b)._xb) return;
-    if (p.uv) { b.hidden = true; return; }
-    /** @type {any} */ (b)._xb = true;
-    b.onclick = e => press(p, e.shiftKey);
-    // Space on the button presses it: the walk over the scans (scroll.js) must not take it
-    for (const t of ["keydown", "keyup"]) b.addEventListener(t, e => { if (/** @type {KeyboardEvent} */ (e).key === " ") e.stopPropagation(); });
-    l.onclick = () => openPop(p);
-    const pv = document.createElement("button");           // the lens switch is built here (pannelli.js is at its start-up size cap)
-    pv.className = "bt xbp"; pv.dataset.a = "xicp"; pv.title = T("xiclens.toggle"); pv.setAttribute("aria-label", T("xiclens.toggle"));
-    pv.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/></svg>';
-    pv.onclick = () => setLens(!UIP.xicLens);
-    const mb = p.el.querySelector('.tbs [data-a="more"]'), g = document.createElement("span");       // its own group, the rightmost: the first one the header moves into the «⋯» menu when it is tight (fitHd)
-    g.className = "tbg"; g.append(pv); if (mb) mb.before(g); else b.after(pv);
-    refresh(p);
-  }
+  /** the first state of a spectrum panel; the clicks and the Space key of the buttons are the actions xicb / xicl (azioni-barra.js) @param {any} p */
+  function wire(p) { refresh(p); }
   /** the lens preference from the button of any spectrum panel (the Settings switch is the other place) @param {boolean} on */
   function setLens(on) {
     UIP.xicLens = on; uipSave();
@@ -333,6 +305,6 @@
     } catch (e) { /* draw() asks again */ }
   }
 
-  /** @type {any} */ (window).XICBTN = { wire, prefetch, setLens, lens, click, target, lensArgs, commit, mark, sync, chosen: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.sel ? s.sel.m : null; }, pending: (/** @type {any} */ p) => { const s = ST.get(p); return !!(s && s.pend); } };
+  /** @type {any} */ (window).XICBTN = { ui, wire, press, openPop, prefetch, setLens, lens, click, target, lensArgs, commit, mark, sync, chosen: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.sel ? s.sel.m : null; }, pending: (/** @type {any} */ p) => { const s = ST.get(p); return !!(s && s.pend); } };
   E.panels.forEach((/** @type {any} */ p) => { if (p.type === "spec" && p.el) wire(p); });
 })();

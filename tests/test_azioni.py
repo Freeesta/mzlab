@@ -15,6 +15,14 @@ def run(code):
     return json.loads(subprocess.run(["node", "-e", js], check=True, capture_output=True, encoding="utf-8").stdout)
 
 
+def run_panel_menu(code):
+    """Like run(), with the lazy panel-menu.js loaded on top (scope, the panel block with keys, the 12-row cap)."""
+    js = (f"const fs=require('fs');const AZIONI=new Function(fs.readFileSync({str(WEB / 'azioni.js')!r},'utf8')+';return AZIONI;')();"
+          "global.window=global;global.AZIONI=AZIONI;global.I18N={t:k=>k};global.AZIONI_ICONE={POR_ID:{},svg:n=>'<'+n+'>'};"
+          f"new Function(fs.readFileSync({str(WEB / 'panel-menu.js')!r},'utf8'))();{code}")
+    return json.loads(subprocess.run(["node", "-e", js], check=True, capture_output=True, encoding="utf-8").stdout)
+
+
 def test_menu_order_separators_and_grey_entries():
     r = run("""const log=[];
       const reg=(id,group,o)=>AZIONI.register({id,group,views:['v'],name:()=>id,run:()=>log.push(id),...o});
@@ -52,6 +60,44 @@ def test_rows_of_one_action_and_order_inside_a_group():
       const m=AZIONI.forContext({view:'v',xs:[1,2]});
       console.log(JSON.stringify(m.map(i=>i==='-'?'-':[i.id,i.label,i.dim])))""")
     assert r == [["n", "n1", False], ["n", "n2", True], ["a", "a", False], ["b", "b", False], "-", ["h", "h", False]]
+
+
+def test_menu_point_actions_then_panel_actions_with_their_key():
+    """Study §3.7: what is under the pointer first, a separator, then the panel commands (the menu ones before the ones that come from the bar), each with its key."""
+    r = run_panel_menu("""const reg=(id,group,o)=>AZIONI.register({id,group,views:['v'],name:()=>id,run:()=>0,...o});
+      reg('bar','tools',{scope:'panel',barra:true,menu:true});
+      reg('fs','view',{scope:'panel',shortcut:{key:'f',where:'chart',label:'x'}});
+      reg('help','help');reg('pt','extract',{shortcut:{key:'x',where:'chart',label:'x'}});reg('rz','reset',{scope:'panel'});
+      reg('hid','tools',{scope:'panel',barra:true,menu:false});
+      const m=AZIONI.forContext({view:'v'});
+      console.log(JSON.stringify({m:m.map(i=>i==='-'?'-':[i.id,i.key||null]),scopes:AZIONI.actions.map(a=>[a.id,a.scope]),bar:AZIONI.list({view:'v'},'barra').map(a=>a.id)}))""")
+    assert r["m"] == [["pt", "X"], "-", ["help", None], "-", ["rz", None], "-", ["fs", "F"], "-", ["bar", None]]
+    assert dict(r["scopes"]) == {"bar": "panel", "fs": "panel", "help": "point", "pt": "point", "rz": "panel", "hid": "panel"}
+    assert r["bar"] == ["bar", "hid"], "the bar still lists its actions: the same entries, two views"
+
+
+def test_unknown_scope_is_refused():
+    r = run_panel_menu("let e=null;try{AZIONI.register({id:'a',group:'help',scope:'row',views:[],name:()=>'',run:()=>0})}catch(x){e=x.message}console.log(JSON.stringify(e))")
+    assert r and r.startswith("AZIONI:")
+
+
+def test_menu_never_has_more_than_12_rows_the_tail_goes_in_one_submenu():
+    r = run_panel_menu("""const reg=(id,group,o)=>AZIONI.register({id,group,views:['v'],name:()=>id,run:()=>log.push(id),...o});
+      const log=[];
+      for(let i=0;i<8;i++)reg('p'+i,'extract');
+      for(let i=0;i<9;i++)reg('q'+i,'view',{scope:'panel',shortcut:i==0?{key:'f',where:'chart',label:'x'}:undefined,checked:i==1?()=>true:undefined});
+      const top=a=>AZIONI.clean(AZIONI.forContext({view:'v'})).filter(i=>i!=='-');
+      const t=top(),more=t[t.length-1],sub=more.sub();
+      const small=(()=>{const x=AZIONI.clean([{id:'a',label:'a',fn:()=>0},'-',{id:'b',label:'b',fn:()=>0}]);return x.length})();
+      sub[1].run();
+      console.log(JSON.stringify({n:t.length,ids:t.map(i=>i.id),sub:sub.map(r=>[r.name,r.key||null,r.check]),log,small}))""")
+    assert r["n"] == 12 and r["ids"][-1] == "menu.more"
+    assert r["ids"][:8] == [f"p{i}" for i in range(8)] and r["ids"][8:11] == ["q0", "q1", "q2"]
+    assert r["sub"][0] == ["q3", None, None] and len(r["sub"]) == 6
+    assert r["log"] == ["q4"], "a row of the submenu runs its action"
+    assert r["small"] == 3, "a short menu is left alone"
+    r = run_panel_menu("""const x=[];for(let i=0;i<15;i++)x.push({id:'d'+i,label:'d'+i,fn:()=>0});console.log(AZIONI.clean(x).length)""")
+    assert r == 15, "a menu that does not come from the registry (the drawing) is never capped"
 
 
 def test_spectrum_actions_have_texts():
@@ -112,7 +158,7 @@ def test_every_id_of_the_icon_table_is_a_registered_action():
     ids = json.loads(subprocess.run(["node", "-e", f"const fs=require('fs');const I=new Function(fs.readFileSync({str(WEB / 'azioni-icone.js')!r},'utf8')+';return AZIONI_ICONE;')();console.log(JSON.stringify(Object.keys(I.POR_ID)))"],
                                     check=True, capture_output=True, encoding="utf-8").stdout)
     for i in ids:
-        assert f'"{i}"' in src or f'over("{i.split(".")[-1]}"' in src, f"{i}: no action with this id in mzlab/web"
+        assert f'"{i}"' in src or f'over("{i.split(".")[-1]}"' in src or (i.startswith("panel.") and f'["{i[6:]}", ' in src), f"{i}: no action with this id in mzlab/web"   # panel.* rows: azioni-barra.js ROWS
 
 
 def test_arrangement_actions_show_in_every_view_and_have_texts():
@@ -148,3 +194,96 @@ def test_downloads_of_a_view_come_from_the_registry_not_from_the_menu():
       reg('d1',{menu:false,download:true});reg('d2',{menu:false,download:true,available:c=>c.ok});reg('m');
       console.log(JSON.stringify({menu:AZIONI.forContext({view:'v',ok:true}).map(i=>i.id),dl:AZIONI.downloads({view:'v',ok:false}).map(i=>i.label),dl2:AZIONI.downloads({view:'v',ok:true}).map(i=>i.label)}))""")
     assert r == {"menu": ["m"], "dl": ["d1"], "dl2": ["d1", "d2"]}
+
+
+# the tool buttons of every kind (azioni-barra.js): all of them live in the shared panel bar; the header keeps expand, the overflow and close
+TOOLS = {
+    "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xwcl ticbg dl more max close",
+    "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
+    "mrm": "izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
+    "spec": "ddaw xicb xicl fit rul par rel lock dl xicp tabp more max close",
+    "map": "fit dl more max close",
+}
+# the actions drawn only by the shared panel bar (AZIONI.bar with groups): the zoom and gestures buttons of the map
+BAR_ONLY = {"map": "mapzin mapzout maphelp"}
+
+
+def bar(view, extra="", fn="bar"):
+    js = ("const fs=require('fs');const AZIONI=new Function(fs.readFileSync(%r,'utf8')+';return AZIONI;')();" % str(WEB / "azioni.js")
+          + "global.AZIONI=AZIONI;global.I18N={t:k=>k};global.EH=s=>s;for(const k of ['ZOOM','FIT','SYNC','RULER','UNLOCK','AUTO','MAN','DEL_INT','SMOOTH','DL','FS'])global['IC_'+k]='<svg/>';"
+          + "global.window=global;global.loadScript=()=>0;global.XICBTN={lens:{ok:p=>!p.nolens},ui:p=>({vis:!p.uv,off:false,pend:false,tip:'xic',ion:null})};global.UIP={xicLens:true};global.ms2Chrom=p=>!!p.ms2;global.intfOn=p=>!!p.intfOn;global.intfOpts=()=>'';global.specRel=p=>!!p.rel;global.ESP={mrm:p=>p.type==='mrm'};global.MAPPA={SV:s=>s,ICO:{plus:'+'},ad2:()=>({}),runCmd:()=>{}};for(const id of ['mapzin','mapzout','maphelp'])AZIONI.register({id,group:'zoom',ic:'plus',views:['map'],menu:false,name:()=>id,svg:()=>''});eval(fs.readFileSync(%r,'utf8')+';global.h=h;global.raw=raw;');" % str(WEB / "html-sicuro.js") + "" + "eval(fs.readFileSync(%r,'utf8'));" % str(WEB / "azioni-barra.js")
+          + "const host={innerHTML:'',querySelector:()=>null};const p={type:%r,tl:true,smooth:true,log:false,imode:null};" % view + extra
+          + "AZIONI.bar({view:%r,p},host%s);console.log(JSON.stringify({html:host.innerHTML,ids:AZIONI.list({view:%r,p},'barra').map(a=>a.id),runs:AZIONI.list({view:%r,p},'barra').filter(a=>typeof a.run==='function').map(a=>a.id)}));" % (view, "," + fn if fn != "bar" else "", view, view))
+    return json.loads(subprocess.run(["node", "-e", js], check=True, capture_output=True, encoding="utf-8").stdout)
+
+
+def shown(html):
+    """the ids of the buttons that are not hidden"""
+    return [m[0] for m in re.findall(r'data-a="(\w+)"((?:(?!>).)*)>', html) if " hidden" not in m[1]]
+
+
+def hidden(html):
+    return [m[0] for m in re.findall(r'data-a="(\w+)"((?:(?!>).)*)>', html) if " hidden" in m[1]]
+
+
+@pytest.mark.parametrize("view", sorted(TOOLS))
+def test_header_keeps_only_expand_overflow_and_close(view):
+    r = bar(view)
+    ids = re.findall(r'data-a="(\w+)"', r["html"]) + (["close"] if 'class="x"' in r["html"] else [])
+    assert ids == ["more", "max", "close"], "no hidden copy of a tool button in the header"
+    assert sorted(i[len("panel."):] for i in r["ids"]) == sorted(TOOLS[view].split() + BAR_ONLY.get(view, "").split())
+    assert all(i.startswith("panel.") for i in r["ids"])
+
+
+# the buttons the modules used to append by hand are registry actions too; the UV spectrum has the XWC split button instead of the XIC lens
+def test_buttons_of_the_modules_are_actions_with_a_run():
+    r = bar("spec", "p.uv=true;", fn=PB)
+    assert shown(r["html"]) == "xwc fit rul par rel lock tabp dl max".split(), "XWC in the XIC group, no XIC button, no lens switch"
+    assert {"panel.xwc", "panel.xwcs"} <= set(r["ids"]) and "panel.xicp" not in r["ids"]
+    for view in ("spec", "chrom"):
+        r = bar(view)
+        assert {i for i in r["ids"] if i != "panel.more"} <= set(r["runs"]), "every tool button has a run"
+    tag = lambda html, i: re.search(r'<button[^>]*data-a="%s"[^>]*>' % i, html).group(0)
+    spec = bar("spec", "p.nolens=true;", fn=PB)["html"]
+    assert "xicp" in hidden(spec) and "xicl" in hidden(spec) and "xwcl" in hidden(bar("chrom", fn=PB)["html"])
+    # the DDA buttons and the background removal are hidden until their module says the panel has them (AZIONI.refresh then shows them)
+    assert "ddaw" in hidden(spec) and "ms2tri" in hidden(bar("chrom", fn=PB)["html"]) and "ticbg" in hidden(bar("chrom", fn=PB)["html"])
+    shown_ = bar("spec", "p._dws=true;", fn=PB)["html"]
+    assert "ddaw" in shown(shown_) and 'aria-haspopup="listbox"' in tag(shown_, "ddaw")
+    tri = bar("chrom", "p._tri=true;p.ms2tri=true;", fn=PB)["html"]
+    assert 'aria-pressed="true"' in tag(tri, "ms2tri") and "ms2tri" in shown(tri)
+    assert 'aria-pressed="true"' in tag(bar("spec", fn=PB)["html"], "xicp") and "xicp" in shown(bar("spec", fn=PB)["html"])
+
+
+def test_button_state_comes_from_the_panel():
+    tag = lambda html, i: re.search(r'<button[^>]*data-a="%s"[^>]*>' % i, html).group(0)
+    r = bar("chrom", "p.ms2=true;p.log=true;p.tl=false;", fn=PB)
+    assert "log" in hidden(r["html"]) and "xic" in hidden(r["html"]), "an MS2 chromatogram has no log and no XIC"
+    assert 'aria-pressed="false"' in tag(r["html"], "tlink") and 'class="bt tgs on"' in tag(r["html"], "smooth")
+    r = bar("chrom", fn=PB)
+    assert "log" in shown(r["html"]) and 'aria-pressed="true"' in tag(r["html"], "tlink")
+    assert "intf" in hidden(r["html"]) and "iclr" in hidden(r["html"]), "the integration target and the clear button need integrations"
+    assert "intf" in shown(bar("chrom", "p.intfOn=true;", fn=PB)["html"])
+    assert 'aria-expanded="true"' in tag(bar("spec", "p._dws=true;p._xo={ddaw:true};", fn=PB)["html"], "ddaw"), "aria-expanded is read from p._xo"
+
+
+# the shared panel bar (AZIONI.bar with groups, as pbar.js passes them): bar-only rows are drawn, an unavailable action is hidden (not greyed), a group is drawn only when it has a button
+PB = "{of:a=>a.bid==='more'||a.nodata?'':a.bar==='o'||a.bar==='e'?'o':a.bar==='i'?'a':'v',groups:[['v','V'],['a','A'],['o','O']],wrap:(k,t,s)=>`<g ${k}>${s}</g>`}"
+
+
+def test_shared_bar_draws_groups_with_the_bar_only_buttons():
+    group = lambda html, g: re.search(r"<g %s>(.*?)</g>" % g, html, re.S)
+    ids = lambda html, g: re.findall(r'data-a="(\w+)"', group(html, g).group(1))
+    m = bar("map", fn=PB)["html"]
+    assert ids(m, "v") == ["fit", "mapzin", "mapzout", "maphelp"] and ids(m, "o") == ["dl", "max"] and not group(m, "a"), "the map zoom buttons go through the same renderer; no empty group"
+    assert 'data-a="close"' not in m and 'data-a="more"' not in m, "close and the overflow stay in the header"
+    c = bar("chrom", fn=PB)["html"]
+    assert ids(c, "a") == ["iauto", "iall", "iman", "idel", "intf", "iclr"] and ids(c, "o") == ["dl", "max"]
+
+
+def test_shared_bar_hides_what_is_unavailable():
+    tag = lambda html, i: re.search(r'<button[^>]*data-a="%s"[^>]*>' % i, html).group(0)
+    h = bar("chrom", "p.ms2=true;", fn=PB)["html"]
+    assert " hidden" in tag(h, "log") and "disabled" not in tag(h, "log")
+    h = bar("chrom", fn=PB)["html"]
+    assert " hidden" not in tag(h, "log")

@@ -61,9 +61,10 @@ fn find_screened<R: ReadAt>(
     // the table holds corrected m/z; the raw scans are read at m/z + the file's offset
     let fill = FillParams {
         mz_shift: r.screen.offsets.get(k),
+        floor: r.screen.fill_floor(k, r.fill.floor),
         ..r.fill
     };
-    if let Some(mut c) = centroids_of(index, r)? {
+    if let Some(mut c) = crate::lrscreen::centroids_of_file(index, r, k)? {
         return fill_find(&mut c.index, al, k, map, &r.detect, &fill);
     }
     fill_find(index, al, k, map, &r.detect, &fill)
@@ -402,6 +403,7 @@ pub(crate) fn finish<R: ReadAt>(
     if let Some((lo, hi)) = r.rt_range {
         table.retain_rt(lo, hi);
     }
+    let one_pol = crate::lrscreen_dedup::one_polarity(n, r, &mut open);
     let mut filled = 0;
     if let (true, Some(f)) = (r.fill_gaps, &r.peak_finder) {
         filled = peak_finder(&mut table, n, r, f, &mut open, prog)?;
@@ -409,7 +411,7 @@ pub(crate) fn finish<R: ReadAt>(
         #[cfg(not(target_family = "wasm"))]
         if let Some(po) = par_open {
             let filled = fill_threads(&mut table, n, map, r, po, prog)?;
-            crate::lrscreen_dedup::merge(&mut table, r);
+            crate::lrscreen_dedup::merge(&mut table, r, one_pol);
             table.sort_rows();
             return Ok((table, filled));
         }
@@ -423,7 +425,7 @@ pub(crate) fn finish<R: ReadAt>(
             prog.tick(1);
         }
     }
-    crate::lrscreen_dedup::merge(&mut table, r);
+    crate::lrscreen_dedup::merge(&mut table, r, one_pol);
     table.sort_rows();
     Ok((table, filled))
 }

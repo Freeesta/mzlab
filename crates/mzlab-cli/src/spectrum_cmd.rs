@@ -10,37 +10,26 @@ use mzlab_core::routes::Query;
 use crate::extract::{self, Parsed, Sample};
 use crate::Outcome;
 
+#[path = "spectrum_bins.rs"]
+mod bins;
+#[path = "spectrum_help.rs"]
+mod help;
+use help::GET_VALUES;
+pub use help::HELP_GET;
+#[path = "spectrum_compare.rs"]
+mod compare_cmd;
+#[path = "spectrum_level.rs"]
+mod level;
+#[path = "spectrum_list.rs"]
+mod list_cmd;
 #[path = "spectrum_minus.rs"]
 mod minus;
-
-pub const HELP_GET: &str = "mzlab-cli spectrum get: one mass spectrum as JSON (spectrum/1) or CSV (mz,intensity), the answer of the page's api/spectrum.
-
-usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--format json|csv] [--out PATH]
-
-  --rt MIN    the scan nearest to MIN (minutes) at the level; the evidence names it
-  --rt A,B    the mean spectrum of the scans between A and B (minutes)
-  --scan NO   the scan with that number (`spectrum list` prints it as scan_no); its level and precursor are used; no such scan: exit 5
-  --ms-level N the level (default 1, or the level of --scan)
-  --id CHANNEL only the scans of an ms:<key> or dd:<level> channel `file channels` lists
-  --sample ID the sample of a file with several (.wiff); default the first
-  --minus FILE a blank: its mean spectrum is subtracted (the engine's `/api/spectrum` with a background: lines where the difference is above zero,
-              factor 1, 5 ppm at high resolution; the evidence's `minus` says the window and the scan used); with --minus-sample and no FILE, the blank is
-              another sample of FILE
-  --minus-sample ID the sample of the blank (a file of several samples)
-  --minus-rt A,B the blank's window in minutes; default the window of --rt, or the blank's scan nearest to a single --rt or --scan
-  --format F  json (default) or csv with the header mz,intensity
-  --out PATH  write there instead of the standard output";
-
-pub const HELP_LIST: &str = "mzlab-cli spectrum list: the scans of a file as JSON (scanlist/1) or CSV, the answer of the page's api/scanlist.
-
-usage: mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]
-
-  --ms-level N one level; default every level, in time order
-  --id CHANNEL only the scans of an ms:<key> or dd:<level> channel
-  --sample ID the sample of a file with several (.wiff); default the first
-  --format F  json (default) or csv: scan_id,scan_no,ms_level,rt_min,tic,precursor_mz,base_peak_mz,base_peak_intensity
-  --out PATH  write there instead of the standard output";
-
+#[path = "spectrum_peak.rs"]
+mod peak;
+#[path = "spectrum_sum.rs"]
+mod sum;
+pub use compare_cmd::compare;
+pub use list_cmd::list;
 fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
     match r {
         Err(e) => crate::sample_select::fail(&e),
@@ -54,7 +43,7 @@ fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
     }
 }
 
-fn query(pairs: &[(&str, String)]) -> Query {
+pub(crate) fn query(pairs: &[(&str, String)]) -> Query {
     Query(
         pairs
             .iter()
@@ -72,6 +61,7 @@ fn text_of(pairs: &[(&str, String)]) -> String {
 }
 
 /// What the request asks for, after the file was read.
+#[derive(Clone, Copy)]
 pub(crate) enum At {
     Scan(i64),
     Nearest(f64),
@@ -130,19 +120,36 @@ fn scalar_members(text: &str) -> Result<String> {
     Ok(ans.0)
 }
 
-fn get_one(
+/// The `scan` member of the evidence: the scan the request resolved to.
+fn scan_json(i: usize, sc: &mzlab_core::idxread::Scan) -> String {
+    format!(
+        "{{\"scan_id\":{i},\"scan_no\":{},\"rt_min\":{},\"ms_level\":{}}}",
+        sc.number(i),
+        extract::jnum(sc.rt),
+        sc.level
+    )
+}
+
+/// What a request resolved to before the route is asked: the level, the scan (`scan` member of the evidence), the route query and the window.
+pub(crate) struct Asked {
+    pub level: u8,
+    pub auto: Option<String>,
+    pub resolved: String,
+    pub pairs: Vec<(&'static str, String)>,
+    pub window: (f64, f64),
+}
+
+pub(crate) fn asked(
     s: &mut Sample,
     at: &At,
     level: Option<u8>,
     chan: Option<&str>,
-    csv: bool,
-    minus: &mut Option<minus::Minus>,
-) -> Result<String> {
-    let mut level = level.unwrap_or(1);
+) -> Result<Asked> {
+    let (mut level, auto) = level::start(s, at, level)?;
     let mut resolved = "null".to_string();
     let mut pairs: Vec<(&str, String)> = Vec::new();
     let sid = scan_index(s, at, level, chan)?;
-    let (lo, hi) = match (sid, at) {
+    let window = match (sid, at) {
         (Some(i), _) => {
             let sc = &s.routes.idx.scans[i];
             // a scan given by number states its own level; the level of --rt is the one asked for
@@ -152,12 +159,7 @@ fn get_one(
             if let (true, Some(p)) = (sc.level > 1, sc.precursor) {
                 pairs.push(("precursor", p.to_string()));
             }
-            resolved = format!(
-                "{{\"scan_id\":{i},\"scan_no\":{},\"rt_min\":{},\"ms_level\":{}}}",
-                sc.number(i),
-                extract::jnum(sc.rt),
-                sc.level
-            );
+            resolved = scan_json(i, sc);
             (sc.rt, sc.rt)
         }
         (None, At::Window(a, b)) => (*a, *b),
@@ -166,13 +168,49 @@ fn get_one(
     pairs.splice(
         0..0,
         [
-            ("rt0", lo.to_string()),
-            ("rt1", hi.to_string()),
+            ("rt0", window.0.to_string()),
+            ("rt1", window.1.to_string()),
             ("level", level.to_string()),
         ],
     );
     if let Some(c) = chan {
         pairs.push(("channel", c.into()));
+    }
+    Ok(Asked {
+        level,
+        auto,
+        resolved,
+        pairs,
+        window,
+    })
+}
+
+fn get_one(
+    s: &mut Sample,
+    at: &At,
+    level: Option<u8>,
+    chan: Option<&str>,
+    csv: bool,
+    minus: &mut Option<minus::Minus>,
+    (sum, peak): (&Option<sum::SumOpt>, &Option<peak::PeakOpt>),
+) -> Result<(String, String)> {
+    let Asked {
+        level,
+        auto,
+        resolved,
+        mut pairs,
+        window: (lo, hi),
+    } = asked(s, at, level, chan)?;
+    // the apex search of `--peak auto` makes its own window and background from the range given
+    if let Some(o) = peak {
+        return peak::run(s, level, (lo, hi), o, (csv, auto.as_deref()));
+    }
+    // the evidence of a sum reads the window as the spectrum does, before `mode` joins the query
+    let sum_ev = (sum.as_ref())
+        .map(|o| sum::evidence(s, &pairs, &o.fill_ms))
+        .transpose()?;
+    if sum.is_some() {
+        pairs.push(("mode", "sum".into()));
     }
     let (text, minus_ev) = match minus {
         None => (
@@ -191,43 +229,45 @@ fn get_one(
     let x = extract::tokens(&text, "mz").ok_or_else(bad)?;
     let y = extract::tokens(&text, "y").ok_or_else(bad)?;
     let pts = extract::pairs(&x, &y, None);
+    let (extra, notes) = sum::tail(sum_ev.as_deref(), at, (csv, chan.is_some()), &text)?;
     if csv {
-        return Ok(extract::points_csv("mz", "intensity", &pts));
+        return Ok((extract::points_csv("mz", "intensity", &pts), notes));
     }
-    // the rest of the route's answer (mode, scans averaged, first and last scan, merge) is the evidence
-    let ans = scalar_members(&text)?;
+    let tail = format!("{minus_ev}{extra}");
+    // the scan member also carries `level_auto` when the file's only level was chosen
+    let scan = format!(
+        "{resolved}{}",
+        auto.map_or(String::new(), |a| format!(",\"level_auto\":{a}"))
+    );
+    Ok((doc(s, level, &pts, &scan, &pairs, &text, &tail)?, notes))
+}
+
+/// The `spectrum/1` document: the points, and as evidence the rest of the route's answer (mode, scans averaged, first and last scan, merge).
+fn doc(
+    s: &Sample,
+    level: u8,
+    pts: &[(&str, &str)],
+    resolved: &str,
+    pairs: &[(&str, String)],
+    text: &str,
+    tail: &str,
+) -> Result<String> {
     let head = format!(
         "\"file\":{},\"sample\":{},\"x_unit\":\"m/z\",\"y_unit\":\"counts\",\"ms_level\":{level}",
         extract::jstr(&s.name),
         s.sample.map_or("null".to_string(), |i| i.to_string())
     );
     let ev = format!(
-        "\"evidence\":{{\"route\":\"/api/spectrum\",\"query\":{},\"scan\":{resolved},\"answer\":{{{}}}{minus_ev}}}",
-        extract::jstr(&text_of(&pairs)),
-        ans
+        "\"evidence\":{{\"route\":\"/api/spectrum\",\"query\":{},\"scan\":{resolved},\"answer\":{{{}}}{tail}}}",
+        extract::jstr(&text_of(pairs)),
+        scalar_members(text)?
     );
-    Ok(extract::points_doc("spectrum/1", &head, &pts, &ev))
+    Ok(extract::points_doc("spectrum/1", &head, pts, &ev))
 }
 
 pub fn get(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(
-            args,
-            &[
-                "--rt",
-                "--scan",
-                "--ms-level",
-                "--id",
-                "--sample",
-                "--minus",
-                "--minus-sample",
-                "--minus-rt",
-                "--format",
-                "--out",
-            ],
-            &[],
-        )?
-        else {
+        let Some(p) = extract::parse(args, GET_VALUES, &["--sum"])? else {
             return Ok(Err(HELP_GET));
         };
         let file = one_file(&p, "spectrum get")?;
@@ -246,6 +286,9 @@ pub fn get(args: Vec<String>) -> Outcome {
         if blank.is_some() && p.get("--id").is_some() {
             return Err("--minus is not for --id (the blank is read at the same level)".into());
         }
+        let flags = (blank.is_some(), p.get("--id").is_some());
+        let (peak, sum) = peak::modes(&p, &at, flags)?;
+        let bin = bins::options(&p, peak.is_some())?;
         Ok(Ok((
             p.sample(&file)?,
             p.csv()?,
@@ -255,9 +298,11 @@ pub fn get(args: Vec<String>) -> Outcome {
             level,
             p.get("--id").map(String::from),
             blank,
+            (sum, peak),
+            bin,
         )))
     };
-    let (sample, csv, out, file, at, level, chan, blank) = match go() {
+    let (sample, csv, out, file, at, level, chan, blank, modes, bin) = match go() {
         Ok(Ok(a)) => a,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -269,10 +314,28 @@ pub fn get(args: Vec<String>) -> Outcome {
                 Some((f, id, w)) => Some(minus::open(f, *id, *w, tmp)?),
                 None => None,
             };
-            Ok((
-                get_one(&mut s, &at, level, chan.as_deref(), csv, &mut m)?,
-                s.note.clone(),
-            ))
+            if let Some(b) = &bin {
+                let (doc, notes) = bins::get(
+                    &mut s,
+                    &at,
+                    level,
+                    chan.as_deref(),
+                    csv,
+                    b,
+                    (&mut m, &modes.0),
+                )?;
+                return Ok((doc, s.note.clone() + &notes));
+            }
+            let (doc, notes) = get_one(
+                &mut s,
+                &at,
+                level,
+                chan.as_deref(),
+                csv,
+                &mut m,
+                (&modes.0, &modes.1),
+            )?;
+            Ok((doc, s.note.clone() + &notes))
         }),
         &out,
     )
@@ -318,139 +381,24 @@ fn one_file(p: &Parsed, what: &str) -> std::result::Result<PathBuf, String> {
     }
 }
 
-const COLS: [(&str, &str); 7] = [
-    ("sid", "scan_id"),
-    ("no", "scan_no"),
-    ("rt", "rt_min"),
-    ("tic", "tic"),
-    ("prec", "precursor_mz"),
-    ("bpmz", "base_peak_mz"),
-    ("bpint", "base_peak_intensity"),
-];
-
-/// The rows of `api/scanlist` for the levels asked, in time order: `(rt, [level, sid, no, rt, tic, prec, bpmz, bpint] tokens)`.
-fn list_rows(s: &mut Sample, level: Option<u8>, chan: Option<&str>) -> Result<Vec<Vec<String>>> {
-    let mut levels: Vec<u8> = match level {
-        Some(l) => vec![l],
-        None => s.routes.idx.sections.iter().map(|x| x.level).collect(),
-    };
-    levels.sort_unstable();
-    levels.dedup();
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    for l in levels {
-        let mut q = vec![("level", l.to_string())];
-        if let Some(c) = chan {
-            q.push(("channel", c.into()));
-        }
-        let text = s
-            .routes
-            .handle("/api/scanlist", &query(&q))?
-            .ok_or_else(|| Error::new("err.scan.none"))?;
-        let cols: Vec<Vec<&str>> = COLS
-            .iter()
-            .map(|(k, _)| extract::tokens(&text, k).unwrap_or_default())
-            .collect();
-        for i in 0..cols[0].len() {
-            let mut r = vec![l.to_string()];
-            r.extend(
-                cols.iter()
-                    .map(|c| c.get(i).copied().unwrap_or("null").to_string()),
-            );
-            rows.push(r);
-        }
-    }
-    // rt is column 3 (after the level, scan id and scan number)
-    rows.sort_by(|a, b| {
-        a[3].parse::<f64>()
-            .unwrap_or(0.0)
-            .total_cmp(&b[3].parse::<f64>().unwrap_or(0.0))
-    });
-    Ok(rows)
-}
-
-fn list_doc(s: &mut Sample, level: Option<u8>, chan: Option<&str>, csv: bool) -> Result<String> {
-    let rows = list_rows(s, level, chan)?;
-    let cell = |t: &str| {
-        if t == "null" {
-            String::new()
-        } else {
-            t.to_string()
-        }
-    };
-    if csv {
-        let mut o =
-            "scan_id,scan_no,ms_level,rt_min,tic,precursor_mz,base_peak_mz,base_peak_intensity\n"
-                .to_string();
-        for r in &rows {
-            let v = [&r[1], &r[2], &r[0], &r[3], &r[4], &r[5], &r[6], &r[7]];
-            o += &v.iter().map(|t| cell(t)).collect::<Vec<_>>().join(",");
-            o += "\n";
-        }
-        return Ok(o);
-    }
-    let mut o = Out::default();
-    o.raw("{\"schema\":\"scanlist/1\",\"file\":").str(&s.name);
-    o.raw(",\"sample\":")
-        .raw(&s.sample.map_or("null".to_string(), |i| i.to_string()));
-    o.raw(",\"x_unit\":\"min\",\"n_scans\":")
-        .int(rows.len() as i64)
-        .raw(",\"scans\":[");
-    for (i, r) in rows.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" });
-        o.raw(&format!(
-            "{{\"scan_id\":{},\"scan_no\":{},\"ms_level\":{},\"rt_min\":{},\"tic\":{},\"precursor_mz\":{},\"base_peak_mz\":{},\"base_peak_intensity\":{}}}",
-            r[1], r[2], r[0], r[3], r[4], r[5], r[6], r[7]
-        ));
-    }
-    o.raw("],\"evidence\":{\"route\":\"/api/scanlist\",\"levels\":");
-    let levels: Vec<String> = {
-        let mut l: Vec<String> = rows.iter().map(|r| r[0].clone()).collect();
-        l.dedup();
-        l
-    };
-    o.raw(&format!("[{}]", levels.join(",")));
-    o.raw("}}");
-    Ok(o.0)
-}
-
-pub fn list(args: Vec<String>) -> Outcome {
-    let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(
-            args,
-            &["--ms-level", "--id", "--sample", "--format", "--out"],
-            &[],
-        )?
-        else {
-            return Ok(Err(HELP_LIST));
-        };
-        let file = one_file(&p, "spectrum list")?;
-        let level = p.get("--ms-level").map(|_| p.level()).transpose()?;
-        Ok(Ok((
-            p.sample(&file)?,
-            p.csv()?,
-            p.out(),
-            file,
-            level,
-            p.get("--id").map(String::from),
-        )))
-    };
-    let (sample, csv, out, file, level, chan) = match go() {
-        Ok(Ok(a)) => a,
-        Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
-        Err(e) => return Outcome::fail(&e),
-    };
-    finish(
-        extract::with_tmp("scanlist", |tmp| {
-            let mut s = extract::open_sample(&file, sample, tmp)?;
-            Ok((
-                list_doc(&mut s, level, chan.as_deref(), csv)?,
-                s.note.clone(),
-            ))
-        }),
-        &out,
-    )
-}
-
+#[cfg(test)]
+#[path = "spectrum_bins_hr_tests.rs"]
+mod bins_hr_tests;
+#[cfg(test)]
+#[path = "spectrum_bins_minus_tests.rs"]
+mod bins_minus_tests;
+#[cfg(test)]
+#[path = "spectrum_bins_tests.rs"]
+mod bins_tests;
+#[cfg(test)]
+#[path = "spectrum_compare_tests.rs"]
+mod compare_tests;
+#[cfg(test)]
+#[path = "spectrum_peak_tests.rs"]
+mod peak_tests;
+#[cfg(test)]
+#[path = "spectrum_sum_tests.rs"]
+mod sum_tests;
 #[cfg(test)]
 #[path = "spectrum_tests.rs"]
 mod tests;

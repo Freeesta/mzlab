@@ -10,6 +10,7 @@ mod agilent_synth;
 mod mzidx_meta;
 mod mzidx_sections;
 use mzidx_meta::without;
+mod conv_help;
 mod readers_routes;
 
 use std::io::Cursor;
@@ -25,7 +26,7 @@ use mzlab_core::mzml::ChromKind;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::{self, ChromatogramEntry, FileSet, Limits, Member};
 use mzlab_core::source::{MzmlTraces, ReaderSource, Scansioni, Traces};
-use mzlab_core::{mzidx, readers_mzml, upload};
+use mzlab_core::{mzidx, upload};
 use readers_routes::{mzml_of, same_routes};
 
 #[path = "../../../tools/dati_percorsi.rs"]
@@ -73,7 +74,9 @@ fn same(label: &str, make: &dyn Fn() -> FileSet, c: usize) -> usize {
     let mut l = readers::open(fs, &Limits::desktop()).unwrap();
     let name = format!("{label}.mzML");
     // A: through the mzML
-    let mzml = readers_mzml::write(&mut *l, c, Vec::new(), &mut |_, _| {}).unwrap();
+    let mzml = conv_help::keep_flags()
+        .write(&mut *l, c, Vec::new(), &mut |_, _| {})
+        .unwrap();
     let pa = upload::prepare(&mut mzml.clone(), mzml.len() as u64, &name).unwrap();
     let (a, _) = mzidx::build_mzml_to_vec(&pa.table, &mzml, BIG).unwrap();
     same_sources(label, mzml, &a, &mut *l, c);
@@ -114,8 +117,8 @@ fn same(label: &str, make: &dyn Fn() -> FileSet, c: usize) -> usize {
 /// Index `b` (from the reader) against `a` (from the mzML): header, sections, rows from the third column, metadata and source.
 fn compare(label: &str, a: &[u8], b: &[u8], sha256: &str, n_members: usize, id: u32) {
     // header: version and flags, the same layout of the sections
-    assert_eq!((u32_at(a, 8), u32_at(a, 12)), (3, 0), "{label}");
-    assert_eq!((u32_at(b, 8), u32_at(b, 12)), (3, READER_FLAG), "{label}");
+    assert_eq!((u32_at(a, 8), u32_at(a, 12)), (4, 0), "{label}");
+    assert_eq!((u32_at(b, 8), u32_at(b, 12)), (4, READER_FLAG), "{label}");
     assert_eq!(u64_at(b, 48), b.len() as u64);
     let scans_off = u64_at(a, 32) as usize;
     assert_eq!(u64_at(b, 32) as usize, scans_off, "{label}: sections");
@@ -138,7 +141,7 @@ fn compare(label: &str, a: &[u8], b: &[u8], sha256: &str, n_members: usize, id: 
         without(&mb, &["source", "version"]),
         "{label}: metadata"
     );
-    assert_eq!(mb.get("version").and_then(Value::f64), Some(3.0));
+    assert_eq!(mb.get("version").and_then(Value::f64), Some(4.0));
     let src = mb.get("source").unwrap();
     assert_eq!(src.get("members").unwrap().arr().len(), n_members);
     assert_eq!(src.get("sha256").and_then(Value::str), Some(sha256));
@@ -298,7 +301,9 @@ fn a_sections_mismatch_names_its_array() {
         ],
     };
     let mut l = readers::open(fs, &Limits::desktop()).unwrap();
-    let mzml = readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap();
+    let mzml = conv_help::keep_flags()
+        .write(&mut *l, 0, Vec::new(), &mut |_, _| {})
+        .unwrap();
     let p = upload::prepare(&mut mzml.clone(), mzml.len() as u64, "x.mzML").unwrap();
     let (a, _) = mzidx::build_mzml_to_vec(&p.table, &mzml, BIG).unwrap();
     let scans_off = u64_at(&a, 32) as usize;

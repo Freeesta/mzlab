@@ -8,18 +8,16 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run
+from cargo_util import build, run, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
-WASM = ROOT / "target/wasm32-unknown-unknown/release"
 
 
 @pytest.fixture(scope="module")
 def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("scarica")
-    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(WASM / "mzlab_lettori_wasm.wasm"))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")))
     build("-p", "mzlab-cli")
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(d / "ref")], check=True, capture_output=True)
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_mixed_pi.py"), str(d / "ref")], check=True, capture_output=True)
@@ -34,6 +32,19 @@ def test_the_download_is_the_file_of_the_cli(work, stem, comp):
     run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1", "--compression", comp)
     cli = sorted(out.glob("*.mzML"))      # NAME.mzML, or NAME-ID.mzML per sample of a pair with several: sample 0 is the first
     assert cli and site.read_bytes() == cli[0].read_bytes(), cli
+
+
+@pytest.mark.parametrize("stem", ["one", "totale", "prodotto"])
+def test_sparse_counts_download_as_centroids_on_the_site_and_in_the_cli(work, stem):
+    """The `.wiff` reader calls every scan profile, but these synthetic samples hold isolated counts: the site's `.wasm` route and the CLI both write them as centroids
+    (MS:1000127, never the profile term), say so in the run, and are the same bytes (`--spectrum auto`, the default of both)."""
+    pair = [work / "ref" / f"{stem}.wiff", work / "ref" / f"{stem}.wiff.scan"]
+    site, out = work / f"{stem}.auto.mzML", work / f"{stem}.auto"
+    run("node", str(ROOT / "tests" / "mzml_scarica_node.js"), str(work / "mod"), str(site), "0", "standard", *map(str, pair))
+    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1")
+    cli = sorted(out.glob("*.mzML"))[0].read_bytes()
+    assert site.read_bytes() == cli
+    assert b"MS:1000127" in cli and b"MS:1000128" not in cli and b"mzLab spectrum type" in cli
 
 
 @pytest.mark.parametrize("comp", ["standard", "smallest", "none"])
