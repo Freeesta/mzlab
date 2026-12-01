@@ -16,6 +16,7 @@
   "spec.follow.uv.aria": "Tag of a linked UV spectrum (button of the follow menu); {n} = panel number of its chromatogram.",
   "spec.follow.item": "Entry of the chip menu: a chromatogram to follow; {n} = panel number, {title} = its title.",
   "xic.ionN": "Label of a row of the XIC window; {n} = ion number (2-10).",
+  "spec.isoFail": "Note in the spectrum legend when the isotope pattern cannot be drawn; {message} = the reason the engine gave.",
   "spec.contRemoved": "Note in the spectrum legend; {n} = number of peaks removed because they match a Keller contaminant.",
   "press.read": "Reading next to the pressure curve; {t} = time, {p} = value, {u} = unit (bar if the file declares a pressure unit, otherwise the file's own).",
   "press.read.cursor": "Part of the cursor reading; {p} = value at the cursor time, {u} = unit.",

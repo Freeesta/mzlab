@@ -17,7 +17,7 @@ const inner = (s, it) => [nearIdx(s.x, lo(it)) + 1, nearIdx(s.x, hi(it)) - 1];
 /** The baseline the parts share at time t (manint::drop_line): `edges` is the line between the 3-point means of the two ends. @param {Bag} s @param {Bag} it @param {number} t */
 function baseAtT(s, it, t) {
   if (it.bm === "edges" && !it.base) {
-    const i0 = nearIdx(s.x, lo(it)), i1 = nearIdx(s.x, hi(it)), y0 = edge3(s.y, i0), y1 = edge3(s.y, i1);
+    const i0 = nearIdx(s.x, lo(it)), i1 = nearIdx(s.x, hi(it)), y0 = INTBASE.endAt(s, s.x[i0]) ?? 0, y1 = INTBASE.endAt(s, s.x[i1]) ?? 0;
     return s.x[i1] === s.x[i0] ? y0 : y0 + (y1 - y0) * (t - s.x[i0]) / (s.x[i1] - s.x[i0]);
   }
   return G.INTEND ? G.INTEND.baseY(s, it, t) : 0;

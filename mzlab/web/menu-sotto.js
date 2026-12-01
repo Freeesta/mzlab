@@ -24,7 +24,7 @@ window.MENUSUB = {
     };
     const open = (/** @type {boolean} */ v) => {
       if (v === !sm.hidden) return;
-      if (v) { fill(); sm.hidden = false; sm.style.left = ""; sm.style.right = ""; if (sm.getBoundingClientRect().right > innerWidth - 4) { sm.style.left = "auto"; sm.style.right = "100%"; } }
+      if (v) { fill(); sm.hidden = false; PLACE.sub(sm, d); }
       else { sm.hidden = true; it.sub().forEach((/** @type {Bag} */ r) => r.hover && r.hover(false)); }
       d.setAttribute("aria-expanded", String(v));
     };

@@ -36,6 +36,10 @@ try:
                 assert "min" in h["text"] and h["dashes"] >= 1, (kind, "time or colour dash missing", h)
             xt = " ".join(hover(pg, "xic")["text"].split())
             assert "m/z 364" in xt or "m/z 500" in xt, ("the ion label of a trace must stay", xt)      # two traces of one file: the label tells them apart
+        def leg_one():
+            t = pg.evaluate("E.panels.filter(p=>p.leg).map(p=>p.leg.innerText).join(' ')"); assert lab not in t, ("file name in a legend with one file", t)
+            ln = pg.evaluate("E.panels.filter(p=>p.type==='xic').map(p=>p.el.querySelector('.xlens')?.title||'').join(' ')"); assert lab not in ln, ln
+        step("one file loaded: no file name in the XIC legend chips or lens", leg_one)
         step("one file loaded: no file name in the hover box of the TIC or the XIC, the ion label stays", one_file)
         def two_files():
             pg.set_input_files("#pick", [str(D / "un_b.mzML")]); wait_for_js(pg, "E.files.filter(f => !f.gone).length === 2", 60000); ready(pg)
@@ -43,6 +47,9 @@ try:
                 h = hover(pg, kind); assert not h["hidden"], (kind, "no hover box")
                 assert lab in h["text"], (kind, "the file name is missing with two files loaded", h["text"])
         step("two files loaded: the file name is in the hover box (as before)", two_files)
+        def leg_two():
+            t = pg.evaluate("E.panels.filter(p=>p.type==='xic').map(p=>p.leg.innerText).join(' ')"); assert lab in t, ("file name missing in the legend with two files", t)
+        step("two files loaded: the file name is in the XIC legend", leg_two)
         def back():
             pg.evaluate("E.files[E.files.length - 1].gone = true"); frames(pg, 2); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
             h = hover(pg, "chrom"); assert lab not in h["text"], ("the rule follows the loaded files: one left, no file name", h["text"])

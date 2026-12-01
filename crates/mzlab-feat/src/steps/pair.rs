@@ -13,7 +13,7 @@ pub(super) fn pair() -> Step {
             Port::new("neg", DataType::Table, "Feature table of the negative-polarity method"),
         ],
         outs: vec![
-            Port::new("pairs", DataType::Report, "Every pair with the rule, mass error and RT difference; the rows without a partner last (CSV)").format("csv"),
+            Port::new("pairs", DataType::Report, "Every pair with the rule, mass error and RT difference; the rows without a partner last (CSV)").format("csv:pairs"),
             Port::new("pair", DataType::Report, "The pairs, the unmatched rows, the adducts used and every automatic choice (pair/1)").format("pair/1"),
         ],
         params: vec![

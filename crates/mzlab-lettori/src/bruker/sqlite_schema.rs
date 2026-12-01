@@ -48,11 +48,8 @@ pub(super) fn columns_of(sql: &str) -> (Vec<String>, Option<usize>, Option<Vec<u
         let up = first_one.to_ascii_uppercase();
         let tu = t.to_ascii_uppercase();
         if up == "PRIMARY" {
-            if let (Some(a), Some(b)) = (t.find('('), t.rfind(')')) {
-                key = t[a + 1..b]
-                    .split(',')
-                    .map(|n| clean_name(n.trim()))
-                    .collect();
+            if let Some(k) = primary_columns(t) {
+                key = k;
             }
             continue;
         }
@@ -81,6 +78,17 @@ pub(super) fn columns_of(sql: &str) -> (Vec<String>, Option<usize>, Option<Vec<u
     (names, alias, order)
 }
 
+/// The columns of a table-level `PRIMARY KEY (...)` part; none when the parentheses are missing or `)` comes before `(`.
+fn primary_columns(t: &str) -> Option<Vec<String>> {
+    let (a, b) = (t.find('(')?, t.rfind(')')?);
+    (a < b).then(|| {
+        t[a + 1..b]
+            .split(',')
+            .map(|n| clean_name(n.trim()))
+            .collect()
+    })
+}
+
 fn clean_name(n: &str) -> String {
     n.trim_matches(|c| matches!(c, '"' | '\'' | '`' | '[' | ']'))
         .to_string()
@@ -97,5 +105,16 @@ mod prove {
         );
         assert_eq!(c, ["Id", "Time", "Polarity"]);
         assert_eq!(a, Some(0));
+    }
+}
+
+#[cfg(test)]
+mod crafted {
+    use super::*;
+
+    #[test]
+    fn a_primary_part_closed_before_it_opens_gives_no_key() {
+        let (c, _, _) = columns_of("CREATE TABLE T (A INTEGER, PRIMARY ) KEY (");
+        assert_eq!(c, ["A"]);
     }
 }

@@ -54,7 +54,7 @@ def content(pg):
       return {bad,keys,leg:document.querySelector('#refbody .pt-leg').innerText}}""")
     assert not r["bad"], r["bad"][:5]
     assert len(r["keys"]) == 9 and all(sw and not (len(t) == 2 and t.isupper()) and not t.split(" ")[0].isupper() for t, sw in r["keys"]), r["keys"]
-    assert "Boxed: used in formulas" in r["leg"] and "single isotope" in r["leg"] and "M+2 pattern" in r["leg"], r["leg"]
+    assert not any(w in r["leg"] for w in ("Boxed", "single isotope", "M+2 pattern", "On hover")), r["leg"]
     # the marker shows on hover and the card names the class and the marker
     pg.mouse.move(0, 0)
     assert pg.evaluate("getComputedStyle(document.querySelector('#refbody .pt-c[data-s=\"Cl\"] .pt-m')).opacity") == "0"
