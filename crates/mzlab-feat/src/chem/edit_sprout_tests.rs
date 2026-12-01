@@ -77,6 +77,42 @@ fn without_a_position_the_atom_is_laid_out_and_the_others_stay() {
     assert_ne!(after[3], after[1]);
 }
 
+fn dist(a: [f64; 2], b: [f64; 2]) -> f64 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt()
+}
+
+#[test]
+fn without_a_position_the_atom_goes_one_bond_length_into_the_free_direction() {
+    let before = xy(&scene("CCO", "[]"));
+    // from the terminal O (one neighbour): 120 degrees from that bond, 1.5 angstrom away
+    let t = xy(&scene("CCO", r#"[{"op":"sprout","atom":2,"el":"C"}]"#));
+    assert!((dist(t[3], before[2]) - 1.5).abs() < 1e-3);
+    let (u, v) = (
+        [before[1][0] - before[2][0], before[1][1] - before[2][1]],
+        [t[3][0] - before[2][0], t[3][1] - before[2][1]],
+    );
+    let cos = (u[0] * v[0] + u[1] * v[1]) / (1.5 * 1.5);
+    assert!((cos + 0.5).abs() < 1e-3, "{cos}");
+    // from the middle C (two neighbours): the middle of the free angle, so it clears both
+    let m = xy(&scene("CCO", r#"[{"op":"sprout","atom":1,"el":"C"}]"#));
+    assert!((dist(m[3], before[1]) - 1.5).abs() < 1e-3);
+    assert!(dist(m[3], before[0]) > 1.5 && dist(m[3], before[2]) > 1.5);
+    // the same patch twice gives the same bytes
+    assert_eq!(
+        molfile("CCO", r#"[{"op":"sprout","atom":1,"el":"C"}]"#),
+        molfile("CCO", r#"[{"op":"sprout","atom":1,"el":"C"}]"#)
+    );
+}
+
+#[test]
+fn a_second_sprout_avoids_the_first() {
+    let s = xy(&scene(
+        "CCO",
+        r#"[{"op":"sprout","atom":1,"el":"C"},{"op":"sprout","atom":1,"el":"N"}]"#,
+    ));
+    assert!(dist(s[3], s[4]) > 1.0);
+}
+
 #[test]
 fn remove_of_the_new_id_is_the_exact_inverse() {
     for edit in [

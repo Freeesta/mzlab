@@ -80,6 +80,8 @@ CASES = [
     ("sprout in angstrom", "CCO", [{"op": "sprout", "atom": 0, "el": "F", "x_a": -1.5, "y_a": 0.25}]),
     ("sprout without a position", "CCO", [{"op": "sprout", "atom": 1, "el": "O"}]),
     ("sprout chain", "CCO", [{"op": "sprout", "atom": 0, "el": "F", "x": -1, "y": 0}, {"op": "sprout", "atom": 3, "el": "Cl", "x": -2, "y": 0}]),
+    ("sprout free direction from a terminal atom", "CCO", [{"op": "sprout", "atom": 2, "el": "C"}]),
+    ("sprout twice from one atom", "CCO", [{"op": "sprout", "atom": 1, "el": "C"}, {"op": "sprout", "atom": 1, "el": "N"}]),
     ("sprout unknown atom", "CCO", [{"op": "sprout", "atom": 9, "el": "O"}]),
     ("sprout bad order", "CCO", [{"op": "sprout", "atom": 0, "el": "O", "o": 4}]),
     ("sprout units mixed", "CCO", [{"op": "sprout", "atom": 0, "el": "O", "x": 1, "y": 1, "x_a": 1}]),
