@@ -679,14 +679,35 @@
        },
        "params": {
         "type": "object",
-        "description": "canonical: every value, estimated ones included"
+        "description": "canonical: every value, estimated ones included (a value the files of a per-file step estimated differently is in by_file instead)"
        },
        "params_sha256": {
         "type": "string"
        },
        "estimates": {
         "type": "object",
-        "description": "parameter -> proof of the estimate (as the proofs of feature_pipeline/3)"
+        "description": "parameter -> proof of the estimate (as the proofs of feature_pipeline/3); only the values every file estimated the same"
+       },
+       "by_file": {
+        "type": "object",
+        "description": "where the files of a per-file step did not all use the same value of a parameter or the same preset (key preset): name -> one entry per file in input order, the value that file used and, for an estimate, its proof; such a name is not in params, estimates or preset",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "file",
+           "value"
+          ],
+          "properties": {
+           "file": {
+            "type": "string"
+           },
+           "value": {},
+           "proof": {}
+          }
+         }
+        }
        },
        "states": {
         "type": "array",

@@ -108,3 +108,10 @@ Tests: `flow/run_tests.rs` (10 seeds × 1 and 4 threads), `crates/mzlab-feat/tes
 - Engine `.wasm` size (wasm-opt -Oz): 1 678 813 B with the scheduler and the registry reader, against the ceiling 1 703 936.
 - **Reuse before Run** (app): `flow/reuse {plan, files?}` → `{reused, compute}` in steps, from the cache keys alone of `mzlab-flow/out` (`mzlab_cli::flow::probe_plan`, `crates/mzlab-cli/src/flow_out.rs`: a job with no key in the cache fails with `err.flow.probe.miss`, the steps after a miss count as to compute, the index is not rewritten); `flow-desktop.js` asks it 600 ms after every edit and at the end of the run.
 - **User lists** (app, `flow/lazy/flow-liste.js`): a parameter with `x-liste` (`liste/1`) is edited in a table in the inspector (add and remove rows, "Import CSV", "Export JSON", SHA-256 of the list), without windows; every edit goes through `flow/liste {kind, rows|csv}` → `{rows, csv, sha256, json}` or `{errors}` (`mzlab_feat::lists::route`) and only a valid list enters the plan (its CSV, so the plan text and the cache key change). On the web the text field remains. Test: `e2e_flow_liste.py` (route simulated in `flow_desktop_fake.js`).
+
+## Per-file estimates in `prov/1`
+A per-file step that estimates on each file (`features.detect`: floor, mass defect, minimum height) is settled by `run.rs::per_file_values`.
+- A value goes to `params` and `estimates`, and the preset to `preset`, only when every file used the same.
+- Otherwise the activity holds `by_file` (`name -> [{file, value, proof?}]` in input order, `preset` included) and the name is in none of the other three.
+- Values are read after `lrscreen::adjusted` (`run_meta::recipe_adjusted`; `flow run` and the site alike).
+- `flow run --json` and `report.json` carry `by_file`. The proof text is still "profile of the first file of the series".
