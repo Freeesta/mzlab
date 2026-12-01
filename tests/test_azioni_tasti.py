@@ -26,7 +26,7 @@ def keys():
 
 def key(s):
     q = lambda k: s.get(k, "").strip('"')
-    return ((q("key") or q("code")).lower(), s.get("mod") == "true", s.get("alt") == "true")
+    return ((q("key") or q("code")).lower(), s.get("mod") == "true", s.get("alt") == "true", s.get("shift") == "true")
 
 
 def test_found_the_wanted_keys():

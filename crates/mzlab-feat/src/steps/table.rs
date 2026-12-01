@@ -422,7 +422,7 @@ pub(super) fn export_annotations() -> Step {
             optional(Port::new("formulas", DataType::Formulas, "Candidate formulas (formula.ms1, formula.ms2)").many()),
             optional(Port::new("annot", DataType::Annot, "Level and evidence per feature (annot.level)")),
         ],
-        outs: vec![Port::new("report", DataType::Report, "Annotations as CSV").format("csv")],
+        outs: vec![Port::new("report", DataType::Report, "Annotations as CSV").format("csv:annotations")],
         params,
         runs_in: RunsIn {
             wasm: Some("flowtab"),

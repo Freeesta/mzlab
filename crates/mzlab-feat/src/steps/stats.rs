@@ -52,7 +52,7 @@ pub(super) fn stats() -> Step {
             Port::new("samples", DataType::Samples, "Roles of the files"),
             Port::new("design", DataType::Design, "Conditions, reference and comparisons"),
         ],
-        outs: vec![Port::new("report", DataType::Report, "Tests per comparison, ANOVA and heat map data (stat/1)")],
+        outs: vec![Port::new("report", DataType::Report, "Tests per comparison, ANOVA and heat map data (stat/1)").format("stat/1")],
         params,
         runs_in: flowstat(),
         errors: vec!["error.badStatInput", "error.stats.param", "error.stats.noReference", "error.stats.condition"],
@@ -135,7 +135,7 @@ pub(super) fn kmd() -> Step {
     ];
     Step {
         ins: vec![Port::new("table", DataType::Table, "Feature table")],
-        outs: vec![Port::new("report", DataType::Report, "Kendrick values per ion and the candidate series")],
+        outs: vec![Port::new("report", DataType::Report, "Kendrick values per ion and the candidate series").format("kmd/1")],
         params,
         runs_in: flowstat(),
         errors: vec!["error.badStatInput"],
@@ -197,7 +197,7 @@ pub(super) fn kinetic_class() -> Step {
             Port::new("table", DataType::Table, "Feature table"),
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
         ],
-        outs: vec![Port::new("report", DataType::Report, "One class per feature and condition (kinetic-class/1)")],
+        outs: vec![Port::new("report", DataType::Report, "One class per feature and condition (kinetic-class/1)").format("kinetic-class/1")],
         params,
         runs_in: flowkinclass(),
         errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.kinclass.noTreated"],
@@ -226,7 +226,7 @@ pub(super) fn plausible() -> Step {
     ];
     Step {
         ins: vec![Port::new("table", DataType::Table, "Feature table")],
-        outs: vec![Port::new("report", DataType::Report, "Plausibility of the values (plausible/1)")],
+        outs: vec![Port::new("report", DataType::Report, "Plausibility of the values (plausible/1)").format("plausible/1")],
         params,
         runs_in: RunsIn {
             wasm: Some("flowtab"),
