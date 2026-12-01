@@ -69,8 +69,6 @@ I18N.add("en", {
   "load.demo.hrms.size": "4 files · 28 MB",
   "load.demo.opening": "Opening the example files…",
   "load.demo.error": "Cannot download the example files: {message}",
-  "load.method.drop": "Add acquisition method",
-  "load.method.dropHint": "(optional): drop it or <u>browse</u>",
   "load.method.chip": "Method: {name}",
   "load.method.remove": "Remove method {name}",
   "load.hrnote": "High-resolution profile file: very heavy. Convert it with the vendor's peak picking, for example <code>msconvert file.raw --mzML --zlib --filter \"peakPicking vendor msLevel=1-\"</code> (full recipe in the guide, «High-resolution and large files»).",

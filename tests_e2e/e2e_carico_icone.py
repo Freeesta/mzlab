@@ -21,13 +21,12 @@ try:
         r.page(p); b = r.b
         def row():
             c, pg = opened(b, "no-preference")
-            bb = pg.locator("#dropdam").bounding_box(); assert bb["height"] < 44, bb
+            assert pg.locator("#dropdam, #pickdam").count() == 0, "no method field on the start screen"
             assert pg.evaluate("getComputedStyle(document.querySelector('.method-row')).borderTopWidth") == "0px"
-            t = pg.inner_text("#start"); assert "Add acquisition method" in t and "optional" in t, t
+            t = pg.inner_text("#start"); assert "acquisition method" not in t, t
             assert pg.locator(".method-row h3").count() == 0, "no step heading in the method row"
-            with pg.expect_file_chooser(timeout=10000): pg.click("#dropdam")
             c.close()
-        step("method field: slim row, still opens the file picker", row)
+        step("start screen: no method field, bare method row", row)
         def motion():
             c, pg = opened(b, "no-preference")
             pg.evaluate("loadingStato('Reading the files', 40)")

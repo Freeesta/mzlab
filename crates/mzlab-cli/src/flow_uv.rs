@@ -6,7 +6,7 @@ use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 use mzlab_feat::uv_text::uv_text;
 
-use crate::flow::{io, read_all, FileRunner};
+use crate::flow::{read_all, FileRunner};
 use crate::flow_read::named;
 
 /// `chrom.uv_peaks@1`: one CSV row per peak of the UV trace of each file.
@@ -62,7 +62,7 @@ pub(crate) fn uv_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let files = read_all(r, job, "source")?;
     let text = uv_text(&job.resolved.params, &named(&files), r.cap())?;
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Peaks)
 }
 

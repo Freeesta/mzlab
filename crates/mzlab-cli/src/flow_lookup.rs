@@ -5,7 +5,7 @@ use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
-use crate::flow::{io, read_one, Exec, FileRunner};
+use crate::flow::{read_one, Exec, FileRunner};
 
 /// The executor of the step, read by the runner after its own list.
 pub(crate) const EXECUTORS: &[(&str, Exec)] =
@@ -59,6 +59,6 @@ fn lookup_job(r: &FileRunner, job: &Job) -> Result<mzlab_core::flow::Artifact> {
     let library = read_one(r, job, "library")?;
     let out = mzlab_lib::flowmatch::lookup_text(&job.resolved.params, (&library.0, &library.1))?;
     let path = r.work.join(format!("{}.mgf", job.instance.id));
-    std::fs::write(&path, out).map_err(io)?;
+    crate::flow_out::lock::put(&path, out)?;
     r.keep(path, DataType::Spectra)
 }

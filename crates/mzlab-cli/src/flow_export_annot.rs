@@ -1,7 +1,7 @@
 //! The native executor of `export.annotations@1`: the file wrapper of `mzlab_feat::flow_export_annot` (the one implementation the browser runs too). It reads the table and the
 //! upstream files by name and writes the CSV; rows that cannot be joined to a feature are counted on stderr. Called by `flow.rs`.
 
-use crate::flow::{io, read_all, read_one, Exec, FileRunner};
+use crate::flow::{read_all, read_one, Exec, FileRunner};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
@@ -47,7 +47,7 @@ fn annotations_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         );
     }
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, made.csv).map_err(io)?;
+    crate::flow_out::lock::put(&out, made.csv)?;
     r.keep(out, DataType::Report)
 }
 

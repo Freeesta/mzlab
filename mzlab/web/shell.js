@@ -85,11 +85,9 @@ const GORD=/** @type {Record<string, number>} */ ({full:0,ms2:1,mrm:2,infusion:3
 // groups of the table: low resolution first, then high resolution (f.hr, from the engine); a file with several parts (Full Scan + MS2: DDA/IDA) has a group of its own, never the one of its MS2 part
 const loadGrp=(/** @type {FileRiga} */ f)=>{const b=GORD[f.kind];if(b==null)return {o:30,key:"other"};const mx=!!(f.mixed&&f.mixed.length>1),hr=!!f.hr;return {o:(hr?10:0)+(mx?4:b),key:(hr?"hr:":"lr:")+(mx?"mix:"+mixedText(f.mixed):f.kind)}};
 function sortFiles(){const c=fileComparator(ST.files,(/** @type {FileRiga} */ f)=>f.conc==null?null:f.conc*CU[ST.unit][1]);ST.files.sort((/** @type {FileRiga} */ a,/** @type {FileRiga} */ b)=>{const x=loadGrp(a),y=loadGrp(b);return x.o-y.o||(x.key<y.key?-1:x.key>y.key?1:0)||TYPORD[a.type]-TYPORD[b.type]||c(a,b)})}
-// the formats of instrument methods the program reads TODAY (one line per format; the field, the file picker and the texts all come from here)
+// the formats of instrument methods the program reads TODAY (one line per format)
 const METHOD_FORMATS=[{ext:".dam",maker:"SCIEX"}];
 const isMethodFile=(/** @type {string} */ name)=>METHOD_FORMATS.some(x=>name.toLowerCase().endsWith(x.ext));
-(()=>{const fm=METHOD_FORMATS.map(x=>x.ext+" "+x.maker).join(", ");$("#pickdam").accept=METHOD_FORMATS.map(x=>x.ext).join(",");
-  $("#dropdam").title=I18N.t("load.method.drop")+" ("+fm+")";})();   // a title, not an aria-label: the name stays the visible text (WCAG 2.5.3)
 // each method is a chip «Method: name» with ×; the method goes with the data file of the same base name, else with the selected file (api.method)
 function renderMethods(){const el=$("#mlist");
   el.innerHTML=ST.methods.map((/** @type {{ name: string, info?: { key?: string, params?: unknown }, size: number }} */ m,/** @type {number} */ i)=>`<span class="chip"><span>${I18N.t("load.method.chip",{name:esc(m.name)})}</span> <span class="muted sm">${esc(m.info&&m.info.key?I18N.t(m.info.key,m.info.params):"")} · ${sz(m.size)}</span> <button type="button" data-mrm="${i}" aria-label="${esc(I18N.t("load.method.remove",{name:m.name}))}" title="${I18N.t("load.table.remove")}">&times;</button></span>`).join("");
@@ -444,14 +442,13 @@ function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ 
   const back=late.filter((/** @type {FileRiga} */ f)=>!nbNamed.has(f.name));if(back.length>50)back.forEach((/** @type {FileRiga} */ f)=>{f.use=false});else back.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));
   FILETAB.flush(true);ST.methods=d.methods||[];renderMethods()}
 function showStart(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();mergeFiles(d.files||[]);ST.methods=d.methods||[];renderMethods();ST.files.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));applyView()}
-$("#dropdam").onclick=()=>$("#pickdam").click();$("#dropdam").onkeydown=(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#pickdam").click()}};$("#pickdam").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{upload([...e.target.files],"dam");e.target.value=""};
 $("#cartpick").onclick=()=>{if(typeof CartPunt!=="undefined"&&(CartPP.supported()||CartPP.S.native))CartPunt.choose();else $("#pickdir").click()};$("#pickdir").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{CartCarica.fromInput(e.target.files);e.target.value=""};
 // Chromium: the picker that gives file handles, so a .wiff / .wiff.scan alone can open the folder dialog in its own folder (wiff-pair.js); automated browsers and the others use the input
 async function pickFiles(){const g=/** @type {any} */ (window);if(!g.showOpenFilePicker||!(g.MZLAB_FS_PICKER??!navigator.webdriver)){$("#pick").click();return}
   try{const hs=await g.showOpenFilePicker({multiple:true,id:"mzlab-data",types:[{description:I18N.t("load.pick.types"),accept:{"application/octet-stream":[".mzml",".mzxml",".raw",".wiff",".scan",".gz",".json"]}}]});
     const files=await Promise.all(hs.map((/** @type {any} */ h)=>h.getFile()));hs.forEach((/** @type {any} */ h)=>DROP.handles.set(h.name.toLowerCase(),h));upload(files,"data")}catch(x){if(!x||/** @type {{ name?: string }} */ (x).name!=="AbortError")$("#pick").click()}}
 $("#drop").onclick=()=>pickFiles();$("#drop").onkeydown=(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#drop").click()}};$("#pick").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{upload([...e.target.files],"data");e.target.value=""};
-DROP.target($("#drop"),{});DROP.target($("#dropdam"),{kind:"dam"});
+DROP.target($("#drop"),{});
 // Files dropped on the side panel of the data view open as any other (OPENNOW): a progress row each in the list (UPROWS), a note at the end of the batch
 const DIRECT={tm:0};
 const dropReady=()=>!!(S.sess&&!$("#v-data").hidden);
@@ -462,7 +459,7 @@ function dropZone(/** @type {boolean} */ on){$("#sb-pane").classList.toggle("dz-
 // one target for the side list (the session and the landing before it) and one for the work area, whose overlay shows while panels or the sample-table page are in view (the method zone keeps its own)
 (()=>{const dz=$("#dfiles"),ws=$("#v-workspace"),ready=(/** @type {DragEvent} */ e)=>DROP.has(e)&&dropReady(),early=(/** @type {DragEvent} */ e)=>DROP.has(e)&&S.view==="data"&&!S.sess&&!S.opening;
   DROP.target(dz,{ready:(/** @type {DragEvent} */ e)=>ready(e)||early(e),over:(/** @type {boolean} */ v)=>{if(v){dropZone(true);if(S.sess)loadScript("groups-dnd.js")}else dropZone(false)}});
-  DROP.target(ws,{ready:(/** @type {DragEvent} */ e)=>DROP.has(e)&&!!S.sess&&S.view==="data"&&(ws.dataset.work==="panels"||(ws.dataset.work==="add"&&!(/** @type {Element} */ (e.target)).closest("#dropdam"))),over:(/** @type {boolean} */ v)=>{ws.classList.toggle("ws-drop",v);if(v)ws.dataset.dz=I18N.t("files.drop.zone")}});
+  DROP.target(ws,{ready:(/** @type {DragEvent} */ e)=>DROP.has(e)&&!!S.sess&&S.view==="data"&&(ws.dataset.work==="panels"||ws.dataset.work==="add"),over:(/** @type {boolean} */ v)=>{ws.classList.toggle("ws-drop",v);if(v)ws.dataset.dz=I18N.t("files.drop.zone")}});
   $("#addf").addEventListener("click",()=>directNote(""))})();
 // with a world open the button switches to the other one (OPENNOW.toWorld); before, it picks the world to open
 $("#hrmix-lr").onclick=()=>{if(OPENNOW.world()!==null)OPENNOW.toWorld(false);else{hrMixPick(false);renderFiles()}};$("#hrmix-hr").onclick=()=>{if(OPENNOW.world()!==null)OPENNOW.toWorld(true);else{hrMixPick(true);renderFiles()}};

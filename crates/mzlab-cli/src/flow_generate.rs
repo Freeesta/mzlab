@@ -3,7 +3,7 @@
 //! a BioTransformer output or an `imported/1` list, `hypo::biot`).
 //! The parent file is a formula, a SMILES (its groups and cleavage products select the rules) or a JSON `{"name","formula","smiles"}`. A bare line is a formula only when it is written as `elements::fmt` writes it.
 
-use crate::flow::{all_inputs, io, read_all, read_one, write_made, FileRunner, Made};
+use crate::flow::{all_inputs, read_all, read_one, write_made, FileRunner, Made};
 use crate::flow_nature::{estimates, of_files, written, Nature};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
@@ -87,6 +87,6 @@ pub(crate) fn suspects_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let registry = read_one(r, job, "hypotheses")?;
     let table = mzlab_feat::flow_suspects::suspects_table(&job.resolved.params, &registry.1)?;
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
-    std::fs::write(&out, table).map_err(io)?;
+    crate::flow_out::lock::put(&out, table)?;
     r.keep(out, DataType::Table)
 }

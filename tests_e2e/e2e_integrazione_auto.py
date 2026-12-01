@@ -42,6 +42,13 @@ def cli_table(st):
     t = D / "times.json"; t.write_text(json.dumps(st["times"]))      # the time points the page shows (the helper fills the ones the names lack)
     return cli("peak", "table", D / "sim3.wiff", "--windows", str(w), "--times", str(t))
 
+def card_csv(st):
+    """The card's csv with its sample_id (the place among the files the card shows: Blank has no peak and is not one of them) in the numbering of the .wiff, as the CLI counts every sample."""
+    order = [n[:-5] for n in st["names"]]; lines = st["csv"].split("\n"); c = lines[0].split(",").index("sample_id")
+    def fix(l):
+        f = l.split(","); f[c] = str(SAMPLES.index(order[int(f[c])])); return ",".join(f)
+    return "\n".join([lines[0]] + [fix(l) if l else l for l in lines[1:]])
+
 r = Run(port=8879, wd="/tmp/wd_integrazione_auto")
 try:
     with sync_playwright() as p:
@@ -87,7 +94,7 @@ try:
         step("every peak has its area label (the usual ones)", labels)
         def parity():
             st = pg.evaluate("MANINT.state()")
-            need(st["csv"] == cli_table(st), "the card is the bytes of mzlab-cli peak table")
+            need(card_csv(st) == cli_table(st), "the card is the bytes of mzlab-cli peak table")
             ks = pg.evaluate("n => n.map(x => E.files.find(f => f.label === x || f.file.startsWith(x + '.')).k)", SAMPLES)
             q = json.dumps({"half": 0, "valley": 10, "sn": 5, "split": "drop"})
             site = pg.evaluate("([ks, q]) => fetch(`api/manauto?k=${ks.join(',')}&p=${encodeURIComponent(q)}`).then(r => r.text())", [ks, q])
@@ -112,7 +119,7 @@ try:
             need(pg.evaluate("document.querySelectorAll('#manint tbody tr[data-org=unmatched] td[title]').length") == len(rows), "each is marked")
             tip = pg.evaluate("I18N.t('canali.manint.unmatched.tip')"); need(0 < len(tip) <= 60, ("tooltip up to 60 characters", tip))
             need("0.01 min" in pg.evaluate("document.getElementById('manint-live').textContent"), "the tolerance used is said")
-            st = pg.evaluate("MANINT.state()"); need(st["csv"] == cli_table(st), "the card is the bytes of the CLI")
+            st = pg.evaluate("MANINT.state()"); need(card_csv(st) == cli_table(st), "the card is the bytes of the CLI")
         step("a peak with no counterpart is marked, with a short tooltip", unmatched)
         step("no layout shift", lambda: need(pg.evaluate("window.__cls") < 0.01, pg.evaluate("window.__cls")))
         step("the engine answered every request", lambda: (lambda m: m and throw(m))(pg.evaluate("window.MZLAB_LR_MISS || []")))

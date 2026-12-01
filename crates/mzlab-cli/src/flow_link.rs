@@ -16,7 +16,7 @@ use mzlab_feat::store::Slice;
 use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::run_tp::{link_evidence, LinkParent, Series as LinkSeries};
 
-use crate::flow::{all_inputs, io, read_one, FileRunner, Lineage, Made};
+use crate::flow::{all_inputs, read_one, FileRunner, Lineage, Made};
 use crate::flow_base::{open, rebuild, Files};
 use crate::flow_nature::of_files;
 use mzlab_core::step::DataType;
@@ -162,7 +162,7 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     crate::flow_digl::pairnotes::print(&roles.notes);
     let bytes = link_bytes(r, job, &series, files)?;
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
-    std::fs::write(&out, bytes).map_err(io)?;
+    crate::flow_out::lock::put(&out, bytes)?;
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);
     if given_polarity(job).is_none() {
         let detect = rebuild(&series.lineage)?.detect.polarity;

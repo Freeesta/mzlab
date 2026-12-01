@@ -130,6 +130,11 @@ impl Cache {
         let e = self.old.get(key)?;
         let a: Artifact = r.keep(self.work.join(&e.file), e.ty).ok()?;
         if a.sha256 != e.sha256 {
+            // the file is not the one the key was made for (changed by hand, or half written by a run that died): the step runs again
+            eprintln!(
+                "note: {} is not the file the cache made (SHA-256 differs); {} runs again",
+                e.file, job.instance.id
+            );
             return None;
         }
         // the alignment and the gap filling read the weak candidates of a detection: without them the detection is made again
@@ -211,7 +216,7 @@ impl Cache {
         ]);
         let path = index_path(&self.work);
         std::fs::create_dir_all(path.parent().unwrap_or(&self.work)).map_err(io)?;
-        std::fs::write(path, value_text(&doc)).map_err(io)
+        crate::emit::write_whole(&path, value_text(&doc).as_bytes()).map_err(io)
     }
 }
 

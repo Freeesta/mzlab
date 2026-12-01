@@ -12,6 +12,7 @@ I18N.add("en", {
   "pal.grp.app": "Program",
   "pal.grp.commands": "Commands",
   "pal.grp.recent": "Recent",
+  "pal.grp.notinbar": "Not in the bar",
   "pal.res.compat": "Compatible with",
   "pal.res.formula": "Formula",
   "pal.k.loss": "Neutral loss",

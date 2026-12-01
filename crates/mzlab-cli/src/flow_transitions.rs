@@ -6,7 +6,7 @@ use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
 use mzlab_feat::transitions::transitions_text;
 
-use crate::flow::{io, read_all, Exec, FileRunner};
+use crate::flow::{read_all, Exec, FileRunner};
 use crate::flow_read::named;
 
 pub(crate) const EXECUTORS: &[(&str, Exec)] =
@@ -22,7 +22,7 @@ fn transitions_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         .unwrap_or("");
     let text = transitions_text(params, table, &named(&files), r.cap())?;
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Report)
 }
 

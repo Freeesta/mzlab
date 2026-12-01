@@ -21,9 +21,9 @@ pub(crate) fn pair_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let (pos, neg) = (side("pos")?, side("neg")?);
     let m = mzlab_feat::pair::pair_text(&job.resolved.params, (&pos.0, &pos.1), (&neg.0, &neg.1))?;
     let csv = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&csv, &m.csv).map_err(io)?;
+    crate::flow_out::lock::put(&csv, &m.csv)?;
     let doc = r.work.join(format!("{}.pair.json", job.instance.id));
-    std::fs::write(&doc, &m.doc).map_err(io)?;
+    crate::flow_out::lock::put(&doc, &m.doc)?;
     let mut made = Made::new("pairs", r.keep(csv, DataType::Report)?);
     made.extra = Some(("pair", r.keep(doc, DataType::Report)?));
     Ok(made)
