@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dati_percorsi import percorso  # the one resolver of the private data repository
 from verifica_proc import run_logged
+from verifica_skip import allowed_skips, ci_skips, is_known, known_reds, read_list  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".verifica"
@@ -155,31 +156,6 @@ def codice(results) -> None:
         out = (p.stdout or "") + (p.stderr or "")
         (LOG / f"{script[:-3]}.log").write_text(out, encoding="utf-8")
         results.append((name, "FAIL" if p.returncode else "OK", time.time() - t0, out.strip().splitlines()[:6] if p.returncode else []))
-
-
-def read_list(f: Path) -> dict[str, str]:
-    """`name | rest` per line of a list file, `#` comments."""
-    out: dict[str, str] = {}
-    if f.exists():
-        for l in f.read_text(encoding="utf-8").splitlines():
-            if l.strip() and not l.lstrip().startswith("#"):
-                n, _, why = l.partition("|")
-                out[n.strip()] = why.strip()
-    return out
-
-
-def known_reds() -> dict[str, str]:
-    """tools/noti_rossi.txt: `name | browser | first failure line (a fragment) | reason` per line. Only that failure on that browser is NOTO."""
-    return read_list(ROOT / "tools" / "noti_rossi.txt")
-
-
-def is_known(name: str, notes: list[str], known: dict[str, str], browser: str) -> bool:
-    """A FAIL is a known red only when the browser is the listed one and the first failure line holds the recorded fragment; any other failure of the same script is red."""
-    if name not in known or not notes or notes[0].startswith(("TIMEOUT budget", "NUOVO")):
-        return False
-    b, _, rest = (x.strip() for x in known[name].partition("|"))
-    frag = rest.partition("|")[0].strip()
-    return b == browser and bool(frag) and frag in notes[0]
 
 
 KNOWN_GREEN_ROUNDS = 3
@@ -316,25 +292,9 @@ SKIP_LINE = re.compile(r"""^\(?\s*(?:['"][^'"]*['"],\s*)?['"]?SKIP\b""")
 
 
 def judge_state(out: str, rc: int) -> tuple[str, list[str]]:
-    """Three states of an e2e output: FAIL (problems of judge()), SKIP (a line starts with SKIP: the script did not run its checks, the lines are the reasons) or OK."""
-    probs = judge(out, rc)
-    if probs:
-        return "FAIL", probs
-    why = [l.strip()[:200] for l in out.splitlines() if SKIP_LINE.match(l.strip())]
-    return ("SKIP", why) if why else ("OK", [])
-
-
-def allowed_skips() -> dict[str, str]:
-    """tools/skip_ammessi.txt: `name | reason` per line, `#` comments: the e2e that may SKIP in CI (private data, .dam files)."""
-    return read_list(ROOT / "tools" / "skip_ammessi.txt")
-
-
-def ci_skips(results: list, allowed: dict[str, str], ci: bool) -> list:
-    """In CI (GITHUB_ACTIONS) an e2e SKIP outside the allow-list is a FAIL, "no browser" included: a script that did not run its checks is never green."""
-    if not ci:
-        return results
-    return [(n, "FAIL", dt, [f"SKIP in CI, not in tools/skip_ammessi.txt: {notes[0] if notes else '?'}"] + notes[1:])
-            if st == "SKIP" and n.startswith("e2e") and n not in allowed else (n, st, dt, notes) for n, st, dt, notes in results]
+    """FAIL (problems of judge()), SKIP (a line starts with SKIP: the checks did not run; the lines are the reasons) or OK."""
+    probs, why = judge(out, rc), [l.strip()[:200] for l in out.splitlines() if SKIP_LINE.match(l.strip())]
+    return ("FAIL", probs) if probs else ("SKIP", why) if why else ("OK", [])
 
 
 CORE_JS = ("explore.js", "pannelli.js", "grafici.js", "picchi.js", "eventi.js")       # explore.js split by topic, in the order of index.html
@@ -513,9 +473,8 @@ def main() -> None:
              + ("TUTTO OK" if not fails else f"{len(fails)} FAIL"), ""]
     for name, st, dt, notes in results:
         lines.append(f"- {st:4} {name}" + (f" ({dt:.0f} s)" if dt else "") + (": " + " | ".join(notes) if notes and (st != "OK" or name.startswith("prova_hr")) else ""))
-    skips = [r for r in results if r[1] == "SKIP" and r[0].startswith("e2e")]
-    if skips:      # a script that did not run its checks is not a pass: counted apart, with the reason
-        lines += ["", f"SKIP: {len(skips)} e2e did not run their checks (not counted as OK): " + ", ".join(f"{r[0]} ({(r[3] or ['?'])[0][:60]})" for r in skips)]
+    skips = [f"{r[0]} ({(r[3] or ['?'])[0][:60]})" for r in results if r[1] == "SKIP" and r[0].startswith("e2e")]
+    lines += ["", f"SKIP: {len(skips)} e2e did not run their checks (not OK): " + ", ".join(skips)] if skips else []
     timed = sorted((r for r in results if r[0].startswith("e2e") and r[1] in ("OK", "FAIL") and r[2]), key=lambda r: -r[2])[:5]
     if timed:
         lines += ["", "The 5 slowest e2e: " + ", ".join(f"{r[0]} {r[2]:.0f} s" for r in timed)]
