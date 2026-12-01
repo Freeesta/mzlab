@@ -178,7 +178,7 @@ try:
             need(pg.evaluate("document.activeElement && document.activeElement.matches('input[data-nm]') && document.activeElement.value === 'Peak, left'"), "Enter keeps the focus on the name")
             st = pg.evaluate("MANINT.state()"); need(st["csv"] == manual(st, [D / "sim3.wiff"]), "the name is in the CLI's bytes")
             need(pg.evaluate(f"{P}.ints.filter(i => i.nm === 'Peak, left').length") == 1, "kept on the integration")
-            need(not pg.evaluate(f"(async () => {{ const p = {P}; p.ihov = p.ints.find(i => i.nm === 'Peak, left').id; await draw(p); return p._a.lbls.find(l => l.int.nm === 'Peak, left').tip; }})()"), "the area label has no hover text; the name is on the card")
+            need(not pg.evaluate(f"(async () => {{ const p = {P}; p.isel = p.ints.find(i => i.nm === 'Peak, left').id; await draw(p); return p._a.lbls.find(l => l.int.nm === 'Peak, left').tip; }})()"), "the area label has no hover text; the name is on the card")
             pg.click("#manint [data-copy]"); wait_for_js(pg, "navigator.clipboard.readText().then(t => t.includes('\\tPeak, left'))", timeout=10000)
             pg.fill(nm, "zzz"); pg.keyboard.press("Escape")
             need(pg.evaluate(f"{nmj}.value") == "Peak, left" and pg.evaluate(f"{P}.ints.some(i => i.nm === 'zzz')") is False, "Esc gives the name back")
@@ -207,9 +207,7 @@ try:
                         if x != k: pg.click(f"#flst .fl:not(.pr) > input[data-k='{x}']"); frames(pg, 2)
                     if pg.evaluate(f"E.files.every(f => f.gone || f.vis === (f.k === {k}))"): break
                 wait_for_js(pg, f"(() => {{ const p = E.panels.find(q => q.type === 'mrm' && q._a); return !!p && p._a.sr.length > 0 && p._a.sr.every(s => s.k === {k}); }})()", timeout=60000)
-                who = pg.evaluate("k => E.files[k].label || E.files[k].file.split('.')[0]", k)
-                pg.hover(f"#manint tbody tr[data-go]:has-text('{who}')")      # overlaid ions: the row under the pointer labels its integration
-                wait_for_js(pg, "E.panels.find(q => q.type === 'mrm' && q._a).ihov != null", timeout=30000)
+                pg.evaluate(f"(async () => {{ const p = E.panels.find(q => q.type === 'mrm' && q._a); for (const own of p.ints) {{ const s = p._a.sr.find(x => x.ion === own.ion); p.isel = own.key.startsWith('m|{k}|') ? own.id : 'fol|' + (s ? s.key : '') + '|' + own.id; await draw(p); if ((p._a.lbls || []).some(l => l.int && l.int.id === p.isel)) break; }} }})()")      # overlaid ions: only the selected integration is labelled (the first one that has a label here); a followed one has the id of its source
                 wait_for_js(pg, f"(() => {{ const p = E.panels.find(q => q.type === 'mrm' && q._a); return !!p && p._a.sr.length > 0 && p._a.sr.every(s => s.k === {k}) && (p._a.lbls || []).some(l => l.int); }})()", timeout=60000)
             LB = "E.panels.find(q => q.type === 'mrm' && q._a)._a.lbls.filter(l => l.int).map(l => ({ text: l.text, tip: l.tip, fol: !!l.int.fol, ion: l.int.ion, a: l.int.a, b: l.int.b, area: l.int.area, key: l.int.key }))"
             only(ka)
@@ -378,14 +376,16 @@ try:
             need(abs(sum(float(x[1]) for x in ls) - float(whole[5])) <= 2e-4 * float(whole[5]), ("three labels add up", ls))
             pg.evaluate(f"(() => {{ const p = {P}; p.ints.find(i => i.id === {it}).splits = [{t3}]; draw(p); }})()")
             wait_for_js(pg, "MANINT.state().csv.split(',drop,').length === 3", timeout=60000)
-            # the same three parts on a second overlaid file: six area labels, none over another, all inside the plot (stacked with a leader when they collide)
+            # the same three parts on a second overlaid file: the three parts of the selected one labelled, all inside the plot (stacked with a leader when they collide)
             pg.evaluate(INTEG, ["Sample_A", 2, p0 - 0.15, p1 + 0.15, None]); ia = pg.evaluate(f"{P}.ints[{P}.ints.length - 1].id")
-            pg.evaluate(f"(() => {{ const p = {P}; p.ints.find(i => i.id === {ia}).splits = [{t3}, {t3b}]; p.ints.find(i => i.id === {it}).splits = [{t3}, {t3b}]; p.isel = {it}; p.ihov = {ia}; draw(p); }})()")      # overlaid: the selected and the hovered integration are labelled
+            pg.evaluate(f"(() => {{ const p = {P}; p.ints.find(i => i.id === {ia}).splits = [{t3}, {t3b}]; p.ints.find(i => i.id === {it}).splits = [{t3}, {t3b}]; draw(p); }})()")
             wait_for_js(pg, "MANINT.state().csv.split(',drop,').length === 7", timeout=60000)
-            wait_for_js(pg, f"{P}._a.lbls.filter(l => l.int && (l.int.id === {it} || l.int.id === {ia})).length === 6", timeout=30000)
-            box = pg.evaluate(f"(() => {{ const a = {P}._a, L = a.lbls.filter(l => l.int && (l.int.id === {it} || l.int.id === {ia})); return {{ L: L.map(l => [l.x, l.y, l.w, l.h]), plot: [M.l, M.t, a.W - M.r, a.H - M.b] }}; }})()")
-            need(all(x >= box["plot"][0] - 0.5 and x + w <= box["plot"][2] + 0.5 and y >= box["plot"][1] - 0.5 and y + h <= box["plot"][3] + 0.5 for x, y, w, h in box["L"]), ("a label leaves the plot", box))
-            need(not any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3] for i, a in enumerate(box["L"]) for b in box["L"][i + 1:]), ("overlaid labels intersect", box))
+            for one in (it, ia):                                         # overlaid: the selected integration is the one labelled, its three parts each
+                pg.evaluate(f"(async () => {{ const p = {P}; p.isel = {one}; await draw(p); }})()")
+                wait_for_js(pg, f"{P}._a.lbls.filter(l => l.int).length === 3 && {P}._a.lbls.every(l => l.int.id === {one})", timeout=30000)
+                box = pg.evaluate(f"(() => {{ const a = {P}._a, L = a.lbls.filter(l => l.int); return {{ L: L.map(l => [l.x, l.y, l.w, l.h]), plot: [M.l, M.t, a.W - M.r, a.H - M.b] }}; }})()")
+                need(all(x >= box["plot"][0] - 0.5 and x + w <= box["plot"][2] + 0.5 and y >= box["plot"][1] - 0.5 and y + h <= box["plot"][3] + 0.5 for x, y, w, h in box["L"]), ("a label leaves the plot", box))
+                need(not any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3] for i, a in enumerate(box["L"]) for b in box["L"][i + 1:]), ("labels intersect", box))
             pg.evaluate(f"(() => {{ const p = {P}; p.ints.find(i => i.id === {it}).splits = [{t3}]; draw(p); }})()")
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"!{P}.ints.some(i => i.id === {ia})", timeout=10000)
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, "!MANINT.state().csv.includes(',drop,')", timeout=60000)

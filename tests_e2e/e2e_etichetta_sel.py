@@ -1,8 +1,8 @@
-"""Area labels on overlaid traces (synthetic SIM .wiff of tools/wiff_sim.py, no laboratory data): only the selected integration is labelled; the hovered one
-(pointer over its window on the chart, or over its row of the card «Manual integrations») is labelled too, in the colour of its trace, never over the other;
-Shift+I integrates every channel at the cursor time (never forced), is listed in the shortcuts panel and is one undo step.
-Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_etichetta_hover.py"""
-# covers: mzlab/web/area-etichette.js, mzlab/web/azioni-tasti.js, mzlab/web/integrazioni-manuali.js, tools/wiff_sim.py
+"""Area labels on overlaid traces (synthetic SIM .wiff of tools/wiff_sim.py, no laboratory data): only the SELECTED integration is labelled (owner decision),
+whichever it is, in the colour of its trace; a click on another window moves the label to it; nothing selected, no label. Shift+I integrates every channel at the
+cursor time (never forced), is listed in the shortcuts panel and is one undo step.
+Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_etichetta_sel.py"""
+# covers: mzlab/web/area-etichette.js, mzlab/web/azioni-tasti.js, tools/wiff_sim.py
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +13,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
-D = Path(tempfile.mkdtemp(prefix="etichetta_hover_"))
+D = Path(tempfile.mkdtemp(prefix="etichetta_sel_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D)], check=True, capture_output=True)
 TRUE = json.loads((D / "sim3.json").read_text())
 PK = TRUE["picchi"]
@@ -23,7 +23,7 @@ P = "E.panels.find(q => q.type === 'mrm' && q._a)"
 LBLS = f"{P}._a.lbls.filter(l => l.int).map(l => l.int.id)"
 INTEG = """([ion, a, b]) => { const p = E.panels.find(q => q.type === 'mrm' && q._a), s = p._a.sr.filter(x => x.k === p._a.sr[0].k)[ion]; addInt(p, s, a, b, false); return p.ints[p.ints.length - 1].id; }"""
 
-r = Run(port=8877, wd="/tmp/wd_etichetta_hover")
+r = Run(port=8877, wd="/tmp/wd_etichetta_sel")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
@@ -33,23 +33,21 @@ try:
         pg.evaluate("(() => { E.browse = false; E.files.forEach(f => { f.vis = true; }); const p = E.panels.find(q => q.type === 'mrm'); p.tr = ''; draw(p); })()")
         wait_for_js(pg, f"{P}._a.sr.length >= 4", timeout=60000)
         ids = [pg.evaluate(INTEG, [i, PK[1][i][0] - 0.15, PK[1][i][0] + 0.15]) for i in range(4)]
-        def hover():
-            pg.evaluate(f"(async () => {{ const p = {P}; p.isel = {ids[0]}; p.ihov = null; await draw(p); }})()")
-            wait_for_js(pg, f"{LBLS}.length > 0 && {LBLS}.every(i => i === {ids[0]})", timeout=30000)
-            need(pg.evaluate(LBLS) and set(pg.evaluate(LBLS)) == {ids[0]}, ("only the selected one is labelled", pg.evaluate(LBLS)))
-            b = pg.evaluate(f"(() => {{ const p = {P}, r = p.cv.getBoundingClientRect(), i = p.ints.find(x => x.id === {ids[1]}), s = p._a.sr.find(q => q.key === i.key); return [r.x + p._a.X((i.a + i.b) / 2), r.y + p._a.Y(p._a.U(s, s.ys[nearIdx(s.x, (i.a + i.b) / 2)])) + 8]; }})()")
-            pg.mouse.move(b[0] - 20, b[1]); pg.mouse.move(*b, steps=3)
-            wait_for_js(pg, f"{P}.ihov === {ids[1]} && {LBLS}.includes({ids[1]})", timeout=30000)
-            lb = pg.evaluate(f"{P}._a.lbls.filter(l => l.int).map(l => [l.int.id, l.x, l.y, l.w, l.h])")
-            need({x[0] for x in lb} == {ids[0], ids[1]}, ("the selected and the hovered one", lb))
-            need(not any(a[1] < c[1] + c[3] and c[1] < a[1] + a[3] and a[2] < c[2] + c[4] and c[2] < a[2] + a[4] for i, a in enumerate(lb) for c in lb[i + 1:]), ("labels overlap", lb))
-            pg.mouse.move(2, 2); wait_for_js(pg, f"{P}.ihov == null && {LBLS}.every(i => i === {ids[0]})", timeout=30000)
-        step("the hovered integration is labelled after the selected one, none over another; leaving the chart takes it away", hover)
-        def row():
-            pg.hover(f"#manint tbody tr[data-go] >> nth=2")
-            wait_for_js(pg, f"{P}.ihov != null && {P}.ihov !== {ids[0]} && {LBLS}.includes({P}.ihov)", timeout=30000)
-            pg.hover("body", position={"x": 2, "y": 2}); wait_for_js(pg, f"{P}.ihov == null", timeout=30000)
-        step("the pointer over a table row labels its integration", row)
+        def selected():
+            for one in ids:
+                pg.evaluate(f"(async () => {{ const p = {P}; p.isel = {one}; await draw(p); }})()")
+                wait_for_js(pg, f"{LBLS}.length > 0 && {LBLS}.every(i => i === {one})", timeout=30000)
+            pg.evaluate(f"(async () => {{ const p = {P}; p.isel = null; await draw(p); }})()")
+            wait_for_js(pg, f"{LBLS}.length === 0", timeout=30000)
+        step("only the selected integration is labelled; none selected, none labelled", selected)
+        def click_moves():
+            pg.evaluate(f"(async () => {{ const p = {P}; p.isel = {ids[0]}; p.imode = null; await draw(p); }})()")
+            b = pg.evaluate(f"(() => {{ const p = {P}, r = p.cv.getBoundingClientRect(), i = p.ints.find(x => x.id === {ids[1]}); return [r.x + p._a.X((i.a + i.b) / 2), r.y + p._a.H - M.b - 3]; }})()")
+            pg.mouse.move(*b, steps=3)
+            need(set(pg.evaluate(LBLS)) == {ids[0]}, ("the pointer alone labels nothing more", pg.evaluate(LBLS)))
+            pg.mouse.click(*b)
+            wait_for_js(pg, f"{P}.isel === {ids[1]} && {LBLS}.length > 0 && {LBLS}.every(i => i === {ids[1]})", timeout=30000)
+        step("a click on another window selects it and moves the label; the pointer alone changes nothing", click_moves)
         def key():
             n0 = pg.evaluate(f"{P}.ints.length"); pg.evaluate(f"(() => {{ const p = {P}; p.ints.length = 0; p.isel = null; p.cur = {PK[1][0][0]}; draw(p); p.cv.focus(); }})()")
             wait_for_js(pg, f"{P}.ints.length === 0", timeout=30000)
