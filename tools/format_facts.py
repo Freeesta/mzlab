@@ -5,7 +5,7 @@ The owner runs it on a folder or file on their own computer and pastes the plain
     python3 tools/format_facts.py PATH [PATH ...]
 
 Redaction is by construction: the report is built only from counters and from strings that pass a whitelist (stream and column names of a fixed
-safe shape, version numbers, integer counts). A file name, folder name, sample name, vial, operator or numeric data value is never read into the
+fixed vocabulary or shape, version numbers, integer counts). A file name, folder name, sample name, vial, operator or numeric data value is never read into the
 report. As a last guard the text is refused (exit 3, nothing printed) if it contains a file or folder name of the input.
 Exit codes: 0 report printed; 2 usage or nothing readable; 3 refused (the report could identify a file).
 """
@@ -21,8 +21,13 @@ OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")
 END, FREE = 0xFFFFFFFE, 0xFFFFFFFF
 LIMIT_BYTES = 1 << 31  # a .wiff is read by sector; nothing larger than this is mapped whole
 SAFE_NAME = re.compile(r"^[A-Za-z][A-Za-z_]{1,31}[0-9]*$")  # a storage or stream name written by the software, digits become '#'
-SAFE_TAG = re.compile(r"^[A-Z][A-Za-z0-9]{0,11}$")  # a method parameter id such as DP, CE, FT
-SAFE_COLUMN = re.compile(r"^[A-Za-z][A-Za-z0-9 _()/.%+-]{0,39}$")
+# Fixed vocabularies: a parameter id or column name is printed only if it is listed here; anything else is counted as "<other>"
+# (a method stream can hold free text such as a compound or sample name, and a header can hold anything).
+TAG_SHAPE = re.compile(r"^[A-Z][A-Za-z0-9]{0,11}$")  # what a candidate looks like; NOT a whitelist
+KNOWN_TAGS = frozenset("DP CE CES DPS EP CEP CXP FT Q1RES Q3RES IS TEM CUR GS1 GS2 CAD IHT DT".split())
+KNOWN_COLUMNS = frozenset(["id", "name", "smiles", "inchi", "inchikey", "formula", "molecular formula", "major isotope mass",
+    "monoisotopic mass", "exact mass", "mass", "molecular weight", "metabolite id", "precursor id", "precursor smiles", "precursor name",
+    "reaction", "reaction type", "enzymes", "enzyme", "biosystem", "cyp", "cyp isoform", "score", "logp"])
 TAG_STREAMS = ("MassRangeEx", "ParameterData")  # the only streams whose UTF-16 tags are listed (parameter ids, never free text)
 MAX_LIST = 60  # lines per section
 
@@ -152,7 +157,7 @@ def utf16_tags(b):
                 t = b[i + 2:i + 2 + n].decode("utf-16le")
             except UnicodeDecodeError:
                 t = ""
-            if SAFE_TAG.match(t):
+            if TAG_SHAPE.match(t):
                 out.append(t)
                 i += 2 + n
                 continue
@@ -221,8 +226,10 @@ class Wiff:
             for k, i in st.items():
                 if k.split("/")[-1].startswith(TAG_STREAMS) or "MassRange" in k:
                     tags.update(utf16_tags(ole.read(i)))
-            for t in sorted(tags):
+            for t in sorted(tags & KNOWN_TAGS):
                 self.wiff_tags.add(f"scan type code {code}: parameter id {t}")
+            if tags - KNOWN_TAGS:
+                self.wiff_tags.add(f"scan type code {code}: parameter ids not in the vocabulary: {len(tags - KNOWN_TAGS)} per experiment (<other>)")
 
 
 def thermo_version(r, path):
@@ -252,7 +259,7 @@ def delimited_header(r, path):
         return
     delim = max(",\t;|", key=line.count)
     cols = [c.strip().strip('"') for c in line.split(delim)]
-    shown = [c if SAFE_COLUMN.match(c) else "<column name not of a safe shape>" for c in cols]
+    shown = [" ".join(c.lower().split()) if " ".join(c.lower().split()) in KNOWN_COLUMNS else "<other>" for c in cols]
     name = {",": "comma", "\t": "tab", ";": "semicolon", "|": "pipe"}[delim]
     r.csv_headers.add(f"[{name}] " + " | ".join(shown))
     crlf = "CRLF" if "\r\n" in text else "LF"

@@ -95,7 +95,7 @@ def test_biotransformer_header_only(tmp_path):
     (tmp_path / "other.csv").write_text("a,b\n1,2\n")
     r = run(tmp_path)
     assert r.returncode == 0, r.stderr
-    assert "[comma] Metabolite ID | SMILES | Molecular formula | Major Isotope Mass | Reaction  x1" in r.stdout, r.stdout
+    assert "[comma] metabolite id | smiles | molecular formula | major isotope mass | reaction  x1" in r.stdout, r.stdout
     assert "5 columns, delimiter comma, unquoted header, no BOM, LF  x1" in r.stdout
     assert SECRET not in r.stdout and "CCO" not in r.stdout and "46.04" not in r.stdout
 
@@ -104,8 +104,24 @@ def test_unsafe_column_name_is_redacted(tmp_path):
     (tmp_path / "t.tsv").write_text("SMILES\tFormula\t" + SECRET + " Smith 12/3 (x)!\n")
     r = run(tmp_path)
     assert r.returncode == 0, r.stderr
-    assert "[tab] SMILES | Formula | <column name not of a safe shape>" in r.stdout, r.stdout
+    assert "[tab] smiles | formula | <other>" in r.stdout, r.stdout
     assert SECRET not in r.stdout and "Smith" not in r.stdout
+
+
+def test_name_like_parameter_id_in_method_stream_is_not_printed(tmp_path):
+    base = "MethodSubtree/Method1/DeviceMethod0/Period0/Experiment0/"
+    cfb_write.write({"SampleSubtree/Sample1/Idx": bytes(86), base + "ExperimentHeader": exp_header(4),
+                     base + "MassRangeEx/MassRangeEx": mass_range(["DP", "Caffeine", "Zorbalex"])}, tmp_path / "m.wiff")
+    r = run(tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert "scan type code 4: parameter id DP  x1" in r.stdout and "(<other>)" in r.stdout, r.stdout
+    assert "Caffeine" not in r.stdout and SECRET not in r.stdout
+
+
+def test_csv_header_columns_outside_the_vocabulary_are_counted_not_printed(tmp_path):
+    (tmp_path / "o.csv").write_text("SMILES,Formula,Caffeine,Mass,Reaction\n")
+    r = run(tmp_path)
+    assert "smiles | formula | <other> | mass | reaction" in r.stdout and "Caffeine" not in r.stdout, r.stdout
 
 
 def test_refuses_when_report_would_hold_a_file_name(tmp_path):

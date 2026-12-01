@@ -16,6 +16,6 @@ It walks folders. Paste the printed text to the coordinator; read it first. Exit
 - A BioTransformer-like CSV (header holds `SMILES` and a formula, mass, reaction, metabolite or precursor column): the header's column names, the delimiter, quoting, BOM and line ending. No row.
 
 ## Redaction by construction
-Nothing is copied from a file but values that pass a whitelist: stream and storage names of a fixed shape (else `<other>`), parameter ids of a fixed shape, column names of a fixed shape (else `<column name not of a safe shape>`), integers. File and folder names, sample names, vials, operators, log text and numbers of the data are never read into the report. As a last guard the run is refused (exit 3) if the text contains a file or folder name of the input of four or more characters.
+Nothing is copied from a file but values that pass a whitelist: stream and storage names of a fixed shape (else `<other>`), parameter ids and CSV column names only from fixed vocabularies in the tool (anything else is counted as `<other>`, never printed: a method stream or header can hold a compound or sample name), integers. File and folder names, sample names, vials, operators, log text and numbers of the data are never read into the report. As a last guard the run is refused (exit 3) if the text contains a file or folder name of the input of four or more characters.
 
 Tests: `tests/test_format_facts.py` (synthetic files only, written with `tools/cfb_write.py`).
