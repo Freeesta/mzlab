@@ -635,6 +635,7 @@ const TOUR = (() => {
         TOUR.inizia(cap, step);
         return;
       }
+      if (cap === 2 && curCap !== 2) cap2 = passiVisibili(STEPS_CAP2);
       curCap = cap;
       curStep = step;
       renderStep();
@@ -668,6 +669,7 @@ const TOUR = (() => {
     continua: () => {
       curCap = 2;
       curStep = 0;
+      cap2 = passiVisibili(STEPS_CAP2);
       renderStep();
     },
 

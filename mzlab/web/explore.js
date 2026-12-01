@@ -897,7 +897,7 @@ function toolbar() {
   const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = has("full") || has("ms2") || has("infusion"), mrm = has("mrm"), empty = !scan && !mrm;
   Q("#np-chrom").hidden = !scan; Q("#np-spec").hidden = !scan; Q("#np-map").hidden = !has("full"); Q("#np-xic").hidden = !scan;
   Q("#np-mrm").hidden = !mrm; if (window.SIMUI) SIMUI.button();
-  Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
+  Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty || tabFiles().length < 2; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
 }
 // ------------------------------------------------------------------ piccole finestre e menu
 function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({})) {   // opts.suggest: ASKSUG rows under the field (lazy ask-suggerisci.js); opts.tip: its tooltip
