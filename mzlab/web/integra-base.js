@@ -112,9 +112,9 @@ function ibButton(p) {
   return n;
 }
 // the dialog of one integration (key B or «Baseline…» in the menu): the mode, the two points by number, a level
-function ibOpen(p, it) {
+async function ibOpen(p, it) {
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key); if (!s) return;
-  const bl = it.bl || INTBASE.line(s, it), m = it.bm || "edges";
+  const bl = it.bl || (it.base ? ibEdgeLine(s, it) : ((await edgesOf(s, it.a, it.b)) || {}).line || ibLineOf(s, it)), m = it.bm || "edges";
   const opt = k => `<label class="ib-opt"><input type="radio" name="ib-m" value="${k}"${m === k ? " checked" : ""}> ${I18N.t("int.base." + k)}</label>`;
   const num = (k, i) => `<label class="pk-row"><span>${I18N.t("int.base." + k)}</span><input data-ib="${i}" value="${+bl[i].toPrecision(6)}" inputmode="decimal"></label>`;
   big(I18N.t("int.base.title"), `<div class="ib-dlg"><div class="muted sm pk-intro">${I18N.t("int.base.intro")}</div>
