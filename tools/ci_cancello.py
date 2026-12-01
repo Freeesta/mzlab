@@ -1,7 +1,7 @@
 """Deploy gate of pages.yml: waits until the required checks of a pull request have finished on the pushed commit of main; exit 0 when all of them succeeded,
 1 as soon as one did not (the deploy then does not start and the previous site stays published). Without «Require branches to be up to date» two pull requests
 green alone can break main together: this is the barrier between such a commit and the public site.
-Usage: ci_cancello.py [SHA]; reads GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_API_URL (job needs `actions: read`)."""
+Usage: ci_cancello.py [SHA] | --deploy-decision; reads GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_API_URL (job needs `actions: read`)."""
 import json
 import os
 import sys
@@ -51,6 +51,18 @@ def direct_of(sha: str, wf: str) -> list[dict]:
 
 def jobs_of(run_id: int) -> list[dict]:
     return api(f"actions/runs/{run_id}/jobs?filter=latest&per_page=100")["jobs"]
+
+
+def superseded(run_id: int, runs: list[dict]) -> str | None:
+    """The id of a NEWER pages.yml run on main that is queued, running or green (it publishes the newer site); failed, cancelled and skipped ones do not count."""
+    for r in runs:
+        if r["id"] > run_id and r.get("conclusion") not in ("failure", "cancelled", "skipped", "timed_out", "startup_failure"):
+            return str(r["id"])
+    return None
+
+
+def pages_runs() -> list[dict]:
+    return api("actions/workflows/pages.yml/runs?branch=main&event=push&per_page=30")["workflow_runs"]
 
 
 def newest(runs: list[dict]) -> dict[str, dict]:
@@ -115,5 +127,22 @@ def wait(sha: str, runs: Callable[[str], list[dict]] = runs_of, jobs: Callable[[
         sleep(POLL)
 
 
+def deploy_decision(run_id: int, runs: Callable[[], list[dict]] = pages_runs) -> str:
+    """'stale=true' when a newer pages run owns the publication, else 'stale=false'. An API error means deploy: the gate already passed for this commit,
+    and a commit that changes no site files starts no pages run, so refusing on a doubt would strand the site."""
+    try:
+        newer = superseded(run_id, runs())
+    except OSError as e:
+        print(f"API error, deploying: {e}", flush=True)
+        newer = None
+    print(f"newer pages run: {newer or 'none'}", flush=True)
+    return f"stale={'true' if newer else 'false'}"
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--deploy-decision"]:  # writes stale=true|false to $GITHUB_OUTPUT
+        out = deploy_decision(int(os.environ["GITHUB_RUN_ID"]))
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(out + "\n")
+        sys.exit(0)
     sys.exit(wait(sys.argv[1] if len(sys.argv) > 1 else os.environ["GITHUB_SHA"]))
