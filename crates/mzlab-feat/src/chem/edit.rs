@@ -70,7 +70,7 @@ impl Ed {
             .ok_or_else(|| op.err("unknown_bond", &pair(a, b)))
     }
 
-    fn element(op: &Op, el: &str) -> Result<()> {
+    pub(super) fn element(op: &Op, el: &str) -> Result<()> {
         if is_element(el) {
             Ok(())
         } else {
@@ -453,6 +453,7 @@ pub(super) fn apply(d: &mut Drawn, edit: &Value) -> Result<()> {
             "move" => ed.move_atoms(&op),
             "merge" => ed.merge(&op),
             "stereo.group" => ed.stereo_group(&op),
+            "sprout" => ed.sprout(&op),
             "atoms.xy" => ed.atoms_xy(&op),
             _ => Err(op.err("unknown_op", name)),
         }?;

@@ -51,6 +51,8 @@ mod edit_op;
 #[cfg(feature = "check")]
 mod edit_set;
 #[cfg(feature = "check")]
+mod edit_sprout;
+#[cfg(feature = "check")]
 mod edit_xy;
 pub mod fragmenter;
 pub mod fragments;

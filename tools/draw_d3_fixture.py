@@ -76,6 +76,13 @@ CASES = [
     ("atom.set id and ids", "CCO", [{"op": "atom.set", "id": 0, "ids": [0], "iso": 13}]),
     ("bond.set list with an unknown bond", "CCO", [{"op": "bond.set", "bonds": [[0, 1], [0, 2]], "o": 2}]),
     ("bond.set empty list", "CCO", [{"op": "bond.set", "bonds": [], "o": 2}]),
+    ("sprout with a position", "CCO", [{"op": "sprout", "atom": 2, "el": "N", "o": 2, "x": 3, "y": 1}]),
+    ("sprout in angstrom", "CCO", [{"op": "sprout", "atom": 0, "el": "F", "x_a": -1.5, "y_a": 0.25}]),
+    ("sprout without a position", "CCO", [{"op": "sprout", "atom": 1, "el": "O"}]),
+    ("sprout chain", "CCO", [{"op": "sprout", "atom": 0, "el": "F", "x": -1, "y": 0}, {"op": "sprout", "atom": 3, "el": "Cl", "x": -2, "y": 0}]),
+    ("sprout unknown atom", "CCO", [{"op": "sprout", "atom": 9, "el": "O"}]),
+    ("sprout bad order", "CCO", [{"op": "sprout", "atom": 0, "el": "O", "o": 4}]),
+    ("sprout units mixed", "CCO", [{"op": "sprout", "atom": 0, "el": "O", "x": 1, "y": 1, "x_a": 1}]),
     ("atoms.xy not finite", "CCO", '[{"op":"atoms.xy","atoms":[0],"xy":[[1e999,0]]}]'),
 ]
 
