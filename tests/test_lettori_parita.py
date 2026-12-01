@@ -190,6 +190,23 @@ def test_waters_index_marks_equal_the_cli(tools):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
+def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
+    """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so
+    both faces write the 30 scans (never 0) with the notice, byte for byte."""
+    import waters_sintetico
+    ds = waters_sintetico.write_flags(tools["tmp"] / "in_waters_ambiguous", n=15)
+    for f in ("_FUNC001.IDX", "_FUNC002.IDX"):
+        b = bytearray((ds / f).read_bytes())
+        assert len(b) == 330
+        for k in range(0, len(b), 22):
+            b[k + 7] = 0x1C
+        (ds / f).write_bytes(bytes(b))
+    cli = da_cli(tools, "waters_ambiguous", ds)
+    wasm = da_wasm(tools, "waters", ds)
+    assert cli.count(b"<spectrum ") == 30
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
 def test_waters_function_without_its_dat_equals_the_cli(tools):
     """The folder of the index marks without `_FUNC002.DAT`: both faces write the 20 scans of function 1, byte for byte, and `conversion/1` counts 20 of 40 with the
     key of the missing member (`Reader::losses` of the Waters reader)."""
@@ -330,6 +347,37 @@ def test_one_damaged_agilent_index_record_is_left_out_on_both_faces(tools):
         assert cli.count(b"<spectrum ") == read
         wasm = da_wasm(tools, "agilent", d)
         assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_a_dropped_agilent_qtof_record_keeps_the_calibration_of_the_later_scans_on_both_faces(tools):
+    """A Q-TOF `.D` of 8 profile scans with a mass calibration row per scan, whose 3rd index record has no time: the CLI and the module give the same mzML, and every kept
+    scan has the m/z it has in the whole run (its row of `MSMassCal.bin` is taken by its place in `MSScan.bin`, not by its place among the kept records)."""
+    import agilent_sintetico
+    whole = agilent_sintetico.write_lcms(tools["tmp"] / "in_qtof_whole", "cal.D", "profile", 8)
+    cal = bytearray(72)
+    for k in range(8):                                    # a different A per scan: a shifted row shows in every m/z
+        cal += struct.pack("<I", 10) + struct.pack("<10d", 0.1 + 0.001 * k, 0.0, 0.0, 1e9, 0, 0, 0, 0, 0, 0)
+    (whole / "AcqData" / "MSMassCal.bin").write_bytes(bytes(cal))
+    hurt = tools["tmp"] / "in_qtof_hurt"
+    shutil.copytree(whole.parent, hurt)
+    f = hurt / "cal.D" / "AcqData" / "MSScan.bin"
+    b = bytearray(f.read_bytes())
+    at = 160 + 2 * agilent_sintetico.LREC.size + 12       # ScanTime of the 3rd record
+    b[at:at + 8] = struct.pack("<d", float("nan"))
+    f.write_bytes(bytes(b))
+    out = {}
+    for tag, d, read in (("whole", whole, 8), ("hurt", hurt / "cal.D", 7)):
+        o = tools["tmp"] / f"cli_qtof_{tag}"
+        r = run([str(tools["cli"]), "file", "convert", str(d), "--out", str(o), "--fresh", "--workers", "1"])
+        assert r.returncode == (0 if tag == "whole" else 3), r.stderr[-1500:]
+        cli = next(o.glob("*.mzML")).read_bytes()
+        assert cli.count(b"<spectrum ") == read
+        assert sha(da_wasm(tools, "agilent", d)) == sha(cli)
+        out[tag] = cli
+    first = lambda x: {m.group(1): m.group(2) for m in re.finditer(rb'id="scan=(\d+)".*?<binary>([^<]*)</binary>', x, re.S)}
+    a, h = first(out["whole"]), first(out["hurt"])
+    assert set(h) == set(a) - {b"3"}
+    assert all(h[k] == a[k] for k in h)
 
 
 def test_a_gc_run_with_data_ms_on_top_and_only_contents_in_acqdata_reads_on_both_faces(tools):

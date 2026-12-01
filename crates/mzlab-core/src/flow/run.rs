@@ -212,6 +212,7 @@ fn settle(
         params: resolved.params.clone(),
         params_sha256: resolved.params_sha256(),
         estimates: Vec::new(),
+        by_file: Vec::new(),
         files: Vec::new(),
         states: super::states::accepted(&inst.step, &resolved.params),
         used,
@@ -244,7 +245,6 @@ fn settle(
     for o in &outcomes {
         act.ms += o.ms;
         act.cached &= o.cached;
-        act.preset = o.preset.clone().or(act.preset.take());
         act.heap_peak_bytes = act.heap_peak_bytes.max(o.heap_peak_bytes);
         act.mem = merged(act.mem.take(), o.mem.clone());
         for w in &o.warnings {
@@ -252,18 +252,76 @@ fn settle(
                 act.warnings.push(w.clone());
             }
         }
-        for (name, value, proof) in &o.estimates {
-            if !act.estimates.iter().any(|e| e.0 == *name) {
-                act.estimates.push((name.clone(), proof.clone()));
-                match act.params.iter_mut().find(|p| p.0 == *name) {
-                    Some(p) => p.1 = value.clone(),
-                    None => act.params.push((name.clone(), value.clone())),
-                }
+    }
+    per_file_values(&mut act, &outcomes, &names, &resolved.params);
+    crate::sortc::slice_by(&mut act.params, |a, b| a.0.cmp(&b.0));
+    (act, Some(made))
+}
+
+/// The values the items estimated and the preset they ran with, as the record holds them: one step-level value where every item used the same, else one
+/// `(file, value, proof)` per item in input order (`Activity::by_file`), so that nothing in the record says "the first file" for a value another file did not use.
+/// An item that left a value out used the canonical one (`defaults`).
+fn per_file_values(
+    act: &mut Activity,
+    outcomes: &[Outcome],
+    names: &[Option<String>],
+    defaults: &[(String, Value)],
+) {
+    if outcomes.is_empty() {
+        return;
+    }
+    let file = |k: usize| names[k].clone().unwrap_or_default();
+    let mut keys: Vec<&String> = Vec::new();
+    for o in outcomes {
+        for e in &o.estimates {
+            if !keys.contains(&&e.0) {
+                keys.push(&e.0);
             }
         }
     }
-    crate::sortc::slice_by(&mut act.params, |a, b| a.0.cmp(&b.0));
-    (act, Some(made))
+    for name in keys {
+        let seen: Vec<(String, Value, Value)> = outcomes
+            .iter()
+            .enumerate()
+            .map(|(k, o)| match o.estimates.iter().find(|e| e.0 == *name) {
+                Some((_, v, proof)) => (file(k), v.clone(), proof.clone()),
+                None => {
+                    let used = defaults.iter().find(|d| d.0 == *name);
+                    (
+                        file(k),
+                        used.map_or(Value::Null, |d| d.1.clone()),
+                        Value::Null,
+                    )
+                }
+            })
+            .collect();
+        if seen.iter().all(|e| e.1 == seen[0].1)
+            && outcomes[0].estimates.iter().any(|e| e.0 == *name)
+        {
+            act.estimates.push((name.clone(), seen[0].2.clone()));
+            match act.params.iter_mut().find(|p| p.0 == *name) {
+                Some(p) => p.1 = seen[0].1.clone(),
+                None => act.params.push((name.clone(), seen[0].1.clone())),
+            }
+        } else {
+            act.params.retain(|p| p.0 != *name);
+            act.by_file.push((name.clone(), seen));
+        }
+    }
+    let ran: Vec<Option<String>> = outcomes
+        .iter()
+        .map(|o| o.preset.clone().or_else(|| act.preset.clone()))
+        .collect();
+    if ran.iter().all(|p| *p == ran[0]) {
+        act.preset = ran[0].clone();
+    } else {
+        let list = ran
+            .into_iter()
+            .enumerate()
+            .map(|(k, p)| (file(k), p.map_or(Value::Null, Value::Str), Value::Null));
+        act.preset = None;
+        act.by_file.push(("preset".to_string(), list.collect()));
+    }
 }
 
 /// The memory of two items of a per-item step: the larger estimate, and `slabs` if any item took it.
@@ -388,6 +446,9 @@ pub fn record(
     Ok(run)
 }
 
+#[cfg(test)]
+#[path = "run_estimates_tests.rs"]
+mod estimates_tests;
 #[cfg(test)]
 #[path = "run_tests.rs"]
 mod tests;

@@ -169,8 +169,8 @@ function arrNeighbour(/** @type {any} */ p, /** @type {number} */ dir) {
 function arrCloseMenu(/** @type {boolean} */ back) { if (!arrMenu) return; const g = arrMenu._grip; arrMenu.remove(); arrMenu = null; g.setAttribute("aria-expanded", "false"); if (back) g.focus(); }
 function arrOpenMenu(/** @type {any} */ p, /** @type {any} */ g) {
   if (arrMenu) { arrCloseMenu(false); return; }
-  const W = hostWidth(), order = arrStack(), item = (/** @type {string} */ txt, /** @type {any} */ d, /** @type {boolean} */ wide) => {
-    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = txt;
+  const W = hostWidth(), order = arrStack(), item = (/** @type {string | (string | Node)[]} */ txt, /** @type {any} */ d, /** @type {boolean} */ wide) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); if (typeof txt === "string") b.textContent = txt; else b.append(...txt);
     const ok = !!d && !!arrRedo(arrKeys(order), p.id, wide ? blockOf(p).grp.map((/** @type {any} */ q) => q.id) : [p.id], d, W);
     if (!ok) b.setAttribute("aria-disabled", "true"); else b.onclick = () => { arrCloseMenu(false); arrRun(p, d, wide); g.focus(); };
     return b;
@@ -179,7 +179,7 @@ function arrOpenMenu(/** @type {any} */ p, /** @type {any} */ g) {
   const others = order.filter(q => q !== p && !blockOf(p).grp.includes(q) && arrEligible(q));
   if (others.length) {
     const l = document.createElement("span"); l.className = "aff-lbl"; l.textContent = ARR_T("arrange.menu.beside"); arrMenu.appendChild(l);
-    others.forEach(q => arrMenu.appendChild(item(`${q.num ?? ""} · ${q.el.querySelector(".ttl").textContent}`, { k: p.y < q.y || p.y === q.y && p.x < q.x ? "sx" : "dx", t: q.id }, false)));
+    others.forEach(q => arrMenu.appendChild(item([panelNumEl(q.num), ` · ${q.el.querySelector(".ttl").textContent}`], { k: p.y < q.y || p.y === q.y && p.x < q.x ? "sx" : "dx", t: q.id }, false)));
   }
   const mate = order.find(q => q !== p && q.riga === p.riga);
   arrMenu.appendChild(item(ARR_T("arrange.menu.up"), arrVertical(p, -1), true)); arrMenu.appendChild(item(ARR_T("arrange.menu.down"), arrVertical(p, 1), true));
@@ -203,7 +203,7 @@ function arrOpenMenu(/** @type {any} */ p, /** @type {any} */ g) {
   (btns().find(b => b.getAttribute("aria-disabled") !== "true") || btns()[0]).focus();
 }
 function arrGrip(/** @type {any} */ p) {
-  /** @type {any} */ const g = document.createElement("button"); g.type = "button"; g.className = "arrange-grip"; g.textContent = "⠿";
+  /** @type {any} */ const g = document.createElement("button"); g.type = "button"; g.className = "arrange-grip";  // no glyph: the header itself is the drag cue; the button stays as the keyboard/menu handle
   g.title = ARR_T("arrange.grip"); g.setAttribute("aria-label", ARR_T("arrange.grip")); g.setAttribute("aria-haspopup", "menu"); g.setAttribute("aria-expanded", "false");
   g.addEventListener("pointerdown", e => { if (e.button === 0 && arrEligible(p)) { setActive(p); front(p.el); arrDragGrip(p, e, g); } });
   g.addEventListener("click", () => { if (!g._drag && !g._space) arrOpenMenu(p, g); });

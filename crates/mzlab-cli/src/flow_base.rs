@@ -21,11 +21,15 @@ use mzlab_core::step::DataType;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::slabs::{self, Stored};
 use mzlab_ops::run::feat::run;
-use mzlab_ops::run::feat::run::meta::{recipe, written};
+use mzlab_ops::run::feat::run::meta::{recipe_adjusted, written};
 
 #[cfg(test)]
 #[path = "flow_record_tests.rs"]
-mod flow_record_tests;
+pub(crate) mod flow_record_tests;
+
+#[cfg(test)]
+#[path = "flow_prov_estimates_tests.rs"]
+mod flow_prov_estimates_tests;
 
 #[path = "flow_indexes.rs"]
 pub(crate) mod flow_indexes;
@@ -109,9 +113,11 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // one open of the index serves the recipe and the detection
     let gate = r.gate(job);
     let mut index = open_gated(&path, &gate)?;
-    let (recipe, estimates) = recipe(job, run::recipe_for_estimated("", &mut index)?)?;
-    // unit resolution: a profile file is centroided first, so its defect and floors come from the centroids (`lrscreen`)
-    let recipe = mzlab_feat::lrscreen::adjusted(&mut index, recipe)?;
+    let base = run::recipe_for_estimated("", &mut index)?;
+    // unit resolution: a profile file is centroided first, so its defect and floors come from the centroids (`lrscreen`); the record names the values after
+    // that adjustment, the ones the detection used
+    let (recipe, estimates) =
+        recipe_adjusted(job, base, |r| mzlab_feat::lrscreen::adjusted(&mut index, r))?;
     let name = r.source_name(input);
     // refused with its numbers before it grows past the working memory of this job, as the page refuses it (`estimate::detect_fits`)
     mzlab_ops::run::feat::estimate::detect_fits(

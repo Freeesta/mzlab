@@ -72,7 +72,10 @@ fn old_window(
     let (mut mz, mut y) = (vec![], vec![]);
     let div = if sum { 1.0 } else { n as f64 };
     if n > 0 {
-        let (mut c0, mut sy, mut smy) = (i64::MIN, 0.0f64, 0.0f64);
+        let (mut c0, mut sy, mut smy, mut sm, mut np) = (i64::MIN, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+        // the cell m/z: weighted while the sum is positive, else the plain mean (the rule that replaced `smy / sy.max(1e-12)`)
+        let cell_mz =
+            |sy: f64, smy: f64, sm: f64, np: f64| if sy > 0.0 { smy / sy } else { sm / np };
         let (mut cm, mut cy) = (vec![], vec![]);
         let total = r.idx.sections[si].n_peaks;
         r.idx
@@ -83,19 +86,20 @@ fn old_window(
                 let c = (m.max(1e-9).ln() / cell).floor() as i64;
                 if c != c0 {
                     if c0 != i64::MIN {
-                        cm.push(smy / sy.max(1e-12));
+                        cm.push(cell_mz(sy, smy, sm, np));
                         cy.push(sy / div);
                     }
                     c0 = c;
-                    sy = 0.0;
-                    smy = 0.0;
+                    (sy, smy, sm, np) = (0.0, 0.0, 0.0, 0.0);
                 }
                 sy += v;
                 smy += v * m;
+                sm += m;
+                np += 1.0;
             })
             .unwrap();
         if c0 != i64::MIN {
-            cm.push(smy / sy.max(1e-12));
+            cm.push(cell_mz(sy, smy, sm, np));
             cy.push(sy / div);
         }
         (mz, y) = (cm, cy);

@@ -12,7 +12,7 @@ use mzlab_ops::run::feat::run::meta::{job_lineage_text, job_meta, meta_json};
 use std::path::Path;
 
 /// The stored files of a series held in memory.
-struct Held(Vec<Vec<u8>>);
+pub(crate) struct Held(Vec<Vec<u8>>);
 
 impl Stored for Held {
     fn count(&self) -> usize {
@@ -30,7 +30,7 @@ fn open(out: &Path, name: &str) -> Index<std::fs::File> {
 }
 
 /// The report of a job as the page writes it: the file it made and, for a feature step, the meta.
-fn report(
+pub(crate) fn report(
     out: &Path,
     (instance, item): (&str, Option<&str>),
     (port, file, ty): (&str, &str, &str),
@@ -75,12 +75,22 @@ fn meta_of(
     (instance, own): (&str, &str),
     stored: Option<&mut Held>,
 ) -> String {
+    meta_for(out, plan, (instance, "idx-s_t000.mzidx", own), stored)
+}
+
+/// `meta_of` with the index of the first file of the series named.
+pub(crate) fn meta_for(
+    out: &Path,
+    plan: &str,
+    (instance, first, own): (&str, &str, &str),
+    stored: Option<&mut Held>,
+) -> String {
     let registry = registry_json(&crate::flow::steps());
     let reg = mzlab_core::step::registry_from_value(
         &mzlab_core::json::parse(registry.as_bytes()).unwrap(),
     )
     .unwrap();
-    let (mut first, mut own) = (open(out, "idx-s_t000.mzidx"), open(out, own));
+    let (mut first, mut own) = (open(out, first), open(out, own));
     let budget = mzlab_core::budget_auto::native_auto_mb();
     let src = stored.map(|h| h as &mut dyn Stored);
     meta_json(
@@ -160,7 +170,7 @@ fn without_modules(text: &str) -> String {
 }
 
 /// The record the route gives of `jobs` is the `prov.json` and the `report.json` of `flow run` in `out`, apart from the times; gives the prov.
-fn same_record(out: &Path, plan: &str, jobs: &[String]) -> String {
+pub(crate) fn same_record(out: &Path, plan: &str, jobs: &[String]) -> String {
     let mut body = Out::default();
     body.raw("{\"plan\":")
         .str(plan)

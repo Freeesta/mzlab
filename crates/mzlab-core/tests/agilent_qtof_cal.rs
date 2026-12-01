@@ -67,6 +67,44 @@ fn folder_id(cal: Option<Vec<u8>>, cal_id: i32) -> FileSet {
     FileSet { members }
 }
 
+/// Four full scans, each with its own coefficient in `MSMassCal.bin`; the record `damaged` (0-based) of `MSScan.bin` has no time (NaN), so the reader drops it.
+fn folder_four(damaged: Option<usize>) -> FileSet {
+    let (mut peak, mut recs) = (Vec::new(), Vec::new());
+    for id in 1..=4i32 {
+        let mut r = lc::record(id, 1, 2, peak.len() as i64, 24, 2, 24);
+        r[52..56].copy_from_slice(&1i32.to_le_bytes());
+        r[124..132].copy_from_slice(&(72 + 84 * (i64::from(id) - 1)).to_le_bytes());
+        if damaged == Some(id as usize - 1) {
+            r[12..20].copy_from_slice(&f64::NAN.to_le_bytes());
+        }
+        recs.push(r);
+        for t in [2000.0f64, 3000.0] {
+            peak.extend(t.to_le_bytes());
+        }
+        for y in [50.0f32, 80.0] {
+            peak.extend(y.to_le_bytes());
+        }
+    }
+    let m = |n: &str, b: Vec<u8>| Member {
+        name: format!("x.D/AcqData/{n}"),
+        dim: b.len() as u64,
+        data: Box::new(b),
+        sha1: None,
+    };
+    FileSet {
+        members: vec![
+            m("MSScan.bin", lc::index(&recs)),
+            m("MSPeak.bin", peak),
+            m("MSScan.xsd", lc::xsd("DataDependentScanParamType")),
+            m("DefaultMassCal.xml", DEFAULT.to_vec()),
+            m(
+                "MSMassCal.bin",
+                mass_cal(&[Some(0.1), Some(0.2), Some(0.3), Some(0.4)]),
+            ),
+        ],
+    }
+}
+
 fn mzml(fs: FileSet) -> mzlab_core::error::Result<String> {
     let mut l = readers::open(fs, &Limits::desktop())?;
     let mut out = Vec::new();
@@ -84,6 +122,28 @@ fn the_masses_come_from_the_record_of_the_scan() {
     // (A·t)²: scan 1 with its own A = 0.1, scan 2 with 0.2 (the default A is 0.2: scan 1 would be 4× off with it)
     assert_eq!(l.scan(0, 0).unwrap().mz, vec![40_000.0, 90_000.0]);
     assert_eq!(l.scan(0, 1).unwrap().mz, vec![160_000.0, 360_000.0]);
+}
+
+/// The m/z of every scan of the run, by spectrum id.
+fn masses(fs: FileSet) -> (Vec<(String, Vec<f64>)>, readers::Losses) {
+    let mut l = readers::open(fs, &Limits::desktop()).unwrap();
+    let mut out = Vec::new();
+    for k in 0..l.index(0).unwrap().len() {
+        let s = l.scan(0, k).unwrap();
+        out.push((s.id.clone(), s.mz.clone()));
+    }
+    (out, l.losses(0).unwrap())
+}
+
+#[test]
+fn a_dropped_record_does_not_shift_the_calibration_of_the_later_scans() {
+    let (whole, _) = masses(folder_four(None));
+    let (cut, losses) = masses(folder_four(Some(2)));
+    assert_eq!(whole.len(), 4);
+    // scans 1, 2 and 4 stay; scan 4 keeps the row of MSMassCal.bin that is its own (the fourth), not the third
+    let expected: Vec<_> = whole.iter().filter(|s| s.0 != "scan=3").cloned().collect();
+    assert_eq!(cut, expected);
+    assert_eq!(losses, readers::Losses::of(4, 3, readers::AGILENT_DAMAGED));
 }
 
 #[test]

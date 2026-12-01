@@ -277,19 +277,17 @@ impl Hasher for CellHash {
 struct Cells {
     slot: HashMap<i64, usize, BuildHasherDefault<CellHash>>,
     keys: Vec<i64>,
-    sums: Vec<(f64, f64)>,
+    sums: Vec<crate::analysis::Acc>,
 }
 
 impl Cells {
     fn add(&mut self, key: i64, v: f64, m: f64) {
         let at = *self.slot.entry(key).or_insert_with(|| {
             self.keys.push(key);
-            self.sums.push((0.0, 0.0));
+            self.sums.push(Default::default());
             self.sums.len() - 1
         });
-        let e = &mut self.sums[at];
-        e.0 += v;
-        e.1 += v * m;
+        self.sums[at].add(v, m);
     }
     /// (m/z weighted by intensity, intensity divided by `div`) per cell, the cells in increasing order.
     fn finish(mut self, div: f64) -> (Vec<f64>, Vec<f64>) {
@@ -300,9 +298,9 @@ impl Cells {
             Vec::with_capacity(order.len()),
         );
         for (_, at) in order {
-            let (sy, smy) = std::mem::take(&mut self.sums[at]);
-            mz.push(smy / sy.max(1e-12));
-            y.push(sy / div);
+            let a = std::mem::take(&mut self.sums[at]);
+            mz.push(a.mz());
+            y.push(a.sy / div);
         }
         (mz, y)
     }
@@ -319,15 +317,13 @@ fn bin_cells(mz: &[f64], y: &[f64], bin: f64) -> (Vec<f64>, Vec<f64>) {
     }
     let key = |m: f64| (m / bin).floor() as i64;
     let mut out = (Vec::new(), Vec::new());
-    let mut push = |(sy, smy): (f64, f64)| {
-        out.0.push(smy / sy.max(1e-12));
-        out.1.push(sy);
+    let mut push = |a: crate::analysis::Acc| {
+        out.0.push(a.mz());
+        out.1.push(a.sy);
     };
-    let mut cells: BTreeMap<i64, (f64, f64)> = BTreeMap::new();
+    let mut cells: BTreeMap<i64, crate::analysis::Acc> = BTreeMap::new();
     for (m, v) in mz.iter().zip(y) {
-        let e = cells.entry(key(*m)).or_insert((0.0, 0.0));
-        e.0 += v;
-        e.1 += v * m;
+        cells.entry(key(*m)).or_default().add(*v, *m);
     }
     cells.values().for_each(|e| push(*e));
     out

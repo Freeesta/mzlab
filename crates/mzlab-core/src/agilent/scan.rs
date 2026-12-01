@@ -318,6 +318,8 @@ pub fn mapped_fields() -> &'static [&'static str] {
 /// A scan record. Times are in minutes; `offset`/`bytes` locate the points in `MSPeak.bin`. A field the layout does not have is 0.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScanRec {
+    /// Place of the record in `MSScan.bin` (0-based, damaged ones counted): `MSMassCal.bin` has one row per record on disk, so this is its row.
+    pub ordinal: usize,
     pub id: i32,
     pub method_id: i32,
     /// 0-based (`MSTS.xml` numbers its segments from 1).
@@ -358,10 +360,11 @@ pub(crate) fn record_of<'a>(records: &'a [ScanRec], spectrum_id: &str) -> Option
 }
 
 /// One record of the file read by the layout.
-pub(super) fn record(layout: &Layout, r: &[u8]) -> ScanRec {
+pub(super) fn record(layout: &Layout, ordinal: usize, r: &[u8]) -> ScanRec {
     let i = |name: &str| layout.int(r, name).unwrap_or(0);
     let f = |name: &str| layout.real(r, name).unwrap_or(0.0);
     ScanRec {
+        ordinal,
         id: i("ScanID") as i32,
         method_id: i("ScanMethodID") as i32,
         segment: i("TimeSegmentID") as i32,
@@ -442,8 +445,8 @@ pub fn parse(
     // records whose points lie inside MSPeak.bin and that have a time; the bad ones since the last good one: past the end (a cut when they are the
     // last ones) and with no time (damaged wherever they are)
     let (mut damaged, mut past, mut no_time) = (0, 0, 0);
-    for r in bytes[start..].chunks_exact(n) {
-        let rec = record(layout, r);
+    for (ordinal, r) in bytes[start..].chunks_exact(n).enumerate() {
+        let rec = record(layout, ordinal, r);
         let inside = rec
             .offset
             .checked_add(rec.bytes as u64)
