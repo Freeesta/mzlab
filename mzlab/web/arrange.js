@@ -190,7 +190,7 @@ function arrOpenMenu(/** @type {any} */ p, /** @type {any} */ g) {
   const rs = document.createElement("button"); rs.type = "button"; rs.setAttribute("role", "menuitem"); rs.textContent = ARR_T("arrange.menu.reset");
   if (!arrSplit()) rs.setAttribute("aria-disabled", "true"); else rs.onclick = () => { arrCloseMenu(false); arrRestore(); g.focus(); };
   arrMenu.appendChild(rs); document.body.appendChild(arrMenu); g.setAttribute("aria-expanded", "true");
-  const r = g.getBoundingClientRect(); arrMenu.style.left = Math.max(4, Math.min(r.left, innerWidth - arrMenu.offsetWidth - 4)) + "px"; arrMenu.style.top = Math.min(r.bottom + 2, innerHeight - arrMenu.offsetHeight - 4) + "px";
+  const r = g.getBoundingClientRect(); PLACE.at(arrMenu, r.left, r.bottom + 2, r.top - 2, 4);
   const btns = () => /** @type {HTMLElement[]} */ ([...arrMenu.querySelectorAll("button")]);
   arrMenu.addEventListener("keydown", e => {
     const b = btns(), i = b.indexOf(/** @type {HTMLElement} */ (document.activeElement));
