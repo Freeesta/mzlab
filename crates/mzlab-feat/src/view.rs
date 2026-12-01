@@ -31,6 +31,8 @@ pub struct View {
     pub cv_ddof: usize,
     /// The `blank` object of the counts: the evidence of every row the first blank rule with options dropped; `None` without such a rule.
     pub blank_evidence: Option<String>,
+    /// Names of the files without a normalisation factor (NaN); their cells are not available, never 0.
+    pub unscaled: Vec<String>,
 }
 
 /// The view of `t` under a method and a list of rules.
@@ -50,8 +52,9 @@ pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rul
     let rows = (0..why.len() as u32).filter(|&r| why[r as usize] == 0).collect();
     let sub = filters_blank::subtraction(t, &factors, rules, (samples, &labels))?;
     let fallback = filters::blank_fallback(samples, rules, &labels);
+    let unscaled = (0..t.n_files).filter(|&k| !factors[k].is_finite()).map(|k| samples[k].file.clone()).collect();
     let blank_evidence = blank_evidence(t, samples, rules, &factors, &why, &labels)?;
-    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence })
+    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled })
 }
 
 /// Rows of `counts.blank.dropped` and files of its lists that are written; the totals always count all of them.
@@ -106,7 +109,12 @@ fn blank_evidence(t: &Aligned, samples: &[Sample], rules: &[Rule], factors: &[f6
         }
         j.raw("]}");
     };
+    // blank files with no factor that the `norm_area` level left out (only written when there are some, so other counts keep their bytes)
+    let unscaled: Vec<usize> = blank.iter().copied().filter(|&k| filters_blank::unscaled(&o, Some(factors), k)).collect();
     list(&mut j, "fallback_all", (0..t.n_files).filter(|&k| fallback[k]).collect());
+    if !unscaled.is_empty() {
+        list(&mut j, "unscaled_blank", unscaled);
+    }
     if o.subtract {
         let used: Vec<usize> = groups.iter().flat_map(|(s, _)| s.iter().copied()).collect();
         list(&mut j, "ungrouped_all", (0..t.n_files).filter(|&k| !blank.contains(&k) && !used.contains(&k)).collect());
@@ -177,6 +185,13 @@ impl View {
                 j.raw(if i > 0 { "," } else { "" }).raw(if b { "true" } else { "false" });
             }
             j.raw("]");
+        }
+        if !self.unscaled.is_empty() {
+            j.raw(",\"unscaled\":{\"total\":").int(self.unscaled.len() as i64).raw(",\"files\":[");
+            for (n, f) in self.unscaled.iter().take(EVIDENCE_CAP).enumerate() {
+                j.raw(if n > 0 { "," } else { "" }).str(f);
+            }
+            j.raw("]}");
         }
         if let Some(b) = &self.blank_evidence {
             j.raw(",\"blank\":").raw(b);

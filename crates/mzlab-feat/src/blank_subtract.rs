@@ -36,6 +36,7 @@ impl Subtraction {
         };
         Some(match self.opts.quantity {
             Quantity::Height => a * f,
+            Quantity::NormArea if !f.is_finite() => f,
             Quantity::NormArea => (a * f - cut).max(0.0),
             Quantity::Area => (a - cut).max(0.0) * f,
         })

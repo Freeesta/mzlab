@@ -44,8 +44,10 @@ try:
         step("layout selector: hidden with one file, visible with two", mode_sel)
         def fs_scroll():
             pg.evaluate("document.body.style.minHeight='3000px'; window.scrollTo(0, 200)"); y = pg.evaluate("scrollY"); assert y > 100, y
-            b = pg.locator(".pnl.chrom [data-a=max]"); b.click(); wait_for_js(pg, "!!document.querySelector('.pnl.max')")
-            b.click(); assert abs(pg.evaluate("scrollY") - y) <= 1, "scroll restored right after close"
+            # a DOM click: at this scroll the button sits above the viewport and Playwright's click would scroll it into view first, hiding the very scroll under test
+            tap = lambda: pg.evaluate("document.querySelector('.pnl.chrom [data-a=max]').click()")
+            tap(); wait_for_js(pg, "!!document.querySelector('.pnl.max')")
+            tap(); assert abs(pg.evaluate("scrollY") - y) <= 1, "scroll restored right after close"
             drift = pg.evaluate("(Y) => new Promise(r => { let m = 0; const t0 = performance.now(); const f = () => { m = Math.max(m, Math.abs(scrollY - Y)); performance.now() - t0 < 700 ? requestAnimationFrame(f) : r(m); }; f(); })", y)
             assert drift <= 1, ("the page drifted after close", drift)
         step("closing full screen leaves the page scroll where it was", fs_scroll)

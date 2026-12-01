@@ -27,12 +27,12 @@
     },
     "values": {
       "type": "array",
-      "description": "One entry per measure, in the order noise_floor, min_height, ppm, da, fwhm, rt_tol, dead, defect.",
+      "description": "One entry per measure, in the order noise_floor, min_height, ppm, da, fwhm, cycle, rt_tol, dead, defect.",
       "items": {
         "type": "object",
         "required": ["name", "unit", "files", "median", "min", "max", "points", "per_file"],
         "properties": {
-          "name": {"enum": ["noise_floor", "min_height", "ppm", "da", "fwhm", "rt_tol", "dead", "defect"]},
+          "name": {"enum": ["noise_floor", "min_height", "ppm", "da", "fwhm", "cycle", "rt_tol", "dead", "defect"]},
           "unit": {"type": "string"},
           "files": {"type": "integer", "description": "Files that have this value."},
           "median": {"type": ["number", "null"]},
@@ -61,7 +61,7 @@
           "instance": {"type": "string"},
           "step": {"type": "string"},
           "param": {"type": "string"},
-          "value": {"type": ["number", "string", "array"], "description": "The median to 4 significant figures; `piecewise` for the `rt_warp` of the drift (`from` drift); `[low, high]` in seconds, from half to twice the median FWHM, for `peak_width_s` (`from` fwhm; the `--set` line writes it `low,high`). The `unit`, `min` and `max` are those of the value."},
+          "value": {"type": ["number", "string", "array"], "description": "The median to 4 significant figures; `piecewise` for the `rt_warp` of the drift (`from` drift); `[low, high]` in seconds, from half to twice the median FWHM, for `peak_width_s` (`from` fwhm; the `--set` line writes it `low,high`); a whole number of points, at least 3, for `min_points` (`from` fwhm, with the `cycle` median: half of FWHM over cycle). The `unit`, `min` and `max` are those of the value."},
           "unit": {"type": ["string", "null"]},
           "current": {"description": "What the plan writes for the parameter now; null when it does not write it."},
           "from": {"type": "string", "description": "The measure in `values`."},

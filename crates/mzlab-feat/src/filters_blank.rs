@@ -91,6 +91,11 @@ pub(crate) fn value(
     })
 }
 
+/// Whether file `k` has no normalisation factor and so cannot give a `NormArea` value.
+pub(crate) fn unscaled(o: &BlankOpts, factors: Option<&[f64]>, k: usize) -> bool {
+    o.quantity == Quantity::NormArea && factors.is_some_and(|f| !f[k].is_finite())
+}
+
 /// The blank level of a row in the quantity of `o` (0 with no blank file).
 pub fn blank_level(
     t: &Aligned,
@@ -101,6 +106,10 @@ pub fn blank_level(
 ) -> Result<f64> {
     let mut v = Vec::with_capacity(blank.len());
     for &k in blank {
+        // a blank file without a factor has no level in this quantity: it is left out, not counted as a clean 0
+        if unscaled(o, factors, k) {
+            continue;
+        }
         let seen = !o.detected_only
             || matches!(t.state[row * t.n_files + k], CELL_DETECTED | CELL_TARGETED);
         let x = if seen {

@@ -4,17 +4,19 @@
 //! route and the site's `.wasm` all call `route`, so the three print the same bytes.
 
 use crate::error::{Error, Result};
-use crate::flow::value_text;
 use crate::json::{self, Value};
-use crate::jsonb::{int, msg, num, opt, text, write, Obj};
+use crate::jsonb::{int, msg, opt, text, write, Obj};
 
 #[path = "estimates_drift.rs"]
 mod drift;
 #[path = "estimates_hint.rs"]
 mod hint;
+#[path = "estimates_proposal.rs"]
+mod proposal;
 #[path = "estimates_targets.rs"]
 mod targets;
 
+use proposal::proposal;
 pub use targets::targets;
 use targets::{Target, Via, TARGETS};
 
@@ -60,6 +62,12 @@ const MEASURES: &[Measure] = &[
         name: "fwhm",
         path: &["fwhm", "value"],
         points: Some("fwhm"),
+        unit: "min",
+    },
+    Measure {
+        name: "cycle",
+        path: &["cycle"],
+        points: None,
         unit: "min",
     },
     Measure {
@@ -254,77 +262,6 @@ fn value_of<'a>(m: &'a Measure, taken: &[&File]) -> (Value, Option<Found<'a>>) {
     )
 }
 
-/// One `params` entry: the plan parameter `id.param` the measure sets, with its evidence.
-fn proposal(t: &Target, f: &Found, id: &str, current: Option<Value>, group: (f64, &str)) -> Value {
-    let (m, med, sorted, points) = f;
-    let band = t.via == Via::Band;
-    // a band is in seconds (the measure is in minutes): the unit, the min and the max follow the value
-    let k = if band { 60.0 } else { 1.0 };
-    let (proposed, unit) = if band {
-        (rounded(*med * k), "s")
-    } else {
-        (rounded(*med), m.unit)
-    };
-    let value = if band {
-        Value::Arr(vec![
-            num(rounded(0.5 * proposed)),
-            num(rounded(2.0 * proposed)),
-        ])
-    } else {
-        num(proposed)
-    };
-    // a pair is `A,B` on a `--set` line
-    let word = match &value {
-        Value::Arr(a) => a.iter().map(value_text).collect::<Vec<_>>().join(","),
-        v => value_text(v),
-    };
-    let how = if band {
-        format!(
-            "from half to twice the median FWHM, in seconds, of the {} file(s)",
-            sorted.len()
-        )
-    } else {
-        format!("median over the {} file(s)", sorted.len())
-    };
-    let only = if t.algorithm.is_empty() {
-        String::new()
-    } else {
-        format!(
-            " {} only (needs {}.algorithm={})",
-            t.algorithm, id, t.algorithm
-        )
-    };
-    Obj::new()
-        .put("set", text(&format!("{id}.{}={word}", t.param)))
-        .put("instance", text(id))
-        .put("step", text(t.step))
-        .put("param", text(t.param))
-        .put("value", value)
-        .put("unit", text(unit))
-        .put("current", current.unwrap_or(Value::Null))
-        .put("from", text(m.name))
-        .put(
-            "rule",
-            text(&format!(
-                "{how} of polarity {} and axis {} (the group most files share; the others are in left_out), to 4 significant figures;{only} the evidence is under values",
-                value_text(&num(group.0)),
-                group.1
-            )),
-        )
-        .i("files", sorted.len() as i64)
-        .n("min", if band { rounded(sorted[0] * k) } else { sorted[0] })
-        .n("max", if band { rounded(sorted[sorted.len() - 1] * k) } else { sorted[sorted.len() - 1] })
-        .put(
-            "points",
-            if m.points.is_some() {
-                int(*points)
-            } else {
-                Value::Null
-            },
-        )
-        .done()
-}
-
 /// The plan parameters the measures set (`params`) and those left alone with the reason (`skipped`).
 fn proposals(
     found: &[Found],
@@ -362,9 +299,14 @@ fn proposals(
         for (id, _) in &other {
             skipped.push(skip(t, "algorithm", Some(id)));
         }
+        let cycle = found.iter().find(|f| f.0.name == "cycle");
+        if t.via == Via::Points && cycle.is_none_or(|c| c.1 <= 0.0) {
+            skipped.push(skip(t, "noValue", None));
+            continue;
+        }
         for (id, current) in instances {
             let now = current.as_ref().and_then(|p| p.get(t.param)).cloned();
-            params.push(proposal(t, f, &id, now, group));
+            params.push(proposal(t, f, cycle, &id, now, group));
         }
     }
     (params, skipped)

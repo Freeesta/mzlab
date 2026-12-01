@@ -69,7 +69,7 @@ try:
             heads = pg.evaluate("[...document.querySelectorAll('#manint thead th')].map(c => c.textContent)")
             want = [pg.evaluate("k => I18N.t('canali.manint.h.' + k)", k) for k in ("channel", "sample", "time", "label", "apex", "area", "start", "end", "height", "snr", "base", "origin")]
             need(heads[:12] == want, ("columns in the order of the owner, no «name in the method»", heads))
-            org = {x[1]: x[-2] for x in rows}                 # the last cell is the action button
+            org = {x[1]: x[11] for x in rows}                 # the 12th cell is the origin (a shift column may follow it, then the action button)
             T = lambda k: pg.evaluate("k => I18N.t('canali.manint.org.' + k)", k)
             need(org == {"Blank": T("nopeak"), "Sample_A": T("manual"), "Sample_B": T("applied"), "Sample_C": T("applied")}, org)
             lb = pg.evaluate(LB)
@@ -88,7 +88,7 @@ try:
             wait_for_js(pg, COUNT % 8, timeout=60000)
             rows = [x for x in pg.evaluate(ROWS) if x[0] == "267.1"]
             T = lambda k: pg.evaluate("k => I18N.t('canali.manint.org.' + k)", k)
-            org = {x[1]: x[-2] for x in rows}
+            org = {x[1]: x[11] for x in rows}
             need(org["Sample_A"] == T("manual") and org["Sample_B"] == T("shifted") and org["Blank"] == T("nopeak"), org)
             # a row without a peak keeps the engine's numbers (the chart integrates the same window): area and height are copy buttons, the origin says "No peak"
             np_ = pg.evaluate("[...document.querySelectorAll('#manint tbody tr[data-org=no_peak]')].map(r => [r.querySelectorAll('.manint-np').length, r.querySelectorAll('[data-cp]').length])")

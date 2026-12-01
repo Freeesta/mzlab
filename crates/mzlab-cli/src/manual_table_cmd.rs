@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::fileroutes::mrm_transitions;
 use mzlab_core::json::Out;
+use mzlab_core::manint::windows_doc;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::Limits;
 
@@ -32,7 +33,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
 
   FILE        an mzML, or a vendor file the app reads (a .wiff with its .wiff.scan gives one sample per sample of the file), in the order of the page
   --windows PATH  a JSON list of windows [{{\"file\": I, \"tr\": J, \"a\": MIN, \"b\": MIN, \"baseline\": \"zero\"|\"edges\"|\"line\", \"line\": [t0, y0, t1, y1], \"label\": NAME,
-                  \"follow\": true, \"names\": {{\"I\": NAME}}}}]:
+                  \"follow\": true, \"names\": {{\"I\": NAME}}}}], or the object {{\"windows\": [...]}} that --auto writes (--columns and --max-shift go into it); no window = error:
                   I = the sample (from 0, in the order above), J = its transition in the list of the file, a and b the edges in min,
                   NAME the name given to the window (at most 40 characters, optional). follow: apply the window to the same channel of every
                   other sample that has no window of its own on it (the apex is searched within the window's width on each side; an apex
@@ -348,11 +349,12 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
         };
         return mzlab_core::manint::auto_text(&files, &params);
     }
-    let windows = std::fs::read_to_string(&c.windows).map_err(io)?;
+    let text = std::fs::read_to_string(&c.windows).map_err(io)?;
+    let name = c.windows.display().to_string();
     if c.shifts {
-        let list = mzlab_core::json::parse(windows.as_bytes())?;
+        let doc = mzlab_core::json::parse(windows_doc(&name, &text, &[], None)?.as_bytes())?;
+        let list = mzlab_core::manint::windows_list(&doc).unwrap_or(&[]);
         let first = list
-            .arr()
             .first()
             .ok_or_else(|| Error::new("err.manint.channel"))?;
         let mut w = Out::default();
@@ -364,25 +366,8 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
         }
         return mzlab_core::manint::follow_text(&files, &w.0);
     }
-    // the optional columns and the default `max_shift` go with the windows, as the page sends them
-    let windows = if c.columns.is_empty() && c.max_shift.is_none() {
-        windows
-    } else {
-        let mut o = Out::default();
-        o.raw("{\"windows\":").raw(&windows).raw(",\"columns\":[");
-        for (i, n) in c.columns.iter().enumerate() {
-            if i > 0 {
-                o.raw(",");
-            }
-            o.str(n);
-        }
-        o.raw("]");
-        if let Some(m) = c.max_shift {
-            o.raw(&format!(",\"max_shift\":{m}"));
-        }
-        o.raw("}");
-        o.0
-    };
+    // the document is read once; the optional columns and the default `max_shift` go into it, whichever shape the file has
+    let windows = windows_doc(&name, &text, &c.columns, c.max_shift)?;
     if !c.columns.iter().any(|n| n == "state") {
         // an area is integrated wherever the window is put: the word says which of them found a peak (detected, forced, absent)
         *warn += "hint: add --columns state to say per row whether the window was placed by you (forced), found by the engine (detected) or holds no peak (absent); the engine's own peaks: --auto\n";
@@ -455,6 +440,11 @@ pub fn run(args: Vec<String>) -> Outcome {
     match table(&c, &mut warn) {
         Err(e) => {
             let mut o = Outcome::fail_error(&e);
+            if e.key == "err.manint.windows" {
+                o = o.with_hint(
+                    "peak table FILE... --auto --out W.json writes a windows file to start from",
+                );
+            }
             o.stderr += &warn;
             o
         }

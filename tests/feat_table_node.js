@@ -26,6 +26,7 @@ put("check.json", w.table_check(readTable, bytes.length, samples, spec, pol, "")
 put("plausible.json", w.table_plausible(readTable, bytes.length, ""));
 for (const [name, kind] of [["full.csv", "full"], ["full_mzmine.csv", "full_mzmine"], ["quant.csv", "quant"], ["features.csv", "csv_semicolon"], ["features.rows.json", "xlsx_rows"]])
   put(name, w.export_table(readTable, bytes.length, samples, spec, sha, pol, kind));
+if (process.env.MZLAB_TABLES_ONLY) process.exit(0); // no index files: stop before the MS2 and trace files
 for (const [name, kind] of [["ms2.mgf", "mgf"], ["sirius.ms", "sirius"]])
   put(name, w.export_ms2(readTable, bytes.length, samples, spec, sha, pol, kind, readIdx, sizes));
 put("entry.json", w.table_entry(readTable, bytes.length, "series.mzfeat", '{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0}'));
