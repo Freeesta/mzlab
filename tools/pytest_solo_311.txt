@@ -18,3 +18,4 @@ tests/test_valida_lr.py::test_native_run_a_broken_growth_and_a_flat_transition_f
 tests/test_valida_hr.py::test_robustness_end_to_end_on_files_named_like_the_dda_ones
 tests/test_valida_hr.py::test_native_run_and_d5_on_a_mini_series
 tests/test_valida_tp.py::test_native_run_on_the_synthetic_v1x_series
+tests/test_row_traces_axis_wasm.py

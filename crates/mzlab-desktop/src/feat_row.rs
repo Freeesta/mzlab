@@ -26,7 +26,7 @@ pub(crate) fn traces<R: ReadAt, I: ReadAt>(
     open: impl FnMut(usize) -> Result<Index<I>>,
 ) -> Result<String> {
     let samples = p["samples"].as_str().unwrap_or("");
-    let ppm = p["ppm"].as_f64().unwrap_or(5.0);
+    let ppm = p["ppm"].as_f64().unwrap_or(0.0);
     if kind == "row_traces" {
         let id = p["id"].as_u64().unwrap_or(0) as u32;
         return t::row_traces_json(at, size, samples, id, ppm, open);

@@ -29,6 +29,44 @@ fn error(why: &str) -> Error {
     Error::new("err.file.xml").with("detail", why)
 }
 
+/// The terms of the group `id` in the file header `head` (empty when there is none).
+fn group<'a>(head: &'a str, id: &str) -> &'a str {
+    let mut rest = head;
+    while let Some(i) = rest.find("<referenceableParamGroup ") {
+        rest = &rest[i + 1..];
+        let Some(e) = rest.find('>') else { break };
+        if attribute(&rest[..e], "id") == Some(id) && !rest[..e].ends_with('/') {
+            let body = &rest[e + 1..];
+            return body
+                .find("</referenceableParamGroup>")
+                .map_or("", |n| &body[..n]);
+        }
+    }
+    ""
+}
+
+/// `xml` with each `referenceableParamGroupRef` replaced by the terms of its group in `head`, where it stands (as `spechead` replays it; an unknown one adds nothing).
+pub fn expand(xml: Vec<u8>, head: &str) -> Vec<u8> {
+    const REF: &str = "<referenceableParamGroupRef";
+    let Ok(s) = std::str::from_utf8(&xml) else {
+        return xml;
+    };
+    if !s.contains(REF) {
+        return xml;
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find(REF) {
+        out.push_str(&rest[..i]);
+        rest = &rest[i + REF.len()..];
+        let e = rest.find('>').map_or(rest.len(), |e| e + 1);
+        out.push_str(group(head, attribute(&rest[..e], "ref").unwrap_or("")));
+        rest = &rest[e..];
+    }
+    out.push_str(rest);
+    out.into_bytes()
+}
+
 /// `xml` with every numpress array decoded and written as a plain 64-bit one (borrowed when it has none).
 pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
     let Ok(s) = std::str::from_utf8(xml) else {

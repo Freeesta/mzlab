@@ -213,7 +213,8 @@ I18N.add("en", {
   "lib.err.version": "This library was written by a newer version of the program (format {found}, {need} needed): reload the page.",
   "lib.err.tooLarge": "The library exceeds a limit of the format ({what}).",
   "lib.err.io": "Reading or writing the library file failed.",
-  "lib.err.needWasm": "This library needs the fast engine, which does not start here: reload the page.",
+  "lib.err.needWasm": "The library engine does not start here ({detail}): try again or reload the page.",
   "lib.err.restarted": "The library reader restarted.",
-  "lib.err.fallback": "The library reader stopped again: reload the page to use the fast engine again."
+  "lib.err.engineStopped": "The library engine stopped again ({detail}): try the action again or reload the page.",
+  "lib.st.notConverted": "old archive not converted: {detail}"
 });

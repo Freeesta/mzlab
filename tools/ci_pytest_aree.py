@@ -2,7 +2,7 @@
 `python3 tools/ci_pytest_aree.py <base sha>` writes `ignore=--ignore=tests/a.py ...` (what to leave out) and `cargo=true|false` (is any cargo test left) to $GITHUB_OUTPUT; `--build <base sha>` writes `solo=true` when no test that calls
 cargo is selected, so the `prebuilt` jobs have nothing to build. Only a `pull_request` is reduced: push, merge_group, no base or a git failure keep every test.
 The table is derived from the sources, so it cannot go stale: a test calls cargo when it (or a tests/ or tools/ module it imports) names cargo_util, build_example, the prebuilt helpers or
-"cargo" as a string (a command); it depends on RUST_INPUTS, on the files the crates embed (include_str!/include_bytes!) and on the area of every path-like word its source mentions (AREAS). A new test therefore
+"cargo" as a string (a command); it depends on RUST_INPUTS, on the files the crates embed (include_str!/include_bytes!) and on the area of every path-like word its source or its helpers (node scripts, imported modules) mention (AREAS). A new test therefore
 selects itself by default. Any changed file outside KNOWN and RUST_INPUTS (workflows, the Python package, tools/ ...) or any non-test file under tests/ selects everything; a changed test selects itself."""
 import os
 import re
@@ -45,10 +45,27 @@ def calls_cargo(path: Path, seen: frozenset = frozenset()) -> bool:
     return False
 
 
-def embedded() -> set[str]:
-    """Files outside crates/ that a crate embeds at compile time (the repository-relative paths)."""
+def helpers_text(path: Path) -> str:
+    """The text of a test, of the node scripts it names (`tests/*_node.js|mjs`) and of the tests/ and tools/ modules it imports, transitively: the paths a helper loads count as the test's own."""
+    seen: set[Path] = set()
+    todo = [path]
+    texts = []
+    while todo:
+        p = todo.pop()
+        if p in seen:
+            continue
+        seen.add(p)
+        text = read(p)
+        texts.append(text)
+        names = set(re.findall(r"\b[\w-]+_node\.m?js\b", text)) | {f"{m}.py" for m in re.findall(r"^\s*(?:from|import)\s+(\w+)", text, re.M)}
+        todo += [d / n for n in names for d in (ROOT / "tests", ROOT / "tools") if (d / n).is_file()]
+    return "\n".join(texts)
+
+
+def embedded(under: str = "crates") -> set[str]:
+    """Files outside crates/ that a crate embeds at compile time (the repository-relative paths); `under` narrows the scan to one crate folder."""
     out = set()
-    for rs in (ROOT / "crates").rglob("*.rs"):
+    for rs in (ROOT / under).rglob("*.rs"):
         for rel in EMBED.findall(read(rs)):
             p = (rs.parent / rel).resolve()
             try:
@@ -65,7 +82,7 @@ def selected(test: Path, files: list[str], embed: set[str]) -> bool:
     if not calls_cargo(test):
         return True
     rel = test.relative_to(ROOT).as_posix()
-    text = read(test)
+    text = helpers_text(test)
     prefixes = [rx for words, rx in AREAS.items() if re.search(words, text)]
     return any(f == rel or f in embed or any(rx.match(f) for rx in RUST_INPUTS) or any(rx.match(f) for rx in prefixes) for f in files)
 

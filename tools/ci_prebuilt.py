@@ -41,6 +41,7 @@ GROUPS = {
         f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features interp",
         f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features quant_targets",
         f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_tab",
+        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_stat",
         f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_formula",
         f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features interp",
         f"build --target {WASM} -p mzlab-attributio-wasm --features rev",
