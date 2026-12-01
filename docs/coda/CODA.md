@@ -121,7 +121,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MENU-LABELS-LEFTOVERS | `docs/coda/prompt/MENU-LABELS-LEFTOVERS.md` | - | short wording (no articles) for aria names of menu entries, dialog and side-panel button labels, and help text that quotes an old entry name |
 | TIP-SINGLE-FILE-LEGEND | `docs/coda/prompt/TIP-SINGLE-FILE-LEGEND.md` | needs owner decision: whether a single-file session drops the file name from the legends and other readouts too | the chromatogram hover box drops the file name with one file loaded; the legend chips, the XIC lens and the peak label box still repeat it |
 | UI-XIC-ONE-ENTRY | `docs/coda/prompt/UI-XIC-ONE-ENTRY.md` | needs owner decision: X1 (panel bar owns XIC) or X2 (top row keeps it) | one XIC entry; hint, tour and Search follow |
-| UI-HIDE-IDLE | `docs/coda/prompt/UI-HIDE-IDLE.md` | - | hide bar and header controls that can do nothing with one file |
 | UI-NAMES | `docs/coda/prompt/UI-NAMES.md` | - | one name per thing in bars and headers |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | needs owner decision: which parked item, one at a time | packages 5-12 of `docs/studies/UI_MENUS_STUDY.md` |
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
