@@ -154,6 +154,16 @@ mod tests {
     }
 
     #[test]
+    fn a_metal_complex_with_nested_groups_has_a_pattern() {
+        let p = peaks("Zn(HCOO)(CH3CN)2", "[M]+");
+        assert!((p[0].1 - 190.979).abs() < 0.01, "{}", p[0].1);
+        // 64Zn 49 %, 66Zn 28 %: M+2 is above half of M
+        assert!(p.iter().find(|r| r.0 == 2).unwrap().2 > 50.0);
+        let (n, _) = ion_counts("Zn(HCOO)(CH3CN)2", "[M]+").unwrap();
+        assert_eq!((n["Zn"], n["C"], n["H"], n["N"], n["O"]), (1, 5, 7, 2, 2));
+    }
+
+    #[test]
     fn chlorine_gives_a_third_of_m_plus_2() {
         let p = peaks("C6H5Cl", "[M]+");
         let m2 = p.iter().find(|r| r.0 == 2).unwrap();

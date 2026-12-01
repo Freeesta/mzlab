@@ -77,6 +77,7 @@ fn add(f: &mut Formula, el: &str, n: u64) {
 
 /// Fix the capitals of a formula typed in lower case ('c9h10cl2n2o' -> 'C9H10Cl2N2O').
 pub fn normalize_formula(s: &str) -> String {
+    let known = |e: &str| mass_of(e).is_some() || nuclide(e, None).is_some();
     let c: Vec<char> = s.chars().filter(|c| !c.is_whitespace()).collect();
     let mut out = String::new();
     let mut i = 0;
@@ -87,7 +88,7 @@ pub fn normalize_formula(s: &str) -> String {
             out.push(ch);
             i += 1;
         } else if let (true, Some(n)) = (ch.is_uppercase(), nx) {
-            if n.is_lowercase() && mass_of(&pair(ch, n)).is_some() {
+            if n.is_lowercase() && known(&pair(ch, n)) {
                 out.push(ch);
                 out.push(n);
                 i += 2;
@@ -170,6 +171,7 @@ pub fn parse_term(s: &str) -> Result<Formula> {
 /// 'C15H12N2O' -> [("C",15),("H",12),("N",2),("O",1)]. Parentheses are allowed: 'C(OH)2'.
 pub fn parse_formula(s: &str) -> Result<Formula> {
     let s = normalize_formula(s);
+    let known = |e: &str| mass_of(e).is_some() || nuclide(e, None).is_some();
     if s.is_empty() {
         return Err(Error::new("err.formula.empty"));
     }
@@ -186,7 +188,7 @@ pub fn parse_formula(s: &str) -> Result<Formula> {
                 i += 1;
             }
             let n = num_at(&c, &mut i).unwrap_or(1);
-            if mass_of(&el).is_none() {
+            if !known(&el) {
                 return Err(Error::new("err.formula.element")
                     .with("element", el)
                     .with("formula", &s));
@@ -263,7 +265,7 @@ pub fn round_half_up(x: f64, digits: usize) -> f64 {
 }
 
 pub fn mass(f: &Formula) -> f64 {
-    crate::pysum::pysum(f.iter().map(|(e, n)| mass_of(e).unwrap_or(0.0) * *n as f64))
+    crate::pysum::pysum(f.iter().map(|(e, n)| crate::formula_any::mono_any(e).unwrap_or(0.0) * *n as f64))
 }
 
 /// Hill order: C, H, then alphabetical.
