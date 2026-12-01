@@ -392,3 +392,42 @@ fn the_peak_width_is_proposed_only_to_the_centwave_instances_of_a_plan_and_the_c
         .collect();
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+#[test]
+fn the_cycle_of_the_files_gives_min_points_as_half_the_points_of_a_peak() {
+    let (d, _) = fixture("estimate_cycle");
+    let files = paths(&d);
+    let mut args: Vec<&str> = files.iter().map(String::as_str).collect();
+    args.extend(["--axis", "da", "--json"]);
+    let v = doc(&args);
+    let val = |name: &str| {
+        v.get("values")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|m| m.get("name").and_then(Value::str) == Some(name))
+            .and_then(|m| m.get("median").and_then(Value::f64))
+    };
+    let (fwhm, cycle) = (val("fwhm"), val("cycle"));
+    let cycle = cycle.expect("every file carries its MS1 cycle");
+    assert!(cycle > 0.0);
+    let p = v
+        .get("params")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|p| p.get("param").and_then(Value::str) == Some("min_points"));
+    match (fwhm, p) {
+        (Some(w), Some(p)) => {
+            let want = (w / cycle / 2.0).floor().max(3.0);
+            assert_eq!(p.get("value").and_then(Value::f64), Some(want));
+            assert_eq!(p.get("unit").and_then(Value::str), Some("points"));
+            assert_eq!(
+                p.get("set").and_then(Value::str),
+                Some(format!("detect.min_points={want}").as_str())
+            );
+        }
+        (None, None) => {}
+        _ => panic!("min_points is proposed exactly when the FWHM is measured"),
+    }
+}

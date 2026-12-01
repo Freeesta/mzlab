@@ -10,6 +10,7 @@
     "file": { "type": "string" },
     "polarity": { "enum": [-1, 0, 1], "description": "0 when the file did not decide" },
     "axis": { "enum": ["Da", "ppm"] },
+    "cycle": { "type": "number", "exclusiveMinimum": 0, "description": "The median spacing of the MS1 scans of the polarity, minutes; absent when the file has fewer than two. With the FWHM it gives `min_points` (`estimate/1`)." },
     "anchors": {
       "type": "array",
       "description": "The strongest features of the file ([m/z, apex RT in minutes, height], at most 40): what `estimate/1` measures the RT drift between files on.",

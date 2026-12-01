@@ -63,6 +63,12 @@ const MEASURES: &[Measure] = &[
         unit: "min",
     },
     Measure {
+        name: "cycle",
+        path: &["cycle"],
+        points: None,
+        unit: "min",
+    },
+    Measure {
         name: "rt_tol",
         path: &["rt_tol"],
         points: None,
@@ -254,14 +260,32 @@ fn value_of<'a>(m: &'a Measure, taken: &[&File]) -> (Value, Option<Found<'a>>) {
     )
 }
 
+/// The fewest points a peak is asked to have.
+const MIN_POINTS: f64 = 3.0;
+
+/// Half the points a peak of `fwhm` minutes has at an MS1 cycle of `cycle` minutes, whole, at least `MIN_POINTS`.
+fn points_of(fwhm: f64, cycle: f64) -> f64 {
+    libm::floor(fwhm / cycle / 2.0).max(MIN_POINTS)
+}
+
 /// One `params` entry: the plan parameter `id.param` the measure sets, with its evidence.
-fn proposal(t: &Target, f: &Found, id: &str, current: Option<Value>, group: (f64, &str)) -> Value {
+fn proposal(
+    t: &Target,
+    f: &Found,
+    cycle: Option<&Found>,
+    id: &str,
+    current: Option<Value>,
+    group: (f64, &str),
+) -> Value {
     let (m, med, sorted, points) = f;
     let band = t.via == Via::Band;
+    let pts = t.via == Via::Points;
     // a band is in seconds (the measure is in minutes): the unit, the min and the max follow the value
     let k = if band { 60.0 } else { 1.0 };
     let (proposed, unit) = if band {
         (rounded(*med * k), "s")
+    } else if pts {
+        (points_of(*med, cycle.map_or(0.0, |c| c.1)), "points")
     } else {
         (rounded(*med), m.unit)
     };
@@ -273,12 +297,28 @@ fn proposal(t: &Target, f: &Found, id: &str, current: Option<Value>, group: (f64
     } else {
         num(proposed)
     };
+    // the ends of the evidence in the unit of the value (points: the extreme FWHM at the median cycle)
+    let end = |x: f64| {
+        if band {
+            rounded(x * k)
+        } else if pts {
+            points_of(x, cycle.map_or(0.0, |c| c.1))
+        } else {
+            x
+        }
+    };
     // a pair is `A,B` on a `--set` line
     let word = match &value {
         Value::Arr(a) => a.iter().map(value_text).collect::<Vec<_>>().join(","),
         v => value_text(v),
     };
-    let how = if band {
+    let how = if pts {
+        format!(
+            "half the points of a peak (median FWHM over median MS1 cycle, {} min), at least {MIN_POINTS}, of the {} file(s)",
+            cycle.map_or(0.0, |c| rounded(c.1)),
+            sorted.len()
+        )
+    } else if band {
         format!(
             "from half to twice the median FWHM, in seconds, of the {} file(s)",
             sorted.len()
@@ -312,8 +352,8 @@ fn proposal(t: &Target, f: &Found, id: &str, current: Option<Value>, group: (f64
             )),
         )
         .i("files", sorted.len() as i64)
-        .n("min", if band { rounded(sorted[0] * k) } else { sorted[0] })
-        .n("max", if band { rounded(sorted[sorted.len() - 1] * k) } else { sorted[sorted.len() - 1] })
+        .n("min", end(sorted[0]))
+        .n("max", end(sorted[sorted.len() - 1]))
         .put(
             "points",
             if m.points.is_some() {
@@ -362,9 +402,14 @@ fn proposals(
         for (id, _) in &other {
             skipped.push(skip(t, "algorithm", Some(id)));
         }
+        let cycle = found.iter().find(|f| f.0.name == "cycle");
+        if t.via == Via::Points && cycle.is_none_or(|c| c.1 <= 0.0) {
+            skipped.push(skip(t, "noValue", None));
+            continue;
+        }
         for (id, current) in instances {
             let now = current.as_ref().and_then(|p| p.get(t.param)).cloned();
-            params.push(proposal(t, f, &id, now, group));
+            params.push(proposal(t, f, cycle, &id, now, group));
         }
     }
     (params, skipped)
