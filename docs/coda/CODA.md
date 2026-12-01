@@ -143,3 +143,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-FILES-JSON-DAMAGED | `docs/coda/prompt/APP-FILES-JSON-DAMAGED.md` | - | S1: `files.json` of the app is read as empty when unparsable and the next save replaces it; list, remove and the resets drop their write errors |
 | APP-STORE-NOTICE-SHOWN | `docs/coda/prompt/APP-STORE-NOTICE-SHOWN.md` | - | S2: the page swallows the error of `lr_kv_get` at start, so a damaged `kv.json` set aside by the app is never shown to the user |
 | MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |
+| E2E-IMPAGINAZIONE-FLAKE | `docs/coda/prompt/E2E-IMPAGINAZIONE-FLAKE.md` | - | `e2e_impaginazione` fails now and then in CI and passes in others (runs in its prompt): show the failure, reproduce it, fix the cause |
