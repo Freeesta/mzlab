@@ -18,7 +18,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | id | prompt file | needs first | notes |
 |---|---|---|---|
 | FLOW-RUN-LOCK | `docs/coda/prompt/FLOW-RUN-LOCK.md` | - | S1: two `flow run` on one `--out` end with exit 0 and a wrong table |
-| PEAK-TABLE-WINDOWS | `docs/coda/prompt/PEAK-TABLE-WINDOWS.md` | - | S1: `peak table --windows W --columns` drops every row, exit 0 |
 | EDGES-ANCHORS-ENGINE | `docs/coda/prompt/EDGES-ANCHORS-ENGINE.md` | - | follow-up of the `edges` area: `integ()` on an HR `base` and the `edge3` that places handles are still JavaScript arithmetic |
 | E2E-SKIP-COUNTS-GREEN | `docs/coda/prompt/E2E-SKIP-COUNTS-GREEN.md` | - | audit C: `verifica.py` counts an e2e script that prints SKIP as passed (49 scripts) |
 | PYTEST-WASM-SKIP-CI | `docs/coda/prompt/PYTEST-WASM-SKIP-CI.md` | - | audit C: 38 pytest wasm legs skip in CI when a tool or build is missing |
