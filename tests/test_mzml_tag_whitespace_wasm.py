@@ -47,10 +47,19 @@ def work(tmp_path_factory):
     return w
 
 
+# the route of the site (idx-worker.js): `prepare_upload` reads the scan table, `build_mzidx` writes the .mzidx
+NODE = """const [dir, mzml, out] = process.argv.slice(2);
+const w = require(dir + '/mzlab_wasm.js'), fs = require('fs'), b = fs.readFileSync(mzml), fd = fs.openSync(out, 'w');
+const read = (o, n) => b.subarray(o, o + n);
+const p = Array.from(w.prepare_upload(b.length, read, require('path').basename(mzml), undefined, undefined, 0));
+const stats = w.build_mzidx(b.length, read, (o, d) => fs.writeSync(fd, d, 0, d.length, o), p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], 256, undefined, undefined, 0, undefined);
+fs.closeSync(fd); process.stdout.write(stats);"""
+
+
 def wasm_index(work, name):
     out = work / f"{name}.wasm.mzidx"
-    p = subprocess.run(["node", str(ROOT / "tests" / "mzidx_nativo_node.js"), str(work / "eng"), str(out), "0", f"{name}.mzML", str(work / f"{name}.mzML")],
-                       cwd=ROOT, capture_output=True, encoding="utf-8")
+    (work / "run.js").write_text(NODE, encoding="utf-8")
+    p = subprocess.run(["node", str(work / "run.js"), str(work / "eng"), str(work / f"{name}.mzML"), str(out)], capture_output=True, encoding="utf-8")
     assert p.returncode == 0, p.stderr[-1500:]
     return json.loads(p.stdout), out.read_bytes()
 
