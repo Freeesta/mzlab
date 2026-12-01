@@ -19,7 +19,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 |---|---|---|---|
 | FLOW-RUN-LOCK | `docs/coda/prompt/FLOW-RUN-LOCK.md` | - | S1: two `flow run` on one `--out` end with exit 0 and a wrong table |
 | EDGES-ANCHORS-ENGINE | `docs/coda/prompt/EDGES-ANCHORS-ENGINE.md` | - | follow-up of the `edges` area: `integ()` on an HR `base` and the `edge3` that places handles are still JavaScript arithmetic |
-| E2E-HIDDEN-REDS | `docs/coda/prompt/E2E-HIDDEN-REDS.md` | - | four e2e (flow_live, flow_web_quant, pipeline, pipeline_nominal) were green without running; red now in `sito-e2e` |
+| E2E-HIDDEN-REDS | `docs/coda/prompt/E2E-HIDDEN-REDS.md` | - | five e2e (flow_live, flow_web_quant, flow_web_uv, pipeline, pipeline_nominal) were green without running; red now in `sito-e2e` |
 | PYTEST-WASM-SKIP-CI | `docs/coda/prompt/PYTEST-WASM-SKIP-CI.md` | - | audit C: 38 pytest wasm legs skip in CI when a tool or build is missing |
 | TEST-NEVER-RUN | `docs/coda/prompt/TEST-NEVER-RUN.md` | - | audit C: the RDKit site reference and the openpyxl check never run in CI |
 | GOLDEN-CHECK-LENGTHS | `docs/coda/prompt/GOLDEN-CHECK-LENGTHS.md` | - | audit C: `golden.py --verify` pairs lists with `zip` and misses lost traces |
