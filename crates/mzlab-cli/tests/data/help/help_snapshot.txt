@@ -75,7 +75,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; --set click=1: guarded click
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]   one peak from zero or a line
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
@@ -209,7 +209,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; --set click=1: guarded click
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]   one peak from zero or a line
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
@@ -343,7 +343,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits; --set click=1: guarded click
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]   one peak from zero or a line
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
@@ -1022,14 +1022,16 @@ exit 0
 --- stdout
 mzlab-cli peak area: the area of a peak between two boundaries, from zero or from a line you set, as JSON.
 
-usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]
+usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]
 
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
   --from/--to  the boundaries (each taken to the nearest point of the trace)
-  --baseline   zero (y = 0, the default: any background under the peak is part of the area) or line
+  --baseline   zero (y = 0, the default: any background under the peak is part of the area), edges (the line between the boundaries, ends
+               held at or above 0) or line
   --set        numbers of a line: base_y0 (counts), base_t0, base_y1, base_t1 (min, counts;
-               base_y1 absent = base_y0, a level). edges, the line between the boundaries, is the page's own (picchi.js)
-  output       {"baseline":MODE,"area":COUNTS_S,"below":COUNTS_S,"height":COUNTS,"rt":MIN}: area signed, below = the part under the line
+               base_y1 absent = base_y0, a level)
+  output       {"baseline":MODE,"area":COUNTS_S,"below":COUNTS_S,"height":COUNTS,"rt":MIN}: area signed, below = the part under the line;
+               edges: {"baseline":"edges","area","height","rt","line":[T0,Y0,T1,Y1]} (area and height never below 0, no below)
 
 Many traces or files: `peak table FILE... --windows PATH` integrates the same fixed windows in every trace of every file in one call
 (`--traces A.json --traces B.json` for trace xic answers); never one call per peak.

@@ -105,7 +105,7 @@ function menu(/** @type {Bag} */ p, /** @type {Bag} */ n) {
 // the live text of the panel: the end that moved and the area it gives, once the area is known
 function say(/** @type {Bag} */ p) {
   const w = p._iepSay, s = w && p._a && p._a.sr && p._a.sr.find((/** @type {Bag} */ q) => q.key === w.it.key); if (!w || !s || !Number.isFinite(w.it.area)) return;
-  const own = w.it.bm && w.it.bm !== "edges" && typeof INTBASE !== "undefined" ? INTBASE.area(p, s, w.it) : null; if (own && own.wait) return;          // the engine's area of the new window is not there yet
+  const own = typeof INTBASE !== "undefined" && INTBASE.own(s, w.it) ? INTBASE.area(p, s, w.it) : null; if (own && own.wait) return;          // the engine's area of the new window is not there yet
   let r = p.el.querySelector(".iep-live");
   if (!r) { r = document.createElement("div"); r.className = "iep-live sr-only"; r.setAttribute("role", "status"); r.setAttribute("aria-live", "polite"); p.el.appendChild(r); }
   const v = I18N.t(w.e === lo(w.it) ? "int.end.liveA" : "int.end.liveB", { rt: w.it[w.e].toFixed(3), area: I18N.sciE(own ? own.area : w.it.area) });
@@ -126,8 +126,9 @@ function sync(/** @type {Bag} */ p) {
       const b = old.shift() || button(p), first = e === lo(it), [t, px, py] = first ? L : H; b._it = it; b._e = e; b._s = s; b.dataset.e = first ? "0" : "1"; p._ep.push(b);
       const x = p.cv.offsetLeft + px + (first ? -d : d), y = p.cv.offsetTop + py;
       const out = px < M.l - 2 || px > a.W - M.r + 2 || py < M.t - 2 || py > a.H - M.b + 2;
+      // 23.9, not 24: the spread above puts the two ends of a narrow window exactly 24 px apart, and float noise must not hide the second one
       const held = b.classList.contains("on") || document.activeElement === b;
-      b.hidden = out || (!held && pts.some(q => Math.abs(q[0] - x) < 24 && Math.abs(q[1] - y) < 24));
+      b.hidden = out || (!held && pts.some(q => Math.abs(q[0] - x) < 23.9 && Math.abs(q[1] - y) < 23.9));
       if (!b.hidden) pts.push([x, y]);
       b.style.left = x + "px"; b.style.top = y + "px";
       const v = label(it, e, t, baseY(s, it, t)); b.setAttribute("aria-label", v); b.title = v;

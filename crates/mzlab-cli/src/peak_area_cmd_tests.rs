@@ -89,7 +89,7 @@ fn no_baseline_named_is_from_zero() {
 }
 
 #[test]
-fn edges_and_bad_numbers_are_refused() {
+fn bad_numbers_and_unknown_modes_are_refused() {
     let (_, _, p) = trace_file("mzlab_peak_area_trace2.tsv");
     assert_eq!(
         run(args(&[
@@ -99,7 +99,7 @@ fn edges_and_bad_numbers_are_refused() {
             "--to",
             "3",
             "--baseline",
-            "edges"
+            "bogus"
         ]))
         .code,
         2
@@ -228,5 +228,61 @@ fn line_numbers_without_a_line_are_a_usage_error() {
         let o = run(args(&a));
         assert_eq!(o.code, 2, "{}", o.stderr);
         assert!(o.stderr.contains("describe a line"), "{}", o.stderr);
+    }
+}
+
+/// A Gaussian (apex 1000 at 1.3 min, sigma 0.05 min) on an offset, one point every 0.01 min.
+fn offset_trace(name: &str, offset: f64) -> (Vec<f64>, Vec<f64>, String) {
+    let rt: Vec<f64> = (0..300).map(|i| f64::from(i) * 0.01).collect();
+    let y: Vec<f64> = rt
+        .iter()
+        .map(|t| 1000.0 * (-((t - 1.3) / 0.05).powi(2) / 2.0).exp() + offset)
+        .collect();
+    let f = std::env::temp_dir().join(name);
+    let body: Vec<String> = rt
+        .iter()
+        .zip(&y)
+        .map(|(a, b)| format!("{a}\t{b}"))
+        .collect();
+    std::fs::write(&f, body.join("\n")).unwrap();
+    (rt, y, f.to_str().unwrap().to_string())
+}
+
+#[test]
+fn edges_are_the_engines_line_on_a_positive_and_a_negative_trace() {
+    for (name, offset) in [
+        ("mzlab_peak_area_edges_pos.tsv", 50.0),
+        ("mzlab_peak_area_edges_neg.tsv", -50.0),
+    ] {
+        let (rt, y, p) = offset_trace(name, offset);
+        let o = run(args(&[
+            &p,
+            "--from",
+            "1.1",
+            "--to",
+            "1.5",
+            "--baseline",
+            "edges",
+        ]));
+        assert_eq!(o.code, 0);
+        let want = mzlab_core::manint::edges_json(&rt, &y, 1.1, 1.5).unwrap();
+        assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
+        let v: serde_json::Value = serde_json::from_str(&want).unwrap();
+        assert_eq!(v["baseline"], "edges");
+        assert!(v.get("below").is_none());
+        let (area, height) = (v["area"].as_f64().unwrap(), v["height"].as_f64().unwrap());
+        if offset > 0.0 {
+            // the line is the offset: the Gaussian alone, 1000 x 0.05 x sqrt(2 pi) x 60 counts x s
+            let g = 1000.0 * 0.05 * (2.0 * std::f64::consts::PI).sqrt() * 60.0;
+            assert!((area - g).abs() < 3e-3 * g, "{area} {g}");
+            assert!((height - 1000.0).abs() < 1.0, "{height}");
+        } else {
+            // under zero the line is held at 0: the area is the trace above zero, the height the apex itself
+            let g = 1000.0 * 0.05 * (2.0 * std::f64::consts::PI).sqrt() * 60.0 - 50.0 * 0.4 * 60.0;
+            assert!((area - g).abs() < 3e-3 * g.abs(), "{area} {g}");
+            assert!((height - 950.0).abs() < 1e-6, "{height}");
+            assert_eq!(v["line"][1].as_f64().unwrap(), 0.0);
+            assert_eq!(v["line"][3].as_f64().unwrap(), 0.0);
+        }
     }
 }
