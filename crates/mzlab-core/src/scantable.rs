@@ -420,11 +420,8 @@ impl<R: ReadAt> Source<'_, R> {
         let Ok(off) = std::str::from_utf8(&digits).unwrap_or("").parse::<u64>() else {
             return Ok(None);
         };
-        if off >= n {
-            return Ok(None);
-        }
         // a real list is a few dozen bytes per scan; a stale offset near the start would read the whole file
-        if n - off > INDEX_LIST_CAP {
+        if off >= n || n - off > INDEX_LIST_CAP {
             return Ok(None);
         }
         let blob = self.read(off, n)?;
