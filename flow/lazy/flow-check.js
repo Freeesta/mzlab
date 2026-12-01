@@ -170,7 +170,9 @@
    * @param {FlowPort} port @param {any} s the source (sourceType) */
   const formatMiss = (port, s) => {
     const d = F.defaultFormat(port.type), reads = port.formats.length ? port.formats : s.ty === port.type && d ? [d] : [];
-    return s.format && reads.length && !reads.includes(s.format) ? { ref: s.text, writes: s.format, reads: reads.join(" / ") } : null;
+    // a plain name fits a specific one of its family (`csv` against `csv:table`), two specific names differ (check_format.rs format_fits)
+    const base = (/** @type {string} */ f) => f.split(":")[0], fits = (/** @type {string} */ w, /** @type {string} */ r) => w === r || (!w.includes(":") && w === base(r)) || (!r.includes(":") && r === base(w));
+    return s.format && reads.length && !reads.some((/** @type {string} */ r) => fits(s.format, r)) ? { ref: s.text, writes: s.format, reads: reads.join(" / ") } : null;
   };
   /** check.rs aligned_here: whether the table of `r` was aligned in this plan, an output flagged lineage whose table inputs were too; a file never is, a source the check cannot follow is left to its own problems
    * @param {any} plan @param {Function} stepOf @param {any} r @param {number} depth */

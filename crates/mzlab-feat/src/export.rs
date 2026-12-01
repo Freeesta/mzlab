@@ -67,7 +67,7 @@ pub(crate) fn sig8(v: f64) -> String {
 }
 
 /// An area cell: empty where the file has no peak or no normalisation factor (NaN), never 0 (a zero would read as a measured clean cell).
-fn area_text(a: Option<f64>) -> String {
+pub(crate) fn area_text(a: Option<f64>) -> String {
     a.filter(|v| v.is_finite()).map_or(String::new(), sig8)
 }
 

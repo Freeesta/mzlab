@@ -20,7 +20,47 @@ pub struct Table {
     pub rows: Vec<Vec<String>>,
 }
 
+/// The table of a `.mzfeat` as `Table`, with the cells the CSV "full" of `export.table_csv` writes (same digits), so both wirings give the same rows. The sample of a
+/// column is the stem of the input name the table records; a table that records none has no named area, and the files are then matched by position.
+fn from_mzfeat(bytes: &[u8]) -> Result<Table> {
+    use crate::export::{area_text, fix};
+    let (t, meta) = crate::store_read::read_table(bytes)?;
+    let names = crate::store_read::input_names(&meta);
+    let areas = (0..t.n_files)
+        .map(|k| {
+            (
+                names.get(k).map_or(String::new(), |n| stem(n).to_string()),
+                6 + k,
+            )
+        })
+        .collect();
+    let rows = (0..t.len())
+        .map(|r| {
+            let mut row = vec![
+                t.id(r).to_string(),
+                fix(t.mz[r], 5),
+                fix(t.rt[r], 4),
+                String::new(),
+                String::new(),
+                String::new(),
+            ];
+            row.extend((0..t.n_files).map(|k| area_text(crate::norm::measured(&t, r, k))));
+            row
+        })
+        .collect();
+    Ok(Table {
+        id: 0,
+        mz: 1,
+        rt: 2,
+        areas,
+        rows,
+    })
+}
+
 pub fn read_table(bytes: &[u8]) -> Result<Table> {
+    if bytes.starts_with(b"MZFEAT") {
+        return from_mzfeat(bytes);
+    }
     let text = String::from_utf8_lossy(bytes);
     let mut lines = text.lines();
     let head: Vec<&str> = lines.next().unwrap_or("").split(',').collect();
