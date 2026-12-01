@@ -553,7 +553,7 @@ function restoreUi() {
 // Full Scan standards are outside the scale (neutral grey, dashed); Full Scan samples without a time use the categorical colours. MS2 and MRM files keep
 // the categorical colours (MRM: transition, not time). A colour chosen by the student (colorSet) is never overwritten.
 function paintFiles() {
-  queueMicrotask(renderNav);
+  if (E.files.length) queueMicrotask(renderNav);
   setPal(UIP.pal);
   const P = PALS[UIP.pal], dark = isDark();
   const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
