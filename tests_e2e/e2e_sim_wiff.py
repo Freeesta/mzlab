@@ -178,7 +178,7 @@ try:
             need(pg.evaluate("document.activeElement && document.activeElement.matches('input[data-nm]') && document.activeElement.value === 'Peak, left'"), "Enter keeps the focus on the name")
             st = pg.evaluate("MANINT.state()"); need(st["csv"] == manual(st, [D / "sim3.wiff"]), "the name is in the CLI's bytes")
             need(pg.evaluate(f"{P}.ints.filter(i => i.nm === 'Peak, left').length") == 1, "kept on the integration")
-            need(not pg.evaluate(f"{P}._a.lbls.find(l => l.int.nm === 'Peak, left').tip"), "the area label has no hover text; the name is on the card")
+            need(not pg.evaluate(f"(async () => {{ const p = {P}; p.ihov = p.ints.find(i => i.nm === 'Peak, left').id; await draw(p); return p._a.lbls.find(l => l.int.nm === 'Peak, left').tip; }})()"), "the area label has no hover text; the name is on the card")
             pg.click("#manint [data-copy]"); wait_for_js(pg, "navigator.clipboard.readText().then(t => t.includes('\\tPeak, left'))", timeout=10000)
             pg.fill(nm, "zzz"); pg.keyboard.press("Escape")
             need(pg.evaluate(f"{nmj}.value") == "Peak, left" and pg.evaluate(f"{P}.ints.some(i => i.nm === 'zzz')") is False, "Esc gives the name back")
@@ -206,6 +206,9 @@ try:
                     for x in pg.evaluate("E.files.filter(f => f.vis && !f.gone).map(f => f.k)"):
                         if x != k: pg.click(f"#flst .fl:not(.pr) > input[data-k='{x}']"); frames(pg, 2)
                     if pg.evaluate(f"E.files.every(f => f.gone || f.vis === (f.k === {k}))"): break
+                wait_for_js(pg, f"(() => {{ const p = E.panels.find(q => q.type === 'mrm' && q._a); return !!p && p._a.sr.length > 0 && p._a.sr.every(s => s.k === {k}); }})()", timeout=60000)
+                pg.hover(f"#manint tbody tr[data-go]:has-text('{pg.evaluate(f'E.files[{k}].label || E.files[{k}].file.split(\".\")[0]')}')")      # overlaid ions: the row under the pointer labels its integration
+                wait_for_js(pg, "E.panels.find(q => q.type === 'mrm' && q._a).ihov != null", timeout=30000)
                 wait_for_js(pg, f"(() => {{ const p = E.panels.find(q => q.type === 'mrm' && q._a); return !!p && p._a.sr.length > 0 && p._a.sr.every(s => s.k === {k}) && (p._a.lbls || []).some(l => l.int); }})()", timeout=60000)
             LB = "E.panels.find(q => q.type === 'mrm' && q._a)._a.lbls.filter(l => l.int).map(l => ({ text: l.text, tip: l.tip, fol: !!l.int.fol, ion: l.int.ion, a: l.int.a, b: l.int.b, area: l.int.area, key: l.int.key }))"
             only(ka)
@@ -353,6 +356,7 @@ try:
             # every part has its own «A = …» label at its apex (not one label for the window), click-to-copy like a normal one
             LBL = f"{P}._a.lbls.filter(l => l.int && l.int.id === {it}).sort((u, v) => u.x - v.x).map(l => [l.text, l.copy, l.x, l.w, l.copy != null, l.y, l.h])"
             def labels(n, tag):
+                pg.evaluate(f"(() => {{ {P}.isel = {it}; draw({P}); }})()")      # overlaid: the selected integration is the one labelled
                 wait_for_js(pg, f"{P}._a.lbls.filter(l => l.int && l.int.id === {it}).length === {n}", timeout=30000)
                 ls = pg.evaluate(LBL)
                 need(all(x[4] for x in ls) and all(x[0].startswith("A = ") for x in ls), (tag, ls))
@@ -421,6 +425,7 @@ try:
             wait_for_js(pg, f"{P}._split && {P}._split.manual && !!{P}.el.querySelector('.ivl-bar[data-m=\"1\"]')", timeout=30000)
             at = lambda t: pg.evaluate(f"(() => {{ const r = {P}.cv.getBoundingClientRect(); return [r.x + {P}._a.X({t}), r.y + M.t + 60]; }})()")
             def labs(n):
+                pg.evaluate(f"(() => {{ {P}.isel = {it}; draw({P}); }})()")
                 wait_for_js(pg, f"{P}._a.lbls.filter(l => l.int && l.int.id === {it}).length === {n}", timeout=30000)
                 wait_for_js(pg, f"MANINT.state().csv.split(',drop,').length === {n + 1 if n > 1 else 1}", timeout=60000)
                 ls = pg.evaluate(f"{P}._a.lbls.filter(l => l.int && l.int.id === {it}).map(l => [l.x, l.y, l.w, l.h, +l.copy])")

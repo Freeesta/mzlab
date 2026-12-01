@@ -78,9 +78,9 @@ try:
         step("a click at the peak of another ion integrates that ion only", second_ion)
         def labels():
             # the report of the owner: a window on every channel at one time. The labels stack, never overlap, and the selected integration is always drawn
-            pg.evaluate(f"(()=>{{const p={P};p.ints=[];p.isel=null;p._a.sr.forEach(s=>addInt(p,s,{APEX[ION_B] - 0.2},{APEX[ION_B] + 0.2},false));p.isel=p.ints[0].id;draw(p)}})()"); frames(pg, 3)
+            pg.evaluate(f"(()=>{{const p={P};p.ints=[];p.isel=null;p._a.sr.forEach(s=>addInt(p,s,{APEX[ION_B] - 0.2},{APEX[ION_B] + 0.2},false));p.isel=p.ints[0].id;p.ihov=p.ints[1].id;draw(p)}})()"); frames(pg, 3)      # overlaid: the selected and the hovered integration are labelled
             lb = pg.evaluate(f"({P}._a.lbls||[]).filter(l=>l.int).map(l=>[l.x,l.y,l.w,l.h,l.int.id])")
-            assert len(lb) >= 2 and pg.evaluate(f"{P}.isel") in [l[4] for l in lb], ("the selected integration is labelled", lb)
+            assert len(lb) == 2 and pg.evaluate(f"{P}.isel") in [l[4] for l in lb], ("the selected integration is labelled", lb)
             for k, u in enumerate(lb):
                 for v in lb[k + 1:]: assert not (u[0] < v[0] + v[2] and v[0] < u[0] + u[2] and u[1] < v[1] + v[3] and v[1] < u[1] + u[3]), ("labels overlap", u, v)
             pg.evaluate(f"(()=>{{const p={P};p.ints=[];p.isel=null;draw(p)}})()")
