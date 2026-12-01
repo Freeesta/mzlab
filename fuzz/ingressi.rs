@@ -96,6 +96,14 @@ pub fn wiff(data: &[u8]) {
     let Ok(mut l) = readers::open(insieme(members), &Limits::sito()) else {
         return;
     };
+    let _ = l.method(0);
+    let _ = l.losses(0);
+    let _ = l.listing();
+    let _ = l.dad_map(0);
+    let _ = l.dad_spectrum(0, 0.0, 1e9);
+    let _ = l.dad_wavelength(0, 0.0, 1e9);
+    let _ = l.dad_propose(0, 0.0, 1e9);
+    let _ = l.dad_data(0);
     let Ok(ix) = l.index(0).map(<[_]>::to_vec) else {
         return;
     };
