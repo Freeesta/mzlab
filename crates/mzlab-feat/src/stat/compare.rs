@@ -141,7 +141,11 @@ pub fn pseudocount(m: &Matrix, lay: &Layout, o: &StatsOpts) -> Result<(f64, &'st
     Ok((o.floor, "floor"))
 }
 
+/// Mean and sample variance; the variance is exactly 0 when every value is equal (the mean of n equal values can miss them by one rounding step, which would leave a variance of ~1e-30 and a p-value for a row no file detects).
 fn mean_var(y: &[f64]) -> (f64, f64) {
+    if let Some(&first) = y.first().filter(|&&f| y.iter().all(|&v| v == f)) {
+        return (first, 0.0);
+    }
     let n = y.len() as f64;
     let mean = y.iter().sum::<f64>() / n;
     let var = y.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / (n - 1.0);

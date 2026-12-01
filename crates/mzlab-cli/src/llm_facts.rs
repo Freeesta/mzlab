@@ -13,7 +13,7 @@ use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::samples;
 use mzlab_core::upload::prepare;
 use mzlab_llm::inspect::build;
-use mzlab_llm::params_rules::propose;
+use mzlab_llm::params_rules::propose_with;
 
 use crate::flow::steps;
 use crate::Outcome;
@@ -181,20 +181,23 @@ struct Opts {
     budget: Option<u64>,
     answers: Option<String>,
     inspection: Option<String>,
+    estimate: bool,
 }
 
-fn opts(args: Vec<String>, usage: &str) -> Result<Opts, Outcome> {
+fn opts(args: Vec<String>, usage: &str, allow_estimate: bool) -> Result<Opts, Outcome> {
     let mut o = Opts {
         inputs: Vec::new(),
         hide: None,
         budget: None,
         answers: None,
         inspection: None,
+        estimate: false,
     };
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--hide-names" => o.hide = Some(true),
+            "--estimate" if allow_estimate => o.estimate = true,
             "--budget" => match it.next().and_then(|b| b.parse().ok()) {
                 Some(b) => o.budget = Some(b),
                 None => return Err(Outcome::fail("--budget needs a number")),
@@ -220,7 +223,7 @@ fn opts(args: Vec<String>, usage: &str) -> Result<Opts, Outcome> {
 /// `llm inspect FILE|DIR... [--budget N] [--hide-names]`.
 pub(crate) fn inspect(args: Vec<String>) -> Outcome {
     const USAGE: &str = "usage: mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]";
-    let o = match opts(args, USAGE) {
+    let o = match opts(args, USAGE, false) {
         Ok(o) => o,
         Err(e) => return e,
     };
@@ -292,30 +295,36 @@ pub(crate) fn params(args: Vec<String>) -> Outcome {
 
 /// `params` with the reader that stands for standard input given (`--inspection -`).
 pub(crate) fn params_with(args: Vec<String>, stdin: &mut dyn std::io::Read) -> Outcome {
-    const USAGE: &str = "usage: mzlab-cli llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names] | --inspection FILE|- [--answers FILE]";
-    let o = match opts(args, USAGE) {
+    const USAGE: &str = "usage: mzlab-cli llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names] [--estimate] | --inspection FILE|- [--answers FILE]";
+    let o = match opts(args, USAGE, true) {
         Ok(o) => o,
         Err(e) => return e,
     };
-    if o.inspection.is_some() && (o.budget.is_some() || o.hide.is_some()) {
+    if o.inspection.is_some() && (o.budget.is_some() || o.hide.is_some() || o.estimate) {
         return Outcome::fail_error(&mzlab_core::error::Error::new("err.llm.inspection.settled"));
     }
     let mut go = || -> Result<String, Outcome> {
+        // `--estimate`: the estimate/1 of the same files is quoted on each proposal that is also an estimate parameter (an inspection given has no files to measure)
+        let mut estimate = Value::Null;
         let insp = match &o.inspection {
             Some(from) => read_inspection_from(from, stdin)?,
-            None => inspection(
-                &inputs(&o.inputs)?,
-                o.hide.unwrap_or(false),
-                o.budget.unwrap_or(BUDGET),
-            )
-            .map_err(|e| Outcome::fail(&e))?,
+            None => {
+                let files = inputs(&o.inputs)?;
+                if o.estimate {
+                    estimate =
+                        crate::estimate_cmd::estimate_of_files(&files).unwrap_or(Value::Null);
+                }
+                inspection(&files, o.hide.unwrap_or(false), o.budget.unwrap_or(BUDGET))
+                    .map_err(|e| Outcome::fail(&e))?
+            }
         };
         let answers = match &o.answers {
             Some(p) => read_answers(p)?,
             None => Value::Null,
         };
         let insp = parse(insp.as_bytes()).map_err(|e| Outcome::fail(&e.to_string()))?;
-        propose(&insp, &answers, &steps()).map_err(|e| Outcome::fail(&e.to_string()))
+        propose_with(&insp, &answers, &estimate, &steps())
+            .map_err(|e| Outcome::fail(&e.to_string()))
     };
     go().map_or_else(|e| e, |t| Outcome::ok((t + "\n").into_bytes()))
 }

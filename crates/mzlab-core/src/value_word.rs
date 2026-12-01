@@ -9,6 +9,10 @@ pub const NA: &str = "na";
 /// Every word used here, for the vocabulary test of `mzlab-feat`.
 pub const WORDS: [&str; 4] = [DETECTED, FORCED, ABSENT, NA];
 
+/// The whole vocabulary in the order of the documentation (`mzlab_feat::value_state::VALUE_STATES`, which a test keeps equal): the words a `states`
+/// parameter may name.
+pub const STATES: [&str; 6] = ["detected", "forced", "filled", "below_loq", "absent", "na"];
+
 /// The state of a hand-drawn or applied integration window of `peak table` from its `origin`: a window that was given or moved (`manual`, `applied`,
 /// `shifted`, `too_far`) is an area integrated where the user said (`forced`); `no_peak` (a followed window with no apex) is `absent`; the engine's own
 /// peaks (`auto`, `unmatched`) were found and checked (`detected`). Anything else is `na`.

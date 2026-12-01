@@ -84,6 +84,7 @@ fn two_runs_give_the_same_registry() {
         name: "lista 1".into(),
         formula: "C6H12O6".into(),
         mass: None,
+        ..Imported::default()
     }];
     let inp = Inputs {
         families: &fam,
@@ -377,6 +378,7 @@ fn the_formula_filter_is_off_by_default_and_logs_what_it_drops() {
         name: "far".into(),
         formula: "C6H12O6".into(),
         mass: None,
+        ..Imported::default()
     }];
     let inp = Inputs {
         imported: &imp,
@@ -407,4 +409,77 @@ fn the_formula_filter_is_off_by_default_and_logs_what_it_drops() {
             .collect();
         mzlab_core::composition::isotope_ratios(&c).1 <= 0.1
     }));
+}
+
+fn gen_run(p: HypoParams) -> Registry {
+    generate(&rules(), &none(), &p).unwrap()
+}
+
+#[test]
+fn the_generation_log_is_off_by_default_and_changes_only_its_own_block() {
+    let plain = gen_run(HypoParams::default());
+    assert!(plain.generations.is_none());
+    assert!(!plain.to_json().contains("\"generations\""));
+    let logged = gen_run(HypoParams {
+        generation_log: true,
+        ..HypoParams::default()
+    });
+    // the hypotheses are the same, the block is the only difference
+    assert_eq!(logged.hyps, plain.hyps);
+    let g = logged.generations.as_ref().unwrap();
+    assert_eq!(g.counts.len(), 2);
+    assert!(g.counts.iter().all(|c| c.cut == 0 && c.formed > 0));
+    assert!(!g.rules.is_empty() && g.cap == 0);
+    assert!(logged.to_json().contains("\"generations\":{\"profile\":"));
+}
+
+#[test]
+fn three_generations_add_formulas_and_keep_the_first_two_unchanged() {
+    let two = gen_run(HypoParams {
+        generation_log: true,
+        ..HypoParams::default()
+    });
+    let three = gen_run(HypoParams {
+        max_steps: 3,
+        generation_log: true,
+        ..HypoParams::default()
+    });
+    let (a, b) = (
+        two.generations.as_ref().unwrap(),
+        three.generations.as_ref().unwrap(),
+    );
+    assert_eq!(b.counts.len(), 3);
+    assert_eq!(a.counts[..], b.counts[..2]);
+    assert!(b.counts[2].formed > 0);
+    assert!(three.hyps.iter().any(|h| h.steps == 3));
+    assert!(three.hyps.len() > two.hyps.len());
+}
+
+#[test]
+fn a_cap_keeps_the_best_level_cuts_the_rest_and_a_cut_formula_does_not_come_back() {
+    let free = gen_run(HypoParams {
+        max_steps: 3,
+        ..HypoParams::default()
+    });
+    let capped = gen_run(HypoParams {
+        max_steps: 3,
+        max_per_generation: 5,
+        ..HypoParams::default()
+    });
+    let g = capped.generations.as_ref().unwrap();
+    assert_eq!(g.cap, 5);
+    for c in &g.counts {
+        assert!(c.formed - c.cut <= 5, "{c:?}");
+    }
+    assert!(g.counts.iter().any(|c| c.cut > 0));
+    for s in 1..=3u8 {
+        let kept = capped.hyps.iter().filter(|h| h.steps == s).count();
+        assert!(kept <= 5, "generation {s}: {kept}");
+    }
+    // every kept hypothesis is one the free run had, with the same path length
+    for h in &capped.hyps {
+        let f = free.hyps.iter().find(|x| x.formula == h.formula).unwrap();
+        assert_eq!(f.steps, h.steps);
+    }
+    assert!(capped.to_json().contains("\"max_per_generation\":5"));
 }

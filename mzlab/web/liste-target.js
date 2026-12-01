@@ -88,6 +88,7 @@ const LISTE_TARGET = (function() {
             <label><input type="checkbox" id="ts-ad-mh" checked> [M+H]+</label>
             <label><input type="checkbox" id="ts-ad-mna" checked> [M+Na]+</label>
             <label><input type="checkbox" id="ts-ad-mnh4" checked> [M+NH4]+</label>
+            <label><input type="checkbox" id="ts-ad-ion" checked> [M]+</label>
           </span>
 
           <div style="display:inline-flex;gap:6px;margin-left:auto">
@@ -222,6 +223,8 @@ const LISTE_TARGET = (function() {
     if (container.querySelector("#ts-ad-mh")?.checked) adducts.push("[M+H]+");
     if (container.querySelector("#ts-ad-mna")?.checked) adducts.push("[M+Na]+");
     if (container.querySelector("#ts-ad-mnh4")?.checked) adducts.push("[M+NH4]+");
+    // ions already charged in the list (diquat, chlormequat): detected as themselves, the engine gives their m/z only for these names
+    if (container.querySelector("#ts-ad-ion")?.checked) adducts.push("[M]+", "[M]2+");
     return adducts.length ? adducts : ["[M+H]+"];
   }
 

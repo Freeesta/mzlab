@@ -13,6 +13,7 @@
   "panel.title.xicOne": "Title of a panel with a single XIC; {label} = its label.",
   "panel.rul.title": "The quoted name is the menu entry spec.measure.",
   "hov.rt": "Header of the chart hover; {v} = retention time in minutes.",
+  "hov.guide": "Label on the dashed hover guide of a chromatogram, also its accessible name; it says the line only follows the pointer; {v} = time in minutes.",
   "hov.time": "Header of the chromatogram hover; {v} = time in minutes.",
   "hov.nm": "Header of the hover; {v} = wavelength in nm.",
   "hov.mau": "Absorbance value in the hover; {v} = number, unit mAU.",

@@ -1,6 +1,8 @@
 """tools/install.sh offline: a local HTTP server stands in for releases/latest/download, a fake `uname` sets the platform.
 Every run has a PATH of only the tools the script may use (one downloader at a time), so a hidden dependency fails here.
-Checks the asset choice, the SHA256SUMS check, the distinct exit codes and that nothing is installed on a failure."""
+Checks the asset choice, the SHA256SUMS check, the distinct exit codes and that nothing is installed on a failure.
+On Windows the script runs through Git's bash.exe: the sandbox bin holds one-line wrapper scripts (no symlink privilege,
+no DLL next to a copied .exe) and every path handed to the script is the POSIX form Git Bash reads (`/c/...`)."""
 from __future__ import annotations
 
 import hashlib
@@ -21,12 +23,57 @@ import note_release  # noqa: E402
 
 CLI = [note_release.nomi("1.0.0")[k] for k in ("cli_x86_64", "cli_aarch64", "cli_mac")]
 TOOLS = ["sh", "awk", "chmod", "cp", "head", "mkdir", "mktemp", "mv", "rm", "sha256sum", "tr", "cat"]
-SHELL = shutil.which("dash") or shutil.which("sh")
+WINDOWS = os.name == "nt"
+
+
+def git_root() -> Path:
+    """Git for Windows root, found from git.exe (cmd/ or bin/ below it): `bash` in PATH may be the WSL launcher of System32."""
+    git = shutil.which("git")
+    assert git, "Git for Windows is needed: its bash.exe runs tools/install.sh"
+    for d in Path(git).resolve().parents:
+        if (d / "usr" / "bin" / "bash.exe").is_file():
+            return d
+    raise AssertionError(f"no usr/bin/bash.exe above {git}: install Git for Windows")
+
+
+if WINDOWS:
+    _GIT = git_root()
+    TOOL_DIRS = os.pathsep.join(str(_GIT / d) for d in ("usr/bin", "ucrt64/bin", "mingw64/bin", "bin"))  # curl: ucrt64 (newer Git) or mingw64
+    SHELL = str(_GIT / "usr" / "bin" / "bash.exe")
+    SHEBANG = "#!/bin/sh"  # Git Bash resolves /bin/sh inside its own root
+else:
+    TOOL_DIRS = "/usr/bin:/bin:/usr/local/bin"
+    SHELL = shutil.which("dash") or shutil.which("sh")
+    SHEBANG = f"#!{SHELL}"
+
+
+def px(p: Path | str) -> str:
+    """The form the script and its fake tools read: C:\\a\\b -> /c/a/b under Git Bash, unchanged elsewhere."""
+    q = Path(p).as_posix()
+    return f"/{q[0].lower()}{q[2:]}" if WINDOWS and q[1:3] == ":/" else q
 
 
 def tool(name: str) -> str:
     """The system copy first: a wrapper earlier in the developer's PATH may refuse to run outside its own shell."""
-    return shutil.which(name, path="/usr/bin:/bin:/usr/local/bin") or shutil.which(name)
+    return shutil.which(name, path=TOOL_DIRS) or shutil.which(name)  # Windows: a native curl.exe or wget.exe is the last resort
+
+
+def write_script(path: Path, body: str) -> None:
+    """Bytes, not write_text: Windows would turn \\n into \\r\\n and break the shebang."""
+    path.write_bytes(f"{SHEBANG}\n{body}\n".encode())
+    path.chmod(0o755)
+
+
+def link_tool(real: str, dest: Path) -> None:
+    """A symlink; Windows gets a wrapper script (a copied .exe would miss its DLLs, a link lacks the .exe suffix), and a
+    POSIX filesystem that refuses symlinks gets a copy."""
+    if WINDOWS:
+        write_script(dest, f"exec '{px(real)}' \"$@\"")
+        return
+    try:
+        os.symlink(real, dest)
+    except OSError:
+        shutil.copy2(real, dest)
 
 
 def fake_binary(name: str) -> bytes:
@@ -76,25 +123,25 @@ def sandbox(tmp: Path, system: str, machine: str, downloader: str | None, sysctl
     b = tmp / "bin"
     b.mkdir()
     for t in [t for t in TOOLS if t not in drop] + ([downloader] if downloader else []):
-        os.symlink(tool(t), b / t)
+        link_tool(tool(t), b / t)
     for name, body in (fakes or {}).items():
-        (b / name).write_text(f"#!{SHELL}\n{body}\n")
-        (b / name).chmod(0o755)
-    (b / "uname").write_text(f'#!{SHELL}\ncase "$1" in -s) echo {system};; -m) echo {machine};; esac\n')
-    (b / "uname").chmod(0o755)
+        write_script(b / name, body)
+    write_script(b / "uname", f'case "$1" in -s) echo {system};; -m) echo {machine};; esac')
     if sysctl is not None:
-        (b / "sysctl").write_text(f"#!{SHELL}\necho {sysctl}\n")
-        (b / "sysctl").chmod(0o755)
+        write_script(b / "sysctl", f"echo {sysctl}")
     return b
 
 
 def run(tmp: Path, server: Server, *args: str, system="Linux", machine="x86_64", downloader="curl", sysctl=None, env=None,
         drop: tuple[str, ...] = (), fakes: dict[str, str] | None = None):
     b = sandbox(tmp, system, machine, downloader, sysctl, drop, fakes)
-    e = {"PATH": str(b), "HOME": str(tmp / "home"), "MZLAB_BASE_URL": server.url, "NO_PROXY": "*", "no_proxy": "*"}
+    e = {"PATH": px(b), "HOME": px(tmp / "home"), "MZLAB_BASE_URL": server.url, "NO_PROXY": "*", "no_proxy": "*"}
+    if WINDOWS:  # Winsock and the temp folder of the MSYS runtime need these
+        e.update({k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP") if k in os.environ})
     e.update(env or {})
     server.requests.clear()
-    return subprocess.run([SHELL, str(SCRIPT), *args], env=e, capture_output=True, text=True, timeout=60)
+    sh = [SHELL, "--posix"] if WINDOWS else [SHELL]
+    return subprocess.run([*sh, px(SCRIPT), *args], env=e, capture_output=True, text=True, timeout=60)
 
 
 @pytest.mark.parametrize("downloader", ["curl", "wget"])
@@ -115,7 +162,7 @@ def test_installs_the_verified_binary_of_the_platform(tmp_path, server, download
     assert r.returncode == 0, r.stderr
     dest = tmp_path / "home" / ".local" / "bin" / "mzlab-cli"
     assert dest.read_bytes() == fake_binary(asset) and os.access(dest, os.X_OK)
-    assert r.stdout.splitlines() == [str(dest), f"mzlab-cli 9.9.9 ({asset})"]
+    assert r.stdout.splitlines() == [px(dest), f"mzlab-cli 9.9.9 ({asset})"]
     assert "matches SHA256SUMS" in r.stderr and "not in PATH" in r.stderr
     assert server.requests == [f"/latest/download/{asset}", "/latest/download/SHA256SUMS"]
     assert [p.name for p in dest.parent.iterdir()] == ["mzlab-cli"]
@@ -178,7 +225,7 @@ def test_no_downloader_exits_4(tmp_path, server):
 def test_macos_without_sha256sum_verifies_with_shasum(tmp_path, server):
     server.release()
     log = tmp_path / "shasum.log"
-    shasum = f'echo "$@" >> {log}\n[ "$1 $2" = "-a 256" ] || exit 9\nexec {tool("sha256sum")} "$3"'
+    shasum = f'echo "$@" >> \'{px(log)}\'\n[ "$1 $2" = "-a 256" ] || exit 9\nexec \'{px(tool("sha256sum"))}\' "$3"'
     r = run(tmp_path, server, system="Darwin", machine="arm64", drop=("sha256sum",), fakes={"shasum": shasum})
     assert r.returncode == 0, r.stderr
     assert "matches SHA256SUMS" in r.stderr and log.read_text().startswith("-a 256 ")
@@ -195,7 +242,7 @@ def test_no_sha256_tool_exits_4_without_any_request(tmp_path, server):
 @pytest.mark.parametrize("mirror", [False, True])
 def test_curl_is_https_only_toward_github(tmp_path, server, mirror):
     log = tmp_path / "curl.log"
-    curl = f"printf '%s\\n' \"$@\" > {log}\nprintf 404"
+    curl = f"printf '%s\\n' \"$@\" > '{px(log)}'\nprintf 404"
     r = run(tmp_path, server, downloader=None, fakes={"curl": curl}, env=None if mirror else {"MZLAB_BASE_URL": ""})
     assert r.returncode == 5, r.stderr
     args = log.read_text().splitlines()
@@ -208,11 +255,11 @@ def test_curl_is_https_only_toward_github(tmp_path, server, mirror):
 
 def test_dry_run_downloads_nothing_and_names_the_urls(tmp_path, server):
     server.release()
-    r = run(tmp_path, server, "--dry-run", "--version", "v1.2.3", "--dir", str(tmp_path / "d"), env={"MZLAB_BASE_URL": ""})
+    r = run(tmp_path, server, "--dry-run", "--version", "v1.2.3", "--dir", px(tmp_path / "d"), env={"MZLAB_BASE_URL": ""})
     assert r.returncode == 0, r.stderr
     kv = dict(line.split("=", 1) for line in r.stdout.splitlines())
     assert kv["url"] == "https://github.com/Freeesta/mzlab/releases/download/v1.2.3/mzlab-cli-linux-x86_64"
-    assert kv["sums"].endswith("/v1.2.3/SHA256SUMS") and kv["target"] == str(tmp_path / "d" / "mzlab-cli")
+    assert kv["sums"].endswith("/v1.2.3/SHA256SUMS") and kv["target"] == px(tmp_path / "d" / "mzlab-cli")
     assert server.requests == [] and not (tmp_path / "d").exists()
 
 
@@ -220,7 +267,7 @@ def test_default_url_is_the_latest_release(tmp_path, server):
     r = run(tmp_path, server, "--dry-run", env={"MZLAB_BASE_URL": ""})
     kv = dict(line.split("=", 1) for line in r.stdout.splitlines())
     assert kv["url"] == "https://github.com/Freeesta/mzlab/releases/latest/download/mzlab-cli-linux-x86_64"
-    assert kv["target"] == str(tmp_path / "home" / ".local" / "bin" / "mzlab-cli")
+    assert kv["target"] == px(tmp_path / "home" / ".local" / "bin" / "mzlab-cli")
 
 
 def test_wrong_usage_exits_2(tmp_path, server):

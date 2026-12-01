@@ -47,9 +47,10 @@ fn the_reset_files_keeps_the_drawing_and_forgets_the_files() {
     s.kv_set(
         "notebook",
         r#"{"ket":"K","session":["a.mzML"],"ui":{},"note":"n"}"#,
-    );
-    s.kv_set("cartella.puntata", "x");
-    s.kv_set("schema", "3");
+    )
+    .unwrap();
+    s.kv_set("cartella.puntata", "x").unwrap();
+    s.kv_set("schema", "3").unwrap();
     s.clear_files(
         &["cartella.puntata"],
         &["session", "ui", "sampleCols", "sampleEx"],

@@ -136,11 +136,8 @@ fn table(doc: &Value) -> String {
 }
 
 /// The `estimates/1` of one file as an entry, with what the file decided on its own (`decided`).
-fn entry(f: &Path, p: &Parsed, given: &[(String, Value)]) -> Result<(Value, String)> {
+fn entry(f: &Path, sample: Option<u32>, given: &[(String, Value)]) -> Result<(Value, String)> {
     extract::with_tmp("estimate", |tmp| {
-        let sample = p
-            .sample(f)
-            .map_err(|m| Error::new("err.cli.usage").with("message", m))?;
         let mut s = extract::open_sample(f, sample, tmp)?;
         let (doc, decided) = estimate_of(&mut s.routes.idx, &s.name, given)?;
         let mut v = json::parse(doc.as_bytes())?;
@@ -229,7 +226,11 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let (mut entries, mut notes, mut bad) = (Vec::new(), String::new(), false);
     for f in &files {
-        match entry(f, &p, &given) {
+        let sample = match p.sample(f) {
+            Ok(s) => s,
+            Err(m) => return Outcome::fail_error(&Error::new("err.cli.usage").with("message", m)),
+        };
+        match entry(f, sample, &given) {
             Ok((v, note)) => {
                 entries.push(v);
                 notes += &note;
@@ -243,6 +244,28 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         }
     }
     answer(&p, entries, plan, notes, bad, as_json)
+}
+
+/// The `estimate/1` of `files` for `llm params` (the first sample of each file, the polarity and axis each file decides): a file that gives no estimate is an
+/// error entry that the aggregate counts in `summary.no_estimate`; `None` when no file could be put together.
+pub(crate) fn estimate_of_files(files: &[PathBuf]) -> Option<Value> {
+    let entries: Vec<Value> = files
+        .iter()
+        .map(|f| match entry(f, None, &[]) {
+            Ok((v, _)) => v,
+            Err(e) => {
+                let t = crate::raw_cmd::error_entry(f, &e, "estimate");
+                json::parse(t.as_bytes()).unwrap_or(Value::Null)
+            }
+        })
+        .collect();
+    let body = write(
+        &Obj::new()
+            .put("files", Value::Arr(entries))
+            .put("plan", Value::Null)
+            .done(),
+    );
+    json::parse(mzlab_core::estimates::route(&body).ok()?.as_bytes()).ok()
 }
 
 /// The engine's document with the `citation` member added at the end of the object and nothing else changed; a text that is not an object is returned as it is.

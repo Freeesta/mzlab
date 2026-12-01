@@ -1,13 +1,16 @@
 """Fill the PubChem columns (pubchem_cid, formula, smiles, inchikey) of mzlab/chem/env_compounds.csv from the curated columns (name or query).
 
 Run by hand, with network:  python3 tools/download_env_compounds.py
-Only descriptors PubChem computes itself are taken (formula, SMILES, InChIKey): NCBI places no restriction on their use. Rows that already have a
-`pubchem_cid` are kept as they are. A name that PubChem does not resolve, resolves to more than one compound, to a charged or a multi-component one
-is listed on stderr (exit 1) and keeps empty PubChem columns: name it exactly in `query` or remove the row.
+Only descriptors PubChem computes itself are taken (formula, SMILES, InChIKey, charge): NCBI places no restriction on their use. Rows that already have
+a `pubchem_cid` are kept as they are. A single-component ion (diquat, chlormequat) is taken as the ion itself: `formula` is the Hill formula without the
+charge sign and `charge` the whole number PubChem gives (empty = neutral). `query` is a name, or `cid:NNN` when a name gives the salt or the wrong ion.
+A name that PubChem does not resolve, resolves to more than one compound or to a multi-component one (a salt, a metal complex) is listed on stderr
+(exit 1) and keeps empty PubChem columns: name it exactly in `query` or remove the row.
 """
 import csv
 import io
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -17,14 +20,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "mzlab" / "chem" / "env_compounds.csv"
-COLUMNS = ["name", "group", "use", "synonyms", "query", "pubchem_cid", "formula", "smiles", "inchikey"]
-URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{}/property/MolecularFormula,SMILES,InChIKey,Charge/JSON"
+COLUMNS = ["name", "group", "use", "synonyms", "query", "pubchem_cid", "formula", "smiles", "inchikey", "charge"]
+URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/{}/{}/property/MolecularFormula,SMILES,InChIKey,Charge/JSON"
 
 
 def fetch(q):
+    kind, key = ("cid", q[4:]) if q.startswith("cid:") else ("name", q)
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(URL.format(urllib.parse.quote(q, safe="")), timeout=30) as r:
+            with urllib.request.urlopen(URL.format(kind, urllib.parse.quote(key, safe="")), timeout=30) as r:
                 props = json.load(r)["PropertyTable"]["Properties"]
             break
         except urllib.error.HTTPError as e:
@@ -36,8 +40,9 @@ def fetch(q):
     if len(props) != 1:
         return None, f"{len(props)} compounds"
     p = props[0]
-    if p.get("Charge", 0) != 0 or "." in p["SMILES"]:
-        return None, "charged or multi-component"
+    if "." in p["SMILES"]:
+        return None, "multi-component (a salt or a complex)"
+    p["MolecularFormula"] = re.sub(r"[+-]\d*$", "", p["MolecularFormula"])        # C12H12N2+2 -> C12H12N2: the charge has its own column
     return p, ""
 
 
@@ -59,7 +64,7 @@ if __name__ == "__main__":
         if p is None:
             bad.append(f"{r['name']}: {why}")
         else:
-            r.update(pubchem_cid=str(p["CID"]), formula=p["MolecularFormula"], smiles=p["SMILES"], inchikey=p["InChIKey"])
+            r.update(pubchem_cid=str(p["CID"]), formula=p["MolecularFormula"], smiles=p["SMILES"], inchikey=p["InChIKey"], charge=str(p["Charge"]) if p.get("Charge") else "")
         time.sleep(0.25)                                         # PubChem asks for at most 5 requests a second
     write(rows)
     print(f"{CSV}: {len(rows)} rows, {len(bad)} unresolved", file=sys.stderr)

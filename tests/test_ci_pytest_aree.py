@@ -21,6 +21,10 @@ def repo(tmp_path, monkeypatch):
     put("tests/test_viahelper.py", "import helper_build\n")
     put("tests/helper_build.py", "import subprocess\nsubprocess.run(['cargo', 'build'])\n")
     put("tests/cargo_util.py", "")
+    put("tests/test_viahelper_node.py", "import cargo_util\nHELPER = 'hint_node.js'\n")
+    put("tests/hint_node.js", 'require(path.join(__dirname, "..", "TP_Mine", "js", "form.js"))\n')
+    put("tests/test_viamodule.py", "import cargo_util\nimport reads_docs\n")
+    put("tests/reads_docs.py", "P = 'docs/x.json'\n")
     put("crates/x/src/lib.rs", 'const J: &str = include_str!("../../../mzlab/web/embedded.js");\n')
     monkeypatch.setattr(aree, "ROOT", tmp_path)
     return tmp_path
@@ -31,7 +35,13 @@ def names(files: list[str]) -> set[str]:
 
 
 def test_a_web_file_leaves_out_the_cargo_tests_that_never_read_the_web(repo):
-    assert names(["mzlab/web/app.css"]) == {"tests/test_rust.py", "tests/test_rust_docs.py", "tests/test_viahelper.py"}
+    assert names(["mzlab/web/app.css"]) == {"tests/test_rust.py", "tests/test_rust_docs.py", "tests/test_viahelper.py", "tests/test_viahelper_node.py", "tests/test_viamodule.py"}
+
+
+def test_the_area_of_a_node_helper_or_an_imported_module_selects_the_test(repo):
+    assert "tests/test_viahelper_node.py" not in names(["TP_Mine/js/form.js"])  # hint_node.js loads TP_Mine/js/form.js
+    assert "tests/test_viamodule.py" not in names(["docs/x.json"])  # reads_docs.py names docs/
+    assert "tests/test_viahelper_node.py" in names(["docs/x.json"]) and "tests/test_viamodule.py" in names(["TP_Mine/js/form.js"])
 
 
 def test_a_file_a_crate_embeds_selects_every_cargo_test(repo):
@@ -39,7 +49,7 @@ def test_a_file_a_crate_embeds_selects_every_cargo_test(repo):
 
 
 def test_docs_leave_out_the_tests_that_do_not_name_docs(repo):
-    assert names(["docs/agenti/x.json"]) == {"tests/test_rust.py", "tests/test_rust_web.py", "tests/test_viahelper.py"}
+    assert names(["docs/agenti/x.json"]) == {"tests/test_rust.py", "tests/test_rust_web.py", "tests/test_viahelper.py", "tests/test_viahelper_node.py"}
 
 
 @pytest.mark.parametrize("files", [
@@ -52,7 +62,7 @@ def test_everything_else_selects_every_test(repo, files):
 
 
 def test_a_changed_test_selects_itself(repo):
-    assert names(["mzlab/web/app.css", "tests/test_rust.py"]) == {"tests/test_rust_docs.py", "tests/test_viahelper.py"}
+    assert names(["mzlab/web/app.css", "tests/test_rust.py"]) == {"tests/test_rust_docs.py", "tests/test_viahelper.py", "tests/test_viahelper_node.py", "tests/test_viamodule.py"}
 
 
 def test_a_test_that_calls_no_cargo_is_never_left_out(repo):
@@ -90,3 +100,8 @@ def test_in_the_real_repository_a_stylesheet_skips_the_parity_tests_and_a_core_f
     assert "tests/test_lettori_parita.py" in out and "tests/test_proxy.py" not in out  # test_proxy reads mzlab/web
     assert aree.left_out(["crates/mzlab-core/src/lib.rs"]) == [] and aree.left_out([".github/workflows/test.yml"]) == []
     assert aree.embedded() and all((ROOT / f).exists() for f in aree.embedded())
+
+
+def test_in_the_real_repository_the_nominal_hint_test_follows_the_file_its_node_helper_loads():
+    assert "tests/test_estimate_nominal_wasm.py" not in aree.left_out(["TP_Mine/js/32_pipeline_form.js"])
+    assert "tests/test_estimate_nominal_wasm.py" in aree.left_out(["mzlab/web/app.css"])  # only the TP_Mine file reaches it

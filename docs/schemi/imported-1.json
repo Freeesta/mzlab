@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "imported/1",
+  "title": "imported/1: a list of imported compounds",
+  "description": "The answer of `mzlab-cli mol biot OUT.csv` and the list `tp.generate` reads on its `imported` input (a BioTransformer output CSV is read the same way). Each compound becomes a hypothesis that keeps its `provenance`; the rows left out are listed in `skipped`, never dropped unseen. Code: crates/mzlab-feat/src/hypo/biot.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "source",
+    "rows",
+    "skipped",
+    "compounds"
+  ],
+  "properties": {
+    "format": {
+      "const": "imported/1"
+    },
+    "source": {
+      "const": "biotransformer"
+    },
+    "rows": {
+      "type": "integer",
+      "description": "Data rows read from the file."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "line",
+          "reason"
+        ],
+        "properties": {
+          "line": {
+            "type": "integer",
+            "description": "Line of the file, 1 = header."
+          },
+          "reason": {
+            "enum": [
+              "query",
+              "formula",
+              "no_formula_or_mass"
+            ],
+            "description": "`query` = the parent itself, `formula` = a formula that does not parse, `no_formula_or_mass` = neither a formula nor a mass."
+          }
+        }
+      }
+    },
+    "compounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "formula",
+          "mass",
+          "provenance"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "mass": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Monoisotopic neutral mass, Da."
+          },
+          "provenance": {
+            "type": "string",
+            "description": "For BioTransformer: reaction, enzyme, biosystem and precursor."
+          }
+        }
+      }
+    }
+  }
+}

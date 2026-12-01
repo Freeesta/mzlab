@@ -259,7 +259,8 @@ fn crowded(seed: u64, n: usize) -> Aligned {
 
 #[test]
 fn the_bytes_stay_on_a_crowded_table() {
-    // sha256 of the ionnet/1 text, frozen from the engine before the sorted lookup of linked pairs
+    // sha256 of the ionnet/1 text, frozen from the engine before the sorted lookup of linked pairs; refrozen when the isotope charge became one per
+    // envelope (seed 7: only the notes of the +1 edges changed; seeds 99 and 2026: also the 20 and 42 rows of z=1 compounds that read as z=2)
     let mut got = Vec::new();
     for (seed, n) in [(7u64, 40), (99, 300), (2026, 900)] {
         let t = crowded(seed, n);
@@ -286,7 +287,7 @@ fn the_bytes_stay_on_a_crowded_table() {
 }
 
 const GOLD: [&str; 3] = [
-    "403aa9bf54db76eb312475fa7d6a57b3493955cf12dda0c415294b40b99f1f8d",
-    "5e25b1e29620529076b9ae9bf6520613ad1a25e2e43cae14ffb3f6e273cca45d",
-    "9f7991f3822b6170b8b4d8888b0aa78f0f1ad662d18100e5d10c0875862d73d3",
+    "f19cde79648ff7ced541eff13becc4f6049132065cc210ca53c821f5e527347a",
+    "45b6e7968c5f2ec02b2cc0d111826d9f7fc115897dc71c55545d4496b28cee6d",
+    "496687532fd8e1d5874a21fb2e3b6365a06030d2f30b83395adc5fd8a6f810ff",
 ];

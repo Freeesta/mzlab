@@ -140,14 +140,6 @@ pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<
     }))
 }
 
-/// Whether a term of `lists` has one of `accs` (one copy, not one per call).
-#[inline(never)]
-fn any_of(lists: &[&[Term]], accs: &[&str]) -> bool {
-    lists
-        .iter()
-        .any(|l| l.iter().any(|t| accs.contains(&t.acc.as_str())))
-}
-
 /// The number after `key` in an id ("SRM SIC Q1=400.2 Q3=150.1").
 pub(super) fn number_after(id: &str, key: &str) -> Option<f64> {
     let k = id.find(key)? + key.len();
@@ -158,16 +150,26 @@ pub(super) fn number_after(id: &str, key: &str) -> Option<f64> {
     rest[..end].parse().ok()
 }
 
+/// The (time in minutes, intensity) of the chromatogram of header `h` (the `n`-th of the file) with its arrays' text kept: what the index reader
+/// (`mzmlhead`) decodes with, by the same routine as the parse (`trace_points`). `limit` caps the values an array may inflate to; `with_y` false
+/// decodes the time array alone.
+pub(crate) fn trace(
+    mut h: Head,
+    n: usize,
+    limit: usize,
+    with_y: bool,
+    inf: &mut crate::mzmlarray::Inflate,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let item = who(&h, n);
+    let arrays = arrays(&mut h, &item)?;
+    super::trace_points(&h.id, h.index.unwrap_or(n), limit, &arrays, with_y, inf)
+}
+
 /// The chromatogram of header `h` (the `n`-th of the file).
 pub(super) fn chromatogram(mut h: Head, n: usize) -> Result<Chrom> {
     let item = who(&h, n);
     // every term of the chromatogram, its arrays and its precursor and product decides its kind (as in `mzlab/reader/mzml.py`)
-    let mut lists: Vec<&[Term]> = vec![&h.terms.0];
-    lists.extend(h.arrays.iter().map(|a| &a.terms.0[..]));
-    for s in h.precursors.iter().chain(&h.products) {
-        lists.extend([&s.window.0[..], &s.ion.0, &s.activation.0]);
-    }
-    let any = |accs: &[&str]| any_of(&lists, accs);
+    let any = |accs: &[&str]| h.any(accs);
     let unit = h
         .arrays
         .iter()

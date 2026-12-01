@@ -20,6 +20,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. One process test per bullet, failing today, pinning stdout shape and exit code. 2. Arguments are read with `args_os()` after the hook is set; a non-UTF-8 path is used as a path, or refused with exit 2 and `error/1`. 3. `--workers` is clamped to the job count and the choice is logged. 4. Where the doc and the binary disagree and the binary is right, fix the doc and say so. An output shape that changes (`mol find`) is listed in the PR body as a contract change. 5. Guards not raised: compact `commands --json` < 33,000 B (32,988 B today, 12 B of room), docs <= 25,600 B, `.wasm` caps per `docs/agenti/wasm-caps.md` (`rotte` does not grow); module bytes before and after in the PR body.
 
-**Out of scope.** `--out` over an input (CLI-OUT-INPUT-GUARD); catalog flags (CATALOG-PATH-FLAGS); `flow record` (FLOW-RECORD-ROLES).
+**Out of scope.** `--out` over an input (guarded in `out_guard.rs`); catalog flags (CATALOG-PATH-FLAGS); `flow record` (FLOW-RECORD-ROLES).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.
