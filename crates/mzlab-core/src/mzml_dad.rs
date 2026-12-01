@@ -10,7 +10,7 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::mzml::decode_head;
 use crate::mzmlarray::{Inflate, Want};
-use crate::mzmlhead::{find, text, Mzml};
+use crate::mzmlhead::{find, find_tag, text, Mzml};
 use crate::spechead::{self, ArrayHead, Groups, Head, RtUnit};
 use crate::wiff::dad::DadData;
 
@@ -119,7 +119,7 @@ impl<R: ReadAt> Mzml<R> {
             let last = pos + step >= self.size;
             // every complete spectrum of the chunk, so each byte of the file is read about once
             let (mut at, mut done) = (0usize, None);
-            while let Some(a) = find(&chunk, b"<spectrum ", at) {
+            while let Some(a) = find_tag(&chunk, b"<spectrum", at) {
                 let Some(b) = find(&chunk, b"</spectrum>", a) else {
                     done = Some(a);
                     break;
@@ -174,7 +174,7 @@ fn head_of(block: &[u8], groups: &Groups) -> Option<Head> {
 /// The absorbance of the standard `<chromatogram id="TWC">` (`MS:1000813` / `MS:1000812`) in `list`.
 fn twc_trace(list: &[u8], groups: &Groups) -> Result<Option<Vec<f64>>> {
     let mut at = 0;
-    while let Some(a) = find(list, b"<chromatogram ", at) {
+    while let Some(a) = find_tag(list, b"<chromatogram", at) {
         let Some(b) = find(list, b"</chromatogram>", a) else {
             return Ok(None);
         };
@@ -232,7 +232,7 @@ fn build(times: Vec<f64>, wl: Vec<f64>, mat: Vec<f32>) -> Option<DadData> {
 /// The `dad_matrix` array of the chromatograms in `list`, with the time and wavelength axes its `userParam`s give (minutes, nanometres).
 fn matrix_of(list: &[u8], groups: &Groups) -> Result<Option<DadData>> {
     let mut at = 0;
-    while let Some(a) = find(list, b"<chromatogram ", at) {
+    while let Some(a) = find_tag(list, b"<chromatogram", at) {
         let Some(b) = find(list, b"</chromatogram>", a) else {
             break;
         };
