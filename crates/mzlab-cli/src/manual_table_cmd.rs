@@ -27,7 +27,7 @@ pub fn help() -> String {
     format!(
 "mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state] [--max-shift MIN] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -54,7 +54,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   traces you supply (a chromatogram, an XIC, a DAD trace), or the trace-set/1 or trace/1 that trace xic and trace chrom write, one sample per file:
                   --traces a.json --traces b.json (one channel per trace, an XIC by its m/z); \"corr\" on a window is a note kept in its row. With a panel on a trace the
                   table has more columns after origin: {ext}
-  --columns LIST  more columns after the others, any of: state ({state}: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn ({sn}: the height over the noise of the stretch a window names with \"noise\": [a, b], empty without),
+  --columns LIST  more columns after the others, any of: state ({state}: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn ({sn}: the height over the noise of the stretch a window names with \"noise\": [a, b], empty without), engine (area_pos = the area of `peak auto-lr`, the part above the window's line; sn_engine = its sn, the engine's S/N an --auto window carries; `area` here is signed = its area_signed, `snr` is peak1d's own S/N; --json adds definitions); a window with area < 0 is state forced with flag negative_area,
                   fig ({fig}, on the window's own baseline), quality ({quality}); the bytes of the page's table
   --ions      the ion scale, after every other column: area_ions, height_ions, noise_ions (the noise of the trace at one ion = 1 / the factor), sn_ions (Poisson S/N,
               the floor of one ion), ions_per_cps (the seconds one point accumulates ions), ion_source (method = a method value, data = 1 / the ion quantum of the
@@ -370,13 +370,23 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
     let windows = windows_doc(&name, &text, &c.columns, c.max_shift)?;
     if !c.columns.iter().any(|n| n == "state") {
         // an area is integrated wherever the window is put: the word says which of them found a peak (detected, forced, absent)
-        *warn += "hint: add --columns state to say per row whether the window was placed by you (forced), found by the engine (detected) or holds no peak (absent); the engine's own peaks: --auto\n";
+        *warn += "hint: add --columns state to say per row whether the window was placed by you (forced), found by the engine (detected) or holds no peak (absent); the engine's own peaks: --auto; --columns engine adds area_pos and sn_engine, the area and sn of peak auto-lr\n";
     }
     if c.ions.is_none() {
         let csv = mzlab_core::manint::table_text(&files, &windows, c.sums)?;
+        negative_note(&csv, warn);
         return Ok(if c.json { csv_to_json(&csv) } else { csv });
     }
     ions_cmd::table(&files, &windows, c.sums, c.json, &scales, warn, csv_to_json)
+}
+
+/// Logs the choice of `--columns state`: a window with a negative signed area is `forced` with the flag `negative_area`, never `detected`.
+fn negative_note(csv: &str, warn: &mut String) {
+    let neg = mzlab_core::manint::NEGATIVE_AREA;
+    let n = csv.lines().filter(|l| l.contains(neg)).count();
+    if n > 0 {
+        *warn += &format!("note: {n} window(s) with a negative area (more under the baseline than above it) are state forced, flag negative_area; area_pos is the part above the line\n");
+    }
 }
 
 /// The cells of one CSV line (a quoted cell may hold commas and doubled quotes).
@@ -426,7 +436,9 @@ fn csv_to_json(csv: &str) -> String {
         }
         o.raw("}");
     }
-    o.raw("]}\n");
+    o.raw("],\"definitions\":")
+        .raw(mzlab_core::manint::DEFINITIONS_JSON)
+        .raw("}\n");
     o.0
 }
 
