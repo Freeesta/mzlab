@@ -878,10 +878,11 @@ function renderNav() {
   s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label)].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(28)).width) + 36) + "px";
   Q("#fsw").style.background = cur?.color || "transparent";
   // with a single file nothing here has a meaning
-  const tf = tabFiles(), one = tf.length <= 1, why = I18N.t("nav.needMore");
+  const few = tabFiles().length < 2;
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum
   syncBrowse();
-  [Q("#fprev"), Q("#fnext"), Q("#fsel")].forEach(b => { if (b.dataset.t0 == null) b.dataset.t0 = b.title; b.disabled = one; b.setAttribute("aria-disabled", String(one)); b.title = one ? why : b.dataset.t0; });   // aria-disabled with disabled: a stale "true" reads as disabled to screen readers (and to Playwright)
+  // fewer than two files of this type: the picker cannot act, so it is not shown (it returns with the second file); the bar keeps its height (app.css)
+  Q("#g-file").hidden = few; if (!few) [Q("#fprev"), Q("#fnext"), Q("#fsel")].forEach(b => { b.disabled = false; b.setAttribute("aria-disabled", "false"); });
   if (cur && !s.disabled) s.title = cur.label;                       // the whole name, also when it had to be cut
   // the graphs' own file choosers depend on the mode
   const sig = [E.browse, E.cur, tabFiles().length, E.tab].join("|"); if (/** @type {any} */ (renderNav)._sig !== sig) { /** @type {any} */ (renderNav)._sig = sig; E.panels.forEach((/** @type {Pannello} */ q) => q.el && ctl(q)); }

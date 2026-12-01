@@ -565,18 +565,18 @@ function corrRows(/** @type {Pannello} */ p, /** @type {Bag} */ o) {  // the fil
     [subF ? "f" + subF.k : "", "blank", subF ? I18N.t("corr.file", { label: subF.label }) : I18N.t("corr.fileNone"), subF ? "" : I18N.t("corr.fileNone.desc"), subF ? I18N.t("corr.file.short", { label: subF.label }) : "", subF ? o.fileDesc || I18N.t("corr.file.desc") : ""],
     ["tract", "tract", I18N.t("corr.tract"), o.tractDesc || I18N.t("corr.tract.desc")],
     ...FONDOP.item(o),
-    ...(o.snip ? [["snip", "snip", I18N.t("corr.snip"), o.snipDesc || I18N.t("corr.snip.desc")]] : [])].filter(i => !o.parts || i[1] === "none" || o.parts.includes(i[1]));
+    ...(o.snip ? [["snip", "snip", I18N.t("corr.snip"), o.snipDesc || I18N.t("corr.snip.desc")]] : [])].filter(i => (!o.parts || i[1] === "none" || o.parts.includes(i[1])) && (i[1] !== "blank" || subF));  // no second file: «Subtract file» cannot act, so it is not shown
   const now = items.find(i => i[1] === "blank" ? cfile : i[0] === o.cur && i[1] !== "none") || items[0];
   const sel = subF ? `<select class="corrsel" data-o="corrf" aria-label="${EH(I18N.t("corr.file.pick"))}" title="${EH(I18N.t("corr.file.pick"))}">${fileOpts.map((/** @type {MzFile} */ x) => `<option value="${x.k}"${x.k === subK ? " selected" : ""}>${EH(x.label)}</option>`).join("")}</select>` : "";
   const CK = '<span class="corrck" aria-hidden="true">&#10003;</span>';  // hidden, not removed: the rows stay aligned
   const btn = (/** @type {string[]} */ i, /** @type {string} */ inner) => `<button type="button" class="corri${i === now ? " on" : ""}" aria-pressed="${i === now}" data-c="${EH(i[0])}"${i[0] === "" && i[1] === "blank" ? ` disabled title="${EH(I18N.t("corr.fileNone.desc"))}"` : i[5] ? ` title="${EH(i[5])}"` : ""}${i[1] === "blank" && subF ? ` aria-label="${EH(I18N.t("corr.file", { label: subF.label }))}"` : ""}>${CIC[i[1]]}${inner}</button>`;
   const row = (/** @type {string[]} */ i) => i[1] === "blank" && subF ? `<span class="corrrow${i === now ? " on" : ""}">${btn(i, `<span><b>${EH(I18N.t("corr.file.lab"))}</b></span>`)}${sel}${CK}</span>`  // fixed label · chooser · tick
     : btn(i, `<span><b>${EH(i[2])}</b>${i[3] ? `<span class="sm muted">${EH(i[3])}</span>` : ""}</span>${i === now ? CK : '<span class="corrck" aria-hidden="true"></span>'}`);
-  return { now, on: now !== items[0], rows: items.map(row).join("") };
+  return { now, on: now !== items[0], file: !!subF, rows: items.map(row).join("") };
 }
 function corrWidget(/** @type {Pannello} */ p, /** @type {Bag} */ o) {
   const g = /** @type {Bag[]} */ (o.grp || [o]).map(q => corrRows(p, q)), on = g.filter(x => x.on), ttl = o.title || I18N.t("corr.button.title"), tip = ttl + (on.length ? ": " + on.map(x => x.now[4] || x.now[2]).join(" · ") : "");
-  const body = o.grp ? g.map((x, i) => `<fieldset class="corrg" data-g="${i}"${o.grp[i].dis ? ` disabled title="${o.grp[i].dis}"` : ""}><legend>${EH(o.grp[i].head)}</legend>${x.rows}</fieldset>`).join("") : g[0].rows;
+  const body = o.grp ? g.map((x, i) => o.grp[i].parts?.join() === "blank" && !x.file ? "" : `<fieldset class="corrg" data-g="${i}"${o.grp[i].dis ? ` disabled title="${o.grp[i].dis}"` : ""}><legend>${EH(o.grp[i].head)}</legend>${x.rows}</fieldset>`).join("") : g[0].rows;
   return `<span class="corrw"><button type="button" data-o="corr" class="corrb${on.length ? " on" : ""}" aria-haspopup="true" aria-expanded="false"${o.dis ? ` disabled title="${o.dis}"` : ` title="${EH(tip)}"`} aria-label="${EH(tip)}">${on.length === 1 ? CIC[on[0].now[1]] : CIC[o.idle || "none"]}<span aria-hidden="true">&#9662;</span></button>
     <span class="corrm" role="group" aria-label="${EH(ttl)}" hidden>${body}</span></span>`;
 }
@@ -718,14 +718,14 @@ function ctl(/** @type {Pannello} */ p) {
     mChips.push(...MAPPA.optChips(p));
     const mPar = (/** @type {string} */ inner) => `<span class="cpar"><button class="bt cparl" type="button" data-a="cpar" aria-expanded="${!!p._parOpen}" title="${I18N.t("ctl.cpar.titleMap")}" aria-label="${I18N.t("ctl.cpar.map")}">${I18N.t("ctl.cpar.map.lab")} &#9662;</button>${mChips.map(t => `<button class="chip" type="button" data-a="cparchip" title="${I18N.t("ctl.cpar.titleMap")}">${EH(t)}</button>`).join("")}<span class="sp-pop cpop" ${p._parOpen ? "" : "hidden"}>${inner}</span></span>`;
     const kindSel = cur.pda && pdaMapOk(cur) ? `<select data-o="mapKind" class="mzlv" title="${I18N.t("ctl.kind.pda.title")}"><option value="ms"${p.mapKind !== "pda" ? " selected" : ""}>MS</option><option value="pda"${p.mapKind === "pda" ? " selected" : ""}>${I18N.t("ctl.kind.pda")}</option></select>` : `<span class="muted mzlv" title="${I18N.t("ctl.map.level.title")}">MS<sup>${lvf}</sup></span>`;
-    c.innerHTML = G(I18N.t("ctl.map.grp.file"), `<span class="mzfs">${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, -1)}<select data-o="k" aria-label="${I18N.t("ctl.map.file")}" title="${fol ? I18N.t("ctl.map.follow") : I18N.t("ctl.map.file")}">${sf.map((/** @type {MzFile} */ x) => opt(x.k, fol ? E.cur : p.k, x.label)).join("")}</select>${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, 1)}</span>${kindSel}`) + mCorr + corrInfo(p) +
+    c.innerHTML = G(I18N.t("ctl.map.grp.file"), (sf.length < 2 ? "" : `<span class="mzfs">${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, -1)}<select data-o="k" aria-label="${I18N.t("ctl.map.file")}" title="${fol ? I18N.t("ctl.map.follow") : I18N.t("ctl.map.file")}">${sf.map((/** @type {MzFile} */ x) => opt(x.k, fol ? E.cur : p.k, x.label)).join("")}</select>${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, 1)}</span>`) + kindSel) + mCorr + corrInfo(p) +
       mPar(`<label class="muted" title="${isF ? "" : I18N.t("ctl.map.norm.need") + " "}${I18N.t("ctl.map.norm.title")}">${I18N.t("ctl.map.norm.lab")} <select data-o="norm"${isF ? "" : " disabled"}>${opt("abs", p.norm, I18N.t("ctl.map.norm.abs"))}${opt("max", p.norm, I18N.t("ctl.map.norm.max"))}${opt("tic", p.norm, I18N.t("ctl.map.norm.tic"))}${p.mapKind === "pda" ? opt("fit", p.norm, I18N.t("ctl.map.norm.fit")) : ""}</select></label>${p.mapKind === "pda" && window.MAPDAD ? MAPDAD.controls(p, num, opt, isF) : ""}<span data-mzslot="diff"></span>` +
         `<details class="mzcol"${p._colOpen ? " open" : ""}><summary>${I18N.t("ctl.map.colors")}</summary><label class="muted" title="${I18N.t("ctl.map.scale.title")}">${I18N.t("ctl.map.scale.lab")} <select data-o="scale">${opt("lin", p.scale, I18N.t("ctl.map.scale.lin"))}${opt("sqrt", p.scale, I18N.t("ctl.map.scale.sqrt"))}${opt("log", p.scale, I18N.t("ctl.map.scale.log"))}${opt("gamma", p.scale, I18N.t("ctl.map.scale.gamma"))}</select></label>` +
         `${p.scale === "gamma" ? `<label class="muted">${I18N.t("ctl.map.gamma")} <input data-o="gamma" class="mzf" data-num="0.1:3" value="${p.gamma || 0.6}" style="width:5em"></label>` : ""}<span data-mzslot="col"></span></details>`);
   }
   if (p.type === "spec" && !p.uv) {  // a UV spectrum (uv-spettro.js) has no file, level or background menus
     const f = TF, hasMs2 = f.some((/** @type {MzFile} */ x) => x.ms2), sref0 = window.SUBREF ? SUBREF.eff(p) : null;  // the «fondo» menu starts from the reference of the session
-    const fol = follow(T0), FW = I18N.t("ctl.spec.follow");
+    const fol = follow(T0);
     const msn = lvN(p.k);
     // product ions: only the files that hold scans of the chosen precursor, and the precursors of the active file with their scan count
     const hasPrec = p.level > 1 && p.prec != null && /** @type {unknown} */ (p.prec) !== "", fl = prodTab ? f.filter((/** @type {MzFile} */ x) => hasPrec ? ms2Scans(x, Number(p.prec)) : (x.ms2_exps || []).length) : f;
@@ -734,7 +734,8 @@ function ctl(/** @type {Pannello} */ p) {
     const vf = f.filter((/** @type {MzFile} */ x) => x.vis);  // the menu lists the files ticked in the list (the same as the TIC)
     if (!prodTab && !fol && vf.length && !vf.some((/** @type {MzFile} */ x) => x.k === p.k)) { p.k = vf[0].k; p.kSet = false; }
     const act = E.files[fol ? E.cur : p.k] || {}, precN = prodTab ? (act.ms2_exps || []).filter((/** @type {Bag} */ e) => e.prec != null).sort((/** @type {Bag} */ a, /** @type {Bag} */ b) => a.prec - b.prec) : [];
-    c.innerHTML = `<select data-o="k" aria-label="${I18N.t("ctl.map.file")}"${off(fol, FW)}>${(prodTab && fl.length ? fl : vf.length ? vf : f).map((/** @type {MzFile} */ x) => `<option value="${x.k}" ${x.k === (fol ? E.cur : p.k) ? "selected" : ""}>${EH(x.label)}</option>`).join("")}</select>${prodTab ? "" : SPECBAR.overlay(p, fol || ONEF || p.level > 1, fol ? FW : p.level > 1 ? I18N.t("ctl.spec.overlayMs2") : I18N.t("ctl.files.one"))}` +
+    const idle = fol || ONEF;  // one file ticked: the spectrum follows it, so neither the file menu nor «Overlay files» can act and neither is shown
+    c.innerHTML = (idle ? "" : `<select data-o="k" aria-label="${I18N.t("ctl.map.file")}">${(prodTab && fl.length ? fl : vf.length ? vf : f).map((/** @type {MzFile} */ x) => `<option value="${x.k}" ${x.k === p.k ? "selected" : ""}>${EH(x.label)}</option>`).join("")}</select>`) + (prodTab || idle ? "" : SPECBAR.overlay(p, p.level > 1, I18N.t("ctl.spec.overlayMs2"))) +
             (hasMs2 ? `<select data-o="level"${off(T0 === "ms2", I18N.t("ctl.spec.levelMs2"))}><option value="1" ${p.level === 1 ? "selected" : ""}>MS1</option><option value="${msn}" ${p.level > 1 ? "selected" : ""}>MS${msn}</option></select>` : "") +
       corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => x.kind !== "mrm"), cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null ? "f" + p.bg : sref0 ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec") }) + corrInfo(p) +
       (p.bg === "w" ? FONDOSP.box(p) : "") +

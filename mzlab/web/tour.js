@@ -119,6 +119,7 @@ const TOUR = (() => {
     },
     {
       id: "navfile",
+      opt: true,
       target: () => document.getElementById("g-file")
     },
     {
@@ -177,8 +178,8 @@ const TOUR = (() => {
     { id: "d_partial", target: () => document.getElementById("kframe") },
     { id: "d_export", prep: openCard("#ex-png"), target: () => card("#ex-png") }
   ];
-  let cap1 = STEPS_CAP1;
-  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? STEPS_D : STEPS_CAP2;
+  let cap1 = STEPS_CAP1, cap2 = STEPS_CAP2;
+  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? STEPS_D : cap2;
 
   let active = false;
   let curCap = 1;
@@ -619,6 +620,7 @@ const TOUR = (() => {
       curCap = cap;
       curStep = step;
       if (cap === 1) cap1 = passiVisibili([...PASSI_INIZIALI, ...STEPS_CAP1]);
+      if (cap === 2) cap2 = passiVisibili(STEPS_CAP2);   // the file picker is not shown with one file: its step waits for the second
 
       window.addEventListener("scroll", onScrollOrResize, { passive: true });
       window.addEventListener("resize", onScrollOrResize, { passive: true });

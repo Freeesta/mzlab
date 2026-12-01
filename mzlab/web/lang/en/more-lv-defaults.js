@@ -63,7 +63,6 @@ I18N.add("en", {
   "methwarn.item": "«{method}» is a {expects} method, but the open files are {files}.",
   "methwarn.and": "{a} and {b}",
   "methwarn.hide": "Hide the notice",
-  "nav.needMore": "More than one file of this type of experiment is needed: you have loaded only one.",
   "panel.title.chrom": "Chromatogram",
   "panel.title.spec": "Mass spectrum",
   "panel.title.xic": "Extracted ion (XIC)",

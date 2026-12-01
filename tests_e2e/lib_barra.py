@@ -9,8 +9,8 @@ def _hd(id):
 
 def bar_loc(pg, panel, id):
     """The panel button `id` (its data-a) of the panel `panel` (a CSS selector such as '.pnl.spec'): select the panel and give the button in `#pbar`.
-    An expanded panel covers the bar: its inline button (`max`) is in the header."""
-    if id == "max" and pg.evaluate("s => !!document.querySelector(s)?.classList.contains('max')", panel):
+    Enlarge (`max`) is in the panel header only, so it is always found there."""
+    if id == "max":
         return pg.locator(f"{panel} {_hd(id)}").first
     pg.evaluate("s => { const el = document.querySelector(s); setActive(E.panels.find(q => q.el === el)); }", panel)
     _l.wait_for_js(pg, "document.querySelector('#pbar .pbchip') && E.active && document.querySelector('#pbar .pbchip').textContent.startsWith(E.active.num + ' ')")

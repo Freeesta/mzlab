@@ -11,11 +11,11 @@
 (() => {
   /** @typedef {any} Pannello */
   const T = (/** @type {string} */ k, /** @type {any} */ a = {}) => I18N.t(k, a);
-  /** group of the bar for each header group («s», the spectrum tools, splits by action: peak picking is Analyse); more and close stay in the header. The DDA buttons (dd) and the TIC background (tb) extract a trace or a list from the data, like the XIC: Extract */
+  /** group of the bar for each header group («s», the spectrum tools, splits by action: peak picking is Analyse); more, enlarge and close stay in the header. The DDA buttons (dd) and the TIC background (tb) extract a trace or a list from the data, like the XIC: Extract */
   const PB = /** @type {Record<string, string>} */ ({ xb: "x", v: "v", l: "v", s: "v", i: "a", t: "v", x: "x", o: "o", e: "o", dd: "x", tb: "x", xp: "x", tp: "a" });
-  /** the groups of the bar: View, Analyse, Extract, Output, each labelled, drawn only when the kind has an action in it */
-  const GRP = { of: (/** @type {any} */ a) => a.bid === "more" || a.nodata ? "" : a.bid === "par" ? "a" : PB[a.bar] || "", groups: [["v", "pbar.g.view"], ["a", "pbar.g.analyse"], ["x", "pbar.g.extract"], ["o", "pbar.g.output"]],
-    wrap: (/** @type {string} */ k, /** @type {string} */ t, /** @type {string} */ s) => h`<span class="tbg" role="group" data-pg="${k}" aria-label="${T(t)}"><span class="tbl" aria-hidden="true">${T(t)}</span>${raw(s)}</span>` };
+  /** the groups of the bar: View, Analyse, Extract, Output, each labelled (Output only when it has two buttons), drawn only when the kind has an action in it */
+  const GRP = { of: (/** @type {any} */ a) => a.bid === "more" || a.bid === "max" || a.nodata ? "" : a.bid === "par" ? "a" : PB[a.bar] || "", groups: [["v", "pbar.g.view"], ["a", "pbar.g.analyse"], ["x", "pbar.g.extract"], ["o", "pbar.g.output"]],
+    wrap: (/** @type {string} */ k, /** @type {string} */ t, /** @type {string} */ s, /** @type {number} */ n) => h`<span class="tbg" role="group" data-pg="${k}" aria-label="${T(t)}">${raw(k === "o" && n < 2 ? "" : `<span class="tbl" aria-hidden="true">${T(t)}</span>`)}${raw(s)}</span>` };   // enlarge is in the panel header only, so «Output» can hold one button: a label over a single icon says nothing
   /** the tools of the row at phone width, by kind, in order (the first ROW that are shown win); every other tool is in the sheet */
   const PRI = /** @type {Record<string, string[]>} */ ({ chrom: ["fit", "iauto", "xic", "dl", "smooth"], xic: ["fit", "iauto", "dl", "smooth"], mrm: ["fit", "iauto", "dl", "smooth"], spec: ["fit", "xicb", "rul", "dl"], map: ["fit", "mapzin", "mapzout", "dl"] }), ROW = 4;
   const PHONE = matchMedia("(max-width:599px)"), SEL = ".pbtools button, .pbtools select, .pbmore";
