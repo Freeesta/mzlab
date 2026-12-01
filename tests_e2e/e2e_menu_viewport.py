@@ -26,7 +26,6 @@ try:
             def at_edge(corner):
                 pg.evaluate("window.__lt=0;document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')window.__lt=Date.now()},true)")
                 pg.evaluate(f"(()=>{{const c={SP}.cv;c.scrollIntoView({{block:'end'}})}})()")
-                pg.wait_for_timeout(300)
                 b = pg.evaluate(f"(()=>{{const r={SP}.cv.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}})()")
                 x = min(b[2], w) - 6 if "r" in corner else b[0] + 40
                 y = min(b[3], h) - 6
