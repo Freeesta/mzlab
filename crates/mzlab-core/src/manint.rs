@@ -465,7 +465,7 @@ pub use ions::{choices_text, IONS_HEAD};
 #[cfg(test)]
 #[path = "manint_ions_tests.rs"]
 mod ions_tests;
-pub use fig::{DEFINITIONS_JSON, NEGATIVE_AREA, FIG_HEAD, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
+pub use fig::{DEFINITIONS_JSON, FIG_HEAD, NEGATIVE_AREA, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
 #[path = "manint_fig.rs"]
 mod fig;
 use fig::Cols;
