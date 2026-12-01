@@ -397,6 +397,9 @@ pub fn valleys_text(files: &str, window: &str, depth: f64) -> Result<String> {
     Ok(format!("{{\"splits\":[{}]}}", at.join(",")))
 }
 
+#[path = "manint_doc.rs"]
+mod doc;
+pub use doc::{windows_doc, windows_list};
 /// The table for `files` (JSON `[{"name", "transitions"}]`, `transitions` as `/api/mrm` gives them) and `windows` (JSON `[{"file", "tr", "a", "b",
 /// "baseline"?, "line"?, "label"?, "splits"?}]`: index of the file, index of its transition, the edges in min, the name the user gave the window, last
 /// column, the times of its drop lines; `follow` windows may carry `max_shift`, min). `windows` may also be `{"windows": [...], "columns": [...],

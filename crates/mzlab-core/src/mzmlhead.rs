@@ -5,7 +5,6 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
-use crate::mzmlarray::{decode_array, Inflate, Want};
 
 mod params;
 mod reading;
@@ -99,11 +98,6 @@ pub(crate) fn find(h: &[u8], n: &[u8], from: usize) -> Option<usize> {
 pub(crate) fn text(b: &[u8]) -> String {
     String::from_utf8_lossy(b).into_owned()
 }
-/// Whether `head` carries `accession="<x>"`, without building the needle.
-fn has_accession(head: &str, x: &str) -> bool {
-    head.match_indices(x)
-        .any(|(i, _)| head[..i].ends_with("accession=\"") && head[i + x.len()..].starts_with('"'))
-}
 fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
@@ -123,22 +117,6 @@ fn blocks<'a>(s: &'a str, kind: &str) -> Vec<&'a str> {
         }
     }
     out
-}
-
-/// `attr="value"` of the first occurrence in `s` (value up to the next quote).
-pub(crate) fn attr<'a>(s: &'a str, a: &str) -> Option<&'a str> {
-    let k = format!("{a}=\"");
-    let mut from = 0;
-    while let Some(p) = s[from..].find(&k) {
-        let at = from + p;
-        let ok = at == 0 || !s[..at].chars().next_back().is_some_and(is_word);
-        if ok {
-            let v = &s[at + k.len()..];
-            return v.find('"').map(|e| &v[..e]);
-        }
-        from = at + 1;
-    }
-    None
 }
 
 fn pyfloat(s: &str) -> Option<f64> {
@@ -257,17 +235,12 @@ impl<R: ReadAt> Mzml<R> {
         reading::pair_of(&chunk, c, &groups)
     }
 
-    /// The unit of a chromatogram, or "": see `trace_unit::resolve`.
+    /// The unit of a chromatogram, or "": the terms of its own header and of the file's param groups, as the parse reads them (`mzml::unit_of`).
     pub fn chromatogram_unit(&mut self, c: &Chrom) -> Result<String> {
         let chunk = self.read(c.start, c.end)?;
-        let found = arrays(&chunk)
-            .into_iter()
-            .filter(|(h, _)| !h.contains("MS:1000595"))
-            .find_map(|(h, _)| attr(&h, "unitName").map(str::to_string));
-        Ok(crate::trace_unit::resolve(
-            found.unwrap_or_default(),
-            &chunk,
-        ))
+        let groups = self.groups_of(&chunk)?;
+        let head = crate::spechead::parse(&text(&chunk), &groups).unwrap_or_default();
+        Ok(crate::mzml::unit_of(&head))
     }
 
     /// The start of the file, read in blocks until `<run ` and `extra` more bytes are in (the whole file when there is no `<run `).
@@ -557,36 +530,6 @@ pub(crate) fn arrays(chunk: &[u8]) -> Vec<(String, &[u8])> {
         pos = b + 18;
     }
     out
-}
-
-/// One chromatogram array: the same decoder as the spectra (`mzmlarray`), so a zlib bomb stops at `expected` values, never below 8M values (the
-/// declared length of a PDA matrix chromatogram is shorter than its array).
-pub(crate) fn decode(head: &str, data: &[u8], expected: usize) -> Result<Vec<f64>> {
-    Ok(decode_with(head, data, expected, &mut Inflate::new(), Want::F64)?.0)
-}
-
-/// `decode` with the caller's inflater (a loop over many arrays builds it once, not once per array) and the width the caller keeps.
-pub(crate) fn decode_with(
-    head: &str,
-    data: &[u8],
-    expected: usize,
-    inf: &mut Inflate,
-    want: Want,
-) -> Result<(Vec<f64>, Vec<f32>)> {
-    if crate::numpress::ACCESSIONS
-        .iter()
-        .any(|a| has_accession(head, a))
-    {
-        return Err(Error::new("err.file.numpress"));
-    }
-    let num = ["MS:1000521", "MS:1000519", "MS:1000522"]
-        .iter()
-        .find(|a| has_accession(head, a))
-        .and_then(|a| crate::numarray::Num::of_accession(a))
-        .unwrap_or(crate::numarray::Num::F64);
-    let zlib = has_accession(head, "MS:1000574");
-    let text = String::from_utf8_lossy(data);
-    decode_array(num, zlib, &text, expected.max(MIN_VALUES), inf, want)
 }
 
 #[cfg(test)]

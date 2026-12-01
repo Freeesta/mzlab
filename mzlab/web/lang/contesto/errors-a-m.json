@@ -63,6 +63,7 @@
   "error.fileInUse": "Error: the file has been written by another mzLab tab for more than 2 seconds. {file} = file name.",
   "err.manint.ions": "Error of the manual integrations table for an unknown scan type of the ion scale; {scan_type} = the word given.",
   "err.manint.columns": "Error of the manual integrations table for an unknown optional column group; {column} = name requested.",
+  "err.manint.windows": "Error of the integrations table when the windows file is not JSON or has no non-empty list of windows; {file} = the windows file as named.",
   "err.manint.baseline": "Error of the manual integrations table for an unknown baseline; {baseline} = name requested.",
   "err.canali.unknown": "Engine error message; {id} = identifier.",
   "err.sample.list": "Error message of --sample and the site's sample selection; {text} = the text given.",

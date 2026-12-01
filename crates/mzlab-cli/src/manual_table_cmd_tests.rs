@@ -199,11 +199,40 @@ fn settings_and_windows_that_name_nothing_fail() {
         let set = windows(&d, bad);
         assert_eq!(table(&[&w], &["--windows", &set]).code, 2, "{bad}");
     }
-    let empty = windows(&d, "[]");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// The two shapes of a windows file give the same table, with and without `--columns` and `--max-shift`; a file with no usable window is exit 3.
+#[test]
+fn a_list_file_and_an_object_file_give_the_same_table_and_no_window_is_an_error() {
+    let Some(d) = fixture("shapes") else { return };
+    let w = d.join("sim3.wiff");
+    let list = windows(&d, WINDOWS);
+    let obj = windows(&d, &format!("{{\"windows\":{WINDOWS},\"log\":[]}}"));
+    for extra in [&[][..], &["--columns", "sn,state"], &["--max-shift", "0.5"]] {
+        let mut a = vec!["--windows", list.as_str()];
+        a.extend(extra);
+        let mut b = vec!["--windows", obj.as_str()];
+        b.extend(extra);
+        let (x, y) = (text(&table(&[&w], &a)), text(&table(&[&w], &b)));
+        assert!(x.lines().count() > 1, "{extra:?}");
+        assert_eq!(x, y, "{extra:?}");
+    }
     assert_eq!(
-        text(&table(&[&w], &["--windows", &empty])),
-        mzlab_core::manint::HEAD
+        text(&table(&[&w], &["--windows", &obj, "--shifts"])),
+        text(&table(&[&w], &["--windows", &list, "--shifts"]))
     );
+    for bad in ["[]", r#"{"windows":[]}"#, r#"{"nonsense":1}"#, "not json"] {
+        let f = windows(&d, bad);
+        let o = table(&[&w], &["--windows", &f, "--columns", "sn", "--json"]);
+        assert_eq!(o.code, 3, "{bad}");
+        let out = String::from_utf8(o.stdout).unwrap();
+        assert!(
+            out.contains("err.manint.windows") && out.contains("windows.json"),
+            "{out}"
+        );
+        assert!(out.contains("--auto --out W.json"), "{out}");
+    }
     let _ = std::fs::remove_dir_all(&d);
 }
 
