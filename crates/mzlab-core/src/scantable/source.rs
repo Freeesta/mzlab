@@ -39,7 +39,9 @@ pub(super) fn find_tag(h: &[u8], tag: &[u8]) -> Option<usize> {
     let mut at = 0;
     while let Some(p) = find(h.get(at..)?, tag) {
         let p = at + p;
-        if h.get(p + tag.len()).is_some_and(|c| matches!(c, b' ' | b'\t' | b'\r' | b'\n')) {
+        if h.get(p + tag.len())
+            .is_some_and(|c| matches!(c, b' ' | b'\t' | b'\r' | b'\n'))
+        {
             return Some(p);
         }
         at = p + 1;
