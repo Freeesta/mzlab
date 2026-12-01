@@ -24,10 +24,10 @@ try:
             for tag, vp, touch, ph in (("1024x600", (1024, 600), False, 0), ("short panel", (1024, 600), False, 170), ("390 touch", (390, 800), True, 0)):
                 def run():
                     pg = r.page(p, touch=touch); pg.set_viewport_size({"width": vp[0], "height": vp[1]})
-                    pg.set_input_files("#pick", names); pg.wait_for_timeout(1000); pg.click("text=Load data"); ready(pg)
-                    pg.evaluate("() => { const g = document.querySelector('input.gall'); if (g && !g.checked) g.click(); }"); pg.wait_for_timeout(2000)
-                    if ph: pg.evaluate("(h) => { const q = stackOrder().find(x => x.type === 'chrom'); q.el.style.height = h + 'px'; q.el.style.flex = 'none'; draw(q); }", ph); pg.wait_for_timeout(400)
-                    pg.evaluate("() => { const c = document.querySelector('.pnl.chrom .lgc'); if (c) c.click(); }"); pg.wait_for_timeout(400)
+                    pg.set_input_files("#pick", names); pg.wait_for_selector("text=Load data"); pg.click("text=Load data"); ready(pg)
+                    pg.evaluate("() => { const g = document.querySelector('input.gall'); if (g && !g.checked) g.click(); }"); wait_for_js(pg, "E.files.length >= %d && E.files.every(f => f.vis)" % N); frames(pg)
+                    if ph: pg.evaluate("(h) => { const q = stackOrder().find(x => x.type === 'chrom'); q.el.style.height = h + 'px'; q.el.style.flex = 'none'; draw(q); }", ph); frames(pg)
+                    pg.evaluate("() => { const c = document.querySelector('.pnl.chrom .lgc'); if (c) c.click(); }"); frames(pg)
                     res = pg.evaluate(BOX); r.b.close()
                     assert res, "no chromatogram"
                     assert res["n"] == 0 or res["n"] >= min(N, 3), res
