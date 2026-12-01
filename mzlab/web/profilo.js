@@ -34,6 +34,7 @@ const PROFILO = (() => {
     if (!s.x || s.x.length < 9) return null;
     const ed = await autoEdges(s, rt);
     if (!ed) return null;
+    if (typeof INTBASE === "undefined") await loadScript("integra-base.js");
     const m = await edgesOf(s, ed[0], ed[1]);
     return m && m.area > 0 ? { rt: m.rt, area: m.area, height: m.height } : null;
   }

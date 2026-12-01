@@ -24,7 +24,7 @@ try:
                 j = max(i for i in range(len(xs)) if xs[i] <= t); f = (t - xs[j]) / (xs[j + 1] - xs[j]); return ys[j] + (ys[j + 1] - ys[j]) * f
             pts = [(a, at(a))] + [(x, y) for x, y in zip(xs, ys) if a < x < b] + [(b, at(b))]
             ref = sum((pts[i][1] + pts[i + 1][1]) / 2 * (pts[i + 1][0] - pts[i][0]) * 60 for i in range(len(pts) - 1))
-            res = pg.evaluate("async ([xs,ys,a,b])=>{await loadScript('integra-zero.js');const s={x:xs,y:ys,ys};return {neu:integ(s,a,b,null,true).area,old:(await edgesOf(s,a,b)).area}}", [xs, ys, a, b])
+            res = pg.evaluate("async ([xs,ys,a,b])=>{await loadScript('integra-zero.js');await loadScript('integra-base.js');const s={x:xs,y:ys,ys};return {neu:integ(s,a,b,null,true).area,old:(await edgesOf(s,a,b)).area}}", [xs, ys, a, b])
             assert abs(res["neu"] - ref) < 1e-6 * ref, (res, ref)
             assert abs(res["old"] - ref) > 0.05 * ref, "the sloped baseline must give a clearly different area on this pair"
         step("overlapping Gaussians: new area = trapezoids with exact bar interpolation, the edges area (the engine's) differs", synthetic)
@@ -32,7 +32,7 @@ try:
             xs = [round(0.01 * i, 4) for i in range(300)]
             for off, area, height in [(50, 4511.93, 1000), (-50, 3311.93, 950)]:
                 ys = [1000 * math.exp(-0.5 * ((x - 1.3) / 0.03) ** 2) + off for x in xs]
-                m = pg.evaluate("async ([xs,ys])=>edgesOf({x:xs,y:ys},1.1,1.5)", [xs, ys])
+                m = pg.evaluate("async ([xs,ys])=>{await loadScript('integra-base.js');return edgesOf({x:xs,y:ys},1.1,1.5)}", [xs, ys])
                 assert abs(m["area"] - area) < 0.5 and abs(m["height"] - height) < 1.0, (off, m)
                 assert off > 0 or (m["line"][1] == 0 and m["line"][3] == 0), m
         step("an edges window on a trace under zero: the line is held at 0 (area 3311.93, height 950), the engine's number", below_zero)

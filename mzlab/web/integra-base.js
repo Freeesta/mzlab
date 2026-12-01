@@ -143,4 +143,6 @@ function ibOpen(p, it) {
     "@media (forced-colors:active){.ibp:focus-visible{outline-color:Highlight}.ibp.on{background:Highlight}}";
   document.head.appendChild(st);
 }
-const INTBASE = { own: ibOwn, area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, dips: ibDips, edgeAt: ibEdgeAt };
+/** Area (counts x s), height, apex RT and `line` = [t0, y0, t1, y1] of a..b against the line between its edges: the engine's `edges_measure`, the bytes of `peak table`; null without the engine. */
+async function edgesOf(s, a, b) { const t = window.QUALITA ? await QUALITA.peakArea(s.x, s.y, a, b, 3, []) : null; return t ? JSON.parse(t) : null; }
+const INTBASE = { edgesOf, own: ibOwn, area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, dips: ibDips, edgeAt: ibEdgeAt };

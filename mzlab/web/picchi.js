@@ -2,8 +2,7 @@
 // @ts-noany
 // Peak integration and mass spectra drawing. Split from explore.js: classic script, loaded after grafici.js.
 // ------------------------------------------------------------------ peak integration
-// base = [t0, y0, t1, y1]: the baseline of an HR automatic integration (autoAll), a straight line through those two points, still valid when an edge is dragged.
-// The line between the edges (no `base`) is the engine's: edgesOf here, INTBASE.area (integra-base.js) for a record; zero: INTZERO.
+// base = [t0, y0, t1, y1]: the baseline of an HR automatic integration (autoAll), a straight line through those two points, still valid when an edge is dragged
 function integ(/** @type {Bag} */ s, /** @type {number} */ a, /** @type {number} */ b, base = /** @type {number[] | null} */ (null), zero = false) {
   if (zero) return INTZERO.area(s, a, b);
   const xs = s.x, ys = s.y;
@@ -17,9 +16,7 @@ function integ(/** @type {Bag} */ s, /** @type {number} */ a, /** @type {number}
   const hb = ya + (yb - ya) * (xs[at] - xs[i0]) / ((xs[i1] - xs[i0]) || 1);
   return { area: Math.max(ar - area, 0), height: Math.max(mx - hb, 0), rt: xs[at] };       // conteggi x s, baseline lineare
 }
-/** Area (counts x s), height, apex RT and `line` = [t0, y0, t1, y1] of the window a..b against the line between its edges: the Rust engine's measure (`edges_measure`, the same bytes as `peak table` and `mzlab-cli peak area --baseline edges`); null without the engine. @param {Bag} s @param {number} a @param {number} b */
-async function edgesOf(s, a, b) { const t = window.QUALITA ? await QUALITA.peakArea(s.x, s.y, a, b, 3, []) : null; return t ? JSON.parse(t) : null; }
-// end point of the line between the edges, for the handles and dots placed on it: the mean of 3 points, never below the zero line, as `edge3` of manint_edges.rs (tests/test_edges_area_parity.py pins the two); the area and the drawn line are the engine's
+// end of the line between the edges (handles, dots): mean of 3 points, never below 0, as manint_edges.rs (tests/test_edges_area_parity.py)
 const edge3 = (/** @type {number[]} */ ys, /** @type {number} */ i) => { let t = 0, c = 0; for (let j = i - 1; j <= i + 1; j++) if (j >= 0 && j < ys.length) { t += ys[j]; c++; } return Math.max(0, t / c); };
 const baseAt = (/** @type {number[]} */ b, /** @type {number} */ t) => b[1] + (b[3] - b[1]) * (t - b[0]) / ((b[2] - b[0]) || 1);
 // the colour of a spectrum of the panel: the one of its file, or of its precursor when one file gives several (the bars and the legend entry use this one)
