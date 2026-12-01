@@ -203,6 +203,7 @@ I18N.add("en", {
   "reset.files.btn": "Files",
   "reset.close": "Close",
   "reset.busy": "Clearing the data of this browser…",
+  "spec.isoFail": "Isotope pattern: {message}",
   "spec.contRemoved": " · {n} contaminant peaks removed",
   "press.read": "t {t} min · {p} {u}",
   "twc.read": "TWC · t {t} min · {v} mAU",
