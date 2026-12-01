@@ -8,7 +8,7 @@ use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 use mzlab_ops::run::table::kinetics::kinetics_text;
 use mzlab_ops::run::table::kinetics_read::{DEFAULT_BOOT, DEFAULT_UV_RT_TOL, DEFAULT_UV_TOL};
 
-use crate::flow::{io, read_all, read_one, Exec, FileRunner, Made};
+use crate::flow::{read_all, read_one, Exec, FileRunner, Made};
 
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[("quant.kinetics", Exec::Made(kinetics_job))];
 
@@ -82,7 +82,7 @@ fn kinetics_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let uv = uv.first().map_or(&[][..], |u| &u.1[..]);
     let (json, warnings) = kinetics_text(&job.resolved.params, &areas.1, &samples.1, uv)?;
     let path = r.work.join(format!("{}.json", job.instance.id));
-    std::fs::write(&path, json).map_err(io)?;
+    crate::flow_out::lock::put(&path, json)?;
     let mut made = Made::new("kinetics", r.keep(path, DataType::Report)?);
     made.warnings = warnings;
     Ok(made)

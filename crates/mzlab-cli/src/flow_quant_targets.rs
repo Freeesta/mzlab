@@ -7,7 +7,7 @@ use mzlab_core::flow::Job;
 use mzlab_core::json::Value;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
-use crate::flow::{all_inputs, io, read_one, Exec, FileRunner, Made};
+use crate::flow::{all_inputs, read_one, Exec, FileRunner, Made};
 
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[("quant.targets", Exec::Made(targets_job))];
 
@@ -135,9 +135,9 @@ fn targets_job(r: &FileRunner, job: &Job) -> Result<Made> {
     });
     let out = q.finish(passes.into_iter().collect::<Result<Vec<_>>>()?);
     let csv = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&csv, &out.csv).map_err(io)?;
+    crate::flow_out::lock::put(&csv, &out.csv)?;
     let log = r.work.join(format!("{}.log.json", job.instance.id));
-    std::fs::write(&log, &out.log).map_err(io)?;
+    crate::flow_out::lock::put(&log, &out.log)?;
     let mut made = Made::new("table", r.keep(csv, DataType::Report)?);
     made.extra = Some(("log", r.keep(log, DataType::Report)?));
     made.warnings = out.warnings;

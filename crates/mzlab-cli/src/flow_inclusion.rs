@@ -6,7 +6,7 @@ use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
 use mzlab_feat::export_inclusion_tp::{inclusion_csv_of, BlankArgs};
 
-use crate::flow::{io, read_one, FileRunner};
+use crate::flow::{read_one, FileRunner};
 
 /// The CSV of the list from the products (a JSON list or the `.mzfeat` of `tp.link`), the adducts (comma separated names, or a list of the user as CSV;
 /// empty = the default of the polarity of the products) and the half window of RT in minutes.
@@ -46,7 +46,7 @@ pub(crate) fn inclusion_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     });
     let text = inclusion_csv_of(&products.1, Some(&adducts), half, args)?;
     let out = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Report)
 }
 

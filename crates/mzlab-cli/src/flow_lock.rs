@@ -1,0 +1,116 @@
+//! The one-writer lock of a run folder (`flow run`, the desktop runs): an advisory lock on `cache/run.lock`, taken before anything is written and held
+//! until the run ends. The system drops it on exit, on a signal and on a crash, so a stale lock cannot exist; the pid in the file only names the owner.
+
+use std::fs::{File, OpenOptions, TryLockError};
+use std::io::{Read, Seek, Write};
+use std::path::{Path, PathBuf};
+
+use mzlab_core::error::Error;
+
+#[cfg(test)]
+#[path = "flow_lock_tests.rs"]
+mod tests;
+
+/// A held lock; dropping it empties the owner note and lets the next run in.
+pub(crate) struct RunLock {
+    file: File,
+}
+
+/// Why a run folder could not be taken.
+pub(crate) enum Busy {
+    /// Another process runs in it (its pid when it could be read).
+    Owner(Option<u32>),
+    /// The lock file cannot be opened or written.
+    Io(std::io::Error),
+}
+
+impl RunLock {
+    /// Takes the lock of `work` without waiting. A note left by a run that ended without clearing it is reported in the `Ok` text.
+    pub(crate) fn take(work: &Path) -> Result<(RunLock, Option<String>), Busy> {
+        let dir = work.join("cache");
+        std::fs::create_dir_all(&dir).map_err(Busy::Io)?;
+        let mut file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(dir.join("run.lock"))
+            .map_err(Busy::Io)?;
+        match file.try_lock() {
+            Ok(()) => {}
+            Err(TryLockError::WouldBlock) => {
+                let mut text = String::new();
+                let _ = file.read_to_string(&mut text);
+                return Err(Busy::Owner(text.trim().parse().ok()));
+            }
+            Err(TryLockError::Error(e)) => return Err(Busy::Io(e)),
+        }
+        let mut old = String::new();
+        let _ = file.read_to_string(&mut old);
+        let left = old.trim().parse::<u32>().ok().map(|p| {
+            format!("lock of process {p} was left by a run that did not end cleanly; it is released, taking the folder")
+        });
+        let note = file
+            .set_len(0)
+            .and_then(|_| file.rewind())
+            .and_then(|_| write!(file, "{}", std::process::id()))
+            .and_then(|_| file.flush());
+        note.map_err(Busy::Io)?;
+        Ok((RunLock { file }, left))
+    }
+}
+
+impl Drop for RunLock {
+    fn drop(&mut self) {
+        let _ = self.file.set_len(0);
+        let _ = self.file.unlock();
+    }
+}
+
+/// The refusal of a second run on the folder: the code, the message and the hint that names the owner.
+pub(crate) fn busy_error(work: &Path, b: Busy) -> (Error, String, String) {
+    match b {
+        Busy::Owner(pid) => {
+            let who = pid.map_or("another process".to_string(), |p| format!("process {p}"));
+            (
+                Error::new("err.cli.run.busy").with("path", work.display()),
+                format!("{}: a run is already writing in this folder", work.display()),
+                format!("owned by {who}; wait for it to end or give another --out (the lock is released when that run ends or dies)"),
+            )
+        }
+        Busy::Io(e) => (
+            Error::new("err.cli.out").with("path", work.join("cache").join("run.lock").display()),
+            format!("cache/run.lock: {e}"),
+            "--out must be a folder that can be written".to_string(),
+        ),
+    }
+}
+
+/// Writes an output of a step whole (temporary name, then rename): a run that dies leaves the old file or none, never half of one.
+pub(crate) fn put(path: &Path, bytes: impl AsRef<[u8]>) -> mzlab_core::error::Result<()> {
+    crate::emit::write_whole(path, bytes.as_ref()).map_err(crate::flow::io)
+}
+
+/// The name a streamed output is written under until it is whole.
+pub(crate) fn part_of(path: &Path) -> PathBuf {
+    let mut n = path.as_os_str().to_os_string();
+    n.push(format!(".{}.part", std::process::id()));
+    PathBuf::from(n)
+}
+
+/// Moves a finished `part` onto `path`, or removes it when `done` failed; hands `done` back.
+pub(crate) fn finish_part<T>(
+    part: &Path,
+    path: &Path,
+    done: mzlab_core::error::Result<T>,
+) -> mzlab_core::error::Result<T> {
+    let done = done.and_then(|v| {
+        std::fs::rename(part, path)
+            .map(|_| v)
+            .map_err(crate::flow::io)
+    });
+    if done.is_err() {
+        let _ = std::fs::remove_file(part);
+    }
+    done
+}

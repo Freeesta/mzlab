@@ -40,6 +40,7 @@ const INPUT_KEYS: &[&str] = &[
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",
+    "err.cli.run.busy",
     "err.normative.io",
     "err.normative.fetch",
     "err.normative.large",
