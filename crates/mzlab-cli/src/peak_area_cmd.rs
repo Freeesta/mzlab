@@ -1,21 +1,25 @@
-//! `mzlab-cli peak area TRACE.csv --from MIN --to MIN [--baseline zero|line]`: the area of the Data view between two boundaries measured from
-//! zero (the default) or from a line the user sets, from `mzlab_core::baseline::peak_area_json`, the text the page gets from `QUALITA.peakArea` (the same bytes).
+//! `mzlab-cli peak area TRACE.csv --from MIN --to MIN [--baseline zero|edges|line]`: the area of the Data view between two boundaries measured from
+//! zero (the default), from the line between the boundaries or from a line the user sets, from `mzlab_core::baseline::peak_area_json` and
+//! `manint::edges_json`, the text the page gets from `QUALITA.peakArea` (the same bytes).
 
 use mzlab_core::baseline::{peak_area_json, Baseline};
+use mzlab_core::manint::edges_json;
 
 use crate::peaks_edges_cmd::trace;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli peak area: the area of a peak between two boundaries, from zero or from a line you set, as JSON.
 
-usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|line] [--set NAME=VALUE...]
+usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]
 
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
   --from/--to  the boundaries (each taken to the nearest point of the trace)
-  --baseline   zero (y = 0, the default: any background under the peak is part of the area) or line
+  --baseline   zero (y = 0, the default: any background under the peak is part of the area), edges (the line between the boundaries, ends
+               held at or above 0) or line
   --set        numbers of a line: base_y0 (counts), base_t0, base_y1, base_t1 (min, counts;
-               base_y1 absent = base_y0, a level). edges, the line between the boundaries, is the page's own (picchi.js)
-  output       {\"baseline\":MODE,\"area\":COUNTS_S,\"below\":COUNTS_S,\"height\":COUNTS,\"rt\":MIN}: area signed, below = the part under the line
+               base_y1 absent = base_y0, a level)
+  output       {\"baseline\":MODE,\"area\":COUNTS_S,\"below\":COUNTS_S,\"height\":COUNTS,\"rt\":MIN}: area signed, below = the part under the line;
+               edges: {\"baseline\":\"edges\",\"area\",\"height\",\"rt\",\"line\":[T0,Y0,T1,Y1]} (area and height never below 0, no below)
 
 Many traces or files: `peak table FILE... --windows PATH` integrates the same fixed windows in every trace of every file in one call
 (`--traces A.json --traces B.json` for trace xic answers); never one call per peak.";
@@ -89,15 +93,15 @@ pub fn run(args: Vec<String>) -> Outcome {
         return Outcome::fail("peak area needs a trace, --from and --to (see --help)");
     };
     let base = match baseline_of(&sets) {
-        Ok(Baseline::Edges) => {
-            return Outcome::fail("peak area measures from zero or a line: --baseline zero|line")
-        }
         Ok(b) => b,
         Err(e) => return Outcome::fail(&e),
     };
     match trace(&src) {
         Err(e) => Outcome::fail(&e),
-        Ok((x, y)) => match peak_area_json(&x, &y, from, to, base) {
+        Ok((x, y)) => match match base {
+            Baseline::Edges => edges_json(&x, &y, from, to),
+            b => peak_area_json(&x, &y, from, to, b),
+        } {
             Some(t) => Outcome::ok(format!("{t}\n").into_bytes()),
             None => Outcome::fail("peak area: empty trace"),
         },
