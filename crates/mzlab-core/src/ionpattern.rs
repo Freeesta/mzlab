@@ -153,6 +153,7 @@ mod tests {
         assert!((p[1].2 - 6.9).abs() < 0.3, "{}", p[1].2);
     }
 
+    #[cfg(feature = "isotopi-tutti")]
     #[test]
     fn a_metal_complex_with_nested_groups_has_a_pattern() {
         let p = peaks("Zn(HCOO)(CH3CN)2", "[M]+");
