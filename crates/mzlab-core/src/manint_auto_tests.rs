@@ -85,7 +85,7 @@ fn every_auto_window_carries_the_detected_state_beside_its_sn() {
     let doc = format!("{{\"windows\":{w},\"columns\":[\"state\"]}}");
     let csv = table_text(&three(), &doc, false).unwrap();
     assert!(
-        csv.lines().skip(1).all(|l| l.ends_with(",detected")),
+        csv.lines().skip(1).all(|l| l.ends_with(",detected,")),
         "{csv}"
     );
 }

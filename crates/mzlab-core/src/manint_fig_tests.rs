@@ -90,7 +90,7 @@ fn the_state_column_names_how_the_window_was_made() {
     .unwrap();
     let cut = |t: &str| {
         t.lines()
-            .map(|l| l.rsplit_once(',').unwrap().0.to_string())
+            .map(|l| l.rsplitn(3, ',').nth(2).unwrap().to_string())
             .collect::<Vec<_>>()
             .join("\n")
     };
