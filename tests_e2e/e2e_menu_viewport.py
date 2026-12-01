@@ -56,19 +56,19 @@ try:
                 wait_for_js(pg, "!!document.querySelector('#ctx .ctxsub:not([hidden])')")
                 bad = pg.evaluate(OUT); assert not bad, ("submenu", corner, bad)
                 pg.keyboard.press("Escape"); pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('#ctx').hidden")
+            def bar_menu():      # the app-bar More menu is gone (its job moved to Search): a group caret with no entry for this data opens nothing and does not throw
+                pg.evaluate("window.scrollTo(0,0)")
+                n = pg.evaluate("document.querySelectorAll('#stbar [aria-haspopup=menu]').length")
+                for k in range(n):
+                    pg.evaluate(f"document.querySelectorAll('#stbar [aria-haspopup=menu]')[{k}].click()")
+                    if pg.evaluate("!!document.querySelector('#stmenu')"):
+                        assert pg.evaluate("document.querySelectorAll('#stmenu button').length") > 0, "an open bar menu with no entry"
+                        pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#stmenu')")
             step(f"{tag}: spectrum menu, bottom-right", lambda: menu("br"))
             step(f"{tag}: spectrum menu, bottom-left", lambda: menu("bl"))
+            step(f"{tag}: bar group carets: no empty menu, no error", bar_menu)
             step(f"{tag}: chromatogram menu and submenu, bottom-right", lambda: menu_and_sub("br"))
             step(f"{tag}: chromatogram menu and submenu, bottom-left", lambda: menu_and_sub("bl"))
-            def bar_menu():
-                pg.evaluate("window.scrollTo(0,0)")
-                ok = pg.evaluate("""(()=>{const b=document.querySelector('#stbar [aria-haspopup=menu]');if(!b)return false;b.click();return true})()""")
-                if not ok: return
-                wait_for_js(pg, "!!document.querySelector('#stmenu')")
-                bad = pg.evaluate("""(()=>{const r=document.querySelector('#stmenu').getBoundingClientRect(),vw=document.documentElement.clientWidth;return r.left<0||r.top<0||r.right>vw||r.bottom>innerHeight?[r.left,r.top,r.right,r.bottom]:[]})()""")
-                assert not bad, bad
-                pg.keyboard.press("Escape")
-            step(f"{tag}: bar menu inside the window", bar_menu)
             r.b.close()
     r.close()
 except Exception as e:
