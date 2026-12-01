@@ -744,6 +744,72 @@
    "molfile": null
   },
   {
+   "name": "atom.set on a list of atoms",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atom.set\",\"ids\":[0,2],\"iso\":13,\"label\":\"X\"}]"
+   },
+   "exit": 0,
+   "error_key": null,
+   "scene": "{\"schema\":\"draw/1\",\"spec_kind\":\"smiles\",\"title\":\"\",\"atoms\":[{\"i\":0,\"el\":\"C\",\"chg\":0,\"iso\":13,\"h\":3,\"label\":\"X\",\"x_a\":0,\"y_a\":0.6495},{\"i\":1,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":2,\"x_a\":1.5,\"y_a\":0.6495},{\"i\":2,\"el\":\"O\",\"chg\":0,\"iso\":13,\"h\":1,\"label\":\"X\",\"x_a\":2.25,\"y_a\":-0.6495}],\"bonds\":[{\"a\":0,\"b\":1,\"o\":1,\"wedge\":0},{\"a\":1,\"b\":2,\"o\":1,\"wedge\":0}],\"fragments\":[[0,1,2]],\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"layout\",\"value\":\"new\"},{\"key\":\"edit\",\"value\":\"1\"}],\"warnings\":[]}",
+   "molfile": "\n  mzLab             2D\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.6495    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.5000    0.6495    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.2500   -0.6495    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\n  2  3  1  0  0  0  0\nM  ISO  2   1  13   3  13\nA    1\nX\nA    3\nX\nM  END\n"
+  },
+  {
+   "name": "bond.set on a list of bonds",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"bond.set\",\"bonds\":[[0,1],[2,1]],\"o\":2}]"
+   },
+   "exit": 0,
+   "error_key": null,
+   "scene": "{\"schema\":\"draw/1\",\"spec_kind\":\"smiles\",\"title\":\"\",\"atoms\":[{\"i\":0,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":2,\"x_a\":0,\"y_a\":0.6495},{\"i\":1,\"el\":\"C\",\"chg\":0,\"iso\":0,\"h\":0,\"x_a\":1.5,\"y_a\":0.6495},{\"i\":2,\"el\":\"O\",\"chg\":0,\"iso\":0,\"h\":0,\"x_a\":2.25,\"y_a\":-0.6495}],\"bonds\":[{\"a\":0,\"b\":1,\"o\":2,\"wedge\":0},{\"a\":1,\"b\":2,\"o\":2,\"wedge\":0}],\"fragments\":[[0,1,2]],\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"layout\",\"value\":\"new\"},{\"key\":\"edit\",\"value\":\"1\"},{\"key\":\"edit_h_recounted\",\"value\":\"0,1,2\"}],\"warnings\":[]}",
+   "molfile": "\n  mzLab             2D\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.6495    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.5000    0.6495    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.2500   -0.6495    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  2  0  0  0  0\n  2  3  2  0  0  0  0\nM  END\n"
+  },
+  {
+   "name": "atom.set list with an unknown atom",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atom.set\",\"ids\":[0,9],\"iso\":13}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
+   "name": "atom.set id and ids",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"atom.set\",\"id\":0,\"ids\":[0],\"iso\":13}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
+   "name": "bond.set list with an unknown bond",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"bond.set\",\"bonds\":[[0,1],[0,2]],\"o\":2}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
+   "name": "bond.set empty list",
+   "request": {
+    "spec": "smiles:CCO",
+    "edit": "[{\"op\":\"bond.set\",\"bonds\":[],\"o\":2}]"
+   },
+   "exit": 2,
+   "error_key": "err.mol.draw.edit",
+   "scene": null,
+   "molfile": null
+  },
+  {
    "name": "sprout with a position",
    "request": {
     "spec": "smiles:CCO",

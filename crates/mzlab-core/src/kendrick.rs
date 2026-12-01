@@ -209,7 +209,8 @@ fn series_of(grp: &[usize], rows: &[KmdRow], u: &Unit, n: usize, min: usize) -> 
     })
 }
 
-/// KMD windows over the ions sorted by KMD: a window starts at the lowest free KMD and takes every ion within 2 x tolerance.
+/// KMD windows over the ions sorted by KMD: a window starts at the lowest free KMD and takes every ion within 2 x tolerance;
+/// each remainder class of the window that has enough distinct nominal masses is one series, in ascending remainder.
 pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
     let u = unit_by_id(o.unit);
     let tol = o.tol_mda.max(0.0) / 1000.0;
@@ -239,17 +240,26 @@ pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
         while e + 1 < order.len() && rows[order[e + 1]].kmd - rows[order[s]].kmd <= 2.0 * tol {
             e += 1;
         }
-        match series_of(&order[s..=e], &rows, &u, series.len() + 1, o.min_members) {
-            Some(ser) => {
-                let by_i: Vec<usize> = (0..rows.len())
-                    .filter(|&k| ser.members.contains(&rows[k].i))
-                    .collect();
-                by_i.into_iter().for_each(|k| rows[k].series = Some(ser.n));
-                series.push(ser);
-                s = e + 1;
+        // One remainder class (nominal Kendrick mass modulo the unit's nominal mass) per series: its steps are whole units.
+        let mut found = false;
+        for c in 0..u.nominal as usize {
+            let cls: Vec<usize> = order[s..=e]
+                .iter()
+                .copied()
+                .filter(|&k| rows[k].nkm.rem_euclid(u.nominal) as usize == c)
+                .collect();
+            if cls.is_empty() {
+                continue;
             }
-            None => s += 1,
+            if let Some(ser) = series_of(&cls, &rows, &u, series.len() + 1, o.min_members) {
+                for r in rows.iter_mut().filter(|r| ser.members.contains(&r.i)) {
+                    r.series = Some(ser.n);
+                }
+                series.push(ser);
+                found = true;
+            }
         }
+        s = if found { e + 1 } else { s + 1 };
     }
     KmdOut {
         unit: u,

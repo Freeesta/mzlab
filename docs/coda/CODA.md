@@ -20,7 +20,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FLOW-RUN-LOCK | `docs/coda/prompt/FLOW-RUN-LOCK.md` | - | S1: two `flow run` on one `--out` end with exit 0 and a wrong table |
 | PEAK-TABLE-WINDOWS | `docs/coda/prompt/PEAK-TABLE-WINDOWS.md` | - | S1: `peak table --windows W --columns` drops every row, exit 0 |
 | EDGES-AREA-ENGINE | `docs/coda/prompt/EDGES-AREA-ENGINE.md` | - | audit C, S1: manual area and height, the page clamps the baseline at 0 and the engine does not |
-| KMD-SERIES-MULTIPLE | `docs/coda/prompt/KMD-SERIES-MULTIPLE.md` | - | audit C, S1: a Kendrick series rounds any spacing to "1 unit" (a +NO ladder is a perfect CF2 series) |
 | E2E-SKIP-COUNTS-GREEN | `docs/coda/prompt/E2E-SKIP-COUNTS-GREEN.md` | - | audit C: `verifica.py` counts an e2e script that prints SKIP as passed (49 scripts) |
 | PYTEST-WASM-SKIP-CI | `docs/coda/prompt/PYTEST-WASM-SKIP-CI.md` | - | audit C: 38 pytest wasm legs skip in CI when a tool or build is missing |
 | TEST-NEVER-RUN | `docs/coda/prompt/TEST-NEVER-RUN.md` | - | audit C: the RDKit site reference and the openpyxl check never run in CI |
@@ -143,3 +142,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CLI-OTHER-OUT-FLAGS | `docs/coda/prompt/CLI-OTHER-OUT-FLAGS.md` | - | the output flags other than `--out` (`--report`, `--notes`, `--emit-set`, `--full`) can still overwrite an input |
 | APP-FILES-JSON-DAMAGED | `docs/coda/prompt/APP-FILES-JSON-DAMAGED.md` | - | S1: `files.json` of the app is read as empty when unparsable and the next save replaces it; list, remove and the resets drop their write errors |
 | APP-STORE-NOTICE-SHOWN | `docs/coda/prompt/APP-STORE-NOTICE-SHOWN.md` | - | S2: the page swallows the error of `lr_kv_get` at start, so a damaged `kv.json` set aside by the app is never shown to the user |
+| MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |

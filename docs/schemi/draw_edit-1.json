@@ -100,10 +100,9 @@
         },
         {
           "type": "object",
-          "description": "Changes the given fields of an atom.",
+          "description": "Changes the given fields of an atom, or of every atom of `ids` (one of id and ids, not both; the first id that does not exist fails the operation). The exact inverse is one atom.set per atom.",
           "required": [
-            "op",
-            "id"
+            "op"
           ],
           "additionalProperties": false,
           "properties": {
@@ -115,6 +114,17 @@
               "minimum": 0,
               "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
               "maximum": 2147483647
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+                "maximum": 2147483647
+              },
+              "minItems": 1,
+              "maxItems": 2000
             },
             "el": {
               "type": "string",
@@ -146,7 +156,19 @@
               "maxLength": 70,
               "description": "text shown on the atom (scene `label`, V2000 alias line); empty clears it"
             }
-          }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "id"
+              ]
+            },
+            {
+              "required": [
+                "ids"
+              ]
+            }
+          ]
         },
         {
           "type": "object",
@@ -195,11 +217,9 @@
         },
         {
           "type": "object",
-          "description": "The order or the wedge of an existing bond (either direction).",
+          "description": "The order or the wedge of an existing bond (either direction), or of every bond of `bonds` as [a, b] pairs (a and b, or bonds, not both; the first pair that is no bond fails the operation). The exact inverse is one bond.set per bond.",
           "required": [
-            "op",
-            "a",
-            "b"
+            "op"
           ],
           "additionalProperties": false,
           "properties": {
@@ -217,6 +237,22 @@
               "minimum": 0,
               "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
               "maximum": 2147483647
+            },
+            "bonds": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "an atom id: its index in the drawing the patch starts from, or the id an atom.add gave (the next free one by default)",
+                  "maximum": 2147483647
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 1,
+              "maxItems": 2500
             },
             "o": {
               "type": "integer",
@@ -236,7 +272,20 @@
               ],
               "description": "0 none, 1 up, -1 down, 2 either; belongs to the first atom of the bond; the stereo is read from it"
             }
-          }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "a",
+                "b"
+              ]
+            },
+            {
+              "required": [
+                "bonds"
+              ]
+            }
+          ]
         },
         {
           "type": "object",
