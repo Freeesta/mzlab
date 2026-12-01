@@ -58,7 +58,10 @@ fn ms1_deltas(scans: &[Scan]) -> Vec<f64> {
 /// The median spacing of the MS1 scans of `polarity` (both when `None`), in minutes: the cycle time `features.estimate` writes as `cycle`.
 pub fn ms1_cycle_min(scans: &[Scan], polarity: Option<i8>) -> Option<f64> {
     let mut deltas = Vec::new();
-    for pol in [1i8, -1].into_iter().filter(|p| polarity.is_none_or(|q| q == *p)) {
+    for pol in [1i8, -1]
+        .into_iter()
+        .filter(|p| polarity.is_none_or(|q| q == *p))
+    {
         let rts: Vec<f64> = scans
             .iter()
             .filter(|s| s.level == 1 && s.polarity == pol)

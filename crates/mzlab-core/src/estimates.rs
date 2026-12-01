@@ -4,17 +4,19 @@
 //! route and the site's `.wasm` all call `route`, so the three print the same bytes.
 
 use crate::error::{Error, Result};
-use crate::flow::value_text;
 use crate::json::{self, Value};
-use crate::jsonb::{int, msg, num, opt, text, write, Obj};
+use crate::jsonb::{int, msg, opt, text, write, Obj};
 
 #[path = "estimates_drift.rs"]
 mod drift;
 #[path = "estimates_hint.rs"]
 mod hint;
+#[path = "estimates_proposal.rs"]
+mod proposal;
 #[path = "estimates_targets.rs"]
 mod targets;
 
+use proposal::proposal;
 pub use targets::targets;
 use targets::{Target, Via, TARGETS};
 
@@ -258,111 +260,6 @@ fn value_of<'a>(m: &'a Measure, taken: &[&File]) -> (Value, Option<Found<'a>>) {
         o.put("per_file", Value::Arr(per_file)).done(),
         Some((m, med, sorted, points)),
     )
-}
-
-/// The fewest points a peak is asked to have.
-const MIN_POINTS: f64 = 3.0;
-
-/// Half the points a peak of `fwhm` minutes has at an MS1 cycle of `cycle` minutes, whole, at least `MIN_POINTS`.
-fn points_of(fwhm: f64, cycle: f64) -> f64 {
-    libm::floor(fwhm / cycle / 2.0).max(MIN_POINTS)
-}
-
-/// One `params` entry: the plan parameter `id.param` the measure sets, with its evidence.
-fn proposal(
-    t: &Target,
-    f: &Found,
-    cycle: Option<&Found>,
-    id: &str,
-    current: Option<Value>,
-    group: (f64, &str),
-) -> Value {
-    let (m, med, sorted, points) = f;
-    let band = t.via == Via::Band;
-    let pts = t.via == Via::Points;
-    // a band is in seconds (the measure is in minutes): the unit, the min and the max follow the value
-    let k = if band { 60.0 } else { 1.0 };
-    let (proposed, unit) = if band {
-        (rounded(*med * k), "s")
-    } else if pts {
-        (points_of(*med, cycle.map_or(0.0, |c| c.1)), "points")
-    } else {
-        (rounded(*med), m.unit)
-    };
-    let value = if band {
-        Value::Arr(vec![
-            num(rounded(0.5 * proposed)),
-            num(rounded(2.0 * proposed)),
-        ])
-    } else {
-        num(proposed)
-    };
-    // the ends of the evidence in the unit of the value (points: the extreme FWHM at the median cycle)
-    let end = |x: f64| {
-        if band {
-            rounded(x * k)
-        } else if pts {
-            points_of(x, cycle.map_or(0.0, |c| c.1))
-        } else {
-            x
-        }
-    };
-    // a pair is `A,B` on a `--set` line
-    let word = match &value {
-        Value::Arr(a) => a.iter().map(value_text).collect::<Vec<_>>().join(","),
-        v => value_text(v),
-    };
-    let how = if pts {
-        format!(
-            "half the points of a peak (median FWHM over median MS1 cycle, {} min), at least {MIN_POINTS}, of the {} file(s)",
-            cycle.map_or(0.0, |c| rounded(c.1)),
-            sorted.len()
-        )
-    } else if band {
-        format!(
-            "from half to twice the median FWHM, in seconds, of the {} file(s)",
-            sorted.len()
-        )
-    } else {
-        format!("median over the {} file(s)", sorted.len())
-    };
-    let only = if t.algorithm.is_empty() {
-        String::new()
-    } else {
-        format!(
-            " {} only (needs {}.algorithm={})",
-            t.algorithm, id, t.algorithm
-        )
-    };
-    Obj::new()
-        .put("set", text(&format!("{id}.{}={word}", t.param)))
-        .put("instance", text(id))
-        .put("step", text(t.step))
-        .put("param", text(t.param))
-        .put("value", value)
-        .put("unit", text(unit))
-        .put("current", current.unwrap_or(Value::Null))
-        .put("from", text(m.name))
-        .put(
-            "rule",
-            text(&format!(
-                "{how} of polarity {} and axis {} (the group most files share; the others are in left_out), to 4 significant figures;{only} the evidence is under values",
-                value_text(&num(group.0)),
-                group.1
-            )),
-        )
-        .i("files", sorted.len() as i64)
-        .n("min", end(sorted[0]))
-        .n("max", end(sorted[sorted.len() - 1]))
-        .put(
-            "points",
-            if m.points.is_some() {
-                int(*points)
-            } else {
-                Value::Null
-            },
-        )
-        .done()
 }
 
 /// The plan parameters the measures set (`params`) and those left alone with the reason (`skipped`).
