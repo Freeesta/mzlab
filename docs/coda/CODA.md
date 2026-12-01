@@ -25,7 +25,6 @@ The queue of ready-to-run roadmap tasks. The coordinator never has to remember w
 | CI-FILTER-HOLES | `docs/coda/prompt/CI-FILTER-HOLES.md` | - | audit C: `rust-ok` and `sito` go green without running on embedded files and `tests/golden` |
 | TEST-NEVER-RUN | `docs/coda/prompt/TEST-NEVER-RUN.md` | - | audit C: the RDKit site reference and the openpyxl check never run in CI |
 | GOLDEN-CHECK-LENGTHS | `docs/coda/prompt/GOLDEN-CHECK-LENGTHS.md` | - | audit C: `golden.py --verify` pairs lists with `zip` and misses lost traces |
-| PAGES-GATE-NO-RUN | `docs/coda/prompt/PAGES-GATE-NO-RUN.md` | - | audit C: the deploy gate closed on a green commit ("no push run") |
 | AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
 | NUMPRESS-PARAM-GROUPS | `docs/coda/prompt/NUMPRESS-PARAM-GROUPS.md` | - | S1: a numpress mzML loses MS level, polarity and precision that live in a param group |
 | MZML-DAD-TERMS | `docs/coda/prompt/MZML-DAD-TERMS.md` | - | S1: the optical rows and the trace unit of an mzML still search `accession="..."` in the raw text (param groups, single quotes) |

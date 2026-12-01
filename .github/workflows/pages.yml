@@ -498,7 +498,7 @@ jobs:
           path: site
 
   # Deploy gate: the required checks of a pull request (tools/ci_cancello.py: test, rust, sito-rust) must be green on THIS commit of main before the site is published.
-  # It polls while the build runs, so it adds time only when the tests last longer than the build; a red gate leaves the previous site published (a re-run of this job after a re-run of the red check opens it).
+  # It polls while the build runs, so it adds time only when the tests last longer than the build; a red gate leaves the previous site published (a re-run of this job after a re-run of the red check opens it, while the commit is still the head of main: `deploy` refuses an older one).
   # Only the main of Freeesta/mzlab has those runs: a branch never deploys, and the lab copy (tools/lab/qqq-pages.yml) deploys without a gate.
   gate:
     if: github.ref == 'refs/heads/main' && github.repository == 'Freeesta/mzlab'
@@ -530,5 +530,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # a re-run of an old gate must not publish an older site over a newer one
+      - name: The commit is still the head of main
+        run: |
+          head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "not deployed: $GITHUB_SHA is not the head of main any more ($head); the run of the newer commit publishes" >&2
+            exit 1
+          fi
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
