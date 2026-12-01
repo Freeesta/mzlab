@@ -4,7 +4,8 @@ use std::collections::BTreeSet;
 
 /// The mismatches the registry has today, by consumer port, source and error key: the test fails on any other, and on one of these that is gone (drop it).
 const KNOWN: &[(&str, &str)] = &[
-    // the groups of features.group are ionnet/1 JSON on a Report port; naming that format would make the page wire it elsewhere (see PR notes)
+    // `features.group.groups` is ionnet/1 JSON on a Report port. Giving it a format name would make `flow check` refuse this wiring, but the page auto-wires any
+    // Report to any Report port and would then produce problems in the start templates (e.g. `spectra.match.query`); the page must skip misfit sources first.
     (
         "formula.ms1.features <- features.group.groups",
         "err.flow.formula.table",
