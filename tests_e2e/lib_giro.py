@@ -16,7 +16,7 @@ GEOM = r"""() => { window.scrollTo(0, 0); const o = {}, put = (k, e) => { if (!e
 HDR = r"""() => [...document.querySelectorAll('header button')].filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !b.disabled && !b.closest('#nav'); })
  .map(b => b.id ? '#' + b.id : b.dataset.cmd ? `header [data-cmd="${b.dataset.cmd}"]` : b.dataset.cmdMain ? `header [data-cmd-main="${b.dataset.cmdMain}"]` : b.dataset.cmdCar ? `header [data-cmd-car="${b.dataset.cmdCar}"]` : b.dataset.help != null ? `header .hq[data-help="${b.dataset.help}"]` : null).filter(Boolean)"""
 # outside Data these open their window: a click that does nothing there is a dead button
-FLOATING = {"#np-calc2", "#np-add", "#np-nl", "#np-addloss", "#np-liste", "#np-pt", "#tb-search", "#tb-more", "#np-set", "#newrun"}
+FLOATING = {"#np-calc2", "#np-add", "#np-nl", "#np-addloss", "#np-liste", "#np-pt", "#tb-search", "#np-set", "#newrun"}
 # outside Data these go back to Data with their side panel page (the Adducts & losses lists never float: docs/agenti/data-3200.md)
 TO_DATA = {"#np-addloss": "addloss"}
 MOVE_PX = 2       # rounding of sub-pixel layouts; a slide or a jump is tens of pixels
@@ -60,7 +60,7 @@ def walk(pg, where):
         if st == base: bad.append(f"{sel}: nothing opened")
         else:
             pg.keyboard.press("Escape"); frames(pg, 3)
-            if pg.evaluate(OPEN) != base and sel not in ("#np-pt", "#newrun", "#np-set", "#tb-search", "#tb-more"):
+            if pg.evaluate(OPEN) != base and sel not in ("#np-pt", "#newrun", "#np-set", "#tb-search"):
                 pg.click(sel); frames(pg, 3)
             # leaving full screen is asynchronous (exitFullscreen resolves later): wait for it, bounded, before reading what is left
             try: pg.wait_for_function("fs => !!document.fullscreenElement === fs", arg=base["fs"], timeout=5000)

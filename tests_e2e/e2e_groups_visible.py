@@ -24,7 +24,7 @@ try:
             assert pg.inner_text("#sb-by").strip() == "Groups", pg.inner_text("#sb-by")
             w = pg.evaluate("(() => { const b = document.querySelector('#sb-by'), s = b.querySelector('span'); return [b.scrollWidth - b.clientWidth, s.scrollWidth - s.clientWidth]; })()")
             assert w[0] <= 0 and w[1] <= 0, f"truncated: {w}"
-            assert pg.is_visible("#sb-by") and pg.evaluate("!document.querySelector('#tb-more') || !(document.querySelector('#tb-more').dataset.dropped || '').includes('by')")
+            assert pg.is_visible("#sb-by") and pg.evaluate("!(document.querySelector('#stbar').dataset.dropped || '').includes('by')")
         step("file list: «Groups» is fully visible", full)
         def only_files():
             for t, tab in (("calc", "addloss"), ("adducts", "addloss"), ("losses", "addloss"), ("lists", "lists")):
