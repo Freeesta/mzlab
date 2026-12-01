@@ -42,24 +42,19 @@ function placeRows(order, only) {  // rows of the stack (layout.js): y for all, 
   const g = LAYOUT.colloca(order, hostWidth(), pnlGap(), minW, gapAfter);
   order.forEach((/** @type {Pannello} */ q) => { const r = g.pos.get(q); if (!r || only && !only(q)) return; q.x = r.x; q.y = r.y; q.w = r.w; q.h = r.h; apply(q); });
 }
-// the «#n» of every panel of the tab, in the title, in order from the top, in order from the top (follows moves); keys 1-9 activate the panel
-/** The one look of a panel number («#2») in the header, the link chips and the menus; revealPanel scrolls to a panel if off screen and flashes it 0.5 s (nothing moves). @param {number | string | null | undefined} n */
-function panelNumEl(n) { const e = document.createElement("span"); e.className = "pn"; e.textContent = I18N.t("panel.num.label", { n: n ?? "?" }); return e; }
-function revealPanel(/** @type {Pannello} */ q) {
-  const el = /** @type {any} */ (q && q.el); if (!el) return; const r = el.getBoundingClientRect(), top = hdrH();
-  if (r.top < top || r.bottom > innerHeight) window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + q.y - top - 12, behavior: "smooth" });
-  el.classList.remove("pn-hit"); void el.offsetWidth; el.classList.add("pn-hit"); clearTimeout(el._hit); el._hit = setTimeout(() => el.classList.remove("pn-hit"), 500);
-}
+// the «#n» of every panel of the tab, in the title, in order from the top (follows moves); keys 1-9 activate the panel
+function panelNumEl(/** @type {any} */ n) { const e = document.createElement("span"); e.className = "pn"; e.textContent = I18N.t("panel.num.label", { n: n ?? "?" }); return e; }
+const panelGo = (/** @type {Pannello} */ q) => loadScript("panel-reveal.js").then(() => revealPanel(q), () => {});
 function numberPanels() {
   const st = tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine);
   E.panels.forEach((/** @type {Pannello} */ q) => { const n = q.el && q.el.querySelector(".pnum"); if (n) n.hidden = true; });
-  st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.className = "pnum pn"; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.title = I18N.t("panel.num.title", { n: i + 1 }); });
+  st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.title = I18N.t("panel.num.title", { n: i + 1 }); });
   markPairs(st); }
 // a spectrum following a chromatogram: both share a coloured side bar and a «→ n» / «← n» title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag («⊘»: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
 function markPairs(/** @type {Pannello[]} */ st) {
   let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ arrow, /** @type {number | null} */ num, /** @type {string} */ tip, /** @type {Pannello | null} */ target) => {
     const fo = a.type === "spec" && (a.tab || E.tab) !== "ms2", t = document.createElement(fo || target ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.append(arrow, ...(num != null ? [" ", panelNumEl(num)] : [])); t.title = tip; t.setAttribute("aria-label", tip);
-    if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) revealPanel(target); followMenu(a, e); }; } else if (target) t.onclick = () => revealPanel(target);
+    if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) panelGo(target); followMenu(a, e); }; } else if (target) t.onclick = () => panelGo(target);
     (a.el.querySelector(".pnum") || a.el.firstChild).after(t);
   };
   E.panels.forEach((/** @type {Pannello} */ q) => { if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
@@ -83,12 +78,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
   });
   paintScanOf();
 }
-function followMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {  // which chromatogram of the tab drives the spectrum, or none
-  e.stopPropagation(); const kb = !e.detail, back = () => { if (kb) /** @type {HTMLElement | null} */ (p.el && p.el.querySelector(".ppair.fol"))?.focus(); };  // the tag is rebuilt: focus back
-  const cands = E.panels.filter((/** @type {Pannello} */ q) => ["chrom", "xic", "mrm"].includes(q.type) && (q.tab || E.tab) === (p.tab || E.tab) && q.el);
-  menu(e, [...cands.map((/** @type {Pannello} */ q) => ({ label: (p.link === q.id ? "\u2713 " : "") + I18N.t("spec.follow.item", { n: q.num || "?", title: ptitle(q.title) }), fn: () => { spLinkFollow(p, q); back(); } })),
-    ...(cands.length ? ["-"] : []), { label: (p.link ? "" : "\u2713 ") + I18N.t("spec.follow.menu.none"), fn: () => { spLinkFreeze(p); uiSave(); back(); } }]);
-}
+function followMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) { e.stopPropagation(); loadScript("panel-reveal.js").then(() => followMenuL(p, e), () => {}); }
 document.addEventListener("keydown", e => {
   if (S.view !== "data" || e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || "") || Q("dialog[open]")) return;
   if (fsPanel()) return;
@@ -304,7 +294,7 @@ function addPanel(type, o, after) {
   Object.assign(p, g);
   const el = document.createElement("div");
   el.className = "card pnl " + type;
-  el.innerHTML = `<div class="hd"><span class="pnum" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}<span class="tbs"></span></div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
+  el.innerHTML = `<div class="hd"><span class="pnum pn" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}<span class="tbs"></span></div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
   p._ac = new AbortController();
   p.el = el; p.vl = el.querySelector(".vl"); p.cl = el.querySelector(".cl"); p.ch = el.querySelector(".clh"); p.tip = el.querySelector(".tip"); p.cv = el.querySelector("canvas"); p.rd = el.querySelector(".rd"); p.leg = el.querySelector(".leg"); p.leg2 = el.querySelector(".leg2"); p.corrbar = el.querySelector(".corrbar");
   AZIONI.bar({ view: type, p }, /** @type {HTMLElement} */ (el.querySelector(".tbs")));
@@ -339,8 +329,7 @@ function addPanel(type, o, after) {
   const fsB = el.querySelector('[data-a="max"]');
   p._setMax = (/** @type {boolean} */ on) => {
     el.classList.toggle("max", on); fsB.innerHTML = on ? IC_FSX : IC_FS; fsInert(on ? p : null);
-    // on the way out the page goes back to where it was at once (no smooth scroll, whatever the page style says)
-    if (on) { setActive(p); front(el); /** @type {any} */ (p)._sy = scrollY; } else if (/** @type {any} */ (p)._sy != null) { const y = /** @type {any} */ (p)._sy; scrollTo({ top: y, behavior: "instant" }); FRAME.next(() => scrollTo({ top: y, behavior: "instant" })); }
+    if (on) { setActive(p); front(el); p._sy = scrollY; loadScript("panel-reveal.js").catch(() => {}); } else if (p._sy != null && window.fsBack) fsBack(p._sy);
     fsB.title = I18N.t(on ? "panel.max.exit" : "panel.max.title");
     AZIONI.refresh({ view: p.type, p });   // the bar's expand button shows the same
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => { draw(p); setTimeout(() => draw(p), 120); });
