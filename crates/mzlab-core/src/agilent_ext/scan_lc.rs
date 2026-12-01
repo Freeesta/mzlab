@@ -13,7 +13,7 @@ impl Layout {
             return Err(e);
         }
         let mut flat = Vec::new();
-        expand(&clean, "ScanRecordType", 0, &mut flat)?;
+        expand(&clean, "ScanRecordType", 0, &mut flat, &mut { MAX_VISITS })?;
         if !flat.iter().any(|(n, _)| n == "SpectrumOffset") {
             return Err(bad("MSScan.xsd has no SpectrumParamValues".into()));
         }
@@ -66,15 +66,29 @@ fn elements_of_type(xsd: &str, type_name: &str) -> Option<Vec<(String, String)>>
     Some(out)
 }
 
+const MAX_VISITS: usize = 4096;
+
 /// The simple fields of `type_name`, a nested complex type replaced by its own fields (at most 4 levels).
-fn expand(xsd: &str, type_name: &str, depth: u8, out: &mut Vec<(String, Kind)>) -> Result<()> {
+fn expand(
+    xsd: &str,
+    type_name: &str,
+    depth: u8,
+    out: &mut Vec<(String, Kind)>,
+    visits: &mut usize,
+) -> Result<()> {
     let els = elements_of_type(xsd, type_name)
         .ok_or_else(|| bad(format!("MSScan.xsd has no {type_name}")))?;
     for (name, ty) in els {
+        // depth alone does not bound the work: chained types of k elements each visit k^depth fields
+        *visits = visits.checked_sub(1).ok_or_else(|| {
+            bad(format!(
+                "MSScan.xsd expands to more than {MAX_VISITS} fields"
+            ))
+        })?;
         match Kind::of_xsd(&ty) {
             Some(k) => out.push((name, k)),
             None if depth < 4 && elements_of_type(xsd, &ty).is_some() => {
-                expand(xsd, &ty, depth + 1, out)?
+                expand(xsd, &ty, depth + 1, out, visits)?
             }
             None => {
                 return Err(bad(format!(
@@ -84,4 +98,31 @@ fn expand(xsd: &str, type_name: &str, depth: u8, out: &mut Vec<(String, Kind)>) 
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod crafted {
+    use super::*;
+
+    /// Five chained types of 30 elements each: 30^5 fields when flattened.
+    #[test]
+    fn chained_types_are_refused_fast() {
+        let k = 30;
+        let mut x = String::new();
+        let types = ["ScanRecordType", "T1", "T2", "T3", "T4"];
+        for (i, t) in types.iter().enumerate() {
+            x.push_str(&format!("<xs:complexType name=\"{t}\">"));
+            for j in 0..k {
+                match types.get(i + 1) {
+                    Some(n) => x.push_str(&format!("<xs:element name=\"e{j}\" type=\"{n}\"/>")),
+                    None => x.push_str(&format!("<xs:element name=\"e{j}\" type=\"xs:int\"/>")),
+                }
+            }
+            x.push_str("</xs:complexType>");
+        }
+        let t = std::time::Instant::now();
+        let e = Layout::from_xsd_ext(&x).err().expect("refused");
+        assert_eq!(e.key, "err.file.agilent");
+        assert!(t.elapsed().as_secs_f64() < 1.0);
+    }
 }

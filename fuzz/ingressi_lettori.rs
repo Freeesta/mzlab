@@ -31,6 +31,17 @@ fn lettori_famiglia(nomi: &[&str], data: &[u8]) {
             let (x, y) = corpo.split_at(n);
             vec![(*a, x.to_vec()), (*b, y.to_vec())]
         }
+        [a, b, c] => {
+            // two u16 LE lengths, then the first, the second and (the rest) the third member
+            let (Some(h), Some(corpo)) = (data.get(..4), data.get(4..)) else {
+                return;
+            };
+            let n1 = (usize::from(u16::from_le_bytes([h[0], h[1]]))).min(corpo.len());
+            let (x, resto) = corpo.split_at(n1);
+            let n2 = (usize::from(u16::from_le_bytes([h[2], h[3]]))).min(resto.len());
+            let (y, z) = resto.split_at(n2);
+            vec![(*a, x.to_vec()), (*b, y.to_vec()), (*c, z.to_vec())]
+        }
         _ => return,
     };
     let _ = mzlab_lettori::riconosci(&mut insieme(members.clone()));
@@ -73,6 +84,7 @@ pub fn lettori_thermo(data: &[u8]) {
 /// The reader(s) of the family `agilent` over arbitrary bytes.
 pub fn lettori_agilent(data: &[u8]) {
     lettori_famiglia(&["x.D/AcqData/MSScan.bin", "x.D/AcqData/MSPeak.bin"], data);
+    lettori_famiglia(&["x.D/AcqData/MSScan.xsd", "x.D/AcqData/MSScan.bin"], data);
 }
 
 /// The reader(s) of the family `sciex` over arbitrary bytes.
@@ -83,6 +95,15 @@ pub fn lettori_sciex(data: &[u8]) {
 /// The reader(s) of the family `waters` over arbitrary bytes.
 pub fn lettori_waters(data: &[u8]) {
     lettori_famiglia(&["x.raw/_FUNC001.DAT", "x.raw/_HEADER.TXT"], data);
+    // open refuses a folder without `_FUNCTNS.INF`: seed the analog traces and the function list
+    lettori_famiglia(
+        &[
+            "x.raw/_FUNCTNS.INF",
+            "x.raw/_CHROMS.INF",
+            "x.raw/_CHRO001.DAT",
+        ],
+        data,
+    );
 }
 
 /// The reader(s) of the family `shimadzu` over arbitrary bytes.
