@@ -162,7 +162,16 @@ pub fn merge_unit(mz: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
         prod.extend((a..b).map(|i| mzs[i] * ys[i]));
         sx.push(ra(&prod));
     }
-    let smz = sx.iter().zip(&sy).map(|(a, b)| a / b.max(1e-12)).collect();
+    // a run whose intensities do not add up to more than zero has no weights: its m/z is the plain mean of the m/z of the run
+    let smz = (0..starts.len())
+        .map(|k| match sy[k] > 0.0 {
+            true => sx[k] / sy[k],
+            false => {
+                let hi = starts.get(k + 1).copied().unwrap_or(mzs.len());
+                ra(&mzs[starts[k]..hi]) / (hi - starts[k]) as f64
+            }
+        })
+        .collect();
     (smz, sy)
 }
 
