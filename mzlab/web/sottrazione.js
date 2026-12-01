@@ -96,7 +96,7 @@ function popOpen(/** @type {Pannello} */ p, /** @type {HTMLElement} */ anchor) {
   popP = p; pop._anchor = anchor; popBuild(p);
   pop.hidden = false;
   const b = anchor.getBoundingClientRect();
-  pop.style.left = Math.max(4, Math.min(b.left, innerWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = Math.min(b.bottom + 4, Math.max(4, innerHeight - pop.offsetHeight - 6)) + "px";
+  PLACE.at(pop, b.left, b.bottom + 4, b.top - 4);
   (pop.querySelector("select,input") || pop).focus();
 }
 function popBuild(/** @type {Pannello} */ p) {

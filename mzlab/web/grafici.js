@@ -268,11 +268,11 @@ function legend(p, all, note = "") {
     // one trace: the trace is in the title of the panel and the legend lists only the files; several traces: two levels, the traces in bold, then the files
     const files = scanFiles(shownFor(p)), one = p.traces.length === 1;
     const trs = one ? "" : `<span class="lvl">` + p.traces.map(t => `<span class="tr${off(p.hid["t" + t.mz])}"><span class="tg" data-h="t${t.mz}" tabindex="0" role="button" data-lk="t${t.id}">${SIMUI.swatch(p, "t" + t.id, !p.hid["t" + t.mz])}</span><b data-t="${t.id}" tabindex="0" role="button" title="${I18N.t("leg.ion.hint")}">${fmtFormula(t.label)}</b> ${t.w == null ? `<span>(${t.mz} ±${p.tol})</span>` : ""}<button data-r="${t.id}" title="${I18N.t("xic.remove.title")}">&times;</button></span>`).join("") + `</span>`;
-    const fl = files.map((f, fi) => one ? `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz])}${files.length > 1 && f.k === E.cur ? " act" : ""}" data-h="x|${f.k}|${p.traces[0].mz}" tabindex="0" role="button" data-lk="f${f.k}">${SIMUI.swatch(p, "f" + f.k, !p.hid["x|" + f.k + "|" + p.traces[0].mz])}${EH(f.label)}${legPol(f)}</span>`
-      : `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz] && p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}" data-hf="${f.k}" tabindex="0" role="button" data-lk="f${f.k}" title="${I18N.t("leg.fileAll.title")}">${SIMUI.swatch(p, "f" + f.k, !p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}${EH(f.label)}</span>`).join("");
+    const fl = files.map((f, fi) => one ? `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz])}${files.length > 1 && f.k === E.cur ? " act" : ""}" data-h="x|${f.k}|${p.traces[0].mz}" tabindex="0" role="button" data-lk="f${f.k}">${SIMUI.swatch(p, "f" + f.k, !p.hid["x|" + f.k + "|" + p.traces[0].mz])}${oneFile() ? "" : EH(f.label)}${legPol(f)}</span>`
+      : `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz] && p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}" data-hf="${f.k}" tabindex="0" role="button" data-lk="f${f.k}" title="${I18N.t("leg.fileAll.title")}">${SIMUI.swatch(p, "f" + f.k, !p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}${oneFile() ? "" : EH(f.label)}</span>`).join("");
     p.leg.innerHTML = trs + (one ? fl : `<span class="lvl sm">${I18N.t("leg.files")}</span>${fl}`);
     p.leg.querySelectorAll("[data-hf]").forEach(b => b.onclick = () => { const k = b.dataset.hf, on = p.traces.every(t => p.hid["x|" + k + "|" + t.mz]); COMMANDS.run("series.visibility", p, () => p.traces.forEach(t => { if (on) delete p.hid["x|" + k + "|" + t.mz]; else p.hid["x|" + k + "|" + t.mz] = true; })); draw(p); });
-  } else p.leg.innerHTML = all.map(s => h`<span class="tg${raw(off(isHid(p, s)))}" data-h="${s.key}">${raw(dsw(s.color, s.dash))}${s.name}${raw(legPol(E.files[s.k]))}</span>`).join("");
+  } else p.leg.innerHTML = all.map(s => h`<span class="tg${raw(off(isHid(p, s)))}" data-h="${s.key}">${raw(dsw(s.color, s.dash))}${oneFile() ? hovName(s, all.length) || s.name : s.name}${raw(legPol(E.files[s.k]))}</span>`).join("");
   if ((p.corrbar || !note) && (p.type === "xic" ? p.traces.length <= 1 && scanFiles(shownFor(p)).length <= 1 : all.length <= 1)) p.leg.innerHTML = "";      // one file / one trace: the name is already in the header and in the mouse box
   if (window.TWCKEY && p.overlay === "twc") p.leg.insertAdjacentHTML("beforeend", TWCKEY.html(p)); SIMUI.wireLit(p, p.leg, "[data-lk]"); if (window.CANALI && CANALI.on(p)) p.leg.insertAdjacentHTML("beforeend", CANALI.legend(p));      // the files that lack a channel ticked in the panel: «—»
   if (p.corrbar) p.corrbar.innerHTML = "";                   // corrections (note, background of a stretch, reference): under the x axis, not over the graph
@@ -287,6 +287,7 @@ function legend(p, all, note = "") {
 // many traces: a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
 function legCollapse(p) {
   const L = p.leg, n = L.querySelectorAll(".tg").length; if (n <= 4) return;
+  L.querySelectorAll(".tg").forEach(t => { const last = t.lastChild; if (last && last.nodeType === 3) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = last.textContent; last.replaceWith(nm); } if (!t.title) t.title = (t.textContent || "").trim(); });      // long names: ellipsis, the full name in the title
   const lst = document.createElement("div"); lst.className = "lgl"; lst.append(...L.children);
   const chip = document.createElement("button"), set = (/** @type {boolean} */ on) => { chip.classList.toggle("on", on); chip.setAttribute("aria-expanded", String(on)); if (on) LEGENDE.fit(p, L, lst); }; L.append(chip, lst);      // the list opens inside the panel (legende.js)
   chip.onmouseenter = lst.onmouseenter = chip.onfocus = () => LEGENDE.fit(p, L, lst); chip.type = "button"; chip.className = "lgc"; chip.textContent = I18N.t("leg.traces", { n }); set(false); chip.onclick = () => set(!chip.classList.contains("on")); chip.onkeydown = lst.onkeydown = e => { if (e.key === "Escape" && chip.classList.contains("on")) { e.stopPropagation(); set(false); chip.focus(); } };
@@ -429,16 +430,8 @@ async function drawLines(p) {
   for (const it of cas ? [] : window.SEGUE ? SEGUE.all(p, sr) : p.ints) {          // integrations: filled area + draggable bars, or two anchors on SIM/MRM (not in the waterfall view); a SIM/MRM window also follows the sample shown (integra-segue.js)
     const s = sr.find(q => q.key === it.key); if (!s) continue;
     const nz = noiseZone(p, it); if (nz && !p._exp) { g.fillStyle = "rgba(120,120,120,.18)"; const xa = Math.max(X(nz[0]), M.l), xb = Math.min(X(nz[1]), W - M.r); if (xb > xa) g.fillRect(xa, M.t, xb - xa, H - M.t - M.b); }       // noise stretch (for S/N)
-    if (it.snap) snapBase(s, it); const own = typeof INTBASE !== "undefined" && INTBASE.own(s, it), r = it.none ? SEGUE.none(it) : own ? INTBASE.area(p, s, it) : integ(s, it.a, it.b, it.base, !!it.zero); Object.assign(it, { area: r.area, height: r.height, rt: r.rt, below: r.below, clamped: own ? r.clamped || 0 : 0, corr: corrText(p) }); const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b));
-    if (it.none) { /* a follower with no points of this sample: only its bars and «A = —» */ } else if (own) INTBASE.paint(g, X, Y, U, s, it, it.id === p.isel && !p._exp); else if (it.zero) INTZERO.draw(g, X, Y, U, s, it, it.id === p.isel && !p._exp); else if (i1 > i0) {          // manual window: trace between the bars down to zero
-      const chosen = it.id === p.isel && !p._exp;                      // the selected peak: stronger fill and outline
-      g.globalAlpha = chosen ? 0.5 : 0.28; g.fillStyle = s.color; g.beginPath(); g.moveTo(X(s.x[i0]), Y(U(s, s.ys[i0])));
-      for (let j = i0; j <= i1; j++) g.lineTo(X(s.x[j]), Y(U(s, s.ys[j])));
-      const b0 = Y(U(s, it.base ? baseAt(it.base, s.x[i0]) : edge3(s.y, i0))), b1 = Y(U(s, it.base ? baseAt(it.base, s.x[i1]) : edge3(s.y, i1)));   // HR automatic: its own baseline
-      g.lineTo(X(s.x[i1]), b1); g.lineTo(X(s.x[i0]), b0); g.closePath(); g.fill(); g.globalAlpha = 1;
-      if (chosen) { g.strokeStyle = s.color; g.lineWidth = 2.5; g.stroke(); }
-      g.strokeStyle = s.color; g.lineWidth = 1; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(X(s.x[i0]), b0); g.lineTo(X(s.x[i1]), b1); g.stroke(); g.setLineDash([]);
-    }
+    if (it.snap) snapBase(s, it); const own = typeof INTBASE !== "undefined" && INTBASE.own(s, it), r = it.none ? SEGUE.none(it) : own ? INTBASE.area(p, s, it) : INTZERO.area(s, it.a, it.b); Object.assign(it, { area: r.area, height: r.height, rt: r.rt, below: r.below, clamped: own ? r.clamped || 0 : 0, corr: corrText(p) }); const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b));
+    if (it.none) { /* a follower with no points of this sample: only its bars and «A = —» */ } else if (own) INTBASE.paint(g, X, Y, U, s, it, it.id === p.isel && !p._exp); else if (it.zero) INTZERO.draw(g, X, Y, U, s, it, it.id === p.isel && !p._exp);   // manual window (zero:true): the trace between the bars down to zero
     g.strokeStyle = s.color; g.lineWidth = 2.2;
     if (ESP.mrm(p)) { if (it.fol && window.SEGUE) SEGUE.dots(g, X, Y, U, s, it); if (it.splits && window.INTVALLI && !it.fol) INTVALLI.paint(p, g, X, Y, U, s, it); } else for (const e of ["a", "b"]) { const px = X(it.zero ? INTZERO.clamp(s, it[e]) : s.x[nearIdx(s.x, it[e])]); g.beginPath(); g.moveTo(px, M.t + 10); g.lineTo(px, H - M.b); g.stroke(); g.fillStyle = s.color; g.fillRect(px - 4, M.t, 8, 12); }      // SIM/MRM: no bars, the two anchors are buttons (integra-estremi.js); a follower gets two dashed rings
     AREALBL.draw(p, g, X, Y, U, s, it, r, sr);
@@ -458,7 +451,7 @@ async function drawLines(p) {
 }
 
 // ---- mouse over the chart: vertical line + box with the values; the line also shows in the other panels with an RT axis
-const xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }; const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, hovName = (/** @type {Bag} */ s, /** @type {number} */ n) => oneFile() ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
+const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }, hovName = (/** @type {Bag} */ s, /** @type {number} */ n) => oneFile() ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
 function hideHover(p) {
   if (p.tip) p.tip.hidden = true; if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null);
   E.panels.forEach(q => { if (q.vl && q !== p) q.vl.hidden = true; });

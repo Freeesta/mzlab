@@ -583,7 +583,7 @@ function corrWidget(/** @type {Pannello} */ p, /** @type {Bag} */ o) {
 function corrWire(/** @type {HTMLElement & { disabled: boolean }} */ x, /** @type {(v: string, g?: string) => void} */ pick) {  // pick("" | "f<k>" | "tract" | "snip", group of «Sottrazione»)
   const m = /** @type {HTMLElement} */ (/** @type {ParentNode} */ (x.parentNode).querySelector(".corrm")), items = () => [...m.querySelectorAll("button:not(:disabled),select")];
   const shut = (/** @type {boolean} */ back) => { m.hidden = true; x.setAttribute("aria-expanded", "false"); if (back) x.focus(); };
-  x.onclick = () => { m.hidden = !m.hidden; x.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden) { m.style.left = ""; const o = m.getBoundingClientRect().right + 8 - document.documentElement.clientWidth; if (o > 0) m.style.left = -o + "px"; (m.querySelector(".corri.on:not(:disabled)") || items()[0] || m).focus(); } };  // kept in the page (clientWidth: an iPad zooms innerWidth out)
+  x.onclick = () => { m.hidden = !m.hidden; x.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden) { PLACE.fit(m, 8); (m.querySelector(".corri.on:not(:disabled)") || items()[0] || m).focus(); } };  // kept in the page (clientWidth: an iPad zooms innerWidth out)
   x.onkeydown = (/** @type {KeyboardEvent} */ e) => { if ((e.key === "ArrowDown" || e.key === "ArrowUp") && m.hidden && !x.disabled) { e.preventDefault(); x.click(); } };
   m.querySelectorAll("[data-c]").forEach((/** @type {HTMLElement} */ b) => b.onclick = () => { shut(false); pick(/** @type {string} */ (b.dataset.c), /** @type {HTMLElement} */ (b.closest("[data-g]"))?.dataset.g); });
   const cf = m.querySelector('[data-o="corrf"]'); if (cf) cf.onchange = () => { shut(false); pick("f" + cf.value); };
