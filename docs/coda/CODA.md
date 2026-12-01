@@ -39,6 +39,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-CONV-PARTIAL | `docs/coda/prompt/APP-CONV-PARTIAL.md` | - | S2: one unreadable sample marks the whole dataset failed in the app; read `convert/1` per file |
 | APP-ENGINE-LOCK | `docs/coda/prompt/APP-ENGINE-LOCK.md` | - | S3: whole-sample conversion, mzML validation and copies run under the app's engine lock or on its main thread |
 | GZ-STREAM-NATIVE | `docs/coda/prompt/GZ-STREAM-NATIVE.md` | - | S3: a `.mzML.gz` is held whole in RAM by app and CLI (2x RSS, refused above 1 GiB); the site streams it |
+| FLOW-RUN-LOCK-OPFS | `docs/coda/prompt/FLOW-RUN-LOCK-OPFS.md` | - | S2: the site run folder (OPFS) has no one-writer rule; native `flow run` has it now |
 | WIFF-ONE-SAMPLE-OPEN | `docs/coda/prompt/WIFF-ONE-SAMPLE-OPEN.md` | - | S3: native one-sample routes decode every sample of a `.wiff` (6x on 24 samples) |
 | CONVERT-DATASET-HASH | `docs/coda/prompt/CONVERT-DATASET-HASH.md` | - | S3: `file convert` re-reads a multi-sample dataset per sample (72x its bytes on 32 samples, 3x the time) |
 | LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |

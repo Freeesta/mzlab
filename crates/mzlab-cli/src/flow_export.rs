@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use crate::flow::{io, read_one, FileRunner};
+use crate::flow::{read_one, FileRunner};
 use crate::flow_base::open;
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
@@ -94,7 +94,7 @@ fn export_job(r: &FileRunner, job: &Job, kind: &str, ext: &str) -> Result<Artifa
         .unwrap_or_default();
     let text = export_text(&table, &samples.1, kind, &files, &spec)?;
     let out = r.work.join(format!("{}.{ext}", job.instance.id));
-    std::fs::write(&out, text).map_err(io)?;
+    crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Report)
 }
 

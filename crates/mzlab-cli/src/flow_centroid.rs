@@ -82,6 +82,8 @@ pub(crate) fn job_with(
         threshold: number(job, "threshold"),
     };
     let mut pace = Pace::new(step);
+    let target = out;
+    let out = crate::flow_out::lock::part_of(&target);
     let written = File::create(&out).map_err(io).and_then(|f| {
         let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
         let used = mzml_to_centroids_with(
@@ -107,6 +109,8 @@ pub(crate) fn job_with(
     if used.is_none() {
         std::fs::copy(&src, &out).map_err(io)?;
     }
+    crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
+    let out = target;
     let a = r.keep(out, DataType::Mzml)?;
     r.trace(
         &a,

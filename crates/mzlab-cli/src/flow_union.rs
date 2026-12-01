@@ -31,9 +31,9 @@ fn union_job(r: &FileRunner, job: &Job) -> Result<Made> {
         .collect::<Result<Vec<_>>>()?;
     let u = mzlab_feat::union::union_text(&job.resolved.params, &tables)?;
     let csv = r.work.join(format!("{}.csv", job.instance.id));
-    std::fs::write(&csv, &u.csv).map_err(io)?;
+    crate::flow_out::lock::put(&csv, &u.csv)?;
     let doc = r.work.join(format!("{}.union.json", job.instance.id));
-    std::fs::write(&doc, &u.doc).map_err(io)?;
+    crate::flow_out::lock::put(&doc, &u.doc)?;
     let mut made = Made::new("targets", r.keep(csv, DataType::Report)?);
     made.extra = Some(("union", r.keep(doc, DataType::Report)?));
     Ok(made)
