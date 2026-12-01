@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
 CI = bool(os.environ.get("GITHUB_ACTIONS"))
 pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
-FORMULAS = ["Zn(HCOO)(CH3CN)2", "zn(hcoo)(ch3cn)2", "C9H8O4", "Mg(HCOO)2"]
+FORMULAS = ["Zn(HCOO)(CH3CN)2", "zn(hcoo)(ch3cn)2", "C9H8O4", "Mg(HCOO)2", "Fe(C5H5)2", "CuSO4", "CoCl2", "NiCl2", "Ca(HCOO)2", "CdCl2", "HgCl2", "CH3OH", "CO", "HCN", "NO"]
 
 
 def test_the_tools_are_there_in_ci():
@@ -60,3 +60,10 @@ def test_an_unreadable_formula_has_the_same_error_key(pkg, formula, key):
     with pytest.raises(CommandError) as e:
         cli("ion", "pattern", formula, "[M]+", "--json")
     assert key in e.value.stdout
+
+
+@pytest.mark.parametrize("formula,hill", [("Fe(C5H5)2", "C10H10Fe"), ("CoCl2", "Cl2Co"), ("CuSO4", "CuO4S"), ("CO", "CO"), ("CH3OH", "CH4O"), ("HCN", "CHN"), ("NO", "NO")])
+def test_a_metal_with_an_element_first_letter_and_the_organic_pairs_are_read(pkg, formula, hill):
+    got = site(pkg, "mz", formula, "[M+H]+")
+    assert json.loads(got)["formula"].startswith(hill), got
+    assert cli("ion", "mz", formula, "--adduct", "[M+H]+").stdout.strip() == got.strip()
