@@ -63,7 +63,7 @@ impl Ed {
             .ok_or_else(|| op.err_id("unknown_atom", id))
     }
 
-    fn bond_at(&self, op: &Op, a: u32, b: u32) -> Result<usize> {
+    pub(super) fn bond_at(&self, op: &Op, a: u32, b: u32) -> Result<usize> {
         self.bonds
             .iter()
             .position(|x| same(x, a, b))
@@ -80,7 +80,7 @@ impl Ed {
 
     /// The fields of an atom shared by `atom.add` and `atom.set`: charge, isotope, radical, hydrogens, label (an empty one clears it).
     #[inline(never)]
-    fn atom_fields(&mut self, op: &Op, id: u32) -> Result<()> {
+    pub(super) fn atom_fields(&mut self, op: &Op, id: u32) -> Result<()> {
         let el = op.text("el")?;
         if let Some(el) = el {
             Self::element(op, el)?;
@@ -159,21 +159,8 @@ impl Ed {
         self.atom_fields(op, id)
     }
 
-    #[inline(never)]
-    fn atom_set(&mut self, op: &Op) -> Result<()> {
-        op.only(&["id", "el", "chg", "iso", "rad", "h", "label"])?;
-        let id = op.id("id")?;
-        self.slot(op, id)?;
-        if ["el", "chg", "iso", "rad", "h", "label"]
-            .iter()
-            .all(|k| op.v.get(k).is_none())
-        {
-            return Err(op.err("missing_field", "el, chg, iso, rad, h or label"));
-        }
-        self.atom_fields(op, id)
-    }
 
-    fn mark(&mut self, op: &Op, a: u32, b: u32, w: Option<i8>) {
+    pub(super) fn mark(&mut self, op: &Op, a: u32, b: u32, w: Option<i8>) {
         if let Some(w) = w {
             self.wedges.retain(|x| !(same(&(x.0, x.1, 0), a, b)));
             self.wedges.push((a, b, w, op.i));
@@ -204,23 +191,6 @@ impl Ed {
         Ok(())
     }
 
-    #[inline(never)]
-    fn bond_set(&mut self, op: &Op) -> Result<()> {
-        op.only(&["a", "b", "o", "wedge"])?;
-        let (a, b) = (op.id("a")?, op.id("b")?);
-        let k = self.bond_at(op, a, b)?;
-        let (o, w) = (op.int("o", 1, 3)?, op.wedge()?);
-        if o.is_none() && w.is_none() {
-            return Err(op.err("missing_field", "o or wedge"));
-        }
-        if let Some(o) = o.filter(|&o| self.bonds[k].2 != o as u8) {
-            self.bonds[k].2 = o as u8;
-            self.sets.shape.add(a);
-            self.sets.shape.add(b);
-        }
-        self.mark(op, a, b, w);
-        Ok(())
-    }
 
     #[inline(never)]
     fn remove(&mut self, op: &Op) -> Result<()> {
