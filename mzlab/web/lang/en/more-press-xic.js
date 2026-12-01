@@ -97,7 +97,6 @@ I18N.add("en", {
   "spec.noPrec": "None of the files shown has the precursor m/z {v}: choose another precursor or file.",
   "spec.noScan": "No scan in this interval (for MS2: choose the precursor and the right level).",
   "pk.loss": "{d} from precursor {prec} (loss {nl})",
-  "pk.close": "+{n} close",
   "pk.keys": "Arrow keys: peak by m/z. Shift: by intensity. Enter: label",
   "tip.peak": "<b>m/z {mz}</b><div>intensity <b>{y}</b>{abs}</div>",
   "spec.bgSubtracted": " · background subtracted",
