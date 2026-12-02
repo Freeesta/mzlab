@@ -161,6 +161,33 @@ impl Reader for Centroidato {
             ..h
         }))
     }
+    /// The vendor's own profile points are not reduced: the inner reader answers.
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
+        self.l.scan_profile(c, k)
+    }
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> {
+        self.l.dad_map(c)
+    }
+    fn dad_spectrum(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        self.l.dad_spectrum(c, rt0, rt1)
+    }
+    fn dad_wavelength(&mut self, c: usize, nm0: f64, nm1: f64) -> Result<Option<String>> {
+        self.l.dad_wavelength(c, nm0, nm1)
+    }
+    #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { self.l.dad_propose(c, rt0, rt1) }
+    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
+        self.l.dad_data(c)
+    }
+    fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
+        self.l.not_carried()
+    }
+    #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
+    #[rustfmt::skip]    fn listing(&mut self) -> crate::readers::Listing { self.l.listing() }
+    #[cfg(feature = "sciex")]
+    fn variant(&mut self, c: usize) -> bool {
+        self.l.variant(c)
+    }
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         self.l.extra_mzml(s)
     }

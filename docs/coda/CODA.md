@@ -25,7 +25,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
 | CLI-ERROR-NEXT-STEP | `docs/coda/prompt/CLI-ERROR-NEXT-STEP.md` | - | S2: five errors name the wrong cause or no next step |
 | AUDIT-CLI-LOW | `docs/coda/prompt/AUDIT-CLI-LOW.md` | - | CLI audit: queue the 13 parked S3 and S4 findings when the file has room |
-| CENTROID-WRAP-FORWARD | `docs/coda/prompt/CENTROID-WRAP-FORWARD.md` | - | S1 (read, not run): the centroiding reader wrapper forwards no DAD, unindexed or not-carried method |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | FLOW-RECORD-ROLES | `docs/coda/prompt/FLOW-RECORD-ROLES.md` | - | S2: `flow record` refuses every run whose plan has a samples, design or library input |
@@ -129,3 +128,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-STORE-NOTICE-SHOWN | `docs/coda/prompt/APP-STORE-NOTICE-SHOWN.md` | - | S2: the page swallows the error of `lr_kv_get` at start, so a damaged `kv.json` set aside by the app is never shown to the user |
 | MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |
 | E2E-IMPAGINAZIONE-FLAKE | `docs/coda/prompt/E2E-IMPAGINAZIONE-FLAKE.md` | - | `e2e_impaginazione` fails now and then in CI and passes in others (runs in its prompt): show the failure, reproduce it, fix the cause |
+| CENTROID-WRAP-WASM-TWIN | `docs/coda/prompt/CENTROID-WRAP-WASM-TWIN.md` | - | the site leg of the centroided DAD map test (the app leg is pinned in `dad.rs`) |
