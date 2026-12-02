@@ -876,7 +876,7 @@ function renderNav() {
   // as wide as the longest name (CSS sets the minimum and the maximum)
   // (the files still being read count too: the bar does not grow as they arrive)
   s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label)].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(28)).width) + 36) + "px";
-  Q("#fsw").style.background = cur?.color || "transparent";
+  s.style.setProperty("--fc", cur?.color || "transparent");
   // with a single file nothing here has a meaning
   const few = tabFiles().length < 2;
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum
