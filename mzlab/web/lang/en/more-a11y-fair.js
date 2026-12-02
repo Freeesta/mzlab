@@ -306,6 +306,7 @@ I18N.add("en", {
   "bar.prev": "Previous file (left arrow)",
   "bar.next": "Next file (right arrow)",
   "bar.fsel": "File shown",
+  "bar.fsel.hint": "File shown; the dot is its colour in the graphs",
   "bar.addChrom": "+ Chromatogram",
   "bar.addSpec": "+ Spectrum",
   "bar.addMap.title": "Each pixel is an m/z at a given RT",
