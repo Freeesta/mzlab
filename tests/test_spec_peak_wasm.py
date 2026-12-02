@@ -78,7 +78,7 @@ def answers(work, name, queries):
 @pytest.mark.parametrize("name", ["FS.mzML", "FS_profile.mzML", "MS2.mzML", "HR.mzML", "HR_profile.mzML"])
 def test_the_wasm_answer_is_the_cli_evidence_and_points_byte_for_byte(work, name):
     asks = [a for a in ASKS if a[0] == name]
-    for (_, flags, query), got in zip(asks, answers(work, name, [q for _, _, q in asks])):
+    for (_, flags, query), got in zip(asks, answers(work, name, [q for _, _, q in asks]), strict=True):
         assert "s" in got, f"{name} {query}: {got}"
         text = got["s"]
         cut = text.rindex(',"mz":[')
@@ -86,7 +86,7 @@ def test_the_wasm_answer_is_the_cli_evidence_and_points_byte_for_byte(work, name
         assert f'"peak":{text[:cut]}}}' in doc, f"{name} {flags}:\nwasm {text[:600]}\ncli  {doc[-1200:]}"
         want = json.loads(text)
         points = json.loads(doc)["points"]
-        assert points == [[x, y] for x, y in zip(want["mz"], want["y"])], f"{name} {flags}"
+        assert points == [[x, y] for x, y in zip(want["mz"], want["y"], strict=True)], f"{name} {flags}"
 
 
 

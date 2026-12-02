@@ -63,7 +63,7 @@ def test_the_wasm_route_answers_the_members_of_the_cli(work, name):
     key = built["files"][0]["key"]
     answers = json.loads(subprocess.run(["node", str(work / "run.js"), str(work / "pkg"), str(cache / key), *[q for _, q in ASKS]],
                                         capture_output=True, encoding="utf-8", check=True).stdout)
-    for (flags, query), got in zip(ASKS, answers):
+    for (flags, query), got in zip(ASKS, answers, strict=True):
         assert "s" in got, f"{name} {query}: {got}"
         doc = cli("raw", "info", str(f), *flags).stdout
         sample = json.dumps(json.loads(doc)["files"][0]["samples"][0], separators=(",", ":"), ensure_ascii=False)
