@@ -1,0 +1,9 @@
+# e2e that may report SKIP in CI (read by tools/verifica.py): `name | reason`. Any other e2e SKIP fails the round when GITHUB_ACTIONS is set.
+# Only a private-data or .dam-file limit belongs here; a missing tool (cargo, wasm-bindgen, numpy, axe-core, .wasm) is a red, fix the job.
+e2e9 | needs a .dam method file (MZLAB_DAM), private data
+e2e10 | needs a .dam method file (MZLAB_DAM), private data
+e2e15 | needs a .dam method file (MZLAB_DAM), private data
+e2e_dam_incoerente | needs a .dam method file (MZLAB_DAM), private data
+e2e_studenti | asserts depend on the real lab series (private data)
+e2e_hr_msntree | infusion MSn file is private data
+e2e_thermo_modulo | real .raw files are private data (MZLAB_DATI); the BAF step also needs the big private .raw

@@ -14,6 +14,7 @@ pub(super) struct Cols {
     pub fig: bool,
     pub quality: bool,
     pub state: bool,
+    pub engine: bool,
 }
 
 /// The header cells of each group, in the order the groups are written.
@@ -21,7 +22,13 @@ pub const SN_HEAD: &str = ",sn_zone";
 pub const FIG_HEAD: &str = ",w_half_min,plates,tailing";
 pub const QUALITY_HEAD: &str = ",gaussian,asymmetry,noise_score";
 /// The value-state word of the window (`value_word::origin_state` of its `origin`).
-pub const STATE_HEAD: &str = ",state";
+pub const STATE_HEAD: &str = ",state,flag";
+/// `area_pos` = the `area` of `peak auto-lr` (the part above the window's line); `sn_engine` = its `sn` (the engine's noise), as the `--auto` window carries it.
+pub const ENGINE_HEAD: &str = ",area_pos,sn_engine";
+/// The `flag` of a window whose signed area is negative: it was found or placed but holds less above its line than under it.
+pub const NEGATIVE_AREA: &str = "negative_area";
+/// Which quantity each name of the table is, as `--json` prints it (`definitions`).
+pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr)\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced\"}";
 
 /// The windows alone (an array), or `{"windows": [...], "columns": ["sn", "fig", "quality", "state"]}` to add the optional figure columns.
 pub(super) fn split(doc: &Value) -> Result<(&Value, Cols)> {
@@ -44,6 +51,7 @@ impl Cols {
                 Some("fig") => c.fig = true,
                 Some("quality") => c.quality = true,
                 Some("state") => c.state = true,
+                Some("engine") => c.engine = true,
                 other => {
                     return Err(Error::new("err.manint.columns").with("column", other.unwrap_or("")))
                 }
@@ -56,7 +64,8 @@ impl Cols {
         3 * usize::from(self.quality)
             + 3 * usize::from(self.fig)
             + usize::from(self.sn)
-            + usize::from(self.state)
+            + 2 * usize::from(self.state)
+            + 2 * usize::from(self.engine)
     }
     pub(super) fn any(&self) -> bool {
         self.count() > 0
@@ -75,6 +84,9 @@ impl Cols {
         }
         if self.state {
             s += STATE_HEAD;
+        }
+        if self.engine {
+            s += ENGINE_HEAD;
         }
         s
     }
@@ -114,7 +126,22 @@ impl Cols {
             );
         }
         if self.state {
-            s += &format!(",{}", crate::value_word::origin_state(r.origin));
+            // an area under its line is no detected peak: forced with the flag, never a silent `detected`
+            let neg = r.area < 0.0;
+            let w = crate::value_word::origin_state(r.origin);
+            let w = if neg && w == crate::value_word::DETECTED {
+                crate::value_word::FORCED
+            } else {
+                w
+            };
+            s += &format!(",{w},{}", if neg { NEGATIVE_AREA } else { "" });
+        }
+        if self.engine {
+            s += &format!(
+                ",{},{}",
+                sci(r.area + r.below.unwrap_or(0.0), 5),
+                num(r.eng_sn, 2)
+            );
         }
         s
     }

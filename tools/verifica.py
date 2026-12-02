@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dati_percorsi import percorso  # the one resolver of the private data repository
 from verifica_proc import run_logged
+from verifica_skip import allowed_skips, ci_skips, is_known, known_reds, read_list  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".verifica"
@@ -157,23 +158,11 @@ def codice(results) -> None:
         results.append((name, "FAIL" if p.returncode else "OK", time.time() - t0, out.strip().splitlines()[:6] if p.returncode else []))
 
 
-def known_reds() -> dict[str, str]:
-    """tools/noti_rossi.txt: `name | reason` per line, `#` comments. A FAIL of one of these is reported as NOTO (not blocking)."""
-    f = ROOT / "tools" / "noti_rossi.txt"
-    out: dict[str, str] = {}
-    if f.exists():
-        for l in f.read_text(encoding="utf-8").splitlines():
-            if l.strip() and not l.lstrip().startswith("#"):
-                n, _, why = l.partition("|")
-                out[n.strip()] = why.strip()
-    return out
-
-
 KNOWN_GREEN_ROUNDS = 3
 
 
 def known_greens(results, known: dict[str, str]):
-    """A line of noti_rossi.txt whose e2e passes for NOTI_VERDI_GIRI runs in a row becomes a FAIL until the line is removed (streaks in .verifica/noti_verdi.json)."""
+    """A line of noti_rossi.txt whose e2e passes for KNOWN_GREEN_ROUNDS runs in a row becomes a FAIL until the line is removed (streaks in .verifica/noti_verdi.json: a local file, CI does not restore it)."""
     f = OUT / "noti_verdi.json"
     try:
         series = json.loads(f.read_text(encoding="utf-8"))
@@ -299,6 +288,15 @@ def judge(out: str, rc: int) -> list[str]:
     return probs
 
 
+SKIP_LINE = re.compile(r"""^\(?\s*(?:['"][^'"]*['"],\s*)?['"]?SKIP\b""")
+
+
+def judge_state(out: str, rc: int) -> tuple[str, list[str]]:
+    """FAIL (problems of judge()), SKIP (a line starts with SKIP: the checks did not run; the lines are the reasons) or OK."""
+    probs, why = judge(out, rc), [l.strip()[:200] for l in out.splitlines() if SKIP_LINE.match(l.strip())]
+    return ("FAIL", probs) if probs else ("SKIP", why) if why else ("OK", [])
+
+
 CORE_JS = ("explore.js", "pannelli.js", "grafici.js", "picchi.js", "eventi.js")       # explore.js split by topic, in the order of index.html
 
 
@@ -352,7 +350,7 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         keep = set(parte_di(names, *parte, plain=plain))
         names = [n for n in names if n in keep]
     if not browser_ok():
-        results.append(("e2e", "SKIP", 0, ["Playwright/Chromium not available: python3 tools/verifica.py --setup"])); return
+        results.append(("e2e (no browser)", "SKIP", 0, ["no browser: Playwright/Chromium not available (python3 tools/verifica.py --setup); every e2e was dropped"])); return
     mz, src = data_dir()
     dam = dam_file()
     env = dict(os.environ, MZLAB_MZML=str(mz), QQQ_MZML=str(mz), PYTHONUNBUFFERED="1", RUSTUP_AUTO_INSTALL="0")  # tools/prepara_sito.py installs the toolchain once; a test may not
@@ -373,11 +371,11 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
     env_sint = dict(env, MZLAB_MZML=str(sintetici()), QQQ_MZML=str(sintetici())) if src == "veri" and any(con_golden(n) for n in names) else env
     def one(n):
         rc, out, dt = sh([sys.executable, str(E2E / f"{n}.py")], LOG / f"{n}.log", cap_of(n, timeout), env=env_sint if con_golden(n) else env, cwd=ROOT)
-        probs = [NOT_RUN] if out.startswith(NOT_RUN) else judge(out, rc)
+        state, probs = ("FAIL", [NOT_RUN]) if out.startswith(NOT_RUN) else judge_state(out, rc)
         probs = [x for x in probs if x.startswith(CUT)] + [x for x in probs if not x.startswith(CUT)]      # the mark of a cut test comes first
         if PROGRESS:
-            print(f"[{time.time() - T0:5.0f} s] {'FAIL' if probs else 'OK  '} {n} ({dt:.0f} s)", file=sys.stderr, flush=True)      # a hang shows in the CI log
-        return (n, "FAIL" if probs else "OK", dt, probs[:4])
+            print(f"[{time.time() - T0:5.0f} s] {state:4} {n} ({dt:.0f} s)", file=sys.stderr, flush=True)      # a hang shows in the CI log
+        return (n, state, dt, probs[:4])
     if todo:           # the page the tests open is the built site with the Rust engine (tests_e2e/lib.py Run)
         rc, _out, dt = sh([sys.executable, str(ROOT / "tools" / "prepara_sito.py")], LOG / "prepara_sito.log", 3600, env=env)   # cold cache: engine, libraries, 9 reader families
         if rc:
@@ -466,7 +464,8 @@ def main() -> None:
             e2e(results, only, a.timeout, "", a.parallel, parte, a.site_ready, plain=a.smoke)
     known = known_reds()
     extra = known_greens(results, known)
-    results = [(n, "NOTO", dt, ["known: " + known[n]] + notes[:1]) if st == "FAIL" and n in known and not (notes and notes[0].startswith("TIMEOUT budget")) else
+    results = ci_skips(results, allowed_skips(), bool(os.environ.get("GITHUB_ACTIONS")))
+    results = [(n, "NOTO", dt, ["known: " + known[n]] + notes[:1]) if st == "FAIL" and is_known(n, notes, known, browser_name()) else
                (n, "FAIL", dt, (["NUOVO"] if n.startswith("e2e") else []) + notes) if st == "FAIL" else (n, st, dt, notes)
                for n, st, dt, notes in results] + extra
     fails = [r for r in results if r[1] == "FAIL"]
@@ -474,6 +473,8 @@ def main() -> None:
              + ("TUTTO OK" if not fails else f"{len(fails)} FAIL"), ""]
     for name, st, dt, notes in results:
         lines.append(f"- {st:4} {name}" + (f" ({dt:.0f} s)" if dt else "") + (": " + " | ".join(notes) if notes and (st != "OK" or name.startswith("prova_hr")) else ""))
+    skips = [f"{r[0]} ({(r[3] or ['?'])[0][:60]})" for r in results if r[1] == "SKIP" and r[0].startswith("e2e")]
+    lines += ["", f"SKIP: {len(skips)} e2e did not run their checks (not OK): " + ", ".join(skips)] if skips else []
     timed = sorted((r for r in results if r[0].startswith("e2e") and r[1] in ("OK", "FAIL") and r[2]), key=lambda r: -r[2])[:5]
     if timed:
         lines += ["", "The 5 slowest e2e: " + ", ".join(f"{r[0]} {r[2]:.0f} s" for r in timed)]

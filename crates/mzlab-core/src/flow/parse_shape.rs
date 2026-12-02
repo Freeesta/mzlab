@@ -5,7 +5,14 @@
 use crate::error::{Error, Result};
 use crate::json::Value;
 
-const ROOT: &[&str] = &["format", "program", "inputs", "steps", "operations"];
+const ROOT: &[&str] = &[
+    "format",
+    "program",
+    "profile",
+    "inputs",
+    "steps",
+    "operations",
+];
 const INPUT: &[&str] = &["name", "sha256", "bytes", "type", "facets"];
 const STEP: &[&str] = &["id", "step", "algorithm", "preset", "label", "in", "params"];
 
@@ -101,8 +108,10 @@ pub(super) fn check_shape(v: &Value, legacy: bool) -> Result<()> {
         Some(_) => return Err(shape("inputs", "array")),
         None => {}
     }
-    if v.get("format").is_some_and(|f| f.str().is_none()) {
-        return Err(shape("format", "string"));
+    for key in ["format", "profile"] {
+        if v.get(key).is_some_and(|f| f.str().is_none()) {
+            return Err(shape(key, "string"));
+        }
     }
     Ok(())
 }

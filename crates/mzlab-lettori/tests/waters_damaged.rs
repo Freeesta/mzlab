@@ -207,3 +207,18 @@ fn an_unreadable_analog_trace_leaves_out_that_trace_only() {
         r.method
     );
 }
+
+#[test]
+fn an_analog_trace_shorter_than_its_header_is_left_out_without_a_panic() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    let m = f.iter_mut().find(|m| m.0 == "_CHRO002.DAT").unwrap();
+    m.1.truncate(60);
+    let r = read(f);
+    assert!(r.chroms.iter().any(|c| c == "Pressure A"), "{:?}", r.chroms);
+    assert!(
+        !r.chroms.iter().any(|c| c == "Pressure B"),
+        "{:?}",
+        r.chroms
+    );
+}

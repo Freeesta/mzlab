@@ -137,7 +137,7 @@
   }
   /** histogram of log10 values: bars of the counts (square root), a dashed mark at `mark` (an intensity) */
   function histSvg(h, mark) {
-    const c = h.counts, first = Math.max(0, c.findIndex(x => x > 0)), last = Math.max(first, c.length - 1 - [...c].reverse().findIndex(x => x > 0));
+    const c = h.counts, first = Math.max(0, c.findIndex(x => x > 0)), last = Math.max(first, c.findLastIndex(x => x > 0));      // no count above 0 (a file with no noise lump): one empty bar, never an index past the end
     const n = last - first + 1, top = Math.max(1, ...c.slice(first, last + 1).map(Math.sqrt)), bw = (W - M.l - M.r) / n;
     let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><path class="ax" d="M${M.l},${M.t}V${H - M.b}H${W - M.r}"/>`;
     for (let i = first; i <= last; i++) { const bh = (H - M.t - M.b) * Math.sqrt(c[i]) / top; s += `<rect class="bar" x="${(M.l + (i - first) * bw).toFixed(1)}" y="${(H - M.b - bh).toFixed(1)}" width="${Math.max(1, bw - 0.5).toFixed(1)}" height="${bh.toFixed(1)}"/>`; }

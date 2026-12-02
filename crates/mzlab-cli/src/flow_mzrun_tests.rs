@@ -189,3 +189,26 @@ fn a_run_made_without_a_commit_is_refused_with_the_key_and_the_hint() {
     );
     let _ = std::fs::remove_dir_all(out.parent().unwrap());
 }
+
+#[test]
+fn a_plan_with_a_samples_input_records_and_a_missing_scan_role_has_a_hint() {
+    let (out, roles) = run_folder("mzrun_samples", true);
+    let plan = out.join("plan.json");
+    let text = std::fs::read_to_string(&plan).unwrap();
+    let extra = format!(
+        r#""inputs":[{{"name":"samples.json","sha256":"{}","bytes":2,"type":"samples"}},"#,
+        sha256_hex(b"{}")
+    );
+    assert_eq!(text.matches("\"inputs\":[").count(), 1);
+    std::fs::write(&plan, text.replacen("\"inputs\":[", &extra, 1)).unwrap();
+    let o = cli(&["flow", "record", p(&out), "--roles", p(&roles)]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let rec = String::from_utf8(o.stdout).unwrap();
+    assert!(rec.contains("\"alias\":\"samples.json\""));
+    // an empty roles file leaves the scan inputs without a role
+    let empty = out.join("empty.json");
+    std::fs::write(&empty, mzlab_core::samples::to_json(&[])).unwrap();
+    let o = cli(&["flow", "record", p(&out), "--roles", p(&empty)]);
+    assert_eq!(o.code, 3);
+    assert!(o.stderr.contains("hint: pass --roles"), "{}", o.stderr);
+}

@@ -344,7 +344,9 @@ impl<'g> Reader<'g> {
             }
             "isolationWindow" if matches!(top, Some(Ctx::Precursor | Ctx::Product)) => Ctx::Window,
             "selectedIon" if top == Some(Ctx::Precursor) => {
-                let st = self.stage().expect("in a precursor");
+                let Some(st) = self.stage() else {
+                    return Ctx::Other;
+                };
                 st.ions += 1;
                 if st.ions == 1 {
                     Ctx::Ion

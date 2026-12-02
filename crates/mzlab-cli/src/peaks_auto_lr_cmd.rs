@@ -21,7 +21,7 @@ usage: mzlab-cli peak auto-lr TRACE.csv|- [--from MIN] [--to MIN] [--split drop|
   --area-unit  s = counts x s (default, as peak area), min = counts x min
   output       {\"params\":{half, half_auto, valley, sn, min_pts, despike, split, noise, baseline (always \"engine\")}, \"peaks\":[{lo, hi, t0, t1, rt, b0, b1, area, below,
                area_zero, height, sn, end0, end1}...]}: indices, min, counts; areas in counts x s (area_unit) of the raw trace against the straight line
-               b0-b1 (signed; below = the part under it) and from zero; end = background | valley | cap (5 FWHM)
+               b0-b1 (signed; below = the part under it) and from zero; end = background | valley | cap (5 FWHM); area_signed = area - below (the `area` of `peak table`), \"definitions\" names every quantity; `peak table` calls this area area_pos and this sn sn_engine (--columns engine)
 
 Many targets (an m/z + RT window per row) or many files: `quant targets FILE... --targets T.csv` (every window in every full-scan file, one call, same engine);
 many traces: `peak table FILE... --auto` (every channel of every file, one call), `peak table --traces A.json --traces B.json --auto`

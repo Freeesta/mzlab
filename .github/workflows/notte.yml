@@ -311,6 +311,10 @@ jobs:
           sudo cp tools/fontconfig/56-prefer-inter.conf /etc/fonts/conf.d/
           sudo fc-cache -f
           fc-match system-ui
+      - name: wasm-bindgen CLI (the version of Cargo.lock; the site e2e scripts that build the .wasm fail without it)
+        run: |
+          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
+          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
       # --budget: when spent no test starts and the running one is cut, so the report .verifica/ultimo.md is always written (the step ceiling kills it with none). Counted from the start of the run:
       # part 1 does syntax, texts and prova_hr first, so it gets 47 min where the others get 40 (its e2e share is the smallest, tools/verifica.py parte_di)
       - name: Complete verification (part ${{ matrix.parte }}/5)
@@ -323,8 +327,6 @@ jobs:
         run: |
           cp .verifica/ultimo.md .verifica/ultimo-parte.md || true
           python tools/build_site.py
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          if ! wasm-bindgen --version 2>/dev/null | grep -q "$ver"; then cargo install wasm-bindgen-cli --version "$ver" --locked --force; fi
           tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm target/wasm32-unknown-unknown/release/mzlab_wasm.wasm
           python tools/verifica.py --browser chromium --only e2e_rust

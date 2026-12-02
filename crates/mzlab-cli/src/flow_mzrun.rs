@@ -19,7 +19,7 @@ pub(crate) fn build_commit() -> Option<&'static str> {
 /// A failure of a command: a usage mistake (exit 2) or a refusal the data caused (exit 3).
 enum Fail {
     Usage(String),
-    Refused(String),
+    Refused(String, String),
 }
 
 impl From<String> for Fail {
@@ -35,17 +35,23 @@ impl From<&str> for Fail {
 }
 
 fn refused(e: mzlab_core::error::Error) -> Fail {
-    Fail::Refused(e.to_string())
+    let hint = if e.key == "err.mzrun.roleMissing" {
+        "pass --roles with one entry (file, sha256 or the file name of the run input) for each scan input; the entries it has are in the error".to_string()
+    } else {
+        String::new()
+    };
+    Fail::Refused(e.to_string(), hint)
 }
 
 fn outcome(r: Result<Vec<u8>, Fail>, log: String) -> Outcome {
     let mut o = match r {
         Ok(out) => Outcome::ok(out),
         Err(Fail::Usage(m)) => Outcome::fail(&m),
-        Err(Fail::Refused(m)) => Outcome {
+        Err(Fail::Refused(m, hint)) => Outcome {
             code: 3,
             ..Outcome::fail(&m)
-        },
+        }
+        .with_hint(&hint),
     };
     o.stderr = log + &o.stderr;
     o

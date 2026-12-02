@@ -98,7 +98,7 @@ def same_bytes(name, flags, query, got, doc):
 
 @pytest.mark.parametrize("name", ["FS.mzML", "FS_profile.mzML", "MS2.mzML", "POL.mzML"])
 def test_the_wasm_route_answers_the_members_and_rows_of_the_cli(work, name):
-    for (flags, query), got in zip(ASKS, answers(work, name, [q for _, q in ASKS])):
+    for (flags, query), got in zip(ASKS, answers(work, name, [q for _, q in ASKS]), strict=True):
         same_bytes(name, flags, query, got, cli("raw", "scan", str(work / name), *flags).stdout)
 
 
@@ -106,7 +106,7 @@ def test_the_wasm_route_answers_the_members_and_rows_of_the_cli(work, name):
 def test_a_polarity_is_the_same_section_in_the_wasm_and_the_cli(work, sign, pol):
     """`--polarity +|-` is the engine's `set_polarity` 1 | -1: the alternating-polarity file answers each section with the bytes of the CLI."""
     asks = ASKS[:2]
-    for (flags, query), got in zip(asks, answers(work, "POL.mzML", [q for _, q in asks], pol=pol)):
+    for (flags, query), got in zip(asks, answers(work, "POL.mzML", [q for _, q in asks], pol=pol), strict=True):
         doc = cli("raw", "scan", str(work / "POL.mzML"), *flags, "--polarity", sign).stdout
         same_bytes("POL.mzML", [*flags, "--polarity", sign], query, got, doc)
     # the two sections are different questions: the answers differ
@@ -117,13 +117,13 @@ def test_a_polarity_is_the_same_section_in_the_wasm_and_the_cli(work, sign, pol)
 @pytest.mark.parametrize("sample", ["1", "2"])
 def test_a_sample_of_a_multi_sample_file_is_the_same_in_the_wasm_and_the_cli(work, sample):
     """`--sample ID` of a two-sample .wiff (`tools/wiff_riferimento.py`: a scan sample, an MRM sample): the index of that sample answers as the CLI does."""
-    for (flags, query), got in zip(ASKS[:2], answers(work, "two.wiff", [q for _, q in ASKS[:2]], sample=sample)):
+    for (flags, query), got in zip(ASKS[:2], answers(work, "two.wiff", [q for _, q in ASKS[:2]], sample=sample), strict=True):
         doc = cli("raw", "scan", str(work / "two.wiff"), *flags, "--sample", sample).stdout
         same_bytes("two.wiff", [*flags, "--sample", sample], query, got, doc)
 
 
 def test_a_refused_question_has_the_same_error_key(work):
-    for (flags, query, key), got in zip(BAD, answers(work, "FS.mzML", [q for _, q, _ in BAD])):
+    for (flags, query, key), got in zip(BAD, answers(work, "FS.mzML", [q for _, q, _ in BAD]), strict=True):
         assert json.loads(got["e"])["error_key"] == key, got
         r = cli("raw", "scan", str(work / "FS.mzML"), *flags, runner=lambda *a: subprocess.run(a, capture_output=True, encoding="utf-8"))
         doc = json.loads(r.stdout)
