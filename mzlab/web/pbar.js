@@ -89,7 +89,7 @@
   function render(/** @type {Pannello | null} */ p) {
     const b = host(); if (!b) return;
     shown = p; said = p ? said : ""; more = false; delete b.dataset.more;
-    if (!p) { hintXic = scanOk(); b.innerHTML = h`<span class="pbhint">${T("pbar.hint")}</span>${raw(hintXic ? `<button type="button" class="bt pbxic" data-a="xic" title="${T("ctx.chrom.xic")}">${T("ctx.chrom.xic")}</button>` : "")}`; const x = b.querySelector(".pbxic"); if (x) x.onclick = () => AZIONI.run("data.xic", { view: "data", p: null }); b.setAttribute("aria-label", T("pbar.aria.none")); delete b.dataset.pair; return; }
+    if (!p) { hintXic = scanOk(); b.innerHTML = h`<span class="pbhint">${T("pbar.hint")}</span>${raw(hintXic ? `<button type="button" class="bt pbxic" data-a="xic">${T("ctx.chrom.xic")}</button>` : "")}`; const x = b.querySelector(".pbxic"); if (x) x.onclick = () => AZIONI.run("data.xic", { view: "data", p: null }); b.setAttribute("aria-label", T("pbar.aria.none")); delete b.dataset.pair; return; }
     b.innerHTML = h`<span class="pbchip" title="${T("pbar.chip.title")}"></span><span class="pbtools" id="pbtools"></span><button type="button" class="bt pbmore" hidden aria-expanded="false" aria-controls="pbtools" title="${T("pbar.more.title")}">${T("pbar.more")}</button><div class="pbscrim" hidden></div>`;
     AZIONI.bar({ view: p.type, p }, /** @type {HTMLElement} */ (b.querySelector(".pbtools")), GRP);
     paintChip(p); AZIONI.refresh({ view: p.type, p }); paint(p); rove(null);
