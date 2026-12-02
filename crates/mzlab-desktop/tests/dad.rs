@@ -97,6 +97,11 @@ fn reference_wiff(wiff: &Path) -> Mzml<Shell> {
 }
 
 fn register_wiff(st: &State, wiff: &Path) -> String {
+    register_wiff_as(st, wiff, false)
+}
+
+/// `centroid` is the attach flag: true wraps the reader in `Centroidato`.
+fn register_wiff_as(st: &State, wiff: &Path, centroid: bool) -> String {
     let n = wiff.file_name().unwrap().to_str().unwrap().to_string();
     let scan = PathBuf::from(format!("{}.scan", wiff.display()));
     let mut members = Vec::new();
@@ -104,7 +109,7 @@ fn register_wiff(st: &State, wiff: &Path) -> String {
         let (fid, _) = st.pick(p).unwrap();
         members.push(json!({"name": name, "fid": fid}));
     }
-    let nat = json!({"key": n, "c": 0, "id": 0, "centroid": false, "members": members});
+    let nat = json!({"key": n, "c": 0, "id": 0, "centroid": centroid, "members": members});
     st.rpc("lr_put", &json!({"name": n, "nat": nat}), &[])
         .unwrap();
     st.rpc("lr_index", &json!({"name": n}), &[]).unwrap();
@@ -290,6 +295,30 @@ fn a_wiff_with_a_dad_answers_as_the_core_with_the_peak_at_260_nm() {
         (Some(PEAK_NM), Some(4.0)),
         "the proposed XWC band is 260 ± 2 nm: {band}"
     );
+}
+
+#[test]
+fn a_wiff_attached_with_centroids_keeps_its_dad_map() {
+    let dir = tempfile::tempdir().unwrap();
+    if !write_pairs(dir.path()) {
+        eprintln!("SKIP: python3 cannot write the synthetic .wiff pair");
+        return;
+    }
+    let st = state(dir.path());
+    let wiff = dir.path().join("uv.wiff");
+    let plain = register_wiff_as(&st, &wiff, false);
+    let want = text(st.rpc("lr_pda_map", &json!({"name": plain}), &[]).unwrap());
+    // A second key so both attachments live side by side.
+    let copy = dir.path().join("uv2.wiff");
+    std::fs::copy(&wiff, &copy).unwrap();
+    std::fs::copy(
+        format!("{}.scan", wiff.display()),
+        format!("{}.scan", copy.display()),
+    )
+    .unwrap();
+    let cen = register_wiff_as(&st, &copy, true);
+    let got = text(st.rpc("lr_pda_map", &json!({"name": cen}), &[]).unwrap());
+    assert_eq!(got, want, "centroiding must not hide the DAD map");
 }
 
 #[test]

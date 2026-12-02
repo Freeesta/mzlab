@@ -178,3 +178,23 @@ fn reader_index_refused_in_order_with_a_tiny_budget() {
     assert!(reader_index_bytes(300_000, 48 << 20, 1) > 192 << 20);
     assert!(reader_index_bytes(100_000, 48 << 20, 1) < 192 << 20);
 }
+
+/// Every `Reader` method is forwarded by the wrapper except `scan_data`, whose default calls the wrapper's own `scan` (so it centroids).
+#[test]
+fn the_wrapper_forwards_every_reader_method() {
+    let tr = include_str!("../readers.rs");
+    let imp = include_str!("../readers_centroids.rs");
+    let start = tr.find("pub trait Reader").expect("trait");
+    let body = &tr[start..tr[start..].find("\n}\n").unwrap() + start];
+    let mut miss = Vec::new();
+    for w in body.split("fn ").skip(1) {
+        let name: String = w
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect();
+        if name != "scan_data" && !imp.contains(&format!("fn {name}(")) {
+            miss.push(name);
+        }
+    }
+    assert!(miss.is_empty(), "Centroidato does not forward: {miss:?}");
+}
