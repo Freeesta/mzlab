@@ -36,7 +36,7 @@ try:
         step("two full-scan files ticked, the MS2 tab of the DDA file active and empty", setup)
         def add_xic():
             ids = pg.evaluate("E.panels.map(q => q.id)")
-            pg.click("#np-xic"); wait_for_js(pg, "document.querySelector('#xicdlg').open")
+            open_xic(pg); wait_for_js(pg, "document.querySelector('#xicdlg').open")
             pg.fill("#xic-mz", "229.1"); pg.click("#xic-go")
             wait_for_js(pg, f"(({NEW})({ids})).some(q => q.type === 'xic' && q._a)"); ready(pg)
             x = pg.evaluate(f"ids => {{ const q = ({NEW})(ids).find(q => q.type === 'xic'); return {{ tab: q.tab, now: E.tab, sr: q._a.sr.map(s => [s.k, s.color, s.x.length]) }}; }}", ids)

@@ -1,6 +1,6 @@
 """e2e_pbar_gruppi: the kind-specific buttons live in the shared panel bar #pbar, in the labelled groups View, Analyse, Extract, Output.
 A chromatogram has all four (integration set in Analyse, XIC in Extract), a spectrum has no integration (peak picking is its Analyse, the XIC button its Extract), a SIM/MRM panel adds the area toggle to View,
-the RT x m/z map has View (fit, zoom in and out, gestures) and Output only; an action that is not available is hidden, never greyed; a group with nothing to show is not drawn; the buttons work on the selected panel."""
+the RT x m/z map has View (fit, zoom in and out, gestures), Extract (XIC) and Output; an action that is not available is hidden, never greyed; a group with nothing to show is not drawn; the buttons work on the selected panel."""
 # covers: mzlab/web/azioni-barra.js, mzlab/web/pbar.js, mzlab/web/sim-ui.js, mzlab/web/mappa.js, tests_e2e/lib_barra.py
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -55,8 +55,8 @@ try:
         step("TIC: the background switch is in Extract; its options open under the panel header, Esc returns to the bar button, aria-expanded on the bar button", ticbg)
         def xic():
             pick(pg, ".pnl.xic")
-            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "o:"], pg.evaluate(GROUPS)
-        step("XIC panel: no Extract group (it has no XIC button), never a grey gap", xic)
+            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract", "o:"], pg.evaluate(GROUPS)
+        step("XIC panel: the Extract group holds the XIC button that adds an ion, never a grey gap", xic)
         def spec():
             pick(pg, ".pnl.spec")
             g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyse", "x:Extract", "o:"], g
@@ -88,7 +88,8 @@ try:
         step("an action that is not available is hidden, and a group with nothing in it is not drawn", hidden_not_grey)
         def map2d():
             pick(pg, ".pnl.map")
-            assert pg.evaluate(GROUPS) == ["v:View", "o:"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "x:Extract", "o:"], pg.evaluate(GROUPS)
+            assert pg.evaluate(IDS + "('x')") == ["xic"], pg.evaluate(IDS + "('x')")
             assert pg.evaluate(IDS + "('v')") == ["fit", "mapzin", "mapzout", "maphelp"], pg.evaluate(IDS + "('v')")
             assert pg.evaluate(IDS + "('o')") == ["dl"]
             assert pg.evaluate("!document.querySelector('.pnl.map .mznav')"), "the header has no copy of the map navigation"

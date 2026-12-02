@@ -218,24 +218,24 @@ try:
 
         def xic_none():
             pg.evaluate("E.files[0].vis = true"); redraw()
-            pg.evaluate("setTab('full')"); pg.wait_for_selector("#np-xic", state="visible", timeout=30000)
-            pg.click("#np-xic"); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); wait_for_js(pg, "%s && %s._a && %s._a.sr.length > 0" % (X, X, X), timeout=60000)
+            pg.evaluate("setTab('full')"); pg.wait_for_selector('#pbar [data-a="xic"]', state="visible", timeout=30000)
+            open_xic(pg); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); wait_for_js(pg, "%s && %s._a && %s._a.sr.length > 0" % (X, X, X), timeout=60000)
             pg.evaluate("(() => { const q = %s; q.traces = []; q._xt = 0; ctl(q); draw(q); })()" % X); frames(pg, 10)
             pg.evaluate("document.scrollingElement.scrollTop = 0"); frames(pg, 3)
-            s = out(pg, X, "#np-xic", "xic, 1400 px")
+            s = out(pg, X, XIC_BTN, "xic, 1400 px")
             need(s["text"] == "Add an XIC" and not s["disabled"], "xic prompt: %s" % s)
             pg.click(".pnl.xic .eh-go"); wait_for_js(pg, "document.querySelector('#xicdlg[open]')", timeout=10000)
             pg.keyboard.press("Escape"); frames(pg, 3)
-        step("an XIC panel with no trace points at the «+ XIC» button, and the prompt opens its dialog", xic_none)
+        step("an XIC panel with no trace points at the XIC button of the panel bar, and the prompt opens its dialog", xic_none)
 
         def xic_off():
             # the button is not on screen (a shut or collapsed toolbar): the line says what to do in words, no arrow
             # (the click of the previous step scrolled the page to reach the prompt: back to the top, where the toolbar is on screen)
             pg.evaluate("document.scrollingElement.scrollTop = 0"); frames(pg, 3)
-            pg.evaluate("document.querySelector('#np-xic').style.display = 'none'"); frames(pg, 6)
-            s = out(pg, X, "#np-xic", "xic, button hidden", arrow=False); need(s["text"].startswith("Add an XIC with the"), s)
-            pg.evaluate("document.querySelector('#np-xic').style.display = ''"); frames(pg, 6); out(pg, X, "#np-xic", "xic, button back")
-        step("the «+ XIC» button off screen: the plain line, no arrow; back on screen: the arrow", xic_off)
+            pg.evaluate("document.querySelector('#pbar [data-a=\"xic\"]').style.display = 'none'"); frames(pg, 6)
+            s = out(pg, X, XIC_BTN, "xic, button hidden", arrow=False); need(s["text"].startswith("Add an XIC with the"), s)
+            pg.evaluate("document.querySelector('#pbar [data-a=\"xic\"]').style.display = ''"); frames(pg, 6); out(pg, X, XIC_BTN, "xic, button back")
+        step("the XIC button of the panel bar off screen: the plain line, no arrow; back on screen: the arrow", xic_off)
 
         def xic_files():
             pg.evaluate("E.files.forEach(f => f.vis = false)"); redraw()

@@ -28,7 +28,7 @@ try:
             T("touchStart", [(x, y)]); T("touchEnd", []); wait(gap); T("touchStart", [(x + dx, y)]); T("touchEnd", []); wait(600)
         pg.set_input_files("#pick", [str(EX / f"FullScan_t{t}.mzML") for t in (0, 15, 30)])      # a group of two files has a header; frames(pg, 30)
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-xic"); pg.fill("#xic-mz", "200"); pg.click("#xic-go"); ready(pg)
+        open_xic(pg); pg.fill("#xic-mz", "200"); pg.click("#xic-go"); ready(pg)
         pg.evaluate(f"openXic({XP})"); pg.fill("#xic-mz", "250"); pg.click("#xic-go"); ready(pg)      # a second trace: the legend lists them
         T("touchStart", [(4, 4)]); T("touchEnd", []); wait_for_js(pg, "!!window.TOCCO_CONTROLLI", 15000)
         # every rename dialog opened is counted: a double tap must open it once, not twice

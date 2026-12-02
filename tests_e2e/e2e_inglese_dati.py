@@ -49,7 +49,7 @@ try:
             pg.click("#refx")
         step("periodic table dialog", periodic)
         def xic():
-            pg.click("#np-xic"); pg.wait_for_selector("#xicdlg", state="visible"); assert pg.is_visible("#xicdlg")
+            open_xic(pg); pg.wait_for_selector("#xicdlg", state="visible"); assert pg.is_visible("#xicdlg")
             it = italian(pg); assert not it, it
             assert "Extract ions (XIC)" in pg.inner_text("#xicdlg")
             pg.click("#xic-no")
@@ -73,7 +73,7 @@ try:
         step("gear and method window", gear_method)
         def xic_integrate():
             pg.keyboard.press("Escape"); pg.mouse.click(5, 5)
-            pg.click("#np-xic"); pg.wait_for_selector("#xic-rows input", state="visible")
+            open_xic(pg); pg.wait_for_selector("#xic-rows input", state="visible")
             pg.fill("#xic-rows input >> nth=0", "250"); pg.click("#xic-go"); ready(pg); frames(pg, 3)
             it = italian(pg); assert not it, it
             n = pg.locator(".pnl").count(); last = pg.locator(".pnl").nth(n - 1)

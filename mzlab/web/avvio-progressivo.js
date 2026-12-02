@@ -107,7 +107,7 @@ const AVVIO = (function () {
     }
   }
 
-  const BOTTONI_RIGA = ["np-chrom", "np-spec", "np-map", "np-xic", "np-mrm"];
+  const BOTTONI_RIGA = ["np-chrom", "np-spec", "np-map", "np-mrm"];
 
   function chiaveRiga() {
     return typeof window.NOMI !== "undefined" ? window.NOMI.KEY("session.row") : "mzlab.session.row";
