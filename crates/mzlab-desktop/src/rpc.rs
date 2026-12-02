@@ -371,14 +371,14 @@ impl State {
     }
 
     /// One operation of the page's engine. `p` holds the parameters (a file of the page is its number `fid`), `body` the bytes of a POST.
-    pub fn rpc(&self, op: &str, p: &Value, body: &[u8]) -> Result<Answer> {
-        let _ = body;
+    pub fn rpc(&self, op: &str, p: &Value, _body: &[u8]) -> Result<Answer> {
         if op == "lr_index" {
             return self.lr_index(p["name"].as_str().unwrap_or(""));                 // the build takes its time: it does not hold the engine
         }
         if op == "lr_clear" {
             self.warm_forget(None);                                                         // the indexes built ahead go with the session
         }
+        if let Some(r) = self.off_engine(op, p) { return r; }                        // `lr_put`, `lr_valida`, native `msngrafo`: long file work, no engine held
         match op {
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine

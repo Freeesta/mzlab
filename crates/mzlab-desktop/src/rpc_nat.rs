@@ -114,6 +114,7 @@ impl State {
         let mut out = CountWrite {
             inner: std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| io_error(&e))?),
             progress: progress.clone(),
+            stop: None,
         };
         // an error from here on removes the half-written file
         let guard = crate::temp_mzml::TempMzml::new(&tmp);

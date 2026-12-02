@@ -145,6 +145,11 @@ impl IdxBuilder {
         g.entry(name.to_string()).or_default().clone()
     }
 
+    /// The stop flag of `name` (set by `cancel`), for work that is not an index build.
+    pub(crate) fn stop_flag(&self, name: &str) -> Arc<AtomicBool> {
+        self.stop_of(name)
+    }
+
     /// «Cancel» of the loading of `name`: its builds (the index and the one as centroids) stop now and the ones asked later fail, until `resume`.
     pub fn cancel(&self, name: &str) {
         for n in [name.to_string(), format!("{name}.cen")] {

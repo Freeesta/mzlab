@@ -85,25 +85,6 @@ impl State {
                 }
                 text(Value::Array(rows).to_string())
             }
-            "lr_put" => {
-                let name = clean(s("name"))?;
-                self.indexer()?.resume(name);                                   // a file cancelled before builds afresh
-                if p["nat"].is_object() {
-                    return self.put_native(eng, name, &p["nat"]);
-                }
-                let pk = self.picked(u("fid"))?;
-                let path = if self.is_temp(&pk.path) {
-                    let dest = self.store.lock().unwrap_or_else(|e| e.into_inner()).own_dir()?.join(name);
-                    std::fs::copy(&pk.path, &dest).map_err(|e| io_error(&e))?;
-                    dest
-                } else {
-                    pk.path
-                };
-                Self::drop_slot(eng, name);
-                self.indexer()?.remove(name);
-                let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put(name, path)?;
-                text(json!({ "size": e.size, "id": self.pick_path(&e.path) }).to_string())
-            }
             "lr_entry" => {
                 let name = s("name");
                 let slot = self.open_lr(eng, name)?;
@@ -185,7 +166,6 @@ impl State {
                 self.forget_lr(name)?;
                 text("{}")
             }
-            "lr_valida" => self.validate_mzml(s("name")),
             "lr_isotope_fine" => text(mzlab_core::isofine::isotope_fine_route(s("query"))?),
             "lr_composition" => text(mzlab_core::comproute::composition_route(&q()).unwrap_or_default()),
             "lr_stat" => match mzlab_core::statroute::stat_route(s("path"), s("body")) {
@@ -229,7 +209,7 @@ impl State {
     }
 
     /// «Validate mzML»: the report of `mzlab-cli file validate --json` for a registered mzML (the page's `valida` module gives the same bytes).
-    fn validate_mzml(&self, name: &str) -> Result<Answer> {
+    pub(crate) fn validate_mzml(&self, name: &str) -> Result<Answer> {
         let entry = self.store.lock().unwrap_or_else(|e| e.into_inner()).get(name).filter(|e| e.nat.is_none());
         let entry = entry.ok_or_else(|| Error::new("err.file.unknown").with("detail", name))?;
         let file = std::fs::File::open(&entry.path).map_err(|e| Error::new("err.file.unknown").with("detail", e.to_string()))?;
@@ -348,6 +328,37 @@ fn native_entry(entry: &str, size: u64) -> String {
 }
 
 impl State {
+    /// The ops of long file work that must not hold the engine (`None`: not one of them).
+    pub(crate) fn off_engine(&self, op: &str, p: &Value) -> Option<Result<Answer>> {
+        match op {
+            "lr_put" => Some(self.lr_put(p)),
+            "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
+            "msngrafo" if self.msn_native(p) => Some(self.msn_native_run(p)),
+            _ => None,
+        }
+    }
+
+    /// `lr_put {name, fid | nat}`: registers the file. The copy of a temporary mzML (it can be GBs) runs before the engine is taken; the engine only drops the old slot.
+    fn lr_put(&self, p: &Value) -> Result<Answer> {
+        let name = clean(p["name"].as_str().unwrap_or(""))?;
+        self.indexer()?.resume(name);                                       // a file cancelled before builds afresh
+        if p["nat"].is_object() {
+            return self.put_native(&mut self.eng.lock().unwrap_or_else(|e| e.into_inner()), name, &p["nat"]);
+        }
+        let pk = self.picked(p["fid"].as_u64().unwrap_or(0) as u32)?;
+        let path = if self.is_temp(&pk.path) {
+            let dest = self.store.lock().unwrap_or_else(|e| e.into_inner()).own_dir()?.join(name);
+            std::fs::copy(&pk.path, &dest).map_err(|e| io_error(&e))?;
+            dest
+        } else {
+            pk.path
+        };
+        Self::drop_slot(&mut self.eng.lock().unwrap_or_else(|e| e.into_inner()), name);
+        self.indexer()?.remove(name);
+        let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put(name, path)?;
+        text(json!({ "size": e.size, "id": self.pick_path(&e.path) }).to_string())
+    }
+
     /// `lr_put` of a sample of a maker's file: `nat` = `{key, c, id, centroid, members: [{name, fid}]}`; the members stay where they are on the disk.
     fn put_native(&self, eng: &mut Eng, name: &str, nat: &Value) -> Result<Answer> {
         let mut members = Vec::new();

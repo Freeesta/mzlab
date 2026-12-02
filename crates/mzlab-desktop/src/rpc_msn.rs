@@ -35,12 +35,32 @@ impl State {
         let slot = p["slot"].as_u64().unwrap_or(0) as u32;
         let name = s("name");
         if eng.nat.is_native(slot) {
-            let (key, mut mzml) = self.derived_mzml(name)?;
+            let (key, mut mzml) = self.derived_mzml(name, None)?;
             return self.msn_run(p, &key, &mut mzml);
         }
         let (mut mzml, _) =
             self.src_slot(&mut eng.nat, slot, p["fid"].as_u64().unwrap_or(0) as u32)?;
         self.msn_run(p, name, &mut mzml)
+    }
+
+    /// True when the sample of `msngrafo` is a maker's file (the engine is held only for this lookup).
+    pub(crate) fn msn_native(&self, p: &Value) -> bool {
+        let slot = p["slot"].as_u64().unwrap_or(0) as u32;
+        self.eng
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .nat
+            .is_native(slot)
+    }
+
+    /// `msngrafo` of a native sample without the engine: the conversion and the index (`derived_mzml`) can take minutes.
+    /// `pid` (optional) names a `rawprogress` entry; «Cancel» of the sample (`lr_cancel`) stops it.
+    pub(crate) fn msn_native_run(&self, p: &Value) -> Result<Answer> {
+        let (key, mut mzml) = self.derived_mzml(
+            p["name"].as_str().unwrap_or(""),
+            p["pid"].as_u64().map(|v| v as u32),
+        )?;
+        self.msn_run(p, &key, &mut mzml)
     }
 
     /// The graph, export, library entry or search of `msngrafo` over the index `idx_name` and the mzML `mzml`; the graph carries the name the page gave.
@@ -73,7 +93,7 @@ impl State {
 
     /// The mzML made from the native sample `name` and the name of its index: written once to the temporary folder and indexed, kept for the next request while the
     /// sample (its members' sizes and times, the scan reading) is the same.
-    fn derived_mzml(&self, name: &str) -> Result<(String, MapAt)> {
+    fn derived_mzml(&self, name: &str, pid: Option<u32>) -> Result<(String, MapAt)> {
         let nat = self.nat_of(name)?;
         let mut sig = format!("{}|{}", nat.c, nat.centroid);
         for (n, path) in &nat.members {
@@ -104,11 +124,31 @@ impl State {
             std::fs::metadata(&tmp).is_ok_and(|m| m.len() > 0) && indexer.size(&key).is_some();
         if !ready {
             let mut l = natives::open(&nat.members, nat.centroid)?;
-            let mut out =
-                std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| io_error(&e))?);
+            let progress = Arc::new(Progress::default());
+            if let Some(pid) = pid {
+                self.lock_inner().progress.insert(pid, progress.clone());
+            }
+            let stop = indexer.stop_flag(name);
+            let mut out = CountWrite {
+                inner: std::io::BufWriter::new(
+                    std::fs::File::create(&tmp).map_err(|e| io_error(&e))?,
+                ),
+                progress: progress.clone(),
+                stop: Some(stop),
+            };
             // an error before the index is built removes the half-written file
             let guard = crate::temp_mzml::TempMzml::new(&tmp);
-            readers_mzml::write_with(&mut *l, nat.c, &mut out, &mut |_, _| {}, Default::default())?;
+            let pr = progress.clone();
+            let mut tell = move |done: usize, total: usize| {
+                pr.scans.store(done as u64, Ordering::Relaxed);
+                pr.scans_total.store(total as u64, Ordering::Relaxed);
+            };
+            let r =
+                readers_mzml::write_with(&mut *l, nat.c, &mut out, &mut tell, Default::default());
+            if let Some(pid) = pid {
+                self.lock_inner().progress.remove(&pid);
+            }
+            r?;
             std::io::Write::flush(&mut out).map_err(|e| io_error(&e))?;
             drop(out);
             indexer.build(&tmp, &key, None)?;
@@ -160,6 +200,7 @@ impl State {
         let mut out = CountWrite {
             inner: std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| io_error(&e))?),
             progress: progress.clone(),
+            stop: None,
         };
         let pr = progress.clone();
         let mut tell = move |done: usize, total: usize| {
