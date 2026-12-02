@@ -75,7 +75,8 @@ pub(crate) fn finish(args: &[String], command: &str, mut o: Outcome) -> Outcome 
     if o.code != 0
         && json
         && !verdict
-        && !String::from_utf8_lossy(&o.stdout).contains("\"schema\":\"error/1\"")
+        // the document itself is an `error/1`: an `error/1` nested in a report (a failed file entry) does not count
+        && !o.stdout.trim_ascii_start().starts_with(b"{\"schema\":\"error/1\"")
     {
         let (message, hint) = message_of(&o.stderr);
         let mut f = failure_of(&mut o, &message);

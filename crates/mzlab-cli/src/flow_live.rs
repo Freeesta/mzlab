@@ -10,6 +10,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime};
 
+use crate::flow::{executable, FileRunner};
+use crate::flow_pace::{cancelled, Gate, Report, Watch};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::sched::{Command, Done, JobId, Landed, Sched, State};
 use mzlab_core::flow::{
@@ -18,9 +20,6 @@ use mzlab_core::flow::{
 };
 use mzlab_core::json::Value;
 use mzlab_core::step::{DataType, Step};
-
-use crate::flow::{executable, FileRunner};
-use crate::flow_pace::{cancelled, Gate, Report, Watch};
 
 /// The least time between two progress events of one job.
 const BEAT: Duration = Duration::from_millis(250);
@@ -197,8 +196,9 @@ impl LiveRun {
         dir: &Path,
         (workers, claim): (usize, &dyn Fn(&JobId) -> bool),
     ) -> Result<LiveRun> {
-        runner.name_columns(&plan).budget.run_with(workers);
         let sched = Sched::new(&plan, &registry, env!("CARGO_PKG_VERSION"), &[]);
+        let workers = workers.min(sched.jobs().len().max(1) * usize::from(workers > 0)); // not more threads than jobs
+        runner.name_columns(&plan).budget.run_with(workers);
         let ctx = Ctx::new(&plan, &registry, &sched).ok();
         let core = Arc::new(Mutex::new(Core::new(sched, ctx)));
         let link = Arc::new(Link {

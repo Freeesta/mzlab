@@ -9,7 +9,12 @@ fn answer(o: &mzlab_cli::Outcome) -> u8 {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    // read as raw OS strings, after the hook is set below: a non-UTF-8 argument is an answer (exit 2), never a panic of `env::args`
+    let raw: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let args: Vec<String> = raw
+        .iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
     let for_panic = args.clone();
     std::panic::set_hook(Box::new(move |info| {
         let said = info
@@ -31,6 +36,9 @@ fn main() -> ExitCode {
     // debug builds only: lets the process test of the hook panic on purpose
     if cfg!(debug_assertions) && std::env::var_os("MZLAB_TEST_PANIC").is_some() {
         panic!("panic on purpose");
+    }
+    if let Some(i) = raw.iter().position(|a| a.to_str().is_none()) {
+        return ExitCode::from(answer(&mzlab_cli::error_text::not_utf8_outcome(&args, i)));
     }
     let mut o = mzlab_cli::execute(&args);
     // the hint of a loop of calls: stderr only, never stdout or the exit code
