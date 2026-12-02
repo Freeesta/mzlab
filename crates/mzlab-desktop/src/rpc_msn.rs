@@ -265,14 +265,21 @@ impl State {
 
 /// The lock of the conversion of `key`: callers of one native sample take turns (a map that only grows, one small entry per sample read).
 fn building(key: &str) -> Arc<std::sync::Mutex<()>> {
-    static MAP: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, Arc<std::sync::Mutex<()>>>>> = std::sync::OnceLock::new();
-    let mut g = MAP.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+    static MAP: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, Arc<std::sync::Mutex<()>>>>,
+    > = std::sync::OnceLock::new();
+    let mut g = MAP
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     g.entry(key.to_string()).or_default().clone()
 }
 
 /// «Cancel» was pressed for the sample `name` while its conversion ran.
 fn stop_set(indexer: &crate::idxbuild::IdxBuilder, name: &str) -> bool {
-    indexer.stop_flag(&format!("{name}.msn")).load(Ordering::Relaxed)
+    indexer
+        .stop_flag(&format!("{name}.msn"))
+        .load(Ordering::Relaxed)
 }
 
 /// `regole=1` with a `smiles`: the expectations of the structure rules go into the query as `attese` (the `.wasm` `msnregole`); a SMILES that does not parse is left to the graph.

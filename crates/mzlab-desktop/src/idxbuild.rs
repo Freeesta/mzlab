@@ -152,7 +152,11 @@ impl IdxBuilder {
 
     /// «Cancel» of the loading of `name`: its builds (the index and the one as centroids) stop now and the ones asked later fail, until `resume`.
     pub fn cancel(&self, name: &str) {
-        for n in [name.to_string(), format!("{name}.cen"), format!("{name}.msn")] {
+        for n in [
+            name.to_string(),
+            format!("{name}.cen"),
+            format!("{name}.msn"),
+        ] {
             self.stop_of(&n).store(true, Ordering::Relaxed);
         }
     }

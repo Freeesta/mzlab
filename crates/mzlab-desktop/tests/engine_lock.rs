@@ -122,9 +122,11 @@ fn native_sample(st: &State, dir: &std::path::Path, name: &str) {
         .map(|n| json!({"name": format!("x.D/AcqData/{n}"), "fid": st.pick(d.join(n)).unwrap().0}))
         .collect();
     let nat = json!({"key": "k", "c": 0, "id": 0, "centroid": false, "members": members});
-    st.rpc("lr_put", &json!({"name": name, "nat": nat}), &[]).unwrap();
+    st.rpc("lr_put", &json!({"name": name, "nat": nat}), &[])
+        .unwrap();
     st.rpc("lr_index", &json!({"name": name}), &[]).unwrap();
-    st.rpc("idxopen", &json!({"slot": 0, "name": name}), &[]).unwrap();
+    st.rpc("idxopen", &json!({"slot": 0, "name": name}), &[])
+        .unwrap();
 }
 
 /// The temporary mzML files of the samples of this test process: the next call converts again.
@@ -165,7 +167,13 @@ fn msngrafo_of_a_native_sample_converts_once_cancels_and_recovers() {
     st.set_data_folder(dir.path().join("app"));
     st.set_index_folder(dir.path().join("idx")).unwrap();
     native_sample(&st, dir.path(), "x");
-    let ask = |st: &State| answer(st.rpc("msngrafo", &json!({"slot": 0, "name": "x", "fid": 0, "query": "", "pid": 5}), &[]));
+    let ask = |st: &State| {
+        answer(st.rpc(
+            "msngrafo",
+            &json!({"slot": 0, "name": "x", "fid": 0, "query": "", "pid": 5}),
+            &[],
+        ))
+    };
 
     // the race is narrow: many rounds, each from a sample with no mzML yet
     let mut first = Err(String::new());
@@ -174,16 +182,27 @@ fn msngrafo_of_a_native_sample_converts_once_cancels_and_recovers() {
         st.rpc("lr_clear", &json!({}), &[]).unwrap();
         native_sample(&st, dir.path(), "x");
         let (a, b) = (st.clone(), st.clone());
-        let (ta, tb) = (std::thread::spawn(move || ask(&a)), std::thread::spawn(move || ask(&b)));
+        let (ta, tb) = (
+            std::thread::spawn(move || ask(&a)),
+            std::thread::spawn(move || ask(&b)),
+        );
         let (ra, rb) = (ta.join().unwrap(), tb.join().unwrap());
         assert!(ra.is_ok() && rb.is_ok(), "round {round}: {ra:?} / {rb:?}");
-        assert_eq!(unhash(ra.clone()), unhash(rb), "round {round}: two concurrent calls differ");
+        assert_eq!(
+            unhash(ra.clone()),
+            unhash(rb),
+            "round {round}: two concurrent calls differ"
+        );
         first = ra;
     }
 
     // a Cancel before the call (nothing is running) does not poison it
     st.rpc("lr_cancel", &json!({"names": ["x"]}), &[]).unwrap();
-    assert_eq!(unhash(ask(&st)), unhash(first.clone()), "a stale Cancel stopped the next call");
+    assert_eq!(
+        unhash(ask(&st)),
+        unhash(first.clone()),
+        "a stale Cancel stopped the next call"
+    );
 
     // a Cancel during the conversion: the stop flag fails the write, with the key of a cancelled load
     remove_temps();
@@ -200,7 +219,14 @@ fn msngrafo_of_a_native_sample_converts_once_cancels_and_recovers() {
     };
     let during = ask(&st);
     stopper.join().unwrap();
-    assert!(during.is_ok() || during == Err("err.load.cancelled".into()), "{during:?}");
+    assert!(
+        during.is_ok() || during == Err("err.load.cancelled".into()),
+        "{during:?}"
+    );
     let after = ask(&st);
-    assert_eq!(unhash(after), unhash(first), "a cancelled call poisoned the next one");
+    assert_eq!(
+        unhash(after),
+        unhash(first),
+        "a cancelled call poisoned the next one"
+    );
 }
