@@ -2,6 +2,7 @@
   "err.mzrun.commit": "Run-log engine error. The prov/1 of the run has no 40-character commit in its agent (program built outside git without MZLAB_COMMIT); no parameter.",
   "err.mzrun.roleNone": "CLI flow record error. {file} = a file name in the roles file with no sha256, {inputs} = the file names of the run, comma separated.",
   "err.mzrun.roleSeveral": "CLI flow record error. Same as err.mzrun.roleNone, but several inputs of the run with different content have that file name.",
+  "err.mzrun.roleMissing": "Run-log engine error. {alias} = alias of a scan input of the plan whose sha256 matches no role, {ids} = the file names in the roles file, comma separated.",
   "err.mzrun.build": "Run-log engine error. {what} = part of the plan or of the files that is missing or invalid, {detail} = its name (English text from the engine).",
   "err.module.reply": "Site error: a reader module (wasm-lettori) answers with bytes the engine cannot decode; it is not the fault of the file type. {detail} = part of the reply (index, scan, protocol, module, samples, open).",
   "error.sdf.ion": "Error of the MOL/SDF export of the drawing; {ion} = name of the adduct asked for, not present in the table.",
