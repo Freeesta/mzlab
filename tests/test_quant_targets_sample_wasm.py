@@ -3,19 +3,15 @@
 (`members[].name`, the label rule `mzlab_core::readers::label`), also for two samples of one name (the tie-break `NAME (FILE #ID)`). Synthetic files of `tools/wiff_grande.py`.
 Skipped only on a machine without cargo, wasm-bindgen, node or python3; in CI (GITHUB_ACTIONS) those are required and a missing one fails the run, never skips it."""
 import json
-import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run, wasm_module
+from cargo_util import build, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node", "python3"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen, node or python3 not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg("python3")
 
 PARAMS = {"da": 0.5, "min_sn": 3, "min_points": 5, "min_shape": 0.5, "min_half": 0, "max_fwhm": 0, "max_asym": 0, "offset": "0", "blank_pattern": "", "ms_level": 1, "smooth_half": 0, "valley": 10}
 NODE = """const [dir, params, names, targets, ...paths] = process.argv.slice(1);
@@ -25,10 +21,6 @@ const read = (k, off, len) => { const b = new Uint8Array(len); fs.readSync(fds[k
 try { const r = w.flow_quant_targets(read, sizes, names, fs.readFileSync(targets), params); process.stdout.write(JSON.stringify({ csv: r.csv(), log: r.log() })); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 TARGETS = "id,mz,rt_min,rt_max\nT1,229.1,0.2,1.0\nAway,555.5,0.2,1.0\n"
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen, node and python3 must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

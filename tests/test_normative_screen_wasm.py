@@ -3,15 +3,14 @@
 The native run and its inputs come from the Rust test `both_paths_run_in_one_plan_for_the_wasm_parity`. Skipped without cargo, the wasm32 target, wasm-bindgen or node."""
 import json
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, wasm_module
+from cargo_util import build, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """
 const fs = require('fs');

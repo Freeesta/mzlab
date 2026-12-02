@@ -3,29 +3,20 @@ TP_Mine/js/36_feature_qc.js makes) gives the same bytes as the native example `s
 tools/feat_mirato.py aligned by the native example `native`. An id the table does not have is exit 5. Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import json
-import os
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, cli_argv, example, run, wasm_module
+from cargo_util import CI, build, cli, cli_argv, example, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, table, samples, id, output] = process.argv.slice(2);
 const { table_slots } = require(dir + '/mzlab_feat_slots_wasm.js'), fs = require('fs');
 const bytes = fs.readFileSync(table);
 let out; try { out = { s: table_slots((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 def samples_json(idx):

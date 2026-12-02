@@ -10,13 +10,11 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, wasm_module
+from cargo_util import CI, build, cli, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 SHIFT = 0.3
 # (m/z, apex RT, amplitude, negative scans): the unit-resolution series holds the three first in positive scans; the switching series holds them in the negative scans
 # and the same first m/z at another RT in the positive scans, which a table detected in the negative polarity must not draw
@@ -26,10 +24,6 @@ POSITIVE_TWIN = (241.0, 6.0, 1.0e6)
 
 def run(*a, env=None):
     return subprocess.run(a, cwd=ROOT, check=True, capture_output=True, encoding="utf-8", env=env).stdout
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 def write_series(folder: Path, switching: bool, seed: int) -> list[str]:

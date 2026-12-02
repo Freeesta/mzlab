@@ -2,15 +2,14 @@
 (tests/dati/sdf_disegno.json, read by crates/mzlab-desktop/tests/labels.rs too), the .mol the same way, and a bad ion as a keyed JSON error.
 Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli_argv
+from cargo_util import build, cli_argv, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 FX = json.loads((ROOT / "tests" / "dati" / "sdf_disegno.json").read_text(encoding="utf-8"))
 
 

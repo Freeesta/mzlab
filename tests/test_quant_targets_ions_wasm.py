@@ -4,21 +4,16 @@ files of `tools/lr_synthetic.py`: with the method values given (`scan_type`, `fi
 step defaults (no ion column at all, in `quantions` and in the smaller `quanttargets`, which refuses `ions` on). Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one
 fails the run, never skips it. Run by the `rest` shards of test.yml."""
 import json
-import os
-import shutil
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run, wasm_module
+from cargo_util import CI, build, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NAMES = ["LR_bench-noise-s1.mzML", "LR_bench-blank-s1.mzML", "LR_bench-s1.mzML"]
 BLANK = "LR_bench-blank*"
@@ -37,7 +32,6 @@ catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 
 @pytest.fixture(scope="module")
 def work(tmp_path_factory):
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
     if CI:
         import numpy  # noqa: F401  (required in CI: a missing numpy fails, never skips)
     else:

@@ -26,12 +26,98 @@ fn peak_rss_mb() -> f64 {
         .map_or(0.0, |kb| kb / 1024.0)
 }
 
+fn sparse_index(scans: usize, comps: usize) -> Vec<u8> {
+    use mzlab_core::mzidx::build_mzml_to_vec;
+    use mzlab_core::mzml::Spectrum;
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+    use mzlab_core::upload::prepare;
+    let mut r = 42u64;
+    let mut next = move || {
+        r = r
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (r >> 11) as f64 / (1u64 << 53) as f64
+    };
+    // (centre scan, height, m/z) per compound, then the compounds of each scan
+    let pool: Vec<(f64, f64, f64)> = (0..comps)
+        .map(|i| {
+            (
+                20.0 + (scans as f64 - 40.0) * next(),
+                5e4 + 1e6 * next(),
+                100.0 + i as f64 * 0.03,
+            )
+        })
+        .collect();
+    let mut by_scan = vec![Vec::new(); scans];
+    for (k, &(c, ..)) in pool.iter().enumerate() {
+        let from = (c as usize).saturating_sub(15);
+        for ks in by_scan.iter_mut().take(c as usize + 16).skip(from) {
+            ks.push(k);
+        }
+    }
+    let mut w = MzmlWriter::new(
+        Vec::new(),
+        &Header {
+            run: "dense".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    w.open_spectra(scans).unwrap();
+    for (i, ks) in by_scan.iter().enumerate() {
+        let mut peaks: Vec<(f64, f32)> = ks
+            .iter()
+            .filter_map(|&k| {
+                let (c, h, m) = pool[k];
+                let v = h
+                    * (-0.5 * ((i as f64 - c) / 4.0).powi(2)).exp()
+                    * (1.0 + 0.05 * (next() - 0.5));
+                (v > 2e3).then_some((m, v as f32))
+            })
+            .collect();
+        peaks.extend((0..60).map(|_| {
+            (
+                100.0 + comps as f64 * 0.03 * next(),
+                (1e3 + 4e3 * next()) as f32,
+            )
+        }));
+        peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
+        w.spectrum(&Spectrum {
+            index: i,
+            id: format!("scan={}", i + 1),
+            level: 1,
+            rt: 0.5 + 0.01 * i as f64,
+            polarity: 1,
+            profile: false,
+            filter: "+ c ESI Full ms".into(),
+            precursor: None,
+            mz: peaks.iter().map(|p| p.0).collect(),
+            intensity: peaks.iter().map(|p| p.1).collect(),
+            wide: None,
+        })
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    let mzml = w.finish().unwrap();
+    let mut src = mzml.clone();
+    let p = prepare(&mut src, mzml.len() as u64, "dense.mzML").unwrap();
+    drop(src);
+    build_mzml_to_vec(&p.table, &mzml, 64 << 20).unwrap().0
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     match a.first().map(String::as_str) {
         Some("gen") => {
             let (scans, ions) = (a[1].parse().unwrap(), a[2].parse().unwrap());
             let bytes = synth::index_bytes(scans, ions);
+            std::fs::write(&a[3], &bytes).unwrap();
+            println!("{} MB", bytes.len() / (1 << 20));
+        }
+        Some("gensparse") => {
+            // `<scans> <compounds> <out.mzidx>`: one Gaussian peak per compound (about 30 scans wide) over a few noise points, as a real run is: sparse
+            let (scans, comps): (usize, usize) = (a[1].parse().unwrap(), a[2].parse().unwrap());
+            let bytes = sparse_index(scans, comps);
             std::fs::write(&a[3], &bytes).unwrap();
             println!("{} MB", bytes.len() / (1 << 20));
         }
@@ -96,6 +182,6 @@ fn main() {
                 bands.len()
             );
         }
-        _ => eprintln!("gen | run | trace"),
+        _ => eprintln!("gen | gensparse | run | trace"),
     }
 }

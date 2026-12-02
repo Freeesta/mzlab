@@ -3,15 +3,13 @@ with `error.memoryBudget` (phase `read`) and the expected estimate where the fix
 route and `flow run` do (their tests read the same fixture). The example `read_estimate --fixture` writes the mzML. Skipped without cargo, the wasm32
 target, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-from cargo_util import example, wasm_module
+from cargo_util import example, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = r"""
 const fs = require("fs");

@@ -2,25 +2,17 @@
 crates/mzlab-cli/tests/data/kinetics (two conditions of known rate sharing one t0, invented injection factors; the golden file is written by
 `flow_kinetics_tests.rs`), with and without the UV input and under several parameters. Skipped without cargo, wasm-bindgen or node."""
 import json
-import os
 import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "kinetics"
 GOLDEN_PARAMS = {"ids": "parent;ghost"}   # the plan of flow_kinetics_tests.rs
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 @pytest.fixture(scope="module")

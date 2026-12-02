@@ -8,15 +8,14 @@ and the app, also as KET and CDXML (tests/dati/draw_d1.json, 30 specs; tests/dat
 wasm-bindgen or node."""
 import json
 import zlib
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, cli_argv
+from cargo_util import build, cli, cli_argv, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def run(*a):

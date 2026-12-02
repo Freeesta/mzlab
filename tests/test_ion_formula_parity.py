@@ -2,22 +2,14 @@
 and the engine .wasm `ion_pattern` / `formula_mz` (the site, run by node) answer the same bytes, and an unreadable formula gives the same error key on both. Before the fix `Zn` was read as `ZN`
 (an element outside the 14 of the small mass table) and the page had no pattern. Fails, never skips, in CI when a tool is missing; skipped only on a machine without cargo, wasm-bindgen or node."""
 import json
-import os
-import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import CommandError, cli, run, wasm_module
+from cargo_util import CommandError, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 FORMULAS = ["Zn(HCOO)(CH3CN)2", "zn(hcoo)(ch3cn)2", "C9H8O4", "Mg(HCOO)2", "Fe(C5H5)2", "CuSO4", "CoCl2", "NiCl2", "Ca(HCOO)2", "CdCl2", "HgCl2", "CH3OH", "CO", "HCN", "NO"]
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

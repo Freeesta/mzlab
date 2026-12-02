@@ -5,33 +5,24 @@ for 237.1 gives the name warning with no method. A file with no method and a bro
 Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import html
 import json
-import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run, wasm_module
+from cargo_util import CI, build, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, sample, methodPath, itemsPath] = process.argv.slice(2);
 const { file_method } = require(dir + '/mzlab_filemethod_wasm.js'), { attach_view } = require(dir + '/view/mzlab_methodview_wasm.js'), fs = require('fs');
 const text = p => p === '-' ? '' : fs.readFileSync(p, 'utf8');
 let out; try { out = { s: attach_view(file_method(Number(sample), text(methodPath), text(itemsPath)), text(methodPath)) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

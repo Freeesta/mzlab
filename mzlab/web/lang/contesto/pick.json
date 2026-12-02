@@ -6,5 +6,7 @@
   "pick.sel": "Live count in the dialog bar, shown as a fraction: {n} = samples ticked, {total} = all samples listed.",
   "pick.sel.aria": "Same count, read by screen readers: {n} = samples ticked, {total} = all samples listed.",
   "pick.failed": "Note when the chooser fails before it can ask: {reason} = the error text. Every sample of the files is opened then.",
-  "pick.rangeFailed": "Note when the byte ranges of the chosen samples cannot be planned: {name} = the .wiff, {reason} = the error text. The whole pair is copied then, as without a choice."
+  "pick.rangeFailed": "Note when the byte ranges of the chosen samples cannot be planned: {name} = the .wiff, {reason} = the error text. The whole pair is copied then, as without a choice.",
+  "note.wiff.centroided": "Note after opening a SCIEX .wiff with the Centroid box ticked: {name} = the sample name, {scans} = its scan count.",
+  "note.wiff.profileKept": "Note after opening a SCIEX .wiff with the Centroid box left off, so the choice is on record: {name} = the sample name, {scans} = its scan count."
 }

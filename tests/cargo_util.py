@@ -9,6 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from ci_prebuilt import WASM, canon, directory, manifest, outputs  # noqa: E402
@@ -16,6 +18,26 @@ from flock_util import lock_exclusive  # noqa: E402
 
 _manifest: dict[str, str] | None = None
 _native: set[str] = set()   # native files installed by this process (a .wasm is installed again: other builds of the same crate write the same path)
+
+
+CI = bool(os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"))
+
+
+def tools_missing(*extra):
+    """The tools of a wasm leg (cargo, wasm-bindgen, node, plus EXTRA) that are not on PATH."""
+    return [x for x in ("cargo", "wasm-bindgen", "node", *extra) if not shutil.which(x)]
+
+
+def wasm_leg(*extra):
+    """`(mark, canary)` of a test file whose wasm leg needs cargo, wasm-bindgen and node (plus EXTRA). The mark skips only a machine without the tools and never in CI, where a missing tool
+    must fail; the canary is the test that says so in CI (bind it to a `test_*` name of the module). Use: `pytestmark, test_the_tools_are_there_in_ci = wasm_leg()`. A failed cargo or wasm-bindgen
+    run is never turned into a skip: `run` raises."""
+    missing = tools_missing(*extra)
+    mark = pytest.mark.skipif(bool(missing) and not CI, reason=f"{', '.join(missing)} not available")
+
+    def canary():
+        assert not missing or not CI, f"{', '.join(missing)} must be installed in CI: the wasm leg of this file would not run"
+    return mark, canary
 
 
 class CommandError(subprocess.CalledProcessError):

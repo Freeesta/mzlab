@@ -2,17 +2,16 @@
 (`mem_idx` example, no real data), with `node --wasm-max-mem-pages` imitating a browser that grants an instance less than the build ceiling.
 The rule: the engine refuses cleanly BEFORE the memory runs out (`error.memoryBudget`), never a trap (`unreachable`), whatever the grant."""
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build
+from cargo_util import build, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-needs = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+needs, test_the_tools_are_there_in_ci = wasm_leg()
 MB = 16  # wasm pages per MB
 
 

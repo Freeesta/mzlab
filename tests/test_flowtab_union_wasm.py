@@ -2,27 +2,19 @@
 `mzlab-cli flow run` on the two synthetic tables committed under crates/mzlab-feat/tests/data/union (the golden of the engine test), for the defaults and two sets of parameters, and the same error key.
 Skipped without cargo, wasm-bindgen or node."""
 import json
-import os
 import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates" / "mzlab-feat" / "tests" / "data" / "union"
 TABLES = ["a.mzfeat", "b.mzfeat"]
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 # the names of the series are in the union/1 document: the file names the native run reads (`<id>.mzfeat`, or `view-<16 hex>.mzfeat` of a table.filter view) are what the page sends
 NAMES = [["a.mzfeat", "b.mzfeat"], ["view-0123456789abcdef.mzfeat", "al-2.mzfeat"]]
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

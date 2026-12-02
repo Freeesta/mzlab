@@ -3,16 +3,15 @@
 pairs). A variant in another sample is still said by its method (`mistopi`: sample 2 code 6). Synthetic pairs (Writer of tools/wiff_riferimento.py) only.
 Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import run, wasm_module
+from cargo_util import run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 sys.path.insert(0, str(ROOT / "tools"))
 from wiff_riferimento import Writer, header, ion_spray
 

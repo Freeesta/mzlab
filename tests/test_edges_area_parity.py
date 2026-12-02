@@ -4,22 +4,13 @@ asks) give the same bytes on a Gaussian of height 1000 on an offset of +50 and o
 wasm-bindgen or node on a machine; in CI it fails."""
 import json
 import math
-import os
-import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run
+from cargo_util import build, cli, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-needs_tools = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
+needs_tools, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 @pytest.fixture(scope="module")

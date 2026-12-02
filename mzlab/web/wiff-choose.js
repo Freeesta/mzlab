@@ -67,7 +67,7 @@ function wcPrefetch(/** @type {any} */ rb, /** @type {(b: Box, state: string | n
   };
 }
 
-/** the dialog: resolves with `Map(key -> ids)` or null (closed) */
+/** the dialog: resolves with `{ picks: Map(key -> ids), centroid }` or null (closed) */
 function wcDialog(/** @type {Entry[]} */ entries, /** @type {any} */ rb) {
   return new Promise(done => {
     const prior = /** @type {HTMLElement | null} */ (document.activeElement);
@@ -115,10 +115,15 @@ function wcDialog(/** @type {Entry[]} */ entries, /** @type {any} */ rb) {
     const x = wcEl("button", { type: "button", className: "wc-x", text: "\u00d7" });
     x.setAttribute("aria-label", wcT("pick.close"));
     const head = wcEl("div", { className: "wc-head" }, [wcEl("h2", { id: "wc-title", text: wcT("pick.title") }), x]);
-    dlg.append(head, wcEl("div", { className: "wc-bar" }, [all, none, status]), body, wcEl("div", { className: "wc-act" }, [ok]));
-    let result = /** @type {Map<string, number[]> | null} */ (null);
-    const finish = () => { dlg.close(); dlg.remove(); if (prior && prior.isConnected) prior.focus(); if (pf && !result) pf.stopAll(boxes, entries); done(result); };
-    ok.onclick = () => { result = new Map(entries.map(e => [e.key, boxes.filter(b => b.e === e && b.cb.checked).map(b => b.s.id)])); if (pf) pf.keep(); finish(); };
+    // ONE box, off unless the session ticked it before: the ticked samples are centroided at opening, else kept as profile. A sample with no scans has nothing to centroid.
+    const canCen = entries.some(e => e.samples.some(s => !s.why && s.scans > 0));
+    const cen = /** @type {HTMLInputElement} */ (wcEl("input", { type: "checkbox", id: "wc-cen", checked: canCen && !!window.MZLAB_WIFF_CENTROID, disabled: !canCen }));
+    const cenNote = wcEl("span", { className: "wc-cenwhy", id: "wc-cenwhy", text: wcT(canCen ? "pick.centroid.why" : "pick.centroid.none") });
+    cen.setAttribute("aria-describedby", "wc-cenwhy");
+    dlg.append(head, wcEl("div", { className: "wc-bar" }, [all, none, status]), wcEl("p", { className: "wc-cen" }, [wcEl("label", {}, [cen, " " + wcT("pick.centroid")]), " ", cenNote]), body, wcEl("div", { className: "wc-act" }, [ok]));
+    let result = /** @type {Map<string, number[]> | null} */ (null), centroid = false;
+    const finish = () => { dlg.close(); dlg.remove(); if (prior && prior.isConnected) prior.focus(); if (pf && !result) pf.stopAll(boxes, entries); done(result ? { picks: result, centroid } : null); };
+    ok.onclick = () => { centroid = canCen && cen.checked; window.MZLAB_WIFF_CENTROID = centroid; result = new Map(entries.map(e => [e.key, boxes.filter(b => b.e === e && b.cb.checked).map(b => b.s.id)])); if (pf) pf.keep(); finish(); };
     x.onclick = finish;
     dlg.addEventListener("cancel", ev => { ev.preventDefault(); finish(); });     // Esc
     // Enter opens, except on a button (where it presses that button)
@@ -148,6 +153,6 @@ async function wcAsk(/** @type {{ key: string, name: string, mem: { name: string
   if (!entries.length || entries.every(e => e.samples.length < 2)) return null;      // a file with one sample opens straight away
   if (hooks && hooks.show) hooks.show();      // the dialog is about to wait for the user
   const picks = await wcDialog(entries, rb);
-  return picks ? { picks, total: new Map(entries.map(e => [e.key, e.samples.length])), names: new Map(entries.map(e => [e.key, e.samples])), plans: new Map(entries.map(e => [e.key, e.plans || new Map()])), prefetch: !!(rb.nativePrefetch && !window.MZLAB_DESKTOP) } : { cancelled: true };
+  return picks ? { picks: picks.picks, centroid: picks.centroid, total: new Map(entries.map(e => [e.key, e.samples.length])), names: new Map(entries.map(e => [e.key, e.samples])), plans: new Map(entries.map(e => [e.key, e.plans || new Map()])), prefetch: !!(rb.nativePrefetch && !window.MZLAB_DESKTOP) } : { cancelled: true };
 }
 const WIFFCHOOSE = { ask: wcAsk, dialog: wcDialog, plan: wcPlan };

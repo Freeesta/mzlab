@@ -3,16 +3,15 @@ page during the copy, given late by a function the build calls after its first p
 (the engine reads the members again), or none: the .mzidx is the same, byte for byte (synthetic `mistopi` of tools/wiff_mixed_pi.py). Skipped without
 cargo, wasm-bindgen or node."""
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build as build_cargo, run
+from cargo_util import build as build_cargo, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 WASM = ROOT / "target/wasm32-unknown-unknown/release"
 
 
