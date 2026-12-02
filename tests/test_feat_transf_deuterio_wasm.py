@@ -1,15 +1,13 @@
 """«+D», «-D», «+2D» in the list of transformations: the mzFinder .wasm (through Node) answers `finder_transf_rows` with the same bytes as the native engine, which
 crates/mzlab-feat/tests/delta_deuterium.rs compares with the same golden. Skipped without cargo, the wasm32 target, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-from cargo_util import wasm_module
+from cargo_util import wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def run(*a):

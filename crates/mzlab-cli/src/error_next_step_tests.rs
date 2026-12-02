@@ -71,6 +71,11 @@ fn an_answer_the_command_cannot_split_is_not_an_index_error() {
     let o = crate::Outcome::fail_error(&crate::error_text::answer_error("/api/specpeak"));
     let f = o.error.as_ref().unwrap();
     assert_eq!(f.key, "err.cli.answer");
+    assert!(
+        o.stderr.starts_with("error: The engine answer of /api/specpeak has a shape this command does not read. (err.cli.answer)"),
+        "{}",
+        o.stderr
+    );
     assert!(f
         .params
         .iter()

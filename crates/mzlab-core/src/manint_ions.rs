@@ -162,6 +162,44 @@ impl csv::Extra for Ions {
     fn width(&self) -> usize {
         7
     }
+    /// Area and height in ions summed where every row has the same factor (and so the same scale); noise and S/N do not add and stay empty.
+    /// Rows with different or missing factors leave the cells empty except `ion_source` = `mixed` (the CLI logs it).
+    fn sum_cells(&self, rows: &[(&Trace, &Row)]) -> String {
+        let at: Vec<(Option<f64>, &str, &str, Option<f64>)> = rows
+            .iter()
+            .map(|(t, r)| {
+                let a = self.at(t, r);
+                let area = a
+                    .seconds
+                    .zip(cycle_s(&t.t, r.a, r.b))
+                    .map(|(s, dt)| r.area / dt * s);
+                (a.seconds, a.source, a.kind.name(), area)
+            })
+            .collect();
+        let same = at.first().and_then(|f| f.0).is_some_and(|s0| {
+            at.iter()
+                .all(|x| x.0.is_some_and(|s| (s - s0).abs() <= 1e-9 * s0))
+                && at.iter().all(|x| x.1 == at[0].1 && x.2 == at[0].2)
+        });
+        if !same {
+            return ",,,,,mixed,".to_string();
+        }
+        let s = at[0].0.unwrap_or(0.0);
+        let area: Option<f64> = at.iter().map(|x| x.3).sum();
+        let h: f64 = rows.iter().map(|(_, r)| r.height * s).sum();
+        let cell = |v: Option<f64>| {
+            v.filter(|x| x.is_finite())
+                .map_or(String::new(), |x| sci(x, 5))
+        };
+        format!(
+            ",{},{},,,{},{},{}",
+            cell(area),
+            cell(Some(h)),
+            round(s, 9),
+            at[0].1,
+            at[0].2
+        )
+    }
     fn cells(&self, t: &Trace, r: &Row) -> String {
         let a = self.at(t, r);
         let cell = |v: Option<f64>| {

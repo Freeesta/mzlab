@@ -2,19 +2,18 @@
 `mzlab-cli trace xic` (single ion, --smooth, a list, the wide CSV) on a public synthetic full-scan file. Skipped without cargo, wasm-bindgen or node."""
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
-from cargo_util import build, build_example, cli, example, run
+from cargo_util import build, build_example, cli, example, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
 
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 ION, TOL = "241.3", "0.4"
 

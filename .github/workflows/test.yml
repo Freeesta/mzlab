@@ -143,12 +143,12 @@ jobs:
       # a run that installs nothing (documents only) leaves no pip folder, and the post step of setup-python fails on a cache miss without it
       - name: Pip cache folder
         run: mkdir -p ~/.cache/pip
-      # the tests that build a .wasm (test_untarget*, three of test_fair) are skipped without the wasm32 target and wasm-bindgen
+      # the tests that build a .wasm (test_untarget*, three of test_fair, the wasip1 leg of test_flow_determinismo) fail in CI without the wasm32 targets and wasm-bindgen
       - name: Toolchain (version pinned in rust-toolchain.toml) and wasm32 target
         if: steps.solo.outputs.solo != 'true'
         run: |
           python tools/ci_toolchain.py
-          rustup target add wasm32-unknown-unknown
+          rustup target add wasm32-unknown-unknown wasm32-wasip1
       # Only the 3.11 shards save a cache, one per shard (`solo311` runs the release builds of the slow tests, which 3.14 skips). The unprefixed key is the one saved before the shards existed.
       # Every run restores the newest cache; only main saves one (a pull request too, but only while the newest cache has no tree record, tools/ci_cargo_mtime.py), keyed by the Rust sources (crates/, vendor/), so a pull request finds the crates of main
       # already compiled and rebuilds only what it changed. A cache saved on a pull request is seen by no other pull request.

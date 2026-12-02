@@ -4,17 +4,11 @@ column and the forced word of a negative area; the `--json` form adds `definitio
 wasm-bindgen or node; in CI a missing tool fails."""
 import json
 import math
-import os
-import shutil
-from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run, wasm_module
+from cargo_util import build, cli, run, wasm_leg, wasm_module
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, rotte, mode, a, b] = process.argv.slice(2);
 const fs = require('fs'), t = p => fs.readFileSync(p, 'utf8');
@@ -34,10 +28,6 @@ def trace():
         wave = 6.0 * math.sin(i * 0.9) + 4.0 * math.cos(i * 2.3)
         y.append(round(100.0 + 0.8 * (x - 1.0) + wave + g(3.0, 4000.0, 0.06) + g(5.0, 900.0, 0.08), 3))
     return rt, y
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

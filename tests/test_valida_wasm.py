@@ -1,15 +1,14 @@
 """The module `valida` (crates/mzlab-lettori-wasm, feature `valida`) gives through Node the same bytes as `mzlab-cli file validate --json`: a valid file, one with an accession
 that does not exist and a truncated one (made from the synthetic msconvert file of tools/mzml_msconvert_synthetic.py and the example mzML, as crates/mzlab-cli/src/validate_tests.rs does). Skipped without cargo, the wasm32 target,
 wasm-bindgen or node."""
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, wasm_module
+from cargo_util import build, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def run(*a, ok=(0,)):
@@ -42,6 +41,6 @@ def test_same_bytes_as_the_command_line(built, name, codes):
     pkg, files = built
     f = files / name
     cli = run("target/release/mzlab-cli", "file", "validate", str(f), "--json", ok=codes)
-    if cli:                         # a file the command cannot read has no JSON; the module then fails and the page says so
-        assert run("node", "tests/valida_nodo.js", str(pkg / "mzlab_lettori_wasm.js"), str(f)) == cli
-        assert ("\"valid\":true" in cli) == (codes == (0,)), cli[:200]
+    assert cli, f"`file validate --json` of {name} printed nothing"
+    assert run("node", "tests/valida_nodo.js", str(pkg / "mzlab_lettori_wasm.js"), str(f)) == cli
+    assert ("\"valid\":true" in cli) == (codes == (0,)), cli[:200]

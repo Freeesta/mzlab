@@ -18,6 +18,6 @@ Read docs/coda/BRIEF.md.
 - Proof in the PR body: the CI log lines showing both tests collected and passed (today: skipped).
 - No test skipped, disabled or quarantined. `docs/agenti/test.md` updated; `python3 tools/pre_pr.py` green.
 
-**Out of scope.** The wasm legs (row `PYTEST-WASM-SKIP-CI`), the e2e scripts (row `E2E-SKIP-COUNTS-GREEN`), changes to the site-class rules.
+**Out of scope.** The wasm legs of pytest, the e2e scripts (row `E2E-SKIP-COUNTS-GREEN`), changes to the site-class rules.
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

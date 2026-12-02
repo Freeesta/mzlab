@@ -2,24 +2,17 @@
 `mzlab-cli flow run` (and of the engine's committed list) on the synthetic table with two blanks committed under crates/mzlab-feat/tests/data/inclusion, for the defaults and
 two sets of parameters. Skipped without cargo, wasm-bindgen or node; in CI it must run."""
 import json
-import os
 import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates" / "mzlab-feat" / "tests" / "data" / "inclusion"
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 DEFAULTS = {"adducts": "[M+H]+", "rt_window": 0.5, "blank_fold": 3, "blank_tol": 0}
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

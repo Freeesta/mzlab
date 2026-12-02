@@ -21,12 +21,12 @@ try:
         pg.wait_for_selector(".pnl.chrom .ppair.go")
         def style():
             assert pg.locator(".arrange-grip").first.inner_text().strip() == "", "no dots in the header"
-            nums = pg.evaluate("[...document.querySelectorAll('.pnl .pnum')].map(e => e.textContent)"); assert all(n.startswith("#") for n in nums), nums
+            nums = pg.evaluate("[...document.querySelectorAll('.pnl .pnum')].map(e => e.textContent)"); assert all(n.isdigit() for n in nums), nums   # plain numbers, no «#»
             chip = pg.locator(".pnl.chrom .ppair.go").first; n = chip.locator(".pn").inner_text()
             tgt = pg.evaluate("(()=>{const q=E.panels.find(p=>p.type==='spec');return q.el.querySelector('.pnum').textContent})()")
             assert n == tgt, (n, tgt)
-            assert pg.evaluate("(()=>{const a=getComputedStyle(document.querySelector('.pnl .pnum')),b=getComputedStyle(document.querySelector('.ppair .pn'));return a.color===b.color&&a.fontWeight===b.fontWeight})()")
-        step("number style: header, chip and target agree, no grip glyph", style)
+            assert pg.evaluate("(()=>{const a=getComputedStyle(document.querySelector('.pnl .pnum')),b=getComputedStyle(document.querySelector('.ppair .pn'));return parseFloat(b.fontSize)<parseFloat(a.fontSize)&&+b.fontWeight<+a.fontWeight})()")   # the linked panel's number is lighter and smaller than the panel's own
+        step("number style: the link number is lighter and smaller than the own number, same digits, no grip glyph", style)
         def pulse():
             ys = pg.evaluate("E.panels.map(p => [p.id, p.x, p.y])")
             pg.evaluate("window.scrollTo(0, 0)")

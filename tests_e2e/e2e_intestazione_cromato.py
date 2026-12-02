@@ -90,9 +90,9 @@ try:
             b.click(); wait_for_js(pg, "document.querySelector('#pbar [data-a=tlink]').getAttribute('aria-pressed') === 'false'"); assert "on" not in b.get_attribute("class").split(); b.click()
         step("chromatogram link button: own icon, label and aria-pressed", tlink)
         def follow():
-            pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom');newSpec(c,5,5.2,E.cur)})()"); ready(pg); pg.wait_for_selector(".pnl.spec .ppair.fol:has-text('\u2190')")
-            S = ".pnl.spec"; fol = pg.locator(f'{S} .pnum + .ppair.fol', has_text="\u2190").first
-            assert fol.inner_text().strip().startswith("\u2190") and fol.get_attribute("aria-haspopup") == "menu" and "follows panel" in fol.get_attribute("aria-label")
+            pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom');newSpec(c,5,5.2,E.cur)})()"); ready(pg); pg.wait_for_selector(".pnl.spec .ppair.fol:has(svg.plk)")
+            S = ".pnl.spec"; fol = pg.locator(f'{S} .pnum + .ppair.fol:has(svg.plk)').first
+            assert fol.locator("svg.plk").count() == 1 and fol.inner_text().strip().isdigit() and fol.get_attribute("aria-haspopup") == "menu" and "follows panel" in fol.get_attribute("aria-label")
             bb = fol.bounding_box(); assert bb["width"] >= 24 and bb["height"] >= 24 and len(fol.get_attribute("title")) <= 90, bb
             assert pg.locator(f'{S} .ctl .fol').count() == 0, "one follow control: the tag, not a toolbar button"
             fol.focus(); pg.keyboard.press("Enter"); wait_for_js(pg, "!document.getElementById('ctx').hidden")

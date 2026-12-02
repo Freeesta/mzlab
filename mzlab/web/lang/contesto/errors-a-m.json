@@ -129,6 +129,7 @@
   "error.interp.noTp": "Engine error message; {detail} = technical detail.",
   "error.generic": "Error without its own text; {detail} = technical message from the engine.",
   "error.generic.native": "The command line and the app variant of the previous key; {detail} = technical message from the engine.",
+  "err.cli.answer": "CLI error: an engine route answered in a shape the command cannot split; {route} = the route.",
   "err.cli.usage": "Engine error message of a command line the CLI cannot use; {message} = what is wrong.",
   "err.cli.file": "CLI error: a file cannot be read; {path} = the file.",
   "err.msn.rules.document": "CLI error: a file given to msn rules sum is not an msn-rules/1 document; {path} = the file.",
