@@ -130,3 +130,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
 | STEP-DOC-LINES | `docs/coda/prompt/STEP-DOC-LINES.md` | - | S4: 14 steps have no line in `cli-passi.md`; the cli-audit skill names `cli.md`; plans use `features.detect@1` |
+| THERMO-SRM-KEYS | `docs/coda/prompt/THERMO-SRM-KEYS.md` | - | S3: SRM-from-scans finds a transition per point by a walk and clones the index; the keyed try grew every lettori `.wasm` by ~4 KB |
