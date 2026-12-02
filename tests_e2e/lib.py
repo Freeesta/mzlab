@@ -162,8 +162,8 @@ def _site():
 # would; e2e_disegno_riquadri asks for the real first visit (draw_cards=True).
 _CARDS_OPEN = ("try{if(!localStorage.getItem('mzlab.draw.tabs'))localStorage.setItem('mzlab.draw.tabs',JSON.stringify(Object.fromEntries("
                "['sel-card','lb-card','cut-card','mech-card','chk-card','cip-card','sub-card'].map(k=>[k,1]))))}catch(e){}")
-_PICK_NEVER = "try{if(!localStorage.getItem('mzlab.pick'))localStorage.setItem('mzlab.pick','never')}catch(e){}"          # the modal «Choose samples» dialog would block a mere stage(); e2e_wiff_choose asks for the default (pick_dialog=True)
-def _extra(c, cards=False, pick=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, _PICK_NEVER)) if not off]
+PICK_AUTO = ("try{new MutationObserver(()=>{const b=document.querySelector('dialog#wiffchoose[open] button.go');if(b&&!b.disabled&&!b.dataset.auto){b.dataset.auto='1';setTimeout(()=>b.click(),0)}}).observe(document,{childList:true,subtree:true})}catch(e){}")          # the chooser always asks: a test that is not about it answers like a user who keeps the default ticks; e2e_wiff_choose asks for the dialog itself (pick_dialog=True)
+def _extra(c, cards=False, pick=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, PICK_AUTO)) if not off]
 def _start_prefs(k):
     """The site starts in English with the light theme whatever the browser says. A test that asks for a dark system scheme wants that UI,
     so the stored choice it would have made is set for it (only if the page has none yet). `lang_auto=True` (kept for old callers) leaves the real defaults."""

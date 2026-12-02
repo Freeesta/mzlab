@@ -3,7 +3,7 @@ I18N.add("en", {
   "pick.close": "Close",
   "pick.mb": "{n} MB",
   "pick.kb": "{n} KB",
-  "pick.note": " ({why})",
+  "pick.note": " \u26a0 {why}",
   "pick.table": "Samples of {name}",
   "pick.col.open": "Open",
   "pick.col.name": "Sample",
@@ -18,10 +18,12 @@ I18N.add("en", {
   "pick.failed": "The sample chooser could not be shown, so every sample is opened: {reason}",
   "pick.rangeFailed": "{name}: only the chosen samples could not be copied, so the whole file pair is copied: {reason}",
   "pick.empty": "empty",
+  "pick.why.empty": "no scans acquired",
   "pick.why.inferred": "found in the data file, not in the index",
   "pick.why.refused": "cannot be read",
   "pick.centroid": "Centroid",
   "pick.centroid.why": "Off: the profile points are kept as they are. On: each peak is reduced to one point (mzLab peak picking).",
   "pick.centroid.none": "Nothing to centroid: the samples have no scans.",
-  "note.wiff.centroided": "{name}: centroided by mzLab, {scans} scans (profile points reduced to one point per peak)."
+  "note.wiff.centroided": "{name}: centroided by mzLab, {scans} scans (profile points reduced to one point per peak).",
+  "note.wiff.profileKept": "{name}: centroid off, profile kept as is, {scans} scans."
 });

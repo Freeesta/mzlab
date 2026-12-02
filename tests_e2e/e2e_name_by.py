@@ -25,7 +25,7 @@ srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("
 for _ in range(300000):      # wait for the server to listen (connection attempts, not a fixed pause)
     try: socket.create_connection(("127.0.0.1", PORT), timeout=0.2).close(); break
     except OSError: pass
-INIT = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.pick','never');}catch(_){}"
+INIT = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 
 def cli_names():
     """What the command line writes for the same file with `--name sample`: the sample number and file name of each item, in the order of the samples, and its `note:` lines."""

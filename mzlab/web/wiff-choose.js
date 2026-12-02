@@ -14,8 +14,8 @@ const wcEl = (/** @type {string} */ tag, /** @type {Record<string, any>} */ a = 
   return e;
 };
 // literal keys (tools/controlla_i18n.py finds a key by its text)
-const WC_WHY = /** @type {Record<string, string>} */ ({ inferred: "pick.why.inferred", refused: "pick.why.refused" });
-/** @typedef {{ id: number, name: string, scans: number, size?: number, types?: string[], kinds?: string[], why?: string }} Smp */
+const WC_WHY = /** @type {Record<string, string>} */ ({ inferred: "pick.why.inferred", refused: "pick.why.refused", empty: "pick.why.empty" });
+/** @typedef {{ id: number, name: string, scans: number, size?: number, types?: string[], why?: string }} Smp */
 /** @typedef {{ key: string, name: string, samples: Smp[], ticked: Set<number>, mem?: { name: string, blob: Blob }[], nkey?: string, plans?: Map<number, { ranges: Record<string, number[][]>, tag: string, whole: boolean }>, noPre?: boolean }} Entry */
 /** @typedef {{ cb: HTMLInputElement, e: Entry, s: Smp, tr?: HTMLElement, pre?: { live: boolean }, last?: Promise<any> }} Box */
 
@@ -34,6 +34,7 @@ function wcPrefetch(/** @type {any} */ rb, /** @type {(b: Box, state: string | n
   let closed = false;
   return {
     start(/** @type {Box} */ b) {
+      if (b.s.why === "empty" || b.s.why === "refused") return;      // nothing to plan or copy ahead: the opening reads such a sample as it always did
       const live = { live: true }, before = b.last || Promise.resolve();
       b.pre = live; mark(b, "wait");
       b.last = (async () => {
@@ -104,8 +105,8 @@ function wcDialog(/** @type {Entry[]} */ entries, /** @type {any} */ rb) {
         const box = /** @type {Box} */ ({ cb, e, s });
         cb.onchange = () => { sync(box); upd(); };
         boxes.push(box);
-        // `why` is the engine's: an `empty` sample acquired nothing (drawn dim, «empty» in place of a count); a refused or rebuilt one keeps its reason next to the name
-        const empty = s.why === "empty", note = s.why && !empty ? wcT("pick.note", { why: wcT(WC_WHY[s.why] || "pick.why.refused") }) : "", types = (s.types || []).join(", ");      // the engine's own text of the scan types (`types` of samples_list/1)
+        // `why` is the engine's: an `empty` sample acquired nothing (drawn dim, «empty» in place of a count); every sample with a `why` (empty, refused, rebuilt) keeps a marked reason next to the name
+        const empty = s.why === "empty", note = s.why ? wcT("pick.note", { why: wcT(WC_WHY[s.why] || "pick.why.refused") }) : "", types = (s.types || []).join(", ");      // the engine's own text of the scan types (`types` of samples_list/1)
         const tr = wcEl("tr", { className: empty ? "wc-empty" : "" }, [wcEl("td", {}, [cb]), wcEl("td", {}, [wcEl("label", { htmlFor: cb.id, text: s.name + note })]), wcEl("td", { text: types }), wcEl("td", { className: "n", text: empty ? wcT("pick.empty") : s.scans.toLocaleString("en") }), wcEl("td", { className: "n", text: s.size ? wcMb(s.size) : "" })]);
         box.tr = tr; tbody.append(tr);
       }
@@ -134,22 +135,22 @@ function wcDialog(/** @type {Entry[]} */ entries, /** @type {any} */ rb) {
 }
 
 /**
- * Asks which samples to open. `pairs` = [{ key, name, nkey, mem }] (`mem`: the members of the dataset as `rb.nativeSamples` takes them), `mode` = "several" | "always" | "never".
- * Resolves with `null` when nothing needs asking (the setting, one sample per file, a listing that failed: opening goes on as it always did), `{ cancelled: true }`,
+ * Asks which samples to open. `pairs` = [{ key, name, nkey, mem }] (`mem`: the members of the dataset as `rb.nativeSamples` takes them).
+ * Resolves with `null` when nothing needs asking (one sample per file, a listing that failed: opening goes on as it always did), `{ cancelled: true }`,
  * or `{ picks: Map(key -> ids), total: Map(key -> samples in the file), names: Map(key -> listed samples), plans: Map(key -> Map(id -> { ranges, tag })) (the plans made for the prefetch), prefetch: whether the dialog copies ticked samples ahead }` for the files that were asked.
  */
-async function wcAsk(/** @type {{ key: string, name: string, mem: { name: string, blob: Blob }[], nkey: string, cached?: (j: unknown) => Promise<boolean> }[]} */ pairs, /** @type {any} */ rb, /** @type {string} */ mode, /** @type {{ show?: () => void } | undefined} */ hooks) {
-  if (mode === "never" || !rb || !rb.nativeSamples || !rb.nativeAsk) return null;
+async function wcAsk(/** @type {{ key: string, name: string, mem: { name: string, blob: Blob }[], nkey: string, cached?: (j: unknown) => Promise<boolean> }[]} */ pairs, /** @type {any} */ rb, /** @type {{ show?: () => void } | undefined} */ hooks) {
+  if (!rb || !rb.nativeSamples || !rb.nativeAsk) return null;
   /** @type {Entry[]} */ const entries = [];
   for (const p of pairs) {
     try {
       const j = await rb.nativeSamples(p.mem, true), samples = /** @type {Smp[]} */ (j.samples || []);
       if (!samples.length) continue;
-      const d = await rb.nativeAsk({ op: "natdefault", ids: samples.map(s => s.id), sizes: samples.map(s => s.size || 0), empty: samples.filter(s => s.why === "empty").map(s => s.id) });
+      const d = await rb.nativeAsk({ op: "natdefault", ids: samples.map(s => s.id), sizes: samples.map(s => s.size || 0), empty: samples.filter(s => s.why === "empty" || s.why === "refused").map(s => s.id) });
       entries.push({ key: p.key, name: p.name, samples, ticked: new Set(d.samples), mem: p.mem, nkey: p.nkey, noPre: !!p.cached && await p.cached(j) });      // a pair the cache already holds (dropped again) is never copied ahead
     } catch (_) { /* the normal opening reports a file that cannot be read */ }
   }
-  if (!entries.length || mode !== "always" && entries.every(e => e.samples.length < 2)) return null;
+  if (!entries.length || entries.every(e => e.samples.length < 2)) return null;      // a file with one sample opens straight away
   if (hooks && hooks.show) hooks.show();      // the dialog is about to wait for the user
   const picks = await wcDialog(entries, rb);
   return picks ? { picks: picks.picks, centroid: picks.centroid, total: new Map(entries.map(e => [e.key, e.samples.length])), names: new Map(entries.map(e => [e.key, e.samples])), plans: new Map(entries.map(e => [e.key, e.plans || new Map()])), prefetch: !!(rb.nativePrefetch && !window.MZLAB_DESKTOP) } : { cancelled: true };
