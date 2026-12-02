@@ -54,16 +54,15 @@
   const flatOrRow = (id, icon, title, items) => { const it = items.filter(Boolean); return !it.length ? "" : it.length === 1 ? `<div class="imp-s" id="${id}">${it[0]}</div>` : flat(id, icon, title, it.join("")); };
   /** The report row (`id` "bug" or "sug"): a toggle button (aria-pressed) that shows its form in #uip-<id>; see `bugBind` for the exclusion. */
   const bugRow = (label, tip, id = "bug") => `<div class="imp-fld imp-solo" id="uip-g-${id}"><button id="uip-${id}btn" type="button" title="${esc(tip)}" aria-pressed="false" aria-controls="uip-${id}"><span class="ic">${GICON[id]}</span>${label}</button></div>`;
-  /** Binds the two report toggles (`modes`: {id: load}, each `load(box)` fetches its form at the first click): one mode at most is on, the other's form is hidden; pressing the active one folds the form. */
+  /** The two report toggles (`modes`: {id: load(box)}): at most one form is open; pressing the active one folds it. */
   const bugBind = (root, modes) => {
-    const ids = Object.keys(modes), done = {};
-    const set = (on) => ids.forEach(id => {
-      const btn = root.querySelector(`#uip-${id}btn`), box = root.querySelector(`#uip-${id}`), show = id === on;
-      if (!btn || !box) return;
+    const ids = Object.keys(modes), done = {}, get = (p, id) => root.querySelector(`#uip-${id}${p}`);
+    const set = on => ids.forEach(id => {
+      const btn = get("btn", id), box = get("", id), show = id === on;
       box.hidden = !show; btn.setAttribute("aria-pressed", String(show)); btn.classList.toggle("on", show);
       if (show && !done[id]) { done[id] = true; modes[id](box).catch(() => { done[id] = false; }); }
     });
-    ids.forEach(id => { const btn = root.querySelector(`#uip-${id}btn`); if (btn) btn.addEventListener("click", () => set(btn.getAttribute("aria-pressed") === "true" ? "" : id)); });
+    ids.forEach(id => get("btn", id).addEventListener("click", e => set(e.currentTarget.getAttribute("aria-pressed") === "true" ? "" : id)));
   };
   window.IMPCOMP = { flatOrRow, bugRow, bugBind, flat, ico, TICON, GICON, TICK, radios, section, opts, sw, group, esc };
 })();

@@ -45,7 +45,7 @@ try:
             assert pg.locator("#bug-btn").count() == 0, "no bug button in the header"
             assert pg.evaluate("typeof window.BUGREP") == "undefined", "the form is lazy: not loaded before the button opens it"
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
-            assert pg.inner_text("#uip-bugbtn").strip() == "Report a bug" and pg.locator("#bugdlg").count() == 0
+            assert pg.inner_text("#uip-bugbtn").strip() == "Report bug" and pg.locator("#bugdlg").count() == 0
             pg.keyboard.press("Escape")
         step("no header button; the settings have the «Report a bug» button with the insect; form not loaded at start", icon)
         pg.set_input_files("#pick", [str(named)]); pg.wait_for_selector("text=Load data"); pg.click("text=Load data"); ready(pg)
@@ -92,7 +92,6 @@ try:
             pg.fill("#bug-what", "boom"); assert "Recent errors" in report() and "Recent actions" in report()
             pg.uncheck("#bug-diagtxt input[data-k=errors]"); pg.uncheck("#bug-diagtxt input[data-k=actions]")
             r = report(); assert "Recent errors" not in r and "Recent actions" not in r and "- mzLab:" in r
-            j = json.loads(pg.evaluate("BUGREP.json('bug')")); assert "errors" not in j["fields"] and "actions" not in j["fields"] and j["fields"]["version"] and j["kind"] == "bug"
             pg.check("#bug-diagtxt input[data-k=errors]"); pg.check("#bug-diagtxt input[data-k=actions]")
         step("a field can be unticked: it leaves the text and the JSON", untick)
         def toggle():
@@ -111,7 +110,7 @@ try:
             assert pg.evaluate("typeof BUGREP.mailUrl") == "undefined" and pg.evaluate("typeof BUGREP.json") == "undefined"
         step("Report a bug / Suggest: exactly one mode on (aria-pressed, marked), the other form hidden; email, download and «What I was doing» are gone", toggle)
         def sug_open():
-            assert pg.inner_text("#uip-sugbtn").strip() == "Suggest an improvement" and pg.locator("#uip-g-sug svg").count() == 1
+            assert pg.inner_text("#uip-sugbtn").strip() == "Suggest" and pg.locator("#uip-g-sug svg").count() == 1
             assert pg.evaluate("document.querySelector('#uip-g-bug').compareDocumentPosition(document.querySelector('#uip-g-sug')) & Node.DOCUMENT_POSITION_FOLLOWING"), "next to «Report a bug»"
             pg.keyboard.press("Escape"); pg.wait_for_selector("#uipset", state="detached")
             opensug()
@@ -166,7 +165,7 @@ try:
         step("the report is in the settings of Data and Drawing", other_views)
         def english():
             opengroup()
-            assert pg.inner_text("#uip-bugbtn").strip() == "Report a bug" and pg.inner_text("#bug-go") == "GitHub" and pg.inner_text("#bug-copy") == "Copy"
+            assert pg.inner_text("#uip-bugbtn").strip() == "Report bug" and pg.inner_text("#bug-go") == "GitHub" and pg.inner_text("#bug-copy") == "Copy"
             assert pg.get_attribute("#bug-what", "placeholder") == "What happened?"
             assert "## What happened" in report(); closepanel()
         step("English", english)
