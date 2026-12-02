@@ -294,7 +294,7 @@
 
   /** runs the plan of S in the live session: starts it if it is not running, and resolves when every step this browser can do is done or reused. Resolves with { steps, table, llm }, rejects with {key, params}
    * @param {any} S @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [opts] */
-  const run = async (S, opts = {}) => {
+  const runGuarded = async (S, opts = {}) => {
     const o = { askMore: G.mzlabAskMore, ...opts };
     const live = await attach(S, true);
     // Run is a request to get the plan done: it follows the plan again and goes on if it was paused
@@ -336,6 +336,9 @@
     // a run launched by the assistant keeps who launched it (llm of prov/1: S.llmRef = {log_sha256, turn, provider, model, level})
     return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(live, i.id)), llm: S.llmRef || null };
   };
+
+  /** `runGuarded` while this tab holds the run folder: a second tab is refused with err.cli.run.busy (flow-live-jobs.js) @param {any} S @param {any} [opts] */
+  const run = (S, opts) => F.liveJobs.guard(() => runGuarded(S, opts));
 
   /** the texts a step made in the live session `live`: one, or one per file of the plan for a per-file step (keyed by job, in the order of the files) @param {any} live @param {string} id */
   const filesOf = (live, id) => {

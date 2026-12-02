@@ -30,29 +30,59 @@ pub const MIN_SEP_FWHM: f64 = 0.5;
 /// A peak needs a prominence over its surroundings of at least this many noise sigmas on the width-following smoothing.
 pub const PROM_SIGMA: f64 = 3.0;
 
-/// The raw trace `y` (prominence and valleys do not depend on the baseline, which the detector may bend under a broad peak) smoothed (quadratic
-/// Savitzky-Golay) with a half window of 30 % of the half-height width of the tallest peak, and that half window in points.
-/// The width is measured on a light smoothing (three points each side) above the 10th percentile of the trace, so a high baseline does not widen it
-/// and two close peaks are not smoothed into one hump; the returned trace has that level subtracted, so valley ratios and widths are measured on the peaks.
-fn wide_smooth(rt: &[f64], y: &[f64], found: &[crate::peaks::Peak]) -> (usize, Vec<f64>) {
-    let coarse = crate::peakq_lr::sg_filter(y, 3, false);
-    let mut sorted = coarse.clone();
-    crate::sortc::slice_by(&mut sorted, |a, b| crate::sortc::asc_nan_last(*a, *b));
-    let base = sorted[sorted.len() / 10];
-    let above: Vec<f64> = coarse.iter().map(|v| v - base).collect();
-    let apex = found.first().map_or(0, |p| p.apex_i).min(above.len() - 1);
-    let w = crate::signal::fwhm_walk(rt, &above, apex);
-    let step = (rt[rt.len() - 1] - rt[0]) / (rt.len() - 1) as f64;
-    let half = if step > 0.0 {
-        ((0.3 * w / step) as usize).clamp(2, 100)
-    } else {
-        2
-    };
-    let sm = crate::peakq_lr::sg_filter(y, half, false)
-        .into_iter()
-        .map(|v| v - base)
-        .collect();
-    (half, sm)
+/// The trace shared by the smoothings of one `select` call: the raw `y`, the light smoothing minus the 10th percentile level (the baseline under the
+/// peaks), and a memo of the wide smoothings by half window. Prominence and valleys use the raw trace (the detector may bend the baseline under a broad peak).
+/// The half window of a peak is 30 % of ITS OWN half-height width (measured on the light smoothing, which a high baseline does not widen and which does not
+/// merge two close peaks), never that of the tallest peak: a narrow tall peak next to a broad small one would leave the ripple of the small one unsmoothed.
+struct Wide<'a> {
+    rt: &'a [f64],
+    y: &'a [f64],
+    base: f64,
+    above: Vec<f64>,
+    step: f64,
+    memo: Vec<(usize, Vec<f64>)>,
+}
+
+impl<'a> Wide<'a> {
+    fn new(rt: &'a [f64], y: &'a [f64]) -> Self {
+        let coarse = crate::peakq_lr::sg_filter(y, 3, false);
+        let mut sorted = coarse.clone();
+        crate::sortc::slice_by(&mut sorted, |a, b| crate::sortc::asc_nan_last(*a, *b));
+        let base = sorted[sorted.len() / 10];
+        let above = coarse.iter().map(|v| v - base).collect();
+        let step = (rt[rt.len() - 1] - rt[0]) / (rt.len() - 1) as f64;
+        Wide {
+            rt,
+            y,
+            base,
+            above,
+            step,
+            memo: Vec::new(),
+        }
+    }
+
+    /// Half window in points of the peak whose detector apex is `apex`.
+    fn half_of(&self, apex: usize) -> usize {
+        let w = crate::signal::fwhm_walk(self.rt, &self.above, apex.min(self.above.len() - 1));
+        if self.step > 0.0 {
+            ((0.3 * w / self.step) as usize).clamp(2, 100)
+        } else {
+            2
+        }
+    }
+
+    /// The trace smoothed with half window `half`, baseline level subtracted (computed once per distinct window).
+    fn smooth(&mut self, half: usize) -> usize {
+        if let Some(k) = self.memo.iter().position(|(h, _)| *h == half) {
+            return k;
+        }
+        let sm = crate::peakq_lr::sg_filter(self.y, half, false)
+            .into_iter()
+            .map(|v| v - self.base)
+            .collect();
+        self.memo.push((half, sm));
+        self.memo.len() - 1
+    }
 }
 
 /// The highest smoothed point within `half` points of the detector's apex: the true apex of a ripple of the unsmoothed trace.
@@ -111,19 +141,23 @@ pub fn select(
     } else {
         (t0, t1)
     };
-    // Apexes and valleys are judged on a trace smoothed with a window that follows the peak width (the detector's own 5-point smoothing leaves the ripple
-    // of a finely sampled MRM peak); the integration never sees it, it only decides which peaks are real and where their apex is.
-    let wide = wide_smooth(&rt[..n], &y[..n], &found);
-    let half = wide.0;
-    let sm = &wide.1;
-    let mut cands: Vec<(&crate::peaks::Peak, usize)> = Vec::new();
+    // Apexes and valleys are judged on a trace smoothed with a window that follows the width of each peak (the detector's own 5-point smoothing leaves the
+    // ripple of a finely sampled or noisy peak); the integration never sees it, it only decides which peaks are real and where their apex is.
+    // Rule of the merge: detector maxima of one peak (no valley deeper than `VALLEY_FRAC` or `snr_min` noises, closer than `MIN_SEP_FWHM` widths) are one label at the apex of the smoothed top.
+    let mut wide = Wide::new(&rt[..n], &y[..n]);
+    // (peak, apex index, smoothing memo slot) of the kept candidates
+    let mut cands: Vec<(&crate::peaks::Peak, usize, usize)> = Vec::new();
     for p in found.iter().filter(|p| (lo..=hi).contains(&rt[p.apex_i])) {
-        let a = refine_apex(sm, p.apex_i, half);
-        if prominence(sm, a) < PROM_SIGMA * noise {
+        let half = wide.half_of(p.apex_i);
+        let k = wide.smooth(half);
+        let a = refine_apex(&wide.memo[k].1, p.apex_i, half);
+        if prominence(&wide.memo[k].1, a) < PROM_SIGMA * noise {
             continue;
         }
-        // a taller peak already kept without a real valley between: same peak
-        let same = cands.iter().any(|&(_, qa)| {
+        // a taller peak already kept without a real valley between: same peak (judged on the smoother of the two traces)
+        let same = cands.iter().any(|&(_, qa, qk)| {
+            let kk = if wide.memo[qk].0 > half { qk } else { k };
+            let sm = &wide.memo[kk].1;
             let (i, j) = (a.min(qa), a.max(qa));
             let valley = sm[i..=j].iter().copied().fold(f64::INFINITY, f64::min);
             let lower = sm[a].min(sm[qa]);
@@ -134,16 +168,16 @@ pub fn select(
                 || (rt[j] - rt[i]) < MIN_SEP_FWHM * fwhm(&rt[..n], sm, taller)
         });
         if !same {
-            cands.push((p, a));
+            cands.push((p, a, k));
         }
     }
     // the threshold is relative to the tallest candidate: a huge solvent peak must not hide the real ones
-    let top = cands.iter().map(|(p, _)| p.height).fold(0.0, f64::max);
+    let top = cands.iter().map(|(p, _, _)| p.height).fold(0.0, f64::max);
     let mut out: Vec<Label> = cands
         .iter()
-        .filter(|(p, _)| p.snr >= snr_min && p.height >= rel_min * top)
+        .filter(|(p, _, _)| p.snr >= snr_min && p.height >= rel_min * top)
         .take(max_n)
-        .map(|&(p, a)| Label {
+        .map(|&(p, a, _)| Label {
             apex_i: a,
             rt: rt[a],
             height: p.height,
