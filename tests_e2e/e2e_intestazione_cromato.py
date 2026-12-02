@@ -115,10 +115,10 @@ try:
             pg.evaluate("document.querySelector('.pnl.xic [data-o=corr]').click()")
             pg.evaluate("(()=>{const p=E.panels.find(p=>p.type==='xic');const keep=E.files;E.files=[keep[0]];window.__k=keep;ctl(p)})()"); frames(pg, 2)
             try:
-                b = pg.locator('.pnl.xic .corri', has_text="Subtract file"); assert b.is_disabled() and b.get_attribute("title"), "disabled with a reason"
+                assert pg.locator('.pnl.xic .corri', has_text="Subtract file").count() == 0, "one file: the Subtract file entry is not shown"
             finally:
                 pg.evaluate("(()=>{E.files=window.__k;ctl(E.panels.find(p=>p.type==='xic'))})()")
-        step("with one file the Subtract entry is disabled with a reason", single)
+        step("with one file the Subtract entry is hidden", single)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

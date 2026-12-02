@@ -39,7 +39,7 @@ def example_tour(pg):
 
 def to_the_end(pg):
     """Goes to the last step of chapter 2 and presses «Finish»; the file list is opened by a step first, to see that its drawer is put back."""
-    pg.evaluate("TOUR.vai(2, 8)")
+    pg.evaluate("TOUR.vai(2, 7)")
     pg.wait_for_function("document.querySelector('#tour-btn-fine')", timeout=10000)
 
 
@@ -98,7 +98,7 @@ with sync_playwright() as p:
         pg.evaluate("TOUR.vai(1, 0)")
         pg.click("#flst .fl[data-k] .nm")      # the file opens: panels, a cursor: all derived from the example
         wait_for_js(pg, "document.querySelector('.pnl.chrom') && E.panels.length > 0")
-        pg.evaluate("TOUR.vai(2, 8)")
+        pg.evaluate("TOUR.vai(2, 7)")
         pg.wait_for_function("document.querySelector('#tour-btn-fine')", timeout=10000)
         pg.click("#tour-btn-fine")
         asked(pg)
@@ -165,7 +165,7 @@ with sync_playwright() as p:
     def shot():
         fresh_start(pg)
         example_tour(pg)
-        pg.evaluate("TOUR.vai(2, 8)"); pg.wait_for_function("document.querySelector('#tour-btn-fine')", timeout=10000)
+        pg.evaluate("TOUR.vai(2, 7)"); pg.wait_for_function("document.querySelector('#tour-btn-fine')", timeout=10000)
         pg.click("#tour-btn-fine"); pg.wait_for_selector("#tour-scelta", timeout=10000)
         (HERE / "shots").mkdir(exist_ok=True)
         pg.screenshot(path=str(HERE / "shots" / "tour_scelta.png"))

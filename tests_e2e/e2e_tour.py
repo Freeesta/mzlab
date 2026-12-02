@@ -162,10 +162,10 @@ try:
 
         # Click Continue to go to Chapter 2
         pg.click("#tour-btn-cont")
-        wait_hd(pg, "Step 1 of 9 · Tools and moving around")
+        wait_hd(pg, "Step 1 of 8 · Tools and moving around")
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
-        assert "Step 1 of 9 · Tools and moving around" in hd, hd
+        assert "Step 1 of 8 · Tools and moving around" in hd, hd
         assert ttl == "Zoom in and back out", ttl
 
         # 3. Keyboard test in Chapter 2
@@ -175,23 +175,23 @@ try:
 
         # Enter advances to Step 2: tasti
         pg.keyboard.press("Enter")
-        wait_hd(pg, "Step 2 of 9 · Tools and moving around")
+        wait_hd(pg, "Step 2 of 8 · Tools and moving around")
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
-        assert "Step 2 of 9 · Tools and moving around" in hd, hd
+        assert "Step 2 of 8 · Tools and moving around" in hd, hd
         assert ttl == "The chromatogram cursor", ttl
 
         # ArrowLeft goes back to Step 1
         pg.keyboard.press("ArrowLeft")
-        wait_hd(pg, "Step 1 of 9 · Tools and moving around")
+        wait_hd(pg, "Step 1 of 8 · Tools and moving around")
         hd = pg.inner_text("#tour-dialog .tour-hd")
-        assert "Step 1 of 9 · Tools and moving around" in hd, hd
+        assert "Step 1 of 8 · Tools and moving around" in hd, hd
 
         # ArrowRight advances to Step 2
         pg.keyboard.press("ArrowRight")
-        wait_hd(pg, "Step 2 of 9 · Tools and moving around")
+        wait_hd(pg, "Step 2 of 8 · Tools and moving around")
         hd = pg.inner_text("#tour-dialog .tour-hd")
-        assert "Step 2 of 9 · Tools and moving around" in hd, hd
+        assert "Step 2 of 8 · Tools and moving around" in hd, hd
 
         # Escape exits and saves skipped
         pg.keyboard.press("Escape")
@@ -206,51 +206,44 @@ try:
 
         # 4. Finish all steps of Chapter 2
         pg.evaluate("TOUR.vai(2, 2)") # go to step 3
-        wait_hd(pg, "Step 3 of 9")
+        wait_hd(pg, "Step 3 of 8")
 
-        # Step 3: navfile
+        # Step 3: add («Switching files» is skipped: with one file the picker is not shown)
         hd = pg.inner_text("#tour-dialog .tour-hd")
-        ttl = pg.inner_text("#tour-dialog h3")
-        assert "Step 3 of 9 · Tools and moving around" in hd, hd
-        assert ttl == "Switching files", ttl
+        assert "Step 3 of 8 · Tools and moving around" in hd, hd
+        assert pg.inner_text("#tour-dialog h3") != "Switching files"
 
-        # Step 4: add
+        # Step 4: arrange (the handle of the panels)
         pg.click("#tour-btn-next")
-        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 4 of 9')")
+        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 4 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
-        assert "Step 4 of 9 · Tools and moving around" in hd, hd
-
-        # Step 5: arrange (the handle of the panels)
-        pg.click("#tour-btn-next")
-        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 5 of 9')")
-        hd = pg.inner_text("#tour-dialog .tour-hd")
-        assert "Step 5 of 9 · Tools and moving around" in hd, hd
+        assert "Step 4 of 8 · Tools and moving around" in hd, hd
         assert pg.inner_text("#tour-dialog h3") == "Place charts side by side"
 
-        # Step 6: panel
+        # Step 5: panel
         pg.click("#tour-btn-next")
-        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 6 of 9')")
+        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 5 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
-        assert "Step 6 of 9 · Tools and moving around" in hd, hd
+        assert "Step 5 of 8 · Tools and moving around" in hd, hd
 
-        # Step 7: bar
+        # Step 6: bar
         pg.click("#tour-btn-next")
-        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 7 of 9')")
+        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 6 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
-        assert "Step 7 of 9 · Tools and moving around" in hd, hd
+        assert "Step 6 of 8 · Tools and moving around" in hd, hd
 
-        # Step 8: method
+        # Step 7: method
         pg.click("#tour-btn-next")
-        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 8 of 9')")
+        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 7 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
-        assert "Step 8 of 9 · Tools and moving around" in hd, hd
+        assert "Step 7 of 8 · Tools and moving around" in hd, hd
 
-        # Step 9: ingranaggio
+        # Step 8: ingranaggio
         pg.click("#tour-btn-next")
-        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 9 of 9')")
+        wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 8 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
-        assert "Step 9 of 9 · Tools and moving around" in hd, hd
+        assert "Step 8 of 8 · Tools and moving around" in hd, hd
         assert ttl == "Settings and this tour", ttl
         assert pg.is_visible("#tour-btn-fine") and "Finish" in pg.inner_text("#tour-btn-fine")
 
@@ -267,7 +260,7 @@ try:
         pg.evaluate("localStorage.setItem('mzlab.tour.lr', JSON.stringify({state:'skipped'}))")
         pg.evaluate("window.BARRA && BARRA.isOpen() && BARRA.close(false)"); pg.wait_for_timeout(300)      # a drawer left open (the state is saved) would stay open after the «file» step: that is not what is measured here
         SPOT = "(()=>{const s=document.querySelector('#tour-spotlight');if(!s)return null;const r=s.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)]})()"
-        for cap, n in ((1, 7), (2, 9)):
+        for cap, n in ((1, 7), (2, 8)):      # one file loaded: «Switching files» is not in the list
             for i in range(n):
                 pg.evaluate(f"TOUR.vai({cap}, {i})")
                 wait_hd(pg, f"Step {i + 1} of {n}")
@@ -275,7 +268,7 @@ try:
                 assert f"Step {i + 1} of {n}" in hd, (cap, i, hd)           # a step with no target is skipped: the number would jump
                 sp = pg.evaluate(SPOT); assert sp and sp[2] > 10 and sp[3] > 10, (cap, i, sp)
                 assert pg.evaluate("document.querySelector('#dfiles') && getComputedStyle(document.querySelector('#dfiles')).display !== 'none'") == (cap == 1 and i in (0, 1)), (cap, i)
-                if cap == 2 and i == 6:
+                if cap == 2 and i == 5:
                     bar = pg.evaluate("(()=>{const b=document.querySelector('#stbar').getBoundingClientRect();return [Math.round(b.left),Math.round(b.top)]})()")
                     assert abs(sp[0] - bar[0]) < 20 and abs(sp[1] - bar[1]) < 20, (sp, bar)      # the «barra» step points at the toolbar
         pg.click("#tour-btn-skip")

@@ -1,4 +1,5 @@
 {
+  "help.header.build": "Build line in the (i) box of the header: program version, short commit and commit date; {version}, {commit}, {date} are filled in at build time.",
   "help.header.app": "Link in the (i) box of the header to the rolling pre-release of the desktop app built from main (docs/download-app.md); the link text only.",
   "help.header.body": "Box of the (i) button in the header: free, open source, no data uploaded, version in progress, address for suggestions (three paragraphs, only these); {app} = program name.",
   "header.about": "Title and alternative text of the \"i\" button at the top right; {app} = program name.",

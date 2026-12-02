@@ -79,7 +79,7 @@
   /** the buttons of `c.p` into `host`: the shared bar with `pb` ({of, groups, wrap}), a group only when it has a button; without `pb` the header (group `e`) @param {any} c {view, p} @param {HTMLElement} host @param {any} [pb] */
   AZIONI.bar = (c, host, pb) => {
     const l = AZIONI.list(c, "barra").filter(a => pb ? pb.of(a) : a.bar === "e"), g = (/** @type {string} */ k) => l.filter(a => pb.of(a) === k).map(a => html(a, c)).join("");
-    host.innerHTML = pb ? pb.groups.map((/** @type {string[]} */ [k, t]) => { const s = g(k); return s ? pb.wrap(k, t, s) : ""; }).join("") : l.map(a => html(a, c)).join("");
+    host.innerHTML = pb ? pb.groups.map((/** @type {string[]} */ [k, t]) => { const s = g(k); return s ? pb.wrap(k, t, s, l.filter(a => pb.of(a) === k).length) : ""; }).join("") : l.map(a => html(a, c)).join("");
     wire(l, c, host);
   };
   /** writes only what changed: the signature of the state is kept on the button */

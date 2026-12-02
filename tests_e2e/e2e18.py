@@ -87,11 +87,12 @@ try:
             assert t[2].startswith("m/z ") and abs(t[1] - 0.25) < 1e-9, t          # default unit window [n-0.2, n+0.3]
         step("right click on a peak of the spectrum extracts the XIC at once, no window", spec_menu)
         def groups():
-            # the tool buttons live in the shared bar, in the groups View, Analyse, Extract, Output; the header keeps only «⋯», expand and close
-            for sel, expect in [(".pnl.chrom", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "xic", "ticbg", "dl", "max"]), (".pnl.xic", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "dl", "max"]), (".pnl.spec", ["fit", "rul", "rel", "lock", "par", "tabp", "xicb", "dl", "max"])]:
+            # the tool buttons live in the shared bar, in the groups View, Analyse, Extract, Output; the header keeps only «⋯», expand and close (enlarge is not in the bar)
+            for sel, expect in [(".pnl.chrom", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "xic", "ticbg", "dl"]), (".pnl.xic", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "dl"]), (".pnl.spec", ["fit", "rul", "rel", "lock", "par", "tabp", "xicb", "dl"])]:
                 bar_loc(pg, sel, "fit")      # selects the panel: the bar is drawn for it
                 got = pg.evaluate("[...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(b=>b.tagName==='BUTTON'&&!b.hidden).map(b=>b.dataset.a)"); assert got == expect, (sel, got)
                 hd = pg.evaluate(f"[...document.querySelector('{sel}').querySelectorAll('.hd [data-a]')].map(b=>b.dataset.a)"); assert not [a for a in hd if a in expect and a != "max"], (sel, hd)      # no copy of a bar tool in the header (the range button cpar stays)
+                assert "max" in hd, (sel, hd)      # enlarge lives in the header only
             # hidden until needed
             bar_loc(pg, ".pnl.xic", "fit")
             assert pg.evaluate("[...document.querySelectorAll('#pbar [data-a=intf], #pbar [data-a=iclr]')].every(b=>b.hidden) && !document.querySelector('#pbar [data-a=itab]')")
