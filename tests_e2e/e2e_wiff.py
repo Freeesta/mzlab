@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 from lib import diag, ROOT, PICK_AUTO
 
 from lib import free_port; PORT = free_port()
+PICK_ALL = PICK_AUTO.replace("b.dataset.auto='1';", "b.dataset.auto='1';document.querySelectorAll('#wiffchoose tbody input:not(:checked)').forEach(c=>c.click());")      # the empty and refused samples are unticked by default: these tests tick them, as a user who wants them would
 errs = []
 def step(name, fn):
     try: fn(); print("  ", (name, "ok"))
@@ -140,7 +141,7 @@ try:
         def empty_injection():                           # an injection in the sample table that acquired nothing (no Idx): listed as an empty sample under its number, as `mzlab-cli file convert` writes gaps-2.mzML
             c5 = b.new_context(viewport={"width": 1500, "height": 1800}); c5.set_default_timeout(120000); pg = c5.new_page()
             pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
-            pg.add_init_script(PICK_AUTO); pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+            pg.add_init_script(PICK_ALL); pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
             pg.set_input_files("#pick", [str(D / "gaps.wiff"), str(D / "gaps.wiff.scan")])
             got = "ST.files.map(f => [f.name, f.kind || ''])"
@@ -153,7 +154,7 @@ try:
         def refused_sample():                            # one pair: a sample read, one that acquired nothing, one the engine refuses (a TOF experiment): the refused one is told with its reason, never as an empty injection (H6-15)
             c7 = b.new_context(viewport={"width": 1500, "height": 1800}); c7.set_default_timeout(120000); pg = c7.new_page()
             pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
-            pg.add_init_script(PICK_AUTO); pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+            pg.add_init_script(PICK_ALL); pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
             pg.set_input_files("#pick", [str(D / "rifiutato.wiff"), str(D / "rifiutato.wiff.scan")])
             told = r"Array.from(document.querySelectorAll('.fi')).filter(e => /rifiutato_s3/.test(e.innerText) && /(code|codice) 8\b/.test(e.innerText)).length"
