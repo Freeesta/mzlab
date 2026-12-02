@@ -13,6 +13,10 @@ pub(super) trait Extra {
     fn width(&self) -> usize;
     /// The cells of one row, with the leading commas.
     fn cells(&self, t: &Trace, r: &Row) -> String;
+    /// The cells of the `sum` row for the rows of one channel, with the leading commas; empty cells by default.
+    fn sum_cells(&self, _: &[(&Trace, &Row)]) -> String {
+        ",".repeat(self.width())
+    }
 }
 
 pub(super) struct NoExtra;
@@ -96,7 +100,12 @@ pub(super) fn csv_text(
             );
             if cols.any() || extra.width() > 0 {
                 out.pop();
-                out += &",".repeat(cols.count() + extra.width());
+                let rows: Vec<(&Trace, &Row)> = mine
+                    .iter()
+                    .map(|r| (&samples[r.file].1[r.tr], *r))
+                    .collect();
+                out += &",".repeat(cols.count());
+                out += &extra.sum_cells(&rows);
                 out.push('\n');
             }
         }
