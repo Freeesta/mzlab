@@ -86,3 +86,54 @@ def test_every_drawing_e2e_that_needs_the_molkit_engine_is_tagged_wasm():
         if any(k in head for k in need):
             assert verifica.NEEDS.get(f.stem, set()) & {"wasm", "sito"}, f"{f.stem} needs the molkit engine but is not tagged wasm in verifica.NEEDS"
     assert "wasm" in verifica.NEEDS["e2e_disegno_cdxml"]          # its drops go through `open/1`, whose docstring does not say so (PR #3586)
+
+
+CORE = "tests_e2e/lib.py"   # the shared helper of every e2e (what PR #3924 changed); a file no `# covers:` prefix matches counts the same
+
+
+def test_a_core_file_still_runs_the_e2e_the_pull_request_changes():
+    """PR #3924: a core file next to an edited e2e ran only the safety set, and the edited test merged red."""
+    assert verifica.changed_tests({CORE})[0] is None
+    safety = ci.pick({"tests_e2e/lib.py"})[0]
+    assert "e2e_empty_hint" not in safety                       # else the test proves nothing
+    tests, why = ci.pick({CORE, "tests_e2e/e2e_empty_hint.py"})
+    assert "e2e_empty_hint" in tests and set(safety) <= set(tests) and "the changed files name" in why
+    assert tests == sorted(tests) and len(set(tests)) == len(tests)
+
+
+def test_a_core_file_still_runs_the_e2e_that_cover_the_other_changed_files():
+    area = {n for pre, n in verifica.covers() if "mzlab/web/pbar.js".startswith(pre)}
+    assert "e2e_pbar_phone" in area
+    tests, _ = ci.pick({CORE, "mzlab/web/pbar.js"})
+    smoke = set(verifica.SMOKE) | set(verifica.SMOKE_CHROMIUM_LINUX)
+    assert {n for n in area if n not in smoke and not ci.needs(n) & ci.ELSEWHERE} <= set(tests)
+    assert not set(tests) & smoke and not any(ci.needs(n) & ci.ELSEWHERE for n in tests)
+
+
+def test_the_parts_hold_every_test_once_and_none_is_long():
+    tests, _ = ci.pick({CORE, "mzlab/web/pbar.js", "mzlab/web/eventi.js", "mzlab/web/app.css"})
+    parts = [ci.shard(tests, k, ci.SHARDS) for k in range(1, ci.SHARDS + 1)]
+    assert sorted(n for p in parts for n in p) == tests
+    cost = json.loads(ci.GREEN.read_text(encoding="utf-8"))
+    load = [sum(cost.get(n, ci.UNKNOWN_S) for n in p) for p in parts]
+    full = [l for l in load if l]
+    assert sum(load) > ci.SHARD_S and len(full) == min(ci.SHARDS, -(-sum(load) // ci.SHARD_S)) > 1   # a long choice opens the parts it needs, in order
+    assert load[len(full):] == [0] * (ci.SHARDS - len(full))
+    assert max(full) - min(full) <= 2 * ci.UNKNOWN_S, load       # spread evenly
+    assert parts == [ci.shard(tests, k, ci.SHARDS) for k in range(1, ci.SHARDS + 1)]
+
+
+def test_a_short_choice_is_all_in_the_first_part():
+    tests, _ = ci.pick({"tests_e2e/e2e_lingua_disegno.py"})
+    assert ci.shard(tests, 1, ci.SHARDS) == tests and ci.shard(tests, 2, ci.SHARDS) == [] and ci.shard([], 1, ci.SHARDS) == []
+
+
+def test_the_job_matrix_has_the_parts_of_the_tool(tmp_path, monkeypatch):
+    yml = (ROOT / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")
+    job = yml[yml.index("  e2e-cambiati:"):yml.index("\n  javascript:")]
+    assert f"parte: {list(range(1, ci.SHARDS + 1))}" in job and f'--shard "${{{{ matrix.parte }}}}/{ci.SHARDS}"' in job
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    monkeypatch.chdir(ROOT)
+    assert ci.main([head, "--shard", f"2/{ci.SHARDS}"]) == 0 and out.read_text(encoding="utf-8") == "e2e=\n"

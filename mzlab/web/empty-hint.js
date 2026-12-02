@@ -6,8 +6,8 @@
 // above; one outside it (spec.out: the file list of the side bar, the XIC button of the panel bar) from above, left or right, with the arrow in a fixed layer because the panel
 // clips its children; off screen it gives way to a plain line (spec.plain). grafici.js drawLines calls sync(p, spec) / clear(p).
 
-/** @typedef {{ key: string, above?: string, target?: string, out?: string | (() => Element | null), plain?: string, act?: (t: Element | null) => void, alt?: string }} Spec  key: i18n key of the prompt; above: the same without the arrow;
- * target: selector (inside the panel) of the control; out: selector (in the page), or a function that returns the element, of a control outside the panel; plain: key of the line when that control is off screen or has no room;
+/** @typedef {{ key: string, above?: string, target?: string, out?: string | (() => Element | null), host?: string, plain?: string, act?: (t: Element | null) => void, alt?: string }} Spec  key: i18n key of the prompt; above: the same without the arrow;
+ * target: selector (inside the panel) of the control; out: selector (in the page), or a function that returns the element, of a control outside the panel; host: selector of the bar that holds that control and is rebuilt as a whole (watched); plain: key of the line when that control is off screen or has no room;
  * act: what the prompt does (t = the control, null when it is off screen), default a click on the control; alt: text when the control is absent */
 /** @typedef {{ svg: SVGSVGElement, ln: SVGPathElement, hd: SVGPathElement }} Fixed */
 /** @typedef {{ spec: Spec, root: HTMLElement, box: HTMLElement, go: HTMLElement, tx: HTMLElement, ln: SVGPathElement, hd: SVGPathElement, fx: Fixed | null, stops: (() => void)[], mo: MutationObserver, raf: number }} State */
@@ -32,7 +32,7 @@ function css() {
   document.head.appendChild(s);
 }
 
-const FILES = "#flst";
+const FILES = "#flst", BAR = "#pbar", XIC_BTN = BAR + ' [data-a="xic"]';      // the XIC button of the panel bar, whichever panel the bar shows (an XIC panel with no trace need not be the selected one)
 /** the file list of the side bar: the prompt takes the focus to its first unticked file, or opens the side bar when it is shut */
 const pickFile = (/** @type {Element | null} */ t) => {
   if (!t) { const b = /** @type {any} */ (window).BARRA; if (b) b.show("file"); return; }
@@ -47,7 +47,7 @@ export function empty(p, g, hidden, say, x) {
   const mrm = ESP.mrm(p), files = tabFiles(p.tab || E.tab);
   sync(p, files.length && !files.some((/** @type {any} */ f) => f.vis) ? { key: "empty.file", plain: "empty.file.list", out: FILES, act: pickFile, alt: say }
     : mrm && Array.isArray(p.tr) && !p.tr.length ? { key: "empty.channel", above: "empty.channel.above", target: ".canb[data-o=canali]", alt: say }
-    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: () => /** @type {any} */ (window).PBAR?.btn(p, "xic") || null, act: () => AZIONI.run("data.xic", { view: "data", p }), alt: say } : { key: "msg." + p.type, alt: say });
+    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: XIC_BTN, host: BAR, act: () => AZIONI.run("data.xic", { view: "data", p }), alt: say } : { key: "msg." + p.type, alt: say });
 }
 
 /** the chromatogram panel that holds the choice of a spectrum panel: the one it is linked to, else the first one of its tab (a TIC / BPC, XIC or MRM panel that is drawn)
@@ -94,6 +94,7 @@ export function sync(p, spec) {
     for (const ev of ["resize", "scroll"]) { window.addEventListener(ev, redo, { capture: true, passive: true }); s.stops.push(() => window.removeEventListener(ev, redo, { capture: true })); }
   }
   const hd = p.el.querySelector(".hd"); if (hd) mo.observe(hd, { childList: true, subtree: true, attributes: true });      // the toolbar is rebuilt as a whole, and its fit moves controls with a class or a style: its control is not where it was
+  const host = spec.host ? document.querySelector(spec.host) : null; if (host) mo.observe(host, { childList: true, subtree: true, attributes: true });      // a control of the panel bar: the bar is rebuilt when the selection changes
   layout(p);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout(p));
 }

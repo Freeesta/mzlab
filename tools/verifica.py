@@ -300,7 +300,7 @@ def judge_state(out: str, rc: int) -> tuple[str, list[str]]:
 CORE_JS = ("explore.js", "pannelli.js", "grafici.js", "picchi.js", "eventi.js")       # explore.js split by topic, in the order of index.html
 
 
-from verifica_aree import DOCS, NO_E2E, changed_tests, covers  # noqa: E402,F401  (the --changed table lives in verifica_aree.py)
+from verifica_aree import DOCS, NO_E2E, changed_tests, covers, named_tests  # noqa: E402,F401  (the --changed table lives in verifica_aree.py)
 
 
 def last_failed() -> set[str]:
