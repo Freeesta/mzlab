@@ -311,7 +311,6 @@ I18N.add("en", {
   "bar.addSpec": "+ Spectrum",
   "bar.addMap.title": "Each pixel is an m/z at a given RT",
   "bar.addMap": "+ RT-m/z map",
-  "bar.addXic.title": "Chromatogram of one ion in the m/z window you choose",
   "bar.addMrm": "+ MRM transitions",
   "bar.closeAll.title": "Close all open panels",
   "bar.closeAll.aria": "Close all panels",

@@ -409,6 +409,8 @@ function ctxFor(p, e, x, px, py) {
     run: /** @param {any} c */ c => uvOpen(c.p, c.k, c.p.sel[0] - pdaT(c.p), c.p.sel[1] - pdaT(c.p)) });
   reg({ id: "chrom.wl", group: "xic", views: ["chrom"], visible: /** @param {any} c */ c => c.p.kind === "pda", shortcut: { key: "x", where: "chart", label: "scorc.wl" }, name: () => T("ctx.chrom.wl"), run: /** @param {any} c */ c => wlOpen(c.p) });
   reg({ id: "chrom.xic", group: "xic", views: ["chrom"], visible: /** @param {any} c */ c => c.p.kind !== "pda" && !(window.SIMUI && SIMUI.ions(c.p).length), shortcut: { key: "x", where: "chart", label: "scorc.xic" }, name: () => T("ctx.chrom.xic"), run: /** @param {any} c */ c => openXic(null, { after: c.p }) });
+  // the one entry of the XIC dialog outside a chart: the hint of the panel bar, key X in the Data view, Search (barra.js); available only with scan data
+  reg({ id: "data.xic", group: "xic", views: ["data", "map"], menu: false, shortcut: { key: "x", where: "view" }, name: () => T("ctx.chrom.xic"), available: () => typeof S !== "undefined" && S.view === "data" && !!S.sess && !!window.hasScanData?.(), run: /** @param {any} c */ c => openXic(c.p && c.p.type === "xic" && E.panels.includes(c.p) ? c.p : null, c.p && E.panels.includes(c.p) && c.p.type !== "xic" ? { after: c.p } : {}) });
   reg({ id: "xic.addIon", group: "xic", views: ["xic"], shortcut: { key: "x", where: "chart", label: "scorc.xic" }, name: () => T("ctx.chrom.addIon"), run: /** @param {any} c */ c => openXic(c.p) });
   reg({ id: "chrom.annotate", group: "tools", order: 9, name: () => T("ctx.annotate.point"),
     run: /** @param {any} c */ async c => { const v = await ask(T("ctx.annotate.prompt", { rt: c.x.toFixed(2) }), ""); if (v) { COMMANDS.run("spec.annotation", c.p, () => c.p.anns.push({ x: c.x, text: v })); draw(c.p); } } });
@@ -513,7 +515,6 @@ window.openBT = openBT;
 // ------------------------------------------------------------------ toolbar
 Q("#np-chrom").onclick = () => reveal(openWithUndo(addPanel("chrom", { tab: suTab(tabNuovo()) })));
 Q("#np-spec").onclick = () => { const t = suTab(tabNuovo(true)), f = scanFiles(tabFiles(t).filter(x => x.vis))[0] || scanFiles(tabFiles(t))[0]; reveal(openWithUndo(addPanel("spec", { k: f?.k ?? 0, level: f?.lv || 1, tab: t }))); };
-Q("#np-xic").onclick = () => openXic(null);
 Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" }))); };
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");

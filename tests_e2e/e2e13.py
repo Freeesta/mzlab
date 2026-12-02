@@ -4,7 +4,7 @@ Build first: python tools/build_site.py"""
 import subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, mz, SH, open_kind
+from lib import ROOT, mz, SH, open_kind, open_xic
 
 import os
 BASE = os.environ.get("QQQ_BASE", "")          # e.g. QqQ-lab: GitHub Pages serves a project site under /<repo>/
@@ -40,8 +40,8 @@ try:
             assert pg.evaluate("E.panels[0]._a && E.panels[0]._a.sr.length") == 1      # at the first load only the first file of each kind is open
         step("open: TIC drawn", openit)
         def xic():
-            pg.evaluate("setTab('full')"); pg.wait_for_selector("#np-xic", state="visible", timeout=30000)      # the view starts on the tab of the first file of the list
-            pg.click("#np-xic"); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); pg.wait_for_timeout(3000)
+            pg.evaluate("setTab('full')"); pg.wait_for_selector('#pbar [data-a="xic"]', state="visible", timeout=30000)      # the view starts on the tab of the first file of the list
+            open_xic(pg); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); pg.wait_for_timeout(3000)
             assert pg.evaluate("E.panels.some(p=>p.type==='xic' && p._a && p._a.sr.length>0)")
         step("XIC from the dialog", xic)
         def spec():

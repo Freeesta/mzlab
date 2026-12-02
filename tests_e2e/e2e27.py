@@ -17,7 +17,7 @@ try:
         pg.click("text=Load data"); ready(pg)
         sm = lambda: pg.inner_text("#xic-sum")
         def dialog():
-            pg.click("#np-xic"); t = pg.inner_text("#xicdlg") + " " + pg.get_attribute("#xicdlg", "aria-description")
+            open_xic(pg); t = pg.inner_text("#xicdlg") + " " + pg.get_attribute("#xicdlg", "aria-description")
             assert "Extracted Ion Chromatogram" in t and "n + 0.3" in t and "or a neutral formula" in t, t
             assert not pg.query_selector("#xic-lo") and "compromesso" not in t, t
             pg.fill("#xic-mz", "364.37"); assert "363.8 - 364.3" in sm(), sm()

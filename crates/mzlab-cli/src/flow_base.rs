@@ -408,7 +408,11 @@ pub(crate) fn write_mzml_with(
     let out_buf = crate::flow_out::lock::part_of(target);
     let out = out_buf.as_path();
     let mut pace = mzlab_core::pace::Pace::new(step);
-    let mut reader = mzlab_lettori::open(crate::flow_set::file_set(path)?, &Limits::desktop())?;
+    let mut reader = mzlab_lettori::open_sample(
+        crate::flow_set::file_set(path)?,
+        &Limits::desktop(),
+        crate::flow_set::split_sample(label.unwrap_or("")).1,
+    )?;
     let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
     let sample = crate::flow_set::sample_index(label.unwrap_or(""), &ids)?;
     let lost = reader.losses(sample)?;

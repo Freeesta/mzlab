@@ -46,6 +46,20 @@ pub(crate) fn open(members: &[(String, PathBuf)], centroid: bool) -> Result<Box<
     })
 }
 
+/// `open` for the one sample `id` of a dataset: a `.wiff` decodes the scan blocks of that injection alone.
+pub(crate) fn open_one(
+    members: &[(String, PathBuf)],
+    centroid: bool,
+    id: u32,
+) -> Result<Box<dyn Reader>> {
+    let l = mzlab_lettori::open_sample(fileset(members)?, &Limits::desktop(), Some(id))?;
+    Ok(if centroid {
+        readers_centroids::centroidato(l)
+    } else {
+        l
+    })
+}
+
 /// The samples of a dataset: the JSON `samples_list/1` of `readers::list_samples`, the listing the site gives too; with `listing` a `.wiff` is listed from its
 /// container and index alone (the `.wiff.scan` is not read).
 pub(crate) fn samples(members: &[(String, PathBuf)], listing: bool) -> Result<String> {

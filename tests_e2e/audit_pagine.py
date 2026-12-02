@@ -142,7 +142,7 @@ def cycles(pg, cdp, sel, n=20):
     return {"sel": sel, "n": n, "before": m0, "after": m1, "delta": {k: m1[k] - m0[k] for k in m0}}
 
 
-PANEL_BTNS = ["#np-chrom", "#np-spec", "#np-map", "#np-xic", "#np-mrm"]
+PANEL_BTNS = ["#np-chrom", "#np-spec", "#np-map", "#np-mrm"]
 def panels(pg):
     """Add every kind of panel from the work-area toolbar, then close it: what moved, CLS, what was left behind."""
     out = []

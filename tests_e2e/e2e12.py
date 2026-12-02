@@ -50,7 +50,7 @@ with sync_playwright() as p:
         z = pg.evaluate("E.panels[0].zoom"); assert z and abs(z[0] - 13) < 0.1 and abs(z[1] - 16) < 0.1, z
         assert bar_loc(pg, ".pnl.chrom", "fit").is_enabled(); bar(pg, ".pnl.chrom", "fit"); bar(pg, ".pnl.chrom", "izoom"); assert bar_loc(pg, ".pnl.chrom", "fit").is_disabled()
         # XIC panel with a chosen window, then auto + manual integration on a chosen file
-        pg.click("#np-xic"); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); ready(pg)
+        open_xic(pg); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); ready(pg)
         xi = pg.evaluate("E.panels.findIndex(p=>p.type==='xic')"); xp = pg.locator('.pnl.xic').first
         assert pg.evaluate(f"E.panels[{xi}].traces[0].w") == 0.25
         bar(pg, ".pnl.xic", "iauto"); assert shown(pg, ".pnl.xic", "intf")

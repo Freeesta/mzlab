@@ -35,7 +35,7 @@ try:
         pg.click("#np-chrom"); wait_for_js(pg, "E.panels.some(p=>p.type==='chrom')"); pg.click("#np-spec"); wait_for_js(pg, "E.panels.some(p=>p.type==='spec')")
         def fs():
             n = pg.evaluate("document.querySelectorAll('.pnl').length"); assert n >= 2, n
-            pg.click("#np-xic"); frames(pg, 3); pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelectorAll('.pnl').length>=3")
+            open_xic(pg); frames(pg, 3); pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelectorAll('.pnl').length>=3")
             n = pg.evaluate("document.querySelectorAll('.pnl').length"); assert n >= 3, n
             for i in range(n):
                 pg.evaluate("document.querySelectorAll('.pnl .fsb')[%d].click()" % i); wait_for_js(pg, "document.querySelectorAll('.pnl')[%d].classList.contains('max')" % i)
