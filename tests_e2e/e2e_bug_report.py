@@ -1,6 +1,6 @@
-"""«Report a bug» and «Suggest an improvement» (two groups of the settings panel, bug-report.js): one field (a suggestion also «What I was doing»), no header button; Esc closes the panel and gives the focus
+"""«Report a bug» and «Suggest an improvement» (two groups of the settings panel, bug-report.js): one field, no header button, the two modes are a mutually exclusive toggle; Esc closes the panel and gives the focus
 back to the gear; the diagnostics are a list of fields the user can untick and hold NO name of a loaded file (a file with a recognisable name is loaded) nor of an error; «Copy» fills the clipboard;
-«Download full report» saves the same fields as JSON; «GitHub» has the expected link (form bug.yml / suggestion.yml, label, <= 6000 characters).
+«GitHub» has the expected link (form bug.yml / suggestion.yml, label, <= 6000 characters).
 Run from the repo root: python3 tests_e2e/e2e_bug_report.py"""
 # covers: mzlab/web/bug-report
 import json, os, shutil, sys
@@ -26,7 +26,7 @@ try:
             if not pg.is_visible("#uipset"): pg.click("#np-set")
             pg.wait_for_selector("#uipset")
             g = pg.locator("#uip-g-bug"); assert g.count() == 1 and g.locator("button svg").count() == 1, "plain button with the bug icon, no fold"
-            if pg.locator("#uip-bug").is_hidden(): pg.click("#uip-bugbtn")
+            if pg.locator("#uip-bug").is_hidden(): pg.click("#uip-bugbtn")      # a click on the other mode switches to this one
             pg.wait_for_selector("#bug-what", timeout=10000)
         def opensug():
             if not pg.is_visible("#uipset"): pg.click("#np-set")
@@ -79,14 +79,6 @@ try:
             assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and a.inner_text() == "GitHub"
             pg.fill("#bug-what", "x" * 20000); h = pg.get_attribute("#bug-go", "href"); assert len(h) <= 6000 and pg.inner_text("#bug-st"), "long text: the link is cut and the panel says so"
             pg.fill("#bug-what", "")
-        def mail():
-            assert pg.evaluate("document.documentElement.outerHTML.includes('federico.cristaudo@unito.it')") is False, "the address is not written whole in the page"
-            pg.fill("#bug-what", "The chart does not open")
-            m = pg.evaluate("BUGREP.mailUrl()"); u = urlparse(m["url"]); q = parse_qs(u.query)
-            assert u.scheme == "mailto" and u.path == "federico.cristaudo@unito.it" and q["subject"][0].startswith("[Bug] The chart") and "The chart does not open" in q["body"][0], m
-            pg.fill("#bug-what", "x" * 20000); m = pg.evaluate("BUGREP.mailUrl()"); assert len(m["url"]) <= 1900 and m["truncated"]
-            assert pg.inner_text("#bug-mail") == "Send by email"; pg.fill("#bug-what", "The chart " + SECRET + " does not open")
-        step("Send by email: the address is joined at runtime, mailto with the report, cut at 1900 characters", mail)
         step("Open on GitHub: expected link, new tab, never more than 6000 characters", link)
         def fields():
             opengroup(); pg.click("#uip-bug details > summary") if pg.locator("#bug-diagtxt").is_hidden() else None
@@ -103,59 +95,62 @@ try:
             j = json.loads(pg.evaluate("BUGREP.json('bug')")); assert "errors" not in j["fields"] and "actions" not in j["fields"] and j["fields"]["version"] and j["kind"] == "bug"
             pg.check("#bug-diagtxt input[data-k=errors]"); pg.check("#bug-diagtxt input[data-k=actions]")
         step("a field can be unticked: it leaves the text and the JSON", untick)
-        def download():
-            pg.fill("#bug-what", "The chart " + SECRET + " does not open")
-            with pg.expect_download() as d: pg.click("#bug-dl")
-            data = Path(d.value.path()).read_text(encoding="utf-8"); j = json.loads(data)
-            assert d.value.suggested_filename == "mzlab-bug-report.json" and j["schema"] == "mzlab-bug-report/1" and j["fields"]["lang"] == "en" and isinstance(j["fields"]["errors"], list), data[:300]
-            assert "ZZ" not in json.dumps(j["fields"]) and pg.inner_text("#bug-st") == "Report downloaded (JSON)"
-        step("Download full report: the JSON has the same fields by key and no file name", download)
+        def toggle():
+            opengroup()
+            vis = lambda i: not pg.locator(i).is_hidden()
+            pr = lambda i: pg.get_attribute(i, "aria-pressed")
+            assert vis("#uip-bug") and not vis("#uip-sug") and pr("#uip-bugbtn") == "true" and pr("#uip-sugbtn") == "false", "bug mode: only its form, only its button marked"
+            pg.click("#uip-sugbtn"); pg.wait_for_selector("#sug-what")
+            assert vis("#uip-sug") and not vis("#uip-bug") and pr("#uip-sugbtn") == "true" and pr("#uip-bugbtn") == "false", "switching to suggest hides the bug form"
+            assert pg.evaluate("document.querySelector('#uip-sugbtn').classList.contains('on') && !document.querySelector('#uip-bugbtn').classList.contains('on')"), "the active mode is visibly marked"
+            pg.click("#uip-bugbtn"); assert vis("#uip-bug") and not vis("#uip-sug") and pr("#uip-bugbtn") == "true" and pr("#uip-sugbtn") == "false"
+            pg.click("#uip-bugbtn"); assert not vis("#uip-bug") and not vis("#uip-sug") and pr("#uip-bugbtn") == "false", "pressing the active mode folds the form"
+            assert pg.locator("#uip-tour").count() == 1 and pg.get_attribute("#uip-tour", "aria-pressed") is None, "Replay tour stays a plain button"
+            pg.click("#uip-bugbtn")
+            for i in ("#bug-mail", "#bug-dl", "#sug-mail", "#sug-dl", "#sug-doing"): assert pg.locator(i).count() == 0, i
+            assert pg.evaluate("typeof BUGREP.mailUrl") == "undefined" and pg.evaluate("typeof BUGREP.json") == "undefined"
+        step("Report a bug / Suggest: exactly one mode on (aria-pressed, marked), the other form hidden; email, download and «What I was doing» are gone", toggle)
         def sug_open():
             assert pg.inner_text("#uip-sugbtn").strip() == "Suggest an improvement" and pg.locator("#uip-g-sug svg").count() == 1
             assert pg.evaluate("document.querySelector('#uip-g-bug').compareDocumentPosition(document.querySelector('#uip-g-sug')) & Node.DOCUMENT_POSITION_FOLLOWING"), "next to «Report a bug»"
             pg.keyboard.press("Escape"); pg.wait_for_selector("#uipset", state="detached")
             opensug()
-            assert pg.locator("#sug-what").count() == 1 and pg.locator("#sug-doing").count() == 1 and pg.locator("label[for=sug-what]").count() == 1 and pg.locator("label[for=sug-doing]").count() == 1
+            assert pg.locator("#sug-what").count() == 1 and pg.locator("#sug-doing").count() == 0 and pg.locator("label[for=sug-what]").count() == 1
             tip = lambda i: pg.get_attribute(i, "title") or pg.get_attribute(i, "data-tip") or ""
-            bad = [i for i in ("#uip-sugbtn", "#sug-what", "#sug-doing", "#sug-go", "#sug-copy", "#sug-mail", "#sug-dl") if not tip(i) or len(tip(i)) > 60]
+            bad = [i for i in ("#uip-sugbtn", "#sug-what", "#sug-go", "#sug-copy") if not tip(i) or len(tip(i)) > 60]
             assert not bad, "tooltips missing or over 60 characters: %s" % bad
             assert pg.get_attribute("#sug-st", "aria-live") == "polite"
         step("«Suggest an improvement» sits next to «Report a bug», same pattern, labelled fields, short tooltips", sug_open)
         def sug_text():
-            pg.fill("#sug-what", "Add a dark palette for " + SECRET); pg.fill("#sug-doing", "Comparing two chromatograms")
+            pg.fill("#sug-what", "Add a dark palette for " + SECRET)
             t = report("suggestion")
-            assert t.startswith("## Suggestion\n\nAdd a dark palette") and "\n## What I was doing\n\nComparing two chromatograms\n" in t and "\n## Diagnostics\n" in t, t
+            assert t.startswith("## Suggestion\n\nAdd a dark palette") and "What I was doing" not in t and "\n## Diagnostics\n" in t, t
             d = t.split("## Diagnostics")[1]
             assert "- mzLab:" in d and "- View:" in d and "- Language: en" in d, d
             for no in ("- Browser and system", "- Loaded files", "- Recent errors", "- Screen", "- Engine", "- Recent actions"): assert no not in d, (no, d)
             assert "ZZ" not in d, "minimal diagnostics: no file name"
             ids = pg.locator("#sug-diagtxt input[type=checkbox]").count(); assert ids == 3, ids
-            j = json.loads(pg.evaluate("BUGREP.json('suggestion')")); assert j["kind"] == "suggestion" and j["doing"] == "Comparing two chromatograms" and sorted(j["fields"]) == ["lang", "version", "view"], j
+            assert sorted(f.get_attribute("data-k") for f in pg.locator("#sug-diagtxt input[type=checkbox]").element_handles()) == ["lang", "version", "view"]
         step("the suggestion has fixed headings and minimal diagnostics only (version, view, language)", sug_text)
         def sug_link():
             a = pg.locator("#sug-go"); href = a.get_attribute("href"); u = urlparse(href); q = parse_qs(u.query)
             assert u.netloc == "github.com" and u.path == "/Freeesta/mzlab/issues/new" and q["template"] == ["suggestion.yml"] and q["labels"] == ["suggestion"], href
             assert q["title"][0].startswith("Suggestion: Add a dark palette") and "## Suggestion" in q["idea"][0] and "ambiente" not in q and len(href) <= 6000
             assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and a.inner_text() == "GitHub"
-            pg.fill("#sug-what", "x" * 20000); h = pg.get_attribute("#sug-go", "href"); assert len(h) <= 6000 and "too long for a link" in pg.inner_text("#sug-st") and "Download full report" in pg.inner_text("#sug-st"), "long text: say it on screen"
-            m = pg.evaluate("BUGREP.mailUrl('suggestion')"); assert len(m["url"]) <= 1900 and m["truncated"]
-            pg.fill("#sug-what", "Add a dark palette")
-            m = pg.evaluate("BUGREP.mailUrl('suggestion')"); q = parse_qs(urlparse(m["url"]).query); assert urlparse(m["url"]).scheme == "mailto" and q["subject"][0].startswith("Suggestion: Add a dark palette"), m
+            pg.fill("#sug-what", "x" * 20000); h = pg.get_attribute("#sug-go", "href"); assert len(h) <= 6000 and "too long for a link" in pg.inner_text("#sug-st") and "«Copy»" in pg.inner_text("#sug-st") and "Download" not in pg.inner_text("#sug-st") and "email" not in pg.inner_text("#sug-st"), "long text: say it on screen"
         step("Suggestion on GitHub: issue form suggestion.yml, label suggestion, nothing sent; long text says so", sug_link)
         def sug_copy_dl():
             pg.fill("#sug-what", "Add a dark palette")
             pg.click("#sug-copy"); wait_for_js(pg, "document.querySelector('#sug-st').textContent !== ''")
             assert pg.evaluate("navigator.clipboard.readText()") == report("suggestion") and pg.inner_text("#sug-st") == "Report copied"
-            with pg.expect_download() as d: pg.click("#sug-dl")
-            j = json.loads(Path(d.value.path()).read_text(encoding="utf-8")); assert d.value.suggested_filename == "mzlab-suggestion.json" and j["schema"] == "mzlab-suggestion/1" and j["what"] == "Add a dark palette"
             pg.click("#uip-sug details > summary") if pg.locator("#sug-diagtxt").is_hidden() else None
             pg.uncheck("#sug-diagtxt input[data-k=lang]"); assert "- Language" not in report("suggestion")
-        step("Suggestion: Copy and Download work; a field can be unticked", sug_copy_dl)
+        step("Suggestion: Copy works; a field can be unticked", sug_copy_dl)
         def sug_keys():
-            pg.focus("#sug-what"); pg.keyboard.press("Tab"); assert pg.evaluate("document.activeElement.id") == "sug-doing"
+            pg.focus("#sug-what"); pg.keyboard.press("Tab"); assert pg.evaluate("document.querySelector('#uipset').contains(document.activeElement) && document.activeElement.id !== 'sug-what'")
             pg.keyboard.press("Escape"); pg.wait_for_selector("#uipset", state="detached")
             assert pg.evaluate("document.activeElement.id") == "np-set"
-        step("Suggestion keyboard: Tab moves between the fields, Esc closes and returns the focus", sug_keys)
+        step("Suggestion keyboard: Tab leaves the field inside the panel, Esc closes and returns the focus", sug_keys)
         def keys():
             opengroup(); pg.focus("#bug-what"); pg.keyboard.press("Tab")
             assert pg.evaluate("document.querySelector('#uipset').contains(document.activeElement)")
@@ -171,7 +166,7 @@ try:
         step("the report is in the settings of Data and Drawing", other_views)
         def english():
             opengroup()
-            assert pg.inner_text("#uip-bugbtn").strip() == "Report a bug" and pg.inner_text("#bug-go") == "GitHub" and pg.inner_text("#bug-copy") == "Copy" and pg.inner_text("#bug-mail") == "Send by email"
+            assert pg.inner_text("#uip-bugbtn").strip() == "Report a bug" and pg.inner_text("#bug-go") == "GitHub" and pg.inner_text("#bug-copy") == "Copy"
             assert pg.get_attribute("#bug-what", "placeholder") == "What happened?"
             assert "## What happened" in report(); closepanel()
         step("English", english)
