@@ -16,6 +16,7 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_impaginazione.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
+        if found: print("  findings of this step, kept out of the next one:\n  " + "\n  ".join(sorted(set(found))), flush=True); found.clear()
 
 r = Run(port=8973, wd="/tmp/wd_impaginazione")
 SKIP = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}"
@@ -120,11 +121,23 @@ def look(q, tag, scope=None):
     for f in q.evaluate(CHECK, scope): found.append(f"{tag}: {f}")
 
 
+# A click can ask the engine before it shows its layer («Method» draws its dialog from the answer of `api/method`): the state to check is the one after the answer.
+# lib.py counts the fetches in flight (__qqF) and stamps every fetch, short timer and DOM change (__qqT): no request in flight and nothing new for 100 ms.
+QUIET = "(window.__qqF || 0) === 0 && Date.now() - (window.__qqT || 0) >= 100"
+def settled(q): wait_for_js(q, QUIET, 60000)
+# the engine of ONE configuration answers late (ms), as on a loaded CI runner: a check that looks before the answer fails there every time, not now and then
+SLOW = (768, 1024)
+LATE = "ms => { const f = window.fetch; window.fetch = function (u, ...a) { return /api\\/method/.test(String((u && u.url) || u)) ? new Promise(r => setTimeout(r, ms)).then(() => f.call(this, u, ...a)) : f.call(this, u, ...a); }; }"
+# An integration click is answered by the engine (integra-clic.js `go`, asynchronous): the page counts the clicks answered (__icDone), `late` ms later in the slow configuration
+CLICKS = "late => intClickMod().then(IC => { window.__icDone = 0; const go = IC.go; IC.go = async (...a) => { try { if (late) await new Promise(r => setTimeout(r, late)); return await go(...a); } finally { window.__icDone++; } }; })"
+INTS = "E.panels.some(p => p.type === 'mrm' && p.ints && p.ints.length)"
+
+
 def close_layer(q, opener):
     for _ in range(2):
         q.keyboard.press("Escape"); frames(q, 2)
         if not q.evaluate("!!document.querySelector('[data-sweep]')?.offsetWidth || !!document.querySelector('dialog[open]')"): return
-    if q.evaluate(f"(e => !!e && e.getAttribute('aria-expanded') === 'true')(document.querySelector('{opener}'))"): q.click(opener); frames(q, 2)
+    if q.evaluate(f"(e => !!e && e.getAttribute('aria-expanded') === 'true')(document.querySelector(\"{opener}\"))"): q.click(opener); frames(q, 2)
 
 
 def sweep(q, tag):
@@ -134,7 +147,7 @@ def sweep(q, tag):
         sel = f"[data-sw-b='{i}']"
         if not q.evaluate(f"(e => !!e && !!e.offsetWidth && !e.disabled)(document.querySelector(\"{sel}\"))"): continue
         nm = q.evaluate(f"(e => e.id || (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24))(document.querySelector(\"{sel}\"))")
-        q.evaluate(SNAP); q.click(sel); frames(q, 3); hold(q, 250)
+        q.evaluate(SNAP); q.click(sel); settled(q); frames(q, 3); hold(q, 250)
         lay = q.evaluate(NEW)
         look(q, f"{tag} › {nm}", "[data-sweep]" if lay else None)
         close_layer(q, sel)
@@ -151,12 +164,16 @@ def mrm(size, touch, theme):
         look(q, tag + " files picked")
         q.click("text=Load data"); ready(q)
         wait_for_js(q, "!!document.querySelector('.pnl.mrm canvas') && E.panels.some(p => p.type === 'mrm' && p._a)", 60000)
+        if size == SLOW: q.evaluate(LATE, 600)
         bar(q, ".pnl.mrm", "iauto"); frames(q, 2)
+        q.evaluate(CLICKS, 600 if size == SLOW else 0)
         b = q.locator(".pnl.mrm canvas").first.bounding_box()
         for f in (0.70, 0.71, 0.69, 0.72):
-            q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5); frames(q, 3)
-            if q.evaluate("E.panels.some(p => p.type === 'mrm' && p.ints && p.ints.length)"): break
-        assert q.evaluate("E.panels.some(p => p.type === 'mrm' && p.ints && p.ints.length)"), (tag, "no integration")
+            n = q.evaluate("window.__icDone")
+            q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5)
+            wait_for_js(q, f"window.__icDone > {n}", 60000); frames(q, 3)      # the engine has answered this click (integrated or refused): then look, then try the next place
+            if q.evaluate(INTS): break
+        assert q.evaluate(INTS), (tag, "no integration", q.evaluate("E.panels.filter(p => p.type === 'mrm').map(p => ({mode: p.imode, ints: p.ints && p.ints.length, drawn: !!p._a, traces: p._a && p._a.sr && p._a.sr.length}))"), q.evaluate("(document.querySelector('#qnote') || {}).textContent || ''"))
         hold(q, 400); look(q, tag)
         sweep(q, tag)
         for nm, js, ready_js in (("peak detection", "peakParams()", "[data-pk]"), ("baseline", "loadScript('integra-base.js').then(() => { const p = E.panels.find(p => p.type === 'mrm' && p.ints.length); INTBASE.open(p, p.ints[0]); })", "#ib-pts")):
