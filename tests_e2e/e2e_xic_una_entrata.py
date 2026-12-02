@@ -25,7 +25,8 @@ try:
         def opens(fn):
             fn(); wait_for_js(pg, "document.querySelector('#xicdlg').open"); pg.keyboard.press("Escape"); closed()
         def only(kind):
-            pg.evaluate("closeAllPanels()"); frames(pg, 3)
+            # each panel closed with its own X: «Close all» goes to the landing, where the panel bar (and its hint) is not shown
+            pg.evaluate("[...E.panels].forEach(q => closePanel(q))"); frames(pg, 3)
             if kind: pg.evaluate("k => reveal(addPanel(k, { tab: 'full', k: 0 }))", kind); ready(pg); frames(pg, 4)
             else: frames(pg, 3)
             assert not pg.locator("#np-xic").count(), "#np-xic is still in the page"
@@ -42,7 +43,9 @@ try:
         step("only a map: the Extract XIC button opens the dialog", mp)
         def chrom():
             only("chrom"); opens(lambda: pg.click('#pbar [data-a="xic"]'))
-            assert pg.get_attribute('#pbar [data-a="xic"]', "title") == pg.evaluate("I18N.t('ctx.chrom.xic')")
+            # the pointer is on the button after the click: tooltip.js then keeps the words of `title` in data-tip
+            ti = pg.evaluate("""(() => { const b = document.querySelector('#pbar [data-a="xic"]'); return b.getAttribute('title') || b.dataset.tip; })()""")
+            assert ti == pg.evaluate("I18N.t('ctx.chrom.xic')"), ti
         step("a chromatogram: the Extract XIC button opens the dialog, its tooltip is the one name", chrom)
         def keys():
             only(None); opens(lambda: (pg.evaluate("document.activeElement.blur()"), pg.keyboard.press("x")))
