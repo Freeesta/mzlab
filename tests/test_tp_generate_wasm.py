@@ -2,31 +2,22 @@
 optional formula filter (`formula_filter`, `filter_steps`, `m2_tol`, `m2_ref`), and the filtered registry carries the `filter` block that the default one lacks.
 Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
 import json
-import os
-import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "TP_Mine" / "data" / "regole_tp_3.json"
 PARENT = "C13H24N4O3S"
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 # a user rule file: one edited rule, so the generations are easy to read
 OWN = json.dumps({"format": "regole_tp", "version": 3, "default_profile": "mine", "profiles": {"mine": {"name": "mine", "rules": [
     {"id": "my_oxidation", "formula_delta": "+O", "max_steps": 3, "prediction_level": 2, "source": "lit:my paper", "rt_direction": "more_polar"},
     {"id": "my_loss", "formula_delta": "-H2", "max_steps": 2, "prediction_level": 3, "source": "class:mine", "rt_direction": "free"}]}}})
 PARAMS = [{}, {"max_steps": 1}, {"formula_filter": True}, {"formula_filter": True, "filter_steps": 1, "m2_tol": 0.05, "m2_ref": 0.1},
           {"max_steps": 3, "generation_log": True}, {"max_steps": 3, "max_per_generation": 4}]
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

@@ -4,17 +4,16 @@ points, not a float32 value), the sum only where the header has none. Synthetic 
 The stored chromatograms are left out of the comparison: the app keeps the vendor TIC chromatogram of a full scan experiment (wiff/run_extended.rs), the engine
 only the MRM ones. Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import struct
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run
+from cargo_util import build, cli, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 @pytest.fixture(scope="module")

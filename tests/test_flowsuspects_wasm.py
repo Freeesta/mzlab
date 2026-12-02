@@ -2,23 +2,14 @@
 `flow run` is its CLI route) on the registry that tp.generate wrote for a synthetic parent formula, for the defaults and two sets of parameters, and the same error key.
 Skipped without cargo, wasm-bindgen or node on a local machine; in CI it fails instead."""
 import json
-import os
-import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 DEFAULTS = {"rt": 0, "rt_win": 1, "rt_end": 60}
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

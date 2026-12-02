@@ -2,28 +2,19 @@
 and both list the two real peaks of the channel (2.0 and 4.0 min) that the spike at 5.0 min used to hide from the candidates. Synthetic mzML from tools/dati_sintetici.
 Skipped without cargo, wasm-bindgen, node or numpy on a local machine; in CI it fails instead."""
 import json
-import os
-import shutil
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import CI, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 TABLE = "name;q1;q3;polarity;rt;rt_window;isomer_group\nparent;237.1;194.1;+;;;\n"
 SAMPLES = {"a.mzML": 1.0, "b.mzML": 0.5}
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 def write_mzml(path, scale):

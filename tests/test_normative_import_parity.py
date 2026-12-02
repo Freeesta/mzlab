@@ -1,17 +1,16 @@
 """Importing your own official list gives the same bytes in the browser (`mzlab-normative-wasm`, run under node) as in `mzlab-cli db normative import-official` (the engine
 of the app route too): the `.mzsus`, the summary and the lists read back by `lists_of`. Invented fixtures only. Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import struct
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build
+from cargo_util import build, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates/mzlab-feat/tests/data/official"
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """
 const fs = require('fs');

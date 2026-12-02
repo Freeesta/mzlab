@@ -5,16 +5,15 @@ import collections
 import html
 import json
 import re
-import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import build, build_example, cli, example, run
+from cargo_util import build, build_example, cli, example, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 MZML = ROOT / "tests" / "golden" / "ref" / "msntree_rotta" / "msn.mzML"
 FORMULA = "C14H15N3O5+"
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 @pytest.fixture(scope="module")

@@ -3,16 +3,15 @@ before a scan is decoded, not in a tab that dies (`estimate::check_reader` in `b
 `mistopi` of tools/wiff_mixed_pi.py; a budget that fits gives the same bytes as no budget. Skipped without cargo, wasm-bindgen or node."""
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build as build_cargo, run
+from cargo_util import build as build_cargo, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 WASM = ROOT / "target/wasm32-unknown-unknown/release"
 
 

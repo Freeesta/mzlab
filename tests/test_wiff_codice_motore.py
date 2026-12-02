@@ -1,16 +1,15 @@
 """A .wiff sample of a scan type the engine does not read (`mistopi` of tools/wiff_mixed_pi.py, synthetic: sample 1 Full Scan, sample 2 code 6) on the site:
 the engine (mzlab-wasm, `build_mzidx_native`) refuses sample 2 (`err.file.wiff`, `scan type code 6`) instead of indexing it as level-1 scans, and still reads
 sample 1. The `sciex` module serves that pair (tests/test_wiff_programmati_sito.py, crates/mzlab-lettori/tests/sciex_probe.rs). Skipped without cargo, wasm-bindgen or node."""
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run
+from cargo_util import build, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 WASM = ROOT / "target/wasm32-unknown-unknown/release"
 
 
