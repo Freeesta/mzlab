@@ -17,6 +17,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. A plain mzML met inside a folder is skipped: a `note:` line on stderr and an item of `convert/1` with the reason; the run converts the rest and exits 0. An mzML named directly keeps exit 4. 2. The `--out` folder and its `.convert` cache are never walked as input. 3. Tests that fail today: a folder with one synthetic vendor dataset and one mzML exits 0 and writes one mzML; the dry run lists the same items as the real run; a second run into `--out` inside the input converts nothing new. 4. The app's queue enters at the same function (`crates/mzlab-desktop/src/conv_queue.rs:336`): add its case; the site picks files, not folders: state it. 5. `convert/1` schema regenerated with its tool if an item shape is added. Guards not raised: compact `commands --json` < 33,000 B (32,988 B today, 12 B of room), docs <= 25,600 B, `.wasm` caps per `docs/agenti/wasm-caps.md` (`rotte` does not grow); module bytes before and after in the PR body.
 
-**Out of scope.** Converting mzML to mzML; hashing (CONVERT-DATASET-HASH).
+**Out of scope.** Converting mzML to mzML; hashing.
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

@@ -67,18 +67,33 @@ pub fn fill_inputs(plan: &mut Plan, locate: impl Fn(&str) -> PathBuf + Sync) -> 
         .iter()
         .map(mzlab_feat::nature::wants_facets)
         .collect();
-    let jobs: Vec<(PathBuf, bool)> = plan
-        .inputs
+    let paths: Vec<PathBuf> = plan.inputs.iter().map(|f| locate(&f.name)).collect();
+    // NAME@ID samples of one dataset locate the same path: each distinct path is hashed once, whatever the sample count
+    let mut jobs: Vec<(PathBuf, bool)> = Vec::new();
+    let slot: Vec<usize> = paths
         .iter()
         .zip(&wants)
-        .map(|(f, w)| (locate(&f.name), *w))
+        .map(|(p, w)| match jobs.iter().position(|(q, _)| q == p) {
+            Some(i) => {
+                jobs[i].1 |= *w;
+                i
+            }
+            None => {
+                jobs.push((p.clone(), *w));
+                jobs.len() - 1
+            }
+        })
         .collect();
     let sha1 = crate::flow_set::wants_sha1(plan);
-    let read = map_par(&jobs, |(p, w)| {
+    let done = map_par(&jobs, |(p, w)| {
         (
             crate::flow_set::digest_for(p, sha1),
             if *w { scan_facts(p) } else { None },
         )
+    });
+    let read = slot.iter().map(|&i| match &done[i] {
+        (Ok(d), fa) => (Ok(d.clone()), *fa),
+        (Err(e), fa) => (Err(e.clone()), *fa),
     });
     let mut facts = Vec::with_capacity(read.len());
     for (f, (dig, fa)) in plan.inputs.iter_mut().zip(read) {
