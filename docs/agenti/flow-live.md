@@ -115,3 +115,4 @@ A per-file step that estimates on each file (`features.detect`: floor, mass defe
 - Otherwise the activity holds `by_file` (`name -> [{file, value, proof?}]` in input order, `preset` included) and the name is in none of the other three.
 - Values are read after `lrscreen::adjusted` (`run_meta::recipe_adjusted`; `flow run` and the site alike).
 - `flow run --json` and `report.json` carry `by_file`. The proof text is still "profile of the first file of the series".
+- **One writer per run folder**: `F.liveJobs.guard` (`flow-live-jobs.js`) takes the Web Lock `mzlab-flow-run` (`ifAvailable`) for every run and job of a tab; a second tab gets `err.cli.run.busy` (`path` `mzlab/flow`), as `flow run` on `cache/run.lock`. Outputs go through `.part` then move (`writeFile`, `feat-worker.js`). Proofs: `tests_e2e/e2e_flow_run_lock.py`, `tests/test_flow_run_lock_parity.py`.
