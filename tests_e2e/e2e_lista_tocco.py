@@ -33,11 +33,13 @@ CONTROLS = """() => {
     const geo = { n: (e.id || e.className || e.tagName).toString().slice(0, 30), w: Math.round(hit.w * 10) / 10, h: Math.round(hit.h * 10) / 10, l: hit.l, t: hit.t,
       onscreen: hit.t >= 0 && hit.t + hit.h <= innerHeight && hit.l >= 0 && hit.l + hit.w <= innerWidth + 0.5 };
     // a control inside a sideways-scrolling strip (the add buttons of the toolbar) may sit partly under the strip's edge at the font of this machine: it is reached by
-    // scrolling, so its corners are checked after the strip brings it into view (the strip is put back afterwards); the size and overlap above stay as laid out
+    // scrolling, so its corners are checked after the strip brings it into view (the strip is put back afterwards); the size above stays as laid out, and the overlap
+    // with a neighbour counts the part inside the strip (vl..vr): the strip clips the rest, a tap there is not the button's
     const strip = (() => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (/(auto|scroll)/.test(getComputedStyle(a).overflowX) && a.scrollWidth > a.clientWidth + 1) return a; return null; })();
     const sr = strip && strip.getBoundingClientRect(), cut = strip && (hit.l < sr.left - 0.5 || hit.l + hit.w > sr.right + 0.5), was = strip && strip.scrollLeft;
     if (cut) { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const b2 = e.getBoundingClientRect(); geo.corners = pts({ l: b2.left, t: b2.top, w: hit.w, h: hit.h }).map(p => own(p[0], p[1])); strip.scrollLeft = was; }
     else geo.corners = pts(hit).map(p => own(p[0], p[1]));
+    geo.vl = strip ? Math.max(hit.l, sr.left) : hit.l; geo.vr = strip ? Math.min(hit.l + hit.w, sr.right) : hit.l + hit.w;
     out.push(geo);
   }
   return out; }"""
@@ -69,7 +71,7 @@ def targets_ok(pg, label):
     for i, a in enumerate(got):
         for b in got[i + 1:]:
             if a["n"] == b["n"] and a["n"] != "fl-x": pass
-            ox = min(a["l"] + a["w"], b["l"] + b["w"]) - max(a["l"], b["l"]); oy = min(a["t"] + a["h"], b["t"] + b["h"]) - max(a["t"], b["t"])
+            ox = min(a["vr"], b["vr"]) - max(a["vl"], b["vl"]); oy = min(a["t"] + a["h"], b["t"] + b["h"]) - max(a["t"], b["t"])
             assert not (ox > 1 and oy > 1), f"{label}: targets overlap: {a['n']} and {b['n']} by {ox:.0f}x{oy:.0f}"
     return got
 r = Run(port=8898, wd="/tmp/wd_tocco")
@@ -106,6 +108,14 @@ try:
         load(pg, MS2)
         pg.evaluate("document.querySelectorAll('#flst .pr-container').forEach(c => { c.style.display = '' })")
         step("1024: the precursor rows of an MS2 file are 44 px targets", lambda: targets_ok(pg, "ms2"))
+        def strip_cut():
+            # the toolbar 30 px too narrow for its buttons (a wider font, as on the CI runner): the add strip scrolls and its last button lies partly under the strip's edge
+            cut = pg.evaluate("""(() => { const t = document.querySelector('#tools'), sp = t.querySelector('.sp'), g = document.querySelector('#g-add');
+              t.style.maxWidth = (t.getBoundingClientRect().width - sp.getBoundingClientRect().width - 30) + 'px'; t.getBoundingClientRect();
+              return document.querySelector('#np-spec').getBoundingClientRect().right - g.getBoundingClientRect().right; })()""")
+            frames(pg, 3); assert cut > 5, f"the add strip does not scroll: its last button ends {cut:.1f} px past it"
+            targets_ok(pg, "ms2, add strip scrolled")
+        step("1024: with the add strip scrolled, its cut button and Undo do not overlap", strip_cut)
         pg.close()
         # the desktop keeps its compact list
         pg = r.page(p, viewport={"width": 1300, "height": 900})

@@ -67,3 +67,13 @@ def test_pressed():
           "console.log(JSON.stringify([A.pressed({key:'x'},e({key:'x'})),A.pressed({key:'x'},e({key:'X',shiftKey:true})),A.pressed({key:'x'},e({key:'x',ctrlKey:true})),"
           "A.pressed({key:'o',mod:true},e({key:'o',metaKey:true})),A.pressed({code:'Digit1',alt:true},e({code:'Digit1',key:'¡',altKey:true})),A.pressed({key:'?'},e({key:'?',shiftKey:true})),A.pressed({key:'Enter'},e({key:'Enter'}))]));")
     assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8", check=True).stdout) == [True, False, False, True, True, True, True]
+
+
+def test_every_shortcut_has_a_label_key_of_the_language():
+    """The Shortcuts panel writes T(shortcut.label): an action without one made it ask the language for the key `undefined` (data.xic)."""
+    lang = "".join(f.read_text(encoding="utf8") for f in sorted((WEB / "lang" / "en").glob("*.js")))
+    ids = [(i, s.get("label", "").strip('"')) for i, s in keys() if not i.startswith("app.")]
+    assert len(ids) > 10
+    for i, label in ids:
+        assert label, f"{i}: shortcut without a label"
+        assert f'"{label}":' in lang, f"{i}: the label {label} is not a key of lang/en"
