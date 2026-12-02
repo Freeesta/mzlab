@@ -34,6 +34,7 @@ function wcPrefetch(/** @type {any} */ rb, /** @type {(b: Box, state: string | n
   let closed = false;
   return {
     start(/** @type {Box} */ b) {
+      if (b.s.why === "empty" || b.s.why === "refused") return;      // nothing to plan or copy ahead: the opening reads such a sample as it always did
       const live = { live: true }, before = b.last || Promise.resolve();
       b.pre = live; mark(b, "wait");
       b.last = (async () => {
