@@ -100,8 +100,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
 }
 
 pub(super) fn read(path: &std::path::Path) -> Result<Vec<u8>> {
-    std::fs::read(path)
-        .map_err(|e| Error::new("err.cli.file").with("path", format!("{}: {e}", path.display())))
+    std::fs::read(path).map_err(|e| crate::error_text::file_error(path.display(), &e))
 }
 
 /// The `samples/1` text and whether it was proposed: the given file, else `propose` over the names and SHA-256 of the files the table records.
@@ -163,9 +162,8 @@ pub(super) fn opener<'a>(
 ) -> impl Fn(usize) -> Result<Index<std::fs::File>> + 'a {
     move |k| {
         let p = index_path(dir, names.get(k).map_or("", String::as_str));
-        let f = std::fs::File::open(&p).map_err(|e| {
-            Error::new("err.cli.file").with("path", format!("{}: {e}", p.display()))
-        })?;
+        let f =
+            std::fs::File::open(&p).map_err(|e| crate::error_text::file_error(p.display(), &e))?;
         let n = f.metadata().map_or(0, |m| m.len());
         Index::open(f, n)
     }

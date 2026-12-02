@@ -45,9 +45,7 @@ impl<R: ReadAt> Routes<R> {
     /// `filt=channel:<id>`: the scans of the channel as a mask over the scan table.
     pub(crate) fn channel_filter(&mut self, id: &str) -> Result<Filter<'static>> {
         let c = self.canali();
-        let i = c
-            .find(id)
-            .ok_or_else(|| Error::new("err.canali.unknown").with("id", id))?;
+        let i = c.find(id).ok_or_else(|| c.unknown(id))?;
         let mut mask = vec![false; self.idx.scans.len()];
         c.scansioni(i)
             .into_iter()
@@ -64,9 +62,7 @@ impl<R: ReadAt> Routes<R> {
         id: &str,
     ) -> Result<Option<String>> {
         let channels = self.canali();
-        let i = channels
-            .find(id)
-            .ok_or_else(|| Error::new("err.canali.unknown").with("id", id))?;
+        let i = channels.find(id).ok_or_else(|| channels.unknown(id))?;
         let c = &channels.v[i];
         let mut r: Vec<(String, String)> =
             q.0.iter()

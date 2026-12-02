@@ -4,18 +4,29 @@
 use mzlab_core::flow::{plan_json, FileInput, Instance, Plan, Ref};
 use mzlab_core::json::{self, Value};
 use mzlab_core::step::json::step_json;
-use mzlab_core::step::{DataType, Step};
+use mzlab_core::step::{DataType, Port, Step};
 
 use crate::Outcome;
 
-/// The extension a file of this type usually has: only a name for the placeholder input.
-fn extension(ty: DataType) -> &'static str {
-    match ty {
+/// The extension of the real format of an input: the first format the port reads, else the one its type is stored in (a structure is a text file
+/// with a formula or a SMILES; a list of molecules says CSV in its title; a run record, like the other documents, is JSON).
+fn extension(port: &Port) -> &'static str {
+    if let Some(f) = port.formats.first() {
+        return f;
+    }
+    match port.ty {
         DataType::Raw => "raw",
         DataType::Mzml => "mzML",
         DataType::Mzidx => "mzidx",
         DataType::Table => "mzfeat",
-        DataType::Samples | DataType::Design | DataType::Transform => "json",
+        DataType::Structure if port.title.contains("CSV") => "csv",
+        DataType::Structure => "txt",
+        DataType::Samples
+        | DataType::Design
+        | DataType::Transform
+        | DataType::Report
+        | DataType::Qc
+        | DataType::Comparison => "json",
         _ => "csv",
     }
 }
@@ -42,10 +53,10 @@ fn plan_of(step: &Step, id: &str) -> Plan {
     };
     let mut ins = Vec::new();
     for port in step.ins.iter().filter(|p| !p.optional) {
-        let name = format!("{}.{}", port.name, extension(port.ty));
+        let name = format!("{}.{}", port.name, extension(port));
         plan.inputs.push(FileInput {
             name: name.clone(),
-            ty: (port.ty == DataType::Raw).then(|| "raw".to_string()),
+            ty: Some(port.ty.name().to_string()),
             ..FileInput::default()
         });
         ins.push((port.name.to_string(), vec![Ref::File(name)]));

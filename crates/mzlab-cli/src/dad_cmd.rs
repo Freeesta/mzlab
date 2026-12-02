@@ -381,7 +381,7 @@ fn json_str(s: &str) -> String {
 
 /// The `rt_min,intensity` table of a trace answer (`{"rt":[..],"y":[..],..}`, plain or of a difference): the tokens are the engine's own, as `trace chrom` prints them.
 fn trace_csv(text: &str) -> Result<String> {
-    let bad = || Error::new("error.badIndex");
+    let bad = || crate::error_text::answer_error("trace answer");
     let x = crate::extract::tokens(text, "rt").ok_or_else(bad)?;
     let y = crate::extract::tokens(text, "y").ok_or_else(bad)?;
     Ok(crate::extract::points_csv(

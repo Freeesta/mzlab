@@ -61,7 +61,7 @@ I18N.add("en", {
   "error.featState": "The state of the hypotheses is not valid: search the hypotheses again.",
   "error.featFailed": "The pipeline failed.",
   "error.badRecipe": "The parameters of the pipeline are not valid.",
-  "err.canali.unknown": "Channel {id} does not exist in this file.",
+  "err.canali.unknown": "Channel {id} does not exist in this file (it has {count} channels; first ones: {known}).",
   "err.sample.list": "“{text}” is not a list of samples: use numbers and ranges such as 1,3,5 or 2-4.",
   "err.sample.unknown": "This file has no sample {missing}: its samples are {ids}.",
   "err.sample.single": "--sample is for a file with several samples (.wiff): none of the inputs has more than one.",

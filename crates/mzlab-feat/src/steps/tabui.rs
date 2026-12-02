@@ -148,7 +148,7 @@ fn generate_ins() -> Vec<Port> {
         ..p
     };
     vec![
-        Port::new("parent", DataType::Structure, "Parent compound (formula, or SMILES for the rules with groups)"),
+        Port::new("parent", DataType::Structure, "Parent compound: a text file with one formula or SMILES (e.g. C9H10O3, or CCO for the rules with groups)"),
         optional(Port::new("features", DataType::Table, "Feature table (families already found)")),
         optional(Port::new("rules", DataType::Transform, "Rule file (regole_tp/3) that replaces the bundled rules; edit a copy of TP_Mine/data/regole_tp_3.json")),
         optional(Port::new("index", DataType::Mzidx, "Scan index of each file: gives the polarity and the unit resolution the plan leaves unwritten").many()),

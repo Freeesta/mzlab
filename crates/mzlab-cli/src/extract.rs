@@ -242,6 +242,16 @@ impl Parsed {
     }
 }
 
+/// The usage text of an unknown option; one that a sibling command spells otherwise (`--channel` of `raw scan`, `--id` here) names the right flag.
+fn unknown_option(o: &str, valued: &[&str]) -> String {
+    match o {
+        "--channel" if valued.contains(&"--id") => {
+            "unknown option --channel; this command names the channel with --id (the ids are listed by `mzlab-cli file channels FILE --json`)".into()
+        }
+        _ => format!("unknown option {o}"),
+    }
+}
+
 /// `args` split by the options that take a value (`valued`) and the switches (`flags`); `Ok(None)` for `--help`. `--json` is always accepted.
 pub(crate) fn parse(
     args: Vec<String>,
@@ -263,7 +273,7 @@ pub(crate) fn parse(
                 p.vals.push((a, v));
             }
             o if flags.contains(&o) => p.flags.push(a),
-            o if o.starts_with("--") => return Err(format!("unknown option {o}")),
+            o if o.starts_with("--") => return Err(unknown_option(o, valued)),
             _ => p.pos.push(a),
         }
     }

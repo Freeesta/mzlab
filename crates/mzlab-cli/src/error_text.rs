@@ -131,10 +131,41 @@ pub(crate) fn human_error(e: &mzlab_core::Error) -> String {
     render_params(&e.to_string(), e.key, par)
 }
 
+/// The failure of a path that cannot be read: `path` is the path alone, `detail` the text of the operating system.
+pub(crate) fn file_error(
+    path: impl std::fmt::Display,
+    detail: impl std::fmt::Display,
+) -> mzlab_core::Error {
+    mzlab_core::Error::new("err.cli.file")
+        .with("path", path)
+        .with("detail", detail)
+}
+
+/// An answer of an engine route that has not the shape the command reads: not an index problem, a defect of the command.
+pub(crate) fn answer_error(route: &str) -> mzlab_core::Error {
+    mzlab_core::Error::new("err.cli.answer").with("route", route)
+}
+
+/// The next call for a key whose failure has one fixed answer; the commands that know more (the file, the step) set their own hint.
+fn default_hint(key: &str) -> &'static str {
+    match key {
+        "err.cli.file" => "check that the path exists and can be read; a relative path starts at the current folder",
+        "err.canali.unknown" => "list the channel ids of the file with `mzlab-cli file channels FILE --json`",
+        "err.flow.screen.csv" => "add the missing column to the header: name, InChIKey or SMILES, formula or mass (optional rt, fragments)",
+        "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
+        "error.badIndex" => "remove the .mzidx of the file and build it again (any command that reads the file builds it)",
+        _ => "",
+    }
+}
+
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
     /// and its key and parameters for `error/1`.
     pub(crate) fn fail_error(e: &mzlab_core::Error) -> Self {
+        Self::fail_plain(e).with_hint(default_hint(e.key))
+    }
+
+    fn fail_plain(e: &mzlab_core::Error) -> Self {
         crate::Outcome {
             code: crate::exit::code_of(e),
             stdout: Vec::new(),
@@ -227,3 +258,7 @@ mod tests;
 #[cfg(test)]
 #[path = "no_panic_tests.rs"]
 mod no_panic_tests;
+
+#[cfg(test)]
+#[path = "error_next_step_tests.rs"]
+mod next_step_tests;

@@ -1,0 +1,113 @@
+//! Errors that name the real cause in `params` and the next call in `hint` (one test per audited case): an unknown channel, a sibling flag, a suspect list,
+//! a failure that is not an index, a template input, a path that cannot be read.
+
+use mzlab_core::json::{parse, Value};
+
+use crate::execute;
+
+fn run(args: &[&str]) -> crate::Outcome {
+    execute(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+}
+
+fn doc(o: &crate::Outcome) -> Value {
+    parse(&o.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&o.stdout)))
+}
+
+fn param(v: &Value, k: &str) -> String {
+    v.get("params")
+        .and_then(|p| p.get(k))
+        .and_then(Value::str)
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn mzml() -> String {
+    format!(
+        "{}/../../tests/data/groups/N2_t10_r1.mzML",
+        env!("CARGO_MANIFEST_DIR")
+    )
+}
+
+#[test]
+fn an_unknown_channel_names_the_ids_of_the_file_and_the_command_that_lists_them() {
+    let o = run(&["trace", "chrom", &mzml(), "--id", "99", "--json"]);
+    assert_eq!(o.code, 5, "{}", o.stderr);
+    let v = doc(&o);
+    assert_eq!(
+        v.get("error_key").and_then(Value::str),
+        Some("err.canali.unknown")
+    );
+    assert_eq!(param(&v, "id"), "99");
+    assert!(param(&v, "count").parse::<usize>().unwrap() > 0);
+    assert!(param(&v, "known").contains("tic"), "{}", param(&v, "known"));
+    let hint = v.get("hint").and_then(Value::str).unwrap();
+    assert!(hint.contains("mzlab-cli file channels"), "{hint}");
+}
+
+#[test]
+fn a_flag_of_a_sibling_command_names_the_right_one() {
+    let o = run(&["trace", "chrom", &mzml(), "--channel", "tic", "--json"]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    let v = doc(&o);
+    assert!(
+        param(&v, "message").contains("--id"),
+        "{}",
+        param(&v, "message")
+    );
+}
+
+#[test]
+fn a_suspect_list_without_a_key_column_names_what_is_missing() {
+    let e = mzlab_core::Error::new("err.flow.screen.csv")
+        .with("file", "suspects.csv")
+        .with("missing", "InChIKey or SMILES");
+    let o = crate::Outcome::fail_error(&e);
+    assert!(o.stderr.contains("InChIKey or SMILES"), "{}", o.stderr);
+    assert!(!o.error.as_ref().unwrap().hint.is_empty());
+}
+
+#[test]
+fn an_answer_the_command_cannot_split_is_not_an_index_error() {
+    let o = crate::Outcome::fail_error(&crate::error_text::answer_error("/api/specpeak"));
+    let f = o.error.as_ref().unwrap();
+    assert_eq!(f.key, "err.cli.answer");
+    assert!(f
+        .params
+        .iter()
+        .any(|(k, v)| k == "route" && v == "/api/specpeak"));
+    assert!(!f.hint.is_empty());
+    let idx = crate::Outcome::fail_error(&mzlab_core::Error::new("error.badIndex"));
+    assert!(!idx.error.as_ref().unwrap().hint.is_empty());
+}
+
+#[test]
+fn a_template_names_each_input_with_its_real_format_and_type() {
+    let o = run(&["flow", "steps", "--id", "tp.generate", "--template"]);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(t.contains("\"parent.txt\""), "{t}");
+    assert!(
+        t.contains("\"type\":\"structure\"") || t.contains("\"dataType\":\"structure\""),
+        "{t}"
+    );
+    let o = run(&["flow", "steps", "--id", "report.methods", "--template"]);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(t.contains("\"run.json\""), "{t}");
+}
+
+#[test]
+fn an_unreadable_path_is_the_path_alone_with_the_system_text_in_detail() {
+    let o = run(&["mol", "open", "/no/such/dir/x.cdxml", "--json"]);
+    assert_eq!(o.code, 4, "{}", o.stderr);
+    let v = doc(&o);
+    assert_eq!(
+        v.get("error_key").and_then(Value::str),
+        Some("err.cli.file")
+    );
+    assert_eq!(param(&v, "path"), "/no/such/dir/x.cdxml");
+    assert!(
+        param(&v, "detail").contains("No such file"),
+        "{}",
+        param(&v, "detail")
+    );
+    assert!(!v.get("hint").and_then(Value::str).unwrap().is_empty());
+}

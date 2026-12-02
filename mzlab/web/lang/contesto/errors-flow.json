@@ -52,7 +52,7 @@
   "err.flow.regulatory.list": "Engine error message; {list} = list.",
   "err.flow.regulatory.package": "Engine error message; {reason} = reason.",
   "err.flow.screen.adduct": "Engine error message; {adduct} = adduct.",
-  "err.flow.screen.csv": "Engine error message; {file} = file name.",
+  "err.flow.screen.csv": "Engine error message; {file} = file name, {missing} = the columns the list lacks.",
   "err.flow.screen.mzsus": "Engine error message; {file} = file name, {reason} = reason.",
   "err.flow.screen.polarity": "Engine error message; {adducts} = adducts.",
   "err.flow.empty": "Engine error message for a flow with no steps; no parameters.",

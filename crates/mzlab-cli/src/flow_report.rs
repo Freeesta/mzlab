@@ -14,7 +14,7 @@ pub mod tables;
 
 /// A file or folder that cannot be read: the input failure of the contract (`err.cli.file`, exit 4) naming the path.
 fn io(path: &Path) -> impl Fn(std::io::Error) -> Error + '_ {
-    move |e| Error::new("err.cli.file").with("path", format!("{}: {e}", path.display()))
+    move |e| crate::error_text::file_error(path.display(), &e)
 }
 
 /// The `run-report/2` text of the folder: `prov.json` and every `.json` file beside it.

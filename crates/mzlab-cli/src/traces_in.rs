@@ -84,9 +84,8 @@ fn sample(o: &mut Out, d: &Value, path: &str) -> Result<()> {
 pub(crate) fn read(paths: &[std::path::PathBuf]) -> Result<String> {
     let mut texts = Vec::new();
     for p in paths {
-        let t = std::fs::read_to_string(p).map_err(|e| {
-            Error::new("err.cli.file").with("path", format!("{}: {e}", p.display()))
-        })?;
+        let t = std::fs::read_to_string(p)
+            .map_err(|e| crate::error_text::file_error(p.display(), &e))?;
         texts.push((p.display().to_string(), t));
     }
     if let [(path, t)] = texts.as_slice() {
@@ -138,8 +137,7 @@ pub(crate) fn scales(paths: &[std::path::PathBuf]) -> Result<Vec<SampleScale>> {
     let mut out = Vec::new();
     for p in paths {
         let path = p.display().to_string();
-        let t = std::fs::read_to_string(p)
-            .map_err(|e| Error::new("err.cli.file").with("path", format!("{path}: {e}")))?;
+        let t = std::fs::read_to_string(p).map_err(|e| crate::error_text::file_error(&path, &e))?;
         let v = parse(t.as_bytes()).map_err(|_| shape(&path))?;
         let docs: Vec<&Value> = match list(&v) {
             Some(a) => a.iter().collect(),

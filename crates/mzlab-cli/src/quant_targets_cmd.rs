@@ -155,7 +155,7 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
 }
 
 fn input_error(path: &Path, e: impl std::fmt::Display) -> Error {
-    Error::new("err.cli.file").with("path", format!("{}: {e}", path.display()))
+    crate::error_text::file_error(path.display(), &e)
 }
 
 /// The files the inputs name, each once, in the order given (a folder: its files in name order). The rows name a file by its file name, so two

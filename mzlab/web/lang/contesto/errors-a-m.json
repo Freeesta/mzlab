@@ -65,7 +65,7 @@
   "err.manint.columns": "Error of the manual integrations table for an unknown optional column group; {column} = name requested.",
   "err.manint.windows": "Error of the integrations table when the windows file is not JSON or has no non-empty list of windows; {file} = the windows file as named.",
   "err.manint.baseline": "Error of the manual integrations table for an unknown baseline; {baseline} = name requested.",
-  "err.canali.unknown": "Engine error message; {id} = identifier.",
+  "err.canali.unknown": "Engine error message; {id} = identifier, {count} = channels of the file, {known} = the first ten ids.",
   "err.sample.list": "Error message of --sample and the site's sample selection; {text} = the text given.",
   "err.sample.unknown": "Error message of --sample and the site's sample selection; {missing} = requested sample ids not in the file, {ids} = the sample ids the file has.",
   "err.sample.single": "Error message of --sample of the convert CLI when no input has several samples.",
