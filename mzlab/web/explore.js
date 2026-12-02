@@ -890,9 +890,9 @@ function renderNav() {
 Q("#fprev").onclick = () => goFile(-1); Q("#fnext").onclick = () => goFile(1);
 Q("#fsel").onchange = (/** @type {Event & { target: HTMLSelectElement }} */ e) => activeFile(+e.target.value);
 // ← → (scan by scan or file by file), Maiusc + ← →, Spazio and Esc: see scroll.js (scrollKeys)
-// @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom: the function declaration of a classic script wins at run time
 /** do the open files hold scan data (full scan, MS2 or infusion)? the test of the XIC action (data.xic), of the buttons of the work-area bar and of the panel-bar hint */
-const hasScanData = window.hasScanData = () => ["full", "ms2", "infusion"].some(t => tabFiles(t).length > 0);
+const hasScanData = () => ["full", "ms2", "infusion"].some(t => tabFiles(t).length > 0); /** @type {any} */ (window).hasScanData = hasScanData;
+// @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom: the function declaration of a classic script wins at run time
 function toolbar() {
   if (window.BANCO) BANCO.bar();       // high-resolution bench: its toolbar (banco.js)
   // the buttons follow the experiment types the files have
