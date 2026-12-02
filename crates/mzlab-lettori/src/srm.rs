@@ -169,7 +169,8 @@ fn transitions_from_the_scans(
     rows: &[SrmRow],
 ) -> Result<Vec<Transition>> {
     let mut tr: Vec<Transition> = Vec::new();
-    let mut cells: std::collections::HashMap<Key, Vec<usize>> = std::collections::HashMap::new();
+    // (cell, transition) pairs kept sorted by cell: a binary search instead of a hash map keeps the `.wasm` small
+    let mut cells: Vec<(Key, usize)> = Vec::new();
     for r in rows {
         let s = inner.scan(c, r.k)?;
         let ce_bits = r.ce.map(f64::to_bits);
@@ -177,10 +178,12 @@ fn transitions_from_the_scans(
             let y = s.intensity_f64(i);
             let (c1, c3) = (cell(r.q1, Q1_TOLERANCE), cell(q3, Q3_TOLERANCE));
             let found = (c1 - 1..=c1 + 1)
-                .flat_map(|a| (c3 - 1..=c3 + 1).map(move |b| (a, b)))
-                .filter_map(|(a, b)| cells.get(&(r.polarity, ce_bits, a, b)))
-                .flatten()
-                .copied()
+                .flat_map(|a| (c3 - 1..=c3 + 1).map(move |b| (r.polarity, ce_bits, a, b)))
+                .flat_map(|key| {
+                    let at = cells.partition_point(|e| e.0 < key);
+                    cells[at..].iter().take_while(move |e| e.0 == key)
+                })
+                .map(|e| e.1)
                 .filter(|&j| {
                     let t = &tr[j];
                     (t.q1 - r.q1).abs() <= Q1_TOLERANCE && (t.q3 - q3).abs() <= Q3_TOLERANCE
@@ -205,7 +208,8 @@ fn transitions_from_the_scans(
                         cell(r.q1, Q1_TOLERANCE),
                         cell(q3, Q3_TOLERANCE),
                     );
-                    cells.entry(key).or_default().push(tr.len() - 1);
+                    let at = cells.partition_point(|e| e.0 <= key);
+                    cells.insert(at, (key, tr.len() - 1));
                     tr.len() - 1
                 }
             };
