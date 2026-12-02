@@ -428,10 +428,15 @@ jobs:
           [ "$ESITO" = success ]
 
   # Pull requests only, NOT a required check: the e2e of the changed files (tools/ci_e2e_cambiati.py, the map of tools/verifica.py) minus the smoke round of `browser`
-  # and the tests of sito-e2e and the night. A core file selects every e2e: this job then runs none and says so, notte.yml runs them all. Caches are restored, never saved.
+  # and the tests of sito-e2e and the night. A core file selects every e2e: this job then runs the e2e the pull request names (those it adds or changes, those that cover its other
+  # files) and the safety set, notte.yml runs them all. Three parts split by the nightly seconds (--shard): a short choice is all in part 1. Caches are restored, never saved.
   e2e-cambiati:
-    name: e2e changed files (chromium)
+    name: e2e changed files (chromium) ${{ matrix.parte }}/3
     if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -444,7 +449,7 @@ jobs:
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
           git fetch --no-tags --depth=1 origin "$BASE"
-          python3 tools/ci_e2e_cambiati.py "$BASE"
+          python3 tools/ci_e2e_cambiati.py "$BASE" --shard "${{ matrix.parte }}/3"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: steps.scelta.outputs.e2e != ''
         with:
