@@ -33,7 +33,7 @@ try:
         pg = r.page(p)
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         def hr():
-            open_set(pg); assert pg.locator("#uip-ppm").count() == 1, "high-resolution rows are there"
+            open_set(pg); assert pg.locator("#uip-ppm").count() == 1 and pg.locator("#uip-xiclens").count() == 1, "high-resolution rows and the XIC lens switch are there"
             check_tips(pg, "#uipset", "HR file"); bug_form(pg); check_tips(pg, "#uipset", "HR file, bug form"); pg.keyboard.press("Escape")
         step("HR file: every control of the settings and of the bug form has its own short tooltip", hr)
         def mouse():

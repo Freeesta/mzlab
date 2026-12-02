@@ -37,7 +37,7 @@ try:
         def no_switch():
             pg.evaluate("document.querySelector('#np-set').click()"); wait_for_js(pg, "!!document.querySelector('#uipset')")      # as the command «settings» of the bar (clickEl)
             assert pg.locator("#uip-beside").count() == 0, "the switch is gone"
-            assert pg.locator("#uip-xiclens").count() == 1, "the panel still opens with its other switches"
+            assert pg.locator("#uip-xiclens").count() == 0 and pg.locator("#uip-motion").count() == 1, "low-resolution files: no XIC lens switch, the other switches stay"
             pg.evaluate("document.querySelector('#np-set').click()")
         step("the settings panel has no «beside» switch", no_switch)
         def narrow():
