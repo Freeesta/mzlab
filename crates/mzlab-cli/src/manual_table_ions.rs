@@ -186,7 +186,7 @@ pub(crate) fn table(
         // the ion_source cell of a `sum` row says "mixed" when its rows have different (or no) factors: no ion sum is written
         let n = csv
             .lines()
-            .filter(|l| l.contains(",sum,") && l.rsplitn(4, ',').nth(1) == Some("mixed"))
+            .filter(|l| l.contains(",sum,") && l.rsplit(',').nth(1) == Some("mixed"))
             .count();
         if n > 0 {
             *warn += &format!("sum rows: {n} left the ion cells empty, their rows have different or missing factors\n");
