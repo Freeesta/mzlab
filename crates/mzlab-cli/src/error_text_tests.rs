@@ -241,7 +241,7 @@ fn a_value_with_name_words_stays_whole() {
         .with("at", 3);
     assert_eq!(
         human_error(&e),
-        format!("Channel {id} does not exist in this file (it has 2 channels; first ones: tic, bpc). (err.canali.unknown, at=3)")
+        format!("Channel {id} does not exist in this file. (err.canali.unknown, count=2, known=tic, bpc, at=3)")
     );
 }
 

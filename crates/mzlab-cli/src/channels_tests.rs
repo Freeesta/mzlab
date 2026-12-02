@@ -242,7 +242,7 @@ fn an_unknown_sim_id_is_named_whole() {
     let id = "sim:SIM SIC Q1=237.1 sample=1 polarity=positive name=ionA";
     let o = fch_trace(&f.to_string_lossy(), id);
     assert_eq!(o.code, 5);
-    let want = format!("error: Channel {id} does not exist in this file (it has 0 channels; first ones: none). (err.canali.unknown)\n");
+    let want = format!("error: Channel {id} does not exist in this file. (err.canali.unknown, count=0, known=none)\n");
     assert!(o.stderr.starts_with(&want), "{}", o.stderr);
     let _ = std::fs::remove_dir_all(&dir);
 }
