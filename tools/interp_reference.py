@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Reference for the candidate sites of `chem::positions` (test only, never in the site): with RDKit, lists the atoms where +O, -CH2 and -2H can sit on
-20 textbook molecules, as the number of atoms per kind and the symmetry classes (Morgan ranks with breakTies=False), to compare with the Rust side."""
+20 textbook molecules, as the number of atoms per kind and the symmetry classes (Morgan ranks with breakTies=False), to compare with the Rust side. `--write` regenerates tests/golden/interp_sites.json (the Rust test reads it, no RDKit needed)."""
 import json
 import sys
+from pathlib import Path
 
 SMILES = [
     "CCc1ccc(O)cc1", "CCCC", "CCCO", "COc1ccccc1", "CN(C)c1ccccc1", "CCN(CC)CC", "c1ccc2ccccc2c1", "Cc1ccccc1C",
@@ -61,9 +62,16 @@ def table():
     return rows
 
 
+GOLDEN = Path(__file__).resolve().parent.parent / "tests" / "golden" / "interp_sites.json"
+
+
 if __name__ == "__main__":
     try:
-        print(json.dumps(table()))
+        rows = table()
+        if "--write" in sys.argv:  # regenerates the golden the Rust test compares in every CI run
+            GOLDEN.write_text("[\n" + ",\n".join(json.dumps(r) for r in rows) + "\n]\n")
+        else:
+            print(json.dumps(rows))
     except ImportError:
         print("RDKit not installed", file=sys.stderr)
         sys.exit(2)
