@@ -705,8 +705,9 @@ html.in-draw #sb-toggle{display:none}
 #tools #navfile{flex-wrap:nowrap;min-width:0}
 #tools>#g-file[hidden]{display:none}#tools>#g-file[hidden]+.tbx{border-left:0}   /* fewer than two files: the picker is gone, so the first group has no divider on its left */
 #tools #fsel{flex:1 1 auto;min-width:9ch;max-width:min(calc(28ch + 36px),30cqw)}
-/* the colour of the shown file (as in the legends and the list), before the menu and as a stripe on each option where the browser draws option styles */
-#fsw{flex:none;width:8px;height:16px;border-radius:3px;box-shadow:0 0 0 1px var(--line);margin-right:-6px}#fsel option{box-shadow:inset 6px 0 0 var(--fc);padding-left:14px}
+/* the colour of the shown file (as in the legends and the list): a round 10 px dot with a ring at the left of the name, inside the select; each option repeats it where the browser draws option styles */
+#fsel{--dot:radial-gradient(circle at 14px 50%,var(--fc,transparent) 0 4.5px,var(--ink) 4.5px 5.5px,transparent 6px);padding-left:26px;background-image:var(--dot);background-repeat:no-repeat}
+#fsel option{--dot:radial-gradient(circle at 10px 50%,var(--fc,transparent) 0 4.5px,var(--ink) 4.5px 5.5px,transparent 6px);background-image:var(--dot);background-repeat:no-repeat;padding-left:22px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}
 #tools>#g-add::-webkit-scrollbar{display:none}
 @container tools (max-width:1180px){#tools>#g-add{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent)}}

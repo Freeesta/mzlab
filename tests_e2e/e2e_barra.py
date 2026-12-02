@@ -38,9 +38,11 @@ try:
             assert pg.evaluate("getComputedStyle(Q('#fsel')).textOverflow") == "ellipsis"
         step("a very long name: full name in the list and tooltip, width capped, ellipsis when closed", long)
         def colour():
-            v = pg.evaluate("(() => { renderNav(); const n = c => { const e = document.createElement('i'); e.style.color = c; return e.style.color; }, f = E.files.find(x => x.k === E.cur).color, s = Q('#fsel'); return {f: n(f), sw: n(Q('#fsw').style.background), op: n(s.options[s.selectedIndex].style.getPropertyValue('--fc').trim())}; })()")
+            v = pg.evaluate("(() => { renderNav(); const n = c => { const e = document.createElement('i'); e.style.color = c; return e.style.color; }, f = E.files.find(x => x.k === E.cur).color, s = Q('#fsel'); return {f: n(f), sw: n(s.style.getPropertyValue('--fc').trim()), op: n(s.options[s.selectedIndex].style.getPropertyValue('--fc').trim())}; })()")
             assert v["f"] and v["f"] == v["sw"] == v["op"], v
-        step("the menu shows the colour of the file (swatch and option stripe)", colour)
+            assert not pg.evaluate("!!document.getElementById('fsw')")      # no solid block any more
+            assert "radial-gradient" in pg.evaluate("getComputedStyle(Q('#fsel')).backgroundImage")
+        step("the menu shows the colour of the file (round dot in the select and on each option)", colour)
         def gone():
             assert pg.evaluate("['np-more','np-merge','morepop'].every(i => !document.getElementById(i))")
             assert not pg.evaluate("!!document.getElementById('np-tile')")

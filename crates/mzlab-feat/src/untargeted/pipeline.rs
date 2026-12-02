@@ -21,7 +21,7 @@ use super::ident::{ident, IdentParams};
 use super::isotopes::{group, IsoParams, Representative};
 use super::join::{align, JoinParams};
 use super::pipeline_stream::{common_mode_params, each_slab, Kept, TraceBuf};
-use super::resolve::{resolve_on, resolve_with_broad, MinParams};
+use super::resolve::{resolve_span, resolve_with_broad, MinParams};
 use super::smooth::{smooth_run, Method};
 use super::table::to_aligned;
 use super::Feature;
@@ -356,8 +356,11 @@ pub fn run_file<R: ReadAt>(ix: &mut Index<R>, p: &UntParams) -> Result<Vec<Featu
             buf.load(c);
             if let Some(sb) = shape.as_mut() {
                 sb.load(&smoothed(c, p.smooth_window));
-                let fs = resolve_on(&buf.t, &sb.t.y, &axis, &p.resolve);
-                out.extend(fs.iter().map(|f| stored(f.into())));
+                if let (Some(&lo), Some(&hi)) = (c.scan.first(), c.scan.last()) {
+                    let fs =
+                        resolve_span(&buf.t, &sb.t.y, &axis, &p.resolve, lo as usize, hi as usize);
+                    out.extend(fs.iter().map(|f| stored(f.into())));
+                }
                 continue;
             }
             let res = match &p.baseline {
@@ -368,6 +371,18 @@ pub fn run_file<R: ReadAt>(ix: &mut Index<R>, p: &UntParams) -> Result<Vec<Featu
                     std::mem::swap(&mut buf.t.y, &mut y);
                     r
                 }
+                // no baseline and no broad pass: the trace is 0 outside its scans, so the resolver reads only that span
+                None if !p.broad.enabled => match (c.scan.first(), c.scan.last()) {
+                    (Some(&lo), Some(&hi)) => Ok(resolve_span(
+                        &buf.t,
+                        &buf.t.y,
+                        &axis,
+                        &p.resolve,
+                        lo as usize,
+                        hi as usize,
+                    )),
+                    _ => Ok(Vec::new()),
+                },
                 None => resolve_with_broad(&buf.t, &axis, &p.resolve, &p.broad),
             };
             match res {

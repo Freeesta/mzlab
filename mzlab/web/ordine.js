@@ -81,6 +81,8 @@ function tunitSet(u) {
 // "30 min", "0.5 h", "2 d" for a time in minutes
 const tunitLabel = u => typeof I18N !== "undefined" ? { s: I18N.t("unit.t.s"), min: I18N.t("unit.t.min"), h: I18N.t("unit.t.h"), d: I18N.t("unit.t.d") }[u] : u;
 const fmtTime = min => min == null ? "" : timeShown(min, tunitGet()) + " " + tunitLabel(tunitGet());
+// side-list rows: with the table unit in minutes, an exact multiple of 60 (> 0) reads in hours ("3h", "3 h"); any other time, and any other unit, stays as chosen
+const listUnit = min => tunitGet() === "min" && min > 0 && min % TIME_UNITS.h === 0 ? "h" : tunitGet();
 // the time point of a file as a compact tag («t0», «30s», «90min», «3h», «2d»): the largest unit that gives a whole number, independent of the unit chosen for the table
 function timeTag(min) {
   if (min == null || !(min >= 0)) return "";
@@ -91,9 +93,10 @@ function timeTag(min) {
 }
 
 // the time as a compact tag in the unit chosen for the table («t0», «90min», «1.5h»): the side-list badge follows the selector of the table
-const timeTagUnit = min => min == null || !(min >= 0) ? "" : min === 0 ? I18N.t("files.time.zero") : String(+Number(timeShown(min, tunitGet())).toFixed(2)) + tunitLabel(tunitGet());
+const timeTagUnit = min => min == null || !(min >= 0) ? "" : min === 0 ? I18N.t("files.time.zero") : String(+Number(timeShown(min, listUnit(min))).toFixed(2)) + tunitLabel(listUnit(min));
+const fmtTimeList = min => min == null ? "" : timeShown(min, listUnit(min)) + " " + tunitLabel(listUnit(min));
 
 // the tag beside the name of a file in the list, for a file whose type has no time text of its own (SIM, MRM, MS2...): only when the name or the table gave a time
 const timeBadge = min => { const tag = timeTagUnit(min), ttl = EH(I18N.t("files.time.title", { t: tag })); return tag ? `<abbr class="ftag" title="${ttl}" aria-label="${ttl}">${EH(tag)}</abbr>` : ""; };
 
-if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, hrGroup, fileBase, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, timeTag, timeTagUnit, timeBadge };
+if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, hrGroup, fileBase, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, timeTagUnit, timeBadge };
