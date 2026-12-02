@@ -18,7 +18,7 @@ if not (ROOT / "site" / "index.html").exists() or not wasm.exists():
     print("  ", ("site", "FAIL site/ or its .wasm missing: python tools/build_site.py, then build mzlab-wasm")); sys.exit(0)
 
 D = Path(tempfile.mkdtemp(prefix="wiffchoose_e2e_"))
-for name, n in (("multi", 3), ("solo", 1), ("pre", 4)):
+for name, n in (("multi", 3), ("solo", 1), ("solo2", 1), ("pre", 4)):
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_grande.py"), str(D / name), "--name", name, "--samples", str(n), "--scans", "40", "--points", "50"], check=True, capture_output=True)
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_tipi.py"), str(D / "tipi")], check=True, capture_output=True)
 def pair(name): return [str(D / name / f"{name}.wiff"), str(D / name / f"{name}.wiff.scan")]
@@ -115,7 +115,7 @@ try:
             pg.click("#wiffchoose .wc-x"); settle(pg)
             assert rows(pg) == n, (n, rows(pg))
             pg.evaluate(f"localStorage.setItem({key()!r}, 'always')")
-            pg.set_input_files("#pick", pair("solo")); pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length > {n}", timeout=120000)
+            pg.set_input_files("#pick", pair("solo2")); pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length > {n}", timeout=120000)
             assert not pg.query_selector("dialog#wiffchoose")      # one sample per file opens straight away, whatever an old value says
             assert not pg.evaluate("document.body.innerText.includes('Choose samples of a file')") and not pg.query_selector("#uip-pick")
         step("no setting: an old stored value is ignored, several samples always ask, one sample never does", no_setting)
