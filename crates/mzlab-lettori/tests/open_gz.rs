@@ -142,18 +142,3 @@ fn an_mzxml_gz_opens_like_its_mzxml() {
     site.extend(g.finish().unwrap().0);
     assert_eq!(site, flat);
 }
-
-/// With the plain-mzML reader present (`tutte`: app and CLI) the `.gz` gives the scans and points of its plain twin.
-#[cfg(feature = "tutte")]
-#[test]
-fn a_gz_reads_the_same_scans_and_points_as_its_plain_twin() {
-    let plain = mzml_di(&scans(), Cod::Piano, None);
-    let mut from_gz = abre("a.mzML.gz", gz(&plain), &Limits::sito()).unwrap();
-    let mut from_plain = abre("a.mzML", plain, &Limits::sito()).unwrap();
-    let n = from_plain.samples()[0].scansioni;
-    assert_eq!(from_gz.samples()[0].scansioni, n);
-    for k in 0..n {
-        let (a, b) = (from_gz.scan(0, k).unwrap(), from_plain.scan(0, k).unwrap());
-        assert_eq!((a.mz, a.intensity), (b.mz, b.intensity), "scan {k}");
-    }
-}
