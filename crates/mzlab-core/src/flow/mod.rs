@@ -4,6 +4,7 @@
 
 mod canon;
 mod check;
+mod check_format;
 mod command;
 mod line;
 #[cfg(test)]

@@ -37,7 +37,7 @@ pub(super) fn export_inclusion() -> Step {
             optional(Port::new("table", DataType::Table, "Feature table with blank files: adds the contaminant columns")),
             optional(Port::new("samples", DataType::Samples, "Roles of the files of the table (needed with table)")),
         ],
-        outs: vec![Port::new("report", DataType::Report, "Inclusion list as CSV").format("csv")],
+        outs: vec![Port::new("report", DataType::Report, "Inclusion list as CSV").format("csv:inclusion")],
         params,
         runs_in: RunsIn {
             wasm: Some(INTERP_WASM),

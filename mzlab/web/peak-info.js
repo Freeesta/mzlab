@@ -1,13 +1,13 @@
 // @ts-strict
 "use strict";
-// Peak info of the spectrum cards: the extra lines of the box that opens on a peak (relative intensity, shift from the precursor, close peaks, formula and notes),
+// Peak info of the spectrum cards: the extra lines of the box that opens on a peak (relative intensity, shift from the precursor, formula and notes),
 // the highlighted stick, the arrow keys that walk the peaks (announced to the screen reader) and the click that pins or removes the label of a peak.
 // The numbers are the ones of the peak table (tabella-picchi.js): `top`, `dmz` and `nl` below are used by both, so the box and the table never disagree.
 // Classic helpers used by name: I18N, EH, spanOf, lowerIdx, COMMANDS, FRAME, draw, uiSave, showHover, hideHover, putHover, M.
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
-  const EPS = 1e-4, CLOSE = 6, KEEP = 200;       // m/z: same peak; px: peaks this close to the one shown are counted; at most this many pinned / removed labels
+  const EPS = 1e-4, KEEP = 200;                  // m/z: same peak; at most this many pinned / removed labels
   /** px that count as «on the peak»: the hover reaches farther than a click (a stray click must not pin a label); a finger needs more room than a mouse */
   const tol = (/** @type {boolean} */ click) => {
     const touch = document.documentElement.classList.contains("ptr-touch");
@@ -31,22 +31,17 @@
   /** the second intensity of the box, in the other unit than the first line @param {any} p @param {any} b */
   const relOf = (p, b) => ` <span class="sm">(${I18N.num((b.y0 ?? b.y) / top(p) * 100, 1)} %)</span>`;
 
-  /** the lines under the m/z and the intensity: shift from the precursor, close peaks, formula, notes. @param {any} p @param {any} b */
+  /** the lines under the m/z and the intensity: shift from the precursor, formula, notes. @param {any} p @param {any} b */
   function extra(p, b) {
     const a = p._a, d = a.data[0].d; let h = "";
     const prec = precOf(p, b);
     if (prec) { const v = dmz(b.m, prec); h += `<div class="sm">${T("pk.loss", { d: (v < 0 ? "−" : "+") + I18N.num(Math.abs(v), dec(a)), prec: I18N.num(prec, dec(a)), nl: I18N.num(nl(b.m, prec), dec(a)) })}</div>`; }
-    if (b.f === a.data[0].f) {                                                        // peaks beside it (the box shows the nearest one): a binary search, never a pass over the pixels
-      const k = (a.x1 - a.x0) / (a.W - M.l - M.r) * CLOSE, [i0, i1] = spanOf(d.mz, b.m - k, b.m + k); let n = 0;
-      for (let j = i0; j < i1; j++) if (d.y[j] > 0 && Math.abs(d.mz[j] - b.m) > EPS) n++;
-      if (n) h += `<div class="sm">${T("pk.close", { n })}</div>`;
-    }
     const fo = (p.fm || []).find((/** @type {any} */ z) => Math.abs(z.m - b.m) < EPS); if (fo) h += `<div><i>${EH(fo.text)}</i></div>`;
     for (const n of p.anns || []) if (Math.abs(n.x - b.m) < 0.7 && b.f === a.data[0].f) h += `<div>${EH(n.text)}</div>`;
     return h;
   }
 
-  /** the thick coloured stick over the peak the box describes; null hides it @param {any} p @param {any} s */
+  /** the thin 1 px line over the peak the box describes; null hides it @param {any} p @param {any} s */
   function stick(p, s) {
     let el = p._pkhi;
     if (!s) { p._hvQ = null; if (el) el.hidden = true; return; }

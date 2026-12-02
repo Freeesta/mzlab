@@ -34,7 +34,8 @@ COUNT = "document.querySelectorAll('#manint tbody tr').length === %d"
 INTEG = """([name, ion, a, b]) => { const p = E.panels.find(q => q.type === 'mrm' && q._a);
   const f = E.files.find(x => x.label === name || x.file.startsWith(name + '.')); const s = p._a.sr.filter(x => x.k === f.k)[ion];
   addInt(p, s, a, b, false); return s.key; }"""
-LB = "E.panels.find(q => q.type === 'mrm' && q._a)._a.lbls.filter(l => l.int).map(l => ({ text: l.text, tip: l.tip, fol: !!l.int.fol, key: l.int.key, a: l.int.a, b: l.int.b, nm: l.int.nm || '' }))"
+# overlaid panels label only the selected integration: select each one in turn and collect its label
+LB = "(async () => { const p = E.panels.find(q => q.type === 'mrm' && q._a), out = []; for (const i of SEGUE.all(p, p._a.sr)) { p.isel = i.id; await draw(p); out.push(...p._a.lbls.filter(l => l.int && l.int.id === i.id).map(l => ({ text: l.text, tip: l.tip, fol: !!l.int.fol, key: l.int.key, a: l.int.a, b: l.int.b, nm: l.int.nm || '' }))); } p.isel = null; await draw(p); return out; })()"
 
 def all_ions(pg):
     pg.evaluate("(() => { E.browse = false; E.files.forEach(f => { f.vis = true; }); const p = E.panels.find(q => q.type === 'mrm'); p.tr = ''; draw(p); })()")
@@ -94,12 +95,12 @@ try:
             np_ = pg.evaluate("[...document.querySelectorAll('#manint tbody tr[data-org=no_peak]')].map(r => [r.querySelectorAll('.manint-np').length, r.querySelectorAll('[data-cp]').length])")
             need(np_ and all(x[0] == 0 and x[1] >= 2 for x in np_), ("no peak: area and height are numbers like any other row", np_))
             # the card shows the engine's numbers: the copy value of each area/height cell is the CSV's, and each area label of the chart is the card's area
-            cmp = pg.evaluate("""(() => { const [h, ...b] = MANINT.rows(MANINT.state().csv); const k = n => h.indexOf(n), tr = [...document.querySelectorAll('#manint tbody tr')];
+            cmp = pg.evaluate("""(async () => { const [h, ...b] = MANINT.rows(MANINT.state().csv); const k = n => h.indexOf(n), tr = [...document.querySelectorAll('#manint tbody tr')];
               const rows = b.filter(r => r[k('sample')] !== 'sum' || r[k('start_min')] !== '');
               const cells = tr.map((r, i) => [...r.querySelectorAll('[data-cp]')].map(c => c.dataset.cp));
               const ok = rows.every((r, i) => cells[i] && cells[i].includes(r[k('area')]) && cells[i].includes(r[k('height')]));
               const txt = new Set(rows.map(r => 'A = ' + I18N.sciE(+r[k('area')])));
-              const lab = E.panels.find(q => q.type === 'mrm' && q._a)._a.lbls.filter(l => l.int && l.int.fol).map(l => l.text);
+              const lab = (await (async () => { const p = E.panels.find(q => q.type === 'mrm' && q._a), o = []; for (const i of SEGUE.all(p, p._a.sr).filter(x => x.fol)) { p.isel = i.id; await draw(p); o.push(...p._a.lbls.filter(l => l.int.id === i.id).map(l => l.text)); } p.isel = null; await draw(p); return o; })());
               return { ok, n: rows.length, lab, missing: lab.filter(t => !txt.has(t)) }; })()""")
             need(cmp["ok"] and cmp["n"] >= 4 and not cmp["missing"], ("card = engine numbers = chart labels", cmp))
             w1 = D / "w1.json"; w1.write_text(json.dumps([{"file": 1, "tr": 1, "a": PK[1][1][0] - 0.02, "b": PK[1][1][0] + 0.02, "baseline": "zero"}]))

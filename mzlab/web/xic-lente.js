@@ -117,7 +117,7 @@
     if (msg !== s.said) { s.said = msg; announce(msg, s.sticky); }
   }
   /** the ion with its file, for the screen reader and the table (the file is cut with an ellipsis on the lens) @param {any} s */
-  const withFile = s => s.file ? `${s.text} · ${s.file}` : s.text;
+  const withFile = s => s.file && !oneFile() ? `${s.text} · ${s.file}` : s.text;
   /** the RT of the scan the spectrum shows @param {any} p */
   const scanRt = p => p.r0 != null && p.r1 != null ? (p.r0 + p.r1) / 2 : null;
   /** one short sentence for the screen reader, only for a peak chosen with the keys or a tap (hovering would read at every move) @param {string} msg @param {boolean} on */

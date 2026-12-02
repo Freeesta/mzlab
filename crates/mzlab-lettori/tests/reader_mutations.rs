@@ -374,7 +374,23 @@ fn mzml_gz_multimember_mutated() {
 
 #[test]
 fn waters_mutated() {
-    let file = common_waters::folder_file();
+    let mut file = common_waters::folder_file();
+    // the analog traces: a `_CHROMS.INF` of two records and their traces (the second one cut below its 128-byte head)
+    let mut inf = vec![0u8; 128];
+    for n in ["Pressure A", "Pressure B"] {
+        let mut r = vec![0u8; 85];
+        let t = format!("{n}\0$CC$,1.0,0,0,100,psi");
+        r[4..4 + t.len()].copy_from_slice(t.as_bytes());
+        inf.extend(r);
+    }
+    let mut dat = vec![0u8; 128];
+    for i in 0..5 {
+        dat.extend((i as f32 * 0.5).to_le_bytes());
+        dat.extend((100.0f32 + i as f32).to_le_bytes());
+    }
+    file.push(("_CHROMS.INF".into(), inf));
+    file.push(("_CHRO001.DAT".into(), dat));
+    file.push(("_CHRO002.DAT".into(), vec![0u8; 60]));
     for q in 0..file.len() {
         let e = format!("waters {}", file[q].0);
         require_none(explore(
@@ -384,6 +400,22 @@ fn waters_mutated() {
             file[q].0.ends_with(".TXT") || file[q].0.ends_with(".INF"),
         ));
     }
+}
+
+/// The layout file of an Agilent folder: the mutants reach `Layout::from_xsd_ext` (chained types, odd names).
+#[test]
+fn agilent_xsd_mutated() {
+    let xsd = "<xs:complexType name=\"ScanRecordType\"><xs:element name=\"ScanID\" type=\"xs:int\"/>\
+<xs:element name=\"Inner\" type=\"InnerType\"/><xs:element name=\"SpectrumOffset\" type=\"xs:long\"/></xs:complexType>\
+<xs:complexType name=\"InnerType\"><xs:element name=\"A\" type=\"xs:double\"/><xs:element name=\"B\" type=\"xs:float\"/></xs:complexType>";
+    let f = vec![
+        (
+            "x.D/AcqData/MSScan.xsd".to_string(),
+            xsd.as_bytes().to_vec(),
+        ),
+        ("x.D/AcqData/MSScan.bin".to_string(), vec![0u8; 256]),
+    ];
+    require_none(explore("agilent xsd", f, 0, true));
 }
 
 #[test]

@@ -62,8 +62,8 @@ window.GROUPSFOR = (() => {
     anchor = from;
     box = document.createElement("div"); box.className = "gby-menu"; box.setAttribute("role", "menu"); box.setAttribute("aria-label", t("groups.menu"));
     const r = btn().getBoundingClientRect();
-    box.style.top = r.bottom + 2 + "px"; box.style.left = Math.max(4, Math.min(r.left, innerWidth - 280)) + "px";
-    document.body.append(box); btn().setAttribute("aria-expanded", "true");
+    document.body.append(box);
+    btn().setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", away, true);
     box.onkeydown = e => {
       const all = /** @type {HTMLElement[]} */ ([...box?.querySelectorAll("[role=menuitemradio]:not([aria-disabled])") ?? []]), i = all.indexOf(/** @type {HTMLElement} */ (document.activeElement));
@@ -73,7 +73,7 @@ window.GROUPSFOR = (() => {
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (view === "then") draw("main"); else close(); }
       else if (e.key === "Tab") close(false);
     };
-    draw("main");
+    draw("main"); PLACE.at(box, r.left, r.bottom + 2, r.top - 2, 4);
   }
   /** A small dialog: title, a body built by `fill(body, refresh)`, a preview list and Apply / Cancel; `spec()` = the rule to ask the engine about (null = not ready). @param {string} title @param {(body: HTMLElement, refresh: () => void) => void} fill @param {() => any} spec @param {(ans: any) => any[]} rows @param {(spec: any) => any} apply */
   function dialog(title, fill, spec, rows, apply) {

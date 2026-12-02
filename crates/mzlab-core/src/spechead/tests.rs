@@ -156,3 +156,9 @@ fn unescape_keeps_a_broken_reference_and_normalizes_attribute_white_space() {
     assert_eq!(tags::unescape("a\tb\nc", true), "a b c");
     assert_eq!(tags::unescape("a&#9;b", true), "a\tb");
 }
+
+#[test]
+fn an_empty_spectrum_in_a_precursor_does_not_panic() {
+    let t = r#"<spectrum id="s"><precursorList><precursor><spectrum/><selectedIonList><selectedIon><cvParam accession="MS:1000744" value="400"/></selectedIon></selectedIonList></precursor></precursorList>"#;
+    let _ = parse(t, &Groups::new());
+}

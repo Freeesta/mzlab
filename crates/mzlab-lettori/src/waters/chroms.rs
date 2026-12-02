@@ -79,7 +79,14 @@ fn trace(c: &mut Folder, a: &Analog, indice: usize) -> Result<Option<Chromatogra
     let Some(b) = c.read(&format!("_CHRO{:03}.DAT", a.n))? else {
         return Ok(None);
     };
-    let n = b.len().saturating_sub(HEADER) / RECORD_DAT;
+    if b.len() < HEADER {
+        return Err(super::cuts::in_file(
+            c,
+            "err.file.folderDamaged",
+            &format!("_CHRO{:03}.DAT", a.n),
+        ));
+    }
+    let n = (b.len() - HEADER) / RECORD_DAT;
     c.limits.ok_entries(n as u64)?;
     let (mut time, mut intensity) = (Vec::with_capacity(n), Vec::with_capacity(n));
     for r in b[HEADER..].chunks_exact(RECORD_DAT) {

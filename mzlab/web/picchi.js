@@ -3,22 +3,6 @@
 // Peak integration and mass spectra drawing. Split from explore.js: classic script, loaded after grafici.js.
 // ------------------------------------------------------------------ peak integration
 // base = [t0, y0, t1, y1]: the baseline of an HR automatic integration (autoAll), a straight line through those two points, still valid when an edge is dragged
-function integ(/** @type {Bag} */ s, /** @type {number} */ a, /** @type {number} */ b, base = /** @type {number[] | null} */ (null), zero = false) {
-  if (zero) return INTZERO.area(s, a, b);
-  const xs = s.x, ys = s.y;
-  if (!base) return { area: NaN, height: 0, rt: (a + b) / 2 };
-  let i0 = nearIdx(xs, Math.min(a, b)), i1 = nearIdx(xs, Math.max(a, b));
-  if (i1 - i0 < 1) return { area: 0, height: 0, rt: xs[i0] };
-  let ar = 0, mx = -Infinity, at = i0;
-  for (let j = i0 + 1; j <= i1; j++) ar += (ys[j] + ys[j - 1]) / 2 * (xs[j] - xs[j - 1]) * 60;
-  for (let j = i0; j <= i1; j++) if (ys[j] > mx) { mx = ys[j]; at = j; }
-  const ya = baseAt(base, xs[i0]), yb = baseAt(base, xs[i1]), area = (ya + yb) / 2 * (xs[i1] - xs[i0]) * 60;
-  const hb = ya + (yb - ya) * (xs[at] - xs[i0]) / ((xs[i1] - xs[i0]) || 1);
-  return { area: Math.max(ar - area, 0), height: Math.max(mx - hb, 0), rt: xs[at] };       // conteggi x s, baseline lineare
-}
-// end of the line between the edges (handles, dots): mean of 3 points, never below 0, as manint_edges.rs (tests/test_edges_area_parity.py)
-const edge3 = (/** @type {number[]} */ ys, /** @type {number} */ i) => { let t = 0, c = 0; for (let j = i - 1; j <= i + 1; j++) if (j >= 0 && j < ys.length) { t += ys[j]; c++; } return Math.max(0, t / c); };
-const baseAt = (/** @type {number[]} */ b, /** @type {number} */ t) => b[1] + (b[3] - b[1]) * (t - b[0]) / ((b[2] - b[0]) || 1);
 // the colour of a spectrum of the panel: the one of its file, or of its precursor when one file gives several (the bars and the legend entry use this one)
 const specColor = (/** @type {any} */ x) => (x.multi ? PAL[(x.idx + 3) % PAL.length] : x.f.color);
 // Settings of the automatic integration (dialog «Rilevamento dei picchi»), saved in this browser; any other stored key is dropped. The defaults are
@@ -35,7 +19,7 @@ function pkSave() { try { localStorage.setItem(NOMI.KEY("peaks"), JSON.stringify
 // moving average) and its first derivative (slope of the same polynomial). The window follows the peak: about 60% of its width at half height
 // (found with a coarse smoothing first), so noisy MRM traces sampled every 0.05 s and sparse TIC traces both work. The apex is where the derivative
 // goes from + to -. Each edge is where the signal falls below (local baseline + 3% of the peak height, and at least 3 times the noise), or where
-// the derivative changes sign again (a valley before the next peak) for a sustained stretch. Baseline = straight line between the two edges (integ()).
+// the derivative changes sign again (a valley before the next peak) for a sustained stretch. Baseline = straight line between the two edges (the engine).
 // The detector is Rust (crates/mzlab-core/src/peakq_lr.rs through QUALITA.edges); this asks it with the parameters of the dialog.
 /** Limits [t0, t1] (min) of the peak at time x on the trace s; null below the S/N threshold or without the engine. @param {Bag} s @param {number} x */
 async function autoEdges(s, x) {
@@ -113,19 +97,26 @@ function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} *
 }
 function intRec(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ lo, /** @type {number} */ hi, base = /** @type {number[] | null} */ (null), zero = false) {
   const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null; if (an) zero = false;
-  return { id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: s.ion || s.name, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...(base && !an ? { base } : {}), ...(zero ? { zero: true } : {}),
-    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 ? { bm: "line", bl: edgeLine(s, lo, hi, base) } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
+  const rec = { id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: s.ion || s.name, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...(base && !an ? { base } : {}), ...(zero ? { zero: true } : {}),
+    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
+  lineFromEdges(p, s, rec); return rec;
+}
+// a new integration of the "line from the edges" mode starts as `edges`, whose line is the engine's (an HR record's own base); it becomes that line when the engine answers
+function lineFromEdges(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {Bag} */ it) {
+  if (PK.bmode !== 2 || it.zero || it.snap || it.bm !== "edges") return;
+  loadScript("integra-base.js").then(() => (it.base ? INTBASE.edgeLine(s, it) : INTBASE.edgesOf(s, it.a, it.b).then((/** @type {any} */ m) => m && m.line))).then((/** @type {any} */ l) => { if (l && it.bm === "edges") { it.bm = "line"; it.bl = l; draw(p); } });
 }
 // SIM/MRM: an integration is two anchors, each end on the trace (curve), at zero or where the user put it (man, `my` = counts); two curve = edges, two zero = zero, else the line through them
 function snapBase(/** @type {Bag} */ s, /** @type {Bag} */ it) {
-  const q = it.snap, l = it.a <= it.b ? "a" : "b", h = l === "a" ? "b" : "a", y = (/** @type {string} */ e) => (q[e] === "zero" ? 0 : q[e] === "man" ? Math.max(0, +((it.my || {})[e] || 0)) : edge3(s.y, nearIdx(s.x, it[e])));
-  if (q.a === q.b && q.a !== "man") { it.bm = q.a === "zero" ? "zero" : "edges"; delete it.bl; } else { it.bm = "line"; it.bl = [it[l], y(l), it[h], y(h)]; }
+  const q = it.snap, l = it.a <= it.b ? "a" : "b", h = l === "a" ? "b" : "a", y = (/** @type {string} */ e) => (q[e] === "zero" ? 0 : q[e] === "man" ? Math.max(0, +((it.my || {})[e] || 0)) : typeof INTBASE !== "undefined" ? INTBASE.endAt(s, it[e]) : null);   // a curve end: the engine's mean, null until it answers
+  if (q.a === q.b && q.a !== "man") { it.bm = q.a === "zero" ? "zero" : "edges"; delete it.bl; }
+  else { const y0 = y(l), y1 = y(h); if (y0 != null && y1 != null) { it.bm = "line"; it.bl = [it[l], y0, it[h], y1]; } else if (!(it.bm === "line" && it.bl)) { delete it.bm; delete it.bl; } }
   delete it.zero; delete it.lvl; delete it.base; return it;
 }
 // the anchors of a new integration: those of the last one the user made or changed on the panel (a manual point keeps its counts), else both on the curve
 const snapNew = (/** @type {Bag} */ p) => { const o = p.ints.filter((/** @type {Bag} */ i) => i.snap).sort((/** @type {Bag} */ x, /** @type {Bag} */ y) => (y.st || y.id) - (x.st || x.id))[0]; return o ? { snap: { ...o.snap }, ...(o.my ? { my: { ...o.my } } : {}) } : { snap: { a: "curve", b: "curve" } }; };
 // [t0, y0, t1, y1] of the line between the edges: a custom line starts there
-const edgeLine = (/** @type {Bag} */ s, /** @type {number} */ a, /** @type {number} */ b, /** @type {number[] | null | undefined} */ base) => { const i0 = nearIdx(s.x, Math.min(a, b)), i1 = nearIdx(s.x, Math.max(a, b)), y = (/** @type {number} */ i) => (base ? Math.max(0, baseAt(base, s.x[i])) : edge3(s.y, i)); return [s.x[i0], y(i0), s.x[i1], y(i1)]; };
+const edgeLine = (/** @type {Bag} */ s, /** @type {number} */ a, /** @type {number} */ b, /** @type {number[] | null | undefined} */ base) => INTBASE.edgeLine(s, { a, b, base });
 // a trace of a high-resolution file: the automatic tool integrates all its peaks at once (low resolution keeps one peak per click)
 const hrTrace = (/** @type {Bag} */ s) => { const f = E.files[s.k]; return !!f && !!window.HR && HR.isHr(f, f.lv); };
 // every peak of the stretch shown, found and given its baseline by the Rust engine (auto_integrate, peakq_auto.rs), in one undoable step;
@@ -453,7 +444,7 @@ async function drawSpec(p, snapped) {
       if (!isoSim) throw isoErr;
       isoNote = drawIsoUnit(p, g, X, Y, d0, ymax, W, M, isoSim);
       }
-    } catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">profilo isotopico: ${EH(e.message)}</span>`; }
+    } catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">${I18N.t("spec.isoFail", { message: EH(e.message) })}</span>`; }
   }
   p.leg.innerHTML = `<span style="font-variant-numeric:tabular-nums">${scanLine(p, data, d0)}${FONDOSP.note(p, bgOf(files[0]))}${p._nCont ? I18N.t("spec.contRemoved", { n: p._nCont }) : ""}</span>`;       // on the row of the x axis title, to the right
   if (isDda) DDA.caption(p);                                // scan, parent, activation, NCE, isolation

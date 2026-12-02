@@ -2,7 +2,7 @@
 // The «A = …» label of an integration on a chromatogram, drawn above its apex (click to copy, tip on hover). A window split at its valleys gets one label
 // per part, from the engine's table rows (MANINT.parts). Labels never overlap: they are placed once the integrations are drawn (`flush`), the selected one first,
 // each on the first free row above or below its apex; one that finds no free row is left out (its value is in the table) unless it is the selected one. With several traces
-// overlaid the label has the colour of its trace; the selected one is always drawn, the others only where a row is free (every value is in the table).
+// overlaid, only the selected integration is labelled, in the colour of its trace; on one trace the others are drawn where a row is free (every value is in the table).
 // Classic script, loaded by grafici.js with the first integration.
 const AREALBL = (() => {
   /** @param {any} p @param {CanvasRenderingContext2D} g @param {(t: number) => number} X @param {(v: number) => number} Y @param {(s: any, v: number) => number} U @param {any} s @param {any} it @param {any} r the window as measured by the page @param {any[]} sr */
@@ -13,6 +13,7 @@ const AREALBL = (() => {
   function place(p, g, X, Y, U, s, it, r, sr) {
     // a window split at its valleys labels each part (the engine's rows, MANINT.parts); until they arrive, or without splits, the window has the one label
     const parts = it.splits && !it.fol && !it.none && window.MANINT ? MANINT.parts(it) : null, many = sr.length > 1, A = p._a, lbls = A.lbls = A.lbls || [];
+    if (many && it.id !== p.isel) return;                                      // overlaid traces: only the selected integration is labelled (owner decision)
     for (const q of parts || [{ rt: r.rt, area: r.area, height: r.height, wait: r.wait }]) {
       const top = Y(U(s, s.ys[nearIdx(s.x, q.rt)])), y0 = Math.max(M.t + 28, top - 20);                   // clearly above the apex, never on the peak
       const lab = "A = " + (it.none ? "—" : q.wait && !Number.isFinite(q.area) ? "…" : I18N.sciE(q.area));   // overlaid files: the colour of the text is the file's, its name is in the hover text
