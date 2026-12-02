@@ -27,6 +27,9 @@
     const first = pop.querySelector("button"); if (first) /** @type {HTMLElement} */ (first).focus();
   };
 
+  // the texts of the empty column «Feature tables»: here, not in flow-tables.js (a late module), because the shell draws the twin that holds its place
+  F.TABLES_TEXT = { title: "Feature tables", empty: "No feature table yet. Run the plan to make one, or open a .mzfeat file.", open: "Open .mzfeat…" };
+
   /** the page: {S} is the shared state of F.mount @param {HTMLElement} sec @param {any[][]} lists */
   F.shell = (sec, lists) => {
     const { el, btn, icon } = F;
@@ -145,9 +148,12 @@
     // the divider between the canvas and the settings: drag, or the arrow keys (the width is kept for the session of the page)
     const split = el("div", { class: "flx-split", role: "separator", "aria-orientation": "vertical", "aria-label": "Width of the settings panel", tabindex: 0, "aria-valuemin": 240, "aria-valuemax": 900, "aria-valuenow": 500 });
     // the right column: the settings of the step, and under them the feature tables (flow-tables.js, one of the late modules)
-    const tablesHost = el("div", { class: "flx-tabs-host" }), right = el("div", { class: "flx-right" }, tablesHost, inspHost);   // the list first: the inspector (up to 70vh, the whole column on a phone) would push it below the fold
+    // the column «Feature tables» lands with the late modules, above the settings: an invisible twin of its empty state holds its place, so the settings do not jump down when it lands
+    const tablesSlot = el("section", { class: "flx-tabs-slot", "aria-hidden": "true" }, el("h3", { text: F.TABLES_TEXT.title }), el("ul", { class: "flx-tabs-list" }), el("p", { class: "fl-note", text: F.TABLES_TEXT.empty }), btn("import", "", () => {}, F.TABLES_TEXT.open));
+    tablesSlot.setAttribute("inert", "");
+    const tablesHost = el("div", { class: "flx-tabs-host" }, tablesSlot), right = el("div", { class: "flx-right" }, tablesHost, inspHost);   // the list first: the inspector (up to 70vh, the whole column on a phone) would push it below the fold
     const body = el("div", { class: "flx-body" }, palHost, cv.root, split, right);
-    Promise.resolve(F.whenLate).then(() => { if (F.tablesPanel && !tablesHost.firstChild) tablesHost.append(F.tablesPanel(S).root); }).catch(() => {});
+    Promise.resolve(F.whenLate).then(() => { if (F.tablesPanel && tablesSlot.isConnected) tablesSlot.replaceWith(F.tablesPanel(S).root); }).catch(() => {});
     // starts at half of the body (--insp: 50%), at most 70 %; the width chosen stays for the session of the page
     const setWidth = (/** @type {number} */ w) => { const v = Math.max(240, Math.min(Math.max(240, Math.round(body.getBoundingClientRect().width * 0.7)), Math.round(w))); F.inspWidth = v; body.style.setProperty("--insp", v + "px"); syncSplit(); };
     function syncSplit() {

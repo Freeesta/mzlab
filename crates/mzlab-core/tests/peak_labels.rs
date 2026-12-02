@@ -265,3 +265,48 @@ fn two_resolved_peaks_on_a_noisy_baseline_keep_both_labels() {
         assert_eq!(l.len(), 2, "seed {seed}: {l:?}");
     }
 }
+
+#[test]
+fn a_broad_small_peak_beside_a_tall_narrow_one_gets_one_label_at_its_apex() {
+    // The smoothing follows the width of each peak, not that of the tallest: with the narrow peak's window the ripple of the broad small
+    // peak left three detector maxima (7.36, 7.52, 7.59) and its apex had no prominence, so it got no label or several.
+    for step in [0.005, 0.01, 0.02] {
+        for (sw, hs) in [(0.06, 3e3), (0.15, 3e3), (0.15, 1e3), (0.25, 1.5e3)] {
+            for seed in 0..20 {
+                let n = (15.0 / step) as usize;
+                let rt: Vec<f64> = (0..n).map(|i| i as f64 * step).collect();
+                let y: Vec<f64> = rt
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &t)| {
+                        1e3 + 250.0 * noise(i + 7777 * seed)
+                            + gauss(t, 7.5, sw, hs)
+                            + gauss(t, 9.3, 0.04, 5e5)
+                    })
+                    .collect();
+                let l = select(&rt, &y, 12, 0.002, 3.0, true);
+                let near: Vec<f64> = l
+                    .iter()
+                    .filter(|l| (l.rt - 7.5).abs() < 0.5)
+                    .map(|l| l.rt)
+                    .collect();
+                assert_eq!(
+                    near.len(),
+                    1,
+                    "step {step} sw {sw} h {hs} seed {seed}: {near:?}"
+                );
+                assert!(
+                    (near[0] - 7.5).abs() < 1.5 * sw,
+                    "apex {} too far from 7.5",
+                    near[0]
+                );
+                let big: Vec<f64> = l
+                    .iter()
+                    .filter(|l| (l.rt - 9.3).abs() < 0.3)
+                    .map(|l| l.rt)
+                    .collect();
+                assert_eq!(big.len(), 1);
+            }
+        }
+    }
+}

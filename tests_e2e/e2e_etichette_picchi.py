@@ -72,6 +72,7 @@ try:
         def click_label():
             for dx in (0, 5):
                 o = at(dx); pg.evaluate(f"{CH}.cur = null"); pg.mouse.click(o["x"], o["y"]); frames(pg, 3)
+                frames(pg, 30)   # the marker stays on the apex: the late snap to the nearest scan must not move it
                 cur = pg.evaluate(f"{CH}.cur"); assert cur is not None and abs(cur - o["rt"]) < 1e-3, (dx, cur, o["rt"])
                 sp = pg.evaluate("(() => { const s = E.panels.find(q => q.type === 'spec' && q.r0 != null); return s ? (s.r0 + s.r1) / 2 : null })()")
                 assert sp is not None and abs(sp - o["rt"]) < 0.05, (dx, sp, o["rt"])
