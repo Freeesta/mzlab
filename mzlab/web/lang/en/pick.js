@@ -3,7 +3,7 @@ I18N.add("en", {
   "pick.close": "Close",
   "pick.mb": "{n} MB",
   "pick.kb": "{n} KB",
-  "pick.note": " ({why})",
+  "pick.note": " \u26a0 {why}",
   "pick.table": "Samples of {name}",
   "pick.col.open": "Open",
   "pick.col.name": "Sample",
@@ -18,6 +18,7 @@ I18N.add("en", {
   "pick.failed": "The sample chooser could not be shown, so every sample is opened: {reason}",
   "pick.rangeFailed": "{name}: only the chosen samples could not be copied, so the whole file pair is copied: {reason}",
   "pick.empty": "empty",
+  "pick.why.empty": "no scans acquired",
   "pick.why.inferred": "found in the data file, not in the index",
   "pick.why.refused": "cannot be read"
 });

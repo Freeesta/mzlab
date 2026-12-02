@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib import free_port, wait_for_js; PORT = free_port()
+from lib import free_port, frames, wait_for_js; PORT = free_port()
 TAB = '#nav button[data-v="flow"]'
 VIEWPORTS = [(1000, 570), (1440, 900), (390, 844)]
 SHIFT_BUDGET = 0.005        # a whole page of layout-shift score, counted from the click on the tab (the tab bar of the header is not in it: it is there before)
@@ -15,8 +15,10 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
-OBSERVE = """() => { window.__ls = []; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__ls.push({v: e.value, n: e.sources.map(s => s.node && (s.node.id || s.node.className || s.node.nodeName)).join(',')}); }).observe({type: 'layout-shift', buffered: false});
-  window.__fr = []; const t0 = performance.now(); const tick = () => { const c = document.querySelector('#v-flow .fln'); if (c && getComputedStyle(c).visibility !== 'hidden') { const r = c.getBoundingClientRect(); window.__fr.push([Math.round(performance.now() - t0), r.x, r.y]); } if (performance.now() - t0 < 1500) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
+# every shift is kept with `ri` (Chrome's hadRecentInput: true for about 500 ms after the click) and `flow` (a moved node is inside the Flow section): a shift inside Flow counts
+# whenever it happens, so a fast machine (the late modules land inside those 500 ms) and a slow one (they land after) are judged alike
+OBSERVE = """() => { window.__ls = []; const t0 = performance.now(); new PerformanceObserver(l => { const sec = document.querySelector('#v-flow'); for (const e of l.getEntries()) window.__ls.push({v: e.value, t: Math.round(e.startTime - t0), ri: e.hadRecentInput, flow: e.sources.some(s => s.node && sec && sec.contains(s.node)), n: e.sources.map(s => s.node && (s.node.id || s.node.className || s.node.nodeName)).join(',')}); }).observe({type: 'layout-shift', buffered: false});
+  window.__fr = []; const tick = () => { const c = document.querySelector('#v-flow .fln'); if (c && getComputedStyle(c).visibility !== 'hidden') { const r = c.getBoundingClientRect(); window.__fr.push([Math.round(performance.now() - t0), r.x, r.y]); } if (performance.now() - t0 < 1500) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 LEFT = """() => { const x = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null; };
   const h = getComputedStyle(document.querySelector('header')); return {gut: parseFloat(h.paddingLeft), title: x('#flx-root .flx-bar h2'), toast: x('#flx-root .flx-toast'), canvas: x('#flx-root .fl-view'), card: x('#flx-root .fln'), bar: x('#flx-root .flx-bar')}; }"""
 
@@ -39,6 +41,8 @@ try:
             wait_for_js(pg, "typeof FLOW !== 'undefined' && typeof FLOW.shell === 'function'", 60000)
             pg.evaluate(OBSERVE); pg.click(TAB); pg.wait_for_selector("#flx-root .fln", timeout=30000)
             wait_for_js(pg, "performance.now() > 0 && window.__fr.length > 0 && window.__fr[window.__fr.length - 1][0] > 1400", 20000)
+            # the late modules (FLOW.whenLate) put the column «Feature tables» above the settings and redraw: the page is settled only after that, two frames later
+            wait_for_js(pg, "!!document.querySelector('#flx-root .flx-right .flx-tabs')", 60000); frames(pg, 2)
             def gutter(w=w):
                 g = pg.evaluate(LEFT)
                 for k in ("title", "canvas", "card"):
@@ -46,9 +50,14 @@ try:
                 if g["toast"] is not None: assert g["toast"] >= g["gut"] - 0.5, (w, "toast", g)
             step(f"{w}px: title, status line, canvas and cards keep the gutter of the header", gutter)
             def shifts(w=w):
-                ls = pg.evaluate("window.__ls"); tot = sum(e["v"] for e in ls)
+                ls = [e for e in pg.evaluate("window.__ls") if not e["ri"]]; tot = sum(e["v"] for e in ls)
                 assert tot <= SHIFT_BUDGET, (w, round(tot, 4), ls)
             step(f"{w}px: no layout shift while Flow opens", shifts)
+            def late(w=w):
+                ls = [e for e in pg.evaluate("window.__ls") if e["flow"]]; tot = sum(e["v"] for e in ls)
+                assert tot <= SHIFT_BUDGET, (w, round(tot, 4), ls)
+                assert pg.evaluate("document.querySelectorAll('#flx-root .flx-tabs-slot').length") == 0, "the twin of the column is still there"
+            step(f"{w}px: nothing inside Flow moves when the late modules land (the column «Feature tables» has its place from the first draw)", late)
             def still(w=w):
                 fr = pg.evaluate("window.__fr"); x, y = fr[-1][1], fr[-1][2]
                 mv = max(max(abs(f[1] - x), abs(f[2] - y)) for f in fr)

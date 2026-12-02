@@ -1,7 +1,7 @@
 {
   "pick.mb": "A size in megabytes: {n} = the number, already rounded.",
   "pick.kb": "A size in kilobytes: {n} = the number, already rounded.",
-  "pick.note": "Reason shown after a sample name, in brackets, with a leading space: {why} = the reason.",
+  "pick.note": "Reason shown after a sample name, after a warning sign, with a leading space: {why} = the reason.",
   "pick.table": "Accessible name of the sample table: {name} = file name.",
   "pick.sel": "Live count in the dialog bar, shown as a fraction: {n} = samples ticked, {total} = all samples listed.",
   "pick.sel.aria": "Same count, read by screen readers: {n} = samples ticked, {total} = all samples listed.",

@@ -8,8 +8,8 @@
   const OPFS = "mzlab/flow/live/", HEAD = 4 << 20;   // HEAD: the same size as `mzlab_feat::tables::HEAD`
   // the texts are plain English like those of every module of the Flow (`flow/` is outside the catalog `lang/`, as tools/controlla_i18n.py lists it)
   const T = {
-    title: "Feature tables", empty: "No feature table yet. Run the plan to make one, or open a .mzfeat file.", fail: "The tables could not be listed",
-    pick: "Choose a .mzfeat file", open: "Open .mzfeat…", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
+    ...F.TABLES_TEXT, fail: "The tables could not be listed",   // title, empty, open: flow-shell.js keeps them, for the twin that holds the place of this column
+    pick: "Choose a .mzfeat file", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
     n: (/** @type {number} */ k, /** @type {string} */ w) => `${k} ${w}${k === 1 ? "" : "s"}`,
   };
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
