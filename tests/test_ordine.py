@@ -66,6 +66,12 @@ def test_time_units_conversion_and_parsing():
     assert run("console.log(JSON.stringify(['','12','0,5','1.25',' 3 ','-1','1e3','abc','1,2,3','.5','5.'].map(o.parseDecimal)))") == [None, 12, 0.5, 1.25, 3, None, None, None, None, 0.5, 5]
 
 
+@needs_node
+def test_list_time_whole_hours_in_hours():
+    # side-list rows: exact multiples of 60 min read in hours, anything else stays in minutes (0 is not an hour count)
+    assert run("console.log(JSON.stringify([180,480,60,90,45,0,null].map(o.fmtTimeList)))") == ["3 h", "8 h", "1 h", "90 min", "45 min", "0 min", ""]
+
+
 def test_time_read_from_the_name_with_units_and_raw():
     assert guess_sample("irr_t30.mzML")[1] == 30
     assert guess_sample("irr_2h.mzML")[1] == 120
