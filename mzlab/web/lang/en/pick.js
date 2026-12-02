@@ -19,5 +19,9 @@ I18N.add("en", {
   "pick.rangeFailed": "{name}: only the chosen samples could not be copied, so the whole file pair is copied: {reason}",
   "pick.empty": "empty",
   "pick.why.inferred": "found in the data file, not in the index",
-  "pick.why.refused": "cannot be read"
+  "pick.why.refused": "cannot be read",
+  "pick.centroid": "Centroid",
+  "pick.centroid.why": "Off: the profile points are kept as they are. On: each peak is reduced to one point (mzLab peak picking).",
+  "pick.centroid.none": "Nothing to centroid: the samples have no scans.",
+  "note.wiff.centroided": "{name}: centroided by mzLab, {scans} scans (profile points reduced to one point per peak)."
 });

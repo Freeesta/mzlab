@@ -794,3 +794,4 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar .tbg[hidden],#pbar .pbtools [hidden]{display:none!important}
 }
 .pnl .hd .pdots{display:inline-flex;flex:none;align-items:center;gap:4px;margin-left:6px;white-space:nowrap}.pdot{font-size:11px;line-height:16px;padding:0 6px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.pdot::before{content:"\25CF";margin-right:3px;font-size:8px;color:var(--accent)}
+.wiffchoose .wc-cen{margin:4px 0 8px}.wiffchoose .wc-cenwhy{opacity:.8;font-size:.9em}
