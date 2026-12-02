@@ -89,14 +89,14 @@
   },
   "input": {
    "type": "object",
-   "required": ["alias", "sha256", "bytes", "type", "role"],
+   "required": ["alias", "sha256", "bytes", "type"],
    "properties": {
     "alias": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_+.-]{0,63}$", "description": "S01, BLK_P1...: no path, no URL"},
     "name": {"$ref": "#/$defs/name", "description": "the original file name, optional"},
     "sha256": {"$ref": "#/$defs/sha256"},
     "bytes": {"type": "integer", "minimum": 0},
     "type": {"$ref": "workflow-contract/1-draft#/$defs/dataType"},
-    "role": {"enum": ["sample", "t0", "blank", "dark", "infusion", "std", "calibration", "qc"], "description": "kind of samples/1"},
+    "role": {"enum": ["sample", "t0", "blank", "dark", "infusion", "std", "calibration", "qc"], "description": "kind of samples/1; only scan inputs have one"},
     "blank_kind": {"enum": ["solvent", "procedure", "wash", null]},
     "polarity": {"enum": ["+", "-"]},
     "injection_order": {"type": "integer", "minimum": 1},

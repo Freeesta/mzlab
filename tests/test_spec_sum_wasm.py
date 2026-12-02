@@ -74,7 +74,7 @@ def answers(work, name, queries):
 @pytest.mark.parametrize("name", ["FS.mzML", "FS_profile.mzML", "MS2.mzML", "MS2_fill.mzML"])
 def test_the_wasm_evidence_is_inside_the_cli_document_byte_for_byte(work, name):
     asks = [a for a in ASKS if a[0] == name]
-    for (_, flags, query), got in zip(asks, answers(work, name, [q for _, _, q in asks])):
+    for (_, flags, query), got in zip(asks, answers(work, name, [q for _, _, q in asks]), strict=True):
         assert "s" in got, f"{name} {query}: {got}"
         doc = cli("spectrum", "get", str(work / name), *flags, "--sum").stdout
         assert f'"sum":{got["s"]}}}' in doc, f"{name} {flags}:\nwasm {got['s'][:500]}\ncli  {doc[-900:]}"

@@ -56,8 +56,8 @@ try:
 
         def other_menu():
             assert pg.locator("#tb-more").count() == 0, "no More button"
-            t = open_search(pg); assert "Not in the bar" in t and "PubChem" in t and "BioTransformer" in t, t
-            assert pg.locator("#pal-l li[role=option]").count() >= 2 and pg.get_attribute("#tb-search", "title").find("not in the bar") > 0
+            t = open_search(pg); assert "not in the bar" in t.lower() and "PubChem" in t and "BioTransformer" in t, t
+            assert pg.locator("#pal-l li[role=option]").count() >= 2 and "not in the bar" in (pg.get_attribute("#tb-search", "title") or pg.get_attribute("#tb-search", "data-tip") or "")
             pg.keyboard.press("Escape"); assert not pg.is_visible("#paletta") and pg.evaluate("document.activeElement.id") == "tb-search"
         step("empty Search lists «Not in the bar» (PubChem, BioTransformer), Esc closes and gives the focus back", other_menu)
 
@@ -192,7 +192,7 @@ try:
                 r = pg.evaluate("""(() => { const bar = document.querySelector('#stbar'), on = new Set([...bar.querySelectorAll('[data-cmd]')].filter(b => !b.hidden && b.offsetParent).map(b => b.dataset.cmd));
                   [...bar.querySelectorAll('[data-cmd-main]')].filter(b => b.offsetParent).forEach(b => BARRA.byId(b.dataset.cmdMain).items.forEach(i => on.add(i)));
                   const out = new Set(BARRA.notInBar().map(c => c.id));
-                  return { miss: BARRA.commands.filter(c => !c.hr && !c.item && !c.items && (c.bar === undefined || c.bar === "end" || c.link) && BARRA.visible(c) && !on.has(c.id) && !out.has(c.id)).map(c => c.id), out: [...out] }; })()""")
+                  return { miss: BARRA.commands.filter(c => !c.hr && !c.item && !c.items && (c.bar === undefined || c.bar === "end" || c.link) && BARRA.visible(c) && (!c.onBar || c.onBar()) && !on.has(c.id) && !out.has(c.id)).map(c => c.id), out: [...out] }; })()""")
                 assert not r["miss"], (w, r)
                 txt = open_search(pg)
                 for d in r["out"]: assert pg.evaluate(f"BARRA.name(BARRA.byId('{d}'))") in txt, (w, d, txt)

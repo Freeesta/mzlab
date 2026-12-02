@@ -140,13 +140,49 @@ fn an_input_without_a_role_or_a_run_without_a_commit_does_not_build() {
             limits: vec![],
         })
     };
-    assert_eq!(mk(&v, &[]).unwrap_err().key, "err.mzrun.build");
+    assert_eq!(mk(&v, &[]).unwrap_err().key, "err.mzrun.roleMissing");
     let nc = parse(prov.replace(&"1".repeat(40), "").as_bytes()).unwrap();
     assert_eq!(
         mk(&nc, &[sample("S01.mzML", &sha('a'), 1)])
             .unwrap_err()
             .key,
         "err.mzrun.commit"
+    );
+}
+
+#[test]
+fn only_scan_inputs_need_a_role() {
+    let (plan, prov, roles) = parts_text();
+    let with = plan.replace(
+        r#""type":"mzml"}]"#,
+        &format!(r#""type":"mzml"}},{{"name":"samples.json","sha256":"{}","bytes":4,"type":"samples"}}]"#, sha('d')),
+    );
+    assert_ne!(with, plan);
+    let (p, v) = (
+        parse(with.as_bytes()).unwrap(),
+        parse(prov.as_bytes()).unwrap(),
+    );
+    let text = build(&Parts {
+        plan: &p,
+        prov: &v,
+        roles: &roles,
+        resources: vec![],
+        decisions: vec![],
+        limits: vec![],
+    })
+    .unwrap();
+    let rec = parse(text.as_bytes()).unwrap();
+    let ins = rec.get("inputs").unwrap().arr();
+    assert_eq!(ins.len(), 2);
+    assert!(ins[0].get("role").is_some());
+    assert!(ins[1].get("role").is_none());
+    assert_eq!(
+        ins[1].get("sha256").and_then(Value::str),
+        Some(sha('d').as_str())
+    );
+    assert_eq!(
+        verify(text.as_bytes()).unwrap().problems,
+        Vec::<String>::new()
     );
 }
 

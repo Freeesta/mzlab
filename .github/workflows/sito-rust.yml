@@ -317,6 +317,16 @@ jobs:
       - id: mtime
         name: Reuse the compiled crates of the cache
         run: python3 tools/ci_cargo_mtime.py restore
+      # the e2e that build the mzFinder .wasm print SKIP without wasm-bindgen, which tools/verifica.py now fails in CI
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: wasm-bindgen CLI (the version of Cargo.lock)
+        run: |
+          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
+          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
       - name: Quick checks (JS syntax, i18n, code map, sizes)
         run: |
           python - <<'PY'

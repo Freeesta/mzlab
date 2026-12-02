@@ -86,13 +86,29 @@ fn resolved(prov: &Value) -> Result<(Value, Value)> {
     Ok((Value::Obj(out), Value::Obj(seeds)))
 }
 
+/// The plan input types that are scan files: only these take a role (samples, design, library and the other lists do not).
+const SCAN: [&str; 9] = [
+    "mzml", "mzxml", "mzdata", "mgf", "raw", "wiff", "wiff2", "d", "cdf",
+];
+
 fn input(f: &Value, roles: &[Sample]) -> Result<Value> {
     let alias = text(f, "name", "input")?;
     let sha = text(f, "sha256", "input")?;
-    let c = roles
-        .iter()
-        .find(|c| c.sha256 == sha)
-        .ok_or_else(|| bad("role", alias))?;
+    let ty = text(f, "type", "input")?;
+    if !SCAN.contains(&ty.to_ascii_lowercase().as_str()) {
+        return Ok(obj(vec![
+            ("alias", s(alias)),
+            ("sha256", s(sha)),
+            ("bytes", f.get("bytes").cloned().unwrap_or(int(0))),
+            ("type", s(ty)),
+        ]));
+    }
+    let c = roles.iter().find(|c| c.sha256 == sha).ok_or_else(|| {
+        let ids: Vec<&str> = roles.iter().map(|r| r.file.as_str()).collect();
+        Error::new("err.mzrun.roleMissing")
+            .with("alias", alias)
+            .with("ids", ids.join(", "))
+    })?;
     let role = if c.kind == "pool" { "qc" } else { &c.kind };
     let mut kv = vec![
         ("alias", s(alias)),

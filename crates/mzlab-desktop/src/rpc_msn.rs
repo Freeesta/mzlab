@@ -106,6 +106,8 @@ impl State {
             let mut l = natives::open(&nat.members, nat.centroid)?;
             let mut out =
                 std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| io_error(&e))?);
+            // an error before the index is built removes the half-written file
+            let guard = crate::temp_mzml::TempMzml::new(&tmp);
             readers_mzml::write_with(&mut *l, nat.c, &mut out, &mut |_, _| {}, Default::default())?;
             std::io::Write::flush(&mut out).map_err(|e| io_error(&e))?;
             drop(out);
@@ -114,6 +116,7 @@ impl State {
             if !g.temps.contains(&tmp) {
                 g.temps.push(tmp.clone());
             }
+            guard.keep();
         }
         Ok((key, map_file(&tmp)?.0))
     }

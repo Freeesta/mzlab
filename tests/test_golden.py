@@ -50,3 +50,40 @@ def test_synthetic_analytic_area():
     rel_diff = abs(analytical_area - peak["area"]) / analytical_area
     assert rel_diff < 0.005, f"rel diff {rel_diff:.4f} exceeds 0.5% (analytical={analytical_area}, measured={peak['area']})"
 
+
+
+def _golden_copy():
+    import copy
+    sys.path.insert(0, str(ROOT / "tools"))
+    import golden
+    old = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(golden.GOLDEN.glob("sintetico_*.json"))}
+    return golden, old, copy.deepcopy(old)
+
+
+def test_golden_check_passes_on_identical_copies():
+    golden, old, new = _golden_copy()
+    assert golden.check(new, old, skip_missing=True) == []
+
+
+def test_golden_check_reports_lost_traces_and_results():
+    golden, old, _ = _golden_copy()
+    import copy
+
+    def mutate(fn):
+        new = copy.deepcopy(old)
+        fn(new)
+        return golden.check(new, old, skip_missing=True)
+
+    assert mutate(lambda n: n["sintetico_FullScan"].update(xic=[]))
+    assert mutate(lambda n: n["sintetico_MRM"]["chromatograms"].pop())
+    assert mutate(lambda n: n["sintetico_MS2"].update(entropy_pairs=[]))
+    assert mutate(lambda n: n.pop("sintetico_MRM"))
+    assert mutate(lambda n: n["sintetico_FullScan"].update(n_scans=n["sintetico_FullScan"]["n_scans"] + 1))
+    assert mutate(lambda n: n["sintetico_MRM"].update(kind="other"))
+
+
+def test_golden_skip_missing_forgives_only_example_results():
+    golden, old, new = _golden_copy()
+    old["esempio_x"] = {"kind": "full"}
+    assert golden.check(new, old, skip_missing=True) == []
+    assert golden.check(new, old, skip_missing=False)
