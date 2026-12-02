@@ -1,0 +1,106 @@
+//! Runs one dataset of the conversion queue through `mzlab-cli file convert --json` and reads each sample's outcome from its `convert/1` report
+//! (not from the exit code); keeps the cache of an unchanged dataset and says why a sample has no mzML.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+use crate::conv_queue::Job;
+
+/// What one dataset gave: the mzML files written and the cause of each sample that failed.
+#[derive(Default)]
+pub(crate) struct Converted {
+    pub(crate) files: Vec<PathBuf>,
+    pub(crate) causes: Vec<String>,
+}
+
+/// What `mzlab-cli file convert --json` does with one dataset: the outcome of each sample is read from its `convert/1` report (the files written and
+/// the cause of each failure), not from the exit code; the cache of the folder makes a second run free. No report (usage, missing input, a plan that is
+/// not valid) means the whole dataset failed, with the first line of stderr.
+fn convert(root: &Path, out: &Path) -> std::result::Result<Converted, String> {
+    let args = vec![
+        root.to_string_lossy().into_owned(),
+        "--out".into(),
+        out.to_string_lossy().into_owned(),
+        "--workers".into(),
+        "1".into(),
+        "--json".into(),
+    ];
+    let o = mzlab_cli::convert::run(args);
+    let report: Option<Value> = serde_json::from_slice(&o.stdout)
+        .ok()
+        .filter(|v: &Value| v["schema"] == "convert/1" && v["items"].is_array());
+    let Some(report) = report else {
+        let why: String = o
+            .stderr
+            .lines()
+            .find(|l| !l.is_empty())
+            .unwrap_or("conversion failed")
+            .chars()
+            .take(600)
+            .collect();
+        return Err(why);
+    };
+    let mut c = Converted::default();
+    for it in report["items"].as_array().into_iter().flatten() {
+        if let Some(f) = it["output"].as_str() {
+            c.files.push(PathBuf::from(f));
+        } else {
+            let why = it["cause"].as_str().unwrap_or("conversion failed");
+            c.causes.push(why.chars().take(600).collect());
+        }
+    }
+    c.files.sort();
+    Ok(c)
+}
+
+/// The marker in the output folder that says which bytes its mzML files come from.
+fn marker(out: &Path) -> PathBuf {
+    out.join(".stamp")
+}
+
+/// `convert` for a dataset whose output folder may hold files of other bytes: they are removed only when the dataset changed,
+/// so an unchanged one keeps the cache that makes a second run free.
+pub(crate) fn convert_fresh(
+    root: &Path,
+    out: &Path,
+    stamp: Option<(u64, u64)>,
+) -> std::result::Result<Converted, String> {
+    let now = stamp.map(|(a, b)| format!("{a} {b}"));
+    let same = now.is_some() && std::fs::read_to_string(marker(out)).ok() == now;
+    if !same {
+        for e in std::fs::read_dir(out).into_iter().flatten().flatten() {
+            if e.path().extension().is_some_and(|x| x == "mzML") {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+        let _ = std::fs::remove_file(marker(out));
+    }
+    let done = convert(root, out)?;
+    if let Some(now) = now {
+        let _ = std::fs::write(marker(out), now);
+    }
+    Ok(done)
+}
+
+/// Why sample `id` has no mzML: the report lists the failed samples without their ids, so the samples with no file, in id order, take the causes in
+/// report order; when the counts differ, every cause is shown.
+pub(crate) fn cause_of(j: &Job, id: u32) -> String {
+    let mut missing: Vec<u32> = j
+        .names
+        .iter()
+        .map(|(_, i)| *i)
+        .filter(|i| crate::conv_queue::file_of(j, *i).is_none())
+        .collect();
+    missing.sort_unstable();
+    missing.dedup();
+    if missing.len() == j.causes.len() {
+        let k = missing.iter().position(|i| *i == id).unwrap_or(0);
+        return j.causes[k].clone();
+    }
+    if j.causes.is_empty() {
+        "no mzML for this sample".into()
+    } else {
+        j.causes.join("; ")
+    }
+}

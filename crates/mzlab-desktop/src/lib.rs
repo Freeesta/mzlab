@@ -5,6 +5,7 @@
 mod conv_queue;
 #[cfg(test)]
 mod conv_queue_tests;
+mod conv_run;
 pub mod conv_save;
 mod conv_stamp;
 #[cfg(feature = "app")]
@@ -53,6 +54,7 @@ mod rpc_msn;
 mod rpc_nat;
 mod rpc_warm;
 pub mod store;
+mod temp_mzml;
 pub mod update;
 
 pub use engine::State;

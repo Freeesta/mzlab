@@ -115,6 +115,8 @@ impl State {
             inner: std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| io_error(&e))?),
             progress: progress.clone(),
         };
+        // an error from here on removes the half-written file
+        let guard = crate::temp_mzml::TempMzml::new(&tmp);
         let pr = progress.clone();
         let mut tell = move |done: usize, total: usize| {
             pr.scans.store(done as u64, Ordering::Relaxed);
@@ -146,6 +148,7 @@ impl State {
             },
         );
         g.temps.push(tmp);
+        guard.keep();
         text(json!({ "id": id, "size": size }).to_string())
     }
 
