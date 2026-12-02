@@ -334,22 +334,13 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_only(fs, limits, None)
 }
 
-/// Opens the pair; with `solo = Some(c)` only injection `c` reads the heads of its blocks in the `.wiff.scan` (the index of one sample in its own worker: the other injections
-/// of a container with many would read the whole `.wiff.scan` each), and the others are listed with 0 scans until they are used.
-pub fn open_only(fs: FileSet, limits: &Limits, only: Option<usize>) -> Result<Box<dyn Reader>> {
-    open_with(fs, limits, only, false)
-}
+use super::open_modes::Pick;
+pub use super::open_modes::{open_listing, open_only, open_only_id};
 
-/// Opens the pair for a listing (`readers::open_listing`): the container and the `Idx` rows give the samples, no block head is read and the sections the index lacks
-/// are not looked for (`listing::counts`). An index or a chromatogram asked later reads the heads of that sample then, as after `open_only`.
-pub fn open_listing(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    open_with(fs, limits, None, true)
-}
-
-fn open_with(
+pub(super) fn open_with(
     mut fs: FileSet,
     limits: &Limits,
-    only: Option<usize>,
+    pick: Pick,
     listing: bool,
 ) -> Result<Box<dyn Reader>> {
     let (name, ole, si) = super::listing::container_of(&mut fs, limits)?;
@@ -361,7 +352,13 @@ fn open_with(
     let membro = u16::try_from(si).unwrap_or(0);
     let (mut parti, mut campioni, mut total) = (Vec::new(), Vec::new(), 0u64);
     let mut raw_names = Vec::new();
-    for (i, s) in samples(&ole).into_iter().enumerate() {
+    let ids = samples(&ole);
+    let only = match pick {
+        Pick::Pos(p) => p,
+        Pick::Id(None) => Some(0),
+        Pick::Id(Some(id)) => ids.iter().position(|&s| s == id),
+    };
+    for (i, s) in ids.into_iter().enumerate() {
         let w = Wiff::open_or_refuse(&ole, &name, scan_len, s)?;
         total += w.records.len() as u64;
         limits.ok_entries(total)?;
