@@ -3,19 +3,15 @@ function, the app and the Flow), the engine .wasm `sample_labels` (the site, run
 Byte for byte on synthetic multi-sample files (`tools/wiff_grande.py --names`) whose names collide, inside one file and across two files, and hold `/`, `\\`, `@`, `#` and spaces.
 Fails, never skips, in CI when a tool is missing: `test_the_tools_are_there_in_ci`; skipped only on a machine without cargo, wasm-bindgen or node."""
 import json
-import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node", "python3"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen, node or python3 not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg("python3")
 
 # names with no comma (`wiff_grande.py --names` is comma-separated); each list is one file (all files of a batch hold as many samples: `--sample` is one list for all); names that clean to the same text (`A/B`, `A_B`) collide too
 BATCHES = {
@@ -30,10 +26,6 @@ console.log(w.sample_labels(process.argv[2]));"""     # `node -e`: the arguments
 SITE_NAMES = """const c = require(process.argv[1]);
 const rows = JSON.parse(process.argv[2]);
 console.log(JSON.stringify(rows.map(r => c.wiffName(r.stem, r.i, true, [], r.sample, r.label))));"""
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen, node and python3 must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

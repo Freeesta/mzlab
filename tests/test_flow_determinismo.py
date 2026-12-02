@@ -1,6 +1,7 @@
 """§7 test 3 of the workflow study: a small synthetic `mzflow/2` (files of tools/dati_sintetici.py, never lab data) run twice natively and once as WASM (wasm32-wasip1
 under node's WASI) gives the same SHA-256 for every file it makes, and a `prov.json` that validates `prov1` of the draft contract."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -109,11 +110,11 @@ def test_prov_validates_prov1(native):
 
 
 def test_wasm_gives_the_same_files(native, synthetic, tmp_path):
-    if shutil.which("node") is None:
-        pytest.skip("node is not installed")
     have = subprocess.run(["rustup", "target", "list", "--installed"], capture_output=True, text=True).stdout
-    if "wasm32-wasip1" not in have:
-        pytest.skip("rustup target add wasm32-wasip1")
+    missing = [x for x, ok in (("node", shutil.which("node")), ("the wasm32-wasip1 target (rustup target add wasm32-wasip1)", "wasm32-wasip1" in have)) if not ok]
+    if missing and not os.environ.get("GITHUB_ACTIONS"):
+        pytest.skip(f"{', '.join(missing)} not available")
+    assert not missing, f"{', '.join(missing)} must be there in CI: the wasm leg of the determinism test would not run"
     cargo("build", "--release", "--target", "wasm32-wasip1", "-p", "mzlab-cli", "--example", "flow")
     out = tmp_path / "out"
     out.mkdir()

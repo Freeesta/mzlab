@@ -4,17 +4,13 @@ minute file; a file that does not say its number type is `err.file.mzmlPrecision
 import base64
 import json
 import math
-import os
-import shutil
 import struct
 import zlib
 
 import pytest
-from cargo_util import ROOT, cli, run, wasm_module
+from cargo_util import ROOT, cli, run, wasm_leg, wasm_module
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 WL = [250.0, 252.0, 254.0, 256.0, 258.0]
 NT = 80
@@ -78,10 +74,6 @@ VARIANTS = {
     "single": spectra("single"), "millis": spectra("millis"),
     "matrix": matrix("inline"), "matrix-group": matrix("group"), "matrix-single": matrix("single"),
 }
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

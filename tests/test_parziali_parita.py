@@ -3,16 +3,15 @@ far past the `<run ` tag (mzLab's own `method/1` does) declares its spectra in `
 stderr) (H6-3). A sample the engine refuses is listed by `native_samples` with its reason, the text the app lists (`mzlab-desktop` natives_tests.rs) (H6-15).
 Synthetic files (built here, tools/wiff_riferimento.py). Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run
+from cargo_util import build, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 NODE = """const w = require(process.argv[2]), fs = require("fs"), b = fs.readFileSync(process.argv[3]);
 const p = w.prepare_upload(b.length, (o, n) => b.subarray(o, o + n), "cut.mzML", undefined, undefined, 0);
 console.log(JSON.stringify({ rows: p[0].length, declared: p[9] }));"""

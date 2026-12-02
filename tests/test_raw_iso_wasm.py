@@ -5,23 +5,18 @@ desktop answers the same route (`crates/mzlab-desktop/tests/parity_routes.rs`). 
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import hashlib
 import json
-import os
-import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run, wasm_module
+from cargo_util import CI, build, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
 const { raw_isotopes } = require(dir + '/mzlab_rawiso_wasm.js'), fs = require('fs');
@@ -48,10 +43,6 @@ BAD = [
     (["--mz", "364", "--rt", "13.9,14.7", "--set", "z_ok=4,z_bad=2"], "mz=364&rt=13.9,14.7&z_ok=4&z_bad=2", "err.raw.isotopes.param"),
     (["--mz", "364", "--rt", "13.9,14.7", "--set", "spill_min=0.9,spill_max=0.5"], "mz=364&rt=13.9,14.7&spill_min=0.9&spill_max=0.5", "err.raw.isotopes.param"),
 ]
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

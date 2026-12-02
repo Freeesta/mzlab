@@ -4,23 +4,18 @@ rust-filemethod.js makes with the `method/1` text the page holds) gives the docu
 Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import html
 import json
-import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run, wasm_module
+from cargo_util import CI, build, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, methodPath, scanType] = process.argv.slice(2);
 const { ion_facts } = require(dir + '/mzlab_ionfacts_wasm.js'), fs = require('fs');
@@ -30,10 +25,6 @@ process.stdout.write(JSON.stringify(out));"""
 
 METHOD = ('{"schema":"method/1","ms":{"periods":[{"experiments":[{"index":1,"type":"MRM","transitions":'
           '[{"q1":250.3,"q3":100,"dwell_ms":5},{"q1":260.3,"q3":90,"dwell_ms":5}]}]}]}}')
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

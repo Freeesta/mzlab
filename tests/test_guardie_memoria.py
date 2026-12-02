@@ -5,14 +5,13 @@ wasm-bindgen, node or numpy. The static rules (exported WASM functions that retu
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import wasm_module
+from cargo_util import wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = ROOT / "tools" / "guardie_memoria.json"
@@ -28,7 +27,7 @@ def run(*a, **kw):
     return r.stdout
 
 
-needs = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+needs, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def build_wasm(tmp_path):

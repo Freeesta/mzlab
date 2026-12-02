@@ -2,15 +2,14 @@
 the Rust library gives natively, the piece labels (also with the delta of a bracket), the bond cuts and the analysis card (`analysis/1`, every golden molecule) the selection info (`selection/1`) and the lookup URLs (`link/1`, every golden case) of the Drawing byte for byte like the CLI (checked by the formula and the sets), and a bad SMILES with a JSON error. Skipped without cargo, the wasm32 target,
 wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, cli_argv
+from cargo_util import build, cli, cli_argv, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 PARENT = "CC(C)(C)NCC(COc1nsnc1N1CCOCC1)O"
 
 

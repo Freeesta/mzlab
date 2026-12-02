@@ -1,14 +1,12 @@
 """search_with_fdr of the libraries .wasm gives the same bytes as the native engine (crates/mzlab-lib, example fdr_parity), through Node.
 Skipped without cargo, the wasm32 target, wasm-bindgen or node. The library is synthetic."""
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-from cargo_util import build, example
+from cargo_util import build, example, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def test_wasm_and_native_give_the_same_fdr_bytes(tmp_path):

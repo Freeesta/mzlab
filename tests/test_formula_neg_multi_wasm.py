@@ -2,28 +2,19 @@
 calls them) give the bytes of `mzlab-cli flow run` on a synthetic negative file whose one feature has charge 2, and the true formula is among the candidates with the ion `[M]-` named.
 Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI (GITHUB_ACTIONS) those are required and a missing one fails."""
 import json
-import os
-import shutil
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import CI, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 MZ = 205.07176   # [C16H26O12]2-: the atoms plus two electrons, per charge
 PARAMS = {"ion": "[M-H]-", "z": 2, "tol_ppm": 5, "elements": "C:0-30,H:0-60,O:0-20", "nitrogen": "none", "rdb_min": 0, "max_results": 100, "max_charge": 3, "require_c13": True}
 PLAN = {"format": "mzflow/2", "inputs": [{"name": "an.mzML", "type": "raw"}], "steps": [
     {"id": "t", "step": "features.table@1", "in": {"source": ["file:an.mzML"]}, "params": {"polarity": -1}},
     {"id": "f1", "step": "formula.ms1@1", "in": {"features": "t.report", "index": ["file:an.mzML"]}, "params": PARAMS}]}
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

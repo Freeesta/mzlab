@@ -8,20 +8,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run as crun
+from cargo_util import build, cli, run as crun, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLE = ROOT / "crates" / "mzlab-feat" / "tests" / "data" / "unscaled" / "unscaled.mzfeat"
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 KINDS = ["sample", "sample", "blank"]
 # the standard is the first row (id 1); the blank has no peak of it, so its factor is NaN
 SPEC = {"normalize": {"method": "istd", "istd": {"id": 1}}, "filter": [{"rule": "blank", "value": 0.05}]}
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 def sh(*a):
