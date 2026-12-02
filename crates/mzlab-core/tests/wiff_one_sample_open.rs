@@ -49,8 +49,13 @@ fn set(dir: &Path, name: &str) -> (FileSet, Log) {
 
 /// The bytes of the `.wiff.scan` covered by the ranges, as a sorted set of disjoint intervals.
 fn covered(log: &Log) -> Vec<(u64, u64)> {
-    let mut v = log.borrow().clone();
-    v.sort_unstable();
+    // a BTreeMap keeps the ranges ordered by start without a sort call (the lint forbids them)
+    let mut by_start = std::collections::BTreeMap::<u64, u64>::new();
+    for &(a, b) in log.borrow().iter() {
+        let e = by_start.entry(a).or_insert(b);
+        *e = (*e).max(b);
+    }
+    let v = by_start;
     let mut out: Vec<(u64, u64)> = vec![];
     for (a, b) in v {
         match out.last_mut() {
