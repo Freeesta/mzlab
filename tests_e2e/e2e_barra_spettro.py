@@ -1,5 +1,6 @@
 """Spectrum panel: XIC of several overlaid files = one panel with one trace per file, tooltip «XIC of N files», active file in bold; «Follows» as a symbol;
-overlay as a toggle (disabled with one file); title «MS» + level in superscript, time without «RT»; panel header without truncation from 700 to 2000 px."""
+overlay as a toggle (not drawn with one file); title «MS» + level in superscript, time without «RT»; panel header without truncation from 700 to 2000 px."""
+# covers: mzlab/web/barra-spettro.js, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -33,7 +34,7 @@ try:
         step("overlay is a toggle: pressed state visible, two files drawn", overlay_toggle)
         def follow():
             f = pg.evaluate(f"(()=>{{const b={SPEC}.el.querySelector('.fol');return [b.textContent,b.getAttribute('aria-label'),b.title]}})()"); print(f)
-            assert f[0].startswith("←") and len(f[0]) <= 3 and f[1] and f[2], f
+            assert f[0].strip().isdigit() and len(f[0]) <= 3 and f[1] and f[2] and pg.locator(".pnl.spec .fol svg.plk").count() >= 1, f   # the link glyph and the number
             pg.click('.pnl.spec .fol'); frames(pg, 3)
             assert pg.locator("#ctx").count() and pg.evaluate("document.querySelector('#ctx')&&!document.querySelector('#ctx').hidden"), "menu not reachable"
             pg.keyboard.press("Escape")
@@ -51,9 +52,11 @@ try:
         def one_file():
             pg.evaluate(f"{OV}.click()"); ready(pg); frames(pg, 4)
             pg.evaluate("(()=>{const fs=tabFiles('full');fs[1].vis=false;renderFileList();redrawAll()})()"); ready(pg); frames(pg, 6)
-            d = pg.evaluate(f"(()=>{{const i={OV},l=i.closest('label');return [i.disabled,getComputedStyle(l).opacity<1]}})()"); print(d)
-            assert d[0] and d[1], d
-        step("overlay is greyed out and disabled with a single file", one_file)
+            GONE = f"(()=>{{const e={SPEC}.el;return [!!{OV},e.querySelectorAll('.ovb').length,e.querySelectorAll('[data-o=k]').length,{SPEC}.all]}})()"
+            d = pg.evaluate(GONE); print(d); assert d == [False, 0, 0, False], d
+            pg.evaluate("(()=>{const fs=tabFiles('full');fs[1].vis=true;renderFileList();redrawAll()})()"); ready(pg); frames(pg, 6)
+            b = pg.evaluate(f"(()=>{{const i={OV};return !!i&&[i.disabled,i.checked]}})()"); print(b); assert b == [False, False], b
+        step("with a single file the overlay toggle and the file menu are not drawn (a control that cannot act); the second file brings the toggle back", one_file)
         def widths():
             pg.evaluate("(()=>{tabFiles('full').forEach(f=>f.vis=true);renderFileList();redrawAll()})()"); ready(pg)
             for w in (700, 1000, 1600, 2000):

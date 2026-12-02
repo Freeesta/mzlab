@@ -52,14 +52,17 @@
   const flat = (id, icon, title, body) => `<div class="imp-s" id="${id}" role="group" aria-labelledby="${id}-h"><h3 class="imp-h" id="${id}-h"><span class="gi">${GICON[icon] || ""}</span>${title}</h3>${body}</div>`;
   /** A group that folds into nothing: no controls → "", one control → a plain row (no title), several → a flat group with its title. */
   const flatOrRow = (id, icon, title, items) => { const it = items.filter(Boolean); return !it.length ? "" : it.length === 1 ? `<div class="imp-s" id="${id}">${it[0]}</div>` : flat(id, icon, title, it.join("")); };
-  /** The report row (`id` "bug" or "sug"): a plain button that shows the form (fetched at the first click through `load`) in #uip-<id>. */
-  const bugRow = (label, tip, id = "bug") => `<div class="imp-fld imp-solo" id="uip-g-${id}"><button id="uip-${id}btn" type="button" title="${esc(tip)}" aria-expanded="false" aria-controls="uip-${id}"><span class="ic">${GICON[id]}</span>${label}</button></div>`;
-  const bugBind = (root, load, id = "bug") => {
-    const btn = root.querySelector(`#uip-${id}btn`), box = root.querySelector(`#uip-${id}`); let done = false;
-    if (btn && box) btn.addEventListener("click", () => {
-      const show = box.hidden; box.hidden = !show; btn.setAttribute("aria-expanded", String(show));
-      if (show && !done) { done = true; load(box).catch(() => { done = false; }); }
+  /** The report row (`id` "bug" or "sug"): a toggle button (aria-pressed) that shows its form in #uip-<id>; see `bugBind` for the exclusion. */
+  const bugRow = (label, tip, id = "bug") => `<div class="imp-fld imp-solo" id="uip-g-${id}"><button id="uip-${id}btn" type="button" title="${esc(tip)}" aria-pressed="false" aria-controls="uip-${id}"><span class="ic">${GICON[id]}</span>${label}</button></div>`;
+  /** The two report toggles (`modes`: {id: load(box)}): at most one form is open; pressing the active one folds it. */
+  const bugBind = (root, modes) => {
+    const ids = Object.keys(modes), done = {}, get = (p, id) => root.querySelector(`#uip-${id}${p}`);
+    const set = on => ids.forEach(id => {
+      const btn = get("btn", id), box = get("", id), show = id === on;
+      box.hidden = !show; btn.setAttribute("aria-pressed", String(show)); btn.classList.toggle("on", show);
+      if (show && !done[id]) { done[id] = true; modes[id](box).catch(() => { done[id] = false; }); }
     });
+    ids.forEach(id => get("btn", id).addEventListener("click", e => set(e.currentTarget.getAttribute("aria-pressed") === "true" ? "" : id)));
   };
   window.IMPCOMP = { flatOrRow, bugRow, bugBind, flat, ico, TICON, GICON, TICK, radios, section, opts, sw, group, esc };
 })();

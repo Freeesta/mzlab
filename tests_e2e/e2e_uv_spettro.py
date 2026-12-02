@@ -88,7 +88,7 @@ try:
             c = "E.panels.find(q=>q.type==='chrom'&&q.kind==='pda')"; u = f"E.panels.filter(q=>q.uv&&q.src==={c}.id).pop()"
             wait_for_js(pg, f"!!({u}._a && {u}.link === {c}.id)")
             assert pg.evaluate(f"{u}.link === {c}.id") and pg.evaluate(f"{c}.cur != null"), "linked and the vertical line is drawn"
-            fol = pg.evaluate(f"(()=>{{const b={u}.el.querySelector('.fol'); return b && b.offsetParent ? b.textContent : null}})()"); assert fol and fol.startswith("\u2190"), fol
+            fol = pg.evaluate(f"(()=>{{const b={u}.el.querySelector('.fol'); return b && b.offsetParent ? (b.querySelector('svg.plk') ? 'link' : b.textContent) : null}})()"); assert fol == "link", fol
             lg = pg.evaluate(f"{u}.leg.textContent"); assert " \u00b7 RT " in lg, lg
             assert pg.evaluate(f"{u}.el.querySelector('.rtl').getAttribute('aria-live')") == "polite"
             assert pg.evaluate(f"{u}.el.querySelector('.rtl').textContent") == "%.2f min" % pg.evaluate(f"{u}._a.uvd.rt"), "rtl"

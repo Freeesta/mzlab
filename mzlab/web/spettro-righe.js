@@ -1,5 +1,5 @@
 // @ts-check
-// MS² spectrum card: marks it with the class `ms2c` (the CSS wraps its header so the fragments controls (`.ctl`) take their own line) and names that line for assistive tech.
+// MS² spectrum card: marks it with the class `ms2c` (same one-row header as an MS¹ card) and names the fragments controls line (`.ctl`) for assistive tech.
 // No info rows under the header: the RT is in the title, the sample in the header selector and the legend, the CE in the peak table; an MS¹ card keeps its single header row.
 (() => {
   /** @param {any} p */

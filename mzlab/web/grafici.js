@@ -472,7 +472,7 @@ function putHover(p, h, px, py) {
     if (h.rt < b.x0 || h.rt > b.x1) { q.vl.hidden = true; return; }
     q.vl.hidden = false; q.vl.style.left = q.cv.offsetLeft + b.X(h.rt) + "px"; q.vl.style.top = q.cv.offsetTop + M.t + "px"; q.vl.style.height = b.H - M.t - M.b + "px";
   });
-  window.GUIDA ? GUIDA.put(h.rt) : loadScript("guida.js");
+  window.GUIDA ? GUIDA.put(h.rt, p) : loadScript("guida.js");
 }
 // ---- zoom: Ctrl/Cmd + wheel (or trackpad pinch) around the cursor; Shift + drag pans
 function clampView(z0, z1, f0, f1) {
