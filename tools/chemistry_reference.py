@@ -16,7 +16,7 @@ from mzlab.chem.subformulas import submasses, subformulas  # noqa: E402
 from mzlab.i18n import UserError  # noqa: E402
 
 FORMULAS = ["C6H12O6", "c9h10cl2n2o", "CH4", "C(OH)2", "C2H5(OH)", "H2O", "CO", "co", "Co", "C15H12N2O", "C12H10ClNO2S", "Br2", "NaCl", "C2H3Cl3", "(CH3)3N", "C6H5NO2", "",
-            " c 6 h 6 ", "Xx2", "C(", "C)", "C2(H", "1C", "C6H12O6)2", "((CH3)2)3", "c1h4", "SiH4", "SeO2", "KI", "C100H200", "C0H4", "H0", "Cl", "cl2", "CuSO4", "Fe2O3", "Ca(OH)2"]
+            " c 6 h 6 ", "Xx2", "C(", "C)", "C2(H", "1C", "C6H12O6)2", "((CH3)2)3", "c1h4", "SiH4", "SeO2", "KI", "C100H200", "C0H4", "H0", "Cl", "cl2", "CuSO4", "Fe2O3", "Ca(OH)2", "Fe(C5H5)2", "CoCl2", "NiCl2", "CdCl2", "HgCl2", "Zn(HCOO)2", "CH3OH", "HCN", "NO", "co2", "fe2o3"]
 ADDUCTS = [None, "[M+H]+", "[M+Na]+", "[M-H]-", "[M+HCOO]-", "[M+NH4]+", "[M+K]+", "[M+Cl]-", "[M+X]+"]
 
 

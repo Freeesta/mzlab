@@ -315,10 +315,10 @@ try:
             pg.wait_for_function("document.querySelector('#ft-why').textContent.includes('too few')", timeout=30000)
             assert count()[0] == k1 < kept, (k1, count(), kept)                                              # the field gives the count of the chip
             # normalisation and filters of the numeric fields (the counts are the engine's)
-            pg.select_option("#ft-norm", "somma"); kept2 = changed(lambda: pg.fill("#ft-det", str(len(names) // 2)))
+            pg.select_option("#ft-norm", "sum"); kept2 = changed(lambda: pg.fill("#ft-det", str(len(names) // 2)))
             assert kept2 < total, (kept2, total, pg.inner_text("#ft-why"), pg.input_value("#ft-det"), pg.input_value("#ft-norm"))
             assert pg.inner_text("#ft-why").startswith("Rejected by each filter"), pg.inner_text("#ft-why")
-            changed(lambda: pg.fill("#ft-det", "")); pg.select_option("#ft-norm", "nessuna")
+            changed(lambda: pg.fill("#ft-det", "")); pg.select_option("#ft-norm", "none")
             # sort by m/z
             pg.click("#ft-t th button[data-sh=mz]"); pg.wait_for_selector("#ft-t th[aria-sort=descending]")
             mzs = pg.evaluate("[...document.querySelectorAll('#ft-t tbody tr.clk')].map(r => +r.children[2].textContent)")

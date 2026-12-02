@@ -52,7 +52,9 @@ try:
         step("in % mode the box adds the absolute value", rel)
         def stick():
             assert pg.evaluate(f"(()=>{{const e={S2}._pkhi;return !!e&&!e.hidden&&e.offsetHeight>=2}})()")
-        step("the stick of the peak is highlighted", stick)
+            w = pg.evaluate(f"{S2}._pkhi.getBoundingClientRect().width"); assert w <= 1.5, w
+            assert "close" not in tip(pg), tip(pg)
+        step("the marker of the peak is a thin line and the box has no «+N close» line", stick)
         def labelled():
             x, y, _ = where(pg, 212.2, 0.5); pg.mouse.move(x, y); frames(pg, 3)
             t = tip(pg); assert "212.2" in t and "100.0 %" in t and "from precursor 283.1" in t and "−70.9" in t, t

@@ -117,7 +117,7 @@ def main() -> int:
         else:
             print(f"ok   {name} ({dt:.0f} s)" + (f": {r.stdout.strip()[:300]}" if veloce and "e2e" in name else ""), flush=True)
     if skipped:
-        print("E2E SKIPPED: Chromium not found, the CI will run them (the other steps are green, but this is NOT \"all green\").")
+        print("E2E SKIPPED: no browser, or a script did not run its checks (see the SKIP lines; in CI a SKIP outside tools/skip_ammessi.txt fails) (the other steps are green, but this is NOT \"all green\").")
         return 2
     if veloce and not solo_doc:
         print("All green (fast round): clippy and e2e were not run, the CI runs them.")

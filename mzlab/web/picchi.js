@@ -444,7 +444,7 @@ async function drawSpec(p, snapped) {
       if (!isoSim) throw isoErr;
       isoNote = drawIsoUnit(p, g, X, Y, d0, ymax, W, M, isoSim);
       }
-    } catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">profilo isotopico: ${EH(e.message)}</span>`; }
+    } catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">${I18N.t("spec.isoFail", { message: EH(e.message) })}</span>`; }
   }
   p.leg.innerHTML = `<span style="font-variant-numeric:tabular-nums">${scanLine(p, data, d0)}${FONDOSP.note(p, bgOf(files[0]))}${p._nCont ? I18N.t("spec.contRemoved", { n: p._nCont }) : ""}</span>`;       // on the row of the x axis title, to the right
   if (isDda) DDA.caption(p);                                // scan, parent, activation, NCE, isolation

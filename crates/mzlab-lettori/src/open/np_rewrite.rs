@@ -77,7 +77,7 @@ pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
     }
     let expected = s
         .find("defaultArrayLength=\"")
-        .and_then(|i| attribute(&s[i.saturating_sub(1)..], "defaultArrayLength"))
+        .and_then(|i| attribute(s.get(i.saturating_sub(1)..)?, "defaultArrayLength"))
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(0);
     let mut out = String::with_capacity(s.len());
@@ -162,4 +162,16 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     out.push_str("</binary>");
     out.push_str(&b[bin_f..]);
     Ok(Cow::Owned(out))
+}
+
+#[cfg(test)]
+mod crafted {
+    use super::*;
+
+    #[test]
+    fn a_multibyte_character_before_the_length_attribute_is_no_panic() {
+        let xml =
+            "<spectrum é defaultArrayLength=\"3\"><cvParam accession=\"MS:1002312\"/></spectrum>";
+        let _ = rewrite(xml.as_bytes(), &Limits::sito());
+    }
 }

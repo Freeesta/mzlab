@@ -3,8 +3,9 @@
 //! (simulated pattern) of the page, the app and `mzlab-cli ion pattern`; the fine structure of high resolution is `isoscore::fine_pattern`.
 
 use crate::adduct_table::composition;
-use crate::elements::{parse_formula, ELECTRON};
+use crate::elements::ELECTRON;
 use crate::error::{Error, Result};
+use crate::formula_any::parse_formula_any;
 use crate::isoscore::isotopes_of;
 use crate::json::Out;
 use std::collections::BTreeMap;
@@ -88,7 +89,7 @@ pub fn unit_pattern(counts: &BTreeMap<String, i64>, z: i32) -> Result<Vec<UnitPe
 
 fn add_formula(n: &mut BTreeMap<String, i64>, text: &str, times: i64) -> Result<()> {
     if !text.is_empty() {
-        for (el, k) in parse_formula(text)? {
+        for (el, k) in parse_formula_any(text)? {
             *n.entry(el).or_insert(0) += times * k as i64;
         }
     }
@@ -151,6 +152,17 @@ mod tests {
         assert_eq!(p[0].0, 0);
         assert!((p[0].1 - 181.0707).abs() < 1e-3);
         assert!((p[1].2 - 6.9).abs() < 0.3, "{}", p[1].2);
+    }
+
+    #[cfg(feature = "isotopi-tutti")]
+    #[test]
+    fn a_metal_complex_with_nested_groups_has_a_pattern() {
+        let p = peaks("Zn(HCOO)(CH3CN)2", "[M]+");
+        assert!((p[0].1 - 190.979).abs() < 0.01, "{}", p[0].1);
+        // 64Zn 49 %, 66Zn 28 %: M+2 is above half of M
+        assert!(p.iter().find(|r| r.0 == 2).unwrap().2 > 50.0);
+        let (n, _) = ion_counts("Zn(HCOO)(CH3CN)2", "[M]+").unwrap();
+        assert_eq!((n["Zn"], n["C"], n["H"], n["N"], n["O"]), (1, 5, 7, 2, 2));
     }
 
     #[test]
