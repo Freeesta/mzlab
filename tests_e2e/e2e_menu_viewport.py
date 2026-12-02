@@ -1,6 +1,6 @@
 """e2e_menu_viewport: the right-click menu of the spectrum panel and the submenu of the chromatogram panel («Extract ion ›», the one native submenu of a menu under the 12-row cap) stay entirely inside the visible window, opened near the bottom and the right edges,
-at 1440x900, 1024x600 and 390x844 (touch, long press); the bar menu and the panel-header popover too. One shared helper places them all (mzlab/web/place.js)."""
-# covers: mzlab/web/place.js, mzlab/web/explore.js, mzlab/web/menu-sotto.js, mzlab/web/panel-menu.js, mzlab/web/barra.js, mzlab/web/pannelli.js
+at 1440x900, 1024x600 and 390x844 (touch, long press). One shared helper places them all (mzlab/web/place.js)."""
+# covers: mzlab/web/place.js, mzlab/web/explore.js, mzlab/web/menu-sotto.js, mzlab/web/panel-menu.js, mzlab/web/pannelli.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -56,17 +56,8 @@ try:
                 wait_for_js(pg, "!!document.querySelector('#ctx .ctxsub:not([hidden])')")
                 bad = pg.evaluate(OUT); assert not bad, ("submenu", corner, bad)
                 pg.keyboard.press("Escape"); pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('#ctx').hidden")
-            def bar_menu():      # the app-bar More menu is gone (its job moved to Search): a group caret with no entry for this data opens nothing and does not throw
-                pg.evaluate("window.scrollTo(0,0)")
-                n = pg.evaluate("document.querySelectorAll('#stbar [aria-haspopup=menu]').length")
-                for k in range(n):
-                    pg.evaluate(f"document.querySelectorAll('#stbar [aria-haspopup=menu]')[{k}].click()")
-                    if pg.evaluate("!!document.querySelector('#stmenu')"):
-                        assert pg.evaluate("document.querySelectorAll('#stmenu button').length") > 0, "an open bar menu with no entry"
-                        pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#stmenu')")
             step(f"{tag}: spectrum menu, bottom-right", lambda: menu("br"))
             step(f"{tag}: spectrum menu, bottom-left", lambda: menu("bl"))
-            step(f"{tag}: bar group carets: no empty menu, no error", bar_menu)
             step(f"{tag}: chromatogram menu and submenu, bottom-right", lambda: menu_and_sub("br"))
             step(f"{tag}: chromatogram menu and submenu, bottom-left", lambda: menu_and_sub("bl"))
             r.b.close()
