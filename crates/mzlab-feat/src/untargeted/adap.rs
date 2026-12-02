@@ -244,21 +244,25 @@ fn open(ranges: &mut Ranges, chroms: &mut Vec<Building>, pt: Pt, p: &AdapParams)
 }
 
 /// `matchesMinContinuousDataPoints`: `max` is never reset between runs, as in the Java.
-fn keeps(c: &Building, nscans: usize, p: &AdapParams) -> bool {
+fn keeps(c: &Building, _nscans: usize, p: &AdapParams) -> bool {
     if p.min_consecutive <= 1 && !c.pts.is_empty() {
         return true;
     }
-    let (mut run, mut max) = (0usize, 0f64);
-    for s in 0..nscans {
-        match c.pts.get(&(s as u32)) {
-            Some((i, _)) if *i as f64 >= p.min_group_intensity => {
-                run += 1;
-                max = max.max(*i as f64);
-                if run >= p.min_consecutive && max >= p.min_highest {
-                    return true;
-                }
+    // only the detected scans matter: a gap in the scan numbers ends the run like a point under the limit does
+    let (mut run, mut max, mut prev) = (0usize, 0f64, None::<u32>);
+    for (s, (i, _)) in &c.pts {
+        if prev.is_none_or(|q| q + 1 != *s) {
+            run = 0;
+        }
+        prev = Some(*s);
+        if *i as f64 >= p.min_group_intensity {
+            run += 1;
+            max = max.max(*i as f64);
+            if run >= p.min_consecutive && max >= p.min_highest {
+                return true;
             }
-            _ => run = 0,
+        } else {
+            run = 0;
         }
     }
     false
@@ -424,5 +428,58 @@ impl<'a> SlabStream<'a> {
     fn flush(&mut self, f: &mut impl FnMut(Vec<Chrom>)) {
         self.count = 0;
         f(run(std::mem::take(&mut self.pts), self.nscans, self.p));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The walk over every scan of the run, as `keeps` was before it visited only the detected ones.
+    fn keeps_dense(c: &Building, nscans: usize, p: &AdapParams) -> bool {
+        let (mut run, mut max) = (0usize, 0f64);
+        for s in 0..nscans {
+            match c.pts.get(&(s as u32)) {
+                Some((i, _)) if *i as f64 >= p.min_group_intensity => {
+                    run += 1;
+                    max = max.max(*i as f64);
+                    if run >= p.min_consecutive && max >= p.min_highest {
+                        return true;
+                    }
+                }
+                _ => run = 0,
+            }
+        }
+        false
+    }
+
+    #[test]
+    fn keeps_matches_the_walk_over_the_run() {
+        let mut seed = 5u64;
+        let mut next = move || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) as usize
+        };
+        for round in 0..2000 {
+            let nscans = 1 + next() % 40;
+            let mut c = Building {
+                pts: BTreeMap::new(),
+                sum: 0.0,
+            };
+            for s in 0..nscans {
+                if next() % 3 != 0 {
+                    c.pts.insert(s as u32, ((next() % 60_000) as f32, 300.0));
+                }
+            }
+            let p = AdapParams {
+                min_consecutive: round % 6,
+                ..AdapParams::default()
+            };
+            let expect =
+                (p.min_consecutive <= 1 && !c.pts.is_empty()) || keeps_dense(&c, nscans, &p);
+            assert_eq!(keeps(&c, nscans, &p), expect, "round {round}");
+        }
     }
 }
