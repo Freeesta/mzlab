@@ -31,6 +31,7 @@ const INPUT_KEYS: &[&str] = &[
     "err.normative.input",
     "err.msn.rules.document",
     "error.badIndex",
+    "err.cli.answer",
     "err.compare.input",
     "err.compare.duplicate",
     "err.kinclass.noTreated",

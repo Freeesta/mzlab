@@ -90,7 +90,7 @@ I18N.add("en", {
   "err.flow.report": "The report of the run is incomplete: run the analysis again.",
   "err.flow.sched": "The run cannot be scheduled: the flow is not valid.",
   "err.flow.screen.adduct": "Unknown adduct: {adduct}.",
-  "err.flow.screen.csv": "The suspect list {file} has no mass, formula or SMILES column.",
+  "err.flow.screen.csv": "The suspect list {file} lacks a column: {missing}.",
   "err.flow.screen.mzsus": "The suspect package {file} cannot be read ({reason}).",
   "err.flow.screen.polarity": "None of the adducts ({adducts}) matches the polarity of the data.",
   "err.flow.shape": "The flow file is not valid at {path}: expected {expected}.",

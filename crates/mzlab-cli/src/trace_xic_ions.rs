@@ -2,7 +2,7 @@
 //! evidence and the log of the choice) and the ions of every ion of the list; this module builds the question, slices the answer verbatim and writes the
 //! one-line note. The bytes of a call without `--ions` never pass through here.
 
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::ionscale::{Facts, ScanKind};
 use mzlab_core::json::parse;
 use mzlab_core::routes::Query;
@@ -93,13 +93,15 @@ pub(crate) fn ask(
     let text = s
         .routes
         .xic_ions_route(&Query(q))?
-        .ok_or_else(|| Error::new("error.badIndex"))?;
+        .ok_or_else(|| answer_error("/api/xic_ions"))?;
     Ok((text, log))
 }
 
+use crate::error_text::answer_error;
+
 /// The slices of an answer of `xic_ions_route`: `{"ion_scale":S,"ion_scale_choice":C,"traces":[{"mz":..,"ions":[..]|null},..]}`.
 pub(crate) fn split(text: &str) -> Result<Split<'_>> {
-    let bad = || Error::new("error.badIndex");
+    let bad = || answer_error("/api/xic_ions");
     let a = text.strip_prefix("{\"ion_scale\":").ok_or_else(bad)?;
     let (scale, rest) = a.split_once(",\"ion_scale_choice\":").ok_or_else(bad)?;
     let (choice, traces) = rest.split_once(",\"traces\":[").ok_or_else(bad)?;

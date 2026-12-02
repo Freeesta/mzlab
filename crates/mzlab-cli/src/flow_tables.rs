@@ -4,7 +4,6 @@
 
 use std::path::Path;
 
-use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::store::Slice;
 use mzlab_feat::tables::{document, entry, entry_head, instance_of, Made};
@@ -23,9 +22,7 @@ A .mzfeat that cannot be read is not listed as a table: it is under \"skipped\" 
 exit codes: 0 done (also with no table), 1 a table could not be read, 2 usage, 4 RUNDIR unreadable";
 
 fn unreadable(path: &Path, e: std::io::Error) -> Outcome {
-    Outcome::fail_error(
-        &Error::new("err.cli.file").with("path", format!("{}: {e}", path.display())),
-    )
+    Outcome::fail_error(&crate::error_text::file_error(path.display(), &e))
 }
 
 /// `(name, text)` pairs: a table's entry, or the error key of a file that is not a table.

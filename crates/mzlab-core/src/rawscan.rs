@@ -274,9 +274,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok((ask.level, None));
         };
         let c = self.canali();
-        let i = c
-            .find(id)
-            .ok_or_else(|| Error::new("err.canali.unknown").with("id", id.as_str()))?;
+        let i = c.find(id).ok_or_else(|| c.unknown(id))?;
         if !matches!(c.v[i].famiglia, Famiglia::Ms | Famiglia::Dd) {
             return Err(Error::new("err.raw.scan.channel").with("id", id.as_str()));
         }

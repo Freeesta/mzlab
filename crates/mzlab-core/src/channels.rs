@@ -6,6 +6,7 @@ use crate::idxread::Scan;
 use crate::iteminfo::Facts;
 use crate::json::{fmt_g, round, Out};
 use crate::mzmlhead::Chrom;
+use crate::Error;
 use groups::*;
 
 mod groups;
@@ -373,6 +374,20 @@ impl Channels {
     /// Index of the channel `id`.
     pub fn find(&self, id: &str) -> Option<usize> {
         self.v.iter().position(|c| c.id == id)
+    }
+
+    /// `err.canali.unknown` for `id`, naming the ids the file has (the first ten and the count) so the next call needs no lookup.
+    pub fn unknown(&self, id: &str) -> Error {
+        let known: Vec<&str> = self.v.iter().take(10).map(|c| c.id.as_str()).collect();
+        let known = if known.is_empty() {
+            "none".to_string()
+        } else {
+            known.join(", ")
+        };
+        Error::new("err.canali.unknown")
+            .with("id", id)
+            .with("count", self.v.len())
+            .with("known", known)
     }
 }
 

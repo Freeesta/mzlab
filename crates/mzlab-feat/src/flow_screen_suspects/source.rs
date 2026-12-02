@@ -242,8 +242,17 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
         col(&["mass", "neutral_mass", "monoisotopic_mass"]),
     );
     let (crt, cfrag) = (col(&["rt", "rt_min"]), col(&["fragments", "fragment_mz"]));
-    if (ckey.is_none() && csmiles.is_none()) || (cform.is_none() && cmass.is_none()) {
-        return Err(Error::new("err.flow.screen.csv").with("file", name));
+    let mut missing = Vec::new();
+    if ckey.is_none() && csmiles.is_none() {
+        missing.push("InChIKey or SMILES");
+    }
+    if cform.is_none() && cmass.is_none() {
+        missing.push("formula or mass");
+    }
+    if !missing.is_empty() {
+        return Err(Error::new("err.flow.screen.csv")
+            .with("file", name)
+            .with("missing", missing.join(" and ")));
     }
     let mut rows = Vec::new();
     let mut skipped = 0;

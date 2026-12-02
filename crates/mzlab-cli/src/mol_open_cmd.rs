@@ -31,9 +31,7 @@ fn read_input(src: &str) -> std::result::Result<Vec<u8>, Outcome> {
     let limit = MAX_BYTES as u64 + 1;
     let unreadable = |e: std::io::Error| {
         let path = if src == "-" { "standard input" } else { src };
-        Outcome::fail_error(
-            &mzlab_core::Error::new("err.cli.file").with("path", format!("{path}: {e}")),
-        )
+        Outcome::fail_error(&crate::error_text::file_error(path, &e))
     };
     let reader: Box<dyn Read> = if src == "-" {
         Box::new(std::io::stdin())

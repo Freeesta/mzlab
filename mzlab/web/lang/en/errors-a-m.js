@@ -68,6 +68,7 @@ I18N.add("en", {
   "err.cli.line": "The command line cannot be read: {message}.",
   "err.cli.set": "The setting “{set}” is not valid: {message}.",
   "err.cli.usage": "{message}",
+  "err.cli.answer": "The engine answer of {route} has a shape this command does not read.",
   "err.msn.rules.document": "The file {path} is not an msn-rules/1 document: pass the output of msn rules.",
   "err.mol.draw.request": "The drawing request is incomplete: it needs a SPEC (a SMILES, a molfile, a name or an InChIKey).",
   "err.mol.draw.binary": "A PNG is a binary file: ask for its bytes, or add json to get it as base64 in draw-image/1.",

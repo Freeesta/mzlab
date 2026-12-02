@@ -137,7 +137,7 @@ pub(crate) fn run(
     let q = query(&pairs);
     let text = mzlab_core::rawinfo::handle(&mut s.routes, "/api/specpeak", &q)?
         .ok_or_else(|| Error::new("err.scan.none"))?;
-    let bad = || Error::new("error.badIndex");
+    let bad = || crate::error_text::answer_error("/api/specpeak");
     // the lines are the last two members of the answer: the evidence is what comes before them
     let cut = text.rfind(",\"mz\":[").ok_or_else(bad)?;
     let evidence = format!("{}}}", &text[..cut]);

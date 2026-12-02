@@ -264,9 +264,8 @@ fn checked_inspection(bytes: Vec<u8>, from: &str) -> Result<String, Outcome> {
 /// The answers file: unreadable is an input error (4), not JSON a usage error (2).
 fn read_answers(p: &str) -> Result<Value, Outcome> {
     use mzlab_core::error::Error;
-    let bytes = std::fs::read(p).map_err(|e| {
-        Outcome::fail_error(&Error::new("err.cli.file").with("path", format!("{p}: {e}")))
-    })?;
+    let bytes =
+        std::fs::read(p).map_err(|e| Outcome::fail_error(&crate::error_text::file_error(p, &e)))?;
     parse(&bytes)
         .map_err(|_| Outcome::fail_error(&Error::new("err.llm.answers.invalid").with("from", p)))
 }

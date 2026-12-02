@@ -198,11 +198,11 @@ fn srm_sum(s: &mut Sample) -> Result<(Vec<f64>, Vec<f64>)> {
 
 /// The trace of channel `id`: the route of the page for scan channels, the chromatogram of the mzML for transitions, UV and analog channels.
 fn chrom_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Result<Answer> {
-    let unknown = || Error::new("err.canali.unknown").with("id", id);
     if mzlab_core::channels_uv::read_id(id).is_some() {
         return uv_answer(s, id, n, win);
     }
     let channels = s.routes.canali();
+    let unknown = || channels.unknown(id);
     let c = channels.v[channels.find(id).ok_or_else(unknown)?].clone();
     let meta = format!(
         ",\"family\":{},\"label\":{},\"ms_level\":{},\"polarity\":{}",
