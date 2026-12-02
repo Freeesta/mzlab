@@ -50,8 +50,9 @@ fn sparse_index(scans: usize, comps: usize) -> Vec<u8> {
         .collect();
     let mut by_scan = vec![Vec::new(); scans];
     for (k, &(c, ..)) in pool.iter().enumerate() {
-        for s in (c as usize).saturating_sub(15)..(c as usize + 16).min(scans) {
-            by_scan[s].push(k);
+        let from = (c as usize).saturating_sub(15);
+        for ks in by_scan.iter_mut().take(c as usize + 16).skip(from) {
+            ks.push(k);
         }
     }
     let mut w = MzmlWriter::new(
