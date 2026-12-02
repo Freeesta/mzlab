@@ -40,7 +40,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | CONVERT-FOLDER-MZML | `docs/coda/prompt/CONVERT-FOLDER-MZML.md` | - | S4: a plain mzML in an input folder fails `file convert` after two reads; the dry run says otherwise |
 | MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
-| ION-TABLE-SUMS | `docs/coda/prompt/ION-TABLE-SUMS.md` | - | the `--sums` row of `peak table --ions`: its ion cells (empty today) as the sum of the ions of the rows that share a factor |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
 | KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
