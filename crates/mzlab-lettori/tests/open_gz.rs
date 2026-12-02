@@ -100,10 +100,24 @@ fn hostile_cases_give_a_key() {
         key("a.mzML.gz", gz(b"hello world"), &Limits::sito()),
         Some("err.file.notAccepted")
     );
-    // inflated size over the limit: a fixed-limit error (no budget moves it), not an allocation
+}
+
+/// The app and the CLI inflate to disk: the byte limit of the memory no longer refuses a file the site opens, and the scans are those of the plain twin.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_gz_inflating_past_the_memory_limit_opens_like_its_plain_twin() {
+    let scan = scans();
+    let plain = mzml_di(&scan, Cod::Piano, None);
     let mut little = Limits::sito();
     little.byte = 200;
-    assert_eq!(key("a.mzML.gz", good, &little), Some("error.fixedLimit"));
+    assert!(plain.len() as u64 > little.byte);
+    let mut from_gz = abre("a.mzML.gz", gz(&plain), &little).unwrap();
+    let mut from_plain = abre("a.mzML", plain, &Limits::sito()).unwrap();
+    assert_eq!(from_gz.samples()[0].scansioni, scan.len());
+    for k in 0..scan.len() {
+        let (a, b) = (from_gz.scan(0, k).unwrap(), from_plain.scan(0, k).unwrap());
+        assert_eq!((a.mz, a.intensity), (b.mz, b.intensity), "scan {k}");
+    }
 }
 
 /// `x.mzXML.gz` in the app and the CLI (registry, `tutte`): the scans of the inflated mzXML, exactly. The site gunzips it into OPFS with `mzlab_core::gunzip` and gives the
