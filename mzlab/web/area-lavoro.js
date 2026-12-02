@@ -38,7 +38,7 @@ function workRows(/** @type {FileAperto[]} */ fs) {
 }
 
 // the data buttons of the toolbar wait for an open file (the calculators of the header never do); the file arrows and menu are then renderNav's
-const TOOLS_OFF = ["#np-chrom", "#np-spec", "#np-map", "#np-xic", "#np-mrm", "#np-closeall", "#np-method"], NAV_OFF = ["#fprev", "#fsel", "#fnext"];
+const TOOLS_OFF = ["#np-chrom", "#np-spec", "#np-map", "#np-mrm", "#np-closeall", "#np-method"], NAV_OFF = ["#fprev", "#fsel", "#fnext"];
 let _workSig = "";
 /** Shows the part of the work area that the state asks for; nothing is written when nothing changed (`force` writes anyway). */
 function syncWork(/** @type {boolean} */ force = false) {

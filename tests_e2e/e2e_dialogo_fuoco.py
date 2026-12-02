@@ -36,7 +36,7 @@ try:
             wait_for_js(pg, f"{FOCUS} !== 'body'")
         step("the shortcuts panel opened from a bar button: Esc does not leave the focus on the body", shortcuts)
         def plain():
-            pg.locator("#np-xic").focus() if pg.locator("#np-xic").is_visible() else None
+            pg.locator(XIC_BTN).first.focus() if pg.locator(XIC_BTN).first.is_visible() else None
             pg.evaluate("document.activeElement.blur()"); pg.evaluate("openXic(null)"); wait_for_js(pg, "document.querySelector('#xicdlg').open")
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#xicdlg').open")
         step("a window opened with nothing focused still closes with Esc", plain)

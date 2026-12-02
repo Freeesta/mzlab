@@ -122,11 +122,16 @@ pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
 /// a Thermo `.raw`: a TSQ keeps its SRM transitions only as scans, so its reader is wrapped to give them as chromatograms (`srm::SrmFromScans`). Every reader
 /// answers through `finite::Finished`: a NaN or infinite number of the file is an error, not a value.
 pub fn open_bare(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    open_as(fs, limits, false)
+    open_as(fs, limits, false, None)
 }
 
 /// `open_bare` for a listing: a SCIEX pair is read from its container and index alone (`wiff::reader::open_listing`).
-fn open_as(mut fs: FileSet, limits: &Limits, listing: bool) -> Result<Box<dyn Reader>> {
+fn open_as(
+    mut fs: FileSet,
+    limits: &Limits,
+    listing: bool,
+    only: Option<Option<u32>>,
+) -> Result<Box<dyn Reader>> {
     let name = fs
         .members
         .first()
@@ -135,16 +140,20 @@ fn open_as(mut fs: FileSet, limits: &Limits, listing: bool) -> Result<Box<dyn Re
     let v = riconosci(&mut fs).ok_or_else(|| refusal(&fs, name))?;
     // only a build with the SCIEX reader names it: the other families must not pull it in
     #[cfg(any(feature = "sciex", feature = "tutte"))]
-    let sciex = listing && v.id == mzlab_core::wiff::reader::ENTRY.id;
+    let sciex = (listing || only.is_some()) && v.id == mzlab_core::wiff::reader::ENTRY.id;
     #[cfg(not(any(feature = "sciex", feature = "tutte")))]
     let sciex = {
-        let _ = listing;
+        let _ = (listing, only);
         false
     };
     let mut l = if sciex {
         #[cfg(any(feature = "sciex", feature = "tutte"))]
         {
-            mzlab_core::wiff::reader::open_listing(fs, limits)?
+            if listing {
+                mzlab_core::wiff::reader::open_listing(fs, limits)?
+            } else {
+                mzlab_core::wiff::reader::open_only_id(fs, limits, only.flatten())?
+            }
         }
         #[cfg(not(any(feature = "sciex", feature = "tutte")))]
         unreachable!()
@@ -214,7 +223,18 @@ pub fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
 /// `open` for a listing (`readers::list_samples`): the dataset is read as far as its index and no further where the reader can (a `.wiff.scan` is not read).
 /// Not wrapped in `SrmFromScans`: it probes the scans of every sample, which a listing must not do (a refused sample would fail the whole file).
 pub fn open_listing(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    open_as(fs, limits, true)
+    open_as(fs, limits, true, None)
+}
+
+/// `open` for a route that reads the sample of id `id` only (`None`: the first): a SCIEX pair decodes the scan blocks of that injection alone (the others are listed and built when asked),
+/// any other format opens as `open` does.
+pub fn open_sample(fs: FileSet, limits: &Limits, id: Option<u32>) -> Result<Box<dyn Reader>> {
+    Ok(Box::new(srm::SrmFromScans::new(open_as(
+        fs,
+        limits,
+        false,
+        Some(id),
+    )?)))
 }
 
 /// Every extension of the registry of this build, without repeats.

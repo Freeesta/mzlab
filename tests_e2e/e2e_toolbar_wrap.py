@@ -73,8 +73,8 @@ try:
         step("continuous resize 3000 to 800 px keeps one row", resize_sweep)
         def keyboard():
             pg.set_viewport_size({"width": 900, "height": 900}); frames(pg, 3)
-            pg.focus("#np-xic"); frames(pg, 2)
-            inview = pg.evaluate("(() => { const b = document.getElementById('np-xic').getBoundingClientRect(), t = document.getElementById('tools').getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; })()")
+            pg.evaluate("window._lastAdd = [...document.querySelectorAll('#g-add button')].filter(b => !b.hidden).pop().id"); pg.focus("#" + pg.evaluate("window._lastAdd")); frames(pg, 2)
+            inview = pg.evaluate("(() => { const b = document.getElementById(window._lastAdd).getBoundingClientRect(), t = document.getElementById('tools').getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; })()")
             assert inview, "a focused button of the scrolling group is not brought into view"
         step("keyboard focus in the narrow row stays inside the toolbar", keyboard)
         def very_long():

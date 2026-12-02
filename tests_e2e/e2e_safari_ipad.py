@@ -76,7 +76,7 @@ try:
         step("iPad: rotation and Split View 1/3, 1/2 keep the page in the window", widths)
         def legend_chip():
             pg = S["pg"]
-            pg.click("#np-xic"); pg.fill("#xic-mz", "200"); pg.click("#xic-go"); ready(pg)
+            open_xic(pg); pg.fill("#xic-mz", "200"); pg.click("#xic-go"); ready(pg)
             for mz in ("250", "300", "350", "400"):
                 pg.evaluate("openXic(E.panels.find(p=>p.type==='xic'))"); pg.fill("#xic-mz", mz); pg.click("#xic-go"); ready(pg)
             wait_for_js(pg, "!!document.querySelector('.pnl.xic .leg .lgc')")
@@ -115,7 +115,7 @@ try:
             size(".pnl.spec .hd .ttl", "void 0", "void 0")
             size("#bigbody summary", "document.getElementById('np-method').click()")
             size("#lst-src-checks label", "BARRA.show('lists',{noFocus:true,instant:true})", "BARRA.close()")
-            size("#xic-rows .xr-x", "document.getElementById('np-xic').click()")
+            size("#xic-rows .xr-x", OPEN_XIC_JS)
             size("#bigx", "peakParams()")
             size("#lib-x", "LIB.open()")
             size("#refx", "document.getElementById('np-pt').click()")
@@ -219,7 +219,7 @@ try:
             pg.touchscreen.tap(8, innerh := pg.evaluate("innerHeight") - 8); wait_for_js(pg, "!!window.TOCCO_CONTROLLI", 20000)      # the first touch loads tocco-controlli.js
             box = lambda sel: pg.evaluate(f"(r => [r.top, r.bottom])(document.querySelector({sel!r}).getBoundingClientRect())")
             got = {}
-            for name, opener, parts in (("XIC", "document.getElementById('np-xic').click()", ["#xicdlg", "#xic-rows input", "#xic-go"]),
+            for name, opener, parts in (("XIC", OPEN_XIC_JS, ["#xicdlg", "#xic-rows input", "#xic-go"]),
                                         ("library", "LIB.open()", ["#libdlg"])):
                 pg.evaluate(opener); wait_for_js(pg, f"(d => !!d && d.open)(document.querySelector({parts[0]!r}))", 20000); frames(pg, 2)
                 for top in (0, 200):
