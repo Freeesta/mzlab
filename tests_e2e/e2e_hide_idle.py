@@ -31,7 +31,7 @@ try:
         def enlarge():
             assert count("#pbar [data-a=max]") == 0, "enlarge in the panel bar"
             assert shown(".pnl.chrom .hd [data-a=max]") >= 1 and shown(".pnl.spec .hd [data-a=max]") >= 1
-            assert count("#pbar [data-pg=o] .tbl") == 0 and count("#pbar [data-pg=o] [data-a]") == 1, "Output keeps a label over one button"
+            assert count("#pbar .tbl") == 0 and count("#pbar [data-pg=o] [data-a]") == 1, "no text label in the bar; Output holds one button"
             pg.click(".pnl.chrom .hd [data-a=max]"); wait_for_js(pg, "!!document.querySelector('.pnl.chrom.max')")
             pg.click(".pnl.chrom .hd [data-a=max]"); wait_for_js(pg, "!document.querySelector('.pnl.chrom.max')")
             pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='chrom');setActive(p);p.cv.focus()})()"); pg.keyboard.press("f"); wait_for_js(pg, "!!document.querySelector('.pnl.chrom.max')")

@@ -1,18 +1,17 @@
-"""The MS² spectrum card keeps only the wrapped header line (fragments controls, class .ms2c); the info rows (notes, retention times, CE, sample) are gone.
-Static guard: no CSS, script or i18n key of those rows comes back, and the wrapped header stays scoped to .ms2c (the #3435 slip: every `.pnl.spec`). Real behaviour: e2e_spettro_righe."""
+"""The MS² spectrum card has the same one-row header as the MS¹ card (fragments controls share the row, class .ms2c; fitHd moves the least important into «⋯» when narrow); the info rows (notes, retention times, CE, sample) are gone.
+Static guard: no CSS, script or i18n key of those rows comes back, and no wrapped spectrum header comes back (the two-row MS² header of #3435 was removed on purpose). Real behaviour: e2e_spettro_righe."""
 import re
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
-HEADER_SELECTOR = re.compile(r"\.pnl\.spec(?!\.ms2c) \.hd\{flex-wrap:wrap|\.pnl\.spec(?!\.ms2c) \.hd \.ctl\{display:flex;flex:1 1 100%")
+HEADER_SELECTOR = re.compile(r"\.pnl\.spec(?:\.ms2c)? \.hd\{flex-wrap:wrap|\.pnl\.spec(?:\.ms2c)? \.hd \.ctl\{display:flex;flex:1 1 100%")
 ROW_REMNANTS = re.compile(r"\.srows|\.sr\b(?!-only)|\.sr-(?!only)|\.srl\b")
 GONE_KEYS = ("srow.notes", "srow.rt", "srow.ce", "srow.sample")
 
 
-def test_wrapped_header_is_scoped_to_ms2_cards():
+def test_no_wrapped_spectrum_header():
     css = (WEB / "app.css").read_text(encoding="utf-8")
-    assert ".pnl.spec.ms2c .hd{flex-wrap:wrap" in css
-    assert not HEADER_SELECTOR.findall(css), "wrapped spectrum header not scoped to .ms2c"
+    assert not HEADER_SELECTOR.findall(css), "a wrapped spectrum header (two rows) is back"
 
 
 def test_row_css_is_gone():
