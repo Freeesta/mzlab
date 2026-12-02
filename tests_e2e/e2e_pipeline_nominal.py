@@ -87,7 +87,7 @@ try:
         def preview(name):
             pg.select_option("#pipe-file", name); pg.click("#pipe-go")
             pg.wait_for_function("!PIPE.state.busy && PIPE.state.prev", timeout=120000)
-            pg.wait_for_function("(n) => document.querySelector('#pipe-n').textContent.includes(n)", arg=name, timeout=120000)
+            pg.wait_for_function(f"document.querySelector('#pipe-n').textContent.includes({json.dumps(name)})", timeout=120000)   # lib's wait_for_function drops `arg` for a string
 
         def hidden_before_a_preview():
             assert pg.locator("#pipe-nom").count() == 1 and pg.locator("#pipe-nom").is_hidden()
@@ -114,6 +114,7 @@ try:
 
         def recipe_on():
             before = json.loads(pg.evaluate("PIPE.recipe(PIPE.values())"))
+            pg.fill("#pipe-ppm", "5")      # the field keeps the tolerance estimated from the high-resolution preview of the step before: back to the default PANEL_NOMINAL holds
             pg.focus("#pipe-nominal"); pg.keyboard.press("Space")                  # the keyboard works
             assert pg.is_checked("#pipe-nominal")
             r = json.loads(pg.evaluate("PIPE.recipe(PIPE.values())"))
