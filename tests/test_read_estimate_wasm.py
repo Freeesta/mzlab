@@ -39,7 +39,7 @@ def test_the_wasm_read_refusal_follows_the_fixture(tmp_path):
     pkg = tmp_path / "pkg"
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", runner=run)))
     got = json.loads(run("node", "-e", NODE, str(pkg), str(mzml), json.dumps(spec["cases"])))
-    for case, g in zip(spec["cases"], got):
+    for case, g in zip(spec["cases"], got, strict=True):
         if case["via"] == "memory":
             assert g["err"] is None and g["n"] > 0, (case, g)
         else:

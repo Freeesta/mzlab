@@ -277,17 +277,28 @@ def _cmp_pressure(name, a, b, bad: list[str]) -> None:
 
 def check(new: dict[str, dict], old: dict[str, dict], skip_missing: bool = False) -> list[str]:
     bad: list[str] = []
-    keys = (set(old) & set(new)) if skip_missing else (set(old) | set(new))
-    for name in sorted(keys):
+    # --skip-missing forgives only results that need an absent example file (esempio_*); a synthetic one can never be legitimately missing
+    for name in sorted(set(old) | set(new)):
         if name not in old or name not in new:
+            if skip_missing and name.startswith("esempio_"):
+                continue
             bad.append(f"{name}: missing in {'golden' if name not in old else 'engine'}")
             continue
         a, b = new[name], old[name]
+        for k in ("kind", "n_scans"):
+            if a.get(k) != b.get(k):
+                bad.append(f"{name}/{k}: {a.get(k)!r} vs {b.get(k)!r}")
+        for k in ("tic", "xic", "chromatograms", "entropy_pairs"):
+            if (k in a) != (k in b):
+                bad.append(f"{name}/{k}: present in {'engine' if k in a else 'golden'} only")
+            elif isinstance(b.get(k), list) and len(a[k]) != len(b[k]):
+                bad.append(f"{name}/{k}: {len(a[k])} items instead of {len(b[k])}")
         if b.get("kind") == "pressure":
             _cmp_pressure(name, a, b, bad); continue
         for k in ("tic",):
-            if k in b:
+            if k in b and k in a:
                 _cmp_trace(f"{name}/{k}", a[k], b[k], bad)
+        # lengths were checked above, so the pairing below cannot silently drop an item
         for xa, xb in zip(a.get("xic", []), b.get("xic", [])):
             if not (_close(xa["mz_lo"], xb["mz_lo"], 0, TOL_MZ) and _close(xa["mz_hi"], xb["mz_hi"], 0, TOL_MZ)):
                 bad.append(f"{name}/xic {xb['mz']}: window differs")
@@ -322,7 +333,8 @@ def main(argv=None) -> int:
             (GOLDEN / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
         print(f"written {len(new)} files in {GOLDEN}")
         return 0
-    old = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(GOLDEN.glob("*.json"))}
+    # the folder also holds goldens of other tools (no "kind"): only the files this tool writes are compared
+    old = {p.stem: d for p in sorted(GOLDEN.glob("*.json")) if isinstance(d := json.loads(p.read_text(encoding="utf-8")), dict) and "kind" in d}
     if not old:
         print("no golden files: run --create"); return 1
     bad = check(new, old, skip_missing=args.skip_missing)
