@@ -74,14 +74,12 @@ fn isize_hint(m: &mut Member) -> u64 {
 /// `m` inflated into a file of `dir`, as a `ReadAt` and its size.
 pub(super) fn inflate_in(mut m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, u64)> {
     let need = isize_hint(&mut m).max(m.dim);
-    if let Some(free) = free_bytes(dir) {
-        if need > free {
-            return Err(disk_full(format!(
-                "{} MB needed, {} MB free",
-                need >> 20,
-                free >> 20
-            )));
-        }
+    if let Some(free) = free_bytes(dir).filter(|f| need > *f) {
+        return Err(disk_full(format!(
+            "{} MB needed, {} MB free",
+            need >> 20,
+            free >> 20
+        )));
     }
     let path = dir.join(format!(
         "mzlab-gz-{}-{}.tmp",
