@@ -1,8 +1,9 @@
 """Chooses the e2e of the job `e2e-cambiati` of test.yml: the tests that cover the files a pull request changes, minus what other jobs already run.
-`python3 tools/ci_e2e_cambiati.py <base sha>` prints what it chose and why, and appends `e2e=<names, comma-separated>` to $GITHUB_OUTPUT (empty: run nothing).
+`python3 tools/ci_e2e_cambiati.py <base sha> [--shard K/N]` prints what it chose and why, and appends `e2e=<names, comma-separated>` to $GITHUB_OUTPUT (empty: run nothing).
 The map from files to tests is `changed_tests` of tools/verifica.py (the `# covers:` header lines of the tests); the smoke tests (job `browser`) and the tests that need the site build, the CI .wasm build (`wasm`), a .dam
-or the lab data (sito-e2e and notte.yml) are left out. A core file selects every e2e: the complete round is too long for this job (30 min) and runs in notte.yml, so the job runs a fixed safety set
-instead: tests that cover as many `# covers:` prefixes as the time budget allows (`core_set`, from the allow list tools/ci_e2e_verdi.json: the e2e that passed on the runner in the latest full nightly, with their seconds there; `--verdi <ultimo.md of each shard>` rewrites it from the artifacts `notte-completa-K`)."""
+or the lab data (sito-e2e and notte.yml) are left out. A core file selects every e2e: the complete round is too long for this job (30 min) and runs in notte.yml, so the job runs the tests the
+pull request names itself (the e2e files it adds or changes and the e2e that cover its other files: PR #3924 merged red without them) plus a fixed safety set: tests that cover as many `# covers:` prefixes as the time budget allows (`core_set`, from the allow list tools/ci_e2e_verdi.json: the e2e that passed on the runner in the latest full nightly, with their seconds there; `--verdi <ultimo.md of each shard>` rewrites it from the artifacts `notte-completa-K`).
+The job is a matrix of SHARDS parts: `--shard K/N` keeps part K of the choice, split by the nightly seconds so that no part is long; a short choice is all in part 1 and the others run nothing."""
 import json
 import os
 import re
@@ -17,6 +18,9 @@ ELSEWHERE = {"sito", "dam", "veri", "wasm"}
 GREEN = Path(__file__).resolve().parent / "ci_e2e_verdi.json"   # the e2e that passed on the runner in the latest full nightly, with their seconds there: the only ones the safety set may take
 TEST_CAP_S = 30       # a test slower than this is load-sensitive on the shared runner and not a representative
 HEAVY = re.compile(r"ketcher|kframe|TPDraw|worker|Pyodide|\.raw|\.wiff", re.I)   # Ketcher, workers and heavy fixtures slow down under the shared runner's load: never in the set
+SHARDS = 3            # parts of the job matrix (test.yml `e2e-cambiati`)
+SHARD_S = 700         # nightly seconds one part takes before the choice opens the next one; past SHARDS parts the choice is still run whole, spread evenly
+UNKNOWN_S = 45        # a test with no nightly time (not on the allow list: slow, heavy or new)
 BUDGET_S = 600        # sum of the nightly seconds of the safety set; the step took about 1.25x that on the runner, plus ~1.5 min of setup: about 12 min for the job
 
 
@@ -62,16 +66,35 @@ def write_green(reports: list[Path]) -> int:
 def pick(files: set[str]) -> tuple[list[str], str]:
     """(tests to run, sorted; the plain reason) for the changed files."""
     sel, why = verifica.changed_tests(files)
+    smoke = set(verifica.SMOKE) | set(verifica.SMOKE_CHROMIUM_LINUX)
     if sel is None:
-        tests, note = core_set()
-        return tests, f"{why}: the complete round is notte.yml's; this job runs a safety set of {len(tests)} e2e ({note})"
+        safety, note = core_set()
+        named = verifica.named_tests(files)[0]
+        own = sorted(n for n in named if n not in smoke and not needs(n) & ELSEWHERE and (verifica.E2E / f"{n}.py").exists())
+        tests = sorted(set(safety) | set(own))
+        return tests, (f"{why}: the complete round is notte.yml's; this job runs the {len(own)} e2e the changed files name ({len(named) - len(own)} more run in the smoke round, sito-e2e or the night)"
+                       f" and a safety set of {len(safety)} e2e ({note}): running {len(tests)}")
     if sel == {"-"}:
         return [], why
-    smoke = set(verifica.SMOKE) | set(verifica.SMOKE_CHROMIUM_LINUX)
     left = sorted(n for n in sel if n not in smoke and not needs(n) & ELSEWHERE)
     gone = len(sel) - len(left)
     note = f"{len(sel)} e2e cover the changed files, {gone} of them run in the smoke round, sito-e2e or the night"
     return left, (note + (f": running {len(left)}" if left else ": nothing left to run"))
+
+
+def shard(tests: list[str], k: int, n: int) -> list[str]:
+    """Part k (1-based) of n of the chosen tests. As many parts as the nightly seconds ask for (SHARD_S each, n at most), filled heaviest first into the lightest part:
+    every test is in exactly one part, the same split for every part of the matrix."""
+    cost = json.loads(GREEN.read_text(encoding="utf-8"))
+    sec = {t: cost.get(t, UNKNOWN_S) for t in tests}
+    used = max(1, min(n, -(-sum(sec.values()) // SHARD_S)))
+    parts: list[list[str]] = [[] for _ in range(n)]
+    load = [0] * used
+    for t in sorted(tests, key=lambda t: (-sec[t], t)):
+        i = load.index(min(load))
+        parts[i].append(t)
+        load[i] += sec[t]
+    return sorted(parts[k - 1])
 
 
 def changed(base: str) -> set[str]:
@@ -88,6 +111,11 @@ def main(argv: list[str]) -> int:
         tests, why = [], "no base commit (not a pull request): nothing to choose"
     else:
         tests, why = pick(changed(argv[0]))
+    if "--shard" in argv:
+        k, n = (int(x) for x in argv[argv.index("--shard") + 1].split("/"))
+        part = shard(tests, k, n)
+        why += f"; part {k}/{n}: {len(part)} of {len(tests)}"
+        tests = part
     print(why)
     for n in tests:
         print(f"  {n}")

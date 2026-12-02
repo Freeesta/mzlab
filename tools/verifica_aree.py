@@ -26,6 +26,29 @@ def covers() -> list[tuple[str, str]]:
 DOCS = (".md", ".txt", "LICENSE", ".github/", ".gitignore", ".gitattributes", "pyproject.toml")
 
 
+def named_tests(files: set[str]) -> tuple[set[str], list[str]]:
+    """(the e2e the files name: every changed tests_e2e/e2e*.py and every e2e whose `# covers:` matches a changed file; the changed files that are core, sorted).
+    A core file is a shared e2e helper or a file no prefix covers: it cannot say which tests it needs, the others still can."""
+    tests: set[str] = set()
+    core: list[str] = []
+    table = covers()
+    for f in sorted(files):
+        if f.endswith(DOCS) or any(f.startswith(d) for d in DOCS if d.endswith("/")):
+            continue
+        if f.startswith("tests_e2e/"):
+            n = Path(f).stem
+            if n in ("lib", "lib_hr", "synth"):
+                core.append(f)
+            elif n.startswith("e2e"):
+                tests.add(n)
+            continue
+        hit = {n for pre, n in table if f.startswith(pre)}
+        if not hit and not f.startswith(NO_E2E):
+            core.append(f)
+        tests |= hit
+    return tests, core
+
+
 def changed_tests(files: set[str] | None = None) -> tuple[set[str] | None, str]:
     """E2E to run for the files changed against origin/main (committed or not): (names, explanation); None = all; {"-"} = none."""
     def git(*a):
@@ -35,22 +58,9 @@ def changed_tests(files: set[str] | None = None) -> tuple[set[str] | None, str]:
         files = {f for f in git("diff", "--name-only", "origin/main...HEAD") + [l[3:] for l in git("status", "--porcelain")] if f.strip()}
     if not files:
         return {"-"}, "no file changed against origin/main: no e2e"
-    tests: set[str] = set()
-    table = covers()
-    for f in sorted(files):
-        if f.endswith(DOCS) or any(f.startswith(d) for d in DOCS if d.endswith("/")):
-            continue
-        if f.startswith("tests_e2e/"):
-            n = Path(f).stem
-            if n in ("lib", "lib_hr", "synth"):
-                return None, f"{f} is a shared helper: all e2e"
-            if n.startswith("e2e"):
-                tests.add(n)
-            continue
-        hit = {n for pre, n in table if f.startswith(pre)}
-        if not hit and not f.startswith(NO_E2E):
-            return None, f"{f} is core: all e2e"
-        tests |= hit
+    tests, core = named_tests(files)
+    if core:
+        return None, f"{core[0]} is a shared helper: all e2e" if core[0].startswith("tests_e2e/") else f"{core[0]} is core: all e2e"
     if not tests:
         return {"-"}, "only docs or files without e2e: no e2e"
     return tests | ({"e2e3"} if any(f.startswith("mzlab/") for f in files) else set()), "e2e: " + ", ".join(sorted(tests))
