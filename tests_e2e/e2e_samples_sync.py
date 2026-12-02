@@ -25,7 +25,9 @@ TABLE = """() => [...document.querySelectorAll('#flist tbody tr[data-nm]')].map(
 PANEL = """() => [...document.querySelectorAll('#flst .fl[data-k]:not(.pr)')].map(e => ({ label: e.querySelector('.nm').textContent, name: E.files[+e.dataset.k].file.replace(/\\.mzML$/, ''), tag: e.querySelector('small').textContent.trim(),
     cur: e.classList.contains('cur') }))"""
 def tag_of(role, time):
-    return {"blank": "blk", "standard": "std"}.get(role) or ((time or "?") + " min")
+    if role in ("blank", "standard"): return {"blank": "blk", "standard": "std"}[role]
+    # the list reads an exact multiple of 60 min in hours (60 -> "1 h"), any other time in minutes
+    return f"{int(time) // 60} h" if time and time.isdigit() and int(time) > 0 and int(time) % 60 == 0 else (time or "?") + " min"
 
 r = Run(port=8873, wd=os.path.join(tmp, "wd"))
 def both(pg, want=None):
