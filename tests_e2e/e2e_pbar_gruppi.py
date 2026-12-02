@@ -1,4 +1,4 @@
-"""e2e_pbar_gruppi: the kind-specific buttons live in the shared panel bar #pbar, in the labelled groups View, Analyse, Extract, Output.
+"""e2e_pbar_gruppi: the kind-specific buttons live in the shared panel bar #pbar, in the groups (named by aria-label, no visible text label) View, Analyse, Extract, Output.
 A chromatogram has all four (integration set in Analyse, XIC in Extract), a spectrum has no integration (peak picking is its Analyse, the XIC button its Extract), a SIM/MRM panel adds the area toggle to View,
 the RT x m/z map has View (fit, zoom in and out, gestures), Extract (XIC) and Output; an action that is not available is hidden, never greyed; a group with nothing to show is not drawn; the buttons work on the selected panel."""
 # covers: mzlab/web/azioni-barra.js, mzlab/web/pbar.js, mzlab/web/sim-ui.js, mzlab/web/mappa.js, tests_e2e/lib_barra.py
@@ -10,7 +10,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=9151, wd="/tmp/wd_pbar_gruppi")
-GROUPS = "[...document.querySelectorAll('#pbar .pbtools .tbg')].filter(g=>!g.hidden).map(g=>g.dataset.pg+':'+(g.querySelector('.tbl')?.textContent ?? ''))"
+GROUPS = "[...document.querySelectorAll('#pbar .pbtools .tbg')].filter(g=>!g.hidden).map(g=>g.dataset.pg+':'+g.getAttribute('aria-label'))"
 IDS = "(g=>[...document.querySelectorAll('#pbar .pbtools .tbg[data-pg='+g+'] [data-a]')].filter(b=>!b.hidden).map(b=>b.dataset.a))"
 def pick(pg, sel):
     """selects the first panel of this selector (what a click on it does) and waits for the bar to follow"""
@@ -30,7 +30,7 @@ try:
         wait_for_js(pg, "E.panels.some(q=>q.type==='spec') && E.panels.some(q=>q.type==='map') && E.panels.some(q=>q.type==='xic')")
         def chrom():
             pick(pg, ".pnl.chrom")
-            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract", "o:"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract", "o:Output"], pg.evaluate(GROUPS)
             a = pg.evaluate(IDS + "('a')"); assert a[:3] == ["iauto", "iall", "iman"], a
             assert pg.evaluate(IDS + "('x')") == ["xic", "ticbg"], pg.evaluate(IDS + "('x')")   # the TIC background switch is an extraction of the trace, like the XIC
             o = pg.evaluate(IDS + "('o')"); assert o == ["dl"], o
@@ -55,11 +55,11 @@ try:
         step("TIC: the background switch is in Extract; its options open under the panel header, Esc returns to the bar button, aria-expanded on the bar button", ticbg)
         def xic():
             pick(pg, ".pnl.xic")
-            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract", "o:"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract", "o:Output"], pg.evaluate(GROUPS)
         step("XIC panel: the Extract group holds the XIC button that adds an ion, never a grey gap", xic)
         def spec():
             pick(pg, ".pnl.spec")
-            g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyse", "x:Extract", "o:"], g
+            g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyse", "x:Extract", "o:Output"], g
             assert pg.evaluate(IDS + "('a')") == ["par", "tabp"], pg.evaluate(IDS + "('a')")      # peak picking and the peak table
             assert pg.evaluate(IDS + "('x')")[:1] == ["xicb"], pg.evaluate(IDS + "('x')")
             assert pg.evaluate(IDS + "('v')") == ["fit", "rul", "rel", "lock"], pg.evaluate(IDS + "('v')")
@@ -88,7 +88,7 @@ try:
         step("an action that is not available is hidden, and a group with nothing in it is not drawn", hidden_not_grey)
         def map2d():
             pick(pg, ".pnl.map")
-            assert pg.evaluate(GROUPS) == ["v:View", "x:Extract", "o:"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "x:Extract", "o:Output"], pg.evaluate(GROUPS)
             assert pg.evaluate(IDS + "('x')") == ["xic"], pg.evaluate(IDS + "('x')")
             assert pg.evaluate(IDS + "('v')") == ["fit", "mapzin", "mapzout", "maphelp"], pg.evaluate(IDS + "('v')")
             assert pg.evaluate(IDS + "('o')") == ["dl"]

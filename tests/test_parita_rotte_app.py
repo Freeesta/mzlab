@@ -1,15 +1,13 @@
 """The common routes answer the same in the desktop engine and in the engine .wasm (mzlab-wasm, through Node): crates/mzlab-desktop/tests/parity_routes.rs
 sends one plan of routes to both on the same example and index; profile_hr_spectrum.rs does the same on a high-resolution profile file, profile_sparse_wiff.rs on sparse product-ion scans of a .wiff, parity_nominal_bin.rs `/api/spectrum` with `rebin=` (`spectrum get --bin`) on a unit-resolution profile, parity_ticbg.rs api/tic_background on a synthetic run with chemical background. Skipped without cargo, wasm-bindgen or node."""
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-from cargo_util import build
+from cargo_util import build, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def run(*a, env=None):

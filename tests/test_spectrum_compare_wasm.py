@@ -3,22 +3,13 @@
 (crates/mzlab-desktop/tests/parity_spectrum_compare.rs runs the three and takes the .wasm leg from MZLAB_SPECCMP_WASM_PKG).
 Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-from cargo_util import run, wasm_module
+from cargo_util import run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def test_the_site_the_app_and_the_cli_give_the_same_comparison(tmp_path):

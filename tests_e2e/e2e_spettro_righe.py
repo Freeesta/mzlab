@@ -1,6 +1,6 @@
 """Spectrum and chromatogram cards carry NO info rows between the header and the chart: no Notes, Retention times, Collision energy or Sample row
 (the title has the RT, the header the sample selector, the legend the sample). The chart sits right under the header (it took the room of the rows).
-The MS¹ card keeps ONE header row, the MS² card two lines (title row, then the fragments controls); an old saved spectrum note is still read without error."""
+Both the MS¹ and the MS² card keep ONE header row (the MS² fragments controls share it; fitHd moves the least important into «⋯» when narrow); an old saved spectrum note is still read without error."""
 # covers: mzlab/web/spettro-righe.js, mzlab/web/app.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -29,8 +29,8 @@ def no_rows(pg, card, what):
     assert gap < 16, f"{what} card: {gap:.0f}px between the header and the chart (a row is still taking the room)"
 def ms2(pg):
     no_rows(pg, SP2, "MS2 spectrum"); no_rows(pg, CH2, "chromatogram")
-    # the header stays two lines by design: the title row, then the fragments controls on their own line
-    assert pg.evaluate(f"{SP2}.el.classList.contains('ms2c') && getComputedStyle({SP2}.el.querySelector('.hd')).flexWrap") == "wrap"
+    # one header row like the MS¹ card (owner decision; it was two lines before): no wrapping, the fragments controls beside the title
+    fw = pg.evaluate(f"[{SP2}.el.classList.contains('ms2c'), getComputedStyle({SP2}.el.querySelector('.hd')).flexWrap]"); assert fw == [True, "nowrap"], fw
     assert pg.evaluate(f"{SP2}.el.querySelector('.ctl').getAttribute('aria-label')") == "Fragments and intensities"
     # the sample stays where it already is: the header sample selector
     assert pg.evaluate(f"!!{SP2}.el.querySelector('.hd select')"), "no sample selector in the MS2 header"
@@ -63,7 +63,7 @@ def run(port, wd, f, body, size=None, tab="ms2"):
             errs = [e for e in r.errs if e[0] == "pageerror"]; assert not errs, errs
     finally: r.close()
 step("MS1 card + chromatogram: no Notes / Retention times / Collision energy / Sample rows, one header row", lambda: run(8914, "/tmp/wd_row4", FULL, ms1, tab="full"))
-step("MS2 card + chromatogram: no rows, two header lines, chart under the header", lambda: run(8911, "/tmp/wd_row1", MS2F, ms2))
+step("MS2 card + chromatogram: no rows, one header row, chart under the header", lambda: run(8911, "/tmp/wd_row1", MS2F, ms2))
 step("phone width: no rows, no page scroll", lambda: run(8913, "/tmp/wd_row3", MS2F, narrow, {"width": 390, "height": 800}))
 step("an old saved spectrum note is read back without error", lambda: run(8912, "/tmp/wd_row2", MS2F, old_note))
 bad = [s for s in steps if s[1] != "ok"]

@@ -43,17 +43,19 @@ function placeRows(order, only) {  // rows of the stack (layout.js): y for all, 
   order.forEach((/** @type {Pannello} */ q) => { const r = g.pos.get(q); if (!r || only && !only(q)) return; q.x = r.x; q.y = r.y; q.w = r.w; q.h = r.h; apply(q); });
 }
 // the «#n» of every panel of the tab, in the title, in order from the top (follows moves); keys 1-9 activate the panel
-function panelNumEl(/** @type {any} */ n) { const e = document.createElement("span"); e.className = "pn"; e.textContent = I18N.t("panel.num.label", { n: n ?? "?" }); return e; }
+// two small joined nodes: the link to the paired panel (one stroke weight, currentColor)
+function linkGlyph() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 14 14"); s.setAttribute("width", "11"); s.setAttribute("height", "11"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "1.5"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("aria-hidden", "true"); s.classList.add("plk"); s.innerHTML = '<circle cx="3.5" cy="10.5" r="2"/><circle cx="10.5" cy="3.5" r="2"/><path d="M5 9l4-4"/>'; return s; }
+function panelNumEl(/** @type {any} */ n, /** @type {boolean} */ light = false) { const e = document.createElement("span"); e.className = light ? "pn pnl2" : "pn"; e.textContent = I18N.t("panel.num.label", { n: n ?? "?" }); return e; }
 const panelGo = (/** @type {Pannello} */ q) => loadScript("panel-reveal.js").then(() => revealPanel(q), () => {});
 function numberPanels() {
   const st = tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine);
   E.panels.forEach((/** @type {Pannello} */ q) => { const n = q.el && q.el.querySelector(".pnum"); if (n) n.hidden = true; });
   st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.title = I18N.t("panel.num.title", { n: i + 1 }); });
   markPairs(st); }
-// a spectrum following a chromatogram: both share a coloured side bar and a «→ n» / «← n» title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag («⊘»: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
+// a spectrum following a chromatogram: both share a coloured side bar and a link-glyph + n title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag («⊘»: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
 function markPairs(/** @type {Pannello[]} */ st) {
   let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ arrow, /** @type {number | null} */ num, /** @type {string} */ tip, /** @type {Pannello | null} */ target) => {
-    const fo = a.type === "spec" && (a.tab || E.tab) !== "ms2", t = document.createElement(fo || target ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.append(arrow, ...(num != null ? [" ", panelNumEl(num)] : [])); t.title = tip; t.setAttribute("aria-label", tip);
+    const fo = a.type === "spec" && (a.tab || E.tab) !== "ms2", t = document.createElement(fo || target ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.append(...(arrow === "link" ? [linkGlyph()] : [arrow]), ...(num != null ? [panelNumEl(num, true)] : [])); t.title = tip; t.setAttribute("aria-label", tip);
     if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) panelGo(target); followMenu(a, e); }; } else if (target) t.onclick = () => panelGo(target);
     (a.el.querySelector(".pnum") || a.el.firstChild).after(t);
   };
@@ -63,7 +65,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
     if (!src) { if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "\u2298", null, I18N.t("spec.follow.none.title"), null); return; }
     if (!idx.has(src)) idx.set(src, ++ord);
     const c = (idx.get(src) - 1) % 4 + 1;
-    /** @type {[Pannello, string, Pannello, string][]} */ ([[src, "→", sp, "panel.pair.to"], [sp, "←", src, "spec.follow.aria"]]).forEach(([a, arrow, b, key]) => {
+    /** @type {[Pannello, string, Pannello, string][]} */ ([[src, "link", sp, "panel.pair.to"], [sp, "link", src, "spec.follow.aria"]]).forEach(([a, arrow, b, key]) => {
       a.el.dataset.pair = String(c);
       tag(a, arrow, b.num, I18N.t(sp.uv ? (a === sp ? "spec.follow.uv.aria" : "panel.pair.to.uv") : key, { n: b.num }), b);
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
@@ -85,19 +87,7 @@ document.addEventListener("keydown", e => {
   const q = tabPanels().filter((/** @type {Pannello} */ x) => x.el).sort(LAYOUT.ordine)[Number(e.key) - 1]; if (!q) return;
   setActive(q); front(q.el); window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + q.y - hdrH() - 12, behavior: FRAME.behavior() });
 });
-function fitHost() { syncWorkEmpty(); if (window.DDA) DDA.sync(); numberPanels(); if (window.ARRANGE) ARRANGE.sync(); Q("#dpanels").style.height = maxOf(tabPanels().map((/** @type {Pannello} */ p) => p.y + p.h + 16), tabPanels().length ? 0 : 520) + "px"; pairArrows(); }
-// MS2 tab: a short arrow between the precursor chromatogram (above) and the product-ion spectrum it feeds (below)
-function pairArrows() {
-  const host = Q("#dpanels"); host.querySelectorAll(".parr").forEach((/** @type {Element} */ e) => e.remove());
-  tabPanels().filter((/** @type {Pannello} */ s) => s.type === "spec" && s.tab === "ms2" && s.link != null && s.el && s.full).forEach((/** @type {Pannello} */ s) => {
-    const c = E.panels.find((/** @type {Pannello} */ q) => q.id === s.link && q.type === "chrom"); if (!c || !c.el) return;
-    const gap = s.y - (c.y + c.h); if (gap < 0 || gap > 24) return;
-    const a = document.createElement("div"); a.className = "parr"; a.title = I18N.t("panel.pairArrow.title");
-    a.style.top = (c.y + c.h - 3) + "px"; a.style.height = (gap + 6) + "px";
-    a.innerHTML = `<svg width="14" height="${gap + 6}" viewBox="0 0 14 16" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v12M3 9.5l4 4 4-4"/></svg>`;
-    host.appendChild(a);
-  });
-}
+function fitHost() { syncWorkEmpty(); if (window.DDA) DDA.sync(); numberPanels(); if (window.ARRANGE) ARRANGE.sync(); Q("#dpanels").style.height = maxOf(tabPanels().map((/** @type {Pannello} */ p) => p.y + p.h + 16), tabPanels().length ? 0 : 520) + "px"; }
 // a full-width panel (with its child spectra) swaps with its neighbour, dragged by its header (movePanel: the same move, for tests)
 function stackOrder() { return tabPanels().filter((/** @type {Pannello} */ q) => q.full && q.el && !dockedP(q)).sort(LAYOUT.ordine); }
 // block that moves together: a chromatogram with its child spectra; the others, in order

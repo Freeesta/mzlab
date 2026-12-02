@@ -16,11 +16,11 @@ import zlib
 from pathlib import Path
 
 import pytest
-from cargo_util import example_argv, installed, wasm_module
+from cargo_util import example_argv, installed, tools_missing, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-STRICT = os.environ.get("MZLAB_GOLDEN_STRICT") == "1"
+STRICT = os.environ.get("MZLAB_GOLDEN_STRICT") == "1" or bool(os.environ.get("GITHUB_ACTIONS"))   # in CI a leg that cannot run fails
 
 
 def need(ok, why):
@@ -36,7 +36,8 @@ def run(cmd, **kw):
 
 @pytest.fixture(scope="module")
 def tools(tmp_path_factory):
-    need(shutil.which("node") and shutil.which("wasm-bindgen"), "node or wasm-bindgen-cli missing")
+    missing = tools_missing()
+    need(not missing, f"{', '.join(missing)} missing")
     need("wasm32-unknown-unknown" in run(["rustup", "target", "list", "--installed"]).stdout, "wasm32-unknown-unknown missing")
     if not installed("-p", "mzlab-cli"):
         b = run(["cargo", "build", "--release", "--locked", "-p", "mzlab-cli"])

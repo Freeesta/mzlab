@@ -3,23 +3,16 @@ full (with the words of mzmine too), the FBMN quantification table, the MGF and 
 synthetic one of tools/feat_mirato.py (profile `piccolo`), aligned by the native example `native`. Skipped on a machine without cargo, the wasm32 target, wasm-bindgen, node or numpy; in CI (GITHUB_ACTIONS) those are
 required and a missing one fails. Run by the `solo311` shard of test.yml (tools/pytest_solo_311.txt)."""
 import json
-import os
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, cli_argv
+from cargo_util import CI, build, cli, cli_argv, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 SPEC = {"normalize": {"method": "sum"}, "filter": [{"rule": "min_detected", "value": 2}]}
 
 

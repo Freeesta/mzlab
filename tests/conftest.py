@@ -11,36 +11,30 @@ os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f" --require=
 
 
 # ------------------------------------------------------------ the readers of the untargeted tables are Rust (crates/mzlab-feat-import-wasm): the node tests that read a table load them
-import shutil  # noqa: E402
-import subprocess  # noqa: E402
-
 import pytest  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
-_IMPORT_TESTS = {"test_untarget": None, "test_untarget_match": None, "test_untarget_export": None, "test_untarget_identity": None, "test_untarget_veri": None,
+_IMPORT_TESTS = {"test_untarget": None, "test_untarget_match": None, "test_untarget_export": None, "test_untarget_veri": None,
                  "test_fair": {"test_gnps_package_is_read_back_by_the_untargeted_readers", "test_quant_header_and_rows_follow_the_mzmine_format", "test_subset_edges_and_no_ms2"}}
 
 
 @pytest.fixture(scope="session")
 def _import_pkg(tmp_path_factory):
-    """The .wasm of the readers for node (wasm-bindgen --target nodejs); None without cargo, wasm-bindgen or the wasm32 target."""
-    if not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")):
+    """The .wasm of the readers for node (wasm-bindgen --target nodejs); None only on a machine without cargo, wasm-bindgen or node, never in CI. A failed build or wasm-bindgen run raises."""
+    from cargo_util import CI, installed, run, tools_missing
+    if tools_missing() and not CI:
         return None
     out = tmp_path_factory.mktemp("import-wasm")
-    try:
-        from cargo_util import installed
-        for cmd in (None if installed("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-import-wasm") else ["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-import-wasm"],
-                    ["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_feat_import_wasm.wasm"]):
-            if cmd:
-                subprocess.run(cmd, cwd=_ROOT, check=True, capture_output=True)
-    except (subprocess.CalledProcessError, OSError):
-        return None
+    for cmd in (None if installed("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-import-wasm") else ["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-import-wasm"],
+                ["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_feat_import_wasm.wasm"]):
+        if cmd:
+            run(*cmd)
     return out
 
 
 def _with_pkg(pkg):
     if pkg is None:
-        pytest.skip("cargo, wasm-bindgen, the wasm32 target or node not available (the readers of the tables are Rust)")
+        pytest.skip("cargo, wasm-bindgen or node not available (the readers of the tables are Rust)")
     mp = pytest.MonkeyPatch()
     mp.setenv("MZLAB_IMPORT_PKG", str(pkg))
     return mp

@@ -3,16 +3,15 @@ what the site copies into OPFS) and from `mzlab-cli sample select --ranges --jso
 parameters (the CLI adds its exit code: 5 and 2). Synthetic data only (tools/wiff_grande.py). python3 is part of the test (it fails without it); skipped only without
 cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli_argv, run
+from cargo_util import build, cli_argv, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 PLAN = """const w = require(process.argv[2]), fs = require("fs"), names = [process.argv[3], process.argv[4]], bs = names.map(n => fs.readFileSync(n));
 try { console.log(w.sample_ranges(names.map(n => n.split("/").pop()), new Float64Array(bs.map(b => b.length)), (i, o, n) => bs[i].subarray(o, o + n), process.argv[5])); }
 catch (e) { console.log(e && e.message !== undefined ? e.message : (typeof e === "string" ? e : JSON.stringify(e))); process.exitCode = 3; }"""

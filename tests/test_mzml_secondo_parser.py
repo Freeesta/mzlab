@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_lettori_parita import create, mzxml, need, run  # noqa: E402
 
-if os.environ.get("MZLAB_GOLDEN_STRICT") == "1":
+if os.environ.get("MZLAB_GOLDEN_STRICT") == "1" or os.environ.get("GITHUB_ACTIONS"):
     from lxml import etree
 else:
     etree = pytest.importorskip("lxml.etree")

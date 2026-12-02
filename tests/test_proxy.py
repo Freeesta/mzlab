@@ -1,31 +1,26 @@
 """The anonymous public proxy of the assistant (proxy/, docs/agenti/assistant-proxy.md): builds the `llm` .wasm once and runs `node --test proxy/test/`
 (gates, closed body, ledger caps, settlement, rollover, no key in any output, no logging, CPU per request). Skipped without node, cargo, the wasm32 target
-or wasm-bindgen."""
+or wasm-bindgen outside CI; in CI a missing tool or a failed build fails."""
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import installed
+from cargo_util import CI, installed, run, tools_missing
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture(scope="module")
 def wasm_dir(tmp_path_factory):
-    if not shutil.which("node"):
-        pytest.skip("node not available")
-    if not all(shutil.which(x) for x in ("cargo", "wasm-bindgen")):
-        pytest.skip("cargo or wasm-bindgen not available (the ledger of the proxy is Rust)")
+    missing = tools_missing()
+    if missing and not CI:
+        pytest.skip(f"{', '.join(missing)} not available (the ledger of the proxy is Rust)")
     out = tmp_path_factory.mktemp("proxy-wasm")
-    try:
-        for cmd in (None if installed("--target", "wasm32-unknown-unknown", "-p", "mzlab-llm-wasm") else ["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown", "-p", "mzlab-llm-wasm"],
-                    ["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_llm_wasm.wasm"]):
-            if cmd:
-                subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
-    except (subprocess.CalledProcessError, OSError) as e:
-        pytest.skip(f"the llm .wasm could not be built ({e})")
+    for cmd in (None if installed("--target", "wasm32-unknown-unknown", "-p", "mzlab-llm-wasm") else ["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown", "-p", "mzlab-llm-wasm"],
+                ["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_llm_wasm.wasm"]):
+        if cmd:
+            run(*cmd)   # a failed build raises: it is a failure, never a skip
     return out
 
 

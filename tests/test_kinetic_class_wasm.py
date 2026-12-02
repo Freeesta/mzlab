@@ -3,31 +3,23 @@ the native step of a `flow run` (the step has no command of its own: `mzlab-cli 
 with a samples file that gives T0, blank and one treated series. The classes themselves are tested in `crates/mzlab-feat/tests/kinetic_class.rs`. Skipped on a machine without cargo, wasm-bindgen, node
 or numpy; in CI (GITHUB_ACTIONS) a missing tool FAILS `test_the_tools_are_there_in_ci` and numpy is required, so the wasm leg never goes quiet."""
 import json
-import os
 import shutil
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import CommandError, build, cli, run, wasm_module
+from cargo_util import CI, CommandError, build, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NAMES = ["LR_bench-noise-s1.mzML", "LR_bench-blank-s1.mzML", "LR_bench-s1.mzML"]
 NODE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
 const [dir, params, name, table, samples] = process.argv.slice(1);
 try { process.stdout.write(w.flow_kinetic_class(params, name, fs.readFileSync(table), samples ? fs.readFileSync(samples) : new Uint8Array(0))); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 @pytest.fixture(scope="module")

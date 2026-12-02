@@ -1,16 +1,14 @@
 """The live scheduler in WebAssembly (`flow_sched` of the lazy module `mzlab-rotte-wasm`, `flow::sched_route`) gives the same states, commands, cards and events as the native one on the shared
 cases of crates/mzlab-core/tests/data/sched_cases.json, played through Node (tests/flow_sched_nodo.js). Skipped without cargo, the wasm32 target,
 wasm-bindgen or node."""
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-from cargo_util import build
+from cargo_util import build, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "crates/mzlab-core/tests/data/sched_cases.json"
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def run(*a):

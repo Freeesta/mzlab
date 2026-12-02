@@ -34,7 +34,7 @@ try:
         step("overlay is a toggle: pressed state visible, two files drawn", overlay_toggle)
         def follow():
             f = pg.evaluate(f"(()=>{{const b={SPEC}.el.querySelector('.fol');return [b.textContent,b.getAttribute('aria-label'),b.title]}})()"); print(f)
-            assert re.fullmatch(r"← #\d+", f[0]) and f[1] and f[2], f      # the arrow and the panel number tag («#1»), no word
+            assert f[0].strip().isdigit() and len(f[0]) <= 3 and f[1] and f[2] and pg.locator(".pnl.spec .fol svg.plk").count() >= 1, f   # the link glyph and the number
             pg.click('.pnl.spec .fol'); frames(pg, 3)
             assert pg.locator("#ctx").count() and pg.evaluate("document.querySelector('#ctx')&&!document.querySelector('#ctx').hidden"), "menu not reachable"
             pg.keyboard.press("Escape")

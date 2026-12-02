@@ -78,9 +78,14 @@ fn the_ion_columns_come_last_and_the_cps_bytes_are_unchanged() {
     for (a, b) in plain.lines().zip(t.lines()) {
         assert!(b.starts_with(a), "{b} does not start with {a}");
     }
-    // the sum row keeps its cells, the ion cells empty
+    // one row, one factor: the sum row repeats the ion area and height, noise and S/N stay empty
     let sum = t.lines().last().unwrap();
-    assert!(sum.contains(",sum,") && sum.ends_with(",,,,,,,"));
+    let one = t.lines().nth(1).unwrap().split(',').collect::<Vec<_>>();
+    let s: Vec<_> = sum.split(',').collect();
+    let n = s.len();
+    assert!(sum.contains(",sum,"));
+    assert_eq!((s[n - 7], s[n - 6]), (one[n - 7], one[n - 6]));
+    assert_eq!((s[n - 5], s[n - 4]), ("", ""));
     // an empty request is the same table as no request
     let none = table_text_ions(&files(), W, true, "{}").unwrap();
     assert!(none.lines().next().unwrap().ends_with(IONS_HEAD));
@@ -182,4 +187,46 @@ fn the_choices_name_the_scan_type_and_where_it_came_from() {
     );
     let none = choices_text(&files(), "{}").unwrap();
     assert!(none.contains("\"scan_type\":\"other\"") && none.contains("not named"));
+}
+
+fn two(dwell: [f64; 2]) -> (String, String, String) {
+    let f = format!(
+        "[{{\"name\":\"a.mzML\",\"transitions\":[{c}]}},{{\"name\":\"b.mzML\",\"transitions\":[{c}]}}]",
+        c = counts(20.0)
+    );
+    let w = "[{\"file\":0,\"tr\":0,\"a\":1.7,\"b\":2.3,\"baseline\":\"zero\"},{\"file\":1,\"tr\":0,\"a\":1.7,\"b\":2.3,\"baseline\":\"zero\"}]";
+    let ions = format!(
+        "{{\"samples\":[{{\"scan_type\":\"sim\",\"dwell_ms\":{}}},{{\"scan_type\":\"sim\",\"dwell_ms\":{}}}]}}",
+        dwell[0], dwell[1]
+    );
+    let t = table_text_ions(&f, w, true, &ions).unwrap();
+    let l: Vec<&str> = t.lines().collect();
+    (l[1].to_string(), l[2].to_string(), l[3].to_string())
+}
+
+#[test]
+fn the_sum_row_adds_ions_of_one_factor_and_stays_empty_for_two() {
+    let cells = |l: &str| {
+        let v: Vec<&str> = l.split(',').collect();
+        v[v.len() - 7..]
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>()
+    };
+    let (a, b, sum) = two([50.0, 50.0]);
+    let (a, b, sum) = (cells(&a), cells(&b), cells(&sum));
+    let add = |i: usize| a[i].parse::<f64>().unwrap() + b[i].parse::<f64>().unwrap();
+    for i in [0, 1] {
+        let got: f64 = sum[i].parse().unwrap();
+        assert!((got - add(i)).abs() <= 1e-4 * got, "{got} vs {}", add(i));
+    }
+    assert_eq!((sum[2].as_str(), sum[3].as_str()), ("", ""));
+    assert_eq!((sum[5].as_str(), sum[6].as_str()), ("method", "sim"));
+    // two factors: nothing is added, the source says why
+    let (_, _, mixed) = two([50.0, 100.0]);
+    let m = cells(&mixed);
+    assert_eq!(m, ["", "", "", "", "", "mixed", ""]);
+    // the sum row is as wide as the header, so every ion column keeps its place
+    let head_cols = IONS_HEAD.split(',').count() - 1;
+    assert!(mixed.split(',').count() > head_cols);
 }

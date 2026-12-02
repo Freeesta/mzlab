@@ -3,8 +3,6 @@ the MSn infusion of the repository, an SRM acquisition, an SRM + product-ion one
 the time in milliseconds (read like the same file with inline terms in minutes). Skipped without cargo, wasm-bindgen or node on a machine; in CI it fails."""
 import base64
 import json
-import os
-import shutil
 import struct
 import sys
 import zlib
@@ -12,21 +10,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from cargo_util import build, build_example, cli, example, run
+from cargo_util import build, build_example, cli, example, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
 
 MSN = ROOT / "tests" / "golden" / "ref" / "msntree_rotta" / "msn.mzML"
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 TIMES = [0.125, 0.25, 0.375, 0.5, 0.625, 0.75]

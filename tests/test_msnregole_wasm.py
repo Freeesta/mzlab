@@ -1,18 +1,17 @@
 """The msnregole .wasm gives the expectations of the structure rules that the command line computes, and `msn_graph` fed with them (query key `attese`)
 gives the same bytes as `mzlab-cli msn graph --rules --smiles` (the page = the command). Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from cargo_util import build, build_example, cli, example, run
+from cargo_util import build, build_example, cli, example, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 MZML = ROOT / "tests" / "golden" / "ref" / "msntree_rotta" / "msn.mzML"
 SMILES = "CCOC(=O)c1c[nH]c2ccccc12"
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 @pytest.fixture(scope="module")

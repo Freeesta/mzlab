@@ -4,16 +4,15 @@ their own floor and gap-filled at it (`Screen::file_floors`, set by `series_reci
 off, so each file keeps its own floor) write other bytes than the default (centroids, one floor). Skipped without cargo, wasm-bindgen, node or numpy only outside CI: in CI a missing tool FAILS."""
 import json
 import os
-import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, wasm_module
+from cargo_util import build, cli, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")) and not os.environ.get("CI"), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 PROFILE_POINTS = json.dumps({"layers": [{"step": "features.detect", "params": {"centroid": "off"}}]})
 
 
