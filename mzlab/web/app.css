@@ -732,9 +732,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #cut-layer,#mech-layer{position:absolute;z-index:5;cursor:crosshair;touch-action:none}#cut-layer line,#mech-layer line{stroke:var(--accent)}#cut-line[aria-pressed=true],#mech-card [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .tb-pop input{width:100%;min-height:24px;box-sizing:border-box}.tb-pop select{min-height:24px}.tb-pop .tb-rt{display:flex;gap:6px}.tb-pop [hidden]{display:none}.tb-pop [data-t=table]{align-self:flex-start}
 
-/* MS² card only (class ms2c, set by spettro-righe.js): the header stays ONE row like an MS¹ card; the controls (.ctl) go on a second row only when they do not fit beside the title */
-.pnl.spec.ms2c .hd{flex-wrap:wrap;row-gap:4px}
-.pnl.spec.ms2c .hd .ctl{display:flex;flex:1 1 auto;align-items:center;gap:4px 8px;min-width:0;flex-wrap:wrap}
+/* MS² card (class ms2c): same one-row header as an MS¹ card; fitHd moves the least important controls into «⋯» when the panel is narrow */
 .manint tr[data-org="unmatched"]>th[scope=row]{box-shadow:inset 3px 0 0 var(--ink)}.manint-log{margin:6px 0 0;font-size:12px}.manint-log summary{cursor:pointer;min-height:24px}.manint-log ul{margin:4px 0 0;padding-left:18px}
 
 /* touch paste: the chip over the drawing that says the next tap drops the copied structure (Cancel = a 44 px target) */

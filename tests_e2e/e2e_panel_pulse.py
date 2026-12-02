@@ -21,7 +21,7 @@ try:
         pg.wait_for_selector(".pnl.chrom .ppair.go")
         def style():
             assert pg.locator(".arrange-grip").first.inner_text().strip() == "", "no dots in the header"
-            nums = pg.evaluate("[...document.querySelectorAll('.pnl .pnum')].map(e => e.textContent)"); assert all(n.startswith("#") for n in nums), nums
+            nums = pg.evaluate("[...document.querySelectorAll('.pnl .pnum')].map(e => e.textContent)"); assert all(n.isdigit() for n in nums), nums   # plain numbers, no «#»
             chip = pg.locator(".pnl.chrom .ppair.go").first; n = chip.locator(".pn").inner_text()
             tgt = pg.evaluate("(()=>{const q=E.panels.find(p=>p.type==='spec');return q.el.querySelector('.pnum').textContent})()")
             assert n == tgt, (n, tgt)
