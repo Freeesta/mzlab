@@ -891,11 +891,13 @@ Q("#fprev").onclick = () => goFile(-1); Q("#fnext").onclick = () => goFile(1);
 Q("#fsel").onchange = (/** @type {Event & { target: HTMLSelectElement }} */ e) => activeFile(+e.target.value);
 // ← → (scan by scan or file by file), Maiusc + ← →, Spazio and Esc: see scroll.js (scrollKeys)
 // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom: the function declaration of a classic script wins at run time
+/** do the open files hold scan data (full scan, MS2 or infusion)? the test of the XIC action (data.xic), of the buttons of the work-area bar and of the panel-bar hint */
+const hasScanData = window.hasScanData = () => ["full", "ms2", "infusion"].some(t => tabFiles(t).length > 0);
 function toolbar() {
   if (window.BANCO) BANCO.bar();       // high-resolution bench: its toolbar (banco.js)
   // the buttons follow the experiment types the files have
-  const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = has("full") || has("ms2") || has("infusion"), mrm = has("mrm"), empty = !scan && !mrm;
-  Q("#np-chrom").hidden = !scan; Q("#np-spec").hidden = !scan; Q("#np-map").hidden = !has("full"); Q("#np-xic").hidden = !scan;
+  const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = hasScanData(), mrm = has("mrm"), empty = !scan && !mrm;
+  Q("#np-chrom").hidden = !scan; Q("#np-spec").hidden = !scan; Q("#np-map").hidden = !has("full"); if (window.PBAR) PBAR.sync();   // the panel-bar hint offers the XIC with scan data
   Q("#np-mrm").hidden = !mrm; if (window.SIMUI) SIMUI.button();
   Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty || tabFiles().length < 2; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
 }

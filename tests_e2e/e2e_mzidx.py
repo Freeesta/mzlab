@@ -5,7 +5,7 @@ OPFS. Build first: python tools/build_site.py"""
 from pathlib import Path
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT, mz, free_port
+from lib import ROOT, mz, free_port, open_xic
 
 PORT = free_port()
 errs = []
@@ -54,7 +54,7 @@ try:
         def open_and_draw():
             pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000); pg.wait_for_timeout(1500)
             assert pg.evaluate("E.panels[0]._a && E.panels[0]._a.sr.length") >= 1
-            pg.click("#np-xic"); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); pg.wait_for_timeout(2500)
+            open_xic(pg); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); pg.wait_for_timeout(2500)
             assert pg.evaluate("E.panels.some(p=>p.type==='xic' && p._a && p._a.sr.length>0)")
             assert not pg.evaluate("window.MZLAB_RUST.stats.mzmlOf || []"), pg.evaluate("window.MZLAB_RUST.stats.mzmlOf")      # no mzML read: everything came from the indexes
         step("TIC and XIC are drawn from the mounted index", open_and_draw)

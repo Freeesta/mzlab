@@ -20,7 +20,8 @@
   const PRI = /** @type {Record<string, string[]>} */ ({ chrom: ["fit", "iauto", "xic", "dl", "smooth"], xic: ["fit", "iauto", "dl", "smooth"], mrm: ["fit", "iauto", "dl", "smooth"], spec: ["fit", "xicb", "rul", "dl"], map: ["fit", "mapzin", "mapzout", "dl"] }), ROW = 4;
   const PHONE = matchMedia("(max-width:599px)"), SEL = ".pbtools button, .pbtools select, .pbmore";
   /** @type {Pannello | null} */ let shown = null;
-  let raf = 0, said = "", more = false;
+  let raf = 0, said = "", more = false, hintXic = false;
+  const scanOk = () => !!(window.hasScanData?.());   // the hint offers the XIC with scan data
   const host = () => /** @type {HTMLElement | null} */ (document.getElementById("pbar"));
   const first = () => /** @type {Pannello | undefined} */ (tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine)[0]);
   /** panel number, kind and file: «2 · TIC · sample A» @param {Pannello} p */
@@ -88,7 +89,7 @@
   function render(/** @type {Pannello | null} */ p) {
     const b = host(); if (!b) return;
     shown = p; said = p ? said : ""; more = false; delete b.dataset.more;
-    if (!p) { b.innerHTML = h`<span class="pbhint">${T("pbar.hint")}</span>`; b.setAttribute("aria-label", T("pbar.aria.none")); delete b.dataset.pair; return; }
+    if (!p) { hintXic = scanOk(); b.innerHTML = h`<span class="pbhint">${T("pbar.hint")}</span>${raw(hintXic ? `<button type="button" class="bt pbxic" data-a="xic" title="${T("ctx.chrom.xic")}">${T("ctx.chrom.xic")}</button>` : "")}`; const x = b.querySelector(".pbxic"); if (x) x.onclick = () => AZIONI.run("data.xic", { view: "data", p: null }); b.setAttribute("aria-label", T("pbar.aria.none")); delete b.dataset.pair; return; }
     b.innerHTML = h`<span class="pbchip" title="${T("pbar.chip.title")}"></span><span class="pbtools" id="pbtools"></span><button type="button" class="bt pbmore" hidden aria-expanded="false" aria-controls="pbtools" title="${T("pbar.more.title")}">${T("pbar.more")}</button><div class="pbscrim" hidden></div>`;
     AZIONI.bar({ view: p.type, p }, /** @type {HTMLElement} */ (b.querySelector(".pbtools")), GRP);
     paintChip(p); AZIONI.refresh({ view: p.type, p }); paint(p); rove(null);
@@ -98,7 +99,7 @@
     for (const q of E.panels) dots(q);
     let p = E.active && E.panels.includes(E.active) && E.active.el ? E.active : null;
     if (!p) { const q = first(); if (q) { setActive(q); return; } }
-    if (p !== shown || !host()?.firstElementChild) render(p); else if (p) { paintChip(p); rove(/** @type {HTMLElement | null} */ (document.activeElement)); }
+    if (p !== shown || !host()?.firstElementChild || (!p && hintXic !== scanOk())) render(p); else if (p) { paintChip(p); rove(/** @type {HTMLElement | null} */ (document.activeElement)); }
   }
   const later = () => { if (!raf) raf = FRAME.next(() => { raf = 0; sync(); }); };
   /** first paint: the bar is shown and follows E.active */

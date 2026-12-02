@@ -3,7 +3,7 @@
 // Empty state of a panel with nothing to draw: a centred prompt that names what to choose, and (when its control is on screen) a curved arrow to that
 // control. The prompt is a button that clicks the same control; the arrow is decorative (aria-hidden), its start and end are read from the live rectangles of the
 // prompt and the control, so a resize, a scroll, a wrapped toolbar or a re-rendered control redraws it. A control inside the panel (spec.target) is reached from
-// above; one outside it (spec.out: the file list of the side bar, the «+ XIC» button) from above, left or right, with the arrow in a fixed layer because the panel
+// above; one outside it (spec.out: the file list of the side bar, the XIC button of the panel bar) from above, left or right, with the arrow in a fixed layer because the panel
 // clips its children; off screen it gives way to a plain line (spec.plain). grafici.js drawLines calls sync(p, spec) / clear(p).
 
 /** @typedef {{ key: string, above?: string, target?: string, out?: string | (() => Element | null), plain?: string, act?: (t: Element | null) => void, alt?: string }} Spec  key: i18n key of the prompt; above: the same without the arrow;
@@ -32,7 +32,7 @@ function css() {
   document.head.appendChild(s);
 }
 
-const FILES = "#flst", XIC_BTN = "#np-xic";
+const FILES = "#flst";
 /** the file list of the side bar: the prompt takes the focus to its first unticked file, or opens the side bar when it is shut */
 const pickFile = (/** @type {Element | null} */ t) => {
   if (!t) { const b = /** @type {any} */ (window).BARRA; if (b) b.show("file"); return; }
@@ -40,14 +40,14 @@ const pickFile = (/** @type {Element | null} */ t) => {
 };
 
 /** what an empty chromatogram asks for (drawLines): hidden = traces exist but are all hidden (a line on the canvas, the legend is there to click); else files exist but none is ticked (the file list
- * of the side bar), the channel picker of an MRM / SIM panel with no channel, the «+ XIC» button for an XIC panel with no trace, or the words of the panel (say)
+ * of the side bar), the channel picker of an MRM / SIM panel with no channel, the XIC button of the panel bar for an XIC panel with no trace, or the words of the panel (say)
  * @param {any} p @param {CanvasRenderingContext2D} g @param {number} hidden @param {string} say @param {number} x */
 export function empty(p, g, hidden, say, x) {
   if (hidden) { clear(p); g.fillStyle = ecss("--muted"); g.fillText(T("leg.allHidden"), x, 30); return; }
   const mrm = ESP.mrm(p), files = tabFiles(p.tab || E.tab);
   sync(p, files.length && !files.some((/** @type {any} */ f) => f.vis) ? { key: "empty.file", plain: "empty.file.list", out: FILES, act: pickFile, alt: say }
     : mrm && Array.isArray(p.tr) && !p.tr.length ? { key: "empty.channel", above: "empty.channel.above", target: ".canb[data-o=canali]", alt: say }
-    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: XIC_BTN, act: (/** @type {Element | null} */ t) => /** @type {HTMLElement | null} */ (t || document.querySelector(XIC_BTN))?.click(), alt: say } : { key: "msg." + p.type, alt: say });
+    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: () => /** @type {any} */ (window).PBAR?.btn(p, "xic") || null, act: () => AZIONI.run("data.xic", { view: "xic", p }), alt: say } : { key: "msg." + p.type, alt: say });
 }
 
 /** the chromatogram panel that holds the choice of a spectrum panel: the one it is linked to, else the first one of its tab (a TIC / BPC, XIC or MRM panel that is drawn)

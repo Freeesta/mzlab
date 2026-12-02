@@ -104,7 +104,7 @@ const TOUR = (() => {
     },
     {
       id: "xicpanel",
-      target: () => document.querySelector(".pnl.xic") || document.getElementById("np-xic") || document.querySelector('#g-add button[data-a="xic"]')
+      target: () => document.querySelector(".pnl.xic") || document.querySelector('#pbar [data-a="xic"]')
     }
   ];
 

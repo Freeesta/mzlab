@@ -18,7 +18,7 @@ try:
         XP = "E.panels.filter(p=>p.type==='xic')"
         rows = lambda: pg.locator("#xic-rows .xrw")
         def two():
-            pg.click("#np-xic"); assert rows().count() == 2
+            open_xic(pg); assert rows().count() == 2
             t = pg.inner_text("#xic-rows"); assert "Ion 1" in t and "Ion 2" in t and "optional" not in t, t
             pg.locator("#xic-rows input").nth(0).fill("194.2"); pg.locator("#xic-rows input").nth(1).fill("152"); pg.wait_for_timeout(300)
             s = pg.locator("#xic-rows .xr-sum").all_inner_texts(); print(s); assert "193.8 - 194.3" in s[0] and "151.8 - 152.3" in s[1], s
@@ -26,25 +26,25 @@ try:
             assert pg.evaluate(f"{XP}.length") == n0 + 1 and pg.evaluate(f"{XP}.pop().traces.length") == 2
         step("3.1: two ions -> one panel with two traces", two)
         def one():
-            pg.click("#np-xic"); pg.locator("#xic-rows input").nth(0).fill("364"); pg.locator("#xic-rows input").nth(1).fill("")
+            open_xic(pg); pg.locator("#xic-rows input").nth(0).fill("364"); pg.locator("#xic-rows input").nth(1).fill("")
             n0 = pg.evaluate(f"{XP}.length"); pg.click("#xic-go"); ready(pg)
             assert pg.evaluate(f"{XP}.pop().traces.length") == 1 and pg.evaluate(f"{XP}.length") == n0 + 1
         step("3.1: row 2 empty -> only ion 1", one)
         def limit():
-            pg.click("#np-xic")
+            open_xic(pg)
             for i in range(12): pg.click("#xic-add") if pg.locator("#xic-add").is_enabled() else None
             assert rows().count() == 10 and pg.locator("#xic-add").is_disabled()
             pg.locator("#xic-rows .xr-x").nth(3).click(); assert rows().count() == 9 and pg.locator("#xic-add").is_enabled()
             pg.click("#xic-no")
         step("3.1: up to 10 rows, × removes one", limit)
         def mixed():
-            pg.click("#np-xic"); pg.locator("#xic-rows input").nth(0).fill("c14h13f4n3o2s"); pg.locator("#xic-rows input").nth(1).fill("300"); hold(pg, 1300)
+            open_xic(pg); pg.locator("#xic-rows input").nth(0).fill("c14h13f4n3o2s"); pg.locator("#xic-rows input").nth(1).fill("300"); hold(pg, 1300)
             s = pg.locator("#xic-rows .xr-sum").all_inner_texts(); print(s); assert "363.8 - 364.3" in s[0] and "interpreted" in s[0] and "299.8 - 300.3" in s[1], s
             assert pg.locator("#xic-rows select").nth(0).is_visible() and not pg.locator("#xic-rows select").nth(1).is_visible(), "the adduct only for a formula"
             pg.click("#xic-no")
         step("3.1: formula and m/z in the same kind of box", mixed)
         def many_file():
-            pg.click("#np-xic")
+            open_xic(pg)
             for v in ["100", "110", "120", "130"]:
                 if pg.locator("#xic-rows .xrw").count() < 4: pg.click("#xic-add")
             ins = pg.locator("#xic-rows input")
