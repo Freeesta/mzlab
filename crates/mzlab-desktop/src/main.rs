@@ -64,7 +64,7 @@ async fn pick_files(
         let refs: Vec<&str> = exts.iter().map(String::as_str).collect();
         dlg.add_filter("Data files", &refs)
     };
-    let picked = tauri::async_runtime::spawn_blocking::blocking(move || dlg.blocking_pick_files())
+    let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_pick_files())
         .await
         .map_err(|e| e.to_string())?;
     let paths = picked
@@ -88,7 +88,7 @@ async fn save_mzml(
         .file()
         .add_filter("mzML", &["mzML"])
         .set_file_name(name);
-    let picked = tauri::async_runtime::spawn_blocking::blocking(move || dlg.blocking_save_file())
+    let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_save_file())
         .await
         .map_err(|e| e.to_string())?;
     let Some(path) = picked.and_then(|f| f.into_path().ok()) else {
@@ -107,7 +107,7 @@ async fn save_mzml_folder(
     names: Option<std::collections::HashMap<String, String>>,
 ) -> Result<Option<mzlab_desktop::conv_save::Saved>, String> {
     let dlg = dialog::at_desktop(&app);
-    let picked = tauri::async_runtime::spawn_blocking::blocking(move || dlg.blocking_pick_folder())
+    let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_pick_folder())
         .await
         .map_err(|e| e.to_string())?;
     let Some(path) = picked.and_then(|f| f.into_path().ok()) else {
@@ -141,7 +141,7 @@ fn folder_name(p: &std::path::Path) -> String {
 #[tauri::command]
 async fn data_choose_dir(app: AppHandle) -> Result<Option<String>, String> {
     let dlg = dialog::at_desktop(&app);
-    let picked = tauri::async_runtime::spawn_blocking::blocking(move || dlg.blocking_pick_folder())
+    let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_pick_folder())
         .await
         .map_err(|e| e.to_string())?;
     let Some(path) = picked.and_then(|f| f.into_path().ok()) else {
@@ -233,7 +233,7 @@ fn do_apply(app: &AppHandle) -> Result<String, UpdateError> {
 /// Compares the manifest of the site with the app's own (JSON of `update::Check` or `{status:"error", error_key}`).
 #[tauri::command]
 async fn update_check(app: AppHandle) -> String {
-    tauri::async_runtime::spawn_blocking::blocking(move || json_or_error(do_check(&app)))
+    tauri::async_runtime::spawn_blocking(move || json_or_error(do_check(&app)))
         .await
         .unwrap_or_else(|e| {
             UpdateError {
@@ -247,7 +247,7 @@ async fn update_check(app: AppHandle) -> String {
 /// Downloads and verifies the changed files and swaps the folder; progress as `update-progress` events.
 #[tauri::command]
 async fn update_apply(app: AppHandle) -> String {
-    tauri::async_runtime::spawn_blocking::blocking(move || json_or_error(do_apply(&app)))
+    tauri::async_runtime::spawn_blocking(move || json_or_error(do_apply(&app)))
         .await
         .unwrap_or_else(|e| {
             UpdateError {
@@ -309,7 +309,7 @@ async fn lib_choose_dir(
     state: tauri::State<'_, Arc<State>>,
 ) -> Result<Option<String>, String> {
     let dlg = dialog::at_desktop(&app);
-    let picked = tauri::async_runtime::spawn_blocking::blocking(move || dlg.blocking_pick_folder())
+    let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_pick_folder())
         .await
         .map_err(|e| e.to_string())?;
     let Some(path) = picked.and_then(|f| f.into_path().ok()) else {
@@ -386,7 +386,7 @@ async fn lib_download(
     ids: Vec<String>,
 ) -> Result<String, String> {
     let (st, flag) = (state.inner().clone(), cancel.0.clone());
-    tauri::async_runtime::spawn_blocking::blocking(move || do_download(&app, &st, &flag, ids))
+    tauri::async_runtime::spawn_blocking(move || do_download(&app, &st, &flag, ids))
         .await
         .map_err(|e| e.to_string())
 }
@@ -400,7 +400,7 @@ async fn lib_download_external(
     id: String,
 ) -> Result<String, String> {
     let (st, flag) = (state.inner().clone(), cancel.0.clone());
-    tauri::async_runtime::spawn_blocking::blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         if !data_dir(&app)
             .map(|d| libraries::read_config(&d).esterne)
             .unwrap_or(false)
