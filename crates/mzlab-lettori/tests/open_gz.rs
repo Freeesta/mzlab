@@ -114,10 +114,10 @@ fn a_gz_inflating_past_the_memory_limit_opens_with_the_scans_it_holds() {
     assert!(plain.len() as u64 > little.byte);
     let mut from_gz = abre("a.mzML.gz", gz(&plain), &little).unwrap();
     assert_eq!(from_gz.samples()[0].scansioni, scan.len());
-    for k in 0..scan.len() {
+    for (k, x) in scan.iter().enumerate() {
         // the plain twin is not a reader of the `aperti` module alone: the scans written into the file are the reference
         let a = from_gz.scan(0, k).unwrap();
-        assert_eq!(a.mz, scan[k].mz, "scan {k}");
+        assert_eq!(a.mz, x.mz, "scan {k}");
     }
 }
 
