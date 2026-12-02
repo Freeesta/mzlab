@@ -1,6 +1,6 @@
 """«Choose samples» dialog of a .wiff with several samples (wiff-choose.js, docs/agenti/wiff-sample-choice.md PR 4; the range copy of a partial choice, wiff-range-copy.md): shown only when the file has several samples, every non-empty sample ticked for a small
 set and an empty one (acquired nothing) not, a SIM-only sample listed with its cycles, Select all / Select none, Open selected (Enter too) opens only the ticked ones, X and Escape open nothing,
-phone width, the setting «never» and «always»; the ticked samples are copied ahead while the dialog is open (start, untick, X, reuse by Open selected; mzlab/web/rust-prefetch.js). Synthetic pairs of tools/wiff_grande.py and the `tipi` pair of tools/wiff_tipi.py (MS, SIM-only and empty sample). Needs the site and the .wasm: python tools/build_site.py, and the .wasm built here when cargo and wasm-bindgen exist."""
+phone width, the old setting gone (a stored value is ignored); the ticked samples are copied ahead while the dialog is open (start, untick, X, reuse by Open selected; mzlab/web/rust-prefetch.js). Synthetic pairs of tools/wiff_grande.py and the `tipi` pair of tools/wiff_tipi.py (MS, SIM-only and empty sample). Needs the site and the .wasm: python tools/build_site.py, and the .wasm built here when cargo and wasm-bindgen exist."""
 # covers: mzlab/web/archivio, crates/mzlab-core/src/readers/ranges, mzlab/web/wiff-choose, mzlab/web/settings, mzlab/web/shell, mzlab/web/rust-nativo, mzlab/web/rust-worker, mzlab/web/rust-prefetch, mzlab/web/rust-index-ahead, crates/mzlab-core/src/readers/selection
 import os, subprocess, sys, tempfile
 from pathlib import Path
@@ -108,18 +108,17 @@ try:
             pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length > {n}", timeout=120000)
             assert not pg.query_selector("dialog#wiffchoose")
         step("one sample per file: no dialog", solo)
-        def never():
+        def no_setting():
+            # the old setting is gone: a stored «never» or «always» is ignored, a file with several samples still asks, and Settings has no such row
             pg.evaluate(f"localStorage.setItem({key()!r}, 'never')"); n = rows(pg)
-            pg.set_input_files("#pick", pair("multi"))
-            try: pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {n} + 3", timeout=30000)
-            except Exception: raise AssertionError(("rows", n, rows(pg), pg.evaluate("Array.from(document.querySelectorAll('#flist [data-k=use]')).map(e => (e.closest('tr,li,div')||e).textContent.slice(0, 60))"), pg.evaluate("(document.querySelector('#notes,.notes,#msgs')||{}).textContent || ''")))
-            assert not pg.query_selector("dialog#wiffchoose")
-        step("setting «never»: every sample opens without asking", never)
-        def always():
-            pg.evaluate(f"localStorage.setItem({key()!r}, 'always')")
-            pg.set_input_files("#pick", pair("solo")); dlg(pg); assert ticked(pg) == 1
+            pg.set_input_files("#pick", pair("multi")); dlg(pg); assert ticked(pg) == 3
             pg.click("#wiffchoose .wc-x"); settle(pg)
-        step("setting «always»: a file with one sample is asked too", always)
+            assert rows(pg) == n, (n, rows(pg))
+            pg.evaluate(f"localStorage.setItem({key()!r}, 'always')")
+            pg.set_input_files("#pick", pair("solo")); pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length > {n}", timeout=120000)
+            assert not pg.query_selector("dialog#wiffchoose")      # one sample per file opens straight away, whatever an old value says
+            assert not pg.evaluate("document.body.innerText.includes('Choose samples of a file')") and not pg.query_selector("#uip-pick")
+        step("no setting: an old stored value is ignored, several samples always ask, one sample never does", no_setting)
         # last: it needs the pair opened by the first choice and must not change the row counts the settings steps rely on
         pg.evaluate("localStorage.removeItem(NOMI.KEY('pick'))")
         def second_choice():
@@ -147,6 +146,7 @@ try:
             assert [c["on"] for c in cells] == [True, True, False], cells
             assert cells[0]["t"][1:3] == ["Full scan", "5"] and cells[1]["t"][1:3] == ["SIM", "7"], cells
             assert cells[2]["t"][2] == "empty" and cells[2]["t"][1] == "", cells
+            assert "\u26a0 no scans acquired" in cells[2]["t"][0] and "\u26a0" not in cells[0]["t"][0] + cells[1]["t"][0], cells      # the problem is marked with its reason, a healthy sample is not
             assert pg.inner_text("#wiffchoose .wc-sel") == "2/3" and pg.get_attribute("#wiffchoose .wc-sel", "aria-label") == "2 of 3 samples ticked" and pg.evaluate("document.querySelector('#wiffchoose tbody tr.wc-empty') !== null")
             shot = os.environ.get("MZLAB_SHOTS")
             if shot:
