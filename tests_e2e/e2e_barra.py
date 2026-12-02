@@ -61,6 +61,15 @@ try:
             # the only previous/next arrows left in the toolbar are the file arrows (SVG icons, named by their aria-label)
             assert pg.evaluate("[...document.querySelectorAll('#tools button')].filter(b => /previous|next/i.test(b.getAttribute('aria-label') || '')).map(b => b.id)") == ["fprev", "fnext"]
         step("side-panel icon for the file list", fold)
+        def empty_group():      # a group caret whose entries are all unavailable for this data opens nothing and throws nothing
+            pg.evaluate("window.__pe = []; addEventListener('error', e => window.__pe.push(e.message))")
+            n = pg.evaluate("document.querySelectorAll('#stbar [data-cmd-car]').length"); assert n, "no group caret in the bar"
+            for k in range(n):
+                pg.evaluate(f"document.querySelectorAll('#stbar [data-cmd-car]')[{k}].click()")
+                assert pg.evaluate("!document.querySelector('#stmenu') || document.querySelectorAll('#stmenu button').length > 0"), "an open bar menu with no entry"
+                pg.evaluate("document.querySelector('#stmenu')?.remove()")
+            assert not pg.evaluate("window.__pe"), pg.evaluate("window.__pe")
+        step("group carets: no empty menu, no page error", empty_group)
         def narrow():
             pg.set_viewport_size({"width": 700, "height": 900}); pg.wait_for_timeout(600)
             h = pg.evaluate("Q('#tools').offsetHeight"); s = sel()
