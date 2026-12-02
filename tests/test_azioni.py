@@ -199,10 +199,10 @@ def test_downloads_of_a_view_come_from_the_registry_not_from_the_menu():
 # the tool buttons of every kind (azioni-barra.js): all of them live in the shared panel bar; the header keeps expand, the overflow and close
 TOOLS = {
     "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xwcl ticbg dl more max close",
-    "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
+    "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic dl more max close",
     "mrm": "izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
     "spec": "ddaw xicb xicl fit rul par rel lock dl xicp tabp more max close",
-    "map": "fit dl more max close",
+    "map": "fit xic dl more max close",
 }
 # the actions drawn only by the shared panel bar (AZIONI.bar with groups): the zoom and gestures buttons of the map
 BAR_ONLY = {"map": "mapzin mapzout maphelp"}
@@ -275,7 +275,8 @@ def test_shared_bar_draws_groups_with_the_bar_only_buttons():
     group = lambda html, g: re.search(r"<g %s>(.*?)</g>" % g, html, re.S)
     ids = lambda html, g: re.findall(r'data-a="(\w+)"', group(html, g).group(1))
     m = bar("map", fn=PB)["html"]
-    assert ids(m, "v") == ["fit", "mapzin", "mapzout", "maphelp"] and ids(m, "o") == ["dl", "max"] and not group(m, "a"), "the map zoom buttons go through the same renderer; no empty group"
+    assert "xic" in hidden(m), "the map's XIC button is in the bar and hidden while the page reports no scan data"
+    assert [i for i in ids(m, "v") if i not in hidden(m)] == ["fit", "mapzin", "mapzout", "maphelp"] and ids(m, "o") == ["dl", "max"] and not group(m, "a"), "the map zoom buttons go through the same renderer; no empty group"
     assert 'data-a="close"' not in m and 'data-a="more"' not in m, "close and the overflow stay in the header"
     c = bar("chrom", fn=PB)["html"]
     assert ids(c, "a") == ["iauto", "iall", "iman", "idel", "intf", "iclr"] and ids(c, "o") == ["dl", "max"]

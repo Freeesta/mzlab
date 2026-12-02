@@ -47,7 +47,7 @@ export function empty(p, g, hidden, say, x) {
   const mrm = ESP.mrm(p), files = tabFiles(p.tab || E.tab);
   sync(p, files.length && !files.some((/** @type {any} */ f) => f.vis) ? { key: "empty.file", plain: "empty.file.list", out: FILES, act: pickFile, alt: say }
     : mrm && Array.isArray(p.tr) && !p.tr.length ? { key: "empty.channel", above: "empty.channel.above", target: ".canb[data-o=canali]", alt: say }
-    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: () => /** @type {any} */ (window).PBAR?.btn(p, "xic") || null, act: () => AZIONI.run("data.xic", { view: "xic", p }), alt: say } : { key: "msg." + p.type, alt: say });
+    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: () => /** @type {any} */ (window).PBAR?.btn(p, "xic") || null, act: () => AZIONI.run("data.xic", { view: "data", p }), alt: say } : { key: "msg." + p.type, alt: say });
 }
 
 /** the chromatogram panel that holds the choice of a spectrum panel: the one it is linked to, else the first one of its tab (a TIC / BPC, XIC or MRM panel that is drawn)

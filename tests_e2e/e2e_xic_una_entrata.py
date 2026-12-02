@@ -35,7 +35,7 @@ try:
         step("no chart: the hint of the panel bar holds the one button and it opens the dialog", none)
         def spec():
             only("spec"); assert pg.locator('#pbar [data-a="xicb"]').is_visible()
-            opens(lambda: pg.keyboard.press("x"))
+            opens(lambda: (pg.evaluate("document.activeElement.blur()"), pg.keyboard.press("x")))
         step("only a spectrum: the clicked-ion button is the one control, key X opens the dialog", spec)
         def mp():
             only("map"); opens(lambda: pg.click('#pbar [data-a="xic"]'))
@@ -45,7 +45,7 @@ try:
             assert pg.get_attribute('#pbar [data-a="xic"]', "title") == pg.evaluate("I18N.t('ctx.chrom.xic')")
         step("a chromatogram: the Extract XIC button opens the dialog, its tooltip is the one name", chrom)
         def keys():
-            only(None); opens(lambda: pg.keyboard.press("x"))
+            only(None); opens(lambda: (pg.evaluate("document.activeElement.blur()"), pg.keyboard.press("x")))
         step("key X opens the dialog with no chart in the Data view", keys)
         def search():
             only(None); opens(lambda: pg.evaluate("AZIONI.run('data.xic', { view: 'data', p: null })"))
