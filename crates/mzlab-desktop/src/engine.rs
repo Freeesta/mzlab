@@ -44,9 +44,14 @@ pub struct Progress {
 pub(crate) struct CountWrite<W: Write> {
     pub(crate) inner: W,
     pub(crate) progress: Arc<Progress>,
+    /// Set by «Cancel»: the next write fails.
+    pub(crate) stop: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 impl<W: Write> Write for CountWrite<W> {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if self.stop.as_ref().is_some_and(|s| s.load(Ordering::Relaxed)) {
+            return Err(std::io::Error::other("cancelled"));
+        }
         let n = self.inner.write(buf)?;
         self.progress.written.fetch_add(n as u64, Ordering::Relaxed);
         Ok(n)
