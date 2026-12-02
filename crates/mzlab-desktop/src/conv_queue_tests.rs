@@ -198,12 +198,12 @@ fn old_samples_are_removed_only_when_the_dataset_changed() {
     let stray = out.join("a-7.mzML");
     std::fs::write(&stray, b"old").unwrap();
     let st = crate::conv_stamp::stamp(&a);
-    let files = crate::conv_queue::convert_fresh(&a, &out, st).unwrap();
+    let files = crate::conv_run::convert_fresh(&a, &out, st).unwrap().files;
     assert_eq!(files.len(), 1, "{files:?}");
     assert!(!stray.exists());
     // the same bytes again keep what is there (the cache of a second run)
     std::fs::write(&stray, b"kept").unwrap();
-    crate::conv_queue::convert_fresh(&a, &out, st).unwrap();
+    crate::conv_run::convert_fresh(&a, &out, st).unwrap();
     assert!(stray.exists());
 }
 
@@ -310,4 +310,37 @@ fn saving_names_each_file_as_the_page_asks_and_never_outside_the_folder() {
     let kept = c.save(&to, &names).unwrap();
     assert_eq!((kept.saved, kept.kept.clone()), (1, vec![asked.clone()]));
     assert_eq!(std::fs::read(to.join(&asked)).unwrap(), b"mine");
+}
+
+#[test]
+fn one_failed_sample_does_not_withhold_the_good_one() {
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path().join("two.wiff");
+    std::fs::write(&root, b"x").unwrap();
+    let good = d.path().join("two-1.mzML");
+    std::fs::write(&good, b"<mzML/>").unwrap();
+    let c = Queue::with_workers(1);
+    let st = crate::conv_stamp::stamp(&root);
+    c.enqueue("good", 1, &root, st);
+    c.enqueue("bad", 2, &root, st);
+    let mut g = c.inner.lock().unwrap();
+    let id = g.take_for_test();
+    g.finish_partial_for_test(id, vec![good.clone()], vec!["err.reader.unreadable".into()]);
+    drop(g);
+    assert_eq!(c.ready("good"), Some(good));
+    assert!(c.ready("bad").is_none());
+    let rows = c.list();
+    let rows = rows["jobs"].as_array().unwrap();
+    assert_eq!(rows[0]["state"], "done");
+    assert_eq!(rows[1]["state"], "failed");
+    assert_eq!(rows[1]["error"], "err.reader.unreadable");
+}
+
+#[test]
+fn a_run_with_no_report_fails_the_whole_dataset_with_its_cause() {
+    // a missing input (exit 4) and a plan that is not valid (exit 3) print no convert/1 report: both are failures
+    let d = tempfile::tempdir().unwrap();
+    let e =
+        crate::conv_run::convert_fresh(&d.path().join("missing.raw"), &d.path().join("o"), None);
+    assert!(e.err().is_some_and(|m| !m.is_empty()));
 }

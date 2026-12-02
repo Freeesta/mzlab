@@ -1,6 +1,6 @@
 //! `mzlab-cli file convert INPUT... --out FOLDER`: vendor files, maker folders and folders of them to indexed mzML. A thin caller of the executor of the step
 //! `convert.mzml` (`flow_base::convert_job`): it builds the one-step plan, runs it with the cache of the folder and places `NAME.mzML` beside it.
-//! Exit codes: 0 done, 1 some file failed (the others are written), 2 usage, 3 plan not valid, 4 an input is missing. Rules: `docs/agenti/cli.md`.
+//! Exit codes: 0 done, 1 some file failed (the others are written), 2 usage, 3 plan not valid or a file written with scans missing (`convert/1` tells which), 4 an input is missing. Rules: `docs/agenti/cli.md`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

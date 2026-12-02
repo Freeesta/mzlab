@@ -13,6 +13,7 @@ use mzlab_core::Result;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+pub(crate) use crate::conv_run::cause_of;
 use crate::conv_stamp::stamp;
 use crate::engine::State;
 use crate::rpc::{text, Answer};
@@ -56,6 +57,8 @@ pub(crate) struct Job {
     pub(crate) names: Vec<(String, u32)>,
     pub(crate) phase: Phase,
     pub(crate) files: Vec<PathBuf>,
+    /// the causes of the samples the `convert/1` report lists as failed, in report order
+    pub(crate) causes: Vec<String>,
 }
 
 #[derive(Default)]
@@ -89,12 +92,28 @@ impl Inner {
         })
     }
 
+    /// Ends job `id` as a convert/1 report with `files` written and `causes` failed would.
+    pub(crate) fn finish_partial_for_test(
+        &mut self,
+        id: u64,
+        files: Vec<PathBuf>,
+        causes: Vec<String>,
+    ) {
+        self.finish(id, Ok(Converted { files, causes }));
+    }
+
     pub(crate) fn finish_for_test(
         &mut self,
         id: u64,
         r: std::result::Result<Vec<PathBuf>, String>,
     ) {
-        self.finish(id, r);
+        self.finish(
+            id,
+            r.map(|files| Converted {
+                files,
+                causes: Vec::new(),
+            }),
+        );
     }
 }
 
@@ -119,7 +138,7 @@ impl Inner {
     }
 
     /// Records how job `id` ended; a job that was replaced meanwhile (its dataset changed) is dropped with its result.
-    fn finish(&mut self, id: u64, r: std::result::Result<Vec<PathBuf>, String>) {
+    fn finish(&mut self, id: u64, r: std::result::Result<Converted, String>) {
         let Some(k) = self.jobs.iter().position(|j| j.id == id) else {
             return;
         };
@@ -128,11 +147,16 @@ impl Inner {
             return;
         }
         match r {
-            Ok(files) => (self.jobs[k].phase, self.jobs[k].files) = (Phase::Done, files),
+            Ok(c) => {
+                let j = &mut self.jobs[k];
+                (j.phase, j.files, j.causes) = (Phase::Done, c.files, c.causes);
+            }
             Err(e) => self.jobs[k].phase = Phase::Failed(e),
         }
     }
 }
+
+use crate::conv_run::{convert_fresh, Converted};
 
 #[path = "conv_threads.rs"]
 mod threads;
@@ -238,6 +262,7 @@ impl Queue {
                         names: vec![(name.to_string(), id)],
                         phase: Phase::Queued,
                         files: Vec::new(),
+                        causes: Vec::new(),
                     });
                     g.threads < self.limit() && {
                         g.threads += 1;
@@ -324,40 +349,6 @@ impl State {
     }
 }
 
-/// What `mzlab-cli file convert` does with one dataset: its mzML files in `out` (the cache of its folder makes a second run free).
-fn convert(root: &Path, out: &Path) -> std::result::Result<Vec<PathBuf>, String> {
-    let args = vec![
-        root.to_string_lossy().into_owned(),
-        "--out".into(),
-        out.to_string_lossy().into_owned(),
-        "--workers".into(),
-        "1".into(),
-    ];
-    let o = mzlab_cli::convert::run(args);
-    // 3 is a file written with scans missing: its conversion/1 says so, the page shows the counts
-    if o.code != 0 && o.code != 3 {
-        // the line of the failed file: «[1/1] name ... failed: CAUSE»
-        let why: String = o
-            .stderr
-            .lines()
-            .find_map(|l| l.split_once("... failed: ").map(|p| p.1))
-            .or_else(|| o.stderr.lines().next())
-            .unwrap_or("conversion failed")
-            .chars()
-            .take(600)
-            .collect();
-        return Err(why);
-    }
-    let mut files: Vec<PathBuf> = std::fs::read_dir(out)
-        .map_err(|e| e.to_string())?
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "mzML"))
-        .collect();
-    files.sort();
-    Ok(files)
-}
-
 /// Default pause of the re-check in `wait_for_indexing`.
 const RECHECK_MS: u64 = 50;
 
@@ -374,35 +365,6 @@ fn wait_for_indexing(recheck: Duration) {
     }
 }
 
-/// The marker in the output folder that says which bytes its mzML files come from.
-fn marker(out: &Path) -> PathBuf {
-    out.join(".stamp")
-}
-
-/// `convert` for a dataset whose output folder may hold files of other bytes: they are removed only when the dataset changed,
-/// so an unchanged one keeps the cache that makes a second run free.
-pub(crate) fn convert_fresh(
-    root: &Path,
-    out: &Path,
-    stamp: Option<(u64, u64)>,
-) -> std::result::Result<Vec<PathBuf>, String> {
-    let now = stamp.map(|(a, b)| format!("{a} {b}"));
-    let same = now.is_some() && std::fs::read_to_string(marker(out)).ok() == now;
-    if !same {
-        for e in std::fs::read_dir(out).into_iter().flatten().flatten() {
-            if e.path().extension().is_some_and(|x| x == "mzML") {
-                let _ = std::fs::remove_file(e.path());
-            }
-        }
-        let _ = std::fs::remove_file(marker(out));
-    }
-    let files = convert(root, out)?;
-    if let Some(now) = now {
-        let _ = std::fs::write(marker(out), now);
-    }
-    Ok(files)
-}
-
 fn work(inner: Arc<Mutex<Inner>>, recheck: Duration) {
     loop {
         wait_for_indexing(recheck);
@@ -414,8 +376,8 @@ fn work(inner: Arc<Mutex<Inner>>, recheck: Duration) {
             };
             s
         };
-        let r = std::panic::catch_unwind(|| convert_fresh(&s.root, &s.out, s.stamp))
-            .unwrap_or_else(|_| Err("the conversion stopped unexpectedly".into()));
+        // no `catch_unwind`: the workspace builds with `panic = "abort"`, so a panic ends the process and nothing could be caught
+        let r = convert_fresh(&s.root, &s.out, s.stamp);
         lock(&inner).finish(s.id, r);
     }
 }
@@ -423,7 +385,8 @@ fn work(inner: Arc<Mutex<Inner>>, recheck: Duration) {
 /// The file of a finished job that holds sample `id`.
 pub(crate) fn file_of(job: &Job, id: u32) -> Option<PathBuf> {
     match job.files.as_slice() {
-        [one] => Some(one.clone()),
+        // a lone file belongs to the only sample, unless a sibling failed: then only its own id says whose it is
+        [one] if job.causes.is_empty() => Some(one.clone()),
         many => many
             .iter()
             .find(|f| {
@@ -459,7 +422,7 @@ impl Queue {
                     Phase::Queued => ("queued", String::new()),
                     Phase::Running => ("run", String::new()),
                     Phase::Done if file_of(j, *id).is_some() => ("done", String::new()),
-                    Phase::Done => ("failed", "no mzML for this sample".into()),
+                    Phase::Done => ("failed", cause_of(j, *id)),
                     Phase::Failed(e) => ("failed", e.clone()),
                     Phase::Cancelled => ("cancelled", String::new()),
                 };
