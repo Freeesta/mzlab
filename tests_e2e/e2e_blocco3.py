@@ -17,19 +17,26 @@ try:
         pg.click("text=Load data"); ready(pg)
         XP = "E.panels.filter(p=>p.type==='xic')"
         rows = lambda: pg.locator("#xic-rows .xrw")
+        # the bar button puts the new panel right under the selected chart, so it is not the last of E.panels: the new panel is the one that was not there
+        NEW = f"{XP}.filter(p=>!window._xic0.includes(p))"
+        def extract(): pg.evaluate(f"window._xic0={XP}.slice()"); pg.click("#xic-go"); ready(pg)
         def two():
             open_xic(pg); assert rows().count() == 2
             t = pg.inner_text("#xic-rows"); assert "Ion 1" in t and "Ion 2" in t and "optional" not in t, t
             pg.locator("#xic-rows input").nth(0).fill("194.2"); pg.locator("#xic-rows input").nth(1).fill("152"); pg.wait_for_timeout(300)
             s = pg.locator("#xic-rows .xr-sum").all_inner_texts(); print(s); assert "193.8 - 194.3" in s[0] and "151.8 - 152.3" in s[1], s
-            n0 = pg.evaluate(f"{XP}.length"); pg.click("#xic-go"); ready(pg)
-            assert pg.evaluate(f"{XP}.length") == n0 + 1 and pg.evaluate(f"{XP}.pop().traces.length") == 2
+            extract(); assert pg.evaluate(f"{NEW}.map(p=>p.traces.length)") == [2]
         step("3.1: two ions -> one panel with two traces", two)
         def one():
             open_xic(pg); pg.locator("#xic-rows input").nth(0).fill("364"); pg.locator("#xic-rows input").nth(1).fill("")
-            n0 = pg.evaluate(f"{XP}.length"); pg.click("#xic-go"); ready(pg)
-            assert pg.evaluate(f"{XP}.pop().traces.length") == 1 and pg.evaluate(f"{XP}.length") == n0 + 1
+            extract(); assert pg.evaluate(f"{NEW}.map(p=>p.traces.length)") == [1]
         step("3.1: row 2 empty -> only ion 1", one)
+        def into_selected():
+            pg.evaluate(f"setActive({XP}.find(p=>p.traces.length===1))"); ready(pg)
+            open_xic(pg); pg.locator("#xic-rows input").nth(0).fill("500"); pg.locator("#xic-rows input").nth(1).fill("")
+            extract(); t = pg.evaluate(f"[{NEW}.length, E.active.type, E.active.traces.length]"); assert t == [0, "xic", 2], t
+            pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'))"); ready(pg)
+        step("3.1: with an XIC panel selected the ion goes into that panel, no new panel", into_selected)
         def limit():
             open_xic(pg)
             for i in range(12): pg.click("#xic-add") if pg.locator("#xic-add").is_enabled() else None
@@ -50,9 +57,8 @@ try:
             ins = pg.locator("#xic-rows input")
             for i, v in enumerate(["100", "110", "120", "130"]): ins.nth(i).fill(v)
             pg.select_option("#xic-file", index=2); n = pg.evaluate("E.files[+document.querySelector('#xic-file').value].label")
-            pg.click("#xic-go"); ready(pg)
-            hid = pg.evaluate(f"(()=>{{const p={XP}.pop();return Object.keys(p.hid).filter(k=>p.hid[k]).map(k=>+k.split('|')[1])}})()")
-            keep = pg.evaluate("+document.querySelector('#xic-file').value") if False else None
+            extract(); assert pg.evaluate(f"{NEW}.length") == 1
+            hid = pg.evaluate(f"(()=>{{const p={NEW}[0];return Object.keys(p.hid).filter(k=>p.hid[k]).map(k=>+k.split('|')[1])}})()")
             ks = pg.evaluate("tabFiles('full').map(f=>f.k)"); print(n, hid, ks); assert len(set(hid)) == len(ks) - 1, (hid, ks)
         step("3.2: the file chosen in the window (the others are hidden in the panel)", many_file)
         TH = "[...document.querySelectorAll('.cadd-wrap tbody th')].map(t=>t.textContent.replace(/\\u2212/g,'-'))"

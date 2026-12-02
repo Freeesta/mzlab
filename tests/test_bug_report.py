@@ -49,14 +49,14 @@ def test_report_and_diagnostics():
 
 def test_no_name_sample_or_path_in_any_field_or_json():
     names = "['Paziente_Rossi_t0.mzML','Campione Rossi']"
-    res = node(f"(()=>{{const d=B.campiDiagnostica({SNAP},{names},s=>s.replace(/\\/home\\/[^\\s]*/g,'<path>'));return [B.righe(d).join('\\n'),B.jsonRapporto('bug','what','',d),B.rapporto({{what:'',diag:B.righe(d)}},k=>k)]}})()")
+    res = node(f"(()=>{{const d=B.campiDiagnostica({SNAP},{names},s=>s.replace(/\\/home\\/[^\\s]*/g,'<path>'));return [B.righe(d).join('\\n'),JSON.stringify(d.map(f=>f.value)),B.rapporto({{what:'',diag:B.righe(d)}},k=>k)]}})()")
     for text in res:
         for bad in ("Rossi", "Paziente", "mrossi", "/home", ".mzML", ".raw", "Campione", "frag", "v=3", "n=Rossi"):
             assert bad not in text, (bad, text)
     assert "<file>" in res[0] and "foo app.js:12:5" in res[0] and "baz b.js:3:4" in res[0], res[0]
     # the same fields untick: an unticked key is gone from the text and the JSON
-    out = node(f"(()=>{{const d=B.campiDiagnostica({SNAP},{names});const off=new Set(['errors','actions']);return [B.righe(d,off).join('\\n'),JSON.parse(B.jsonRapporto('bug','w','',d,off)).fields]}})()")
-    assert "Recent errors" not in out[0] and "Recent actions" not in out[0] and "errors" not in out[1] and "version" in out[1]
+    out = node(f"(()=>{{const d=B.campiDiagnostica({SNAP},{names});const off=new Set(['errors','actions']);return [B.righe(d,off).join('\\n'),d.filter(f=>!off.has(f.key)).map(f=>f.key)]}})()")
+    assert "Recent errors" not in out[0] and "Recent actions" not in out[0] and "errors" not in out[1] and "actions" not in out[1] and "version" in out[1]
 
 
 def test_stack_frames_keep_only_site_scripts():
@@ -68,10 +68,8 @@ def test_stack_frames_keep_only_site_scripts():
 def test_suggestion_has_minimal_fields_and_fixed_headings():
     keys = node(f"B.campiDiagnostica({SNAP},[],s=>s,B.TIPI.suggestion.keys).map(f=>f.key)")
     assert keys == ["version", "view", "lang"], keys
-    out = node("B.rapporto({what:'idea',doing:'',diag:['- mzLab: 1']},k=>k)")
-    assert out.split("\n")[0] == "## sug.r.what" and "\n## sug.r.doing\n\nbug.r.none" in out and "\n## bug.r.diag\n" in out
-    j = node("JSON.parse(B.jsonRapporto('suggestion','i','d',[{key:'k',value:1}]))")
-    assert j == {"schema": "mzlab-suggestion/1", "kind": "suggestion", "what": "i", "doing": "d", "fields": {"k": 1}}
+    out = node("B.rapporto({what:'idea',kind:'suggestion',diag:['- mzLab: 1']},k=>k)")
+    assert out.split("\n")[0] == "## sug.r.what" and "sug.r.doing" not in out and "\n## bug.r.diag\n" in out
     assert node("B.titolo('', 'idea', B.TIPI.suggestion.prefix)") == "Suggestion: idea"
 
 
@@ -87,13 +85,6 @@ def test_suggestion_url_label_and_limit():
     assert u["url"] == "https://github.com/Freeesta/mzlab/issues/new?template=suggestion.yml&labels=suggestion&title=Suggestion%3A%20x&idea=hello" and not u["truncated"]
     big = node("B.urlIssue({kind:'suggestion',title:'t',body:'à€😀'.repeat(3000),cut:'CUT'})")
     assert big["truncated"] and len(big["url"]) <= 6000 and big["url"].endswith("CUT")
-
-
-def test_email_url_expected_and_limit():
-    u = node("B.urlEmail({user:'a.b',host:'c.it',subject:'[Bug] x',body:'hello world',cut:'CUT'})")
-    assert u["url"] == "mailto:a.b@c.it?subject=%5BBug%5D%20x&body=hello%20world" and not u["truncated"]
-    big = node("B.urlEmail({user:'a.b',host:'c.it',subject:'t',body:'à€😀'.repeat(3000),cut:'CUT'})")
-    assert big["truncated"] and len(big["url"]) <= 1900 and big["url"].endswith("CUT")
 
 
 def test_title():

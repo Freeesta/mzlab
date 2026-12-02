@@ -23,12 +23,12 @@ try:
             assert pg.locator("#uipset details.imp-g").count() == 0, "no fold in the plain panel"
             assert pg.locator("#uip-merge").count() == 0 and pg.is_visible("#uip-tour"), "no merge switch (the engine decides); the tour button shows without expanding"
             assert pg.locator("#uip-g-data > h3, #uip-g-data h3").count() == 0, "a single control has no group title"
-            assert pg.is_visible("#uip-bugbtn") and pg.get_attribute("#uip-bugbtn", "aria-expanded") == "false"
+            assert pg.is_visible("#uip-bugbtn") and pg.get_attribute("#uip-bugbtn", "aria-pressed") == "false"
             assert pg.locator("#uipset .seglang, input[name=uip-lang]").count() == 0, "no language switch: the program is English only"
         step("flat panel: nothing folded, no language switch", opened)
         def bug_toggle():
-            pg.click("#uip-bugbtn"); pg.wait_for_selector("#bug-what", timeout=10000); assert pg.get_attribute("#uip-bugbtn", "aria-expanded") == "true"
-            pg.click("#uip-bugbtn"); assert pg.is_hidden("#uip-bug") and pg.get_attribute("#uip-bugbtn", "aria-expanded") == "false"
+            pg.click("#uip-bugbtn"); pg.wait_for_selector("#bug-what", timeout=10000); assert pg.get_attribute("#uip-bugbtn", "aria-pressed") == "true"
+            pg.click("#uip-bugbtn"); assert pg.is_hidden("#uip-bug") and pg.get_attribute("#uip-bugbtn", "aria-pressed") == "false"
         step("bug report: plain button opens and closes the form", bug_toggle)
         def narrow():
             for w in (360, 1400):

@@ -17,7 +17,7 @@
 .impset .imp-rows{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}
 .impset .imp-solo{margin-top:10px}
 /* the tour, bug and suggestion buttons share one row and wrap on a narrow screen */
-.impset .imp-acts{display:flex;flex-wrap:wrap;gap:0 8px}.impset .imp-acts .imp-solo{flex:0 1 auto;min-width:0}.impset .imp-acts button{font-size:13px;padding-left:8px;padding-right:8px}
+.impset .imp-acts{display:flex;flex-wrap:wrap;gap:0 8px}.impset .imp-acts .imp-solo{flex:0 1 auto;min-width:0}.impset .imp-acts button[aria-pressed=true] .ic{color:inherit}.impset .imp-acts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}.impset .imp-acts button{font-size:13px;padding-left:8px;padding-right:8px}
 .impset .ic{display:inline-flex;vertical-align:middle;margin-right:6px;color:var(--accent)}
 .impset .hint{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .impset .imp-fld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}

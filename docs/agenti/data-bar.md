@@ -49,7 +49,7 @@ Part of the Data view (`docs/agenti/data.md`).
 - **Gear** (`settings.js`, `uipOpen`; side panel `#uipset` with the components in `impostazioni-comp.js`, `window.IMPCOMP`): at the top the Language row (bilingual label `#uip-lang-l` + compact switch `.seglang` with the `uip-lang` radios IT|EN, accessible name "Italiano"/"English", no icon).
   Rule: no dropdown around a few controls, and no category titles for common controls.
   A single flat list `#uip-list` (no "Accessibility"/"Appearance" titles), in order of use: Theme `uip-th` and Font `uip-font` (tiles as before, each `role=radiogroup` with `aria-labelledby` on its legend),
-  then the rows (label on the left, control on the right, rule above): Chart colors `uip-pal`, High contrast `uip-hc`, Reduce animations `uip-motion`, XIC lens `uip-xiclens`.
+  then the rows (label on the left, control on the right, rule above): Chart colors `uip-pal`, High contrast `uip-hc`, Reduce animations `uip-motion`, XIC lens `uip-xiclens` (only while a high-resolution file is loaded; the stored choice is kept while hidden).
   Then the flat groups `C.flat` Data and calculation `uip-g-data` (centroid merging, HR libraries/ppm/decimals, centroids) and Application `uip-g-app` (updates and external files, desktop only); a group with a single control has no title.
   Ids and saved keys (`mzlab.a11y`, prefs) unchanged.
   Then the tour button `#uip-tour`, the "Report a bug" button `#uip-bugbtn` (opens `#uip-bug`, the form is downloaded at first click), and only with administrator mode the dropdown groups `details.imp-g` (state in `mzlab.set.<id>`) Assistant `uip-g-llm` and Diagnostics `uip-g-diag`.

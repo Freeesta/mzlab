@@ -1,6 +1,6 @@
 // @ts-strict
-// The text of a bug report or of a suggestion, no DOM and no network: what the «Report a bug» and «Suggest an improvement» groups of the settings (bug-report.js) show, copy,
-// download (JSON) and put in the link to a new GitHub issue. Every diagnostic is a FIELD {key, label, value, lines}: the user sees them all and can untick any before sending.
+// The text of a bug report or of a suggestion, no DOM and no network: what the «Report a bug» and «Suggest an improvement» groups of the settings (bug-report.js) show, copy and
+// put in the link to a new GitHub issue. Every diagnostic is a FIELD {key, label, value, lines}: the user sees them all and can untick any before sending.
 // Privacy rule: the diagnostics hold only counts, formats and size classes of the loaded files, never a file name, a sample label or a path; every string of a field goes through
 // `anonimizza` (names of the loaded files and file-like words become «<file>»). The user's own description is the only free text. Run by node in tests/test_bug_report.py.
 
@@ -9,8 +9,8 @@ export const REPO = "https://github.com/Freeesta/mzlab";
 export const URL_MAX = 6000;
 /** the two kinds of report: the form of .github/ISSUE_TEMPLATE, its label (the form adds it for everyone; `labels=` only for people with triage rights), the title prefix and the id of the form field that gets the text */
 export const TIPI = {
-  bug: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", schema: "mzlab-bug-report/1", keys: null },
-  suggestion: { template: "suggestion.yml", label: "suggestion", prefix: "Suggestion: ", field: "idea", schema: "mzlab-suggestion/1", keys: ["version", "view", "lang"] },
+  bug: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: null },
+  suggestion: { template: "suggestion.yml", label: "suggestion", prefix: "Suggestion: ", field: "idea", keys: ["version", "view", "lang"] },
 };
 const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzxml|raw|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|peg|smp|mzdata|cdf|dam|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
 
@@ -125,18 +125,10 @@ export function righe(fields, off = new Set()) {
   return fields.filter(f => !off.has(f.key)).flatMap(f => f.lines);
 }
 
-/** The JSON of a report (the same fields, by key), for «Download full report» and for agents. @param {string} kind @param {string} what the description @param {string} doing what the user was doing
- * @param {ReturnType<typeof campiDiagnostica>} fields @param {Set<string>} [off] */
-export function jsonRapporto(kind, what, doing, fields, off = new Set()) {
-  const t = TIPI[/** @type {keyof typeof TIPI} */ (kind)] || TIPI.bug;
-  return JSON.stringify({ schema: t.schema, kind, what: (what || "").trim(), ...(kind === "suggestion" ? { doing: (doing || "").trim() } : {}), fields: Object.fromEntries(fields.filter(f => !off.has(f.key)).map(f => [f.key, f.value])) }, null, 2);
-}
-
-/** The Markdown report with FIXED headings: the description, for a suggestion «What I was doing», and the diagnostics.
- * @param {{what: string, doing?: string, diag: string[] | null}} r @param {(k: string) => string} t */
+/** The Markdown report with FIXED headings: the description (bug or suggestion, by `kind`) and the diagnostics.
+ * @param {{what: string, kind?: string, diag: string[] | null}} r @param {(k: string) => string} t */
 export function rapporto(r, t) {
-  const L = [`## ${t(r.doing !== undefined ? "sug.r.what" : "bug.r.what")}`, "", (r.what || "").trim() || t("bug.r.none")];
-  if (r.doing !== undefined) L.push("", `## ${t("sug.r.doing")}`, "", (r.doing || "").trim() || t("bug.r.none"));
+  const L = [`## ${t(r.kind === "suggestion" ? "sug.r.what" : "bug.r.what")}`, "", (r.what || "").trim() || t("bug.r.none")];
   if (r.diag && r.diag.length) L.push("", `## ${t("bug.r.diag")}`, "", ...r.diag);
   return L.join("\n");
 }
@@ -159,23 +151,6 @@ export function urlIssue(p) {
   const cutAt = (/** @type {number} */ n) => { const h = p.body.slice(0, n); return /[\uD800-\uDBFF]$/.test(h) ? h.slice(0, -1) : h; };
   let lo = 0, hi = p.body.length;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (mk(cutAt(mid) + p.cut).length <= URL_MAX) lo = mid; else hi = mid - 1; }
-  url = mk(cutAt(lo) + p.cut);
-  return { url, truncated: true };
-}
-
-/** longest mailto link (characters, already percent-encoded): many mail programs refuse longer ones */
-export const MAIL_MAX = 1900;
-
-/** The mailto link with the report as body, cut like the GitHub link when it is too long. The address comes in as two parts and is joined here, so it is never written whole in the page.
- * @param {{user: string, host: string, subject: string, body: string, cut: string}} p */
-export function urlEmail(p) {
-  const to = p.user + "@" + p.host;
-  const mk = (/** @type {string} */ body) => `mailto:${to}?subject=${encodeURIComponent(p.subject)}&body=${encodeURIComponent(body)}`;
-  let url = mk(p.body);
-  if (url.length <= MAIL_MAX) return { url, truncated: false };
-  const cutAt = (/** @type {number} */ n) => { const h = p.body.slice(0, n); return /[\uD800-\uDBFF]$/.test(h) ? h.slice(0, -1) : h; };
-  let lo = 0, hi = p.body.length;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (mk(cutAt(mid) + p.cut).length <= MAIL_MAX) lo = mid; else hi = mid - 1; }
   url = mk(cutAt(lo) + p.cut);
   return { url, truncated: true };
 }
