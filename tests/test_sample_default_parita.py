@@ -2,16 +2,15 @@
 (the dialog has no text box); its outputs and exit codes are tested in `crates/mzlab-cli/src/sample_select_tests.rs`.
 Synthetic data only (tools/wiff_grande.py). python3 is part of the test (it fails without it); skipped only without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli_argv, run
+from cargo_util import build, cli_argv, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 @pytest.fixture(scope="module")

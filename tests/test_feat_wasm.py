@@ -4,16 +4,15 @@ synthetic one of tools/feat_mirato.py (profile `piccolo`; the tests of the `Spil
 import json
 import os
 import re
-import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, wasm_module
+from cargo_util import build, cli, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")) and not os.environ.get("CI"), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 PARENT = ["--parent", "C21H32N2O2", "--rules", str(ROOT / "TP_Mine/data/regole_tp_3.json"), "--parent-mz", "345.253655", "--parent-rt", "1.0"]
 
 

@@ -2,20 +2,13 @@
 through Node, the function of `peaks-worker.js`) and in the app/CLI (`mzlab-cli peak noise`): the same `noise-floor/1` bytes on synthetic ion-count traces
 (a quantum of 2222 cps, mostly zero so the MAD is 0; a counting background; an all-zero trace with one_ion set), and with the opt-in ion scale (`--ions`: the
 `ions` member for each scan type, the data estimate and no factor at all). Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
-import os
-import shutil
 import subprocess
 
 import pytest
-from cargo_util import ROOT, build, run
+from cargo_util import ROOT, build, run, wasm_leg
 
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 NODE = """const w = require(process.argv[2]), fs = require("fs");
 const rows = fs.readFileSync(process.argv[3], "utf8").trim().split("\\n").slice(1).map(l => l.split(",").map(Number));

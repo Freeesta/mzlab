@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, run
+from cargo_util import build, cli, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "calibration"
@@ -15,7 +15,7 @@ PARAMS = {"istd": "IS", "exclude": "B|std8|saturated detector"}   # PARAMS of fl
 sys.path.insert(0, str(ROOT / "tools"))
 from synthetic_data_calibration import calibration_series  # noqa: E402
 
-needs = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+needs, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def test_the_generator_writes_the_committed_inputs(tmp_path):

@@ -18,10 +18,10 @@ try:
         pg.click("text=Load data"); ready(pg)
         open_kind(pg, "ms2"); ready(pg)
         def pair():
-            n = pg.locator("#dpanels .parr").count(); assert n >= 1, n
+            assert pg.locator("#dpanels .parr").count() == 0, "no lone arrow between the panels"
             c = pg.evaluate("E.panels.find(p=>p.tab==='ms2'&&p.type==='chrom')"); 
             order = pg.evaluate("E.panels.filter(p=>p.tab==='ms2').sort((a,b)=>a.y-b.y).map(p=>p.type)"); assert order[:2] == ["chrom", "spec"], order
-        step("MS2: precursor chromatogram above, spectrum below, arrow between", pair)
+        step("MS2: precursor chromatogram above, spectrum below, no arrow between", pair)
         def dis():
             h = pg.evaluate("""()=>{const p=E.panels.find(q=>q.tab==='ms2'&&q.type==='chrom');const c=p.el.querySelector('.ctl');
               const d=[...c.querySelectorAll(':disabled')].map(x=>x.dataset.o||x.tagName);

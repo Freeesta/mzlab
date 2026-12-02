@@ -4,16 +4,15 @@ transitions without their skip markers, the generic instrument term: no Log name
 blocks (`err.file.wiff`, `sparse MRM block`) instead of reading the markers as intensities. `mrmrado` (tools/wiff_mrm_sparse.py) has sparse blocks but no `sMRM`
 stream in its method: the probe still says «variant» from the blocks themselves. Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run, wasm_module
+from cargo_util import build, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 WASM = ROOT / "target/wasm32-unknown-unknown/release"
 
 

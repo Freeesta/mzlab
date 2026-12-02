@@ -1,17 +1,16 @@
 """The msngrafo .wasm gives the same bytes as `mzlab-cli msn graph` (the same core functions) on the public synthetic infusion, through Node.
 Skipped without cargo, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 import urllib.parse
 from pathlib import Path
 
 import pytest
-from cargo_util import build, build_example, cli, cli_argv, example, run
+from cargo_util import build, build_example, cli, cli_argv, example, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 MZML = ROOT / "tests" / "golden" / "ref" / "msntree_rotta" / "msn.mzML"
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 @pytest.fixture(scope="module")

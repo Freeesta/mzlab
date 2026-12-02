@@ -3,15 +3,13 @@ expected `{mb, via}` at each budget, as the Rust route, `flow run` and the app d
 detection with `error.memoryBudget` (phase `detect`) where the fixture says `refused` and writes the features where it says `memory`. The example
 `stima_detect --fixture` writes the index. Skipped without cargo, the wasm32 target, wasm-bindgen or node."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-from cargo_util import example, wasm_module
+from cargo_util import example, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node")), reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = r"""
 const fs = require("fs");

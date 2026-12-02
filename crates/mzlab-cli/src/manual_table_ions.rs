@@ -182,6 +182,16 @@ pub(crate) fn table(
     let csv = mzlab_core::manint::table_text_ions(files, windows, sums, &doc)?;
     let choices = mzlab_core::manint::choices_text(files, &doc)?;
     *warn += &log_lines(&choices, scales);
+    if sums {
+        // the ion_source cell of a `sum` row says "mixed" when its rows have different (or no) factors: no ion sum is written
+        let n = csv
+            .lines()
+            .filter(|l| l.contains(",sum,") && l.rsplit(',').nth(1) == Some("mixed"))
+            .count();
+        if n > 0 {
+            *warn += &format!("sum rows: {n} left the ion cells empty, their rows have different or missing factors\n");
+        }
+    }
     if !json {
         return Ok(csv);
     }

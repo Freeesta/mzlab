@@ -53,13 +53,13 @@ try:
             for fr in (0.4, 0.6):
                 b = pg.evaluate(f"(()=>{{const p={CH},q=p.cv.getBoundingClientRect();return [q.left+p._a.X(p._a.full[0]+(p._a.full[1]-p._a.full[0])*{fr}),q.top+q.height*0.4]}})()")
                 pg.mouse.dblclick(b[0], b[1]); frames(pg, 2)
-            wait_for_js(pg, "(()=>{const s=E.panels.filter(p=>p.type==='spec'&&p.tab==='full');return s.length>=2&&s.every(p=>((p.el.querySelector('.ppair.fol')?.textContent||'').includes('←'))||p.el.querySelector('.rtl').textContent.startsWith('held at '))})()")
-            info = pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.tab==='full').map(p=>[!!p.link,((p.el.querySelector('.ppair.fol')?.textContent||'').includes('←')),p.el.querySelector('.rtl').textContent])"); print(info)
+            wait_for_js(pg, "(()=>{const s=E.panels.filter(p=>p.type==='spec'&&p.tab==='full');return s.length>=2&&s.every(p=>!!p.el.querySelector('.ppair.fol svg.plk')||p.el.querySelector('.rtl').textContent.startsWith('held at '))})()")
+            info = pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.tab==='full').map(p=>[!!p.link,!!p.el.querySelector('.ppair.fol svg.plk'),p.el.querySelector('.rtl').textContent])"); print(info)
             assert sum(1 for i in info if i[1]) == 1 and sum(1 for i in info if i[0]) == 1, info
             assert all(i[2].startswith("held at ") for i in info if not i[1]), info
             # a spectrum linked by hand to the same chromatogram (an old notebook): only the newest stays live
             pg.evaluate(f"(()=>{{const c={CH},s=E.panels.filter(p=>p.type==='spec'&&p.tab==='full');s.forEach(x=>x.link=c.id);s.forEach(ctl)}})()")
-            info = pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.tab==='full').map(p=>((p.el.querySelector('.ppair.fol')?.textContent||'').includes('←')))"); assert sum(info) == 1, info
+            info = pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.tab==='full').map(p=>!!p.el.querySelector('.ppair.fol svg.plk'))"); assert sum(info) == 1, info
         step("1.1: one live spectrum per chromatogram, the others 'held at RT'", live)
         def zoom_first():
             pg.evaluate(f"{SPEC}.el.scrollIntoView({{block:'center'}})"); frames(pg, 2)

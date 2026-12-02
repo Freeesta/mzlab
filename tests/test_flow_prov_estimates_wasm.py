@@ -2,26 +2,17 @@
 `record_prov` of the rotte .wasm, through Node) is the `prov.json` of `mzlab-cli flow run` byte for byte, apart from what only the CLI writes (modules, commit, citation) and the
 times, and both hold one entry per file under `by_file` (the first file used to stand for the series). Skipped without cargo, wasm-bindgen or node on a local machine, never in CI."""
 import json
-import os
-import shutil
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
-from cargo_util import cli, run, wasm_module
+from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-TOOLS = all(shutil.which(x) for x in ("cargo", "wasm-bindgen", "node"))
-CI = bool(os.environ.get("GITHUB_ACTIONS"))
-# skipped on a machine without the tools, but never silently in CI: there it must run
-pytestmark = pytest.mark.skipif(not TOOLS and not CI, reason="cargo, wasm-bindgen or node not available")
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 ROOTS = ["d10", "d40"]
-
-
-def test_the_tools_are_there_in_ci():
-    assert TOOLS or not CI, "cargo, wasm-bindgen and node must be installed in CI: this test would not run"
 
 
 def series(path: Path, defect: float, seed: int):
