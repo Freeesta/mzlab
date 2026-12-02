@@ -71,7 +71,7 @@ try:
             assert pg.locator(f'{X} .corri', has_text="Subtract file").count() == 1
             assert all(len(t) < 60 for t in pg.locator(f'{X} .corri .sm').all_inner_texts()), "one-line hints"
             pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('.pnl.xic .corrm').hidden"); assert pg.evaluate("document.querySelector('.pnl.xic .corrm').hidden")
-        step("Subtraction menu: from a file (2 entries, one file chooser) and from the background, Esc closes", corr)
+        step("Correction menu: from a file (2 entries, one file chooser) and from the background, Esc closes", corr)
         def pick():
             exp = pg.evaluate("(()=>{const r=SUBREF.autoFile('full');return r.label})()")
             pg.click(f'{X} [data-o=corr]'); wait_for_js(pg, "!document.querySelector('.pnl.xic .corrm').hidden")
