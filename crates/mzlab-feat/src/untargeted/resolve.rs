@@ -115,6 +115,33 @@ pub fn quantile(values: &[f64], q: f64) -> f64 {
     (v[pos.floor() as usize] + v[pos.ceil() as usize]) / 2.0
 }
 
+/// [`quantile`] of `values` followed by `zeros` plain zeros (a trace that is 0 outside its span), sorting only `values`: the zeros are one block in the
+/// sorted order, between the negatives (`total_cmp` puts -0.0 there too) and the rest.
+pub fn quantile_padded(values: &[f64], zeros: usize, q: f64) -> f64 {
+    let n = values.len() + zeros;
+    match n {
+        0 => return 0.0,
+        1 => return values.first().copied().unwrap_or(0.0),
+        _ => {}
+    }
+    let mut v = values.to_vec();
+    v.sortc_by(|a, b| a.total_cmp(b));
+    #[cfg(test)]
+    sparse_tests::SORTED.with(|c| c.set(c.get() + v.len()));
+    let neg = v.partition_point(|x| x.total_cmp(&0.0).is_lt());
+    let at = |k: usize| {
+        if k < neg {
+            v[k]
+        } else if k < neg + zeros {
+            0.0
+        } else {
+            v[k - zeros]
+        }
+    };
+    let pos = (n - 1) as f64 * q.clamp(0.0, 1.0);
+    (at(pos.floor() as usize) + at(pos.ceil() as usize)) / 2.0
+}
+
 /// Puts to 0 every point under the threshold (strictly) and returns the highest value left.
 fn zero_below(y: &mut [f64], threshold: f64) -> f64 {
     let mut top = 0.0f64;
@@ -176,12 +203,18 @@ fn keep_region(
 /// Returns the inclusive scan ranges of the peaks that pass [`keep_region`]. The loop bound `start < last - 2` is the source's: the last two
 /// scans never open a region.
 pub fn regions(x: &[f64], y: &mut [f64], p: &MinParams) -> Vec<(usize, usize)> {
+    regions_padded(x, y, 0, p)
+}
+
+/// [`regions`] on a window of a longer run: `x` and `y` are the window, and the `zeros` scans of the run outside it are 0 in `y` (they only count in the
+/// quantile). The window must keep two zero scans on each side of the signal unless it touches the run's end.
+fn regions_padded(x: &[f64], y: &mut [f64], zeros: usize, p: &MinParams) -> Vec<(usize, usize)> {
     let n = x.len();
     let mut out = Vec::new();
     if n == 0 || y.len() != n {
         return out;
     }
-    let top_all = zero_below(y, quantile(y, p.chrom_threshold));
+    let top_all = zero_below(y, quantile_padded(y, zeros, p.chrom_threshold));
     let min_height = p.min_abs_height.max(p.min_rel_height * top_all);
     let last = n - 1;
     let mut start = 0usize;
@@ -275,13 +308,31 @@ pub fn resolve(c: &Chrom, rt: &[f64], p: &MinParams) -> Vec<Feature> {
 /// [`resolve`] walking on `shape` (the smoothed trace, same length) instead of the trace itself: the limits come from `shape`, height, area, apex and
 /// m/z from `c`. With `shape == c.y` it is [`resolve`].
 pub fn resolve_on(c: &Chrom, shape: &[f64], rt: &[f64], p: &MinParams) -> Vec<Feature> {
-    if c.y.len() != rt.len() || c.mz.len() != rt.len() || shape.len() != rt.len() {
+    if c.y.len() != rt.len() || c.mz.len() != rt.len() || shape.len() != rt.len() || rt.is_empty() {
         return Vec::new();
     }
-    let mut y = shape.to_vec();
-    regions(rt, &mut y, p)
+    resolve_span(c, shape, rt, p, 0, rt.len() - 1)
+}
+
+/// [`resolve_on`] for a trace that `shape` holds only in scans `lo..=hi` (0 outside): it copies, thresholds and walks that span plus two zero scans each side
+/// instead of the run, with the same result. The caller guarantees the zeros; `c` and `shape` are as long as `rt`.
+pub fn resolve_span(
+    c: &Chrom,
+    shape: &[f64],
+    rt: &[f64],
+    p: &MinParams,
+    lo: usize,
+    hi: usize,
+) -> Vec<Feature> {
+    let n = rt.len();
+    if c.y.len() != n || c.mz.len() != n || shape.len() != n || lo > hi || hi >= n {
+        return Vec::new();
+    }
+    let (a, b) = (lo.saturating_sub(3), (hi + 3).min(n - 1));
+    let mut y = shape[a..=b].to_vec();
+    regions_padded(&rt[a..=b], &mut y, n - (b - a + 1), p)
         .into_iter()
-        .map(|(s, e)| make_feature(rt, c, s, e))
+        .map(|(s, e)| make_feature(rt, c, s + a, e + a))
         .collect()
 }
 
@@ -296,6 +347,7 @@ pub fn resolve_with_broad(
     if !bp.enabled || c.y.len() != rt.len() || c.mz.len() != rt.len() {
         return Ok(resolve(c, rt, p));
     }
+    // (dense on purpose: the broad pass reads the whole trace)
     let mut y = c.y.clone();
     let narrow = regions(rt, &mut y, p);
     let mut out: Vec<Feature> = narrow
@@ -325,3 +377,7 @@ pub fn resolve_with_broad(
     }
     Ok(out)
 }
+
+#[cfg(test)]
+#[path = "resolve_sparse_tests.rs"]
+mod sparse_tests;
