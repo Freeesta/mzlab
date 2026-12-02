@@ -120,7 +120,21 @@ impl SrmFromScans {
         {
             return Ok(Vec::new());
         }
-        let rows: Vec<ScanEntry> = self.inner.index_without_tic(c)?.to_vec();
+        // only what the transitions need of the SRM rows (no strings cloned, nothing at all when no scan is SRM)
+        let rows: Vec<SrmRow> = self
+            .inner
+            .index_without_tic(c)?
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| scan_srm(r))
+            .map(|(k, r)| SrmRow {
+                k,
+                q1: r.precursore.unwrap_or(0.0),
+                rt: r.rt,
+                polarity: r.polarita,
+                ce: ce_of_the_filter(&r.filtro),
+            })
+            .collect();
         let mut tr = transitions_from_the_scans(&mut *self.inner, c, &rows)?;
         if tr.iter().any(|t| t.ce.is_none())
             && let Ok(m) = self.inner.method(c)
@@ -131,36 +145,67 @@ impl SrmFromScans {
     }
 }
 
-/// One transition for every distinct (Q1, Q3, polarity, collision energy) of the SRM scans of `righe`.
+/// The SRM row of the index that the transitions are made of.
+struct SrmRow {
+    k: usize,
+    q1: f64,
+    rt: f64,
+    polarity: i8,
+    ce: Option<f64>,
+}
+
+/// A tolerance-wide cell of m/z: two values within the tolerance fall in the same or in neighbouring cells.
+fn cell(x: f64, tolerance: f64) -> i64 {
+    (x / tolerance).floor() as i64
+}
+
+type Key = (i8, Option<u64>, i64, i64);
+
+/// One transition for every distinct (Q1, Q3, polarity, collision energy) of the SRM scans of `rows`. The transition a point belongs to is the first made
+/// that matches within the tolerances, found through the cells of (Q1, Q3) of the transitions (the same answer as a walk of the list, without the walk).
 fn transitions_from_the_scans(
     inner: &mut dyn Reader,
     c: usize,
-    rows: &[ScanEntry],
+    rows: &[SrmRow],
 ) -> Result<Vec<Transition>> {
     let mut tr: Vec<Transition> = Vec::new();
-    for (k, r) in rows.iter().enumerate().filter(|(_, r)| scan_srm(r)) {
-        let q1 = r.precursore.unwrap_or(0.0);
-        let s = inner.scan(c, k)?;
-        let ce = ce_of_the_filter(&r.filtro);
+    let mut cells: std::collections::HashMap<Key, Vec<usize>> = std::collections::HashMap::new();
+    for r in rows {
+        let s = inner.scan(c, r.k)?;
+        let ce_bits = r.ce.map(f64::to_bits);
         for (i, &q3) in s.mz.iter().enumerate() {
             let y = s.intensity_f64(i);
-            let j = match tr.iter().position(|t| {
-                (t.q1 - q1).abs() <= Q1_TOLERANCE
-                    && (t.q3 - q3).abs() <= Q3_TOLERANCE
-                    && t.polarity == r.polarita
-                    && t.ce == ce
-            }) {
+            let (c1, c3) = (cell(r.q1, Q1_TOLERANCE), cell(q3, Q3_TOLERANCE));
+            let found = (c1 - 1..=c1 + 1)
+                .flat_map(|a| (c3 - 1..=c3 + 1).map(move |b| (a, b)))
+                .filter_map(|(a, b)| cells.get(&(r.polarity, ce_bits, a, b)))
+                .flatten()
+                .copied()
+                .filter(|&j| {
+                    let t = &tr[j];
+                    (t.q1 - r.q1).abs() <= Q1_TOLERANCE && (t.q3 - q3).abs() <= Q3_TOLERANCE
+                })
+                .min();
+            let j = match found {
                 Some(j) => j,
                 None => {
+                    // the m/z of a point is stored as f32: 246.108 would otherwise print as 246.10800170898438
+                    let q3 = (q3 * 1e3).round() / 1e3;
                     tr.push(Transition {
-                        q1,
-                        // the m/z of a point is stored as f32: 246.108 would otherwise print as 246.10800170898438
-                        q3: (q3 * 1e3).round() / 1e3,
-                        ce,
-                        polarity: r.polarita,
+                        q1: r.q1,
+                        q3,
+                        ce: r.ce,
+                        polarity: r.polarity,
                         time: Vec::new(),
                         intensity: Vec::new(),
                     });
+                    let key = (
+                        r.polarity,
+                        ce_bits,
+                        cell(r.q1, Q1_TOLERANCE),
+                        cell(q3, Q3_TOLERANCE),
+                    );
+                    cells.entry(key).or_default().push(tr.len() - 1);
                     tr.len() - 1
                 }
             };

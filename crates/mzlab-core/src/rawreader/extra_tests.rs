@@ -102,3 +102,46 @@ fn a_single_step_is_one_precursor_and_an_unknown_activation_has_no_term() {
     assert!(v[0].activation.is_empty());
     assert!(v[0].energy.is_none());
 }
+
+fn row(level: u8) -> crate::readers::ScanEntry {
+    crate::readers::ScanEntry {
+        id: String::new(),
+        rt: 0.0,
+        livello: level,
+        polarita: 1,
+        tic: 0.0,
+        base_peak: None,
+        filtro: String::new(),
+        precursore: None,
+        position: None,
+    }
+}
+
+#[test]
+fn the_parent_is_the_last_row_one_level_up() {
+    let levels = [1, 2, 2, 3, 2, 1, 3, 2, 0, 2];
+    let rows: Vec<_> = levels.iter().map(|&l| row(l)).collect();
+    // the slow rule: the last earlier row whose level is one below
+    let slow: Vec<Option<u32>> = (0..rows.len())
+        .map(|k| {
+            (rows[k].livello >= 2)
+                .then(|| {
+                    (0..k)
+                        .rev()
+                        .find(|&j| rows[j].livello + 1 == rows[k].livello)
+                })
+                .flatten()
+                .map(|j| j as u32)
+        })
+        .collect();
+    assert_eq!(super::parents(&rows), slow);
+    assert_eq!(slow[3], Some(2));
+    assert_eq!(slow[6], Some(4));
+    assert_eq!(slow[1], Some(0));
+}
+
+#[test]
+fn a_run_with_no_level_above_has_no_parents_in_one_pass() {
+    let rows: Vec<_> = (0..50_000).map(|_| row(2)).collect();
+    assert!(super::parents(&rows).iter().all(Option::is_none));
+}

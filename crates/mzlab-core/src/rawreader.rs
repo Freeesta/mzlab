@@ -50,6 +50,8 @@ pub struct RawReader {
     name: String,
     campioni: Vec<Sample>,
     indice: Vec<ScanEntry>,
+    /// For each row of `indice` the row of its parent scan (`extra::parents`), built once with the index.
+    parents: Vec<Option<u32>>,
     /// SHA-1 of the file: the one the caller gave (`Membro::sha1`) or read the first time the mzML header is asked for (`Some(None)`: it could not be read).
     sha1: Option<Option<String>>,
     /// The traces of the analog controllers (pressure, temperatures, UV channels), read the first time they are asked for.
@@ -105,12 +107,14 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         scansioni: index.len(),
         size: None,
     }];
+    let parents = extra::parents(&index);
     Ok(Box::new(RawReader {
         raw,
         src,
         name,
         campioni: samples,
         indice: index,
+        parents,
         sha1,
         analogiche: None,
         notes,
