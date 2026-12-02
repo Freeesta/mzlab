@@ -50,7 +50,7 @@ I18N.add("en", {
   "settings.cen.stop.tip": "Stops; the copies already made stay",
   "settings.tour.tip": "Step by step through the main controls",
   "settings.g.bug.tip": "Report a bug: prepares a report for you to send",
-  "settings.g.sug.tip": "Suggest an improvement: prepares a suggestion for you to send",
+  "settings.g.sug.tip": "Suggest an improvement: prepares a suggestion to send",
   "settings.g.diag.tip": "Engine memory and the choices made",
   "settings.title": "Settings",
   "settings.gear.title": "Settings: text, theme, chart colors",
