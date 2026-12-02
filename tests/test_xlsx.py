@@ -1,4 +1,4 @@
-"""The home-made .xlsx writer (mzlab/web/xlsx.js): build a workbook with node, read it back with zipfile + XML (and openpyxl if installed)."""
+"""The home-made .xlsx writer (mzlab/web/xlsx.js): build a workbook with node, read it back with zipfile + XML and openpyxl."""
 import json
 import re
 import shutil
@@ -43,7 +43,7 @@ def test_xlsx_zip_and_cells(tmp_path):
 
 
 def test_xlsx_openpyxl_reads_it(tmp_path):
-    openpyxl = pytest.importorskip("openpyxl")
+    import openpyxl  # in the `test` extra: a reader that is not ours must always run
     ws = openpyxl.load_workbook(build(tmp_path)).worksheets[0]
     assert ws["A1"].value == "RT (min)" and ws["A1"].font.b and ws["A2"].value == 1.5 and ws["B2"].value == 3400.25
     assert ws["C3"].value == "  spazi  " and ws["B4"].value == pytest.approx(1e-7)

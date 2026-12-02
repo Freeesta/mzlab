@@ -1,7 +1,6 @@
-"""The classes of candidate sites of +O, -CH2 and -2H (crates/mzlab-feat/src/chem/positions) against RDKit on 20 textbook molecules. Skipped without RDKit."""
+"""The committed RDKit golden of the site classes (tests/golden/interp_sites.json) is current. The Rust side is compared with that golden in every CI run
+(crates/mzlab-feat/tests/positions_reference.rs, no RDKit); this live leg needs RDKit and is an allow-listed skip (tests/test_importorskip_guard.py)."""
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -13,15 +12,7 @@ sys.path.insert(0, str(RAIZ / "tools"))
 import interp_reference as ref  # noqa: E402
 
 
-def test_classes_of_sites_match_rdkit(tmp_path):
-    entrada, output = tmp_path / "in.json", tmp_path / "out.json"
-    entrada.write_text(json.dumps(ref.SMILES))
-    env = {**os.environ, "MZLAB_SITES_IN": str(entrada), "MZLAB_SITES_OUT": str(output)}
-    subprocess.run(
-        ["cargo", "test", "--release", "-p", "mzlab-feat", "--features", "interp", "--test", "posizioni_riferimento"],
-        cwd=RAIZ, env=env, check=True, capture_output=True,
-    )
-    rust = {r["smiles"]: r for r in json.loads(output.read_text())}
-    for r in ref.table():
-        for t in ("+O", "-CH2", "-2H"):
-            assert list(r[t]) == rust[r["smiles"]][t], (r["smiles"], t)
+def test_golden_is_current_with_live_rdkit():
+    golden = json.loads(ref.GOLDEN.read_text())
+    live = json.loads(json.dumps(ref.table()))
+    assert golden == live, "regenerate with: python3 tools/interp_reference.py --write"
