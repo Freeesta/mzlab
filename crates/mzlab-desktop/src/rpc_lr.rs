@@ -353,9 +353,12 @@ impl State {
         } else {
             pk.path
         };
-        Self::drop_slot(&mut self.eng.lock().unwrap_or_else(|e| e.into_inner()), name);
+        // the swap holds the engine so that no reader caches a slot of the old path between the steps; only the copy above is outside it
+        let mut eng = self.eng.lock().unwrap_or_else(|e| e.into_inner());
+        Self::drop_slot(&mut eng, name);
         self.indexer()?.remove(name);
         let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put(name, path)?;
+        drop(eng);
         text(json!({ "size": e.size, "id": self.pick_path(&e.path) }).to_string())
     }
 

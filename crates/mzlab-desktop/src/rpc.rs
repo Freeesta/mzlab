@@ -378,7 +378,7 @@ impl State {
         if op == "lr_clear" {
             self.warm_forget(None);                                                         // the indexes built ahead go with the session
         }
-        if let Some(r) = self.off_engine(op, p) { return r; }                        // `lr_put`, `lr_valida`, native `msngrafo`: long file work, no engine held
+        if let Some(r) = self.off_engine(op, p) { return r; }
         match op {
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine

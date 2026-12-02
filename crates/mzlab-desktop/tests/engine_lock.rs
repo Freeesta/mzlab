@@ -1,6 +1,9 @@
 //! A long file operation does not hold the engine mutex: while `lr_valida` validates a large synthetic mzML, `lr_stat` of another call answers at once.
 //! A source test keeps `data_list`, `save_copy` and `conv_save` off the main thread (no sync `#[tauri::command]` reaches them).
 
+#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
+mod agilent_synth;
+
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use mzlab_desktop::State;
@@ -105,4 +108,99 @@ fn no_sync_command_does_file_io() {
         n += 1;
     }
     assert!(n > 0, "no sync command found: the test reads nothing");
+}
+
+/// A synthetic native sample (`.D` folder) registered under `name`, with its list slot open: the input of `msngrafo`.
+fn native_sample(st: &State, dir: &std::path::Path, name: &str) {
+    let d = dir.join("src/x.D/AcqData");
+    std::fs::create_dir_all(&d).unwrap();
+    let (idx, peak) = agilent_synth::encode(&agilent_synth::sample());
+    std::fs::write(d.join("MSScan.bin"), idx).unwrap();
+    std::fs::write(d.join("MSPeak.bin"), peak).unwrap();
+    let members: Vec<_> = ["MSScan.bin", "MSPeak.bin"]
+        .iter()
+        .map(|n| json!({"name": format!("x.D/AcqData/{n}"), "fid": st.pick(d.join(n)).unwrap().0}))
+        .collect();
+    let nat = json!({"key": "k", "c": 0, "id": 0, "centroid": false, "members": members});
+    st.rpc("lr_put", &json!({"name": name, "nat": nat}), &[]).unwrap();
+    st.rpc("lr_index", &json!({"name": name}), &[]).unwrap();
+    st.rpc("idxopen", &json!({"slot": 0, "name": name}), &[]).unwrap();
+}
+
+/// The temporary mzML files of the samples of this test process: the next call converts again.
+fn remove_temps() {
+    for f in std::fs::read_dir(std::env::temp_dir()).unwrap().flatten() {
+        let n = f.file_name().to_string_lossy().into_owned();
+        if n.starts_with(&format!("mzlab-{}-msn~x~", std::process::id())) {
+            std::fs::remove_file(f.path()).unwrap();
+        }
+    }
+}
+
+/// The answer without the hash of the index (a new conversion of the same sample writes a new mzML, so a new index).
+fn unhash(r: Result<String, String>) -> Result<String, String> {
+    r.map(|s| {
+        let key = "\"sha256_idx\":\"";
+        let Some(i) = s.find(key) else { return s };
+        let from = i + key.len();
+        let end = s[from..].find('"').map_or(from, |j| from + j);
+        format!("{}{}", &s[..from], &s[end..])
+    })
+}
+
+fn answer(r: mzlab_core::Result<mzlab_desktop::rpc::Answer>) -> Result<String, String> {
+    match r {
+        Ok(mzlab_desktop::rpc::Answer::Text(t)) => Ok(t),
+        Ok(_) => Err("bytes".into()),
+        Err(e) => Err(e.key.to_string()),
+    }
+}
+
+/// Two threads on one native sample write its mzML once and give the same answer; a Cancel makes one call fail with `err.load.cancelled`
+/// and leaves nothing that stops the next call; progress under `pid` is dropped when the call ends.
+#[test]
+fn msngrafo_of_a_native_sample_converts_once_cancels_and_recovers() {
+    let dir = tempfile::tempdir().unwrap();
+    let st = Arc::new(State::new());
+    st.set_data_folder(dir.path().join("app"));
+    st.set_index_folder(dir.path().join("idx")).unwrap();
+    native_sample(&st, dir.path(), "x");
+    let ask = |st: &State| answer(st.rpc("msngrafo", &json!({"slot": 0, "name": "x", "fid": 0, "query": "", "pid": 5}), &[]));
+
+    // the race is narrow: many rounds, each from a sample with no mzML yet
+    let mut first = Err(String::new());
+    for round in 0..40 {
+        remove_temps();
+        st.rpc("lr_clear", &json!({}), &[]).unwrap();
+        native_sample(&st, dir.path(), "x");
+        let (a, b) = (st.clone(), st.clone());
+        let (ta, tb) = (std::thread::spawn(move || ask(&a)), std::thread::spawn(move || ask(&b)));
+        let (ra, rb) = (ta.join().unwrap(), tb.join().unwrap());
+        assert!(ra.is_ok() && rb.is_ok(), "round {round}: {ra:?} / {rb:?}");
+        assert_eq!(unhash(ra.clone()), unhash(rb), "round {round}: two concurrent calls differ");
+        first = ra;
+    }
+
+    // a Cancel before the call (nothing is running) does not poison it
+    st.rpc("lr_cancel", &json!({"names": ["x"]}), &[]).unwrap();
+    assert_eq!(unhash(ask(&st)), unhash(first.clone()), "a stale Cancel stopped the next call");
+
+    // a Cancel during the conversion: the stop flag fails the write, with the key of a cancelled load
+    remove_temps();
+    st.rpc("lr_clear", &json!({}), &[]).unwrap();
+    native_sample(&st, dir.path(), "x");
+    let stopper = {
+        let s = st.clone();
+        std::thread::spawn(move || {
+            for _ in 0..200 {
+                s.rpc("lr_cancel", &json!({"names": ["x"]}), &[]).unwrap();
+                std::thread::sleep(Duration::from_micros(200));
+            }
+        })
+    };
+    let during = ask(&st);
+    stopper.join().unwrap();
+    assert!(during.is_ok() || during == Err("err.load.cancelled".into()), "{during:?}");
+    let after = ask(&st);
+    assert_eq!(unhash(after), unhash(first), "a cancelled call poisoned the next one");
 }

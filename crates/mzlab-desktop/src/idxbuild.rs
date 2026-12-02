@@ -152,7 +152,7 @@ impl IdxBuilder {
 
     /// «Cancel» of the loading of `name`: its builds (the index and the one as centroids) stop now and the ones asked later fail, until `resume`.
     pub fn cancel(&self, name: &str) {
-        for n in [name.to_string(), format!("{name}.cen")] {
+        for n in [name.to_string(), format!("{name}.cen"), format!("{name}.msn")] {
             self.stop_of(&n).store(true, Ordering::Relaxed);
         }
     }
@@ -162,6 +162,7 @@ impl IdxBuilder {
         let mut g = self.stops.lock().unwrap_or_else(|e| e.into_inner());
         g.remove(name);
         g.remove(&format!("{name}.cen"));
+        g.remove(&format!("{name}.msn"));
     }
 
     pub fn path(&self, name: &str) -> Result<PathBuf, Error> {

@@ -120,6 +120,9 @@ impl State {
         let key = format!("msn~{safe}~{h:x}");
         let tmp = std::env::temp_dir().join(format!("mzlab-{}-{key}.mzML", std::process::id()));
         let indexer = self.indexer()?;
+        // one conversion per key at a time: a second caller waits here, then finds the file ready
+        let turn = building(&key);
+        let _turn = turn.lock().unwrap_or_else(|e| e.into_inner());
         let ready =
             std::fs::metadata(&tmp).is_ok_and(|m| m.len() > 0) && indexer.size(&key).is_some();
         if !ready {
@@ -128,7 +131,9 @@ impl State {
             if let Some(pid) = pid {
                 self.lock_inner().progress.insert(pid, progress.clone());
             }
-            let stop = indexer.stop_flag(name);
+            // a «Cancel» of an earlier call must not stop this one: the flag of the conversion starts clear
+            let stop = indexer.stop_flag(&format!("{name}.msn"));
+            stop.store(false, Ordering::Relaxed);
             let mut out = CountWrite {
                 inner: std::io::BufWriter::new(
                     std::fs::File::create(&tmp).map_err(|e| io_error(&e))?,
@@ -147,6 +152,9 @@ impl State {
                 readers_mzml::write_with(&mut *l, nat.c, &mut out, &mut tell, Default::default());
             if let Some(pid) = pid {
                 self.lock_inner().progress.remove(&pid);
+            }
+            if stop_set(&indexer, name) {
+                return Err(crate::idxbuild::cancelled());
             }
             r?;
             std::io::Write::flush(&mut out).map_err(|e| io_error(&e))?;
@@ -253,6 +261,18 @@ impl State {
             .and_then(|e| e.nat)
             .ok_or_else(|| Error::new("err.session.fileNotFound").with("name", name))
     }
+}
+
+/// The lock of the conversion of `key`: callers of one native sample take turns (a map that only grows, one small entry per sample read).
+fn building(key: &str) -> Arc<std::sync::Mutex<()>> {
+    static MAP: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, Arc<std::sync::Mutex<()>>>>> = std::sync::OnceLock::new();
+    let mut g = MAP.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+    g.entry(key.to_string()).or_default().clone()
+}
+
+/// «Cancel» was pressed for the sample `name` while its conversion ran.
+fn stop_set(indexer: &crate::idxbuild::IdxBuilder, name: &str) -> bool {
+    indexer.stop_flag(&format!("{name}.msn")).load(Ordering::Relaxed)
 }
 
 /// `regole=1` with a `smiles`: the expectations of the structure rules go into the query as `attese` (the `.wasm` `msnregole`); a SMILES that does not parse is left to the graph.

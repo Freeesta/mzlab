@@ -95,7 +95,7 @@ async fn save_mzml(
         return Ok(None);
     };
     let (st, dest) = (state.inner().clone(), path.clone());
-    blocking::blocking(move || st.save_copy(id, &dest)).await?.map_err(|e| e.to_string())?;   // a GB copy: not on the async runtime
+    blocking::blocking(move || st.save_copy(id, &dest)).await?.map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
@@ -160,7 +160,7 @@ fn data_get_dir(app: AppHandle) -> Option<String> {
 
 /// The compatible files of the remembered folder (`folder.rs`).
 #[tauri::command]
-async fn data_list(app: AppHandle) -> Vec<serde_json::Value> {   // a walk of up to 3000 items: off the main thread
+async fn data_list(app: AppHandle) -> Vec<serde_json::Value> {
     blocking::blocking(move || data_root(&app).map(|r| folder::list(&r)).unwrap_or_default()).await.unwrap_or_default()
 }
 
