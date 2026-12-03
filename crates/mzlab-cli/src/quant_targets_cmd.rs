@@ -170,7 +170,7 @@ fn files(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
             return Err(input_error(p, "no such file or folder"));
         }
         if p.is_dir() && !crate::flow_set::is_set_folder(p) {
-            crate::convert::scan(p, Path::new(""), &known, &mut out)
+            crate::convert_scan::scan(p, Path::new(""), &known, (&mut out, &mut Vec::new()))
                 .map_err(|e| input_error(p, e))?;
         } else {
             out.push(p.clone());

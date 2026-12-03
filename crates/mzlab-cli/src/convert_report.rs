@@ -3,7 +3,7 @@
 
 use std::fs::File;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::Outcome;
 use mzlab_core::json::Out;
@@ -32,6 +32,11 @@ pub(crate) enum Item {
     Failed {
         input: String,
         cause: String,
+    },
+    /// An mzML met inside an input folder: left aside, with the reason.
+    Left {
+        input: String,
+        reason: String,
     },
 }
 
@@ -262,6 +267,10 @@ pub(crate) fn report(items: &[Item], out: &Path) -> String {
                 }
                 o.raw("}");
             }
+            Item::Left { input, reason } => {
+                o.raw("{\"input\":").str(input);
+                o.raw(",\"skipped\":true,\"reason\":").str(reason).raw("}");
+            }
             Item::Failed { input, cause } => {
                 o.raw("{\"input\":").str(input);
                 let key = cause.split(' ').next().unwrap_or_default();
@@ -288,7 +297,7 @@ pub(crate) struct Planned {
 }
 
 /// The `convert/1` document of `--dry-run`: what would be converted, nothing written.
-pub(crate) fn dry_run(plan: &[Planned], out: &Path) -> String {
+pub(crate) fn dry_run(plan: &[Planned], left: &[PathBuf], out: &Path) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"convert/1\",\"dry_run\":true,\"out\":")
         .str(&out.display().to_string())
@@ -317,6 +326,17 @@ pub(crate) fn dry_run(plan: &[Planned], out: &Path) -> String {
             o.raw(",\"rename\":").str(r);
         }
         o.raw("}");
+    }
+    for (i, p) in left.iter().enumerate() {
+        o.raw(if plan.is_empty() && i == 0 {
+            "\n"
+        } else {
+            ",\n"
+        });
+        o.raw("{\"input\":").str(&p.display().to_string());
+        o.raw(",\"skipped\":true,\"reason\":")
+            .str(crate::convert_scan::MZML_REASON)
+            .raw("}");
     }
     o.raw("\n]}\n");
     o.0
@@ -350,12 +370,16 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         .iter()
         .filter(|i| matches!(i, Item::Failed { .. }))
         .count();
-    let converted = items.len() - skipped - failed;
+    let left = items
+        .iter()
+        .filter(|i| matches!(i, Item::Left { .. }))
+        .count();
+    let converted = items.len() - skipped - failed - left;
     let stdout: String = items
         .iter()
         .filter_map(|i| match i {
             Item::Done { output, .. } => Some(format!("{output}\n")),
-            Item::Failed { .. } => None,
+            Item::Failed { .. } | Item::Left { .. } => None,
         })
         .collect();
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
@@ -366,7 +390,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
                 .iter()
                 .map(|(k, d)| format!("note: {input}: {}\n", crate::error_text::method_note(k, d)))
                 .collect(),
-            Item::Failed { .. } => Vec::new(),
+            Item::Failed { .. } | Item::Left { .. } => Vec::new(),
         })
         .collect();
     let partial = partial_lines(items);
@@ -384,7 +408,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
             .iter()
             .filter_map(|i| match i {
                 Item::Failed { input, cause } => Some(format!("error: {input}: {cause}\n")),
-                Item::Done { .. } => None,
+                Item::Done { .. } | Item::Left { .. } => None,
             })
             .collect();
         let line = format!(
