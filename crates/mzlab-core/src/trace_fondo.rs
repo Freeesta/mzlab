@@ -19,7 +19,11 @@ pub enum Fondo {
     /// SNIP baseline of half-width `w` min, outside the initial zone `zd` min (`None` = `ZONE_MIN`).
     Auto { w: f64, zd: Option<f64> },
     /// Level of the stretch `a` (min); `Line` joins the levels of the stretches `a` and `b`.
-    Tract { stat: Stat, a: (f64, f64), b: Option<(f64, f64)> },
+    Tract {
+        stat: Stat,
+        a: (f64, f64),
+        b: Option<(f64, f64)>,
+    },
 }
 
 /// The corrected trace and what the page shows in its chip.
@@ -62,7 +66,10 @@ pub fn snip_baseline(y: &[f64], w: usize) -> Vec<f64> {
     if n < 2 * w + 3 {
         return vec![0.0; n];
     }
-    let mut v: Vec<f64> = y.iter().map(|a| (((a.max(0.0) + 1.0).sqrt() + 1.0).ln() + 1.0).ln()).collect();
+    let mut v: Vec<f64> = y
+        .iter()
+        .map(|a| (((a.max(0.0) + 1.0).sqrt() + 1.0).ln() + 1.0).ln())
+        .collect();
     for m in 1..=w {
         let mut t = v.clone();
         for i in m..n - m {
@@ -163,7 +170,12 @@ pub fn front(x: &[f64], y: &[f64]) -> Option<f64> {
 
 /// Mean or median of the points with `t` in `r` (0 when none).
 fn stat(x: &[f64], y: &[f64], r: (f64, f64), median: bool) -> f64 {
-    let v: Vec<f64> = x.iter().zip(y).filter(|(t, _)| **t >= r.0 && **t <= r.1).map(|(_, v)| *v).collect();
+    let v: Vec<f64> = x
+        .iter()
+        .zip(y)
+        .filter(|(t, _)| **t >= r.0 && **t <= r.1)
+        .map(|(_, v)| *v)
+        .collect();
     if v.is_empty() {
         0.0
     } else if median {
@@ -190,13 +202,20 @@ pub fn apply(x: &[f64], y: &[f64], fo: &Fondo) -> Option<Corrected> {
                 zone_end: Some(zone_end(x, zd)),
             })
         }
-        Fondo::Tract { stat: Stat::Line, a, b: Some(b) } => {
+        Fondo::Tract {
+            stat: Stat::Line,
+            a,
+            b: Some(b),
+        } => {
             let (xa, xb) = ((a.0 + a.1) / 2.0, (b.0 + b.1) / 2.0);
             let (ya, yb) = (stat(x, y, a, false), stat(x, y, b, false));
             let d = xb - xa;
             let m = (yb - ya) / if d != 0.0 { d } else { 1.0 };
             Some(Corrected {
-                y: x.iter().zip(y).map(|(t, v)| v - (ya + m * (t - xa))).collect(),
+                y: x.iter()
+                    .zip(y)
+                    .map(|(t, v)| v - (ya + m * (t - xa)))
+                    .collect(),
                 levels: Some((ya, Some(yb))),
                 baseline: None,
                 zone_end: None,
@@ -204,7 +223,12 @@ pub fn apply(x: &[f64], y: &[f64], fo: &Fondo) -> Option<Corrected> {
         }
         Fondo::Tract { stat: s, a, .. } => {
             let l = stat(x, y, a, s == Stat::Median);
-            Some(Corrected { y: y.iter().map(|v| v - l).collect(), levels: Some((l, None)), baseline: None, zone_end: None })
+            Some(Corrected {
+                y: y.iter().map(|v| v - l).collect(),
+                levels: Some((l, None)),
+                baseline: None,
+                zone_end: None,
+            })
         }
     }
 }

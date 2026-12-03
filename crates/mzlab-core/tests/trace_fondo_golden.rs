@@ -4,7 +4,11 @@ use mzlab_core::trace_fondo::{apply, front, snip_baseline, Fondo, Stat};
 use serde_json::Value;
 
 fn nums(v: &Value) -> Vec<f64> {
-    v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_f64().unwrap())
+        .collect()
 }
 
 fn close(a: f64, b: f64) -> bool {
@@ -33,7 +37,10 @@ fn pair(v: &Value) -> (f64, f64) {
 
 fn spec(fo: &Value) -> Option<Fondo> {
     match fo["mode"].as_str().unwrap() {
-        "auto" => Some(Fondo::Auto { w: fo["w"].as_f64().unwrap(), zd: fo["zd"].as_f64() }),
+        "auto" => Some(Fondo::Auto {
+            w: fo["w"].as_f64().unwrap(),
+            zd: fo["zd"].as_f64(),
+        }),
         "tract" => {
             let ib = &fo["ib"];
             let stat = match ib["mode"].as_str().unwrap() {
@@ -41,7 +48,11 @@ fn spec(fo: &Value) -> Option<Fondo> {
                 "median" => Stat::Median,
                 _ => Stat::Line,
             };
-            Some(Fondo::Tract { stat, a: pair(&ib["a"]), b: ib["b"].as_array().map(|_| pair(&ib["b"])) })
+            Some(Fondo::Tract {
+                stat,
+                a: pair(&ib["a"]),
+                b: ib["b"].as_array().map(|_| pair(&ib["b"])),
+            })
         }
         _ => None,
     }
@@ -70,11 +81,18 @@ fn corrections_equal_the_page_values() {
                 }
                 if !r["bl"].is_null() {
                     let (lo, hi) = got.baseline.unwrap();
-                    assert!(close(lo, r["bl"]["min"].as_f64().unwrap()) && close(hi, r["bl"]["max"].as_f64().unwrap()), "case {i} baseline");
+                    assert!(
+                        close(lo, r["bl"]["min"].as_f64().unwrap())
+                            && close(hi, r["bl"]["max"].as_f64().unwrap()),
+                        "case {i} baseline"
+                    );
                 }
                 some += 1;
             }
-            (r, None) => panic!("case {i}: engine gave nothing, page gave {}", r["y"].as_array().map_or(0, |a| a.len())),
+            (r, None) => panic!(
+                "case {i}: engine gave nothing, page gave {}",
+                r["y"].as_array().map_or(0, |a| a.len())
+            ),
         }
     }
     assert!(some >= 10 && none >= 2, "{some} corrected, {none} none");
@@ -95,6 +113,10 @@ fn snip_equals_the_page_values() {
     for s in g["snip"].as_array().unwrap() {
         let want = nums(&s["y"]);
         let got = snip_baseline(&t[0].1, s["w"].as_u64().unwrap() as usize);
-        assert!(want.iter().zip(&got).all(|(a, b)| close(*b, *a)), "w {}", s["w"]);
+        assert!(
+            want.iter().zip(&got).all(|(a, b)| close(*b, *a)),
+            "w {}",
+            s["w"]
+        );
     }
 }
