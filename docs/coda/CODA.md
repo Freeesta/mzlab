@@ -113,6 +113,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | BARRA-EMPTY-GROUP-GUARD | `docs/coda/prompt/BARRA-EMPTY-GROUP-GUARD.md` | - | A bar group caret with no entry opens an empty `#stmenu` and throws in `openMenu` (found by `e2e_menu_viewport`); guard tried in closed PR #3918, needs the `e2e_impaginazione` baseline first |
 | CENTROID-WRAP-WASM-TWIN | `docs/coda/prompt/CENTROID-WRAP-WASM-TWIN.md` | - | the site leg of the centroided DAD map test (the app leg is pinned in `dad.rs`) |
 | FLOW-CANCEL-KEEPS | `docs/coda/prompt/FLOW-CANCEL-KEEPS.md` | - | S3: a cancelled `flow run` keeps nothing (index saved at the end); 8 files redo 12.6 s |
+| FLOW-RUN-LOCK-RACE-TESTS | `docs/coda/prompt/FLOW-RUN-LOCK-RACE-TESTS.md` | - | Follow-up of #3955: process tests for the two-`--set` race and a run killed by a signal |
 | PEAK-TABLE-ONE-CALL | `docs/coda/prompt/PEAK-TABLE-ONE-CALL.md` | - | S3: `peak table --auto` gives windows only, so one call is two; its JSON has no `schema` |
 | STATS-NOTHING-COMPARED | `docs/coda/prompt/STATS-NOTHING-COMPARED.md` | - | S3: `table.stats@1` ends `ok` with one unnamed group, no comparison and no warning in `flowrun/1` |
 | CONVERT-DRYRUN-TRUTH | `docs/coda/prompt/CONVERT-DRYRUN-TRUTH.md` | CONVERT-FOLDER-MZML | S3: `file convert --dry-run` says 6 mzML for a folder where 2 fail; dry and real items differ |
