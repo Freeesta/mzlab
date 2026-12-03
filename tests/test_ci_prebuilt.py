@@ -144,4 +144,5 @@ def test_prebuilt_restores_the_cache_the_shards_save():
                     out.append(sorted(body))
         return out
     pre, shard = blocks("prebuilt", "pytest-shard"), blocks("pytest-shard", "pytest")
-    assert len(pre) == 1 and len(shard) == 2 and shard[0] == shard[1] == pre[0]
+    # `prebuilt` restores one cache and (main only) saves its own: both with the shard's path list
+    assert len(pre) == 2 and len(shard) == 2 and shard[0] == shard[1] == pre[0] == pre[1]

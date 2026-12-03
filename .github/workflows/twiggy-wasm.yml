@@ -27,8 +27,7 @@ jobs:
         run: rustup show
       - name: wasm-bindgen CLI (the version of Cargo.lock) and twiggy
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
+          python3 tools/ci_tool.py wasm-bindgen
           cargo install twiggy --version 0.8.0 --locked --force
       - name: Build the head
         run: tools/twiggy_wasm.sh "$RUNNER_TEMP/head"
