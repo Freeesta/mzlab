@@ -103,5 +103,7 @@ pub fn flush(out: &mut String, emit: &mut dyn FnMut(&str)) {
 pub fn collect(f: impl FnOnce(&mut dyn FnMut(&str))) -> String {
     let mut s = String::new();
     f(&mut |p| s.push_str(p));
+    // growth by doubling leaves up to half of the buffer unused; the whole text is kept as it is
+    s.shrink_to_fit();
     s
 }
