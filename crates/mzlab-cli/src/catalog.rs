@@ -79,7 +79,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--windows", "JSON file of windows"),
     ("--auto", "engine peaks, as JSON"),
     ("--traces", "JSON file of traces"),
-    ("--background", "SPEC: auto, mean:A-B, median:A-B, line:A-B,C-D"),
+    ("--background", "background SPEC"),
     ("--columns", "sn, fig, quality, state"),
     ("--max-shift", "max window shift, min"),
     ("--polarity", "+ or -"),
