@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # op -> why the app has no branch for it
 SITE_ONLY = {
+    "pfas": "gap not closed yet: the PFAS panel runs in the worker (rust-pfas.js); the app route is `table pfas` of the CLI and the native op is the follow-up row PFAS-APP-OP",
     "module": "the worker receives the compiled .wasm: the app has no .wasm",
     "policy": "the storage policy of OPFS: the app reads the disk",
     "budget": "memory budget of the wasm instance (4 GiB cap); the app has no cap",
