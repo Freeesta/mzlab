@@ -325,7 +325,11 @@ fn one_failed_sample_does_not_withhold_the_good_one() {
     c.enqueue("bad", 2, &root, st);
     let mut g = c.inner.lock().unwrap();
     let id = g.take_for_test();
-    g.finish_partial_for_test(id, vec![good.clone()], vec!["err.reader.unreadable".into()]);
+    g.finish_partial_for_test(
+        id,
+        vec![good.clone()],
+        vec![("two@2".into(), "err.reader.unreadable".into())],
+    );
     drop(g);
     assert_eq!(c.ready("good"), Some(good));
     assert!(c.ready("bad").is_none());
@@ -356,4 +360,27 @@ fn an_mzml_added_to_the_queue_is_left_aside() {
         .cloned()
         .unwrap_or_default();
     assert!(jobs.is_empty(), "{jobs:?}");
+}
+
+#[test]
+fn a_cause_is_found_by_the_label_of_its_sample_not_by_order() {
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path().join("three.wiff");
+    std::fs::write(&root, b"x").unwrap();
+    let c = Queue::with_workers(1);
+    let st = crate::conv_stamp::stamp(&root);
+    for (n, i) in [("a", 1), ("b", 2), ("c", 3)] {
+        c.enqueue(n, i, &root, st);
+    }
+    let mut g = c.inner.lock().unwrap();
+    let id = g.take_for_test();
+    // reported in the opposite order to the ids
+    let causes = vec![
+        ("x.wiff@3".to_string(), "cause three".to_string()),
+        ("x.wiff@2".to_string(), "cause two".to_string()),
+    ];
+    g.finish_partial_for_test(id, vec![d.path().join("x-1.mzML")], causes);
+    let job = &g.jobs[0];
+    assert_eq!(crate::conv_run::cause_of(job, 2), "cause two");
+    assert_eq!(crate::conv_run::cause_of(job, 3), "cause three");
 }

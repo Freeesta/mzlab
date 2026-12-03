@@ -3,6 +3,7 @@
 //! programs of the destination do their own search.
 
 use crate::export::{fix, Ctx};
+use crate::export_write::{collect, CHUNK};
 
 /// The MS2 spectrum chosen for a row.
 #[derive(Debug, Clone, PartialEq)]
@@ -23,52 +24,130 @@ fn mode(polarity: i8) -> (&'static str, &'static str) {
     }
 }
 
-fn peaks(out: &mut Vec<String>, s: &Ms2) {
+fn peaks(out: &mut Lines, s: &Ms2) {
     for (m, y) in s.mz.iter().zip(&s.it) {
         out.push(format!("{} {}", fix(*m, 5), fix(*y, 1)));
     }
 }
 
+/// Joins lines with `\n` (and a last one) and hands them to `emit` in pieces.
+struct Lines<'a> {
+    buf: String,
+    emit: &'a mut dyn FnMut(&str),
+}
+
+impl Lines<'_> {
+    fn push(&mut self, l: impl AsRef<str>) {
+        self.buf.push_str(l.as_ref());
+        self.buf.push('\n');
+    }
+    fn many<S: AsRef<str>>(&mut self, ls: impl IntoIterator<Item = S>) {
+        ls.into_iter().for_each(|l| self.push(l));
+    }
+    fn flush(&mut self) {
+        if self.buf.len() >= CHUNK {
+            (self.emit)(&self.buf);
+            self.buf.clear();
+        }
+    }
+    fn end(mut self) {
+        (self.emit)(&self.buf);
+        self.buf.clear();
+    }
+}
+
 /// MGF with one block per row that has a spectrum; the comment lines (`#`) say what table it comes from.
 pub fn mgf(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
-    mgf_with(c, spectra, None)
+    collect(|e| mgf_to(c, spectra, e))
+}
+
+/// `mgf` in pieces through `emit`.
+pub fn mgf_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
+    mgf_with(c, spectra, None, emit);
 }
 
 /// The MGF of a unit-resolution table: the same blocks, with a comment that tells the destination the masses are nominal (chosen explicitly, never by default).
 pub fn mgf_unit(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
-    mgf_with(c, spectra, Some("# unit resolution, tolerance 0.5 Da"))
+    collect(|e| mgf_unit_to(c, spectra, e))
 }
 
-fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>) -> String {
+/// `mgf_unit` in pieces through `emit`.
+pub fn mgf_unit_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
+    mgf_with(
+        c,
+        spectra,
+        Some("# unit resolution, tolerance 0.5 Da"),
+        emit,
+    );
+}
+
+fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn FnMut(&str)) {
     let (charge, ionmode) = mode(c.polarity);
-    let mut out = c.header();
-    out.extend(note.map(str::to_string));
+    let mut out = Lines {
+        buf: String::new(),
+        emit,
+    };
+    out.many(c.header());
+    out.many(note);
     for (&r, s) in c.rows().iter().zip(spectra) {
-        let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else { continue };
+        let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else {
+            continue;
+        };
         let id = c.table.id(r);
         let prec = if s.prec > 0.0 { s.prec } else { c.table.mz[r] };
-        out.extend(["BEGIN IONS".to_string(), format!("FEATURE_ID={id}"), format!("PEPMASS={prec:.4}"), format!("SCANS={id}")]);
-        out.extend([format!("RTINSECONDS={:.2}", c.table.rt[r] * 60.0), format!("CHARGE={charge}"), "MSLEVEL=2".to_string(), format!("IONMODE={ionmode}")]);
+        out.many([
+            "BEGIN IONS".to_string(),
+            format!("FEATURE_ID={id}"),
+            format!("PEPMASS={prec:.4}"),
+            format!("SCANS={id}"),
+        ]);
+        out.many([
+            format!("RTINSECONDS={:.2}", c.table.rt[r] * 60.0),
+            format!("CHARGE={charge}"),
+            "MSLEVEL=2".to_string(),
+            format!("IONMODE={ionmode}"),
+        ]);
         if s.files > 0 {
             out.push(format!("MERGED_ACROSS_N_SAMPLES={}", s.files));
         }
         peaks(&mut out, s);
-        out.push("END IONS".into());
+        out.push("END IONS");
+        out.flush();
     }
-    out.join("\n") + "\n"
+    out.end();
 }
 
 /// SIRIUS 6 `.ms`: one compound per row with a spectrum, named after the row (`feature_<id>`), no formula (SIRIUS finds it).
 pub fn sirius(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
+    collect(|e| sirius_to(c, spectra, e))
+}
+
+/// `sirius` in pieces through `emit`.
+pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
     let ion = if c.polarity < 0 { "[M-H]-" } else { "[M+H]+" };
-    let mut out = vec!["# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.".to_string()];
-    out.extend(c.header());
+    let mut out = Lines {
+        buf: String::new(),
+        emit,
+    };
+    out.push("# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.");
+    out.many(c.header());
     for (&r, s) in c.rows().iter().zip(spectra) {
-        let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else { continue };
+        let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else {
+            continue;
+        };
         let mass = if s.prec > 0.0 { s.prec } else { c.table.mz[r] };
-        out.extend([String::new(), format!(">compound feature_{}", c.table.id(r)), format!(">parentmass {}", fix(mass, 5)), format!(">ionization {ion}")]);
-        out.extend([format!(">rt {}s", fix(c.table.rt[r] * 60.0, 1)), ">ms2".to_string()]);
+        out.many([
+            String::new(),
+            format!(">compound feature_{}", c.table.id(r)),
+            format!(">parentmass {}", fix(mass, 5)),
+            format!(">ionization {ion}"),
+        ]);
+        out.many([
+            format!(">rt {}s", fix(c.table.rt[r] * 60.0, 1)),
+            ">ms2".to_string(),
+        ]);
         peaks(&mut out, s);
+        out.flush();
     }
-    out.join("\n") + "\n"
+    out.end();
 }

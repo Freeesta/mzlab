@@ -31,13 +31,12 @@ pub(crate) enum Item {
     },
     Failed {
         input: String,
+        /// The plan label of the sample (`NAME@ID`, or just `NAME`), so a dataset of several samples says which one failed.
+        label: String,
         cause: String,
     },
     /// An mzML met inside an input folder: left aside, with the reason.
-    Left {
-        input: String,
-        reason: String,
-    },
+    Left { input: String, reason: String },
 }
 
 /// The centroids flagged (merged, saturated) of our own peak picking on the input `label`, from the note of its file in the record of the run (a file
@@ -213,7 +212,7 @@ pub(crate) fn partial_of(conv: &str) -> Option<(usize, usize, String)> {
 }
 
 /// The `convert/1` document (`--report FILE`, and the stdout of `--json`): `{"schema","dry_run":false,"out","items":[...]}` with, per input,
-/// `{input, output, sha256, spectra, seconds, skipped, rename (when an automatic rename was made, with either naming), conversion, warnings}` (`centroids` {merged, saturated} with `--peaks mzlab`, `spectrum_type`) or `{input, error, cause}`.
+/// `{input, output, sha256, spectra, seconds, skipped, rename (when an automatic rename was made, with either naming), conversion, warnings}` (`centroids` {merged, saturated} with `--peaks mzlab`, `spectrum_type`) or `{input, error, cause, label}`.
 pub(crate) fn report(items: &[Item], out: &Path) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"convert/1\",\"dry_run\":false,\"out\":")
@@ -271,11 +270,16 @@ pub(crate) fn report(items: &[Item], out: &Path) -> String {
                 o.raw("{\"input\":").str(input);
                 o.raw(",\"skipped\":true,\"reason\":").str(reason).raw("}");
             }
-            Item::Failed { input, cause } => {
+            Item::Failed {
+                input,
+                label,
+                cause,
+            } => {
                 o.raw("{\"input\":").str(input);
                 let key = cause.split(' ').next().unwrap_or_default();
                 o.raw(",\"error\":").str(key);
-                o.raw(",\"cause\":").str(cause).raw("}");
+                o.raw(",\"cause\":").str(cause);
+                o.raw(",\"label\":").str(label).raw("}");
             }
         }
     }
@@ -407,7 +411,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         let causes: String = items
             .iter()
             .filter_map(|i| match i {
-                Item::Failed { input, cause } => Some(format!("error: {input}: {cause}\n")),
+                Item::Failed { input, cause, .. } => Some(format!("error: {input}: {cause}\n")),
                 Item::Done { .. } | Item::Left { .. } => None,
             })
             .collect();
