@@ -27,11 +27,11 @@ try:
         step("Correction: in the header, one entry and a chooser with the 3 files", corr_out)
         def corr_icons():
             b = pg.evaluate("[...document.querySelectorAll('.pnl.chrom .corrb')].map(b=>({svg:b.querySelector('svg').innerHTML,aria:b.getAttribute('aria-label'),on:b.classList.contains('on')}))")
-            assert len(b) == 1 and b[0]["aria"] == "Subtraction" and "<circle" not in b[0]["svg"], b      # one button; its idle icon is not the «none» ⊘
+            assert len(b) == 1 and b[0]["aria"] == "Background correction" and "<circle" not in b[0]["svg"], b      # one button; its idle icon is not the «none» ⊘
             aria = lambda: pg.get_attribute(".pnl.chrom [data-o=corr]", "aria-label")
             pg.click(".pnl.chrom [data-o=corr]"); pg.locator(".pnl.chrom .corri", has_text="Subtract file").first.click()
             wait_for_js(pg, "document.querySelector('.pnl.chrom [data-o=corr]').classList.contains('on')")      # active state is marked
-            assert aria().startswith("Subtraction: −") and "background" not in aria().lower(), aria()      # says that the file is the one on
+            assert aria().startswith("Background correction: −") and "automatic" not in aria().lower(), aria()      # says that the file is the one on
             pg.click(".pnl.chrom [data-o=corr]"); pg.click('.pnl.chrom .corrg[data-g="1"] .corri[data-c="snip"]')
             wait_for_js(pg, "document.querySelector('.pnl.chrom [data-o=corr]').getAttribute('aria-label').includes('Automatic background')")
             assert aria().count("−") == 1 and pg.evaluate(f"{CH}.bk") not in ("", None), aria()      # both kinds on, each named
@@ -40,7 +40,7 @@ try:
             assert pg.evaluate(f"{CH}.fondo.mode") == "auto" and "−" not in aria(), "the background stays: two states in one menu"
             pg.click(".pnl.chrom [data-o=corr]"); pg.locator('.pnl.chrom .corrg[data-g="1"] .corri', has_text="None").click()
             wait_for_js(pg, "!document.querySelector('.pnl.chrom [data-o=corr]').classList.contains('on')")
-        step("Subtraction: one button, the file and the background each named in its label", corr_icons)
+        step("Background correction: one button, the file and the background each named in its label", corr_icons)
         def corr_info():
             B, M = ".pnl.chrom [data-o=cinfo]", ".pnl.chrom .corrbar"
             assert pg.is_visible(B) and not pg.is_visible(M) and pg.evaluate(f"document.querySelector('{M}').offsetHeight") == 0, "one icon, no bar taking height"

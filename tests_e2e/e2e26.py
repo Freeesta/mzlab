@@ -52,7 +52,7 @@ try:
             btn = pg.locator(".pnl .fsb").first; still(btn); pg.mouse.move(5, 5); hold(pg, 100); btn.hover(); hold(pg, 1000)      # a pointer that is already on the button (left there by the step before) makes no mouseover, so no tooltip
             assert pg.evaluate("document.querySelector('#qtip').hidden"), "too early"
             wait_for_js(pg, "!document.querySelector('#qtip').hidden", 10000)      # the delay is a timer of the page: on a loaded machine it fires late, so wait for the state (the «too early» check above still holds the lower bound)
-            assert "Full screen" in pg.inner_text("#qtip")
+            assert "Enlarge panel" in pg.inner_text("#qtip")
             pg.mouse.move(5, 5); wait_for_js(pg, "document.querySelector('#qtip').hidden"); assert pg.evaluate("document.querySelector('#qtip').hidden")
         step("tooltip after ~1.7 s, not before, gone when the pointer leaves", tip)
         def tipbox():
@@ -77,7 +77,7 @@ try:
             assert pg.evaluate("document.querySelector('#qtip').hidden"), "a short touch must not show the tooltip"
             pg.evaluate(fire, ["pointerdown"])
             wait_for_js(pg, "!document.querySelector('#qtip').hidden", 5000)
-            assert "Full screen" in pg.inner_text("#qtip")
+            assert "Enlarge panel" in pg.inner_text("#qtip")
             pg.evaluate(fire, ["pointerup"])
             wait_for_js(pg, "document.querySelector('#qtip').hidden", 8000)
         step("long press on a button shows its tooltip on touch", longpress)

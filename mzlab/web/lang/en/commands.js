@@ -13,7 +13,7 @@ I18N.add("en", {
   "cmd.lists.lab": "Contaminants",
   "cmd.lists.name": "Known contaminants",
   "cmd.lists.tip": "Look up an m/z, name or formula in the built-in lists",
-  "cmd.ptable.lab": "Table",
+  "cmd.ptable.lab": "Periodic table",
   "cmd.ptable.name": "Periodic table",
   "cmd.ptable.tip": "Periodic table with exact masses and isotopic abundances",
   "cmd.scan.lab": "Scan",
