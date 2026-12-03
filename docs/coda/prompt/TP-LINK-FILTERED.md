@@ -1,6 +1,6 @@
 Read docs/coda/BRIEF.md.
 
-# TP-LINK-FILTERED-REGISTRY: tp.link reads a registry made with the formula filter and an observed M+2/M
+# TP-LINK-FILTERED: tp.link reads a registry made with the formula filter and an observed M+2/M
 
 **Goal.** `tp.link` and `tp.filter` accept the `hypotheses/3` of a `tp.generate` run with `formula_filter`, including one whose `m2_ref` came from a `raw-isotopes/1` record (`m2_file`, `m2_sigma` in the `filter` block).
 
