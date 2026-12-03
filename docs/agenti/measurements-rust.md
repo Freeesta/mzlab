@@ -131,3 +131,6 @@ Synthetic folder (`tools/librerie_cartella_sintetica.py`: NIST MSP of 110 000 sp
 | optimised `.wasm` | 494 207 B | 495 492 B | +0.26 % |
 
 Phases of the large file without the change: `push` (reading and cleaning) 0.94 s, `finish` (sorting, index, writing) 1.17 s, SHA-256 in JS 0.19 s; scan and folder list ≤ 50 ms. `opt-level 3` on `mzlab-lib`: `push` −35 %, but `.wasm` +23.7 %, discarded.
+
+## `spectra.ms2` with a feature table (`FeatureIndex`, release build, 4 vCPU, synthetic scans and table, one file)
+Scans x rows, without the table / with it, before -> after: 20,000 x 12,000: 0.89 / 7.59 s -> 0.92 / 0.90 s; 50,000 x 20,000: 2.24 / 29.55 s -> 2.36 / 2.22 s; 100,000 x 50,000: 4.52 / 139.4 s (31x) -> 4.54 / 4.50 s (0.99x). Numbers parsed once, rows ordered by m/z, binary search of the precursor window; MGF bytes identical (FNV hash) at all three sizes. Same scan x row pattern, not measured: `flow_screen_suspects/evidence.rs` (`fragments_of`) and `dia.rs`.

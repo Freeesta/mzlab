@@ -3,6 +3,7 @@
 //! run this one function. The MGF feeds `spectra.match` and `formula.ms2`.
 
 use crate::dia::{pseudo_ms2, DiaParams, DiaScan, Prec};
+use crate::flow_ms2_index::FeatureIndex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::mzml::{self, Spectrum};
@@ -230,22 +231,18 @@ fn record(
 }
 
 /// The id of the feature of the table that a scan belongs to: present in this file (area above zero), RT and precursor within the tolerances, the closest
-/// in m/z (the first row on a tie).
-fn feature_of(t: &Table, file: &str, s: &Spectrum, tol: (f64, f64)) -> Option<String> {
+/// in m/z (the first row on a tie), found through the m/z order of `FeatureIndex`.
+fn feature_of(
+    t: &Table,
+    idx: &FeatureIndex,
+    file: &str,
+    s: &Spectrum,
+    tol: (f64, f64),
+) -> Option<String> {
     let prec = s.precursor?;
-    let area = t.areas.iter().find(|a| a.0 == file).map(|a| a.1);
-    let num = |row: &Vec<String>, k: usize| row.get(k).and_then(|v| v.parse::<f64>().ok());
-    let near = t.rows.iter().filter(|r| {
-        let (mz, rt) = (num(r, t.mz), num(r, t.rt));
-        mz.zip(rt)
-            .is_some_and(|(mz, rt)| (mz - prec).abs() <= tol.0 && (rt - s.rt).abs() <= tol.1)
-            && area.is_none_or(|k| num(r, k).is_some_and(|a| a > 0.0))
-    });
-    let best = near.min_by(|a, b| {
-        let d = |r: &Vec<String>| (num(r, t.mz).unwrap_or(0.0) - prec).abs();
-        d(a).total_cmp(&d(b))
-    });
-    best.and_then(|r| r.get(t.id)).cloned()
+    let area = t.areas.iter().position(|a| a.0 == file);
+    let row = idx.find(area, prec, s.rt, tol).0?;
+    t.rows[row].get(t.id).cloned()
 }
 
 /// Runs the step of `job` on the mzML files and returns the MGF text: files in the given order, scans in file order, `TITLE` `<file>.<scan>`.
@@ -261,6 +258,7 @@ pub fn ms2_text(p: &Ms2Params, files: &[Named], features: Option<&[u8]>) -> Resu
             table.ok_or_else(|| Error::new("err.flow.port.missing").with("port", "features"))?;
         return dia_text(p, files, &table, tol.1);
     }
+    let index = table.as_ref().map(FeatureIndex::new);
     let mut out = String::new();
     for ((name, bytes), reserve) in files.iter().zip(text_bytes) {
         // the text is reserved once from its bound, not grown by doubling (a copy of it at each step)
@@ -282,7 +280,7 @@ pub fn ms2_text(p: &Ms2Params, files: &[Named], features: Option<&[u8]>) -> Resu
             }
             let title = format!("{}.{}", stem(name), s.index + 1);
             let id = match &table {
-                Some(t) => match feature_of(t, stem(name), s, tol) {
+                Some(t) => match feature_of(t, index.as_ref().unwrap(), stem(name), s, tol) {
                     Some(id) => id,
                     None => continue,
                 },
