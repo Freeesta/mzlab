@@ -11,6 +11,7 @@ pub mod align_mzmine;
 mod aligned;
 mod aligned_meta;
 mod aligned_ops;
+mod aligned_perm;
 #[cfg(feature = "attributio")]
 pub mod attributio;
 pub mod axis;
@@ -39,6 +40,7 @@ pub mod export_inclusion;
 pub mod export_inclusion_tp;
 pub mod export_ms;
 pub mod export_mztab;
+pub mod export_write;
 pub mod facts;
 pub mod famalign;
 pub mod family;
@@ -58,6 +60,8 @@ pub mod flow_formula_ms2;
 pub mod flow_insilico;
 pub mod flow_level;
 pub mod flow_ms2;
+pub mod flow_ms2_index;
+mod flow_src;
 pub mod flow_suspects;
 #[cfg(feature = "attributio")]
 pub mod flow_regulatory;

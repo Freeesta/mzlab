@@ -76,7 +76,10 @@ fn the_app_and_the_cli_give_the_bytes_of_the_core() {
             assert_eq!(o.code, 0, "cli {q}: {}", o.stderr);
             assert_eq!(
                 String::from_utf8(o.stdout).unwrap(),
-                format!("{}\n", core.as_ref().unwrap()),
+                format!(
+                    "{{\"schema\":\"mol-find/1\",\"query\":{q:?},\"hits\":{}}}\n",
+                    core.as_ref().unwrap()
+                ),
                 "cli {q} wide={wide}"
             );
             found += (core.unwrap() != "[]") as usize;
@@ -130,7 +133,10 @@ fn a_user_molecule_gives_the_same_bytes_in_the_core_the_app_and_the_cli() {
         assert_eq!(o.code, 0, "cli {q}: {}", o.stderr);
         assert_eq!(
             String::from_utf8(o.stdout).unwrap(),
-            format!("{}\n", core.as_ref().unwrap()),
+            format!(
+                "{{\"schema\":\"mol-find/1\",\"query\":{q:?},\"hits\":{}}}\n",
+                core.as_ref().unwrap()
+            ),
             "cli {q}"
         );
         levels.push(core.unwrap());

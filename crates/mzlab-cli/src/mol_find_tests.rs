@@ -11,7 +11,8 @@ fn run(a: &[&str]) -> crate::Outcome {
 
 fn names(o: &crate::Outcome) -> Vec<String> {
     let j: Value = serde_json::from_slice(&o.stdout).unwrap();
-    j.as_array()
+    j["hits"]
+        .as_array()
         .unwrap()
         .iter()
         .map(|m| m["name"].as_str().unwrap().to_string())
@@ -36,7 +37,11 @@ fn a_name_a_synonym_a_formula_and_a_mass_find_dimethomorph() {
 fn the_answer_keys_are_stable_and_the_limit_counts() {
     let o = run(&["di", "--set", "limit=3"]);
     let j: Value = serde_json::from_slice(&o.stdout).unwrap();
-    let rows = j.as_array().unwrap();
+    assert_eq!(
+        (j["schema"].as_str(), j["query"].as_str()),
+        (Some("mol-find/1"), Some("di"))
+    );
+    let rows = j["hits"].as_array().unwrap();
     assert_eq!(rows.len(), 3);
     let mut keys: Vec<&str> = rows[0]
         .as_object()
@@ -97,14 +102,14 @@ fn a_user_csv_is_searched_with_the_catalogue_and_every_hit_names_its_level() {
         let o = run(&["examp", "--user", p]);
         assert_eq!(o.code, 0, "{}", o.stderr);
         let j: Value = serde_json::from_slice(&o.stdout).unwrap();
-        assert_eq!(j[0]["name"], "Exampline");
-        assert_eq!(j[0]["level"], "user");
+        assert_eq!(j["hits"][0]["name"], "Exampline");
+        assert_eq!(j["hits"][0]["level"], "user");
         let o = run(&["dimethomorph", "--user", p]);
         let j: Value = serde_json::from_slice(&o.stdout).unwrap();
-        assert_eq!(j[0]["level"], "catalog");
+        assert_eq!(j["hits"][0]["level"], "catalog");
         let o = run(&["C12H17NO2", "--user", p]);
         let j: Value = serde_json::from_slice(&o.stdout).unwrap();
-        assert!(j
+        assert!(j["hits"]
             .as_array()
             .unwrap()
             .iter()
@@ -115,7 +120,7 @@ fn a_user_csv_is_searched_with_the_catalogue_and_every_hit_names_its_level() {
 #[test]
 fn without_user_the_hits_have_no_level_key() {
     let j: Value = serde_json::from_slice(&run(&["dimethomorph"]).stdout).unwrap();
-    assert!(j[0].get("level").is_none());
+    assert!(j["hits"][0].get("level").is_none());
 }
 
 #[test]
@@ -123,7 +128,7 @@ fn a_user_document_keeps_the_level_of_its_records() {
     let doc = "{\"schema\":\"molecules/1\",\"molecules\":[{\"name\":\"Exampline\",\"formula\":\"C10H15NO\",\"origin\":{\"type\":\"imported\"}}]}";
     with_file("u.json", doc, |p| {
         let j: Value = serde_json::from_slice(&run(&["examp", "--user", p]).stdout).unwrap();
-        assert_eq!(j[0]["level"], "imported");
+        assert_eq!(j["hits"][0]["level"], "imported");
     });
 }
 

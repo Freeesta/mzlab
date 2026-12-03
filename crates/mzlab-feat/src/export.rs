@@ -8,7 +8,9 @@
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
 use crate::norm::measured;
 use crate::samples::Sample;
+use crate::export_write::{reserve_rest, write_fix, write_quoted, write_sig8, SAMPLE_ROWS};
 use crate::view::View;
+use std::fmt::Write;
 
 /// What every writer reads.
 pub struct Ctx<'a> {
@@ -50,33 +52,21 @@ impl Ctx<'_> {
 
 /// `v` rounded to `d` decimals, written without trailing zeros (the way the page writes `+x.toFixed(d)`).
 pub(crate) fn fix(v: f64, d: usize) -> String {
-    let s = format!("{v:.d$}");
-    if s.contains('.') {
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    } else {
-        s
-    }
+    let mut s = String::new();
+    write_fix(&mut s, v, d);
+    s
 }
 
 /// `v` with 8 significant digits (the way the page writes `toPrecision(8)`).
 pub(crate) fn sig8(v: f64) -> String {
-    if v == 0.0 || !v.is_finite() {
-        return "0".into();
-    }
-    format!("{:.7e}", v).parse::<f64>().map_or_else(|_| "0".into(), |x| format!("{x}"))
+    let mut s = String::new();
+    write_sig8(&mut s, v);
+    s
 }
 
 /// An area cell: empty where the file has no peak or no normalisation factor (NaN), never 0 (a zero would read as a measured clean cell).
 pub(crate) fn area_text(a: Option<f64>) -> String {
     a.filter(|v| v.is_finite()).map_or(String::new(), sig8)
-}
-
-fn quote(s: &str) -> String {
-    if s.contains([',', '"', '\r', '\n']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
 }
 
 /// File name without its extension, the name of the sample in the columns.
@@ -95,13 +85,31 @@ fn state_word(state: u8, mzmine: bool) -> &'static str {
     }
 }
 
-fn write_line(out: &mut String, cells: Vec<String>) {
-    out.push_str(&cells.iter().map(|c| quote(c)).collect::<Vec<_>>().join(","));
+
+/// One header line: every cell between quotes when it needs them, then a line break.
+fn head_line(out: &mut String, cells: &[String], sep: char) {
+    for (i, h) in cells.iter().enumerate() {
+        if i > 0 {
+            out.push(sep);
+        }
+        write_quoted(out, h, sep);
+    }
     out.push('\n');
+}
+
+/// The meta of a row of the table: its `rt_range` edges (finite only) and charge.
+fn edges(c: &Ctx, r: usize) -> (Option<f32>, Option<f32>, Option<i8>) {
+    let t = c.table;
+    if t.meta.is_empty() {
+        return (None, None, None);
+    }
+    let q = t.meta.get(r);
+    (Some(q.rt_lo).filter(|x| x.is_finite()), Some(q.rt_hi).filter(|x| x.is_finite()), Some(q.charge))
 }
 
 /// The CSV "full" of mzmine: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file, `datafile:<F>:area|height|feature_state`.
 /// `mzmine_states` writes `ESTIMATED` for the filled and targeted cells, for readers that know only mzmine's words; without it they keep their own.
+/// Rows go straight into the output (no cell is a `String`); it is reserved once from the first `SAMPLE_ROWS` rows.
 pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
     let t = c.table;
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"].map(String::from).to_vec();
@@ -111,26 +119,41 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
         }
     }
     let mut out = String::new();
-    write_line(&mut out, head);
-    for r in c.rows() {
-        let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
-        let edge = |v: Option<f32>| v.filter(|x| x.is_finite()).map_or(String::new(), |x| fix(f64::from(x), 4));
-        let mut row = vec![
-            t.id(r).to_string(),
-            fix(t.mz[r], 5),
-            fix(t.rt[r], 4),
-            edge(q.map(|q| q.rt_lo)),
-            edge(q.map(|q| q.rt_hi)),
-            q.map_or(String::new(), |q| q.charge.to_string()),
-        ];
-        for k in 0..t.n_files {
-            let cell = r * t.n_files + k;
-            let a = c.area(r, k);
-            row.push(area_text(a));
-            row.push(a.and_then(|_| c.height(r, k)).map_or(String::new(), sig8));
-            row.push(state_word(if a.is_some() { t.state[cell] } else { CELL_ABSENT }, mzmine_states).into());
+    head_line(&mut out, &head, ',');
+    let (rows, from) = (c.rows(), out.len());
+    for (i, &r) in rows.iter().enumerate() {
+        if i == SAMPLE_ROWS {
+            reserve_rest(&mut out, from, i, rows.len());
         }
-        write_line(&mut out, row);
+        let (lo, hi, charge) = edges(c, r);
+        let _ = write!(out, "{},", t.id(r));
+        write_fix(&mut out, t.mz[r], 5);
+        out.push(',');
+        write_fix(&mut out, t.rt[r], 4);
+        for e in [lo, hi] {
+            out.push(',');
+            if let Some(x) = e {
+                write_fix(&mut out, f64::from(x), 4);
+            }
+        }
+        out.push(',');
+        if let Some(z) = charge {
+            let _ = write!(out, "{z}");
+        }
+        for k in 0..t.n_files {
+            let a = c.area(r, k);
+            out.push(',');
+            if let Some(v) = a.filter(|v| v.is_finite()) {
+                write_sig8(&mut out, v);
+            }
+            out.push(',');
+            if let Some(h) = a.and_then(|_| c.height(r, k)) {
+                write_sig8(&mut out, h);
+            }
+            out.push(',');
+            out.push_str(state_word(if a.is_some() { t.state[r * t.n_files + k] } else { CELL_ABSENT }, mzmine_states));
+        }
+        out.push('\n');
     }
     out
 }
@@ -144,79 +167,103 @@ pub fn quant(c: &Ctx) -> String {
         ["row ID", "row m/z", "row retention time", "correlation group ID", "annotation network number", "best ion", "neutral M mass"].map(String::from).to_vec();
     head.extend(c.samples.iter().map(|s| format!("{}.mzML Peak area", stem(&s.file))));
     let mut out = String::new();
-    write_line(&mut out, head);
-    for r in c.rows() {
+    head_line(&mut out, &head, ',');
+    let (rows, from) = (c.rows(), out.len());
+    for (i, &r) in rows.iter().enumerate() {
+        if i == SAMPLE_ROWS {
+            reserve_rest(&mut out, from, i, rows.len());
+        }
         let named = !t.ident.is_empty() && t.ident.src[r] >> 1 != 0;
         let ion = if named { names.get(usize::from(t.ident.ion[r]).wrapping_sub(1)).copied().unwrap_or("") } else { "" };
-        let mut row = vec![
-            t.id(r).to_string(),
-            fix(t.mz[r], 5),
-            fix(t.rt[r], 4),
-            "-1".into(),
-            "-1".into(),
-            ion.into(),
-            if named { fix(t.ident.neutral[r], 5) } else { String::new() },
-        ];
-        row.extend((0..t.n_files).map(|k| c.area(r, k).map_or("0".into(), |v| if v.is_finite() { sig8(v) } else { String::new() })));
-        write_line(&mut out, row);
+        let _ = write!(out, "{},", t.id(r));
+        write_fix(&mut out, t.mz[r], 5);
+        out.push(',');
+        write_fix(&mut out, t.rt[r], 4);
+        out.push_str(",-1,-1,");
+        write_quoted(&mut out, ion, ',');
+        out.push(',');
+        if named {
+            write_fix(&mut out, t.ident.neutral[r], 5);
+        }
+        for k in 0..t.n_files {
+            out.push(',');
+            match c.area(r, k) {
+                None => out.push('0'),
+                Some(v) if v.is_finite() => write_sig8(&mut out, v),
+                Some(_) => {}
+            }
+        }
+        out.push('\n');
     }
     out
 }
 
-/// Header and rows of the sheet that the page writes as xlsx and as CSV with `;`: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file,
-/// `<F> area` and `<F> state`. Cells are None where there is nothing to write; the rows are those of the view and the areas the ones of `Ctx::area`.
-fn sheet(c: &Ctx) -> (Vec<String>, Vec<Vec<Option<Cell>>>) {
-    let t = c.table;
+/// One cell of a row of the sheet; text is always a state word.
+#[derive(Clone, Copy)]
+enum Cell {
+    Num(f64),
+    Text(&'static str),
+}
+
+/// Header of the sheet that the page writes as xlsx and as CSV with `;`: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file,
+/// `<F> area` and `<F> state`.
+fn sheet_head(c: &Ctx) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"].map(String::from).to_vec();
     for s in c.samples {
         head.push(format!("{} area", stem(&s.file)));
         head.push(format!("{} state", stem(&s.file)));
     }
-    let rows = c
-        .rows()
-        .into_iter()
-        .map(|r| {
-            let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
-            let edge = |v: Option<f32>| v.filter(|x| x.is_finite()).map(|x| Cell::Num(f64::from(x)));
-            let mut row = vec![Some(Cell::Num(f64::from(t.id(r)))), Some(Cell::Num(t.mz[r])), Some(Cell::Num(t.rt[r])), edge(q.map(|q| q.rt_lo)), edge(q.map(|q| q.rt_hi)), q.map(|q| Cell::Num(f64::from(q.charge)))];
-            for k in 0..t.n_files {
-                let a = c.area(r, k);
-                row.push(a.map(Cell::Num));
-                row.push(Some(Cell::Text(state_word(if a.is_some() { t.state[r * t.n_files + k] } else { CELL_ABSENT }, false).into())));
-            }
-            row
-        })
-        .collect();
-    (head, rows)
+    head
 }
 
-/// One cell of the sheet.
-enum Cell {
-    Num(f64),
-    Text(String),
+/// Fills `row` (cleared first, so one buffer serves every row) with the cells of the row `r` of the view; None where there is nothing to write.
+/// The areas are the ones of `Ctx::area`.
+fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>) {
+    let t = c.table;
+    let (lo, hi, charge) = edges(c, r);
+    row.clear();
+    row.extend([Some(Cell::Num(f64::from(t.id(r)))), Some(Cell::Num(t.mz[r])), Some(Cell::Num(t.rt[r]))]);
+    row.extend([lo, hi].map(|e| e.map(|x| Cell::Num(f64::from(x)))));
+    row.push(charge.map(|z| Cell::Num(f64::from(z))));
+    for k in 0..t.n_files {
+        let a = c.area(r, k);
+        row.push(a.map(Cell::Num));
+        row.push(Some(Cell::Text(state_word(if a.is_some() { t.state[r * t.n_files + k] } else { CELL_ABSENT }, false))));
+    }
 }
 
 /// The rows of the sheet of features for the xlsx that the page zips: `{"hojas":[{"nombre":"Features","filas":[[header],[row]...]}]}`, a cell with nothing is `null`.
 pub fn xlsx_rows(c: &Ctx) -> String {
     use mzlab_core::json::Out;
-    let (head, rows) = sheet(c);
     let mut o = Out::default();
     o.raw("{\"hojas\":[{\"nombre\":\"Features\",\"filas\":[[");
-    for (i, h) in head.iter().enumerate() {
+    for (i, h) in sheet_head(c).iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(h);
     }
     o.raw("]");
-    for row in rows {
-        o.raw(",[");
-        for (i, cell) in row.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" });
-            match cell {
-                Some(Cell::Num(v)) => o.opt(Some(*v).filter(|v| v.is_finite())),
-                Some(Cell::Text(s)) => o.str(s),
-                None => o.raw("null"),
-            };
+    let (rows, from) = (c.rows(), o.0.len());
+    let mut row = Vec::new();
+    for (i, &r) in rows.iter().enumerate() {
+        if i == SAMPLE_ROWS {
+            reserve_rest(&mut o.0, from, i, rows.len());
         }
-        o.raw("]");
+        sheet_row(c, r, &mut row);
+        o.0.push_str(",[");
+        for (j, cell) in row.iter().enumerate() {
+            if j > 0 {
+                o.0.push(',');
+            }
+            match cell {
+                Some(Cell::Num(v)) if v.is_finite() => {
+                    let _ = write!(o.0, "{v}");
+                }
+                Some(Cell::Num(_)) | None => o.0.push_str("null"),
+                Some(Cell::Text(s)) => {
+                    o.str(s);
+                }
+            }
+        }
+        o.0.push(']');
     }
     o.raw("]}]}");
     o.0
@@ -224,21 +271,25 @@ pub fn xlsx_rows(c: &Ctx) -> String {
 
 /// The same sheet as text for a spreadsheet: UTF-8, `;` between cells, a cell with `;`, quote or line break between quotes, numbers as `fix`/`sig8` would.
 pub fn csv_semicolon(c: &Ctx) -> String {
-    let (head, rows) = sheet(c);
-    let q = |s: &str| if s.contains([';', '"', '\r', '\n']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s.to_string() };
-    let mut out = head.iter().map(|h| q(h)).collect::<Vec<_>>().join(";");
-    out.push('\n');
-    for row in rows {
-        let cells: Vec<String> = row
-            .iter()
-            .map(|cell| match cell {
-                Some(Cell::Num(v)) if v.is_finite() => sig8(*v),
-                Some(Cell::Num(_)) => String::new(),
-                Some(Cell::Text(s)) => q(s),
-                None => String::new(),
-            })
-            .collect();
-        out.push_str(&cells.join(";"));
+    let mut out = String::new();
+    head_line(&mut out, &sheet_head(c), ';');
+    let (rows, from) = (c.rows(), out.len());
+    let mut row = Vec::new();
+    for (i, &r) in rows.iter().enumerate() {
+        if i == SAMPLE_ROWS {
+            reserve_rest(&mut out, from, i, rows.len());
+        }
+        sheet_row(c, r, &mut row);
+        for (j, cell) in row.iter().enumerate() {
+            if j > 0 {
+                out.push(';');
+            }
+            match cell {
+                Some(Cell::Num(v)) if v.is_finite() => write_sig8(&mut out, *v),
+                Some(Cell::Text(s)) => out.push_str(s),
+                _ => {}
+            }
+        }
         out.push('\n');
     }
     out

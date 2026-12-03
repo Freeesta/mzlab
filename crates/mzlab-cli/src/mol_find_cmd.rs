@@ -1,5 +1,5 @@
 //! `mzlab-cli mol find QUERY [--db CSV|-] [--user FILE] [--set limit=N ppm=X wide=1] [--out PATH]`: the compound search box of the pages, from the command line. The query is a
-//! name, a synonym, a formula or a mass; the answer is the JSON of the route `api/molecules/search` (`molecules::route`), byte for byte what the `.wasm` and the app give.
+//! name, a synonym, a formula or a mass; the `hits` are the JSON of the route `api/molecules/search` (`molecules::route`), byte for byte what the `.wasm` and the app give.
 //! Without `--db` the built-in environmental catalogue is searched (the file the pages load, compiled in).
 
 use std::borrow::Cow;
@@ -26,8 +26,8 @@ usage: mzlab-cli mol find QUERY [--db CSV|-] [--user FILE] [--set NAME=VALUE...]
   --set wide    1 = also whole InChIKeys, their first block, and names one letter away (default 0)
   --out PATH    write there instead of the standard output
 
-The answer is a JSON array, best first, of {id, name, formula, charge, mass, smiles, adducts, score}: the score is 0 for an equal name or
-formula, 1 starts with, 2 starts a word, 3 contains, 4-5 the wide matches; for a mass it is the deviation in ppm. An empty array is exit 0.
+The answer is a `mol-find/1` document {schema, query, hits}; hits is a JSON array, best first, of {id, name, formula, charge, mass, smiles, adducts, score}: the score is 0 for an equal name or
+formula, 1 starts with, 2 starts a word, 3 contains, 4-5 the wide matches; for a mass it is the deviation in ppm. An empty `hits` is exit 0.
 Names that start with the text come before names that only contain it; at the same rank the shorter name comes first.";
 
 /// The value of `--set NAME=VALUE` that must be a whole number in `lo..=hi`.
@@ -163,7 +163,14 @@ pub fn run(args: Vec<String>) -> Outcome {
         return Outcome::fail_error(&e);
     }
     match route("search", &ask.0) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
+        // the route's array rides as `hits` of a `mol-find/1` document (`docs/schemi/mol-find-1.json`); the route itself still answers the bare array
+        Ok(j) => {
+            let mut doc = Out::default();
+            doc.raw("{\"schema\":\"mol-find/1\",\"query\":")
+                .str(query)
+                .raw(&format!(",\"hits\":{j}}}\n"));
+            crate::emit(doc.0, &out)
+        }
         Err(e) => Outcome::fail_error(&e),
     }
 }

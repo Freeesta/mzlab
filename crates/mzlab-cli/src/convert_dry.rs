@@ -20,20 +20,25 @@ pub(crate) fn refuse_mzml(inputs: &[PathBuf]) -> Option<Outcome> {
 }
 
 /// The dry run as an outcome: the `convert/1` document or one line per mzML on stdout, the count on stderr, exit 0.
-pub(crate) fn outcome(list: &[Entry], out: &Path, json: bool) -> Outcome {
+pub(crate) fn outcome(list: &[Entry], left: &[PathBuf], out: &Path, json: bool) -> Outcome {
     let plan = planned(list, out);
     let stdout = if json {
-        crate::convert_report::dry_run(&plan, out)
+        crate::convert_report::dry_run(&plan, left, out)
     } else {
-        dry_text(&plan)
+        dry_text(&plan) + &left_text(left)
     };
     Outcome {
         code: 0,
         stdout: stdout.into_bytes(),
         stderr: format!(
-            "dry run: {} mzML would be written to {}\n",
+            "dry run: {} mzML would be written to {}{}\n",
             plan.len(),
-            out.display()
+            out.display(),
+            if left.is_empty() {
+                String::new()
+            } else {
+                format!("; {} mzML left aside", left.len())
+            }
         ),
         error: None,
     }
@@ -79,6 +84,19 @@ fn dry_text(plan: &[Planned]) -> String {
                 p.output,
                 p.reader.unwrap_or("no reader"),
                 p.input_bytes
+            )
+        })
+        .collect()
+}
+
+/// The mzML files of a folder that a real run leaves aside, one line each in the text of `--dry-run`.
+fn left_text(left: &[PathBuf]) -> String {
+    left.iter()
+        .map(|p| {
+            format!(
+                "{} -> left aside ({})\n",
+                p.display(),
+                crate::convert_scan::MZML_REASON
             )
         })
         .collect()

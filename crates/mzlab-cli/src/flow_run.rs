@@ -427,7 +427,18 @@ pub fn run(args: Vec<String>, meter: Option<Meter>) -> Outcome {
     }
     let out = a.out.unwrap_or_default();
     let opts = (a.fresh, a.budget_mb, a.style);
-    crate::flow_out::write_run(&plan, &ready, found, out, a.workers, meter, opts)
+    // no more threads than jobs: a plan has at most steps x files of them; the choice is logged
+    let most = (plan.steps.len() * found.len().max(1)).max(1);
+    let workers = a.workers.min(most);
+    let note = (workers < a.workers).then(|| {
+        format!(
+            "note: --workers {} lowered to {workers}: the plan has at most {most} jobs\n",
+            a.workers
+        )
+    });
+    let mut o = crate::flow_out::write_run(&plan, &ready, found, out, workers, meter, opts);
+    o.stderr = note.unwrap_or_default() + &o.stderr;
+    o
 }
 
 /// Reads, checks and runs a workflow file; returns the run and its `prov/1` text. Files of the plan are read from `dir`, outputs written to `work`.

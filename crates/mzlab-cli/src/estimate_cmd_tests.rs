@@ -199,7 +199,10 @@ fn exit_codes_a_missing_file_4_usage_2_a_bad_plan_3_and_a_file_that_cannot_be_re
     std::fs::write(&junk, b"not xml").unwrap();
     let o = run(&[&files[0], p(&junk), "--json"]);
     assert_eq!(o.code, 1, "{}", o.stderr);
-    let v = json::parse(&o.stdout).unwrap();
+    // exit 1 is one `error/1`; the estimate of the readable file rides in `report`
+    let e = json::parse(&o.stdout).unwrap();
+    assert_eq!(e.get("schema").and_then(Value::str), Some("error/1"));
+    let v = e.get("report").unwrap();
     assert_eq!(
         v.get("summary")
             .and_then(|s| s.get("no_estimate"))

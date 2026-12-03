@@ -1,10 +1,8 @@
-//! A gzip-compressed mzML or mzXML (`x.mzML.gz`, `x.mzXML.gz`, the forms public repositories serve) as a `Lettore`. The file is inflated into memory (at most `Limiti::byte`,
-//! `error.memoryBudget` beyond) and read by the reader of the open format (`mzml_numpress`, which also reads plain arrays, or `mzxml`). The desktop app and the CLI (registry)
-//! read them so; the page streams the gzip into OPFS instead (`mzlab_core::gunzip`), and its module `aperti` carries only the mzML voice (the fallback without OPFS).
+//! A gzip-compressed mzML or mzXML (`x.mzML.gz`, `x.mzXML.gz`, the forms public repositories serve) as a `Lettore`. The desktop app and the CLI inflate it to a temp file (`mzml_gz_spill`, no limit but free disk); the page's fallback inflates into memory (at most `Limits::byte`) and it is read by the reader of the open format (`mzml_numpress`, which also reads plain arrays, or `mzxml`). The page streams the gzip into OPFS instead (`mzlab_core::gunzip`), and its module `aperti` carries only the mzML voice (the fallback without OPFS).
 
 use std::io::Read;
 
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::gunzip::Members;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO};
@@ -31,10 +29,20 @@ pub const ENTRY_MZXML: ReaderEntry = ReaderEntry {
 };
 
 /// A `ReadAt` seen as a `Read`, from the start.
-struct Stream {
+pub(super) struct Stream {
     data: Box<dyn ReadAt>,
     pos: u64,
     dim: u64,
+}
+
+impl Stream {
+    pub(super) fn new(m: Member) -> Self {
+        Stream {
+            data: m.data,
+            pos: 0,
+            dim: m.dim,
+        }
+    }
 }
 
 impl Read for Stream {
@@ -98,22 +106,35 @@ fn open_mzxml(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     (super::mzxml::ENTRY.open)(inflate(fs, ".mzxml.gz", limits)?, limits)
 }
 
-/// The set with its gzip member inflated into memory, named without `.gz`.
+/// The set with its gzip member inflated, named without `.gz`: to a temp file read by offset in the app and the CLI, into memory (at most `Limits::byte`) on the page.
 fn inflate(mut fs: FileSet, suffix: &str, limits: &Limits) -> Result<FileSet> {
     let i = fs.find(suffix).ok_or_else(|| fs.not_accepted())?;
     let m = fs.members.swap_remove(i);
     let name = m.name[..m.name.len() - ".gz".len()].to_string();
+    #[cfg(not(target_arch = "wasm32"))]
+    let (data, dim) = {
+        let _ = limits;
+        super::mzml_gz_spill::inflate(m)?
+    };
+    #[cfg(target_arch = "wasm32")]
+    let (data, dim) = in_memory(m, limits)?;
+    Ok(FileSet {
+        members: vec![Member {
+            name,
+            dim,
+            data,
+            sha1: None,
+        }],
+    })
+}
+
+#[cfg(target_arch = "wasm32")]
+fn in_memory(m: Member, limits: &Limits) -> Result<(Box<dyn ReadAt>, u64)> {
+    use mzlab_core::error::Error;
     let mut outside = Vec::new();
-    let read_one = Members::new(std::io::BufReader::with_capacity(
-        1 << 16,
-        Stream {
-            data: m.data,
-            pos: 0,
-            dim: m.dim,
-        },
-    ))
-    .take(limits.byte + 1)
-    .read_to_end(&mut outside);
+    let read_one = Members::new(std::io::BufReader::with_capacity(1 << 16, Stream::new(m)))
+        .take(limits.byte + 1)
+        .read_to_end(&mut outside);
     // a cut stream (download stopped) keeps what it inflated; the spectra it lacks are counted by `mancanti`
     let read_ones = match read_one {
         Ok(n) => n,
@@ -130,12 +151,5 @@ fn inflate(mut fs: FileSet, suffix: &str, limits: &Limits) -> Result<FileSet> {
         return Err(Error::fixed_limit("gzip file inflated", limits.byte));
     }
     let dim = outside.len() as u64;
-    Ok(FileSet {
-        members: vec![Member {
-            name,
-            dim,
-            data: Box::new(outside),
-            sha1: None,
-        }],
-    })
+    Ok((Box::new(outside), dim))
 }

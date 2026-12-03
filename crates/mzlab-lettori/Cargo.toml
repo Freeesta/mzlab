@@ -30,6 +30,10 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 
 # the zstd decoder of the Bruker blocks (already in the workspace for the .mzlib format); without the checksum feature: the blocks have none
 ruzstd = { version = "0.9", optional = true, default-features = false, features = ["std"] }
+# free disk before the inflate of a .gz to a temp file (native only)
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 # the engine side of tests/sciex_dad_method.rs: the mzML of the module read back as the engine reads it (`Mzml::dad`, `/api/uvspec`)
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["estesi", "indice", "mappa-dad"] }

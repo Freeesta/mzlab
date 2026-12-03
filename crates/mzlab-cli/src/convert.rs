@@ -17,7 +17,7 @@ use crate::convert_report::{compression_sets, head_of, summary, write_report, It
 use crate::flow::{steps, DoneFn, FileRunner};
 use crate::flow_base::convert_file;
 use crate::flow_run::{apply_set, fill_inputs, prepare, problem_text, run_checked};
-use crate::flow_set::{digest_known, is_set_folder, known_sha};
+use crate::flow_set::{digest_known, known_sha};
 use crate::Outcome;
 
 #[derive(Default)]
@@ -104,68 +104,6 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
         return Err("no input: pass a file, a maker's folder or a folder that holds them".into());
     }
     Ok(Some(a))
-}
-
-fn lower(p: &Path) -> String {
-    p.file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().to_lowercase())
-}
-
-/// Is the file `p` one a reader of the registry takes (its `.wiff.scan` comes with its `.wiff`)?
-fn wanted(p: &Path, known: &[&str]) -> bool {
-    let n = lower(p);
-    !n.ends_with(".wiff.scan") && known.iter().any(|e| n.ends_with(e))
-}
-
-/// The datasets in the folder `dir`, in name order; the folder `skip` (the output) is not looked into.
-pub(crate) fn scan(
-    dir: &Path,
-    skip: &Path,
-    known: &[&str],
-    out: &mut Vec<PathBuf>,
-) -> Result<(), String> {
-    let list = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let mut entries: Vec<PathBuf> = list.flatten().map(|e| e.path()).collect();
-    entries.sort();
-    for p in entries {
-        if p.canonicalize().is_ok_and(|c| c == skip) {
-            continue;
-        }
-        if is_set_folder(&p) || (p.is_file() && wanted(&p, known)) {
-            out.push(p);
-        } else if p.is_dir() {
-            scan(&p, skip, known, out)?;
-        }
-    }
-    Ok(())
-}
-
-/// The datasets the inputs name, each once: files and maker's folders as given, other folders looked through.
-fn gather(inputs: &[PathBuf], skip: &Path) -> Result<Vec<PathBuf>, String> {
-    let known = mzlab_lettori::estensioni();
-    let mut out = Vec::new();
-    for p in inputs {
-        if !p.exists() {
-            return Err(format!("{}: no such file or folder", p.display()));
-        }
-        if p.is_dir() && !is_set_folder(p) {
-            scan(p, skip, &known, &mut out)?;
-        } else {
-            out.push(p.clone());
-        }
-    }
-    let mut seen = Vec::new();
-    out.retain(|p| {
-        let c = p.canonicalize().unwrap_or_else(|_| p.clone());
-        !seen.contains(&c) && {
-            seen.push(c);
-            true
-        }
-    });
-    if out.is_empty() {
-        return Err("nothing to convert in the inputs".into());
-    }
-    Ok(out)
 }
 
 /// The plan of the one step: every entry an input of the port `raw`.
@@ -315,6 +253,7 @@ fn item(
 fn prepared(
     entries: &[Entry],
     sets: &[String],
+    dry: bool,
 ) -> Result<
     (
         mzlab_core::flow::Plan,
@@ -338,8 +277,11 @@ fn prepared(
         .iter()
         .map(|e| (e.label.clone(), e.input.clone()))
         .collect();
-    fill_inputs(&mut plan, |n| found[n].clone())
-        .map_err(|e| fail(4, &e.to_string(), "check that the inputs can be read"))?;
+    // a dry run writes nothing and reports no hash: the members are not read whole (the facets are read from the index of a scan file)
+    if !dry {
+        fill_inputs(&mut plan, |n| found[n].clone())
+            .map_err(|e| fail(4, &e.to_string(), "check that the inputs can be read"))?;
+    }
     match prepare(plan.clone(), &reg) {
         Ok(Ok(ready)) => Ok((plan, ready, found)),
         Ok(Err(problems)) => {
@@ -404,12 +346,23 @@ fn make_work(work: &Path, out: &Path) -> Result<(), Outcome> {
 /// `mzlab-cli file convert ARGS...` (the arguments after `convert`).
 /// The mzML files to make from the `units`, or the outcome that refuses them (an mzML named as input, a sample selection the datasets do not satisfy).
 fn listed(a: &Args, units: &[PathBuf]) -> Result<Vec<Entry>, Outcome> {
-    // only a file named on the command line: an mzML met inside a folder is still handled (re-picked with `--peaks`)
+    // only a file named on the command line: an mzML met inside a folder is left aside, or read again with `--peaks`
     if let Some(o) = crate::convert_dry::refuse_mzml(&a.inputs) {
         return Err(o);
     }
     entries(units, a.sample.as_deref(), a.name_by_sample)
         .map_err(|e| crate::sample_select::fail(&e))
+}
+
+/// The datasets of the inputs and the mzML files left aside, or the exit-4 outcome of a missing or empty input.
+fn datasets(a: &Args, out: &Path) -> Result<(Vec<PathBuf>, Vec<PathBuf>), Outcome> {
+    let hint = "pass a file, a maker's folder or a folder that holds them";
+    crate::convert_scan::gather(&a.inputs, out, peaks_given(a)).map_err(|e| fail(4, &e, hint))
+}
+
+/// `--peaks` was given: an mzML of a folder is read again to re-pick its peaks.
+fn peaks_given(a: &Args) -> bool {
+    a.sets.iter().any(|s| s.starts_with("conv.peaks="))
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
@@ -433,32 +386,30 @@ pub fn run(args: Vec<String>) -> Outcome {
         return o;
     }
     let out = out.canonicalize().unwrap_or(out);
-    let units = match gather(&a.inputs, &out) {
+    let (units, left) = match datasets(&a, &out) {
         Ok(u) => u,
-        Err(e) => {
-            return fail(
-                4,
-                &e,
-                "pass a file, a maker's folder or a folder that holds them",
-            )
-        }
+        Err(o) => return o,
     };
+    if units.is_empty() {
+        let flags = (a.report.as_deref(), a.json, a.dry_run);
+        return crate::convert_scan::only_left(&left, &out, flags);
+    }
     let list = match listed(&a, &units) {
         Ok(l) => l,
         Err(o) => return o,
     };
-    let naming = crate::convert_entries::notes(&list);
+    let naming = crate::convert_entries::notes(&list) + &crate::convert_scan::notes(&left);
     if let Some(o) = overwrites(&a, &list, (&out, &work)) {
         return o;
     }
-    let (plan, ready, found) = match prepared(&list, &a.sets) {
+    let (plan, ready, found) = match prepared(&list, &a.sets, a.dry_run) {
         Ok(p) => p,
         Err(o) => return o,
     };
     if a.dry_run {
         return crate::convert_entries::lead(
             &naming,
-            crate::convert_dry::outcome(&list, &out, a.json),
+            crate::convert_dry::outcome(&list, &left, &out, a.json),
         );
     }
     let ended = Arc::new(Mutex::new(vec![None; list.len()]));
@@ -478,12 +429,14 @@ pub fn run(args: Vec<String>) -> Outcome {
     };
     let ended = ended.lock().unwrap_or_else(|e| e.into_inner());
     let roots = file_roots(&plan);
-    let items: Vec<Item> = list
+    let mut items: Vec<Item> = list
         .iter()
         .enumerate()
         .map(|(k, e)| item(&roots[k], e, (ended[k].as_ref(), &run), (&work, &out)))
         .collect();
-    crate::convert_names::record(&list, &items, &work);
+    let converted = items.len();
+    crate::convert_scan::append_left(&mut items, &left);
+    crate::convert_names::record(&list, &items[..converted], &work);
     if let Some(o) = write_report(a.report.as_deref(), &items, &out) {
         return o;
     }

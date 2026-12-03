@@ -1,7 +1,7 @@
 //! A synthetic Orbitrap `.raw` (format v66, invented numbers) of any size, for the speed benches of the Thermo reader: MS1 scans in profile with the
 //! centroid list, resolutions and noise nodes (`FTMS + p`), each followed by `--ms2` dependent HCD scans with centroids only (`FTMS + c`), a scan trailer
 //! of `--trailer` bytes per scan; with `--dda` the precursors are the most intense centroids of the survey scan (top N), else random m/z. Laid out the way `vendor/opentfraw` reads a Q Exactive file (uniform events of 288 bytes). Written as a stream (bounded memory).
-//! `cargo run --profile cli -p mzlab-lettori --features thermo --example thermo_synthetic -- OUT.raw [--scans N] [--peaks P] [--bins B] [--ms2 K] [--ms2-peaks Q] [--trailer T] [--seed S] [--dda]`
+//! `cargo run --profile cli -p mzlab-lettori --features thermo --example thermo_synthetic -- OUT.raw [--scans N] [--peaks P] [--bins B] [--ms2 K] [--ms2-peaks Q] [--trailer T] [--seed S] [--dda] [--all-ms2]` (`--all-ms2`: every scan an MS2, no MS1 at all)
 
 use std::fs::File;
 use std::io::{BufWriter, Seek, SeekFrom, Write};
@@ -30,6 +30,7 @@ struct Opt {
     trailer: u32,
     seed: u64,
     dda: bool,
+    all_ms2: bool,
 }
 
 fn args() -> Opt {
@@ -44,6 +45,7 @@ fn args() -> Opt {
         trailer: 600,
         seed: 1,
         dda: false,
+        all_ms2: false,
     };
     while let Some(x) = a.next() {
         let mut num = || {
@@ -60,6 +62,7 @@ fn args() -> Opt {
             "--trailer" => o.trailer = num() as u32,
             "--seed" => o.seed = num(),
             "--dda" => o.dda = true,
+            "--all-ms2" => o.all_ms2 = true,
             _ if !x.starts_with("--") => o.out = x,
             _ => panic!("unknown option {x}"),
         }
@@ -215,7 +218,7 @@ fn packets(o: &Opt, rng: &mut Rng, w: &mut impl Write) -> std::io::Result<(Vec<R
     let mut last_base = 500.0;
     let mut top: Vec<f64> = Vec::new();
     for k in 0..o.scans {
-        let s = if k.is_multiple_of(o.ms2 + 1) {
+        let s = if !o.all_ms2 && k.is_multiple_of(o.ms2 + 1) {
             let s = ms1(o, rng);
             last_base = s.base_mz.max(LOW + 50.0);
             let mut c = s.cents.clone();
@@ -250,7 +253,7 @@ fn index_entry(o: &Opt, i: usize, e: &Row) -> Vec<u8> {
     let mut b = Vec::with_capacity(ENTRY);
     put_u32(&mut b, e.offset as u32);
     put_u32(&mut b, i as u32);
-    b.extend(((i as u32 % (o.ms2 + 1)) as u16 + 1).to_le_bytes()); // event number in the cycle (1 = MS1)
+    b.extend(((if o.all_ms2 { 1 } else { i as u32 % (o.ms2 + 1) }) as u16 + 1).to_le_bytes()); // event number in the cycle (1 = MS1)
     b.extend(0u16.to_le_bytes());
     put_u32(&mut b, i as u32 + 1);
     put_u32(&mut b, 0);

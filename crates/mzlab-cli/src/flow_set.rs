@@ -164,6 +164,8 @@ pub(crate) fn file_set(path: &Path) -> Result<FileSet> {
 /// Size and SHA-256 of the file `p`; with `sha1` its SHA-1 comes with them in the same read. Both are kept for `file_set` and `known_prints`, so
 /// neither the reader that writes the header of an mzML nor the index of the dataset reads the file again for them.
 fn hash_file(p: &Path, sha1: bool) -> Result<(u64, String)> {
+    #[cfg(test)]
+    READS.lock().unwrap().push(p.to_path_buf());
     let before = stamp(p);
     let (bytes, sha256, sha1) =
         hash_read_with(&mut File::open(p).map_err(io)?, sha1).map_err(io)?;
@@ -209,6 +211,10 @@ pub(crate) fn known_prints(path: &Path) -> Result<Option<Vec<Fingerprint>>> {
 
 /// SHA-256 of the lone files `digest` has hashed, by path, size and modification time: the `.mzidx` build takes its source's hash from here instead of reading the file again.
 static HASHED: Mutex<Vec<Hashed>> = Mutex::new(Vec::new());
+
+/// Every file `hash_file` read whole, in order: the tests count the reads of a member.
+#[cfg(test)]
+pub(crate) static READS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
 /// SHA-256 and SHA-1 (when it was taken) of the files `hash_file` has read, in the same way.
 static BOTH: Mutex<Vec<Hashed<Pair>>> = Mutex::new(Vec::new());

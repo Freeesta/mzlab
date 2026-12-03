@@ -93,67 +93,120 @@ fn rt_within(a: f64, b: f64, tol: f64) -> bool {
     a - t <= b && b <= a + t
 }
 
-/// The free rows (indices into `items`) that sit `n` steps above (`dir` = 1) or below (`dir` = -1) the start row at charge `z`.
-fn candidates(
-    items: &[Item],
-    free: &[bool],
+/// Rows sorted by m/z (ties by index), built once per grouping; a step looks its m/z window up by binary search instead of scanning every row.
+pub(super) struct MzIndex {
+    order: Vec<usize>,
+    mz: Vec<f64>,
+}
+
+impl MzIndex {
+    pub(super) fn new(items: &[Item]) -> Self {
+        let mut order: Vec<usize> = (0..items.len()).collect();
+        order.sortc_by(|&a, &b| items[a].mz.total_cmp(&items[b].mz).then(a.cmp(&b)));
+        let mz = order.iter().map(|&i| items[i].mz).collect();
+        MzIndex { order, mz }
+    }
+
+    /// Positions of `order` whose m/z may lie in `[lo, hi]`; the bounds are widened by rounding slack, the exact test follows.
+    fn span(&self, lo: f64, hi: f64) -> &[usize] {
+        let slack = 1e-9 * (lo.abs() + hi.abs()) + 1e-12;
+        let from = self.mz.partition_point(|&m| m < lo - slack);
+        let to = self.mz.partition_point(|&m| m <= hi + slack);
+        &self.order[from..to.max(from)]
+    }
+}
+
+/// What a step looks at: the rows, their m/z index and which rows are still free.
+pub(super) struct Search<'a> {
+    pub(super) items: &'a [Item],
+    pub(super) ix: &'a MzIndex,
+    pub(super) free: &'a [bool],
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Rows examined by `candidates` (test counter of the comparisons).
+    pub(super) static EXAMINED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// The free rows (indices into `items`) that sit `n` steps above (`dir` = 1) or below (`dir` = -1) the start row at charge `z`, in ascending index.
+pub(super) fn candidates(
+    sr: &Search,
     start: usize,
     z: u8,
     dir: f64,
     n: u32,
     p: &IsoParams,
 ) -> Vec<usize> {
+    let (items, free) = (sr.items, sr.free);
     let main = items[start];
     let tol = p.tol_da.max(main.mz / 1e6 * p.tol_ppm);
     let shift = p.step * dir * f64::from(n) / f64::from(z);
-    (0..items.len())
+    let target = main.mz + shift;
+    let span = sr.ix.span(target - tol, target + tol);
+    #[cfg(test)]
+    EXAMINED.with(|c| c.set(c.get() + span.len() as u64));
+    let mut out: Vec<usize> = span
+        .iter()
+        .copied()
         .filter(|&i| free[i] && i != start)
         .filter(|&i| {
             (items[i].mz - shift - main.mz).abs() <= tol
                 && rt_within(main.rt, items[i].rt, p.rt_tol)
         })
-        .collect()
+        .collect();
+    out.sort_unstable();
+    out
 }
 
 /// One half of the pattern: steps are taken one after the other and the search stops at the first step without a candidate. Every candidate of a step
-/// is taken (mzmine 2.3 kept only the highest).
+/// is taken (mzmine 2.3 kept only the highest). `in_fit` flags the rows already in `fitted`.
 fn half(
-    items: &[Item],
-    free: &[bool],
+    sr: &Search,
     start: usize,
     z: u8,
     dir: f64,
     p: &IsoParams,
-    fitted: &mut Vec<usize>,
+    fit: &mut (Vec<usize>, Vec<bool>),
 ) {
     let mut n = 1;
     loop {
-        let found: Vec<usize> = candidates(items, free, start, z, dir, n, p)
+        let found: Vec<usize> = candidates(sr, start, z, dir, n, p)
             .into_iter()
-            .filter(|i| !fitted.contains(i))
+            .filter(|&i| !fit.1[i])
             .collect();
         if found.is_empty() {
             return;
         }
-        fitted.extend(found);
+        for &i in &found {
+            fit.1[i] = true;
+        }
+        fit.0.extend(found);
         n += 1;
     }
 }
 
 /// The rows of the pattern around `start` at charge `z`, the start row first.
-fn fit(items: &[Item], free: &[bool], start: usize, z: u8, p: &IsoParams) -> Vec<usize> {
-    let mut fitted = vec![start];
+fn fit(sr: &Search, flags: &mut Vec<bool>, start: usize, z: u8, p: &IsoParams) -> Vec<usize> {
+    flags[start] = true;
+    let mut f = (vec![start], std::mem::take(flags));
     if !p.monotonic {
-        half(items, free, start, z, -1.0, p, &mut fitted);
+        half(sr, start, z, -1.0, p, &mut f);
     }
-    half(items, free, start, z, 1.0, p, &mut fitted);
-    fitted
+    half(sr, start, z, 1.0, p, &mut f);
+    for &i in &f.0 {
+        f.1[i] = false;
+    }
+    *flags = f.1;
+    f.0
 }
 
 /// Groups the ions of a list as the isotope grouper of mzmine 3.9.0 does, without removing any row.
 pub fn group_items(items: &[Item], p: &IsoParams) -> IsoGroups {
     let mut order: Vec<usize> = (0..items.len()).collect();
     order.sortc_by(|&a, &b| items[b].height.total_cmp(&items[a].height));
+    let ix = MzIndex::new(items);
+    let mut flags = vec![false; items.len()];
     let mut free = vec![true; items.len()];
     let mut out = IsoGroups::default();
     for start in order {
@@ -163,7 +216,17 @@ pub fn group_items(items: &[Item], p: &IsoParams) -> IsoGroups {
         free[start] = false;
         let mut best: Option<(u8, Vec<usize>)> = None;
         for z in 1..=p.max_charge.max(1) {
-            let fitted = fit(items, &free, start, z, p);
+            let fitted = fit(
+                &Search {
+                    items,
+                    ix: &ix,
+                    free: &free,
+                },
+                &mut flags,
+                start,
+                z,
+                p,
+            );
             if best.as_ref().is_none_or(|(_, b)| fitted.len() > b.len()) {
                 best = Some((z, fitted));
             }
@@ -219,3 +282,7 @@ pub fn items_of(t: &Aligned) -> Vec<Item> {
 pub fn group(t: &Aligned, p: &IsoParams) -> IsoGroups {
     group_items(&items_of(t), p)
 }
+
+#[cfg(test)]
+#[path = "isotopes_tests.rs"]
+mod tests;

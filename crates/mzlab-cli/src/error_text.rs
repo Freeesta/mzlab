@@ -146,14 +146,39 @@ pub(crate) fn answer_error(route: &str) -> mzlab_core::Error {
     mzlab_core::Error::new("err.cli.answer").with("route", route)
 }
 
+/// The file a job reads, added to a damaged-index error (see `with_file`).
+pub(crate) fn with_job_file(
+    e: mzlab_core::Error,
+    job: &mzlab_core::flow::Job,
+) -> mzlab_core::Error {
+    // the plan input that drives the job, else the labels of its first input port
+    let file = job.item_name.clone().unwrap_or_else(|| {
+        let first = job.inputs.first().map(|(_, a)| a.as_slice());
+        let names = first.unwrap_or_default().iter();
+        names
+            .filter_map(|x| x.label.as_deref())
+            .collect::<Vec<_>>()
+            .join(", ")
+    });
+    with_file(e, &file)
+}
+
+/// A damaged index names the file the caller was reading; the engine does not know it. Other errors and an error that has a `file` pass unchanged.
+fn with_file(e: mzlab_core::Error, file: &str) -> mzlab_core::Error {
+    if e.key != "error.badIndex" || file.is_empty() || e.params.iter().any(|(k, _)| *k == "file") {
+        return e;
+    }
+    e.with("file", file)
+}
+
 /// The next call for a key whose failure has one fixed answer; the commands that know more (the file, the step) set their own hint.
-fn default_hint(key: &str) -> &'static str {
+pub(crate) fn default_hint(key: &str) -> &'static str {
     match key {
         "err.cli.file" => "check that the path exists and can be read; a relative path starts at the current folder",
         "err.canali.unknown" => "list the channel ids of the file with `mzlab-cli file channels FILE --json`",
         "err.flow.screen.csv" => "add the missing column to the header: name, InChIKey or SMILES, formula or mass (optional rt, fragments)",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
-        "error.badIndex" => "remove the .mzidx of the file and build it again (any command that reads the file builds it)",
+        "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --json`)",
         _ => "",
     }
 }
@@ -245,6 +270,19 @@ pub fn panic_outcome(args: &[String], detail: &str) -> crate::Outcome {
     .with_hint("this is a bug of mzlab-cli: report the command line, no data is needed");
     let command = crate::cmd::find(args).map_or("", |(e, _)| e.name);
     with_help(args, crate::contract::finish(args, command, o))
+}
+
+/// The answer to an argument that is not valid UTF-8 (`args` holds it lossily, `at` is its index): exit 2 and, under `--json`, one `error/1`.
+pub fn not_utf8_outcome(args: &[String], at: usize) -> crate::Outcome {
+    let o = crate::Outcome::fail_error(&mzlab_core::Error::new("err.cli.usage").with(
+        "message",
+        format!(
+            "argument {} is not valid UTF-8 (shown as {:?}): rename the file or pass a path made of UTF-8 text",
+            at + 1,
+            args[at]
+        ),
+    ));
+    with_help(args, crate::contract::finish(args, "", o))
 }
 
 #[path = "stdout.rs"]

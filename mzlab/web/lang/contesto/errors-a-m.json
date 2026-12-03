@@ -2,6 +2,7 @@
   "error.anal.abundance": "Engine error for the formula analysis; {label} = the element symbol with no natural abundances in the table.",
   "error.grafo.cut.radical": "Engine error message; {atom} = atom number (from 1).",
   "error.grafo.cut.mode": "Engine error message; {mode} = type of cleavage requested.",
+  "error.badIndex": "A damaged or incomplete index of a file; {file} = the name of the file being read when a Flow step raised it (absent when the page raised it).",
   "err.http": "Network error without details; {status} = HTTP code.",
   "error.fixedLimit": "A fixed limit of the program (not memory): {what} = the part of the file, English words from the engine; {limit_mb} = the limit in MB.",
   "err.engine.index": "{name} = file name.",

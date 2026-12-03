@@ -28,6 +28,7 @@ mod convert_entries;
 mod convert_help;
 mod convert_names;
 mod convert_report;
+mod convert_scan;
 mod dad_cmd;
 mod dad_ms;
 mod dad_msat;
@@ -269,7 +270,6 @@ mod traces_in;
 #[cfg(not(target_family = "wasm"))]
 mod validate;
 mod wiff_cmd;
-
 fn io(e: std::io::Error) -> Error {
     Error::new("err.file.index").with("detail", e)
 }
@@ -373,7 +373,7 @@ impl Outcome {
 
 /// `mzlab-cli <args>`: `args` without the program name.
 pub fn execute(args: &[String]) -> Outcome {
-    let (command, o) = executed(args);
+    let (command, o) = executed(&idx_cache::hoist(args));
     error_text::with_help(args, contract::finish(args, command, o))
 }
 

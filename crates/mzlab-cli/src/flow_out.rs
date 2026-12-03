@@ -138,7 +138,10 @@ fn summary(run: &Run, steps: usize, out: &Path) -> Outcome {
             .activities
             .iter()
             .filter_map(|a| a.error.as_ref())
-            .map(|e| crate::flow_digl::pairnotes::hint(&e.error_key))
+            .map(|e| match crate::flow_digl::pairnotes::hint(&e.error_key) {
+                h if h.is_empty() => crate::error_text::default_hint(&e.error_key).to_string(),
+                h => h.to_string(),
+            })
             .find(|h| !h.is_empty())
             .map(|h| format!("{h}; "))
             .unwrap_or_default();
@@ -304,3 +307,7 @@ impl Budget {
         )
     }
 }
+
+#[cfg(test)]
+#[path = "flow_badindex_tests.rs"]
+mod badindex_tests;

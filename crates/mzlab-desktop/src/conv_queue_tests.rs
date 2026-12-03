@@ -344,3 +344,16 @@ fn a_run_with_no_report_fails_the_whole_dataset_with_its_cause() {
         crate::conv_run::convert_fresh(&d.path().join("missing.raw"), &d.path().join("o"), None);
     assert!(e.err().is_some_and(|m| !m.is_empty()));
 }
+
+/// The queue enters at `conv_add`, which takes the picked files one by one: an mzML (no maker dataset behind it) queues nothing and fails nothing,
+/// as `mzlab-cli file convert FOLDER` leaves an mzML of a folder aside.
+#[test]
+fn an_mzml_added_to_the_queue_is_left_aside() {
+    let st = crate::engine::State::new();
+    assert!(st.conv_add(&serde_json::json!({"name": "c.mzML"})).is_ok());
+    let jobs = st.queue.list()["jobs"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(jobs.is_empty(), "{jobs:?}");
+}

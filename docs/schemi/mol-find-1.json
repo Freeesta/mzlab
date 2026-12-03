@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mol-find/1",
+  "title": "mol-find/1: the answer of mol find",
+  "description": "The result of `mzlab-cli mol find QUERY`: the query as given and the hits, best first, exactly the array of the route api/molecules/search (an empty array is exit 0). Code: crates/mzlab-cli/src/mol_find_cmd.rs.",
+  "type": "object",
+  "required": ["schema", "query", "hits"],
+  "properties": {
+    "schema": { "const": "mol-find/1" },
+    "query": { "type": "string" },
+    "hits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "formula", "charge", "mass", "smiles", "adducts", "score"]
+      }
+    }
+  }
+}

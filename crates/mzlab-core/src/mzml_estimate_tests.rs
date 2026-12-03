@@ -95,3 +95,12 @@ fn past_the_cap_the_read_is_refused_with_its_numbers() {
     );
     assert!(mgf_bytes(&inputs(&b)) > 0 && f64_copy_bytes(&inputs(&b)) > 0);
 }
+
+#[test]
+fn the_block_pass_gives_the_numbers_of_the_whole_pass() {
+    // more than one block of tags, 64-bit arrays and MS2 scans, so that tags cross the block edges
+    let b = file(1500, 1200, true);
+    assert!(b.len() > 2 * crate::readat_stream::BLOCK, "{}", b.len());
+    assert_eq!(inputs_of(b.clone(), b.len() as u64).unwrap(), inputs(&b));
+    assert_eq!(inputs_of(Vec::new(), 0).unwrap(), Inputs::default());
+}
