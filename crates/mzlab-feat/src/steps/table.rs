@@ -440,7 +440,12 @@ pub(super) fn export_annotations() -> Step {
 
 /// `export.mztab`: the table as mzTab-M 2.0 (`export_mztab`), a format that other programs read.
 pub(super) fn export_mztab() -> Step {
+    let params = vec![Param::boolean("cell_state", "State of each cell")
+        .default_bool(false)
+        .doc("Adds the optional columns opt_assay[n]_cell_state: the state word of every abundance cell (detected, forced, filled, absent, na); off: the file is unchanged")
+        .tip("Adds a state word per abundance cell (optional columns).")];
     Step {
+        params,
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),
             Port::new("samples", DataType::Samples, "Roles and times of the files"),

@@ -10,6 +10,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. `table.pca` and `table.compare` take `states` (no stored default, the current behaviour is the default) and write the additive `states` member in their `prov/1` entry; bytes unchanged elsewhere. 2. Decide with evidence where `below_loq` comes from for a table cell (the lowest calibrator of the plan) or document that these steps do not receive it, and reject the word with a keyed error if so. 3. Tests, a docs line, parity site=app=CLI. The wasm growth of `rotte` stays small: reuse `states::accepted`, no second parser.
 
-**Out of scope.** Aligned CSV changes (row NA-CELL-STATE); mzTab-M per-cell state (row MZTAB-CELL-STATE).
+**Out of scope.** Aligned CSV changes (row NA-CELL-STATE).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.
