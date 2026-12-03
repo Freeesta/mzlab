@@ -36,6 +36,7 @@ pub mod hrroutes;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod chromeleon;
 pub mod chrom_background;
+pub mod trace_fondo;
 #[cfg(test)]
 mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
