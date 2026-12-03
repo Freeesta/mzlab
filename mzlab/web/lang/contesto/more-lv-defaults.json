@@ -20,6 +20,7 @@
   "map.hov": "Mouse box on the map; {what} = \"difference\" or \"mean intensity\".",
   "map.leg.minus": "Legend of the difference map; {label} = reference file (escaped).",
   "panel.num.label": "Panel number shown as a plain number in a small badge in the panel header, in link chips and in menus; {n} = the number (1-9 or more).",
+  "panel.num.aria": "Accessible name of the panel number badge in the panel header; {n} = number.",
   "panel.num.title": "Tooltip on the panel number; {n} = number (1-9), it is also the key to press.",
   "panel.rt.held": "Retention time label next to the title of a frozen spectrum (not following the cursor); {rt} = already formatted time, e.g. \"12.34 min\" or \"12.30-12.50 min\".",
   "panel.pair.to": "Tooltip on the \"→ n\" label of the source chart; {n} = number of the panel (spectrum) that follows it.",

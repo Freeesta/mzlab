@@ -26,6 +26,9 @@ try:
             tgt = pg.evaluate("(()=>{const q=E.panels.find(p=>p.type==='spec');return q.el.querySelector('.pnum').textContent})()")
             assert n == tgt, (n, tgt)
             assert pg.evaluate("(()=>{const a=getComputedStyle(document.querySelector('.pnl .pnum')),b=getComputedStyle(document.querySelector('.ppair .pn'));return parseFloat(b.fontSize)<parseFloat(a.fontSize)&&+b.fontWeight<+a.fontWeight})()")   # the linked panel's number is lighter and smaller than the panel's own
+            # header look: number flush left (before the move grip), not an oval, accessible name; link pill without an outline
+            assert pg.evaluate("(()=>{const h=document.querySelector('.pnl .hd'),n=h.querySelector('.pnum'),r=n.getBoundingClientRect(),all=[...h.children].filter(c=>c.offsetParent&&c!==n);return all.every(c=>c.getBoundingClientRect().left>=r.left)&&r.width<=r.height*1.6&&parseFloat(getComputedStyle(n).borderRadius)<=r.height/2&&n.getAttribute('aria-label')==='Panel '+n.textContent})()"), "number badge: far left, rounded square, named"
+            assert pg.evaluate("(()=>{const b=document.querySelector('.ppair.go');return getComputedStyle(b).borderTopColor==='rgba(0, 0, 0, 0)'&&!!b.querySelector('svg.plk path')&&b.querySelector('svg.plk').getAttribute('viewBox')==='0 0 24 24'})()"), "link pill: chain glyph, no outline"
         step("number style: the link number is lighter and smaller than the own number, same digits, no grip glyph", style)
         def pulse():
             ys = pg.evaluate("E.panels.map(p => [p.id, p.x, p.y])")

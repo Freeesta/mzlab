@@ -43,14 +43,14 @@ function placeRows(order, only) {  // rows of the stack (layout.js): y for all, 
   order.forEach((/** @type {Pannello} */ q) => { const r = g.pos.get(q); if (!r || only && !only(q)) return; q.x = r.x; q.y = r.y; q.w = r.w; q.h = r.h; apply(q); });
 }
 // the «#n» of every panel of the tab, in the title, in order from the top (follows moves); keys 1-9 activate the panel
-// two small joined nodes: the link to the paired panel (one stroke weight, currentColor)
-function linkGlyph() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 14 14"); s.setAttribute("width", "11"); s.setAttribute("height", "11"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "1.5"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("aria-hidden", "true"); s.classList.add("plk"); s.innerHTML = '<circle cx="3.5" cy="10.5" r="2"/><circle cx="10.5" cy="3.5" r="2"/><path d="M5 9l4-4"/>'; return s; }
+// a two-link chain: the link to the paired panel (one stroke weight, currentColor)
+function linkGlyph() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) s.setAttribute(k, v); s.classList.add("plk"); s.innerHTML = '<path d="M15 7h3a5 5 0 0 1 0 10h-3m-6 0H6A5 5 0 0 1 6 7h3"/><path d="M8 12h8"/>'; return s; }
 function panelNumEl(/** @type {any} */ n, /** @type {boolean} */ light = false) { const e = document.createElement("span"); e.className = light ? "pn pnl2" : "pn"; e.textContent = I18N.t("panel.num.label", { n: n ?? "?" }); return e; }
 const panelGo = (/** @type {Pannello} */ q) => loadScript("panel-reveal.js").then(() => revealPanel(q), () => {});
 function numberPanels() {
   const st = tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine);
   E.panels.forEach((/** @type {Pannello} */ q) => { const n = q.el && q.el.querySelector(".pnum"); if (n) n.hidden = true; });
-  st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.title = I18N.t("panel.num.title", { n: i + 1 }); });
+  st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.setAttribute("role", "img"); n.setAttribute("aria-label", I18N.t("panel.num.aria", { n: i + 1 })); n.title = I18N.t("panel.num.title", { n: i + 1 }); });
   markPairs(st); }
 // a spectrum following a chromatogram: both share a coloured side bar and a link-glyph + n title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag («⊘»: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
 function markPairs(/** @type {Pannello[]} */ st) {
