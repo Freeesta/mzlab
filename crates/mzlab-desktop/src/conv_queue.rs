@@ -57,8 +57,8 @@ pub(crate) struct Job {
     pub(crate) names: Vec<(String, u32)>,
     pub(crate) phase: Phase,
     pub(crate) files: Vec<PathBuf>,
-    /// the causes of the samples the `convert/1` report lists as failed, in report order
-    pub(crate) causes: Vec<String>,
+    /// (plan label, cause) of the samples the `convert/1` report lists as failed
+    pub(crate) causes: Vec<(String, String)>,
 }
 
 #[derive(Default)]
@@ -97,7 +97,7 @@ impl Inner {
         &mut self,
         id: u64,
         files: Vec<PathBuf>,
-        causes: Vec<String>,
+        causes: Vec<(String, String)>,
     ) {
         self.finish(id, Ok(Converted { files, causes }));
     }
