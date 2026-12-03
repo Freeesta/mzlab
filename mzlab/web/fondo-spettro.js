@@ -12,6 +12,8 @@ const FONDOSP = (() => {
   const r2 = v => Math.round(v * 100) / 100;
   /** End (min from the first scan) of the leading waste: the run of points at the floor (< 5 % of the 90th percentile of the run) before the signal arrives. 0 when the trace does not start at the floor.
    *  @param {number[]} x @param {number[]} y */
+  /** Median step of the time axis (min). @param {number[]} x */
+  const dtOf = x => { const d = x.slice(1).map((v, i) => v - x[i]).sort((p, q) => p - q); return d[d.length >> 1] || 0.01; };
   function waste(x, y) {
     const n = x.length, q = sorted(y)[Math.floor(0.9 * (n - 1))]; if (!(q > 0)) return 0;
     let i = 0; while (i < n >> 2 && y[i] < 0.05 * q) i++;
@@ -19,11 +21,11 @@ const FONDOSP = (() => {
   }
   /** Background windows of a TIC: waste and solvent front are left out (the end of the front, the end of the waste or FONDO.ZD, whichever is later, plus a margin), then the quietest windows
    *  (mean + 2 SD, so a peak or a rising gradient scores badly) of ~6 % of the run (0.3-1.5 min) are ranked: up to 3 that do not overlap.
-   *  Returns { lead, win, cands: [[t0, t1], ...] } (min, best first) or null when the run is too short. @param {number[]} x @param {number[]} y */
-  function regioni(x, y) {
+   *  Returns { lead, win, cands: [[t0, t1], ...] } (min, best first) or null when the run is too short. @param {number[]} x @param {number[]} y @param {number | null} [front] end of the solvent front (QUALITA.fondoFront) */
+  function regioni(x, y, front) {
     const n = x.length; if (n < 30 || y.length !== n) return null;
-    const T = x[n - 1] - x[0], lead = Math.max(FONDO.front(x, y) || 0, waste(x, y), FONDO.ZD), start = x[0] + lead + Math.max(0.1, 0.02 * T);
-    const win = Math.max(0.3, Math.min(1.5, 0.06 * T)), m = Math.max(3, Math.round(win / FONDO.dtOf(x)));
+    const T = x[n - 1] - x[0], lead = Math.max(front || 0, waste(x, y), FONDO.ZD), start = x[0] + lead + Math.max(0.1, 0.02 * T);
+    const win = Math.max(0.3, Math.min(1.5, 0.06 * T)), m = Math.max(3, Math.round(win / dtOf(x)));
     const s1 = [0], s2 = [0]; for (let i = 0; i < n; i++) { s1.push(s1[i] + y[i]); s2.push(s2[i] + y[i] * y[i]); }
     const all = [];
     for (let i = 0; i + m <= n; i++) {
@@ -47,7 +49,7 @@ const FONDOSP = (() => {
   async function bgOf(p, files, sref) {
     const win = /** @type {Record<number, any>} */ ({});
     if (p.bg === "w" && !typed(p)) {
-      await Promise.all(files.map(f => getChrom(f.k, "tic", 1).then(c => { const r = c && regioni(c.rt, c.y); if (r) win[f.k] = r; }).catch(() => {})));
+      await Promise.all(files.map(f => getChrom(f.k, "tic", 1).then(async c => { const fe = c && window.QUALITA ? await QUALITA.fondoFront(c.rt, c.y) : null, r = c && regioni(c.rt, c.y, fe); if (r) win[f.k] = r; }).catch(() => {})));
       const a0 = win[files[0].k];
       if (JSON.stringify(a0 ? a0.cands : "") !== JSON.stringify(p._bgauto ? p._bgauto.cands : "")) { p._bgauto = a0 || null; ctl(p); }
     }

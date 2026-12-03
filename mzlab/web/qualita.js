@@ -86,6 +86,17 @@ window.QUALITA = {
     const v = await call({ op: "flat", y: f64(y) });
     return v ? { i0: v[0], i1: v[1], level: v[2] } : null;
   },
+  /** The background correction of a trace by the engine (crates/mzlab-core/src/trace_fondo.rs): `fo` = p.fondo ({ mode: "auto" | "tract", w, zd, ib }).
+   * { y (corrected, never clipped), ibl: { lvl, lvl2? } of a stretch | null, bl: { min, max } of the automatic baseline | null, ze: end of the initial zone | null }, or null when no background applies or without the engine. */
+  async fondo(x, y, fo) {
+    const ib = fo && fo.ib, n = v => (v == null ? NaN : v), a = ib ? ib.a : [0, 0], b = ib && ib.b ? ib.b : [0, 0];
+    const mode = !fo ? 0 : fo.mode === "auto" ? 1 : fo.mode === "tract" && ib ? (ib.mode === "line" && ib.b ? 4 : ib.mode === "median" ? 3 : 2) : 0;
+    if (!mode) return null;
+    const v = await call({ op: "fondo", x: f64(x), y: f64(y), params: f64([mode, fo.w || 1, n(fo.zd), a[0], a[1], b[0], b[1]]) });
+    return v ? { y: v.y, ibl: v.h[0] ? { lvl: v.h[1], ...(Number.isNaN(v.h[2]) ? {} : { lvl2: v.h[2] }) } : null, bl: v.h[3] ? { min: v.h[4], max: v.h[5] } : null, ze: Number.isNaN(v.h[6]) ? null : v.h[6] } : null;
+  },
+  /** End (min from the first scan) of the solvent front of a trace by the engine, or null (no clear front, or without the engine). */
+  async fondoFront(x, y) { const v = await call({ op: "front", x: f64(x), y: f64(y) }); return typeof v === "number" && !Number.isNaN(v) ? v : null; },
   /** True when the engine can answer. */
   async available() { return (await call({ op: "quality", rt: f64([0, 1, 2]), y: f64([0, 1, 0]), lo: 0, hi: 2 })) !== null; },
 };

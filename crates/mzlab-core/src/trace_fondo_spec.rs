@@ -77,6 +77,34 @@ pub fn parse_spec(spec: &str) -> Result<Fondo, String> {
     }
 }
 
+/// The wasm form of a background: `[mode, w, zd (NaN = default), a0, a1, b0, b1]` with mode 1 = auto, 2 = mean, 3 = median, 4 = line; `None` for any other mode.
+pub fn from_slice(p: &[f64]) -> Option<Fondo> {
+    let g = |i: usize| p.get(i).copied().unwrap_or(f64::NAN);
+    let a = (g(3), g(4));
+    match g(0) as i64 {
+        1 => Some(Fondo::Auto {
+            w: if g(1) > 0.0 { g(1) } else { 1.0 },
+            zd: Some(g(2)).filter(|z| z.is_finite()),
+        }),
+        2 => Some(Fondo::Tract {
+            stat: Stat::Mean,
+            a,
+            b: None,
+        }),
+        3 => Some(Fondo::Tract {
+            stat: Stat::Median,
+            a,
+            b: None,
+        }),
+        4 => Some(Fondo::Tract {
+            stat: Stat::Line,
+            a,
+            b: Some((g(5), g(6))),
+        }),
+        _ => None,
+    }
+}
+
 /// The parameters as the CLI prints them back (defaults filled in), as JSON text.
 pub fn params_json(fo: &Fondo) -> String {
     let mut o = Out::default();
@@ -196,6 +224,20 @@ mod tests {
             params_json(&parse_spec("auto").unwrap()),
             "{\"mode\":\"auto\",\"w_min\":1,\"zone_min\":0.5}"
         );
+    }
+
+    #[test]
+    fn the_wasm_form_equals_the_text_form() {
+        let n = f64::NAN;
+        assert_eq!(
+            from_slice(&[1.0, 2.0, n, 0.0, 0.0, 0.0, 0.0]),
+            parse_spec("auto:w=2").ok()
+        );
+        assert_eq!(
+            from_slice(&[4.0, 1.0, n, 0.2, 1.0, 5.0, 6.0]),
+            parse_spec("line:0.2-1,5-6").ok()
+        );
+        assert_eq!(from_slice(&[0.0]), None);
     }
 
     #[test]
