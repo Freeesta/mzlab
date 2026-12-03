@@ -95,7 +95,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -109,7 +110,8 @@ jobs:
       # the identity of the build for option_env! (prov/1, run-report/2): rustc, SHA-256 of Cargo.lock, target; never the commit, so the .wasm bytes do not change at every commit
       - name: Build identity of the WASM modules
         run: python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"{k}={v}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' >> "$GITHUB_ENV"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -287,6 +289,22 @@ jobs:
             mzlab-site-*.zip
             sbom-js.cdx.json
           if-no-files-found: error
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache0.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache0.outputs.cache-primary-key }}
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache1.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: ${{ steps.cache1.outputs.cache-primary-key }}
 
   desktop:
     name: installers

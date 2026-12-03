@@ -66,7 +66,8 @@ jobs:
           python-version: "3.12"
       - name: Toolchain (rust-toolchain.toml)
         run: python tools/ci_toolchain.py
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -120,3 +121,13 @@ jobs:
           grep -h '^SITE' site.txt site-persistent.txt 2>/dev/null || echo "SITE: no output (build failed?)"
           grep -h 'FAIL\|engine start failed\|unknown transient' smoke.txt 2>/dev/null | cut -c1-400 || true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | head
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache0.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: ${{ steps.cache0.outputs.cache-primary-key }}
