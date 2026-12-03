@@ -17,6 +17,19 @@ pub fn flow_stats(
     mzlab_feat::flow_stat::stats_text(&params, table, samples, design).map_err(crate::js_err)
 }
 
+/// The `warn.*` keys of a `stat/1` text of `flow_stats` (a JSON array), the ones `flow run` records for it.
+#[wasm_bindgen]
+pub fn flow_stats_warnings(text: &str) -> String {
+    let keys = mzlab_feat::flow_stat::stats_warnings(text);
+    format!(
+        "[{}]",
+        keys.iter()
+            .map(|k| format!("\"{k}\""))
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}
+
 /// The answer of the PCA engine for `table.pca` on `table` under the roles of `samples`. Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
 pub fn flow_pca(

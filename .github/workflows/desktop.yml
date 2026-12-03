@@ -50,10 +50,7 @@ jobs:
         run: python tools/build_site.py --no-pyodide
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          if ! wasm-bindgen --version 2>/dev/null | grep -q "$ver"; then
-            cargo install wasm-bindgen-cli --version "$ver" --locked --force
-          fi
+          python tools/ci_tool.py wasm-bindgen
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
       - name: Desktop folder
@@ -141,23 +138,16 @@ jobs:
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)
         shell: bash
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          if ! wasm-bindgen --version 2>/dev/null | grep -q "$ver"; then
-            cargo install wasm-bindgen-cli --version "$ver" --locked --force
-          fi
+          python tools/ci_tool.py wasm-bindgen
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
       - name: Desktop folder
         run: python crates/mzlab-desktop/prepare.py
-      # compiled only when the cache does not have this version (the compile takes 6-10 minutes per system)
+      # the pinned release binary (tools/ci_tools.json); compiled only when the version has no pinned archive
       - name: Tauri CLI
         shell: bash
         run: |
-          if cargo tauri --version 2>/dev/null | grep -qx "tauri-cli $TAURI_CLI"; then
-            echo "tauri-cli $TAURI_CLI from the cache"
-          else
-            cargo install tauri-cli --version "=$TAURI_CLI" --locked --force
-          fi
+          python tools/ci_tool.py tauri-cli --version "$TAURI_CLI"
       # the restored cache of target/ may hold installers of an older version: the artifact must carry only the ones built now
       - name: Remove stale bundles
         shell: bash

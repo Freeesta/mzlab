@@ -334,7 +334,7 @@ const EXECUTORS: &[(&str, Exec)] = &[
     ("features.gapfill", Exec::Made(crate::flow_base::align_job)),
     ("features.table", Exec::File("report", table_job)),
     ("features.estimate", Exec::Made(estimate_job)),
-    ("table.stats", Exec::File("report", stats_job)),
+    ("table.stats", Exec::Made(stats_job)),
     ("table.kmd", Exec::File("report", crate::flow_kmd::kmd_job)),
     ("table.pca", Exec::File("report", crate::flow_pca::pca_job)),
     ("spectra.match", Exec::File("hits", match_job)),

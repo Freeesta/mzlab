@@ -17,8 +17,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| LIB-IMPORT-LEFTOVERS | `docs/coda/prompt/LIB-IMPORT-LEFTOVERS.md` | - | S3: an interrupted library import leaves `<id>.tmp` (52 MB on a 150 MB MSP) and `<id>.mzlib` in OPFS for ever |
-| CI-REBUILDS | `docs/coda/prompt/CI-REBUILDS.md` | - | S3: CI compiles wasm-bindgen, tauri-cli, cargo-machete and the site crates twice (9665 runner-seconds in 100 runs) |
 | COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
 | SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
@@ -90,7 +88,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MENU-LABELS-LEFTOVERS | `docs/coda/prompt/MENU-LABELS-LEFTOVERS.md` | - | short wording (no articles) for aria names of menu entries, dialog and side-panel button labels, and help text that quotes an old entry name |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | needs owner decision: which parked item, one at a time | packages 5-12 of `docs/studies/UI_MENUS_STUDY.md` |
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
-| NIGHT-WINDOWS-PYTEST | `docs/coda/prompt/NIGHT-WINDOWS-PYTEST.md` | - | six pytest tests red on the Windows runner of the nightly (`test_cli_prebuilt` x3, `test_controlla_coda`, `test_parita_pack`, `test_parent_wasm`), also red on main: fix the cause, same assertions |
 | NIGHT-FF-WEBKIT-E2E | `docs/coda/prompt/NIGHT-FF-WEBKIT-E2E.md` | - | nightly Firefox `e2e_a11y_dati` (snap button contrast in forced colours) and WebKit `e2e_safari_ipad` (tap outside finds no empty point), also red on main |
 | WIFF-OPEN-PUT | `docs/coda/prompt/WIFF-OPEN-PUT.md` | - | Open selected on 4 ticked samples still takes about 300 ms in `e2e_wiff_choose.py` after the index is open ahead: `lr_put` re-checks each copy in place and writes the stub (about 80 ms per sample), then `lr_method_warnings` and `lr_entry` run; make that near zero too |
 | CATALOGUE-METALS | `docs/coda/prompt/CATALOGUE-METALS.md` | - | metal dithiocarbamate fungicides (ziram, propineb, maneb, zineb, mancozeb) are not in the built-in list: the formula engine has no Zn or Mn mass, so a record with them is `badFormula` |
@@ -98,16 +95,13 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PHONE-TRACES-SITE | `docs/coda/prompt/PHONE-TRACES-SITE.md` | - | the page writes the `.mztraces` of a table beside it in OPFS (the wasm route `table_row_traces_set` exists, no page plumbing or button yet), so a phone gets charts without the CLI |
 | TRACES-SET-DRYRUN | `docs/coda/prompt/TRACES-SET-DRYRUN.md` | - | `table row --id LIST or all --traces --dry-run`: the ids, the files and the size of the `.mztraces`, once the compact catalog has bytes to spare |
 | CLI-OTHER-OUT-FLAGS | `docs/coda/prompt/CLI-OTHER-OUT-FLAGS.md` | - | the output flags other than `--out` (`--report`, `--notes`, `--emit-set`, `--full`) can still overwrite an input |
-| APP-FILES-JSON-DAMAGED | `docs/coda/prompt/APP-FILES-JSON-DAMAGED.md` | - | S1: `files.json` of the app is read as empty when unparsable and the next save replaces it; list, remove and the resets drop their write errors |
 | APP-STORE-NOTICE-SHOWN | `docs/coda/prompt/APP-STORE-NOTICE-SHOWN.md` | - | S2: the page swallows the error of `lr_kv_get` at start, so a damaged `kv.json` set aside by the app is never shown to the user |
 | MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |
 | E2E-IMPAG-TOOLS-LINE | `docs/coda/prompt/E2E-IMPAG-TOOLS-LINE.md` | - | `e2e_impaginazione` never checks the `#tools` bar once a panel is open: it takes the bottom of the sticky `#pbar` as the line of sight for what sits above it |
 | BARRA-EMPTY-GROUP-GUARD | `docs/coda/prompt/BARRA-EMPTY-GROUP-GUARD.md` | - | A bar group caret with no entry opens an empty `#stmenu` and throws in `openMenu` (found by `e2e_menu_viewport`); guard tried in closed PR #3918, needs the `e2e_impaginazione` baseline first |
 | CENTROID-WRAP-WASM-TWIN | `docs/coda/prompt/CENTROID-WRAP-WASM-TWIN.md` | - | the site leg of the centroided DAD map test (the app leg is pinned in `dad.rs`) |
-| FLOW-CANCEL-KEEPS | `docs/coda/prompt/FLOW-CANCEL-KEEPS.md` | - | S3: a cancelled `flow run` keeps nothing (index saved at the end); 8 files redo 12.6 s |
 | FLOW-RUN-LOCK-RACE-TESTS | `docs/coda/prompt/FLOW-RUN-LOCK-RACE-TESTS.md` | - | Follow-up of #3955: process tests for the two-`--set` race and a run killed by a signal |
 | PEAK-TABLE-ONE-CALL | `docs/coda/prompt/PEAK-TABLE-ONE-CALL.md` | - | S3: `peak table --auto` gives windows only, so one call is two; its JSON has no `schema` |
-| STATS-NOTHING-COMPARED | `docs/coda/prompt/STATS-NOTHING-COMPARED.md` | - | S3: `table.stats@1` ends `ok` with one unnamed group, no comparison and no warning in `flowrun/1` |
 | CONVERT-DRYRUN-TRUTH | `docs/coda/prompt/CONVERT-DRYRUN-TRUTH.md` | - | S3: `file convert --dry-run` says 6 mzML for a folder where 2 fail; dry and real items differ |
 | FIND-RUN-WORDS | `docs/coda/prompt/FIND-RUN-WORDS.md` | - | S3: `commands --find` misses `flow record`, `verify`, `command` for "replay a run", exports for "excel", a plan for "make a plan" |
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |

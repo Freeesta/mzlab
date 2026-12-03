@@ -14,6 +14,6 @@ Read docs/coda/BRIEF.md.
 3. After the race, a sequential rerun reuses nothing whose bytes differ from its recorded SHA-256 (it says so on stderr).
 4. No product code change unless a test finds a real bug; then fix the cause. Itemise every test in the PR body.
 
-**Out of scope.** Keeping finished steps of a cancelled run (FLOW-CANCEL-KEEPS); `flow record` roles.
+**Out of scope.** Keeping finished steps of a cancelled run (the cancel-keeps task (done)); `flow record` roles.
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

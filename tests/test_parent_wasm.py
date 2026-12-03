@@ -28,7 +28,7 @@ def test_parent_card_through_wasm_equals_the_cli_and_the_app_fixture(pkg, tmp_pa
         args = ["mol", "parent", *c["cli"], "--json"]
         if "ms2_name" in c:
             ms2 = tmp_path / c["ms2_name"]
-            ms2.write_text(c["ms2_bytes"], encoding="utf-8")
+            ms2.write_bytes(c["ms2_bytes"].encode("utf-8"))  # bytes: Windows write_text would turn LF into CRLF
             args += ["--ms2", str(ms2)]
         assert site == cli(*args, runner=lambda *a: run(*a).stdout), c["name"]
 

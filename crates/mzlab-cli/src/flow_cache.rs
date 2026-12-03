@@ -195,18 +195,47 @@ impl Cache {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .push((key, e));
+        // kept after each step: a run that is cancelled or killed keeps what it finished
+        if let Err(e) = self.checkpoint() {
+            eprintln!("note: the cache index was not saved: {e}");
+        }
     }
 
     /// Writes the index of this run; the files of the old entries this run did not use are removed (they were made by an earlier run here).
     pub fn save(&self) -> Result<()> {
-        let mut now = self.now.lock().unwrap_or_else(|p| p.into_inner()).clone();
-        mzlab_core::sortc::slice_by(&mut now, |a, b| a.0.cmp(&b.0));
+        let now = self.sorted_now();
         for (k, e) in &self.old {
             if !now.iter().any(|(n, x)| n == k || x.file == e.file) {
                 forget(&self.work, e);
             }
         }
-        let entries: Vec<Value> = now
+        self.write_index(&now, &[])
+    }
+
+    /// Writes the index after one step (whole, temp file then rename): what this run has finished so far, plus the old entries not yet reached, so a run
+    /// killed here keeps its finished steps and loses no earlier entry. No file is removed; the final `save` does that.
+    pub fn checkpoint(&self) -> Result<()> {
+        let now = self.sorted_now();
+        let mut rest: Vec<(&String, &Entry)> = self
+            .old
+            .iter()
+            .filter(|(k, e)| !now.iter().any(|(n, x)| n == *k || x.file == e.file))
+            .collect();
+        rest.sort_by(|a, b| a.0.cmp(b.0));
+        self.write_index(&now, &rest)
+    }
+
+    fn sorted_now(&self) -> Vec<(String, Entry)> {
+        let mut now = self.now.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        mzlab_core::sortc::slice_by(&mut now, |a, b| a.0.cmp(&b.0));
+        now
+    }
+
+    fn write_index(&self, now: &[(String, Entry)], rest: &[(&String, &Entry)]) -> Result<()> {
+        let mut all: Vec<(&String, &Entry)> = now.iter().map(|(k, e)| (k, e)).collect();
+        all.extend(rest.iter().copied());
+        all.sort_by(|a, b| a.0.cmp(b.0));
+        let entries: Vec<Value> = all
             .iter()
             .map(|(k, e)| write_entry(&self.work, k, e))
             .collect();

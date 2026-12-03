@@ -2,6 +2,7 @@
 import hashlib
 import http.server
 import json
+import os
 import re
 import sys
 import threading
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import cli_prebuilt as cp  # noqa: E402
 
+WINDOWS = os.name == "nt"
 SHA = "0123456789abcdef0123456789abcdef01234567"
 NAME = f"mzlab-cli-{SHA[:12]}-linux-x86_64"
 
@@ -20,6 +22,20 @@ NAME = f"mzlab-cli-{SHA[:12]}-linux-x86_64"
 def fake(commit: str) -> bytes:
     """A shell script that reports `commit`; it also leaves a marker file, so a test sees whether the tool ran it."""
     return f"#!/bin/sh\ntouch \"$(dirname \"$0\")/RAN\"\necho '{{\"name\": \"mzlab-cli\", \"commit\": \"{commit}\"}}'\n".encode()
+
+
+@pytest.fixture(autouse=True)
+def fake_runs_under_git_bash(monkeypatch):
+    """Windows cannot execute the fake shell script natively (WinError 193): run it through Git's bash.exe, as tests/test_install_sh.py does. Elsewhere nothing changes."""
+    if not WINDOWS:
+        return
+    from test_install_sh import SHELL, TOOL_DIRS, px
+    real = cp.subprocess.run
+
+    def run(argv, **kw):
+        return real([SHELL, px(argv[0]), *argv[1:]], env={**os.environ, "PATH": TOOL_DIRS + os.pathsep + os.environ["PATH"]}, **kw)
+
+    monkeypatch.setattr(cp.subprocess, "run", run)
 
 
 @pytest.fixture()
@@ -54,7 +70,7 @@ def server(monkeypatch):
 def test_newest_build_is_downloaded_verified_and_its_path_printed(tmp_path, server, capsys):
     assert cp.main(["--dir", str(tmp_path)]) == 0
     out = capsys.readouterr()
-    assert out.out.strip() == str(tmp_path / NAME) and (tmp_path / NAME).stat().st_mode & 0o111
+    assert out.out.strip() == str(tmp_path / NAME) and (WINDOWS or (tmp_path / NAME).stat().st_mode & 0o111)  # Windows has no execute bit
     assert "downloading" in out.err
     assert not (tmp_path / "RAN").exists()   # the downloaded file is never executed by default
 

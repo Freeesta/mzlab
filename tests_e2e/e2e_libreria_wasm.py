@@ -5,7 +5,7 @@ block cache of tablets (the page names the device to the worker).
 Needs the site: python tools/build_site.py; the .wasm is built here when cargo and wasm-bindgen exist (the CI builds it in site/static/wasm-lib)."""
 # covers: mzlab/web/libreria, crates/
 from pathlib import Path
-import json, os, shutil, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 from lib import ROOT
 from lib import copy_file as lib_copy_file, write_file as lib_write_file
@@ -32,7 +32,7 @@ if not wasm.exists():
     else:
         print("  ", ("wasm", "FAIL site/static/wasm-lib missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
 # the page of the site is a copy: make sure it is the current worker
-for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js"):
+for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-pulizia.js"):
     lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 
 def rec(name, prec, peaks, extra="Ion_mode: Positive\nPrecursor_type: [M+H]+\nCollision_energy: 30\nInstrument_type: QTRAP\n"):
@@ -160,6 +160,28 @@ try:
             got = q.evaluate(add); assert got == "ok", got                                                  # the next action retries the engine: that is the retry
             c2.close()
         step("the engine does not start: the page gets an error with the cause (no JavaScript scores), the next action retries", no_engine)
+        BIG = r"""([n]) => { const parts = []; for (let i = 0; i < n; i++) { let t = `Name: S${i}\nPrecursorMZ: ${200 + i * 0.01}\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: 100\n`; for (let j = 0; j < 100; j++) t += `${50 + j * 2 + i * 0.0001}\t${100 + j}\n`; parts.push(t + "\n"); } window.__big = new File(parts, "big.msp", { type: "text/plain" }); return window.__big.size; }"""
+        ctx = b.new_context(viewport={"width": 1400, "height": 1000}); pg = ctx.new_page()          # a fresh origin storage: only this test's files are in the root
+        pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
+        LEFT = lambda: [x for x in pg.evaluate(FILES) if re.fullmatch(r"lib[a-z0-9]+\.(tmp|mzlib|peaks|idx|meta\.json|info\.json(\.new)?)", x)]
+        def interrupted():
+            boot(); pg.evaluate(BIG, [30000])
+            pg.evaluate("(() => { window.__p = LIB.call('add', { file: window.__big }); window.__p.catch(() => {}); return 1; })()")
+            pg.evaluate("async () => { const d = await navigator.storage.getDirectory(); for (;;) { for await (const [n] of d.entries()) if (/^lib.*\\.tmp$/.test(n)) return; await new Promise(ok => setTimeout(ok, 10)); } }")
+            pg.reload(); boot(); pg.evaluate("LIB.call('list')")
+            pg.evaluate("async () => { const d = await navigator.storage.getDirectory(); for (let t = 0; t < 400; t++) { let any = false; for await (const [n] of d.entries()) if (/^lib[a-z0-9]+\\./.test(n)) any = true; if (!any) return; await new Promise(ok => setTimeout(ok, 50)); } }")
+            assert not LEFT(), LEFT()
+        step("an import interrupted by a reload leaves no lib* file in the OPFS root after the next load", interrupted)
+        def quota_full():
+            cdp = ctx.new_cdp_session(pg); size = pg.evaluate(BIG, [8000])
+            cdp.send("Storage.overrideQuotaForOrigin", {"origin": URL.rstrip("/"), "quotaSize": 1 << 20})
+            try:
+                got = pg.evaluate("async () => LIB.call('add', { file: window.__big }).then(() => 'ok', e => e.key)")
+            finally:
+                cdp.send("Storage.overrideQuotaForOrigin", {"origin": URL.rstrip("/")})
+            assert size > (1 << 20) and got == "error.quota", (size, got)
+            assert not LEFT(), LEFT()
+        step("storage full: the import answers error.quota and leaves an empty root", quota_full)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:

@@ -2,6 +2,7 @@
 JSON documents byte for byte, on a synthetic campaign larger than the part size, intact, with a flipped byte and with a missing part. A pack of one part is a valid ZIP.
 Skipped without cargo, wasm-bindgen or node."""
 import json
+import os
 import shutil
 import subprocess
 import zipfile
@@ -13,6 +14,7 @@ from cargo_util import build, cli_argv, wasm_leg
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 PART = 1024
+WINDOWS = os.name == "nt"
 
 
 def data(n, seed):
@@ -123,9 +125,11 @@ def test_unusable_names_and_part_sizes_are_refused_alike(pkg, tmp_path):
         key = tag.split("#")[0]
         roots = [tmp_path / f"src-{tag}-{i}" for i in range(len(names))]
         for root, n in zip(roots, names):
-            (root / n).parent.mkdir(parents=True, exist_ok=True)
-            (root / n).write_bytes(b"x")
-        listing = [[n, str(root / n)] for root, n in zip(roots, names)]
+            # a colon cannot be in a Windows file name ("c:x.txt" would write a stream of file "c"): there the site leg gets the bare name and the app leg, which could never see such a file, is not run
+            disk = root / ("stand-in.txt" if WINDOWS and ":" in n else n)
+            disk.parent.mkdir(parents=True, exist_ok=True)
+            disk.write_bytes(b"x")
+        listing = [[n, str(root / ("stand-in.txt" if WINDOWS and ":" in n else n))] for root, n in zip(roots, names)]
         inputs = [str(root / n.split("/")[0]) for root, n in zip(roots, names)]     # the app packs each input under its own top name
         for op in ("pack", "plan"):
             site = tmp_path / f"site-{tag}-{op}"
@@ -133,7 +137,7 @@ def test_unusable_names_and_part_sizes_are_refused_alike(pkg, tmp_path):
             out = wasm(pkg, tmp_path, op=op, files=listing, dir=str(site), name="pack", part_size=PART)
             assert key in out["error"], (op, out)
             assert not list(site.iterdir())
-        for extra in ([], ["--dry-run"]):
+        for extra in ([] if WINDOWS and ":" in names[0] else ([], ["--dry-run"])):
             cli_out = tmp_path / f"cli-{tag}-{len(extra)}"
             r = subprocess.run(cli_argv("file", "pack", *inputs, "--out", str(cli_out), "--json", *extra), cwd=ROOT, capture_output=True)
             assert r.returncode == 3 and key in r.stdout.decode() + r.stderr.decode(), (tag, extra, r.returncode, r.stdout, r.stderr)

@@ -2,14 +2,13 @@
 
     python3 tools/prepara_sito.py
 
-`tools/build_site.py`, then `cargo build` of mzlab-wasm for wasm32 and `wasm-bindgen` into site/static/wasm (the same two commands the site
+`tools/build_site.py`, then `tools/cargo_wasm.sh build` of mzlab-wasm for wasm32 and `wasm-bindgen` into site/static/wasm (the same two commands the site
 tests run when the engine is missing), the library engine mzlab-lib-wasm into site/static/wasm-lib and the reader modules with their manifest into
 site/static/wasm-lettori (tools/build_lettori_wasm.sh, the script of pages.yml) as the published site has them. Nothing is done when site/ is newer than its sources; cargo skips what is up to date; the wasm-bindgen version must be the one of Cargo.lock.
 """
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +18,7 @@ import build_site
 import ci_toolchain
 
 ROOT = Path(__file__).resolve().parent.parent
+CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
@@ -46,11 +46,6 @@ def bash_exe() -> str:
 
 def run(cmd: list[str], env: dict[str, str] | None = None) -> None:
     subprocess.run(cmd, cwd=ROOT, check=True, env={**os.environ, **env} if env else None)
-
-
-def bindgen_version() -> str:
-    m = re.search(r'name = "wasm-bindgen"\nversion = "([^"]+)"', (ROOT / "Cargo.lock").read_text(encoding="utf-8"))
-    return m.group(1) if m else ""
 
 
 def up_to_date() -> bool:
@@ -89,15 +84,12 @@ def main() -> int:
         print("cargo not found: the e2e tests need the Rust toolchain (rustup show)")
         return 1
     run([sys.executable, "tools/build_site.py"])
-    run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-rawxic-wasm", "-p", "mzlab-rawscan-wasm", "-p", "mzlab-rawiso-wasm", "-p", "mzlab-specpeak-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-methodview-wasm"], build_env("wasm32-unknown-unknown", commit=False))
-    have = subprocess.run(["wasm-bindgen", "--version"], capture_output=True, text=True).stdout if shutil.which("wasm-bindgen") else ""
-    want = bindgen_version()
-    if want and want not in have:
-        run(["cargo", "install", "wasm-bindgen-cli", "--version", want, "--locked", "--force"])
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-rawxic-wasm", "-p", "mzlab-rawscan-wasm", "-p", "mzlab-rawiso-wasm", "-p", "mzlab-specpeak-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-methodview-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    run([sys.executable, "tools/ci_tool.py", "wasm-bindgen"])      # the pinned release binary of the version of Cargo.lock; nothing when it is installed
     run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", "site/static/wasm", str(WASM)])
     add_routes()
     # its own cargo run: built with mzlab-wasm, unified features could change the engine's bytes
-    run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", "site/static/wasm-lib", str(WASM.with_name("mzlab_lib_wasm.wasm"))])
     # the readers (one .wasm per family of formats) and their manifest: without them a .wiff, .raw or .d asks the page for a file the site does not have
     run([bash_exe(), "tools/build_lettori_wasm.sh", "site/static"], build_env("wasm32-unknown-unknown", commit=False))

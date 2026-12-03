@@ -61,3 +61,25 @@ def test_a_bad_table_is_the_same_key(pkg, tmp_path):
     with pytest.raises(Exception) as e:
         wasm(pkg, {}, bad)
     assert "error" in str(e.value).lower()
+
+
+def test_a_run_that_compares_nothing_has_the_same_warning_on_both_sides(pkg, tmp_path):
+    """No comparison in the design: `flow run` records warn.stats.nothingCompared in prov.json and the .wasm gives the same key for the same text."""
+    d = tmp_path / "in"
+    d.mkdir()
+    for n in ("table.mzfeat", "samples.json"):
+        shutil.copy2(DATA / n, d / n)
+    design = json.loads((DATA / "design.json").read_text(encoding="utf-8"))
+    design["comparisons"] = []
+    (d / "design.json").write_text(json.dumps(design), encoding="utf-8")
+    plan = {"format": "mzflow/2", "inputs": [{"name": "table.mzfeat", "type": "table"}, {"name": "samples.json", "type": "samples"}, {"name": "design.json", "type": "design"}],
+            "steps": [{"id": "s", "step": "table.stats@1", "in": {"table": "file:table.mzfeat", "samples": "file:samples.json", "design": "file:design.json"}}]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    out = tmp_path / "out"
+    cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(d), "--out", str(out))
+    prov = (out / "prov.json").read_text(encoding="utf-8")
+    assert '"warnings":["warn.stats.nothingCompared"]' in prov
+    got = run("node", str(ROOT / "tests" / "flowstat_warnings_node.js"), str(pkg / "pkg"), str(out / "s.json")).stdout
+    assert json.loads(got) == ["warn.stats.nothingCompared"]
+    # a text with a comparison earns none
+    assert json.loads(run("node", str(ROOT / "tests" / "flowstat_warnings_node.js"), str(pkg / "pkg"), str(DATA / "stats.json")).stdout) == []

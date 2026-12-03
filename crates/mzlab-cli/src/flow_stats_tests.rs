@@ -203,3 +203,41 @@ fn browser_stats_text_matches_cli_flow_run_with_heat_orders() {
 
 #[path = "flow_stats_states_tests.rs"]
 mod states;
+
+/// A design with one condition and no comparison compares nothing: the step stays `ok` and the record carries `warn.stats.nothingCompared`;
+/// the design of the other tests (a comparison made) carries no warning.
+#[test]
+fn a_run_that_compares_nothing_says_so_in_the_record() {
+    let d = dir("nothing");
+    let one = Design {
+        conditions: vec![Condition {
+            name: "all".into(),
+            replicates: 3,
+            levels: Vec::new(),
+        }],
+        reference: None,
+        comparisons: Vec::new(),
+        factors: Vec::new(),
+        batches: Vec::new(),
+    };
+    std::fs::write(d.join("design.json"), design::to_json(&one)).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"samples.json","type":"samples"},{"name":"design.json","type":"design"}],"steps":[
+        {"id":"s","step":"table.stats@1","in":{"table":"file:table.mzfeat","samples":"file:samples.json","design":"file:design.json"}}]}"#;
+    let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &d, &d.join("work"), 1, None).unwrap();
+    assert!(
+        run.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    assert!(
+        prov.contains("\"warnings\":[\"warn.stats.nothingCompared\"]"),
+        "{prov}"
+    );
+    let report = std::fs::read_to_string(d.join("work/s.json")).unwrap();
+    assert!(report.contains("\"comparisons\":[]"), "{report}");
+    assert_eq!(
+        mzlab_feat::flow_stat::stats_warnings(&report),
+        ["warn.stats.nothingCompared"]
+    );
+    // a run with a comparison has none
+    assert!(mzlab_feat::flow_stat::stats_warnings(&engine(None)).is_empty());
+}

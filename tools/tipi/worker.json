@@ -45,6 +45,7 @@
     "../../flow/lazy/worker-flow-web.js",
     "../../TP_Mine/files/finder-lr.js",
     "../../mzlab/web/libreria-cartella.js",
-    "../../mzlab/web/libreria-scarica.js"
+    "../../mzlab/web/libreria-scarica.js",
+    "../../mzlab/web/libreria-pulizia.js"
   ]
 }

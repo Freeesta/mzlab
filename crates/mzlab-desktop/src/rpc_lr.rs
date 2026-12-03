@@ -20,15 +20,16 @@ impl State {
     }
 
     /// The methods (`.dam`) of the store, oldest first, loaded again whenever the set changes.
-    pub(crate) fn lab_sync(&self, eng: &mut Eng) {
-        let mut dams: Vec<_> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list().into_iter().filter(|(n, _, _)| n.to_ascii_lowercase().ends_with(".dam")).collect();
+    pub(crate) fn lab_sync(&self, eng: &mut Eng) -> Result<()> {
+        let mut dams: Vec<_> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().filter(|(n, _, _)| n.to_ascii_lowercase().ends_with(".dam")).collect();
         dams.sort_by(|a, b| (a.1.mtime, a.1.seq, &a.0).cmp(&(b.1.mtime, b.1.seq, &b.0)));
         let sig = dams.iter().map(|(n, e, _)| format!("{n}:{}:{}", e.size, e.mtime)).collect::<Vec<_>>().join("|");
         if eng.labs_sig.as_deref() == Some(sig.as_str()) {
-            return;
+            return Ok(());
         }
         eng.labs = dams.iter().filter_map(|(n, e, _)| std::fs::read(&e.path).ok().map(|b| (Lab::read(n, b.clone()), b.len() as u64))).collect();
         eng.labs_sig = Some(sig);
+        Ok(())
     }
 
     /// The chromatograms of the mzML of `name` and the reader to go on with.
@@ -78,7 +79,7 @@ impl State {
         let q = || Query::parse(s("query"));
         match op {
             "lr_boot" => {
-                let list = self.visible_list();
+                let list = self.visible_list()?;
                 let mut rows = Vec::new();
                 for (name, e, changed) in list {
                     rows.push(self.boot_row(eng, &name, &e, changed)?);
@@ -124,7 +125,7 @@ impl State {
 
     /// `lr_remove`: the file leaves the list and its indexes leave the folder with it, as on the site.
     fn forget_lr(&self, name: &str) -> Result<()> {
-        self.store.lock().unwrap_or_else(|e| e.into_inner()).remove(name);
+        self.store.lock().unwrap_or_else(|e| e.into_inner()).remove(name)?;
         self.indexer()?.remove_all(name);
         Ok(())
     }
@@ -137,7 +138,7 @@ impl State {
         let q = || Query::parse(s("query"));
         match op {
             "lr_space" => {
-                let (names, sizes): (Vec<String>, Vec<u64>) = self.store.lock().unwrap_or_else(|e| e.into_inner()).list().into_iter().map(|(n, e, _)| (n, e.size)).unzip();
+                let (names, sizes): (Vec<String>, Vec<u64>) = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().map(|(n, e, _)| (n, e.size)).unzip();
                 let files: u64 = sizes.iter().sum();
                 let b = self.indexer()?;
                 let (mut idx, mut gone, mut n_gone) = (0u64, 0u64, 0u64);
@@ -196,7 +197,7 @@ impl State {
                 eng.lr_slot.clear();
                 eng.labs.clear();
                 eng.labs_sig = None;
-                self.store.lock().unwrap_or_else(|e| e.into_inner()).clear_scope(p);
+                self.store.lock().unwrap_or_else(|e| e.into_inner()).clear_scope(p)?;
                 for (name, _) in index_list(&*self.indexer()?) {
                     self.indexer()?.remove(&name);
                 }
@@ -218,7 +219,7 @@ impl State {
     }
 
     fn method_or_gradient(&self, eng: &mut Eng, op: &str, item: &str) -> Result<Answer> {
-        self.lab_sync(eng);
+        self.lab_sync(eng)?;
         let name = item.split('#').next().unwrap_or(item);
         let slot = self.open_lr(eng, name)?;
         let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
@@ -243,7 +244,7 @@ impl State {
         let q = || Query::parse(s("query"));
         match op {
             "lr_dam_sync" => {
-                self.lab_sync(eng);
+                self.lab_sync(eng)?;
                 let mut o = Out::default();
                 o.raw("[");
                 for (i, (l, size)) in eng.labs.iter().enumerate() {
@@ -264,7 +265,7 @@ impl State {
                 text(tx(&g?))
             }
             "lr_method_warnings" => {
-                self.lab_sync(eng);
+                self.lab_sync(eng)?;
                 let v = json::parse(p["have"].to_string().as_bytes())?;
                 let have: Vec<String> = v.arr().iter().filter_map(|x| x.str().map(String::from)).collect();
                 text(labmethods::warnings_json(&Self::labs_of(eng), &have))
@@ -391,7 +392,7 @@ impl State {
         if changed {
             self.indexer()?.remove(name);
             Self::drop_slot(eng, name);
-            self.store.lock().unwrap_or_else(|e| e.into_inner()).restamp(name, (e.size, e.mtime));
+            self.store.lock().unwrap_or_else(|e| e.into_inner()).restamp(name, (e.size, e.mtime))?;
         }
         let mut indexed = mzml && self.open_lr(eng, name).is_ok();
         if indexed && e.nat.is_none() && !self.index_belongs(eng, name, e) {

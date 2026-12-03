@@ -28,7 +28,7 @@ if not wasm.exists():
         subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(wasm.parent), "target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm"], cwd=ROOT, check=True)
     else:
         print("  ", ("wasm", "FAIL site/static/wasm-lib missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
-for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-scarica.js"):
+for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js"):
     lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 # the area files only: lang/en.js of the site is the bundled first part (tools/build_site.py bundle_lang), and the loader of the source would replace it for every test that runs after this one in the shard
 for f in (ROOT / "mzlab" / "web" / "lang").rglob("*/*.js"):

@@ -13,7 +13,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     if (worker) return worker;
     const me = worker = new Worker("static/libreria-worker.js");
     me.onmessage = e => {
-      const m = e.data, r = pend.get(m.reqId); if (!r) return;
+      const m = e.data; if (m.type === "swept") { try { console.warn("libraries: removed leftovers of an interrupted import:", m.files.map((/** @type {{ name: string, bytes: number }} */ f) => f.name + " (" + f.bytes + " B)").join(", ")); } catch (e2) { /* no console */ } return; }
+      const r = pend.get(m.reqId); if (!r) return;
       if (m.type === "progress") { r.prog && r.prog(m); return; }
       pend.delete(m.reqId); if (m.type === "error") { const er = I18N.err(m); er.fatal = !!m.fatal; r.no(er); } else r.ok(m);
     };
