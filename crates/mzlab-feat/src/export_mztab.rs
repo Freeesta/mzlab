@@ -4,7 +4,7 @@
 //! section is not written: it needs the reference of a source spectrum, which the table does not keep. Used by the `export.mztab` step.
 
 use crate::export::Ctx;
-use crate::export_write::{reserve_rest, write_fix, write_sig8, SAMPLE_ROWS};
+use crate::export_write::{collect, flush, write_fix, write_sig8};
 use crate::rowident::adduct_names;
 use crate::value_state::cell_state;
 use std::fmt::Write;
@@ -222,7 +222,7 @@ fn write_areas(out: &mut String, v: &[Option<f64>]) {
     }
 }
 
-fn small_molecules(body: &Body, out: &mut String) {
+fn small_molecules(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     let n_sv = body.svs.len();
     let mut head: Vec<String> = [
         "SMH",
@@ -249,11 +249,8 @@ fn small_molecules(body: &Body, out: &mut String) {
         head.extend((1..=body.c.samples.len()).map(|n| format!("opt_assay[{n}]_cell_state")));
     }
     line(out, &head);
-    let (from, mut v, mut pres, mut sums) = (out.len(), Vec::new(), Vec::new(), Vec::new());
+    let (mut v, mut pres, mut sums) = (Vec::new(), Vec::new(), Vec::new());
     for (i, &r) in body.rows.iter().enumerate() {
-        if i == SAMPLE_ROWS {
-            reserve_rest(out, from, i, body.rows.len());
-        }
         let n = i + 1;
         let _ = write!(out, "SML\t{n}\t{n}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{}\t{RELIABILITY}\t{NULL}\t{NULL}", body.adduct(r).unwrap_or(NULL));
         body.fill(r, &mut v);
@@ -280,10 +277,11 @@ fn small_molecules(body: &Body, out: &mut String) {
         }
         write_states(body, out, r);
         out.push('\n');
+        flush(out, emit);
     }
 }
 
-fn features(body: &Body, out: &mut String) {
+fn features(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     let (c, t) = (body.c, body.c.table);
     let mut head: Vec<String> = [
         "SFH",
@@ -305,11 +303,8 @@ fn features(body: &Body, out: &mut String) {
         head.extend((1..=c.samples.len()).map(|n| format!("opt_assay[{n}]_cell_state")));
     }
     line(out, &head);
-    let (from, mut v) = (out.len(), Vec::new());
+    let mut v = Vec::new();
     for (i, &r) in body.rows.iter().enumerate() {
-        if i == SAMPLE_ROWS {
-            reserve_rest(out, from, i, body.rows.len());
-        }
         let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
         let charge = q
             .map(|q| i32::from(q.charge))
@@ -335,6 +330,7 @@ fn features(body: &Body, out: &mut String) {
         write_areas(out, &v);
         write_states(body, out, r);
         out.push('\n');
+        flush(out, emit);
     }
 }
 
@@ -345,13 +341,18 @@ pub fn mztab(c: &Ctx) -> String {
 
 /// The same file; with `states` every assay also has the optional column `opt_assay[n]_cell_state` (the state word of each abundance cell).
 pub fn mztab_with(c: &Ctx, states: bool) -> String {
+    collect(|e| mztab_to(c, states, e))
+}
+
+/// `mztab_with` in pieces through `emit`.
+pub fn mztab_to(c: &Ctx, states: bool, emit: &mut dyn FnMut(&str)) {
     let body = Body::new(c, states);
     let mut out = String::new();
     line(&mut out, &["COM".into(), COMMENT.into()]);
     metadata(&mut out, c, &body.svs);
     out.push('\n');
-    small_molecules(&body, &mut out);
+    small_molecules(&body, &mut out, emit);
     out.push('\n');
-    features(&body, &mut out);
-    out
+    features(&body, &mut out, emit);
+    emit(&out);
 }

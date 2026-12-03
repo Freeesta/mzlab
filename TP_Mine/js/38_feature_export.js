@@ -44,13 +44,15 @@ ${G.TPREPORT ? G.TPREPORT.section(more.tp) : ""}</body></html>`;
     /** the MS2 text of the engine (the pool reads the .mzidx of the files that hold the best MS2 of each row) */
     const ms2 = async (/** @type {string} */ kind) => (await o.pool()).ms2File({ table: o.session.bytes, samples: o.session.samples, spec: o.spec(), sha: o.session.sha, pol: o.pol, kind, paths: o.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") });
     const enc = new TextEncoder();
+    /** an export as bytes for the zip: the web gives a Blob (the file the engine wrote in pieces), the app a string @type {(x: Promise<string | Blob>) => Promise<Uint8Array>} */
+    const bytes = async x => { const v = await x; return typeof v === "string" ? enc.encode(v) : new Uint8Array(await v.arrayBuffer()); };
     /** @type {Record<string, () => Promise<void> | void>} */
     const act = {
       mzmine: async () => G.dl(stem + "_mzmine.csv", await o.session.file(o.spec(), "full_mzmine"), "text/csv;charset=utf-8", false),
       full: async () => G.dl(stem + "_cells.csv", await o.session.file(o.spec(), "full"), "text/csv;charset=utf-8", false),
       xlsx: async () => { const rows = await o.session.rows(o.spec()); G.dlx(stem + ".xlsx", [{ name: "Features", head: rows[0], rows: rows.slice(1) }], false); },
-      semi: async () => G.dl(stem + ".csv", "﻿" + await o.session.file(o.spec(), "csv_semicolon"), "text/csv;charset=utf-8", false),
-      fbmn: async () => (G.loadScript && await G.loadScript("xlsx.js"), G.dl("gnps2_" + stem + ".zip", G.zipStore([["quant.csv", enc.encode(await o.session.file(o.spec(), "quant"))], ["ms2.mgf", enc.encode(await ms2("mgf"))]]), "application/zip")),
+      semi: async () => G.dl(stem + ".csv", new Blob(["\ufeff", await o.session.file(o.spec(), "csv_semicolon")]), "text/csv;charset=utf-8", false),
+      fbmn: async () => (G.loadScript && await G.loadScript("xlsx.js"), G.dl("gnps2_" + stem + ".zip", G.zipStore([["quant.csv", await bytes(o.session.file(o.spec(), "quant"))], ["ms2.mgf", await bytes(ms2("mgf"))]]), "application/zip")),
       sirius: async () => G.dl("sirius_" + stem + ".ms", await ms2("sirius"), TXT),
       report: async () => G.dl(stem + "_report.html", reportHtml(await o.session.report(o.spec()), o.names, { tp: G.TPREPORT ? await G.TPREPORT.collect(o) : null, provenance: o.provenance ? await o.provenance() : null }), "text/html;charset=utf-8"),
     };

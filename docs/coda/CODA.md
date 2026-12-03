@@ -18,17 +18,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | id | prompt file | needs first | notes |
 |---|---|---|---|
 | LIB-IMPORT-LEFTOVERS | `docs/coda/prompt/LIB-IMPORT-LEFTOVERS.md` | - | S3: an interrupted library import leaves `<id>.tmp` (52 MB on a 150 MB MSP) and `<id>.mzlib` in OPFS for ever |
-| CI-CACHE-PR-SAVES | `docs/coda/prompt/CI-CACHE-PR-SAVES.md` | - | S3: pull requests save multi-GB caches (37 GB in 5 h), hit rates 20-55 %; `e2e changed files` can never hit |
-| CI-REBUILDS | `docs/coda/prompt/CI-REBUILDS.md` | CI-CACHE-PR-SAVES | S3: CI compiles wasm-bindgen, tauri-cli, cargo-machete and the site crates twice (9665 runner-seconds in 100 runs) |
-| REF-EDGE-CASES | `docs/coda/prompt/REF-EDGE-CASES.md` | - | S4: reference and Rust disagree on a plateau tie, `pseudo` 0, `rt_tol` 0, the rise rule, nearly flat traces |
-| TRACE-BACKGROUND-ENGINE | `docs/coda/prompt/TRACE-BACKGROUND-ENGINE.md` | - | rule: the background of a drawn trace (`fondo.js`) is JavaScript only and feeds manual areas |
+| CI-REBUILDS | `docs/coda/prompt/CI-REBUILDS.md` | - | S3: CI compiles wasm-bindgen, tauri-cli, cargo-machete and the site crates twice (9665 runner-seconds in 100 runs) |
 | COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
 | SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | PFAS-APP-OP | `docs/coda/prompt/PFAS-APP-OP.md` | - | the in-app PFAS panel needs a native `pfas` op: the site runs it in the worker, the app has no such op |
-| CONVERT-REPORT-SAMPLE-ID | `docs/coda/prompt/CONVERT-REPORT-SAMPLE-ID.md` | - | S3: a failed `convert/1` item has no sample id; the app pairs causes to samples by order |
-| WASM-STRING-SINK | `docs/coda/prompt/WASM-STRING-SINK.md` | - | S4: `export_table`, `export_table_auto`, `export_ms2` return the whole table as a `String` (120 MB worst case); move them to a `write` sink |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |

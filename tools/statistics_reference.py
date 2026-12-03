@@ -70,6 +70,7 @@ def main(argv) -> int:
     cases.append(case("/api/stat/reference", base))
     cases.append(case("/api/stat/reference", {**base, "mz": mz, "rt": rt}))
     cases.append(case("/api/stat/reference", {**base, "reference": [2, 3, 4], "factor": 5, "stat": "mean", "min_detect": 2, "pseudo": 2500.0}))
+    cases.append(case("/api/stat/reference", {**base, "pseudo": 0.0}))          # a feature absent in the reference: log2fc null, no division by zero
     cases.append(case("/api/stat/reference", {**base, "groups": None, "floor": 50.0}))
     cases.append(case("/api/stat/reference", {**base, "reference": [0, 99]}))
     cases.append(case("/api/stat/reference", {**base, "roles": ["sample"] * len(roles), "times": [5] * len(roles)}))

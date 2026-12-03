@@ -14,7 +14,7 @@ use crate::Outcome;
 
 pub const HELP_CHROM: &str = "mzlab-cli trace chrom: the trace of a channel of a file as JSON (trace/1) or CSV (rt_min,intensity).
 
-usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]
+usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--background SPEC] [--format json|csv] [--out PATH]
 
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...)
   --id ID     a channel `file channels` lists: tic, bpc, ms:<key>, dd:<level>, srm:<q1>><q3>[@ce], uv:twc, uv:<nm>±<bw>, an:<i>; uv:auto answers the XWC band
@@ -23,6 +23,7 @@ usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--fo
   --rt A,B    keep the points with A <= rt <= B (minutes); for uv:auto the window the band is proposed in
   --n N       points at most per extreme of an analog trace (default 2000)
   --format F  json (default) or csv with the header rt_min,intensity, the input of every `peak` command
+  --background SPEC  background of the Data view taken off the whole trace before --rt: auto[:w=MIN,zd=MIN] | mean:A-B | median:A-B | line:A-B,C-D; not for uv:auto
   --out PATH  write there instead of the standard output
 
 Many traces or files: `peak table FILE... --auto` (every channel of every file, one call), `peak table --traces A.json --traces B.json --auto`
@@ -288,7 +289,15 @@ pub fn chrom(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
         let Some(p) = extract::parse(
             args,
-            &["--id", "--sample", "--rt", "--n", "--format", "--out"],
+            &[
+                "--id",
+                "--sample",
+                "--rt",
+                "--n",
+                "--format",
+                "--out",
+                "--background",
+            ],
             &[],
         )?
         else {
@@ -297,7 +306,12 @@ pub fn chrom(args: Vec<String>) -> Outcome {
         let file = one_file(&p, "trace chrom")?;
         let id = p.get("--id").ok_or("trace chrom needs --id")?.to_string();
         let n = p.num("--n")?.map_or(2000, |v| v as i64);
+        let bg = p
+            .get("--background")
+            .map(mzlab_core::trace_fondo_spec::parse_spec)
+            .transpose()?;
         Ok(Ok((
+            bg,
             p.sample(&file)?,
             p.window()?,
             p.csv()?,
@@ -307,7 +321,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
             n,
         )))
     };
-    let (sample, win, csv, out, file, id, n) = match go() {
+    let (bg, sample, win, csv, out, file, id, n) = match go() {
         Ok(Ok(a)) => a,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -316,6 +330,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
         extract::with_tmp("trace", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
             let a = chrom_answer(&mut s, &id, n, win)?;
+            let a = crate::plain::background_flag::answer(a, bg.as_ref(), &id, &mut s.note)?;
             Ok((render(a, &s, win, csv, &id)?, s.note.clone()))
         }),
         &out,

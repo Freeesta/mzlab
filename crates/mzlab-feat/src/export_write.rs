@@ -87,3 +87,23 @@ pub fn reserve_rest(out: &mut String, from: usize, done: usize, total: usize) {
     let rest = (out.len() - from) / done * (total - done) + 1;
     out.reserve_exact(rest + rest / 8);
 }
+
+/// Pieces of this size go to the sink of an export, so no whole file is held in memory.
+pub const CHUNK: usize = 64 * 1024;
+
+/// Hands `out` to `emit` and empties it once it holds a piece; the writers call it after every row.
+pub fn flush(out: &mut String, emit: &mut dyn FnMut(&str)) {
+    if out.len() >= CHUNK {
+        emit(out);
+        out.clear();
+    }
+}
+
+/// The text a `_to` writer emits, as one `String` (what the tests and the native steps keep using).
+pub fn collect(f: impl FnOnce(&mut dyn FnMut(&str))) -> String {
+    let mut s = String::new();
+    f(&mut |p| s.push_str(p));
+    // growth by doubling leaves up to half of the buffer unused; the whole text is kept as it is
+    s.shrink_to_fit();
+    s
+}

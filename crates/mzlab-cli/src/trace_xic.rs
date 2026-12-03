@@ -12,30 +12,9 @@ use ions::IonAsk;
 mod ions;
 use crate::Outcome;
 
-pub const HELP_XIC: &str = "mzlab-cli trace xic: the extracted ion chromatogram of one m/z or of a list, as JSON (trace/1, trace-set/1) or CSV, the answers of the page's api/xic.
-
-usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol P[ppm]|D[da]] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-]
-                           [--mz-offset DA|auto:MZ[@RT]] [--sample ID] [--format json|csv] [--out PATH] [--dry-run]
-                           [--ions [--scan-type ems|epi|q1|sim|other] [--set fill_ms|dwell_ms|scan_s|step_da|mass_lo|mass_hi=V...]]
-
-  --mz LIST   the ions' m/z, one or several separated by commas; one gives trace/1, several give trace-set/1 (a trace/1 per ion, in the order given)
-  --sweep S   LO:HI:STEP, the centres LO+i*STEP (at most 20000): the bytes of --mz with that list, in one call; --tol defaults to STEP/2 da
-  --ppm P     half-window in ppm of each m/z; --da D half-window in Da; --tol P ppm or D da (a suffix ppm or da is required); one of the three (required with --mz)
-  --smooth K  smooth every trace with the engine's filter before the window is cut: 3 (1-2-1) or 5 (1-4-6-4-1); the evidence names it
-  --rt A,B    keep the points with A <= rt <= B (minutes)
-  --ms-level N the level of the scans summed (default 1)
-  --polarity  the + or - part of a mixed-polarity file (a file with no such part gives an empty trace, counted in the evidence)
-  --mz-offset the instrument's m/z offset (observed - true, |DA| <= 0.6): windows centre on M + offset and the trace reports M; auto:MZ[@RT] measures it per file on that ion
-  --sample ID the sample of a file with several (.wiff); default the first
-  --format F  json (default) or csv: rt_min,intensity for one m/z, rt_min then one xic:<mz> column per ion for several (they share the scans)
-  --out PATH  write there instead of the standard output
-  --ions      opt-in second scale: each trace gets the member \"ions\" (CSV: column ions, or ions:<mz> after xic:<mz>), ions = cps x the seconds one point accumulates
-              ions (fill_ms ems/epi, dwell_ms sim, scan_s*step_da/(mass_hi-mass_lo) q1; else 1 / the ion quantum of the data); evidence.ion_scale and ion_scale_choice say where
-              it came from, stderr too; --scan-type names the scan type (else read from the scans), --set the method values (a transition dwell is read from method/1); no factor: cps only
-  --dry-run   print the extraction that would run (xicplan/1: ions, window in Da, level, smoothing, sweep) and read nothing (auto: only the data of the estimate); a missing file is still exit 4
-
-One call per file answers every ion of a list (--mz M1,M2,... or --sweep), never one call per ion; their peaks in every file in one call:
-`peak table --traces A.json --traces B.json --auto` on the --out of each file. A target list of SIM ions / SRM transitions: the Flow step chrom.transitions.";
+#[path = "trace_xic_help.rs"]
+mod help;
+pub use help::HELP_XIC;
 
 /// Most ions one call extracts (each one reads the section once).
 const MAX_IONS: usize = 500;
@@ -58,6 +37,7 @@ struct Job {
     sweep: Option<((f64, f64, f64), bool)>,
     off: mzlab_core::mzcal::Spec,
     ions: Option<IonAsk>,
+    bg: Option<mzlab_core::trace_fondo::Fondo>,
 }
 
 impl Job {
@@ -153,6 +133,16 @@ fn ions(p: &Parsed) -> std::result::Result<Vec<f64>, String> {
     Ok(mz)
 }
 
+/// `--polarity +|-`.
+fn polarity(p: &extract::Parsed) -> std::result::Result<Option<i8>, String> {
+    match p.get("--polarity") {
+        None => Ok(None),
+        Some("+") => Ok(Some(1)),
+        Some("-") => Ok(Some(-1)),
+        Some(_) => Err("--polarity takes + or -".into()),
+    }
+}
+
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
     let Some(p) = extract::parse(
         args,
@@ -172,6 +162,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
             "--out",
             "--scan-type",
             "--set",
+            "--background",
         ],
         &["--dry-run", "--ions"],
     )?
@@ -200,12 +191,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
             (centres, ppm, da, Some((spec, !given)))
         }
     };
-    let pol = match p.get("--polarity") {
-        None => None,
-        Some("+") => Some(1),
-        Some("-") => Some(-1),
-        Some(_) => return Err("--polarity takes + or -".into()),
-    };
+    let pol = polarity(&p)?;
     let smooth = match p.get("--smooth") {
         None => None,
         Some("3") => Some(3),
@@ -213,7 +199,9 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         Some(_) => return Err("--smooth takes 3 or 5".into()),
     };
     let ions = ions::parse_flags(&p)?;
+    let bg = crate::plain::background_flag::flag(&p, ions.is_some())?;
     Ok(Ok(Job {
+        bg,
         ions,
         sample: p.sample(&file)?,
         win: p.window()?,
@@ -417,6 +405,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
         s.note += &ions::note(sp);
     }
     for &mz in &j.mz {
+        let id = format!("xic:{}", extract::jnum(mz));
         let mut a = found.next().ok_or(Error::new("error.badIndex"))?;
         if let Some(p) = j.ppm {
             a.evidence += &format!(",\"tolerance_ppm\":{}", extract::jnum(p));
@@ -439,6 +428,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
                 s.note += &format!("hint: {}\n", crate::mz_offset::SHIFT_HINT);
             }
         }
+        let a = crate::plain::background_flag::answer(a, j.bg.as_ref(), &id, &mut s.note)?;
         answers.push((mz, a));
     }
     let text = assemble(j, &s, answers, split.as_ref())?;

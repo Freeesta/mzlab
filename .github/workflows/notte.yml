@@ -64,7 +64,8 @@ jobs:
             sleep 10
           done
       # tests/test_wiff_inventory_wasm.py runs wasm-bindgen; without it, half b errored at setup on macOS and Windows
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/bin/wasm-bindgen
@@ -85,6 +86,14 @@ jobs:
           PYTHONPATH: tools
           CI_PYTEST_MITA: ${{ matrix.half }}
         run: python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta --durations=25 tests
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache0.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.exe
+          key: ${{ steps.cache0.outputs.cache-primary-key }}
 
   browser:
     name: browser (${{ matrix.os }}, ${{ matrix.browser }})
@@ -106,7 +115,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
@@ -117,7 +127,7 @@ jobs:
       - name: Toolchain for the site of the e2e tests (rust-toolchain.toml, tools/prepara_sito.py)
         run: python tools/ci_toolchain.py
       - id: rcache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -175,6 +185,26 @@ jobs:
 
   # The .wasm of the built site (engine, libraries, readers, mzFinder) as the three jobs of sito-rust.yml build them, with the same caches (the run on main fills them):
   # without them the parts of `completa` would run on a site with only the engine (e2e_uv_spettro and the like fail for it).
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache1.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~\AppData\Local\ms-playwright
+          key: ${{ steps.cache1.outputs.cache-primary-key }}
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.exe
+            target
+          key: ${{ steps.rcache.outputs.cache-primary-key }}
   sito:
     if: inputs.solo == ''
     name: sito (${{ matrix.parte }})
@@ -190,7 +220,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the binaryen tarball of tools/wasm_opt.sh, the cache of pages.yml and sito-rust.yml: a GitHub release outage does not leave the night's .wasm unoptimised and over their caps
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -212,7 +243,6 @@ jobs:
           restore-keys: |
             pages-${{ matrix.parte }}-${{ runner.os }}-
             sito-v2-${{ matrix.parte }}-${{ runner.os }}-
-            sito-v2-rust-${{ runner.os }}-
       - name: Reuse the compiled crates of the cache
         run: python3 tools/ci_cargo_mtime.py restore
       - name: wasm-bindgen CLI (the version of Cargo.lock)
@@ -242,6 +272,12 @@ jobs:
 
   # the complete verification: JS syntax, pytest, prova_hr and every e2e (synthetic data: the tests that need the real data are skipped)
   # in five parallel parts (tools/verifica.py --part K/5: part 1 also does syntax, texts and prova_hr), each with its own report .verifica/ultimo.md
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache2.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache2.outputs.cache-primary-key }}
   completa:
     if: inputs.solo == ''
     name: completa (${{ matrix.parte }}/5)
@@ -262,7 +298,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
@@ -273,7 +310,7 @@ jobs:
       - name: Toolchain for the site of the e2e tests (rust-toolchain.toml, tools/prepara_sito.py)
         run: python tools/ci_toolchain.py
       - id: rcache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -355,3 +392,23 @@ jobs:
           path: .verifica/
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache3.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~\AppData\Local\ms-playwright
+          key: ${{ steps.cache3.outputs.cache-primary-key }}
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.exe
+            target
+          key: ${{ steps.rcache.outputs.cache-primary-key }}

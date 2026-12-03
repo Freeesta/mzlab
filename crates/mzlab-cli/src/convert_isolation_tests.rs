@@ -7,6 +7,7 @@ use std::process::Command;
 use super::super::convert;
 use crate::convert_fixtures::folder;
 use crate::flow_run_tests::p;
+use mzlab_core::json::{parse, Value};
 
 /// `x.wiff` + `x.wiff.scan` copied from pair `name` of the isolation script into `dir/in`, or none without python3.
 fn pair(dir: &Path, name: &str) -> Option<PathBuf> {
@@ -80,6 +81,31 @@ fn the_healthy_samples_of_a_pair_with_a_damaged_one_are_written_as_from_the_whol
         std::fs::remove_dir_all(&good),
         std::fs::remove_dir_all(&bad),
     );
+}
+
+#[test]
+fn a_failed_item_names_its_sample_by_plan_label() {
+    let dir = folder("iso_label");
+    let Some(b) = pair(&dir, "guasto") else {
+        return;
+    };
+    let report = dir.join("r.json");
+    let o = convert(&[p(&b), "--out", p(&dir.join("out")), "--report", p(&report)]);
+    assert_ne!(o.code, 0, "{}", o.stderr);
+    let r = parse(&std::fs::read(&report).unwrap()).unwrap();
+    let failed: Vec<&Value> = r
+        .get("items")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter(|i| i.get("error").is_some())
+        .collect();
+    assert_eq!(failed.len(), 1, "only sample 1 is damaged");
+    assert_eq!(
+        failed[0].get("label").and_then(Value::str),
+        Some("x.wiff@1")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
