@@ -17,6 +17,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. The guard follows the attribute path and `cfg` lines, the wider return types, and keys entries as `crate/file::function` (migrate the list). 2. A pytest that feeds each shape above to `static_rules` and fails today. 3. Every export the wider guard finds is either moved to a `write` sink returning `{bytes, sha256}` (pattern: `table_csv`, `crates/mzlab-attributio-wasm/src/lib.rs:320`; same bytes as the CLI, tested) or listed with its reason; `String` exports get their own short allow list with a size reason each. 4. `flowtab.toml` is measured again with `tools/moduli.py --measure`. 5. Guards not raised: compact `commands --json` < 33,000 B (32,988 B today, 12 B of room), docs <= 25,600 B, `.wasm` caps per `docs/agenti/wasm-caps.md` (`rotte` does not grow); module bytes before and after in the PR body. (`table`: 3,053 B of room.)
 
-**Out of scope.** The Flow mzML inputs (FLOW-MZML-BLOCK-READ); lowering loose caps.
+**Out of scope.** The Flow mzML inputs (read in blocks already); lowering loose caps.
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

@@ -5,7 +5,8 @@ const fs = require("fs");
 const path = require("path");
 const w = require(path.join(process.argv[2], "mzlab_feat_wasm.js"));
 const [params, csv, mzml] = [process.argv[3], process.argv[4], process.argv[5]];
-const rows = w.flow_ms1_rows(params, new Uint8Array(fs.readFileSync(csv)), JSON.stringify([path.basename(mzml)]), 0, new Uint8Array(fs.readFileSync(mzml)), 0);
+const file = fs.readFileSync(mzml);   // the page reads the file by blocks: read(k, offset, length) -> Uint8Array
+const rows = w.flow_ms1_rows(params, new Uint8Array(fs.readFileSync(csv)), JSON.stringify([path.basename(mzml)]), 0, (k, at, n) => new Uint8Array(file.subarray(at, at + n)), file.length, 0);
 const out = [];
 for (const line of rows.split("\n").filter(Boolean)) {
   const at = line.indexOf("\t");

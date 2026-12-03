@@ -64,8 +64,7 @@
       let text = "";
       const budgetMb = budgetOf(x, spec);
       for (let k = 0; k < blobs.length; k++) {
-        const mzml = new Uint8Array(await blobs[k].arrayBuffer());
-        try { text += await p.ident("proofs", "flow_ms2", { params, name: names[k].slice(5), mzml, features, budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
+        try { text += await p.ident("proofs", "flow_ms2", { params, name: names[k].slice(5), mzml: blobs[k], features, budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
         x.call("progress", { job: j, frac: (k + 1) / blobs.length }).catch(() => {});
       }
       const r = { name: inst.id + ".mgf", text };
@@ -171,9 +170,8 @@
       /** @type {string[]} */ const rows = [];
       const budgetMb = budgetOf(x, spec);
       for (let k = 0; k < blobs.length; k++) {
-        const mzml = new Uint8Array(await blobs[k].arrayBuffer());
         let part;
-        try { part = await p.ident("formula", "flow_ms1_rows", { params, features, names: fileNames, index: k, mzml, budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
+        try { part = await p.ident("formula", "flow_ms1_rows", { params, features, names: fileNames, index: k, mzml: blobs[k], budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
         for (const line of part.split("\n")) { if (!line) continue; const t = line.indexOf("\t"); rows[Number(line.slice(0, t))] = line.slice(t + 1); }
         x.call("progress", { job: j, frac: (k + 1) / blobs.length }).catch(() => {});
       }
