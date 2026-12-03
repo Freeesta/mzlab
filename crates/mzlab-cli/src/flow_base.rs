@@ -131,7 +131,7 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let out = out_path(r, job, "mzfeatf");
     // The weak candidates are made here, with the other files of the level at the same time, so the alignment and the gap filling do not detect again.
     let weak = run::detect_weak(&mut index, &recipe)?;
-    std::fs::write(weak_path(&out), weak).map_err(io)?;
+    crate::flow_out::lock::put(&weak_path(&out), weak)?;
     crate::flow_out::lock::put(&out, bytes)?;
     let a = r.keep(out, DataType::Peaks)?;
     let layers = vec![(job.step.id.to_string(), written(job))];
