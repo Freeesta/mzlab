@@ -94,3 +94,33 @@ def test_a_new_exported_function_that_returns_a_whole_vec_is_refused(monkeypatch
     monkeypatch.setattr(controlla, "BYTE_API", tmp_path / "vuoto.txt")
     bad = controlla.static_rules()
     assert any("scanbin" in b for b in bad) and any("build_evidence" in b for b in bad), bad
+
+
+SHAPES = {
+    "attr_path_cfg_impl": ('#[cfg(feature = "proofs")]\n#[wasm_bindgen::prelude::wasm_bindgen]\nimpl Ev {\n    pub fn table(&self) -> Vec<u8> {\n        vec![]\n    }\n}\n', "table"),
+    "option_vec": ("#[wasm_bindgen]\npub fn decode_job(job: &[u8]) -> Option<Vec<u8>> {\n    None\n}\n", "decode_job"),
+    "boxed_slice": ("#[wasm_bindgen]\npub fn whole() -> Box<[u8]> {\n    Box::new([])\n}\n", "whole"),
+    "uint8array": ("#[wasm_bindgen]\npub fn push(p: &[u8]) -> Result<Uint8Array, JsValue> {\n    todo!()\n}\n", "push"),
+    "string_export": ("#[wasm_bindgen]\npub fn export_table(a: &str) -> Result<String, JsValue> {\n    todo!()\n}\n", "export_table"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(SHAPES))
+def test_the_guard_sees_every_shape_of_a_whole_buffer_export(name):
+    import guardia_wasm
+    src, fn = SHAPES[name]
+    bad = guardia_wasm.peggiori(["crates/x-wasm/src/lib.rs"], lambda f: src, set(), set())
+    assert any(f"x-wasm/lib.rs::{fn}" in b for b in bad), bad
+    ok = guardia_wasm.peggiori(["crates/x-wasm/src/lib.rs"], lambda f: src, {f"x-wasm/lib.rs::{fn}"}, {f"x-wasm/lib.rs::{fn}"})
+    assert ok == []
+
+
+def test_a_write_sink_and_a_private_method_are_not_refused():
+    import guardia_wasm
+    src = "#[wasm_bindgen]\npub fn table_csv(read: Function, write: Function) -> Result<String, JsValue> {\n    go()\n}\n#[wasm_bindgen]\nimpl A {\n    fn file(&self) -> Uint8Array {\n        todo!()\n    }\n}\n"
+    assert guardia_wasm.peggiori(["crates/x-wasm/src/lib.rs"], lambda f: src, set(), set()) == []
+
+
+def test_allow_keys_carry_the_crate():
+    import guardia_wasm
+    assert all("/" in k and "::" in k for k in guardia_wasm.read_list(__import__("controlla").BYTE_API) | guardia_wasm.read_list(__import__("controlla").STRING_API))
