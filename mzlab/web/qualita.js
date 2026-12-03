@@ -35,6 +35,8 @@ function call(msg) {
 }
 
 const f64 = a => Float64Array.from(a);
+/** Engine mode of a panel's background setting (0 none, 1 auto, 2 mean, 3 median, 4 line), as `trace_fondo_spec::from_slice` reads it. */
+const modeOf = fo => (!fo ? 0 : fo.mode === "auto" ? 1 : fo.mode === "tract" && fo.ib ? (fo.ib.mode === "line" && fo.ib.b ? 4 : fo.ib.mode === "median" ? 3 : 2) : 0);
 
 window.QUALITA = {
   /** [gaussian similarity, asymmetry at 10 % (null if not measurable), noise score] of the peak between the indices lo and hi of the trace (x in minutes), or null. */
@@ -86,11 +88,12 @@ window.QUALITA = {
     const v = await call({ op: "flat", y: f64(y) });
     return v ? { i0: v[0], i1: v[1], level: v[2] } : null;
   },
+  /** True when `fo` asks for a correction, so a caller without one skips the await (a redraw stays synchronous up to its first real wait). */
+  fondoOn: fo => modeOf(fo) > 0,
   /** The background correction of a trace by the engine (crates/mzlab-core/src/trace_fondo.rs): `fo` = p.fondo ({ mode: "auto" | "tract", w, zd, ib }).
    * { y (corrected, never clipped), ibl: { lvl, lvl2? } of a stretch | null, bl: { min, max } of the automatic baseline | null, ze: end of the initial zone | null }, or null when no background applies or without the engine. */
   async fondo(x, y, fo) {
-    const ib = fo && fo.ib, n = v => (v == null ? NaN : v), a = ib ? ib.a : [0, 0], b = ib && ib.b ? ib.b : [0, 0];
-    const mode = !fo ? 0 : fo.mode === "auto" ? 1 : fo.mode === "tract" && ib ? (ib.mode === "line" && ib.b ? 4 : ib.mode === "median" ? 3 : 2) : 0;
+    const ib = fo && fo.ib, n = v => (v == null ? NaN : v), a = ib ? ib.a : [0, 0], b = ib && ib.b ? ib.b : [0, 0], mode = modeOf(fo);
     if (!mode) return null;
     const v = await call({ op: "fondo", x: f64(x), y: f64(y), params: f64([mode, fo.w || 1, n(fo.zd), a[0], a[1], b[0], b[1]]) });
     return v ? { y: v.y, ibl: v.h[0] ? { lvl: v.h[1], ...(Number.isNaN(v.h[2]) ? {} : { lvl2: v.h[2] }) } : null, bl: v.h[3] ? { min: v.h[4], max: v.h[5] } : null, ze: Number.isNaN(v.h[6]) ? null : v.h[6] } : null;
