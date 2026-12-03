@@ -22,8 +22,7 @@ jobs:
         run: rustup show
       - name: wasm-bindgen CLI (the version of Cargo.lock)
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
+          python3 tools/ci_tool.py wasm-bindgen
       - name: Build and measure
         env:
           NIGHTLY: ${{ inputs.nightly }}

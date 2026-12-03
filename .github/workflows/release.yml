@@ -122,10 +122,7 @@ jobs:
           restore-keys: pages-rust-${{ runner.os }}-
       - name: Build the WASM engine (only in the published site, never committed)
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          if ! wasm-bindgen --version 2>/dev/null | grep -q "$ver"; then
-            cargo install wasm-bindgen-cli --version "$ver" --locked --force
-          fi
+          python tools/ci_tool.py wasm-bindgen
           tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm target/wasm32-unknown-unknown/release/mzlab_wasm.wasm
           tools/wasm_opt.sh site/static/wasm/mzlab_wasm_bg.wasm "$(python3 tools/moduli.py --cap motore)" engine @motore

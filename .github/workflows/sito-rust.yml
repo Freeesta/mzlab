@@ -96,8 +96,7 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py restore
       - name: wasm-bindgen CLI (the version of Cargo.lock)
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
+          python3 tools/ci_tool.py wasm-bindgen
       - name: Build the WASM engine and the libraries (as pages.yml does)
         run: |
           mkdir -p site/static
@@ -177,8 +176,7 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py restore
       - name: wasm-bindgen CLI (the version of Cargo.lock)
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
+          python3 tools/ci_tool.py wasm-bindgen
       - name: Build the WASM of mzFinder and the readers
         run: |
           mkdir -p site/static
@@ -249,8 +247,7 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py restore
       - name: wasm-bindgen CLI (the version of Cargo.lock)
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
+          python3 tools/ci_tool.py wasm-bindgen
       - name: Build the WASM of mzFinder and the readers
         run: |
           mkdir -p site/static
@@ -345,8 +342,7 @@ jobs:
           key: wasm-bindgen-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
       - name: wasm-bindgen CLI (the version of Cargo.lock)
         run: |
-          ver=$(grep -A1 'name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
-          wasm-bindgen --version 2>/dev/null | grep -q "$ver" || cargo install wasm-bindgen-cli --version "$ver" --locked --force
+          python3 tools/ci_tool.py wasm-bindgen
       - name: Quick checks (JS syntax, i18n, code map, sizes)
         run: |
           python - <<'PY'
