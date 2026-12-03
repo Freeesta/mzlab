@@ -584,7 +584,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 /* the panel title is a focusable control (F2, double click or double tap renames it): 24 px tall for WCAG 2.5.8 with any pointer */
 .hd .ttl{line-height:24px}.pnl .ttl sup{font-size:.7em}.pnl .rtl{font-variant-numeric:tabular-nums}
 .pnl .leg .tg.act{font-weight:700}
-button.ppair{min-width:24px;height:24px;border-radius:12px;background:var(--surface,transparent);cursor:pointer}
+button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent;cursor:pointer}button.ppair:hover{background:var(--soft)}
 @media (pointer:coarse){.pnl .ovb{min-width:40px;min-height:40px}}
 #inf-tree .inf-sort{border:0;background:none;padding:2px 4px;min-height:24px;min-width:24px;font:inherit;font-weight:600;color:inherit;cursor:pointer}
 #inf-tree th[aria-sort=descending] .inf-sort::after{content:" \25BC"}
@@ -795,5 +795,5 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 .wiffchoose .wc-cen{margin:4px 0 8px}.wiffchoose .wc-cenwhy{opacity:.8;font-size:.9em}
 
 /* panel number: a small neutral badge, first in the header; the link to the paired panel is a tiny two-node glyph with a lighter, smaller number */
-.pnl .hd .pnum{margin:0 2px 0 0;padding:0 6px;border-radius:9px;background:var(--soft);border:1px solid var(--line);color:var(--ink);font-size:11px;line-height:16px;font-weight:700}
-.ppair .plk{flex:none}.ppair .pn.pnl2{font-weight:500;font-size:9.5px;color:var(--muted)}
+.pnl .hd .pnum{order:-1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;min-width:22px;height:22px;margin:0 2px 0 0;padding:0 5px;border-radius:6px;background:var(--soft);color:var(--ink);font-size:11px;line-height:1;font-weight:700}   /* far left (before the move grip), never an oval */
+.ppair .plk{flex:none}.ppair .pn.pnl2{font-weight:500;font-size:9.5px;color:var(--muted)}.pnl .hd .ppair{border-color:transparent;color:var(--muted);gap:3px;position:relative;z-index:1;order:-1}.pnl .hd:has(.ppair) .arrange-grip{margin-left:10px}   /* the pill follows the number and the move grip follows the pill, 10 px clear of its 44 px hit area */   /* plain glyph + number: no outline */
