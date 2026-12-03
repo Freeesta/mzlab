@@ -328,7 +328,7 @@
     const t0 = performance.now(), csv = base(inst) === "export.table_csv", kind = csv ? ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).kind || "full" : (({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).cell_state === true ? "mztab_state" : "mztab");
     return detached(x, spec, inst, async () => {
       const [table] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
-      const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path) }) };
+      const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await (await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path) })).text() };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });

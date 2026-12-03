@@ -6,9 +6,9 @@
 //! filled or targeted cell.
 
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
+use crate::export_write::{collect, flush, write_fix, write_quoted, write_sig8};
 use crate::norm::measured;
 use crate::samples::Sample;
-use crate::export_write::{reserve_rest, write_fix, write_quoted, write_sig8, SAMPLE_ROWS};
 use crate::view::View;
 use std::fmt::Write;
 
@@ -25,7 +25,10 @@ pub struct Ctx<'a> {
 impl Ctx<'_> {
     /// Rows to write, ascending.
     pub fn rows(&self) -> Vec<usize> {
-        self.view.map_or_else(|| (0..self.table.len()).collect(), |v| v.rows.iter().map(|&r| r as usize).collect())
+        self.view.map_or_else(
+            || (0..self.table.len()).collect(),
+            |v| v.rows.iter().map(|&r| r as usize).collect(),
+        )
     }
 
     /// Area of a cell: normalised when there is a view, else as measured; None where the file has no peak.
@@ -40,7 +43,8 @@ impl Ctx<'_> {
     pub fn height(&self, row: usize, file: usize) -> Option<f64> {
         match self.view {
             Some(v) => v.height_at(self.table, row, file),
-            None => measured(self.table, row, file).map(|_| f64::from(self.table.height[row * self.table.n_files + file])),
+            None => measured(self.table, row, file)
+                .map(|_| f64::from(self.table.height[row * self.table.n_files + file])),
         }
     }
 
@@ -85,7 +89,6 @@ fn state_word(state: u8, mzmine: bool) -> &'static str {
     }
 }
 
-
 /// One header line: every cell between quotes when it needs them, then a line break.
 fn head_line(out: &mut String, cells: &[String], sep: char) {
     for (i, h) in cells.iter().enumerate() {
@@ -104,15 +107,26 @@ fn edges(c: &Ctx, r: usize) -> (Option<f32>, Option<f32>, Option<i8>) {
         return (None, None, None);
     }
     let q = t.meta.get(r);
-    (Some(q.rt_lo).filter(|x| x.is_finite()), Some(q.rt_hi).filter(|x| x.is_finite()), Some(q.charge))
+    (
+        Some(q.rt_lo).filter(|x| x.is_finite()),
+        Some(q.rt_hi).filter(|x| x.is_finite()),
+        Some(q.charge),
+    )
 }
 
 /// The CSV "full" of mzmine: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file, `datafile:<F>:area|height|feature_state`.
 /// `mzmine_states` writes `ESTIMATED` for the filled and targeted cells, for readers that know only mzmine's words; without it they keep their own.
-/// Rows go straight into the output (no cell is a `String`); it is reserved once from the first `SAMPLE_ROWS` rows.
+/// Rows go straight into the output (no cell is a `String`); it goes out in pieces of `CHUNK` bytes.
 pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
+    collect(|e| csv_full_to(c, mzmine_states, e))
+}
+
+/// `csv_full` in pieces through `emit`.
+pub fn csv_full_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
     let t = c.table;
-    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"].map(String::from).to_vec();
+    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
+        .map(String::from)
+        .to_vec();
     for s in c.samples {
         for col in ["area", "height", "feature_state"] {
             head.push(format!("datafile:{}:{col}", stem(&s.file)));
@@ -120,11 +134,7 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
     }
     let mut out = String::new();
     head_line(&mut out, &head, ',');
-    let (rows, from) = (c.rows(), out.len());
-    for (i, &r) in rows.iter().enumerate() {
-        if i == SAMPLE_ROWS {
-            reserve_rest(&mut out, from, i, rows.len());
-        }
+    for &r in &c.rows() {
         let (lo, hi, charge) = edges(c, r);
         let _ = write!(out, "{},", t.id(r));
         write_fix(&mut out, t.mz[r], 5);
@@ -151,30 +161,59 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
                 write_sig8(&mut out, h);
             }
             out.push(',');
-            out.push_str(state_word(if a.is_some() { t.state[r * t.n_files + k] } else { CELL_ABSENT }, mzmine_states));
+            out.push_str(state_word(
+                if a.is_some() {
+                    t.state[r * t.n_files + k]
+                } else {
+                    CELL_ABSENT
+                },
+                mzmine_states,
+            ));
         }
         out.push('\n');
+        flush(&mut out, emit);
     }
-    out
+    emit(&out);
 }
 
 /// The quantification table that FBMN reads: `row ID, row m/z, row retention time`, the ion-identity columns (-1 = none; `best ion` and
 /// `neutral M mass` come from the identity of the row when it has a hypothesis) and `<sample>.mzML Peak area`.
 pub fn quant(c: &Ctx) -> String {
+    collect(|e| quant_to(c, e))
+}
+
+/// `quant` in pieces through `emit`.
+pub fn quant_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     let t = c.table;
     let names = crate::rowident::adduct_names();
-    let mut head: Vec<String> =
-        ["row ID", "row m/z", "row retention time", "correlation group ID", "annotation network number", "best ion", "neutral M mass"].map(String::from).to_vec();
-    head.extend(c.samples.iter().map(|s| format!("{}.mzML Peak area", stem(&s.file))));
+    let mut head: Vec<String> = [
+        "row ID",
+        "row m/z",
+        "row retention time",
+        "correlation group ID",
+        "annotation network number",
+        "best ion",
+        "neutral M mass",
+    ]
+    .map(String::from)
+    .to_vec();
+    head.extend(
+        c.samples
+            .iter()
+            .map(|s| format!("{}.mzML Peak area", stem(&s.file))),
+    );
     let mut out = String::new();
     head_line(&mut out, &head, ',');
-    let (rows, from) = (c.rows(), out.len());
-    for (i, &r) in rows.iter().enumerate() {
-        if i == SAMPLE_ROWS {
-            reserve_rest(&mut out, from, i, rows.len());
-        }
+    for &r in &c.rows() {
         let named = !t.ident.is_empty() && t.ident.src[r] >> 1 != 0;
-        let ion = if named { names.get(usize::from(t.ident.ion[r]).wrapping_sub(1)).copied().unwrap_or("") } else { "" };
+        let ion = if named {
+            names
+                .get(usize::from(t.ident.ion[r]).wrapping_sub(1))
+                .copied()
+                .unwrap_or("")
+        } else {
+            ""
+        };
         let _ = write!(out, "{},", t.id(r));
         write_fix(&mut out, t.mz[r], 5);
         out.push(',');
@@ -194,8 +233,9 @@ pub fn quant(c: &Ctx) -> String {
             }
         }
         out.push('\n');
+        flush(&mut out, emit);
     }
-    out
+    emit(&out);
 }
 
 /// One cell of a row of the sheet; text is always a state word.
@@ -208,7 +248,9 @@ enum Cell {
 /// Header of the sheet that the page writes as xlsx and as CSV with `;`: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file,
 /// `<F> area` and `<F> state`.
 fn sheet_head(c: &Ctx) -> Vec<String> {
-    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"].map(String::from).to_vec();
+    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
+        .map(String::from)
+        .to_vec();
     for s in c.samples {
         head.push(format!("{} area", stem(&s.file)));
         head.push(format!("{} state", stem(&s.file)));
@@ -222,18 +264,34 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>) {
     let t = c.table;
     let (lo, hi, charge) = edges(c, r);
     row.clear();
-    row.extend([Some(Cell::Num(f64::from(t.id(r)))), Some(Cell::Num(t.mz[r])), Some(Cell::Num(t.rt[r]))]);
+    row.extend([
+        Some(Cell::Num(f64::from(t.id(r)))),
+        Some(Cell::Num(t.mz[r])),
+        Some(Cell::Num(t.rt[r])),
+    ]);
     row.extend([lo, hi].map(|e| e.map(|x| Cell::Num(f64::from(x)))));
     row.push(charge.map(|z| Cell::Num(f64::from(z))));
     for k in 0..t.n_files {
         let a = c.area(r, k);
         row.push(a.map(Cell::Num));
-        row.push(Some(Cell::Text(state_word(if a.is_some() { t.state[r * t.n_files + k] } else { CELL_ABSENT }, false))));
+        row.push(Some(Cell::Text(state_word(
+            if a.is_some() {
+                t.state[r * t.n_files + k]
+            } else {
+                CELL_ABSENT
+            },
+            false,
+        ))));
     }
 }
 
 /// The rows of the sheet of features for the xlsx that the page zips: `{"hojas":[{"nombre":"Features","filas":[[header],[row]...]}]}`, a cell with nothing is `null`.
 pub fn xlsx_rows(c: &Ctx) -> String {
+    collect(|e| xlsx_rows_to(c, e))
+}
+
+/// `xlsx_rows` in pieces through `emit`.
+pub fn xlsx_rows_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     use mzlab_core::json::Out;
     let mut o = Out::default();
     o.raw("{\"hojas\":[{\"nombre\":\"Features\",\"filas\":[[");
@@ -241,12 +299,8 @@ pub fn xlsx_rows(c: &Ctx) -> String {
         o.raw(if i > 0 { "," } else { "" }).str(h);
     }
     o.raw("]");
-    let (rows, from) = (c.rows(), o.0.len());
     let mut row = Vec::new();
-    for (i, &r) in rows.iter().enumerate() {
-        if i == SAMPLE_ROWS {
-            reserve_rest(&mut o.0, from, i, rows.len());
-        }
+    for &r in &c.rows() {
         sheet_row(c, r, &mut row);
         o.0.push_str(",[");
         for (j, cell) in row.iter().enumerate() {
@@ -264,21 +318,23 @@ pub fn xlsx_rows(c: &Ctx) -> String {
             }
         }
         o.0.push(']');
+        flush(&mut o.0, emit);
     }
     o.raw("]}]}");
-    o.0
+    emit(&o.0);
 }
 
 /// The same sheet as text for a spreadsheet: UTF-8, `;` between cells, a cell with `;`, quote or line break between quotes, numbers as `fix`/`sig8` would.
 pub fn csv_semicolon(c: &Ctx) -> String {
+    collect(|e| csv_semicolon_to(c, e))
+}
+
+/// `csv_semicolon` in pieces through `emit`.
+pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     let mut out = String::new();
     head_line(&mut out, &sheet_head(c), ';');
-    let (rows, from) = (c.rows(), out.len());
     let mut row = Vec::new();
-    for (i, &r) in rows.iter().enumerate() {
-        if i == SAMPLE_ROWS {
-            reserve_rest(&mut out, from, i, rows.len());
-        }
+    for &r in &c.rows() {
         sheet_row(c, r, &mut row);
         for (j, cell) in row.iter().enumerate() {
             if j > 0 {
@@ -291,6 +347,7 @@ pub fn csv_semicolon(c: &Ctx) -> String {
             }
         }
         out.push('\n');
+        flush(&mut out, emit);
     }
-    out
+    emit(&out);
 }
