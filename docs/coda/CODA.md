@@ -23,7 +23,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-STARTUP-HASH | `docs/coda/prompt/APP-STARTUP-HASH.md` | - | S3: the app hashes all of `<data>/web` before the window opens |
 | CONVERT-REPORT-SAMPLE-ID | `docs/coda/prompt/CONVERT-REPORT-SAMPLE-ID.md` | - | S3: a failed `convert/1` item has no sample id; the app pairs causes to samples by order |
 | LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |
-| EXPORT-SHEET-MEMORY | `docs/coda/prompt/EXPORT-SHEET-MEMORY.md` | - | AUDIT-A S3: `csv_semicolon`/xlsx sheet peaks at +1,984 MB for 261 MB of text (100,000 x 200); one `String` per cell in every text export |
 | WASM-BYTES-GUARD | `docs/coda/prompt/WASM-BYTES-GUARD.md` | - | S4: the guard on whole-buffer wasm exports misses `LinkEvidence::table`, `Option`, `String`; stale `flowtab` measurement |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | CONVERT-FOLDER-MZML | `docs/coda/prompt/CONVERT-FOLDER-MZML.md` | - | S4: a plain mzML in an input folder fails `file convert` after two reads; the dry run says otherwise |
@@ -122,3 +121,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
 | STEP-DOC-LINES | `docs/coda/prompt/STEP-DOC-LINES.md` | - | S4: 14 steps have no line in `cli-passi.md`; the cli-audit skill names `cli.md`; plans use `features.detect@1` |
 | THERMO-SRM-KEYS | `docs/coda/prompt/THERMO-SRM-KEYS.md` | - | S3: SRM-from-scans finds a transition per point by a walk and clones the index; the keyed try grew every lettori `.wasm` by ~4 KB |
+| EXPORT-STREAM | `docs/coda/prompt/EXPORT-STREAM.md` | - | text exports: write in pieces to OPFS/disk; remaining peak is the whole text (+311 MB at 100,000 x 200) plus the copy across the wasm boundary |
