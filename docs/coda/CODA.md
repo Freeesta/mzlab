@@ -25,8 +25,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-STARTUP-HASH | `docs/coda/prompt/APP-STARTUP-HASH.md` | - | S3: the app hashes all of `<data>/web` before the window opens |
 | CONVERT-REPORT-SAMPLE-ID | `docs/coda/prompt/CONVERT-REPORT-SAMPLE-ID.md` | - | S3: a failed `convert/1` item has no sample id; the app pairs causes to samples by order |
 | LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |
-| FLOW-MZML-BLOCK-READ | `docs/coda/prompt/FLOW-MZML-BLOCK-READ.md` | - | S3 (read): site Flow steps copy a whole mzML about five times before the memory estimate; measure first |
-| MS2-FEATURE-LOOKUP | `docs/coda/prompt/MS2-FEATURE-LOOKUP.md` | - | AUDIT-A S3: `spectra.ms2` with a feature table: 199.6 s against 6.35 s (100,000 scans x 50,000 rows) |
 | EXPORT-SHEET-MEMORY | `docs/coda/prompt/EXPORT-SHEET-MEMORY.md` | - | AUDIT-A S3: `csv_semicolon`/xlsx sheet peaks at +1,984 MB for 261 MB of text (100,000 x 200); one `String` per cell in every text export |
 | WASM-BYTES-GUARD | `docs/coda/prompt/WASM-BYTES-GUARD.md` | - | S4: the guard on whole-buffer wasm exports misses `LinkEvidence::table`, `Option`, `String`; stale `flowtab` measurement |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
@@ -95,7 +93,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-ROLLING-NOTICE | `docs/coda/prompt/APP-ROLLING-NOTICE.md` | - | an installed app says when `app-prebuilt` holds a newer commit than the running binary (opt-in, once a day, silent on error) |
 | BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test needs Federico's Mac (and a Firefox install) | try the closable browser notice in real Safari and Firefox, not only Chromium with `?cap-off=` |
 | MENU-LABELS-LEFTOVERS | `docs/coda/prompt/MENU-LABELS-LEFTOVERS.md` | - | short wording (no articles) for aria names of menu entries, dialog and side-panel button labels, and help text that quotes an old entry name |
-| UI-NAMES | `docs/coda/prompt/UI-NAMES.md` | - | one name per thing in bars and headers |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | needs owner decision: which parked item, one at a time | packages 5-12 of `docs/studies/UI_MENUS_STUDY.md` |
 | POLARITY-PAIR-RTMAP | `docs/coda/prompt/POLARITY-PAIR-RTMAP.md` | - | optional RT map between the two polarity methods in `features.pair` (two gradients), logged like `rt_warp` of `features.union` |
 | NIGHT-WINDOWS-PYTEST | `docs/coda/prompt/NIGHT-WINDOWS-PYTEST.md` | - | six pytest tests red on the Windows runner of the nightly (`test_cli_prebuilt` x3, `test_controlla_coda`, `test_parita_pack`, `test_parent_wasm`), also red on main: fix the cause, same assertions |

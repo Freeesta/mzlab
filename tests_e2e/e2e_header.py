@@ -53,8 +53,8 @@ try:
             pg.click("text=Load data"); ready(pg)
             pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); pg.wait_for_timeout(2000)
             pg.evaluate("document.querySelector('.pnl.xic [data-a=cpar]').click()"); pg.wait_for_timeout(200)
-            b = pg.locator('.pnl.xic [data-o="corr"]'); assert b.locator("svg").count() == 1 and "Subtraction" in b.get_attribute("aria-label")      # icon of the choice + the arrow; no words in the header
-            assert pg.locator('.pnl.xic [data-o="bkg"]').count() == 0, "one «Subtraction» button, not two"
+            b = pg.locator('.pnl.xic [data-o="corr"]'); assert b.locator("svg").count() == 1 and "Background correction" in b.get_attribute("aria-label")      # icon of the choice + the arrow; no words in the header
+            assert pg.locator('.pnl.xic [data-o="bkg"]').count() == 0, "one «Background correction» button, not two"
             assert pg.locator(".pnl.xic select[data-o=corr]").count() == 0, "no longer a plain select"
             b.click(); pg.wait_for_timeout(150)
             assert pg.locator(".pnl.xic .corrm legend").all_inner_texts() == ["From a file", "From the background"], "one menu, two labelled groups"

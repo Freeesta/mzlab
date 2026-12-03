@@ -10,7 +10,9 @@ mod traces;
 
 pub use route::route;
 pub use table::{parse, to_csv, Row, HEADER};
-pub use text::{channels_text, transitions_packed, transitions_text, Output, Settings};
+pub use text::{
+    channels_text, transitions_packed, transitions_text, transitions_text_of, Output, Settings,
+};
 pub use traces::{channels, Channel};
 
 #[cfg(test)]
