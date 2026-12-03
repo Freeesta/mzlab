@@ -131,3 +131,5 @@ Synthetic folder (`tools/librerie_cartella_sintetica.py`: NIST MSP of 110 000 sp
 | optimised `.wasm` | 494 207 B | 495 492 B | +0.26 % |
 
 Phases of the large file without the change: `push` (reading and cleaning) 0.94 s, `finish` (sorting, index, writing) 1.17 s, SHA-256 in JS 0.19 s; scan and folder list ≤ 50 ms. `opt-level 3` on `mzlab-lib`: `push` −35 %, but `.wasm` +23.7 %, discarded.
+
+`Aligned` weak tier and final sort (100,000 rows, release, 4 vCPU; `cargo test -p mzlab-feat --release --lib -- --ignored --nocapture measure`): `append_unheld` 100,000 + 100,000 ions x 50 files 22.8 s → 0.06 s (m/z index built once); `sort_rows` 100,000 x 200 files 0.32 s, +402 MB peak (2.0 x the table) → 0.08 s, +1 MB (in-place column permutation).
