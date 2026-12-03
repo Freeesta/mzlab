@@ -168,7 +168,7 @@ pub fn table_check(
     .map_err(js_err)
 }
 
-/// A table file: `kind` is `full`, `full_mzmine`, `quant`, `csv_semicolon`, `xlsx_rows` or `mztab` (see `core::table_file`).
+/// A table file: `kind` is `full`, `full_mzmine`, `quant`, `csv_semicolon`, `xlsx_rows`, `mztab` or `mztab_state` (see `core::table_file`).
 #[wasm_bindgen]
 pub fn export_table(
     table_read: Function,

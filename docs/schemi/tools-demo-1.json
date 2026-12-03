@@ -571,6 +571,18 @@
           },
           {
             "properties":{
+              "step":{"const":"export.mztab@1"},
+              "name":{"enum":["cell_state"]},
+              "value":{
+                "type":"boolean",
+                "default":false,
+                "description":"Adds the optional columns opt_assay[n]_cell_state: the state word of every abundance cell (detected, forced, filled, absent, na); off: the file is unchanged"
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"export.table_csv@1"},
               "name":{"enum":["kind"]},
               "value":{

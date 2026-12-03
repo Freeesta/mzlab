@@ -141,7 +141,7 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
     ]
 }
 
-/// The inputs of `tp.generate`: the parent, and four optional ones (families already found, a rule file, scan indexes, imported compounds).
+/// The inputs of `tp.generate`: the parent, and five optional ones (families already found, a rule file, scan indexes, imported compounds, an observed M+2/M).
 fn generate_ins() -> Vec<Port> {
     let optional = |p: Port| Port {
         optional: true,
@@ -153,6 +153,7 @@ fn generate_ins() -> Vec<Port> {
         optional(Port::new("rules", DataType::Transform, "Rule file (regole_tp/3) that replaces the bundled rules; edit a copy of TP_Mine/data/regole_tp_3.json")),
         optional(Port::new("index", DataType::Mzidx, "Scan index of each file: gives the polarity and the unit resolution the plan leaves unwritten").many()),
         optional(Port::new("imported", DataType::Structure, "Imported compounds: a BioTransformer output CSV or an imported/1 list; each keeps its provenance").many()),
+        optional(Port::new("isotopes", DataType::Structure, "Observed parent M+2/M: one raw-isotopes/1 record of raw isotopes, its R2 is m2_ref")),
     ]
 }
 

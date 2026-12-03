@@ -105,6 +105,7 @@ I18N.add("en", {
   "panel.close": "Close panel",
   "panel.num.title": "Panel {n}: key {n} activates it",
   "panel.num.label": "{n}",
+  "panel.num.aria": "Panel {n}",
   "panel.pair.to": "Panel {n} follows this graph",
   "panel.pair.to.uv": "Panel {n} is the UV spectrum read at this chart's dashed cursor. Hover to see the line it uses",
   "panel.scanOf": "spectrum of {f}",

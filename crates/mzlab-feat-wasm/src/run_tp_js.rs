@@ -32,7 +32,7 @@ pub fn tp_parent(parent: &str) -> String {
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
 /// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules; `imported` is the text of each file of the `imported` input
-/// (BioTransformer CSV or `imported/1`), none without one.
+/// (BioTransformer CSV or `imported/1`), none without one; `isotopes` is the text of the `raw-isotopes/1` record whose M+2/M is `m2_ref` (none or one).
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn tp_generate(
@@ -41,6 +41,7 @@ pub fn tp_generate(
     structure: &str,
     params: &str,
     imported: Vec<String>,
+    isotopes: Vec<String>,
 ) -> std::result::Result<String, wasm_bindgen::JsValue> {
     let run = || -> Result<String> {
         let mut list = Vec::new();
@@ -56,6 +57,7 @@ pub fn tp_generate(
             structure,
             &hypo_params(&|n| set.get(n).cloned()),
             &list,
+            &isotopes.iter().map(|s| s.as_bytes()).collect::<Vec<_>>(),
         )
     };
     run().map_err(crate::js_err)

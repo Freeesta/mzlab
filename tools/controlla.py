@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import indice  # noqa: E402
 import html_safe  # noqa: E402
 import safari_api  # noqa: E402
+import guardia_wasm  # noqa: E402
 import controlla_coda  # noqa: E402
 
 BASE = indice.ROOT / "tools" / "soglie_base.json"
@@ -141,32 +142,16 @@ def peggiori(now: dict[str, dict[str, int]], base: dict[str, dict[str, int]]) ->
 
 
 BYTE_API = indice.ROOT / "tools" / "api_byte_ammesse.txt"
+STRING_API = indice.ROOT / "tools" / "api_string_ammesse.txt"
 IDB_OK = {"mzlab/web/qqq-db.js", "mzlab/web/libreria-corpo.js", "mzlab/web/libreria-worker.js", "mzlab/web/liste.js", "mzlab/web/llm/trasporto.js", "TP_Mine/js/19_tpmine_base.js"}     # the schema point and the historical databases
 
 
 def static_rules() -> list[str]:
     """Rules of memory that grep can keep true (docs/agenti/memory.md): no exported WASM function returns a whole `Vec<u8>` unless it is in the list of
-    tools/api_byte_ammesse.txt (`file::function`; new outputs go to a `WriteAt` sink), and IndexedDB is opened only in the files of IDB_OK."""
-    import re
-    bad = []
-    allowed = {l.strip() for l in BYTE_API.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")} if BYTE_API.exists() else set()
-    sig = re.compile(r"pub fn (\w+)\s*(?:<[^>]*>)?\([^{;]*?\)\s*->\s*(?:std::result::Result<|Result<)?Vec<u8>", re.S)
+    tools/api_byte_ammesse.txt (`crate/file::function`; new outputs go to a `WriteAt` sink), and IndexedDB is opened only in the files of IDB_OK."""
+    bad = guardia_wasm.peggiori(indice.tracked(), lambda f: (indice.ROOT / f).read_text(encoding="utf-8", errors="replace"), guardia_wasm.read_list(BYTE_API), guardia_wasm.read_list(STRING_API))
     for f in indice.tracked():
-        if f.startswith("crates/") and "-wasm/src/" in f and f.endswith(".rs"):
-            text = (indice.ROOT / f).read_text(encoding="utf-8", errors="replace")
-            for m in sig.finditer(text):
-                head = text[: m.start()].rstrip().split("\n")
-                attrs = []
-                for line in reversed(head):
-                    if line.strip().startswith(("#[", "///", "//")):
-                        attrs.append(line)
-                    else:
-                        break
-                exported = any("wasm_bindgen" in a for a in attrs)
-                in_impl = bool(re.search(r"#\[wasm_bindgen\]\s*\nimpl\b", text[: m.start()]))        # a method of an exported impl block (the last block before the function)
-                if (exported or in_impl) and f"{Path(f).name}::{m.group(1)}" not in allowed:
-                    bad.append(f"NEW exported WASM function that returns a whole Vec<u8>: {f}::{m.group(1)} (write to a WriteAt sink, or list it in tools/api_byte_ammesse.txt with a reason)")
-        elif f.endswith(".js") and f.startswith(("mzlab/web/", "TP_Mine/")) and f not in IDB_OK and "/vendor/" not in f:
+        if f.endswith(".js") and f.startswith(("mzlab/web/", "TP_Mine/")) and f not in IDB_OK and "/vendor/" not in f:
             if "indexedDB.open(" in (indice.ROOT / f).read_text(encoding="utf-8", errors="replace"):
                 bad.append(f"indexedDB.open outside qqq-db.js: {f}")
     return bad

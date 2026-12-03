@@ -6,6 +6,7 @@
 use crate::export::Ctx;
 use crate::export_write::{reserve_rest, write_fix, write_sig8, SAMPLE_ROWS};
 use crate::rowident::adduct_names;
+use crate::value_state::cell_state;
 use std::fmt::Write;
 
 /// `null`: the value does not apply; `NaN`: it applies but was not measured.
@@ -160,11 +161,14 @@ struct Body<'a> {
     rows: Vec<usize>,
     svs: Vec<(String, Vec<usize>)>,
     adducts: [&'static str; 7],
+    /// Opt-in: one `opt_assay[n]_cell_state` column per assay after the abundances (the value-state word of each cell).
+    states: bool,
 }
 
 impl<'a> Body<'a> {
-    fn new(c: &'a Ctx<'a>) -> Self {
+    fn new(c: &'a Ctx<'a>, states: bool) -> Self {
         Body {
+            states,
             c,
             rows: c.rows(),
             svs: study_variables(c),
@@ -191,6 +195,19 @@ impl<'a> Body<'a> {
     fn fill(&self, r: usize, v: &mut Vec<Option<f64>>) {
         v.clear();
         v.extend((0..self.c.samples.len()).map(|k| self.area(r, k)));
+    }
+}
+
+/// The state words of a row, one cell per sample after a tab (the same words as the `.mzfeat` store and the aligned CSV: detected, forced, filled, absent, na;
+/// `below_loq` needs a calibration range, which a feature table has not).
+fn write_states(body: &Body, out: &mut String, r: usize) {
+    if !body.states {
+        return;
+    }
+    let nf = body.c.table.n_files;
+    for k in 0..body.c.samples.len() {
+        out.push('\t');
+        out.push_str(cell_state(body.c.table.state[r * nf + k], false));
     }
 }
 
@@ -228,6 +245,9 @@ fn small_molecules(body: &Body, out: &mut String) {
     head.extend((1..=body.c.samples.len()).map(|n| format!("abundance_assay[{n}]")));
     head.extend((1..=n_sv).map(|n| format!("abundance_study_variable[{n}]")));
     head.extend((1..=n_sv).map(|n| format!("abundance_variation_study_variable[{n}]")));
+    if body.states {
+        head.extend((1..=body.c.samples.len()).map(|n| format!("opt_assay[{n}]_cell_state")));
+    }
     line(out, &head);
     let (from, mut v, mut pres, mut sums) = (out.len(), Vec::new(), Vec::new(), Vec::new());
     for (i, &r) in body.rows.iter().enumerate() {
@@ -258,6 +278,7 @@ fn small_molecules(body: &Body, out: &mut String) {
                 None => out.push_str(NULL),
             }
         }
+        write_states(body, out, r);
         out.push('\n');
     }
 }
@@ -280,6 +301,9 @@ fn features(body: &Body, out: &mut String) {
     .map(String::from)
     .to_vec();
     head.extend((1..=c.samples.len()).map(|n| format!("abundance_assay[{n}]")));
+    if body.states {
+        head.extend((1..=c.samples.len()).map(|n| format!("opt_assay[{n}]_cell_state")));
+    }
     line(out, &head);
     let (from, mut v) = (out.len(), Vec::new());
     for (i, &r) in body.rows.iter().enumerate() {
@@ -309,13 +333,19 @@ fn features(body: &Body, out: &mut String) {
         }
         body.fill(r, &mut v);
         write_areas(out, &v);
+        write_states(body, out, r);
         out.push('\n');
     }
 }
 
 /// The mzTab-M file of the rows of the view; the bytes depend only on the table, the samples and the view.
 pub fn mztab(c: &Ctx) -> String {
-    let body = Body::new(c);
+    mztab_with(c, false)
+}
+
+/// The same file; with `states` every assay also has the optional column `opt_assay[n]_cell_state` (the state word of each abundance cell).
+pub fn mztab_with(c: &Ctx, states: bool) -> String {
+    let body = Body::new(c, states);
     let mut out = String::new();
     line(&mut out, &["COM".into(), COMMENT.into()]);
     metadata(&mut out, c, &body.svs);

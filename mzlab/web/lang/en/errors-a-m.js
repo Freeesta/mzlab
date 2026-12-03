@@ -271,6 +271,8 @@ I18N.add("en", {
   "error.biot.format": "The imported list is not in the format imported/1: read the BioTransformer CSV instead.",
   "error.biot.smiles": "The parent has no usable SMILES for BioTransformer: draw or type the structure first.",
   "error.hypo.imported": "The imported entry {name} has no mass: add a mass or a formula.",
+  "error.hypo.m2Both": "Give the observed M+2/M once: either the isotopes input (one raw-isotopes/1 record) or the m2_ref parameter, not both.",
+  "error.hypo.m2Record": "The isotopes input is not a raw-isotopes/1 record with a counted M+2/M: run raw isotopes on the parent and pass its JSON.",
   "error.hypo.noParent": "Write the formula of the parent compound first.",
   "error.hypo.profile": "Unknown rule profile: {profile}.",
   "error.hypo.profileFrozen": "The profile {profile} is frozen and cannot be changed: make a copy.",

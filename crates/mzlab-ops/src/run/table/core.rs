@@ -275,7 +275,7 @@ pub fn plausible_json<R: ReadAt>(r: &mut R, size: u64, options_json: &str) -> Re
 }
 
 /// A table file: `kind` is `full` (CSV full for mzmine), `full_mzmine` (the same with mzmine's words for the filled and targeted cells), `quant` (FBMN),
-/// `csv_semicolon` (the sheet of features as text with `;`), `xlsx_rows` (the same sheet as JSON rows for the page to zip) or `mztab` (mzTab-M 2.0).
+/// `csv_semicolon` (the sheet of features as text with `;`), `xlsx_rows` (the same sheet as JSON rows for the page to zip) `mztab` (mzTab-M 2.0) or `mztab_state` (the same with a state word per cell).
 pub fn table_file<R: ReadAt>(
     r: &mut R,
     size: u64,
@@ -295,6 +295,7 @@ pub fn table_file<R: ReadAt>(
         "csv_semicolon" => Ok(export::csv_semicolon(&c)),
         "xlsx_rows" => Ok(export::xlsx_rows(&c)),
         "mztab" => Ok(mzlab_feat::export_mztab::mztab(&c)),
+        "mztab_state" => Ok(mzlab_feat::export_mztab::mztab_with(&c, true)),
         _ => Err(Error::new("error.badView")),
     }
 }
