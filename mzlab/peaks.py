@@ -32,18 +32,22 @@ def profile_peaks(mz, y, min_rel: float = 0.002):
         keep = y > 0
         return mz[keep], y[keep]
     s = np.maximum(np.convolve(y, _SG5, mode="same"), 0.0)
+    # Ties: smoothed values equal in exact arithmetic can differ in the last bits with the summation order, so two values closer than
+    # 1e-12 x the highest smoothed value are equal (the same rule as specpeaks.rs; the result never depends on the order of the sums).
+    smax = float(s.max())
+    tie = 1e-12 * smax
     nom = nominal(mz)
     starts = np.flatnonzero(np.r_[True, nom[1:] != nom[:-1]])
     g = np.cumsum(np.r_[False, nom[1:] != nom[:-1]])
     left = np.r_[-np.inf, s[:-1]]
     right = np.r_[s[1:], -np.inf]
-    top = np.where((s >= left) & (s > right) & (s > 0), s, 0.0)      # only real tops count: the tail of a neighbouring peak is not a peak
+    top = np.where((s >= left - tie) & (s > right + tie) & (s > 0), s, 0.0)      # only real tops count: the tail of a neighbouring peak is not a peak
     gmax = np.maximum.reduceat(top, starts)
-    cand = np.flatnonzero((top == gmax[g]) & (top > 0))
+    cand = np.flatnonzero((top >= gmax[g] - tie) & (top > 0))
     _, first = np.unique(g[cand], return_index=True)
     j = cand[first]                                  # the highest top of each window
     gj = g[j]
-    ok = s[j] >= min_rel * max(float(s.max()), 1e-12)
+    ok = s[j] >= min_rel * max(smax, 1e-12)
     j, gj = j[ok], gj[ok]
     if len(j) == 0:
         return np.zeros(0), np.zeros(0)

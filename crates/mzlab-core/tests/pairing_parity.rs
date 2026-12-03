@@ -264,14 +264,21 @@ fn edge_cases_direct() {
         (vec![], vec![])
     );
 
-    // Invalid parameters
+    // Zero tolerance: exact equals pair, a near miss does not (a negative or non-finite tolerance pairs nothing, below)
     assert_eq!(
         abbina(&[100.0], &[1.0], &[100.0], &[1.0], 0.0, 0.15),
-        (vec![], vec![])
+        (vec![0], vec![0])
     );
     assert_eq!(
-        abbina(&[100.0], &[1.0], &[100.0], &[1.0], 5.0, 0.0),
-        (vec![], vec![])
+        abbina(
+            &[100.0, 200.0],
+            &[1.0, 2.0],
+            &[100.0, 200.0],
+            &[1.0, 2.0001],
+            5.0,
+            0.0
+        ),
+        (vec![0], vec![0])
     );
     assert_eq!(
         abbina(&[100.0], &[1.0], &[100.0], &[1.0], -5.0, 0.15),

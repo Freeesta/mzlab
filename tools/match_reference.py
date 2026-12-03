@@ -73,6 +73,10 @@ def edge_cases() -> list[dict]:
         make_case("unsorted_mz_inputs", [500.0, 100.0, 300.0], [1.0, 2.0, 3.0], [300.0, 500.0, 100.0], [3.0, 1.0, 2.0]),
         make_case("custom_tol_wide", [150.0, 250.0], [1.0, 2.0], [150.003, 250.005], [1.3, 1.8], ppm=25.0, rt_tol=0.5),
         make_case("custom_tol_tight", [150.0, 250.0], [1.0, 2.0], [150.0001, 250.001], [1.01, 2.05], ppm=1.0, rt_tol=0.02),
+        # zero tolerance: exact equals pair, near misses do not (no silent empty result)
+        make_case("zero_rt_tol_exact", [200.0, 300.0], [5.0, 6.0], [200.0, 300.0], [5.0, 6.0001], rt_tol=0.0),
+        make_case("zero_ppm_exact", [200.0, 300.0], [5.0, 6.0], [200.0, 300.0 * (1.0 + 1e-9)], [5.0, 6.0], ppm=0.0),
+        make_case("negative_rt_tol", [200.0], [5.0], [200.0], [5.0], rt_tol=-0.1),
     ]
     return cases
 

@@ -105,6 +105,13 @@ def _spearman(x: np.ndarray, y: np.ndarray) -> float | None:
     return float(np.corrcoef(_rank(x), _rank(y))[0, 1])
 
 
+def _log2fc(top: float, lvl: float, pseudo: float) -> float | None:
+    """log2((top + pseudo) / (lvl + pseudo)); None when it is not a finite number (pseudo = 0 and an absent reference), as in statref.rs."""
+    num, den = top + pseudo, lvl + pseudo
+    v = float(np.log2(num / den)) if den != 0 and num > 0 else None
+    return v if v is not None and np.isfinite(v) else None
+
+
 def _shape(y: np.ndarray, rho: float | None, floor: float, rho_min: float, drop: float) -> str | None:
     """Descriptive label of a time course (y = mean area at every time, in time order), only to sort and filter, never a verdict:
     'rises_falls' (maximum inside, the last point back under `drop` x maximum), 'rises' / 'falls' (|rho| >= rho_min and the last point
@@ -199,7 +206,7 @@ def reference_difference(table, roles: list[str], times: list, groups: list | No
         else:
             reason = "no_signal" if top <= 0 else ("below_reference" if q["n_above"] == 0 else "too_few_files")
         rows.append({"ref_level": lvl, "threshold": q["threshold"], "treated_max": top, "max_file": int(top_i),
-                     "ratio": None if lvl == 0 else top / lvl, "log2fc": float(np.log2((top + pseudo) / (lvl + pseudo))),
+                     "ratio": None if lvl == 0 else top / lvl, "log2fc": _log2fc(top, lvl, pseudo),
                      "absent_in_reference": bool(absent), "n_above": q["n_above"], "n_treated": len(tr),
                      "shape": _shape(y, rho, pseudo, rho_min, drop), "rho": rho,
                      "t_max": float(ser[int(np.argmax(y))]) if len(y) and y.max() > 0 else None,

@@ -2,7 +2,7 @@
 //!
 //! Every pair within +-ppm and +-rt_tol is a candidate; pairs are sorted from
 //! smallest normalized distance up (ties: lower index of the first list, then of
-//! the second); each point is used at most once.
+//! the second); each point is used at most once. A tolerance of 0 pairs exact equals; a negative or non-finite one pairs nothing.
 
 #[derive(Clone, Copy)]
 struct Candidate {
@@ -59,8 +59,17 @@ fn collect_candidates(p: &AbbinaParams<'_>, na: usize, nb: usize) -> Vec<Candida
                     continue;
                 };
                 if (rtb - rta).abs() <= p.rt_tol {
-                    let d_mz = (mzb - mza) / mza * 1e6 / p.ppm;
-                    let d_rt = (rtb - rta) / p.rt_tol;
+                    // a zero tolerance pairs exact equals only: that axis adds nothing to the distance
+                    let d_mz = if p.ppm > 0.0 {
+                        (mzb - mza) / mza * 1e6 / p.ppm
+                    } else {
+                        0.0
+                    };
+                    let d_rt = if p.rt_tol > 0.0 {
+                        (rtb - rta) / p.rt_tol
+                    } else {
+                        0.0
+                    };
                     let d = libm::hypot(d_mz, d_rt);
                     candidates.push(Candidate { d, ia, ib });
                 }
@@ -122,8 +131,8 @@ pub fn abbina_params(p: &AbbinaParams<'_>) -> (Vec<usize>, Vec<usize>) {
         || nb == 0
         || !p.ppm.is_finite()
         || !p.rt_tol.is_finite()
-        || p.ppm <= 0.0
-        || p.rt_tol <= 0.0
+        || p.ppm < 0.0
+        || p.rt_tol < 0.0
     {
         return (Vec::new(), Vec::new());
     }
