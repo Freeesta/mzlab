@@ -25,9 +25,15 @@ fn table(g: &mut Rng, rows: usize, nf: usize, members: bool, q3: bool, meta: boo
     }
     for r in 0..rows {
         t.mz.push(
-            100.0 + (g.next() % 40) as f64 * 0.001 + if g.next() % 9 == 0 { f64::NAN } else { 0.0 },
+            100.0
+                + (g.next() % 40) as f64 * 0.001
+                + if g.next().is_multiple_of(9) {
+                    f64::NAN
+                } else {
+                    0.0
+                },
         );
-        t.rt.push(if g.next() % 7 == 0 {
+        t.rt.push(if g.next().is_multiple_of(7) {
             f64::NAN
         } else {
             g.f() * 3.0
@@ -154,7 +160,14 @@ fn sort_rows_matches_the_rebuilt_table() {
     let mut g = Rng(7);
     for case in 0..300 {
         let (rows, nf) = ([0, 1, 2, 5, 60][case % 5], 1 + case % 4);
-        let t = table(&mut g, rows, nf, case % 2 == 0, case % 3 == 0, case % 4 < 2);
+        let t = table(
+            &mut g,
+            rows,
+            nf,
+            case.is_multiple_of(2),
+            case % 3 == 0,
+            case % 4 < 2,
+        );
         let want = if t.is_id_ordered() {
             t.clone()
         } else {
@@ -171,8 +184,17 @@ fn retain_rows_matches_the_rebuilt_table() {
     let mut g = Rng(11);
     for case in 0..300 {
         let (rows, nf) = ([0, 1, 3, 50][case % 4], 1 + case % 3);
-        let t = table(&mut g, rows, nf, case % 2 == 0, case % 3 == 0, case % 4 < 2);
-        let keep: Vec<u32> = (0..rows as u32).filter(|_| g.next() % 3 != 0).collect();
+        let t = table(
+            &mut g,
+            rows,
+            nf,
+            case.is_multiple_of(2),
+            case % 3 == 0,
+            case % 4 < 2,
+        );
+        let keep: Vec<u32> = (0..rows as u32)
+            .filter(|_| !g.next().is_multiple_of(3))
+            .collect();
         let want = old_rebuild(&t, &keep);
         let mut got = t.clone();
         got.retain_rows(|_, r| keep.contains(&(r as u32)));
@@ -189,7 +211,7 @@ fn append_unheld_matches_the_linear_scan() {
             &mut g,
             [0, 1, 40][case % 3],
             nf,
-            case % 2 == 0,
+            case.is_multiple_of(2),
             false,
             case % 4 < 2,
         );
