@@ -324,7 +324,8 @@ fn a_run_killed_after_the_first_step_keeps_it() {
         crate::flow::run_plan_notify(&plan, &data, to, 1, None, Some(false), Some(done)).unwrap();
     };
     go(&clean, Arc::new(|_, _, _, _, _| {}));
-    let first: Arc<Mutex<Option<(String, Option<usize>)>>> = Arc::new(Mutex::new(None));
+    type Seen = Arc<Mutex<Option<(String, Option<usize>)>>>;
+    let first: Seen = Arc::new(Mutex::new(None));
     let (f, o, s) = (first.clone(), out.clone(), snap.clone());
     let at_first: crate::flow::DoneFn = Arc::new(move |id, item, _, _, _| {
         let mut f = f.lock().unwrap();
