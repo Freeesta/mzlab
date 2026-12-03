@@ -61,7 +61,7 @@ def test_the_brief_line_must_be_equal_not_a_prefix(tmp_path):
 
 def test_a_prompt_without_a_required_section_fails(tmp_path):
     for sec in cc.SECTIONS:
-        root = make(tmp_path / sec[2:6], [row("AA")], {"AA": OK.replace(sec, "text")})
+        root = make(tmp_path / f"sec{cc.SECTIONS.index(sec)}", [row("AA")], {"AA": OK.replace(sec, "text")})
         assert any(f"missing the section {sec}" in b for b in cc.peggiori(root)), sec
 
 
