@@ -52,3 +52,19 @@ pub(crate) fn index_opener<'a>(
 pub(crate) fn table_reader(read: Function) -> JsReader {
     JsReader { read, k: 0 }
 }
+
+/// An output file held by JavaScript, written by offset: `write(offset, Uint8Array)` (an OPFS handle in the page).
+pub struct JsSink(pub Function);
+
+impl mzlab_core::budget::WriteAt for JsSink {
+    fn write_at(&mut self, off: u64, data: &[u8]) -> Result<()> {
+        self.0
+            .call2(
+                &JsValue::NULL,
+                &(off as f64).into(),
+                &Uint8Array::from(data),
+            )
+            .map(|_| ())
+            .map_err(|_| Error::new("error.io"))
+    }
+}

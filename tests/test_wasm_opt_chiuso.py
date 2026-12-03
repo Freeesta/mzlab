@@ -127,7 +127,7 @@ def _builds_wasm(job):
     return "tools/wasm_opt.sh" in job or re.search(r"build_feat_wasm\.sh site/static( [ab])?\s*$", job, re.M)
 
 
-CACHE_STEP = re.compile(r"- uses: actions/cache@[0-9a-f]{40} # v[\d.]+\n\s+with:\n\s+path: \$\{\{ runner\.temp \}\}/binaryen-133\.tar\.gz\n\s+key: " + re.escape(CACHE_KEY) + r"\n")
+CACHE_STEP = re.compile(r"- id: cache\d+\n\s+uses: actions/cache/restore@[0-9a-f]{40} # v[\d.]+\n\s+with:\n\s+path: \$\{\{ runner\.temp \}\}/binaryen-133\.tar\.gz\n\s+key: " + re.escape(CACHE_KEY) + r"\n")
 
 
 @pytest.mark.parametrize("wf", WORKFLOWS)

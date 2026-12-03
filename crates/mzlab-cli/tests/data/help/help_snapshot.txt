@@ -900,7 +900,7 @@ exit 0
 --- stdout
 mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -929,6 +929,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   table has more columns after origin: panel,conc,conc_unit,correction,below,area_unit
   --columns LIST  more columns after the others, any of: state (state,flag: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn (sn_zone: the height over the noise of the stretch a window names with "noise": [a, b], empty without), engine (area_pos = the area of `peak auto-lr`, the part above the window's line; sn_engine = its sn, the engine's S/N an --auto window carries; `area` here is signed = its area_signed, `snr` is peak1d's own S/N; --json adds definitions); a window with area < 0 is state forced with flag negative_area,
                   fig (w_half_min,plates,tailing, on the window's own baseline), quality (gaussian,asymmetry,noise_score); the bytes of the page's table
+  --background SPEC  the background correction of the Data view on every trace before integrating, logged on stderr: auto[:w=MIN,zd=MIN] | mean:A-B | median:A-B | line:A-B,C-D
   --ions      the ion scale, after every other column: area_ions, height_ions, noise_ions (the noise of the trace at one ion = 1 / the factor), sn_ions (Poisson S/N,
               the floor of one ion), ions_per_cps (the seconds one point accumulates ions), ion_source (method = a method value, data = 1 / the ion quantum of the
               trace, trace = the factor a trace of `trace xic --ions` brought) and ion_scan_type; the cps columns are unchanged and the sum row leaves them empty.
@@ -1112,7 +1113,7 @@ usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file
   --workers N          files converted at once (default: the cores but one, 1 to 4, fewer when the memory budget of the computer does not give
                        each its share, with a note; the bytes written do not depend on it)
   --report FILE.json   the convert/1 document in a file: {schema, dry_run, out, items}, one item per input: input, output, sha256, spectra, seconds, skipped,
-                       conversion, warnings, spectrum_type (centroids with --peaks mzlab); or input, error, cause
+                       conversion, warnings, spectrum_type (centroids with --peaks mzlab); or input, error, cause, label
   --json               the same convert/1 document on stdout instead of the list of mzML files; a non-zero exit gives one error/1 that carries it as `report`
   --dry-run            checks the inputs, the samples and the settings and says what would be converted (input, output, sample_id, reader, input_bytes)
                        without writing anything

@@ -138,7 +138,10 @@ def cases():
     shoulder = spectrum([(101.0, 1000, 0.05), (101.12, 700, 0.05)])
     noisy = spectrum([(101.0, 1000, 0.03)], noise=3.0, seed=410)
     holes = spectrum([(100.4, 800, 0.03), (102.5, 500, 0.03)], cut=(140, 180))
+    # the rise 103077.142857... is exactly valley / 0.7 in the last bit: the rule is `d[next] > d[valley] / 0.7` on both sides (a tie does not split)
+    tie = ((10.0 + 5e-4 * np.arange(8)) ** 2, np.array([1000, 200000, 72154, 103077.14285714287, 1000, 500, 400, 300.0]))
     return [
+        ("rise_tie_does_not_split", tie, {}),
         ("single_peak", one, {}), ("single_peak_area", one, {"area": True}),
         ("two_separated_peaks", two, {}), ("two_close_peaks", close, {}),
         ("two_resolved_close_peaks", spectrum([(101.0, 1000, 0.03), (101.2, 900, 0.03)]), {}),

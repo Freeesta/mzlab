@@ -8,7 +8,7 @@ import numpy as np
 def match_points(mz_a, rt_a, mz_b, rt_b, ppm: float = 5.0, rt_tol: float = 0.15) -> tuple[np.ndarray, np.ndarray]:
     """(ia, ib): indices of the matched points, sorted by ia."""
     mz_a, rt_a, mz_b, rt_b = (np.asarray(x, float) for x in (mz_a, rt_a, mz_b, rt_b))
-    if len(mz_a) == 0 or len(mz_b) == 0:
+    if len(mz_a) == 0 or len(mz_b) == 0 or not (np.isfinite(ppm) and np.isfinite(rt_tol)) or ppm < 0 or rt_tol < 0:
         return np.zeros(0, int), np.zeros(0, int)
     o = np.argsort(mz_b, kind="stable")
     sb = mz_b[o]
@@ -19,7 +19,10 @@ def match_points(mz_a, rt_a, mz_b, rt_b, ppm: float = 5.0, rt_tol: float = 0.15)
     ib = o[np.arange(int(n.sum())) - np.repeat(np.cumsum(n) - n, n) + np.repeat(lo, n)]
     ok = np.abs(rt_b[ib] - rt_a[ia]) <= rt_tol
     ia, ib = ia[ok], ib[ok]
-    d = np.hypot((mz_b[ib] - mz_a[ia]) / mz_a[ia] * 1e6 / ppm, (rt_b[ib] - rt_a[ia]) / rt_tol)
+    # a zero tolerance pairs exact equals only: that axis adds nothing to the distance (same rule as pairing.rs)
+    d_mz = (mz_b[ib] - mz_a[ia]) / mz_a[ia] * 1e6 / ppm if ppm > 0 else np.zeros(len(ia))
+    d_rt = (rt_b[ib] - rt_a[ia]) / rt_tol if rt_tol > 0 else np.zeros(len(ia))
+    d = np.hypot(d_mz, d_rt)
     order = np.lexsort((ib, ia, d))
     used_a = np.zeros(len(mz_a), bool)
     used_b = np.zeros(len(mz_b), bool)
@@ -66,7 +69,7 @@ def match_wide(mz_a, rt_a, fwhm_a, wide_a, rt_min_a, rt_max_a, mz_b, rt_b, rt_mi
     """One-to-one matching of the true compounds a (some of them broad bands) to the rows b, greedy from the smallest normalised distance as `match_points` (the
     RT part is divided by the tolerance of the pair; ties: lower index of a, then of b). With no broad truth it returns what `match_points` returns."""
     mz_a, rt_a, mz_b, rt_b = (np.asarray(x, float) for x in (mz_a, rt_a, mz_b, rt_b))
-    if len(mz_a) == 0 or len(mz_b) == 0:
+    if len(mz_a) == 0 or len(mz_b) == 0 or not (np.isfinite(ppm) and np.isfinite(rt_tol)) or ppm < 0 or rt_tol < 0:
         return np.zeros(0, int), np.zeros(0, int)
     ok, tol = wide_window(mz_a, rt_a, fwhm_a, wide_a, rt_min_a, rt_max_a, mz_b, rt_b, rt_min_b, rt_max_b, ppm, rt_tol)
     ia, ib = np.nonzero(ok)

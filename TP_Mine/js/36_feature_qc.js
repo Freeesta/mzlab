@@ -81,13 +81,15 @@
     const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => bytes.slice(off, off + len);
     const sha = await G.UNT.sha256Hex(bytes);
     /** @type {(fn: () => string) => any} */ const run = fn => { try { return fn(); } catch (e) { throw fail(e); } };
+    /** the file an export writes in pieces to `write(offset, bytes)`, as a Blob (the pieces are never joined into one string) @type {(fn: (w: (off: number, b: Uint8Array) => void) => string) => Blob} */
+    const sinkBlob = fn => { const parts = /** @type {BlobPart[]} */ ([]); run(() => fn((_, b) => { parts.push(/** @type {BlobPart} */ (b.slice())); })); return new Blob(parts); };
     const proposed = run(() => m.table_samples(JSON.stringify({ files: a.names.map((/** @type {string} */ n, /** @type {number} */ i) => ({ name: n + ".mzML", sha256: (a.inputs[i] || {}).sha256 || "" })) })));
     const samples = a.samples ? withRoles(proposed, a.samples) : proposed;
     return {
       samples, sha, size, bytes,
       qc: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_qc(read, size, samples, spec))),
       view: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_view(read, size, samples, spec))),
-      rows: (/** @type {string} */ spec) => JSON.parse(run(() => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows"))).hojas[0].filas,
+      rows: async (/** @type {string} */ spec) => JSON.parse(await sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows", w)).text()).hojas[0].filas,
       report: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_report(read, size, samples, spec, sha))),
       row: (/** @type {number} */ id) => JSON.parse(run(() => m.table_row(read, size, samples, id))),
       slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || ""))); },   // its own .wasm, fetched at the first Slots tab
@@ -95,7 +97,7 @@
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
-      file: (/** @type {string} */ spec, /** @type {string} */ kind) => run(() => m.export_table(read, size, samples, spec, sha, a.pol, kind)),
+      file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
       ...interpFeed(a, bytes),
     };
   }

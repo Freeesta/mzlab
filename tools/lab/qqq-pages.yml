@@ -36,7 +36,8 @@ jobs:
           repository: Freeesta/mzlab
           ref: main
       # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -61,7 +62,6 @@ jobs:
           # the cache of this kind first, then the older single cache, so the first run is not cold
           restore-keys: |
             pages-core-${{ runner.os }}-
-            pages-rust-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -86,7 +86,7 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py record
       - name: Save the Rust cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.rcache.outputs.cache-hit != 'true'
+        if: ${{ github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
         with:
           path: |
             ~/.cargo/registry
@@ -102,6 +102,12 @@ jobs:
             site/static/wasm-lib
             site/static/wasm-lettori
           retention-days: 1
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache0.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache0.outputs.cache-primary-key }}
 
   wasm-feat-a:
     runs-on: ubuntu-latest
@@ -112,7 +118,8 @@ jobs:
           repository: Freeesta/mzlab
           ref: main
       # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -137,7 +144,6 @@ jobs:
           # the cache of this kind first, then the older single cache, so the first run is not cold
           restore-keys: |
             pages-feat-a-${{ runner.os }}-
-            pages-rust-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -155,7 +161,7 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py record
       - name: Save the Rust cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.rcache.outputs.cache-hit != 'true'
+        if: ${{ github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
         with:
           path: |
             ~/.cargo/registry
@@ -169,6 +175,12 @@ jobs:
           # a single path would drop its own name from the artifact: site/static holds only wasm-feat here, so the prefix stays
           path: site/static
           retention-days: 1
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache1.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache1.outputs.cache-primary-key }}
 
   wasm-feat-b:
     runs-on: ubuntu-latest
@@ -179,7 +191,8 @@ jobs:
           repository: Freeesta/mzlab
           ref: main
       # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -204,7 +217,6 @@ jobs:
           # the cache of this kind first, then the older single cache, so the first run is not cold
           restore-keys: |
             pages-feat-b-${{ runner.os }}-
-            pages-rust-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -222,7 +234,7 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py record
       - name: Save the Rust cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.rcache.outputs.cache-hit != 'true'
+        if: ${{ github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
         with:
           path: |
             ~/.cargo/registry
@@ -236,6 +248,12 @@ jobs:
           # a single path would drop its own name from the artifact: site/static holds only wasm-feat here, so the prefix stays
           path: site/static
           retention-days: 1
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache2.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache2.outputs.cache-primary-key }}
 
   packages:
     runs-on: ubuntu-latest
@@ -439,7 +457,7 @@ jobs:
           python3 tools/ci_cargo_mtime.py record
       - name: Save the Rust cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.rcache.outputs.cache-hit != 'true'
+        if: ${{ github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
         with:
           path: |
             ~/.cargo/registry
@@ -543,6 +561,9 @@ jobs:
     steps:
       # a re-run of an old gate must not publish an older site over a newer one: skip only when a NEWER pages run on main exists (a docs-only commit starts none)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Freeesta/mzlab
+          ref: main
         if: github.repository == 'Freeesta/mzlab'
       - id: newer
         if: github.repository == 'Freeesta/mzlab'

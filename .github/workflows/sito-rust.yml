@@ -67,7 +67,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -89,7 +90,6 @@ jobs:
           restore-keys: |
             pages-core-${{ runner.os }}-
             sito-v2-core-${{ runner.os }}-
-            sito-v2-rust-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -130,6 +130,12 @@ jobs:
             site/static/wasm-lib
             site/static/wasm-lettori
           retention-days: 1
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache0.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache0.outputs.cache-primary-key }}
 
   sito-wasm-feat-a:
     needs: sito-changes
@@ -142,7 +148,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -164,7 +171,6 @@ jobs:
           restore-keys: |
             pages-feat-a-${{ runner.os }}-
             sito-v2-feat-a-${{ runner.os }}-
-            sito-v2-rust-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -196,6 +202,12 @@ jobs:
           # a single path would drop its own name from the artifact: site/static holds only wasm-feat here, so the prefix stays
           path: site/static
           retention-days: 1
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache1.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache1.outputs.cache-primary-key }}
 
   sito-wasm-feat-b:
     needs: sito-changes
@@ -208,7 +220,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
@@ -230,7 +243,6 @@ jobs:
           restore-keys: |
             pages-feat-b-${{ runner.os }}-
             sito-v2-feat-b-${{ runner.os }}-
-            sito-v2-rust-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -264,6 +276,12 @@ jobs:
           retention-days: 1
 
   # starts with the .wasm jobs, not after them: setup, site and native release builds overlap theirs; it waits for them (tools/ci_attendi_job.py) before downloading
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache2.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: ${{ steps.cache2.outputs.cache-primary-key }}
   sito-e2e:
     needs: sito-changes
     if: needs.sito-changes.outputs.run == 'true'
@@ -318,10 +336,12 @@ jobs:
         name: Reuse the compiled crates of the cache
         run: python3 tools/ci_cargo_mtime.py restore
       # the e2e that build the mzFinder .wasm print SKIP without wasm-bindgen, which tools/verifica.py now fails in CI
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cache3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.exe
           key: wasm-bindgen-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
       - name: wasm-bindgen CLI (the version of Cargo.lock)
         run: |
@@ -403,6 +423,13 @@ jobs:
           if-no-files-found: ignore
 
   # The name `sito` stays: the one check that sums up the job.
+      - name: Save the cache (main only)
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache3.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+          key: ${{ steps.cache3.outputs.cache-primary-key }}
   sito:
     if: always()
     needs: [sito-changes, sito-e2e]

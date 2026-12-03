@@ -73,6 +73,20 @@ def build_m0_m1_cases() -> list[dict]:
     return cases
 
 
+def flat_negative_variance_cases() -> list[dict]:
+    cases: list[dict] = []
+    # nearly flat traces whose variances round to tiny negatives: the old reference gave r = -1 or -2, the engine NaN
+    flat = {
+        "r_minus1": ([18.61, 18.610000000099998, 18.610000000099998, 18.610000000099998, 18.6099999999, 18.610000000099998, 18.6099999999, 18.61, 18.61],
+                     [18.61, 18.61, 18.61, 18.6099999999, 18.6099999999, 18.61, 18.61, 18.6099999999, 18.610000000099998]),
+        "r_minus2": ([0.18, 0.18, 0.1800000000001, 0.18, 0.1800000000001, 0.1800000000001],
+                     [0.1800000000001, 0.18, 0.1800000000001, 0.18, 0.1800000000001, 0.18]),
+    }
+    for tag, pair in flat.items():
+        cases.append({"id": f"m2_flat_negative_variance_{tag}", "traces": [list(pair[0]), list(pair[1])], "thr": 0.05, "min_overlap": 4, "cut": 0.3})
+    return cases
+
+
 def build_m2_cases(rng: np.random.Generator) -> list[dict]:
     cases: list[dict] = []
     g1 = gaussian(40, 20.0, 4.0)
@@ -126,6 +140,7 @@ def build_m2_cases(rng: np.random.Generator) -> list[dict]:
         "min_overlap": 4,
         "cut": 0.3,
     })
+    cases.extend(flat_negative_variance_cases())
     cases.append({
         "id": "m2_all_zeros",
         "traces": [np.zeros(25).tolist(), np.zeros(25).tolist()],
