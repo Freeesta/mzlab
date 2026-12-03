@@ -17,7 +17,14 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
+| LIB-IMPORT-LEFTOVERS | `docs/coda/prompt/LIB-IMPORT-LEFTOVERS.md` | - | S3: an interrupted library import leaves `<id>.tmp` (52 MB on a 150 MB MSP) and `<id>.mzlib` in OPFS for ever |
+| CI-CACHE-PR-SAVES | `docs/coda/prompt/CI-CACHE-PR-SAVES.md` | - | S3: pull requests save multi-GB caches (37 GB in 5 h), hit rates 20-55 %; `e2e changed files` can never hit |
+| CI-REBUILDS | `docs/coda/prompt/CI-REBUILDS.md` | CI-CACHE-PR-SAVES | S3: CI compiles wasm-bindgen, tauri-cli, cargo-machete and the site crates twice (9665 runner-seconds in 100 runs) |
+| REF-EDGE-CASES | `docs/coda/prompt/REF-EDGE-CASES.md` | - | S4: reference and Rust disagree on a plateau tie, `pseudo` 0, `rt_tol` 0, the rise rule, nearly flat traces |
+| PFAS-ENGINE | `docs/coda/prompt/PFAS-ENGINE.md` | - | rule: PFAS scores and classes only in `pfas-calc.js`; no engine, no CLI |
+| TRACE-BACKGROUND-ENGINE | `docs/coda/prompt/TRACE-BACKGROUND-ENGINE.md` | - | rule: the background of a drawn trace (`fondo.js`) is JavaScript only and feeds manual areas |
+| COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
+| SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | CONVERT-REPORT-SAMPLE-ID | `docs/coda/prompt/CONVERT-REPORT-SAMPLE-ID.md` | - | S3: a failed `convert/1` item has no sample id; the app pairs causes to samples by order |
