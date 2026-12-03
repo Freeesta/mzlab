@@ -210,12 +210,14 @@ fn item(
         Some((_, _, Some(cause))) => {
             return Item::Failed {
                 input,
+                label: e.label.clone(),
                 cause: cause.clone(),
             }
         }
         None => {
             return Item::Failed {
                 input,
+                label: e.label.clone(),
                 cause: "err.flow.worker".into(),
             }
         }
@@ -245,7 +247,11 @@ fn item(
                 rename: e.note.clone(),
             }
         }
-        Err(cause) => Item::Failed { input, cause },
+        Err(cause) => Item::Failed {
+            input,
+            label: e.label.clone(),
+            cause,
+        },
     }
 }
 
