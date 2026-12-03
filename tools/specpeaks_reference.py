@@ -43,6 +43,14 @@ def main() -> None:
         mz = np.sort(rng.uniform(100, 110, n))
         y = rng.uniform(0, 10, n)
         out.append({"kind": "profile", "mz": mz.tolist(), "y": y.tolist(), "min_rel": 0.002, "peaks": [a.tolist() for a in profile_peaks(mz, y, 0.002)]})
+    # plateaus: equal in exact arithmetic, different in the last bit with the summation order (the tie rule of profile_peaks)
+    plateau = [([100.1, 100.2, 100.3, 100.8, 100.9], [50.0, 10.0, 10.0, 10.0, 0.0])]
+    for _ in range(40):
+        n = 60
+        plateau.append((np.sort(rng.uniform(100, 130, n)), rng.integers(0, 6, n).astype(float) * float(rng.choice([1, 10, 1000]))))
+    for mz, y in plateau:
+        mz, y = np.asarray(mz, float), np.asarray(y, float)
+        out.append({"kind": "profile", "mz": mz.tolist(), "y": y.tolist(), "min_rel": 0.0, "peaks": [a.tolist() for a in profile_peaks(mz, y, 0.0)]})
     for k in range(40):
         n = int(rng.integers(0, 300))
         mz = rng.uniform(50, 500, n)
