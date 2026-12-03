@@ -43,7 +43,7 @@ async function corrected(p, all) {
       const d = await diffTrace(p, s, so);
       if (d && d.rt.length) { x = d.rt; y = d.y; note.push(I18N.t(p.bk !== "" && p.bk != null && E.files[+p.bk] ? "corr.note.blank" : "corr.note.sub")); cb = true; }
     }
-    if (!out.length && FONDOP.wants(fo)) await FONDOP.auto(fo, x, y); const r = FONDO.apply(x, y, fo), yraw = y;
+    if (!out.length && FONDOP.wants(fo)) await FONDOP.auto(fo, x, y); const r = window.QUALITA && QUALITA.fondoOn(fo) ? await QUALITA.fondo(x, y, fo) : null, yraw = y;
     if (r) { y = r.y; note.push(I18N.t(fo.mode === "tract" ? "corr.note.ibk" : "corr.note.baseline")); }
     out.push({ ...s, x, y, corr: note.join(" "), ibl: r ? r.ibl : null, bl: r && r.bl || null, yraw: r ? yraw : null, ze: r ? FONDO.zoneEnd(x, fo) : -Infinity, cb, cf: !!r });
   }
@@ -228,7 +228,7 @@ function ibkChip(p) {
   const q = o => chip.querySelector(`[data-ib=${o}]`), sv = () => { draw(p); uiSave(); };
   q("clip").onchange = e => { p.clipDraw = e.target.checked; sv(); };
   q("zd").onchange = e => { fo.zd = Math.max(0, numIt(e.target.value) || 0); sv(); };
-  q("det").onclick = () => { const z = s0 ? FONDO.front(s0.x, s0.yraw || s0.y) : null; if (z == null) return info(I18N.t("fondo.zone.none")); fo.zd = z; sv(); };
+  q("det").onclick = async () => { const z = s0 && window.QUALITA ? await QUALITA.fondoFront(s0.x, s0.yraw || s0.y) : null; if (z == null) return info(I18N.t("fondo.zone.none")); fo.zd = z; sv(); };
   if (ib) q("spec").onclick = () => ibkSpectra(p);
   q("off").onclick = () => setFondo(p, "");
   (p.corrbar || p.leg).appendChild(chip); if (flat) FONDOP.wire(p, chip);

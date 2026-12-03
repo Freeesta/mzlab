@@ -27,7 +27,7 @@ pub fn help() -> String {
     format!(
 "mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -56,6 +56,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   table has more columns after origin: {ext}
   --columns LIST  more columns after the others, any of: state ({state}: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn ({sn}: the height over the noise of the stretch a window names with \"noise\": [a, b], empty without), engine (area_pos = the area of `peak auto-lr`, the part above the window's line; sn_engine = its sn, the engine's S/N an --auto window carries; `area` here is signed = its area_signed, `snr` is peak1d's own S/N; --json adds definitions); a window with area < 0 is state forced with flag negative_area,
                   fig ({fig}, on the window's own baseline), quality ({quality}); the bytes of the page's table
+  --background SPEC  the background correction of the Data view on every trace before integrating, logged on stderr: {bg}
   --ions      the ion scale, after every other column: area_ions, height_ions, noise_ions (the noise of the trace at one ion = 1 / the factor), sn_ions (Poisson S/N,
               the floor of one ion), ions_per_cps (the seconds one point accumulates ions), ion_source (method = a method value, data = 1 / the ion quantum of the
               trace, trace = the factor a trace of `trace xic --ions` brought) and ion_scan_type; the cps columns are unchanged and the sum row leaves them empty.
@@ -75,6 +76,7 @@ the window. Rows grouped by channel, then by sample. Areas and heights in scient
 spreadsheet in any locale.",
         head = head,
         ext = ext,
+        bg = mzlab_core::trace_fondo_spec::GRAMMAR,
         sn = list(SN_HEAD),
         fig = list(FIG_HEAD),
         quality = list(QUALITY_HEAD),
@@ -90,6 +92,7 @@ struct Request {
     shifts: bool,
     auto: Option<PathBuf>,
     traces: Vec<PathBuf>,
+    background: Option<mzlab_core::trace_fondo::Fondo>,
     columns: Vec<String>,
     max_shift: Option<f64>,
     ions: Option<IonAsk>,
@@ -111,6 +114,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     let (mut auto, mut params, mut times, mut traces) = (false, None, None, Vec::new());
     let (mut columns, mut json): (Vec<String>, bool) = (Vec::new(), false);
     let mut max_shift: Option<f64> = None;
+    let mut background = None;
     let (mut with_ions, mut scan_type, mut sets): (bool, Option<String>, Vec<String>) =
         (false, None, Vec::new());
     let mut it = args.into_iter();
@@ -137,6 +141,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
                     &it.next().ok_or("--max-shift needs a number of minutes")?,
                 )?)
             }
+            "--background" => background = Some(crate::plain::background_flag::parse(&mut it)?),
             "--ions" => with_ions = true,
             "--scan-type" => scan_type = Some(it.next().ok_or("--scan-type needs a kind")?),
             "--set" => sets.push(it.next().ok_or("--set needs NAME=VALUE")?),
@@ -173,6 +178,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
         shifts,
         auto: auto.then(|| params.unwrap_or_default()),
         traces,
+        background,
         columns,
         max_shift,
         ions,
@@ -341,6 +347,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
             ions_cmd::of_trace_files(c.ions.as_ref(), &c.traces)?,
         )
     };
+    let files = crate::plain::background_flag::correct(files, c.background.as_ref(), warn)?;
     if let Some(p) = &c.auto {
         let params = if p.as_os_str().is_empty() {
             String::new()

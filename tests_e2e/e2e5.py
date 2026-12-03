@@ -69,7 +69,7 @@ try:
             pg.screenshot(path=SH + "51_snip.png")
         step("blank subtraction + SNIP", blank)
         def snip_unit():
-            v = pg.evaluate("(()=>{const y=Array.from({length:200},(_, i)=>100+50*Math.exp(-Math.pow((i-100)/4,2)/2)); const b=FONDO.snipBaseline(y,20); return [Math.max(...b), Math.min(...b), Math.max(...y)]})()")
+            v = pg.evaluate("(async()=>{const y=Array.from({length:200},(_, i)=>100+50*Math.exp(-Math.pow((i-100)/4,2)/2)), x=y.map((_, i)=>i*0.01); const r=await QUALITA.fondo(x,y,{mode:'auto',w:0.4,zd:0}); return [r.bl.max, r.bl.min, Math.max(...y)]})()")
             print("snip unit:", v); assert 95 < v[1] and v[0] < 112 and v[2] > 140
         step("SNIP keeps the peak out of the baseline", snip_unit)
         def spec_bg():

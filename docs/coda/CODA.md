@@ -20,7 +20,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | LIB-IMPORT-LEFTOVERS | `docs/coda/prompt/LIB-IMPORT-LEFTOVERS.md` | - | S3: an interrupted library import leaves `<id>.tmp` (52 MB on a 150 MB MSP) and `<id>.mzlib` in OPFS for ever |
 | CI-REBUILDS | `docs/coda/prompt/CI-REBUILDS.md` | - | S3: CI compiles wasm-bindgen, tauri-cli, cargo-machete and the site crates twice (9665 runner-seconds in 100 runs) |
 | PFAS-ENGINE | `docs/coda/prompt/PFAS-ENGINE.md` | - | rule: PFAS scores and classes only in `pfas-calc.js`; no engine, no CLI |
-| TRACE-BACKGROUND-ENGINE | `docs/coda/prompt/TRACE-BACKGROUND-ENGINE.md` | - | rule: the background of a drawn trace (`fondo.js`) is JavaScript only and feeds manual areas |
 | COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
 | SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
