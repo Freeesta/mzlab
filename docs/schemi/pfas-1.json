@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pfas/1",
+  "title": "pfas/1: PFAS evidence per feature",
+  "description": "The answer of `mzlab-cli table pfas` and the text the PFAS panel of the page draws, byte for byte. Per feature of a table (the first max_features): the candidate formula (the smallest |ppm| among those with at least min_f fluorines and one carbon, the first on a tie), m/C, MD/C and the best MS2 scan of the files given (diagnostic fragments, neutral losses with ppm error and the CF2 ladder; evidence = fragments + losses + 1 with a CF2 ladder). Everything is evidence for a CANDIDATE, never a statement of identity; every automatic choice is listed in `choices`. Code: crates/mzlab-feat/src/pfas.rs, flow_pfas.rs.",
+  "type": "object",
+  "required": ["format", "algorithm", "params", "choices", "ms2_files", "features"],
+  "properties": {
+    "format": {"const": "pfas/1"},
+    "algorithm": {"const": "pfas_evidence"},
+    "params": {
+      "type": "object",
+      "description": "The values used (defaults included).",
+      "required": ["ion", "tol_ppm", "ms2_tol_ppm", "min_rel", "prec_tol", "rt_tol", "max_features", "max_candidates", "min_f", "scans", "elements"],
+      "properties": {
+        "ion": {"type": "string"},
+        "tol_ppm": {"type": "number"},
+        "ms2_tol_ppm": {"type": "number"},
+        "min_rel": {"type": "number"},
+        "prec_tol": {"type": "number"},
+        "rt_tol": {"type": "number"},
+        "max_features": {"type": "integer"},
+        "max_candidates": {"type": "integer"},
+        "min_f": {"type": "integer"},
+        "scans": {"type": "integer"},
+        "elements": {"type": "string"}
+      }
+    },
+    "choices": {"type": "array", "description": "The automatic choices, each as one sentence.", "items": {"type": "string"}},
+    "ms2_files": {"type": "integer", "description": "The number of files searched for MS2."},
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "mz", "rt", "formula", "candidates", "ms2"],
+        "properties": {
+          "id": {"type": "string"},
+          "mz": {"type": "number"},
+          "rt": {"type": "number"},
+          "formula": {"type": ["string", "null"], "description": "The candidate formula; null when no formula passes."},
+          "formula_ppm": {"type": "number"},
+          "candidates": {"type": "integer", "description": "How many formulas passed the filter."},
+          "carbons": {"type": "integer"},
+          "mc": {"type": "number", "description": "Mass per carbon."},
+          "mdc": {"type": "number", "description": "Mass defect per carbon."},
+          "md": {"type": "number", "description": "Mass defect: m/z minus its nearest integer."},
+          "error": {"type": "string", "description": "The error key of a feature whose composition search failed."},
+          "ms2": {
+            "oneOf": [
+              {"type": "null"},
+              {
+                "type": "object",
+                "required": ["file", "scan", "id", "rt", "precursor", "scans_tested", "evidence", "peaks", "fragments", "losses", "cf2_pairs"],
+                "properties": {
+                  "file": {"type": "string"},
+                  "scan": {"type": "integer", "description": "The scan number: its index in the file plus one."},
+                  "id": {"type": "string"},
+                  "rt": {"type": "number"},
+                  "precursor": {"type": "number"},
+                  "scans_tested": {"type": "integer"},
+                  "evidence": {"type": "integer"},
+                  "peaks": {"type": "integer"},
+                  "fragments": {"type": "array", "items": {"$ref": "#/$defs/hit"}},
+                  "losses": {"type": "array", "items": {"$ref": "#/$defs/hit"}},
+                  "cf2_pairs": {"type": "integer"}
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hit": {
+      "type": "object",
+      "description": "A matched fragment (mz) or neutral loss (dm), the peak found, its error in ppm and its height in % of the base peak.",
+      "required": ["id", "label", "observed", "ppm", "rel"],
+      "properties": {
+        "id": {"type": "string"},
+        "label": {"type": "string"},
+        "mz": {"type": "number"},
+        "dm": {"type": "number"},
+        "observed": {"type": "number"},
+        "ppm": {"type": "number"},
+        "rel": {"type": "number"}
+      }
+    }
+  }
+}

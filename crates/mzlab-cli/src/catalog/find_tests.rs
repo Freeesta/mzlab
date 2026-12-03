@@ -142,6 +142,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "table.filter",
     ),
     ("contaminant ions of the matrix blank", "table compare"),
+    ("perfluoroalkyl fragments and CF2 ladder in the MS2", "table pfas"),
     ("subtract the blank spectrum from a sample", "spectrum get"),
     // the words of a user who does not know the measured-parameters, union and verdict commands exist
     ("which parameters", "estimate"),

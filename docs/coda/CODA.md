@@ -17,11 +17,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| PFAS-ENGINE | `docs/coda/prompt/PFAS-ENGINE.md` | - | rule: PFAS scores and classes only in `pfas-calc.js`; no engine, no CLI |
 | COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
 | SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
+| PFAS-APP-OP | `docs/coda/prompt/PFAS-APP-OP.md` | - | the in-app PFAS panel needs a native `pfas` op: the site runs it in the worker, the app has no such op |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |

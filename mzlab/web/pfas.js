@@ -2,78 +2,51 @@
 // PFAS evidence for the feature table (high resolution only; «Statistica» panel, after the Kendrick mass defect): the candidate formula of every ion
 // (/api/composition, the Rust engine), MD/C against m/C, and the diagnostic fragments and neutral losses of the MS2 scans that selected it. A VIEW of
 // CANDIDATES with their evidence (counts and ppm errors): the program never says what an ion is. A click on a point or a row opens the XIC and the MS2 scan.
-// Module loaded after the classic scripts (carica.js); the arithmetic is in pfas-calc.js.
-import { carbons, mdc, pickFormula, search } from "./pfas-calc.js";
+// Module loaded after the classic scripts (carica.js); the numbers come from the Rust engine (`mzlab-cli table pfas`, op "pfas" of rust-worker.js): nothing is computed here.
 
 const w = /** @type {any} */ (window);
 const KEY = NOMI.KEY("pfas");
-const MAX_FEATURES = 300, MAX_ROWS = 200, POOL = 4;
+const MAX_ROWS = 200;
 const t = (/** @type {string} */ k, /** @type {any} */ p = undefined) => I18N.t(k, p);
 const eh = (/** @type {any} */ s) => EH(s == null ? "" : s);
 const fmt = (/** @type {any} */ v, d = 3) => I18N.dash(v, d);
-const ELEMENTS = "C:1-30,H:0-10,F:3-40,O:0-6,N:0-1,S:0-1";
-const st = Object.assign({ ion: "[M-H]-", tol: 3, ms2tol: 5, minRel: 1 }, lsObj(KEY));
+const st = Object.assign({ ion: "[M-H]-", tol: 3, ms2tol: 5, minRel: 1, maxFeatures: 300 }, lsObj(KEY));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) { /* no storage */ } };
 
 /** @typedef {{i: number, id: string, mz: number, rt: number|null, formula: string|null, ppm: number|null, nCand: number, c: number, mc: number|null, mdc: number|null, series: number|null, ms2: any}} Row */
-/** @type {{rows: Row[], pol: number, nMs2: number, total: number}|null} */
+/** @type {{rows: Row[], pol: number, nMs2: number, total: number, elements: string}|null} */
 let res = null;
 let selRow = /** @type {number|null} */ (null), curBox = /** @type {HTMLElement|null} */ (null), seq = 0;
 
-// ------------------------------------------------------------------ computation
+// ------------------------------------------------------------------ computation (the Rust engine: `pfas/1`, the same bytes as `mzlab-cli table pfas`)
 const ms2Files = () => E.files.filter((/** @type {any} */ f) => f.kind === ESP.ids[1] && !f.gone && HR.isHr(f, 2));
+const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
 
-/** best MS2 scan (most fragments and losses) of the files that selected the ion near its retention time */
-async function ms2Evidence(/** @type {Row} */ r, pol, files) {
-  let best = null;
-  for (const f of files) {
-    const D = await DDA.get(f.k);
-    const cand = [];
-    for (let j = 0; j < D.sid.length; j++) {
-      const c = D.tgt[j] != null ? D.tgt[j] : D.prec[j];
-      if (c == null) continue;
-      const hit = D.lo[j] != null && D.hi[j] != null ? r.mz >= D.lo[j] && r.mz <= D.hi[j] : Math.abs(c - r.mz) <= 0.02;
-      if (hit && (r.rt == null || Math.abs(D.rt[j] - r.rt) <= 0.5)) cand.push([r.rt == null ? 0 : Math.abs(D.rt[j] - r.rt), j]);
-    }
-    cand.sort((a, b) => a[0] - b[0]);
-    for (const [, j] of cand.slice(0, 3)) {
-      const sp = await memo(`pfs|${f.k}|${D.sid[j]}`, () => J(`api/scan?k=${f.k}&sid=${D.sid[j]}` + HR.q()));
-      const ev = search(sp, r.mz, pol, { tolPpm: st.ms2tol, minRel: st.minRel });
-      if (!best || ev.n > best.ev.n) best = { k: f.k, sid: D.sid[j], rt: D.rt[j], prec: sp.prec != null ? sp.prec : r.mz, ev };
-    }
-  }
-  return best;
+/** the engine's object of one feature as the row the tables and the plot read */
+function rowOf(/** @type {any} */ f, /** @type {number} */ i, /** @type {any} */ kmd) {
+  const k = kmd && kmd.rows.find((/** @type {any} */ x) => x.i === i), m = f.ms2;
+  const ms2 = m ? { k: Number(String(m.file)), sid: m.scan - 1, rt: m.rt, prec: m.precursor,
+    ev: { n: m.evidence, cf2: m.cf2_pairs, frags: m.fragments.map((/** @type {any} */ h) => ({ label: h.label, obs: h.observed, ppm: h.ppm })), losses: m.losses.map((/** @type {any} */ h) => ({ label: h.label, dm: h.dm, ppm: h.ppm })) } } : null;
+  return { i, id: f.id, mz: f.mz, rt: Number.isFinite(f.rt) ? f.rt : null, formula: f.formula, ppm: f.formula_ppm ?? null, nCand: f.candidates, c: f.carbons || 0, mc: f.mc ?? null, mdc: f.mdc ?? null, series: k ? k.series : null, ms2 };
 }
 async function compute(/** @type {HTMLElement} */ box) {
-  const tb = TABELLA.table, my = ++seq;
-  if (!tb) return;
-  const pol = /-$/.test(st.ion) ? -1 : 1, feats = tb.features.slice(0, MAX_FEATURES), kmd = w.KMD && w.KMD.result;
-  /** @type {Row[]} */
-  const rows = feats.map((/** @type {any} */ f, /** @type {number} */ i) => {
-    const k = kmd && kmd.rows.find((/** @type {any} */ x) => x.i === i);
-    return { i, id: f.id, mz: +f.mz, rt: f.rt == null ? null : +f.rt, formula: null, ppm: null, nCand: 0, c: 0, mc: null, mdc: null, series: k ? k.series : null, ms2: null };
-  });
-  const files = ms2Files(), msg = /** @type {HTMLElement|null} */ (box.querySelector("#pfas-msg"));
-  let done = 0, next = 0;
-  const work = async () => {
-    while (next < rows.length && my === seq) {
-      const r = rows[next++];
-      try {
-        const q = new URLSearchParams({ mz: String(r.mz), ion: st.ion, tol: String(st.tol), unit: "ppm", max: "50", elements: ELEMENTS });
-        const j = await J("api/composition?" + q.toString()), p = pickFormula(j.results);
-        if (p) { r.formula = p.formula; r.ppm = p.ppm; r.nCand = p.n; r.c = carbons(p.formula); const m = mdc(r.mz, r.c); if (m) { r.mc = m.mc; r.mdc = m.mdc; } }
-        if (files.length) r.ms2 = await ms2Evidence(r, pol, files);
-      } catch (e) { if (msg) msg.textContent = String(e && /** @type {any} */ (e).message || e); }
-      if (++done % 10 === 0 && msg && my === seq) msg.textContent = t("pfas.progress", { n: done, m: rows.length });
-    }
-  };
-  if (msg) msg.textContent = t("pfas.progress", { n: 0, m: rows.length });
-  await Promise.all(Array.from({ length: POOL }, work));
+  const tb = TABELLA.table, my = ++seq, msg = /** @type {HTMLElement|null} */ (box.querySelector("#pfas-msg"));
+  if (!tb || !w.MZLAB_RUST || !w.MZLAB_RUST.rpc) { if (msg) msg.textContent = t("pfas.noengine"); return; }
+  const files = ms2Files(), kmd = w.KMD && w.KMD.result, feats = tb.features.slice(0, st.maxFeatures);
+  const csv = "id,mz,rt\n" + feats.map((/** @type {any} */ f) => `${String(f.id).replace(/[,\n]/g, " ")},${+f.mz},${f.rt == null ? "" : +f.rt}`).join("\n");
+  if (msg) msg.textContent = t("pfas.progress", { n: 0, m: feats.length });
+  let doc;
+  try {
+    const params = JSON.stringify({ ion: st.ion, tol_ppm: st.tol, ms2_tol_ppm: st.ms2tol, min_rel: st.minRel, max_features: st.maxFeatures });
+    const r = await w.MZLAB_RUST.rpc({ op: "pfas", params, table: enc(csv), slots: files.map((/** @type {any} */ f) => f.k) });
+    doc = JSON.parse(r.info);
+  } catch (e) { if (msg) msg.textContent = String(e && /** @type {any} */ (e).message || e); return; }
   if (my !== seq) return;
   if (msg) msg.textContent = "";
-  res = { rows, pol, nMs2: files.length, total: tb.features.length };
+  const rows = doc.features.map((/** @type {any} */ f, /** @type {number} */ i) => rowOf(f, i, kmd));
+  res = { rows, pol: /-$/.test(st.ion) ? -1 : 1, nMs2: files.length, total: tb.features.length, elements: doc.params.elements };
   selRow = null;
-  if (w.WORKFLOW && WORKFLOW.logOp) WORKFLOW.logOp("stat_pfas", { ion: st.ion, tol: st.tol, ms2tol: st.ms2tol, n: rows.length, withMs2: rows.filter(r => r.ms2).length });
+  if (w.WORKFLOW && WORKFLOW.logOp) WORKFLOW.logOp("stat_pfas", { ion: st.ion, tol: st.tol, ms2tol: st.ms2tol, n: rows.length, withMs2: rows.filter((/** @type {any} */ r) => r.ms2).length });
   paintRes(box);
 }
 
@@ -183,7 +156,7 @@ function xlsx() {
   if (!res) return;
   dlx("pfas.xlsx", [{ name: "Features", head: ["ID", "m/z", "RT", "Formula", "ppm", "N", "C", "m/C", "MD/C", t("kmd.col.series")], rows: res.rows.map(r => [r.id, r.mz, r.rt, r.formula || "", r.ppm == null ? "" : r.ppm, r.nCand, r.c, r.mc == null ? "" : r.mc, r.mdc == null ? "" : r.mdc, r.series || ""]), widths: [10, 12, 8, 16, 8, 6, 6, 10, 10, 8] },
     { name: "MS2", head: ["ID", "m/z", "RT", t("pfas.col.frags"), t("pfas.col.losses"), t("pfas.col.cf2"), t("pfas.col.evidence")], rows: res.rows.filter(r => r.ms2).map(r => [r.id, r.mz, r.rt, evText(r.ms2.ev), lossText(r.ms2.ev), r.ms2.ev.cf2, r.ms2.ev.n]), widths: [10, 12, 8, 40, 30, 8, 10] },
-    { name: "Parameters", head: [t("kmd.param"), t("kmd.value")], rows: [[t("pfas.ion"), st.ion], [t("pfas.tol"), st.tol], [t("pfas.ms2tol"), st.ms2tol], [t("pfas.minrel"), st.minRel], ["Elements", ELEMENTS]], widths: [30, 40] }], { table: "pfas" });
+    { name: "Parameters", head: [t("kmd.param"), t("kmd.value")], rows: [[t("pfas.ion"), st.ion], [t("pfas.tol"), st.tol], [t("pfas.ms2tol"), st.ms2tol], [t("pfas.minrel"), st.minRel], ["Elements", res.elements]], widths: [30, 40] }], { table: "pfas" });
 }
 function mount(/** @type {HTMLElement} */ box) {
   curBox = box;

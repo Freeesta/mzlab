@@ -48,3 +48,52 @@ pub fn flow_ms1_join(rows: &str) -> String {
     let rows: Vec<String> = rows.lines().map(String::from).collect();
     ms1_join(&rows)
 }
+
+/// The objects of the features for the PFAS evidence (`pfas_features`: formula, MD/C, m/C), one per line. `table` is the CSV of `export.table_csv`.
+#[wasm_bindgen]
+pub fn flow_pfas_features(params_json: &str, table: &[u8]) -> std::result::Result<String, JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    let rows = mzlab_feat::flow_pfas::pfas_features(&params, table).map_err(crate::js_err)?;
+    Ok(rows.join("\n"))
+}
+
+/// The best MS2 scan per feature in one file (`name`, an mzML or a `.mzidx` of `size` bytes read through `read(0, offset, length)`), as `position TAB evidence TAB object` lines.
+#[wasm_bindgen]
+pub fn flow_pfas_ms2(
+    params_json: &str,
+    table: &[u8],
+    name: &str,
+    read: Function,
+    size: f64,
+    budget_mb: f64,
+) -> std::result::Result<String, JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    let cap = mzlab_core::budget::MemBudget::from_request(budget_mb).cap();
+    let mut src = crate::run_read::blocks(&read, 0, size as u64);
+    let mut file = Data::Blocks(&mut *src, size as u64);
+    let rows =
+        mzlab_feat::flow_pfas::pfas_ms2_rows(&params, table, name, &mut file, (size as usize, cap))
+            .map_err(crate::js_err)?;
+    Ok(rows.join("\n"))
+}
+
+/// The `pfas/1` text from the lines of `flow_pfas_features` and of every `flow_pfas_ms2` (files in order), `n_files` being the number of files searched.
+#[wasm_bindgen]
+pub fn flow_pfas_join(
+    params_json: &str,
+    features: &str,
+    ms2: &str,
+    n_files: u32,
+) -> std::result::Result<String, JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    let (f, m): (Vec<String>, Vec<String>) = (
+        features.lines().map(String::from).collect(),
+        ms2.lines().map(String::from).collect(),
+    );
+    Ok(mzlab_feat::flow_pfas::pfas_join(
+        &params,
+        &f,
+        &m,
+        n_files as usize,
+    ))
+}

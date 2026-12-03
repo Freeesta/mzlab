@@ -1,0 +1,166 @@
+//! `pfas/1` on invented data: a PFOA-like [M-H]- (C8F15O2) with an MS2 that holds the CF3 ... C4F9 anions and the CO2 loss, a second feature that is no PFAS (no fluorine
+//! candidate) and a third whose MS2 is far in RT; the formula, MD/C, the matched fragments with their ppm, the CF2 ladder, the scan chosen and the choices are in the document.
+#![cfg(feature = "untargeted")]
+
+use mzlab_core::json::{parse, Value};
+use mzlab_core::mzml::Spectrum;
+use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+use mzlab_feat::flow_pfas::pfas_text;
+
+const F: f64 = 18.99840316273;
+const E: f64 = 0.000548579909;
+const PREC: f64 = 412.966_4;
+
+fn anion(n: u32) -> f64 {
+    f64::from(n) * 12.0 + f64::from(2 * n + 1) * F + E
+}
+
+fn spec(index: usize, level: u8, rt: f64, prec: Option<f64>, peaks: &[(f64, f32)]) -> Spectrum {
+    Spectrum {
+        index,
+        id: format!("scan={}", index + 1),
+        level,
+        rt,
+        polarity: -1,
+        precursor: prec,
+        mz: peaks.iter().map(|p| p.0).collect(),
+        intensity: peaks.iter().map(|p| p.1).collect(),
+        ..Spectrum::default()
+    }
+}
+
+/// MS1, a weak MS2 of the PFOA-like ion (one CF3 peak), a richer MS2 of it 0.05 min later, and an MS2 of the same ion 2 min later (outside the RT window).
+fn mzml() -> Vec<u8> {
+    let mut w = MzmlWriter::new(
+        Vec::new(),
+        &Header {
+            run: "pfas".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    w.open_spectra(4).unwrap();
+    w.spectrum(&spec(0, 1, 5.0, None, &[(PREC, 1e6)])).unwrap();
+    w.spectrum(&spec(
+        1,
+        2,
+        5.05,
+        Some(PREC),
+        &[(anion(1), 40.0), (250.1234, 100.0)],
+    ))
+    .unwrap();
+    let rich = [
+        (anion(1), 30.0),
+        (anion(2), 40.0),
+        (anion(3), 100.0),
+        (anion(4), 60.0),
+        (PREC - 43.98983, 80.0),
+        (250.1234, 90.0),
+    ];
+    w.spectrum(&spec(2, 2, 5.10, Some(PREC), &rich)).unwrap();
+    w.spectrum(&spec(3, 2, 7.50, Some(PREC), &rich)).unwrap();
+    w.close_spectra().unwrap();
+    w.finish().unwrap()
+}
+
+const TABLE: &str = "id,mz,rt,datafile:s:area\n1,412.9664,5.0,1000\n2,301.1234,3.0,500\n";
+
+fn doc(params: &[(String, Value)]) -> Value {
+    let m = mzml();
+    parse(
+        pfas_text(params, TABLE.as_bytes(), &[("s.mzML", &m)], usize::MAX)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap()
+}
+
+fn f(v: &Value, k: &str) -> f64 {
+    v.get(k).and_then(Value::f64).unwrap()
+}
+
+#[test]
+fn the_formula_md_c_and_the_best_scan_with_its_evidence_are_in_the_document() {
+    let d = doc(&[]);
+    assert_eq!(d.get("format").and_then(Value::str), Some("pfas/1"));
+    let a = &d.get("features").unwrap().arr()[0];
+    assert_eq!(a.get("formula").and_then(Value::str), Some("C8F15O2"));
+    assert!((f(a, "mc") - 51.6208).abs() < 1e-3 && (f(a, "mdc") - f(a, "md") / 8.0).abs() < 1e-6);
+    let ms2 = a.get("ms2").unwrap();
+    assert_eq!(
+        ms2.get("scan").and_then(Value::f64),
+        Some(3.0),
+        "the richer scan wins"
+    );
+    assert_eq!(
+        f(ms2, "scans_tested"),
+        2.0,
+        "the scan 2 min away is outside the RT window"
+    );
+    let ids = |k: &str| {
+        ms2.get(k)
+            .unwrap()
+            .arr()
+            .iter()
+            .map(|h| h.get("id").and_then(Value::str).unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids("fragments"), ["CF3", "C2F5", "C3F7", "C4F9"]);
+    assert_eq!(ids("losses"), ["CO2"]);
+    assert_eq!((f(ms2, "cf2_pairs"), f(ms2, "evidence")), (3.0, 6.0));
+    assert!(ms2
+        .get("fragments")
+        .unwrap()
+        .arr()
+        .iter()
+        .all(|h| f(h, "ppm").abs() < 2.0));
+}
+
+#[test]
+fn a_feature_without_a_fluorine_formula_or_an_ms2_says_so_and_the_choices_are_printed() {
+    let d = doc(&[]);
+    let b = &d.get("features").unwrap().arr()[1];
+    assert!(b.get("formula").unwrap().is_null() && b.get("ms2").unwrap().is_null());
+    assert!(
+        d.get("choices").unwrap().arr().len() >= 3 && f(d.get("params").unwrap(), "tol_ppm") == 3.0
+    );
+}
+
+#[test]
+fn a_parameter_changes_the_evidence_and_the_polarity_counts() {
+    let weak = |k: &str, v: f64| (k.to_string(), mzlab_core::jsonb::num(v));
+    let d = doc(&[weak("min_rel", 50.0)]);
+    let ms2 = d.get("features").unwrap().arr()[0]
+        .get("ms2")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        ms2.get("fragments").unwrap().arr().len(),
+        2,
+        "only the peaks over 50 % of the base peak are searched"
+    );
+    let pos = doc(&[("ion".to_string(), mzlab_core::jsonb::text("[M+H]+"))]);
+    let a = &pos.get("features").unwrap().arr()[0];
+    let none = a.get("ms2").unwrap().is_null()
+        || a.get("ms2")
+            .unwrap()
+            .get("fragments")
+            .unwrap()
+            .arr()
+            .is_empty();
+    assert!(none, "the anions of the file are no cations");
+}
+
+#[test]
+fn the_index_of_a_file_gives_the_bytes_of_the_mzml() {
+    let m = mzml();
+    let (mut src, size) = (m.clone(), m.len() as u64);
+    let p = mzlab_core::upload::prepare(&mut src, size, "s.mzML").unwrap();
+    let ix = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &m, 64 << 20)
+        .unwrap()
+        .0;
+    let get = |bytes: &[u8], name: &str| {
+        pfas_text(&[], TABLE.as_bytes(), &[(name, bytes)], usize::MAX).unwrap()
+    };
+    assert_eq!(get(&m, "s.mzML"), get(&ix, "s.mzidx"));
+}
