@@ -156,7 +156,7 @@ impl State {
         };
         self.drop_lr_index(name);
         if let Some(st) = before {
-            self.store.lock().unwrap_or_else(|e| e.into_inner()).restamp(name, st);
+            self.store.lock().unwrap_or_else(|e| e.into_inner()).restamp(name, st)?;
         }
         // missing: the spectra the file declares beyond the ones it holds or lists without their event, and why (the row of the loading warns, as on the site)
         text(format!("{{\"ms\":{},\"missing\":{},\"cause\":\"{}\"}}", t0.elapsed().as_millis(), st.missing, cause))
