@@ -11,6 +11,7 @@ pub mod align_mzmine;
 mod aligned;
 mod aligned_meta;
 mod aligned_ops;
+mod aligned_perm;
 #[cfg(feature = "attributio")]
 pub mod attributio;
 pub mod axis;

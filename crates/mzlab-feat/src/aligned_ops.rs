@@ -4,6 +4,10 @@ use crate::aligned::{Aligned, RowQ, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
 use crate::axis::half;
 use crate::table::ROLE_M;
 
+#[cfg(test)]
+#[path = "aligned_ops_tests.rs"]
+mod aligned_ops_tests;
+
 impl Aligned {
     /// Stable id of `row`: its 1-based position in the final order of the table (m/z, then RT, then position). It is the `id` of the exports and of `mzid/1`;
     /// it holds for one recipe and one set of inputs (the same bytes of the `.mzfeat`), not across recipes.
@@ -71,11 +75,13 @@ impl Aligned {
     }
 
     /// Appends the rows of `other` (a table of ions of the same files) that no row of `self` holds; returns how many. In "per family" mode the
-    /// ion of the new row is its own member.
+    /// ion of the new row is its own member. Only the rows of `self` before the call count as holders (a weak ion held by an ion appended in this call
+    /// is still appended, as it always was). The rows are looked up in an m/z order built once.
     pub fn append_unheld(&mut self, other: &Aligned, ppm: f64, rt_tol: f64) -> usize {
         let mut added = 0;
+        let index = MzIndex::new(self);
         let new: Vec<usize> = (0..other.len())
-            .filter(|&r| !self.holds(other.mz[r], other.rt[r], ppm, rt_tol))
+            .filter(|&r| !index.holds(self, other.mz[r], other.rt[r], ppm, rt_tol))
             .collect();
         for r in new {
             self.mz.push(other.mz[r]);
@@ -116,37 +122,13 @@ impl Aligned {
         self.retain_rows(|t, r| t.rt[r] >= lo && t.rt[r] <= hi);
     }
 
-    /// Keeps the rows for which `keep(table, row)` is true; the cells, the members and the summaries follow their row.
+    /// Keeps the rows for which `keep(table, row)` is true; the cells, the members and the summaries follow their row. In place, column by column.
     pub(crate) fn retain_rows(&mut self, keep: impl Fn(&Aligned, usize) -> bool) {
-        let nf = self.n_files;
-        let mut out = Aligned {
-            n_files: nf,
-            ..Aligned::default()
-        };
-        let had_members = !self.member_start.is_empty();
-        if had_members {
-            out.member_start.push(0);
-        }
-        for r in 0..self.len() {
-            if !keep(self, r) {
-                continue;
-            }
-            out.mz.push(self.mz[r]);
-            out.rt.push(self.rt[r]);
-            out.push_cells(self, r);
-            if !self.meta.is_empty() {
-                out.meta.push(&self.meta.get(r));
-            }
-            for m in self.members(r) {
-                out.member_mz.push(self.member_mz[m]);
-                out.member_rt.push(self.member_rt[m]);
-                out.member_role.push(self.member_role[m]);
-            }
-            if had_members {
-                out.member_start.push(out.member_mz.len() as u32);
-            }
-        }
-        *self = out;
+        let kept: Vec<u32> = (0..self.len())
+            .filter(|&r| keep(self, r))
+            .map(|r| r as u32)
+            .collect();
+        self.keep_rows(&kept);
     }
 
     /// Puts the rows in the order that defines the ids: m/z ascending, ties by RT, then by the order they had (stable). The cells and the members follow their row.
@@ -163,30 +145,7 @@ impl Aligned {
                 .then(q3(a).total_cmp(&q3(b)))
                 .then(self.rt[a].total_cmp(&self.rt[b]))
         });
-        let nf = self.n_files;
-        let mut out = Aligned::with_capacity(nf, self.len());
-        let had_members = !self.member_start.is_empty();
-        if had_members {
-            out.member_start.push(0);
-        }
-        for &r in &order {
-            let r = r as usize;
-            out.mz.push(self.mz[r]);
-            out.rt.push(self.rt[r]);
-            out.push_cells(self, r);
-            if !self.meta.is_empty() {
-                out.meta.push(&self.meta.get(r));
-            }
-            for m in self.members(r) {
-                out.member_mz.push(self.member_mz[m]);
-                out.member_rt.push(self.member_rt[m]);
-                out.member_role.push(self.member_role[m]);
-            }
-            if had_members {
-                out.member_start.push(out.member_mz.len() as u32);
-            }
-        }
-        *self = out;
+        self.permute_rows(&order);
     }
 
     /// Rows with the reference ion or any member within `ppm` of `mz`, ascending (the way to find an ion that is not the reference of its family).
@@ -255,5 +214,41 @@ impl Aligned {
             b.extend_from_slice(&x.to_le_bytes());
         }
         b
+    }
+}
+
+/// The reference m/z and the member m/z of every row of a table, in m/z order: the window of an ion is found by binary search.
+struct MzIndex(Vec<(f64, u32)>);
+
+impl MzIndex {
+    fn new(t: &Aligned) -> MzIndex {
+        let mut v: Vec<(f64, u32)> = Vec::with_capacity(t.len() + t.member_mz.len());
+        for r in 0..t.len() {
+            v.push((t.mz[r], r as u32));
+            v.extend(t.members(r).map(|m| (t.member_mz[m], r as u32)));
+        }
+        v.retain(|e| !e.0.is_nan()); // a NaN m/z never matches
+        v.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        MzIndex(v)
+    }
+
+    /// Same answer as `Aligned::holds` on the table the index was built from.
+    fn holds(&self, t: &Aligned, mz: f64, rt: f64, ppm: f64, rt_tol: f64) -> bool {
+        let tol = half(mz, ppm);
+        if !(mz.is_finite() && tol.is_finite()) {
+            return t.holds(mz, rt, ppm, rt_tol);
+        }
+        self.window(mz, tol)
+            .iter()
+            .any(|&(x, r)| (x - mz).abs() <= tol && (t.rt[r as usize] - rt).abs() <= rt_tol)
+    }
+
+    /// The entries that can be within `tol` of `mz` (the window is widened a little; the exact test decides).
+    fn window(&self, mz: f64, tol: f64) -> &[(f64, u32)] {
+        let pad = (mz.abs() + tol) * 1e-12;
+        let (lo, hi) = (mz - tol - pad, mz + tol + pad);
+        let from = self.0.partition_point(|e| e.0 < lo);
+        let to = from + self.0[from..].partition_point(|e| e.0 <= hi);
+        &self.0[from..to]
     }
 }
