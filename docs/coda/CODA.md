@@ -24,7 +24,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | CLI-CONTRACT-EDGES | `docs/coda/prompt/CLI-CONTRACT-EDGES.md` | - | S2: non-UTF-8 argument ends in signal 134, unbounded `--workers`, exit 0 on missing input, and five more |
 | APP-STARTUP-HASH | `docs/coda/prompt/APP-STARTUP-HASH.md` | - | S3: the app hashes all of `<data>/web` before the window opens |
-| GZ-STREAM-NATIVE | `docs/coda/prompt/GZ-STREAM-NATIVE.md` | - | S3: a `.mzML.gz` is held whole in RAM by app and CLI (2x RSS, refused above 1 GiB); the site streams it |
 | CONVERT-REPORT-SAMPLE-ID | `docs/coda/prompt/CONVERT-REPORT-SAMPLE-ID.md` | - | S3: a failed `convert/1` item has no sample id; the app pairs causes to samples by order |
 | CONVERT-DATASET-HASH | `docs/coda/prompt/CONVERT-DATASET-HASH.md` | - | S3: `file convert` re-reads a multi-sample dataset per sample (72x its bytes on 32 samples, 3x the time) |
 | LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |
