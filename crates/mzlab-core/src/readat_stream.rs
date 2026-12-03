@@ -3,6 +3,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::readat::read_error;
 use std::io::{self, BufRead, Read};
 
 /// Bytes of a block: a read of OPFS costs a fixed part per call, so blocks are big; one of them is all the stream holds.
@@ -25,6 +26,11 @@ impl<R: ReadAt> ReadAtStream<R> {
             block: Vec::new(),
             at: 0,
         }
+    }
+
+    /// The `err.file.read` of the block that failed (its offset and length), for passes that report a failed read.
+    pub fn read_failure(&self) -> Error {
+        read_error(self.pos, (self.size - self.pos).min(BLOCK as u64) as usize)
     }
 
     fn refill(&mut self) -> io::Result<()> {
@@ -64,9 +70,10 @@ impl<R: ReadAt> Read for ReadAtStream<R> {
 pub fn for_blocks<R: ReadAt>(src: R, size: u64, mut each: impl FnMut(&[u8])) -> Result<()> {
     let mut s = ReadAtStream::new(src, size);
     loop {
-        let b = s
-            .fill_buf()
-            .map_err(|e| Error::new("err.file.read").with("detail", e.to_string()))?;
+        if s.fill_buf().is_err() {
+            return Err(s.read_failure());
+        }
+        let b = s.fill_buf().unwrap_or_default();
         if b.is_empty() {
             return Ok(());
         }
