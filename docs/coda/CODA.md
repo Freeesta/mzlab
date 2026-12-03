@@ -19,7 +19,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 |---|---|---|---|
 | FLOW-RUN-LOCK | `docs/coda/prompt/FLOW-RUN-LOCK.md` | - | S1: two `flow run` on one `--out` end with exit 0 and a wrong table |
 | AUDIT-C-LOW | `docs/coda/prompt/AUDIT-C-LOW.md` | - | audit C: queue the eight parked S3, S4 and rule findings when the file has room (list in the prompt) |
-| CLI-BADINDEX-FILE | `docs/coda/prompt/CLI-BADINDEX-FILE.md` | - | S2: `error.badIndex` from the engine and the wasm readers names no file in `params` |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | APP-STARTUP-HASH | `docs/coda/prompt/APP-STARTUP-HASH.md` | - | S3: the app hashes all of `<data>/web` before the window opens |

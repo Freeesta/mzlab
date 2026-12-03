@@ -155,7 +155,7 @@ impl FileRunner {
         if self.gate(job).stopped() {
             cancelled()
         } else {
-            e
+            crate::error_text::with_job_file(e, job)
         }
     }
 }
