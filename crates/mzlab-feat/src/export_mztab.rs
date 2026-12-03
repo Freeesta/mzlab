@@ -3,8 +3,10 @@
 //! no identity and raises no level: every row is level 4 (unknown compound), and a row that names a hypothesis only carries its adduct. The evidence
 //! section is not written: it needs the reference of a source spectrum, which the table does not keep. Used by the `export.mztab` step.
 
-use crate::export::{fix, sig8, Ctx};
+use crate::export::Ctx;
+use crate::export_write::{reserve_rest, write_fix, write_sig8, SAMPLE_ROWS};
 use crate::rowident::adduct_names;
+use std::fmt::Write;
 
 /// `null`: the value does not apply; `NaN`: it applies but was not measured.
 const NULL: &str = "null";
@@ -138,20 +140,18 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)]) {
     );
 }
 
-/// Mean and coefficient of variation of the areas present in a study variable.
-fn summary(areas: &[Option<f64>]) -> (String, String) {
-    let v: Vec<f64> = areas.iter().flatten().copied().collect();
+/// Mean and coefficient of variation of the areas present in a study variable: None when no area is present; the variation is None below two
+/// areas or with a mean that is not positive (`null` in the file).
+fn summary(v: &[f64]) -> Option<(f64, Option<f64>)> {
     if v.is_empty() {
-        return (NAN.into(), NULL.into());
+        return None;
     }
     let mean = v.iter().sum::<f64>() / v.len() as f64;
-    let cv = if v.len() < 2 || mean <= 0.0 {
-        NULL.into()
-    } else {
+    let cv = (v.len() >= 2 && mean > 0.0).then(|| {
         let var = v.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (v.len() - 1) as f64;
-        sig8(var.sqrt() / mean)
-    };
-    (sig8(mean), cv)
+        var.sqrt() / mean
+    });
+    Some((mean, cv))
 }
 
 /// What the three table sections read: the rows of the view and the identity each one names.
@@ -187,10 +187,21 @@ impl<'a> Body<'a> {
         self.c.area(r, k).filter(|a| a.is_finite())
     }
 
-    fn areas(&self, r: usize) -> Vec<String> {
-        (0..self.c.samples.len())
-            .map(|k| self.area(r, k).map_or(NAN.into(), sig8))
-            .collect()
+    /// The areas of a row, one per sample, into `v` (cleared first, one buffer serves every row).
+    fn fill(&self, r: usize, v: &mut Vec<Option<f64>>) {
+        v.clear();
+        v.extend((0..self.c.samples.len()).map(|k| self.area(r, k)));
+    }
+}
+
+/// The areas of a row as cells (`NaN` where the file has none), each after a tab.
+fn write_areas(out: &mut String, v: &[Option<f64>]) {
+    for a in v {
+        out.push('\t');
+        match a {
+            Some(x) => write_sig8(out, *x),
+            None => out.push_str(NAN),
+        }
     }
 }
 
@@ -218,33 +229,36 @@ fn small_molecules(body: &Body, out: &mut String) {
     head.extend((1..=n_sv).map(|n| format!("abundance_study_variable[{n}]")));
     head.extend((1..=n_sv).map(|n| format!("abundance_variation_study_variable[{n}]")));
     line(out, &head);
+    let (from, mut v, mut pres, mut sums) = (out.len(), Vec::new(), Vec::new(), Vec::new());
     for (i, &r) in body.rows.iter().enumerate() {
-        let id = (i + 1).to_string();
-        let mut cells: Vec<String> = vec![
-            "SML".into(),
-            id.clone(),
-            id,
-            NULL.into(),
-            NULL.into(),
-            NULL.into(),
-            NULL.into(),
-            NULL.into(),
-            NULL.into(),
-            NULL.into(),
-            body.adduct(r).unwrap_or(NULL).into(),
-            RELIABILITY.into(),
-            NULL.into(),
-            NULL.into(),
-        ];
-        cells.extend(body.areas(r));
-        let sums: Vec<(String, String)> = body
-            .svs
-            .iter()
-            .map(|(_, a)| summary(&a.iter().map(|&k| body.area(r, k)).collect::<Vec<_>>()))
-            .collect();
-        cells.extend(sums.iter().map(|s| s.0.clone()));
-        cells.extend(sums.iter().map(|s| s.1.clone()));
-        line(out, &cells);
+        if i == SAMPLE_ROWS {
+            reserve_rest(out, from, i, body.rows.len());
+        }
+        let n = i + 1;
+        let _ = write!(out, "SML\t{n}\t{n}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{}\t{RELIABILITY}\t{NULL}\t{NULL}", body.adduct(r).unwrap_or(NULL));
+        body.fill(r, &mut v);
+        write_areas(out, &v);
+        sums.clear();
+        for (_, a) in &body.svs {
+            pres.clear();
+            pres.extend(a.iter().filter_map(|&k| v[k]));
+            sums.push(summary(&pres));
+        }
+        for s in &sums {
+            out.push('\t');
+            match s {
+                Some((m, _)) => write_sig8(out, *m),
+                None => out.push_str(NAN),
+            }
+        }
+        for s in &sums {
+            out.push('\t');
+            match s.and_then(|(_, cv)| cv) {
+                Some(x) => write_sig8(out, x),
+                None => out.push_str(NULL),
+            }
+        }
+        out.push('\n');
     }
 }
 
@@ -267,33 +281,35 @@ fn features(body: &Body, out: &mut String) {
     .to_vec();
     head.extend((1..=c.samples.len()).map(|n| format!("abundance_assay[{n}]")));
     line(out, &head);
-    let seconds = |m: f64| fix(m * 60.0, 2);
+    let (from, mut v) = (out.len(), Vec::new());
     for (i, &r) in body.rows.iter().enumerate() {
+        if i == SAMPLE_ROWS {
+            reserve_rest(out, from, i, body.rows.len());
+        }
         let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
-        let edge = |v: Option<f32>| {
-            v.filter(|x| x.is_finite())
-                .map_or(NULL.to_string(), |x| seconds(f64::from(x)))
-        };
         let charge = q
             .map(|q| i32::from(q.charge))
             .filter(|&z| z != 0)
             .unwrap_or(i32::from(c.polarity.signum()));
-        let ion = body.adduct(r).unwrap_or(NULL);
-        let mut cells: Vec<String> = vec![
-            "SMF".into(),
-            (i + 1).to_string(),
-            NULL.into(),
-            NULL.into(),
-            ion.into(),
-            NULL.into(),
-            fix(t.mz[r], 5),
-            charge.to_string(),
-            seconds(t.rt[r]),
-            edge(q.map(|q| q.rt_lo)),
-            edge(q.map(|q| q.rt_hi)),
-        ];
-        cells.extend(body.areas(r));
-        line(out, &cells);
+        let _ = write!(
+            out,
+            "SMF\t{}\t{NULL}\t{NULL}\t{}\t{NULL}\t",
+            i + 1,
+            body.adduct(r).unwrap_or(NULL)
+        );
+        write_fix(out, t.mz[r], 5);
+        let _ = write!(out, "\t{charge}\t");
+        write_fix(out, t.rt[r] * 60.0, 2);
+        for e in [q.map(|q| q.rt_lo), q.map(|q| q.rt_hi)] {
+            out.push('\t');
+            match e.filter(|x| x.is_finite()) {
+                Some(x) => write_fix(out, f64::from(x) * 60.0, 2),
+                None => out.push_str(NULL),
+            }
+        }
+        body.fill(r, &mut v);
+        write_areas(out, &v);
+        out.push('\n');
     }
 }
 
