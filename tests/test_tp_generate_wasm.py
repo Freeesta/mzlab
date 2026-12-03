@@ -2,6 +2,8 @@
 optional formula filter (`formula_filter`, `filter_steps`, `m2_tol`, `m2_ref`), and the filtered registry carries the `filter` block that the default one lacks.
 Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -62,3 +64,25 @@ def test_a_user_rule_file_gives_the_same_bytes_in_the_wasm_and_the_cli(pkg, tmp_
     assert got == native(tmp_path, params, OWN)
     assert '"rules":["my_oxidation","my_loss"]' in got
     assert got != wasm(pkg, params)
+
+
+RECORD = json.dumps({"schema": "raw-isotopes/1", "results": [
+    {"file": "a.raw", "observed": None},
+    {"file": "dark.raw", "observed": {"r1": {"r": 0.3, "sigma": 0.02}, "r2": {"r": 0.25, "sigma": 0.01}}}]})
+
+
+def test_an_observed_m2_record_gives_the_same_bytes_in_the_wasm_and_the_cli(pkg, tmp_path):
+    """The `isotopes` input: the record's R2 is `m2_ref`, with its file and sigma in the filter block, the same in the wasm and the CLI."""
+    (tmp_path / "parent.txt").write_text(PARENT + "\n", encoding="utf-8")
+    (tmp_path / "iso.json").write_text(RECORD, encoding="utf-8")
+    params = {"formula_filter": True}
+    plan = {"format": "mzflow/2", "inputs": [{"name": "parent.txt", "type": "structure"}, {"name": "iso.json", "type": "structure"}],
+            "steps": [{"id": "g", "step": "tp.generate@1", "in": {"parent": "file:parent.txt", "isotopes": "file:iso.json"}, "params": params}]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(tmp_path), "--out", str(tmp_path / "out"))
+    native_text = (tmp_path / "out" / "g.json").read_text(encoding="utf-8")
+    site = subprocess.run(["node", str(ROOT / "tests" / "tp_generate_node.js"), str(pkg), str(RULES), PARENT, json.dumps(params)], cwd=ROOT,
+                          capture_output=True, encoding="utf-8", check=True, env={**os.environ, "ISOTOPES": str(tmp_path / "iso.json")}).stdout
+    assert site == native_text
+    assert '"m2_source":"observed","m2_file":"dark.raw","m2_sigma":0.01' in site
+    assert site != wasm(pkg, params)
