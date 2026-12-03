@@ -15,7 +15,7 @@ use crate::Outcome;
 pub const HELP_XIC: &str = "mzlab-cli trace xic: the extracted ion chromatogram of one m/z or of a list, as JSON (trace/1, trace-set/1) or CSV, the answers of the page's api/xic.
 
 usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol P[ppm]|D[da]] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-]
-                           [--mz-offset DA|auto:MZ[@RT]] [--sample ID] [--format json|csv] [--out PATH] [--dry-run]
+                           [--mz-offset DA|auto:MZ[@RT]] [--background SPEC] [--sample ID] [--format json|csv] [--out PATH] [--dry-run]
                            [--ions [--scan-type ems|epi|q1|sim|other] [--set fill_ms|dwell_ms|scan_s|step_da|mass_lo|mass_hi=V...]]
 
   --mz LIST   the ions' m/z, one or several separated by commas; one gives trace/1, several give trace-set/1 (a trace/1 per ion, in the order given)
@@ -26,6 +26,7 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
   --ms-level N the level of the scans summed (default 1)
   --polarity  the + or - part of a mixed-polarity file (a file with no such part gives an empty trace, counted in the evidence)
   --mz-offset the instrument's m/z offset (observed - true, |DA| <= 0.6): windows centre on M + offset and the trace reports M; auto:MZ[@RT] measures it per file on that ion
+  --background SPEC  the background of the Data view taken off each whole trace before --rt: auto[:w=MIN,zd=MIN] | mean:A-B | median:A-B | line:A-B,C-D; evidence.background and stderr say what it found; not with --ions
   --sample ID the sample of a file with several (.wiff); default the first
   --format F  json (default) or csv: rt_min,intensity for one m/z, rt_min then one xic:<mz> column per ion for several (they share the scans)
   --out PATH  write there instead of the standard output
@@ -58,6 +59,7 @@ struct Job {
     sweep: Option<((f64, f64, f64), bool)>,
     off: mzlab_core::mzcal::Spec,
     ions: Option<IonAsk>,
+    bg: Option<mzlab_core::trace_fondo::Fondo>,
 }
 
 impl Job {
@@ -172,6 +174,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
             "--out",
             "--scan-type",
             "--set",
+            "--background",
         ],
         &["--dry-run", "--ions"],
     )?
@@ -213,7 +216,12 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         Some(_) => return Err("--smooth takes 3 or 5".into()),
     };
     let ions = ions::parse_flags(&p)?;
+    let bg = p.get("--background").map(mzlab_core::trace_fondo_spec::parse_spec).transpose()?;
+    if bg.is_some() && ions.is_some() {
+        return Err("--background changes the intensities, --ions scales the raw ones: use one".into());
+    }
     Ok(Ok(Job {
+        bg,
         ions,
         sample: p.sample(&file)?,
         win: p.window()?,
@@ -417,6 +425,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
         s.note += &ions::note(sp);
     }
     for &mz in &j.mz {
+        let id = format!("xic:{}", extract::jnum(mz));
         let mut a = found.next().ok_or(Error::new("error.badIndex"))?;
         if let Some(p) = j.ppm {
             a.evidence += &format!(",\"tolerance_ppm\":{}", extract::jnum(p));
@@ -439,6 +448,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
                 s.note += &format!("hint: {}\n", crate::mz_offset::SHIFT_HINT);
             }
         }
+        let a = crate::background_flag::answer(a, j.bg.as_ref(), &id, &mut s.note)?;
         answers.push((mz, a));
     }
     let text = assemble(j, &s, answers, split.as_ref())?;

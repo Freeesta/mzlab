@@ -203,6 +203,10 @@ mod items_cmd;
 pub mod llm;
 mod llm_ctx;
 mod manual_table_cmd;
+mod background_flag;
+#[cfg(test)]
+#[path = "background_flag_tests.rs"]
+mod background_flag_tests;
 mod method_cmd;
 mod mol_cut_cmd;
 mod mol_label_cmd;

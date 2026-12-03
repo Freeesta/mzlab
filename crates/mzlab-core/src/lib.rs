@@ -37,6 +37,7 @@ pub mod hrroutes;
 pub mod chromeleon;
 pub mod chrom_background;
 pub mod trace_fondo;
+pub mod trace_fondo_spec;
 #[cfg(test)]
 mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
