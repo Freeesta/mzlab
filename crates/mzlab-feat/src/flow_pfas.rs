@@ -4,12 +4,11 @@
 //! The browser calls `pfas_features`, `pfas_ms2_rows` (once per file, as `formula.ms1` does) and `pfas_join`; the CLI calls `pfas_text`: the same bytes.
 
 use crate::flow_ms2::{read_table, Data, Named, Table};
-use crate::flow_src::Extra;
+use crate::flow_pfas_scans::scans_of;
 use crate::pfas::{atoms, mdc, pick_formula, search, Evidence, Hit};
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Out, Value};
-use mzlab_core::mzml_estimate;
 
 /// The default element ranges of the composition search.
 pub const ELEMENTS: &str = "C:1-30,H:0-10,F:3-40,O:0-6,N:0-1,S:0-1";
@@ -240,27 +239,16 @@ pub fn pfas_ms2_rows(
     (held, cap): (usize, usize),
 ) -> Result<Vec<String>> {
     let (p, t) = (Params::from_params(params), read_table(table)?);
-    let x = data.inputs()?;
-    mzml_estimate::check(mzml_estimate::bytes(&x, held.max(data.len())), cap)?;
-    let run = data.run()?;
-    let extra = data.extras()?;
-    let extra = if extra.len() == run.spectra.len() {
-        extra
-    } else {
-        vec![Extra::default(); run.spectra.len()]
-    };
-    let ms2: Vec<usize> = (0..run.spectra.len())
-        .filter(|&j| run.spectra[j].level == 2)
-        .collect();
+    let ms2 = scans_of(data, held, cap)?;
     let mut rows = Vec::new();
     for n in 0..t.rows.len().min(p.max_features) {
         let (_, mz, rt) = feature(&t, n);
         let mut cand: Vec<(f64, usize)> = ms2
             .iter()
-            .filter_map(|&j| {
-                let (s, e) = (&run.spectra[j], &extra[j]);
-                let c = e.iso.map(|(a, b)| (a + b) / 2.0).or(s.precursor)?;
-                let hit = match e.iso {
+            .enumerate()
+            .filter_map(|(j, s)| {
+                let c = s.iso.map(|(a, b)| (a + b) / 2.0).or(s.prec)?;
+                let hit = match s.iso {
                     Some((lo, hi)) => mz >= lo && mz <= hi,
                     None => (c - mz).abs() <= p.prec_tol,
                 };
@@ -271,19 +259,18 @@ pub fn pfas_ms2_rows(
         cand.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let mut best: Option<(usize, Evidence)> = None;
         for &(_, j) in cand.iter().take(p.scans) {
-            let s = &run.spectra[j];
-            let y: Vec<f64> = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
-            let ev = search(&s.mz, &y, mz, p.pol(), p.ms2_tol_ppm, p.min_rel);
+            let s = &ms2[j];
+            let ev = search(&s.mz, &s.y, mz, p.pol(), p.ms2_tol_ppm, p.min_rel);
             if best.as_ref().is_none_or(|b| ev.n() > b.1.n()) {
                 best = Some((j, ev));
             }
         }
         if let Some((j, ev)) = best {
-            let s = &run.spectra[j];
+            let s = &ms2[j];
             let text = scan_text(
                 stem(name),
                 cand.len().min(p.scans),
-                (s.index, &s.id, s.rt, s.precursor.unwrap_or(mz)),
+                (s.index, &s.id, s.rt, s.prec.unwrap_or(mz)),
                 &ev,
             );
             rows.push(format!("{n}\t{}\t{text}", ev.n()));

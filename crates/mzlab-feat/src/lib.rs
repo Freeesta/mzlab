@@ -66,6 +66,8 @@ pub mod flow_ms2;
 pub mod flow_ms2_index;
 #[cfg(feature = "untargeted")]
 pub mod flow_pfas;
+#[cfg(feature = "untargeted")]
+mod flow_pfas_scans;
 #[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]

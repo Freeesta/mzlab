@@ -394,6 +394,7 @@ I18N.add("en", {
   "pfas.ms2tol": "MS2 (ppm)",
   "pfas.minrel": "Smallest peak (%)",
   "pfas.progress": "Computing: {n} of {m} ions…",
+  "pfas.noengine": "The Rust engine is not available here, so the PFAS evidence cannot be computed.",
   "pfas.plot.aria": "MD/C against m/C plot: {n} ions with a candidate formula",
   "pfas.axis.mc": "m/C (mass per carbon)",
   "pfas.axis.mdc": "MD/C",

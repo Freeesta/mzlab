@@ -265,6 +265,8 @@ mod table_compare_cmd;
 #[cfg(test)]
 mod table_compare_cmd_tests;
 mod table_pfas_cmd;
+#[cfg(test)]
+mod table_pfas_cmd_tests;
 mod trace_cmd;
 mod trace_xic;
 mod traces_in;
