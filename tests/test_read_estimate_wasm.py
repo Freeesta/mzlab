@@ -15,14 +15,28 @@ NODE = r"""
 const fs = require("fs");
 const [pkg, file, cases] = process.argv.slice(1);
 const m = require(pkg + "/mzlab_feat_wasm.js");
-const bytes = new Uint8Array(fs.readFileSync(file));
+const bytes = fs.readFileSync(file);
+const read = (k, at, n) => new Uint8Array(bytes.subarray(at, at + n));   // the page reads the file by blocks
 const out = [];
 for (const c of JSON.parse(cases)) {
   let n = 0, err = null;
-  try { n = m.flow_ms2("{}", "estimate.mzML", bytes, undefined, c.budget_mb).length; } catch (e) { err = JSON.parse(String(e && e.message || e)); }
+  try { n = m.flow_ms2("{}", "estimate.mzML", read, bytes.length, undefined, c.budget_mb).length; } catch (e) { err = JSON.parse(String(e && e.message || e)); }
   out.push({ n, err });
 }
 console.log(JSON.stringify(out));
+"""
+
+
+# An over-budget file is refused before it is read: the .wasm holds no copy of it, so its linear memory stays under the size of the file.
+BIG = r"""
+const fs = require("fs");
+const [pkg, file, mb] = process.argv.slice(1);
+const m = require(pkg + "/mzlab_feat_wasm.js");
+const bytes = fs.readFileSync(file);
+let asked = 0, err = null;
+const read = (k, at, n) => { asked += n; return new Uint8Array(bytes.subarray(at, at + n)); };
+try { m.flow_ms2("{}", "big.mzML", read, bytes.length, undefined, Number(mb)); } catch (e) { err = JSON.parse(String(e && e.message || e)); }
+console.log(JSON.stringify({ size: bytes.length, memory: m.memory_bytes(), asked, err }));
 """
 
 
@@ -44,3 +58,14 @@ def test_the_wasm_read_refusal_follows_the_fixture(tmp_path):
             assert g["err"]["error_key"] == "error.memoryBudget" and g["n"] == 0, (case, g)
             p = g["err"]["params"]
             assert (p["fase"], int(p["stima_mb"]), int(p["budget_mb"])) == ("read", spec["mb"], case["budget_mb"]), p
+
+
+def test_a_refused_file_is_never_held_in_the_wasm_memory(tmp_path):
+    big = tmp_path / "big.mzML"
+    run("python3", "tools/mzml_grande.py", str(big), "40", "130000")   # about 65 MB of invented profile scans
+    pkg = tmp_path / "pkg"
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", runner=run)))
+    got = json.loads(run("node", "-e", BIG, str(pkg), str(big), "32"))
+    assert got["err"]["error_key"] == "error.memoryBudget" and got["err"]["params"]["fase"] == "read", got
+    assert got["memory"] < got["size"], got
+    assert got["asked"] <= got["size"], got   # the estimate reads the tags once, in blocks, and no more

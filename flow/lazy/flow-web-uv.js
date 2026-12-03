@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): chrom.uv_peaks in this browser. The mzML files of the plan open in Data are packed in one call to `flow_uv_peaks` of the `flowtab` .wasm (`uv_packed`,
+// Flow (administrator mode): chrom.uv_peaks in this browser. The mzML files of the plan open in Data are read in blocks by `flow_uv_peaks` of the `flowtab` .wasm (`uv_packed`,
 // the text `flow run` writes), so the CSV is the same bytes; a raw file to convert first stays with the computer. Each mzML is read within the safe budget of the page; a refusal (phase `read`)
 // that fits in the high budget waits for the user's yes (`holdRead`). The text is kept like the other results, under the key of the job. English only.
 (() => {
@@ -26,12 +26,10 @@
     const params = JSON.stringify(all);
     const budgetMb = J().readBudget(x, spec);
     return J().detached(x, spec, inst, async () => {
-      const parts = await Promise.all(blobs.map(async (/** @type {Blob} */ b) => new Uint8Array(await b.arrayBuffer())));
-      const manifest = JSON.stringify(parts.map((b, k) => ({ name: names[k].slice(5), len: b.length })));
-      const blob = new Uint8Array(parts.reduce((n, b) => n + b.length, 0));
-      parts.reduce((at, b) => { blob.set(b, at); return at + b.length; }, 0);
+      // the files go to the worker as Blobs and are read there by blocks, after the estimate: nothing is packed or copied here
+      const manifest = JSON.stringify(blobs.map((/** @type {Blob} */ b, /** @type {number} */ k) => ({ name: names[k].slice(5), len: b.size })));
       let text;
-      try { text = await p.ident("flowtab", "flow_uv_peaks", { params, manifest, blob, budgetMb }); } catch (e) { await J().holdRead(x, spec, asError(e)); return; }
+      try { text = await p.ident("flowtab", "flow_uv_peaks", { params, manifest, blobs, budgetMb }); } catch (e) { await J().holdRead(x, spec, asError(e)); return; }
       const r = { name: inst.id + ".csv", text };
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });

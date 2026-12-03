@@ -8,8 +8,9 @@
 const ESC = (() => {
   /** @type {{ id: string, prio: number, aperto: () => boolean, chiudi: () => void }[]} */
   const voci = [];
-  // what owns Esc by itself: context menu, correction menu, small pop-ups, help box, settings, dialogs
-  const PROPRI = "dialog[open],#ctx:not([hidden]),.corrm:not([hidden]),#subpop:not([hidden]),#helppop:not([hidden]),#uipset,#stmenu,#unopen:not([hidden])";
+  // what owns Esc by itself: context menu, correction menu, small pop-ups, help box, settings, dialogs; the load notice only while the focus is inside it
+  // (shell.js closes it only then, and it stays open beside the data: left out of the condition, an open notice would switch Esc off for the whole view)
+  const PROPRI = "dialog[open],#ctx:not([hidden]),.corrm:not([hidden]),#subpop:not([hidden]),#helppop:not([hidden]),#uipset,#stmenu,#unopen:not([hidden]):focus-within";
   /** @param {{ id: string, prio: number, aperto: () => boolean, chiudi: () => void }} v */
   function registra(v) {
     const i = voci.findIndex(x => x.id === v.id); if (i >= 0) voci.splice(i, 1);

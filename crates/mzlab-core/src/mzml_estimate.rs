@@ -66,13 +66,19 @@ fn attr_u64(tag: &[u8], name: &[u8]) -> u64 {
         })
 }
 
-/// The inputs of the mzML `b`. Base64 holds no `<`, so the pass visits the tags only; a group that declares 64-bit arrays makes every spectrum that
-/// refers to a group count as 64-bit (an over-estimate, never an under-estimate).
-pub fn inputs(b: &[u8]) -> Inputs {
-    let (mut x, mut seg, mut group64, mut in_group) =
-        (Inputs::default(), None::<Seg>, false, false);
-    let close = |x: &mut Inputs, s: Seg, group64: bool| {
-        let wide = (s.wide + s.arrays.saturating_sub(2)).max(u64::from(s.by_ref && group64));
+/// The tags of an mzML one after the other: the state of the pass that `inputs` and `inputs_of` run.
+#[derive(Default)]
+struct Pass {
+    x: Inputs,
+    seg: Option<Seg>,
+    group64: bool,
+    in_group: bool,
+}
+
+impl Pass {
+    fn close(&mut self, s: Seg) {
+        let wide = (s.wide + s.arrays.saturating_sub(2)).max(u64::from(s.by_ref && self.group64));
+        let x = &mut self.x;
         x.spectra += 1;
         x.points = x.points.saturating_add(s.len);
         x.wide = x.wide.saturating_add(s.len.saturating_mul(wide));
@@ -80,45 +86,39 @@ pub fn inputs(b: &[u8]) -> Inputs {
             x.ms2 += 1;
             x.ms2_points = x.ms2_points.saturating_add(s.len);
         }
-    };
-    let mut i = 0;
-    while let Some(off) = b[i..].iter().position(|&c| c == b'<') {
-        let start = i + off + 1;
-        let end = b[start..]
-            .iter()
-            .position(|&c| c == b'>')
-            .map_or(b.len(), |e| start + e);
-        let tag = &b[start..end];
-        i = end.min(b.len());
+    }
+
+    /// The text of one tag, without its `<` and `>`.
+    fn tag(&mut self, tag: &[u8]) {
         let named = |n: &[u8]| {
             tag.starts_with(n) && tag.get(n.len()).is_none_or(|c| !c.is_ascii_alphanumeric())
         };
         if named(b"spectrum") || named(b"chromatogram") {
-            if let Some(s) = seg.take() {
-                close(&mut x, s, group64);
+            if let Some(s) = self.seg.take() {
+                self.close(s);
             }
-            seg = Some(Seg {
+            self.seg = Some(Seg {
                 len: attr_u64(tag, b"defaultArrayLength=\""),
                 ..Seg::default()
             });
         } else if named(b"/spectrum") || named(b"/chromatogram") {
-            if let Some(s) = seg.take() {
-                close(&mut x, s, group64);
+            if let Some(s) = self.seg.take() {
+                self.close(s);
             }
         } else if named(b"referenceableParamGroup") {
-            in_group = !tag.ends_with(b"/");
+            self.in_group = !tag.ends_with(b"/");
         } else if named(b"/referenceableParamGroup") {
-            in_group = false;
+            self.in_group = false;
         } else if named(b"cvParam") {
-            match seg.as_mut() {
+            match self.seg.as_mut() {
                 Some(s) => {
                     s.array.0 |= has(tag, INTENSITY);
                     s.array.1 |= has(tag, F64);
                     s.ms2 |= has(tag, LEVEL) && has(tag, b"value=\"2\"");
                 }
-                None => group64 |= in_group && has(tag, F64),
+                None => self.group64 |= self.in_group && has(tag, F64),
             }
-        } else if let Some(s) = seg.as_mut() {
+        } else if let Some(s) = self.seg.as_mut() {
             if named(b"binaryDataArray") {
                 s.arrays += 1;
                 s.array = (false, false);
@@ -129,10 +129,49 @@ pub fn inputs(b: &[u8]) -> Inputs {
             }
         }
     }
-    if let Some(s) = seg {
-        close(&mut x, s, group64);
+
+    /// The tags of `b` that end inside it; the start of the one that does not, when `last` is false, is what the caller keeps for the next block.
+    fn feed(&mut self, b: &[u8], last: bool) -> usize {
+        let mut i = 0;
+        while let Some(off) = b[i..].iter().position(|&c| c == b'<') {
+            let start = i + off + 1;
+            let end = match b[start..].iter().position(|&c| c == b'>') {
+                Some(e) => start + e,
+                None if last => b.len(),
+                None => return i + off,
+            };
+            self.tag(&b[start..end]);
+            i = end.min(b.len());
+        }
+        b.len()
     }
-    x
+
+    fn done(mut self) -> Inputs {
+        if let Some(s) = self.seg.take() {
+            self.close(s);
+        }
+        self.x
+    }
+}
+
+/// The inputs of the mzML `b`. Base64 holds no `<`, so the pass visits the tags only; a group that declares 64-bit arrays makes every spectrum that
+/// refers to a group count as 64-bit (an over-estimate, never an under-estimate).
+pub fn inputs(b: &[u8]) -> Inputs {
+    let mut p = Pass::default();
+    p.feed(b, true);
+    p.done()
+}
+
+/// `inputs` of an mzML read in blocks (`src` of `size` bytes), the same numbers without the file in memory: only a tag that crosses two blocks is kept.
+pub fn inputs_of<R: crate::idxread::ReadAt>(src: R, size: u64) -> Result<Inputs> {
+    let (mut p, mut keep) = (Pass::default(), Vec::<u8>::new());
+    crate::readat_stream::for_blocks(src, size, |block| {
+        keep.extend_from_slice(block);
+        let used = p.feed(&keep, false);
+        keep.drain(..used);
+    })?;
+    p.feed(&keep, true);
+    Ok(p.done())
 }
 
 /// Bytes of decoding a file with `x` while `held` bytes of files are in memory (the file itself among them).
