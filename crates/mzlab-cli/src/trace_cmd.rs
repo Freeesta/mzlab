@@ -289,7 +289,15 @@ pub fn chrom(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
         let Some(p) = extract::parse(
             args,
-            &["--id", "--sample", "--rt", "--n", "--format", "--out", "--background"],
+            &[
+                "--id",
+                "--sample",
+                "--rt",
+                "--n",
+                "--format",
+                "--out",
+                "--background",
+            ],
             &[],
         )?
         else {
@@ -298,7 +306,10 @@ pub fn chrom(args: Vec<String>) -> Outcome {
         let file = one_file(&p, "trace chrom")?;
         let id = p.get("--id").ok_or("trace chrom needs --id")?.to_string();
         let n = p.num("--n")?.map_or(2000, |v| v as i64);
-        let bg = p.get("--background").map(mzlab_core::trace_fondo_spec::parse_spec).transpose()?;
+        let bg = p
+            .get("--background")
+            .map(mzlab_core::trace_fondo_spec::parse_spec)
+            .transpose()?;
         Ok(Ok((
             bg,
             p.sample(&file)?,

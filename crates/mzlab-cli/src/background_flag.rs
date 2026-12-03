@@ -16,7 +16,9 @@ pub fn parse(it: &mut impl Iterator<Item = String>) -> std::result::Result<Fondo
 pub fn flag(p: &crate::extract::Parsed, ions: bool) -> std::result::Result<Option<Fondo>, String> {
     let bg = p.get("--background").map(parse_spec).transpose()?;
     if bg.is_some() && ions {
-        return Err("--background changes the intensities, --ions scales the raw ones: use one".into());
+        return Err(
+            "--background changes the intensities, --ions scales the raw ones: use one".into(),
+        );
     }
     Ok(bg)
 }
