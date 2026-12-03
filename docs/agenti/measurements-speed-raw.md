@@ -53,3 +53,7 @@ Conversion gain 1.87x (over the 1.3x bar). The SRM-from-scans wrapper (`srm.rs`)
 Synthetic HR series (`synthetic_data_large.py`, 18.9 MB index per file) at 20, 60 and 150 files; site = `hr` module in Node (4 vCPU), app = `mzlab-cli flow run`. Memory grows linearly (site RSS 170 / 270 / 465 MB at 20 / 60 / 150 files); `budget_mb` 8 ends in the calm `error.memoryBudget` in 5 s, no crash. Stored bytes at 150 files: 2.84 GB of `.mzidx`, 103 MB of `.mzfeatf`, 12.5 MB of `.mzfeat`.
 
 1. Each slab parses again the JSON meta of every `.mzfeatf` (`read_file_dyn`); not timed alone, it grows with slabs × files.
+
+## `file convert`: a multi-sample dataset is hashed once
+
+Synthetic wiff pair (`tools/wiff_grande.py`, 48,000 scans, 42 MB), release CLI, 4 vCPU, bytes from `/proc/PID/io` `rchar`. Before: 4 samples 438 MB read; 32 samples 2,379 MB, 9.2 s. After: 4 samples 438 MB, 3.5 s; 32 samples 622 MB, 3.1 s (`NAME@ID` inputs of one path are hashed once). `--dry-run` reads 46 MB (the sample listing), no hash.
