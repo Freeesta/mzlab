@@ -68,7 +68,7 @@ I18N.add("en", {
   "mapnav.h.2d.interval": "Spectrum of an RT interval|Alt + drag|Alt + drag|–|–",
   "mapnav.h.2d.axis": "Move along one axis only|Hold Shift while dragging a box or a marked point; to move the view Ctrl/⌘ + Shift + drag: the axis is chosen from the first pixels|Same as the mouse|–|X or Shift + X = RT only, Y or Shift + Y = m/z only (again or Esc = free)",
   "mapnav.h.2d.mark": "Mark a point|«Mark», then click|«Mark», then click|«Mark», then tap|S; Delete removes",
-  "mapnav.h.2d.full": "Full screen|Button|Button|Button|F",
+  "mapnav.h.2d.full": "Enlarge panel|Button|Button|Button|F",
   "mapnav.h.3d.rot": "Rotate|Drag|One finger|Drag with one finger|–",
   "mapnav.h.3d.pan": "Move the view|Shift + drag; right or middle button + drag|Shift + drag|Drag with two fingers|–",
   "mapnav.h.3d.zoom": "Zoom|Wheel|Two fingers up or down; pinch|Pinch with two fingers|+ / −",

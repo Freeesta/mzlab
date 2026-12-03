@@ -3,10 +3,14 @@
 //! run this one function. The MGF feeds `spectra.match` and `formula.ms2`.
 
 use crate::dia::{pseudo_ms2, DiaParams, DiaScan, Prec};
+use crate::flow_ms2_index::FeatureIndex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
-use mzlab_core::mzml::{self, Spectrum};
+use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzml_estimate;
+
+use crate::flow_src::Extra;
+pub use crate::flow_src::{manifest_of, Data, Source};
 
 /// A file the step reads: its name and its bytes.
 pub type Named<'a> = (&'a str, &'a [u8]);
@@ -151,45 +155,6 @@ fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |p| p.0)
 }
 
-/// What the text of a spectrum says that `mzml::Spectrum` does not keep.
-#[derive(Default, Clone, Copy)]
-struct Extra {
-    charge: Option<i64>,
-    width: Option<f64>,
-    /// Isolation window `(low, high)` in Da.
-    iso: Option<(f64, f64)>,
-    prec_int: Option<f64>,
-}
-
-/// The value of the cvParam `acc` inside a `<spectrum>` block.
-fn cv_value(block: &str, acc: &str) -> Option<f64> {
-    let at = block.find(&format!("accession=\"{acc}\""))?;
-    let start = block[..at].rfind('<')?;
-    let tag = &block[start..start + block[start..].find('>')?];
-    let v = tag.split_once("value=\"")?.1;
-    v.split('"').next()?.parse().ok()
-}
-
-/// Extras of every spectrum in file order (`<spectrum ` opens one; `<spectrumList` does not match).
-fn extras(text: &str) -> Vec<Extra> {
-    text.split("<spectrum ")
-        .skip(1)
-        .map(|b| {
-            let b = b.split("</spectrumList").next().unwrap_or(b);
-            let width = cv_value(b, "MS:1000828").zip(cv_value(b, "MS:1000829"));
-            let iso = cv_value(b, "MS:1000827")
-                .zip(width)
-                .map(|(t, (lo, hi))| (t - lo, t + hi));
-            Extra {
-                charge: cv_value(b, "MS:1000041").map(|c| c as i64),
-                width: width.map(|(lo, hi)| lo + hi),
-                iso,
-                prec_int: cv_value(b, "MS:1000042"),
-            }
-        })
-        .collect()
-}
-
 fn record(
     out: &mut String,
     (title, id): (&str, &str),
@@ -230,27 +195,30 @@ fn record(
 }
 
 /// The id of the feature of the table that a scan belongs to: present in this file (area above zero), RT and precursor within the tolerances, the closest
-/// in m/z (the first row on a tie).
-fn feature_of(t: &Table, file: &str, s: &Spectrum, tol: (f64, f64)) -> Option<String> {
+/// in m/z (the first row on a tie), found through the m/z order of `FeatureIndex`.
+fn feature_of(
+    t: &Table,
+    idx: &FeatureIndex,
+    file: &str,
+    s: &Spectrum,
+    tol: (f64, f64),
+) -> Option<String> {
     let prec = s.precursor?;
-    let area = t.areas.iter().find(|a| a.0 == file).map(|a| a.1);
-    let num = |row: &Vec<String>, k: usize| row.get(k).and_then(|v| v.parse::<f64>().ok());
-    let near = t.rows.iter().filter(|r| {
-        let (mz, rt) = (num(r, t.mz), num(r, t.rt));
-        mz.zip(rt)
-            .is_some_and(|(mz, rt)| (mz - prec).abs() <= tol.0 && (rt - s.rt).abs() <= tol.1)
-            && area.is_none_or(|k| num(r, k).is_some_and(|a| a > 0.0))
-    });
-    let best = near.min_by(|a, b| {
-        let d = |r: &Vec<String>| (num(r, t.mz).unwrap_or(0.0) - prec).abs();
-        d(a).total_cmp(&d(b))
-    });
-    best.and_then(|r| r.get(t.id)).cloned()
+    let area = t.areas.iter().position(|a| a.0 == file);
+    let row = idx.find(area, prec, s.rt, tol).0?;
+    t.rows[row].get(t.id).cloned()
 }
 
 /// Runs the step of `job` on the mzML files and returns the MGF text: files in the given order, scans in file order, `TITLE` `<file>.<scan>`.
 /// `SPECTRUMID` (the query id of `spectra.match`) is the same, or with a feature table the id of the feature of the scan, and the scans of no feature go.
 pub fn ms2_text(p: &Ms2Params, files: &[Named], features: Option<&[u8]>) -> Result<String> {
+    let mut srcs: Vec<Source> = files.iter().map(|f| (f.0, Data::Bytes(f.1))).collect();
+    ms2_text_of(p, &mut srcs, features)
+}
+
+/// `ms2_text` over files that are bytes or blocks (`Data`): the browser reads an mzML in blocks from OPFS, so the estimate is asked before any of it is
+/// read into memory and the file is never held whole. Same text as `ms2_text` for the same bytes.
+pub fn ms2_text_of(p: &Ms2Params, files: &mut [Source], features: Option<&[u8]>) -> Result<String> {
     let floor = p.min_intensity;
     let widest = p.max_isolation;
     let tol = (p.tol_da, p.rt_tol);
@@ -261,13 +229,13 @@ pub fn ms2_text(p: &Ms2Params, files: &[Named], features: Option<&[u8]>) -> Resu
             table.ok_or_else(|| Error::new("err.flow.port.missing").with("port", "features"))?;
         return dia_text(p, files, &table, tol.1);
     }
+    let index = table.as_ref().map(FeatureIndex::new);
     let mut out = String::new();
-    for ((name, bytes), reserve) in files.iter().zip(text_bytes) {
+    for ((name, data), reserve) in files.iter_mut().zip(text_bytes) {
         // the text is reserved once from its bound, not grown by doubling (a copy of it at each step)
         out.reserve_exact(reserve);
-        let run = mzml::read(*bytes)?;
-        let text = String::from_utf8_lossy(bytes);
-        let extra = extras(&text);
+        let run = data.run()?;
+        let extra = data.extras()?;
         let extra = if extra.len() == run.spectra.len() {
             extra
         } else {
@@ -282,7 +250,7 @@ pub fn ms2_text(p: &Ms2Params, files: &[Named], features: Option<&[u8]>) -> Resu
             }
             let title = format!("{}.{}", stem(name), s.index + 1);
             let id = match &table {
-                Some(t) => match feature_of(t, stem(name), s, tol) {
+                Some(t) => match feature_of(t, index.as_ref().unwrap(), stem(name), s, tol) {
                     Some(id) => id,
                     None => continue,
                 },
@@ -305,12 +273,12 @@ pub fn ms2_text(p: &Ms2Params, files: &[Named], features: Option<&[u8]>) -> Resu
 
 /// `Ok` with the bound of the text of each file when every file, decoded with all of them in memory, fits in `p.cap` with the text of the files before it
 /// (reserved, and copied once when it grows), else `error.memoryBudget` (phase `read`) before anything is decoded.
-fn fits(p: &Ms2Params, files: &[Named]) -> Result<Vec<usize>> {
+fn fits(p: &Ms2Params, files: &mut [Source]) -> Result<Vec<usize>> {
     let held: usize = files.iter().map(|f| f.1.len()).sum();
     let mut before = 0;
     let mut bounds = Vec::with_capacity(files.len());
-    for (_, bytes) in files {
-        let x = mzml_estimate::inputs(bytes);
+    for (_, data) in files.iter_mut() {
+        let x = data.inputs()?;
         let text = if p.dia_pseudo {
             mzml_estimate::f64_copy_bytes(&x)
         } else {
@@ -348,7 +316,7 @@ fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<f64>) {
 
 /// With `dia_pseudo`: one record per feature with a pseudo spectrum (`dia::pseudo_ms2`), `TITLE` `<file>.<id>.pseudo`, `PEPMASS` the m/z of the feature,
 /// `RTINSECONDS` the apex. A feature takes part for a file where its area is above zero.
-fn dia_text(m: &Ms2Params, files: &[Named], t: &Table, rt_tol: f64) -> Result<String> {
+fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Result<String> {
     let p = DiaParams {
         min_corr: m.dia_min_corr,
         min_points: m.dia_min_points as usize,
@@ -356,10 +324,9 @@ fn dia_text(m: &Ms2Params, files: &[Named], t: &Table, rt_tol: f64) -> Result<St
         ..DiaParams::default()
     };
     let mut out = String::new();
-    for (name, bytes) in files {
-        let run = mzml::read(*bytes)?;
-        let text = String::from_utf8_lossy(bytes);
-        let extra = extras(&text);
+    for (name, data) in files.iter_mut() {
+        let run = data.run()?;
+        let extra = data.extras()?;
         let extra = if extra.len() == run.spectra.len() {
             extra
         } else {

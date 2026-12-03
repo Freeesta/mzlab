@@ -3,7 +3,7 @@
 «Choose a channel above» line on a very narrow panel, is decorative (aria-hidden) and disappears when a channel is ticked. Synthetic SIM files of tools/wiff_sim.py, no laboratory data.
 The same prompt also points outside the panel: with no file ticked, a chromatogram, XIC or MRM panel points at the file list of the side bar, and an XIC panel with no trace at the «+ XIC» button.
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_empty_hint.py"""
-# covers: mzlab/web/empty-hint.js, mzlab/web/grafici.js, mzlab/web/lang/en/more-lv-defaults.js
+# covers: mzlab/web/empty-hint.js, mzlab/web/azioni-esc.js, mzlab/web/canali.js, mzlab/web/grafici.js, mzlab/web/lang/en/more-lv-defaults.js
 import re, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -138,6 +138,18 @@ try:
             pg.evaluate("%s._canOpen = false; ctl(%s)" % (P, P)); frames(pg, 3)
             pg.focus(".pnl.mrm .eh-go"); pg.keyboard.press("Space"); wait_for_js(pg, "document.querySelector('.pnl.mrm .can-pop:not([hidden])')", timeout=10000)
         step("the prompt opens the same picker: click, Enter and Space", opens)
+
+        def notice():
+            # a load notice left open (a .wiff load writes one) owns Esc only while the focus is inside it: with the focus in the picker, Esc closes the picker
+            POP, U = "document.querySelector('.pnl.mrm .can-pop:not([hidden])')", "document.getElementById('unopen')"
+            pg.evaluate("(() => { const u = %s; u.innerHTML = '<p>probe</p><div class=\"row\"><button type=\"button\" class=\"sec\" data-a=\"close\">Close</button></div>'; u.hidden = false; u.querySelector('button').onclick = closeUnopen; })()" % U)
+            need(pg.evaluate("!!%s && !%s.hidden && %s.getClientRects().length > 0" % (POP, U, U)), "the probe needs the picker open and the notice shown")
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!%s" % POP, timeout=10000)
+            need(pg.evaluate("!%s.hidden" % U), "Esc in the picker closed the load notice too: one press, one thing")
+            need(pg.evaluate("document.activeElement.matches('.pnl.mrm [data-o=canali]')"), "Esc did not give the focus back to the picker button")
+            pg.focus("#unopen [data-a=close]"); pg.keyboard.press("Escape"); wait_for_js(pg, "%s.hidden" % U, timeout=10000)
+            pg.click(".pnl.mrm .eh-go"); wait_for_js(pg, POP, timeout=10000)      # the picker open again, as the next step finds it
+        step("Esc with a load notice open: it closes the picker when the focus is there, the notice when the focus is in the notice", notice)
 
         def gone():
             pg.click(".can-pop:not([hidden]) .can-all"); wait_for_js(pg, "%s._a && %s._a.sr.length > 0" % (P, P), timeout=20000)

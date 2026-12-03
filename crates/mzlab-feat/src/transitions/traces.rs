@@ -29,7 +29,12 @@ fn polarity_of(id: &str) -> Option<i8> {
 
 /// The SRM and SIM chromatograms of the mzML `bytes`, in the order of the file.
 pub fn channels(bytes: &[u8]) -> Result<Vec<Channel>> {
-    let mut m = Mzml::new(bytes.to_vec(), bytes.len() as u64);
+    channels_of(bytes.to_vec(), bytes.len() as u64)
+}
+
+/// `channels` over an mzML read by offset (`size` bytes): the browser reads it in blocks and never holds it whole.
+pub fn channels_of(src: impl mzlab_core::idxread::ReadAt, size: u64) -> Result<Vec<Channel>> {
+    let mut m = Mzml::new(src, size);
     let mut t = MzmlTraces::new(&mut m, 0);
     let mut out = Vec::new();
     for v in t.chromatograms()? {
