@@ -23,20 +23,21 @@ function unpackIndex(/** @type {ArrayBuffer} */ buf) {
 // ---------------------------------------------------------------- storage: OPFS, or IndexedDB where it is not there
 if (typeof self !== "undefined" && typeof self.postMessage === "function" && typeof importScripts === "function") {
   // the folder of the libraries (CARTELLA) and the download of the packages (SCARICA)
-  importScripts("libreria-cartella.js", "libreria-scarica.js");
+  importScripts("libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js");
   const hasOpfs = () => !!(self.navigator && navigator.storage && navigator.storage.getDirectory);
   /** @type {boolean | null} */ let opfsOk = null;
   const root = () => navigator.storage.getDirectory();
   // Safari / old browsers: no synchronous handles in a worker -> IndexedDB
-  async function probeOpfs() {
-    if (opfsOk !== null) return opfsOk;
+  /** @type {Promise<boolean> | null} */ let probing = null;
+  // one probe at a time: two at once would both open probe.tmp, the second would fail and wrongly pick IndexedDB
+  const probeOpfs = () => (opfsOk !== null ? Promise.resolve(opfsOk) : (probing = probing || (async () => {
     try { const h = await (await root()).getFileHandle("probe.tmp", { create: true }); const a = await h.createSyncAccessHandle(); a.close(); opfsOk = true; } catch (e) { opfsOk = false; }
     return opfsOk;
-  }
+  })()));
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open("mzlab-libs", 1); /* kept as is: renaming would lose users' libraries */ r.onupgradeneeded = () => r.result.createObjectStore("lib"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const idbDo = async (/** @type {IDBTransactionMode} */ mode, /** @type {(s: IDBObjectStore) => IDBRequest} */ fn) => { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction("lib", mode), s = t.objectStore("lib"), r = fn(s); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = () => no(t.error); }); };
 
-  const writeSmall = async (/** @type {string} */ name, /** @type {string | ArrayBuffer} */ data) => { const f = await (await root()).getFileHandle(name, { create: true }); const a = await f.createSyncAccessHandle(); a.truncate(0); const u = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data); a.write(u, { at: 0 }); a.flush(); a.close(); };
+  const { isFull, fullError, writeSmall, importing, sweepLeftovers } = PULIZIA.make(root, probeOpfs, postMessage);
   const readFile = async (/** @type {string} */ name) => (await (await root()).getFileHandle(name)).getFile();
 
   async function listLibraries() {
@@ -109,7 +110,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // a file the engine reads and writes by offset: an OPFS synchronous handle, or memory (browsers without OPFS)
   /** @returns {Promise<LibSync>} */
   async function openSyncFile(/** @type {string} */ name) {
-    const h = await (await (await root()).getFileHandle(name, { create: true })).createSyncAccessHandle(); h.truncate(0);
+    const h = await (await (await root()).getFileHandle(name, { create: true })).createSyncAccessHandle(); try { h.truncate(0); } catch (e) { h.close(); throw e; }
     return { read: (off, len) => { const b = new Uint8Array(len); h.read(b, { at: off }); return b; }, write: (off, data) => { if (h.write(data, { at: off }) !== data.length) throw new Error("storage full"); }, size: () => h.getSize(),
       async close(remove) { try { h.flush(); h.close(); } catch (e) { /* closed */ } if (remove) { try { await (await root()).removeEntry(name); } catch (e) { /* not there */ } } } };
   }
@@ -133,7 +134,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
    */
   async function runImport(w, file, reqId, onChunk) {
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), id = "lib" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), opfs = await probeOpfs();
-    const scratch = opfs ? await openSyncFile(id + ".tmp") : memFile(), out = opfs ? await openSyncFile(id + ".mzlib") : memFile();
+    const scratch = opfs ? await openSyncFile(id + ".tmp") : memFile(); let out;
+    try { out = opfs ? await openSyncFile(id + ".mzlib") : memFile(); } catch (e) { await scratch.close(true); throw e; }
     let imp = null;
     try {
       imp = new w.Importer(file.name, head, scratch.read, scratch.write);
@@ -155,7 +157,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   const infoOfImport = (/** @type {string} */ id, /** @type {File} */ file, /** @type {LibMsg} */ r) => ({ id, name: file.name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt)$/i, ""), file: file.name, size: file.size, n: r.n, pos: r.pos, neg: r.neg, dropped: r.dropped, noPrec: r.noPrec, noPeaks: r.noPeaks, broken: r.broken, cut: r.cut || 0, cutAt: r.cutAt, peaks: r.peaks, date: Date.now(), store: "mzlib", bytes: r.bytes });
   async function addLibraryWasm(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId) {
     const { r, id, out } = await runImport(w, file, reqId), info = infoOfImport(id, file, r);
-    await saveMzlib(id, info, out);
+    try { await saveMzlib(id, info, out); } catch (e) { if (opfsOk) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e2) { /* not there */ } } throw e; }
     return info;
   }
 
@@ -359,7 +361,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     download: (m, reqId) => downloadCmd(m, reqId),
     cancel: () => { if (DL.abort) DL.abort.abort(); return {}; },
     list: listCmd,
-    add: async (m, reqId) => ({ info: await addLibrary(m.file, reqId) }),
+    add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId)) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
     index: indexCmd,
     remove: async m => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; },
     search: m => runSearch(m),
@@ -368,6 +370,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     analogs: m => runAnalogs(m),
   });
 
+  probeOpfs().then(sweepLeftovers).catch(() => { /* nothing to sweep */ });
   onmessage = async e => {
     const m = e.data, reqId = m.reqId;
     try {

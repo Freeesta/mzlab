@@ -112,9 +112,9 @@ const CARTELLA = (() => {
       async write(rel, data) {
         safeRel(rel); const [sub, name] = splitRel(rel), fh = await (await walk(sub, true)).getFileHandle(name, { create: true });
         if (fh.createWritable) { const w = await fh.createWritable(); await w.write(/** @type {FileSystemWriteChunkType} */ (data)); await w.close(); return; }
-        const a = await fh.createSyncAccessHandle(); a.truncate(0);
-        if (data instanceof Blob) { const CH = 8 << 20; for (let o = 0; o < data.size; o += CH) a.write(new Uint8Array(await data.slice(o, o + CH).arrayBuffer()), { at: o }); } else a.write(await bytes(data), { at: 0 });
-        a.flush(); a.close();
+        const a = await fh.createSyncAccessHandle(), put = (/** @type {Uint8Array} */ u, /** @type {number} */ at) => { if (a.write(u, { at }) !== u.length) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" }); };      // short write = storage full
+        try { a.truncate(0); if (data instanceof Blob) { const CH = 8 << 20; for (let o = 0; o < data.size; o += CH) put(new Uint8Array(await data.slice(o, o + CH).arrayBuffer()), o); } else put(await bytes(data), 0); a.flush(); } catch (e) { try { a.close(); } catch (e2) { /* closed */ } try { await (await walk(sub, false)).removeEntry(name); } catch (e2) { /* not there */ } throw e; }
+        a.close();
       },
       async remove(rel) { safeRel(rel); const [sub, name] = splitRel(rel); try { await (await walk(sub, false)).removeEntry(name); } catch (e) { /* not there */ } },
       // tmp -> rel: the old content stays until the new file is complete
