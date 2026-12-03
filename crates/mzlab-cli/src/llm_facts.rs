@@ -3,12 +3,14 @@
 //! reuse an inspection instead of indexing again. The sources are the answers of the engine routes the page asks for the same files (items of `Item.info()`, `/api/scan_stats`, `/api/mrm`,
 //! `/api/metodo`, `samples/1 propose`), assembled in the same order as `flow/lazy/flow-llm-facts.js`, so the page and the CLI give the same bytes.
 
+use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::idxread::Index;
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{parse, Out, Value};
 use mzlab_core::lr::{open_items, Sample};
-use mzlab_core::mzidx::build_mzml_to_vec;
+use mzlab_core::mzidx::build_mzml;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::samples;
 use mzlab_core::upload::prepare;
@@ -70,6 +72,62 @@ pub(crate) fn inputs(args: &[String]) -> Result<Vec<PathBuf>, Outcome> {
     Ok(v)
 }
 
+/// The facts of one mzML, read by offset from the file and from its index (in the cache, or a scratch file removed at the end).
+fn open_in(path: &Path, name: &str, tmp: &Path) -> mzlab_core::error::Result<String> {
+    let unreadable = |_| mzlab_core::error::Error::new("err.file.unreadable");
+    let (mut f, mut head) = (File::open(path).map_err(unreadable)?, vec![0u8; 4096]);
+    let size = f.metadata().map_err(unreadable)?.len();
+    head.truncate(size.min(4096) as usize);
+    f.read_at(0, &mut head)?;
+    if !head.windows(4).any(|w| w == b"mzML") {
+        return Err(mzlab_core::error::Error::new("err.file.notMzml").with("name", name));
+    }
+    // the file and its index are read by offset: no copy of either is held in memory
+    let idx_path = tmp.join("0.mzidx");
+    let budget = mzlab_core::budget_auto::native_index_budget();
+    if crate::flow_pace::reads_as_mzml(path) {
+        crate::flow_pace::build_index_of(path, "", &idx_path, budget)?;
+    } else {
+        let p = prepare(&mut f, size, name)?;
+        let src = std::io::BufReader::new(File::open(path).map_err(unreadable)?);
+        let mut out = File::create(&idx_path).map_err(unreadable)?;
+        build_mzml(&p.table, src, &mut out, budget)?;
+    }
+    let idx_file = File::open(&idx_path).map_err(unreadable)?;
+    let len = idx_file.metadata().map_err(unreadable)?.len();
+    let mut idx = Index::open(idx_file, len)?;
+    let mut m = Mzml::new(f, size);
+    let name = name.to_string();
+    let items: Vec<String> = open_items(&mut idx, &mut m, &name, &Sample::default())?
+        .into_iter()
+        .map(|i| i.info)
+        .collect();
+    let srm = items.iter().any(|i| {
+        parse(i.as_bytes())
+            .ok()
+            .and_then(|v| v.get("srm").and_then(Value::f64))
+            .is_some_and(|n| n > 0.0)
+    });
+    let mut o = format!(
+        "{{\"name\":{},\"items\":[{}],\"scan_stats\":{}",
+        quoted(&name),
+        items.join(","),
+        mzlab_core::scanstats::scan_stats_json(&idx.scans)
+    );
+    if srm {
+        let end = idx.scans.last().map_or(0, |s| s.end);
+        let chroms = m.chromatograms(end)?;
+        o += &format!(
+            ",\"mrm\":{}",
+            mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?
+        );
+    }
+    if let Some(doc) = m.method(&name, DOC_MAX)? {
+        o += &format!(",\"method\":{doc}");
+    }
+    Ok(o)
+}
+
 /// The source of one file: `{name, items, scan_stats, mrm?, method?, sample}`, or `{name, error}` when the engine cannot open it.
 fn file_source(path: &Path, sample: &Value, order: usize) -> String {
     let name = path
@@ -78,42 +136,7 @@ fn file_source(path: &Path, sample: &Value, order: usize) -> String {
         .unwrap_or("")
         .to_string();
     let open = || -> mzlab_core::error::Result<String> {
-        let bytes = std::fs::read(path)
-            .map_err(|_| mzlab_core::error::Error::new("err.file.unreadable"))?;
-        let mut src = bytes.clone();
-        let p = prepare(&mut src, bytes.len() as u64, &name)?;
-        let (idx, _) = build_mzml_to_vec(&p.table, &bytes, 256 << 20)?;
-        let len = idx.len() as u64;
-        let mut idx = Index::open(idx, len)?;
-        let mut m = Mzml::new(bytes.clone(), bytes.len() as u64);
-        let items: Vec<String> = open_items(&mut idx, &mut m, &name, &Sample::default())?
-            .into_iter()
-            .map(|i| i.info)
-            .collect();
-        let srm = items.iter().any(|i| {
-            parse(i.as_bytes())
-                .ok()
-                .and_then(|v| v.get("srm").and_then(Value::f64))
-                .is_some_and(|n| n > 0.0)
-        });
-        let mut o = format!(
-            "{{\"name\":{},\"items\":[{}],\"scan_stats\":{}",
-            quoted(&name),
-            items.join(","),
-            mzlab_core::scanstats::scan_stats_json(&idx.scans)
-        );
-        if srm {
-            let end = idx.scans.last().map_or(0, |s| s.end);
-            let chroms = m.chromatograms(end)?;
-            o += &format!(
-                ",\"mrm\":{}",
-                mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?
-            );
-        }
-        if let Some(doc) = m.method(&name, DOC_MAX)? {
-            o += &format!(",\"method\":{doc}");
-        }
-        Ok(o)
+        crate::extract::with_tmp("llm", |tmp| open_in(path, &name, tmp))
     };
     let kind = sample.get("kind").and_then(Value::str).unwrap_or("sample");
     let tail = format!(
