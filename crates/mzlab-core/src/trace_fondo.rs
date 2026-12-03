@@ -1,5 +1,6 @@
 //! Background correction of a chromatogram trace (TIC / XIC / MRM), the arithmetic the page ran in `fondo.js` before it moved here:
 //! automatic SNIP baseline centred on the noise, level of a chosen stretch (mean, median or line), end of the solvent front.
+//! `ln` and `exp` come from the `libm` crate, so the site (wasm) and the app / CLI (native) give the same bytes.
 //! Pure functions on (time in min, intensity); nothing is clipped: the corrected values may be negative. The page and the CLI only send the parameters.
 
 /// Default length (min) of the initial zone counted from the first scan: the solvent front, where the baseline means nothing.
@@ -68,7 +69,7 @@ pub fn snip_baseline(y: &[f64], w: usize) -> Vec<f64> {
     }
     let mut v: Vec<f64> = y
         .iter()
-        .map(|a| (((a.max(0.0) + 1.0).sqrt() + 1.0).ln() + 1.0).ln())
+        .map(|a| libm::log(libm::log((a.max(0.0) + 1.0).sqrt() + 1.0) + 1.0))
         .collect();
     for m in 1..=w {
         let mut t = v.clone();
@@ -82,7 +83,7 @@ pub fn snip_baseline(y: &[f64], w: usize) -> Vec<f64> {
     }
     v.iter()
         .map(|a| {
-            let e = (a.exp() - 1.0).exp() - 1.0;
+            let e = libm::exp(libm::exp(*a) - 1.0) - 1.0;
             e * e - 1.0
         })
         .collect()
