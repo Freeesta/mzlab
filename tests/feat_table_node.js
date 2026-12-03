@@ -19,16 +19,19 @@ const put = (name, text) => {
   console.log(`${name} ${crypto.createHash("sha256").update(text).digest("hex")}`);
 };
 const pol = Number(polarity);
+// the exports write at offset to a sink and answer {bytes, sha256}: the pieces must be in order, and the answer must be the hash of the bytes written
+const sink = () => { const parts = []; let at = 0; return { write: (off, b) => { if (off !== at) throw new Error(`write at ${off}, expected ${at}`); parts.push(Buffer.from(b)); at += b.length; }, done: s => { const buf = Buffer.concat(parts), r = JSON.parse(s); if (r.bytes !== buf.length || r.sha256 !== crypto.createHash("sha256").update(buf).digest("hex")) throw new Error(`summary ${s} does not match the ${buf.length} bytes written`); return buf; } }; };
+const putFile = (name, call) => { const k = sink(); put(name, k.done(call(k.write)).toString("utf8")); };
 put("view.json", w.table_view(readTable, bytes.length, samples, spec));
 put("report.json", w.table_report(readTable, bytes.length, samples, spec, sha));
 put("qc.json", w.table_qc(readTable, bytes.length, samples, spec));
 put("check.json", w.table_check(readTable, bytes.length, samples, spec, pol, ""));
 put("plausible.json", w.table_plausible(readTable, bytes.length, ""));
 for (const [name, kind] of [["full.csv", "full"], ["full_mzmine.csv", "full_mzmine"], ["quant.csv", "quant"], ["features.csv", "csv_semicolon"], ["features.rows.json", "xlsx_rows"], ["export.mzTab", "mztab"], ["export_state.mzTab", "mztab_state"]])
-  put(name, w.export_table(readTable, bytes.length, samples, spec, sha, pol, kind));
+  putFile(name, write => w.export_table(readTable, bytes.length, samples, spec, sha, pol, kind, write));
 if (process.env.MZLAB_TABLES_ONLY) process.exit(0); // no index files: stop before the MS2 and trace files
 for (const [name, kind] of [["ms2.mgf", "mgf"], ["sirius.ms", "sirius"]])
-  put(name, w.export_ms2(readTable, bytes.length, samples, spec, sha, pol, kind, readIdx, sizes));
+  putFile(name, write => w.export_ms2(readTable, bytes.length, samples, spec, sha, pol, kind, readIdx, sizes, write));
 put("entry.json", w.table_entry(readTable, bytes.length, "series.mzfeat", '{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0}'));
 const rowId = Number(process.env.MZLAB_ROW_ID || 3); // the row of row.json and row_traces.json; a window of 0 is the one of the table
 put("row.json", w.table_row(readTable, bytes.length, samples, rowId));

@@ -10,9 +10,9 @@ use wasm_bindgen::prelude::*;
 
 mod entry;
 mod jsread;
-pub(crate) use jsread::{index_opener, table_reader, JsReader};
+pub(crate) use jsread::{index_opener, table_reader, JsReader, JsSink};
 // plain-Rust modules live in `mzlab-ops`; re-exported under their old paths
-pub use mzlab_ops::run::table::{core, filterspec, pol, rows_mgf};
+pub use mzlab_ops::run::table::{core, filterspec, pol, rows_mgf, sink};
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
 const BRIDGE: &str = "mzfeat-table/1";
@@ -168,7 +168,7 @@ pub fn table_check(
     .map_err(js_err)
 }
 
-/// A table file: `kind` is `full`, `full_mzmine`, `quant`, `csv_semicolon`, `xlsx_rows`, `mztab` or `mztab_state` (see `core::table_file`).
+/// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `quant`, `csv_semicolon`, `xlsx_rows`, `mztab` or `mztab_state` (see `core::table_file_to`); answers `{"bytes","sha256"}`.
 #[wasm_bindgen]
 pub fn export_table(
     table_read: Function,
@@ -178,20 +178,24 @@ pub fn export_table(
     table_sha256: &str,
     polarity: i32,
     kind: &str,
+    write: Function,
 ) -> std::result::Result<String, JsValue> {
-    core::table_file(
-        &mut table_reader(table_read),
-        size as u64,
-        samples_json,
-        spec,
-        table_sha256,
-        polarity,
-        kind,
-    )
+    sink::write_to_sink(&mut JsSink(write), |emit| {
+        core::table_file_to(
+            &mut table_reader(table_read),
+            size as u64,
+            samples_json,
+            spec,
+            table_sha256,
+            polarity,
+            kind,
+            emit,
+        )
+    })
     .map_err(js_err)
 }
 
-/// A table file as `export_table`, written in the polarity the table and the files of its lineage give (`pol::of_table`), the one `flow run` uses; the view is the whole table,
+/// A table file as `export_table` (same sink and answer), written in the polarity the table and the files of its lineage give (`pol::of_table`), the one `flow run` uses; the view is the whole table,
 /// or, when `view_json` is the text `table_view_auto` made, the rows it keeps (its table must be this one: `err.flow.export.view` otherwise).
 /// The `.mzidx` of the files are read as `index_read(k, offset, length)`, `index_sizes[k]` bytes each (none when they are not at hand).
 #[wasm_bindgen]
@@ -205,6 +209,7 @@ pub fn export_table_auto(
     view_json: &str,
     index_read: Function,
     index_sizes: Vec<f64>,
+    write: Function,
 ) -> std::result::Result<String, JsValue> {
     let spec = if view_json.trim().is_empty() {
         String::new()
@@ -231,15 +236,18 @@ pub fn export_table_auto(
     }
     let pol =
         pol::of_table(&mut table_reader(table_read.clone()), size as u64, &ix).map_err(js_err)?;
-    core::table_file(
-        &mut table_reader(table_read),
-        size as u64,
-        samples_json,
-        &spec,
-        table_sha256,
-        pol,
-        kind,
-    )
+    sink::write_to_sink(&mut JsSink(write), |emit| {
+        core::table_file_to(
+            &mut table_reader(table_read),
+            size as u64,
+            samples_json,
+            &spec,
+            table_sha256,
+            pol,
+            kind,
+            emit,
+        )
+    })
     .map_err(js_err)
 }
 
@@ -280,7 +288,7 @@ pub fn flow_table_of_view(
         .map_err(js_err)
 }
 
-/// An MS2 file: `kind` is `mgf` (FBMN) or `sirius` (`.ms`). The spectra are read from the `.mzidx` of the file that holds the best MS2 of each row
+/// An MS2 file written to `write(offset, bytes)` in pieces (answers `{"bytes","sha256"}`): `kind` is `mgf` (FBMN) or `sirius` (`.ms`). The spectra are read from the `.mzidx` of the file that holds the best MS2 of each row
 /// (`index_read(k, offset, length)`, `index_sizes[k]` bytes).
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
@@ -294,18 +302,22 @@ pub fn export_ms2(
     kind: &str,
     index_read: Function,
     index_sizes: Vec<f64>,
+    write: Function,
 ) -> std::result::Result<String, JsValue> {
     let open = index_opener(&index_read, &index_sizes, "error.badIndex");
-    core::ms2_file(
-        &mut table_reader(table_read),
-        size as u64,
-        samples_json,
-        spec,
-        table_sha256,
-        polarity,
-        kind,
-        open,
-    )
+    sink::write_to_sink(&mut JsSink(write), |emit| {
+        core::ms2_file_to(
+            &mut table_reader(table_read),
+            size as u64,
+            samples_json,
+            spec,
+            table_sha256,
+            polarity,
+            kind,
+            open,
+            emit,
+        )
+    })
     .map_err(js_err)
 }
 
