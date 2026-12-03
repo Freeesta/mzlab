@@ -170,6 +170,7 @@ pub fn table_check(
 
 /// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `quant`, `csv_semicolon`, `xlsx_rows`, `mztab` or `mztab_state` (see `core::table_file_to`); answers `{"bytes","sha256"}`.
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub fn export_table(
     table_read: Function,
     size: f64,
