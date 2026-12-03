@@ -10,7 +10,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table pfas: PFAS evidence per feature (candidate formula, MD/C, m/C, diagnostic fragments, neutral losses, CF2 ladder).
 
-usage: mzlab-cli table pfas TABLE [--ms2 FILE.mzML]... [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
+usage: mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
 
   TABLE         the `features` CSV or a .mzfeat; the first max_features rows are looked at
   --ms2 FILE    an mzML with MS2 scans (repeat it); without it only the formula, MD/C and m/C are given

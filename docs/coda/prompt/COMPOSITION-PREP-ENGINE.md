@@ -20,6 +20,6 @@ Read docs/coda/BRIEF.md.
 - Parity test site = app = CLI, byte for byte, on a synthetic profile spectrum with an isotope pattern and noise, with `cent=max` and `sn>0`. Golden: the old JavaScript numbers on that spectrum; a difference (the 13C step) is stated with numbers in the PR body. The parity test does not exist on `fef1f149`.
 - `docs/agenti/high-resolution.md` updated; `python3 tools/pre_pr.py` green; wasm caps not raised.
 
-**Out of scope.** The composition search and the scores themselves; the presets of the form; PFAS (row `PFAS-ENGINE`).
+**Out of scope.** The composition search and the scores themselves; the presets of the form; PFAS (already in the engine).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

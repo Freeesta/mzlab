@@ -250,7 +250,7 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
 .exits(&[0, 2, 4, 5, 6]),
 Entry::new(
     "table pfas",
-    "mzlab-cli table pfas TABLE [--ms2 FILE.mzML]... [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per feature",
+    "mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion",
     crate::table_pfas_cmd::run,
 )
 .schema("pfas/1")

@@ -21,6 +21,7 @@ embed!(
     "check-1.json",
     "companions-1.json",
     "compare-1.json",
+    "pfas-1.json",
     "cip-1.json",
     "commands-1.json",
     "commands-find-1.json",
