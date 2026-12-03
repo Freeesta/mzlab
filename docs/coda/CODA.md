@@ -27,7 +27,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |
 | FLOW-MZML-BLOCK-READ | `docs/coda/prompt/FLOW-MZML-BLOCK-READ.md` | - | S3 (read): site Flow steps copy a whole mzML about five times before the memory estimate; measure first |
 | MS2-FEATURE-LOOKUP | `docs/coda/prompt/MS2-FEATURE-LOOKUP.md` | - | AUDIT-A S3: `spectra.ms2` with a feature table: 199.6 s against 6.35 s (100,000 scans x 50,000 rows) |
-| ISO-GROUPER-QUADRATIC | `docs/coda/prompt/ISO-GROUPER-QUADRATIC.md` | - | AUDIT-A S3: `isotopes: grouper` scans all features per step: 8.0 s against 1.0 s at 20,000 features |
 | ALIGNED-OPS-SCALE | `docs/coda/prompt/ALIGNED-OPS-SCALE.md` | - | AUDIT-A S3: weak-tier append 30.6 s at 100,000 rows; `sort_rows` holds two tables (+403 MB at 100,000 x 200) |
 | EXPORT-SHEET-MEMORY | `docs/coda/prompt/EXPORT-SHEET-MEMORY.md` | - | AUDIT-A S3: `csv_semicolon`/xlsx sheet peaks at +1,984 MB for 261 MB of text (100,000 x 200); one `String` per cell in every text export |
 | WASM-BYTES-GUARD | `docs/coda/prompt/WASM-BYTES-GUARD.md` | - | S4: the guard on whole-buffer wasm exports misses `LinkEvidence::table`, `Option`, `String`; stale `flowtab` measurement |
