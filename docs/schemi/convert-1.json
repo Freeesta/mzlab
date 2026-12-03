@@ -45,7 +45,11 @@
           },
           "skipped": {
             "type": "boolean",
-            "description": "True when the file was taken from the cache."
+            "description": "True when the file was taken from the cache, or left aside (then `reason` says why)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why an mzML met inside an input folder is not converted."
           },
           "conversion": {
             "type": "object"

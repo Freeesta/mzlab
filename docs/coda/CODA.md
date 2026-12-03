@@ -26,7 +26,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | EXPORT-SHEET-MEMORY | `docs/coda/prompt/EXPORT-SHEET-MEMORY.md` | - | AUDIT-A S3: `csv_semicolon`/xlsx sheet peaks at +1,984 MB for 261 MB of text (100,000 x 200); one `String` per cell in every text export |
 | WASM-BYTES-GUARD | `docs/coda/prompt/WASM-BYTES-GUARD.md` | - | S4: the guard on whole-buffer wasm exports misses `LinkEvidence::table`, `Option`, `String`; stale `flowtab` measurement |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
-| CONVERT-FOLDER-MZML | `docs/coda/prompt/CONVERT-FOLDER-MZML.md` | - | S4: a plain mzML in an input folder fails `file convert` after two reads; the dry run says otherwise |
 | MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
@@ -111,7 +110,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FLOW-RUN-LOCK-RACE-TESTS | `docs/coda/prompt/FLOW-RUN-LOCK-RACE-TESTS.md` | - | Follow-up of #3955: process tests for the two-`--set` race and a run killed by a signal |
 | PEAK-TABLE-ONE-CALL | `docs/coda/prompt/PEAK-TABLE-ONE-CALL.md` | - | S3: `peak table --auto` gives windows only, so one call is two; its JSON has no `schema` |
 | STATS-NOTHING-COMPARED | `docs/coda/prompt/STATS-NOTHING-COMPARED.md` | - | S3: `table.stats@1` ends `ok` with one unnamed group, no comparison and no warning in `flowrun/1` |
-| CONVERT-DRYRUN-TRUTH | `docs/coda/prompt/CONVERT-DRYRUN-TRUTH.md` | CONVERT-FOLDER-MZML | S3: `file convert --dry-run` says 6 mzML for a folder where 2 fail; dry and real items differ |
+| CONVERT-DRYRUN-TRUTH | `docs/coda/prompt/CONVERT-DRYRUN-TRUTH.md` | - | S3: `file convert --dry-run` says 6 mzML for a folder where 2 fail; dry and real items differ |
 | FIND-RUN-WORDS | `docs/coda/prompt/FIND-RUN-WORDS.md` | - | S3: `commands --find` misses `flow record`, `verify`, `command` for "replay a run", exports for "excel", a plan for "make a plan" |
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |
 | RUN-DIGEST | `docs/coda/prompt/RUN-DIGEST.md` | - | S4: two equal runs differ by `ms` in `prov.json`, `report.json`, `flowrun/1`; no single digest compares them |

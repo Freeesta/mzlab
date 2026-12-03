@@ -28,6 +28,7 @@ mod convert_entries;
 mod convert_help;
 mod convert_names;
 mod convert_report;
+mod convert_scan;
 mod dad_cmd;
 mod dad_ms;
 mod dad_msat;
@@ -269,7 +270,6 @@ mod traces_in;
 #[cfg(not(target_family = "wasm"))]
 mod validate;
 mod wiff_cmd;
-
 fn io(e: std::io::Error) -> Error {
     Error::new("err.file.index").with("detail", e)
 }
