@@ -306,3 +306,61 @@ fn a_detection_whose_weak_file_is_gone_or_broken_is_made_again() {
     assert_eq!(weak_files(&out), weak[..2].to_vec());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A run killed after its first step keeps that step: the folder as it stands when the first job is told done (the state a SIGKILL leaves) runs again
+/// with that job `cached`, the others made, the same bytes as a clean run and no temporary file left.
+#[test]
+fn a_run_killed_after_the_first_step_keeps_it() {
+    use std::sync::{Arc, Mutex};
+    let (dir, _) = fixture("cache_kill");
+    let (data, clean, out, snap) = (
+        dir.join("data"),
+        dir.join("clean"),
+        dir.join("out"),
+        dir.join("snap"),
+    );
+    let plan = std::fs::read(dir.join("plan.json")).unwrap();
+    let go = |to: &Path, done: crate::flow::DoneFn| {
+        crate::flow::run_plan_notify(&plan, &data, to, 1, None, Some(false), Some(done)).unwrap();
+    };
+    go(&clean, Arc::new(|_, _, _, _, _| {}));
+    let first: Arc<Mutex<Option<(String, Option<usize>)>>> = Arc::new(Mutex::new(None));
+    let (f, o, s) = (first.clone(), out.clone(), snap.clone());
+    let at_first: crate::flow::DoneFn = Arc::new(move |id, item, _, _, _| {
+        let mut f = f.lock().unwrap();
+        if f.is_none() {
+            *f = Some((id.to_string(), item));
+            std::fs::create_dir_all(s.join("cache")).unwrap();
+            for sub in ["", "cache"] {
+                for e in std::fs::read_dir(o.join(sub)).unwrap() {
+                    let p = e.unwrap().path();
+                    if p.is_file() {
+                        std::fs::copy(&p, s.join(sub).join(p.file_name().unwrap())).unwrap();
+                    }
+                }
+            }
+        }
+    });
+    go(&out, at_first);
+    let first = first.lock().unwrap().clone().unwrap();
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let l = log.clone();
+    go(
+        &snap,
+        Arc::new(move |id, item, _, cached, _| {
+            l.lock().unwrap().push((id.to_string(), item, cached));
+        }),
+    );
+    let log = log.lock().unwrap().clone();
+    let hits: Vec<_> = log.iter().filter(|x| x.2).collect();
+    assert_eq!(hits.len(), 1, "{log:?}");
+    assert_eq!((hits[0].0.clone(), hits[0].1), first, "{log:?}");
+    assert_eq!(made(&snap), made(&clean));
+    for sub in ["", "cache"] {
+        for e in std::fs::read_dir(snap.join(sub)).unwrap() {
+            let n = e.unwrap().file_name().to_string_lossy().into_owned();
+            assert!(!n.ends_with(".part"), "temporary file left: {n}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
