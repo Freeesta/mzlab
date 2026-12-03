@@ -2,6 +2,7 @@
 //! precursor window instead of a pass over every row. Same answer as the row filter it replaces (see `flow_ms2::feature_of`).
 
 use crate::flow_ms2::Table;
+use crate::sortc::SortC;
 
 /// The numeric cells of a `Table`, rows ordered by m/z.
 pub struct FeatureIndex {
@@ -23,7 +24,7 @@ impl FeatureIndex {
             .enumerate()
             .filter_map(|(i, r)| Some((cell(r, t.mz)?, cell(r, t.rt)?, i)))
             .collect();
-        by_mz.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+        by_mz.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
         let areas = t
             .areas
             .iter()
