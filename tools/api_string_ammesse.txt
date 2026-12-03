@@ -1,9 +1,5 @@
 # WASM exports that return a whole table or text as a String and are allowed to (docs/agenti/memory.md): crate/file::function, with the size reason.
 # Only names that say a whole export (export, csv, tsv, xlsx, dump) without a `write` sink are checked. New outputs go to a `WriteAt` sink returning {bytes, sha256}.
-# One feature table at the worst case (50,000 features x 200 samples x about 12 B = 120 MB of UTF-8 plus the JS string): to move to a sink (follow-up)
-mzlab-feat-table-wasm/lib.rs::export_table
-mzlab-feat-table-wasm/lib.rs::export_table_auto
-mzlab-feat-table-wasm/lib.rs::export_ms2
 # the annotations CSV and the one-series CSV: one row per feature of one table, so no larger than the table the page already holds
 mzlab-feat-wasm/run_tab.rs::flow_export_annot
 mzlab-feat-wasm/run_tab.rs::flow_series_csv

@@ -285,19 +285,46 @@ pub fn table_file<R: ReadAt>(
     polarity: i32,
     kind: &str,
 ) -> Result<String> {
+    let mut out = String::new();
+    table_file_to(
+        r,
+        size,
+        samples_json,
+        spec,
+        table_sha256,
+        polarity,
+        kind,
+        &mut |p| out.push_str(p),
+    )?;
+    Ok(out)
+}
+
+/// `table_file` in pieces (about 64 KiB) through `emit`: no whole file in memory. An unknown `kind` is refused before anything is emitted.
+#[allow(clippy::too_many_arguments)]
+pub fn table_file_to<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    spec: &str,
+    table_sha256: &str,
+    polarity: i32,
+    kind: &str,
+    emit: &mut dyn FnMut(&str),
+) -> Result<()> {
     let (t, s) = load(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
     let c = ctx(&t, &s, v.as_ref(), table_sha256, polarity);
     match kind {
-        "full" => Ok(export::csv_full(&c, false)),
-        "full_mzmine" => Ok(export::csv_full(&c, true)),
-        "quant" => Ok(export::quant(&c)),
-        "csv_semicolon" => Ok(export::csv_semicolon(&c)),
-        "xlsx_rows" => Ok(export::xlsx_rows(&c)),
-        "mztab" => Ok(mzlab_feat::export_mztab::mztab(&c)),
-        "mztab_state" => Ok(mzlab_feat::export_mztab::mztab_with(&c, true)),
-        _ => Err(Error::new("error.badView")),
+        "full" => export::csv_full_to(&c, false, emit),
+        "full_mzmine" => export::csv_full_to(&c, true, emit),
+        "quant" => export::quant_to(&c, emit),
+        "csv_semicolon" => export::csv_semicolon_to(&c, emit),
+        "xlsx_rows" => export::xlsx_rows_to(&c, emit),
+        "mztab" => mzlab_feat::export_mztab::mztab_to(&c, false, emit),
+        "mztab_state" => mzlab_feat::export_mztab::mztab_to(&c, true, emit),
+        _ => return Err(Error::new("error.badView")),
     }
+    Ok(())
 }
 
 /// An MS2 file: `kind` is `mgf` (FBMN), `mgf_unit` (the same with the note of unit resolution; there is no `sirius` version) or `sirius` (`.ms`). `open(k)` gives the index of file `k`, which holds the best MS2 of some rows.
@@ -312,18 +339,55 @@ pub fn ms2_file<R: ReadAt, I: ReadAt>(
     kind: &str,
     open: impl FnMut(usize) -> Result<Index<I>>,
 ) -> Result<String> {
+    let mut out = String::new();
+    ms2_file_to(
+        r,
+        size,
+        samples_json,
+        spec,
+        table_sha256,
+        polarity,
+        kind,
+        open,
+        &mut |p| out.push_str(p),
+    )?;
+    Ok(out)
+}
+
+/// `ms2_file` in pieces through `emit`. The background note goes into the first piece, which always holds the whole `#` header.
+#[allow(clippy::too_many_arguments)]
+pub fn ms2_file_to<R: ReadAt, I: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    spec: &str,
+    table_sha256: &str,
+    polarity: i32,
+    kind: &str,
+    open: impl FnMut(usize) -> Result<Index<I>>,
+    emit: &mut dyn FnMut(&str),
+) -> Result<()> {
     let (t, s) = load(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
     let c = ctx(&t, &s, v.as_ref(), table_sha256, polarity);
     let (opts, blanks) = ms2_options(spec, kind, &s);
     let (sp, info) = ms2spec::spectra_with(&c, &mut { open }, &opts, &blanks)?;
-    let text = match kind {
-        "mgf" => export_ms::mgf(&c, &sp),
-        "mgf_unit" => export_ms::mgf_unit(&c, &sp),
-        "sirius" => export_ms::sirius(&c, &sp),
-        _ => return Err(Error::new("error.badView")),
+    let mut first = !info.bg.is_empty();
+    let mut put = |p: &str| {
+        if first {
+            first = false;
+            emit(&ms2_note(p.to_string(), &info));
+        } else {
+            emit(p);
+        }
     };
-    Ok(ms2_note(text, &info))
+    match kind {
+        "mgf" => export_ms::mgf_to(&c, &sp, &mut put),
+        "mgf_unit" => export_ms::mgf_unit_to(&c, &sp, &mut put),
+        "sirius" => export_ms::sirius_to(&c, &sp, &mut put),
+        _ => return Err(Error::new("error.badView")),
+    }
+    Ok(())
 }
 
 /// The choices of the spectrum from the keys `ms2_spectrum` (`best`, `consensus`) and `ms2_background` of the view spec, and the files with the role blank.

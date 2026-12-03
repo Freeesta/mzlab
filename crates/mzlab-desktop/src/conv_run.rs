@@ -11,7 +11,8 @@ use crate::conv_queue::Job;
 #[derive(Default)]
 pub(crate) struct Converted {
     pub(crate) files: Vec<PathBuf>,
-    pub(crate) causes: Vec<String>,
+    /// (plan label, cause) of each sample the report lists as failed
+    pub(crate) causes: Vec<(String, String)>,
 }
 
 /// What `mzlab-cli file convert --json` does with one dataset: the outcome of each sample is read from its `convert/1` report (the files written and
@@ -47,7 +48,8 @@ fn convert(root: &Path, out: &Path) -> std::result::Result<Converted, String> {
             c.files.push(PathBuf::from(f));
         } else {
             let why = it["cause"].as_str().unwrap_or("conversion failed");
-            c.causes.push(why.chars().take(600).collect());
+            let label = it["label"].as_str().unwrap_or_default().to_string();
+            c.causes.push((label, why.chars().take(600).collect()));
         }
     }
     c.files.sort();
@@ -83,24 +85,20 @@ pub(crate) fn convert_fresh(
     Ok(done)
 }
 
-/// Why sample `id` has no mzML: the report lists the failed samples without their ids, so the samples with no file, in id order, take the causes in
-/// report order; when the counts differ, every cause is shown.
+/// Why sample `id` has no mzML: the failed item of the report names its sample by plan label (`NAME@ID`, with a `K/` lead when names clash), so the
+/// cause is looked up by id; a label with no id belongs to a dataset of one sample. Without a match every cause is shown.
 pub(crate) fn cause_of(j: &Job, id: u32) -> String {
-    let mut missing: Vec<u32> = j
-        .names
-        .iter()
-        .map(|(_, i)| *i)
-        .filter(|i| crate::conv_queue::file_of(j, *i).is_none())
-        .collect();
-    missing.sort_unstable();
-    missing.dedup();
-    if missing.len() == j.causes.len() {
-        let k = missing.iter().position(|i| *i == id).unwrap_or(0);
-        return j.causes[k].clone();
-    }
-    if j.causes.is_empty() {
-        "no mzML for this sample".into()
-    } else {
-        j.causes.join("; ")
+    let tail = format!("@{id}");
+    let own = j.causes.iter().find(|(l, _)| l.ends_with(&tail));
+    let lone = || j.causes.iter().find(|(l, _)| !l.contains('@'));
+    match own.or_else(|| lone().filter(|_| j.names.len() == 1)) {
+        Some((_, c)) => c.clone(),
+        None if j.causes.is_empty() => "no mzML for this sample".into(),
+        None => j
+            .causes
+            .iter()
+            .map(|(_, c)| c.as_str())
+            .collect::<Vec<_>>()
+            .join("; "),
     }
 }
