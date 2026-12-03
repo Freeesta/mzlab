@@ -104,7 +104,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FLOW-CANCEL-KEEPS | `docs/coda/prompt/FLOW-CANCEL-KEEPS.md` | - | S3: a cancelled `flow run` keeps nothing (index saved at the end); 8 files redo 12.6 s |
 | FLOW-RUN-LOCK-RACE-TESTS | `docs/coda/prompt/FLOW-RUN-LOCK-RACE-TESTS.md` | - | Follow-up of #3955: process tests for the two-`--set` race and a run killed by a signal |
 | PEAK-TABLE-ONE-CALL | `docs/coda/prompt/PEAK-TABLE-ONE-CALL.md` | - | S3: `peak table --auto` gives windows only, so one call is two; its JSON has no `schema` |
-| STATS-NOTHING-COMPARED | `docs/coda/prompt/STATS-NOTHING-COMPARED.md` | - | S3: `table.stats@1` ends `ok` with one unnamed group, no comparison and no warning in `flowrun/1` |
 | CONVERT-DRYRUN-TRUTH | `docs/coda/prompt/CONVERT-DRYRUN-TRUTH.md` | - | S3: `file convert --dry-run` says 6 mzML for a folder where 2 fail; dry and real items differ |
 | FIND-RUN-WORDS | `docs/coda/prompt/FIND-RUN-WORDS.md` | - | S3: `commands --find` misses `flow record`, `verify`, `command` for "replay a run", exports for "excel", a plan for "make a plan" |
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |
