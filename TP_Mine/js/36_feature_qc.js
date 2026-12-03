@@ -82,7 +82,7 @@
     const sha = await G.UNT.sha256Hex(bytes);
     /** @type {(fn: () => string) => any} */ const run = fn => { try { return fn(); } catch (e) { throw fail(e); } };
     /** the file an export writes in pieces to `write(offset, bytes)`, as a Blob (the pieces are never joined into one string) @type {(fn: (w: (off: number, b: Uint8Array) => void) => string) => Blob} */
-    const sinkBlob = fn => { const parts = /** @type {Uint8Array[]} */ ([]); run(() => fn((_, b) => { parts.push(b.slice()); })); return new Blob(parts); };
+    const sinkBlob = fn => { const parts = /** @type {BlobPart[]} */ ([]); run(() => fn((_, b) => { parts.push(/** @type {BlobPart} */ (b.slice())); })); return new Blob(parts); };
     const proposed = run(() => m.table_samples(JSON.stringify({ files: a.names.map((/** @type {string} */ n, /** @type {number} */ i) => ({ name: n + ".mzML", sha256: (a.inputs[i] || {}).sha256 || "" })) })));
     const samples = a.samples ? withRoles(proposed, a.samples) : proposed;
     return {
