@@ -10,7 +10,8 @@ use super::smooth::{smooth_run, Method};
 
 const MZ_WEIGHTING_THRESHOLD: f64 = 0.4;
 const VALLEY_FACTOR: f64 = 0.7;
-const RISE_FACTOR: f64 = 1.0 / 0.7;
+// divided, not multiplied by 1/0.7: the two differ in the last bit and decide a tie (same expression as tools/localmax_reference.py)
+const RISE_DIVISOR: f64 = 0.7;
 
 /// Settings of the detector (mzmine: noise level 0, «Height», at least 3 data points, no smoothing).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -120,7 +121,7 @@ fn peak_edges(d: &[f64], run_start: usize, run_end: usize) -> Vec<(usize, usize)
     let (mut active, mut left) = (first, run_start);
     for &next in &cand[1..] {
         let valley = lowest_valley(d, active, next);
-        if d[valley] < VALLEY_FACTOR * d[active] && d[next] > RISE_FACTOR * d[valley] {
+        if d[valley] < VALLEY_FACTOR * d[active] && d[next] > d[valley] / RISE_DIVISOR {
             out.push((left, valley + 1));
             active = next;
             left = valley;

@@ -47,6 +47,8 @@ fn groups(nom: &[i64]) -> (Vec<usize>, Vec<usize>) {
     (starts, g)
 }
 
+const TIE_REL: f64 = 1e-12;
+
 /// Peaks of a profile spectrum: (m/z, height), one per nominal mass (smoothed, highest real top, centroid above half height).
 pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>) {
     let n = mz.len();
@@ -70,6 +72,10 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
             a.max(0.0)
         })
         .collect();
+    // Ties: smoothed values equal in exact arithmetic can differ in the last bits with the summation order, so two values closer than
+    // TIE_REL x the highest smoothed value are equal (the same rule as mzlab/peaks.py; the result never depends on the order of the sums).
+    let smax = s.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let tie = TIE_REL * smax;
     let nom: Vec<i64> = mz.iter().map(|&m| nominal(m)).collect();
     let (starts, g) = groups(&nom);
     let ng = starts.len();
@@ -81,7 +87,7 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
             } else {
                 f64::NEG_INFINITY
             };
-            if s[i] >= left && s[i] > right && s[i] > 0.0 {
+            if s[i] >= left - tie && s[i] > right + tie && s[i] > 0.0 {
                 s[i]
             } else {
                 0.0
@@ -97,12 +103,11 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
     let mut jg: Vec<(usize, usize)> = vec![]; // (index of the highest top, group)
     let mut seen = vec![false; ng];
     for i in 0..n {
-        if top[i] > 0.0 && top[i] == gmax[g[i]] && !seen[g[i]] {
+        if top[i] > 0.0 && top[i] >= gmax[g[i]] - tie && !seen[g[i]] {
             seen[g[i]] = true;
             jg.push((i, g[i]));
         }
     }
-    let smax = s.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let thr = min_rel * smax.max(1e-12);
     jg.retain(|&(j, _)| s[j] >= thr);
     if jg.is_empty() {
@@ -151,7 +156,13 @@ pub fn merge_unit(mz: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let nom: Vec<i64> = mzs.iter().map(|&m| nominal(m)).collect();
     let (starts, _g) = groups(&nom);
     // np.add.reduceat takes the first element of a run and adds the pairwise sum of the others to it
-    let ra = |v: &[f64]| if v.len() > 1 { v[0] + crate::stats::psum(&v[1..]) } else { v[0] };
+    let ra = |v: &[f64]| {
+        if v.len() > 1 {
+            v[0] + crate::stats::psum(&v[1..])
+        } else {
+            v[0]
+        }
+    };
     let mut sy = Vec::with_capacity(starts.len());
     let mut sx = Vec::with_capacity(starts.len());
     let mut prod = Vec::new();

@@ -19,7 +19,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 |---|---|---|---|
 | LIB-IMPORT-LEFTOVERS | `docs/coda/prompt/LIB-IMPORT-LEFTOVERS.md` | - | S3: an interrupted library import leaves `<id>.tmp` (52 MB on a 150 MB MSP) and `<id>.mzlib` in OPFS for ever |
 | CI-REBUILDS | `docs/coda/prompt/CI-REBUILDS.md` | - | S3: CI compiles wasm-bindgen, tauri-cli, cargo-machete and the site crates twice (9665 runner-seconds in 100 runs) |
-| REF-EDGE-CASES | `docs/coda/prompt/REF-EDGE-CASES.md` | - | S4: reference and Rust disagree on a plateau tie, `pseudo` 0, `rt_tol` 0, the rise rule, nearly flat traces |
 | PFAS-ENGINE | `docs/coda/prompt/PFAS-ENGINE.md` | - | rule: PFAS scores and classes only in `pfas-calc.js`; no engine, no CLI |
 | TRACE-BACKGROUND-ENGINE | `docs/coda/prompt/TRACE-BACKGROUND-ENGINE.md` | - | rule: the background of a drawn trace (`fondo.js`) is JavaScript only and feeds manual areas |
 | COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
