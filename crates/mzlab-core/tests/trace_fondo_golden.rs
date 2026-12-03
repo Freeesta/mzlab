@@ -15,7 +15,9 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * b.abs().max(1.0)
 }
 
-fn load() -> (Value, Vec<(Vec<f64>, Vec<f64>)>) {
+type Trace = (Vec<f64>, Vec<f64>);
+
+fn load() -> (Value, Vec<Trace>) {
     let g: Value = serde_json::from_str(include_str!("golden/fondo_trace.json")).unwrap();
     let t = g["traces"]
         .as_array()

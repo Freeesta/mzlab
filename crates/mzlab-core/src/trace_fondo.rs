@@ -42,7 +42,9 @@ pub struct Corrected {
 
 fn sorted(a: &[f64]) -> Vec<f64> {
     let mut s = a.to_vec();
-    s.sort_by(|p, q| p.partial_cmp(q).unwrap_or(std::cmp::Ordering::Equal));
+    crate::sortc::slice_by(&mut s, |p, q| {
+        p.partial_cmp(q).unwrap_or(std::cmp::Ordering::Equal)
+    });
     s
 }
 
