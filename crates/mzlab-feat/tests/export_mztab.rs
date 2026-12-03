@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use mzlab_feat::export::Ctx;
-use mzlab_feat::export_mztab::mztab;
+use mzlab_feat::export_mztab::{mztab, mztab_with};
 use mzlab_feat::samples::{propose, Sample};
 use mzlab_feat::table::{Aligned, RowIdent, CELL_ABSENT, CELL_DETECTED, CELL_FILLED};
 
@@ -194,4 +194,46 @@ fn same_bytes_every_time_and_negative_polarity() {
     );
     assert_eq!(r.smf[0]["charge"], "-1");
     assert!(r.sme.is_empty());
+}
+
+/// Opt-in state columns: off is the default bytes; on only appends `opt_assay[n]_cell_state` to the SML and SMF lines, with the words of the cells.
+#[test]
+fn cell_state_is_opt_in_and_appends_the_words() {
+    let (mut t, s) = (table(), samples());
+    t.state[1] = mzlab_feat::table::CELL_NA;
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: None,
+        table_sha256: "ab",
+        polarity: 1,
+    };
+    let off = mztab(&c);
+    assert_eq!(off, mztab_with(&c, false));
+    assert!(!off.contains("opt_"));
+    let on = mztab_with(&c, true);
+    let strip = |l: &str| {
+        l.split('\t')
+            .take(l.split('\t').count() - 3)
+            .collect::<Vec<_>>()
+            .join("\t")
+    };
+    let rows = |text: &str, tag: &str| -> Vec<String> {
+        text.lines()
+            .filter(|l| l.starts_with(tag))
+            .map(String::from)
+            .collect()
+    };
+    for tag in ["SMH\t", "SML\t", "SFH\t", "SMF\t"] {
+        let (a, b) = (rows(&off, tag), rows(&on, tag));
+        assert_eq!(a.len(), b.len());
+        for (x, y) in a.iter().zip(&b) {
+            assert_eq!(*x, strip(y), "{tag}");
+        }
+    }
+    let smf = rows(&on, "SMF\t");
+    assert!(smf[0].ends_with("\tdetected\tna\tdetected"), "{}", smf[0]);
+    assert!(smf[1].ends_with("\tabsent\tabsent\tdetected"), "{}", smf[1]);
+    assert!(rows(&on, "SMH\t")[0]
+        .ends_with("opt_assay[1]_cell_state\topt_assay[2]_cell_state\topt_assay[3]_cell_state"));
 }

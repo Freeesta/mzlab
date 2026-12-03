@@ -111,5 +111,16 @@ pub(crate) fn csv_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
 
 /// `export.mztab`: the table as mzTab-M 2.0.
 pub(crate) fn mztab_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    export_job(r, job, "mztab", "mzTab")
+    let states = job
+        .resolved
+        .params
+        .iter()
+        .find(|(k, _)| k == "cell_state")
+        .is_some_and(|(_, v)| v.bool() == Some(true));
+    export_job(
+        r,
+        job,
+        if states { "mztab_state" } else { "mztab" },
+        "mzTab",
+    )
 }

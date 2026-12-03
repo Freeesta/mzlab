@@ -128,6 +128,19 @@ fn mztab_is_the_file_of_the_page() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// `cell_state` on: the plan writes the bytes of the page kind `mztab_state`; off (or false) it writes the default file.
+#[test]
+fn mztab_cell_state_is_the_file_of_the_page() {
+    let d = dir("mztab_state");
+    let on = run(&d, "export.mztab@1", r#"{"cell_state":true}"#, "e.mzTab").unwrap();
+    assert_eq!(on, page("mztab_state"));
+    assert!(on.contains("opt_assay[1]_cell_state"), "{on}");
+    let off = run(&d, "export.mztab@1", r#"{"cell_state":false}"#, "e.mzTab").unwrap();
+    assert_eq!(off, page("mztab"));
+    assert_eq!(off, run(&d, "export.mztab@1", "{}", "e.mzTab").unwrap());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn a_view_without_its_origin_is_refused_with_its_key() {
     let d = dir("view");

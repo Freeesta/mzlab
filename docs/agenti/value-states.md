@@ -35,7 +35,7 @@ Only keys and one trailing column are added; every older key, column and value k
 | `raw xic` rows | yes (slice 3) | `state` after `verdict`: peak detected, trace forced, nothing absent, no_data na |
 | `.mzfeat` | partly | `state` column with `CELL_NA`; no per-cell S/N |
 | aligned CSV / xlsx sheet (`export.table_csv`, `csv_full`) | partly | `feature_state` in MZmine words (`DETECTED`, `ESTIMATED`/`TARGETED`/`FILLED`, `UNKNOWN` for absent and na); no S/N (below) |
-| `export.mztab` | no | areas only (`NaN` where absent): mzTab 2.0 has no per-cell state; a follow-up is an optional-column |
+| `export.mztab` | opt-in | `cell_state` (default off) adds `opt_assay[n]_cell_state` to SML and SMF: `detected`, `forced`, `filled`, `absent`, `na` (no `below_loq`: no range); off: bytes unchanged |
 | `features-report/1`, `run-report/2`, `screen.suspects` | n/a | decisions and identification levels, no quantity |
 
 ## Slice 3: detected is a choice, with its evidence
@@ -57,6 +57,5 @@ A peak at S/N 3 to 5 with a one-scan blip shape was `detected` in matrix control
 
 ## Not yet (follow-ups of AU-3)
 - Gates elsewhere: the Dig has `min_snr`, `max_fwhm_s`, `min_points` (`peakchk`); `peak auto-lr` only `lr_sn` and `lr_min_pts`; `chrom.transitions` has no shape gate. `quant.targets` gates are not yet in `raw xic` verdicts (`--set` there: `min_sn`, `min_points`).
-- `export.mztab`: a per-cell state as optional columns.
 - Aligned CSV (`export.table_csv`, `csv_full`): `na` apart from `absent` and `snr` per cell. The `.mzfeat` store already keeps `CELL_NA` in its `state` column, so `na` needs no store column, but the CSV prints `UNKNOWN` for both as MZmine does: printing `NA` changes the value of an existing cell, so it needs an opt-in parameter on the step (wasm, CLI, schema) or the owner's go. Per-cell S/N needs a column in the `.mzfeat` table store.
 - Dig `points[].state` still maps an `NA` cell to `absent` (`evidence_word`); it moves to `na` together with the CSV.
