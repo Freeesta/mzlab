@@ -71,3 +71,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(t) => crate::emit(t, &p.out()),
     }
 }
+
+#[cfg(test)]
+#[path = "table_pfas_cmd_tests.rs"]
+mod tests;

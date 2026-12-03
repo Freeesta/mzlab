@@ -265,8 +265,6 @@ mod table_compare_cmd;
 #[cfg(test)]
 mod table_compare_cmd_tests;
 mod table_pfas_cmd;
-#[cfg(test)]
-mod table_pfas_cmd_tests;
 mod trace_cmd;
 mod trace_xic;
 mod traces_in;
@@ -278,7 +276,6 @@ fn io(e: std::io::Error) -> Error {
 }
 pub(crate) use flow_pace::build_index_of;
 pub(crate) use idx_open::{build_index, open};
-
 pub use features_series::{features, features_full, features_of, features_plan_of};
 
 /// Why a run failed, in the words of `error/1`: the key the texts and docs know, its parameters and the hint.
