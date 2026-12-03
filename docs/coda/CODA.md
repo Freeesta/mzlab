@@ -26,6 +26,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
+| PFAS-APP-OP | `docs/coda/prompt/PFAS-APP-OP.md` | - | the in-app PFAS panel needs a native `pfas` op: the site runs it in the worker, the app has no such op |
 | CONVERT-REPORT-SAMPLE-ID | `docs/coda/prompt/CONVERT-REPORT-SAMPLE-ID.md` | - | S3: a failed `convert/1` item has no sample id; the app pairs causes to samples by order |
 | WASM-STRING-SINK | `docs/coda/prompt/WASM-STRING-SINK.md` | - | S4: `export_table`, `export_table_auto`, `export_ms2` return the whole table as a `String` (120 MB worst case); move them to a `write` sink |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
