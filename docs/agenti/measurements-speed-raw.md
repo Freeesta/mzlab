@@ -36,6 +36,18 @@ One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open,
 | `align_series_to` of the `hr` module (Node, 4 vCPU, weak candidates given) on 150 synthetic HR series files at `budget_mb` 64 (`synthetic_data_large.py`): a slab copies the m/z of its runs while it searches them (`Index::mz_into`) and then reads only intensities and positions, so the m/z column is read once (reads 4650 → 3600; the weak detection of the 150 files 27.0 → 20.1 s, N=1); 20 files 498 → 384 MB; `series.mzfeat` identical | 3749 MB | 2887 MB | −23 |
 | `align_series_to` of the `hr` module (Node, 4 vCPU, weak candidates given) on 150 synthetic HR series files at `budget_mb` 64 (`synthetic_data_large.py`): the gap filling opens each index with `Index::open_lean` (header and meta only: the recipe of the series read the 1.4 MB scan table), reads 3600 → 3450, 2887 → 2686 MB; 20 files 384 → 357 MB; peak RSS and the peak of the memory guard unchanged; N=2 interleaved, median [min-max]; `series.mzfeat` identical | 10.82 s [10.74-10.90] | 9.11 s [8.93-9.29] | −16 |
 
+## Parent-scan lookup (synthetic, 50,000 scans, all MS2)
+
+`thermo_synthetic --scans 50000 --peaks 100 --ms2-peaks 50 --all-ms2` (83.6 MB, no MS1), `raw_times --no-cen --sha`, native, `cli` profile, cloud 4 vCPU, base `origin/main` 206d4288d, one lap each (the gain is far above the noise). Before: the parent of every scan walked all the scans before it. After: `extra::parents`, one pass with the last row seen per level. The mzML keeps its SHA-256 (`f7926ef719ae...`).
+
+| phase | before | after |
+|---|---|---|
+| producer (scan + extras) | 8.31 s | 4.03 s |
+| scan table | 14.30 s | 8.88 s |
+| write mzML | 9.25 s | 4.94 s |
+
+Conversion gain 1.87x (over the 1.3x bar). The SRM-from-scans wrapper (`srm.rs`) is unchanged: keying its transitions and not cloning the index added about 4 KB to every lettori `.wasm` (all over their caps in CI, thermo 781,184 B against 778,240 B), so that part waits for module room (follow-up THERMO-SRM-KEYS).
+
 ## Scale of HR series: open items, ranked
 
 Synthetic HR series (`synthetic_data_large.py`, 18.9 MB index per file) at 20, 60 and 150 files; site = `hr` module in Node (4 vCPU), app = `mzlab-cli flow run`. Memory grows linearly (site RSS 170 / 270 / 465 MB at 20 / 60 / 150 files); `budget_mb` 8 ends in the calm `error.memoryBudget` in 5 s, no crash. Stored bytes at 150 files: 2.84 GB of `.mzidx`, 103 MB of `.mzfeatf`, 12.5 MB of `.mzfeat`.
