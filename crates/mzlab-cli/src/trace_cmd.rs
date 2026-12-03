@@ -319,7 +319,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
         extract::with_tmp("trace", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
             let a = chrom_answer(&mut s, &id, n, win)?;
-            let a = crate::background_flag::answer(a, bg.as_ref(), &id, &mut s.note)?;
+            let a = crate::plain::background_flag::answer(a, bg.as_ref(), &id, &mut s.note)?;
             Ok((render(a, &s, win, csv, &id)?, s.note.clone()))
         }),
         &out,

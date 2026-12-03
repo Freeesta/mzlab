@@ -12,6 +12,15 @@ pub fn parse(it: &mut impl Iterator<Item = String>) -> std::result::Result<Fondo
     )
 }
 
+/// `--background` of a trace command: the correction, or none. It cannot go with `--ions` (the ion scale is of the raw intensities).
+pub fn flag(p: &crate::extract::Parsed, ions: bool) -> std::result::Result<Option<Fondo>, String> {
+    let bg = p.get("--background").map(parse_spec).transpose()?;
+    if bg.is_some() && ions {
+        return Err("--background changes the intensities, --ions scales the raw ones: use one".into());
+    }
+    Ok(bg)
+}
+
 fn usage(m: String) -> Error {
     Error::new("err.cli.usage").with("message", m)
 }
@@ -86,3 +95,7 @@ pub(crate) fn answer(
     a.text = o.0;
     Ok(a)
 }
+
+#[cfg(test)]
+#[path = "background_flag_tests.rs"]
+mod tests;

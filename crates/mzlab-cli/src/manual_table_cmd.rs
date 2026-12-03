@@ -141,7 +141,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
                     &it.next().ok_or("--max-shift needs a number of minutes")?,
                 )?)
             }
-            "--background" => background = Some(crate::background_flag::parse(&mut it)?),
+            "--background" => background = Some(crate::plain::background_flag::parse(&mut it)?),
             "--ions" => with_ions = true,
             "--scan-type" => scan_type = Some(it.next().ok_or("--scan-type needs a kind")?),
             "--set" => sets.push(it.next().ok_or("--set needs NAME=VALUE")?),
@@ -347,7 +347,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
             ions_cmd::of_trace_files(c.ions.as_ref(), &c.traces)?,
         )
     };
-    let files = crate::background_flag::correct(files, c.background.as_ref(), warn)?;
+    let files = crate::plain::background_flag::correct(files, c.background.as_ref(), warn)?;
     if let Some(p) = &c.auto {
         let params = if p.as_os_str().is_empty() {
             String::new()

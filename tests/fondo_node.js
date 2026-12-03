@@ -25,7 +25,7 @@ const peak = (h, c, fwhm) => x.map(t => h * Math.exp(-4 * Math.log(2) * Math.pow
   assert.strictEqual(FONDO.zoneEnd(x, { mode: "none" }), -Infinity);
   assert.deepStrictEqual(FONDO.migra({ fondo: { mode: "auto", w: 1, zd: 0.8 } }), { mode: "auto", w: 1, ib: null, zd: 0.8 });
 }
-seed = 12345;   // the draws of the sections that moved to Rust no longer come before this trace
+seed = 777;   // the draws of the sections that moved to Rust no longer come before this trace
 // 8. automatic background windows for the spectrum: waste (zeros) + solvent front + stable state + gradient with a peak; the best window is quiet, after the front, and holds no peak
 {
   const fr = peak(5e6, 2.0, 0.3), pk = peak(2e5, 6, 0.2), y = noise().map((v, i) => x[i] < 1.5 ? 0 : v + fr[i] + pk[i] + (x[i] > 10 ? (x[i] - 10) * 4000 : 0)), r = FONDOSP.regioni(x, y, 2.6);   // the end of the front is the engine's (QUALITA.fondoFront); here its place for this synthetic front

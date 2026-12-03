@@ -150,42 +150,32 @@ fn nums(v: Option<&Value>) -> Vec<f64> {
     })
 }
 
-/// Applies `fo` to the `rt`/`y` of every transition of the samples in `text`; returns the new text and one log line per trace
-/// (levels or baseline range, or why nothing was applied). The traces keep their other members. A trace the background does not fit (too short) is kept raw and said so.
+/// One transition: its `y` becomes the corrected values; the log line says what was found, or why nothing was applied (too short: kept raw).
+fn correct_trace(t: &mut Value, fo: &Fondo, what: &str) -> String {
+    let (x, y) = (nums(t.get("rt")), nums(t.get("y")));
+    let Some(c) = apply(&x, &y, fo) else { return format!("{what}: no background applied (trace too short), left raw") };
+    if let Some(slot) = key(t, "y") {
+        *slot = Value::Arr(c.y.iter().map(|v| Value::Num(*v)).collect());
+    }
+    match (c.baseline, c.levels) {
+        (Some((lo, hi)), _) => format!("{what}: automatic baseline {lo:.1} to {hi:.1}"),
+        (_, Some((l, Some(l2)))) => format!("{what}: line from level {l:.1} to {l2:.1}"),
+        (_, Some((l, None))) => format!("{what}: level {l:.1}"),
+        _ => format!("{what}: corrected"),
+    }
+}
+
+/// Applies `fo` to the `rt`/`y` of every transition of the samples in `text`; returns the new text and one log line per trace.
+/// The traces keep their other members.
 pub fn correct_samples(text: &str, fo: &Fondo) -> Result<(String, Vec<String>), String> {
     let mut doc = parse(text.as_bytes()).map_err(|_| "traces are not JSON".to_string())?;
     let mut log = Vec::new();
-    let Value::Arr(samples) = &mut doc else {
-        return Err("traces are not a list of samples".into());
-    };
+    let Value::Arr(samples) = &mut doc else { return Err("traces are not a list of samples".into()) };
     for s in samples {
         let name = s.get("name").and_then(Value::str).unwrap_or("").to_string();
-        let Some(Value::Arr(trs)) = key(s, "transitions") else {
-            continue;
-        };
+        let Some(Value::Arr(trs)) = key(s, "transitions") else { continue };
         for (k, t) in trs.iter_mut().enumerate() {
-            let (x, y) = (nums(t.get("rt")), nums(t.get("y")));
-            let what = format!("{name} trace {k}");
-            match apply(&x, &y, fo) {
-                Some(c) => {
-                    if let Some(slot) = key(t, "y") {
-                        *slot = Value::Arr(c.y.iter().map(|v| Value::Num(*v)).collect());
-                    }
-                    log.push(match (c.baseline, c.levels) {
-                        (Some((lo, hi)), _) => {
-                            format!("{what}: automatic baseline {lo:.1} to {hi:.1}")
-                        }
-                        (_, Some((l, Some(l2)))) => {
-                            format!("{what}: line from level {l:.1} to {l2:.1}")
-                        }
-                        (_, Some((l, None))) => format!("{what}: level {l:.1}"),
-                        _ => format!("{what}: corrected"),
-                    });
-                }
-                None => log.push(format!(
-                    "{what}: no background applied (trace too short), left raw"
-                )),
-            }
+            log.push(correct_trace(t, fo, &format!("{name} trace {k}")));
         }
     }
     let mut o = Out::default();
