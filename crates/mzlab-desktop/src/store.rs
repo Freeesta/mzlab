@@ -24,7 +24,7 @@ impl Store {
         self.loaded = false;
         self.files.clear();
         self.kv.clear();
-        (self.notice, self.kv_blocked) = (None, None);
+        (self.notice, self.kv_blocked, self.files_notice, self.files_blocked) = (None, None, None, None);
     }
 
     fn dir(&mut self) -> PathBuf {
@@ -51,19 +51,22 @@ impl Store {
         }
         self.loaded = true;
         let dir = self.dir();
-        if let Some(Value::Object(m)) = std::fs::read(dir.join("files.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()) {
-            for (name, e) in m {
-                let path = PathBuf::from(e["path"].as_str().unwrap_or(""));
-                if path.as_os_str().is_empty() {
-                    continue;
-                }
-                self.seq += 1;
-                let nat = Nat::from_json(&e["nat"]);
-                self.files.insert(
-                    name,
-                    Entry { path, size: e["size"].as_u64().unwrap_or(0), mtime: e["mtime"].as_u64().unwrap_or(0), seq: self.seq, nat },
-                );
+        let m = match read_json_object(&dir, "files.json") {
+            Ok(m) => m.unwrap_or_default(),
+            Err(e) if e.key == "err.store.damaged" => (self.files_notice = Some(e), Default::default()).1, // set aside: the next put starts a new file, the user is told once
+            Err(e) => (self.files_blocked = Some(e), Default::default()).1, // unreadable for now: a save would replace what is there, so none is made
+        };
+        for (name, e) in m {
+            let path = PathBuf::from(e["path"].as_str().unwrap_or(""));
+            if path.as_os_str().is_empty() {
+                continue;
             }
+            self.seq += 1;
+            let nat = Nat::from_json(&e["nat"]);
+            self.files.insert(
+                name,
+                Entry { path, size: e["size"].as_u64().unwrap_or(0), mtime: e["mtime"].as_u64().unwrap_or(0), seq: self.seq, nat },
+            );
         }
         match read_json_object(&dir, "kv.json") {
             Ok(Some(m)) => {
@@ -80,6 +83,9 @@ impl Store {
     }
 
     fn save_files(&mut self) -> Result<()> {
+        if let Some(e) = &self.files_blocked {
+            return Err(e.clone());
+        }
         let dir = self.dir();
         let m: serde_json::Map<String, Value> = self
             .files
@@ -107,7 +113,7 @@ impl Store {
     /// The files whose path still exists, with the size and date they have now. The third value is true when the file changed since it was
     /// registered or last `restamp`ed (its index, if any, no longer belongs to it). The stored stamp is kept, so the flag stays until the owner of
     /// the index restamps: a listing for another purpose (space, methods) cannot hide a change from the next boot.
-    pub fn list(&mut self) -> Vec<(String, Entry, bool)> {
+    pub fn list(&mut self) -> Result<Vec<(String, Entry, bool)>> {
         self.load();
         let mut gone = Vec::new();
         let mut out = Vec::new();
@@ -124,20 +130,21 @@ impl Store {
             for n in &gone {
                 self.files.remove(n);
             }
-            let _ = self.save_files(); // a listing has no way to answer an error: the next change of the list writes again
+            self.save_files()?;
         }
-        out
+        Ok(out)
     }
 
     /// Stores `stamp` (size and date taken before an index of `name` was built or dropped) as the one its index belongs to.
-    pub fn restamp(&mut self, name: &str, stamp: (u64, u64)) {
+    pub fn restamp(&mut self, name: &str, stamp: (u64, u64)) -> Result<()> {
         self.load();
         if let Some(e) = self.files.get_mut(name)
             && (e.size, e.mtime) != stamp
         {
             (e.size, e.mtime) = stamp;
-            let _ = self.save_files(); // best effort: an index that is not restamped is rebuilt
+            self.save_files()?;
         }
+        Ok(())
     }
 
     /// Size and date of `name` now (of all its members for a native sample).
@@ -154,6 +161,7 @@ impl Store {
     /// Registers (or replaces) the file `name` that lives at `path`.
     pub fn put(&mut self, name: &str, path: PathBuf) -> Result<Entry> {
         self.load();
+        self.files_notice.take().map_or(Ok(()), Err)?; // a damaged files.json was set aside: tell the user once, write nothing
         let name = clean(name)?;
         let (size, mtime) = stamp(&path).ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
         self.seq += 1;
@@ -166,6 +174,7 @@ impl Store {
     /// Registers (or replaces) the sample `name` of a maker's file: the members stay where they are.
     pub fn put_nat(&mut self, name: &str, nat: Nat) -> Result<Entry> {
         self.load();
+        self.files_notice.take().map_or(Ok(()), Err)?;
         let name = clean(name)?;
         let path = nat.members.first().map(|m| m.1.clone()).ok_or_else(|| Error::new("err.file.notAccepted").with("name", name))?;
         self.seq += 1;
@@ -188,7 +197,7 @@ impl Store {
     }
 
     /// Forgets `name`; the files made by the app go with it unless another entry (a sibling sample of the same upload) still uses them.
-    pub fn remove(&mut self, name: &str) {
+    pub fn remove(&mut self, name: &str) -> Result<()> {
         self.load();
         if let Some(e) = self.files.remove(name) {
             if let Ok(own) = self.own_dir() {
@@ -200,23 +209,24 @@ impl Store {
                     }
                 }
             }
-            let _ = self.save_files(); // the entry is gone from memory; the file is rewritten by the next change
+            self.save_files()?;
         }
+        Ok(())
     }
 
     /// `lr_clear`: everything (`clear`), or with scope "files" (the reset «Files» finished by the new page) what the page's RESET_FILES in `drop` names.
-    pub fn clear_scope(&mut self, p: &Value) {
+    pub fn clear_scope(&mut self, p: &Value) -> Result<()> {
         if p["scope"].as_str() != Some("files") {
             return self.clear();
         }
         let names = |k: &str| p["drop"][k].as_array().into_iter().flatten().filter_map(|v| v.as_str()).collect::<Vec<_>>();
-        self.clear_files(&names("kv"), &names("notebook"));
+        self.clear_files(&names("kv"), &names("notebook"))
     }
 
     /// The reset «Files» (`lr_clear` with scope "files"): every file forgotten as `clear` does; in `kv.json` only the keys of `kv` go and, in the notebook, its fields
     /// named in `notebook` (the page's RESET_FILES of qqq-db.js, sent with the message): the drawing and the rest of the notebook stay. A notebook that is not a
     /// JSON object is left as it is.
-    pub fn clear_files(&mut self, kv: &[&str], notebook: &[&str]) {
+    pub fn clear_files(&mut self, kv: &[&str], notebook: &[&str]) -> Result<()> {
         self.load();
         if let Ok(own) = self.own_dir() {
             let _ = std::fs::remove_dir_all(own);
@@ -233,18 +243,20 @@ impl Store {
             nb.insert("_t".into(), json!(t));                                    // as the page does: a pending copy older than the reset does not win (nb-pendiente.js)
             self.kv.insert("notebook".into(), Value::Object(nb).to_string());
         }
-        let _ = (self.save_files(), self.save_kv()); // a reset has nothing to report to; the next save writes the same state
+        let files = self.save_files();
+        files.and(self.save_kv()) // both are attempted; the first error is the answer
     }
 
     /// «New session» with fresh: every file forgotten (the ones made by the app go; the ones of the student stay where they are), the notebook empty.
-    pub fn clear(&mut self) {
+    pub fn clear(&mut self) -> Result<()> {
         self.load();
         if let Ok(own) = self.own_dir() {
             let _ = std::fs::remove_dir_all(own);
         }
         self.files.clear();
         self.kv.clear();
-        let _ = (self.save_files(), self.save_kv()); // a reset has nothing to report to; the next save writes the same state
+        let files = self.save_files();
+        files.and(self.save_kv()) // both are attempted; the first error is the answer
     }
 
     pub fn kv_get(&mut self, key: &str) -> Option<String> {
@@ -369,6 +381,8 @@ pub struct Store {
     notice: Option<Error>,
     /// `kv.json` exists but cannot be read: no save replaces it
     kv_blocked: Option<Error>,
+    files_notice: Option<Error>, // as `notice` for `files.json` (given by the next `put`)
+    files_blocked: Option<Error>, // as `kv_blocked` for `files.json`
 }
 
 fn io_error(e: &std::io::Error) -> Error {
@@ -438,18 +452,18 @@ mod tests {
         s.kv_set("notebook", "{\"session\":[]}").unwrap();
         let mut t = Store::default();
         t.set_dir(d.path().join("data"));
-        let l = t.list();
+        let l = t.list().unwrap();
         assert_eq!(l.len(), 1);
         assert_eq!((l[0].0.as_str(), l[0].1.size, l[0].2), ("a.mzML", 7, false));
         assert_eq!(t.kv_get("notebook").as_deref(), Some("{\"session\":[]}"));
         std::fs::write(&f, b"<mzML>x</mzML>").unwrap();
-        assert!(t.list()[0].2, "a changed file is flagged");
-        assert!(t.list()[0].2, "and stays flagged until restamped");
+        assert!(t.list().unwrap()[0].2, "a changed file is flagged");
+        assert!(t.list().unwrap()[0].2, "and stays flagged until restamped");
         let now = t.stamp_now("a.mzML").unwrap();
-        t.restamp("a.mzML", now);
-        assert!(!t.list()[0].2, "restamped: the index belongs to the file again");
+        t.restamp("a.mzML", now).unwrap();
+        assert!(!t.list().unwrap()[0].2, "restamped: the index belongs to the file again");
         std::fs::remove_file(&f).unwrap();
-        assert!(t.list().is_empty(), "a file that is gone is forgotten");
+        assert!(t.list().unwrap().is_empty(), "a file that is gone is forgotten");
     }
 
     #[test]
@@ -460,7 +474,7 @@ mod tests {
         assert!(s.molecules("read", "").unwrap().contains("\"molecules\":[]"));
         let doc = "{\"schema\":\"molecules/1\",\"molecules\":[{\"name\":\"Exampline\",\"formula\":\"NC10H15O\"}]}";
         s.molecules("write", doc).unwrap();
-        s.clear();
+        s.clear().unwrap();
         let mut t = Store::default();
         t.set_dir(d.path().join("data"));
         let back = t.molecules("read", "").unwrap();

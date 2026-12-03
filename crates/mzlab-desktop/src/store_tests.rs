@@ -23,13 +23,13 @@ fn removing_one_sample_keeps_the_files_of_its_siblings() {
     };
     s.put_nat("x#1", nat(0)).unwrap();
     s.put_nat("x#2", nat(1)).unwrap();
-    s.remove("x#1");
+    s.remove("x#1").unwrap();
     assert!(
         wiff.exists() && scan.exists(),
         "the sibling still uses the members"
     );
-    assert_eq!(s.list().len(), 1, "the sibling survives");
-    s.remove("x#2");
+    assert_eq!(s.list().unwrap().len(), 1, "the sibling survives");
+    s.remove("x#2").unwrap();
     assert!(
         !wiff.exists() && !scan.exists(),
         "the last sample takes the files with it"
@@ -57,7 +57,7 @@ fn the_reset_files_keeps_the_drawing_and_forgets_the_files() {
     );
     let mut t = Store::default();
     t.set_dir(d.path().join("data"));
-    assert!(t.list().is_empty(), "no file in the list");
+    assert!(t.list().unwrap().is_empty(), "no file in the list");
     let nb: Value = serde_json::from_str(&t.kv_get("notebook").unwrap()).unwrap();
     assert_eq!(
         (nb["ket"].as_str(), nb["note"].as_str()),
