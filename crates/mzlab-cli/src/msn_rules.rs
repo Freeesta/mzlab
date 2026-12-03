@@ -214,10 +214,11 @@ fn row(r: &Registry, all: &[Registry], a: &Args) -> String {
     o.0
 }
 
-fn rows(a: &Args) -> Result<String, String> {
+fn rows(a: &Args) -> Result<String, Outcome> {
     let mut files = a.file.clone();
     if let Some(l) = &a.list {
-        let t = std::fs::read_to_string(l).map_err(|e| format!("{}: {e}", l.display()))?;
+        let t = std::fs::read_to_string(l)
+            .map_err(|e| Outcome::fail_error(&crate::error_text::file_error(l.display(), e)))?;
         files.extend(
             t.lines()
                 .filter(|x| !x.trim().is_empty())
@@ -225,7 +226,7 @@ fn rows(a: &Args) -> Result<String, String> {
         );
     }
     if files.is_empty() {
-        return Err("a record is needed".into());
+        return Err(Outcome::fail("a record is needed"));
     }
     let (mut read_items, mut skipped): (Vec<Registry>, BTreeMap<String, Skip>) =
         (vec![], BTreeMap::new());
@@ -236,6 +237,13 @@ fn rows(a: &Args) -> Result<String, String> {
                 skipped.insert(f.display().to_string(), s);
             }
         }
+    }
+    // a file that cannot be read is an input error (4) like everywhere else; the other skips (format, content) stay in the listing
+    if let Some((f, _)) = skipped.iter().find(|(_, s)| **s == "file") {
+        return Err(Outcome::fail_error(&crate::error_text::file_error(
+            f,
+            "cannot be opened",
+        )));
     }
     read_items.sort_by(|x, y| x.id.cmp(&y.id));
     let mut out: Vec<String> = read_items.iter().map(|r| row(r, &read_items, a)).collect();
@@ -261,7 +269,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return failed(e),
     };
     match rows(&a) {
-        Err(e) => failed(e),
+        Err(e) => e,
         Ok(t) => sum::emit(t, &a.out),
     }
 }

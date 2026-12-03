@@ -93,6 +93,21 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
     Ok(())
 }
 
+/// `--cache DIR` written before the command name moves to just after it, where `take_flag` reads it; anything else is returned as it is.
+pub(crate) fn hoist(args: &[String]) -> Vec<String> {
+    if args.len() < 3 || args[0] != "--cache" || args[1].starts_with("--") {
+        return args.to_vec();
+    }
+    let rest = &args[2..];
+    let Some((_, n)) = crate::cmd::find(rest) else {
+        return rest.to_vec();
+    };
+    let mut v = rest[..n].to_vec();
+    v.extend(args[..2].iter().cloned());
+    v.extend(rest[n..].iter().cloned());
+    v
+}
+
 /// What the cache did for one index.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Entry {

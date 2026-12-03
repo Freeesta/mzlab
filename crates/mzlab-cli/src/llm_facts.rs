@@ -232,10 +232,34 @@ pub(crate) fn inspect(args: Vec<String>) -> Outcome {
     }
     let go = || -> Result<String, Outcome> {
         let files = inputs(&o.inputs)?;
+        if files.is_empty() {
+            return Err(Outcome::fail_error(&crate::error_text::file_error(
+                o.inputs.join(" "),
+                "no file to inspect: a folder needs .mzML files inside",
+            )));
+        }
         inspection(&files, o.hide.unwrap_or(false), o.budget.unwrap_or(BUDGET))
             .map_err(|e| Outcome::fail(&e))
     };
-    go().map_or_else(|e| e, |t| Outcome::ok((t + "\n").into_bytes()))
+    match go() {
+        Err(e) => e,
+        Ok(t) => {
+            // nothing readable is exit 4 like a missing file; the inspection still rides in the `error/1` as `report`
+            let readable = parse(t.as_bytes())
+                .ok()
+                .and_then(|v| v.get("series")?.get("readable")?.f64());
+            let mut out = Outcome::ok((t + "\n").into_bytes());
+            if readable == Some(0.0) {
+                let mut e = Outcome::fail_error(&crate::error_text::file_error(
+                    o.inputs.join(" "),
+                    "no file could be read",
+                ));
+                e.stdout = std::mem::take(&mut out.stdout);
+                return e;
+            }
+            out
+        }
+    }
 }
 
 /// The inspection in `bytes` (read from `from`, a path or `-`): it must be an `inspection/1`.
