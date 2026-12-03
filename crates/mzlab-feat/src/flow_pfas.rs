@@ -6,6 +6,7 @@
 use crate::flow_ms2::{read_table, Data, Named, Table};
 use crate::flow_pfas_scans::scans_of;
 use crate::pfas::{atoms, mdc, pick_formula, search, Evidence, Hit};
+use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Out, Value};
@@ -256,7 +257,7 @@ pub fn pfas_ms2_rows(
                     .then(|| (if rt.is_nan() { 0.0 } else { (s.rt - rt).abs() }, j))
             })
             .collect();
-        cand.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        cand.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let mut best: Option<(usize, Evidence)> = None;
         for &(_, j) in cand.iter().take(p.scans) {
             let s = &ms2[j];

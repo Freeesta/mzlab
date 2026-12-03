@@ -2,6 +2,7 @@
 //! scan does not depend on where it was read.
 
 use crate::flow_src::{Data, Extra};
+use crate::sortc::SortC;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::Index;
 use mzlab_core::mzml_estimate;
@@ -49,7 +50,7 @@ fn of_index(d: &mut Data) -> Result<Vec<Ms2Scan>> {
             });
         }
     }
-    out.sort_by_key(|s| s.index);
+    out.sortc_by(|a, b| a.index.cmp(&b.index));
     Ok(out)
 }
 
