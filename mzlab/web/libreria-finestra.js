@@ -87,10 +87,11 @@ function dialog() {
   return d;
 }
 const dlIcon = () => (typeof IC_DL === "string" ? IC_DL.replace(";margin-right:4px", "") : "↓");
-const pop = (/** @type {string} */ id, /** @type {string} */ face, /** @type {string} */ label, /** @type {string} */ body) =>
-  `<details class="lw-pop" id="${id}"><summary title="${EHt(label)}" aria-label="${EHt(label)}">${face}</summary><div class="lw-menu">${body}</div></details>`;
+// `named`: the face has visible text, which is then the accessible name (the title only describes it).
+const pop = (/** @type {string} */ id, /** @type {string} */ face, /** @type {string} */ label, /** @type {string} */ body, named = false) =>
+  `<details class="lw-pop" id="${id}"><summary title="${EHt(label)}"${named ? "" : ` aria-label="${EHt(label)}"`}>${face}</summary><div class="lw-menu">${body}</div></details>`;
 const head = (/** @type {string} */ title, /** @type {string} */ sub, /** @type {string} */ mid, /** @type {string} */ opts, /** @type {string} */ dls) => `<div class="lw-head"><h3 id="lw-t">${title}</h3><span class="lw-q sm muted" id="lw-q">${sub}</span>${mid}
-  ${pop("lw-opt", `⚙ ${t("lw.opt")}`, t("lw.opt.title"), opts)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="lw-mx" aria-pressed="false">⤢</button><button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
+  ${pop("lw-opt", `<span aria-hidden="true">⚙</span> ${t("lw.opt")}`, t("lw.opt.title"), opts, true)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="lw-mx" aria-pressed="false">⤢</button><button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
 const thrHtml = () => { const T = LV().thresholds(); return `<b>${t("lv.thr.title")}</b>${THR_KEYS.map(k => `<label>${t(`lv.thr.${k}`)} <input data-thr="${k}" data-num="${THR_NUM[k]}" inputmode="decimal" value="${String(T[k])}"></label>`).join("")}<button type="button" id="lw-thr-reset">${t("lv.thr.reset")}</button>`; };
 function thrBind(/** @type {HTMLElement} */ root, /** @type {() => void} */ again) {
   root.querySelectorAll("[data-thr]").forEach(el => { const i = /** @type {HTMLInputElement} */ (el); i.onchange = () => { const v = numIt(i.value); if (v >= 0) { LV().setThreshold(i.dataset.thr, v); again(); } }; });
