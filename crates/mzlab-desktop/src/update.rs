@@ -22,6 +22,8 @@ use sha2::{Digest, Sha256};
 mod http;
 #[path = "update_serve.rs"]
 mod serve;
+#[path = "update_stamp.rs"]
+mod stamp;
 pub use http::Http;
 
 /// Where the published site lives; the only host the program talks to.
@@ -566,7 +568,7 @@ pub fn apply_refetch(
     }
 }
 
-/// At start: finishes or undoes an interrupted swap, then sets `web/` aside so that the embedded copy is served when it is damaged,
+/// At start (a stamp of sizes and times skips the hashing of a folder that did not change, `update_stamp.rs`): finishes or undoes an interrupted swap, then sets `web/` aside so that the embedded copy is served when it is damaged,
 /// its manifest does not parse, or it needs a newer native binary than this one (`native`, e.g. a folder left by a newer app).
 pub fn recover(data: &Path, native: &str) {
     let (web, next, old, bad) = (
@@ -583,6 +585,10 @@ pub fn recover(data: &Path, native: &str) {
     if web.is_dir() {
         let _ = fs::remove_dir_all(&old);
     }
+    // an unchanged folder (same stamp) was fully checked before: only `stat` runs, so the window opens at once
+    if web.is_dir() && stamp::unchanged(data, &web, native) {
+        return;
+    }
     let usable = |w: &Path| {
         validate_web(w)
             && fs::read(w.join(MANIFEST))
@@ -595,6 +601,11 @@ pub fn recover(data: &Path, native: &str) {
         if fs::rename(&web, &bad).is_err() {
             let _ = fs::remove_dir_all(&web);
         }
+        stamp::clear(data);
+    } else if web.is_dir() {
+        stamp::store(data, &web, native);
+    } else {
+        stamp::clear(data);
     }
 }
 
