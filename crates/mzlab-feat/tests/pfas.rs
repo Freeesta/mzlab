@@ -1,5 +1,6 @@
 //! `pfas/1` on invented data: a PFOA-like [M-H]- (C8F15O2) with an MS2 that holds the CF3 ... C4F9 anions and the CO2 loss, a second feature that is no PFAS (no fluorine
 //! candidate) and a third whose MS2 is far in RT; the formula, MD/C, the matched fragments with their ppm, the CF2 ladder, the scan chosen and the choices are in the document.
+#![cfg(feature = "untargeted")]
 
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzml::Spectrum;
