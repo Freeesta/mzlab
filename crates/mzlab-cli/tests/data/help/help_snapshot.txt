@@ -1112,7 +1112,7 @@ usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file
   --workers N          files converted at once (default: the cores but one, 1 to 4, fewer when the memory budget of the computer does not give
                        each its share, with a note; the bytes written do not depend on it)
   --report FILE.json   the convert/1 document in a file: {schema, dry_run, out, items}, one item per input: input, output, sha256, spectra, seconds, skipped,
-                       conversion, warnings, spectrum_type (centroids with --peaks mzlab); or input, error, cause
+                       conversion, warnings, spectrum_type (centroids with --peaks mzlab); or input, error, cause, label
   --json               the same convert/1 document on stdout instead of the list of mzML files; a non-zero exit gives one error/1 that carries it as `report`
   --dry-run            checks the inputs, the samples and the settings and says what would be converted (input, output, sample_id, reader, input_bytes)
                        without writing anything
