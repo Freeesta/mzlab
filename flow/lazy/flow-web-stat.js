@@ -12,6 +12,8 @@
   /** @type {Record<string, string[]>} */
   const OPTIONAL = { "table.compare": ["samples"], "table.kinetic_class": ["samples"] };
   const STEPS = Object.keys(OPS);
+  /** the words of the warnings of the step on its card (`ev.note` of flow-live.js), none when it has none @param {any} x @param {any} inst @param {string[] | undefined} w */
+  const note = (x, inst, w) => { if (w && w.length) x.notes.set(inst.id, w.map(k => F.message({ key: k, params: {} })).join(" ")); else x.notes.delete(inst.id); };
   const J = () => F.liveJobs, kit = () => F.runners.web.kit;
   const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
@@ -36,7 +38,7 @@
     if (!tab || texts.includes(null)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const shas = await Promise.all(texts.map(t => J().sha(/** @type {string} */ (t))));
     const key = await J().sha([spec.key, ...shas, tab.key].join("\n")), hit = await J().recall(p, key);
-    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
+    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
@@ -49,9 +51,11 @@
       let text;
       try { text = await p.ident(fn === "flow_kinetic_class" ? "flowkinclass" : own ? "flowcompare" : "flowstat", fn, m); } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text };
-      await F.webMsn.keep(r.name, r.text); await J().remember(p, key, r);
+      // a comparison that compared nothing ends ok with `warn.stats.nothingCompared` (`flow_stats_warnings`, the keys `flow run` records)
+      const warnings = fn === "flow_stats" ? JSON.parse(await p.ident("flowstat", "flow_stats_warnings", { text })) : [];
+      await F.webMsn.keep(r.name, r.text); await J().remember(p, key, { ...r, warnings }); note(x, inst, warnings);
       x.files.set(inst.id, { id: inst.id, ...r });
-      await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
+      await x.call("finished", { job: j, result: warnings.length ? { ms: performance.now() - t0, warnings } : { ms: performance.now() - t0 } });
     });
   };
 

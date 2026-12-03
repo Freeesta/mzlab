@@ -75,6 +75,18 @@ pub fn stats_text(
     Ok(write_stats(&out, &lay))
 }
 
+/// The `warn.*` keys a `stat/1` text earns: `warn.stats.nothingCompared` when it holds no comparison (a design with one unnamed group, no factor column set),
+/// the step still `ok`. `flow run` and the browser (`flow_stats_warnings`) both call this, so the record says the same on both.
+pub fn stats_warnings(text: &str) -> Vec<String> {
+    let none = parse(text.as_bytes())
+        .ok()
+        .and_then(|d| d.get("comparisons").map(|c| c.arr().is_empty()));
+    match none {
+        Some(true) => vec!["warn.stats.nothingCompared".to_string()],
+        _ => Vec::new(),
+    }
+}
+
 /// The role the page gives a file (`qaqc.js`, `FROM_SAMPLES`); a file the samples do not know is a sample.
 fn page_role(kind: &str) -> &'static str {
     match kind {
