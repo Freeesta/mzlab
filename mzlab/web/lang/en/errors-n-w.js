@@ -92,6 +92,8 @@ I18N.add("en", {
   "err.pda.scale": "Unknown scale {scale}: use none, max, tic, fit or a number.",
   "err.pda.view": "Unknown view {view}: use map, spectrum or trace.",
   "err.pda.window": "This command needs {need}.",
+  "err.pfas.input": "A table or an MS2 file cannot be read: {detail}.",
+  "err.pfas.empty": "The table has no feature to look at.",
   "err.parent.adduct": "The adduct {adduct} is not in the adduct table: use one of [M+H]+, [M+NH4]+, [M+Na]+, [M+K]+, [M-H]-, [M+Cl]-, [M+HCOO]-.",
   "err.parent.formula": "The formula {formula} cannot go through the adduct table (isotope labels and charged formulas are outside it), so the parent card cannot list its adducts.",
   "err.parent.ms2": "The reference MS2 cannot be used: {why}. It needs a file name, a SHA-256 of 64 hex digits and a whole scan number.",

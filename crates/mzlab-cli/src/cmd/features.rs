@@ -249,6 +249,13 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
 .schema("compare/1")
 .exits(&[0, 2, 4, 5, 6]),
 Entry::new(
+    "table pfas",
+    "mzlab-cli table pfas TABLE [--ms2 FILE.mzML]... [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per feature",
+    crate::table_pfas_cmd::run,
+)
+.schema("pfas/1")
+.exits(&[0, 1, 2, 4, 6]),
+Entry::new(
     "table row",
     "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2",
     table_row_cmd::run,

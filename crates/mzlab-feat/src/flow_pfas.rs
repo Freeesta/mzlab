@@ -1,0 +1,380 @@
+//! The text of the PFAS evidence (`pfas/1`): for each feature of a table its candidate formula (the composition search, the formula with fluorine and the smallest
+//! error), MD/C and m/C, and the diagnostic fragments, neutral losses and CF2 ladder of the best MS2 scan of the files that isolated it. Every automatic choice
+//! (the formula among the candidates, the scan among the scans) is in the output with its evidence; nothing says what an ion is.
+//! The browser calls `pfas_features`, `pfas_ms2_rows` (once per file, as `formula.ms1` does) and `pfas_join`; the CLI calls `pfas_text`: the same bytes.
+
+use crate::flow_ms2::{read_table, Data, Named, Table};
+use crate::flow_src::Extra;
+use crate::pfas::{atoms, mdc, pick_formula, search, Evidence, Hit};
+use mzlab_core::composition::{compose, parse_elements, Opts};
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{self, Out, Value};
+use mzlab_core::mzml_estimate;
+
+/// The default element ranges of the composition search.
+pub const ELEMENTS: &str = "C:1-30,H:0-10,F:3-40,O:0-6,N:0-1,S:0-1";
+
+/// The parameters of the evidence and their defaults (`--set NAME=VALUE`); every default taken is printed in `params`.
+pub struct Params {
+    pub ion: String,
+    pub tol_ppm: f64,
+    pub ms2_tol_ppm: f64,
+    pub min_rel: f64,
+    pub prec_tol: f64,
+    pub rt_tol: f64,
+    pub max_features: usize,
+    pub max_candidates: usize,
+    pub min_f: u32,
+    pub scans: usize,
+    pub elements: String,
+}
+
+impl Params {
+    pub fn from_params(p: &[(String, Value)]) -> Params {
+        let get = |n: &str| p.iter().find(|(k, _)| k == n).map(|(_, v)| v);
+        let num = |n: &str, d: f64| {
+            get(n)
+                .and_then(Value::f64)
+                .filter(|v| *v >= 0.0)
+                .unwrap_or(d)
+        };
+        Params {
+            ion: get("ion")
+                .and_then(Value::str)
+                .unwrap_or("[M-H]-")
+                .to_string(),
+            tol_ppm: num("tol_ppm", 3.0),
+            ms2_tol_ppm: num("ms2_tol_ppm", 5.0),
+            min_rel: num("min_rel", 1.0),
+            prec_tol: num("prec_tol", 0.02),
+            rt_tol: num("rt_tol", 0.5),
+            max_features: num("max_features", 300.0) as usize,
+            max_candidates: num("max_candidates", 50.0) as usize,
+            min_f: num("min_f", 3.0) as u32,
+            scans: num("scans", 3.0) as usize,
+            elements: get("elements")
+                .and_then(Value::str)
+                .unwrap_or(ELEMENTS)
+                .to_string(),
+        }
+    }
+
+    fn pol(&self) -> i8 {
+        if self.ion.ends_with('-') {
+            -1
+        } else {
+            1
+        }
+    }
+
+    fn json(&self, out: &mut Out) {
+        out.raw("{\"ion\":").str(&self.ion);
+        for (k, v) in [
+            ("tol_ppm", self.tol_ppm),
+            ("ms2_tol_ppm", self.ms2_tol_ppm),
+            ("min_rel", self.min_rel),
+            ("prec_tol", self.prec_tol),
+            ("rt_tol", self.rt_tol),
+            ("max_features", self.max_features as f64),
+            ("max_candidates", self.max_candidates as f64),
+            ("min_f", f64::from(self.min_f)),
+            ("scans", self.scans as f64),
+        ] {
+            out.raw(",\"").raw(k).raw("\":").num(v);
+        }
+        out.raw(",\"elements\":").str(&self.elements).raw("}");
+    }
+}
+
+fn stem(name: &str) -> &str {
+    name.rsplit_once('.').map_or(name, |p| p.0)
+}
+
+fn round(x: f64, nd: i32) -> f64 {
+    let f = 10f64.powi(nd);
+    (x * f).round() / f
+}
+
+fn cell(t: &Table, n: usize, k: usize) -> &str {
+    t.rows[n].get(k).map_or("", String::as_str)
+}
+
+/// The id, m/z and RT of feature `n` (RT NaN when the cell is empty).
+fn feature(t: &Table, n: usize) -> (String, f64, f64) {
+    let num = |k| cell(t, n, k).parse::<f64>().unwrap_or(f64::NAN);
+    (cell(t, n, t.id).to_string(), num(t.mz), num(t.rt))
+}
+
+fn candidates(p: &Params, mz: f64) -> Result<Vec<(String, f64)>> {
+    let o = Opts {
+        elements: Some(parse_elements(&p.elements)?),
+        ion: &p.ion,
+        tol: p.tol_ppm,
+        max_results: p.max_candidates,
+        ..Opts::default()
+    };
+    let v = json::parse(compose(mz, &o)?.as_bytes())?;
+    Ok(v.get("results")
+        .map(Value::arr)
+        .unwrap_or(&[])
+        .iter()
+        .map(|x| {
+            (
+                x.get("formula")
+                    .and_then(Value::str)
+                    .unwrap_or("")
+                    .to_string(),
+                x.get("delta_ppm").and_then(Value::f64).unwrap_or(0.0),
+            )
+        })
+        .collect())
+}
+
+/// The objects of the features (the first `max_features` of the table), without their MS2 part, one per row of the table; the formula and its evidence are in them.
+pub fn pfas_features(params: &[(String, Value)], table: &[u8]) -> Result<Vec<String>> {
+    let (p, t) = (Params::from_params(params), read_table(table)?);
+    (0..t.rows.len().min(p.max_features))
+        .map(|n| {
+            let (id, mz, rt) = feature(&t, n);
+            let mut o = Out::default();
+            o.raw("{\"id\":")
+                .str(&id)
+                .raw(",\"mz\":")
+                .num(mz)
+                .raw(",\"rt\":")
+                .num(rt);
+            match candidates(&p, mz) {
+                Ok(c) => match pick_formula(&c, p.min_f) {
+                    Some((f, ppm, k)) => {
+                        let m = mdc(mz, atoms(&f, "C"));
+                        o.raw(",\"formula\":")
+                            .str(&f)
+                            .raw(",\"formula_ppm\":")
+                            .num(ppm);
+                        o.raw(",\"candidates\":")
+                            .int(k as i64)
+                            .raw(",\"carbons\":")
+                            .int(i64::from(atoms(&f, "C")));
+                        for (key, v) in [
+                            ("mc", m.map(|m| m.0)),
+                            ("mdc", m.map(|m| m.1)),
+                            ("md", m.map(|m| m.2)),
+                        ] {
+                            o.raw(",\"").raw(key).raw("\":").opt(v.map(|x| round(x, 6)));
+                        }
+                    }
+                    None => {
+                        o.raw(",\"formula\":null,\"candidates\":").int(0);
+                    }
+                },
+                Err(e)
+                    if matches!(
+                        e.key,
+                        "err.comp.ion" | "err.comp.element" | "err.comp.unknown" | "err.comp.range"
+                    ) =>
+                {
+                    return Err(e)
+                }
+                Err(e) => {
+                    o.raw(",\"formula\":null,\"error\":").str(e.key);
+                }
+            }
+            o.raw("}");
+            Ok(o.0)
+        })
+        .collect()
+}
+
+fn hits(out: &mut Out, key: &str, h: &[Hit], loss: bool) {
+    out.raw(",\"").raw(key).raw("\":[");
+    for (i, x) in h.iter().enumerate() {
+        out.raw(if i > 0 { "," } else { "" })
+            .raw("{\"id\":")
+            .str(x.id)
+            .raw(",\"label\":")
+            .str(x.label);
+        out.raw(if loss { ",\"dm\":" } else { ",\"mz\":" })
+            .num(round(x.expected, 6));
+        out.raw(",\"observed\":")
+            .num(round(x.observed, 6))
+            .raw(",\"ppm\":")
+            .num(round(x.ppm, 3));
+        out.raw(",\"rel\":").num(round(x.rel, 2)).raw("}");
+    }
+    out.raw("]");
+}
+
+/// The object of the scan chosen for a feature: where it is, how it was chosen and its evidence.
+fn scan_text(file: &str, tested: usize, s: (usize, &str, f64, f64), ev: &Evidence) -> String {
+    let mut o = Out::default();
+    o.raw("{\"file\":")
+        .str(file)
+        .raw(",\"scan\":")
+        .int(s.0 as i64 + 1)
+        .raw(",\"id\":")
+        .str(s.1);
+    o.raw(",\"rt\":")
+        .num(s.2)
+        .raw(",\"precursor\":")
+        .num(s.3)
+        .raw(",\"scans_tested\":")
+        .int(tested as i64);
+    o.raw(",\"evidence\":")
+        .int(ev.n() as i64)
+        .raw(",\"peaks\":")
+        .int(ev.peaks as i64);
+    hits(&mut o, "fragments", &ev.frags, false);
+    hits(&mut o, "losses", &ev.losses, true);
+    o.raw(",\"cf2_pairs\":").int(ev.cf2 as i64).raw("}");
+    o.0
+}
+
+/// The rows of one MS2 file (`name`, `data`): for each feature the best scan of this file, as `position TAB evidence TAB object`. The scans that count are the MS2 whose
+/// isolation window holds the m/z of the feature (else a precursor within `prec_tol` Da) and whose RT is within `rt_tol` min of the feature; the `scans` nearest in RT are searched and
+/// the one with the most evidence wins (the nearest on a tie). A file whose decoding does not fit in `cap` bytes is refused (`error.memoryBudget`, phase `read`).
+pub fn pfas_ms2_rows(
+    params: &[(String, Value)],
+    table: &[u8],
+    name: &str,
+    data: &mut Data,
+    (held, cap): (usize, usize),
+) -> Result<Vec<String>> {
+    let (p, t) = (Params::from_params(params), read_table(table)?);
+    let x = data.inputs()?;
+    mzml_estimate::check(mzml_estimate::bytes(&x, held.max(data.len())), cap)?;
+    let run = data.run()?;
+    let extra = data.extras()?;
+    let extra = if extra.len() == run.spectra.len() {
+        extra
+    } else {
+        vec![Extra::default(); run.spectra.len()]
+    };
+    let ms2: Vec<usize> = (0..run.spectra.len())
+        .filter(|&j| run.spectra[j].level == 2)
+        .collect();
+    let mut rows = Vec::new();
+    for n in 0..t.rows.len().min(p.max_features) {
+        let (_, mz, rt) = feature(&t, n);
+        let mut cand: Vec<(f64, usize)> = ms2
+            .iter()
+            .filter_map(|&j| {
+                let (s, e) = (&run.spectra[j], &extra[j]);
+                let c = e.iso.map(|(a, b)| (a + b) / 2.0).or(s.precursor)?;
+                let hit = match e.iso {
+                    Some((lo, hi)) => mz >= lo && mz <= hi,
+                    None => (c - mz).abs() <= p.prec_tol,
+                };
+                (hit && (rt.is_nan() || (s.rt - rt).abs() <= p.rt_tol))
+                    .then(|| (if rt.is_nan() { 0.0 } else { (s.rt - rt).abs() }, j))
+            })
+            .collect();
+        cand.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        let mut best: Option<(usize, Evidence)> = None;
+        for &(_, j) in cand.iter().take(p.scans) {
+            let s = &run.spectra[j];
+            let y: Vec<f64> = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
+            let ev = search(&s.mz, &y, mz, p.pol(), p.ms2_tol_ppm, p.min_rel);
+            if best.as_ref().is_none_or(|b| ev.n() > b.1.n()) {
+                best = Some((j, ev));
+            }
+        }
+        if let Some((j, ev)) = best {
+            let s = &run.spectra[j];
+            let text = scan_text(
+                stem(name),
+                cand.len().min(p.scans),
+                (s.index, &s.id, s.rt, s.precursor.unwrap_or(mz)),
+                &ev,
+            );
+            rows.push(format!("{n}\t{}\t{text}", ev.n()));
+        }
+    }
+    Ok(rows)
+}
+
+/// The `pfas/1` text from the objects of `pfas_features` and the rows of every file (`pfas_ms2_rows`, in the order of the files): a feature takes the scan with the most evidence
+/// over the files (the first file on a tie).
+pub fn pfas_join(
+    params: &[(String, Value)],
+    features: &[String],
+    ms2: &[String],
+    n_files: usize,
+) -> String {
+    let p = Params::from_params(params);
+    let mut best: Vec<Option<(usize, &str)>> = vec![None; features.len()];
+    for r in ms2 {
+        let mut it = r.splitn(3, '\t');
+        let (Some(n), Some(e), Some(o)) = (it.next(), it.next(), it.next()) else {
+            continue;
+        };
+        let (Ok(n), Ok(e)) = (n.parse::<usize>(), e.parse::<usize>()) else {
+            continue;
+        };
+        if n < best.len() && best[n].is_none_or(|b| e > b.0) {
+            best[n] = Some((e, o));
+        }
+    }
+    let mut o = Out::default();
+    o.raw("{\"format\":\"pfas/1\",\"algorithm\":\"pfas_evidence\",\"params\":");
+    p.json(&mut o);
+    o.raw(",\"choices\":[\"formula: the candidate with the smallest |ppm| among those with at least min_f fluorines and one carbon (the first on a tie)\",");
+    o.raw("\"scan: among the MS2 scans of each file that isolated the ion within prec_tol or its isolation window and rt_tol, the scans nearest in RT are searched and the one with the most evidence wins (the first on a tie)\",");
+    o.raw(
+        "\"evidence: fragments + losses + 1 when there is a CF2 ladder; hints, never a label\"],",
+    );
+    o.raw("\"ms2_files\":")
+        .int(n_files as i64)
+        .raw(",\"features\":[");
+    for (i, f) in features.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw(f.strip_suffix('}').unwrap_or(f));
+        o.raw(",\"ms2\":")
+            .raw(best[i].map_or("null", |b| b.1))
+            .raw("}");
+    }
+    o.raw("]}");
+    o.0
+}
+
+/// `pfas/1` over whole files: the CLI route and the plain-bytes test of the `.wasm`.
+pub fn pfas_text(
+    params: &[(String, Value)],
+    table: &[u8],
+    files: &[Named],
+    cap: usize,
+) -> Result<String> {
+    let features = pfas_features(params, table)?;
+    let held = files.iter().map(|f| f.1.len()).sum();
+    let mut rows = Vec::new();
+    for f in files {
+        rows.extend(pfas_ms2_rows(
+            params,
+            table,
+            f.0,
+            &mut Data::Bytes(f.1),
+            (held, cap),
+        )?);
+    }
+    if features.is_empty() {
+        return Err(Error::new("err.pfas.empty"));
+    }
+    Ok(pfas_join(params, &features, &rows, files.len()))
+}
+
+/// `pfas-plan/1` for `--dry-run`: the parameters with their defaults, the files, how many features would be looked at; nothing is computed.
+pub fn pfas_plan(params: &[(String, Value)], table: &[u8], files: &[&str]) -> Result<String> {
+    let (p, t) = (Params::from_params(params), read_table(table)?);
+    let mut o = Out::default();
+    o.raw("{\"format\":\"pfas-plan/1\",\"params\":");
+    p.json(&mut o);
+    o.raw(",\"features\":")
+        .int(t.rows.len() as i64)
+        .raw(",\"examined\":")
+        .int(t.rows.len().min(p.max_features) as i64);
+    o.raw(",\"ms2_files\":[");
+    for (i, f) in files.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(stem(f));
+    }
+    o.raw("]}");
+    Ok(o.0)
+}

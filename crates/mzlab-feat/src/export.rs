@@ -6,9 +6,9 @@
 //! filled or targeted cell.
 
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
+use crate::export_write::{reserve_rest, write_fix, write_quoted, write_sig8, SAMPLE_ROWS};
 use crate::norm::measured;
 use crate::samples::Sample;
-use crate::export_write::{reserve_rest, write_fix, write_quoted, write_sig8, SAMPLE_ROWS};
 use crate::view::View;
 use std::fmt::Write;
 
@@ -25,7 +25,10 @@ pub struct Ctx<'a> {
 impl Ctx<'_> {
     /// Rows to write, ascending.
     pub fn rows(&self) -> Vec<usize> {
-        self.view.map_or_else(|| (0..self.table.len()).collect(), |v| v.rows.iter().map(|&r| r as usize).collect())
+        self.view.map_or_else(
+            || (0..self.table.len()).collect(),
+            |v| v.rows.iter().map(|&r| r as usize).collect(),
+        )
     }
 
     /// Area of a cell: normalised when there is a view, else as measured; None where the file has no peak.
@@ -40,7 +43,8 @@ impl Ctx<'_> {
     pub fn height(&self, row: usize, file: usize) -> Option<f64> {
         match self.view {
             Some(v) => v.height_at(self.table, row, file),
-            None => measured(self.table, row, file).map(|_| f64::from(self.table.height[row * self.table.n_files + file])),
+            None => measured(self.table, row, file)
+                .map(|_| f64::from(self.table.height[row * self.table.n_files + file])),
         }
     }
 
@@ -85,7 +89,6 @@ fn state_word(state: u8, mzmine: bool) -> &'static str {
     }
 }
 
-
 /// One header line: every cell between quotes when it needs them, then a line break.
 fn head_line(out: &mut String, cells: &[String], sep: char) {
     for (i, h) in cells.iter().enumerate() {
@@ -104,7 +107,11 @@ fn edges(c: &Ctx, r: usize) -> (Option<f32>, Option<f32>, Option<i8>) {
         return (None, None, None);
     }
     let q = t.meta.get(r);
-    (Some(q.rt_lo).filter(|x| x.is_finite()), Some(q.rt_hi).filter(|x| x.is_finite()), Some(q.charge))
+    (
+        Some(q.rt_lo).filter(|x| x.is_finite()),
+        Some(q.rt_hi).filter(|x| x.is_finite()),
+        Some(q.charge),
+    )
 }
 
 /// The CSV "full" of mzmine: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file, `datafile:<F>:area|height|feature_state`.
@@ -112,7 +119,9 @@ fn edges(c: &Ctx, r: usize) -> (Option<f32>, Option<f32>, Option<i8>) {
 /// Rows go straight into the output (no cell is a `String`); it is reserved once from the first `SAMPLE_ROWS` rows.
 pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
     let t = c.table;
-    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"].map(String::from).to_vec();
+    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
+        .map(String::from)
+        .to_vec();
     for s in c.samples {
         for col in ["area", "height", "feature_state"] {
             head.push(format!("datafile:{}:{col}", stem(&s.file)));
@@ -151,7 +160,14 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
                 write_sig8(&mut out, h);
             }
             out.push(',');
-            out.push_str(state_word(if a.is_some() { t.state[r * t.n_files + k] } else { CELL_ABSENT }, mzmine_states));
+            out.push_str(state_word(
+                if a.is_some() {
+                    t.state[r * t.n_files + k]
+                } else {
+                    CELL_ABSENT
+                },
+                mzmine_states,
+            ));
         }
         out.push('\n');
     }
@@ -163,9 +179,22 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
 pub fn quant(c: &Ctx) -> String {
     let t = c.table;
     let names = crate::rowident::adduct_names();
-    let mut head: Vec<String> =
-        ["row ID", "row m/z", "row retention time", "correlation group ID", "annotation network number", "best ion", "neutral M mass"].map(String::from).to_vec();
-    head.extend(c.samples.iter().map(|s| format!("{}.mzML Peak area", stem(&s.file))));
+    let mut head: Vec<String> = [
+        "row ID",
+        "row m/z",
+        "row retention time",
+        "correlation group ID",
+        "annotation network number",
+        "best ion",
+        "neutral M mass",
+    ]
+    .map(String::from)
+    .to_vec();
+    head.extend(
+        c.samples
+            .iter()
+            .map(|s| format!("{}.mzML Peak area", stem(&s.file))),
+    );
     let mut out = String::new();
     head_line(&mut out, &head, ',');
     let (rows, from) = (c.rows(), out.len());
@@ -174,7 +203,14 @@ pub fn quant(c: &Ctx) -> String {
             reserve_rest(&mut out, from, i, rows.len());
         }
         let named = !t.ident.is_empty() && t.ident.src[r] >> 1 != 0;
-        let ion = if named { names.get(usize::from(t.ident.ion[r]).wrapping_sub(1)).copied().unwrap_or("") } else { "" };
+        let ion = if named {
+            names
+                .get(usize::from(t.ident.ion[r]).wrapping_sub(1))
+                .copied()
+                .unwrap_or("")
+        } else {
+            ""
+        };
         let _ = write!(out, "{},", t.id(r));
         write_fix(&mut out, t.mz[r], 5);
         out.push(',');
@@ -208,7 +244,9 @@ enum Cell {
 /// Header of the sheet that the page writes as xlsx and as CSV with `;`: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file,
 /// `<F> area` and `<F> state`.
 fn sheet_head(c: &Ctx) -> Vec<String> {
-    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"].map(String::from).to_vec();
+    let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
+        .map(String::from)
+        .to_vec();
     for s in c.samples {
         head.push(format!("{} area", stem(&s.file)));
         head.push(format!("{} state", stem(&s.file)));
@@ -222,13 +260,24 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>) {
     let t = c.table;
     let (lo, hi, charge) = edges(c, r);
     row.clear();
-    row.extend([Some(Cell::Num(f64::from(t.id(r)))), Some(Cell::Num(t.mz[r])), Some(Cell::Num(t.rt[r]))]);
+    row.extend([
+        Some(Cell::Num(f64::from(t.id(r)))),
+        Some(Cell::Num(t.mz[r])),
+        Some(Cell::Num(t.rt[r])),
+    ]);
     row.extend([lo, hi].map(|e| e.map(|x| Cell::Num(f64::from(x)))));
     row.push(charge.map(|z| Cell::Num(f64::from(z))));
     for k in 0..t.n_files {
         let a = c.area(r, k);
         row.push(a.map(Cell::Num));
-        row.push(Some(Cell::Text(state_word(if a.is_some() { t.state[r * t.n_files + k] } else { CELL_ABSENT }, false))));
+        row.push(Some(Cell::Text(state_word(
+            if a.is_some() {
+                t.state[r * t.n_files + k]
+            } else {
+                CELL_ABSENT
+            },
+            false,
+        ))));
     }
 }
 
