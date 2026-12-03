@@ -146,7 +146,6 @@ pub(crate) fn answer_error(route: &str) -> mzlab_core::Error {
     mzlab_core::Error::new("err.cli.answer").with("route", route)
 }
 
-/// The next call for a key whose failure has one fixed answer; the commands that know more (the file, the step) set their own hint.
 /// The file a job reads, added to a damaged-index error (see `with_file`).
 pub(crate) fn with_job_file(
     e: mzlab_core::Error,
@@ -172,6 +171,7 @@ fn with_file(e: mzlab_core::Error, file: &str) -> mzlab_core::Error {
     e.with("file", file)
 }
 
+/// The next call for a key whose failure has one fixed answer; the commands that know more (the file, the step) set their own hint.
 pub(crate) fn default_hint(key: &str) -> &'static str {
     match key {
         "err.cli.file" => "check that the path exists and can be read; a relative path starts at the current folder",
