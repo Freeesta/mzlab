@@ -30,22 +30,55 @@ fn pieces(f: impl FnOnce(&mut dyn FnMut(&str))) -> Vec<String> {
 fn every_text_export_leaves_in_several_pieces_that_join_into_the_whole_text() {
     let t = big();
     let s = propose(&["a.mzML", "b.mzML", "c.mzML"].map(|n| (n.to_string(), "00".repeat(32))));
-    let c = Ctx { table: &t, samples: &s, view: None, table_sha256: "ab", polarity: 1 };
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: None,
+        table_sha256: "ab",
+        polarity: 1,
+    };
     type W<'a> = Box<dyn Fn(&mut dyn FnMut(&str)) + 'a>;
     let cases: Vec<(&str, W, String)> = vec![
-        ("csv_full", Box::new(|e| export::csv_full_to(&c, false, e)), export::csv_full(&c, false)),
-        ("quant", Box::new(|e| export::quant_to(&c, e)), export::quant(&c)),
-        ("csv_semicolon", Box::new(|e| export::csv_semicolon_to(&c, e)), export::csv_semicolon(&c)),
-        ("xlsx_rows", Box::new(|e| export::xlsx_rows_to(&c, e)), export::xlsx_rows(&c)),
-        ("mztab", Box::new(|e| export_mztab::mztab_to(&c, true, e)), export_mztab::mztab_with(&c, true)),
+        (
+            "csv_full",
+            Box::new(|e| export::csv_full_to(&c, false, e)),
+            export::csv_full(&c, false),
+        ),
+        (
+            "quant",
+            Box::new(|e| export::quant_to(&c, e)),
+            export::quant(&c),
+        ),
+        (
+            "csv_semicolon",
+            Box::new(|e| export::csv_semicolon_to(&c, e)),
+            export::csv_semicolon(&c),
+        ),
+        (
+            "xlsx_rows",
+            Box::new(|e| export::xlsx_rows_to(&c, e)),
+            export::xlsx_rows(&c),
+        ),
+        (
+            "mztab",
+            Box::new(|e| export_mztab::mztab_to(&c, true, e)),
+            export_mztab::mztab_with(&c, true),
+        ),
     ];
     for (name, run, whole) in cases {
         let p = pieces(|e| run(e));
         assert!(p.len() > 2, "{name}: {} pieces", p.len());
         assert_eq!(p.concat(), whole, "{name}");
         if name != "xlsx_rows" {
-            assert!(p.iter().all(|x| x.ends_with('\n')), "{name}: a piece ends inside a line");
+            assert!(
+                p.iter().all(|x| x.ends_with('\n')),
+                "{name}: a piece ends inside a line"
+            );
         }
-        assert!(p.iter().all(|x| x.len() < 2 * mzlab_feat::export_write::CHUNK), "{name}: a piece is too large");
+        assert!(
+            p.iter()
+                .all(|x| x.len() < 2 * mzlab_feat::export_write::CHUNK),
+            "{name}: a piece is too large"
+        );
     }
 }
