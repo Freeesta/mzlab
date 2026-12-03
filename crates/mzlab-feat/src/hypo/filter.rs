@@ -19,6 +19,8 @@ pub struct FilterLog {
     pub m2_ref: f64,
     /// `observed` (the `m2_ref` parameter) or `parent_formula`.
     pub m2_source: &'static str,
+    /// The file and sigma of the record `m2_ref` came from (none for a typed number or the parent formula).
+    pub m2_obs: Option<super::m2obs::M2Obs>,
     pub seen: usize,
     pub kept: usize,
     pub unreachable: usize,
@@ -61,6 +63,7 @@ pub fn apply(
         m2_tol: p.m2_tol,
         m2_ref,
         m2_source,
+        m2_obs: p.m2_obs.clone(),
         seen: raw.len(),
         kept: 0,
         unreachable: 0,

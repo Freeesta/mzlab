@@ -32,7 +32,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
-| TP-GENERATE-M2-OBSERVED | `docs/coda/prompt/TP-GENERATE-M2-OBSERVED.md` | - | feed the observed parent M+2/M of `raw isotopes` to the `m2_ref` of the `tp.generate` formula filter, logged, instead of a typed number |
 | KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
 | KINETICS-FORMATION | `docs/coda/prompt/KINETICS-FORMATION.md` | - | opt-in formation-decay fit of a product in `quant.kinetics` (`fit_consecutive`, k1 of the parent as input), logged |
 | FLOW-TABLE-FINAL | `docs/coda/prompt/FLOW-TABLE-FINAL.md` | - | mzflow 2b: mark one feature table of the Flow list as the final one; the choice is kept and logged |
@@ -54,6 +53,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | TP-LINK-GENERATIONS | `docs/coda/prompt/TP-LINK-GENERATIONS.md` | - | `tp.link` and `tp.filter` accept the `hypotheses/3` of a `tp.generate` run with 3 generations, a cap or a user rule file (today `err.flow.link.hypotheses`) |
+| TP-LINK-FILTERED | `docs/coda/prompt/TP-LINK-FILTERED.md` | TP-LINK-GENERATIONS | `tp.link` and `tp.filter` accept the `hypotheses/3` of a `tp.generate` run with the formula filter or an observed M+2/M (today the byte check refuses it) |
 | BIOTRANSFORMER-PROOFS | `docs/coda/prompt/BIOTRANSFORMER-PROOFS.md` | - | mzflow 19 follow-up: `tp.link` and `tp.filter` keep the imported hypotheses of `tp.generate` (today a registry with imported entries is refused there) |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |

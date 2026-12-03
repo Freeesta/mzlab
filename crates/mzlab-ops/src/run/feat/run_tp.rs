@@ -9,7 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_feat::hypo::{biot, generate, HypoParams, Imported, Inputs, Rules, Structure};
+use mzlab_feat::hypo::{biot, generate, m2obs, HypoParams, Imported, Inputs, Rules, Structure};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
@@ -115,6 +115,7 @@ pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
         filter_steps: num("filter_steps").map_or(d.filter_steps, |v| v as u8),
         m2_tol: num("m2_tol").unwrap_or(d.m2_tol),
         m2_ref: num("m2_ref"),
+        m2_obs: None,
         max_per_generation: num("max_per_generation").map_or(d.max_per_generation, |v| v as usize),
         generation_log: flag("generation_log", d.generation_log),
     }
@@ -128,7 +129,12 @@ pub fn generate_text(
     structure: &str,
     hp: &HypoParams,
     lists: &[biot::Parsed],
+    isotopes: &[&[u8]],
 ) -> Result<String> {
+    // the observed M+2/M of a `raw-isotopes/1` record becomes `m2_ref` (logged in the filter block)
+    let mut hp = hp.clone();
+    m2obs::apply(&mut hp, isotopes)?;
+    let hp = &hp;
     let st = Structure::parse(structure)?;
     st.check_parent(formula)?;
     let imported: Vec<Imported> = lists.iter().flat_map(|l| l.kept.iter().cloned()).collect();
@@ -257,7 +263,7 @@ pub fn link_evidence<I: ReadAt>(
             nominal,
             ..HypoParams::default()
         };
-        Ok(hypotheses.trim() == generate_text(rules, p.formula, p.structure, &hp, &[])?)
+        Ok(hypotheses.trim() == generate_text(rules, p.formula, p.structure, &hp, &[], &[])?)
     };
     if !same(unit)? && !(unit && same(false)?) {
         return Err(Error::new("err.flow.link.hypotheses").with("parent", p.formula));

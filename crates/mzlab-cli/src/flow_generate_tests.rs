@@ -203,3 +203,42 @@ fn engine_with(rules: &[u8], p: &HypoParams) -> String {
         .unwrap()
         .to_json()
 }
+
+/// A synthetic `raw-isotopes/1` record: a first result with no counted bins, a second with R2 = 0.25 (sigma 0.01).
+const RECORD: &str = r#"{"schema":"raw-isotopes/1","results":[{"file":"a.mzML","observed":null},{"file":"dark.mzML","observed":{"r1":{"r":0.3,"sigma":0.02},"r2":{"r":0.25,"sigma":0.01}}}]}"#;
+
+fn run_iso(d: &Path, params: &str, record: &str) -> Result<String, String> {
+    std::fs::write(d.join("iso.json"), record).unwrap();
+    let plan = format!(
+        r#"{{"format":"mzflow/2","inputs":[{{"name":"parent.txt","type":"structure"}},{{"name":"iso.json","type":"structure"}}],"steps":[
+        {{"id":"g","step":"tp.generate@1","in":{{"parent":"file:parent.txt","isotopes":"file:iso.json"}},"params":{params}}}]}}"#
+    );
+    let (run, prov) = crate::flow::run_plan(plan.as_bytes(), d, &d.join("work"), 1, None)
+        .map_err(|e| e.key.to_string())?;
+    if !run.skipped.is_empty() || prov.contains("\"error\"") {
+        return Err(prov);
+    }
+    Ok(std::fs::read_to_string(d.join("work/g.json")).unwrap())
+}
+
+#[test]
+fn an_isotopes_record_gives_the_filter_its_observed_m2_with_file_and_sigma() {
+    let d = dir("iso");
+    std::fs::write(d.join("parent.txt"), format!("{FORMULA}\n")).unwrap();
+    let got = run_iso(&d, r#"{"formula_filter":true}"#, RECORD).unwrap();
+    // the same as a typed m2_ref, plus the trail of the record
+    let typed = run(&d, r#"{"formula_filter":true,"m2_ref":0.25}"#).unwrap();
+    assert!(got.contains("\"m2_ref\":0.25,\"m2_source\":\"observed\",\"m2_file\":\"dark.mzML\",\"m2_sigma\":0.01,"), "{got}");
+    assert_eq!(
+        got.replace("\"m2_file\":\"dark.mzML\",\"m2_sigma\":0.01,", ""),
+        typed
+    );
+    // a typed m2_ref as well, a foreign document and a record without a counted R2 are errors with their own keys
+    let both = run_iso(&d, r#"{"formula_filter":true,"m2_ref":0.2}"#, RECORD).unwrap_err();
+    assert!(both.contains("error.hypo.m2Both"), "{both}");
+    for bad in ["{}", r#"{"schema":"raw-isotopes/1","results":[]}"#] {
+        let e = run_iso(&d, r#"{"formula_filter":true}"#, bad).unwrap_err();
+        assert!(e.contains("error.hypo.m2Record"), "{e}");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

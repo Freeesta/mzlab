@@ -6,6 +6,7 @@
 
 pub mod biot;
 mod filter;
+pub mod m2obs;
 mod rules;
 mod sources;
 mod structure;
@@ -68,6 +69,8 @@ pub struct HypoParams {
     pub m2_tol: f64,
     /// Observed M+2/M of the parent; without it the ratio of the parent's formula.
     pub m2_ref: Option<f64>,
+    /// Where `m2_ref` was read from (a `raw-isotopes/1` record, `m2obs::apply`); written in the `filter` block.
+    pub m2_obs: Option<m2obs::M2Obs>,
     /// Most formulas one generation of the rules keeps (0 = no cap); the rest is counted as cut. Written with the log of the generations.
     pub max_per_generation: usize,
     /// Write the `generations` block (rules used, counts per generation) in the registry, also without a cap.
@@ -87,6 +90,7 @@ impl Default for HypoParams {
             filter_steps: 2,
             m2_tol: 0.1,
             m2_ref: None,
+            m2_obs: None,
             max_per_generation: 0,
             generation_log: false,
         }
@@ -365,6 +369,10 @@ impl Registry {
             o.raw(",\"m2_tol\":").num(f.m2_tol);
             o.raw(",\"m2_ref\":").num(round(f.m2_ref, 6));
             o.raw(",\"m2_source\":").str(f.m2_source);
+            if let Some(m) = &f.m2_obs {
+                o.raw(",\"m2_file\":").str(&m.file).raw(",\"m2_sigma\":");
+                o.opt(m.sigma.map(|s| round(s, 6)));
+            }
             o.raw(",\"seen\":").int(f.seen as i64);
             o.raw(",\"kept\":").int(f.kept as i64);
             o.raw(",\"unreachable\":").int(f.unreachable as i64);

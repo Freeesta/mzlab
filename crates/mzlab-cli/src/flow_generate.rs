@@ -42,6 +42,7 @@ pub fn generate_text(
     rules: Option<&[u8]>,
     nature: &Nature,
     imported: &[biot::Parsed],
+    isotopes: &[&[u8]],
 ) -> Result<String> {
     let p = run_tp::read_parent(parent);
     let structure = if p.smiles.is_empty() {
@@ -56,6 +57,7 @@ pub fn generate_text(
         &structure,
         &hypo_params(job, nature),
         imported,
+        isotopes,
     )
 }
 
@@ -69,12 +71,16 @@ pub(crate) fn generate_job(r: &FileRunner, job: &Job) -> Result<Made> {
     for list in read_all(r, job, "imported")? {
         lists.push(biot::read_list(&list.1)?);
     }
+    // the optional `isotopes` input: a `raw-isotopes/1` record whose M+2/M is the filter's `m2_ref`
+    let iso = read_all(r, job, "isotopes")?;
+    let iso: Vec<&[u8]> = iso.iter().map(|l| l.1.as_slice()).collect();
     let text = generate_text(
         job,
         &parent.1,
         rules.first().map(|l| l.1.as_slice()),
         &nature,
         &lists,
+        &iso,
     )?;
     Ok(Made {
         estimates: estimates(job, &nature),
