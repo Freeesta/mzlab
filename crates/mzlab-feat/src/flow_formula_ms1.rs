@@ -10,8 +10,8 @@ use mzlab_core::mzml::{Run, Spectrum};
 use mzlab_core::mzml_estimate;
 
 use crate::flow_ms2::{num, read_table, Named, Table};
+use crate::flow_src::Data;
 use crate::sortc::SortC;
-use crate::store_read::Slice;
 use crate::untargeted::formula_id::{identify, to_json, Opts};
 
 fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a Value> {
@@ -76,13 +76,14 @@ fn ion_of_file(params: &[(String, Value)], run: &Run) -> (String, bool) {
 }
 
 /// Whether the bytes are a `.mzidx` (the scan index `index.mzidx` writes) and not an mzML text.
-fn is_index(bytes: &[u8]) -> bool {
-    bytes.starts_with(b"MZIDX")
+fn is_index(d: &mut Data) -> Result<bool> {
+    d.starts_with(b"MZIDX")
 }
 
 /// The MS1 scans of an index as a `Run` (all polarities, in scan order): the peaks of the sections `1/+`, `1/-`, `1/?` regrouped by scan.
-fn run_of_index(bytes: &[u8]) -> Result<Run> {
-    let mut ix = Index::open(Slice(bytes), bytes.len() as u64)?;
+fn run_of_index(d: &mut Data) -> Result<Run> {
+    let size = d.len() as u64;
+    let mut ix = Index::open(d.at(), size)?;
     let mut spectra: Vec<Spectrum> = Vec::new();
     for pol in [1i8, -1, 0] {
         let Some(si) = ix.section_of(1, Some(pol)) else {
@@ -124,20 +125,19 @@ fn run_of_index(bytes: &[u8]) -> Result<Run> {
 }
 
 /// The bytes the MS1 scans of a file take in memory: the estimate of `mzml_estimate` for an mzML, the peaks of the MS1 sections (12 bytes each) for an index.
-fn decoded_bytes(file: &[u8], held: usize) -> Result<usize> {
-    if !is_index(file) {
-        return Ok(mzml_estimate::bytes(
-            &mzml_estimate::inputs(file),
-            held.max(file.len()),
-        ));
+fn decoded_bytes(file: &mut Data, held: usize) -> Result<usize> {
+    if !is_index(file)? {
+        let x = file.inputs()?;
+        return Ok(mzml_estimate::bytes(&x, held.max(file.len())));
     }
-    let ix = Index::open(Slice(file), file.len() as u64)?;
+    let (size, own) = (file.len(), file.len() as u64);
+    let ix = Index::open(file.at(), own)?;
     let peaks: u64 = [1i8, -1, 0]
         .iter()
         .filter_map(|p| ix.section_of(1, Some(*p)))
         .map(|si| ix.sections[si].n_peaks)
         .sum();
-    Ok(held.max(file.len()) + peaks as usize * 12)
+    Ok(held.max(size) + peaks as usize * 12)
 }
 
 fn stem(name: &str) -> &str {
@@ -263,6 +263,23 @@ pub fn ms1_rows(
     features: &[u8],
     names: &[&str],
     file: (usize, &[u8]),
+    held_cap: (usize, usize),
+) -> Result<Vec<(usize, String)>> {
+    ms1_rows_of(
+        params,
+        features,
+        names,
+        (file.0, &mut Data::Bytes(file.1)),
+        held_cap,
+    )
+}
+
+/// `ms1_rows` over a file that is bytes or blocks (`Data`): the browser reads it in blocks, after the estimate, and never holds it whole.
+pub fn ms1_rows_of(
+    params: &[(String, Value)],
+    features: &[u8],
+    names: &[&str],
+    file: (usize, &mut Data),
     (held, cap): (usize, usize),
 ) -> Result<Vec<(usize, String)>> {
     let t = read_table(features)?;
@@ -272,10 +289,10 @@ pub fn ms1_rows(
         return Ok(Vec::new());
     }
     mzml_estimate::check(decoded_bytes(file.1, held)?, cap)?;
-    let run = if is_index(file.1) {
+    let run = if is_index(file.1)? {
         run_of_index(file.1)?
     } else {
-        mzlab_core::mzml::read(file.1)?
+        file.1.run()?
     };
     let warn;
     (o.ion, warn) = ion_of_file(params, &run);

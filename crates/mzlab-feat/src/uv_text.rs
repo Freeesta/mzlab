@@ -1,6 +1,7 @@
 //! The CSV of `chrom.uv_peaks@1`: the peaks of the UV/PDA trace of each mzML at one wavelength (`uv_bands::uv_peaks`). Bytes in, text out: `flow run`
 //! (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same bytes.
 
+use crate::flow_src::{Data, Source};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::mzml_estimate;
@@ -60,6 +61,12 @@ fn field(s: &str) -> String {
 /// The CSV of the peaks of every file (`name`, bytes) under the parameters of the step. Each file is read whole only when its decoding (`mzml_estimate`,
 /// with every file and the copy the reader takes in memory) fits in `cap` bytes, else `error.memoryBudget` (phase `read`).
 pub fn uv_text(params: &[(String, Value)], files: &[(&str, &[u8])], cap: usize) -> Result<String> {
+    let mut srcs: Vec<Source> = files.iter().map(|f| (f.0, Data::Bytes(f.1))).collect();
+    uv_text_of(params, &mut srcs, cap)
+}
+
+/// `uv_text` over files that are bytes or blocks (`Data`): the browser reads each file in blocks, after the estimate, and never holds one whole.
+pub fn uv_text_of(params: &[(String, Value)], files: &mut [Source], cap: usize) -> Result<String> {
     let (nm, band) = (
         param(params, "wavelength_nm").unwrap_or(254.0),
         param(params, "band_nm").unwrap_or(4.0),
@@ -71,11 +78,12 @@ pub fn uv_text(params: &[(String, Value)], files: &[(&str, &[u8])], cap: usize) 
         snr: param(params, "broad_snr").unwrap_or(8.0),
     };
     let mut out = format!("{HEADER}\n");
-    let held: usize = files.iter().map(|(_, b)| b.len()).sum();
-    for (name, bytes) in files {
-        let x = mzml_estimate::inputs(bytes);
-        mzml_estimate::check(mzml_estimate::bytes(&x, held + bytes.len()), cap)?;
-        let mut m = Mzml::new(bytes.to_vec(), bytes.len() as u64);
+    let held: usize = files.iter().map(|(_, d)| d.len()).sum();
+    for (name, data) in files.iter_mut() {
+        let x = data.inputs()?;
+        mzml_estimate::check(mzml_estimate::bytes(&x, held + data.len()), cap)?;
+        let size = data.len() as u64;
+        let mut m = Mzml::new(data.at(), size);
         let d = m.dad()?.ok_or_else(|| Error::new("err.pda.none"))?;
         let y = trace_at(&d, nm, band);
         for k in uv_peaks(&d.time_min, &y, &p)? {

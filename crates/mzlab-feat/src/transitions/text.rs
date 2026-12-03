@@ -3,13 +3,14 @@
 //! rows without an RT, the candidate peaks of their channel over all samples sorted by area (`candidates`). Isobaric rows share their candidates: which
 //! peak is which isomer is left to the user.
 
+use crate::flow_src::{Data, Source};
 use mzlab_core::baseline::Baseline;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::mzml_estimate;
 
 use super::table::{parse, Row};
-use super::traces::{channels, Channel};
+use super::traces::{channels_of, Channel};
 use crate::sortc::SortC;
 use mzlab_core::peak1d::{find_peak_basis, Found, SnrBasis};
 
@@ -345,12 +346,24 @@ pub fn transitions_text(
     files: &[(&str, &[u8])],
     cap: usize,
 ) -> Result<String> {
-    let held: usize = files.iter().map(|(_, b)| b.len()).sum();
+    let mut srcs: Vec<Source> = files.iter().map(|f| (f.0, Data::Bytes(f.1))).collect();
+    transitions_text_of(params, table, &mut srcs, cap)
+}
+
+/// `transitions_text` over files that are bytes or blocks (`Data`): the browser reads each file in blocks, after the estimate, and never holds one whole.
+pub fn transitions_text_of(
+    params: &[(String, Value)],
+    table: &str,
+    files: &mut [Source],
+    cap: usize,
+) -> Result<String> {
+    let held: usize = files.iter().map(|(_, d)| d.len()).sum();
     let (mut samples, mut kept) = (Vec::new(), 0usize);
-    for (name, bytes) in files {
-        let x = mzml_estimate::inputs(bytes);
-        mzml_estimate::check(mzml_estimate::bytes(&x, held + bytes.len() + kept), cap)?;
-        let c = channels(bytes)?;
+    for (name, data) in files.iter_mut() {
+        let x = data.inputs()?;
+        mzml_estimate::check(mzml_estimate::bytes(&x, held + data.len() + kept), cap)?;
+        let size = data.len() as u64;
+        let c = channels_of(data.at(), size)?;
         kept += c.iter().map(|c| 16 * c.t.len()).sum::<usize>();
         samples.push((name.to_string(), c));
     }
