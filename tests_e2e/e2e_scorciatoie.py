@@ -1,4 +1,4 @@
-"""Shortcuts of the registry actions/1: one keydown runs the field `shortcut` of the actions. Letters only with the focus on a chart and never in a text field;
+"""Shortcuts of the registry actions/1: one keydown runs the field `shortcut` of the actions. Letters only with the focus on a chart (X, the one XIC entry, anywhere in the Data view) and never in a text field;
 Ctrl/⌘ and Alt+1-2 anywhere; the panel «Shortcuts» (key ?) lists the registry (axe clean); the keys of the registry in the palette."""
 # covers: mzlab/web/azioni.js, mzlab/web/azioni-tasti.js, mzlab/web/azioni-esc.js, mzlab/web/paletta.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -76,9 +76,11 @@ try:
         step("the letters do nothing in a text field", nothing_in_a_field)
         def nothing_without_focus():
             pg.evaluate("document.activeElement && document.activeElement.blur()"); before = n("spec") + n("xic")
-            for k in ("x", "Enter", "i", "r"): pg.keyboard.press(k)
+            for k in ("Enter", "i", "r"): pg.keyboard.press(k)
             assert n("spec") + n("xic") == before and not pg.evaluate("!!document.querySelector('dialog[open]')")
-        step("the letters need the focus on a chart", nothing_without_focus)
+            pg.keyboard.press("x"); wait_for_js(pg, "!!document.querySelector('#xicdlg[open]')")      # X is the one XIC entry anywhere in the Data view (data.xic)
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog[open]')"); assert n("spec") + n("xic") == before
+        step("the chart letters need the focus on a chart; X opens the XIC dialog anywhere in the Data view", nothing_without_focus)
         def enter_spectrum():
             focus("chrom"); b = n("spec"); pg.keyboard.press("Enter"); wait_for_js(pg, f"{pnl('spec')}.length === {b + 1}"); ready(pg)
         step("Enter on a chromatogram: the spectrum at the cursor", enter_spectrum)

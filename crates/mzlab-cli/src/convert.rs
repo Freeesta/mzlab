@@ -315,6 +315,7 @@ fn item(
 fn prepared(
     entries: &[Entry],
     sets: &[String],
+    dry: bool,
 ) -> Result<
     (
         mzlab_core::flow::Plan,
@@ -338,8 +339,11 @@ fn prepared(
         .iter()
         .map(|e| (e.label.clone(), e.input.clone()))
         .collect();
-    fill_inputs(&mut plan, |n| found[n].clone())
-        .map_err(|e| fail(4, &e.to_string(), "check that the inputs can be read"))?;
+    // a dry run writes nothing and reports no hash: the members are not read whole (the facets are read from the index of a scan file)
+    if !dry {
+        fill_inputs(&mut plan, |n| found[n].clone())
+            .map_err(|e| fail(4, &e.to_string(), "check that the inputs can be read"))?;
+    }
     match prepare(plan.clone(), &reg) {
         Ok(Ok(ready)) => Ok((plan, ready, found)),
         Ok(Err(problems)) => {
@@ -451,7 +455,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     if let Some(o) = overwrites(&a, &list, (&out, &work)) {
         return o;
     }
-    let (plan, ready, found) = match prepared(&list, &a.sets) {
+    let (plan, ready, found) = match prepared(&list, &a.sets, a.dry_run) {
         Ok(p) => p,
         Err(o) => return o,
     };

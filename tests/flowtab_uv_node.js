@@ -7,7 +7,7 @@ const files = process.argv.slice(4);
 const bytes = files.map(f => fs.readFileSync(f));
 const manifest = JSON.stringify(files.map((f, i) => ({ name: path.basename(f), len: bytes[i].length })));
 try {
-  process.stdout.write(JSON.stringify({ csv: tab.flow_uv_peaks(process.argv[3], manifest, new Uint8Array(Buffer.concat(bytes)), 0) }));
+  process.stdout.write(JSON.stringify({ csv: tab.flow_uv_peaks(process.argv[3], manifest, (k, at, n) => new Uint8Array(bytes[k].subarray(at, at + n)), 0) }));
 } catch (e) {
   process.stdout.write(JSON.stringify({ error: String(e) }));
 }

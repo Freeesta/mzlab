@@ -22,16 +22,10 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CLI-BADINDEX-FILE | `docs/coda/prompt/CLI-BADINDEX-FILE.md` | - | S2: `error.badIndex` from the engine and the wasm readers names no file in `params` |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
-| CLI-CONTRACT-EDGES | `docs/coda/prompt/CLI-CONTRACT-EDGES.md` | - | S2: non-UTF-8 argument ends in signal 134, unbounded `--workers`, exit 0 on missing input, and five more |
 | APP-STARTUP-HASH | `docs/coda/prompt/APP-STARTUP-HASH.md` | - | S3: the app hashes all of `<data>/web` before the window opens |
-| GZ-STREAM-NATIVE | `docs/coda/prompt/GZ-STREAM-NATIVE.md` | - | S3: a `.mzML.gz` is held whole in RAM by app and CLI (2x RSS, refused above 1 GiB); the site streams it |
 | CONVERT-REPORT-SAMPLE-ID | `docs/coda/prompt/CONVERT-REPORT-SAMPLE-ID.md` | - | S3: a failed `convert/1` item has no sample id; the app pairs causes to samples by order |
-| CONVERT-DATASET-HASH | `docs/coda/prompt/CONVERT-DATASET-HASH.md` | - | S3: `file convert` re-reads a multi-sample dataset per sample (72x its bytes on 32 samples, 3x the time) |
 | LLM-FACTS-STREAM | `docs/coda/prompt/LLM-FACTS-STREAM.md` | - | S3: `llm inspect` and `llm params` hold 4.4x the mzML in RAM (2.6 GB for 595 MB) |
-| FLOW-MZML-BLOCK-READ | `docs/coda/prompt/FLOW-MZML-BLOCK-READ.md` | - | S3 (read): site Flow steps copy a whole mzML about five times before the memory estimate; measure first |
-| THERMO-PARENT-LOOKUP | `docs/coda/prompt/THERMO-PARENT-LOOKUP.md` | - | S3 (read): Thermo parent-scan lookup is quadratic on SRM-only or PRM-only runs; measure first |
 | MS2-FEATURE-LOOKUP | `docs/coda/prompt/MS2-FEATURE-LOOKUP.md` | - | AUDIT-A S3: `spectra.ms2` with a feature table: 199.6 s against 6.35 s (100,000 scans x 50,000 rows) |
-| ISO-GROUPER-QUADRATIC | `docs/coda/prompt/ISO-GROUPER-QUADRATIC.md` | - | AUDIT-A S3: `isotopes: grouper` scans all features per step: 8.0 s against 1.0 s at 20,000 features |
 | ALIGNED-OPS-SCALE | `docs/coda/prompt/ALIGNED-OPS-SCALE.md` | - | AUDIT-A S3: weak-tier append 30.6 s at 100,000 rows; `sort_rows` holds two tables (+403 MB at 100,000 x 200) |
 | EXPORT-SHEET-MEMORY | `docs/coda/prompt/EXPORT-SHEET-MEMORY.md` | - | AUDIT-A S3: `csv_semicolon`/xlsx sheet peaks at +1,984 MB for 261 MB of text (100,000 x 200); one `String` per cell in every text export |
 | WASM-BYTES-GUARD | `docs/coda/prompt/WASM-BYTES-GUARD.md` | - | S4: the guard on whole-buffer wasm exports misses `LinkEvidence::table`, `Option`, `String`; stale `flowtab` measurement |
@@ -130,3 +124,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
 | STEP-DOC-LINES | `docs/coda/prompt/STEP-DOC-LINES.md` | - | S4: 14 steps have no line in `cli-passi.md`; the cli-audit skill names `cli.md`; plans use `features.detect@1` |
+| THERMO-SRM-KEYS | `docs/coda/prompt/THERMO-SRM-KEYS.md` | - | S3: SRM-from-scans finds a transition per point by a walk and clones the index; the keyed try grew every lettori `.wasm` by ~4 KB |

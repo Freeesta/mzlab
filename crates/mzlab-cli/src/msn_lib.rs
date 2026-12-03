@@ -158,7 +158,14 @@ fn build(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
     let out = out.unwrap_or_else(|| manifest.with_extension("json"));
     let mut text = String::new();
     let mut ids = Vec::new();
-    for row in rows(&std::fs::read_to_string(&manifest).map_err(io)?)? {
+    let table = rows(&std::fs::read_to_string(&manifest).map_err(io)?)?;
+    // a manifest with no row (an mzML given by mistake, a header alone) writes nothing: a usage error, not an empty library
+    if table.is_empty() || !table[0].iter().any(|(k, _)| k == "id") {
+        return Err(bad(
+            "the manifest has no rows: it is a tab-separated table with a header (id, file, neutral_formula, expected_adduct) and one row per graph",
+        ));
+    }
+    for row in table {
         let (id, file) = (column(&row, "id"), column(&row, "file"));
         if id.is_empty() || file.is_empty() {
             return Err(bad("every row needs id and file"));

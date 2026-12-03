@@ -54,3 +54,27 @@ fn a_sample_the_dataset_lacks_and_a_file_no_reader_takes_are_errors() {
     assert_ne!(o.code, 0, "{}", o.stderr);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn workers_beyond_the_jobs_are_lowered_to_them_and_the_choice_is_logged() {
+    use crate::flow_run_tests::{fixture, flow_run, p};
+    let (dir, _) = fixture("workers_clamp");
+    let t = std::time::Instant::now();
+    let o = flow_run(&[
+        p(&dir.join("plan.json")),
+        "--in",
+        p(&dir.join("data")),
+        "--out",
+        p(&dir.join("out")),
+        "--workers",
+        "99999999",
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(
+        o.stderr.starts_with("note: --workers 99999999 lowered to "),
+        "{}",
+        o.stderr
+    );
+    assert!(t.elapsed().as_secs() < 60);
+    let _ = std::fs::remove_dir_all(&dir);
+}

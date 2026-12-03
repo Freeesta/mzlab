@@ -95,6 +95,7 @@ embed!(
     "msn-figures-1.json",
     "msn-graph-1.json",
     "msn-lib-export-1.json",
+    "mol-find-1.json",
     "msn-lib-op-1.json",
     "msn-lib-1.json",
     "msn-rules-1.json",

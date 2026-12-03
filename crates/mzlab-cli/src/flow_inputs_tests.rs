@@ -141,3 +141,30 @@ fn a_plan_that_writes_no_mzml_takes_the_sha256_alone() {
         "spectra.msn_graph"
     )));
 }
+
+/// How many times `fill_inputs` reads a member whole for `n` samples (`NAME@ID`) of one two-member dataset.
+fn member_reads(tag: &str, n: usize) -> usize {
+    let d = std::env::temp_dir().join(format!("mzlab_flow_dedup_{tag}_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("set.wiff"), b"wiff bytes".repeat(50)).unwrap();
+    std::fs::write(d.join("set.wiff.scan"), b"scan bytes".repeat(50)).unwrap();
+    let names: Vec<String> = (1..=n).map(|k| format!("set.wiff@{k}")).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let mut p = plan(&refs);
+    fill_inputs(&mut p, |_| d.join("set.wiff")).unwrap();
+    let count = crate::flow_set::READS
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|r| r.starts_with(&d))
+        .count();
+    std::fs::remove_dir_all(&d).ok();
+    count
+}
+
+#[test]
+fn a_dataset_is_read_once_whatever_its_sample_count() {
+    let (two, eight) = (member_reads("two", 2), member_reads("eight", 8));
+    assert_eq!(two, eight);
+    assert_eq!(eight, 2, "each member once");
+}

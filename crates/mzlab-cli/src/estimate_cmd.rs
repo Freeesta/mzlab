@@ -312,7 +312,15 @@ fn answer(
         .iter()
         .all(|v| v.get("median").is_none_or(Value::is_null));
     for n in doc.get("notes").map_or(&[][..], Value::arr) {
-        notes += &format!("{}\n", value_text(n));
+        // the note's own text (`key` and `params` are what the document carries), never the raw JSON object
+        let params = n.get("params").map_or_else(Vec::new, |m| {
+            m.entries()
+                .iter()
+                .map(|(k, v)| (k.clone(), value_text(v)))
+                .collect()
+        });
+        let key = n.get("key").and_then(Value::str).unwrap_or_default();
+        notes += &format!("note: {}\n", crate::error_text::notice_text(key, params));
     }
     let out = if as_json {
         with_citation(&answer)

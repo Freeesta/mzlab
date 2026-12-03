@@ -247,6 +247,19 @@ pub fn panic_outcome(args: &[String], detail: &str) -> crate::Outcome {
     with_help(args, crate::contract::finish(args, command, o))
 }
 
+/// The answer to an argument that is not valid UTF-8 (`args` holds it lossily, `at` is its index): exit 2 and, under `--json`, one `error/1`.
+pub fn not_utf8_outcome(args: &[String], at: usize) -> crate::Outcome {
+    let o = crate::Outcome::fail_error(&mzlab_core::Error::new("err.cli.usage").with(
+        "message",
+        format!(
+            "argument {} is not valid UTF-8 (shown as {:?}): rename the file or pass a path made of UTF-8 text",
+            at + 1,
+            args[at]
+        ),
+    ));
+    with_help(args, crate::contract::finish(args, "", o))
+}
+
 #[path = "stdout.rs"]
 mod stdout;
 pub use stdout::write_stdout;
