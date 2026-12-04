@@ -148,7 +148,7 @@ fn the_keys_are_those_of_the_schema() {
     let doc = parse(out.as_bytes()).unwrap();
     let schema = parse(include_str!("../../../docs/schemi/kin_series-1.json").as_bytes()).unwrap();
     assert_eq!(keys(&doc), keys(schema.get("properties").unwrap()));
-    assert_eq!(doc.get("conditions").unwrap().arr().len() >= 1, true);
+    assert!(!doc.get("conditions").unwrap().arr().is_empty());
     let _ = std::fs::remove_dir_all(&c.dir);
 }
 

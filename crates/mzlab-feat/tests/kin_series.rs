@@ -44,7 +44,7 @@ fn doc(t: &Aligned, s: &[Sample]) -> Value {
     parse(kin_series(t, s, 1, "t.mzfeat").unwrap().as_bytes()).unwrap()
 }
 
-fn point<'a>(v: &'a Value, i: usize) -> &'a Value {
+fn point(v: &Value, i: usize) -> &Value {
     &v.get("conditions").unwrap().arr()[0]
         .get("points")
         .unwrap()
