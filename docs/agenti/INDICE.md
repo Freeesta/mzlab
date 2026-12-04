@@ -4,7 +4,6 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | If you touch… | Read |
 |---|---|
 | accessibility of the whole application (WCAG 2.1/2.2 AA, axe-core, controls, known gaps and tolerated rules) | `docs/agenti/accessibility.md` |
-| ECOSAR by file exchange (`mol ecosar`: input list, result file as `ecosar/1`, `_pred` columns joined to a table, `hypo/ecosar_io.rs`) | `docs/agenti/ecosar.md` |
 | panel actions (`actions/1` registry, right-click menu, Shift+F10); study of a shared panel bar: `docs/studies/PANEL_TOOLBAR_STUDY.md` | `docs/agenti/actions.md` |
 | headless 2D depiction for agents (`mol draw` study: own Rust layout vs RDKit MinimalLib, Indigo, Rust crates; sizes, licences, quality on a synthetic set with RDKit as oracle, gates) | `docs/agenti/agent-draw.md` |
 | Agilent `.D` LC/MS: QqQ MRM/dMRM, Q-TOF profile/centroids/MS2, LC/MS method, DAD (`crates/mzlab-core/src/agilent_ext/`, feature `estesi`) | `docs/agenti/agilent-lcms.md` |
@@ -54,6 +53,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | Drawing right-click menu (`#ctx`, `disegno-menu.js`, `menuAdd` registry, touch copy/cut/paste `disegno-appunti.js`, "Information…", outside searches, `selection/1`, `link/1`; CDXML/CDX files: routes, `open/1`, RDKit fixtures) | `docs/agenti/drawing-menu.md` |
 | Disegno: unsaved changes (`disegno-pulito.js`, `confirmDiscard`, `beforeunload`, the «not saved» dialog, Tauri window close) | `docs/agenti/drawing-unsaved.md` |
 | Drawing (Ketcher) | `docs/agenti/drawing.md` |
+| ECOSAR by file exchange (`mol ecosar`: input list, result file as `ecosar/1`, `_pred` columns joined to a table, `hypo/ecosar_io.rs`) | `docs/agenti/ecosar.md` |
 | the Italian still left in the repository (counts per area, families to rename in order, what is kept on purpose; `tools/check_english.py`) | `docs/agenti/english-remaining.md` |
 | parameters measured on the data (`mzlab-cli estimate`, `estimate/1`, `estimates.rs`: median over files, `--set` lines with evidence, skipped, left out, choices; `lr_estimate`, `estimate_set`; AU-6 slice 1) | `docs/agenti/estimate.md` |
 | export of all user data: browser storage inventory, ZIP writer (`zip.rs`); chunked exports in OPFS (`dl()`, `export-pezzi.js`, `export-worker.js`, provenance, `export/` cleanup) | `docs/agenti/export-data.md` |
