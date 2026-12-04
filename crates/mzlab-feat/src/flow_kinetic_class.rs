@@ -136,7 +136,7 @@ pub fn kinetic_class_text(
     samples: Option<&[u8]>,
 ) -> Result<String> {
     let o = opts_of(params)?;
-    let l = load(table, name, &o.quantity)?;
+    let l = load(table, name, &o.quantity, None)?;
     duplicate_names(&l)?;
     let cols = columns(&l, samples)?;
     let conds = conditions(&cols);

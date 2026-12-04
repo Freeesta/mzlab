@@ -34,7 +34,7 @@ pub fn has(mask: u8, word: &str) -> bool {
 /// parameter. An invalid list is refused by the step itself, so the record falls back to the default and never invents a word.
 pub fn accepted(step: &str, params: &[(String, Value)]) -> u8 {
     let default = match step {
-        "table.stats" => 0b11_0111,
+        "table.stats" | "table.pca" | "table.compare" => 0b11_0111,
         "quant.curve" => 0b1,
         _ => return 0,
     };

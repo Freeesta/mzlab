@@ -11,7 +11,7 @@ use mzlab_feat::store::{write_table, Origin};
 use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED};
 
 /// The invented areas of `flow_stats_tests`, with the cells of the first treatment file filled in (gap filling) instead of detected.
-fn table() -> Vec<u8> {
+pub(crate) fn table() -> Vec<u8> {
     let rows = rows();
     let mut t = Aligned::with_capacity(NAMES.len(), rows.len());
     for (i, areas) in rows.iter().enumerate() {

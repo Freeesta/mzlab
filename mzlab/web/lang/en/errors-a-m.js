@@ -87,6 +87,7 @@ I18N.add("en", {
   "err.cli.file": "The file {path} cannot be read.",
   "err.cli.estimate.needsFile": "estimate needs at least one file: mzlab-cli estimate FILE... (mzlab-cli estimate --help).",
   "err.cli.estimate.axis": "--axis takes da or ppm, not \u201c{value}\u201d.",
+  "err.cli.estimate.bandWidth": "--band-width takes a width in Da from 1 to 1000, not \u201c{value}\u201d.",
   "err.cli.estimate.polarity": "--polarity takes + or - (1 and -1 also work), not \u201c{value}\u201d.",
   "err.cli.rawiso.needsFile": "raw isotopes needs at least one file: mzlab-cli raw isotopes FILE... --mz M --rt A,B (mzlab-cli raw isotopes --help).",
   "err.cli.rawiso.needsMz": "raw isotopes needs --mz M: the monoisotopic mass of the ion.",
