@@ -71,16 +71,16 @@ fn mzml(shift: f64, slope: f64, ions: &[(f64, f64)]) -> Vec<u8> {
     w.finish().unwrap()
 }
 
+/// One file of a series: its shift, its slope and its ions.
+type Spec<'a> = (f64, f64, &'a [(f64, f64)]);
+
 fn series(tag: &str, files: &[(f64, &[(f64, f64)])]) -> (std::path::PathBuf, Vec<String>) {
-    let slopes: Vec<(f64, f64, &[(f64, f64)])> = files.iter().map(|&(s, i)| (s, 0.0, i)).collect();
+    let slopes: Vec<Spec> = files.iter().map(|&(s, i)| (s, 0.0, i)).collect();
     series_slope(tag, &slopes)
 }
 
 /// As `series`, each file with a `(shift, slope, ions)`.
-fn series_slope(
-    tag: &str,
-    files: &[(f64, f64, &[(f64, f64)])],
-) -> (std::path::PathBuf, Vec<String>) {
+fn series_slope(tag: &str, files: &[Spec]) -> (std::path::PathBuf, Vec<String>) {
     let dir = std::env::temp_dir().join(format!("mzlab_rtd_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
