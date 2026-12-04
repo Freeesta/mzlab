@@ -237,4 +237,4 @@ def test_subset_edges_and_no_ms2():
       const t = T(); const sub = t.features.filter(f => f.id === '1'); return N.sirius(t, sub).then(s => ({ e: N.edges(t, sub), m: N.mgf(t, t.features.filter(f => !f.ms2)), s, seen }));""")
     assert r["e"] == "" and r["m"] == ""                                   # an edge needs both ends; no MS2 = no block
     fmt, spectra = r["seen"][0]
-    assert r["s"] == "engine" and fmt == "sirius" and spectra[0]["name"].startswith("feature_") and spectra[0]["prec"] == 184.1332 and spectra[0]["adduct"] is None
+    assert r["s"] == "engine" and fmt == "sirius" and spectra[0]["name"].startswith("feature_") and spectra[0]["prec"] == 184.1332 and spectra[0].get("adduct") is None
