@@ -5,4 +5,4 @@ wasm_opt = "@motore"
 parte = "a"
 tetto = 331776
 misura = 315279
-nota = "api/rawms2 (`raw ms2`: the product-ion scans by precursor, list, mean spectrum and product XIC over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first raw ms2 request; a module of its own (new lazy module, RAW-MS2 prompt); 315,279 B after wasm-opt (local build with the pinned binaryen; rawscan measured 235,973 B on the same machine against 234,594 B in CI), cap = measurement x 1.05 rounded up to 4 KiB, to be checked against the CI size step"
+nota = "api/rawms2 (`raw ms2`: the product-ion scans by precursor, list, mean spectrum and product XIC over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first raw ms2 request; a module of its own (new lazy module, RAW-MS2 prompt); 315,279 B after wasm-opt (CI size step, 71d50de), cap = measurement x 1.05 rounded up to 4 KiB"
