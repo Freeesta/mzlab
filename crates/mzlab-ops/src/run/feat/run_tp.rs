@@ -232,8 +232,68 @@ fn parent_rt(table: &[u8], mz: f64) -> Result<f64> {
         .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
 }
 
+/// The default parameters of `tp.generate` under the polarity and resolution of the recipe.
+pub fn base_params(r: &Recipe) -> HypoParams {
+    HypoParams {
+        polarity: r.detect.polarity.unwrap_or(1),
+        nominal: r.align.ion.ppm < 0.0,
+        ..HypoParams::default()
+    }
+}
+
+/// `base` with what the registry itself records: the log and cap of the generations and the formula filter. `None` for a filter that read its M+2/M from a
+/// `raw-isotopes/1` record (the record is not in the registry, so no run here could make it again).
+fn recorded_params(hypotheses: &str, base: &HypoParams) -> Option<HypoParams> {
+    let v = parse(hypotheses.trim().as_bytes()).ok()?;
+    let mut hp = base.clone();
+    if let Some(g) = v.get("generations") {
+        hp.generation_log = true;
+        hp.max_per_generation = g.get("max_per_generation")?.f64()? as usize;
+    }
+    if let Some(f) = v.get("filter") {
+        if f.get("m2_file").is_some() {
+            return None;
+        }
+        hp.formula_filter = true;
+        hp.filter_steps = f.get("steps")?.f64()? as u8;
+        hp.m2_tol = f.get("m2_tol")?.f64()?;
+        if f.get("m2_source")?.str()? == "observed" {
+            hp.m2_ref = Some(f.get("m2_ref")?.f64()?);
+        }
+    }
+    Some(hp)
+}
+
+/// The parameters a run of `tp.generate` made `hypotheses` under: those it records, with the `max_steps` (not written) whose run gives its bytes. The engine
+/// searches the hypotheses of the recipe (merged by nominal m/z at unit resolution): the registry has to be that one or, as before the step read the files,
+/// the exact-mass one. `None` when no run gives it.
+fn registry_params(
+    rules: &[u8],
+    p: &LinkParent,
+    hypotheses: &str,
+    recipe: &Recipe,
+) -> Option<HypoParams> {
+    let unit = recipe.align.ion.ppm < 0.0;
+    let hp = recorded_params(hypotheses, &base_params(recipe))?;
+    let same = |hp: &HypoParams| {
+        generate_text(rules, p.formula, p.structure, hp, &[], &[])
+            .is_ok_and(|t| t == hypotheses.trim())
+    };
+    [2u8, 3, 1, 4].into_iter().find_map(|max_steps| {
+        let hp = HypoParams {
+            max_steps,
+            ..hp.clone()
+        };
+        let exact = HypoParams {
+            nominal: false,
+            ..hp.clone()
+        };
+        (same(&hp) || (unit && same(&exact))).then_some(hp)
+    })
+}
+
 /// The hypotheses, the search in the series and the proofs on `table` for the parent `p`; `hypotheses` has to be the `hypotheses/3` of `tp.generate` for this
-/// parent in this polarity. `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
+/// parent in this polarity, with the bundled rules and the steps, cap, log or filter its own text records (`recorded_params`). `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
 #[allow(clippy::too_many_arguments)]
 pub fn link_evidence<I: ReadAt>(
     rules: &[u8],
@@ -254,30 +314,18 @@ pub fn link_evidence<I: ReadAt>(
     );
     let polarity = polarity_of(given.or(open.map(f64::from)), recipe);
     recipe.detect.polarity = Some(polarity);
-    // the engine searches the hypotheses of the recipe (merged by nominal m/z at unit resolution): the registry of `tp.generate` has to be that one
-    // (`nominal` taken from the files) or, as before the step read the files, the exact-mass one
-    let unit = recipe.align.ion.ppm < 0.0;
-    let same = |nominal: bool| -> Result<bool> {
-        let hp = HypoParams {
-            polarity,
-            nominal,
-            ..HypoParams::default()
-        };
-        Ok(hypotheses.trim() == generate_text(rules, p.formula, p.structure, &hp, &[], &[])?)
-    };
-    if !same(unit)? && !(unit && same(false)?) {
-        return Err(Error::new("err.flow.link.hypotheses").with("parent", p.formula));
-    }
+    let hp = registry_params(rules, p, hypotheses, recipe)
+        .ok_or_else(|| Error::new("err.flow.link.hypotheses").with("parent", p.formula))?;
     let mz = parent_mz(p, polarity)?;
     let rt = p.rt.map_or_else(|| parent_rt(table, mz), Ok)?;
-    let hypo = run::hypotheses_stored(
+    let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,
         rules,
         p.structure,
         p.formula,
         p.rt,
-        recipe,
+        &hp,
     )?;
     lap("hypotheses");
     let mut with_tp = Vec::new();

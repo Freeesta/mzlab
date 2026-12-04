@@ -6,6 +6,7 @@ pub mod meta;
 #[path = "run_preset.rs"]
 mod preset;
 
+use super::run_tp::base_params;
 use mzlab_core::budget::{MemBudget, WriteAt};
 use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
@@ -316,9 +317,9 @@ fn hypotheses_setup(
     structure: &str,
     parent: &str,
     parent_rt: Option<f64>,
-    polarity: i8,
-    unit: bool,
+    hp: &HypoParams,
 ) -> Result<(Registry, TargetParams, Option<String>)> {
+    let (polarity, unit) = (hp.polarity, hp.nominal);
     let st = Structure::parse(structure)?;
     st.check_parent(parent)?;
     let inp = HypoInputs {
@@ -329,15 +330,10 @@ fn hypotheses_setup(
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
-    let hp = HypoParams {
-        polarity,
-        nominal: unit,
-        ..HypoParams::default()
-    };
     let registry = generate(
         &Rules::parse_profile(rules, st.profile.as_deref())?,
         &inp,
-        &hp,
+        hp,
     )?;
     let tp = TargetParams {
         polarity,
@@ -361,14 +357,8 @@ pub fn hypotheses<R: ReadAt>(
     parent_rt: Option<f64>,
     r: &Recipe,
 ) -> Result<HypoRun> {
-    let (mut registry, mut tp, profile) = hypotheses_setup(
-        rules,
-        structure,
-        parent,
-        parent_rt,
-        r.detect.polarity.unwrap_or(1),
-        r.align.ion.ppm < 0.0,
-    )?;
+    let (mut registry, mut tp, profile) =
+        hypotheses_setup(rules, structure, parent, parent_rt, &base_params(r))?;
     if r.align.ion.ppm < 0.0 {
         tp.mz_offset = parent_offset(feats, parent, tp.polarity, parent_rt);
     }
@@ -392,21 +382,28 @@ pub fn hypotheses_stored<R: ReadAt>(
     parent_rt: Option<f64>,
     r: &Recipe,
 ) -> Result<HypoRun> {
-    let polarity = r.detect.polarity.unwrap_or(1);
-    let (mut registry, mut tp, profile) = hypotheses_setup(
-        rules,
-        structure,
-        parent,
-        parent_rt,
-        polarity,
-        r.align.ion.ppm < 0.0,
-    )?;
+    let hp = base_params(r);
+    hypotheses_stored_with(indexes, src, rules, structure, parent, parent_rt, &hp)
+}
+
+/// `hypotheses_stored` under the parameters `hp` (the registry of a `tp.generate` with steps, cap or log set); `hp.nominal` is the unit resolution.
+pub fn hypotheses_stored_with<R: ReadAt>(
+    indexes: &mut [Index<R>],
+    src: &mut dyn Stored,
+    rules: &[u8],
+    structure: &str,
+    parent: &str,
+    parent_rt: Option<f64>,
+    hp: &HypoParams,
+) -> Result<HypoRun> {
+    let (mut registry, mut tp, profile) =
+        hypotheses_setup(rules, structure, parent, parent_rt, hp)?;
     let n = indexes.len().min(src.count());
     let mut load = |k: usize| Ok(read_file(&src.bytes(k)?)?.0);
-    if r.align.ion.ppm < 0.0 {
+    if hp.nominal {
         let feats = (0..n).map(&mut load).collect::<Result<Vec<_>>>()?;
         let refs: Vec<&FileFeatures> = feats.iter().collect();
-        tp.mz_offset = parent_offset(&refs, parent, polarity, parent_rt);
+        tp.mz_offset = parent_offset(&refs, parent, hp.polarity, parent_rt);
     }
     let result = mzlab_feat::target::run_loading(indexes, n, &mut load, &mut registry, &tp)?;
     Ok(HypoRun {
