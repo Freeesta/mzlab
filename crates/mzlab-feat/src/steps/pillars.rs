@@ -14,7 +14,7 @@ pub(super) fn pillars() -> Step {
     };
     let params = vec![
         Param::number("cos_min", "Lowest MS2 cosine").min(0.0).max(1.0).default_num(COS_MIN).doc("The MS2 pillar supports the link when the modified cosine with the parent reaches this"),
-        Param::number("shared_min", "Fewest shared peaks").min(0.0).default_num(SHARED_MIN).doc("Or when the row shares this many peaks with the parent: equal, shifted by the change, or a common neutral loss"),
+        Param::number("shared_min", "Fewest shared peaks").min(0.0).default_num(SHARED_MIN).doc("Or when the row shares this many peaks with the parent: equal, shifted by the change, or a common loss"),
         Param::number("rt_margin", "RT margin").min(0.0).default_num(RT_MARGIN).unit("min").doc("A shift from the parent RT within this margin gives no side, so the RT pillar has no data"),
         Param::text("condition", "Condition").doc("The series of the samples file read by the kinetic pillar; empty takes the first one injected"),
         Param::number("factor", "Factor").min(0.0).default_num(d.factor).advanced().doc("Ratio a row must reach against T0, the blank and the dark control (table.kinetic_class)"),
