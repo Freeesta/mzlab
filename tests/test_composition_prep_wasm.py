@@ -4,7 +4,7 @@ profile spectrum of tests/golden/ref/composition_prep.json (an isotope pattern a
 on a machine; in CI it fails."""
 import json
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import pytest
 from cargo_util import build, cli, run, wasm_leg
@@ -18,13 +18,13 @@ SCORE = ("r200", "sppm", "sint", "isotol", "imin", "inoise", "fppm", "norm", "w"
 
 def settings(case):
     """The settings the page sends beside the raw spectrum, as (name, value) pairs of the case's old query."""
-    old = dict(p.split("=", 1) for p in case["old_query"].split("&"))
+    old = {k: unquote(v) for k, v in (p.split("=", 1) for p in case["old_query"].split("&"))}
     return {k: v for k, v in old.items() if k in SCORE or k in ("ion", "tol", "unit", "max", "n", "rdb", "elements", "rules")} | {k: str(v) for k, v in case["params"].items()}
 
 
 def query(case):
     s = settings(case)
-    q = f"mz={GOLDEN['mz']}&spec={quote(GOLDEN['spec'], safe='')}&" + "&".join(f"{k}={v}" for k, v in s.items())
+    q = f"mz={GOLDEN['mz']}&spec={quote(GOLDEN['spec'], safe='')}&" + "&".join(f"{k}={quote(v, safe='')}" for k, v in s.items())
     return q + (f"&ms2={quote(case['ms2'], safe='')}" if case["ms2"] else "")
 
 
