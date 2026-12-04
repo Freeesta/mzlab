@@ -34,6 +34,7 @@ def work(tmp_path_factory):
     import lr_synthetic
     lr_synthetic.make(d, 1)
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_kinclass")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkgtab"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     names = [str(d / n) for n in NAMES]
     out = cli("sample", "table", *names).stdout
@@ -91,3 +92,28 @@ def test_the_same_error_key_in_the_wasm_and_the_flow(work):
     with pytest.raises(CommandError) as e:
         cli("flow", "run", str(work / "bad_plan.json"), "--in", str(work / "run"), "--out", str(work / "bad_run"))
     assert "err.kinclass.noTreated" in e.value.stdout + e.value.stderr, (e.value.stdout, e.value.stderr)
+
+
+# the browser runs two modules: flowkinclass makes the block, flowtab writes the table from it
+NODE_TABLE = """const k = require(process.argv[1] + '/mzlab_feat_wasm.js'), t = require(process.argv[2] + '/mzlab_feat_wasm.js'), fs = require('fs');
+const [d1, d2, params, name, table, samples, out] = process.argv.slice(1);
+try { const tab = fs.readFileSync(table); const kin = k.flow_kinetic_block(params, name, tab, samples ? fs.readFileSync(samples) : new Uint8Array(0));
+  fs.writeFileSync(out, t.flow_table_with_kin(tab, kin)); process.stdout.write('OK'); }
+catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
+
+
+def test_the_table_with_the_class_columns_is_the_same_bytes_in_the_flow_and_the_wasm(work):
+    plan = json.loads((work / "plan.json").read_text(encoding="utf-8"))
+    plan["steps"][-1]["params"] = {"columns": "on"}
+    (work / "plan_cols.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(work / "plan_cols.json"), "--in", str(work), "--out", str(work / "run_cols"))
+    out = work / "wasm_cols.mzfeat"
+    got = run("node", "-e", NODE_TABLE, str(work / "pkg"), str(work / "pkgtab"), json.dumps({"columns": "on"}), "gap.mzfeat", str(work / "run" / "gap.mzfeat"), str(work / "samples.json"), str(out)).stdout
+    assert got == "OK", got
+    native = (work / "run_cols" / "kc.features.mzfeat").read_bytes()
+    assert native == out.read_bytes()
+    # the report does not change when the table is asked for, and the default run (columns off) writes no table
+    assert (work / "run_cols" / "kc.json").read_text(encoding="utf-8") == (work / "run" / "kc.json").read_text(encoding="utf-8")
+    assert not (work / "run" / "kc.features.mzfeat").exists()
+    # the class columns are in the file, beside the rows of the source table
+    assert b'"kinetic-cols/1"' in native and b"kin_class" in native

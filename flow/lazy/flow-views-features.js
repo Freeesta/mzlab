@@ -65,6 +65,7 @@
       say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}`;
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
+      hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
       table = G.PIPET.mount(box, { ...hooks, session, names, gate: { ok: true, table: true }, say: (/** @type {any} */ e) => { say.textContent = String((e && (e.message || e.key)) || e); }, cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));

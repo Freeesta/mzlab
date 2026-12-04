@@ -6,6 +6,7 @@ use mzlab_core::json::{parse, Value};
 use std::cell::RefCell;
 
 use crate::facts::FileFacts;
+use crate::kin_block::KinBlock;
 use crate::store_base::{bad, Origin, ALIGN, MAGIC, PIECE};
 use crate::table::{Aligned, FileFeatures, IsoBlock, RowIdent, RowMeta};
 use crate::tp_block::TpBlock;
@@ -415,6 +416,33 @@ pub fn read_evid(bytes: &[u8]) -> Result<Vec<u8>> {
     let mut r = Slice(bytes);
     let size = bytes.len() as u64;
     open(&mut r, size, "table")?.col(&mut r, size, "evid", "u8", None, |b: [u8; 1]| b[0])
+}
+
+/// The kinetic columns of a `.mzfeat` (`kinetic-cols/1`); empty when it has none.
+pub fn read_kin(bytes: &[u8]) -> Result<KinBlock> {
+    let mut r = Slice(bytes);
+    let size = bytes.len() as u64;
+    let o = open(&mut r, size, "table")?;
+    let Some(conditions) = KinBlock::conditions_of(&o.meta) else {
+        return Ok(KinBlock::default());
+    };
+    let mut f = |n: &str| o.col(&mut r, size, n, "f64", None, f64::from_le_bytes);
+    let (max_t0, max_blank, treated_dark) = (
+        f("kin_max_t0")?,
+        f("kin_max_blank")?,
+        f("kin_treated_dark")?,
+    );
+    let (t_max, t_half) = (f("kin_t_max")?, f("kin_t_half")?);
+    let class = o.col(&mut r, size, "kin_class", "u8", None, |b: [u8; 1]| b[0])?;
+    Ok(KinBlock {
+        conditions,
+        class,
+        max_t0,
+        max_blank,
+        treated_dark,
+        t_max,
+        t_half,
+    })
 }
 
 impl Opened {

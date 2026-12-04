@@ -302,6 +302,8 @@
     let up0 = x.inst(String(F.refs(inst, port)[nth] || "").split(".")[0]), view = "";
     // tp.suspects: the table its job wrote to OPFS under its own key (flow-web-tptable.js)
     if (up0 && base(up0) === "tp.suspects") { const k = (x.files.get(up0.id) || {}).key; return k && await has(p, DIR + k + ".mzfeat") ? { key: k, read: () => p.fs.read(DIR + k + ".mzfeat"), name: up0.id + ".mzfeat" } : null; }
+    // table.kinetic_class (columns on): the table with the class columns under the key of its job (flow-web-stat.js)
+    if (up0 && base(up0) === "table.kinetic_class") { const k = (x.files.get(up0.id + ".features") || {}).key; return k && await has(p, DIR + k + ".mzfeat") ? { key: k, read: () => p.fs.read(DIR + k + ".mzfeat"), name: up0.id + ".features.mzfeat" } : null; }
     if (up0 && base(up0) === "table.filter") { const f = x.files.get(up0.id); if (!f) return null; view = f.text; up0 = x.inst(String(F.refs(up0, "table")[0] || "").split(".")[0]); }
     const isTable = !!up0 && ["features.align", "features.gapfill"].includes(base(up0));
     const alKey = isTable ? x.tableKey(up0) : null;

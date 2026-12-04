@@ -2949,7 +2949,7 @@
           {
             "properties":{
               "step":{"const":"table.kinetic_class@1"},
-              "name":{"enum":["quantity","factor","pseudocount","floor","drop"]},
+              "name":{"enum":["quantity","factor","pseudocount","floor","drop","columns"]},
               "value":{
                 "anyOf":[
                   {
@@ -2975,6 +2975,11 @@
                     "maximum":1,
                     "default":0.5,
                     "description":"A course that peaks inside the series and ends at or below this fraction of its peak is a bell"
+                  },
+                  {
+                    "enum":["off","on"],
+                    "default":"off",
+                    "description":"on also writes the table with class columns per condition (port features, .mzfeat only); off writes the report only"
                   }
                 ]
               }
