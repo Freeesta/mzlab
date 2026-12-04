@@ -2731,7 +2731,7 @@
           {
             "properties":{
               "step":{"const":"table.compare@1"},
-              "name":{"enum":["ref","blank","quantity","factor","pseudocount","floor","rho_min"]},
+              "name":{"enum":["ref","blank","quantity","factor","pseudocount","floor","rho_min","states"]},
               "value":{
                 "anyOf":[
                   {
@@ -2759,6 +2759,10 @@
                     "minimum":0,
                     "maximum":1,
                     "description":"Spearman rho over time that makes a rise or a fall (default 0.5)"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of the cell states whose area counts, the others being missing; below_loq is refused"
                   }
                 ]
               }
@@ -3143,7 +3147,9 @@
           {
             "properties":{
               "step":{"const":"table.pca@1"},
-              "name":{"enum":["factor","stat","min_detect","min_intensity","min_samples","transform","scaling","ncomp"]},
+              "name":{
+                "enum":["factor","stat","min_detect","min_intensity","min_samples","transform","scaling","ncomp","states"]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -3191,6 +3197,10 @@
                     "maximum":20,
                     "default":5,
                     "description":"Components kept in scores and loadings"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of the cell states whose area counts, the others being missing; below_loq is refused"
                   }
                 ]
               }

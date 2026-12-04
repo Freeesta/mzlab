@@ -32,7 +32,14 @@ fn the_default_is_the_old_behaviour_and_a_bad_list_falls_back_to_it() {
         names(accepted("table.stats", &p("forced,detected"))),
         ["detected", "forced"]
     );
-    assert_eq!(accepted("table.pca", &[]), 0);
+    assert_eq!(accepted("table.kmd", &[]), 0);
+    for step in ["table.pca", "table.compare"] {
+        assert_eq!(accepted(step, &[]), accepted("table.stats", &[]));
+        assert_eq!(
+            names(accepted(step, &p("forced,detected"))),
+            ["detected", "forced"]
+        );
+    }
 }
 
 #[test]

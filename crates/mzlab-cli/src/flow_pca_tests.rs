@@ -78,3 +78,6 @@ fn too_few_samples_fail_with_the_key_of_the_engine() {
     );
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[path = "flow_pca_states_tests.rs"]
+mod states;

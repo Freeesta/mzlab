@@ -52,7 +52,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |
 | ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
-| STATES-REST | `docs/coda/prompt/STATES-REST.md` | - | AU-3: `states` for `table.pca` and `table.compare`; `below_loq` has no source in `table.stats` or `quant.curve` today |
 | NA-CELL-STATE | `docs/coda/prompt/NA-CELL-STATE.md` | - | AU-3: aligned CSV `na` versus `absent`, Dig points; decided 26 Nov: opt-in step parameter prints `NA`, default bytes unchanged; per-cell S/N not decided |
 | SHAPE-GATES-OTHER | `docs/coda/prompt/SHAPE-GATES-OTHER.md` | - | the `quant targets` peak-shape gates (`min_half`, `max_fwhm`, `max_asym`) and the six-check decision log in `peak auto-lr`, `peak table --auto`, `chrom.transitions`, Dig and `raw xic` |
 | RT-DRIFT-OPTIONS | `docs/coda/prompt/RT-DRIFT-OPTIONS.md` | - | AU-6: `moved` and `search` of the `estimate` drift as options of the command (today only in the request body); the catalog has about 12 B of room |
@@ -93,11 +92,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PHONE-TRACES-SITE | `docs/coda/prompt/PHONE-TRACES-SITE.md` | - | the page writes the `.mztraces` of a table beside it in OPFS (the wasm route `table_row_traces_set` exists, no page plumbing or button yet), so a phone gets charts without the CLI |
 | TRACES-SET-DRYRUN | `docs/coda/prompt/TRACES-SET-DRYRUN.md` | - | `table row --id LIST or all --traces --dry-run`: the ids, the files and the size of the `.mztraces`, once the compact catalog has bytes to spare |
 | CLI-OTHER-OUT-FLAGS | `docs/coda/prompt/CLI-OTHER-OUT-FLAGS.md` | - | the output flags other than `--out` (`--report`, `--notes`, `--emit-set`, `--full`) can still overwrite an input |
-| APP-STORE-NOTICE-SHOWN | `docs/coda/prompt/APP-STORE-NOTICE-SHOWN.md` | - | S2: the page swallows the error of `lr_kv_get` at start, so a damaged `kv.json` set aside by the app is never shown to the user |
 | MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |
-| E2E-IMPAG-TOOLS-LINE | `docs/coda/prompt/E2E-IMPAG-TOOLS-LINE.md` | - | `e2e_impaginazione` never checks the `#tools` bar once a panel is open: it takes the bottom of the sticky `#pbar` as the line of sight for what sits above it |
 | BARRA-EMPTY-GROUP-GUARD | `docs/coda/prompt/BARRA-EMPTY-GROUP-GUARD.md` | - | A bar group caret with no entry opens an empty `#stmenu` and throws in `openMenu` (found by `e2e_menu_viewport`); guard tried in closed PR #3918, needs the `e2e_impaginazione` baseline first |
-| CENTROID-WRAP-WASM-TWIN | `docs/coda/prompt/CENTROID-WRAP-WASM-TWIN.md` | - | the site leg of the centroided DAD map test (the app leg is pinned in `dad.rs`) |
 | FLOW-RUN-LOCK-RACE-TESTS | `docs/coda/prompt/FLOW-RUN-LOCK-RACE-TESTS.md` | - | Follow-up of #3955: process tests for the two-`--set` race and a run killed by a signal |
 | PEAK-TABLE-ONE-CALL | `docs/coda/prompt/PEAK-TABLE-ONE-CALL.md` | - | S3: `peak table --auto` gives windows only, so one call is two; its JSON has no `schema` |
 | CONVERT-DRYRUN-TRUTH | `docs/coda/prompt/CONVERT-DRYRUN-TRUTH.md` | - | S3: `file convert --dry-run` says 6 mzML for a folder where 2 fail; dry and real items differ |

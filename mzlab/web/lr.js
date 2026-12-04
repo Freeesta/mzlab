@@ -63,7 +63,11 @@ const tellIndex = (/** @type {string} */ name, /** @type {number} */ frac, /** @
 };
 /** an mzML's whole-file fraction from its stage (mzmlFrac, progresso.js: each stage weighs its measured cost); a stage it does not know (a queued notice) counts as nothing */
 const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type {number} */ local) => { const f = /** @type {any} */ (globalThis).mzmlFrac; return f ? f(size, phase, local) : 0; };
-export function createLr({ rb }) {
+/** The app's data folder could not be read, written or was damaged (`err.store.*` in the engine error `raw`): the user reads it in the message area, never only a failed request. */
+function told(/** @type {(key: string, params?: any) => void} */ notify, /** @type {string} */ raw) {
+  try { const j = JSON.parse(raw); if (/^err\.store\./.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
+}
+export function createLr({ rb, notify = () => {} }) {
   const files = new Map();               // name -> row of App.files() (as an object)
   let items = null;                      // Item.info() of every item (objects), null = no session
   let hr = false, lr = false;            // the kinds of file in the session: the two cannot be mixed
@@ -112,7 +116,7 @@ export function createLr({ rb }) {
       const kv = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value || "{}"), nb = (typeof NBP !== "undefined" && NBP.peek(kv)) || kv;  // a newer copy kept at pagehide (nb-pendiente.js) wins: its files open
       const list = sessionFiles(nb.session, f => safeName(f) && files.has(safeName(f)), nb.ui && nb.ui.files);
       if (list.length) await explore({ samples: list });
-    } catch (_) { items = null; hr = lr = false; }                    // a broken notebook never stops the program
+    } catch (e_) { items = null; hr = lr = false; told(notify, /** @type {any} */ (e_).raw); }      // a broken notebook never stops the program
   };
 
   async function upload(name, blob) {
@@ -246,7 +250,7 @@ export function createLr({ rb }) {
       if (path === "/api/new") return await fresh(body);
       return null;
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
-      let j = null; try { j = JSON.parse(e.raw); } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
+      let j = null; try { j = JSON.parse(e.raw); } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ } told(notify, e.raw);
       if (j && j.error_key) return json({ error: j.error || j.error_key, error_key: j.error_key, params: j.params || {} }, 400);
       // not an engine error: a JS exception while serving a route that exists. It is a failure of the data (cause and original text in the diagnosis), never "route unavailable"
       const raw = String(e && e.message || e).slice(0, 600);
