@@ -9,7 +9,7 @@ use crate::jsonb::{text, write, Obj};
 use crate::samples;
 
 fn median(v: &mut [f64]) -> f64 {
-    v.sort_by(f64::total_cmp);
+    crate::sortc::by(v, |a, b| crate::sortc::asc_nan_last(*a, *b));
     let n = v.len();
     if n % 2 == 1 {
         v[n / 2]
