@@ -9,9 +9,9 @@ use mzlab_core::idxread::Index;
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::core;
 
-/// The step the entry names (the Node script passes the same text, the CLI test writes it as a `prov.json`).
+/// The step the entry names (the Node script passes the same text, the CLI test writes it as a `prov.json` and a `plan.json` that marks it final).
 const MADE: &str =
-    r#"{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0}"#;
+    r#"{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0,"final":true}"#;
 
 /// The `tables/1` entry of the table, as the page asks the wasm for it.
 fn entry(table: &[u8], size: u64) -> String {

@@ -130,3 +130,28 @@ fn one_file_from_disk_gives_its_own_entry_and_a_bad_file_is_skipped() {
     assert_eq!(bad.code, 1, "an unreadable table exits 1");
     assert!(String::from_utf8_lossy(&bad.stdout).contains("\"skipped\":[{\"name\":\"bad.mzfeat\""));
 }
+
+#[test]
+fn the_table_the_user_marked_as_final_says_so_with_who_decided() {
+    let dir = folder("final", false);
+    std::fs::write(
+        dir.join("plan.json"),
+        r#"{"format":"mzflow/2","inputs":[],"steps":[],"final_table":"gap"}"#,
+    )
+    .unwrap();
+    let o = cli(&["flow", "tables", dir.to_str().unwrap(), "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let t = parse(&o.stdout).unwrap();
+    let t = t.get("tables").unwrap().arr();
+    assert_eq!(t[0].get("final").unwrap().bool(), Some(true));
+    assert_eq!(t[0].get("final_by").unwrap().str(), Some("user"));
+    assert!(t[1].get("final").is_none(), "only the marked table");
+    // no mark in the plan: the bytes are those of a folder without a plan
+    std::fs::write(dir.join("plan.json"), r#"{"steps":[]}"#).unwrap();
+    let plain = cli(&["flow", "tables", dir.to_str().unwrap(), "--json"]);
+    assert!(!String::from_utf8(plain.stdout).unwrap().contains("final"));
+    // the plan the page holds now wins over a stale `plan.json`
+    let (doc, _) = super::document_of(&dir, Some("gap")).unwrap();
+    assert!(doc.contains(r#""final":true,"final_by":"user""#), "{doc}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

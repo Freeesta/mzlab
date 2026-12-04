@@ -175,6 +175,7 @@ pub fn parse(bytes: &[u8]) -> Result<Plan> {
         format: format.unwrap_or_else(|| "mzflow/2".into()),
         program: program(v.get("program")),
         operations: v.get("operations").cloned(),
+        final_table: text(&v, "final_table"),
         ..Plan::default()
     };
     for f in list("inputs") {
