@@ -9,12 +9,13 @@ MASS = {
     "H": 1.00782503223, "C": 12.0, "N": 14.00307400443, "O": 15.99491461957, "F": 18.99840316273,
     "P": 30.97376199842, "S": 31.9720711744, "Cl": 34.968852682, "Br": 78.9183376, "I": 126.9044719,
     "Na": 22.989769282, "K": 38.9637064, "Si": 27.9769265350, "Se": 79.9165218,
+    "Zn": 63.929146578, "Mn": 54.938049636,
 }
 ELECTRON = 0.000548579909
 
 
 def _extra_masses() -> dict[str, float]:
-    """Two-letter elements beyond the 14 above (Fe, Co, Cu, Zn...): the mass of the most abundant isotope, from isotable.json."""
+    """Two-letter elements beyond the 16 above (Fe, Co, Cu, Zn...): the mass of the most abundant isotope, from isotable.json."""
     import json
     from pathlib import Path
     table = json.loads((Path(__file__).with_name("isotable.json")).read_text(encoding="utf-8"))

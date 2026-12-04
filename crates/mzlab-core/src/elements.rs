@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::json::{round, Out};
 use crate::nominal::nominal_mass;
 
-pub const MASS: [(&str, f64); 15] = [
+pub const MASS: [(&str, f64); 17] = [
     ("H", 1.00782503223),
     ("C", 12.0),
     ("N", 14.00307400443),
@@ -20,6 +20,9 @@ pub const MASS: [(&str, f64); 15] = [
     ("K", 38.9637064),
     ("Si", 27.9769265350),
     ("Se", 79.9165218),
+    // 64Zn and 55Mn (the most abundant isotopes, as the nuclide table and the Python reference give them).
+    ("Zn", 63.929146578),
+    ("Mn", 54.938049636),
     // Deuterium (2H), so that «+D» / «+2D» read as a delta.
     ("D", 2.01410177812),
 ];
