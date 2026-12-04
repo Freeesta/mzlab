@@ -197,7 +197,7 @@ pub(super) fn kinetic_class() -> Step {
         Param::number("pseudocount", "Pseudocount").min(0.0).doc("Added to both sides of every ratio; default 3 x the median of the positive blank values"),
         Param::number("floor", "Pseudocount floor").min(0.0).default_num(FLOOR).advanced().doc("Smallest estimated pseudocount"),
         Param::number("drop", "Fall of a bell").min(0.0).max(1.0).default_num(d.drop).advanced().doc("A course that peaks inside the series and ends at or below this fraction of its peak is a bell"),
-        Param::choice("columns", "Class columns", &["off", "on"]).default_str("off").doc("on also writes the table with the class, Max/T0, Max/blank, treated/dark, tmax and t1/2 of every condition as columns (port features, a .mzfeat; a CSV table has none); off writes the report only"),
+        Param::choice("columns", "Class columns", &["off", "on"]).default_str("off").doc("on also writes the table with class columns per condition (port features, .mzfeat only); off writes the report only"),
     ];
     Step {
         ins: vec![

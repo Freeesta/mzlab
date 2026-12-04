@@ -2970,7 +2970,7 @@
                   {
                     "enum":["off","on"],
                     "default":"off",
-                    "description":"on also writes the table with the class, Max/T0, Max/blank, treated/dark, tmax and t1/2 of every condition as columns (port features, a .mzfeat; a CSV table has none); off writes the report only"
+                    "description":"on also writes the table with class columns per condition (port features, .mzfeat only); off writes the report only"
                   }
                 ]
               }
