@@ -29,6 +29,12 @@
 - Files that drift give `INSTANCE.rt_warp=piecewise` in `params` (`from` drift, `evidence` text) for every instance of `features.union` and `features.align` in the plan (`union` and `align` without one); `--emit-set` prints it with the evidence as a comment. Never applied; `drift` is `null` with fewer than two files that carry anchors. `moved` and `search` are the optional `drift` object of the request (`{"min", "search"}`) and are printed in the member.
 - The RT correction itself (curve fitted on anchors found with a coarse alignment) is `rtwarp.rs`; the quant `rt_ref` measures one internal reference per file (`quant-targets.md`) and is not used here, since a non-targeted series has no named reference.
 
+## Blank level per m/z band (`blank`)
+- `features.estimate` writes `bands` in each file's `estimates/1` when `band_width` (Da, 0 = off, the step default) is written: the features of the file cut into bands of that width, `rows` of `[lower edge, features, median height]` (`params_bands.rs`). `estimate` always asks for it: `--band-width DA` (default 50, 1 to 1000; a bad value is `err.cli.estimate.bandWidth`, exit 2).
+- `blank` (`estimates_blank.rs`, route `estimate_blank`, not in `estimate_set`): the files whose role is `blank` (`--samples SAMPLES.json`, a `samples/1`, else proposed from the names; `roles` says which) give per band the median over those files of their band medians, with `min`, `max`, `files`, `features` and `vs_typical` (the band median over the median of all bands: a noisy low band stands out).
+- Evidence only: no step has a per-band blank level or floor, so `params` gets no line and `choices` says so; with no blank file `bands` is empty and `choices` says that. A missing samples file is exit 4, one that is not `samples/1` exit 2.
+- Parity: app op `lr_estimate_blank`, `estimate_blank` of the `hr` `.wasm`, `estimates_blank::route` in the CLI: `parity_estimate_blank.rs` and `tests/test_estimate_blank_wasm.py` hold them to `tests/dati/estimate_blank_answers.json` (regenerate with `cargo run -p mzlab-core --example estimate_blank_answers -- tests/dati/estimate_blank_bodies.json`).
+
 ## Choices that are logged (`choices`, `left_out`, `notes`)
 - Files that do not agree on polarity and axis: the group most files share gives the values; the others are in `left_out`; note `warn.estimate.mixed`.
 - Fewer than 3 files: the values are given with `note.estimate.fewFiles`, never refused.
@@ -45,4 +51,4 @@ What ships: the aggregator in the `rotte` `.wasm` (`estimate_set`) and the app o
 `mzlab-cli llm params FILE... --estimate` quotes the aggregate of this command on every rule proposal that sets the same step parameter (`llm-params.md`, "The estimate quoted next to a proposal"); the rule texts of `llm params` live in `params_rules::TARGETS`.
 
 ## Not in this slice (follow-ups)
-Blank level per m/z band (needs the sample roles of AU-2), `moved` and `search` of the drift as options of the command, proposing `loess` or `ransac` for the curved drift.
+`moved` and `search` of the drift as options of the command, proposing `loess` or `ransac` for the curved drift.

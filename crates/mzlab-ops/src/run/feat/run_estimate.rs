@@ -8,12 +8,12 @@ use mzlab_core::flow::value_text;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::nature::{estimate, of_indexes, polarity_estimate};
+use mzlab_feat::params_bands::preview_banded;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::steps::recipe_map;
 
 use super::lr_note::{note_of, notices_value, Notice};
 use super::nominal_note::{member_of, split_cuts};
-use super::run::preview;
 
 /// The members of the preview that are measurements; the histograms and the example traces are drawings for the panel.
 const KEPT: &[&str] = &[
@@ -27,6 +27,7 @@ const KEPT: &[&str] = &[
     "da",
     "defect",
     "anchors",
+    "bands",
 ];
 
 /// What the file decided: name, value and proof.
@@ -106,8 +107,17 @@ pub fn estimate_of<R: ReadAt>(
     given: &[(String, Value)],
 ) -> Result<(String, Estimates)> {
     let (cuts, given) = split_cuts(given);
+    let width = given
+        .iter()
+        .find(|(k, _)| k == "band_width")
+        .and_then(|(_, v)| v.f64())
+        .filter(|w| *w >= 1.0);
+    let given: Vec<_> = given
+        .into_iter()
+        .filter(|(k, _)| k != "band_width")
+        .collect();
     let (recipe, estimates) = recipe_of(index, &given)?;
-    let p = preview(index, &recipe, false)?;
+    let p = banded_preview(index, &recipe, width)?;
     let notices = note_of(&recipe, index).notices;
     let nominal = member_of(index, &recipe, cuts)?;
     let cycle = mzlab_core::scanstats::ms1_cycle_min(&index.scans, recipe.detect.polarity);
@@ -115,4 +125,20 @@ pub fn estimate_of<R: ReadAt>(
         estimate_text(&recipe, name, &p, &notices, nominal, cycle)?,
         estimates,
     ))
+}
+
+/// `run::preview` of the file (the floor estimated from its intensities) with the `bands` member when a `width` is given (`band_width` of the step).
+fn banded_preview<R: ReadAt>(
+    index: &mut Index<R>,
+    r: &Recipe,
+    width: Option<f64>,
+) -> Result<String> {
+    let mut p = r.detect.clone();
+    if let Some(si) = index.section_of(1, p.polarity) {
+        let h = mzlab_feat::params::intensity_hist(index, si)?;
+        if let Some(n) = mzlab_feat::params::noise_from_hist(&h) {
+            p.floor = n.floor;
+        }
+    }
+    preview_banded(index, &p, width)
 }

@@ -113,6 +113,7 @@ pub mod norm;
 pub mod normative;
 pub mod pair;
 pub mod params;
+pub mod params_bands;
 pub mod params_drift;
 pub mod params_height;
 pub mod params_unit;

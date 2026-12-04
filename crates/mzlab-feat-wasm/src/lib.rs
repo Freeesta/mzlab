@@ -311,6 +311,13 @@ pub fn flow_estimate(
 }
 
 #[cfg(feature = "detect")]
+/// The blank level per m/z band of `estimate` (`mzlab_core::estimates_blank::route`): `{"files": [estimates/1 ...], "samples": samples/1 or null}` in, the `blank` member out.
+#[wasm_bindgen]
+pub fn estimate_blank(body: &str) -> std::result::Result<String, JsValue> {
+    mzlab_core::estimates_blank::route(body).map_err(js_err)
+}
+
+#[cfg(feature = "detect")]
 /// Drift of the RT of the parent along a series: `files` = the `.mzfeatf` of its files (an `Array` of `Uint8Array`), `parent_mz` the m/z of its ion,
 /// `base_rt_tol` the tolerance from the width of the peaks (NaN = none). JSON `{drift, n, rts, rt_tol}` (`mzlab_feat::params_drift`): `rt_tol` = max(width, drift).
 #[wasm_bindgen]

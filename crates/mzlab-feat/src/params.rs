@@ -480,20 +480,7 @@ pub fn preview_json(est: &Estimate, f: &FileFeatures, examples: &[Example]) -> S
 #[path = "params_tests.rs"]
 mod tests;
 
-/// Preview of one file: detection with `p`, the estimates and three example traces, as JSON.
+/// Preview of one file: detection with `p`, the estimates and three example traces, as JSON (`params_bands::preview_banded` without bands).
 pub fn preview<R: ReadAt>(index: &mut Index<R>, p: &Params) -> Result<String> {
-    let mut p = p.clone();
-    if let (MassAxis::Da { .. }, Some(si)) = (p.axis, index.section_of(1, p.polarity))
-        && let Some(defect) = estimate_defect(index, si, p.floor)?
-    {
-        p.axis = MassAxis::Da { defect };
-    }
-    let p = &p;
-    let f = crate::detect_route::detect(index, p)?;
-    let est = estimate(index, p, &f)?;
-    let mut ex = Vec::new();
-    for i in example_picks(&f) {
-        ex.extend(example(index, p, &f, i)?);
-    }
-    Ok(preview_json(&est, &f, &ex))
+    crate::params_bands::preview_banded(index, p, None)
 }
