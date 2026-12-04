@@ -106,6 +106,66 @@ pub fn delay_from_answer(answer: &str) -> (f64, &'static str, f64, f64) {
     }
 }
 
+/// The `diff` member: the difference spectrum and the report of the subtraction, or null.
+fn write_diff(o: &mut Out, diff: Option<&(Spec, String)>) {
+    let Some((s, sub)) = diff else {
+        o.raw("null");
+        return;
+    };
+    o.raw("{\"spectrum\":");
+    write_spec(o, s);
+    o.raw(",\"sub\":").raw(sub).raw("}");
+}
+
+/// The `lambda_max` member: wavelength, height and the basis it was read on, or null.
+fn write_lambda(o: &mut Out, lam: Option<(f64, f64, &str)>) {
+    match lam {
+        Some((x, y, basis)) => o
+            .raw("{\"nm\":")
+            .num(x)
+            .raw(",\"mau\":")
+            .num(round(y, 3))
+            .raw(",\"basis\":")
+            .str(basis)
+            .raw("}"),
+        None => o.raw("null"),
+    };
+}
+
+/// The `coeluting` member: `(id, m/z, rt)` of each row as `{id, mz, rt_ms}`.
+fn write_rows(o: &mut Out, rows: &[&(u32, f64, f64)]) {
+    o.raw("[");
+    for (i, (id, mz, rt)) in rows.iter().map(|r| **r).enumerate() {
+        o.raw(if i > 0 { ",{\"id\":" } else { "{\"id\":" })
+            .int(i64::from(id))
+            .raw(",\"mz\":")
+            .num(mz)
+            .raw(",\"rt_ms\":")
+            .num(rt)
+            .raw("}");
+    }
+    o.raw("]");
+}
+
+/// The `peak` member: the UV peak with its edges, or null.
+fn write_peak(o: &mut Out, peak: Option<&UvPeak>) {
+    let Some(p) = peak else {
+        o.raw("null");
+        return;
+    };
+    o.raw("{\"rt_uv\":")
+        .num(round(p.rt_min, 4))
+        .raw(",\"left\":")
+        .num(round(p.left, 4))
+        .raw(",\"right\":")
+        .num(round(p.right, 4));
+    o.raw(",\"height\":")
+        .num(round(p.height, 3))
+        .raw(",\"snr\":")
+        .num(round(p.snr, 1))
+        .raw("}");
+}
+
 /// `feature-uv/1` of the row in `query_json` (the table's answer to its id). `delay_min` is the DAD-to-MS delay and `source` says where it comes from (`auto`: estimated,
 /// `user`: given, `none`: no UV peak matched the TIC so 0 was used, and `delay_unmatched` is a warning): the UV time of the apex is the MS time less the delay. `blank` is the DAD matrix of the chosen blank or T0 run; its difference spectrum is A minus B at
 /// the same time, equal scale, no shift (the report of the subtraction is in `diff.sub`). Without a UV peak at the apex `peak` is null, the list is empty and a warning says so.
@@ -158,63 +218,23 @@ pub fn uv_feature_json(
         .raw("},\"spectrum\":");
     write_spec(&mut o, &spec);
     o.raw(",\"diff\":");
-    match &diff {
-        Some((s, sub)) => {
-            o.raw("{\"spectrum\":");
-            write_spec(&mut o, s);
-            o.raw(",\"sub\":").raw(sub).raw("}");
-        }
-        None => {
-            o.raw("null");
-        }
-    }
+    write_diff(&mut o, diff.as_ref());
     o.raw(",\"lambda_max\":");
-    match lam {
-        Some((x, y, basis)) => o
-            .raw("{\"nm\":")
-            .num(x)
-            .raw(",\"mau\":")
-            .num(round(y, 3))
-            .raw(",\"basis\":")
-            .str(basis)
-            .raw("}"),
-        None => o.raw("null"),
-    };
+    write_lambda(&mut o, lam);
     o.raw(",\"peak\":");
-    match &peak {
-        Some(p) => o
-            .raw("{\"rt_uv\":")
-            .num(round(p.rt_min, 4))
-            .raw(",\"left\":")
-            .num(round(p.left, 4))
-            .raw(",\"right\":")
-            .num(round(p.right, 4))
-            .raw(",\"height\":")
-            .num(round(p.height, 3))
-            .raw(",\"snr\":")
-            .num(round(p.snr, 1))
-            .raw("}"),
-        None => o.raw("null"),
-    };
-    o.raw(",\"coeluting\":[");
-    let mut first = true;
-    for (id, mz, rt) in q.others.iter().filter(|r| r.0 != q.id) {
-        if !peak
-            .as_ref()
+    write_peak(&mut o, peak.as_ref());
+    o.raw(",\"coeluting\":");
+    let inside = |rt: f64| {
+        peak.as_ref()
             .is_some_and(|p| (p.left..=p.right).contains(&(rt - delay_min)))
-        {
-            continue;
-        }
-        o.raw(if first { "{\"id\":" } else { ",{\"id\":" })
-            .int(i64::from(*id))
-            .raw(",\"mz\":")
-            .num(*mz)
-            .raw(",\"rt_ms\":")
-            .num(*rt)
-            .raw("}");
-        first = false;
-    }
-    o.raw("],\"warnings\":[");
+    };
+    let rows: Vec<_> = q
+        .others
+        .iter()
+        .filter(|r| r.0 != q.id && inside(r.2))
+        .collect();
+    write_rows(&mut o, &rows);
+    o.raw(",\"warnings\":[");
     for (i, w) in warn.iter().enumerate() {
         o.raw(if i > 0 { ",\"" } else { "\"" }).raw(w).raw("\"");
     }
