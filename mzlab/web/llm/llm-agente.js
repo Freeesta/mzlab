@@ -225,8 +225,8 @@ export class AgentRun {
   async context(sources, budget = 4000) { return (await this.rpc({ op: "context", sources, budget })).context; }
   /** the `inspection/1` of the sources the page collected (Rust, no model), as Rust wrote it @param {string} sources JSON @param {number} [budget] tokens @returns {Promise<string>} */
   async inspectText(sources, budget = 30000) { return (await this.rpc({ op: "inspect.build", sources, budget })).inspection; }
-  /** the `param-proposal/1` of the rules for an inspection and the user's answers (Rust, no model), as Rust wrote it @param {string} inspection JSON @param {string} answers JSON or "" @param {string} steps JSON of the `step/1` descriptors of the page @returns {Promise<string>} */
-  async paramsProposeText(inspection, answers, steps) { return (await this.rpc({ op: "params.propose", inspection, answers, steps })).proposal; }
+  /** the `param-proposal/1` of the rules for an inspection and the user's answers (Rust, no model), as Rust wrote it @param {string} inspection JSON @param {string} answers JSON or "" @param {string} steps JSON of the `step/1` descriptors of the page @param {string} [estimate] the `estimate/1` of the same files ("" = none: nothing quoted) @returns {Promise<string>} */
+  async paramsProposeText(inspection, answers, steps, estimate = "") { return (await this.rpc({ op: "params.propose", inspection, answers, steps, estimate })).proposal; }
   /** @param {string} sources JSON of the sources of the charts @returns {Promise<any[]>} the views that exist now: {ref, description, fields, rows} */
   async chartViews(sources) { return JSON.parse((await this.rpc({ op: "chart.views", sources })).views); }
   /** a `grafico/1` of the model, checked and filled with its rows by Rust; a rejection is an error {key, params} @param {string} spec @param {string} sources @returns {Promise<any>} */
