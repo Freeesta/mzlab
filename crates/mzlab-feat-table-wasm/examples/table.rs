@@ -73,6 +73,7 @@ fn main() {
         ("full_mzmine.csv", "full_mzmine"),
         ("full_na.csv", "full_na"),
         ("full_mzmine_na.csv", "full_mzmine_na"),
+        ("full_fold.csv", "full_fold"),
         ("quant.csv", "quant"),
         ("features.csv", "csv_semicolon"),
         ("features.rows.json", "xlsx_rows"),

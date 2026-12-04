@@ -274,7 +274,7 @@ pub fn plausible_json<R: ReadAt>(r: &mut R, size: u64, options_json: &str) -> Re
     Ok(mzlab_feat::plausible::to_json(&t, unit, &limits))
 }
 
-/// A table file: `kind` is `full` (CSV full for mzmine), `full_mzmine` (the same with mzmine's words for the filled and targeted cells), `full_na` and `full_mzmine_na` (the same, `NA` for a cell the file did not measure), `quant` (FBMN),
+/// A table file: `kind` is `full` (CSV full for mzmine), `full_mzmine` (the same with mzmine's words for the filled and targeted cells), `full_na` and `full_mzmine_na` (the same, `NA` for a cell the file did not measure), any of the four with the suffix `_fold` (adds the column `blank_fold`), `quant` (FBMN),
 /// `csv_semicolon` (the sheet of features as text with `;`), `xlsx_rows` (the same sheet as JSON rows for the page to zip) `mztab` (mzTab-M 2.0) or `mztab_state` (the same with a state word per cell).
 pub fn table_file<R: ReadAt>(
     r: &mut R,
@@ -314,6 +314,18 @@ pub fn table_file_to<R: ReadAt>(
     let (t, s) = load(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
     let c = ctx(&t, &s, v.as_ref(), table_sha256, polarity);
+    // `_fold` after a CSV full kind adds the opt-in `blank_fold` column
+    if let Some(base) = kind.strip_suffix("_fold") {
+        let (mzmine, na) = match base {
+            "full" => (false, false),
+            "full_mzmine" => (true, false),
+            "full_na" => (false, true),
+            "full_mzmine_na" => (true, true),
+            _ => return Err(Error::new("error.badView")),
+        };
+        export::csv_full_fold_to(&c, mzmine, na, emit);
+        return Ok(());
+    }
     match kind {
         "full" => export::csv_full_to(&c, false, emit),
         "full_mzmine" => export::csv_full_to(&c, true, emit),
