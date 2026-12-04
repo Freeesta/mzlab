@@ -30,6 +30,11 @@ STUB = """(doc) => {
   FLOW.runners.desktop = { ...(FLOW.runners.desktop || {}), available: () => true };
   FLOW.desktopPost = async (op, body) => {
     window.__asked.push(op);
+    if (op === "flow/live/tables") {   // Rust marks the table the page names as final (`final` of the body = the plan's final_table), so the stub does the same
+      window.__tbody = body; const d = JSON.parse(JSON.stringify(doc));
+      for (const t of d.tables) if (t.instance && t.instance === body.final) { t.final = true; t.final_by = "user"; }
+      return JSON.stringify(d);
+    }
     if (op !== "flow/live/table_entry") return JSON.stringify(doc);
     window.__entry = body;   // the facts of a disk file come from the route (Rust `entry_head`); a file named bad.* is no table
     if (body.name.startsWith("bad")) throw new Error("error.badMzfeat");
@@ -70,6 +75,24 @@ try:
             pg.keyboard.press("Enter"); wait_for_js(pg, "window.__opened.length === 1")
             got = pg.evaluate("window.__opened[0]"); assert got == {"label": "series.mzfeat", "size": 8, "type": "table"}, got
         step("Enter on a table opens it in the Feature table view (the file is read first)", keyboard)
+        def final():
+            S = "document.querySelector('.flx-list').__flow"
+            first = pg.locator(".flx-tabs li").nth(0).get_by_role("button", name="Mark as the final table: series.mzfeat")
+            assert first.get_attribute("aria-pressed") == "false" and pg.evaluate(f"{S}.plan.final_table") is None
+            pg.locator(".flx-tab").nth(0).focus(); pg.keyboard.press("Tab")
+            assert pg.evaluate("document.activeElement.classList.contains('flx-tab-final')"), "the mark button follows its table in the tab order"
+            pg.keyboard.press("Enter")
+            wait_for_js(pg, "document.querySelector('.flx-tab-final[aria-pressed=true]')")
+            assert pg.evaluate(f"{S}.plan.final_table") == "series", "the mark is kept in the plan"
+            assert pg.evaluate("window.__tbody") == {"final": "series"}, "the page tells the route which table the plan marks"
+            t = pg.locator(".flx-tab").nth(0)
+            assert t.inner_text().startswith("* series") and "Final table" in t.get_attribute("aria-label"), t.inner_text()
+            assert "Final table set by you: series.mzfeat" in pg.inner_text(".flx-tabs")
+            assert pg.locator(".flx-tab-final[aria-pressed=true]").count() == 1, "one final table"
+            pg.locator(".flx-tab-final[aria-pressed=true]").focus(); pg.keyboard.press("Space")   # a second press clears the mark
+            wait_for_js(pg, "!document.querySelector('.flx-tab-final[aria-pressed=true]')")
+            assert pg.evaluate(f"{S}.plan.final_table") is None and "mark cleared" in pg.inner_text(".flx-tabs")
+        step("a table is marked as the final one with the keyboard: the mark is in the plan, the entry from Rust shows it, a second press clears it", final)
         def disk():
             pg.set_input_files(".flx-tabs input[type=file]", {"name": "mine.mzfeat", "mimeType": "application/octet-stream", "buffer": b"MZFEAT01" + bytes(24)})
             wait_for_js(pg, "window.__opened.length === 2")

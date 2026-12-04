@@ -9,22 +9,22 @@
   // the texts are plain English like those of every module of the Flow (`flow/` is outside the catalog `lang/`, as tools/controlla_i18n.py lists it)
   const T = {
     ...F.TABLES_TEXT, fail: "The tables could not be listed",   // title, empty, open: flow-shell.js keeps them, for the twin that holds the place of this column
-    pick: "Choose a .mzfeat file", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
+    pick: "Choose a .mzfeat file", mark: "Mark as final", marked: "Final table", markLabel: "Mark as the final table:", unmarkLabel: "Final table, press to clear the mark:", marksay: "Final table set by you:", clearsay: "Final table mark cleared.", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
     n: (/** @type {number} */ k, /** @type {string} */ w) => `${k} ${w}${k === 1 ? "" : "s"}`,
   };
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
 
-  /** @typedef {{name: string, title: string, rows: number, files: number, polarity: number, status: string, ms: number, load: () => Promise<File>}} Row */
+  /** @typedef {{name: string, title: string, rows: number, files: number, polarity: number, status: string, ms: number, instance: string, final: boolean, load: () => Promise<File>}} Row */
 
   /** a row from a `tables/1` entry; the title is the step's name when the entry knows its step @param {any} e @param {any} S @param {() => Promise<File>} load @returns {Row} */
   const rowOf = (e, S, load) => {
     const inst = e.instance && S.plan.steps.find((/** @type {any} */ i) => i.id === e.instance);
-    return { name: e.name, title: inst ? F.nameOf(base(inst))[0] : String(e.name).replace(/\.mzfeat$/i, ""), rows: e.rows, files: e.files, polarity: e.polarity || 0, status: e.status || "", ms: e.ms || 0, load };
+    return { name: e.name, title: inst ? F.nameOf(base(inst))[0] : String(e.name).replace(/\.mzfeat$/i, ""), rows: e.rows, files: e.files, polarity: e.polarity || 0, status: e.status || "", ms: e.ms || 0, instance: e.instance || "", final: e.final === true, load };
   };
 
   /** the tables of the last run of the app: the native route lists the run folder @param {any} S @returns {Promise<{rows: Row[], skipped: string[]}>} */
   const fromApp = async S => {
-    const doc = JSON.parse(await F.desktopPost("flow/live/tables", {}));
+    const doc = JSON.parse(await F.desktopPost("flow/live/tables", { final: S.plan.final_table || "" }));
     return { rows: doc.tables.map((/** @type {any} */ e) => rowOf(e, S, () => F.desktopFile(e.name))), skipped: doc.skipped.map((/** @type {any} */ s) => s.name) };
   };
 
@@ -38,7 +38,7 @@
     for (const inst of S.plan.steps) {
       const key = x.tableKey(inst), node = F.liveView.node(inst.id), path = OPFS + key + ".mzfeat", name = inst.id + ".mzfeat";
       if (!key || !node || (node.state !== "done" && node.state !== "reused") || !(await pool.fs.exists(path))) continue;
-      const made = JSON.stringify({ instance: inst.id, step: inst.step, status: node.state === "reused" ? "cached" : "ok", ms: node.ms || 0, warnings: 0 });
+      const made = JSON.stringify({ instance: inst.id, step: inst.step, status: node.state === "reused" ? "cached" : "ok", ms: node.ms || 0, warnings: 0, final: S.plan.final_table === inst.id });
       try { rows.push(rowOf(JSON.parse(await pool.tableEntry({ path, name, made })), S, async () => new File([await pool.fs.read(path)], name))); } catch (_) { skipped.push(name); }
     }
     return { rows, skipped };
@@ -74,18 +74,26 @@
     const open = async (name, load) => {
       try { F.openResult({ type: "table", label: name, file: await load() }); } catch (e) { note.textContent = F.message ? F.message(/** @type {any} */ (e)) : String(e); }
     };
+    /** sets or clears the final table of the plan; the plan change goes through the shared refresh, so it can be undone and the list is made again @param {Row} r */
+    const mark = r => {
+      if (r.final) delete S.plan.final_table; else S.plan.final_table = r.instance;
+      S.refresh(null);
+      note.textContent = r.final ? T.clearsay : `${T.marksay} ${r.name}`;
+    };
     const fact = (/** @type {Row} */ r) => `${T.n(r.rows, "row")} · ${T.n(r.files, "file")}`;
     let sig = "";
     const draw = (/** @type {Row[]} */ rows, /** @type {string[]} */ skipped) => {
       // the same list again is not drawn again: a button that has the focus keeps it
-      const now = JSON.stringify([rows.map(r => [r.name, r.title, r.rows, r.files, r.polarity, r.status, r.ms]), skipped, disk.map(d => [d.file.name, d.row && [d.row.rows, d.row.files, d.row.polarity], d.bad])]);
+      const now = JSON.stringify([rows.map(r => [r.name, r.title, r.rows, r.files, r.polarity, r.status, r.ms, r.final]), skipped, disk.map(d => [d.file.name, d.row && [d.row.rows, d.row.files, d.row.polarity], d.bad])]);
       if (now === sig) return;
       sig = now; list.replaceChildren();
       for (const r of rows) {
         const state = [r.status ? (r.status === "cached" ? T.cached : T.ok) : "", r.ms ? `${(r.ms / 1000).toFixed(1)} s` : ""].filter(Boolean).join(" · ");
         const pol = r.polarity ? " " + (r.polarity > 0 ? T.pos : T.neg) : "";
-        list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${r.name}: ${fact(r)}`, onclick: () => open(r.name, r.load) },
-          el("strong", { text: r.title + pol }), el("small", { text: fact(r) }), state ? el("small", { text: state }) : null)));
+        // the mark is the chemist's own decision, kept in the plan (`final_table`); Rust reads it back into the entry, this only toggles it
+        const toggle = r.instance ? el("button", { type: "button", class: "flx-tab-final", "aria-pressed": String(r.final), "aria-label": `${r.final ? T.unmarkLabel : T.markLabel} ${r.name}`, onclick: () => mark(r) }, el("span", { text: r.final ? "* " + T.marked : T.mark })) : null;
+        list.append(el("li", { class: r.final ? "is-final" : "" }, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${r.name}: ${fact(r)}${r.final ? " · " + T.marked : ""}`, onclick: () => open(r.name, r.load) },
+          el("strong", { text: (r.final ? "* " : "") + r.title + pol }), el("small", { text: fact(r) }), state ? el("small", { text: state }) : null), toggle));
       }
       for (const { file: f, row: r } of disk) {
         const pol = r && r.polarity ? " " + (r.polarity > 0 ? T.pos : T.neg) : "", size = `${T.fromDisk} · ${(f.size / 1048576).toFixed(1)} MB`;

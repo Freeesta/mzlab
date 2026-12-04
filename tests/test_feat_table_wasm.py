@@ -177,10 +177,12 @@ def test_the_wasm_the_native_example_and_the_cli_give_the_same_tables_entry(buil
     (folder / "series.mzfeat").write_bytes(table.read_bytes())
     prov = {"schema": "prov/1", "entity": {}, "activity": {"series": {"step": "features.gapfill@1", "ms": 12.34, "warnings": []}}}
     (folder / "prov.json").write_text(json.dumps(prov))
+    (folder / "plan.json").write_text(json.dumps({"format": "mzflow/2", "inputs": [], "steps": [], "final_table": "series"}))
     got = cli("flow", "tables", str(folder), "--json").stdout
     assert '"tables":[' + entries["nat"] + "]" in got
     entry = json.loads(entries["nat"])
     assert entry["name"] == "series.mzfeat" and entry["rows"] > 0 and entry["step"] == "features.gapfill@1" and entry["ms"] == 12.3
+    assert entry["final"] is True and entry["final_by"] == "user"
 
 
 def test_a_file_from_disk_has_the_same_entry_from_its_head_in_the_wasm_and_the_cli(built, tmp_path):
