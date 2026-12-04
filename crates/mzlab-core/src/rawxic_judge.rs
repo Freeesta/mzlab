@@ -163,13 +163,32 @@ fn pipeline(hit: Option<Hit>, flags: Vec<&'static str>, t: &Thresholds) -> Judge
             "no ion quantum and no peak in the window -> nothing".to_string(),
         ),
     };
-    Judged {
-        verdict,
-        rule,
-        hit,
-        counts: None,
-        flags,
+    gated(
+        Judged {
+            verdict,
+            rule,
+            hit,
+            counts: None,
+            flags,
+        },
+        t,
+    )
+}
+
+/// The shape gates (`shape_gates`, off by default): a `peak` that misses one stays in the row as a `trace` (forced), with its numbers, the flag
+/// `bad_shape` and the failed check named in the rule. Nothing changes while the gates are off.
+fn gated(mut j: Judged, t: &Thresholds) -> Judged {
+    let failed = match (&j.hit, j.verdict) {
+        (Some(h), "peak") => t.gates.failed(h),
+        _ => return j,
+    };
+    if !failed.is_empty() {
+        j.verdict = "trace";
+        j.flags.push("bad_shape");
+        let w: Vec<String> = failed.iter().map(|c| c.phrase()).collect();
+        j.rule += &format!("; shape gate {} -> trace", w.join(", "));
     }
+    j
 }
 
 /// The rule that decided, with every value next to its threshold; the tests of a `peak` are all met, those of the others are shown with the ones of `trace`.
@@ -258,13 +277,16 @@ pub fn judge(rt: &[f64], y: &[f64], win: (f64, f64), q: Option<f64>, t: &Thresho
         "nothing"
     };
     let rule = rule_of(&c, t, peak, verdict);
-    Judged {
-        verdict,
-        rule,
-        hit,
-        counts: Some(c),
-        flags,
-    }
+    gated(
+        Judged {
+            verdict,
+            rule,
+            hit,
+            counts: Some(c),
+            flags,
+        },
+        t,
+    )
 }
 
 /// The median step of the scan times, seconds (0 for fewer than two scans).

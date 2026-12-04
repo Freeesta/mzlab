@@ -19,6 +19,7 @@ pub(crate) fn row_json(
     dt_s: f64,
     q: Option<f64>,
     offset: bool,
+    gates: &crate::shape_gates::ShapeGates,
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"mz\":")
@@ -75,6 +76,10 @@ pub(crate) fn row_json(
     opt3(&mut o, ul);
     o.raw(",\"ul_area\":");
     opt3(&mut o, ul.zip(q).map(|(u, q)| u * q * dt_s));
+    if let Some(h) = h.filter(|_| gates.on()) {
+        o.raw(",\"shape_checks\":")
+            .raw(&crate::shape_gates::checks_json(&gates.checks(h)));
+    }
     o.raw(",\"flags\":[");
     let mut flags: Vec<&str> = j.flags.clone();
     if offset {
@@ -129,6 +134,14 @@ pub(crate) fn members_json(
         .num(t.side_min)
         .raw(",\"gap_min\":")
         .num(t.gap_min);
+    if t.gates.on() {
+        o.raw(",\"min_half\":")
+            .int(t.gates.min_half as i64)
+            .raw(",\"max_fwhm\":")
+            .num(t.gates.max_fwhm)
+            .raw(",\"max_asym\":")
+            .num(t.gates.max_asym);
+    }
     o.raw(",\"smooth_half\":")
         .int(SMOOTH_HALF as i64)
         .raw(",\"valley_pct\":")

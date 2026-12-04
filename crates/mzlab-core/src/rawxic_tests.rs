@@ -319,3 +319,31 @@ fn an_offset_moves_the_window_and_is_flagged() {
         Some(0.3)
     );
 }
+
+#[test]
+fn a_shape_gate_keeps_a_failing_peak_as_a_trace_with_the_failed_check_and_off_changes_nothing() {
+    let k = at(2.7);
+    let (rt, y) = trace(|i| if (k..k + 5).contains(&i) { 3.0 } else { 0.0 });
+    let off = judge(&rt, &y, WIN, Some(Q), &Thresholds::default());
+    assert_eq!(off.verdict, "peak", "{}", off.rule);
+    assert!(!off.rule.contains("shape gate"));
+    // a flat-topped block of five scans is 0.08 min wide at half height: a limit above it keeps the peak, one under it forces it
+    let gated = |g: &str, v: &str| {
+        let mut t = Thresholds::default();
+        assert_eq!(t.gates.set(g, v), Some(true));
+        judge(&rt, &y, WIN, Some(Q), &t)
+    };
+    assert_eq!(gated("min_half", "3").verdict, "peak");
+    let j = gated("min_half", "9");
+    assert_eq!(j.verdict, "trace", "{}", j.rule);
+    assert!(j.flags.contains(&"bad_shape"), "{:?}", j.flags);
+    assert!(j.rule.contains("half_pts 5 < 9"), "{}", j.rule);
+    assert!(j.hit.is_some(), "the numbers stay");
+    assert_eq!(gated("max_fwhm", "100").verdict, "peak");
+    assert_eq!(gated("max_fwhm", "0.5").verdict, "trace");
+    // an out-of-range value is refused, a name that is no gate is not one
+    let mut t = Thresholds::default();
+    assert_eq!(t.gates.set("max_asym", "0.5"), Some(false));
+    assert_eq!(t.gates.set("min_half", "1.5"), Some(false));
+    assert_eq!(t.gates.set("min_sn", "1"), None);
+}

@@ -113,6 +113,8 @@ pub struct Thresholds {
     pub alpha: f64,
     pub side_min: f64,
     pub gap_min: f64,
+    /// The optional shape gates (all off by default): a peak that misses one is a `trace`, flagged `bad_shape`.
+    pub gates: crate::shape_gates::ShapeGates,
 }
 
 impl Default for Thresholds {
@@ -123,6 +125,7 @@ impl Default for Thresholds {
             alpha: ALPHA,
             side_min: SIDE_MIN,
             gap_min: GAP_MIN,
+            gates: Default::default(),
         }
     }
 }
@@ -234,6 +237,14 @@ impl Ask {
             Some(x) => Err(bad(k, &x.to_string())),
         };
         let ions = ions_of(q, num)?;
+        let mut gates = crate::shape_gates::ShapeGates::default();
+        for k in ["min_half", "max_fwhm", "max_asym"] {
+            if let Some(v) = q.some(k) {
+                if gates.set(k, v) != Some(true) {
+                    return Err(bad(k, v));
+                }
+            }
+        }
         Ok(Ask {
             mz,
             da: range("da", num("da")?, 0.5, 0.001, 5.0)?,
@@ -246,6 +257,7 @@ impl Ask {
                 alpha: range("alpha", num("alpha")?, d.alpha, 1e-6, 0.5)?,
                 side_min: range("side_min", num("side_min")?, d.side_min, 0.0, 1e4)?,
                 gap_min: range("gap_min", num("gap_min")?, d.gap_min, 0.0, 1e4)?,
+                gates,
             },
             ions,
         })
@@ -389,7 +401,7 @@ impl<R: ReadAt> Routes<R> {
                 } else {
                     judge(&rt, &y, ask.rt, q, &ask.t)
                 };
-                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, dt_s, q, applied);
+                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, dt_s, q, applied, &ask.t.gates);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();

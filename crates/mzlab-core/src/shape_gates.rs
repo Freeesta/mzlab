@@ -100,3 +100,23 @@ impl Check {
         format!("{} {} {} {}", self.name, v, if self.min { "<" } else { ">" }, l)
     }
 }
+
+/// The checks as a JSON array in the shape of `quant-targets-log/1` `checks[]`: `name`, `value`, `limit` (null while off), `op`, `pass`.
+pub fn checks_json(cs: &[Check]) -> String {
+    let mut o = crate::json::Out::default();
+    o.raw("[");
+    for (i, c) in cs.iter().enumerate() {
+        o.raw(if i > 0 { ",{\"name\":" } else { "{\"name\":" })
+            .str(c.name)
+            .raw(",\"value\":")
+            .opt(c.value)
+            .raw(",\"limit\":")
+            .opt(c.limit)
+            .raw(",\"op\":")
+            .str(if c.min { ">=" } else { "<=" })
+            .raw(",\"pass\":")
+            .raw(if c.pass { "true}" } else { "false}" });
+    }
+    o.raw("]");
+    o.0
+}

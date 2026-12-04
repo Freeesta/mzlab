@@ -158,6 +158,7 @@ fn params_of(q: &Query) -> Result<Params> {
             min_points: count(q, "min_points", d.x.min_points)?,
             alpha: r("alpha", d.x.alpha, 1e-6, 0.5)?,
             side_min: r("side_min", d.x.side_min, 0.0, 1e4)?,
+            gates: d.x.gates,
             gap_min: r("gap_min", d.x.gap_min, 0.0, 1e4)?,
         },
     })
