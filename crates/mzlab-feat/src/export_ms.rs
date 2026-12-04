@@ -4,7 +4,6 @@
 
 use crate::export::{fix, Ctx};
 use crate::export_write::{collect, CHUNK};
-use mzlab_core::specwrite::{sirius_compound, Ms2Block, SiriusCompound, SIRIUS_HEADER};
 
 /// The MS2 spectrum chosen for a row.
 #[derive(Debug, Clone, PartialEq)]
@@ -130,20 +129,24 @@ pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
         buf: String::new(),
         emit,
     };
-    out.push(SIRIUS_HEADER);
+    out.push("# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.");
     out.many(c.header());
     for (&r, s) in c.rows().iter().zip(spectra) {
         let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else {
             continue;
         };
         let mass = if s.prec > 0.0 { s.prec } else { c.table.mz[r] };
-        // the compound block is the one the spectrum-panel export writes (`mzlab_core::specwrite`), so the two files cannot drift
-        let peaks: Vec<(f64, f64)> = s.mz.iter().copied().zip(s.it.iter().copied()).collect();
-        let name = format!("feature_{}", c.table.id(r));
-        let mut block = String::new();
-        let ms2 = [Ms2Block { collision: None, peaks: &peaks }];
-        sirius_compound(&mut block, &SiriusCompound { name: &name, mass, ion, formula: None, rt_min: Some(c.table.rt[r]), ms1: &[], ms2: &ms2 });
-        out.buf.push_str(&block);
+        out.many([
+            String::new(),
+            format!(">compound feature_{}", c.table.id(r)),
+            format!(">parentmass {}", fix(mass, 5)),
+            format!(">ionization {ion}"),
+        ]);
+        out.many([
+            format!(">rt {}s", fix(c.table.rt[r] * 60.0, 1)),
+            ">ms2".to_string(),
+        ]);
+        peaks(&mut out, s);
         out.flush();
     }
     out.end();
