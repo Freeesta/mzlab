@@ -16,5 +16,7 @@ I18N.add("en", {
   "flow.card.kc.origin.reference": "from the T0 columns",
   "flow.card.kc.origin.floor": "floor",
   "flow.card.kc.params": "parameters: {list}",
-  "flow.card.kc.unread": "The class counts could not be read."
+  "flow.card.kc.unread": "The class counts could not be read.",
+  "flow.union.split": "One list per polarity",
+  "flow.union.split.aria": "Add a node of {id} for the other polarity, reading the same tables"
 });

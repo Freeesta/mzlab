@@ -16,5 +16,7 @@
   "flow.card.kc.origin.reference": "Origin of the pseudocount: three times the median of the T0 values (no blank value).",
   "flow.card.kc.origin.floor": "Origin of the pseudocount: the smallest allowed value (no blank or T0 value).",
   "flow.card.kc.params": "Line listing the parameters the kinetic class step used; {list} = the parameters.",
-  "flow.card.kc.unread": "Shown on the card when the result of the kinetic class step cannot be read back."
+  "flow.card.kc.unread": "Shown on the card when the result of the kinetic class step cannot be read back.",
+  "flow.union.split": "Button text on a features.union card of Flow: adds a second node so one table list gives a union for positive and one for negative scans.",
+  "flow.union.split.aria": "Accessible name of the button on a features.union card; {id} = the node name."
 }

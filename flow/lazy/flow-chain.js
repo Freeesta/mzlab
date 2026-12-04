@@ -3,7 +3,7 @@
 // the form of the step, its outputs and its own problems. Reordering and removing are buttons, so everything works without dragging (WCAG 2.5.7).
 (() => {
   "use strict";
-  const F = /** @type {any} */ (globalThis).FLOW;
+  const F = /** @type {any} */ (globalThis).FLOW, I = /** @type {any} */ (globalThis).I18N;
 
   /** how a source is named in a list: the conversion it needs, when it needs one @param {any} reg @param {any} c candidate @param {FlowPort} port */
   const optionText = (reg, c, port) => {
@@ -53,6 +53,7 @@
       const ports = el("div", { class: "fl-ports" });
       for (const p of F.ports(step.in)) ports.append(...portRow(S, inst, p, done));
       if (ports.children.length) li.append(ports);
+      if (inst.step.startsWith("features.union@")) li.append(el("div", { class: "fl-meta" }, F.btn("ok", I.t("flow.union.split.aria", { id: inst.id }), () => { const id = F.splitPolarity(S.plan, inst); done(`fl-card-${id}`); }, I.t("flow.union.split"))));
       if (F.compareBody && inst.step.startsWith("meta.compare@")) li.append(F.compareBody(S, inst, done));
       else li.append(F.form(inst, step, done));
       li.append(el("div", { class: "fl-out" }, el("span", { text: "Gives:" }), ...F.ports(step.out).map((/** @type {FlowPort} */ p) => el("span", { class: "fl-meta" }, F.mark(p.type), p.title))));
