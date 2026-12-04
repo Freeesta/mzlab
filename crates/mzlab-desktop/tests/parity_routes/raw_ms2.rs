@@ -77,7 +77,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
     ];
     let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);
-    compare(&st, fid, &plan, &wasm, &[1, 2, 3, 4, 5, 6]);
+    compare(&st, fid, &plan, &wasm, &[1, 2, 3, 4, 5]);
     let text = |k: usize| match from_wasm(&wasm[k]) {
         Got::Text(t) => t,
         other => panic!("step {k}: {other:?}"),

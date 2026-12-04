@@ -115,3 +115,14 @@ def test_the_two_precursors_are_listed_and_the_spectrum_has_rows(work):
     assert [r["precursor_mz"] for r in rows] == [229.1, 305]
     spec = json.loads(got[1]["s"])
     assert spec["rows"][0]["share"] == 100 and spec["summary"]["n_scans"] > 0
+
+
+def test_the_cli_documents_respect_the_schema(work):
+    """Each answer of the CLI (list, spectrum, xic, a file without MS2) validates against `raw-ms2/1`, which `mzlab-cli schema raw-ms2/1` serves."""
+    from jsonschema import Draft202012Validator
+    s = json.loads(cli("schema", "raw-ms2/1").stdout)
+    assert s == json.loads((ROOT / "docs/schemi/raw-ms2-1.json").read_text(encoding="utf-8"))
+    for name, flags in [("IDA.mzML", f) for f, _ in ASKS] + [("FS.mzML", ["list"])]:
+        doc = json.loads(ms2(work, name, flags).stdout)
+        errors = [f"{list(e.path)}: {e.message}" for e in Draft202012Validator(s).iter_errors(doc)]
+        assert not errors, (name, flags, errors[:3])
