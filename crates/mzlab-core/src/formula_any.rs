@@ -56,8 +56,9 @@ mod tests {
         assert_eq!(f[0], ("Zn".to_string(), 1));
         assert!(parse_formula_any("Zn(HCOO").is_err() && parse_formula_any("Xx2").is_err());
         assert!((mass(&f) - 190.9799).abs() < 1e-3);
-        // the strict reading (the Python one) is unchanged
-        assert!(parse_formula("Zn").is_err());
+        // the strict reading (the Python one) is unchanged for the elements outside its table; Zn and Mn joined it (metal complexes of the catalogue)
+        assert!(parse_formula("Fe").is_err());
+        assert_eq!(parse_formula("Zn").unwrap()[0], ("Zn".to_string(), 1));
         assert_eq!(parse_formula("Co").unwrap(), parse_formula("CO").unwrap());
     }
 

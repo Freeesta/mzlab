@@ -4,7 +4,7 @@ Run by hand, with network:  python3 tools/download_env_compounds.py
 Only descriptors PubChem computes itself are taken (formula, SMILES, InChIKey, charge): NCBI places no restriction on their use. Rows that already have
 a `pubchem_cid` are kept as they are. A single-component ion (diquat, chlormequat) is taken as the ion itself: `formula` is the Hill formula without the
 charge sign and `charge` the whole number PubChem gives (empty = neutral). `query` is a name, or `cid:NNN` when a name gives the salt or the wrong ion.
-A name that PubChem does not resolve, resolves to more than one compound or to a multi-component one (a salt, a metal complex) is listed on stderr
+A name that PubChem does not resolve, resolves to more than one compound or to a multi-component one (a salt, a metal complex; a net-neutral complex is taken when `query` names it) is listed on stderr
 (exit 1) and keeps empty PubChem columns: name it exactly in `query` or remove the row.
 """
 import csv
@@ -24,7 +24,7 @@ COLUMNS = ["name", "group", "use", "synonyms", "query", "pubchem_cid", "formula"
 URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/{}/{}/property/MolecularFormula,SMILES,InChIKey,Charge/JSON"
 
 
-def fetch(q):
+def fetch(q, complex_ok=False):
     kind, key = ("cid", q[4:]) if q.startswith("cid:") else ("name", q)
     for attempt in range(4):
         try:
@@ -40,7 +40,7 @@ def fetch(q):
     if len(props) != 1:
         return None, f"{len(props)} compounds"
     p = props[0]
-    if "." in p["SMILES"]:
+    if "." in p["SMILES"] and not (complex_ok and not p.get("Charge")):
         return None, "multi-component (a salt or a complex)"
     p["MolecularFormula"] = re.sub(r"[+-]\d*$", "", p["MolecularFormula"])        # C12H12N2+2 -> C12H12N2: the charge has its own column
     return p, ""
@@ -60,7 +60,7 @@ if __name__ == "__main__":
     for r in rows:
         if r["pubchem_cid"]:
             continue
-        p, why = fetch(r["query"] or r["name"])
+        p, why = fetch(r["query"] or r["name"], complex_ok=bool(r["query"]))
         if p is None:
             bad.append(f"{r['name']}: {why}")
         else:
