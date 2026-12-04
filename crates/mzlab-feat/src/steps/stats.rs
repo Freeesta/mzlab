@@ -98,6 +98,9 @@ pub(super) fn pca() -> Step {
             .max(20.0)
             .default_num(5.0)
             .doc("Components kept in scores and loadings"),
+        Param::text("states", "Accepted states")
+            .advanced()
+            .doc("Comma list of the cell states whose area counts, the others being missing; below_loq is refused"),
     ];
     Step {
         ins: vec![
@@ -107,7 +110,7 @@ pub(super) fn pca() -> Step {
         outs: vec![Port::new("report", DataType::Report, "Scores, loadings, explained variance, stability and ellipses")],
         params,
         runs_in: flowstat(),
-        errors: vec!["error.badStatInput", "err.stat.pca.few", "err.stat.pca.nofeatures", "err.stat.pca.param", "err.stat.blank.param"],
+        errors: vec!["error.badStatInput", "error.stats.param", "err.stat.pca.few", "err.stat.pca.nofeatures", "err.stat.pca.param", "err.stat.blank.param"],
         ..Step::core(
             "table.pca",
             "Explore with PCA",
@@ -163,6 +166,9 @@ pub(super) fn compare() -> Step {
             .doc("Added to both sides of every ratio; default 3 x the median of the positive blank values"),
         Param::number("floor", "Pseudocount floor").min(0.0).advanced().doc("Smallest estimated pseudocount (default 1000)"),
         Param::number("rho_min", "Smallest rho").min(0.0).max(1.0).advanced().doc("Spearman rho over time that makes a rise or a fall (default 0.5)"),
+        Param::text("states", "Accepted states")
+            .advanced()
+            .doc("Comma list of the cell states whose area counts, the others being missing; below_loq is refused"),
     ];
     Step {
         ins: vec![

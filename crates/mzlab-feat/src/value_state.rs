@@ -25,6 +25,30 @@ pub fn under_loq(state: &'static str, below: bool) -> &'static str {
     }
 }
 
+/// The `states` parameter of a step that reads the areas of a table (`table.pca`, `table.compare`): `Ok(None)` when it is not given or names every state a
+/// cell can have (the areas of all cells, the behaviour before the parameter), else the mask. `Err(word)` for a word that is not a state, for `below_loq`
+/// (no cell of a table has it: the lowest calibrator belongs to a plan, a table carries none) and `Err("")` for an empty list.
+pub fn area_states(params: &[(String, mzlab_core::json::Value)]) -> Result<Option<u8>, String> {
+    use mzlab_core::flow::states::{accepted, has, parse};
+    let Some(list) = params
+        .iter()
+        .find(|(k, _)| k == "states")
+        .and_then(|(_, v)| v.str())
+    else {
+        return Ok(None);
+    };
+    let mask = parse(list).map_err(String::from)?;
+    if has(mask, VALUE_STATES[3]) {
+        return Err(VALUE_STATES[3].to_string());
+    }
+    Ok(Some(mask).filter(|m| *m != accepted("table.stats", &[])))
+}
+
+/// Whether the cell in `state` counts under `mask` (`area_states`); every cell does when no mask was given.
+pub fn counts(mask: Option<u8>, state: u8) -> bool {
+    mask.is_none_or(|m| mzlab_core::flow::states::has(m, cell_state(state, false)))
+}
+
 /// The state of a `chrom.transitions` cell from its `peak` flag: `ok`/`edge` are a peak found and checked (`detected`), `no_peak` is a covered window
 /// without one (`absent`), `no_trace` (no channel) and `no_rt` (a row without a window) measured nothing (`na`). An unknown flag is `na`, never a number's word.
 pub fn flag_state(flag: &str) -> &'static str {

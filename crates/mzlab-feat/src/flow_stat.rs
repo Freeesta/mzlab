@@ -8,7 +8,7 @@ use crate::stat::{
     StatsOpts,
 };
 use crate::store::{origin_from_meta, read_table};
-use crate::value_state::cell_state;
+use crate::value_state::{area_states, cell_state, counts};
 use mzlab_core::design;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::states;
@@ -136,6 +136,11 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
     }
     let cols = columns(&inputs, &samples_of(samples)?);
     let roles: Vec<&str> = cols.iter().map(|s| page_role(&s.kind)).collect();
+    let mask = area_states(params).map_err(|w| {
+        Error::new("error.stats.param")
+            .with("name", "states")
+            .with("value", w)
+    })?;
     let mut o = Out::default();
     o.raw("{\"matrix\":[");
     for r in 0..t.len() {
@@ -145,7 +150,12 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
             .enumerate()
         {
             o.raw(if f > 0 { "," } else { "" });
-            o.num(if a.is_finite() && *a > 0.0 { *a } else { 0.0 });
+            let kept = counts(mask, t.state[r * t.n_files + f]);
+            o.num(if kept && a.is_finite() && *a > 0.0 {
+                *a
+            } else {
+                0.0
+            });
         }
         o.raw("]");
     }
