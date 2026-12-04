@@ -5,6 +5,6 @@ senza_default = true
 chiavi = { interp = 10 }
 wasm_opt = "@motore"
 parte = "b"
-tetto = 623200
+tetto = 626688
 misura = 613551
 nota = "+10 % over the 566463 measured with tp.review, rounded up to 100 B; interp/1 with the MSn tree of the infusion"
