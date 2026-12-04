@@ -20,9 +20,9 @@ pub const MASS: [(&str, f64); 17] = [
     ("K", 38.9637064),
     ("Si", 27.9769265350),
     ("Se", 79.9165218),
-    // 64Zn and 55Mn (the most abundant isotopes, as the nuclide table and the Python reference give them).
-    ("Zn", 63.929146578),
-    ("Mn", 54.938049636),
+    // 64Zn and 55Mn (the most abundant isotopes; NIST values, within 50 ppb of the Attributio table).
+    ("Zn", 63.9291422),
+    ("Mn", 54.9380451),
     // Deuterium (2H), so that «+D» / «+2D» read as a delta.
     ("D", 2.01410177812),
 ];
