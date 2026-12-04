@@ -77,7 +77,7 @@
     const { el } = F;
     let j = null;
     try { j = JSON.parse(await item.text()); } catch (_) { /* said below */ }
-    if (!j || j.schema !== "review/2") { host.append(el("p", { class: "fl-note", role: "status", text: `${item.label} is not a list of decisions (review/2).` })); return; }
+    if (!j || !["review/2", "review/1"].includes(j.schema)) { host.append(el("p", { class: "fl-note", role: "status", text: `${item.label} is not a list of decisions (review/2).` })); return; }
     const s = j.summary || {};
     host.append(el("p", { class: "fl-note", role: "status", text: `${s.decided || 0} decided, ${s.not_tp || 0} not a TP, ${s.refused || 0} refused, ${s.user_kept || 0} of them because only you change your decision, ${s.unmatched || 0} with no row in the table.` }));
     if (j.rows && j.rows.length) F.drawTable(host, { caption: item.label, ...F.readReview(j), label: `Decisions of ${item.label}` });
