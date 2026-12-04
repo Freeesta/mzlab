@@ -107,7 +107,7 @@ pub fn rel_text(v: &[Rel]) -> String {
         .join(",")
 }
 
-/// A `liste/1` document of kind `transformations` (`nome`, `delta` = element -> signed count) as shifts: the nominal mass of each change of formula, in Da
+/// A `liste/1` document of kind `transformations` (each item: its name and `delta`, element -> signed count) as shifts: the nominal mass of each change of formula, in Da
 /// (a negative change is a loss). Another kind, a change of 0 Da or a bad document is `err.raw.companions.list`.
 pub fn from_liste(text: &str) -> Result<Vec<Rel>> {
     let v = parse(text.as_bytes()).map_err(|_| bad_list("liste/1"))?;
