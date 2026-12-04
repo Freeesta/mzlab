@@ -6,7 +6,11 @@ const root = process.argv[2], answer = JSON.parse(process.argv[3]);
 const realPool = require("./real_pool.js");
 const log = { ident: [], rpc: [], files: {}, calls: [], remembered: [] };
 const tabs = [{ name: "a.mzfeat", key: "ka", read: async () => new Uint8Array([1, 2]) }, { name: "view-0123456789abcdef.mzfeat", key: "kb", read: async () => new Uint8Array([3]) }];
-const flowtab = { flow_series_csv: bytes => { log.ident.push({ mod: "flowtab", op: "flow_series_csv", table: Array.from(bytes) }); return "id,mz,rt\ncsv-of-" + bytes.length + "\n"; } };
+const flowtab = {
+  flow_table_polarity: bytes => { log.ident.push({ mod: "flowtab", op: "flow_table_polarity", table: Array.from(bytes) }); return bytes.length === 2 ? -1 : 1; },
+  flow_series_csv: (bytes, aligned, pols, k) => { log.ident.push({ mod: "flowtab", op: "flow_series_csv", table: Array.from(bytes), aligned, pols, k }); return "id,mz,rt\ncsv-of-" + bytes.length + "\n"; },
+  flow_union_log: (doc, names, pols) => { log.ident.push({ mod: "flowtab", op: "flow_union_log", doc, names: JSON.parse(names), pols }); return doc; },
+};
 const pool = realPool(root, flowtab);   // the real `ident` and the real op of feat-worker.js over a mock of the .wasm
 globalThis.FLOW = {
   refs: () => ["file:a", "file:b"], defaults: () => ({ da: 0.5, polarity: "any" }), stepOf: () => ({}),
