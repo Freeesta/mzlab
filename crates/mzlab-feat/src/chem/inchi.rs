@@ -6,6 +6,7 @@ use mzlab_core::error::Result;
 
 use super::draw::{from_smiles, note, Drawn};
 use super::inchi_layers::{fail, read_layers, Edge, Layers};
+use crate::sortc::SortC;
 
 /// The valences an element can show with a charge (lowest first).
 fn valences(el: &str, charge: i32) -> &'static [i32] {
@@ -160,7 +161,7 @@ fn charge_pool(l: &Layers) -> Vec<usize> {
     let mut v: Vec<usize> = (0..l.el.len())
         .filter(|a| !valences(&l.el[*a], l.charge.signum()).is_empty())
         .collect();
-    v.sort_by_key(|a| (rank(a), *a));
+    v.sortc_by_key(|a| (rank(a), *a));
     v
 }
 

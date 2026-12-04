@@ -1,5 +1,6 @@
 //! The main layer of an `InChI=1S/...` text read into atoms, bonds, hydrogens and charge (`read_layers`); used by `inchi`.
 
+use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
 
 pub(super) type Edge = (usize, usize);
@@ -146,7 +147,7 @@ fn connectivity(t: &str, l: &mut Layers) -> Result<()> {
     l.bonds
         .iter_mut()
         .for_each(|e| *e = (e.0.min(e.1), e.0.max(e.1)));
-    l.bonds.sort_unstable();
+    l.bonds.sortc_by_key(|e| *e);
     l.bonds.dedup();
     Ok(())
 }
