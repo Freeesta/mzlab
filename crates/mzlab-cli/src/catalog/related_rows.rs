@@ -38,6 +38,9 @@ pub(crate) static RELATED: &[Rel] = &[
     r("table pfas", "pfas perfluoroalkyl polyfluoroalkyl fluorinated mass defect per carbon md/c kendrick diagnostic fragments cf3 c2f5 neutral losses cf2 ladder ms2 evidence candidate formula fluorine", &["table compare", "spectrum get"]),
     r("table row", "one feature row of the table detail page xic of every file ms1 ms2 identity cells quality row/2 id charts of rows in one file for a phone traces file beside the table phone viewer mztraces row_traces_set/1 all", &["table compare", "spectrum get", "file index"])
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
+    r("features.ms2_link", "attach ms2 to rows dda dedicated ms2 files separate injection precursor rt window provenance sha-256 scans collision energy apex nitrogen rule parity manual link unlink decisions ms2links/1", &["spectrum link", "table slots"]),
+    r("spectrum link", "link unlink ms2 by hand manual decision wrong row move ms2 to another row decisions file ms2links/1 actor user", &["features.ms2_link"])
+        .ex("mzlab-cli spectrum link dec.json --unlink --row 12 --file a.mzML --precursor 268.1 --out dec2.json"),
     r("table slots", "feature view slots one row what is missing structure xic kinetics ms2 isotopes uv sim filled empty fill step source feature-slots/1 id", &["table row", "dad spectrum", "features.ms2_link"])
         .ex("mzlab-cli table slots t.mzfeat --id 3"),
     r("trace xic", "extracted ion chromatogram eic xic many ions many masses list of ions every mass every m/z sweep range grid step from to scan masses loop tens of thousands of calls mz mass offset shift calibrate calibration wrong error mz-offset auto polarity ion counts per point ions column cps to ions fill time dwell time", &["peak table", "trace chrom", "chrom.transitions", "raw xic", "quant targets", "peak noise"])

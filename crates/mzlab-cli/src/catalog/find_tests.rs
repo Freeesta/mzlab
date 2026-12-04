@@ -166,6 +166,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("a click on a trace, the junk window is refused", "peak edges"),
     ("cosine of two ms2 spectra", "spectrum compare"),
     ("compare ms2 spectra from different calibrations", "spectrum compare"),
+    ("link the ms2 of a separate injection file to the feature rows", "features.ms2_link"),
+    ("this ms2 belongs to another row: unlink it by hand", "spectrum link"),
 ];
 
 /// Short queries where a one-at-a-time command scores the same as the one call for many: the one call comes first.

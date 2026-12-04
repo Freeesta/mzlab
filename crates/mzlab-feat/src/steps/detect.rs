@@ -409,7 +409,7 @@ pub(super) fn ms2_link() -> Step {
         ms_levels: vec![2],
         ..Facets::default()
     };
-    let mut decisions = Port::new("decisions", DataType::Report, "Manual links and unlinks (ms2links/1)");
+    let mut decisions = Port::new("decisions", DataType::Report, "Manual links and unlinks (ms2links/1)").formats(&["ms2links/1"]);
     decisions.optional = true;
     Step {
         ins: vec![
@@ -417,7 +417,7 @@ pub(super) fn ms2_link() -> Step {
             Port::new("table", DataType::Table, "Feature table"),
             decisions,
         ],
-        outs: vec![Port::new("links", DataType::Report, "MS2 links of the rows (ms2links/1)")],
+        outs: vec![Port::new("links", DataType::Report, "MS2 links of the rows").format("ms2links/1")],
         params: vec![
             Param::number("default_half_window", "Default isolation half window")
                 .min(0.0)

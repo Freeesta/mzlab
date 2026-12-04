@@ -263,6 +263,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 
 /// The commands that read no input file: a formula, a number, a query, or nothing.
 const NO_FILE: &[&str] = &[
+    "spectrum link", // a missing decisions file starts an empty list
     "ion elements",
     "sample vars",
     "sample group",

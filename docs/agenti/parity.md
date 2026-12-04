@@ -44,7 +44,8 @@ Rule (`CLAUDE.md`): every function exists in the site (`.wasm` + OPFS) and in th
 | `structure.render`, `structure.reactivity`, `structure.moiety`, `msn.figure` (svg, html) | yes | yes | `e2e_flow_web_struct.py` (`.wasm` `interp`, `chem`, `msnfigura`), `e2e_flow_web_moiety.py` (`molkit`, `flow_moiety`); the PNG stays on the computer (resvg native only) |
 | `features.estimate` (one `estimates/1` per file, `<instance>-<root>.json`) | yes | yes | `e2e_flow_web_estimate.py` (`.wasm` `hr`, `flow_estimate` = `run_estimate::estimate_of`); the root of the name is given by the scheduler (`root` of `next`) |
 | `import.raw`, `convert.mzml`, `features.table`, `spectra.chimeric`, `meta.compare` | no as a step (many in the `.wasm` of a panel) | yes | to do (Flow area: executors in `F.liveJobs` with a test equal to `flow run`); list in `SOLO_APP` of `tests/test_parita_passi.py` |
-| `features.ms2_link`, `annot.hazard` | no | no (descriptor only) | - |
+| `features.ms2_link` (`ms2links/1`; `spectrum link` = `ms2_decide`) | yes | yes | `test_ms2links_wasm.py` (`.wasm` `hr`), `flow_ms2links_tests.rs` |
+| `annot.hazard` | no | no (descriptor only) | - |
 | `structure.draw` | yes (editor) | no | limit: a drawing is not a computation |
 
 ## Reading, conversion, export
