@@ -98,11 +98,10 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass", crate::spectrum_cmd::compare)
         .schema("spectrum-compare/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum export", "mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius   export", crate::spectrum_cmd::export),
     Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file", crate::spectrum_cmd::list)
         .schema("scanlist/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor", crate::plain::dda_window_cmd::run),
-    Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run)
-        .schema("ms2links/1")
-        .exits(&[0, 2, 4, 6]),
+    Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run).schema("ms2links/1").exits(&[0, 2, 4, 6]),
 ];

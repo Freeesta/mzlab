@@ -1,11 +1,11 @@
 // @ts-check
 // Flow (profile «research»): the facts of the open files that need no model. It collects from the engine routes (the same in the site and in the app: `api/session`, `api/scan_stats`,
-// `api/mrm`, `api/metodo`, `api/samples/propose`) the sources of `inspection/1`, asks Rust (llm/ worker, no conversation, nothing leaves the site) for the inspection and the proposals
+// `api/mrm`, `api/metodo`, `api/samples/propose`) the sources of `inspection/1`, measures their `estimate/1` (`measure`), asks Rust (llm/ worker, no conversation, nothing leaves the site) for the inspection and the proposals
 // of the parameters, and shows them as the «Files» card with «Apply»/«Discard» (one entry of S.undo each). It also gives the readers of the assistant their inputs (`readerInput`) and the
 // charts their sources (`F.chartSources`). Loaded by flow-shell.js in the profile «research», with or without the assistant. English only.
 (() => {
   "use strict";
-  const F = /** @type {any} */ (globalThis).FLOW;
+  const F = /** @type {any} */ (globalThis).FLOW, I = /** @type {any} */ (globalThis).I18N;
   // a settled proposal greys its border, not its text: an opacity would drop the muted notes below 4.5:1
   const CSS = `
 .flx .flx-facts{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:6px 8px;margin-top:6px}
@@ -74,6 +74,36 @@
     return run;
   };
 
+  /** the `estimate/1` of the open files, as `mzlab-cli llm params --estimate` measures them: the per-file `estimates/1` of `features.estimate` with no parameter (the site: `flow_estimate`
+   * of the `hr` .wasm on the file's .mzidx in OPFS; the app: `feat/estimate`), put together by `estimate_set` (`lr_estimate`, the same Rust as the CLI). A file that gives none is an
+   * error entry, as in the CLI; "" when this page cannot measure (no runner of the Flow) or the aggregate fails: the proposals then quote nothing @param {string[]} names */
+  const measure = async names => {
+    try { await Promise.race([F.whenLate, new Promise(r => setTimeout(r, 30000))]); } catch (_) { /* the runners did not load: nothing to measure with */ }
+    const G = /** @type {any} */ (globalThis), app = !!G.MZLAB_DESKTOP, web = F.runners && F.runners.web;
+    if (!(app ? F.desktopPost : web && web.available && web.available())) return "";
+    let idx = [], pool = null;
+    try { if (!app) { idx = await web.kit.listIdx(); pool = await web.kit.getPool(); } } catch (_) { return ""; }   // no `hr` .wasm in this site: nothing measured
+    const files = [];
+    for (const name of names) {
+      try {
+        let text;
+        if (app) text = await F.desktopPost("feat/estimate", { name, params: "{}" });
+        else {
+          const f = idx.find((/** @type {any} */ i) => i.name === name + ".mzidx" || i.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
+          if (!f) throw { key: "err.engine.index", params: { name } };
+          text = await pool.ident("feat", "flow_estimate", { path: f.path, name, params: "{}" });
+        }
+        files.push(JSON.parse(text));
+      } catch (e) { const x = /** @type {any} */ (e) || {}; files.push({ file: name, error: { error_key: x.key || x.error_key || "err.file.unreadable", params: x.params || {} } }); }
+    }
+    if (!files.length) return "";
+    const body = JSON.stringify({ files, plan: null });
+    try {
+      const out = app ? await F.desktopPost("lr_estimate", { body }) : (await (await G.MZLAB_RUST_READY).rpc({ op: "lr_estimate", body })).info;
+      return typeof out === "string" && out.startsWith("{") ? out : "";
+    } catch (_) { return ""; }
+  };
+
   /** @type {Map<string, Promise<{inspection: string, proposal: string}>>} the facts of a set of open files, by names and hide flag */
   const cache = new Map();
   /** the facts of the open files: the inspection and the proposals, as the text Rust wrote (the CLI writes the same bytes) @param {any} S @param {boolean} [hide] */
@@ -82,8 +112,8 @@
     if (!cache.has(key)) {
       const p = (async () => {
         const r = await worker(), sources = await collect(hide);
-        const inspection = await r.inspectText(JSON.stringify(sources), BUDGET);
-        const proposal = await r.paramsProposeText(inspection, "", JSON.stringify(S.reg.steps));
+        const inspection = await r.inspectText(JSON.stringify(sources), BUDGET), estimate = await measure(sources.files.map(f => f.name));
+        const proposal = await r.paramsProposeText(inspection, "", JSON.stringify(S.reg.steps), estimate);
         return { inspection, proposal };
       })();
       cache.clear(); cache.set(key, p);
@@ -157,6 +187,9 @@
     const title = `${p.step} · ${p.name} = ${fmt(p.value)}`;
     const c = el("div", { class: "flx-facts-prop", role: "group", "aria-label": "Proposal " + title }, el("h4", { text: title }),
       el("p", { class: "note", text: `Rule ${p.rule}, confidence ${p.confidence}${p.range_ok === false ? ", out of the step's range" : ""}. Signals: ${(p.signals || []).join(", ")}` }));
+    // the measure of the files quoted next to the rule's value: never applied, the user chooses between the two
+    const q = p.estimate, n4 = (/** @type {any} */ v) => (typeof v === "number" ? String(+v.toPrecision(4)) : fmt(v));
+    if (q) c.append(el("p", { class: "note flx-facts-est", text: I.t("flow.facts.estimate", { value: n4(q.value), unit: q.unit || "", files: q.files, min: n4(q.min), max: n4(q.max), from: q.from }) }));
     const row = el("div", { class: "row" }); c.append(row);
     const end = (/** @type {string} */ word) => { row.textContent = ""; c.classList.add("done"); row.append(el("em", { text: word })); };
     const on = targets(S, p);

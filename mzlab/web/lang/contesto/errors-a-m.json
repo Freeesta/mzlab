@@ -252,5 +252,8 @@
   "warn.mz.offset.notFound": "Warning on stderr of trace xic and features with --mz-offset auto: the known ion gave no peak 3 times above the median of its XIC, so the offset is 0.",
   "warn.mz.offset.wide": "Warning on stderr of trace xic and features with --mz-offset auto: the centroids of the known ion spread by more than 0.15 Da (their median absolute deviation); the offset is still applied.",
   "err.run.input": "{detail} = what failed while reading an input (file name and system message, or a failed read callback).",
-  "err.run.output": "{detail} = what failed while writing an output (file name and system message, or a failed write callback)."
+  "err.run.output": "{detail} = what failed while writing an output (file name and system message, or a failed write callback).",
+  "err.export.format": "Usage error of spectrum export: {format} = the format asked for, {formats} = the formats it takes, separated by commas.",
+  "err.export.input": "Error of spectrum export, from the shared function: {what} = the member of the spectrum document that is missing.",
+  "err.export.read": "Error of spectrum export --spectrum: {path} = the file and the reason it could not be read."
 }
