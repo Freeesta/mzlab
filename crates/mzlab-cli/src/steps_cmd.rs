@@ -18,7 +18,8 @@ usage: mzlab-cli flow steps [--json] [--compact] [--id ID[@VERSION] [--template]
   (no option)       one line per step: id@version, `native` when `flow run` executes it (else `page`: only the Flow page does), title
   --json            the step/1 descriptors as a JSON array, each with \"executable_native\" and \"citation\" at the end
   --compact         steps-compact/1: per step the id, version, title, ports with their types, parameter names and algorithm ids, no prose;
-                    \"algorithms\" is left out when empty and \"executable_native\" when true (a few KB; --json is the full descriptors)
+                    defaults left out: \"version\" 1, a port's \"type\" equal to its name, empty \"params\" and \"algorithms\",
+                    \"executable_native\" true (a few KB; --json is the full descriptors)
   --id ID[@V]       one step only (with --json one step/1 object); without @V the highest version
   --template        with --id: not the descriptor but a one-step mzflow/2 plan to edit (a file input per required port, every parameter at its default; `flow check` reads it)
   --help            this text
@@ -42,29 +43,40 @@ fn compact_json(list: &[&Step]) -> String {
         Value::Arr(
             ps.iter()
                 .map(|p| {
-                    let o = Obj::new()
-                        .put("name", text(p.name))
-                        .put("type", text(p.ty.name()));
+                    let o = Obj::new().put("name", text(p.name));
+                    let o = if p.name == p.ty.name() {
+                        o
+                    } else {
+                        o.put("type", text(p.ty.name()))
+                    };
                     let o = if p.many { o.b("many", true) } else { o };
                     (if p.optional { o.b("optional", true) } else { o }).done()
                 })
                 .collect(),
         )
     };
-    // what is the default is left out: `algorithms` when the step has none, `executable_native` when it is true (restore: `[]` and `true`)
+    // what is the default is left out: `version` 1, a port's `type` equal to its name, `params` and `algorithms` when empty, `executable_native` when true
     let steps = list
         .iter()
         .map(|s| {
-            let o = Obj::new()
-                .put("id", text(s.id))
-                .i("version", i64::from(s.version))
+            let o = Obj::new().put("id", text(s.id));
+            let o = if s.version == 1 {
+                o
+            } else {
+                o.i("version", i64::from(s.version))
+            };
+            let o = o
                 .put("title", text(s.title))
                 .put("in", ports(&s.ins))
-                .put("out", ports(&s.outs))
-                .put(
+                .put("out", ports(&s.outs));
+            let o = if s.params.is_empty() {
+                o
+            } else {
+                o.put(
                     "params",
                     Value::Arr(s.params.iter().map(|p| text(p.name)).collect()),
-                );
+                )
+            };
             let o = if s.algorithms.is_empty() {
                 o
             } else {
