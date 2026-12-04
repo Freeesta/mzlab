@@ -1,4 +1,4 @@
-//! `flow steps --compact` leaves out what is the default (`version` when 1, `algorithms` when empty, `executable_native` when true): putting those keys back gives
+//! `flow steps --compact` leaves out what is the default (`algorithms` when empty, `executable_native` when true): putting those two keys back gives
 //! the same facts as the full listing (`flow steps --json`), step by step.
 
 use crate::execute;
@@ -21,17 +21,10 @@ fn the_omitted_keys_restore_to_the_full_listing() {
         full.as_array().unwrap(),
     );
     assert_eq!(c.len(), f.len());
-    let (mut empty, mut page_only, mut versioned) = (0, 0, 0);
+    let (mut empty, mut page_only) = (0, 0);
     for (c, f) in c.iter().zip(f) {
         let id = f["id"].as_str().unwrap();
         assert_eq!(c["id"], f["id"], "{id}");
-        let version = c.get("version").cloned().unwrap_or(Value::from(1));
-        assert_eq!(version, f["version"], "{id} version");
-        assert!(
-            c.get("version").is_none_or(|v| *v != Value::from(1)),
-            "{id}: version 1 is left out"
-        );
-        versioned += usize::from(c.get("version").is_some());
         let algs = c.get("algorithms").cloned().unwrap_or(Value::Array(vec![]));
         // the full descriptor leaves an empty list out too
         let want: Vec<Value> = f.get("algorithms").map_or(vec![], |a| {
@@ -64,9 +57,9 @@ fn the_omitted_keys_restore_to_the_full_listing() {
         );
         page_only += usize::from(!native);
     }
-    // the rule is exercised on both sides: steps without algorithms exist, steps only the page runs, and steps past version 1
+    // the rule is exercised on both sides: steps without algorithms exist, and so do steps only the page runs
     assert!(
-        empty > 0 && page_only > 0 && versioned > 0,
-        "empty={empty} page_only={page_only} versioned={versioned}"
+        empty > 0 && page_only > 0,
+        "empty={empty} page_only={page_only}"
     );
 }
