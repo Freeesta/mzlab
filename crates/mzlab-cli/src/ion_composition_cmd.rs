@@ -1,4 +1,4 @@
-//! `mzlab-cli ion composition MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VALUE...] [--out PATH]`: the formulas that fit an exact m/z, with the spectrum
+//! `mzlab-cli ion formula MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VALUE...] [--out PATH]`: the formulas that fit an exact m/z, with the spectrum
 //! prepared by the engine (centroiding, S/N cut, observed M+1/M and M+2/M, minimum fit). The JSON of `api/composition` (`mzlab_core::comproute`), byte for
 //! byte what the page and the app show for the same raw spectrum and parameters.
 
@@ -15,9 +15,9 @@ const NAMES: &[&str] = &[
     "minfit", "otol", "isoc",
 ];
 
-pub const HELP: &str = "mzlab-cli ion composition: the elemental compositions that fit an exact m/z, as JSON (candidates, never an identification).
+pub const HELP: &str = "mzlab-cli ion formula: the elemental compositions that fit an exact m/z, as JSON (candidates, never an identification).
 
-usage: mzlab-cli ion composition MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VALUE...] [--json] [--out PATH]
+usage: mzlab-cli ion formula MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VALUE...] [--json] [--out PATH]
 
   MZ             the exact m/z of the ion
   --spectrum F   the RAW spectrum around the ion, one `mz intensity` pair per line (- = standard input); the engine centroids and cuts it, reads
@@ -83,7 +83,7 @@ fn parse(args: Vec<String>) -> Result<Parsed, Outcome> {
         }
     }
     let [mz] = pos.as_slice() else {
-        return Err(Outcome::fail("ion composition needs one m/z"));
+        return Err(Outcome::fail("ion formula needs one m/z"));
     };
     pairs.push(("mz".into(), mz.clone()));
     Ok((pairs, out))
@@ -112,7 +112,7 @@ mod tests {
     fn the_command_prints_the_route_json_and_exits_are_pinned() {
         let o = run(&[
             "ion",
-            "composition",
+            "formula",
             "180.0634",
             "--set",
             "elements=C:0-12,H:0-24,O:0-8",
@@ -123,25 +123,18 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
-        assert_eq!(run(&["ion", "composition", "--help"]).code, 0);
+        assert_eq!(run(&["ion", "formula", "--help"]).code, 0);
         for bad in [
-            vec!["ion", "composition"],
-            vec!["ion", "composition", "1", "--nope"],
-            vec!["ion", "composition", "1", "--set", "x=1"],
-            vec!["ion", "composition", "x"],
-            vec!["ion", "composition", "1", "--set", "cent=weird"],
+            vec!["ion", "formula"],
+            vec!["ion", "formula", "1", "--nope"],
+            vec!["ion", "formula", "1", "--set", "x=1"],
+            vec!["ion", "formula", "x"],
+            vec!["ion", "formula", "1", "--set", "cent=weird"],
         ] {
             assert_eq!(run(&bad).code, 2, "{bad:?}");
         }
         assert_eq!(
-            run(&[
-                "ion",
-                "composition",
-                "1",
-                "--spectrum",
-                "/nonexistent/s.txt"
-            ])
-            .code,
+            run(&["ion", "formula", "1", "--spectrum", "/nonexistent/s.txt"]).code,
             4
         );
     }

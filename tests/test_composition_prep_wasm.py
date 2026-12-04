@@ -1,5 +1,5 @@
 """The spectrum preparation of the elemental composition (centroiding, S/N cut, observed M+1/M and M+2/M, minimum fit) gives the same bytes in the browser engine (`composition` of the
-mzlab-wasm .wasm, through Node, the export of the page; the app calls the same `comproute::composition_route` through `lr_composition`) and in `mzlab-cli ion composition`, on the synthetic
+mzlab-wasm .wasm, through Node, the export of the page; the app calls the same `comproute::composition_route` through `lr_composition`) and in `mzlab-cli ion formula`, on the synthetic
 profile spectrum of tests/golden/ref/composition_prep.json (an isotope pattern and noise; cent=max, sn>0; one case with an MS2 and a minimum fit). Skipped without cargo, wasm-bindgen or node
 on a machine; in CI it fails."""
 import json
@@ -43,7 +43,7 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path):
     wasm = json.loads(run("node", str(ROOT / "tests" / "composition_prep_node.js"), str(pkg / "pkg"), str(tmp_path / "q.json")).stdout)
     (tmp_path / "spec.txt").write_text(GOLDEN["spec"], encoding="utf-8")
     for c, got in zip(cases, wasm):
-        args = ["ion", "composition", str(GOLDEN["mz"]), "--spectrum", str(tmp_path / "spec.txt")]
+        args = ["ion", "formula", str(GOLDEN["mz"]), "--spectrum", str(tmp_path / "spec.txt")]
         if c["ms2"]:
             (tmp_path / "ms2.txt").write_text(c["ms2"], encoding="utf-8")
             args += ["--ms2", str(tmp_path / "ms2.txt")]
