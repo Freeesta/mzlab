@@ -21,7 +21,7 @@ def pkg(tmp_path_factory):
 
 
 def test_the_monoisotopic_masses_are_the_two_isotopes():
-    assert abs(elements.MASS["Zn"] - 63.929147) < 1e-6 and abs(elements.MASS["Mn"] - 54.938050) < 1e-6
+    assert abs(elements.MASS["Zn"] - 63.929142) < 1e-6 and abs(elements.MASS["Mn"] - 54.938045) < 1e-6
 
 
 @pytest.mark.parametrize("formula", FORMULAS)
