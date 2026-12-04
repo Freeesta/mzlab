@@ -15,6 +15,6 @@ description: Review checklist for an mzLab PR from the CLAUDE.md rules, wrapping
    - **No skipped, disabled or quarantined test.**
    - **Comments** brief and on the why; no commented-out code; a 2-4 line module header.
    - **Generated files** (schemas, `mappa.md`, `tools-1.json`, ...) match their tool's output, not hand-edited.
-   - **Wasm caps** (`.claude/rules/rust.md`): at most +10 % per new function, before/after in the `misura` field of the `tools/moduli/*.toml`; no cap raised by editing a workflow or build script (`docs/agenti/wasm-caps.md`).
+   - **Wasm caps** (`docs/agenti/wasm-caps.md`): growth within its per-PR rule (`tools/moduli.py --verify --base origin/main`), before/after and % in the PR body; no cap raised in a workflow or script.
    - Risky paths listed in the PR body: `Cargo.toml`/`Cargo.lock`, `.github/workflows/`, `.wasm`, the CSP, `crates/mzlab-desktop/`.
-4. Report findings as file:line with the rule broken; do not push fixes to someone else's branch and never merge.
+4. Findings as file:line with the rule broken, then a verdict `MERGE-OK <full head sha>` or `BLOCKERS`. Read-only: no pushes, no merge.
