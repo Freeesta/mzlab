@@ -170,6 +170,7 @@ pub mod ionstat;
 pub mod ionstat_ions;
 pub mod rawinfo;
 pub mod rawxic;
+pub mod shape_gates;
 mod rawxic_judge;
 pub mod rawxic_trace;
 pub mod ionscale;
@@ -179,6 +180,8 @@ mod specsum;
 mod specpeak;
 #[cfg(test)]
 mod specpeak_hr_tests;
+#[cfg(test)]
+mod specpeak_noise_tests;
 #[cfg(test)]
 mod specpeak_tests;
 #[cfg(test)]

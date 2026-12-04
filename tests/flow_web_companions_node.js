@@ -1,17 +1,18 @@
 // Runs flow/lazy/flow-web-companions.js against a mock of the page and the real `ident` of feat-worker.js (tests/real_pool.js); prints what the step kept as JSON.
-// usage: node flow_web_companions_node.js <repo root>
+// usage: node flow_web_companions_node.js <repo root> [<cached entry json>]   (an entry makes `recall` hit: the cache-hit path)
 const fs = require("fs");
 const path = require("path");
 const root = process.argv[2];
 const realPool = require("./real_pool.js");
-const log = { files: {}, calls: [], remembered: [], notes: [] };
-const flowtab = { flow_companions: (params, bytes) => ({ take_text: () => "companions/1 of " + bytes.length + " bytes with " + params, warnings: () => JSON.stringify(["w.one"]), free: () => {} }) };
+const hit = process.argv[3] ? JSON.parse(process.argv[3]) : null;
+const log = { files: {}, calls: [], remembered: [], notes: [], wasmCalls: 0 };
+const flowtab = { flow_companions: (params, bytes) => (log.wasmCalls++, { take_text: () => "companions/1 of " + bytes.length + " bytes with " + params, warnings: () => JSON.stringify(["w.one"]), free: () => {} }) };
 const pool = realPool(root, flowtab);
 globalThis.FLOW = {
   message: m => m.key, defaults: () => ({ k: 1 }), stepOf: () => ({}),
   runners: { web: { kit: { getPool: async () => pool } } },
   liveJobs: {
-    job: () => "job", sha: async s => "sha:" + s, recall: async () => null, remember: async (p, key, v) => { log.remembered.push({ key, v }); },
+    job: () => "job", sha: async s => "sha:" + s, recall: async () => hit, remember: async (p, key, v) => { log.remembered.push({ key, v }); },
     tableOf: async () => ({ key: "kt", read: async () => new Uint8Array([1, 2, 3]) }), detached: async (x, spec, inst, fn) => fn(),
   },
 };

@@ -71,6 +71,8 @@ fn main() {
     for (name, kind) in [
         ("full.csv", "full"),
         ("full_mzmine.csv", "full_mzmine"),
+        ("full_na.csv", "full_na"),
+        ("full_mzmine_na.csv", "full_mzmine_na"),
         ("quant.csv", "quant"),
         ("features.csv", "csv_semicolon"),
         ("features.rows.json", "xlsx_rows"),

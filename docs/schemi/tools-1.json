@@ -666,11 +666,20 @@
           {
             "properties":{
               "step":{"const":"export.table_csv@1"},
-              "name":{"enum":["kind"]},
+              "name":{"enum":["kind","na_state"]},
               "value":{
-                "enum":["full","full_mzmine","quant","csv_semicolon"],
-                "default":"full",
-                "description":"full: one row per feature with the summaries; full_mzmine: the same with the words of mzmine for the filled and targeted cells; quant: the areas for FBMN; csv_semicolon: the sheet of features with ;"
+                "anyOf":[
+                  {
+                    "enum":["full","full_mzmine","quant","csv_semicolon"],
+                    "default":"full",
+                    "description":"full: one row per feature with the summaries; full_mzmine: the same with the words of mzmine for the filled and targeted cells; quant: the areas for FBMN; csv_semicolon: the sheet of features with ;"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"full and full_mzmine: a cell the file did not measure is NA instead of UNKNOWN; off: the file is unchanged"
+                  }
+                ]
               }
             },
             "required":["step","name","value"]
@@ -3383,6 +3392,7 @@
                   "merge_da",
                   "merge_rt_min",
                   "one_ion",
+                  "na_state",
                   "noise_sd_weight"
                 ]
               },
@@ -3408,6 +3418,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"R1, evidence only: empty = auto (the quantum of each XIC), 0 = off"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"points[].state says na for a cell the file did not measure; off: absent"
                   },
                   {"type":"number","minimum":0,"default":0.5,"description":"SD weight of the noise floor"}
                 ]

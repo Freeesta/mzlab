@@ -314,3 +314,32 @@ fn a_condition_with_its_own_dark_control_still_reads_the_shared_blank() {
     assert!(by[0]["dark"].is_number(), "{}", by[0]);
     assert!(by[1]["dark"].is_null(), "{}", by[1]);
 }
+
+/// `na_state`: a cell the file did not measure (`CELL_NA`) is `na` in `points[].state` and in the settings echo; off (the default) it is `absent`, and the
+/// settings echo and the points are the bytes of a Dig without the parameter.
+#[test]
+fn na_state_is_opt_in_for_a_cell_the_file_did_not_measure() {
+    let (files, idxs) = series();
+    let blank_state = |settings: &str| {
+        let mut d = dig_with(&files, PARENT, settings, &idxs);
+        let row = d.entries[0].row.expect("the parent has a row of the table");
+        let b = d.lc.iter().position(|f| f.kind == "blank").unwrap();
+        let t = std::sync::Arc::make_mut(&mut d.table);
+        let c = t.cell(row, b);
+        t.state[c] = mzlab_feat::table::CELL_NA;
+        t.area[c] = f64::NAN;
+        let s = sum(&d);
+        let p = s["rows"][0]["points"].as_array().unwrap().clone();
+        (
+            p.iter().find(|p| p["role"] == "blank").unwrap()["state"].clone(),
+            s["settings"].clone(),
+        )
+    };
+    let (off, echo_off) = blank_state("{}");
+    assert_eq!(off, "absent");
+    assert!(echo_off.get("na_state").is_none(), "{echo_off}");
+    assert_eq!(blank_state(r#"{"na_state": false}"#).0, "absent");
+    let (on, echo_on) = blank_state(r#"{"na_state": true}"#);
+    assert_eq!(on, "na");
+    assert_eq!(echo_on["na_state"], true);
+}

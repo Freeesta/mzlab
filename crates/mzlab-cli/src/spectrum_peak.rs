@@ -15,6 +15,7 @@ const SET_KEYS: &[&str] = &[
     "min_sn",
     "min_points",
     "tol_ppm",
+    "min_net",
 ];
 
 /// `--peak auto` of a request: the `--set` pairs, the precursor and the fill time as given.

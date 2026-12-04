@@ -274,7 +274,7 @@ pub fn plausible_json<R: ReadAt>(r: &mut R, size: u64, options_json: &str) -> Re
     Ok(mzlab_feat::plausible::to_json(&t, unit, &limits))
 }
 
-/// A table file: `kind` is `full` (CSV full for mzmine), `full_mzmine` (the same with mzmine's words for the filled and targeted cells), `quant` (FBMN),
+/// A table file: `kind` is `full` (CSV full for mzmine), `full_mzmine` (the same with mzmine's words for the filled and targeted cells), `full_na` and `full_mzmine_na` (the same, `NA` for a cell the file did not measure), `quant` (FBMN),
 /// `csv_semicolon` (the sheet of features as text with `;`), `xlsx_rows` (the same sheet as JSON rows for the page to zip) `mztab` (mzTab-M 2.0) or `mztab_state` (the same with a state word per cell).
 pub fn table_file<R: ReadAt>(
     r: &mut R,
@@ -317,6 +317,8 @@ pub fn table_file_to<R: ReadAt>(
     match kind {
         "full" => export::csv_full_to(&c, false, emit),
         "full_mzmine" => export::csv_full_to(&c, true, emit),
+        "full_na" => export::csv_full_na_to(&c, false, emit),
+        "full_mzmine_na" => export::csv_full_na_to(&c, true, emit),
         "quant" => export::quant_to(&c, emit),
         "csv_semicolon" => export::csv_semicolon_to(&c, emit),
         "xlsx_rows" => export::xlsx_rows_to(&c, emit),

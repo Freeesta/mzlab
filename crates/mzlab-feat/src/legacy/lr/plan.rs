@@ -53,6 +53,8 @@ pub struct Settings {
     pub one_ion: mzlab_core::ionstat::OneIon,
     /// ... and the weight of the SD term of that floor.
     pub noise_sd_weight: f64,
+    /// `points[].state` says `na` for a cell the file did not measure (opt-in; off: `absent`, the bytes before the parameter).
+    pub na_state: bool,
     /// Options of the comparison of conditions (`groups/1`) from the settings key `groups`; the defaults of the module when absent.
     pub groups: crate::groups::GroupOpts,
 }
@@ -96,6 +98,7 @@ impl Default for Settings {
             merge_rt_min: 0.3,
             one_ion: mzlab_core::ionstat::OneIon::Auto,
             noise_sd_weight: mzlab_core::ionstat::SD_WEIGHT,
+            na_state: false,
             groups: crate::groups::GroupOpts::default(),
         }
     }
@@ -342,6 +345,7 @@ pub fn settings(settings_json: &str) -> Settings {
         _ => OneIon::Auto,
     };
     s.noise_sd_weight = num("noise_sd_weight").map_or(s.noise_sd_weight, |x| x.max(0.0));
+    s.na_state = flag("na_state").unwrap_or(s.na_state);
     if let Some(o) = v
         .get("groups")
         .and_then(|g| crate::groups::opts_from_value(g).ok())
@@ -387,6 +391,9 @@ pub fn settings_json(o: &mut Out, s: &Settings) {
         OneIon::Cps(c) => o.num(c),
     };
     o.raw(",\"noise_sd_weight\":").num(s.noise_sd_weight);
+    if s.na_state {
+        o.raw(",\"na_state\":true");
+    }
     o.raw("}");
 }
 

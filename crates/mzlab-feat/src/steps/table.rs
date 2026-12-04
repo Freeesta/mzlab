@@ -373,7 +373,10 @@ pub(super) fn export_csv() -> Step {
         &["full", "full_mzmine", "quant", "csv_semicolon"],
     )
     .default_str("full")
-    .doc("full: one row per feature with the summaries; full_mzmine: the same with the words of mzmine for the filled and targeted cells; quant: the areas for FBMN; csv_semicolon: the sheet of features with ;")];
+    .doc("full: one row per feature with the summaries; full_mzmine: the same with the words of mzmine for the filled and targeted cells; quant: the areas for FBMN; csv_semicolon: the sheet of features with ;"),
+    Param::boolean("na_state", "NA apart from absent")
+        .default_bool(false)
+        .doc("full and full_mzmine: a cell the file did not measure is NA instead of UNKNOWN; off: the file is unchanged")];
     Step {
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),

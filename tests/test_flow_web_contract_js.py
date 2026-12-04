@@ -29,6 +29,16 @@ def test_companions_keeps_the_text_and_the_warnings_of_the_worker_op():
     assert got["notes"] == {"c": "w.one"}
 
 
+def test_a_cache_hit_keeps_the_cached_text_and_warnings_without_running_the_wasm():
+    got = node("flow_web_companions_node.js", json.dumps({"name": "c.json", "text": "cached text", "warnings": ["w.cached"]}))
+    assert got["error"] is None
+    assert got["files"]["c"] == {"id": "c", "name": "c.json", "text": "cached text"}
+    assert got["notes"] == {"c": "w.cached"}
+    assert got["calls"] == [["cached", None]] and got["wasmCalls"] == 0 and got["remembered"] == []
+    quiet = node("flow_web_companions_node.js", json.dumps({"name": "c.json", "text": "t"}))   # an entry without warnings leaves no note
+    assert quiet["notes"] == {} and quiet["files"]["c"]["text"] == "t"
+
+
 def test_the_series_name_of_a_table_is_the_file_name_of_the_native_run():
     view = "view text of a table.filter"
     got = node("flow_table_name_node.js", view)

@@ -149,6 +149,15 @@ pub fn rt_ref_of(t: &str, name: &str) -> Result<RtRef> {
 }
 
 impl Params {
+    /// The shape gates as the shared type (`mzlab_core::shape_gates`).
+    pub fn gates(&self) -> mzlab_core::shape_gates::ShapeGates {
+        mzlab_core::shape_gates::ShapeGates {
+            min_half: self.min_half,
+            max_fwhm: self.max_fwhm,
+            max_asym: self.max_asym,
+        }
+    }
+
     /// The parameters of `params`; an absent one keeps its default, a wrong one is `err.quant.targets.param` (or the `err.mz.offset.*` of the offset).
     pub fn of(params: &[(String, Value)]) -> Result<Params> {
         let mut p = Params::default();

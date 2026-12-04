@@ -5,7 +5,7 @@
 //! and no height; the state of every cell is written with its exact word, so a reader that counts only `DETECTED` (as Attributio does) never counts a
 //! filled or targeted cell.
 
-use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
+use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
 use crate::export_write::{collect, flush, write_fix, write_quoted, write_sig8};
 use crate::norm::measured;
 use crate::samples::Sample;
@@ -121,8 +121,23 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
     collect(|e| csv_full_to(c, mzmine_states, e))
 }
 
+/// `csv_full` with `na_state`: a cell the file did not measure (`CELL_NA`) is written `NA` instead of `UNKNOWN`.
+pub fn csv_full_na(c: &Ctx, mzmine_states: bool) -> String {
+    collect(|e| csv_full_na_to(c, mzmine_states, e))
+}
+
 /// `csv_full` in pieces through `emit`.
 pub fn csv_full_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
+    csv_rows(c, mzmine_states, false, emit);
+}
+
+/// `csv_full_na` in pieces through `emit`.
+pub fn csv_full_na_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
+    csv_rows(c, mzmine_states, true, emit);
+}
+
+/// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter).
+fn csv_rows(c: &Ctx, mzmine_states: bool, na_state: bool, emit: &mut dyn FnMut(&str)) {
     let t = c.table;
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
@@ -161,14 +176,12 @@ pub fn csv_full_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
                 write_sig8(&mut out, h);
             }
             out.push(',');
-            out.push_str(state_word(
-                if a.is_some() {
-                    t.state[r * t.n_files + k]
-                } else {
-                    CELL_ABSENT
-                },
-                mzmine_states,
-            ));
+            let st = t.state[r * t.n_files + k];
+            out.push_str(if na_state && st == CELL_NA {
+                "NA"
+            } else {
+                state_word(if a.is_some() { st } else { CELL_ABSENT }, mzmine_states)
+            });
         }
         out.push('\n');
         flush(&mut out, emit);
