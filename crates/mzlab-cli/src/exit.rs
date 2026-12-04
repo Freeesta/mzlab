@@ -22,6 +22,7 @@ pub const GROWING: u8 = 8;
 
 const INPUT_KEYS: &[&str] = &[
     "err.cli.input.missing",
+    "err.cli.rawcomp.list",
     "err.cli.input.twice",
     "err.cli.file",
     "err.flow.io",

@@ -243,6 +243,7 @@ mod quant_targets_cmd;
 mod quant_union_cmd;
 mod raw_cache_cmd;
 mod raw_cmd;
+mod raw_comp_cmd;
 mod raw_iso_cmd;
 mod raw_plan;
 mod raw_scan_cmd;

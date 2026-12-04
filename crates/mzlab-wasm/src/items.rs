@@ -107,7 +107,14 @@ impl Engine {
     }
 
     /// `/api/uvxic`: the trace of the DAD at the wavelengths `nm0`..`nm1`.
-    pub fn item_pda_wavelength(&mut self, slot: u32, size: f64, read: Function, nm0: f64, nm1: f64) -> Result<String, JsValue> {
+    pub fn item_pda_wavelength(
+        &mut self,
+        slot: u32,
+        size: f64,
+        read: Function,
+        nm0: f64,
+        nm1: f64,
+    ) -> Result<String, JsValue> {
         let mut m = self.mzml_of(slot, size, read)?;
         mzlab_core::itemroutes::pda_wavelength(&mut m, nm0, nm1).map_err(|e| error_json(&e))
     }
@@ -127,8 +134,23 @@ impl Engine {
 
     /// `/api/pdasub`: the DAD of the file at `slot` minus the DAD of the file at `ref_slot` (the map, a UV spectrum or a trace, with the report `sub`).
     #[allow(clippy::too_many_arguments)]
-    pub fn item_pda_sub(&mut self, slot: u32, size: f64, read: Function, ref_slot: u32, ref_size: f64, ref_read: Function, view: &str, a: f64, b: f64, scale: &str, shift: f64, auto: bool) -> Result<String, JsValue> {
-        let (o, v) = mzlab_core::itemroutes::pda_sub_args(view, a, b, scale, shift, auto).map_err(|e| error_json(&e))?;
+    pub fn item_pda_sub(
+        &mut self,
+        slot: u32,
+        size: f64,
+        read: Function,
+        ref_slot: u32,
+        ref_size: f64,
+        ref_read: Function,
+        view: &str,
+        a: f64,
+        b: f64,
+        scale: &str,
+        shift: f64,
+        auto: bool,
+    ) -> Result<String, JsValue> {
+        let (o, v) = mzlab_core::itemroutes::pda_sub_args(view, a, b, scale, shift, auto)
+            .map_err(|e| error_json(&e))?;
         let db = {
             let mut mb = self.mzml_of(ref_slot, ref_size, ref_read)?;
             mzlab_core::itemroutes::pda_dad(&mut mb).map_err(|e| error_json(&e))?
@@ -138,7 +160,14 @@ impl Engine {
     }
 
     /// `/api/uvpropose`: the XWC band proposed from the DAD (at the strongest TWC peak, or in `rt0`..`rt1`).
-    pub fn item_pda_propose(&mut self, slot: u32, size: f64, read: Function, rt0: f64, rt1: f64) -> Result<String, JsValue> {
+    pub fn item_pda_propose(
+        &mut self,
+        slot: u32,
+        size: f64,
+        read: Function,
+        rt0: f64,
+        rt1: f64,
+    ) -> Result<String, JsValue> {
         let mut m = self.mzml_of(slot, size, read)?;
         mzlab_core::itemroutes::pda_propose(&mut m, rt0, rt1).map_err(|e| error_json(&e))
     }
@@ -163,13 +192,28 @@ impl Engine {
     /// `dad peaks` of the item `item` of the file at `slot`: the UV peaks (total trace, or the band `nm0`..`nm1`) with their lambda-max and the top `top` ions of the MS
     /// scan at each time less the delay (`offset` in minutes; a non-finite one is the engine's estimate).
     #[allow(clippy::too_many_arguments)]
-    pub fn item_pda_peaks(&mut self, slot: u32, item: &str, size: f64, read: Function, nm0: f64, nm1: f64, top: u32, level: u32, offset: f64) -> Result<String, JsValue> {
+    pub fn item_pda_peaks(
+        &mut self,
+        slot: u32,
+        item: &str,
+        size: f64,
+        read: Function,
+        nm0: f64,
+        nm1: f64,
+        top: u32,
+        level: u32,
+        offset: f64,
+    ) -> Result<String, JsValue> {
         let r = self.idx.get_mut(&slot).ok_or_else(no_index)?;
         let end = r.idx.scans.last().map_or(0, |s| s.end);
         let mut m = self.nat.mzml(slot, read, size)?;
         let chroms = m.chromatograms(end).map_err(|e| error_json(&e))?;
-        let (po, mo) = (mzlab_core::wiff::dad_peaks::PeakOpts::from_args(nm0, nm1), mzlab_core::pdapeaks::MsOpts::from_args(top, level, offset));
-        r.pda_peaks_item(&mut m, &chroms, item, &po, &mo).map_err(|e| error_json(&e))
+        let (po, mo) = (
+            mzlab_core::wiff::dad_peaks::PeakOpts::from_args(nm0, nm1),
+            mzlab_core::pdapeaks::MsOpts::from_args(top, level, offset),
+        );
+        r.pda_peaks_item(&mut m, &chroms, item, &po, &mo)
+            .map_err(|e| error_json(&e))
     }
 
     /// `/api/delay` of the item `item` of the file at `slot`.

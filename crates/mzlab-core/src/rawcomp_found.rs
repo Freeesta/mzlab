@@ -38,6 +38,8 @@ pub struct Nets {
     pub m_peak: bool,
     pub m_net: f64,
     pub bins: Vec<(i64, f64)>,
+    /// The bins kept as `companion` or `weak`, by mass.
+    pub kept: Vec<i64>,
 }
 
 pub(crate) struct Found {
@@ -198,6 +200,7 @@ pub(crate) fn found_of(
             set: set_of(m_bin, bin, r, rels, ask.p.iso_min_corr),
         });
     }
+    f.nets.kept = f.rows.iter().map(|r| r.bin).collect();
     f
 }
 

@@ -72,7 +72,23 @@ fn iso_steps() -> Vec<Value> {
     .to_vec()
 }
 
-/// `raw info`, `raw xic`, `raw scan` and `raw isotopes` on the index of slot 0 (`/api/rawinfo`, `/api/rawxic`, `/api/rawscan`, `/api/rawiso`, `docs/agenti/raw-access.md`): a short probe, a measured offset, a probe
+/// `raw companions` (`/api/rawcomp`): the default range, a narrow range with changed floors, a user list (`rel=`, two names for one mass), an offset, a
+/// range that is too wide, a bad list item and a question with no time.
+fn comp_steps() -> Vec<Value> {
+    [
+        "?mz=241&rt=2.5,3.5",
+        "?mz=241&rt=2.5,3.5&mz_range=200,320&min_r=0.5&weak_r=0.3&max_shift_scans=3",
+        "?mz=241&rt=2.5,3.5&rel=na:22,other:22,water:-18",
+        "?mz=241&rt=2.5,3.5&mz_offset=0.3",
+        "?mz=241&rt=2.5,3.5&mz_range=1,5000",
+        "?mz=241&rt=2.5,3.5&rel=x:0",
+        "?mz=241",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/rawcomp", "query": q}))
+    .to_vec()
+}
+
+/// `raw info`, `raw xic`, `raw scan`, `raw isotopes` and `raw companions` on the index of slot 0 (`/api/rawinfo`, `/api/rawxic`, `/api/rawscan`, `/api/rawiso`, `docs/agenti/raw-access.md`): a short probe, a measured offset, a probe
 /// out of range; two masses (a peak and an empty one), changed thresholds, an m/z offset, a question with no time and a width out of range; then the
 /// slot reopened on the negative section and back on every section. The shared example holds positive scans only, so that negative section is the empty one; a
 /// file of alternating polarity (each section with its own answer) is `raw_pol.rs`. There is no `--sample` step: the app and the site answer a route over the
@@ -137,6 +153,7 @@ pub fn raw_steps() -> Vec<Value> {
         ("/api/xicions", "?mz=241.3&tol=0.5&ions=1"),
         ("/api/rawscan", "?rt=2.5,3.5"),
         ("/api/rawiso", "?mz=241&rt=2.5,3.5"),
+        ("/api/rawcomp", "?mz=241&rt=2.5,3.5&mz_range=200,320"),
     ]
     .map(|(path, q)| json!({"op": "route", "slot": 0, "path": path, "query": q}));
     info.into_iter()
@@ -144,6 +161,7 @@ pub fn raw_steps() -> Vec<Value> {
         .chain(xicions)
         .chain(scan)
         .chain(iso_steps())
+        .chain(comp_steps())
         .chain(sum)
         .chain(peak)
         .chain([pol(-1)])

@@ -110,7 +110,7 @@ fn row_json(o: &mut Out, m: i64, r: &Row) {
     o.raw("]}");
 }
 
-/// The `result` of one sample: M with its verdict, the region, the range, the counts and the kept rows (companions first, then weak; by mass inside each).
+/// The `result` of one sample: M with its verdict, the region, the range, the counts and the kept rows (companions first, then weak; by mass inside each), cut to `limit`.
 pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
     let mut o = Out::default();
     o.raw("{\"m\":{\"mz\":")
@@ -156,15 +156,23 @@ pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
         .raw(",\"dropped\":")
         .int(f.n_dropped as i64)
         .raw("},\"rows\":[");
-    let mut first = true;
-    for v in ["companion", "weak"] {
-        for r in f.rows.iter().filter(|r| r.verdict == v) {
-            o.raw(if first { "" } else { "," });
-            first = false;
-            row_json(&mut o, f.m_bin, r);
-        }
+    let cap = if ask.limit == 0 {
+        usize::MAX
+    } else {
+        ask.limit
+    };
+    let ordered = ["companion", "weak"]
+        .iter()
+        .flat_map(|v| f.rows.iter().filter(move |r| r.verdict == *v));
+    for (i, r) in ordered.take(cap).enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        row_json(&mut o, f.m_bin, r);
     }
-    o.raw("],\"flags\":[");
+    o.raw("],\"n_rows\":")
+        .int(f.rows.len() as i64)
+        .raw(",\"truncated\":")
+        .raw(if f.rows.len() > cap { "true" } else { "false" });
+    o.raw(",\"flags\":[");
     for (i, fl) in f.flags.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(fl);
     }

@@ -167,6 +167,7 @@ fn across_files_the_net_counts_are_correlated_where_m_is_a_peak() {
         m_peak: peak,
         m_net: m,
         bins: vec![(222, b), (217, 5.0)],
+        kept: vec![217, 222],
     };
     let a = across(
         &[

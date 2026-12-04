@@ -49,7 +49,11 @@ pub(crate) struct CountWrite<W: Write> {
 }
 impl<W: Write> Write for CountWrite<W> {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        if self.stop.as_ref().is_some_and(|s| s.load(Ordering::Relaxed)) {
+        if self
+            .stop
+            .as_ref()
+            .is_some_and(|s| s.load(Ordering::Relaxed))
+        {
             return Err(std::io::Error::other("cancelled"));
         }
         let n = self.inner.write(buf)?;
@@ -110,7 +114,11 @@ impl State {
 
     /// The root of the Flow folders: the one set by `set_flow_folder`, else `mzlab-flow` in the system temp dir.
     pub(crate) fn flow_root(&self) -> PathBuf {
-        let set = self.flow_dir.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let set = self
+            .flow_dir
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
         set.unwrap_or_else(|| std::env::temp_dir().join("mzlab-flow"))
     }
 
@@ -123,7 +131,10 @@ impl State {
 
     /// The folder of the app for what survives a run: the list of the files, the notebook, the files made by the app.
     pub fn set_data_folder(&self, dir: PathBuf) {
-        self.store.lock().unwrap_or_else(|e| e.into_inner()).set_dir(dir);
+        self.store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_dir(dir);
     }
 
     pub fn indexer(&self) -> Result<Arc<crate::idxbuild::IdxBuilder>> {

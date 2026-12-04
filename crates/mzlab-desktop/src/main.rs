@@ -95,7 +95,9 @@ async fn save_mzml(
         return Ok(None);
     };
     let (st, dest) = (state.inner().clone(), path.clone());
-    blocking::blocking(move || st.save_copy(id, &dest)).await?.map_err(|e| e.to_string())?;
+    blocking::blocking(move || st.save_copy(id, &dest))
+        .await?
+        .map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
@@ -114,7 +116,10 @@ async fn save_mzml_folder(
         return Ok(None);
     };
     let (st, names) = (state.inner().clone(), names.unwrap_or_default());
-    blocking::blocking(move || st.conv_save(&path, &names)).await?.map(Some).map_err(|e| e.to_string())
+    blocking::blocking(move || st.conv_save(&path, &names))
+        .await?
+        .map(Some)
+        .map_err(|e| e.to_string())
 }
 
 /// Files dropped on the window (the webview gives paths, not `File` objects).
@@ -161,7 +166,13 @@ fn data_get_dir(app: AppHandle) -> Option<String> {
 /// The compatible files of the remembered folder (`folder.rs`).
 #[tauri::command]
 async fn data_list(app: AppHandle) -> Vec<serde_json::Value> {
-    blocking::blocking(move || data_root(&app).map(|r| folder::list(&r)).unwrap_or_default()).await.unwrap_or_default()
+    blocking::blocking(move || {
+        data_root(&app)
+            .map(|r| folder::list(&r))
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// Opens one file of the list (path relative to the folder): it gets its number like a file of the system dialog and the engine reads it from the disk.

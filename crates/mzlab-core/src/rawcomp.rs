@@ -18,6 +18,8 @@ pub const MAX_SHIFT: usize = 1;
 pub use crate::spillrule::ISO_MIN_CORR;
 /// Most bins of one question: each bin is one trace held in memory.
 pub const MAX_BINS: usize = 1500;
+/// Rows of a result by default (`limit=0`: every row); the summary always counts them all.
+pub const LIMIT: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Params {
@@ -126,11 +128,13 @@ pub struct Ask {
     pub offset: Option<Spec>,
     /// The adducts and losses of `rel=` (a user list), else `None` and the defaults of the polarity.
     pub rel: Option<Vec<Rel>>,
+    /// Rows written per result (`n_rows` and `truncated` say what was cut); 0 = every row.
+    pub limit: usize,
     pub p: Params,
 }
 
 impl Ask {
-    /// `mz=M&rt=A,B[&mz_range=LO,HI][&ms_level=N][&mz_offset=TEXT][&rel=NAME:DA,...][&min_r=..&weak_r=..&max_shift_scans=..&iso_min_corr=..&min_sn=..
+    /// `mz=M&rt=A,B[&mz_range=LO,HI][&ms_level=N][&mz_offset=TEXT][&rel=NAME:DA,...][&limit=N][&min_r=..&weak_r=..&max_shift_scans=..&iso_min_corr=..&min_sn=..
     /// &min_points=..&alpha=..&side_min=..&gap_min=..]`; a value out of its range is refused, so is a range of more than `MAX_BINS` whole masses.
     pub fn of(q: &Query) -> Result<Ask> {
         let mz = match num(q, "mz")? {
@@ -162,6 +166,7 @@ impl Ask {
             level,
             offset: q.some("mz_offset").map(Spec::parse).transpose()?,
             rel: q.some("rel").map(massdiff::parse_rel).transpose()?,
+            limit: whole(q, "limit", LIMIT, 0.0)?,
             p: params_of(q)?,
         })
     }
