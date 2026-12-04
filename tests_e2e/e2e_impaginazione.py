@@ -36,28 +36,31 @@ CHECK = r"""((scope) => {
   // and, for what scrolls with the page, the bottom of the sticky header (what went under it is out of sight, not overlapping)
   // the sticky panel bar sits under the header: what went under it is out of sight too
   const hd = document.querySelector("header"), pbar = document.querySelector("#pbar"), pbs = !!pbar && pbar.offsetParent !== null && getComputedStyle(pbar).position === "sticky";
-  const hb = Math.max(hd ? hd.getBoundingClientRect().bottom : 0, pbs ? pbar.getBoundingClientRect().bottom : 0);
+  // #pbar covers only what its rectangle overlaps: #tools sits above it in the page and stays in sight
+  const hb = hd ? hd.getBoundingClientRect().bottom : 0, pr = pbs ? pbar.getBoundingClientRect() : null;
+  const lineOf = e => { const b = e.getBoundingClientRect(); return pr && b.top < pr.bottom && b.bottom > pr.top ? Math.max(hb, pr.bottom) : hb; };
   const clipOf = e => { let r = { l: 0, t: 0, r: vw, b: vh }, fixed = (!!hd && hd.contains(e)) || (pbs && pbar.contains(e));
     for (let a = e.parentElement; a && a !== de && a !== document.body; a = a.parentElement) { const s = getComputedStyle(a);
       if (s.overflowX !== "visible" || s.overflowY !== "visible" || s.contain.includes("paint")) { const q = a.getBoundingClientRect(); r = { l: Math.max(r.l, q.left), t: Math.max(r.t, q.top), r: Math.min(r.r, q.right), b: Math.min(r.b, q.bottom) }; }
       if (s.position === "fixed" || a.tagName === "DIALOG") { fixed = true; break; } }
-    if (!fixed) r.t = Math.max(r.t, hb);
+    r.sc = !fixed; r.ln = lineOf(e);
+    if (!fixed) r.t = Math.max(r.t, r.ln);
     return r; };
   const modal = [...document.querySelectorAll("dialog[open]")].filter(d => d.matches(":modal")).pop();
   const root = (scope && document.querySelector(scope)) || modal || document;
-  const T = [];
+  const T = []; window.__swept = T;
   for (const e of [...root.querySelectorAll(SEL)].filter(shown)) { const b = e.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue; const c = clipOf(e);
     const v = { l: Math.max(b.left, c.l), t: Math.max(b.top, c.t), r: Math.min(b.right, c.r), b: Math.min(b.bottom, c.b) };
     if (v.r - v.l < 1 || v.b - v.t < 1) continue;            // scrolled away or folded: not on screen
     T.push({ e, b, v, np: getComputedStyle(e).pointerEvents === "none" });
     const cutW = b.width - (v.r - v.l), cutH = b.height - (v.b - v.t);
     if (cutW > 2 || cutH > 2) {                               // cut: fine when a box that scrolls (or the page, vertically) can bring the rest into view
-      let scroller = b.bottom > vh || b.top < Math.max(0, c.t === hb ? hb : 0);
+      let scroller = b.bottom > vh || b.top < Math.max(0, c.sc ? c.ln : 0);
       for (let a = e.parentElement; a && a !== de && !scroller; a = a.parentElement) { const s = getComputedStyle(a); if (/(auto|scroll)/.test(s.overflowX + s.overflowY) && (a.scrollWidth > a.clientWidth + 1 || a.scrollHeight > a.clientHeight + 1)) scroller = true; }
       if (!scroller) add("cut", e, `${Math.round(cutW)}x${Math.round(cutH)} px`); }
   }
   // the control with the focus is in sight: not under the sticky header
-  const f = document.activeElement; if (f && f !== document.body && hd && !hd.contains(f) && !(pbs && pbar.contains(f)) && root.contains(f) && shown(f)) { const fb = f.getBoundingClientRect(), fc = clipOf(f); if (fc.t === hb && fb.bottom <= hb + 2) add("under the header", f, "has the focus"); }
+  const f = document.activeElement; if (f && f !== document.body && hd && !hd.contains(f) && !(pbs && pbar.contains(f)) && root.contains(f) && shown(f)) { const fb = f.getBoundingClientRect(), fc = clipOf(f); if (fc.sc && fb.bottom <= fc.ln + 2) add("under the header", f, "has the focus"); }
   const same = (a, b) => a.contains(b) || b.contains(a) || (a.labels && [...a.labels].some(l => l.contains(b))) || (b.labels && [...b.labels].some(l => l.contains(a))) || (!!a.closest("label") && a.closest("label") === b.closest("label"));
   // the 44 px handles of two integration bars that sit close on the data share their place: the handle is where the bar is (keyboard: ← →)
   const bars = (a, b) => a.classList.contains("ibh") && b.classList.contains("ibh") && a.parentElement === b.parentElement;
@@ -201,6 +204,27 @@ def full(size, touch, theme):
         q.context.close()
 
 
+def proof(size, touch):
+    """The line of sight is what really covers a control: #tools buttons under an open panel are checked, a focused control under the stuck #pbar is reported."""
+    q = page(size, touch, "light")
+    try:
+        q.set_input_files("#pick", [mz("B_MRM-t0"), mz("B_MRM-t5")]); hold(q, 1000)
+        q.click("text=Load data"); ready(q)
+        wait_for_js(q, "!!document.querySelector('.pnl.mrm canvas') && E.panels.some(p => p.type === 'mrm' && p._a)", 60000)
+        q.evaluate("window.scrollTo(0, 0)"); frames(q, 3)
+        q.evaluate(CHECK, None)
+        n = q.evaluate("(() => { const bs = [...document.querySelectorAll('#tools button')].filter(b => b.getClientRects().length); return bs.length ? bs.filter(b => window.__swept.some(t => t.e === b)).length / bs.length : -1; })()")
+        assert n == 1, f"{size}: {n} of the #tools buttons were checked (expected all, with a panel open)"
+        # a control scrolled under the stuck #pbar with the focus on it is still reported
+        q.evaluate("(() => { const b = document.createElement('button'); b.id = 'probe'; b.textContent = 'probe'; b.style.cssText = 'position:relative;display:block;height:30px'; "
+                   "const pb = document.querySelector('#pbar'); pb.parentElement.insertBefore(b, pb.nextSibling); const sp = document.createElement('div'); sp.style.height = '4000px'; b.after(sp); const r = b.getBoundingClientRect(); "
+                   "scrollBy(0, r.top - document.querySelector('header').getBoundingClientRect().bottom - 4); b.focus({preventScroll: true}); })()"); frames(q, 3)
+        got = q.evaluate(CHECK, None)
+        assert any("under the header" in f and "probe" in f for f in got), f"{size}: a focused control under #pbar was not reported: {got} {q.evaluate('[scrollY, probe.getBoundingClientRect().top, pbar.getBoundingClientRect().top, pbar.getBoundingClientRect().bottom, getComputedStyle(pbar).position]')}"
+    finally:
+        q.context.close()
+
+
 def verdict(what):
     out = sorted(set(found)); found.clear()
     for f in out: print("  " + f)      # the whole list, one per line (the step line keeps only the count)
@@ -215,6 +239,8 @@ try:
              "(1000/1280/1600/2000 px, iPad portrait and landscape; dark and high contrast)", lambda: ([mrm(*c) for c in CONFIGS], verdict("MRM")))
         step("full scan: chromatogram, spectrum, XIC and map with every menu of their headers (same checks; 1000 px, 2000 px, iPad portrait in dark)",
              lambda: ([full(*c) for c in FULL], verdict("full scan")))
+        step("line of sight: #tools buttons under an open panel are checked; a focused control under the stuck #pbar is reported (1280x800, iPad portrait)",
+             lambda: [proof((1280, 800), False), proof((768, 1024), True)])
     bad = [s for s in steps if s[1] != "ok"]
     for n, s in steps: print(("OK " if s == "ok" else "FAIL ") + n + (" " + s if s != "ok" else ""))
 finally:
