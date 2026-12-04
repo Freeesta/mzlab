@@ -8,6 +8,7 @@ use mzlab_core::json::Out;
 use crate::aligned::{no_peak, Aligned, CELL_FILLED, CELL_NA, CELL_TARGETED};
 use crate::norm::measured;
 use crate::samples::Sample;
+use crate::sortc::SortC;
 
 pub const SCHEMA: &str = "kin-series/1";
 
@@ -169,7 +170,7 @@ fn collect<'a>(t: &Aligned, s: &'a [Sample], r: usize) -> (Conds<'a>, Vec<&'a Sa
         }
     }
     for c in &mut conds {
-        c.2.sort_by(|a, b| a.t.total_cmp(&b.t));
+        c.2.sortc_by(|a, b| a.t.total_cmp(&b.t));
     }
     (conds, skipped)
 }
