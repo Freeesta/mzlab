@@ -33,8 +33,8 @@ pub(crate) fn row_json(
     da: f64,
     rt: (f64, f64),
     j: &Judged,
-    dt_s: f64,
-    q: Option<f64>,
+    // the scan time (s) and the ion quantum
+    (dt_s, q): (f64, Option<f64>),
     offset: bool,
     gates: &crate::shape_gates::ShapeGates,
 ) -> String {

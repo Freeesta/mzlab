@@ -239,10 +239,8 @@ impl Ask {
         let ions = ions_of(q, num)?;
         let mut gates = crate::shape_gates::ShapeGates::default();
         for k in ["min_half", "max_fwhm", "max_asym"] {
-            if let Some(v) = q.some(k) {
-                if gates.set(k, v) != Some(true) {
-                    return Err(bad(k, v));
-                }
+            if let Some(v) = q.some(k).filter(|v| gates.set(k, v) != Some(true)) {
+                return Err(bad(k, v));
             }
         }
         Ok(Ask {
@@ -402,7 +400,7 @@ impl<R: ReadAt> Routes<R> {
                 } else {
                     judge(&rt, &y, ask.rt, q, &ask.t)
                 };
-                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, dt_s, q, applied, g);
+                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (dt_s, q), applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();
