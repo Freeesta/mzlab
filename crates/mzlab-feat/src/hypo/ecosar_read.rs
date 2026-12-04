@@ -116,6 +116,42 @@ fn basis(o: &mut Out, v: &Option<(f64, String)>) {
     };
 }
 
+/// One structure of `ecosar/1`: its columns, provenance and every endpoint row.
+fn structure_json(o: &mut Out, s: &Summary, eps: &[Endpoint]) {
+    o.raw("{\"id\":").str(&s.id).raw(",\"acute_mg_l\":");
+    val(o, &s.acute);
+    o.raw(",\"chronic_mg_l\":");
+    val(o, &s.chronic);
+    o.raw(",\"acute_basis\":");
+    basis(o, &s.acute);
+    o.raw(",\"chronic_basis\":");
+    basis(o, &s.chronic);
+    o.raw(",\"provenance\":")
+        .str(&provenance(&s.acute, &s.chronic))
+        .raw(",\"endpoints\":[");
+    for (j, e) in eps.iter().enumerate() {
+        if j > 0 {
+            o.raw(",");
+        }
+        o.raw("{\"line\":")
+            .int(e.line as i64)
+            .raw(",\"organism\":")
+            .str(&e.organism)
+            .raw(",\"duration\":")
+            .str(&e.duration)
+            .raw(",\"endpoint\":")
+            .str(&e.endpoint)
+            .raw(",\"class\":")
+            .str(&e.class)
+            .raw(",\"mg_l\":")
+            .num(e.mg_l)
+            .raw(",\"used\":")
+            .raw(if kind(e).is_some() { "true" } else { "false" })
+            .raw("}");
+    }
+    o.raw("]}");
+}
+
 pub(super) fn read_json(csv: &str, table: Option<&str>, id: Option<&str>) -> Result<String> {
     let Parsed {
         rows,
@@ -151,38 +187,7 @@ pub(super) fn read_json(csv: &str, table: Option<&str>, id: Option<&str>) -> Res
         if i > 0 {
             o.raw(",");
         }
-        o.raw("{\"id\":").str(&s.id).raw(",\"acute_mg_l\":");
-        val(&mut o, &s.acute);
-        o.raw(",\"chronic_mg_l\":");
-        val(&mut o, &s.chronic);
-        o.raw(",\"acute_basis\":");
-        basis(&mut o, &s.acute);
-        o.raw(",\"chronic_basis\":");
-        basis(&mut o, &s.chronic);
-        o.raw(",\"provenance\":")
-            .str(&provenance(&s.acute, &s.chronic))
-            .raw(",\"endpoints\":[");
-        for (j, e) in eps.iter().enumerate() {
-            if j > 0 {
-                o.raw(",");
-            }
-            o.raw("{\"line\":")
-                .int(e.line as i64)
-                .raw(",\"organism\":")
-                .str(&e.organism)
-                .raw(",\"duration\":")
-                .str(&e.duration)
-                .raw(",\"endpoint\":")
-                .str(&e.endpoint)
-                .raw(",\"class\":")
-                .str(&e.class)
-                .raw(",\"mg_l\":")
-                .num(e.mg_l)
-                .raw(",\"used\":")
-                .raw(if kind(e).is_some() { "true" } else { "false" })
-                .raw("}");
-        }
-        o.raw("]}");
+        structure_json(&mut o, s, eps);
     }
     o.raw("]");
     if let Some(t) = table {
