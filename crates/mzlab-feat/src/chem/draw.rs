@@ -1,6 +1,6 @@
 //! `draw/1`: a structure given as text (SMILES, molfile, a name, an InChIKey) drawn in 2D by the own layout of `mzlab-mol`, as a molfile,
 //! as a scene of atoms, bonds and fragments in angstrom, or as a picture (SVG text or PNG bytes, `draw_svg`, `draw_png`). Names and keys resolve only through a `molecules/1` CSV given in the request; an
-//! InChI is never parsed here. Every automatic choice goes to the `choices` of the scene. Same bytes in the molkit `.wasm`, the app
+//! An InChI alone is read from its main layer (`inchi`). Every automatic choice goes to the `choices` of the scene. Same bytes in the molkit `.wasm`, the app
 //! (`feat/grafo`, `kind: "draw"`) and `mzlab-cli mol draw`.
 
 use mzlab_core::error::{Error, Result};

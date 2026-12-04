@@ -109,8 +109,10 @@ fn draw_a_name_that_is_not_there_names_the_nearest() {
 }
 
 #[test]
-fn draw_an_inchi_alone_is_refused_not_parsed() {
-    assert_eq!(err_key(with_db("InChI=1S/CH4/h1H4")), "err.mol.draw.inchi");
+fn draw_an_inchi_alone_is_read_and_an_unreadable_one_is_refused() {
+    let d = draw(&req("InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3", "")).unwrap();
+    assert_eq!((d.0.kind, d.0.mol.atoms.len()), ("inchi", 3));
+    assert_eq!(err_key(with_db("InChI=1/CH4/h1H4")), "err.mol.draw.inchi");
 }
 
 #[test]

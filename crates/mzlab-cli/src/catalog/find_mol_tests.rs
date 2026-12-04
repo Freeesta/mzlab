@@ -58,3 +58,21 @@ fn the_biotransformer_files_are_found_from_the_task() {
         );
     }
 }
+
+#[test]
+fn a_pasted_inchi_text_is_found_from_the_task() {
+    for (q, want) in [
+        ("draw the structure of a pasted inchi string", "mol draw"),
+        ("parent compound card from an inchi text", "mol parent"),
+    ] {
+        let got: Vec<String> = search(&words(q))
+            .into_iter()
+            .take(3)
+            .map(|(it, _, _)| it.name)
+            .collect();
+        assert!(
+            got.iter().any(|g| g == want),
+            "{q:?}: {want} not in {got:?}"
+        );
+    }
+}

@@ -161,7 +161,7 @@ fn source_notes(drawn: &Drawn) -> (Vec<Note>, Vec<Note>) {
 }
 
 /// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required (the forms of `mol draw`;
-/// an InChI string alone is refused as there). `adduct` is the ion the steps use (default `[M+H]+`, one of the seven of `ion mz`); `rt` in minutes.
+/// an InChI string alone is read from its main layer as there). `adduct` is the ion the steps use (default `[M+H]+`, one of the seven of `ion mz`); `rt` in minutes.
 /// Every automatic choice is listed in `choices`, every doubt in `warnings`.
 pub fn parent_json(request: &str) -> Result<String> {
     let v = json::parse(request.as_bytes()).map_err(|_| request_err("the request is not JSON"))?;

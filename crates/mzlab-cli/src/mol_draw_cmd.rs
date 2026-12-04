@@ -190,7 +190,7 @@ fn hinted(o: Outcome, e: &mzlab_core::error::Error) -> Outcome {
     match e.key {
         "err.mol.draw.needDb" => o.with_hint("names and keys are looked up only in a molecules/1 CSV: add --set db=PATH (for example mzlab/web/molecules/catalogue.csv)"),
         "err.mol.draw.not_found" if !param("nearest").is_empty() => o.with_hint(&format!("nearest names: {}", param("nearest"))),
-        "err.mol.draw.inchi" => o.with_hint("write the InChIKey: inchikey:KEY, or the InChI followed by its InChIKey"),
+        "err.mol.draw.inchi" => o.with_hint("only a standard InChI=1S/ main layer is read; else give inchikey:KEY, or the InChI followed by its InChIKey"),
         _ => o,
     }
 }

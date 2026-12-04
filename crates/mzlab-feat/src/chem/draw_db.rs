@@ -166,7 +166,7 @@ fn not_found(kind: &str, q: &str, es: &[Entry], w: &str) -> Error {
 /// A name or an InChIKey found in the molecules CSV `db`, drawn from its SMILES.
 pub(super) fn from_db(kind: &'static str, q: &str, db: Option<&str>) -> Result<Drawn> {
     if kind == "inchi" {
-        return Err(Error::new("err.mol.draw.inchi"));
+        return super::inchi::from_inchi(q);
     }
     let Some(csv) = db else {
         return Err(Error::new("err.mol.draw.needDb").with("kind", kind));

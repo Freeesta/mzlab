@@ -62,6 +62,10 @@ mod graph_record;
 mod groups;
 #[cfg(all(feature = "check", feature = "sub"))]
 pub mod hilite;
+#[cfg(feature = "check")]
+mod inchi;
+#[cfg(feature = "check")]
+mod inchi_layers;
 pub mod labels;
 pub mod link;
 pub mod mech;
