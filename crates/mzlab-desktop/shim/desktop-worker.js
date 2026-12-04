@@ -98,6 +98,7 @@ async function handle(m) {
         else if (m.blob) p.fid = await fileId(m.blob, m.op === "lr_put" || m.op === "lr_warm" || m.op === "lr_warm_claim" ? m.name : undefined);
         if (m.op === "natsamples" || m.op === "natsame") p.members = await members(m.members);
         if (m.op === "idxopen") tileName.set(m.slot, m.name);
+        if (m.op === "pfas") { p.table = new TextDecoder().decode(m.table); p.names = m.slots.map(k => tileName.get(k) || ""); }       // the CSV of the features as text; the file of each slot, by the name it was opened under
         if (m.op === "msngrafo") p.name = tileName.get(m.slot) || "";
         const r = await post("rpc", undefined, JSON.stringify(p));
         if (m.op === "scanbin") {

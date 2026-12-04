@@ -333,6 +333,7 @@ impl State {
     pub(crate) fn off_engine(&self, op: &str, p: &Value) -> Option<Result<Answer>> {
         match op {
             "lr_put" => Some(self.lr_put(p)),
+            "pfas" => Some(self.op_pfas(p)),
             "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
             "msngrafo" if self.msn_native(p) => Some(self.msn_native_run(p)),
             _ => None,
