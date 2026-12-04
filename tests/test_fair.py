@@ -1,4 +1,5 @@
-"""Open-data exports (mzlab/web/fair.js, TP_Mine/js/30_untarget_fair.js): MassBank 2.x record checked with the rules of the format (an independent validator written here), SIRIUS 6 `.ms`, GNPS2 FBMN files read back by the readers of the untargeted tables.
+"""Open-data exports: the MassBank 2.x record (checked with the rules of the format by an independent validator written here) and the SIRIUS 6 `.ms` are written by the engine (`mzlab-cli spectrum export`, the function the site .wasm and the app call);
+mzlab/web/fair.js keeps only the dialog and TP_Mine/js/30_untarget_fair.js the GNPS2 FBMN files, read back here by the readers of the untargeted tables.
 Hand-written examples in tests/data/fair/."""
 import json
 import re
@@ -8,20 +9,34 @@ from pathlib import Path
 
 import pytest
 
+from cargo_util import build, cli_argv
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB, DATA = ROOT / "mzlab" / "web", ROOT / "tests" / "data" / "fair"
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 PRE = f"""const F = require({str(WEB / 'fair.js')!r}); const fs = require('fs');
-const spec = (o = {{}}) => ({{ mz: [138.0662, 110.0713, 195.0877, 123.0553, 0], y: [100000, 12000, 30000, 8000, 0], prec: 195.0877, rt: 5.2, sid: 12, file: 'x.mzML', polarity: 1, ce: 35, nce: true, act: 'hcd', ...o }});
-const cmp = (o = {{}}) => ({{ name: 'Caffeine', smiles: 'Cn1cnc2c1c(=O)n(C)c(=O)n2C', inchikey: 'RYYVLZVUVIJVGH-UHFFFAOYSA-N', formula: 'C8H10N4O2', mass: 194.080376, ...o }});
-const opt = (o = {{}}) => ({{ contributor: 'Esempio_Lab', id: 'EX000001', authors: 'A. Author, B. Author, Example Lab', license: 'CC BY', instrument: 'Q Exactive', itype: 'LC-ESI-QFT', precType: '[M+H]+', date: new Date(2026, 0, 15), ...o }});
 """
 
 
 def js(code):
     p = subprocess.run(["node", "-e", PRE + f"console.log(JSON.stringify((() => {{ {code} }})()))"], check=True, capture_output=True, encoding="utf-8")
     return json.loads(p.stdout)
+
+
+SPEC = {"mz": [138.0662, 110.0713, 195.0877, 123.0553, 0], "it": [100000, 12000, 30000, 8000, 0], "prec": 195.0877, "rt": 5.2, "sid": 12, "file": "x.mzML", "polarity": 1, "ce": 35, "nce": True, "act": "hcd"}
+COMPOUND = {"name": "Caffeine", "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C", "inchikey": "RYYVLZVUVIJVGH-UHFFFAOYSA-N", "formula": "C8H10N4O2", "contributor": "Esempio_Lab", "id": "EX000001",
+            "authors": "A. Author, B. Author, Example Lab", "license": "CC BY", "instrument": "Q Exactive", "itype": "LC-ESI-QFT", "date": "2026.01.15"}
+
+
+def export(tmp_path, fmt, spec=None, adduct="[M+H]+", **fields):
+    """`mzlab-cli spectrum export` of SPEC with the compound fields: (exit code, text of the file or None, stderr)."""
+    build("-p", "mzlab-cli")
+    f = tmp_path / "spectrum.json"
+    f.write_text(json.dumps(spec or SPEC))
+    sets = [x for k, v in {**COMPOUND, **fields}.items() for x in ("--set", f"{k}={v}")]
+    p = subprocess.run(cli_argv("spectrum", "export", "--spectrum", str(f), "--format", fmt, "--json", *(["--adduct", adduct] if adduct else []), *sets), capture_output=True, encoding="utf-8")
+    return p.returncode, (json.loads(p.stdout)["text"] if p.returncode == 0 else None), p.stderr
 
 
 # ---------------------------------------------------------------- an independent validator of MassBank 2.x records (required fields, formats, consistency)
@@ -107,9 +122,9 @@ def test_validator_catches_problems():
     assert validate_massbank(ex.replace("CH$SMILES: Cn1cnc2c1c(=O)n(C)c(=O)n2C\n", ""))
 
 
-def test_record_from_spectrum_follows_the_format_and_the_hand_written_example():
-    txt = js("return F.record(spec(), cmp(), opt())")
-    assert validate_massbank(txt) == []
+def test_record_from_spectrum_follows_the_format_and_the_hand_written_example(tmp_path):
+    code, txt, _ = export(tmp_path, "massbank")
+    assert code == 0 and validate_massbank(txt) == []
     ex = (DATA / "massbank_esempio.txt").read_text()
     keys = lambda t: [ln.split(":")[0] for ln in t.split("\n") if ln and not ln.startswith("  ")]
     got, want = keys(txt), keys(ex)
@@ -122,17 +137,20 @@ def test_record_from_spectrum_follows_the_format_and_the_hand_written_example():
     assert "COLLISION_ENERGY 35 % (nominal)" in txt and "FRAGMENTATION_MODE HCD" in txt and "RETENTION_TIME 5.200 min" in txt
 
 
-def test_negative_and_ev_and_adduct():
-    txt = js("return F.record(spec({polarity: -1, prec: 193.0731, nce: false, ce: 20, act: ''}), cmp(), opt({precType: '[M-H]-'}))")
-    assert validate_massbank(txt) == [] and "ION_MODE NEGATIVE" in txt and "COLLISION_ENERGY 20 eV" in txt and "FRAGMENTATION_MODE" not in txt
+def test_negative_and_ev_and_adduct(tmp_path):
+    code, txt, _ = export(tmp_path, "massbank", {**SPEC, "polarity": -1, "prec": 193.0731, "nce": False, "ce": 20, "act": ""}, adduct="[M-H]-")
+    assert code == 0 and validate_massbank(txt) == [] and "ION_MODE NEGATIVE" in txt and "COLLISION_ENERGY 20 eV" in txt and "FRAGMENTATION_MODE" not in txt
 
 
-def test_check_blocks_missing_fields_and_lr():
-    r = js("return { lr: F.check(spec({lr: true}), cmp(), opt()).errors.map(e => e.key), none: F.check(spec(), cmp({name: '', inchikey: 'bad', smiles: ''}), opt({authors: '', license: 'x', contributor: 'a b'})).errors.map(e => e.key),"
-           " warn: F.check(spec({prec: 250}), cmp(), opt()).warnings.map(e => e.key), pol: F.check(spec({polarity: -1}), cmp(), opt()).errors.map(e => e.key), thrown: (() => { try { F.record(spec(), cmp({name: ''}), opt()); return false; } catch (e) { return e.errors.map(x => x.key); } })() }")
-    assert r["lr"] == ["lr"]
-    assert set(r["none"]) >= {"name", "smiles", "inchikey", "authors", "license", "contributor"}
-    assert "precMismatch" in r["warn"] and r["pol"] == ["polarity"] and r["thrown"] == ["name"]
+def test_an_incomplete_record_is_refused_and_says_what_is_missing(tmp_path):
+    code, _, err = export(tmp_path, "massbank", lr="true")
+    assert code == 1 and "low resolution" in err
+    code, _, err = export(tmp_path, "massbank", name="", inchikey="bad", smiles="", authors="", license="x", contributor="a b")
+    assert code == 1 and all(w in err for w in ("name of the compound", "SMILES", "InChIKey", "authors", "license", "contributor code"))
+    code, _, err = export(tmp_path, "massbank", {**SPEC, "polarity": -1})
+    assert code == 1 and "polarity" in err
+    code, txt, err = export(tmp_path, "massbank", {**SPEC, "prec": 250})            # a precursor far from the formula is a note, not a block
+    assert code == 0 and "differ by" in err and txt
 
 
 def test_instrument_type():
@@ -161,9 +179,11 @@ def parse_ms(text):
     return out
 
 
-def test_sirius_ms_roundtrip_with_hand_written_example():
+def test_sirius_ms_roundtrip_with_hand_written_example(tmp_path):
     ex = parse_ms((DATA / "sirius_esempio.ms").read_text())[0]
-    txt = js("return F.siriusMs([{name: 'example feature', mass: 195.0877, ion: '[M+H]+', formula: 'C8H10N4O2', rt: 5.2, ms1: {mz: [195.0877, 196.091], it: [100000, 9000]}, ms2: [{mz: [110.0713, 138.0662, 0], it: [12000, 100000, 0], ce: 35}]}, {name: 'no ms2', mass: 100, ms2: []}])")
+    spec = {"mz": [110.0713, 138.0662, 0], "it": [12000, 100000, 0], "prec": 195.0877, "rt": 5.2, "ce": 35, "name": "example feature", "formula": "C8H10N4O2", "ms1": {"mz": [195.0877, 196.091], "it": [100000, 9000]}}
+    code, txt, _ = export(tmp_path, "sirius", spec)
+    assert code == 0
     got = parse_ms(txt)
     assert len(got) == 1
     g = got[0]
@@ -172,10 +192,11 @@ def test_sirius_ms_roundtrip_with_hand_written_example():
     assert g["ms1"] == ex["ms1"] and g["ms2"] == ex["ms2"] and g["name"] == "example_feature"
 
 
-def test_sirius_without_formula_and_without_energy():
-    g = parse_ms(js("return F.siriusMs([{name: 'a', mass: 301.1, pol: -1, ms2: [{mz: [100], it: [5], ce: null}]}])"))[0]
-    assert "formula" not in g and g["ionization"] == "[M-H]-" and "ce" in g
-
+def test_sirius_without_formula_and_without_energy(tmp_path):
+    code, txt, err = export(tmp_path, "sirius", {"mz": [100], "it": [5], "prec": 301.1, "polarity": -1, "name": "a"}, adduct=None, formula="")
+    g = parse_ms(txt)[0]
+    assert code == 0 and "formula" not in g and g["ionization"] == "[M-H]-" and "ce" in g
+    assert "[M-H]-" in err                                                   # the adduct nobody chose is said, not silent
 
 
 # ---------------------------------------------------------------- GNPS2 FBMN / IIMN (TP_Mine/js/30_untarget_fair.js), read back by the readers of MATCH_UNTARGETED
@@ -188,7 +209,7 @@ const T = () => U.build([{{ name: 'fbmn_quant.csv', text: rd('mzmine/fbmn_quant.
 
 
 def js2(code):
-    p = subprocess.run(["node", "-e", PRE2 + f"console.log(JSON.stringify((() => {{ {code} }})()))"], check=True, capture_output=True, encoding="utf-8")
+    p = subprocess.run(["node", "-e", PRE2 + f"Promise.resolve((() => {{ {code} }})()).then(v => console.log(JSON.stringify(v)))"], check=True, capture_output=True, encoding="utf-8")
     return json.loads(p.stdout)
 
 
@@ -211,6 +232,9 @@ def test_quant_header_and_rows_follow_the_mzmine_format():
 
 
 def test_subset_edges_and_no_ms2():
-    r = js2("const t = T(); const sub = t.features.filter(f => f.id === '1'); return { e: N.edges(t, sub), m: N.mgf(t, t.features.filter(f => !f.ms2)), s: N.sirius(t, sub) };")
+    # the SIRIUS text is the engine's (spectrum-export/1, tested with the CLI above and in Rust): here the page only hands the features over as spectra
+    r = js2("""const seen = []; globalThis.WORKFLOW = { engineExport: async (fmt, params, spectra) => { seen.push([fmt, spectra]); return { text: 'engine' }; } };
+      const t = T(); const sub = t.features.filter(f => f.id === '1'); return N.sirius(t, sub).then(s => ({ e: N.edges(t, sub), m: N.mgf(t, t.features.filter(f => !f.ms2)), s, seen }));""")
     assert r["e"] == "" and r["m"] == ""                                   # an edge needs both ends; no MS2 = no block
-    assert ">compound feature_" in r["s"] and ">parentmass 184.1332" in r["s"]
+    fmt, spectra = r["seen"][0]
+    assert r["s"] == "engine" and fmt == "sirius" and spectra[0]["name"].startswith("feature_") and spectra[0]["prec"] == 184.1332 and spectra[0].get("adduct") is None

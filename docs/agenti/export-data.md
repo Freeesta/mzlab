@@ -51,6 +51,6 @@ Note: keys and folders are read BY NAME from the browser (like `reset.js`, no fi
 - Without OPFS or `Worker` the chunks are collected in memory and a `Blob` is saved (`save` returns `false`). Write error (space, storage): notice `export.stream.fail`, no file.
 - Provenance (`provenance/1`): CSV/TSV carry the `# mzLab …` line first; on an iterable the line is prepended to the first chunk, identical; `prov === false` does not write it.
 - Cleanup: the file in `export/` is removed 10 minutes after the download starts (`drop`); at the first load of the module `clean` removes files older than 1 hour. The download URL stays valid for the same 10 minutes.
-- Whoever produces a lot of text passes a generator: MGF/MSP of all MS2 (`piecesMgf`, `piecesMsp` in `workflow.js`, same bytes as `formatMgf`/`formatMsp`).
+- Whoever produces a lot of text passes a generator: MGF/MSP of all MS2 (`piecesOf` in `workflow.js` asks the engine, `.wasm` or app, for chunks of spectra: the bytes of `mzlab-cli spectrum export`).
 - Test: `tests_e2e/e2e_esporta_pezzi.py` (byte by byte on small sources, 9 MB with a cut surrogate pair, 210 MB in chunks with SHA-256).
 - mzFinder (`TP_Mine/js/`): the exports go through the same `dl()` (`window.dl`): `G.dl` in `28_`, `30_`, `38_`, `42_`. A large string (full CSV, MGF, SIRIUS) beyond 8 MB goes to OPFS; the report ZIP (`zipStore`) and the engine strings stay in memory until the engine hands them over in chunks.

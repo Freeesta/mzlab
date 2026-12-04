@@ -1,0 +1,125 @@
+use super::*;
+
+const SPEC: &str = r#"{"mz":[138.0662,110.0713,195.0877,123.0553,0],"it":[100000,12000,30000,8000,0],"prec":195.0877,"rt":5.2,"sid":12,"file":"x.mzML","polarity":1,"ce":35,"nce":true,"act":"hcd"}"#;
+const MB: &str = r#"{"name":"Caffeine","smiles":"Cn1cnc2c1c(=O)n(C)c(=O)n2C","inchikey":"RYYVLZVUVIJVGH-UHFFFAOYSA-N","formula":"C8H10N4O2","contributor":"Example_Lab","id":"EX000001","authors":"A. Author","license":"CC BY","instrument":"Q Exactive","itype":"LC-ESI-QFT","adduct":"[M+H]+","date":"2026.01.15"}"#;
+
+fn doc(format: &str, p: &str, s: &str) -> Value {
+    parse(export_text(format, p, s).unwrap().as_bytes()).unwrap()
+}
+
+fn text(d: &Value) -> String {
+    d.get("text").and_then(Value::str).unwrap().to_string()
+}
+
+#[test]
+fn mgf_keeps_the_digits_of_the_page_writer() {
+    let t = text(&doc("mgf", "{}", SPEC));
+    assert!(t.starts_with("BEGIN IONS\nTITLE=scan=12 rt=5.2000 file=x.mzML\nRTINSECONDS=312.00\nPEPMASS=195.0877\nCHARGE=1+\n138.06620 100000.0\n"));
+    assert!(t.ends_with("0.00000 0.0\nEND IONS\n"));
+}
+
+#[test]
+fn msp_assumes_the_adduct_and_says_so() {
+    let d = doc("msp", "{}", SPEC);
+    assert!(text(&d).contains("PRECURSORTYPE: [M+H]+\nIONMODE: Positive\nRETENTIONTIME: 5.2000\nComment: PRECURSORTYPE assumed from the polarity\nNum Peaks: 5\n"));
+    assert_eq!(
+        d.get("adduct").unwrap().get("source").and_then(Value::str),
+        Some("assumed")
+    );
+    assert_eq!(
+        d.get("warnings")
+            .unwrap()
+            .at(0)
+            .unwrap()
+            .get("key")
+            .and_then(Value::str),
+        Some("warn.export.adductAssumed")
+    );
+    let d = doc("msp", r#"{"adduct":"[M+Na]+"}"#, SPEC);
+    assert!(text(&d).contains("PRECURSORTYPE: [M+Na]+\n") && !text(&d).contains("Comment:"));
+}
+
+#[test]
+fn low_resolution_drops_the_names() {
+    let s = r#"{"mz":[1],"it":[2],"sid":1,"file":"f","title_extra":"X","name_extra":"Y"}"#;
+    assert!(text(&doc("mgf", "{}", s)).contains("X"));
+    assert!(!text(&doc("mgf", r#"{"lr":true}"#, s)).contains("X"));
+    assert!(!text(&doc("msp", r#"{"lr":true}"#, s)).contains("_Y"));
+}
+
+#[test]
+fn massbank_is_checked_and_written() {
+    let d = doc("massbank", MB, SPEC);
+    let t = text(&d);
+    assert!(t.starts_with("ACCESSION: MSBNK-Example_Lab-EX000001\nRECORD_TITLE: Caffeine; LC-ESI-QFT; MS2; CE: 35 % (nominal); [M+H]+\nDATE: 2026.01.15\n"));
+    assert!(
+        t.contains("CH$EXACT_MASS: 194.080376\n")
+            && t.contains("  110.0713 12000.0 120\n")
+            && t.contains("  138.0662 100000.0 999\n  195.0877 30000.0 300\n//\n")
+    );
+    let bad = doc(
+        "massbank",
+        r#"{"name":"","adduct":"[M-H]-","license":"MIT"}"#,
+        SPEC,
+    );
+    assert!(bad.get("text").unwrap().is_null());
+    let keys: Vec<&str> = bad
+        .get("errors")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|e| e.get("key").and_then(Value::str).unwrap())
+        .collect();
+    assert!(
+        keys.contains(&"err.export.name")
+            && keys.contains(&"err.export.polarity")
+            && keys.contains(&"err.export.license")
+    );
+}
+
+#[test]
+fn massbank_warns_about_a_far_precursor() {
+    let s = SPEC.replace("195.0877,\"rt\"", "196.0877,\"rt\"");
+    let d = doc("massbank", MB, &s);
+    let w = d.get("warnings").unwrap().at(0).unwrap();
+    assert_eq!(
+        w.get("key").and_then(Value::str),
+        Some("warn.export.precMismatch")
+    );
+}
+
+#[test]
+fn sirius_block_and_the_skipped() {
+    let s = r#"{"spectra":[{"name":"example feature","prec":195.0877,"rt":5.2,"adduct":"[M+H]+","formula":"C8H10N4O2","ms1":{"mz":[195.0877,196.091],"it":[100000,9000]},"mz":[110.0713,138.0662,0],"it":[12000,100000,0],"ce":35},{"name":"none","prec":100,"mz":[],"it":[]}]}"#;
+    let d = doc("sirius", "{}", s);
+    assert_eq!(text(&d), "# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.\n\n>compound example_feature\n>parentmass 195.0877\n>ionization [M+H]+\n>formula C8H10N4O2\n>rt 312s\n>ms1\n195.0877 100000\n196.091 9000\n>collision 35\n110.0713 12000\n138.0662 100000\n");
+    assert_eq!(
+        d.get("warnings")
+            .unwrap()
+            .at(0)
+            .unwrap()
+            .get("key")
+            .and_then(Value::str),
+        Some("warn.export.skipped")
+    );
+}
+
+#[test]
+fn unknown_format_and_input() {
+    assert_eq!(
+        export_text("xyz", "{}", SPEC).unwrap_err().key,
+        "err.export.format"
+    );
+    assert_eq!(
+        export_text("mgf", "{}", "{}").unwrap_err().key,
+        "err.export.input"
+    );
+}
+
+#[test]
+fn the_adduct_names_are_in_the_engine_table() {
+    for a in ADDUCTS {
+        assert!(adduct_shift(a).is_some(), "{a}");
+    }
+    assert!((adduct_shift("[M+Na]+").unwrap().0 - 22.98922070).abs() < 1e-6);
+}
