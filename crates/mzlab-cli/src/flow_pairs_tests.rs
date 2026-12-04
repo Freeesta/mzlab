@@ -287,6 +287,8 @@ fn instance(
     for p in &step.ins {
         let s = match chosen {
             Some((port, s)) if port == p.name => Some(s.clone()),
+            // an optional rule file is not a hypotheses file: left unwired unless the pair is about that port
+            _ if p.optional && p.name == "rules" => None,
             _ => pick(p.ty),
         };
         match s {

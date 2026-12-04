@@ -151,3 +151,13 @@ fn the_plans_the_page_writes_keep_reading() {
     assert!(parse(br#"{"format":"mzflow/1","operations":[]}"#).is_ok());
     assert!(parse(br#"{"format":"mzflow/2","program":{"name":"a","version":"1"},"inputs":[],"steps":[],"operations":[{"op":"x"}]}"#).is_ok());
 }
+
+#[test]
+fn the_final_table_mark_is_read_written_and_must_be_text() {
+    let plan = parse(br#"{"format":"mzflow/2","steps":[],"final_table":"gap"}"#).unwrap();
+    assert_eq!(plan.final_table.as_deref(), Some("gap"));
+    assert!(crate::flow::plan_json(&plan).contains(r#""final_table":"gap""#));
+    assert_eq!(parse(br#"{"steps":[]}"#).unwrap().final_table, None);
+    let e = parse(br#"{"steps":[],"final_table":3}"#).unwrap_err();
+    assert_eq!(e.key, "err.flow.shape");
+}

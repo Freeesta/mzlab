@@ -6,7 +6,7 @@ description: mzLab rules for taking your own PR to green CI (reds, conflicts, re
 
 The Coordinator merges the PR, never the chat that wrote it. The chat takes it to green and says so once.
 
-1. **Red CI**: read only the log tail of the red job (`github-status` agent), reproduce locally, fix, `python3 tools/pre_pr.py`, one push. A red on main too, or in an area the PR does not touch: one line to the Coordinator (job, why it is not yours) and no empty rerun. `e2e_tour` is a known flaky: one rerun only.
+1. **Red CI**: read only the red job's log tail, reproduce locally, fix, `python3 tools/pre_pr.py`, one push. A red also on main, a known flake (`e2e_flow_live`, `e2e_flow_web_uv`, the site build, temp-file races) or outside the PR's area: one line to the Coordinator (job, why not yours), who reruns it once.
 2. **Conflict with main**: only then `python3 tools/fondi_main.py` (merge, never rebase or force-push); generated files are regenerated with their tool, never by hand. A clean PR is not updated with main.
 3. **Reviews**: fix small, local requests; big ones (API, formats, several files) go to the Coordinator with your proposal.
 4. **Communication**: no GitHub comments; everything goes to the Coordinator with `send_message`, to the session named in the prompt. At green CI send ONE message: `PR #n · 40-char SHA · CI green · what remains`. A real blocker is one line with two options, then you continue with something else.

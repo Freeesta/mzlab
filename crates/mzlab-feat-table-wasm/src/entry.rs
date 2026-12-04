@@ -6,7 +6,7 @@ use wasm_bindgen::prelude::*;
 use crate::{js_err, table_reader};
 
 /// The `tables/1` entry of a table (`mzlab_feat::tables::entry`, what `mzlab-cli flow tables` lists): its facts from the meta, then the step that made it
-/// when `made_json` (`{instance, step, status?, ms?, warnings?}`) is not empty.
+/// when `made_json` (`{instance, step, status?, ms?, warnings?, final?}`) is not empty.
 #[wasm_bindgen]
 pub fn table_entry(
     table_read: Function,

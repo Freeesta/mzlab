@@ -264,3 +264,30 @@ fn na_state_writes_na_apart_from_absent_and_off_keeps_the_bytes() {
     assert_eq!(page_of(&plain, 1, "full_na"), page_of(&plain, 1, "full"));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// `blank_fold` on: the plan writes the bytes of the page kind with the `_fold` suffix (the extra last column); off (or left out) it writes the default file.
+#[test]
+fn blank_fold_is_the_file_of_the_page_and_off_keeps_the_bytes() {
+    let d = dir("blank_fold");
+    for (kind, page_kind) in [("full", "full_fold"), ("full_mzmine", "full_mzmine_fold")] {
+        let on = run(
+            &d,
+            "export.table_csv@1",
+            &format!(r#"{{"kind":"{kind}","blank_fold":true}}"#),
+            "e.csv",
+        )
+        .unwrap();
+        assert_eq!(on, page(page_kind), "{kind}");
+        assert!(on.lines().next().unwrap().ends_with(",blank_fold"), "{on}");
+        let off = run(
+            &d,
+            "export.table_csv@1",
+            &format!(r#"{{"kind":"{kind}","blank_fold":false}}"#),
+            "e.csv",
+        )
+        .unwrap();
+        assert_eq!(off, page(kind), "{kind}");
+        assert!(!off.contains("blank_fold"), "{off}");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

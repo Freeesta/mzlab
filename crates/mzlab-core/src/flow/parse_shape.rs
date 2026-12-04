@@ -12,6 +12,7 @@ const ROOT: &[&str] = &[
     "inputs",
     "steps",
     "operations",
+    "final_table",
 ];
 const INPUT: &[&str] = &["name", "sha256", "bytes", "type", "facets"];
 const STEP: &[&str] = &["id", "step", "algorithm", "preset", "label", "in", "params"];
@@ -108,7 +109,7 @@ pub(super) fn check_shape(v: &Value, legacy: bool) -> Result<()> {
         Some(_) => return Err(shape("inputs", "array")),
         None => {}
     }
-    for key in ["format", "profile"] {
+    for key in ["format", "profile", "final_table"] {
         if v.get(key).is_some_and(|f| f.str().is_none()) {
             return Err(shape(key, "string"));
         }

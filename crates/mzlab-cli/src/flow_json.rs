@@ -24,8 +24,7 @@ pub(crate) const JSONL_MARK: &str = "\u{1}jsonl";
 pub(crate) struct Style {
     pub json: bool,
     pub jsonl: bool,
-    /// `--events`: the `flowlive/1` events of the run on stdout.
-    pub events: bool,
+    pub events: bool, // `--events`: the `flowlive/1` events of the run on stdout
 }
 
 fn params_obj(o: &mut Out, params: &[(&str, String)]) {
@@ -135,7 +134,6 @@ pub(crate) fn error_json(
     o.raw("}\n");
     o.0
 }
-
 /// The failure of `flow run`/`flow check` with its code, text and hint (stderr as ever; `error/1` is written by the dispatcher).
 pub(crate) fn fail(err: &Error, msg: &str, hint: &str) -> Outcome {
     let mut o = Outcome {

@@ -47,6 +47,7 @@ impl RunLock {
             Err(TryLockError::Error(e)) if e.kind() == std::io::ErrorKind::Unsupported => {}
             Err(TryLockError::Error(e)) => return Err(Busy::Io(e)),
         }
+        sweep_parts(work);
         let mut old = String::new();
         let _ = file.read_to_string(&mut old);
         let left = old.trim().parse::<u32>().ok().map(|p| {
@@ -59,6 +60,23 @@ impl RunLock {
             .and_then(|_| file.flush());
         note.map_err(Busy::Io)?;
         Ok((RunLock { file }, left))
+    }
+}
+
+/// Removes the `NAME.PID.part` files a killed run left in the folder; the lock is ours, so no live run owns one (a part of a step is written and renamed inside the lock).
+fn sweep_parts(work: &Path) {
+    let Ok(dir) = std::fs::read_dir(work) else {
+        return;
+    };
+    for e in dir.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let stale = name.strip_suffix(".part").is_some_and(|s| {
+            s.rsplit_once('.')
+                .is_some_and(|(_, pid)| !pid.is_empty() && pid.bytes().all(|b| b.is_ascii_digit()))
+        });
+        if stale && e.path().is_file() {
+            let _ = std::fs::remove_file(e.path());
+        }
     }
 }
 

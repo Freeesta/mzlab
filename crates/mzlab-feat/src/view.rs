@@ -57,6 +57,17 @@ pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rul
     Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled })
 }
 
+/// The first blank rule with the index it has in `rules`, the fold it applies and its options.
+fn blank_rule(rules: &[Rule]) -> Option<(usize, f64, BlankOpts)> {
+    rules.iter().enumerate().find_map(|(i, r)| match r {
+        Rule::BlankWith(f, o) => Some((i, f.max(1.0), *o)),
+        // The plain ratio filter is `BlankWith` with the default options, but `filters::passes` judges it with the ratio as given (it may be under 1) while
+        // `BlankWith` judges with `max(1, ratio)` (`filters_blank::passes`): each rule reports the fold it applies, so the two differ on purpose under 1.
+        Rule::Blank(f) => Some((i, *f, BlankOpts::default())),
+        _ => None,
+    })
+}
+
 /// Rows of `counts.blank.dropped` and files of its lists that are written; the totals always count all of them.
 const EVIDENCE_CAP: usize = 200;
 
@@ -65,13 +76,7 @@ const EVIDENCE_CAP: usize = 200;
 /// It also names the automatic choices: the samples with no blank of their batch or matrix that used all blanks (`fallback_all`) and, with the subtraction,
 /// the files that are neither samples nor blanks (dark) that were cut by all blanks (`ungrouped_all`). `None` when no rule is a blank rule (the plain ratio filter included: it is the default options).
 fn blank_evidence(t: &Aligned, samples: &[Sample], rules: &[Rule], factors: &[f64], why: &[u8], labels: &Labels) -> Result<Option<String>> {
-    let Some((idx, fold, o)) = rules.iter().enumerate().find_map(|(i, r)| match r {
-        Rule::BlankWith(f, o) => Some((i, f.max(1.0), *o)),
-        // The plain ratio filter is `BlankWith` with the default options, but `filters::passes` judges it with the ratio as given (it may be under 1) while
-        // `BlankWith` judges with `max(1, ratio)` (`filters_blank::passes`): each rule reports the fold it applies, so the two differ on purpose under 1.
-        Rule::Blank(f) => Some((i, *f, BlankOpts::default())),
-        _ => None,
-    }) else {
+    let Some((idx, fold, o)) = blank_rule(rules) else {
         return Ok(None);
     };
     let (blank, sample) = crate::filters_nts::blank_and_samples(samples);
@@ -124,6 +129,21 @@ fn blank_evidence(t: &Aligned, samples: &[Sample], rules: &[Rule], factors: &[f6
 }
 
 impl View {
+    /// Per row of the table, the deciding fold of the first blank rule (the `blank_evidence` value, for kept rows too); `None` for a row with no blank level
+    /// above 0, and `None` as a whole when no rule is a blank rule. The opt-in `blank_fold` column of the table export reads it.
+    pub fn blank_folds(&self, t: &Aligned, samples: &[Sample]) -> Result<Option<Vec<Option<f64>>>> {
+        let Some((_, _, o)) = blank_rule(&self.rules) else {
+            return Ok(None);
+        };
+        let (blank, sample) = crate::filters_nts::blank_and_samples(samples);
+        let (groups, _) = filters_blank::blank_groups(o.matching, &self.labels, &sample, &blank, t.n_files);
+        let mut out = Vec::with_capacity(t.len());
+        for row in 0..t.len() {
+            out.push(filters_blank::evidence(t, Some(&self.factors), &o, row, &groups)?.map(|e| e.2));
+        }
+        Ok(Some(out))
+    }
+
     pub fn len(&self) -> usize {
         self.rows.len()
     }
