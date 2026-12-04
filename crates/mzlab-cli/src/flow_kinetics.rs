@@ -54,6 +54,17 @@ pub fn kinetics_step() -> Step {
                 .min(10.0)
                 .default_num(DEFAULT_BOOT as f64)
                 .doc("Residual bootstrap of k for its 95 % interval."),
+            Param::text("products", "Formation-decay ions")
+                .default_str("")
+                .doc("Ids fitted as formed from the parent and then decaying (k2); empty = none."),
+            Param::text("parent", "Parent ion")
+                .default_str("")
+                .doc("Id whose first-order k is k1 of each product, in the same series."),
+            Param::number("k1", "Given parent k")
+                .min(0.0)
+                .default_num(0.0)
+                .unit("1/min")
+                .doc("k1 for the products; above 0 it replaces the parent's fit."),
             Param::integer("seed", "Bootstrap seed").min(0.0).default_num(0.0).advanced(),
         ],
         runs_in: RunsIn {

@@ -5,10 +5,8 @@ use crate::{execute, Outcome};
 
 /// The same two atoms with a bond typed aromatic (4): a cut of it is a valid request the chemistry refuses.
 const AROMATIC: &str = "\n  t\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  4  0\nM  END\n";
-
 /// A molfile with an element that is not in the table: it reads, and no chemistry can be done with it.
 const NO_ELEMENT: &str = "\n  t\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.0000    0.0000    0.0000 Xx  0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\nM  END\n";
-
 const MOL: &str = "\n  t\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\nM  END\n";
 
 /// A V2000 molfile of `n` carbons and no bond (none: nothing to measure): over the atom limit of the check (400) and of the graph (200).
@@ -122,9 +120,11 @@ fn every_chemistry_entry_with_one_schema_names_it() {
         crate::cmd::entries().filter(|e| e.name.starts_with("mol ") || e.name.starts_with("ion "))
     {
         assert!(!e.exits.is_empty(), "{}: no exit list", e.name);
-        // text (export), two documents (search, draw, biot, ecosar) or a bare list (find) carry no single tag
+        // text (export), two documents (search, draw, biot, ecosar) or a bare list (find) or the untagged engine answer (formula) carry no single tag
         let sub = e.name.split(' ').nth(1).unwrap_or("");
-        if !["export", "search", "draw", "find", "biot", "ecosar"].contains(&sub) {
+        if !["export", "search", "draw", "find", "biot", "ecosar"].contains(&sub)
+            && sub != "formula"
+        {
             assert!(!e.schema.is_empty(), "{}: no schema", e.name);
         }
     }

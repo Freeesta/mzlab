@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "peak-table-auto/1",
+  "title": "peak-table-auto/1: the windows and the table of `mzlab-cli peak table --auto --with-table`",
+  "description": "One answer for what `peak table --auto` and `peak table --windows` give in two calls: the engine's peaks of every channel of every sample grouped by time (the keys of --auto, unchanged) and the table measured from exactly those windows (the --json table, with --columns state by default). Without --with-table the --auto answer has no schema key and its bytes do not change. Code: crates/mzlab-cli/src/manual_table_one.rs, crates/mzlab-core/src/manint_auto.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "tol",
+    "windows",
+    "log",
+    "groups",
+    "unmatched",
+    "table"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "peak-table-auto/1"
+    },
+    "tol": {
+      "type": "number",
+      "description": "Retention-time tolerance used to group peaks across samples, min."
+    },
+    "windows": {
+      "type": "array",
+      "description": "Every peak found, as a window usable in a windows file: file and tr (sample and channel index), a and b (min), the line under the peak, grp (group mean time, min), origin auto or unmatched, sn, state.",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "tr",
+          "a",
+          "b",
+          "baseline",
+          "line",
+          "grp",
+          "origin",
+          "sn",
+          "state"
+        ],
+        "properties": {
+          "file": {
+            "type": "integer"
+          },
+          "tr": {
+            "type": "integer"
+          },
+          "a": {
+            "type": "number"
+          },
+          "b": {
+            "type": "number"
+          },
+          "baseline": {
+            "const": "line"
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "[t0, baseline at t0, t1, baseline at t1]."
+          },
+          "grp": {
+            "type": "number"
+          },
+          "origin": {
+            "enum": [
+              "auto",
+              "unmatched"
+            ]
+          },
+          "sn": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "log": {
+      "type": "array",
+      "description": "Per sample and channel, the apex times the engine found.",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "tr",
+          "peaks"
+        ],
+        "properties": {
+          "file": {
+            "type": "integer"
+          },
+          "tr": {
+            "type": "integer"
+          },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "groups": {
+      "type": "integer",
+      "description": "Number of time groups."
+    },
+    "unmatched": {
+      "type": "integer",
+      "description": "Peaks alone in their group while the channel exists in more than one sample."
+    },
+    "table": {
+      "type": "object",
+      "description": "The `peak table --json` table of the windows above.",
+      "required": [
+        "columns",
+        "rows",
+        "definitions"
+      ],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "definitions": {}
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "peak-table-auto/1",
+      "tol": 0.1,
+      "windows": [
+        {
+          "file": 1,
+          "tr": 0,
+          "a": 1.8667,
+          "b": 2.2133,
+          "baseline": "line",
+          "line": [
+            1.8667,
+            106.705800022642,
+            2.2133,
+            114.67080042666393
+          ],
+          "grp": 2.08,
+          "origin": "auto",
+          "sn": 116.6936787904214,
+          "state": "detected"
+        }
+      ],
+      "log": [
+        {
+          "file": 0,
+          "tr": 1,
+          "peaks": []
+        }
+      ],
+      "groups": 8,
+      "unmatched": 0,
+      "table": {
+        "columns": [
+          "channel",
+          "sample",
+          "time_min",
+          "label",
+          "apex_rt_min",
+          "area",
+          "start_min",
+          "end_min",
+          "height",
+          "snr",
+          "baseline",
+          "overlap",
+          "pv",
+          "origin",
+          "sample_id",
+          "file",
+          "shift_min",
+          "state",
+          "flag"
+        ],
+        "rows": [
+          {
+            "channel": "253.1",
+            "sample": "Sample_A",
+            "time_min": "",
+            "label": "",
+            "apex_rt_min": "2.040",
+            "area": "7.19656E+05",
+            "start_min": "1.867",
+            "end_min": "2.213",
+            "height": "8.99333E+04",
+            "snr": "19923.2",
+            "baseline": "line",
+            "overlap": "",
+            "pv": "",
+            "origin": "auto",
+            "sample_id": "1",
+            "file": "Sample_A.mzML",
+            "shift_min": "",
+            "state": "detected",
+            "flag": ""
+          }
+        ],
+        "definitions": {
+          "example": "abridged: the real answer carries every window, log entry, row and the full definitions of peak table --json"
+        }
+      }
+    }
+  ]
+}
