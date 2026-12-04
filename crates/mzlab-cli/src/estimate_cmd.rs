@@ -32,7 +32,7 @@ usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID]
   --out PATH         write there instead of the standard output
 
 Peak width and dead volume: the FWHM gives `peak_width_s` (half to twice the median, in seconds; only for instances of `features.detect` with `algorithm` centwave), the dead time gives `tp.dig_lr` `rt_min` (unit axis).
-RT drift: the strongest ions of each file are matched to the file with most anchors; files whose anchors moved by 0.1 min or more give `rt_warp=piecewise` lines (`drift`), never applied.
+RT drift: the strongest ions of each file are matched to the file with most anchors; files whose anchors moved by 0.1 min or more give `rt_warp` lines (`loess`/`ransac` for `align` when uneven) (`drift`), never applied.
 files that do not agree on polarity and axis: the group most files share gives the values, the others are listed in `left_out`; fewer than 3 files give a note, never a refusal.
 exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage or a samples file that is not samples/1, 3 the plan is not a plan, 4 a file, the plan or the samples file is missing, 5 unknown sample, 6 output not written";
 
