@@ -390,8 +390,9 @@ fn a_registry_made_with_a_user_rule_file_is_linked_through_the_rules_port() {
     assert_eq!(got, by_hand(&dir, &|_| {}, own));
     // a rule file other than the one the registry was made with is refused too
     std::fs::write(dir.join("rules.json"), RULES).unwrap();
-    let again =
+    std::fs::create_dir_all(dir.join("work2")).unwrap();
+    let (_, prov) =
         crate::flow::run_plan(with_port.as_bytes(), &dir, &dir.join("work2"), 2, None).unwrap();
-    assert!(again.1.contains("err.flow.link.hypotheses"), "{}", again.1);
+    assert!(prov.contains("err.flow.link.hypotheses"), "{prov}");
     let _ = std::fs::remove_dir_all(&out);
 }
