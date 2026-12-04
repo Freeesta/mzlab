@@ -38,6 +38,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--samples", "samples/1 file"),
     ("--ms2", "mzML with MS2 scans"),
     ("--table", "aligned .mzfeat"),
+    ("--read", "result file"),
     ("--from", "window start, min"),
     ("--to", "window end, min"),
     ("--at", "retention time, min"),
