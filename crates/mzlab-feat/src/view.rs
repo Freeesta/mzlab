@@ -41,20 +41,46 @@ pub fn build(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rule]) -
 }
 
 /// `build` with the labels of the files (batch, matrix, series, group) that the matched blank and the replicate rules read.
-pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rule], labels: Labels) -> Result<View> {
+pub fn build_with(
+    t: &Aligned,
+    samples: &[Sample],
+    method: &Method,
+    rules: &[Rule],
+    labels: Labels,
+) -> Result<View> {
     let factors = norm::factors(t, samples, method)?;
     let istd_row = match method {
         Method::Istd(r) => Some(norm::standard(t, r)?),
         _ => None,
     };
-    let extra = filters::Extra { labels: Some(&labels), istd_row };
+    let extra = filters::Extra {
+        labels: Some(&labels),
+        istd_row,
+    };
     let why = filters::apply_extra(t, samples, rules, Some(&factors), &extra)?;
-    let rows = (0..why.len() as u32).filter(|&r| why[r as usize] == 0).collect();
+    let rows = (0..why.len() as u32)
+        .filter(|&r| why[r as usize] == 0)
+        .collect();
     let sub = filters_blank::subtraction(t, &factors, rules, (samples, &labels))?;
     let fallback = filters::blank_fallback(samples, rules, &labels);
-    let unscaled = (0..t.n_files).filter(|&k| !factors[k].is_finite()).map(|k| samples[k].file.clone()).collect();
+    let unscaled = (0..t.n_files)
+        .filter(|&k| !factors[k].is_finite())
+        .map(|k| samples[k].file.clone())
+        .collect();
     let blank_evidence = blank_evidence(t, samples, rules, &factors, &why, &labels)?;
-    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled })
+    Ok(View {
+        method: method.clone(),
+        rules: rules.to_vec(),
+        factors,
+        why,
+        rows,
+        sub,
+        labels,
+        fallback,
+        cv_ddof: 1,
+        blank_evidence,
+        unscaled,
+    })
 }
 
 /// The first blank rule with the index it has in `rules`, the fold it applies and its options.
@@ -75,19 +101,31 @@ const EVIDENCE_CAP: usize = 200;
 /// no blank level above 0 exists), so the user sees why every row went; the first `EVIDENCE_CAP` rows by row order, with `dropped_total` and `truncated`.
 /// It also names the automatic choices: the samples with no blank of their batch or matrix that used all blanks (`fallback_all`) and, with the subtraction,
 /// the files that are neither samples nor blanks (dark) that were cut by all blanks (`ungrouped_all`). `None` when no rule is a blank rule (the plain ratio filter included: it is the default options).
-fn blank_evidence(t: &Aligned, samples: &[Sample], rules: &[Rule], factors: &[f64], why: &[u8], labels: &Labels) -> Result<Option<String>> {
+fn blank_evidence(
+    t: &Aligned,
+    samples: &[Sample],
+    rules: &[Rule],
+    factors: &[f64],
+    why: &[u8],
+    labels: &Labels,
+) -> Result<Option<String>> {
     let Some((idx, fold, o)) = blank_rule(rules) else {
         return Ok(None);
     };
     let (blank, sample) = crate::filters_nts::blank_and_samples(samples);
-    let (groups, fallback) = filters_blank::blank_groups(o.matching, labels, &sample, &blank, t.n_files);
+    let (groups, fallback) =
+        filters_blank::blank_groups(o.matching, labels, &sample, &blank, t.n_files);
     let mut j = Out::default();
     j.raw("{\"quantity\":").str(match o.quantity {
         filters_blank::Quantity::Area => "area",
         filters_blank::Quantity::Height => "height",
         filters_blank::Quantity::NormArea => "norm_area",
     });
-    j.raw(",\"fold\":").num(fold).raw(",\"groups\":").int(groups.len() as i64).raw(",\"dropped\":[");
+    j.raw(",\"fold\":")
+        .num(fold)
+        .raw(",\"groups\":")
+        .int(groups.len() as i64)
+        .raw(",\"dropped\":[");
     let (mut total, mut written) = (0usize, 0usize);
     for (row, &w) in why.iter().enumerate() {
         if w as usize != idx + 1 {
@@ -106,23 +144,44 @@ fn blank_evidence(t: &Aligned, samples: &[Sample], rules: &[Rule], factors: &[f6
         };
         j.raw("]");
     }
-    j.raw("],\"dropped_total\":").int(total as i64).raw(",\"truncated\":").raw(if total > written { "true" } else { "false" });
+    j.raw("],\"dropped_total\":")
+        .int(total as i64)
+        .raw(",\"truncated\":")
+        .raw(if total > written { "true" } else { "false" });
     let list = |j: &mut Out, key: &str, files: Vec<usize>| {
-        j.raw(",\"").raw(key).raw("\":{\"total\":").int(files.len() as i64).raw(",\"files\":[");
+        j.raw(",\"")
+            .raw(key)
+            .raw("\":{\"total\":")
+            .int(files.len() as i64)
+            .raw(",\"files\":[");
         for (n, &k) in files.iter().take(EVIDENCE_CAP).enumerate() {
             j.raw(if n > 0 { "," } else { "" }).str(&samples[k].file);
         }
         j.raw("]}");
     };
     // blank files with no factor that the `norm_area` level left out (only written when there are some, so other counts keep their bytes)
-    let unscaled: Vec<usize> = blank.iter().copied().filter(|&k| filters_blank::unscaled(&o, Some(factors), k)).collect();
-    list(&mut j, "fallback_all", (0..t.n_files).filter(|&k| fallback[k]).collect());
+    let unscaled: Vec<usize> = blank
+        .iter()
+        .copied()
+        .filter(|&k| filters_blank::unscaled(&o, Some(factors), k))
+        .collect();
+    list(
+        &mut j,
+        "fallback_all",
+        (0..t.n_files).filter(|&k| fallback[k]).collect(),
+    );
     if !unscaled.is_empty() {
         list(&mut j, "unscaled_blank", unscaled);
     }
     if o.subtract {
         let used: Vec<usize> = groups.iter().flat_map(|(s, _)| s.iter().copied()).collect();
-        list(&mut j, "ungrouped_all", (0..t.n_files).filter(|&k| !blank.contains(&k) && !used.contains(&k)).collect());
+        list(
+            &mut j,
+            "ungrouped_all",
+            (0..t.n_files)
+                .filter(|&k| !blank.contains(&k) && !used.contains(&k))
+                .collect(),
+        );
     }
     j.raw("}");
     Ok(Some(j.0))
@@ -136,10 +195,13 @@ impl View {
             return Ok(None);
         };
         let (blank, sample) = crate::filters_nts::blank_and_samples(samples);
-        let (groups, _) = filters_blank::blank_groups(o.matching, &self.labels, &sample, &blank, t.n_files);
+        let (groups, _) =
+            filters_blank::blank_groups(o.matching, &self.labels, &sample, &blank, t.n_files);
         let mut out = Vec::with_capacity(t.len());
         for row in 0..t.len() {
-            out.push(filters_blank::evidence(t, Some(&self.factors), &o, row, &groups)?.map(|e| e.2));
+            out.push(
+                filters_blank::evidence(t, Some(&self.factors), &o, row, &groups)?.map(|e| e.2),
+            );
         }
         Ok(Some(out))
     }
@@ -169,16 +231,29 @@ impl View {
     pub fn height_at(&self, t: &Aligned, row: usize, file: usize) -> Option<f64> {
         match &self.sub {
             Some(s) => s.height_cell(t, row, file),
-            None => crate::norm::measured(t, row, file).map(|_| f64::from(t.height[row * t.n_files + file])),
+            None => crate::norm::measured(t, row, file)
+                .map(|_| f64::from(t.height[row * t.n_files + file])),
         }
     }
 
     /// The parameters of both operations: `{"normalize": ..., "filter": [...]}` (what the `.mzflow` records).
     pub fn spec_json(&self) -> String {
-        let labels = if self.labels.is_empty() { String::new() } else { format!(",\"labels\":{}", self.labels.to_json()) };
+        let labels = if self.labels.is_empty() {
+            String::new()
+        } else {
+            format!(",\"labels\":{}", self.labels.to_json())
+        };
         // written only when it is not the default, so the digest of every existing view stays the same
-        let ddof = if self.cv_ddof == 1 { String::new() } else { format!(",\"cv_ddof\":{}", self.cv_ddof) };
-        format!("{{\"normalize\":{},\"filter\":{}{labels}{ddof}}}", self.method.to_json(), filters::to_json(&self.rules))
+        let ddof = if self.cv_ddof == 1 {
+            String::new()
+        } else {
+            format!(",\"cv_ddof\":{}", self.cv_ddof)
+        };
+        format!(
+            "{{\"normalize\":{},\"filter\":{}{labels}{ddof}}}",
+            self.method.to_json(),
+            filters::to_json(&self.rules)
+        )
     }
 
     /// SHA-256 of the parameters and of the ids of the rows kept: two equal views have the same digest.
@@ -193,7 +268,11 @@ impl View {
     /// Counts for the report: rows in, rows kept and, for every rule, the rows it rejected first.
     pub fn counts_json(&self) -> String {
         let mut j = Out::default();
-        j.raw("{\"rows\":").int(self.why.len() as i64).raw(",\"kept\":").int(self.rows.len() as i64).raw(",\"discarded\":[");
+        j.raw("{\"rows\":")
+            .int(self.why.len() as i64)
+            .raw(",\"kept\":")
+            .int(self.rows.len() as i64)
+            .raw(",\"discarded\":[");
         for i in 0..self.rules.len() {
             let n = self.why.iter().filter(|&&w| w as usize == i + 1).count();
             j.raw(if i > 0 { "," } else { "" }).int(n as i64);
@@ -202,12 +281,15 @@ impl View {
         if let Some(f) = &self.fallback {
             j.raw(",\"blank_fallback\":[");
             for (i, &b) in f.iter().enumerate() {
-                j.raw(if i > 0 { "," } else { "" }).raw(if b { "true" } else { "false" });
+                j.raw(if i > 0 { "," } else { "" })
+                    .raw(if b { "true" } else { "false" });
             }
             j.raw("]");
         }
         if !self.unscaled.is_empty() {
-            j.raw(",\"unscaled\":{\"total\":").int(self.unscaled.len() as i64).raw(",\"files\":[");
+            j.raw(",\"unscaled\":{\"total\":")
+                .int(self.unscaled.len() as i64)
+                .raw(",\"files\":[");
             for (n, f) in self.unscaled.iter().take(EVIDENCE_CAP).enumerate() {
                 j.raw(if n > 0 { "," } else { "" }).str(f);
             }
@@ -225,14 +307,19 @@ impl View {
 pub fn from_spec(t: &Aligned, samples: &[Sample], spec: &[u8]) -> Result<View> {
     let v = parse(spec)?;
     // a spec saved before the English keys: refuse it with a clear note instead of silently dropping its filters
-    if ["normalizza", "filtra", "etichette"].iter().any(|k| v.get(k).is_some()) {
+    if ["normalizza", "filtra", "etichette"]
+        .iter()
+        .any(|k| v.get(k).is_some())
+    {
         return Err(Error::new("error.viewSpecOld"));
     }
     let method = match v.get("normalize") {
         Some(m) => Method::from_json(m)?,
         None => Method::None,
     };
-    let rules = v.get("filter").map_or(Ok(Vec::new()), |f: &Value| filters::from_json(f))?;
+    let rules = v
+        .get("filter")
+        .map_or(Ok(Vec::new()), |f: &Value| filters::from_json(f))?;
     let labels = match v.get("labels") {
         Some(l) => Labels::from_json(l, t.n_files)?,
         None => Labels::default(),
