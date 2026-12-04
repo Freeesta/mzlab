@@ -152,6 +152,7 @@ fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams), rules: &[u8]) -> Vec<u8> 
         FORMULA,
         Some(1.0),
         &hp,
+        &[],
     )
     .unwrap();
     let mz = 434.210804;

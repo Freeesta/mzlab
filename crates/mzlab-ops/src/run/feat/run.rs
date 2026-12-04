@@ -311,13 +311,14 @@ fn parent_offset(feats: &[&FileFeatures], parent: &str, polarity: i8, rt: Option
 }
 
 /// The registry of the hypotheses of the parent (rules as the bytes of `regole_tp_3.json`; `structure` is the `grafo/1` JSON of its SMILES, or empty) and
-/// the parameters of the targeted pass.
+/// the parameters of the targeted pass. `imported`: the compounds of the imported lists (`hypo::biot`) the registry was made with.
 fn hypotheses_setup(
     rules: &[u8],
     structure: &str,
     parent: &str,
     parent_rt: Option<f64>,
     hp: &HypoParams,
+    imported: &[mzlab_feat::hypo::Imported],
 ) -> Result<(Registry, TargetParams, Option<String>)> {
     let (polarity, unit) = (hp.polarity, hp.nominal);
     let st = Structure::parse(structure)?;
@@ -326,7 +327,7 @@ fn hypotheses_setup(
         parent,
         suspects: None,
         families: &[],
-        imported: &[],
+        imported,
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
@@ -358,7 +359,7 @@ pub fn hypotheses<R: ReadAt>(
     r: &Recipe,
 ) -> Result<HypoRun> {
     let (mut registry, mut tp, profile) =
-        hypotheses_setup(rules, structure, parent, parent_rt, &base_params(r))?;
+        hypotheses_setup(rules, structure, parent, parent_rt, &base_params(r), &[])?;
     if r.align.ion.ppm < 0.0 {
         tp.mz_offset = parent_offset(feats, parent, tp.polarity, parent_rt);
     }
@@ -383,10 +384,11 @@ pub fn hypotheses_stored<R: ReadAt>(
     r: &Recipe,
 ) -> Result<HypoRun> {
     let hp = base_params(r);
-    hypotheses_stored_with(indexes, src, rules, structure, parent, parent_rt, &hp)
+    hypotheses_stored_with(indexes, src, rules, structure, parent, parent_rt, &hp, &[])
 }
 
-/// `hypotheses_stored` under the parameters `hp` (the registry of a `tp.generate` with steps, cap or log set); `hp.nominal` is the unit resolution.
+/// `hypotheses_stored` under `hp` and the `imported` compounds (a `tp.generate` with steps, cap, log or lists set); `hp.nominal` is the unit resolution.
+#[allow(clippy::too_many_arguments)]
 pub fn hypotheses_stored_with<R: ReadAt>(
     indexes: &mut [Index<R>],
     src: &mut dyn Stored,
@@ -395,9 +397,10 @@ pub fn hypotheses_stored_with<R: ReadAt>(
     parent: &str,
     parent_rt: Option<f64>,
     hp: &HypoParams,
+    imported: &[mzlab_feat::hypo::Imported],
 ) -> Result<HypoRun> {
     let (mut registry, mut tp, profile) =
-        hypotheses_setup(rules, structure, parent, parent_rt, hp)?;
+        hypotheses_setup(rules, structure, parent, parent_rt, hp, imported)?;
     let n = indexes.len().min(src.count());
     let mut load = |k: usize| Ok(read_file(&src.bytes(k)?)?.0);
     if hp.nominal {
