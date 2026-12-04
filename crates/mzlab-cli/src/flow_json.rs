@@ -19,8 +19,7 @@ pub(crate) const JSONL_MARK: &str = "\u{1}jsonl";
 pub(crate) struct Style {
     pub json: bool,
     pub jsonl: bool,
-    /// `--events`: the `flowlive/1` events of the run on stdout.
-    pub events: bool,
+    pub events: bool, // `--events`: the `flowlive/1` events of the run on stdout
 }
 
 fn params_obj(o: &mut Out, params: &[(&str, String)]) {
