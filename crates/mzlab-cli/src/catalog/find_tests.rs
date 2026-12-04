@@ -148,6 +148,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("which parameters", "estimate"),
     ("do my files drift in retention time", "estimate"),
     ("noise floor", "estimate"),
+    ("blank level per mass band", "estimate"),
+    ("noisy low mass region in the blank", "estimate"),
     ("what threshold", "estimate"),
     ("ppm", "estimate"),
     ("what ppm tolerance fits my files", "estimate"),
