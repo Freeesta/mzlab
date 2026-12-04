@@ -51,6 +51,8 @@ pub(super) struct Found<'a> {
     /// How the lines were matched; `None` = no spectrum was made (`window_only`).
     pub(super) cells: Option<Cells>,
     pub(super) n_win: usize,
+    /// The `net_floor` member, `None` at a unit-resolution level without `--set min_net=` (the bytes of that answer do not change).
+    pub(super) floor: Option<&'a str>,
     pub(super) lines: (&'a [f64], &'a [f64]),
 }
 
@@ -85,6 +87,9 @@ pub(super) fn emit(mut o: Out, f: &Found) -> String {
     o.raw(",\"background\":").raw(f.background);
     o.raw(",\"cell\":")
         .raw(&f.cells.map_or("null".to_string(), Cells::json));
+    if let Some(fl) = f.floor {
+        o.raw(",\"net_floor\":").raw(fl);
+    }
     o.raw(",\"spectrum\":")
         .raw(if f.cells.is_some() { "true" } else { "false" });
     o.raw(",\"n_scans\":").int(f.n_win as i64);
