@@ -185,7 +185,12 @@ fn a_structure_file_is_read_as_the_card_of_the_site_reads_it() {
         let want = format!("{}\n", c["parent"].as_str().unwrap());
         assert_eq!(String::from_utf8(o.stdout).unwrap(), want, "{}", c["name"]);
         let utf16 = c["name"] == "utf16_molfile";
-        assert_eq!(o.stderr.contains("file: decoded as UTF-16"), utf16, "{}", c["name"]);
+        assert_eq!(
+            o.stderr.contains("file: decoded as UTF-16"),
+            utf16,
+            "{}",
+            c["name"]
+        );
     }
     std::fs::remove_dir_all(&dir).ok();
 }

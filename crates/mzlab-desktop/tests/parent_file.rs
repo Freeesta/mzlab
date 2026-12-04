@@ -20,7 +20,8 @@ fn open_then_parent_gives_the_bytes_of_the_file_fixture() {
     let st = State::new();
     for c in fx["cases"].as_array().unwrap() {
         let open = json!({"kind": "open", "request": {"data": c["bytes_b64"]}});
-        let opened: Value = serde_json::from_str(&text(st.rpc("feat/grafo", &open, &[]).unwrap())).unwrap();
+        let opened: Value =
+            serde_json::from_str(&text(st.rpc("feat/grafo", &open, &[]).unwrap())).unwrap();
         let spec = format!("molfile:{}", opened["text"].as_str().unwrap());
         let p = json!({"kind": "parent", "request": {"spec": spec}});
         assert_eq!(

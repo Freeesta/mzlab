@@ -172,7 +172,9 @@ fn opened(spec: &str) -> Option<(String, String)> {
         .iter()
         .map(|c| match c {
             Change::Charset(c) => format!("file: decoded as {c}\n"),
-            Change::Replaced(n) => format!("file: {n} characters not valid in that charset became U+FFFD\n"),
+            Change::Replaced(n) => {
+                format!("file: {n} characters not valid in that charset became U+FFFD\n")
+            }
             Change::Empty(_) => String::new(),
         })
         .collect();

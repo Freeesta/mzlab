@@ -79,6 +79,25 @@
     return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
   };
 
+  /** the file control: the bytes go through open/1 (the Draw route, `mzlab-cli mol open`), then the card is made of the molfile text (the engine
+   * takes the first structure of an SDF and says so in the warnings); `seen` gets the file name and what open/1 changed
+   * @param {any} card @param {(req: any) => Promise<void>} keep @param {(o: { file: string, changes: string }) => void} seen */
+  const fileRow = (card, keep, seen) => {
+    const note = el("span", { class: "fl-note", role: "status" });
+    const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", accept: ".mol,.sdf,.sd,.mdl", "aria-label": "Parent structure file", onchange: async () => {
+      const f = pick.files && pick.files[0]; if (!f) return;
+      try {
+        const dv = await app("disegno-verifica.js");
+        await dv.openSize(f.size);
+        const o = await dv.openFile(new Uint8Array(await f.arrayBuffer()));
+        seen({ file: f.name, changes: o.changes.map((/** @type {any} */ c) => c.fix === "charset" ? W.charset(c) : c.fix === "replaced" ? W.replaced(c) : "").filter(Boolean).join(" · ") });
+        await keep({ spec: "molfile:" + o.text, ...(card && card.adduct ? { adduct: card.adduct } : {}), ...(card && typeof card.rt === "number" ? { rt: card.rt } : {}) });
+      } catch (e) { note.textContent = W.error({ message: reason(e) }); }
+      pick.value = "";
+    } }));
+    return row("Structure file", pick, " ", note);
+  };
+
   /** @param {any} S @param {any} input the parent input of the plan @param {() => void} onStored called after the card was kept as the content of the input */
   F.parentCard = (S, input, onStored) => {
     const body = el("div", { class: "flx-pcard-body" }), box = el("section", { class: "flx-pcard", "aria-label": "Parent card" }, el("h4", {}, "Parent card"), body);
@@ -96,29 +115,10 @@
       try { return JSON.parse(await (await app("disegno-verifica.js")).ask(JSON.stringify(r), "parent")); }
       catch (e) { if (!plain) body.replaceChildren(el("p", { class: "fl-note", role: "alert" }, W.error({ message: reason(e) }))); else none(); return null; }
     };
-    const none = () => body.replaceChildren(el("p", { class: "fl-note", role: "status" }, "No structure yet: pick a molecule, type a SMILES, take the drawing or open a .mol or .sdf file."), drawButton(null), fileRow(null));
-    /** @type {{ file: string, changes: string } | null} the structure file the card was last made from (its name and what open/1 changed) */
+    const none = () => body.replaceChildren(el("p", { class: "fl-note", role: "status" }, "No structure yet: pick a molecule, type a SMILES, take the drawing or open a .mol or .sdf file."), drawButton(null), fileRow(null, keep, seen));
+    /** @type {{ file: string, changes: string } | null} the structure file the card was last made from */
     let opened = null;
-
-    /** the file control: the bytes go through open/1 (the Draw route, `mzlab-cli mol open`), then the card is made of the molfile text; the
-     * engine takes the first structure of an SDF and says so in the warnings @param {any} card */
-    const fileRow = card => {
-      const note = el("span", { class: "fl-note", role: "status" });
-      const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", accept: ".mol,.sdf,.sd,.mdl", "aria-label": "Parent structure file", onchange: async () => {
-        const f = pick.files && pick.files[0]; if (!f) return;
-        try {
-          const dv = await app("disegno-verifica.js");
-          await dv.openSize(f.size);
-          const o = await dv.openFile(new Uint8Array(await f.arrayBuffer()));
-          const changes = o.changes.map((/** @type {any} */ c) => c.fix === "charset" ? W.charset(c) : c.fix === "replaced" ? W.replaced(c) : "").filter(Boolean).join(" · ");
-          opened = { file: f.name, changes };
-          await keep({ spec: "molfile:" + o.text, ...(card && card.adduct ? { adduct: card.adduct } : {}), ...(card && typeof card.rt === "number" ? { rt: card.rt } : {}) });
-        } catch (e) { note.textContent = W.error({ message: reason(e) }); }
-        pick.value = "";
-      } }));
-      return row("Structure file", pick, " ", note);
-    };
-
+    const seen = (/** @type {{ file: string, changes: string }} */ o) => { opened = o; };
     /** the button that takes the structure of the Draw canvas (only when Draw is running) @param {any} card */
     const drawButton = card => {
       const b = el("button", { type: "button", class: "flx-btn", title: "Use the structure on the Draw canvas as the parent", onclick: async () => {
@@ -145,7 +145,7 @@
       const notes = (/** @type {string} */ title, /** @type {any[]} */ l) => l.length ? [row(title, l.map(n => `${n.key}: ${n.value}`).join(" · "))] : [];
       if (my !== run) return;
       const source = fromFile && opened ? [row("Made from", W.fileLine(opened))] : [];
-      body.replaceChildren(...source, ...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card), fileRow(card));
+      body.replaceChildren(...source, ...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card), fileRow(card, keep, seen));
     };
     return box;
   };

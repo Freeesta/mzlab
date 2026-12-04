@@ -211,5 +211,9 @@ fn several_records_are_counted_and_the_first_is_the_card() {
     assert_eq!(p["formula"], "CH4");
     assert_eq!(p["warnings"][0]["key"], "records");
     let single = card(json!({ "spec": format!("molfile:{one}") }));
-    assert!(single["warnings"].as_array().unwrap().iter().all(|w| w["key"] != "records"));
+    assert!(single["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|w| w["key"] != "records"));
 }
