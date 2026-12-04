@@ -14,6 +14,8 @@ pub(crate) mod ion_composition_cmd;
 pub(crate) mod ion_mz_cmd;
 #[path = "match_mz_cmd.rs"]
 pub(crate) mod match_mz_cmd;
+#[path = "ms2_link_cmd.rs"]
+pub(crate) mod ms2_link_cmd;
 #[path = "mol_biot_cmd.rs"]
 pub(crate) mod mol_biot_cmd;
 #[path = "mol_check_cmd.rs"]

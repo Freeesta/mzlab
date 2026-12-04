@@ -101,5 +101,8 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file", crate::spectrum_cmd::list)
         .schema("scanlist/1")
         .exits(&[0, 2, 4, 5, 6]),
+    Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run)
+        .schema("ms2links/1")
+        .exits(&[0, 2, 4, 6]),
     Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor", crate::plain::dda_window_cmd::run),
 ];

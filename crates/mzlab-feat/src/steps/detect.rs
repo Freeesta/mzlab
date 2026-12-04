@@ -402,18 +402,22 @@ fn threshold() -> Algorithm {
     }
 }
 
-/// `features.ms2_link`: the MS2 scans of each peak with the purity of the precursor (`ms2::link`, run today inside `pipeline::analyse`).
+/// `features.ms2_link`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a table (`ms2links::link_text`, executor of
+/// `flow run` and of the page). `default_half_window`, `weak` and `margin_s` stay the knobs of the pass inside `features.detect` (`recipe_map`).
 pub(super) fn ms2_link() -> Step {
     let ms2 = Facets {
         ms_levels: vec![2],
         ..Facets::default()
     };
+    let mut decisions = Port::new("decisions", DataType::Report, "Manual links and unlinks (ms2links/1)");
+    decisions.optional = true;
     Step {
         ins: vec![
-            Port::new("index", DataType::Mzidx, "Scan index").many().requires(ms2),
-            Port::new("peaks", DataType::Peaks, "Features of each file").many(),
+            Port::new("index", DataType::Mzidx, "Scan index of DDA or MS2 files").many().requires(ms2),
+            Port::new("table", DataType::Table, "Feature table"),
+            decisions,
         ],
-        outs: vec![Port::new("peaks", DataType::Peaks, "Features with their MS2 scans").many()],
+        outs: vec![Port::new("links", DataType::Report, "MS2 links of the rows (ms2links/1)")],
         params: vec![
             Param::number("default_half_window", "Default isolation half window")
                 .min(0.0)
@@ -427,6 +431,7 @@ pub(super) fn ms2_link() -> Step {
                 .unit("ppm")
                 .doc("Window of the peak in the MS1 scan of the precursor; at unit resolution the engine reads a negative value as Da"),
             super::table::tol_da(),
+            Param::number("rt_window", "RT window").min(0.0).default_num(0.2).unit("min"),
             Param::number("weak", "Weak purity")
                 .min(0.0)
                 .max(1.0)
@@ -441,12 +446,11 @@ pub(super) fn ms2_link() -> Step {
                 .advanced(),
         ],
         runs_in: feat_runs_in(),
-        errors: vec!["error.memoryBudget", "err.file.index"],
-        per_item: true,
+        errors: vec!["err.ms2links.decision", "err.file.index"],
         ..Step::core(
             "features.ms2_link",
             "Link MS2 scans",
-            "Attaches to each peak the MS2 scans whose precursor lies in the peak and in the isolation window, with the purity of the precursor. Today this runs inside `features.detect` (one pass over the index), so it has no executor of its own: taking it out would change the bytes of the feature files.",
+            "Links the MS2 scans of DDA and dedicated MS2 files to the table rows by precursor m/z and RT window: file, SHA-256, scans, CE, apex RT, nitrogen-rule parity. Manual links and unlinks come as decisions.",
         )
     }
 }

@@ -93,6 +93,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum compare",
     "file verify",
     "spectrum dda-window",
+    "spectrum link",
     "ion pattern",
     "ion mz",
     "ion match",

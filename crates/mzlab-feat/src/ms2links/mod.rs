@@ -1,0 +1,227 @@
+//! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT window, one link
+//! per (row, file, collision energy), each with its provenance (file, SHA-256 of its index, scan numbers, CE, apex RT, scan count) and the nitrogen-rule
+//! parity of the precursor. Manual links and unlinks (`decisions`, actor user) are applied after the automatic pass and reported, never silently.
+//! `flow run` (`mzlab-cli`) and the browser (`mzlab-feat-wasm`) call `link_text`, so the `ms2links/1` text is the same bytes.
+
+mod apply;
+mod decide;
+mod json;
+
+pub use decide::decide_text;
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::json::{round, Value};
+
+/// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
+pub const UNIT_TOL: f64 = 0.5;
+/// Mass of a proton, for the neutral nominal mass of `[M+H]+` / `[M-H]-`.
+const PROTON: f64 = 1.007276;
+
+/// The thresholds of the step; the defaults are those of the descriptor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Params {
+    pub tol_ppm: f64,
+    /// Da on every file when set; else ppm on a high-resolution index and `UNIT_TOL` on a unit-resolution one.
+    pub tol_da: Option<f64>,
+    /// Minutes on each side of the row RT within which an MS2 scan may belong to it.
+    pub rt_window: f64,
+}
+
+impl Default for Params {
+    fn default() -> Self {
+        Params { tol_ppm: 6.0, tol_da: None, rt_window: 0.2 }
+    }
+}
+
+impl Params {
+    /// From the object of the resolved parameters; a missing one keeps its default, a wrong one is `err.flow.param.type`. The other parameters of the step
+    /// (`default_half_window`, `weak`, `margin_s`) belong to the pass inside `features.detect` and are ignored here.
+    pub fn from_value(v: &Value) -> Result<Params> {
+        let mut p = Params::default();
+        let bad = |name: &str| {
+            Error::new("err.flow.param.type")
+                .with("instance", "features.ms2_link")
+                .with("param", name)
+                .with("detail", v.get(name).map(mzlab_core::flow::value_text).unwrap_or_default())
+        };
+        let num = |name: &str| -> Result<Option<f64>> {
+            match v.get(name) {
+                None => Ok(None),
+                Some(x) if x.is_null() => Ok(None),
+                Some(x) => x.f64().filter(|n| n.is_finite() && *n >= 0.0).map(Some).ok_or_else(|| bad(name)),
+            }
+        };
+        if let Some(x) = num("tol_ppm")? {
+            p.tol_ppm = x;
+        }
+        p.tol_da = num("tol_da")?;
+        if let Some(x) = num("rt_window")? {
+            p.rt_window = x;
+        }
+        Ok(p)
+    }
+}
+
+/// An MS2 scan of a file, as the link needs it.
+#[derive(Clone, Debug)]
+pub(crate) struct Ms2 {
+    pub number: i64,
+    pub rt: f64,
+    pub prec: f64,
+    pub ce: Option<f64>,
+    pub polarity: i8,
+    pub tic: f64,
+}
+
+/// A file of the step: name, SHA-256 of its index, whether it has survey scans (DDA) and its MS2 scans; `tol` is its m/z window as (value, unit word).
+pub(crate) struct File {
+    pub name: String,
+    pub sha256: String,
+    pub dda: bool,
+    pub tol: (f64, &'static str),
+    pub scans: Vec<Ms2>,
+}
+
+impl File {
+    /// The m/z window around `mz` on this file.
+    pub fn window(&self, mz: f64) -> f64 {
+        match self.tol.1 {
+            "ppm" => self.tol.0 * mz * 1e-6,
+            _ => self.tol.0,
+        }
+    }
+}
+
+/// A row of the table: id, m/z, RT (min).
+pub(crate) type Row = (u32, f64, f64);
+
+/// A link of scans of one file to one row, at one collision energy.
+#[derive(Clone, Debug)]
+pub(crate) struct Link {
+    pub row: usize,
+    pub file: usize,
+    pub ce: Option<f64>,
+    /// Indexes into `File::scans`.
+    pub scans: Vec<usize>,
+    pub user: bool,
+}
+
+/// What the run made: the files, the links and the applied decisions.
+pub(crate) struct Run {
+    pub params: Params,
+    pub rows: Vec<Row>,
+    pub files: Vec<File>,
+    pub links: Vec<Link>,
+    pub decisions: Vec<apply::Applied>,
+}
+
+fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<File> {
+    let sha256 = mzlab_core::budget::sha256_hex_at(&mut r, size)?;
+    let ix = Index::open(r, size)?;
+    let dda = ix.scans.iter().any(|s| s.level == 1);
+    let tol = match p.tol_da {
+        Some(d) => (d, "Da"),
+        None if ix.hr1() => (p.tol_ppm, "ppm"),
+        None => (UNIT_TOL, "Da unit"),
+    };
+    let scans = ix
+        .scans
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.level == 2 && s.prec(0.0) > 0.0)
+        .map(|(i, s)| Ms2 { number: s.number(i), rt: s.rt, prec: s.prec(0.0), ce: s.collision_energy, polarity: s.polarity, tic: s.tic })
+        .collect();
+    Ok(File { name: name.to_string(), sha256, dda, tol, scans })
+}
+
+fn rows_of(table: &[u8]) -> Result<Vec<Row>> {
+    let (t, _) = crate::store_read::read_table(table)?;
+    Ok((0..t.len()).map(|r| (t.id(r), t.mz[r], t.rt[r])).collect())
+}
+
+/// The closest row to a scan: m/z within the file window and RT within `rt_window`; the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
+fn best_row(rows: &[Row], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
+    let w = f.window(s.prec);
+    let mut best: Option<(f64, f64, usize)> = None;
+    for (k, &(_, mz, rt)) in rows.iter().enumerate() {
+        let (dm, dt) = ((s.prec - mz).abs(), (s.rt - rt).abs());
+        if dm > w || dt > rt_window {
+            continue;
+        }
+        if best.is_none_or(|(bm, bt, _)| dm.total_cmp(&bm).then(dt.total_cmp(&bt)).is_lt()) {
+            best = Some((dm, dt, k));
+        }
+    }
+    best.map(|b| b.2)
+}
+
+/// The CE of a scan as a group key (0.1 V steps; `None` when the file does not record it).
+pub(crate) fn ce_key(ce: Option<f64>) -> Option<i64> {
+    ce.map(|c| (c * 10.0).round() as i64)
+}
+
+/// The automatic links: every MS2 scan to its best row, grouped by (row, file, CE) in the order of first appearance.
+fn auto_links(rows: &[Row], files: &[File], rt_window: f64) -> Vec<Link> {
+    let mut links: Vec<Link> = Vec::new();
+    for (fi, f) in files.iter().enumerate() {
+        for (si, s) in f.scans.iter().enumerate() {
+            let Some(row) = best_row(rows, f, s, rt_window) else { continue };
+            match links.iter_mut().find(|l| l.row == row && l.file == fi && ce_key(l.ce) == ce_key(s.ce)) {
+                Some(l) => l.scans.push(si),
+                None => links.push(Link { row, file: fi, ce: s.ce, scans: vec![si], user: false }),
+            }
+        }
+    }
+    links
+}
+
+/// The scan of a link with the highest TIC (the first on a tie): its RT is the apex of the link, its precursor the one reported.
+pub(crate) fn apex<'a>(f: &'a File, l: &Link) -> &'a Ms2 {
+    let mut best = &f.scans[l.scans[0]];
+    for &i in &l.scans[1..] {
+        if f.scans[i].tic > best.tic {
+            best = &f.scans[i];
+        }
+    }
+    best
+}
+
+/// Neutral nominal mass of the precursor as `[M+H]+` (polarity + or not recorded) or `[M-H]-`, and the ion assumed.
+pub(crate) fn nominal(prec: f64, polarity: i8) -> (i64, &'static str) {
+    if polarity < 0 {
+        ((prec + PROTON).round() as i64, "[M-H]-")
+    } else {
+        ((prec - PROTON).round() as i64, "[M+H]+")
+    }
+}
+
+pub(crate) fn r4(x: f64) -> f64 {
+    round(x, 4)
+}
+
+/// The `ms2links/1` text. `names[k]` is the name of file `k`; `open(k)` gives the bytes of its `.mzidx` and their size; `table` is the `.mzfeat`;
+/// `decisions` the text of an earlier `ms2links/1` (or a decisions file) whose `decisions` are applied after the automatic pass.
+pub fn link_text(
+    names: &[String],
+    open: &mut dyn FnMut(usize) -> Result<(Box<dyn ReadAt>, u64)>,
+    table: &[u8],
+    decisions: Option<&[u8]>,
+    params: &Value,
+) -> Result<String> {
+    let p = Params::from_value(params)?;
+    let rows = rows_of(table)?;
+    let mut files = Vec::with_capacity(names.len());
+    for (k, n) in names.iter().enumerate() {
+        let (r, size) = open(k)?;
+        files.push(file_of(n, r, size, &p)?);
+    }
+    let mut links = auto_links(&rows, &files, p.rt_window);
+    let asked = match decisions {
+        Some(b) => decide::read(b)?,
+        None => Vec::new(),
+    };
+    let decisions = apply::apply(&rows, &files, &mut links, &asked, p.rt_window);
+    let run = Run { params: p, rows, files, links, decisions };
+    Ok(json::text(&run))
+}
