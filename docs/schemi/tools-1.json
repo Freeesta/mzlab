@@ -3022,7 +3022,7 @@
           {
             "properties":{
               "step":{"const":"table.kinetic_class@1"},
-              "name":{"enum":["quantity","factor","pseudocount","floor","drop"]},
+              "name":{"enum":["quantity","factor","pseudocount","floor","drop","columns"]},
               "value":{
                 "anyOf":[
                   {
@@ -3048,6 +3048,11 @@
                     "maximum":1,
                     "default":0.5,
                     "description":"A course that peaks inside the series and ends at or below this fraction of its peak is a bell"
+                  },
+                  {
+                    "enum":["off","on"],
+                    "default":"off",
+                    "description":"on also writes the table with the class, Max/T0, Max/blank, treated/dark, tmax and t1/2 of every condition as columns (port features, a .mzfeat; a CSV table has none); off writes the report only"
                   }
                 ]
               }
