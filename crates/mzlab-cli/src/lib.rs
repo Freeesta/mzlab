@@ -284,8 +284,8 @@ pub struct Failure {
     pub key: String,
     pub params: Vec<(String, String)>,
     pub hint: String,
-    /// The `problems` array of a plan that is not valid, already JSON.
-    pub problems: Option<String>,
+    pub problems: Option<String>, // the `problems` array of a plan that is not valid, already JSON
+    pub message: String,          // the command's own text; empty = derived from stderr
 }
 
 /// What a run of the command leaves: exit code, standard output, standard error, and for a failure its `error/1` data.

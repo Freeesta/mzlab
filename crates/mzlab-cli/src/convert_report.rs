@@ -3,16 +3,57 @@
 
 use std::fs::File;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::Outcome;
 use mzlab_core::json::Out;
 
+/// What every item of `convert/1` says of its sample, in a real run and in a dry run alike.
+#[derive(Clone)]
+pub(crate) struct Info {
+    /// The plan label of the sample (`NAME`, or `NAME@ID`).
+    pub(crate) label: String,
+    pub(crate) sample_id: Option<u32>,
+    /// the id of the reader that takes the dataset (`sciex-wiff`, `thermo-raw`, ...), `None` when no reader recognises it
+    pub(crate) reader: Option<&'static str>,
+    pub(crate) input_bytes: u64,
+    pub(crate) empty: bool,
+}
+
+/// The keys every item has, after its own first ones.
+fn info_keys(o: &mut Out, i: &Info) {
+    o.raw(",\"label\":").str(&i.label);
+    o.raw(",\"sample_id\":");
+    match i.sample_id {
+        Some(id) => o.int(i64::from(id)),
+        None => o.raw("null"),
+    };
+    o.raw(",\"reader\":");
+    match i.reader {
+        Some(r) => o.str(r),
+        None => o.raw("null"),
+    };
+    o.raw(",\"input_bytes\":").int(i.input_bytes as i64);
+    o.raw(if i.empty {
+        ",\"empty\":true"
+    } else {
+        ",\"empty\":false"
+    });
+}
+
 /// One input of the conversion as `--report` writes it.
 pub(crate) enum Item {
+    /// A dry run: the file that would be written.
+    Planned {
+        input: String,
+        output: String,
+        info: Box<Info>,
+        rename: Option<String>,
+    },
     Done {
         input: String,
         output: String,
+        info: Box<Info>,
         sha256: String,
         spectra: usize,
         seconds: f64,
@@ -29,10 +70,10 @@ pub(crate) enum Item {
         /// Why the file got a name other than the plain one (a clash, the `K-` prefix of the default naming, an unsafe sample name with `--name sample`).
         rename: Option<String>,
     },
+    /// A file that failed (a dry run: that will fail); its `info` carries the plan label of the sample.
     Failed {
         input: String,
-        /// The plan label of the sample (`NAME@ID`, or just `NAME`), so a dataset of several samples says which one failed.
-        label: String,
+        info: Box<Info>,
         cause: String,
     },
     /// An mzML met inside an input folder: left aside, with the reason.
@@ -211,19 +252,61 @@ pub(crate) fn partial_of(conv: &str) -> Option<(usize, usize, String)> {
     Some((n("declared"), n("read"), cause.to_string()))
 }
 
+/// The keys of a written file read back from its mzML: `conversion`, `warnings`, `centroids`, `spectrum_type`.
+fn done_tail(
+    o: &mut Out,
+    (conv, notes): (Option<&str>, &[(String, String)]),
+    flagged: Option<(usize, usize)>,
+    spectrum_type: Option<&str>,
+) {
+    if let Some(c) = conv {
+        o.raw(",\"conversion\":").raw(c);
+    }
+    o.raw(",\"warnings\":[");
+    for (i, (k, d)) in notes.iter().enumerate() {
+        o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" });
+        o.str(k).raw(",\"place\":").str(d).raw("}");
+    }
+    o.raw("]");
+    if let Some((m, s)) = flagged {
+        o.raw(",\"centroids\":{\"merged\":").int(m as i64);
+        o.raw(",\"saturated\":").int(s as i64).raw("}");
+    }
+    if let Some(t) = spectrum_type {
+        o.raw(",\"spectrum_type\":").str(t);
+    }
+}
+
 /// The `convert/1` document (`--report FILE`, and the stdout of `--json`): `{"schema","dry_run":false,"out","items":[...]}` with, per input,
 /// `{input, output, sha256, spectra, seconds, skipped, rename (when an automatic rename was made, with either naming), conversion, warnings}` (`centroids` {merged, saturated} with `--peaks mzlab`, `spectrum_type`) or `{input, error, cause, label}`.
-pub(crate) fn report(items: &[Item], out: &Path) -> String {
+pub(crate) fn report(items: &[Item], out: &Path, dry: bool) -> String {
     let mut o = Out::default();
-    o.raw("{\"schema\":\"convert/1\",\"dry_run\":false,\"out\":")
+    o.raw("{\"schema\":\"convert/1\",\"dry_run\":")
+        .raw(if dry { "true" } else { "false" })
+        .raw(",\"out\":")
         .str(&out.display().to_string())
         .raw(",\"items\":[");
     for (i, it) in items.iter().enumerate() {
         o.raw(if i > 0 { ",\n" } else { "\n" });
         match it {
+            Item::Planned {
+                input,
+                output,
+                info,
+                rename,
+            } => {
+                o.raw("{\"input\":").str(input);
+                o.raw(",\"output\":").str(output);
+                info_keys(&mut o, info);
+                if let Some(r) = rename {
+                    o.raw(",\"rename\":").str(r);
+                }
+                o.raw("}");
+            }
             Item::Done {
                 input,
                 output,
+                info,
                 sha256,
                 spectra,
                 seconds,
@@ -237,6 +320,7 @@ pub(crate) fn report(items: &[Item], out: &Path) -> String {
             } => {
                 o.raw("{\"input\":").str(input);
                 o.raw(",\"output\":").str(output);
+                info_keys(&mut o, info);
                 o.raw(",\"sha256\":").str(sha256);
                 o.raw(",\"spectra\":").int(*spectra as i64);
                 o.raw(",\"seconds\":").num((seconds * 1e3).round() / 1e3);
@@ -248,99 +332,27 @@ pub(crate) fn report(items: &[Item], out: &Path) -> String {
                 if let Some(r) = rename {
                     o.raw(",\"rename\":").str(r);
                 }
-                if let Some(c) = conv {
-                    o.raw(",\"conversion\":").raw(c);
-                }
-                o.raw(",\"warnings\":[");
-                for (i, (k, d)) in notes.iter().enumerate() {
-                    o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" });
-                    o.str(k).raw(",\"place\":").str(d).raw("}");
-                }
-                o.raw("]");
-                if let Some((m, s)) = flagged {
-                    o.raw(",\"centroids\":{\"merged\":").int(*m as i64);
-                    o.raw(",\"saturated\":").int(*s as i64).raw("}");
-                }
-                if let Some(t) = spectrum_type {
-                    o.raw(",\"spectrum_type\":").str(t);
-                }
+                done_tail(
+                    &mut o,
+                    (conv.as_deref(), notes),
+                    *flagged,
+                    spectrum_type.as_deref(),
+                );
                 o.raw("}");
             }
             Item::Left { input, reason } => {
                 o.raw("{\"input\":").str(input);
                 o.raw(",\"skipped\":true,\"reason\":").str(reason).raw("}");
             }
-            Item::Failed {
-                input,
-                label,
-                cause,
-            } => {
+            Item::Failed { input, info, cause } => {
                 o.raw("{\"input\":").str(input);
                 let key = cause.split(' ').next().unwrap_or_default();
                 o.raw(",\"error\":").str(key);
                 o.raw(",\"cause\":").str(cause);
-                o.raw(",\"label\":").str(label).raw("}");
+                info_keys(&mut o, info);
+                o.raw("}");
             }
         }
-    }
-    o.raw("\n]}\n");
-    o.0
-}
-
-/// One mzML that `--dry-run` would write.
-pub(crate) struct Planned {
-    pub(crate) input: String,
-    pub(crate) output: String,
-    pub(crate) sample_id: Option<u32>,
-    /// the id of the reader that takes the dataset (`sciex-wiff`, `thermo-raw`, ...), `None` when no reader recognises it
-    pub(crate) reader: Option<&'static str>,
-    pub(crate) input_bytes: u64,
-    pub(crate) empty: bool,
-    /// Why the file is not called by its plain name (any naming: a clash, the `K-` prefix, an unsafe sample name).
-    pub(crate) rename: Option<String>,
-}
-
-/// The `convert/1` document of `--dry-run`: what would be converted, nothing written.
-pub(crate) fn dry_run(plan: &[Planned], left: &[PathBuf], out: &Path) -> String {
-    let mut o = Out::default();
-    o.raw("{\"schema\":\"convert/1\",\"dry_run\":true,\"out\":")
-        .str(&out.display().to_string())
-        .raw(",\"items\":[");
-    for (i, p) in plan.iter().enumerate() {
-        o.raw(if i > 0 { ",\n" } else { "\n" });
-        o.raw("{\"input\":").str(&p.input);
-        o.raw(",\"output\":").str(&p.output);
-        o.raw(",\"sample_id\":");
-        match p.sample_id {
-            Some(id) => o.int(i64::from(id)),
-            None => o.raw("null"),
-        };
-        o.raw(",\"reader\":");
-        match p.reader {
-            Some(r) => o.str(r),
-            None => o.raw("null"),
-        };
-        o.raw(",\"input_bytes\":").int(p.input_bytes as i64);
-        o.raw(if p.empty {
-            ",\"empty\":true"
-        } else {
-            ",\"empty\":false"
-        });
-        if let Some(r) = &p.rename {
-            o.raw(",\"rename\":").str(r);
-        }
-        o.raw("}");
-    }
-    for (i, p) in left.iter().enumerate() {
-        o.raw(if plan.is_empty() && i == 0 {
-            "\n"
-        } else {
-            ",\n"
-        });
-        o.raw("{\"input\":").str(&p.display().to_string());
-        o.raw(",\"skipped\":true,\"reason\":")
-            .str(crate::convert_scan::MZML_REASON)
-            .raw("}");
     }
     o.raw("\n]}\n");
     o.0
@@ -364,6 +376,22 @@ pub(crate) fn fail(code: u8, msg: &str, hint: &str) -> Outcome {
     }
 }
 
+/// One `note:` line per entry the readers could not read (`method/1.warnings`), as the Method window lists it; the samples of one dataset repeat the same note: said once.
+fn note_lines(items: &[Item]) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    for i in items {
+        if let Item::Done { input, notes, .. } = i {
+            for (k, d) in notes {
+                let line = format!("note: {input}: {}\n", crate::error_text::method_note(k, d));
+                if !lines.contains(&line) {
+                    lines.push(line);
+                }
+            }
+        }
+    }
+    lines.concat()
+}
+
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     let skipped = items
@@ -383,20 +411,11 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         .iter()
         .filter_map(|i| match i {
             Item::Done { output, .. } => Some(format!("{output}\n")),
-            Item::Failed { .. } | Item::Left { .. } => None,
+            Item::Failed { .. } | Item::Left { .. } | Item::Planned { .. } => None,
         })
         .collect();
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
-    let notes: String = items
-        .iter()
-        .flat_map(|i| match i {
-            Item::Done { input, notes, .. } => notes
-                .iter()
-                .map(|(k, d)| format!("note: {input}: {}\n", crate::error_text::method_note(k, d)))
-                .collect(),
-            Item::Failed { .. } | Item::Left { .. } => Vec::new(),
-        })
-        .collect();
+    let notes = note_lines(items);
     let partial = partial_lines(items);
     let notes = notes + &spectrum_lines(items) + &crate::convert_report::merged_lines(items);
     let (code, stderr) = if failed == 0 {
@@ -412,27 +431,61 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
             .iter()
             .filter_map(|i| match i {
                 Item::Failed { input, cause, .. } => Some(format!("error: {input}: {cause}\n")),
-                Item::Done { .. } | Item::Left { .. } => None,
+                _ => None,
             })
             .collect();
+        let total = items.len();
         let line = format!(
-            "error: {failed} of {} failed ({converted} converted, {skipped} skipped)\n",
+            "error: {failed} of {total} failed ({converted} converted, {skipped} skipped)\n"
+        );
+        (
+            1,
+            notes + &partial + &causes + &line + &format!("hint: {RETRY}\n"),
+        )
+    };
+    let error = (failed > 0).then(|| {
+        let message = format!(
+            "{failed} of {} failed ({converted} converted, {skipped} skipped)",
             items.len()
         );
-        (1, notes + &partial + &causes + &line + "hint: the other files are written; run again to retry the failed ones, the converted ones are skipped\n")
-    };
+        failure(&[failed, items.len(), converted, skipped], message, RETRY)
+    });
     Outcome {
         code,
-        stdout: if json { report(items, out) } else { stdout }.into_bytes(),
+        stdout: if json {
+            report(items, out, false)
+        } else {
+            stdout
+        }
+        .into_bytes(),
         stderr,
-        error: None,
+        error,
     }
+}
+
+/// The hint of a run in which some files failed.
+const RETRY: &str = "the other files are written; run again to retry the failed ones, the converted ones are skipped";
+
+/// The structured failure of a conversion with failed files: counts (`failed`, `total`, `converted`, `skipped`) as parameters, its own message and hint.
+pub(crate) fn failure(n: &[usize; 4], message: String, hint: &str) -> Box<crate::Failure> {
+    let names = ["failed", "total", "converted", "skipped"];
+    Box::new(crate::Failure {
+        key: crate::exit::generic_key(1).to_string(),
+        params: names
+            .iter()
+            .zip(n)
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
+        hint: hint.to_string(),
+        message,
+        ..crate::Failure::default()
+    })
 }
 
 /// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 2) when the file cannot be written.
 pub(crate) fn write_report(path: Option<&Path>, items: &[Item], out: &Path) -> Option<Outcome> {
     let path = path?;
-    let e = std::fs::write(path, report(items, out)).err()?;
+    let e = std::fs::write(path, report(items, out, false)).err()?;
     Some(fail(
         2,
         &format!("{}: {e}", path.display()),
