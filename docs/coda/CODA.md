@@ -48,8 +48,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | TP-LINK-RULES-PORT | `docs/coda/prompt/TP-LINK-RULES-PORT.md` | - | `tp.link` and `tp.filter` accept the `hypotheses/3` of a `tp.generate` made with a user rule file (an optional `rules` port, as `tp.generate` has) |
 | BIOTRANSFORMER-PROOFS | `docs/coda/prompt/BIOTRANSFORMER-PROOFS.md` | - | mzflow 19 follow-up: `tp.link` and `tp.filter` keep the imported hypotheses of `tp.generate` (today a registry with imported entries is refused there) |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
+| ECOSAR-SITE | `docs/coda/prompt/ECOSAR-SITE.md` | - | mzflow 20 follow-up: the site and the app write the ECOSAR input from a table and take its results as `_pred` columns |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |
-| ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
 | RT-DRIFT-OPTIONS | `docs/coda/prompt/RT-DRIFT-OPTIONS.md` | - | AU-6: `moved` and `search` of the `estimate` drift as options of the command (today only in the request body); the catalog has about 12 B of room |

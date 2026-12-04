@@ -63,6 +63,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile inchi", &["mol draw", "ion mz", "mol measure"]),
     r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
         .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
+    r("mol ecosar", "ecosar ecotoxicity toxicity aquatic fish daphnid algae lc50 ec50 chv predicted prediction qsar column table input list result file csv import export hazard", &["mol parent", "table row", "mol biot"])
+        .ex("mzlab-cli mol ecosar features.csv --out ecosar_in.csv"),
     r("flow record", "provenance record reproducible", &["flow verify", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible", &["flow record"]),
     r("flow report", "provenance report parameters times", &["flow record"]),
