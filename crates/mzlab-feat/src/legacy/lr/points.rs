@@ -63,10 +63,20 @@ pub fn word(d: &LrDig, e: &Entry, k: usize, detected: bool) -> &'static str {
     match e.row.filter(|&r| r < d.table.len()) {
         Some(r) => {
             let c = d.table.cell(r, k);
-            evidence_word(d.table.state[c], d.checks.q[c].is_some_and(|q| !q.ok()))
+            state_word(d, c)
         }
         None if detected => evidence_word(CELL_DETECTED, false),
         None => evidence_word(crate::aligned::CELL_ABSENT, false),
+    }
+}
+
+/// The word of cell `c`: the evidence word, or `na` for a cell the file did not measure when the `na_state` setting is on.
+fn state_word(d: &LrDig, c: usize) -> &'static str {
+    let rejected = d.checks.q[c].is_some_and(|q| !q.ok());
+    if d.settings.na_state {
+        crate::value_state::cell_state(d.table.state[c], rejected)
+    } else {
+        evidence_word(d.table.state[c], rejected)
     }
 }
 
@@ -103,10 +113,7 @@ pub fn json(o: &mut Out, d: &LrDig, e: &Entry) {
             .raw(",\"sn_floor\":")
             .opt(super::floorchk::sn_floor(d, r, k).map(|x| round(x, 1)))
             .raw(",\"state\":")
-            .str(evidence_word(
-                t.state[c],
-                d.checks.q[c].is_some_and(|q| !q.ok()),
-            ))
+            .str(state_word(d, c))
             .raw("}");
     }
     let all: Vec<usize> = (0..d.lc.len()).collect();

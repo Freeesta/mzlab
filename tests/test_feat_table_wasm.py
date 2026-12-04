@@ -68,6 +68,9 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     full = (nat / "full.csv").read_text().splitlines()
     assert full[0].startswith("id,mz,rt,") and len(full) > 10
     assert (nat / "quant.csv").read_text().splitlines()[0].startswith("row ID,row m/z,row retention time")
+    # `na_state` kinds: the same bytes as the default where the table has no cell the file did not measure; with one, `NA` replaces `UNKNOWN` and nothing else
+    na = (nat / "full_na.csv").read_text()
+    assert na.replace(",NA", ",UNKNOWN") == "\n".join(full) + "\n"
     # the opt-in state columns: the default file has none, the other one only appends them
     assert "opt_assay" not in (nat / "export.mzTab").read_text()
     assert "opt_assay[1]_cell_state" in (nat / "export_state.mzTab").read_text()
