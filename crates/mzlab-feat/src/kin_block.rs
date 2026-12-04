@@ -2,7 +2,7 @@
 //! and the numbers behind it. Row-major like `area` (index `row * conditions + condition`); an absent number is NaN, never 0. A table without the block is unchanged.
 
 use mzlab_core::json::Value;
-use mzlab_core::jsonb::{text, write, Obj};
+use mzlab_core::jsonb::{int, text, write, Obj};
 
 /// Schema of the `"kinetic"` entry of the meta.
 pub const KIN_SCHEMA: &str = "kinetic-cols/1";
@@ -27,15 +27,30 @@ impl KinBlock {
         self.conditions.is_empty()
     }
 
-    /// The text of the `"kinetic"` entry of the meta.
+    /// Rows per class, as `counts` of `kinetic-class/1`: a row has the best class (the lowest code) of its conditions. Rows are never dropped, so the four sum to the rows.
+    pub fn row_counts(&self) -> [i64; 4] {
+        let mut n = [0i64; 4];
+        for r in self.class.chunks(self.conditions.len().max(1)) {
+            n[usize::from(r.iter().copied().min().unwrap_or(3)).min(3)] += 1;
+        }
+        n
+    }
+
+    /// The text of the `"kinetic"` entry of the meta; `counts` lets the list of tables show the classes without reading a column.
     pub fn meta_json(&self) -> String {
         let names = self.conditions.iter().map(|c| text(c)).collect();
         let classes = KIN_CLASSES.iter().map(|c| text(c)).collect();
+        let counts = KIN_CLASSES
+            .iter()
+            .zip(self.row_counts())
+            .fold(Obj::new(), |o, (k, v)| o.put(k, int(v)))
+            .done();
         write(
             &Obj::new()
                 .put("schema", text(KIN_SCHEMA))
                 .put("conditions", Value::Arr(names))
                 .put("classes", Value::Arr(classes))
+                .put("counts", counts)
                 .done(),
         )
     }
@@ -115,6 +130,20 @@ impl KinBlock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rows_are_counted_by_their_best_class() {
+        let k = KinBlock {
+            conditions: vec!["A".into(), "B".into()],
+            class: vec![3, 1, 3, 3, 2, 0, 3, 2],
+            ..KinBlock::default()
+        };
+        assert_eq!(k.row_counts(), [1, 1, 1, 1]);
+        assert!(k
+            .meta_json()
+            .contains("\"counts\":{\"bell\":1,\"rising\":1,\"decreasing\":1,\"background\":1}"));
+        assert_eq!(KinBlock::default().row_counts(), [0; 4]);
+    }
 
     #[test]
     fn the_bytes_between_the_two_modules_give_the_block_back_and_nan_stays_nan() {
