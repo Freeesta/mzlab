@@ -35,6 +35,10 @@ ASKS = [
     ("HR.mzML", ["--rt", "13,15.6"], "rt0=13&rt1=15.6&level=1"),
     ("HR.mzML", ["--rt", "13,15.6", "--set", "tol_ppm=10"], "rt0=13&rt1=15.6&level=1&tol_ppm=10"),
     ("HR_profile.mzML", ["--rt", "13,15.6"], "rt0=13&rt1=15.6&level=1"),
+    # the net floor: set, switched off (every line), and at a unit-resolution level (absent unless set)
+    ("HR.mzML", ["--rt", "13,15.6", "--set", "min_net=50"], "rt0=13&rt1=15.6&level=1&min_net=50"),
+    ("HR.mzML", ["--rt", "13,15.6", "--set", "min_net=0"], "rt0=13&rt1=15.6&level=1&min_net=0"),
+    ("FS.mzML", ["--rt", "13,16", "--set", "min_net=5"], "rt0=13&rt1=16&level=1&min_net=5"),
 ]
 
 

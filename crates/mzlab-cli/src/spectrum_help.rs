@@ -15,7 +15,7 @@ usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level
               and the rule of the verdict (peak, no_apex, no_data, window_only: a profile level whose point spacing the index lacks); without an apex no spectrum is made (no points; the reason on stderr)
   --set N=V   with --peak auto: factor=2 (window = factor x FWHM), side_min=0.3 and gap_min=0.05 (minutes: width of each side, gap between window and side),
               min_sn=3 and min_points=3 (the apex must reach them), tol_ppm (a high-resolution line takes off the strongest side line within it; the level's own
-              5 or 10 ppm, printed in `evidence.peak.params`); repeatable or comma separated
+              5 or 10 ppm, printed in `evidence.peak.params`), min_net (least net of a line, counts per scan of the window; default at a profile or high-resolution level 3 x the sides' median line, in `evidence.peak.net_floor`; 0 keeps every line); repeatable or comma separated
   --precursor MZ the product-ion scans of this precursor only (with --peak auto)
   --fill-ms T the fill time of a scan in ms for --sum and --peak auto when the file does not give it (the ions are null without it; the user states it, it is never guessed)
   --scan NO   the scan with that number (`spectrum list` prints it as scan_no); its level and precursor are used; no such scan: exit 5

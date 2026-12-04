@@ -125,6 +125,8 @@ pub fn raw_steps() -> Vec<Value> {
         "?rt0=1&rt1=5&level=1&factor=0",
         "?rt0=1&rt1=5&level=1&tol_ppm=10",
         "?rt0=1&rt1=5&level=1&tol_ppm=0",
+        "?rt0=1&rt1=5&level=1&min_net=5",
+        "?rt0=1&rt1=5&level=1&min_net=-1",
         "?level=1",
     ]
     .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specpeak", "query": q}));
