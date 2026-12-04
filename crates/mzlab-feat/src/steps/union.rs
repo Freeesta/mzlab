@@ -32,6 +32,9 @@ pub(super) fn union() -> Step {
             Param::choice("origin", "Origin", &["off", "on"]).default_str("off")
                 .doc("on writes the series each target came from (an origin column in the list, a list in union/1); off leaves the bytes of a run as they were")
                 .tip("on adds an origin column naming the input tables that hold each target; off leaves the list as it was."),
+            Param::text("states", "Accepted states").default_str("")
+                .doc("Empty: a table is one series. Words of detected, filled, targeted, estimated (comma): each file of a table is a series holding the rows in these states; the choice is logged")
+                .tip("Cell states that make a row of a file's series; empty keeps each table as one series."),
         ],
         runs_in: RunsIn {
             wasm: Some("flowtab + rotte"),

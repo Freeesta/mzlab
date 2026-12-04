@@ -176,8 +176,14 @@ impl Companioned {
 /// The CSV of one series table (`mzlab_feat::union::series_csv`): the page sends the CSVs of all the series to the `rotte` module (`union_tables`, the same
 /// `series_union::run` that `flow run` calls), so the join itself is not linked here. Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
-pub fn flow_series_csv(table: &[u8]) -> std::result::Result<String, JsValue> {
-    mzlab_feat::union::series_csv(table).map_err(crate::js_err)
+pub fn flow_series_csv(table: &[u8], aligned: bool) -> std::result::Result<String, JsValue> {
+    // `aligned` (the step parameter `states` is set): one state column per file, `mzlab_feat::union::aligned_csv`
+    let csv = if aligned {
+        mzlab_feat::union::aligned_csv(table)
+    } else {
+        mzlab_feat::union::series_csv(table)
+    };
+    csv.map_err(crate::js_err)
 }
 
 /// The `pair/1` text of a positive and a negative table (the bytes of two `.mzfeat`, named as the page names them): the pairs by neutral mass and RT

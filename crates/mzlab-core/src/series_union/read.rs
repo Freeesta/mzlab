@@ -21,6 +21,8 @@ pub struct Series {
     pub windowless: usize,
     /// Rows that took the polarity of the parameter.
     pub polarity_set: usize,
+    /// An aligned table's file (`datafile:<F>:feature_state`): the rows left out by their state, per state word (never empty words).
+    pub aligned: Option<Vec<(String, usize)>>,
 }
 
 fn bad(table: &str, line: usize, detail: &str) -> Error {
@@ -70,7 +72,59 @@ fn number(t: &str) -> Option<f64> {
     t.trim().parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
-pub fn read(name: &str, text: &str, p: &Params) -> Result<Series> {
+/// Adds the row to the series; in an aligned table only when its state (`None` outside one) is accepted, else the state is counted as left out.
+fn put(s: &mut Series, state: Option<&str>, accepted: &[String], row: Row, pol_set: bool) {
+    if let (Some(ex), Some(state)) = (s.aligned.as_mut(), state) {
+        let state = if state.is_empty() {
+            "UNKNOWN".to_string()
+        } else {
+            state.to_uppercase()
+        };
+        if !accepted.contains(&state) {
+            match ex.iter_mut().find(|(w, _)| *w == state) {
+                Some(e) => e.1 += 1,
+                None => ex.push((state, 1)),
+            }
+            return;
+        }
+    }
+    s.polarity_set += usize::from(pol_set);
+    s.windowless += usize::from(row.window.is_none());
+    s.rows.push(row);
+}
+
+/// `(file, column)` of every `datafile:<F>:feature_state` header: a table with some is aligned and each file is a series.
+fn aligned_files(raw: &[String]) -> Vec<(String, usize)> {
+    let mut out = Vec::new();
+    for (i, h) in raw.iter().enumerate() {
+        let f = h
+            .strip_prefix("datafile:")
+            .and_then(|h| h.strip_suffix(":feature_state"));
+        if let Some(f) = f.filter(|f| !f.is_empty()) {
+            out.push((f.to_string(), i));
+        }
+    }
+    out
+}
+
+fn empty_series(name: &str, files: &[(String, usize)]) -> Vec<Series> {
+    let new = |n: String, aligned| Series {
+        name: n,
+        rows: Vec::new(),
+        windowless: 0,
+        polarity_set: 0,
+        aligned,
+    };
+    if files.is_empty() {
+        return vec![new(name.to_string(), None)];
+    }
+    files
+        .iter()
+        .map(|(f, _)| new(format!("{name}:{f}"), Some(Vec::new())))
+        .collect()
+}
+
+pub fn read(name: &str, text: &str, p: &Params) -> Result<Vec<Series>> {
     let text = text.trim_start_matches('\u{feff}');
     let mut lines = text
         .lines()
@@ -81,7 +135,11 @@ pub fn read(name: &str, text: &str, p: &Params) -> Result<Series> {
         return Err(bad(name, 1, "empty"));
     };
     let d = delimiter(header);
-    let names: Vec<String> = split(header, d).iter().map(|h| h.to_lowercase()).collect();
+    let raw = split(header, d);
+    let names: Vec<String> = raw.iter().map(|h| h.to_lowercase()).collect();
+    // an aligned table: one series per file whose state column is there, a row belongs to it when its state is accepted
+    let files = aligned_files(&raw);
+    let accepted = p.accepted();
     let col = |k: &[&str]| names.iter().position(|n| k.contains(&n.as_str()));
     let need = |k: &[&str]| col(k).ok_or_else(|| bad(name, hl, &format!("no_column_{}", k[0])));
     let (mz_at, rt_at) = (
@@ -94,12 +152,7 @@ pub fn read(name: &str, text: &str, p: &Params) -> Result<Series> {
         col(&["rt_range:max", "rt_max"]),
         col(&["polarity"]),
     );
-    let mut s = Series {
-        name: name.to_string(),
-        rows: Vec::new(),
-        windowless: 0,
-        polarity_set: 0,
-    };
+    let mut out = empty_series(name, &files);
     for (line, l) in lines {
         let cells = split(l, d);
         let get = |i: Option<usize>| i.and_then(|i| cells.get(i)).map_or("", |c| c.as_str());
@@ -115,22 +168,24 @@ pub fn read(name: &str, text: &str, p: &Params) -> Result<Series> {
         };
         let own = polarity(get(pol_at)).ok_or_else(|| bad(name, line, "bad_polarity"))?;
         let pol = own.or(p.polarity);
-        s.polarity_set += usize::from(own.is_none() && pol.is_some());
-        s.windowless += usize::from(window.is_none());
         let id = get(id_at);
         let id = if id.is_empty() {
             line.to_string()
         } else {
             id.to_string()
         };
-        s.rows.push(Row {
-            id,
-            mz,
-            rt,
-            window,
-            polarity: pol,
-            line,
-        });
+        for (k, s) in out.iter_mut().enumerate() {
+            let state = files.get(k).map(|f| get(Some(f.1)));
+            let row = Row {
+                id: id.clone(),
+                mz,
+                rt,
+                window,
+                polarity: pol,
+                line,
+            };
+            put(s, state, &accepted, row, own.is_none() && pol.is_some());
+        }
     }
-    Ok(s)
+    Ok(out)
 }

@@ -3,7 +3,8 @@
 //! of every merge, conflict, drop and automatic choice. The CLI executor and the `flowtab` `.wasm` both call `union_text`, so the bytes are the same.
 
 use crate::export::fix;
-use crate::store::read_table;
+use crate::store::{origin_from_meta, read_table};
+use crate::table::{CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 use mzlab_core::series_union::{run, Params};
@@ -37,12 +38,54 @@ pub fn series_csv(table: &[u8]) -> Result<String> {
     Ok(out)
 }
 
+/// The same table as an aligned one (`states` given): one `datafile:<F>:feature_state` column per file so `series_union` makes a series of each file and
+/// keeps the rows whose state is accepted; `F` is the input name without its extension, `fileN` for a table that names none.
+pub fn aligned_csv(table: &[u8]) -> Result<String> {
+    let (t, meta) = read_table(table)?;
+    let names = origin_from_meta(&meta).inputs;
+    let file = |k: usize| {
+        names.get(k).map_or(format!("file{}", k + 1), |(n, _)| {
+            n.rsplit_once('.').map_or(n.clone(), |(a, _)| a.to_string())
+        })
+    };
+    let mut out = String::from("id,mz,rt,rt_range:min,rt_range:max");
+    for k in 0..t.n_files {
+        out += &format!(",datafile:{}:feature_state", file(k));
+    }
+    out.push('\n');
+    let flat = series_csv(table)?;
+    for (r, line) in flat.lines().skip(1).enumerate() {
+        out += line;
+        for k in 0..t.n_files {
+            out += match t.state[r * t.n_files + k] {
+                CELL_DETECTED => ",DETECTED",
+                CELL_FILLED => ",FILLED",
+                CELL_TARGETED => ",TARGETED",
+                _ => ",UNKNOWN",
+            };
+        }
+        out.push('\n');
+    }
+    Ok(out)
+}
+
 /// `tables`: `(name, .mzfeat bytes)` of each series in the order of the plan (the first fixes the RT frame); `params` the canonical parameters of the step.
 pub fn union_text(params: &[(String, Value)], tables: &[(String, Vec<u8>)]) -> Result<Made> {
     let p = Params::from_json(Some(&Value::Obj(params.to_vec())))?;
+    // `states` asks for one series per file of each table; without it a table is one series, as it always was
+    let by_file = p.states.is_some();
     let named = tables
         .iter()
-        .map(|(n, b)| Ok((n.clone(), series_csv(b)?)))
+        .map(|(n, b)| {
+            Ok((
+                n.clone(),
+                if by_file {
+                    aligned_csv(b)?
+                } else {
+                    series_csv(b)?
+                },
+            ))
+        })
         .collect::<Result<Vec<_>>>()?;
     let doc = run(&named, &p)?;
     let csv = parse(doc.as_bytes())

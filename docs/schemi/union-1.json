@@ -18,6 +18,7 @@
         "min_series": {"type": "integer"},
         "pad": {"type": "number", "description": "Minutes added on both sides of every window."},
         "polarity": {"enum": ["", "+", "-"], "description": "Polarity given to the rows that have none of their own; empty: every scan."},
+        "states": {"type": "string", "description": "The state words accepted for the rows of an aligned table (`datafile:<F>:feature_state`), comma-joined; present only when `states` was given or an aligned table was read."},
         "origin": {"const": "on", "description": "Present only when `origin` was asked for; a run without it has no such key and the same bytes as before."}
       }
     },

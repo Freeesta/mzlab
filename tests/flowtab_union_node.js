@@ -6,6 +6,6 @@ const path = require("path");
 const tab = require(path.join(process.argv[2], "mzlab_feat_wasm.js"));
 const rotte = require(path.join(process.argv[3], "mzlab_rotte_wasm.js"));
 const files = process.argv.slice(5);
-const tables = files.map(f => ({ name: path.basename(f), text: tab.flow_series_csv(new Uint8Array(fs.readFileSync(f))) }));
+const tables = files.map(f => ({ name: path.basename(f), text: tab.flow_series_csv(new Uint8Array(fs.readFileSync(f)), !!JSON.parse(process.argv[4]).states) }));
 const doc = rotte.union_tables(JSON.stringify({ tables, params: JSON.parse(process.argv[4]) }));
 process.stdout.write(JSON.stringify({ csv: JSON.parse(doc).csv, doc }));

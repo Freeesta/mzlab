@@ -26,7 +26,14 @@ pub struct Params {
     pub polarity: Option<i8>,
     /// Write the series each target came from (`origin`) in the CSV and the document; off by default so the bytes of a run without it never change.
     pub origin: bool,
+    /// The `feature_state` words that make a row of an aligned table (one `datafile:` column per file) a row of that file's series; `None` = not given,
+    /// the default `detected,filled` applies and the table is read as before when it has no state columns.
+    pub states: Option<Vec<String>>,
 }
+
+/// The words of `feature_state` a row may be accepted under; `unknown` is a cell without a peak and is not offered.
+pub const STATES: [&str; 4] = ["detected", "filled", "targeted", "estimated"];
+pub const DEFAULT_STATES: &str = "detected,filled";
 
 fn bad(name: &str, value: &str) -> Error {
     Error::new("err.union.param")
@@ -52,7 +59,37 @@ fn within(name: &str, v: &Value, lo: f64, hi: f64) -> Result<f64> {
     }
 }
 
+/// `a,b` of the words in `STATES`, in the order of `STATES`; empty = not given.
+fn states(name: &str, v: &Value) -> Result<Option<Vec<String>>> {
+    let text = v.str().unwrap_or("").to_lowercase();
+    let words: Vec<&str> = text
+        .split(',')
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+        .collect();
+    if let Some(w) = words.iter().find(|w| !STATES.contains(w)) {
+        return Err(bad(name, w));
+    }
+    let kept: Vec<String> = STATES
+        .iter()
+        .filter(|s| words.contains(s))
+        .map(|s| s.to_string())
+        .collect();
+    Ok((!kept.is_empty()).then_some(kept))
+}
+
 impl Params {
+    /// The accepted state words, upper case as the tables write them.
+    pub fn accepted(&self) -> Vec<String> {
+        let d: Vec<String> = DEFAULT_STATES.split(',').map(String::from).collect();
+        self.states
+            .clone()
+            .unwrap_or(d)
+            .iter()
+            .map(|s| s.to_uppercase())
+            .collect()
+    }
+
     pub fn defaults() -> Params {
         Params {
             da: 0.5,
@@ -63,6 +100,7 @@ impl Params {
             pad: 0.0,
             polarity: None,
             origin: false,
+            states: None,
         }
     }
 
@@ -103,6 +141,7 @@ impl Params {
                         s => return Err(bad(k, s.unwrap_or(""))),
                     }
                 }
+                "states" => p.states = states(k, x)?,
                 _ => return Err(bad(k, "unknown parameter")),
             }
         }

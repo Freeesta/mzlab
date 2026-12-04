@@ -66,4 +66,8 @@ Tests: `crates/mzlab-feat/tests/quant_targets.rs`, `crates/mzlab-cli/tests/quant
   CSV: a last column `origin` (names joined by `+`, quoted when a name holds a comma). `union/1`: `origin` (list) per target, `origins` (targets per combination) and `params.origin`.
   The web table view of the list shows the column and one filter chip per combination (`flow-results.js`). Engine B is not an origin: it classifies rows, it finds none.
   Tests: `series_union/tests.rs`, `flow_union_tests.rs`, `quant_union_cli.rs`, `tests/test_flowtab_union_wasm.py`, `tests/test_flow_origin_chip_js.py`.
-- Not yet (follow-ups): reading aligned tables that carry `datafile:` states (which states count as a row of a series is a choice to log), a page node with a polarity split.
+- States (`states`, `--states LIST`): an aligned table (`datafile:<F>:feature_state` columns) is one series per file `<table>:<F>`; a row is in it when its state is in the list (default `detected,filled`; words `detected`, `filled`, `targeted`, `estimated`; a cell without a state is `UNKNOWN` and never counts).
+  Each file logs a `states_accepted` choice (rows kept, `excluded_<state>` counts) and `params.states` appears in `union/1`; a table without state columns, or a step run without `states`, is one series and keeps its bytes.
+  The step reads each `.mzfeat` as aligned when `states` is set (`union::aligned_csv`; site: `flow_series_csv` with `aligned`).
+  Tests: `series_union/tests_aligned.rs`, `union_step.rs`, `quant_union_cli.rs`, `tests/test_flowtab_union_wasm.py`.
+- Not yet (follow-ups): a page node with a polarity split.

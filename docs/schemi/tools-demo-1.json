@@ -1389,7 +1389,7 @@
           {
             "properties":{
               "step":{"const":"features.union@1"},
-              "name":{"enum":["da","rt_tol","rt_warp","rt_gap","min_series","pad","polarity","origin"]},
+              "name":{"enum":["da","rt_tol","rt_warp","rt_gap","min_series","pad","polarity","origin","states"]},
               "value":{
                 "anyOf":[
                   {
@@ -1441,6 +1441,11 @@
                     "enum":["off","on"],
                     "default":"off",
                     "description":"on writes the series each target came from (an origin column in the list, a list in union/1); off leaves the bytes of a run as they were"
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Empty: a table is one series. Words of detected, filled, targeted, estimated (comma): each file of a table is a series holding the rows in these states; the choice is logged"
                   }
                 ]
               }
