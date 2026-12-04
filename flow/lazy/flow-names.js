@@ -40,6 +40,7 @@
     "tp.filter": ["Filter products", "search", "Keeps the products that show up in your data."],
     "tp.link": ["Link product spectra", "search", "Attaches the fragment spectra to each product."],
     "tp.network": ["Product network", "search", "Links the products that come from each other, with the evidence for each link."],
+    "tp.pillars": ["Three pillars of the link", "search", "Puts the MS2, the RT shift and the kinetics of each product against the parent, side by side."],
     "tp.position": ["Where it changed", "search", "Proposes which part of the molecule was modified."],
     "structure.render": ["Draw the change", "output", "Draws the parent with the modified position marked."],
     "structure.draw": ["Draw a structure", "input", "Lets you draw the parent compound."],
