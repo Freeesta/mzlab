@@ -9,6 +9,7 @@ use std::process::Command;
 use mzlab_core::budget::MemBudget;
 use mzlab_core::idxread::Index;
 use mzlab_core::samples::{propose, to_json};
+use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{generate, HypoParams, Inputs, Rules};
 use mzlab_feat::interp::ms2link::LinkParams;
 use mzlab_feat::interp::run::run_to_with;
@@ -260,7 +261,7 @@ fn a_registry_of_three_generations_is_linked_under_its_own_parameters() {
         let rules = Rules::parse_profile(RULES, None).unwrap();
         generate(&rules, &inp, &hp).unwrap().to_json()
     };
-    let cases: [&dyn Fn(&mut HypoParams); 3] = [
+    let cases: [&dyn Fn(&mut HypoParams); 4] = [
         &|h| {
             h.max_steps = 3;
             h.max_per_generation = 5;
@@ -273,6 +274,15 @@ fn a_registry_of_three_generations_is_linked_under_its_own_parameters() {
             h.formula_filter = true;
             h.filter_steps = 3;
         },
+        // an observed M+2/M from a `raw-isotopes/1` record: the registry carries its file and sigma
+        &|h| {
+            h.formula_filter = true;
+            h.m2_ref = Some(0.25);
+            h.m2_obs = Some(M2Obs {
+                file: "dark.mzML".into(),
+                sigma: Some(0.01),
+            });
+        },
     ];
     for tune in cases {
         let dir = fixture(&out, &parent, &make(tune));
@@ -284,6 +294,12 @@ fn a_registry_of_three_generations_is_linked_under_its_own_parameters() {
     let cut = text.find("{\"id\":3,").expect("a third hypothesis");
     let end = cut + text[cut..].find("},{").unwrap() + 3;
     let dir = fixture(&out, &parent, &format!("{}{}", &text[..cut], &text[end..]));
+    let err = run(&dir, "{}").unwrap_err();
+    assert!(err.contains("err.flow.link.hypotheses"), "{err}");
+    // a filter block whose counts no run could write (one digit added to `m2_off`) is refused too
+    let text = make(cases[3]);
+    assert!(text.contains("\"m2_sigma\":0.01"), "{text}");
+    let dir = fixture(&out, &parent, &text.replace("\"m2_off\":", "\"m2_off\":9"));
     let err = run(&dir, "{}").unwrap_err();
     assert!(err.contains("err.flow.link.hypotheses"), "{err}");
     let _ = std::fs::remove_dir_all(&out);
