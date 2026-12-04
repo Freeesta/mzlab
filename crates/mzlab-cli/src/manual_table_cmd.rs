@@ -15,8 +15,11 @@ use mzlab_core::readers::Limits;
 
 #[path = "manual_table_ions.rs"]
 mod ions_cmd;
+#[path = "manual_table_one.rs"]
+mod one;
 use crate::Outcome;
 use ions_cmd::IonAsk;
+use one::csv_to_json;
 
 /// The help text; the column lists come from the constants that write the CSV header, so the help cannot drift from the bytes.
 pub fn help() -> String {
@@ -49,6 +52,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
               {{\"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed
+  --with-table  with --auto: one answer, the same keys plus \"schema\": \"peak-table-auto/1\" and \"table\" (the --json table of those windows, --columns state by default)
   --params PATH   with --auto: a JSON file {{\"rt_tol_min\", \"half\", \"valley\", \"sn\", \"min_pts\", \"despike\", \"split\"}}; a missing key keeps its default
   --traces PATH   instead of FILEs: a JSON list [{{\"name\", \"conc\"?, \"conc_unit\"?, \"transitions\": [{{\"rt\": [MIN], \"y\": [..], \"panel\"?, \"label\"?, \"unit\"?, \"q1\"?, \"q3\"?, \"name\"?}}]}}] of
                   traces you supply (a chromatogram, an XIC, a DAD trace), or the trace-set/1 or trace/1 that trace xic and trace chrom write, one sample per file:
@@ -91,6 +95,7 @@ struct Request {
     times: Option<PathBuf>,
     shifts: bool,
     auto: Option<PathBuf>,
+    with_table: bool,
     traces: Vec<PathBuf>,
     background: Option<mzlab_core::trace_fondo::Fondo>,
     columns: Vec<String>,
@@ -114,7 +119,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     let (mut auto, mut params, mut times, mut traces) = (false, None, None, Vec::new());
     let (mut columns, mut json): (Vec<String>, bool) = (Vec::new(), false);
     let mut max_shift: Option<f64> = None;
-    let mut background = None;
+    let (mut background, mut with_table) = (None, false);
     let (mut with_ions, mut scan_type, mut sets): (bool, Option<String>, Vec<String>) =
         (false, None, Vec::new());
     let mut it = args.into_iter();
@@ -148,6 +153,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
             "--sums" => sums = true,
             "--shifts" => shifts = true,
             "--auto" => auto = true,
+            "--with-table" => with_table = true,
             o if o.starts_with("--") => return Err(format!("unknown option {o}")),
             _ => files.push(PathBuf::from(a)),
         }
@@ -155,8 +161,8 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     if files.is_empty() == traces.is_empty() {
         return Err("peak table needs at least one file, or --traces PATH... (not both)".into());
     }
-    if params.is_some() && !auto {
-        return Err("--params PATH goes with --auto".into());
+    if !auto && (with_table || params.is_some()) {
+        return Err("--params PATH and --with-table go with --auto".into());
     }
     if max_shift.is_some() && auto {
         return Err("--max-shift goes with --windows (a window with follow), not --auto".into());
@@ -177,6 +183,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
         times,
         shifts,
         auto: auto.then(|| params.unwrap_or_default()),
+        with_table,
         traces,
         background,
         columns,
@@ -354,7 +361,12 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
         } else {
             std::fs::read_to_string(p).map_err(io)?
         };
-        return mzlab_core::manint::auto_text(&files, &params);
+        let found = mzlab_core::manint::auto_text(&files, &params)?;
+        return if c.with_table {
+            one::with_table(&files, &found, &c.columns)
+        } else {
+            Ok(found)
+        };
     }
     let text = std::fs::read_to_string(&c.windows).map_err(io)?;
     let name = c.windows.display().to_string();
@@ -394,59 +406,6 @@ fn negative_note(csv: &str, warn: &mut String) {
     if n > 0 {
         *warn += &format!("note: {n} window(s) with a negative area (more under the baseline than above it) are state forced, flag negative_area; area_pos is the part above the line\n");
     }
-}
-
-/// The cells of one CSV line (a quoted cell may hold commas and doubled quotes).
-fn cells_of(line: &str) -> Vec<String> {
-    let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
-    let mut ch = line.chars().peekable();
-    while let Some(c) = ch.next() {
-        match c {
-            '"' if quoted && ch.peek() == Some(&'"') => {
-                cur.push('"');
-                ch.next();
-            }
-            '"' => quoted = !quoted,
-            ',' if !quoted => out.push(std::mem::take(&mut cur)),
-            c => cur.push(c),
-        }
-    }
-    out.push(cur);
-    out
-}
-
-/// The table as `{"columns": [..], "rows": [{column: text}]}`: the keys are the header's names, in order; each cell keeps the text of the CSV.
-fn csv_to_json(csv: &str) -> String {
-    let mut lines = csv.lines();
-    let head = cells_of(lines.next().unwrap_or(""));
-    let mut o = Out::default();
-    o.raw("{\"columns\":[");
-    for (i, h) in head.iter().enumerate() {
-        if i > 0 {
-            o.raw(",");
-        }
-        o.str(h);
-    }
-    o.raw("],\"rows\":[");
-    for (r, line) in lines.enumerate() {
-        if r > 0 {
-            o.raw(",");
-        }
-        o.raw("{");
-        for (i, c) in cells_of(line).iter().enumerate() {
-            if i > 0 {
-                o.raw(",");
-            }
-            o.str(head.get(i).map_or("", String::as_str))
-                .raw(":")
-                .str(c);
-        }
-        o.raw("}");
-    }
-    o.raw("],\"definitions\":")
-        .raw(mzlab_core::manint::DEFINITIONS_JSON)
-        .raw("}\n");
-    o.0
 }
 
 pub fn run(args: Vec<String>) -> Outcome {

@@ -80,7 +80,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an MSn infusion
        mzlab-cli msn complete GRAPH.json ...   graph completed with the missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
@@ -94,6 +94,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
+       mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
        mzlab-cli ion elements [--json]   periodic table (elements/1)
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
@@ -217,7 +218,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an MSn infusion
        mzlab-cli msn complete GRAPH.json ...   graph completed with the missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
@@ -231,6 +232,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
+       mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
        mzlab-cli ion elements [--json]   periodic table (elements/1)
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
@@ -354,7 +356,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state] [--max-shift MIN] [--json]   SIM/MRM/XIC peaks of many files, CSV
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an MSn infusion
        mzlab-cli msn complete GRAPH.json ...   graph completed with the missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
@@ -368,6 +370,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
+       mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
        mzlab-cli ion elements [--json]   periodic table (elements/1)
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
@@ -931,6 +934,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
               {"windows", "log", "groups", "unmatched"} (the bytes of the page's api/manauto); no windows file is needed
+  --with-table  with --auto: one answer, the same keys plus "schema": "peak-table-auto/1" and "table" (the --json table of those windows, --columns state by default)
   --params PATH   with --auto: a JSON file {"rt_tol_min", "half", "valley", "sn", "min_pts", "despike", "split"}; a missing key keeps its default
   --traces PATH   instead of FILEs: a JSON list [{"name", "conc"?, "conc_unit"?, "transitions": [{"rt": [MIN], "y": [..], "panel"?, "label"?, "unit"?, "q1"?, "q3"?, "name"?}]}] of
                   traces you supply (a chromatogram, an XIC, a DAD trace), or the trace-set/1 or trace/1 that trace xic and trace chrom write, one sample per file:

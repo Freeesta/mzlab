@@ -8,6 +8,14 @@ One step for the three manual jobs of a kinetic campaign: the areas of fixed RT 
 - **uv** (optional, `chrom.uv_peaks`): the UV peak of a reference, one per file. Factor of a file = its UV area / the median UV area; `uv_mode=normalise` divides the areas by it, `check` reports the factors and leaves the areas alone. No `uv` wired = no division.
 - **UV caveat**: the reference must not react. In a photolysis series the parent decays, so its UV peak is not an injection check; use an internal reference or the parent of a dark control (`uv_rt` picks the apex). A reference that itself trends (|Spearman rho| of its UV area against time >= 0.8, reported as `uv.time_spearman`) gives `warn.flow.kinetics.uvTrend`.
 
+## Formation-decay of a product (opt-in)
+A product forms from the parent and then decays, so a first-order fit is the wrong model. With `products` empty (default) the document is byte-identical to before: no new keys, also none in `params`.
+- `products`: ids, `;`-separated. Fitted by `mzlab_core::kinetics::fit_consecutive` (`kinetics_formation.rs`): `y = s k1/(k2-k1) (e^{-k1 t} - e^{-k2 t})`, `k2` and `s` free.
+- `parent`: id whose first-order k, in the same series, is `k1`. `k1`: a number (1/min, above 0) that wins over `parent`. Neither: `err.flow.kinetics.param`.
+- A product or parent that `ids` leaves out is still read.
+- Fit keys: `model` (`formation_decay`), `k1`, `k1_source` (`given` or `parent:ID`), `s`, `k2`, `k2_ci`, `t_max`, `sse`, `n`, `r2`, `spearman_time`, `reliable`; `error` is `no_parent_k` when the parent has no decay in that series.
+- `choices` logs `model` per product and series with the source of k1.
+
 ## Output
 `kinetics-series/1` JSON, keys in this order:
 - `params`: what was used. `uv`: wired, mode, reference RT and tolerances, reference area, `time_spearman`.

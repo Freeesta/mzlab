@@ -18,7 +18,6 @@ pub(crate) use check::check;
 
 /// Last element of the instance order that asks `progress_line` for JSONL: the instances come first, so their positions do not move.
 pub(crate) const JSONL_MARK: &str = "\u{1}jsonl";
-
 /// How a command answers: `json` puts one document on stdout; `jsonl` writes the progress lines of a run as JSON.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Style {
@@ -77,7 +76,6 @@ fn problem(o: &mut Out, p: &Problem) {
     params_obj(o, &p.params);
     o.raw("}");
 }
-
 fn problem_list(o: &mut Out, problems: &[Problem]) {
     o.raw("[");
     for (k, p) in problems.iter().enumerate() {

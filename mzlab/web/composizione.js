@@ -13,20 +13,6 @@ const COMP = (() => {
   const rd = () => { return lsObj(KEY); };
   const wr = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* not available */ } };
   const num = v => { const x = numIt(v); return Number.isFinite(x) ? x : null; };
-  // M+1/M and M+2/M seen in a spectrum d = {mz, y} around the peak at m/z `mz` (null when the peaks are not there)
-  function observed(mz, d, tolDa = 0.006) {
-    if (!d || !d.mz) return { m1: null, m2: null };
-    const at = t => { let best = 0; d.mz.forEach((m, i) => { if (Math.abs(m - t) <= tolDa && d.y[i] > best) best = d.y[i]; }); return best; };
-    const i0 = at(mz); if (!i0) return { m1: null, m2: null };
-    const a = at(mz + 1.0033548), b = at(mz + 2.0067096);
-    return { m1: a ? a / i0 : null, m2: b ? b / i0 : null };
-  }
-  // isotope peaks around the peak at `mz` (from -0.5 to +6.5 m/z) as "mz:intensity;..." for the isotope score; "" when there is no spectrum
-  function obsText(mz, d) {
-    if (!d || !d.mz || mz == null) return "";
-    const out = []; d.mz.forEach((m, i) => { if (m >= mz - 0.5 && m <= mz + 6.5 && d.y[i] > 0) out.push(`${m.toFixed(5)}:${d.y[i].toPrecision(6)}`); });
-    return out.join(";");
-  }
   // the MS2 spectrum on screen (active panel first) as "mz intensity" lines; "" when there is none
   function ms2Text() {
     const ps = (E.panels || []).filter(p => p.type === "spec" && p._a && p._a.data && p._a.data[0] && p._a.data[0].d && p._a.data[0].f && p._a.data[0].f.kind === "ms2");
@@ -37,38 +23,20 @@ const COMP = (() => {
   const f2 = v => (v == null ? "–" : (+v).toFixed(2));
   // ---------------------------------------------------------------- helpers shared with the compact panel (elementare.js)
   const qs = q => Object.entries(q).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
-  const median = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
-  // centroid algorithm: "file" keeps the points as they are; "max" replaces every local maximum of a profile by the vertex of the parabola through its three points
-  function centroidMax(d) {
-    const mz = [], y = [];
-    for (let i = 0; i < d.mz.length; i++) {
-      const a = d.y[i - 1], b = d.y[i], c = d.y[i + 1];
-      if (i > 0 && i < d.mz.length - 1 && b > a && b >= c) {
-        const den = a - 2 * b + c, sh = den ? 0.5 * (a - c) / den : 0, step = sh >= 0 ? d.mz[i + 1] - d.mz[i] : d.mz[i] - d.mz[i - 1];
-        mz.push(d.mz[i] + sh * step); y.push(b - 0.25 * (a - c) * sh);
-      } else if ((i === 0 || i === d.mz.length - 1) && b > 0 && (i === 0 ? b >= c : b > a)) { mz.push(d.mz[i]); y.push(b); }
-    }
-    return { mz, y };
-  }
-  // S/N threshold: the noise is the median intensity of the spectrum; peaks below sn × noise are not given to the score
-  const snKeep = (d, sn) => { if (!(sn > 0) || !d || !d.y || !d.y.length) return d; const lim = sn * median(d.y.filter(v => v > 0)), mz = [], y = []; d.mz.forEach((m, i) => { if (d.y[i] >= lim) { mz.push(m); y.push(d.y[i]); } }); return { mz, y }; };
-  const prepSpec = (d, s) => { if (!d || !d.mz) return d; let x = d; if (s && s.cent === "max") x = centroidMax(x); return snKeep(x, s && s.sn); };
-  // the parameters of the isotope score and of the fragment constraint, from the saved settings `s`; q gets obs/frags only when there is something to compare
+  // the raw spectrum as "mz<TAB>intensity" lines: the engine centroids, cuts and reads it (crates/mzlab-core/src/comprep.rs)
+  const specText = d => d.mz.map((m, i) => m + "\t" + d.y[i]).join("\n");
+  // the parameters of the preparation, of the isotope score and of the fragment constraint, from the saved settings `s`; q gets the raw spectrum and the MS2 text as they are
   function scoreParams(q, d, ms2, s) {
     s = s || {};
-    const sint = (s.sint ?? 30) / 100, ms = ms2 ? snKeep(peaksOf(ms2), s.sn) : null;
+    const sint = (s.sint ?? 30) / 100;
     Object.assign(q, { r200: s.r200 ?? 70000, sppm: s.sppm ?? 3, sint, isotol: sint, imin: s.ithr ?? 0.1, inoise: s.ithr ?? 0.1, fppm: s.ftol || "", norm: s.norm && s.norm !== "fit" ? s.norm : "",
-      w: [s.w0 ?? 1, s.w1 ?? 2, s.w2 ?? 1].join(","), obs: d && q.mz != null ? obsText(q.mz, d) : "", frags: ms ? ms.mz.map((m, i) => `${m}:${ms.y[i]}`).join(";") : "" });
-    if (!q.obs && !q.frags) delete q.w;
+      w: [s.w0 ?? 1, s.w1 ?? 2, s.w2 ?? 1].join(","), spec: d && d.mz ? specText(d) : "", ms2: ms2 || "", cent: s.cent === "max" ? "max" : "", sn: s.sn > 0 ? s.sn : "", minfit: s.minfit > 0 ? s.minfit : "" });
     return q;
   }
-  const peaksOf = t => { const mz = [], y = []; String(t || "").split(/\n/).forEach(l => { const a = l.trim().split(/[\s;,:\t]+/).map(x => numIt(x)); if (a.length >= 2 && a[0] > 0 && a[1] > 0) { mz.push(a[0]); y.push(a[1]); } }); return { mz, y }; };
-  // «Min spectral fit»: candidates whose combined score is below it are not listed (only when there is a score)
-  const afterFit = (j, s) => { const mf = s && s.minfit; if (mf > 0) j.results = j.results.filter(r => !r.score || r.score.total * 100 >= mf); return j; };
   const DEF = { ithr: 0.1, sint: 30, minfit: 0, sn: 0, ftol: 5, norm: "fit", cent: "file", rep: false };
   function open(o = {}) {
     const st = { ...DEF, ...rd() }, pol = o.polarity === "negative" ? "-" : "+", presets = { ...BUILTIN, ...(st.presets || {}) };
-    const ob = observed(o.mz, o.spec), f4 = v => (v == null ? "" : (+v).toFixed(4));
+    const f4 = v => (v == null ? "" : (+v).toFixed(4));
     const opt = (v, cur, l) => `<option value="${EH(v)}"${v === cur ? " selected" : ""}>${l}</option>`;
     const els0 = st.els || (window.ELEM ? ELEM.DEFAULT_ELS : presets[P_CHNO]);
     big(I18N.t("comp.title"), `<div class="muted sm" style="margin-bottom:6px">${I18N.t("comp.note")}</div>
@@ -92,7 +60,7 @@ const COMP = (() => {
       <h4>${I18N.t("comp.filters")} <span class="muted sm" style="font-weight:400">${I18N.t("comp.filters.hint")}</span></h4>
       <div class="cmp-grid">${RULES.map(([k, l]) => `<label><input type="checkbox" data-r="${k}"${(st.rules || []).includes(k) ? " checked" : ""}> ${EH(l)}</label>`).join("")}</div>
       <div class="cmp-grid" style="margin-top:6px"><label>${I18N.t("comp.parent")} <input id="cmp-par" value="${EH(o.parent || "")}" placeholder="${I18N.t("comp.parent.ph")}" style="width:150px"></label>
-        <label>${I18N.t("comp.isoObs")} M+1/M <input id="cmp-m1" data-num="0: v" value="${f4(ob.m1)}" style="width:62px"> M+2/M <input id="cmp-m2" data-num="0: v" value="${f4(ob.m2)}" style="width:62px"></label>
+        <label>${I18N.t("comp.isoObs")} M+1/M <input id="cmp-m1" data-num="0: v" value="" style="width:62px"> M+2/M <input id="cmp-m2" data-num="0: v" value="" style="width:62px"></label>
         <button id="cmp-go" type="button" class="go">${I18N.t("comp.go")}</button></div>
       <details id="cmp-sc" style="margin-top:6px"${o.spec || o.ms2 ? " open" : ""}><summary><b>${I18N.t("cx.pat")}</b> · <b>${I18N.t("cx.frg")}</b></summary>
         <div class="muted sm">${I18N.t("comp.sc.note")}</div>
@@ -104,7 +72,7 @@ const COMP = (() => {
           <span>${I18N.t("comp.sc.weights")} <label>${I18N.t("comp.sc.wm")} <input id="cmp-w0" data-num="0:" value="${st.w0 ?? 1}" style="width:36px"></label>
           <label>${I18N.t("comp.sc.wi")} <input id="cmp-w1" data-num="0:" value="${st.w1 ?? 2}" style="width:36px"></label>
           <label>${I18N.t("comp.sc.wf")} <input id="cmp-w2" data-num="0:" value="${st.w2 ?? 1}" style="width:36px"></label></span></div>
-        <div class="muted sm" id="cmp-nobs">${o.spec ? I18N.t("comp.sc.obs", { n: obsText(o.mz, o.spec).split(";").filter(Boolean).length }) : I18N.t("comp.sc.noobs")}</div>
+        <div class="muted sm" id="cmp-nobs">${o.spec ? "" : I18N.t("comp.sc.noobs")}</div>
         <h4>${I18N.t("cx.frg")}</h4>
         <div class="cmp-grid"><label>${I18N.t("cx.minfit")} <input id="cmp-minfit" data-num="0:100" value="${st.minfit}" style="width:44px"></label>
           <label>${I18N.t("cx.sn")} <input id="cmp-sn" data-num="0:" value="${st.sn}" style="width:44px"></label>
@@ -126,14 +94,16 @@ const COMP = (() => {
         const sNow = { ...DEF, ...rd(), r200: num($("#cmp-r200").value) ?? 70000, sppm: num($("#cmp-sppm").value) ?? 3, sint: num($("#cmp-sint").value) ?? 30, ithr: num($("#cmp-ithr").value) ?? 0.1, minfit: num($("#cmp-minfit").value) ?? 0, sn: num($("#cmp-sn").value) ?? 0,
           ftol: num($("#cmp-ftol").value) ?? 5, norm: $("#cmp-norm").value, cent: $("#cmp-cent").value, rep: $("#cmp-rep").checked, w0: num($("#cmp-w0").value), w1: num($("#cmp-w1").value), w2: num($("#cmp-w2").value) };
         const sc = { r200: sNow.r200, sppm: sNow.sppm, sint: sNow.sint / 100 };
-        scoreParams(q, o.spec ? prepSpec(o.spec, sNow) : null, $("#cmp-ms2").value, sNow);
+        scoreParams(q, o.spec, $("#cmp-ms2").value, sNow);
+        if (o.spec) q.isoc = 1;
         if (q.mz == null) { $("#cmp-out").innerHTML = `<span class="fail">${I18N.t("comp.typeMz")}</span>`; return; }
         if (window.LISTE) await LISTE.ready();
         { const kn = window.LISTE && o.polarity ? LISTE.textFor(q.mz, o.polarity, UIP.hrPpm) : ""; $("#cmp-known").innerHTML = kn ? `<b>${I18N.t("comp.known")}</b> ${EH(kn)} <span class="muted">${I18N.t("comp.known.note")}</span>` : ""; }
         wr({ ...sNow, tol: q.tol, unit: q.unit, max: q.max, n: q.n, r0: num($("#cmp-r0").value), r1: num($("#cmp-r1").value), els: $("#cmp-els").value, rules, ["ion" + (o.polarity === "negative" ? "-" : "+")]: q.ion });
         $("#cmp-out").textContent = I18N.t("comp.calculating");
         try {
-          const j = afterFit(await J("api/composition?" + qs(q)), sNow);
+          const j = await J("api/composition?" + qs(q));
+          if (j.prep) { $("#cmp-m1").placeholder = f4(j.prep.m1); $("#cmp-m2").placeholder = f4(j.prep.m2); if (o.spec) $("#cmp-nobs").textContent = I18N.t("comp.sc.obs", { n: j.prep.n_obs }); }
           if (!j.results.length) { $("#cmp-out").innerHTML = `<div class="muted">${I18N.t("comp.none")}</div>`; return; }
           const hasIso = j.results.some(r => r.iso && r.iso.ok != null), hasSc = j.results.some(r => r.score), hasFr = j.results.some(r => r.frag);
           $("#cmp-out").innerHTML = `<div class="bar"><button id="cmp-xlsx" type="button">${typeof IC_DL !== "undefined" ? IC_DL : ""}Excel</button></div><div class="muted sm">${I18N.t("comp.count", { n: j.n_candidates })}${j.n_candidates > j.results.length ? " " + I18N.t("comp.first", { n: j.results.length }) : ""}. ${j.scored ? I18N.t("comp.scored", { n: j.scored, m: j.n_candidates }) + " " : ""}${I18N.t("comp.confidence")}</div>
@@ -209,6 +179,6 @@ const COMP = (() => {
   // the chromatogram menu: the mass error of the contaminant ions of a high-resolution MS1 file (masscal.js, loaded on first use)
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.masscal", group: "lib", order: 3, views: ["chrom"], name: () => I18N.t("ctx.chrom.masscal"),
     visible: c => !!window.HR && HR.isHr(E.files[c.k], 1) && E.files[c.k].kind !== ESP.ms2, run: c => import("./masscal.js").then(m => m.open(c.k)) });
-  return { open, observed, tree, rd, wr, num, IONS, BUILTIN, qs, prepSpec, scoreParams, afterFit, obsText };
+  return { open, tree, rd, wr, num, IONS, BUILTIN, qs, scoreParams };
 })();
 window.COMP = COMP;

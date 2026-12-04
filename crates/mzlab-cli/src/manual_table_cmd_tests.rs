@@ -180,6 +180,61 @@ fn auto_finds_the_peaks_of_every_sample_and_its_windows_are_the_table_rows() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// `--auto --with-table` is the windows and the table in one answer: the `--auto` keys unchanged after a `schema` key, and a `table` that is the
+/// `--json` table of those windows with `--columns state` (the default, `--columns` replaces it); without the flag the bytes of `--auto` stay.
+#[test]
+fn auto_with_table_answers_windows_and_table_in_one_call() {
+    let Some(d) = fixture("onecall") else { return };
+    let w = d.join("sim3.wiff");
+    let plain = text(&table(&[&w], &["--auto"]));
+    let one = text(&table(&[&w], &["--auto", "--with-table"]));
+    let v = parse(one.as_bytes()).unwrap();
+    assert!(
+        one.starts_with("{\"schema\":\"peak-table-auto/1\",\"tol\":"),
+        "{one}"
+    );
+    for k in ["windows", "log", "groups", "unmatched", "table"] {
+        assert!(v.get(k).is_some(), "{k} in {one}");
+    }
+    assert!(
+        one.contains(
+            plain
+                .trim_end()
+                .trim_start_matches('{')
+                .trim_end_matches('}')
+        ),
+        "the --auto keys are the same bytes"
+    );
+    let set = windows(
+        &d,
+        &plain[plain.find("\"windows\":").unwrap() + 10..plain.find(",\"log\"").unwrap()],
+    );
+    let apart = text(&table(
+        &[&w],
+        &["--windows", &set, "--columns", "state", "--json"],
+    ));
+    assert!(
+        one.ends_with(&format!("\"table\":{}}}\n", apart.trim_end())),
+        "the table is the two-call table"
+    );
+    let cols = v.get("table").unwrap().get("columns").unwrap();
+    assert!(cols.arr().iter().any(|c| c.str() == Some("state")));
+    let area = text(&table(
+        &[&w],
+        &["--auto", "--with-table", "--columns", "sn"],
+    ));
+    assert!(
+        area.contains("\"sn\"") && !area.contains("\"state\":\"detected\"}],\"definitions"),
+        "{area}"
+    );
+    assert_eq!(
+        table(&[&w], &["--with-table"]).code,
+        2,
+        "--with-table without --auto"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn settings_and_windows_that_name_nothing_fail() {
     let Some(d) = fixture("bad") else { return };

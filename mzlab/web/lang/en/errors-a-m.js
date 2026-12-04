@@ -40,6 +40,7 @@ I18N.add("en", {
   "err.comp.element": "Cannot read the element «{part}» (write C:0-13).",
   "err.comp.unknown": "Unknown element: {symbol}.",
   "err.comp.range": "{symbol}: the maximum is below the minimum.",
+  "err.comp.query": "The composition request could not be read: check the numbers and the peak lists.",
   "err.comp.mz": "The m/z must be positive.",
   "err.compare.input": "The table or the samples file cannot be read: {detail}.",
   "err.compare.param": "A comparison setting is wrong: {detail}.",

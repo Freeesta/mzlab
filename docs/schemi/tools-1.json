@@ -1858,7 +1858,22 @@
           {
             "properties":{
               "step":{"const":"quant.kinetics@1"},
-              "name":{"enum":["ids","use_t0","missing","uv_mode","uv_rt","uv_rt_tol","uv_tol","boot","seed"]},
+              "name":{
+                "enum":[
+                  "ids",
+                  "use_t0",
+                  "missing",
+                  "uv_mode",
+                  "uv_rt",
+                  "uv_rt_tol",
+                  "uv_tol",
+                  "boot",
+                  "products",
+                  "parent",
+                  "k1",
+                  "seed"
+                ]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -1904,6 +1919,22 @@
                     "minimum":10,
                     "default":200,
                     "description":"Residual bootstrap of k for its 95 % interval."
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Ids fitted as formed from the parent and then decaying (k2); empty = none."
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Id whose first-order k is k1 of each product, in the same series."
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"k1 for the products; above 0 it replaces the parent's fit."
                   },
                   {"type":"integer","minimum":0,"default":0,"description":"Bootstrap seed"}
                 ]

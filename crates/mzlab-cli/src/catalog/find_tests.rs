@@ -105,6 +105,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("list the feature tables a run made", "flow tables"),
     ("calibration curve with LOD and LOQ", "quant.curve"),
     ("first order rate constant of a time series", "quant.kinetics"),
+    ("decay constant of a product that forms from the parent and then decays", "quant.kinetics"),
     (
         "what is in the spectrum of a time window that is not in the background",
         "raw scan",
@@ -130,6 +131,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("delay of the uv detector against the ms", "dad delay"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),
+    ("peak table in one call", "peak table"),
     (
         "convert cps to ions with the dwell or fill time of the scan type read from the method of the file",
         "raw xic",
@@ -370,4 +372,13 @@ fn the_full_listing_of_a_command_names_its_see_also_and_bulk() {
         "{c}"
     );
     assert!(c["bulk"].as_str().is_some(), "{c}");
+}
+
+#[test]
+fn the_formulas_of_an_exact_mass_from_a_raw_spectrum_are_found_from_the_task() {
+    let got: Vec<String> = search(&words("which elemental composition formula candidates fit this exact mass of a high resolution raw spectrum")).into_iter().take(3).map(|(it, _, _)| it.name).collect();
+    assert!(
+        got.iter().any(|g| g == "ion formula"),
+        "ion formula not in {got:?}"
+    );
 }
