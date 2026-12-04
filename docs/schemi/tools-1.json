@@ -70,6 +70,7 @@
           "tp.generate",
           "tp.link",
           "tp.network",
+          "tp.pillars",
           "tp.position",
           "tp.review",
           "tp.suspects"
@@ -148,6 +149,7 @@
               "tp.generate@1",
               "tp.link@2",
               "tp.network@1",
+              "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
               "tp.suspects@1"
@@ -260,6 +262,7 @@
               "tp.generate@1",
               "tp.link@2",
               "tp.network@1",
+              "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
               "tp.suspects@1"
@@ -3664,6 +3667,59 @@
           },
           {
             "properties":{
+              "step":{"const":"tp.pillars@1"},
+              "name":{"enum":["cos_min","shared_min","rt_margin","condition","factor","pseudocount","floor","drop"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"The MS2 pillar supports the link when the modified cosine with the parent reaches this"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":2,
+                    "description":"Or when the row shares this many peaks with the parent: equal, shifted by the change, or a common loss"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.2,
+                    "description":"A shift from the parent RT within this margin gives no side, so the RT pillar has no data"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The series of the samples file read by the kinetic pillar; empty takes the first one injected"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"Ratio a row must reach against T0, the blank and the dark control (table.kinetic_class)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"A course that peaks inside the series and ends at or below this fraction of its peak is a bell"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.position@1"},
               "name":{"enum":["algorithm","match_ppm","min_rel","min_informative","margin","ll_support","ll_against"]},
               "value":{
@@ -3889,6 +3945,7 @@
                 "tp.generate@1",
                 "tp.link@2",
                 "tp.network@1",
+                "tp.pillars@1",
                 "tp.position@1",
                 "tp.review@1",
                 "tp.suspects@1"
