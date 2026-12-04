@@ -74,6 +74,18 @@ pub fn spectrum_compare(params_json: &str, sides_json: &str) -> std::result::Res
     mzlab_lib::speccmp::compare_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
+/// `spectrum-export/1` (`mzlab_lib::specexport::export_json`, the function `mzlab-cli spectrum export` and the app's `specexport` op call): the file of the spectrum panel
+/// (`format` mgf, msp, massbank or sirius) from the spectra and the parameters as JSON; the document holds the text, the errors, the warnings and the adduct written.
+#[wasm_bindgen]
+pub fn spectrum_export(
+    format: &str,
+    params_json: &str,
+    spectrum_json: &str,
+) -> std::result::Result<String, JsValue> {
+    mzlab_lib::specexport::export_json(format, params_json, spectrum_json)
+        .map_err(|e| JsValue::from_str(&e))
+}
+
 /// Total bytes of block cache for all the open libraries: 64 MB, 32 MB on iPad and phones (the one place is `mzlab_lib::read`).
 #[wasm_bindgen]
 pub fn total_cache_budget(small_device: bool) -> f64 {
