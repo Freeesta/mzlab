@@ -7,8 +7,8 @@ use mzlab_core::error::Result;
 use mzlab_core::flow::value_text;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Value};
-use mzlab_feat::params_bands::preview_banded;
 use mzlab_feat::nature::{estimate, of_indexes, polarity_estimate};
+use mzlab_feat::params_bands::preview_banded;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::steps::recipe_map;
 
@@ -112,7 +112,10 @@ pub fn estimate_of<R: ReadAt>(
         .find(|(k, _)| k == "band_width")
         .and_then(|(_, v)| v.f64())
         .filter(|w| *w >= 1.0);
-    let given: Vec<_> = given.into_iter().filter(|(k, _)| k != "band_width").collect();
+    let given: Vec<_> = given
+        .into_iter()
+        .filter(|(k, _)| k != "band_width")
+        .collect();
     let (recipe, estimates) = recipe_of(index, &given)?;
     let p = banded_preview(index, &recipe, width)?;
     let notices = note_of(&recipe, index).notices;
@@ -125,7 +128,11 @@ pub fn estimate_of<R: ReadAt>(
 }
 
 /// `run::preview` of the file (the floor estimated from its intensities) with the `bands` member when a `width` is given (`band_width` of the step).
-fn banded_preview<R: ReadAt>(index: &mut Index<R>, r: &Recipe, width: Option<f64>) -> Result<String> {
+fn banded_preview<R: ReadAt>(
+    index: &mut Index<R>,
+    r: &Recipe,
+    width: Option<f64>,
+) -> Result<String> {
     let mut p = r.detect.clone();
     if let Some(si) = index.section_of(1, p.polarity) {
         let h = mzlab_feat::params::intensity_hist(index, si)?;

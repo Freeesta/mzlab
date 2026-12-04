@@ -8,18 +8,24 @@ use mzlab_core::json::{round, Out};
 
 use crate::axis::{estimate_defect, MassAxis};
 use crate::params::{estimate, example, example_picks, median, preview_json};
-use crate::trace::Params;
 use crate::table::FileFeatures;
+use crate::trace::Params;
 
 /// Default band width, Da (`band_width` of `features.estimate`).
 pub const BAND_WIDTH: f64 = 50.0;
 
 /// `"bands":{"width", "rows":[[lo, features, median height], ...]}`, bands in m/z order; a band with no feature has no row.
 pub fn bands_json(f: &FileFeatures, width: f64) -> String {
-    let w = if width.is_finite() && width > 0.0 { width } else { BAND_WIDTH };
+    let w = if width.is_finite() && width > 0.0 {
+        width
+    } else {
+        BAND_WIDTH
+    };
     let mut by: std::collections::BTreeMap<i64, Vec<f64>> = std::collections::BTreeMap::new();
     for (mz, h) in f.mz.iter().zip(&f.height) {
-        by.entry((mz / w).floor() as i64).or_default().push(f64::from(*h));
+        by.entry((mz / w).floor() as i64)
+            .or_default()
+            .push(f64::from(*h));
     }
     let mut o = Out::default();
     o.raw("{\"width\":").num(w).raw(",\"rows\":[");
@@ -37,7 +43,11 @@ pub fn bands_json(f: &FileFeatures, width: f64) -> String {
 }
 
 /// The preview of one file (detection with `p`, the estimates, three example traces) and, with a `width`, the `bands` member added at the end of the object.
-pub fn preview_banded<R: ReadAt>(index: &mut Index<R>, p: &Params, width: Option<f64>) -> Result<String> {
+pub fn preview_banded<R: ReadAt>(
+    index: &mut Index<R>,
+    p: &Params,
+    width: Option<f64>,
+) -> Result<String> {
     let mut p = p.clone();
     if let (MassAxis::Da { .. }, Some(si)) = (p.axis, index.section_of(1, p.polarity))
         && let Some(defect) = estimate_defect(index, si, p.floor)?

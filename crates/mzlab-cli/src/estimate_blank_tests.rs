@@ -12,14 +12,26 @@ fn run(args: &[&str]) -> crate::Outcome {
 }
 
 fn data(d: &std::path::Path) -> Vec<String> {
-    ["s_t000", "s_t010", "s_t030"].iter().map(|k| p(&d.join("data").join(format!("{k}.mzML"))).to_string()).collect()
+    ["s_t000", "s_t010", "s_t030"]
+        .iter()
+        .map(|k| p(&d.join("data").join(format!("{k}.mzML"))).to_string())
+        .collect()
 }
 
 #[test]
 fn a_samples_file_names_the_blank_and_the_bands_come_from_it() {
     let (d, _) = fixture("estimate_blank");
     let files = data(&d);
-    let names: Vec<(String, String, String)> = files.iter().map(|f| (f.rsplit('/').next().unwrap().to_string(), String::new(), String::new())).collect();
+    let names: Vec<(String, String, String)> = files
+        .iter()
+        .map(|f| {
+            (
+                f.rsplit('/').next().unwrap().to_string(),
+                String::new(),
+                String::new(),
+            )
+        })
+        .collect();
     let mut list = mzlab_core::samples::propose(&names);
     for (i, s) in list.iter_mut().enumerate() {
         s.kind = if i == 0 { "blank" } else { "sample" }.into();
@@ -69,8 +81,18 @@ fn the_band_width_is_an_option_and_a_bad_one_is_a_usage_error() {
     let mut args: Vec<&str> = files.iter().map(String::as_str).collect();
     args.extend(["--axis", "da", "--band-width", "20", "--json"]);
     let v = json::parse(&run(&args).stdout).unwrap();
-    assert_eq!(v.get("blank").unwrap().get("width").and_then(Value::f64), Some(20.0));
-    assert_eq!(v.get("files").unwrap().arr()[0].get("bands").unwrap().get("width").and_then(Value::f64), Some(20.0));
+    assert_eq!(
+        v.get("blank").unwrap().get("width").and_then(Value::f64),
+        Some(20.0)
+    );
+    assert_eq!(
+        v.get("files").unwrap().arr()[0]
+            .get("bands")
+            .unwrap()
+            .get("width")
+            .and_then(Value::f64),
+        Some(20.0)
+    );
     for bad in ["0", "abc", "5000"] {
         let mut a: Vec<&str> = files.iter().map(String::as_str).collect();
         a.extend(["--band-width", bad]);

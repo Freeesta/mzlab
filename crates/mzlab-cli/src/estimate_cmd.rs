@@ -111,7 +111,9 @@ fn hint_lines(doc: &Value, lead: &str) -> String {
 
 /// The blank level per m/z band (`blank`), one line per band; empty when no file is a blank. Evidence only, nothing is set.
 fn blank_lines(doc: &Value) -> String {
-    let Some(b) = doc.get("blank") else { return String::new() };
+    let Some(b) = doc.get("blank") else {
+        return String::new();
+    };
     let bands = b.get("bands").map_or(&[][..], Value::arr);
     if bands.is_empty() {
         return String::new();
@@ -121,7 +123,12 @@ fn blank_lines(doc: &Value) -> String {
     for v in bands {
         let band = format!("{} .. {}", n(v, "lo"), n(v, "hi"));
         let range = format!("{} .. {}", n(v, "min"), n(v, "max"));
-        out += &format!("{band:<15} {:<8} {range:<12} {:<6} {}\n", n(v, "median"), n(v, "files"), n(v, "vs_typical"));
+        out += &format!(
+            "{band:<15} {:<8} {range:<12} {:<6} {}\n",
+            n(v, "median"),
+            n(v, "files"),
+            n(v, "vs_typical")
+        );
     }
     out
 }
@@ -197,7 +204,11 @@ fn given_of(p: &Parsed) -> std::result::Result<Vec<(String, Value)>, Error> {
     }
     let width = match p.get("--band-width") {
         None => mzlab_feat::params_bands::BAND_WIDTH,
-        Some(v) => v.parse::<f64>().ok().filter(|w| (1.0..=1000.0).contains(w)).ok_or_else(|| Error::new("err.cli.estimate.bandWidth").with("value", v))?,
+        Some(v) => v
+            .parse::<f64>()
+            .ok()
+            .filter(|w| (1.0..=1000.0).contains(w))
+            .ok_or_else(|| Error::new("err.cli.estimate.bandWidth").with("value", v))?,
     };
     given.push(("band_width".into(), Value::Num(width)));
     Ok(given)
@@ -227,7 +238,15 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let as_json = args.iter().any(|a| a == "--json");
     let p = match extract::parse(
         args,
-        &["--axis", "--polarity", "--sample", "--samples", "--band-width", "--emit-set", "--out"],
+        &[
+            "--axis",
+            "--polarity",
+            "--sample",
+            "--samples",
+            "--band-width",
+            "--emit-set",
+            "--out",
+        ],
         &[],
     ) {
         Ok(Some(p)) => p,
