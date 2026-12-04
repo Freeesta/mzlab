@@ -138,7 +138,7 @@ const BARRA = (() => {
     { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), visible: () => inData() && shown("#np-map"), run: () => clickEl("#np-map") },
     { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", visible: () => inData() && window.hasScanData?.(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
     { id: "mrm", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12M4 13V9M7 13V4M10 13V7"/>'), visible: () => inData() && shown("#np-mrm"), run: () => clickEl("#np-mrm") },
-    { id: "closeall", bar: false, group: "graphs", ic: () => IC('<path d="M4 4l8 8M12 4l-8 8"/>'), visible: () => inData(), run: () => clickEl("#np-closeall") },
+    { id: "closeall", bar: false, group: "graphs", ic: () => IC('<rect x="4.5" y="4.5" width="9" height="9" rx="1.3"/><path d="M11.5 2.5h-7a2 2 0 0 0-2 2v7M7.4 7.4l3.2 3.2M10.6 7.4l-3.2 3.2"/>'), visible: () => inData(), run: () => clickEl("#np-closeall") },
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
