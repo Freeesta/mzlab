@@ -66,6 +66,7 @@ fn the_engine_prepares_the_spectrum_like_the_old_javascript() {
         let old_text = composition_route(&Query::parse(c["old_query"].as_str().unwrap())).unwrap();
         let mut want: Value = serde_json::from_str(&old_text).unwrap();
         let minfit = c["params"]["minfit"].as_f64().unwrap();
+        let before = want["results"].as_array().unwrap().len();
         if minfit > 0.0 {
             want["results"].as_array_mut().unwrap().retain(|r| {
                 r["score"].is_null() || r["score"]["total"].as_f64().unwrap() * 100.0 >= minfit
@@ -74,6 +75,14 @@ fn the_engine_prepares_the_spectrum_like_the_old_javascript() {
         let prep = got.as_object().unwrap().get("prep").unwrap().clone();
         let mut got = got;
         got.as_object_mut().unwrap().remove("prep");
+        // the engine counts what `minfit` dropped, at the top level of the answer, only when `minfit` is on
+        let dropped = got.as_object_mut().unwrap().remove("n_dropped_minfit");
+        let left = want["results"].as_array().unwrap().len();
+        assert_eq!(
+            dropped.map(|d| d.as_u64().unwrap() as usize),
+            (minfit > 0.0).then_some(before - left),
+            "{name}"
+        );
         assert_eq!(
             got, want,
             "{name}: the list differs from the old JavaScript's"
@@ -95,7 +104,7 @@ fn the_engine_prepares_the_spectrum_like_the_old_javascript() {
             prep["m2"],
             c["old_observed_raw"]["m1"],
             c["old_observed_raw"]["m2"],
-            prep["n_dropped_minfit"]
+            before - left
         );
     }
 }

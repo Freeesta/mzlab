@@ -31,8 +31,8 @@ usage: mzlab-cli ion composition MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME
   --out PATH     write there instead of the standard output
 
 The answer is {mz, charge, tol, unit, ion, n_candidates, results: [...], prep}: `prep` names what was applied (cent, sn, noise = the median that sn was
-multiplied by, minfit, otol, c13_step, n_raw, n_centroid, n_kept, n_obs, m1, m2, iso_check, n_ms2, n_ms2_kept, ms2_noise, n_dropped_minfit); it appears only
-when a spectrum or a preparation setting is given. Exit codes: 2 a bad option, number or request; 4 a spectrum file that cannot be read; 6 --out.";
+multiplied by, minfit, otol, n_raw, n_centroid, n_kept, n_obs, m1, m2, iso_check, n_ms2, n_ms2_kept, ms2_noise); it appears only
+when a spectrum or a preparation setting is given; with minfit above 0 the answer also has n_dropped_minfit. Exit codes: 2 a bad option, number or request; 4 a spectrum file that cannot be read; 6 --out.";
 
 fn read(path: &str) -> Result<String, Outcome> {
     let r = if path == "-" {

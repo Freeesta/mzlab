@@ -88,6 +88,7 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         weights: weights(q.some("w")),
         iso_min_rel: float(q, "imin", 1.0).ok_or_else(bad)?,
         iso_noise_rel: float(q, "inoise", 1.0).ok_or_else(bad)?,
+        min_fit: float(q, "minfit", 0.0).ok_or_else(bad)?,
         frag_ppm: maybe(q, "fppm").ok_or_else(bad)?,
         norm: q.some("norm").filter(|n| matches!(*n, "mono" | "max" | "sum")).unwrap_or("fit"),
         ..Opts::default()
