@@ -206,7 +206,7 @@ fn args_json(u: &Usage, compact: bool) -> Vec<Value> {
 }
 
 /// The flags the compact listing leaves out of `flags` (`flag_help_note`): `--json` (global, and `stdout.json_flag` says the command reads it) and an
-/// optional `--out`; the synopsis shows both, `flag_help` and `flag_type` describe them.
+/// optional `--out`; the synopsis shows both, `flag_help` and `flag_type` describe them. A flag with nothing to say beyond its name goes the same way.
 pub(super) fn implied(f: &Flag) -> bool {
     f.name == "--json" || f.name == "--out" && !f.required
 }
@@ -253,6 +253,8 @@ fn command_json(
                 },
             )
         })
+        // a flag that is only its name is left out of the compact listing too: the synopsis names it (`flag_help_note`)
+        .filter(|v| !compact || !matches!(v, Value::Obj(m) if m.len() == 1))
         .collect();
     // the whole listing leaves out an empty list (`flag_help_note` says so)
     if !(compact && (args.is_empty() || args_derivable(&u))) {
@@ -356,7 +358,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("detail", text("commands --json PATH... gives each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("left out = derived: help, type = flag_help, flag_type (else string); required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = none; --json, optional --out: synopsis only"))
+            .put("flag_help_note", text("left out = derived: help, type = flag_help, flag_type (else string); required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of the synopsis, listed only with more than a name"))
             .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
             .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
             .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema"));
