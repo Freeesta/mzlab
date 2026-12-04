@@ -407,3 +407,7 @@ fn a_registry_made_with_a_user_rule_file_is_linked_through_the_rules_port() {
     assert!(prov.contains("err.flow.link.hypotheses"), "{prov}");
     let _ = std::fs::remove_dir_all(&out);
 }
+
+// `lib.rs` is at its line limit, so the plan with BioTransformer lists hangs here.
+#[path = "flow_link_biot_tests.rs"]
+mod biot;

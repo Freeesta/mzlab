@@ -122,8 +122,6 @@ mod flow_kmd;
 mod flow_level;
 mod flow_link;
 #[cfg(test)]
-mod flow_link_biot_tests;
-#[cfg(test)]
 mod flow_link_tests;
 mod flow_lookup;
 #[cfg(test)]

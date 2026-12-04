@@ -9,7 +9,7 @@ use mzlab_feat::hypo::biot;
 use mzlab_feat::interp::store;
 use mzlab_feat::store::Slice;
 
-use crate::flow_link_tests::{by_hand_with, fixture, plan, series, FORMULA};
+use super::{by_hand_with, fixture, plan, series, FORMULA};
 
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 const OUTPUT: &str = include_str!("../../../tests/dati/biotransformer_output.csv");

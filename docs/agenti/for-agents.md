@@ -43,7 +43,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | kinetic LR campaign: names, roles, targets, products per condition | the 9-call recipe and plan template of `recipes.md` (`docs/recipes/kinetic-lr.mzflow.json`) |
 | a whole TP study (A direct, class, suspect, union with origin, kinetics) as one plan | `docs/recipes/tp-study.mzflow.json` (`recipes.md`, "TP study"); the same plan is the "TP study" template of the Flow tab |
 | hypotheses of the products, up to 3 generations, your own rule file | Flow step `tp.generate` (as a table: `tp.suspects`; `--set g.max_steps=3`, `rules` port, `max_per_generation`, `generation_log`; `mzfeat-tp.md`) |
-| BioTransformer: input file of the parent, its output as hypotheses with provenance | `mol biot SPEC`, `mol biot OUT.csv`, then `tp.generate` `imported` input (`biotransformer.md`) |
+| BioTransformer: input file of the parent, its output as hypotheses with provenance | `mol biot SPEC`, `mol biot OUT.csv`, then `tp.generate` `imported` input; `tp.link`/`tp.filter` prove them from its registry (`biotransformer.md`) |
 | ECOSAR: input list of the structures, its results as `_pred` table columns | `mol ecosar T.csv`, `mol ecosar --read R.csv --table T.csv` (`ecosar.md`) |
 | a compound by name, synonym, formula or mass (pesticides, pharmaceuticals, contaminants) | `mol find dimethomorph`; with your own saved compounds `mol find NAME --user mine.csv` (each hit has a `level`) |
 | structure picture (SVG, PNG, CDXML, KET, molfile) | `mol draw SMILES --format svg --out a.svg`; pathway: Flow step `tp.network` |

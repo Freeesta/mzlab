@@ -1,0 +1,68 @@
+"""tp.generate with BioTransformer lists, then tp.link@2 and tp.filter@2 on its registry, in the browser: the calls of the page (`tp_generate`, `tp_link_evidence`,
+`tp_link_interp`, `tp_refilter` of the mzlab-feat-wasm .wasm through Node, tests/link_biot_wasm_node.js) give the bytes of `mzlab-cli flow run` (the engine of the app's
+`flow/run` route) over the synthetic identity series with `tests/dati/biotransformer_output.csv` and a list that names one of its products. The native half and the
+provenance of the product row: crates/mzlab-cli/src/flow_link_biot_tests.rs. Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from cargo_util import cli, run, wasm_leg, wasm_module
+
+ROOT = Path(__file__).resolve().parents[1]
+RULES = ROOT / "TP_Mine" / "data" / "regole_tp_3.json"
+NAMES = ["SIN_blank", "SIN_dark", "SIN_t0", "SIN_t05min", "SIN_t10min", "SIN_t20min"]
+# the list of crates/mzlab-cli/src/flow_link_biot_tests.rs (MINE): a product of the series a rule explains too
+MINE = "Metabolite ID,Molecular formula,Reaction,Enzyme(s),Biosystem,Precursor ID\nSYN0001,C22H26N2O5S,Oxidative deamination,CYP3A4,Human,parent\n"
+
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
+
+
+def sample(n, i):
+    kind, t = ("blank", None) if n.endswith("blank") else ("dark", None) if n.endswith("dark") else ("t0", 0) if n.endswith("t0") else ("sample", int(n.split("_t")[1][:-3]))
+    return {"compound": "", "concentration": None, "file": n + ".mzML", "istd": False, "note": "", "injection_order": i + 1, "replicate": 1, "series": "", "sha256": "", "time": t,
+            "time_confirmed": False, "time_min": t, "kind": kind, "blank_kind": None, "concentration_unit": None, "time_unit": "min"}
+
+
+def plan():
+    inputs = [{"name": n + ".mzML", "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "parent.json", "type": "structure"},
+                                                                       {"name": "out.csv", "type": "structure"}, {"name": "mine.csv", "type": "structure"}]
+    steps = [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
+             {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
+             {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
+             {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
+             {"id": "gen", "step": "tp.generate@1", "in": {"parent": "file:parent.json", "imported": ["file:out.csv", "file:mine.csv"]}},
+             {"id": "lnk", "step": "tp.link@2", "in": {"table": "gap.table", "samples": "file:samples.json", "parent": "file:parent.json", "index": ["idx.index"], "hypotheses": "gen.hypotheses"}},
+             {"id": "flt", "step": "tp.filter@2", "in": {"tp": "lnk.tp", "hypotheses": "gen.hypotheses"}}]
+    return {"format": "mzflow/2", "inputs": inputs, "steps": steps}
+
+
+@pytest.fixture(scope="module")
+def pkg(tmp_path_factory):
+    d = tmp_path_factory.mktemp("hr")
+    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--features", "interp", runner=run)
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm))
+    return d / "pkg"
+
+
+def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
+    subprocess.run([sys.executable, str(ROOT / "tools" / "feat_synthetic.py"), str(tmp_path / "s"), "--only", "identita"], check=True, cwd=ROOT, capture_output=True)
+    d = tmp_path / "run"
+    (d / "work").mkdir(parents=True)
+    for n in NAMES:
+        shutil.copy(tmp_path / "s" / "identita" / (n + ".mzML"), d / (n + ".mzML"))
+    (d / "samples.json").write_text(json.dumps({"samples": [sample(n, i) for i, n in enumerate(NAMES)], "schema": "samples/1"}), encoding="utf-8")
+    (d / "parent.json").write_text(json.dumps({"formula": "C22H31N3O4S", "rt": 1.0}), encoding="utf-8")
+    shutil.copy(ROOT / "tests" / "dati" / "biotransformer_output.csv", d / "out.csv")
+    (d / "mine.csv").write_text(MINE, encoding="utf-8")
+    (d / "plan.json").write_text(json.dumps(plan()), encoding="utf-8")
+    cli("flow", "run", str(d / "plan.json"), "--in", str(d), "--out", str(d / "work"))
+    site = tmp_path / "site"
+    site.mkdir()
+    recipe = json.dumps({"layers": []})
+    run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg), str(RULES), str(d), str(site), recipe, *NAMES)
+    for name in ["gen.json", "lnk.mzfeat", "flt.json"]:
+        assert (site / name).read_bytes() == (d / "work" / name).read_bytes(), name
+    assert b"BioTransformer; reaction=Oxidative deamination" in (site / "lnk.mzfeat").read_bytes()
