@@ -28,7 +28,7 @@
     return J().detached(x, spec, inst, async () => {
       let made;
       try {
-        const texts = await Promise.all(tabs.map(async t => p.ident("flowtab", "flow_series_csv", { table: await t.read() })));
+        const texts = await Promise.all(tabs.map(async t => p.ident("flowtab", "flow_series_csv", params.states ? { table: await t.read(), aligned: true } : { table: await t.read() })));
         const got = await rb.rpc({ op: "lr_union", body: JSON.stringify({ tables: tabs.map((t, k) => ({ name: t.name, text: texts[k] })), params }) });
         if (got.dead || got.error) throw got.error || "error.featFailed";
         made = { doc: got.info, csv: JSON.parse(got.info).csv };

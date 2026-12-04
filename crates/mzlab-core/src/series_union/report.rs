@@ -176,6 +176,14 @@ fn series_info(series: &[Series], m: &Merged, p: &Params, choices: &mut Vec<Valu
                 vec![("rows", int(s.windowless as i64))],
             ));
         }
+        if let Some(ex) = &s.aligned {
+            let mut d = vec![
+                ("accepted", text(&p.accepted().join(",").to_lowercase())),
+                ("rows", int(s.rows.len() as i64)),
+            ];
+            d.extend(ex.iter().map(|(w, n)| (leak(w), int(*n as i64))));
+            choices.push(choice("states_accepted", &s.name, d));
+        }
         if s.polarity_set > 0 {
             choices.push(choice(
                 "polarity_from_param",
@@ -199,7 +207,19 @@ fn series_info(series: &[Series], m: &Merged, p: &Params, choices: &mut Vec<Valu
     Value::Arr(out)
 }
 
-fn params_value(p: &Params) -> Value {
+/// The state words are a few fixed strings of the tables; a name for `choice` that lives long enough.
+fn leak(w: &str) -> &'static str {
+    match w {
+        "UNKNOWN" => "excluded_unknown",
+        "DETECTED" => "excluded_detected",
+        "FILLED" => "excluded_filled",
+        "TARGETED" => "excluded_targeted",
+        "ESTIMATED" => "excluded_estimated",
+        _ => "excluded_other",
+    }
+}
+
+fn params_value(p: &Params, aligned: bool) -> Value {
     let o = Obj::new()
         .n("da", p.da)
         .n("rt_tol", p.rt_tol)
@@ -208,7 +228,12 @@ fn params_value(p: &Params) -> Value {
         .i("min_series", p.min_series as i64)
         .n("pad", p.pad)
         .put("polarity", text(pol_text(p.polarity)));
-    // the key exists only when asked for, so a run without `origin` keeps its bytes
+    // the keys exist only when asked for (or an aligned table was read), so a run without them keeps its bytes
+    let o = if aligned || p.states.is_some() {
+        o.put("states", text(&p.accepted().join(",").to_lowercase()))
+    } else {
+        o
+    };
     if p.origin {
         o.put("origin", text("on"))
     } else {
@@ -371,7 +396,10 @@ pub fn document(series: &[Series], m: &Merged, p: &Params) -> String {
         .done();
     let doc = Obj::new()
         .put("schema", text(super::SCHEMA))
-        .put("params", params_value(p))
+        .put(
+            "params",
+            params_value(p, series.iter().any(|s| s.aligned.is_some())),
+        )
         .put("counts", counts)
         .put("series", series_v)
         .put("targets", Value::Arr(targets));

@@ -131,3 +131,71 @@ fn the_golden_text_is_the_engine_text() {
     );
     assert_eq!(got.doc.as_bytes(), read("union.json"));
 }
+
+/// One table of three files and three rows: detected everywhere, forced in file 2 and absent in file 3, filled in file 3.
+fn aligned_table() -> Vec<u8> {
+    use mzlab_feat::table::{CELL_ABSENT, CELL_FILLED, CELL_TARGETED};
+    let mut t = Aligned::with_capacity(3, 3);
+    let states = [
+        [CELL_DETECTED, CELL_DETECTED, CELL_DETECTED],
+        [CELL_DETECTED, CELL_TARGETED, CELL_ABSENT],
+        [CELL_ABSENT, CELL_ABSENT, CELL_FILLED],
+    ];
+    for (r, row) in states.iter().enumerate() {
+        t.mz.push(300.0 + 10.0 * r as f64);
+        t.rt.push(2.0 + r as f64);
+        for s in row {
+            t.area.push(1e5);
+            t.height.push(1e4);
+            t.apex_rt.push(2.0 + r as f32);
+            t.width.push(0.08);
+            t.state.push(*s);
+        }
+    }
+    let origin = Origin {
+        inputs: (1..=3)
+            .map(|k| (format!("f{k}.mzML"), format!("{k:02x}").repeat(32)))
+            .collect(),
+        ..Origin::default()
+    };
+    write_table(&t, &Recipe::default(), &origin)
+}
+
+#[test]
+fn states_make_one_series_per_file_and_forced_and_absent_cells_follow_them() {
+    let t = vec![("al.mzfeat".to_string(), aligned_table())];
+    let t = &t[..];
+    let s = |v: &str| vec![("states".to_string(), Value::Str(v.into()))];
+    let doc = |p: Vec<(String, Value)>| parse(union_text(&p, t).unwrap().doc.as_bytes()).unwrap();
+    let rows = |d: &Value| {
+        d.get("counts")
+            .unwrap()
+            .get("rows_in")
+            .unwrap()
+            .f64()
+            .unwrap() as usize
+    };
+    // without the parameter the table is one series of three rows, as before
+    assert_eq!(rows(&doc(vec![])), 3);
+    let d = doc(s("detected,filled"));
+    assert_eq!(d.get("series").unwrap().arr().len(), 3);
+    assert_eq!(rows(&d), 5);
+    assert_eq!(
+        d.get("params").unwrap().get("states").unwrap().str(),
+        Some("detected,filled")
+    );
+    // the forced cell joins when asked for
+    assert_eq!(rows(&doc(s("detected,filled,targeted"))), 6);
+    let names: Vec<&str> = d
+        .get("series")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|x| x.get("name").unwrap().str().unwrap())
+        .collect();
+    assert_eq!(names, ["al.mzfeat:f1", "al.mzfeat:f2", "al.mzfeat:f3"]);
+    assert_eq!(
+        union_text(&s("found"), t).unwrap_err().key,
+        "err.union.param"
+    );
+}

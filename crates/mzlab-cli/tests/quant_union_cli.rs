@@ -302,3 +302,40 @@ fn origin_is_opt_in_names_the_input_tables_and_quant_targets_still_reads_the_lis
     assert_eq!(run(&["--origin", "maybe"]).status.code(), Some(2));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// An aligned table (one state column per file): each file is a series, the accepted states pick its rows, and the choice is in the document.
+#[test]
+fn an_aligned_table_is_one_series_per_file_and_logs_its_states() {
+    let d = dir("aligned");
+    let t = "id,mz,rt,rt_range:min,rt_range:max,datafile:A:feature_state,datafile:B:feature_state\n\
+1,200,5,4.8,5.2,DETECTED,DETECTED\n2,300,6,5.8,6.2,TARGETED,UNKNOWN\n3,400,7,6.8,7.2,UNKNOWN,FILLED\n";
+    std::fs::write(d.join("al.csv"), t).unwrap();
+    let run = |extra: &[&str]| {
+        let mut a = vec!["quant", "union", "al.csv", "--json"];
+        a.extend_from_slice(extra);
+        let o = cli(&a, &d);
+        assert_eq!(o.status.code(), Some(0), "{}", text(&o.stderr));
+        mzlab_core::json::parse(o.stdout.as_slice()).unwrap()
+    };
+    let n = |v: &mzlab_core::json::Value, k: &str| {
+        v.get("counts").unwrap().get(k).unwrap().f64().unwrap() as usize
+    };
+    let v = run(&[]);
+    assert_eq!(
+        (n(&v, "rows_in"), n(&v, "targets")),
+        (3, 2),
+        "the forced cell stays out by default"
+    );
+    assert_eq!(
+        v.get("params").unwrap().get("states").unwrap().str(),
+        Some("detected,filled")
+    );
+    let v = run(&["--states", "detected,filled,targeted"]);
+    assert_eq!(n(&v, "rows_in"), 4);
+    assert_eq!(
+        cli(&["quant", "union", "al.csv", "--states", "bogus"], &d)
+            .status
+            .code(),
+        Some(2)
+    );
+}

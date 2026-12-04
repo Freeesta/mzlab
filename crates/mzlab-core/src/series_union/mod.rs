@@ -45,7 +45,7 @@ pub fn run(tables: &[(String, String)], params: &Params) -> Result<String> {
         } else {
             name.clone()
         };
-        series.push(read::read(&name, text, params)?);
+        series.extend(read::read(&name, text, params)?);
     }
     if series.iter().all(|s| s.rows.is_empty()) {
         return Err(Error::new("err.union.empty"));
@@ -56,3 +56,6 @@ pub fn run(tables: &[(String, String)], params: &Params) -> Result<String> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_aligned;
