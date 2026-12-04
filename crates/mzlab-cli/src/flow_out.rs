@@ -17,6 +17,8 @@ use crate::flow_json::{fail, Style, JSONL_MARK};
 use crate::flow_run::{fill_inputs, prepare, problem_text, prov_text, run_checked};
 use crate::Outcome;
 
+#[path = "flow_blank.rs"]
+pub(crate) mod blank;
 #[path = "flow_lock.rs"]
 pub(crate) mod lock;
 
@@ -92,10 +94,11 @@ pub(crate) fn write_run(
         let hint = "prov.json and the files of the steps are written";
         return fail(&err, &format!("report.json: {e}"), hint);
     }
-    let mut o = summary(&run, steps, &out);
+    let blank = blank::of_run(&run, &out);
+    let mut o = blank::announce(summary(&run, steps, &out), &blank);
     if st.json {
         let plan_sha = sha256_hex(text.as_bytes());
-        o.stdout = crate::flow_json::run_json(o.code, &out, &plan_sha, &run).into_bytes();
+        o.stdout = crate::flow_json::run_json(o.code, &out, &plan_sha, &run, &blank).into_bytes();
     }
     o
 }

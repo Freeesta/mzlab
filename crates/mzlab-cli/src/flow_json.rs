@@ -286,7 +286,13 @@ type ByFile = (String, Vec<(String, Value, Value)>);
 
 /// `flowrun/1`: how a run ended. Per instance the status (`ok|cached|error|skipped`), `ms`, the files it wrote with their SHA-256 and its warnings and
 /// notes of files, as `prov/1` has them; the instances that did not run come last.
-pub(crate) fn run_json(code: u8, out: &Path, plan_sha256: &str, run: &Run) -> String {
+pub(crate) fn run_json(
+    code: u8,
+    out: &Path,
+    plan_sha256: &str,
+    run: &Run,
+    blank: &[crate::flow_out::blank::Blank],
+) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"flowrun/1\",\"code\":")
         .int(i64::from(code))
@@ -315,6 +321,7 @@ pub(crate) fn run_json(code: u8, out: &Path, plan_sha256: &str, run: &Run) -> St
         .num((a.ms * 10.0).round() / 10.0)
         .raw(",\"outputs\":");
         outputs(&mut o, run, &a.instance, &a.generated);
+        o.raw(&crate::flow_out::blank::json(blank, &a.instance));
         noticed(&mut o, &a.warnings, (&a.files, &a.by_file));
         if let Some(e) = &a.error {
             let params: Vec<(&str, String)> = e
