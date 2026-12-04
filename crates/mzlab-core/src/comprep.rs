@@ -19,11 +19,12 @@ fn parse_peaks(text: &str) -> Peaks {
             .split(|c: char| c.is_whitespace() || matches!(c, ';' | ',' | ':'))
             .filter(|t| !t.is_empty())
             .map(|t| t.parse::<f64>().unwrap_or(f64::NAN));
-        if let (Some(a), Some(b)) = (f.next(), f.next()) {
-            if a > 0.0 && b > 0.0 {
-                mz.push(a);
-                y.push(b);
-            }
+        if let (Some(a), Some(b)) = (f.next(), f.next())
+            && a > 0.0
+            && b > 0.0
+        {
+            mz.push(a);
+            y.push(b);
         }
     }
     (mz, y)

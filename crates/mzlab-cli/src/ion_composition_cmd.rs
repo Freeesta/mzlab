@@ -44,7 +44,9 @@ fn read(path: &str) -> Result<String, Outcome> {
 }
 
 /// The options as (query pairs, m/z text, `--out`); `Err` is the outcome to return at once.
-fn parse(args: Vec<String>) -> Result<(Vec<(String, String)>, Option<PathBuf>), Outcome> {
+type Parsed = (Vec<(String, String)>, Option<PathBuf>);
+
+fn parse(args: Vec<String>) -> Result<Parsed, Outcome> {
     let (mut pos, mut out, mut pairs) = (Vec::new(), None, Vec::<(String, String)>::new());
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -59,12 +61,8 @@ fn parse(args: Vec<String>) -> Result<(Vec<(String, String)>, Option<PathBuf>), 
                 let Some(p) = it.next() else {
                     return Err(Outcome::fail(&format!("{a} needs a path")));
                 };
-                match read(&p) {
-                    Ok(t) => {
-                        pairs.push((a.trim_start_matches("--").replace("spectrum", "spec"), t))
-                    }
-                    Err(o) => return Err(o),
-                }
+                let t = read(&p)?;
+                pairs.push((a.trim_start_matches("--").replace("spectrum", "spec"), t));
             }
             "--set" => {
                 let Some((k, v)) = it.next().and_then(|s| {
