@@ -12,59 +12,20 @@ use crate::routes::{Query, Routes};
 use crate::specpeaks::nominal;
 use crate::specsum::fill_of;
 
+#[path = "specpeak_cells.rs"]
+mod cells;
+#[path = "specpeak_floor.rs"]
+mod floor;
 #[path = "specpeak_out.rs"]
 mod out;
+use cells::Cells;
+use floor::Floor;
 use out::{background_json, emit, head, without, Found};
 
 /// The window is `FACTOR` x FWHM wide, centred on the apex (`--set factor=`).
 pub const FACTOR: f64 = 2.0;
-/// The bin of the nominal-mass spectrum (the one `/api/spectrum` uses).
-const BIN: f64 = 0.1;
 /// How the background was made, named in the answer.
 const METHOD: &str = "mean spectrum of the scans of both side windows, scaled to the scans of the window, per nominal mass, lines above zero kept";
-
-/// Width of the log cells of a high-resolution centroid level (the cell `/api/spectrum` merges them in), ppm.
-const HR_CELL_PPM: f64 = 3.0;
-
-/// How the lines of the window and of the sides meet at a level: the nominal-mass bins of a unit-resolution centroid level, the cells of the
-/// profile spacing (`Profile(step)`, same cell) or, at a high-resolution centroid level, the strongest side line within `Hr(ppm)` of a window line.
-#[derive(Clone, Copy)]
-enum Cells {
-    Nominal,
-    Profile(f64),
-    Hr(f64),
-}
-
-impl Cells {
-    /// The cell of an m/z; ascending with m/z, so the cells of a spectrum in order of m/z come in order.
-    fn key(self, m: f64) -> i64 {
-        match self {
-            Cells::Nominal => (m / BIN).floor() as i64,
-            Cells::Profile(step) => (m / step).round_ties_even() as i64,
-            Cells::Hr(_) => {
-                (libm::log(m.max(1e-9)) / libm::log1p(HR_CELL_PPM * 1e-6)).floor() as i64
-            }
-        }
-    }
-
-    /// The `cell` member of the answer: what a line is merged in and what it is matched with, so nothing is merged or matched unsaid.
-    fn json(self) -> String {
-        match self {
-            Cells::Nominal => format!("{{\"kind\":\"nominal\",\"bin_da\":{BIN},\"match\":\"same nominal mass\"}}"),
-            Cells::Profile(st) => format!("{{\"kind\":\"profile_step\",\"step_da\":{st},\"match\":\"same cell\"}}"),
-            Cells::Hr(t) => format!("{{\"kind\":\"hr_log\",\"width_ppm\":{HR_CELL_PPM},\"match\":\"strongest side line within tol_ppm\",\"tol_ppm\":{t}}}"),
-        }
-    }
-
-    /// The decimals of the m/z of the lines shown.
-    fn decimals(self) -> usize {
-        if matches!(self, Cells::Nominal) {
-            3
-        } else {
-            4
-        }
-    }
-}
 
 /// The thresholds and widths of a request (`--set`), with their defaults.
 struct Set {
@@ -75,6 +36,8 @@ struct Set {
     min_points: usize,
     /// `--set tol_ppm=`: the match of a high-resolution line against the sides (`None` = the level's own, 5 ppm Orbitrap, 10 ppm TOF).
     tol_ppm: Option<f64>,
+    /// `--set min_net=`: the least net of a line, counts per scan of the window (`None` = the default of `floor.rs`).
+    min_net: Option<f64>,
 }
 
 fn bad(name: &str, v: &str) -> Error {
@@ -112,6 +75,11 @@ fn set_of(q: &Query) -> Result<Set> {
             .num("tol_ppm")
             .map_err(|_| bad("tol_ppm", q.get("tol_ppm").unwrap_or("")))?
             .map(|v| param(q, "tol_ppm", v, (0.0, 1e4), true))
+            .transpose()?,
+        min_net: q
+            .num("min_net")
+            .map_err(|_| bad("min_net", q.get("min_net").unwrap_or("")))?
+            .map(|v| param(q, "min_net", v, (0.0, 1e12), false))
             .transpose()?,
     })
 }
@@ -286,8 +254,10 @@ impl<R: ReadAt> Routes<R> {
         }
         let mut rule = g.rule(&hit, &p);
         let (mut mz, mut yy, mut n_win) = (Vec::new(), Vec::new(), scans_in(&rt, g.window));
+        let mut net_floor = None;
         if let Some(c) = cells {
-            (mz, yy, n_win) = self.net_spectrum(level, &g, precursor, n_side, c)?;
+            (mz, yy, n_win, net_floor) =
+                self.net_spectrum(level, &g, precursor, (n_side, p.min_net), c)?;
             if let Cells::Hr(t) = c {
                 let by = if p.tol_ppm.is_none() {
                     "default"
@@ -299,6 +269,7 @@ impl<R: ReadAt> Routes<R> {
         } else {
             rule += "; the level is profile and its point spacing is not in the index: no spectrum made, take the window with spectrum get --rt A,B --sum";
         }
+        let floor_json = net_floor.as_ref().map(Floor::json);
         let f = Found {
             g: &g,
             apex_json: &apex_json,
@@ -309,6 +280,7 @@ impl<R: ReadAt> Routes<R> {
             rule: &rule,
             cells,
             n_win,
+            floor: floor_json.as_deref(),
             lines: (&mz, &yy),
         };
         Ok(Some(emit(o, &f)))
@@ -321,9 +293,9 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         g: &Geometry,
         precursor: Option<f64>,
-        n_side: usize,
+        (n_side, min_net): (usize, Option<f64>),
         cells: Cells,
-    ) -> Result<(Vec<f64>, Vec<f64>, usize)> {
+    ) -> Result<Net> {
         let (wm, wy, n) = self.cell_sum(level, g.window, precursor, cells)?;
         let mut sides = Vec::new();
         for w in [g.left, g.right] {
@@ -335,6 +307,7 @@ impl<R: ReadAt> Routes<R> {
         } else {
             0.0
         };
+        let mut floor = floor::floor_of(min_net, cells, &sides, n);
         let (mut mz, mut yy) = (Vec::new(), Vec::new());
         for (m, v) in wm.iter().zip(&wy) {
             // rounded as it is shown: a mass whose net is a rounding error of the flat background is not a line
@@ -343,13 +316,22 @@ impl<R: ReadAt> Routes<R> {
                 1,
             );
             if net > 0.0 {
+                if floor.as_ref().is_some_and(|f| net <= f.counts) {
+                    if let Some(f) = floor.as_mut() {
+                        f.dropped += 1;
+                    }
+                    continue;
+                }
                 mz.push(*m);
                 yy.push(net);
             }
         }
-        Ok((mz, yy, n))
+        Ok((mz, yy, n, floor))
     }
 }
+
+/// The lines `(m/z, net)` of the window, its scans and the floor in force.
+type Net = (Vec<f64>, Vec<f64>, usize, Option<Floor>);
 
 /// The cells of a spectrum (in order of m/z) merged per nominal mass: intensities added, m/z weighted by them.
 fn per_nominal(mz: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {

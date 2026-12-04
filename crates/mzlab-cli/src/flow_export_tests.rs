@@ -7,7 +7,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::samples::{self, propose};
 use mzlab_feat::store::{write_table, Origin, Slice};
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_NA};
 use mzlab_ops::run::table::core::table_file;
 
 const NAMES: [&str; 3] = ["blank.mzML", "s_t0.mzML", "s_t10.mzML"];
@@ -17,6 +17,11 @@ fn table() -> Vec<u8> {
 }
 
 fn table_in(recipe: Recipe) -> Vec<u8> {
+    write_table(&aligned(false), &recipe, &Origin::default())
+}
+
+/// The three invented rows; `na` makes the last file of row 1 a cell it did not measure (`CELL_NA`, NaN area).
+fn aligned(na: bool) -> Aligned {
     let rows: [(f64, f64, [f64; 3]); 3] = [
         (200.0, 5.0, [1e6, 1e6, 2e6]),
         (250.1, 6.0, [0.0, 5e5, 9e5]),
@@ -35,7 +40,11 @@ fn table_in(recipe: Recipe) -> Vec<u8> {
                 .push(if a > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
         }
     }
-    write_table(&t, &recipe, &Origin::default())
+    if na {
+        t.state[5] = CELL_NA;
+        t.area[5] = f64::NAN;
+    }
+    t
 }
 
 fn samples_text() -> String {
@@ -213,5 +222,45 @@ fn the_polarity_of_the_recipe_reaches_the_file() {
     let got = run(&d, "export.mztab@1", "{}", "e.mzTab").unwrap();
     assert_eq!(got, page_of(&t, -1, "mztab"));
     assert_ne!(got, page_of(&t, 1, "mztab"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// `na_state` on: the aligned CSV writes `NA` for a cell the file did not measure, in the bytes of the page kinds `full_na` and `full_mzmine_na`; off (or left
+/// out) the cell stays `UNKNOWN` and the file is the one before the parameter.
+#[test]
+fn na_state_writes_na_apart_from_absent_and_off_keeps_the_bytes() {
+    let d = dir("na_state");
+    let t = write_table(&aligned(true), &Recipe::default(), &Origin::default());
+    std::fs::write(d.join("table.mzfeat"), &t).unwrap();
+    for (kind, page_kind) in [("full", "full_na"), ("full_mzmine", "full_mzmine_na")] {
+        let on = run(
+            &d,
+            "export.table_csv@1",
+            &format!(r#"{{"kind":"{kind}","na_state":true}}"#),
+            "e.csv",
+        )
+        .unwrap();
+        assert_eq!(on, page_of(&t, 1, page_kind), "{kind}");
+        assert!(on.lines().nth(2).unwrap().ends_with(",NA"), "{on}");
+        assert_eq!(
+            on.matches(",NA").count(),
+            1,
+            "the absent cell stays UNKNOWN: {on}"
+        );
+        let off = run(
+            &d,
+            "export.table_csv@1",
+            &format!(r#"{{"kind":"{kind}","na_state":false}}"#),
+            "e.csv",
+        )
+        .unwrap();
+        assert_eq!(off, page_of(&t, 1, kind), "{kind}");
+        assert!(!off.contains(",NA"), "{off}");
+    }
+    let left_out = run(&d, "export.table_csv@1", "{}", "e.csv").unwrap();
+    assert_eq!(left_out, page_of(&t, 1, "full"));
+    // a table with no `CELL_NA` cell gives the same bytes with the parameter on
+    let plain = table();
+    assert_eq!(page_of(&plain, 1, "full_na"), page_of(&plain, 1, "full"));
     let _ = std::fs::remove_dir_all(&d);
 }

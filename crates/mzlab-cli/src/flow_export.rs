@@ -106,7 +106,18 @@ pub(crate) fn csv_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         .iter()
         .find(|(k, _)| k == "kind")
         .and_then(|(_, v)| v.str());
-    export_job(r, job, kind.unwrap_or("full"), "csv")
+    let na = job
+        .resolved
+        .params
+        .iter()
+        .find(|(k, _)| k == "na_state")
+        .is_some_and(|(_, v)| v.bool() == Some(true));
+    let kind = match (kind.unwrap_or("full"), na) {
+        ("full", true) => "full_na",
+        ("full_mzmine", true) => "full_mzmine_na",
+        (k, _) => k,
+    };
+    export_job(r, job, kind, "csv")
 }
 
 /// `export.mztab`: the table as mzTab-M 2.0.

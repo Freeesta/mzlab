@@ -70,6 +70,7 @@ pub fn dig_lr_step() -> Step {
             Param::number("merge_da", "Merge split rows within").min(0.0).default_num(d.merge_da).unit("Da"),
             Param::number("merge_rt_min", "Merge split rows within RT").min(0.0).default_num(d.merge_rt_min).unit("min"),
             Param::number("one_ion", "Cps of one ion (noise floor)").min(0.0).unit("cps").doc("R1, evidence only: empty = auto (the quantum of each XIC), 0 = off"),
+            Param::boolean("na_state", "NA apart from absent").default_bool(d.na_state).doc("points[].state says na for a cell the file did not measure; off: absent"),
             Param::number("noise_sd_weight", "SD weight of the noise floor").min(0.0).default_num(d.noise_sd_weight),
         ],
         runs_in: RunsIn {
