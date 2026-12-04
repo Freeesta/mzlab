@@ -12,7 +12,7 @@ use mzlab_ops::run::table::core::view_json_origin;
 
 const NAMES: [&str; 4] = ["blank.mzML", "s_t0.mzML", "s_t10.mzML", "s_t20.mzML"];
 
-fn table() -> Vec<u8> {
+pub(crate) fn table() -> Vec<u8> {
     let rows: [(f64, f64, [f64; 4]); 4] = [
         (200.0, 5.0, [1e6, 1e6, 2e6, 4e6]),
         (250.1, 6.0, [0.0, 0.0, 5e5, 9e5]),
@@ -35,7 +35,7 @@ fn table() -> Vec<u8> {
     write_table(&t, &Recipe::default(), &Origin::default())
 }
 
-fn files() -> Vec<(String, String)> {
+pub(crate) fn files() -> Vec<(String, String)> {
     NAMES
         .iter()
         .map(|n| (n.to_string(), "00".repeat(32)))
