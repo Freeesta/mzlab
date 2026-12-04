@@ -99,7 +99,7 @@
     const b = await rustReady;
     if (!b || b.disabled) { fail("load.err.engineMissing"); throw new Error("the calculation engine is not available in this browser"); }
     try {
-      lr = (await lrModule).createLr({ rb: b });
+      lr = (await lrModule).createLr({ rb: b, notify: notice });
       // the browser storage held by another tab: the loading screen says so
       // the limit runs from the end of the download of the engine (a slow first visit spends it on the .wasm); with nothing stored and no other tab holding the storage
       // there is nothing to reopen: a note, and the page keeps waiting. A failed download ends in the error at the limit; one that never ends starts the limit after 5 minutes

@@ -453,6 +453,37 @@ try:
             assert got == {"list": True, "ket": "CCO", "session": 0}, ("the drawing and the list stay, the open-files list goes", got)
             c5.close()
         step("«Files» in the app: the native files go, the drawing and the lists stay, and the reload is not a new run", files_reset)
+        def store_damaged():
+            # a kv.json that is not JSON (synthetic `{`): the app sets it aside as kv.json.bad and the page tells the user once, in the message area, with both names; the next save works
+            d2 = Path(tempfile.mkdtemp(prefix="mzlab-bad-")); (d2 / "kv.json").write_text("{")
+            e2 = subprocess.Popen([str(ROOT / "target" / "debug" / "examples" / "serve"), str(ENGINE_PORT + 1)], stdout=subprocess.PIPE, text=True, env={**os.environ, "MZLAB_LIBDIR": str(LIBDIR), "MZLAB_APP_DIR": str(d2)})
+            try:
+                for line in e2.stdout:
+                    if line.startswith("READY"): break
+                def native2(route):
+                    u = route.request.url.replace("http://mzlab.localhost", f"http://127.0.0.1:{ENGINE_PORT + 1}")
+                    try:
+                        data = route.request.post_data_buffer if route.request.method == "POST" else None
+                        with urllib.request.urlopen(urllib.request.Request(u, data=data, method=route.request.method)) as r: status, body, ctype = r.status, r.read(), r.headers["Content-Type"]
+                    except urllib.error.HTTPError as e: status, body, ctype = e.code, e.read(), e.headers["Content-Type"]
+                    route.fulfill(status=status, body=body, headers={"Content-Type": ctype, "Access-Control-Allow-Origin": "*"})
+                c8 = b.new_context(user_agent=ctx_ua); c8.add_init_script("window.__NEWRUN = true;\n" + FAKE_TAURI); c8.route(re.compile(r"http://mzlab\.localhost/.*"), native2)
+                q = c8.new_page(); q.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))
+                q.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html"); q.wait_for_function("window.qqReady === true && sessionStorage.getItem('mzlab.run') === '1'", timeout=120000)
+                q.wait_for_selector("#drop", timeout=120000); q.evaluate("nbEnsure()")      # the page has read its notebook
+                q.evaluate("async () => { NB.ket = 'CCO'; await nbSave(true); }")
+                q.wait_for_function("(document.getElementById('rust-note') || {}).hidden === false", timeout=20000)
+                text = q.evaluate("document.getElementById('rust-note').textContent")
+                assert "kv.json" in text and "kv.json.bad" in text and "set aside" in text, text
+                assert (d2 / "kv.json.bad").read_text() == "{", "the damaged file is kept as it was"
+                q.evaluate("document.getElementById('rust-note').hidden = true")
+                q.evaluate("async () => { NB.ket = 'CCC'; await nbSave(true); }"); time.sleep(1)
+                assert q.evaluate("document.getElementById('rust-note').hidden") is True, "told once: the second save is silent"
+                assert json.loads((d2 / "kv.json").read_text()) and (d2 / "kv.json.bad").read_text() == "{", "the next save writes a new file; the copy stays"
+                c8.close()
+            finally:
+                e2.kill(); shutil.rmtree(d2, ignore_errors=True)
+        step("a damaged kv.json in the app: the message area names it and its copy once; the next save works", store_damaged)
         b.close()
 finally:
     eng.kill(); page.shutdown(); shutil.rmtree(RAW_DIR, ignore_errors=True); shutil.rmtree(D_DIR.parent, ignore_errors=True); shutil.rmtree(MOD_DIR, ignore_errors=True)
