@@ -45,6 +45,10 @@ ASKS = [
     (["--mz", "229.1", "--rt", "6,8", "--da", "0.3"], "mz=229.1&rt=6,8&da=0.3"),
     (["--mz", "305.3,500", "--rt", "13.5,16"], "mz=305.3,500&rt=13.5,16"),
     (["--mz", "229.1", "--rt", "6,8", "--da", "0.3", "--set", "min_sn=50,min_points=5,alpha=0.01"], "mz=229.1&rt=6,8&da=0.3&min_sn=50&min_points=5&alpha=0.01"),
+    # the optional shape gates: a peak that misses one stays a forced `trace` with its numbers and `shape_checks`; all 0 = off = the plain bytes
+    (["--mz", "229.1", "--rt", "6,8", "--da", "0.3", "--set", "min_half=500"], "mz=229.1&rt=6,8&da=0.3&min_half=500"),
+    (["--mz", "229.1", "--rt", "6,8", "--da", "0.3", "--set", "max_fwhm=0.001,max_asym=1.001"], "mz=229.1&rt=6,8&da=0.3&max_fwhm=0.001&max_asym=1.001"),
+    (["--mz", "229.1", "--rt", "6,8", "--da", "0.3", "--set", "min_half=0,max_fwhm=0,max_asym=0"], "mz=229.1&rt=6,8&da=0.3&min_half=0&max_fwhm=0&max_asym=0"),
     (["--mz", "229.0", "--rt", "6,8", "--da", "0.1", "--mz-offset", "0.1"], "mz=229.0&rt=6,8&da=0.1&mz_offset=0.1"),
     # the opt-in ion scale: a scan type named, its method value, the factor and the ions_* keys of the row
     (["--mz", "229.1", "--rt", "6,8", "--da", "0.3", "--ions", "--scan-type", "sim", "--set", "dwell_ms=5"], "mz=229.1&rt=6,8&da=0.3&ions=1&scan_type=sim&dwell_ms=5"),
@@ -59,6 +63,10 @@ BAD = [
     (["--mz", MANY, "--rt", "6,8"], f"mz={MANY}&rt=6,8", "err.raw.xic.many"),
     (["--mz", "229.1", "--rt", "6,8", "--ions", "--scan-type", "ms"], "mz=229.1&rt=6,8&ions=1&scan_type=ms", "err.raw.xic.param"),
     (["--mz", "229.1", "--rt", "6,8", "--ions", "--set", "fill_ms=-1"], "mz=229.1&rt=6,8&ions=1&fill_ms=-1", "err.raw.xic.param"),
+    # a bad gate value: max_asym is 0 (off) or at least 1, min_half a whole count
+    (["--mz", "229.1", "--rt", "6,8", "--set", "max_asym=0.5"], "mz=229.1&rt=6,8&max_asym=0.5", "err.raw.xic.param"),
+    (["--mz", "229.1", "--rt", "6,8", "--set", "min_half=1.5"], "mz=229.1&rt=6,8&min_half=1.5", "err.raw.xic.param"),
+    (["--mz", "229.1", "--rt", "6,8", "--set", "max_fwhm=-1"], "mz=229.1&rt=6,8&max_fwhm=-1", "err.raw.xic.param"),
 ]
 
 
@@ -107,6 +115,17 @@ def same_bytes(name, flags, query, got, doc):
     for row in rows:
         assert row[1:] in doc, f"{name} {flags} {query}:\nwasm {row[:400]}"
     assert json.loads(route)["rows"][0]["verdict"] in ("peak", "trace", "nothing", "no_data")
+
+
+@pytest.mark.parametrize("name", ["FS.mzML", "FS_profile.mzML"])
+def test_a_gated_peak_is_forced_with_its_numbers_and_the_failed_check_in_both(work, name):
+    """`min_half=500` fails any real peak: the wasm row is a forced `trace` that keeps its area and names `half_pts`; with the gates off no `shape_checks` key appears."""
+    on, off = answers(work, name, ["mz=229.1&rt=6,8&da=0.3&min_half=500", "mz=229.1&rt=6,8&da=0.3"])
+    plain = json.loads(off["s"])["rows"][0]
+    assert plain["verdict"] == "peak" and "shape_checks" not in plain, plain
+    row = json.loads(on["s"])["rows"][0]
+    assert row["verdict"] == "trace" and row["state"] == "forced" and "shape gate half_pts" in row["rule"], row
+    assert row["area"] > 0 and any(c["name"] == "half_pts" and c["pass"] is False for c in row["shape_checks"]), row
 
 
 @pytest.mark.parametrize("name", ["FS.mzML", "FS_profile.mzML", "MS2.mzML", "POL.mzML"])
