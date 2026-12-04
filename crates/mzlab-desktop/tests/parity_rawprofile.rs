@@ -57,9 +57,8 @@ fn body(doc: &str) -> &str {
     &doc[doc[..set].rfind("\"quantity\":").unwrap()..end]
 }
 
-#[test]
-fn the_app_profile_is_the_bytes_of_the_cli() {
-    let dir = tempfile::tempdir().unwrap();
+/// Series A at 0, 1, 2 and 4 h and three washes, written to `dir`: the paths, the `samples/1` text and the `[{file, answer}]` items of the app.
+fn campaign(dir: &std::path::Path) -> (Vec<String>, String, Vec<String>) {
     let plan: [(&str, f64, Option<f64>); 7] = [
         ("A0.mzML", 0.0, Some(0.0)),
         ("A1.mzML", 6.0, Some(1.0)),
@@ -72,7 +71,7 @@ fn the_app_profile_is_the_bytes_of_the_cli() {
     let (mut paths, mut cs, mut parts) = (Vec::new(), Vec::new(), Vec::new());
     for (k, (name, top, t)) in plan.iter().enumerate() {
         let bytes = mzml(*top);
-        let f = dir.path().join(name);
+        let f = dir.join(name);
         std::fs::write(&f, &bytes).unwrap();
         paths.push(f.to_string_lossy().into_owned());
         parts.push(format!(
@@ -92,7 +91,13 @@ fn the_app_profile_is_the_bytes_of_the_cli() {
         }
         cs.push(c);
     }
-    let samples = to_json(&cs);
+    (paths, to_json(&cs), parts)
+}
+
+#[test]
+fn the_app_profile_is_the_bytes_of_the_cli() {
+    let dir = tempfile::tempdir().unwrap();
+    let (paths, samples, parts) = campaign(dir.path());
     let sp = dir.path().join("samples.json");
     std::fs::write(&sp, &samples).unwrap();
     let st = State::new();
