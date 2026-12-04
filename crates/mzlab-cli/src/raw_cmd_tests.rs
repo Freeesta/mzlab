@@ -34,7 +34,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "181",
         "--rt",
         "1,2",
-    ],    &[
+    ],
+    &[
         "raw",
         "companions",
         "/nonexistent/x.mzML",
