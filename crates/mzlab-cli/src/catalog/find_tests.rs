@@ -130,6 +130,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("delay of the uv detector against the ms", "dad delay"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),
+    ("peak table in one call", "peak table"),
     (
         "convert cps to ions with the dwell or fill time of the scan type read from the method of the file",
         "raw xic",
