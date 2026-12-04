@@ -38,7 +38,10 @@
     if (!tab || texts.includes(null)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const shas = await Promise.all(texts.map(t => J().sha(/** @type {string} */ (t))));
     const key = await J().sha([spec.key, ...shas, tab.key].join("\n")), hit = await J().recall(p, key);
-    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
+    // table.kinetic_class with columns on also keeps the table with the class columns (OPFS, under the key of the job; the port `features`): a cached report without it runs again
+    const cols = fn === "flow_kinetic_class" && ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }).columns === "on", tpath = J().DIR + key + ".features.mzfeat";
+    const keepTable = () => x.files.set(inst.id + ".features", { id: inst.id, name: inst.id + ".features.mzfeat", key: key + ".features" });
+    if (hit && (!cols || await J().has(p, tpath))) { if (cols) keepTable(); x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
@@ -50,6 +53,7 @@
       ports.forEach((port, i) => { m[port] = enc(/** @type {string} */ (texts[i])); });
       let text;
       try { text = await p.ident(fn === "flow_kinetic_class" ? "flowkinclass" : own ? "flowcompare" : "flowstat", fn, m); } catch (e) { throw asError(e); }
+      if (cols) { await p.fs.write(tpath, (await p.ident("flowkinclass", "flow_kinetic_table", m, true)).bytes.slice()); keepTable(); }
       const r = { name: inst.id + ".json", text };
       // a comparison that compared nothing ends ok with `warn.stats.nothingCompared` (`flow_stats_warnings`, the keys `flow run` records)
       const warnings = fn === "flow_stats" ? JSON.parse(await p.ident("flowstat", "flow_stats_warnings", { text })) : [];

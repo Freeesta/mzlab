@@ -95,12 +95,12 @@ fn choice(key: &str, value: Value, reason: &str) -> Value {
         .done()
 }
 
-struct Opts {
-    quantity: String,
-    factor: f64,
-    floor: f64,
-    pseudo: Option<f64>,
-    drop: f64,
+pub(crate) struct Opts {
+    pub(crate) quantity: String,
+    pub(crate) factor: f64,
+    pub(crate) floor: f64,
+    pub(crate) pseudo: Option<f64>,
+    pub(crate) drop: f64,
 }
 
 fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
@@ -128,13 +128,21 @@ fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
     Ok(o)
 }
 
-/// The `kinetic-class/1` text of `table` (named `name`) under `params`; `samples` is an optional `samples/1` document (roles, times and series of the files).
-pub fn kinetic_class_text(
+/// Everything the class of every row and condition needs: the options, the table as read, the conditions, the pseudocount and its origin, the cells (row, condition).
+pub(crate) struct Classified {
+    pub(crate) o: Opts,
+    pub(crate) l: Loaded,
+    pub(crate) conds: Vec<Cond>,
+    pub(crate) pc: (f64, &'static str),
+    pub(crate) cells: Vec<Vec<Cell>>,
+}
+
+pub(crate) fn classify(
     params: &[(String, Value)],
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
-) -> Result<String> {
+) -> Result<Classified> {
     let o = opts_of(params)?;
     let l = load(table, name, &o.quantity, None)?;
     duplicate_names(&l)?;
@@ -154,37 +162,58 @@ pub fn kinetic_class_text(
             .flat_map(|r| cs.iter().map(move |&i| r[i]))
             .collect::<Vec<f64>>()
     };
-    let (pc, origin) = match o.pseudo {
+    let pc = match o.pseudo {
         Some(p) => (p, "given"),
         None => noise_pseudocount(values(&of_role("blank")), values(&of_role("t0")), o.floor),
     };
+    let cells = l
+        .matrix
+        .iter()
+        .map(|a| {
+            conds
+                .iter()
+                .map(|c| cell(a, c, pc.0, o.factor, o.drop))
+                .collect()
+        })
+        .collect();
+    Ok(Classified {
+        o,
+        l,
+        conds,
+        pc,
+        cells,
+    })
+}
+
+/// The `kinetic-class/1` text of `table` (named `name`) under `params`; `samples` is an optional `samples/1` document (roles, times and series of the files).
+pub fn kinetic_class_text(
+    params: &[(String, Value)],
+    name: &str,
+    table: &[u8],
+    samples: Option<&[u8]>,
+) -> Result<String> {
+    let Classified {
+        o,
+        l,
+        conds,
+        pc,
+        cells,
+    } = classify(params, name, table, samples)?;
     let mut counts = vec![[0i64; 4]; conds.len()];
     let mut totals = [0i64; 4];
-    let mut rows = Vec::with_capacity(l.matrix.len());
-    for (f, a) in l.matrix.iter().enumerate() {
-        let cells: Vec<Cell> = conds
-            .iter()
-            .map(|c| cell(a, c, pc, o.factor, o.drop))
-            .collect();
+    let mut rows = Vec::with_capacity(cells.len());
+    for (f, cells) in cells.iter().enumerate() {
         let at = |c: &Cell| CLASSES.iter().position(|k| *k == c.class).unwrap_or(3);
         cells
             .iter()
             .enumerate()
             .for_each(|(i, c)| counts[i][at(c)] += 1);
-        let top = pick(&cells);
+        let top = pick(cells);
         totals[at(&cells[top])] += 1;
-        rows.push(row_json(&l, f, &conds, &cells, top));
+        rows.push(row_json(&l, f, &conds, cells, top));
     }
     Ok(write(&report(
-        &o,
-        &l,
-        name,
-        table,
-        (pc, origin),
-        &conds,
-        &counts,
-        totals,
-        rows,
+        &o, &l, name, table, pc, &conds, &counts, totals, rows,
     )))
 }
 

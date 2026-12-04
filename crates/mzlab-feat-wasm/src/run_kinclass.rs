@@ -17,3 +17,17 @@ pub fn flow_kinetic_class(
     mzlab_feat::flow_kinetic_class::kinetic_class_text(&params, name, table, samples)
         .map_err(crate::js_err)
 }
+
+/// The `.mzfeat` of `table` with the kinetic columns (`columns` on, port `features`): the bytes `flow run` writes. Same arguments as `flow_kinetic_class`.
+#[wasm_bindgen]
+pub fn flow_kinetic_table(
+    params_json: &str,
+    name: &str,
+    table: &[u8],
+    samples: &[u8],
+) -> std::result::Result<Vec<u8>, JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    let samples = (!samples.is_empty()).then_some(samples);
+    mzlab_feat::flow_kinetic_cols::kinetic_class_table(&params, name, table, samples)
+        .map_err(crate::js_err)
+}

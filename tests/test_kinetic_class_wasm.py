@@ -91,3 +91,26 @@ def test_the_same_error_key_in_the_wasm_and_the_flow(work):
     with pytest.raises(CommandError) as e:
         cli("flow", "run", str(work / "bad_plan.json"), "--in", str(work / "run"), "--out", str(work / "bad_run"))
     assert "err.kinclass.noTreated" in e.value.stdout + e.value.stderr, (e.value.stdout, e.value.stderr)
+
+
+NODE_TABLE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
+const [dir, params, name, table, samples, out] = process.argv.slice(1);
+try { fs.writeFileSync(out, w.flow_kinetic_table(params, name, fs.readFileSync(table), samples ? fs.readFileSync(samples) : new Uint8Array(0))); process.stdout.write('OK'); }
+catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
+
+
+def test_the_table_with_the_class_columns_is_the_same_bytes_in_the_flow_and_the_wasm(work):
+    plan = json.loads((work / "plan.json").read_text(encoding="utf-8"))
+    plan["steps"][-1]["params"] = {"columns": "on"}
+    (work / "plan_cols.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(work / "plan_cols.json"), "--in", str(work), "--out", str(work / "run_cols"))
+    out = work / "wasm_cols.mzfeat"
+    got = run("node", "-e", NODE_TABLE, str(work / "pkg"), json.dumps({"columns": "on"}), "gap.mzfeat", str(work / "run" / "gap.mzfeat"), str(work / "samples.json"), str(out)).stdout
+    assert got == "OK", got
+    native = (work / "run_cols" / "kc.features.mzfeat").read_bytes()
+    assert native == out.read_bytes()
+    # the report does not change when the table is asked for, and the default run (columns off) writes no table
+    assert (work / "run_cols" / "kc.json").read_text(encoding="utf-8") == (work / "run" / "kc.json").read_text(encoding="utf-8")
+    assert not (work / "run" / "kc.features.mzfeat").exists()
+    # the class columns are in the file, beside the rows of the source table
+    assert b'"kinetic-cols/1"' in native and b"kin_class" in native
