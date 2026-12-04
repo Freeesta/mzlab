@@ -1,6 +1,6 @@
 """Flow, the column «Feature tables» on the right of the scheme (docs/agenti/flow-graphics.md): the column is there before any run with its empty line and the button «Open .mzfeat…»;
 the answer of the native route `flow/live/tables` (`tables/1`, stubbed here: the entries are written by Rust, proved by tests/test_feat_table_wasm.py and the CLI tests) becomes one
-button per table with rows · files, polarity, state and time, reachable and opened with the keyboard; a file that is no table is named; a .mzfeat chosen from disk joins the list and opens; at phone width the list stays above the inspector and Space opens a row.
+button per table with rows · files, polarity, the kinetic class counts when the entry has them, state and time, reachable and opened with the keyboard; a file that is no table is named; a .mzfeat chosen from disk joins the list and opens; at phone width the list stays above the inspector and Space opens a row.
 Screenshots (desktop and phone, with and without a step selected): branch claude/flow-table-list-shots. Run from the repo root: python3 tests_e2e/e2e_flow_tables.py"""
 # covers: flow/
 import base64, json, subprocess, sys, tempfile
@@ -23,7 +23,8 @@ for _ in range(2000):
     except OSError: pass
 errs = []
 DOC = {"schema": "tables/1", "skipped": [{"name": "broken.mzfeat", "error_key": "error.badTable"}], "tables": [
-    {"name": "series.mzfeat", "bytes": 4096, "rows": 412, "files": 24, "polarity": 1, "identity": False, "tp": False, "recipe_hash": "ab", "crate": "1.0.0", "instance": "series", "step": "features.gapfill@1", "status": "ok", "ms": 12340.0, "warnings": 0},
+    {"name": "series.mzfeat", "bytes": 4096, "rows": 412, "files": 24, "polarity": 1, "identity": False, "tp": False, "recipe_hash": "ab", "crate": "1.0.0", "instance": "series", "step": "features.gapfill@1", "status": "ok", "ms": 12340.0, "warnings": 0,
+     "kinetic": {"bell": 100, "rising": 50, "decreasing": 12, "background": 250}},
     {"name": "neg.mzfeat", "bytes": 2048, "rows": 1, "files": 1, "polarity": -1, "identity": False, "tp": False, "recipe_hash": "cd", "crate": "1.0.0", "instance": "neg", "step": "features.align@1", "status": "cached", "ms": 0.0, "warnings": 0}]}
 STUB = """(doc) => {
   window.__opened = []; window.__asked = [];
@@ -66,6 +67,9 @@ try:
             t1, t2 = first.inner_text(), second.inner_text()
             assert "series ESI+" in t1 and "412 rows · 24 files" in t1 and "done · 12.3 s" in t1, t1
             assert "neg ESI−" in t2 and "1 row · 1 file" in t2 and "up to date" in t2, t2
+            # the class counts of a table with kinetic columns are those of the entry (Rust), as the Flow card words them; a table without them has no line
+            assert "bell 100 · rising 50 · decreasing 12 · background 250" in t1 and "bell" not in t2, (t1, t2)
+            assert "Open series.mzfeat: 412 rows · 24 files · bell 100" in first.get_attribute("aria-label")
             assert pg.evaluate("window.__asked[0]") == "flow/live/tables"
             assert "broken.mzfeat could not be read as a feature table" in pg.inner_text(".flx-tabs"), pg.inner_text(".flx-tabs")
             assert "Open series.mzfeat: 412 rows · 24 files" in first.get_attribute("aria-label")

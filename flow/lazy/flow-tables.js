@@ -12,14 +12,17 @@
     pick: "Choose a .mzfeat file", mark: "Mark as final", marked: "Final table", markLabel: "Mark as the final table:", unmarkLabel: "Final table, press to clear the mark:", marksay: "Final table set by you:", clearsay: "Final table mark cleared.", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
     n: (/** @type {number} */ k, /** @type {string} */ w) => `${k} ${w}${k === 1 ? "" : "s"}`,
   };
+  const I = /** @type {any} */ (globalThis).I18N, CLASSES = /** @type {const} */ (["bell", "rising", "decreasing", "background"]);
+  /** the class counts of a table with kinetic columns, as words; they are the `kinetic` of the entry (Rust read them from the meta), nothing is counted here @param {Row} r */
+  const classes = r => r.kinetic ? CLASSES.map(k => I.t("flow.card.kc.count", { name: I.t("flow.card.kc." + k), n: /** @type {any} */ (r.kinetic)[k] })).join(" · ") : "";
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
 
-  /** @typedef {{name: string, title: string, rows: number, files: number, polarity: number, status: string, ms: number, instance: string, final: boolean, load: () => Promise<File>}} Row */
+  /** @typedef {{name: string, title: string, rows: number, files: number, polarity: number, status: string, ms: number, instance: string, final: boolean, kinetic: {bell: number, rising: number, decreasing: number, background: number} | null, load: () => Promise<File>}} Row */
 
   /** a row from a `tables/1` entry; the title is the step's name when the entry knows its step @param {any} e @param {any} S @param {() => Promise<File>} load @returns {Row} */
   const rowOf = (e, S, load) => {
     const inst = e.instance && S.plan.steps.find((/** @type {any} */ i) => i.id === e.instance);
-    return { name: e.name, title: inst ? F.nameOf(base(inst))[0] : String(e.name).replace(/\.mzfeat$/i, ""), rows: e.rows, files: e.files, polarity: e.polarity || 0, status: e.status || "", ms: e.ms || 0, instance: e.instance || "", final: e.final === true, load };
+    return { name: e.name, title: inst ? F.nameOf(base(inst))[0] : String(e.name).replace(/\.mzfeat$/i, ""), rows: e.rows, files: e.files, polarity: e.polarity || 0, status: e.status || "", ms: e.ms || 0, instance: e.instance || "", final: e.final === true, kinetic: e.kinetic || null, load };
   };
 
   /** the tables of the last run of the app: the native route lists the run folder @param {any} S @returns {Promise<{rows: Row[], skipped: string[]}>} */
@@ -85,7 +88,7 @@
     let sig = "";
     const draw = (/** @type {Row[]} */ rows, /** @type {string[]} */ skipped) => {
       // the same list again is not drawn again: a button that has the focus keeps it
-      const now = JSON.stringify([rows.map(r => [r.name, r.title, r.rows, r.files, r.polarity, r.status, r.ms, r.final]), skipped, disk.map(d => [d.file.name, d.row && [d.row.rows, d.row.files, d.row.polarity], d.bad])]);
+      const now = JSON.stringify([rows.map(r => [r.name, r.title, r.rows, r.files, r.polarity, r.status, r.ms, r.final, r.kinetic]), skipped, disk.map(d => [d.file.name, d.row && [d.row.rows, d.row.files, d.row.polarity, d.row.kinetic], d.bad])]);
       if (now === sig) return;
       sig = now; list.replaceChildren();
       for (const r of rows) {
@@ -93,13 +96,13 @@
         const pol = r.polarity ? " " + (r.polarity > 0 ? T.pos : T.neg) : "";
         // the mark is the chemist's own decision, kept in the plan (`final_table`); Rust reads it back into the entry, this only toggles it
         const toggle = r.instance ? el("button", { type: "button", class: "flx-tab-final", "aria-pressed": String(r.final), "aria-label": `${r.final ? T.unmarkLabel : T.markLabel} ${r.name}`, onclick: () => mark(r) }, el("span", { text: r.final ? "* " + T.marked : T.mark })) : null;
-        list.append(el("li", { class: r.final ? "is-final" : "" }, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${r.name}: ${fact(r)}${r.final ? " · " + T.marked : ""}`, onclick: () => open(r.name, r.load) },
-          el("strong", { text: (r.final ? "* " : "") + r.title + pol }), el("small", { text: fact(r) }), state ? el("small", { text: state }) : null), toggle));
+        list.append(el("li", { class: r.final ? "is-final" : "" }, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${r.name}: ${fact(r)}${r.kinetic ? ` · ${classes(r)}` : ""}${r.final ? " · " + T.marked : ""}`, onclick: () => open(r.name, r.load) },
+          el("strong", { text: (r.final ? "* " : "") + r.title + pol }), el("small", { text: fact(r) }), r.kinetic ? el("small", { class: "flx-tab-kin", text: classes(r) }) : null, state ? el("small", { text: state }) : null), toggle));
       }
       for (const { file: f, row: r } of disk) {
         const pol = r && r.polarity ? " " + (r.polarity > 0 ? T.pos : T.neg) : "", size = `${T.fromDisk} · ${(f.size / 1048576).toFixed(1)} MB`;
-        list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${f.name}: ${r ? fact(r) + " · " : ""}${T.fromDisk}`, onclick: () => open(f.name, async () => f) },
-          el("strong", { text: (r ? r.title : f.name) + pol }), r ? el("small", { text: fact(r) }) : null, el("small", { text: size }))));
+        list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${f.name}: ${r ? fact(r) + " · " + (r.kinetic ? classes(r) + " · " : "") : ""}${T.fromDisk}`, onclick: () => open(f.name, async () => f) },
+          el("strong", { text: (r ? r.title : f.name) + pol }), r ? el("small", { text: fact(r) }) : null, r && r.kinetic ? el("small", { class: "flx-tab-kin", text: classes(r) }) : null, el("small", { text: size }))));
       }
       const odd = skipped.concat(disk.filter(d => d.bad).map(d => d.file.name));
       note.textContent = [...odd.map(n => `${n} could not be read as a feature table`), said].filter(Boolean).join(" ") || (list.children.length ? "" : T.empty);
