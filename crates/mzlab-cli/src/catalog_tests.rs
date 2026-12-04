@@ -422,14 +422,10 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
     assert!(n < 34_000, "the compact listing is {n} bytes");
 }
 
-/// Whether the synopsis writes one of the command's arguments as `NAME|-`.
+/// Whether the synopsis writes an argument or a flag value (`--targets FILE|-`) as `NAME|-`.
 fn reads_stdin(c: &serde_json::Value) -> bool {
-    let words: Vec<&str> = c["synopsis"]
-        .as_str()
-        .unwrap()
-        .split([' ', '[', ']', '(', ')'])
-        .collect();
-    // `NAME|-` is a positional or a flag value (`--targets FILE|-`)
+    let syn = c["synopsis"].as_str().unwrap();
+    let words: Vec<&str> = syn.split([' ', '[', ']', '(', ')']).collect();
     let flag = words
         .windows(2)
         .any(|w| w[0].starts_with("--") && w[1].ends_with("|-"));
