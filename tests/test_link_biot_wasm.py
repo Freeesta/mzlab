@@ -1,5 +1,5 @@
 """tp.generate with BioTransformer lists, then tp.link@2 and tp.filter@2 on its registry, in the browser: the calls of the page (`tp_generate`, `tp_link_evidence`,
-`tp_link_interp`, `tp_refilter` of the mzlab-feat-wasm .wasm through Node, tests/link_biot_wasm_node.js) give the bytes of `mzlab-cli flow run` (the engine of the app's
+`tp_link_interp`, `tp_refilter` of the hr and interp .wasm of mzlab-feat-wasm through Node, tests/link_biot_wasm_node.js) give the bytes of `mzlab-cli flow run` (the engine of the app's
 `flow/run` route) over the synthetic identity series with `tests/dati/biotransformer_output.csv` and a list that names one of its products. The native half and the
 provenance of the product row: crates/mzlab-cli/src/flow_link_biot_tests.rs. Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
 import json
@@ -41,10 +41,12 @@ def plan():
 
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
-    d = tmp_path_factory.mktemp("hr")
-    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--features", "interp", runner=run)
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm))
-    return d / "pkg"
+    """The two modules of the page: the default build (the hr calls) and the `interp` one, as the prebuilt jobs make them."""
+    d = tmp_path_factory.mktemp("wasm")
+    for name, extra in [("hr", []), ("interp", ["--no-default-features", "--features", "interp"])]:
+        wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", *extra, runner=run)
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / name), str(wasm))
+    return d
 
 
 def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
@@ -62,7 +64,7 @@ def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
     site = tmp_path / "site"
     site.mkdir()
     recipe = json.dumps({"layers": []})
-    run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg), str(RULES), str(d), str(site), recipe, *NAMES)
+    run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg / "hr"), str(pkg / "interp"), str(RULES), str(d), str(site), recipe, *NAMES)
     for name in ["gen.json", "lnk.mzfeat", "flt.json"]:
         assert (site / name).read_bytes() == (d / "work" / name).read_bytes(), name
     assert b"BioTransformer; reaction=Oxidative deamination" in (site / "lnk.mzfeat").read_bytes()
