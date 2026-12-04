@@ -1,6 +1,6 @@
 """The facts of the open files without a model (flow/lazy/flow-llm-facts.js, docs/agenti/llm.md «Fatti senza modello»): in the profile «research» with the assistant off, three
-synthetic files open, the Flow shows the «Files» card and the proposals of the parameters; the inspection and the proposal are the same bytes as `mzlab-cli llm inspect|params`
-(tests/data/llm/fatti/); «Apply» is one entry of Undo; the readers of the assistant get the inspection (accepted, not skipped); axe and target sizes; no request leaves the site.
+synthetic files open, the Flow shows the «Files» card and the proposals of the parameters; the inspection and the proposal (with the measure of the open files) are the same bytes as
+`mzlab-cli llm inspect` and `llm params DIR --estimate` (tests/data/llm/fatti/), and each quoted measure is shown on its card; «Apply» is one entry of Undo; the readers of the assistant get the inspection (accepted, not skipped); axe and target sizes; no request leaves the site.
 Run from the repo root: python3 tests_e2e/e2e_llm_fatti.py"""
 import json, socket, subprocess, sys, tempfile
 from pathlib import Path
@@ -22,6 +22,7 @@ subprocess.run([sys.executable, str(ROOT / "tools" / "dati_sintetici.py"), str(t
 FILES = [tmp / "dati" / f for f in FACTS]
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(tmp / "site")], check=True)
 from lib_sito import add_wasm; add_wasm(tmp / "site")
+from lib import build_feat; build_feat(tmp / "site" / "static")   # the `hr` .wasm the page measures the open files with (features.estimate)
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(tmp / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for _ in range(2000):
     try: socket.create_connection(("127.0.0.1", PORT), timeout=1).close(); break
@@ -59,8 +60,14 @@ try:
             r = pg.evaluate("""async () => { const S = (() => { let n = document.querySelector('#flx-root'); while (n && !n.__flow) n = n.parentElement; return n.__flow; })();
               const f = await FLOW.llmFacts.facts(S, false); return [f.inspection, f.proposal]; }""")
             assert r[0] + "\n" == (GOLD / "inspection.json").read_text(), r[0][:600]
-            assert r[1] + "\n" == (GOLD / "proposal.json").read_text(), r[1][:600]
-        step("the inspection and the proposal are the bytes of `mzlab-cli llm inspect|params`", same_bytes)
+            # the page measures the open files (estimate/1) and passes them: the proposal is the bytes of `llm params DIR --estimate`
+            assert r[1] + "\n" == (GOLD / "proposal_estimate.json").read_text(), r[1][:600]
+            quoted = [p for p in json.loads(r[1])["proposals"] if "estimate" in p]
+            assert quoted, "some proposal quotes the measure of the files"
+            pg.wait_for_selector("#flx-facts-props .flx-facts-est", timeout=60000)
+            notes = pg.eval_on_selector_all("#flx-facts-props .flx-facts-est", "e => e.map(x => x.textContent)")
+            assert len(notes) == len(quoted) and all(n.startswith("Measured on the files (") and "Not applied." in n for n in notes), notes
+        step("the inspection and the proposal are the bytes of `mzlab-cli llm inspect|params --estimate`", same_bytes)
 
         def apply_undo():
             S = "(() => { let n = document.querySelector('#flx-root'); while (n && !n.__flow) n = n.parentElement; return n.__flow; })()"

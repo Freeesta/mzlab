@@ -27,3 +27,23 @@ fn a_mass_shift_or_a_uv_lag_finds_the_flag_and_the_estimate_among_the_first_thre
         );
     }
 }
+
+/// An RT drift between files of one trace finds `trace xic` (its `--rt-ref`) among the first three answers.
+#[test]
+fn an_rt_drift_of_a_trace_finds_trace_xic_and_its_reference() {
+    for task in [
+        "rt drift of the xic between files",
+        "align the traces of files on an internal reference",
+    ] {
+        let got: Vec<String> = search(&words(task))
+            .into_iter()
+            .take(3)
+            .map(|(it, _, _)| it.name)
+            .collect();
+        assert!(got.iter().any(|g| g == "trace xic"), "{task:?}: {got:?}");
+    }
+    let help = crate::execute(&["trace".into(), "xic".into(), "--help".into()]);
+    assert!(String::from_utf8(help.stdout)
+        .unwrap()
+        .contains("--rt-ref MZ@RT[:S]"));
+}

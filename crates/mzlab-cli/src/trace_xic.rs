@@ -10,6 +10,8 @@ use crate::trace_cmd::{self, Answer};
 use ions::IonAsk;
 #[path = "trace_xic_ions.rs"]
 mod ions;
+#[path = "trace_xic_rtref.rs"]
+mod rtref;
 use crate::Outcome;
 
 #[path = "trace_xic_help.rs"]
@@ -36,6 +38,7 @@ struct Job {
     /// `--sweep` as `(lo, hi, step)` and whether the half-window is the default STEP/2.
     sweep: Option<((f64, f64, f64), bool)>,
     off: mzlab_core::mzcal::Spec,
+    rt_ref: Option<mzlab_core::rtref::Spec>,
     ions: Option<IonAsk>,
     bg: Option<mzlab_core::trace_fondo::Fondo>,
 }
@@ -157,6 +160,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
             "--ms-level",
             "--polarity",
             "--mz-offset",
+            "--rt-ref",
             "--sample",
             "--format",
             "--out",
@@ -217,6 +221,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         dry: p.flag("--dry-run"),
         sweep,
         off: crate::mz_offset::flag(&p)?,
+        rt_ref: rtref::flag(&p)?,
     }))
 }
 
@@ -273,7 +278,7 @@ fn plan(j: &Job, off: &mzlab_core::mzcal::Offset) -> String {
         let mut o = mzlab_core::json::Out::default();
         crate::raw_xic_ions::member(&mut o, i);
         o.0
-    });
+    }) + &rtref::plan_member(j.rt_ref);
     format!(
         "{{\"schema\":\"xicplan/1\",\"dry_run\":true,\"file\":{},\"sample\":{},\"ms_level\":{},\"polarity\":{},\"smooth\":{},\"rt_window_min\":{win},\"format\":\"{}\",\"output\":{},\"n_traces\":{}{sweep}{}{}{ions},\"traces\":[{list}]}}",
         extract::jstr(&name),
@@ -378,6 +383,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
     let off = j.off.resolve(&mut s.routes.idx, j.pol)?;
     s.note += &crate::mz_offset::lines(&s.name, &off);
     s.routes.mz_off = off.da;
+    let shift = rtref::measure(&mut s, j.rt_ref.map(|r| (r, j.tol(r.mz))), j.level, j.pol)?;
     let mut answers = Vec::new();
     let tols: Vec<f64> = j.mz.iter().map(|&m| j.tol(m)).collect();
     // `--sweep` is one call for the whole matrix (`Routes::xic_sweep`); a list is one extraction per ion, as the page asks them (the sweep is not
@@ -406,7 +412,8 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
     }
     for &mz in &j.mz {
         let id = format!("xic:{}", extract::jnum(mz));
-        let mut a = found.next().ok_or(Error::new("error.badIndex"))?;
+        let a = found.next().ok_or(Error::new("error.badIndex"))?;
+        let mut a = rtref::apply(shift.as_ref(), a);
         if let Some(p) = j.ppm {
             a.evidence += &format!(",\"tolerance_ppm\":{}", extract::jnum(p));
         }
@@ -486,3 +493,7 @@ mod tests;
 #[cfg(test)]
 #[path = "trace_xic_sweep_tests.rs"]
 mod sweep_tests;
+
+#[cfg(test)]
+#[path = "trace_xic_rtref_tests.rs"]
+mod rtref_tests;
