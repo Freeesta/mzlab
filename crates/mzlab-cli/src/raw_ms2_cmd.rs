@@ -1,0 +1,349 @@
+//! `mzlab-cli raw ms2 list|spectrum|xic FILE` (`raw-ms2/1`, `docs/agenti/raw-access.md`): which precursors were fragmented, the mean product spectrum of
+//! one, the product traces of one with their verdicts. The members, the summary and the rows come from `mzlab_core::rawms2` (the `/api/rawms2` route the
+//! app and the site answer), so their bytes are the route's; this file reads the flags, opens the sample, caps the rows and adds the `provenance`.
+
+use std::path::{Path, PathBuf};
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{parse, Out};
+use mzlab_core::rawms2::Ask;
+use mzlab_core::routes::Query;
+
+use crate::extract::{self, jstr, Parsed};
+use crate::raw_cmd::{choice, error_entry, missing, prov_file, provenance, warnings_of, whole_run};
+use crate::raw_plan::plan_of;
+use crate::raw_xic_ask::enc;
+use crate::raw_xic_cmd::{choices_of, entry_json};
+use crate::Outcome;
+
+pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a file, by precursor. JSON (raw-ms2/1).
+  list      the precursors fragmented: m/z (median, min, max), channel, code (EPI, MS2, ...), dd, CE, scans, rt range, median TIC
+  spectrum  the mean product spectrum of one precursor's scans only, per bin, highest first: share of the base peak, loss from the precursor
+            with its name (17 NH3, 18 H2O, 28 CO, 42 C2H2O, 44 CO2, 46 HCOOH), scans holding the bin, ion counts; `sum_evidence` is spectrum get --sum's
+  xic       the trace of each product inside the precursor's scans, judged as raw xic does (peak, trace, nothing), with r_to_precursor (Pearson with
+            the MS1 trace of the precursor over --rt, null without MS1 scans or under 3 points)
+
+usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 spectrum FILE --precursor P [--rt A,B] [--ce E] [--top N] [--bin nominal|0.1] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
+  common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
+
+  --tol, --ppm  precursor tolerance; default 0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (logged in `tolerance.source`)
+  --ce E        only the scans at this collision energy (within 0.5)   --top N  bins kept, highest first (default 20; 0 keeps every bin)
+  --da D        product window, Da (default 0.5)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic)
+  --limit N     most rows printed (default 50); `n_total`, `truncated` say what was cut
+exit 0 answered, 1 the file could not be read (its entry has `error`), 2 usage, 4 the file is missing, 5 unknown sample or a precursor that matches
+no group (the hint names the nearest three), 6 --out not writable";
+
+const LIMIT: usize = 50;
+const SET_KEYS: &[&str] = &["min_sn", "min_points", "alpha", "side_min", "gap_min"];
+
+struct Ms2Ask {
+    file: PathBuf,
+    ask: Ask,
+    limit: usize,
+    pol: Option<i8>,
+}
+
+fn usage(key: &'static str) -> Error {
+    Error::new(key)
+}
+
+fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
+    let file = match &p.pos[..] {
+        [f] => PathBuf::from(f),
+        _ => return Err(usage("err.cli.rawms2.needsFile")),
+    };
+    let mut query = format!("op={}", enc(op));
+    for (flag, key) in [
+        ("--rt", "rt"),
+        ("--tol", "tol"),
+        ("--ppm", "ppm"),
+        ("--precursor", "precursor"),
+        ("--ce", "ce"),
+        ("--top", "top"),
+        ("--bin", "bin"),
+        ("--product", "product"),
+        ("--da", "da"),
+    ] {
+        if let Some(v) = p.get(flag) {
+            query += &format!("&{key}={}", enc(v));
+        }
+    }
+    for v in p.all("--set") {
+        for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            let (k, val) = item
+                .split_once('=')
+                .filter(|(k, _)| SET_KEYS.contains(k))
+                .ok_or_else(|| {
+                    Error::new("err.cli.rawms2.set")
+                        .with("item", item)
+                        .with("names", SET_KEYS.join(", "))
+                })?;
+            query += &format!("&{k}={}", enc(val));
+        }
+    }
+    let limit = match p.get("--limit") {
+        None => LIMIT,
+        Some(v) => v
+            .parse::<usize>()
+            .ok()
+            .filter(|n| *n >= 1)
+            .ok_or_else(|| Error::new("err.cli.rawms2.limit").with("value", v))?,
+    };
+    let pol = match p.get("--polarity") {
+        None => None,
+        Some("+") => Some(1),
+        Some("-") => Some(-1),
+        Some(v) => return Err(Error::new("err.cli.rawms2.polarity").with("value", v)),
+    };
+    // the route reads the same text, so a value the site would refuse is refused here before the file is opened
+    let ask = Ask::of(&Query::parse(&query))?;
+    Ok(Ms2Ask {
+        file,
+        ask,
+        limit,
+        pol,
+    })
+}
+
+/// `provenance.params`: every value of the question with its default resolved (the tolerance chosen from the data is in each file's members).
+fn params_json(op: &str, p: &Parsed, a: &Ms2Ask) -> String {
+    let k = &a.ask;
+    let mut o = Out::default();
+    o.raw("{\"op\":").str(op).raw(",\"rt\":");
+    match k.rt {
+        Some((x, y)) => o.floats(&[x, y]),
+        None => o.raw("null"),
+    };
+    o.raw(",\"tolerance\":");
+    match k.tol {
+        Some(mzlab_core::rawms2::Tol::Da(d)) => {
+            o.raw("{\"value\":").num(d).raw(",\"unit\":\"Da\"}")
+        }
+        Some(mzlab_core::rawms2::Tol::Ppm(d)) => {
+            o.raw("{\"value\":").num(d).raw(",\"unit\":\"ppm\"}")
+        }
+        None => o.raw("null"),
+    };
+    o.raw(",\"precursor\":").opt(k.precursor);
+    o.raw(",\"ce\":")
+        .opt(k.ce)
+        .raw(",\"top\":")
+        .int(k.top as i64);
+    o.raw(",\"bin\":")
+        .str(if k.bin == mzlab_core::rawscan::Bin::Tenth {
+            "0.1"
+        } else {
+            "nominal"
+        });
+    o.raw(",\"polarity\":").raw(
+        &a.pol
+            .map_or("null".into(), |p| jstr(if p > 0 { "+" } else { "-" })),
+    );
+    o.raw(",\"sample\":")
+        .raw(&p.get("--sample").map_or("null".into(), jstr));
+    o.raw(",\"xic\":");
+    match &k.xic {
+        Some(x) => {
+            o.raw("{\"product\":")
+                .floats(&x.mz)
+                .raw(",\"da\":")
+                .num(x.da);
+            let t = &x.t;
+            o.raw(",\"set\":{\"min_sn\":")
+                .num(t.min_sn)
+                .raw(",\"min_points\":")
+                .int(t.min_points as i64)
+                .raw(",\"alpha\":")
+                .num(t.alpha)
+                .raw(",\"side_min\":")
+                .num(t.side_min)
+                .raw(",\"gap_min\":")
+                .num(t.gap_min)
+                .raw("}}")
+        }
+        None => o.raw("null"),
+    };
+    o.raw(",\"limit\":").int(a.limit as i64).raw("}");
+    o.0
+}
+
+/// `{"file":..,"sample":..,` in front of the members of `obj` (a JSON object).
+fn tagged(name: &str, sid: &str, obj: &str) -> String {
+    format!("{{\"file\":{},\"sample\":{sid},{}", jstr(name), &obj[1..])
+}
+
+/// The entry, summary, rows, provenance file, warnings, choices and the note of the sample.
+type One = (
+    String,
+    String,
+    Vec<String>,
+    String,
+    Vec<String>,
+    Vec<String>,
+    String,
+);
+
+fn one(f: &Path, sample: Option<u32>, a: &Ms2Ask) -> Result<One> {
+    extract::with_tmp("raw", |tmp| {
+        let mut s = extract::open_sample(f, sample, tmp)?;
+        s.routes.pol = a.pol;
+        let out = s.routes.raw_ms2(&a.ask)?;
+        let sha = s
+            .routes
+            .idx
+            .source
+            .get("sha256")
+            .and_then(|v| v.str())
+            .unwrap_or("")
+            .to_string();
+        let size = std::fs::metadata(f)
+            .ok()
+            .filter(|m| m.is_file())
+            .map(|m| m.len());
+        let sid = s.sample.map_or("null".into(), |i| i.to_string());
+        let sname = s
+            .listing
+            .iter()
+            .find(|l| Some(l.0) == s.sample)
+            .map_or(s.name.clone(), |l| l.1.clone());
+        let entry = entry_json(
+            &s.name,
+            &s.container,
+            &sha,
+            size,
+            &sid,
+            &sname,
+            &out.members,
+        );
+        let mut warnings = Vec::new();
+        warnings_of(&s.name, s.sample, &out.members, &mut warnings);
+        let mut choices = choices_of(
+            &s.name,
+            &sid,
+            sample.is_none() && s.sample.is_some(),
+            &out.members,
+            2,
+            false,
+        );
+        let tol = parse(format!("{{{}}}", out.members).as_bytes())
+            .ok()
+            .and_then(|v| {
+                v.get("tolerance").map(|t| {
+                    let mut o = Out::default();
+                    mzlab_core::json::write_value(&mut o, t);
+                    o.0
+                })
+            })
+            .unwrap_or_else(|| "null".into());
+        choices.push(choice(
+            &format!("tolerance {}", s.name),
+            &tol,
+            "the precursor tolerance: --tol or --ppm when given, else 10 ppm when the analyzer of the MS2 scans is high resolution (Orbitrap, FT, TOF), else 0.5 Da",
+        ));
+        Ok((
+            entry,
+            tagged(&s.name, &sid, &out.summary),
+            out.rows.iter().map(|r| tagged(&s.name, &sid, r)).collect(),
+            prov_file(&s.name, &sha, size, s.sample),
+            warnings,
+            choices,
+            s.note,
+        ))
+    })
+}
+
+fn run_op(op: &str, args: Vec<String>) -> Outcome {
+    let command: Vec<String> = ["mzlab-cli", "raw", "ms2", op]
+        .iter()
+        .map(|s| s.to_string())
+        .chain(args.iter().cloned())
+        .collect();
+    let valued = [
+        "--rt",
+        "--tol",
+        "--ppm",
+        "--precursor",
+        "--ce",
+        "--top",
+        "--bin",
+        "--product",
+        "--da",
+        "--set",
+        "--polarity",
+        "--sample",
+        "--limit",
+        "--out",
+    ];
+    let p = match extract::parse(args, &valued, &["--dry-run"]) {
+        Ok(Some(p)) => p,
+        Ok(None) => return Outcome::ok(format!("{MS2_HELP}\n").into_bytes()),
+        Err(e) => return Outcome::fail(&e),
+    };
+    let a = match ask_of(op, &p) {
+        Ok(a) => a,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    let files = [a.file.clone()];
+    if let Some(e) = missing(&files) {
+        return crate::sample_select::fail(&e);
+    }
+    let params = params_json(op, &p, &a);
+    if p.flag("--dry-run") {
+        return plan_of(&p, &files, "raw ms2", &params);
+    }
+    let sample = match p.sample(&a.file) {
+        Ok(s) => s,
+        Err(m) => return Outcome::fail(&m),
+    };
+    let (entry, summary, mut rows, provs, warnings, choices, note, bad) =
+        match one(&a.file, sample, &a) {
+            Ok((e, s, r, pv, w, c, n)) => (e, s, r, vec![pv], w, c, n, false),
+            Err(e) if whole_run(&e) => return crate::sample_select::fail(&e),
+            Err(e) => (
+                error_entry(&a.file, &e, "raw ms2"),
+                String::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                String::new(),
+                true,
+            ),
+        };
+    let n_total = rows.len();
+    let truncated = n_total > a.limit;
+    rows.truncate(a.limit);
+    let text = format!(
+        "{{\"schema\":\"raw-ms2/1\",\"query\":{params},\"files\":[{entry}],\"summary\":[{summary}],\"rows\":[{}],\"n_total\":{n_total},\"limit\":{},\"truncated\":{truncated},\"warnings\":[{}],{}}}\n",
+        rows.join(","),
+        a.limit,
+        warnings.join(","),
+        provenance(&command, &provs, &params, &choices)
+    );
+    let mut o = crate::emit(text, &p.out());
+    if o.code == 0 {
+        o.stderr = note;
+        if bad {
+            o.code = crate::exit::DATA;
+        }
+    }
+    o
+}
+
+/// `raw ms2 OP FILE ...`: the operation is the first word.
+pub fn ms2_run(args: Vec<String>) -> Outcome {
+    match args.first().map(String::as_str) {
+        Some(op @ ("list" | "spectrum" | "xic")) => {
+            let op = op.to_string();
+            run_op(&op, args[1..].to_vec())
+        }
+        None | Some("-h" | "--help") => Outcome::ok(format!("{MS2_HELP}\n").into_bytes()),
+        Some(w) => Outcome::fail_error(&Error::new("err.cli.rawms2.op").with("value", w)),
+    }
+}
+
+#[cfg(test)]
+#[path = "raw_ms2_cmd_tests.rs"]
+pub(crate) mod tests;

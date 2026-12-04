@@ -150,6 +150,8 @@
   "err.raw.isotopes.adductNeedsFormula": "Usage error of raw isotopes and of api/rawiso: an adduct was given without a formula.",
   "err.raw.isotopes.charge": "Usage error of raw isotopes and of api/rawiso: the adduct makes a multiply charged ion; {adduct} = the adduct, {z} = its charge.",
   "err.raw.isotopes.param": "Usage error of raw isotopes and of api/rawiso: a parameter value out of range or missing; {name} = the parameter (mz, rt, formula, bin, ms_level, a threshold of --set), {value} = the value given.",
+  "err.raw.ms2.param": "Usage error of raw ms2 and of api/rawms2: a parameter value out of range or missing; {name} = the parameter (op, rt, tol, ppm, precursor, ce, top, bin, product), {value} = the value given.",
+  "err.raw.ms2.precursor": "Selector error (exit 5) of raw ms2 and of api/rawms2: no group of product-ion scans matches the precursor; {precursor} = the m/z asked, {nearest} = the nearest three precursors of the file (none when it has no MS2 scans).",
   "err.raw.scan.channel": "Usage error of raw scan and of api/rawscan: the channel asked is not a scan channel (a chromatogram, UV or SRM trace); {id} = the channel id.",
   "err.raw.scan.param": "Usage error of raw scan and of api/rawscan: a parameter value out of range or missing; {name} = the parameter (rt, bin, mz_range, top, ms_level, min_z, min_net, alpha, side_min, gap_min), {value} = the value given.",
   "err.raw.xic.many": "Usage error of raw xic and of api/rawxic: more masses than one question holds; {count} = the masses given, {max} = the most allowed.",

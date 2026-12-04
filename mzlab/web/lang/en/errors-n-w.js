@@ -259,6 +259,8 @@ I18N.add("en", {
   "err.raw.isotopes.adductNeedsFormula": "An adduct needs a formula: give --formula (or formula=) with it, or leave the adduct out to count M, M+1 and M+2 alone.",
   "err.raw.isotopes.charge": "The ion {adduct} has charge {z}: the isotope pattern in bins of one mass needs a singly charged ion.",
   "err.raw.isotopes.param": "The value «{value}» of {name} cannot be used: see the range in the help of raw isotopes.",
+  "err.raw.ms2.param": "The value «{value}» of {name} cannot be used: see the range in the help of raw ms2.",
+  "err.raw.ms2.precursor": "No product-ion scans have the precursor {precursor} within the tolerance; the nearest precursors are {nearest}.",
   "err.raw.scan.channel": "The channel {id} holds no mass spectra to average: pick a scan channel (ms:...) from mzlab-cli file channels.",
   "err.raw.scan.param": "The value «{value}» of {name} cannot be used: see the range in the help of raw scan.",
   "err.raw.xic.many": "{count} masses are too many for one question: the most is {max}. Split the list.",

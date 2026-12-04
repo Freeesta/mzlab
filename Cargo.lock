@@ -2706,6 +2706,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-rawms2-wasm"
+version = "1.0.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-rawscan-wasm"
 version = "1.0.0"
 dependencies = [
