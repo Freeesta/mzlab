@@ -392,7 +392,7 @@ pub(crate) fn progress_jsonl(
 
 const CHECK_HELP: &str = "mzlab-cli flow check: is a plan valid? Checks it as `flow run` does, without looking for the input files.
 
-usage: mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE...] [--json]
+usage: mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]
 
   --set INSTANCE.NAME=V    as in `flow run`; the setting is checked with the rest of the plan
   --json                   one flowcheck/1 document on stdout: {\"valid\", \"problems\": [{instance, port, error_key, path, params}]}
@@ -431,7 +431,12 @@ fn check_args(args: Vec<String>) -> Result<(String, Vec<String>), Outcome> {
 
 /// The plan of `path` read and with the `--set` texts applied, or the outcome that says why not.
 fn check_plan(path: &str, sets: &[String], reg: &[Step]) -> Result<Plan, Outcome> {
-    let text = std::fs::read(path).map_err(|e| {
+    let text = crate::argv::read_input(path).map_err(|e| {
+        let path = if path == "-" {
+            "- (standard input)"
+        } else {
+            path
+        };
         let err = Error::new("err.cli.file").with("path", path);
         fail(&err, &format!("{path}: {e}"), "check the path of the plan")
     })?;
