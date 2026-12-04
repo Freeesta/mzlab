@@ -15,7 +15,7 @@ const HELP: &str = "mzlab-cli flow tables: the feature tables of a run folder.
 usage: mzlab-cli flow tables RUNDIR|FILE.mzfeat [--json]
 
   (no option)  one line per table: file, rows, files, polarity, step, status, ms
-  --json       tables/1: per table name, bytes, rows, files, polarity (when its recipe says), identity, tp, recipe_hash, crate and, with a prov.json, instance, step, status, ms, warnings; with kinetic columns also the class counts (kinetic)
+  --json       tables/1: per table name, bytes, rows, files, polarity (when its recipe says), identity, tp, recipe_hash, crate and, with a prov.json, instance, step, status, ms, warnings
   --help       this text
 
 A .mzfeat that cannot be read is not listed as a table: it is under \"skipped\" with its error key and the exit code is 1.
