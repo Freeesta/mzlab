@@ -57,7 +57,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | RT-DRIFT-CURVE | `docs/coda/prompt/RT-DRIFT-CURVE.md` | - | AU-6: `estimate` names `loess` or `ransac` instead of `piecewise` when the measured shifts are not a steady offset |
 | LLM-PARAMS-PAGE | `docs/coda/prompt/LLM-PARAMS-PAGE.md` | - | AU-6: the assistant page measures `estimate/1` of the open files and passes it to `params.propose` (the wasm export already takes it) |
 | UNION-POLARITY-NODE | `docs/coda/prompt/UNION-POLARITY-NODE.md` | - | AU-4: page node of `features.union` with a polarity split |
-| UNION-WEB-TESTS | `docs/coda/prompt/UNION-WEB-TESTS.md` | - | AU-4: cache-hit path of flow-web-companions, real `lr_union` answer shape, module sizes |
 | BLANK-SUMMARY | `docs/coda/prompt/BLANK-SUMMARY.md` | - | AU-7: CLI summary line of the blank filter |
 | BLANK-FOLD-COLUMN | `docs/coda/prompt/BLANK-FOLD-COLUMN.md` | - | AU-7: `blank_fold` as an opt-in per-row export column |
 | BLANK-CONTAM-TARGETS | `docs/coda/prompt/BLANK-CONTAM-TARGETS.md` | - | the contaminant flag of `export.inclusion` on the target lists of `quant targets` and `quant union` |
