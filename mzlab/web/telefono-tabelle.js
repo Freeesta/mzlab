@@ -16,7 +16,7 @@ const h = (tag, attrs, ...kids) => {
 };
 const base = new URL("static/", document.baseURI).href;
 // the viewer modules of the package, in this order (the .wasm of the table are fetched by PIPEQC, the first time a table is read)
-const SCRIPTS = ["mzfinder/25_untarget.js", "mzfinder/33_pipeline_view.js", "mzfinder/36_feature_qc.js", "mzfinder/44_tp_riga.js", "mzfinder/48_tp_slots.js"];
+const SCRIPTS = ["mzfinder/25_untarget.js", "mzfinder/33_pipeline_view.js", "mzfinder/36_feature_qc.js", "mzfinder/44_tp_riga.js", "mzfinder/48_tp_slots.js", "mzfinder/49_tp_kin.js"];
 const HEAD = 1048576;      // `tables/1` reads the meta alone: the head of the file and its size are enough
 const OPFS = ["mzlab", "flow", "live"];
 

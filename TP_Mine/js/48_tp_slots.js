@@ -8,7 +8,7 @@
 
   /** @typedef {{ name: string, sha256: string }} SlotFile
    * @typedef {{ slot: string, state: "filled" | "empty" | "na", reason: string | null, evidence: any, source: { output: string | null, step: string | null, files: SlotFile[] } | null, fill: { step: string | null, command: string | null } | null }} Slot
-   * @typedef {{ schema: string, id: number, slots: Slot[] }} Slots */
+   * @typedef {{ schema: string, id: number, slots: Slot[], kin?: any }} Slots */
 
   const CSS = `
 .tp .tpsl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
@@ -79,6 +79,7 @@
       if (s.state === "filled") {
         body.insertAdjacentHTML("beforeend", facts(s));
         if (s.slot === "xic") chart(body, parts, "xic", m);
+        else if (s.slot === "kinetics" && G.TPKIN && doc.kin) { const b = document.createElement("div"); body.appendChild(b); G.TPKIN.draw(b, doc.kin); }
         else if (s.slot === "isotopes") chart(body, parts, "spec", m);
         else if (s.slot === "ms2") chart(body, parts, "spec2", m);
         else if (s.slot === "structure" && G.TPSTRUCT && m.interp) { const b = document.createElement("div"); body.appendChild(b); G.TPSTRUCT.fill(b, m.interp, m.missing && m.missing.structure); }

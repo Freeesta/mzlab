@@ -48,6 +48,7 @@ embed!(
     "feature_pipeline-3.json",
     "feature_slots-1.json",
     "features-notes-1.json",
+    "kin_series-1.json",
     "features-plan-1.json",
     "features-report-1.json",
     "file_info-1.json",

@@ -52,6 +52,7 @@ const JSON_DEFAULT: &[&str] = &[
     "file method",
     "table row",
     "table slots",
+    "table kinetics",
     "flow report",
     "flow record",
     "msn lib add",

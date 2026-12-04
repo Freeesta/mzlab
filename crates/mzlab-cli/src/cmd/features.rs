@@ -5,6 +5,8 @@ use crate::{features_full, features_plan_of, Outcome};
 use std::path::PathBuf;
 
 // declared here, not in lib.rs, which is at its line limit
+#[path = "../table_kinetics_cmd.rs"]
+mod table_kinetics_cmd;
 #[path = "../table_row_cmd.rs"]
 mod table_row_cmd;
 #[path = "../table_slots_cmd.rs"]
@@ -268,6 +270,13 @@ Entry::new(
     table_slots_cmd::run,
 )
 .schema("feature-slots/1")
+.exits(&[0, 2, 4, 5, 6]),
+Entry::new(
+    "table kinetics",
+    "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",
+    table_kinetics_cmd::run,
+)
+.schema("kin-series/1")
 .exits(&[0, 2, 4, 5, 6]),
 Entry::new(
     "table pair",

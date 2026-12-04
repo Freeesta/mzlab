@@ -27,6 +27,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "pfas", "/no/t.csv"],
     &["table", "row", "/no/t.mzfeat", "--id", "1"],
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
+    &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
     &[
@@ -447,7 +448,6 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         );
     }
 }
-
 pub(crate) fn wiff(name: &str) -> (PathBuf, String) {
     let dir =
         std::env::temp_dir().join(format!("mzlab_cli_contract_{name}_{}", std::process::id()));
