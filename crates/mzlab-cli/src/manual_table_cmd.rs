@@ -117,10 +117,9 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     let (mut files, mut windows, mut sums, mut shifts, mut out) =
         (Vec::new(), None, false, false, None);
     let (mut auto, mut params, mut times, mut traces) = (false, None, None, Vec::new());
-    let mut with_table = false;
     let (mut columns, mut json): (Vec<String>, bool) = (Vec::new(), false);
     let mut max_shift: Option<f64> = None;
-    let mut background = None;
+    let (mut background, mut with_table) = (None, false);
     let (mut with_ions, mut scan_type, mut sets): (bool, Option<String>, Vec<String>) =
         (false, None, Vec::new());
     let mut it = args.into_iter();
@@ -162,11 +161,8 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     if files.is_empty() == traces.is_empty() {
         return Err("peak table needs at least one file, or --traces PATH... (not both)".into());
     }
-    if with_table && !auto {
-        return Err("--with-table goes with --auto".into());
-    }
-    if params.is_some() && !auto {
-        return Err("--params PATH goes with --auto".into());
+    if !auto && (with_table || params.is_some()) {
+        return Err("--params PATH and --with-table go with --auto".into());
     }
     if max_shift.is_some() && auto {
         return Err("--max-shift goes with --windows (a window with follow), not --auto".into());

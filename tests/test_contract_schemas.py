@@ -55,12 +55,10 @@ def test_the_output_of_peak_auto_lr_respects_its_schema_and_the_catalog_names_it
 def test_the_one_call_peak_table_respects_its_schema_and_keeps_the_auto_bytes(tmp_path):
     name = next(iter(CASES))
     t, y, _ = trace(name, 1)
-    sets = []
-    for i in range(2):
-        p = tmp_path / f"s{i}.json"
-        p.write_text(json.dumps([{"name": f"s{i}.mzML", "transitions": [{"rt": list(map(float, t)), "y": list(map(float, y)), "label": "XIC"}]}]))
-        sets.append(str(p))
-    args = ["peak", "table", "--traces", sets[0], "--traces", sets[1], "--auto"]
+    tr = [{"rt": list(map(float, t)), "y": list(map(float, y)), "panel": "XIC", "label": "m/z 100.1"}]
+    f = tmp_path / "samples.json"
+    f.write_text(json.dumps([{"name": f"s{i}.mzML", "transitions": tr} for i in range(2)]))
+    args = ["peak", "table", "--traces", str(f), "--auto"]
     plain = cli(*args)
     one = cli(*args, "--with-table")
     doc = json.loads(one.stdout)
