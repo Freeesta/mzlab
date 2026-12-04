@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::convert_entries::Entry;
-use crate::convert_report::Planned;
+use crate::convert_report::{Info, Item};
 use crate::Outcome;
 
 /// `err.file.alreadyMzml` (exit 4) for the first input that is an mzML file.
@@ -19,85 +19,133 @@ pub(crate) fn refuse_mzml(inputs: &[PathBuf]) -> Option<Outcome> {
     )
 }
 
-/// The dry run as an outcome: the `convert/1` document or one line per mzML on stdout, the count on stderr, exit 0.
-pub(crate) fn outcome(list: &[Entry], left: &[PathBuf], out: &Path, json: bool) -> Outcome {
-    let plan = planned(list, out);
-    let stdout = if json {
-        crate::convert_report::dry_run(&plan, left, out)
-    } else {
-        dry_text(&plan) + &left_text(left)
-    };
-    Outcome {
-        code: 0,
-        stdout: stdout.into_bytes(),
-        stderr: format!(
-            "dry run: {} mzML would be written to {}{}\n",
-            plan.len(),
-            out.display(),
-            if left.is_empty() {
-                String::new()
-            } else {
-                format!("; {} mzML left aside", left.len())
-            }
-        ),
-        error: None,
-    }
-}
-
-/// What `--dry-run` reports: per mzML to write, the reader that takes the dataset and the bytes it holds (all its members).
-fn planned(list: &[Entry], out: &Path) -> Vec<Planned> {
-    let mut seen: HashMap<PathBuf, (Option<&'static str>, u64)> = HashMap::new();
+/// What every item says of its sample, and (second) the error that opening the dataset gives: the real run fails the same file with the same cause.
+pub(crate) fn infos(list: &[Entry]) -> Vec<(Info, Option<String>)> {
+    let mut seen: HashMap<PathBuf, (Option<&'static str>, u64, Option<String>)> = HashMap::new();
     list.iter()
         .map(|e| {
-            let (reader, input_bytes) = *seen.entry(e.input.clone()).or_insert_with(|| {
-                let Ok(fs) = crate::flow_set::file_set(&e.input) else {
-                    return (None, 0);
-                };
-                let bytes = fs.members.iter().map(|m| m.dim).sum();
-                let reader =
-                    mzlab_lettori::open_listing(fs, &mzlab_core::readers::Limits::desktop())
-                        .ok()
-                        .map(|l| l.format().id());
-                (reader, bytes)
-            });
+            let (reader, input_bytes, cause) = seen
+                .entry(e.input.clone())
+                .or_insert_with(|| {
+                    let fs = match crate::flow_set::file_set(&e.input) {
+                        Ok(fs) => fs,
+                        Err(err) => return (None, 0, Some(err.to_string())),
+                    };
+                    let bytes = fs.members.iter().map(|m| m.dim).sum();
+                    match mzlab_lettori::open_listing(fs, &mzlab_core::readers::Limits::desktop()) {
+                        Ok(l) => (Some(l.format().id()), bytes, None),
+                        Err(err) => (None, bytes, Some(err.to_string())),
+                    }
+                })
+                .clone();
             let sample_id = e.label.rsplit_once('@').and_then(|(_, id)| id.parse().ok());
-            Planned {
-                input: e.input.display().to_string(),
-                output: out.join(&e.out).display().to_string(),
+            let info = Info {
+                label: e.label.clone(),
                 sample_id,
                 reader,
                 input_bytes,
                 empty: e.empty,
-                rename: e.note.clone(),
+            };
+            (info, cause)
+        })
+        .collect()
+}
+
+/// The dry run as an outcome: the `convert/1` document or one line per mzML on stdout, the count on stderr; exit 1 (the real run's) when a file will fail.
+pub(crate) fn outcome(list: &[Entry], left: &[PathBuf], out: &Path, json: bool) -> Outcome {
+    let mut items: Vec<Item> = list
+        .iter()
+        .zip(infos(list))
+        .map(|(e, (info, cause))| {
+            let input = e.input.display().to_string();
+            match cause {
+                Some(cause) => Item::Failed {
+                    input,
+                    info: Box::new(info),
+                    cause,
+                },
+                None => Item::Planned {
+                    input,
+                    output: out.join(&e.out).display().to_string(),
+                    info: Box::new(info),
+                    rename: e.note.clone(),
+                },
             }
         })
-        .collect()
+        .collect();
+    let failed = items
+        .iter()
+        .filter(|i| matches!(i, Item::Failed { .. }))
+        .count();
+    let planned = items.len() - failed;
+    crate::convert_scan::append_left(&mut items, left);
+    let stdout = if json {
+        crate::convert_report::report(&items, out, true)
+    } else {
+        dry_text(&items)
+    };
+    let aside = if left.is_empty() {
+        String::new()
+    } else {
+        format!("; {} mzML left aside", left.len())
+    };
+    let mut stderr = String::new();
+    for i in &items {
+        if let Item::Failed { input, cause, .. } = i {
+            stderr += &format!("error: {input}: {cause}\n");
+        }
+    }
+    let to = out.display();
+    if failed == 0 {
+        stderr += &format!("dry run: {planned} mzML would be written to {to}{aside}\n");
+        return Outcome {
+            code: 0,
+            stdout: stdout.into_bytes(),
+            stderr,
+            error: None,
+        };
+    }
+    let total = list.len();
+    let message = format!("{failed} of {total} would fail ({planned} would be written)");
+    stderr += &format!("dry run: {message}; outputs in {to}{aside}\nhint: {HINT}\n");
+    Outcome {
+        code: 1,
+        stdout: stdout.into_bytes(),
+        stderr,
+        error: Some(crate::convert_report::failure(
+            &[failed, total, planned, 0],
+            message,
+            HINT,
+        )),
+    }
 }
 
-/// The text of `--dry-run` without `--json`: one line per mzML, `INPUT -> OUTPUT (reader, N bytes)`.
-fn dry_text(plan: &[Planned]) -> String {
-    plan.iter()
-        .map(|p| {
-            format!(
-                "{} -> {} ({}, {} bytes)\n",
-                p.input,
-                p.output,
-                p.reader.unwrap_or("no reader"),
-                p.input_bytes
-            )
+/// The hint of a dry run that predicts failures.
+const HINT: &str =
+    "the files named above fail the same way in a real run; the others would be written";
+
+/// The text of `--dry-run` without `--json`: one line per file, `INPUT -> OUTPUT (reader, N bytes)`, `INPUT -> fails (CAUSE)` or `INPUT -> left aside (REASON)`.
+fn dry_text(items: &[Item]) -> String {
+    items
+        .iter()
+        .map(|i| match i {
+            Item::Planned {
+                input,
+                output,
+                info,
+                ..
+            } => format!(
+                "{input} -> {output} ({}, {} bytes)\n",
+                info.reader.unwrap_or("no reader"),
+                info.input_bytes
+            ),
+            Item::Failed { input, cause, .. } => format!("{input} -> fails ({cause})\n"),
+            Item::Left { input, reason } => format!("{input} -> left aside ({reason})\n"),
+            Item::Done { .. } => String::new(),
         })
         .collect()
 }
 
-/// The mzML files of a folder that a real run leaves aside, one line each in the text of `--dry-run`.
-fn left_text(left: &[PathBuf]) -> String {
-    left.iter()
-        .map(|p| {
-            format!(
-                "{} -> left aside ({})\n",
-                p.display(),
-                crate::convert_scan::MZML_REASON
-            )
-        })
-        .collect()
-}
+#[cfg(test)]
+#[path = "convert_dry_tests.rs"]
+mod tests;

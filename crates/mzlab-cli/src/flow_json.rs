@@ -150,6 +150,7 @@ pub(crate) fn fail(err: &Error, msg: &str, hint: &str) -> Outcome {
             .collect(),
         hint: hint.to_string(),
         problems: None,
+        message: String::new(),
     }));
     o
 }
