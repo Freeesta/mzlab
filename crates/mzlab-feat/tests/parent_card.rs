@@ -172,9 +172,9 @@ fn bad_requests_have_their_keys() {
     );
     assert_eq!(ms2(json!({"sha256": sha, "scan": 1})), "err.parent.ms2");
     assert_eq!(key(json!({"spec": "smiles:C(("})), "err.mol.draw.smiles");
-    // an InChI alone is never parsed
+    // an InChI that cannot be read
     assert_eq!(
-        key(json!({"spec": "InChI=1S/CH4/h1H4"})),
+        key(json!({"spec": "InChI=1/CH4/h1H4"})),
         "err.mol.draw.inchi"
     );
     // an isotope-labelled formula is outside the adduct table

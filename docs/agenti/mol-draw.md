@@ -16,7 +16,8 @@ A structure written as text (SMILES, molfile, a name or InChIKey of the molecule
 |---|---|
 | `smiles:...` | a SMILES |
 | `molfile:...`, a path or `-` whose text has `M  END` | a V2000/V3000 molfile; its 2D coordinates are kept (`layout=keep`, default); `layout=new` lays it out again; 3D coordinates or all atoms at the origin are laid out |
-| `name:...`, `inchikey:...`, `InChI=...` | looked up in the `molecules/1` CSV of `--set db=PATH` (e.g. `mzlab/web/molecules/catalogue.csv`); an InChI string is not parsed: the hint says to give its InChIKey |
+| `name:...`, `inchikey:...` | looked up in the `molecules/1` CSV of `--set db=PATH` (e.g. `mzlab/web/molecules/catalogue.csv`); an InChI followed by its InChIKey is looked up by the key |
+| `InChI=1S/...` alone | read in Rust (`chem/inchi.rs`), no db: main layer only (formula, `/c`, `/h` with mobile H, `/q`, `/p`); bond orders are inferred from the hydrogens and valences and logged (`inchi_read`, `inchi_bond_orders`, `inchi_mobile_h`, `inchi_charge`, `inchi_smiles`); `warnings` `inchi_layers_not_read` lists stereo, isotope, fixed-H and reconnected layers; a non-standard or malformed text is `err.mol.draw.inchi` |
 | no prefix | SMILES characters only: a SMILES; `InChI=` or 27 characters `XXXXXXXXXXXXXX-XXXXXXXXXX-X`: a key; anything else: a name |
 
 Scene: `{schema, spec_kind, title, atoms:[{i,el,chg,iso,h,label?,stg?,x_a,y_a}], bonds:[{a,b,o,wedge}], fragments, choices, warnings}`. `wedge`: 0 none, 1 up, -1 down, 2 either, on the first atom of the bond; bond orders are Kekule. `choices` logs every automatic decision (`spec_kind`, `layout`, `molfile_version`, `name_hit`/`key_hit` with its score); `warnings`: `name_approximate` (the name matched only as part of another), `name_ambiguous` (several names tie), `key_ambiguous`
@@ -30,7 +31,7 @@ Scene atom `stg` (only on an atom in an enhanced stereo group): `abs`, `and<n>`,
 |---|---|
 | 0 | ok |
 | 1 | over 2000 atoms (`err.mol.draw.tooBig`, data, as every `*.tooBig`), an atom that is no element in KET or CDXML (`err.mol.draw.element`, data, like `error.grafo.element`) |
-| 2 | unparseable SMILES, bad `--set`, a name/key without `--set db` (the hint names the flag), an InChI string, an edit patch that is not JSON or whose operation fails |
+| 2 | unparseable SMILES, bad `--set`, a name/key without `--set db` (the hint names the flag), an InChI that cannot be read, an edit patch that is not JSON or whose operation fails |
 | 4 | missing or unreadable file, db or `edit=@PATH`, a molfile or request that cannot be read (`err.mol.draw.molfile\|request`), a file with no `M  END` |
 | 5 | not in the db (`err.mol.draw.not_found` with the nearest names in the hint, or `err.mol.draw.not_found_bare` when none is near) |
 | 6 | unwritable `--out` |

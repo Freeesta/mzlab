@@ -1,7 +1,7 @@
 # The parent card (`parent/1`): one compound as a Flow input
 
 One function, `mzlab_feat::chem::parent_card::parent_json` (`crates/mzlab-feat/src/chem/parent_card.rs`, feature `check`), built only from functions that exist:
-- the structure of a spec (`chem::draw::draw`: SMILES, molfile, name or InChIKey of the molecules database; an InChI string alone is refused, as in `mol draw`);
+- the structure of a spec (`chem::draw::draw`: SMILES, molfile, name or InChIKey of the molecules database; an InChI string alone is read from its main layer, as in `mol draw`);
 - formula, masses and logP (`chem::descriptors::descriptors_of`);
 - the common adducts per polarity (`adduct_table::table`) and the unit isotope pattern of the first adduct of each polarity (`ionpattern`);
 - the ionisable groups (`chem::protomer`, moved from `mzlab-chem` to `mzlab-feat` so the parentcard `.wasm` can carry it; `mzlab_chem::protomer` still re-exports it).

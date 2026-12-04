@@ -77,7 +77,7 @@ I18N.add("en", {
   "err.mol.draw.smiles": "The SMILES cannot be read: {message}.",
   "err.mol.draw.molfile": "The molfile cannot be read: {message}.",
   "err.mol.draw.needDb": "A {kind} is looked up only in a molecules database: give it with --set db=PATH.",
-  "err.mol.draw.inchi": "An InChI alone cannot be drawn: mzLab does not read InChI. Give the InChIKey (inchikey:KEY) or write it after the InChI.",
+  "err.mol.draw.inchi": "This InChI cannot be read: {message}. Give a standard InChI=1S/ text (main layer) or the InChIKey (inchikey:KEY).",
   "err.mol.draw.db": "The molecules database cannot be read: {message}.",
   "err.mol.draw.not_found": "“{spec}” is not in the molecules database. Nearest names: {nearest}.",
   "err.mol.draw.edit": "Edit operation {index} ({op}) failed: {reason} ({detail}). Nothing was changed.",

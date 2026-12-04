@@ -27,7 +27,7 @@ pub(super) fn classify(spec: &str) -> (&'static str, &str) {
         return ("molfile", spec);
     }
     if t.starts_with("InChI=") {
-        // an InChI is never parsed or hashed here: only the InChIKey written beside it can find the molecule
+        // an InChI with its InChIKey beside it is looked up by the key (as before); an InChI alone is read by `inchi`
         let key = t
             .split_whitespace()
             .map(|w| w.strip_prefix("InChIKey=").unwrap_or(w))

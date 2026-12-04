@@ -136,12 +136,12 @@ fn mol_draw_writes_to_out() {
 }
 
 #[test]
-fn mol_draw_an_inchi_alone_is_usage_with_a_hint_and_too_many_atoms_is_data() {
-    let o = run(&["mol", "draw", "InChI=1S/CH4/h1H4"]);
-    assert_eq!(o.code, 2);
-    assert!(o.stderr.contains("InChIKey"), "{}", o.stderr);
-    let o = run(&["mol", "draw", &format!("smiles:{}", "C".repeat(2001))]);
-    assert_eq!(o.code, 1, "{}", o.stderr);
+fn mol_draw_an_inchi_is_read_a_bad_one_is_usage_and_too_many_atoms_is_data() {
+    let code = |s: &str| run(&["mol", "draw", s]);
+    let (ok, bad) = (code("InChI=1S/CH4/h1H4"), code("InChI=1/CH4/h1H4"));
+    assert!(ok.code == 0 && ok.stderr.contains("inchi_read"));
+    assert!(bad.code == 2 && bad.stderr.contains("InChIKey"));
+    assert_eq!(code(&format!("smiles:{}", "C".repeat(2001))).code, 1);
 }
 
 #[test]

@@ -141,7 +141,7 @@
   "err.mol.draw.smiles": "Error of mol draw; {message} = technical text from the SMILES reader.",
   "err.mol.draw.molfile": "Error of mol draw; {message} = technical text from the molfile reader.",
   "err.mol.draw.needDb": "Error of mol draw; {kind} = name or InChIKey; --set db is a command-line option, keep it as written.",
-  "err.mol.draw.inchi": "Error of mol draw; InChI and InChIKey are chemistry terms.",
+  "err.mol.draw.inchi": "Error of mol draw; InChI and InChIKey are chemistry terms; {message} = why the InChI text was not read.",
   "err.mol.draw.db": "Error of mol draw; {message} = why the molecules CSV was not used: the file is too large or not UTF-8 text, or the CSV lacks the columns name and smiles.",
   "err.mol.draw.not_found": "Error of mol draw; {spec} = the name looked for, {nearest} = up to three nearest names (this text is used only when there are some).",
   "err.mol.draw.not_found_bare": "Error of mol draw; {spec} = the name or InChIKey looked for; nothing near it in the database.",
