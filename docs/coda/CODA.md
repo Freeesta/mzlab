@@ -17,7 +17,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
@@ -27,7 +26,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PARENT-MOLFILE-FILE | `docs/coda/prompt/PARENT-MOLFILE-FILE.md` | - | a `.mol`/`.sdf` file picker on the Flow parent card (the card reads a molfile only from the CLI today) |
 | PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | FEATURE-KINETICS | `docs/coda/prompt/FEATURE-KINETICS.md` | - | mzflow 6: the kinetics slot, `kin-series/1`, `table kinetics` |
-| KINETIC-CLASS-ENTRY | `docs/coda/prompt/KINETIC-CLASS-ENTRY.md` | - | the entry of the kinetic class table in the list of feature tables shows the class counts (the card already does) |
 | FEATURE-UV | `docs/coda/prompt/FEATURE-UV.md` | - | mzflow 8: the UV-Vis slot, `table uv` |
 | MS2-LINK-FILES | `docs/coda/prompt/MS2-LINK-FILES.md` | - | mzflow 9: an executor for `features.ms2_link`, dedicated MS2 files, manual link and unlink |
 | LINK-PILLARS | `docs/coda/prompt/LINK-PILLARS.md` | - | mzflow 10: step `tp.pillars`, the three pillars of the parent-TP link |
@@ -35,10 +33,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SLOTS-SOURCE-STEP | `docs/coda/prompt/SLOTS-SOURCE-STEP.md` | - | `feature-slots/1` names the exact step and output of each slot, not the step by kind; the page passes the table name |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
-| AUDIT-ACTOR | `docs/coda/prompt/AUDIT-ACTOR.md` | - | mzflow 14: `actor` user / auto / agent in the logs; an agent never overwrites a user decision |
+| AUDIT-ACTOR-CSV | `docs/coda/prompt/AUDIT-ACTOR-CSV.md` | - | mzflow 14 follow-up: `actor` in `feature_decisions.csv` (Banco save, auto 2b); an agent row never overwrites a user row; CLI route for the Banco save |
+| AUDIT-ACTOR-LOG | `docs/coda/prompt/AUDIT-ACTOR-LOG.md` | - | mzflow 14 follow-up: `actor` in the site op log (`logOp`), the "by assistant" entries and the `decisions` record of `mzrun/2` |
 | TP-SUSPECT-POLARITY | `docs/coda/prompt/TP-SUSPECT-POLARITY.md` | - | mzflow 15d: the polarity of a `tp.suspects` row reaches the union table (today only the table recipe holds it) |
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
-| AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
+| AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR-CSV | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | BIOTRANSFORMER-PROOFS | `docs/coda/prompt/BIOTRANSFORMER-PROOFS.md` | - | mzflow 19 follow-up: `tp.link` and `tp.filter` keep the imported hypotheses of `tp.generate` (today a registry with imported entries is refused there) |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
 | ECOSAR-SITE | `docs/coda/prompt/ECOSAR-SITE.md` | - | mzflow 20 follow-up: the site and the app write the ECOSAR input from a table and take its results as `_pred` columns |
@@ -89,3 +88,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SHAPE-GATES-LR | `docs/coda/prompt/SHAPE-GATES-LR.md` | - | `peak auto-lr` and `peak table --auto`: `min_half`, `max_fwhm`, `max_asym` kept as forced with the failed check |
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
+| SPECTRUM-EXPORT-REST | `docs/coda/prompt/SPECTRUM-EXPORT-REST.md` | - | follow-up of SPECTRUM-EXPORT-ENGINE: instrument type and adduct names still in `fair.js`; the mzFinder SIRIUS table export still goes through `FAIR.siriusMs` |

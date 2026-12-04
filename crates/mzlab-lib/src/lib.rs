@@ -39,6 +39,8 @@ pub mod sha256;
 pub mod spec;
 #[cfg(feature = "flow")]
 pub mod speccmp;
+#[cfg(feature = "flow")]
+pub mod specexport;
 pub mod stein;
 pub mod topk;
 pub mod util;

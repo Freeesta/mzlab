@@ -6,6 +6,7 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{Out, Value};
 
+use crate::kin_block::KIN_CLASSES;
 use crate::store_read::open;
 
 /// The step that made a table, as `prov/1` or the live scheduler knows it.
@@ -88,7 +89,7 @@ pub fn recipe_polarity(recipe: &str) -> i32 {
 }
 
 /// The `tables/1` entry of the `.mzfeat` `name` of `size` bytes (JSON text, no newline): name, bytes, rows, files, polarity (when the recipe says),
-/// whether it carries identities and a product view, the recipe fingerprint and crate version of its meta, then the step that made it when known.
+/// whether it carries identities and a product view, the class counts of its kinetic columns (`kinetic`, when it has them), the recipe fingerprint and crate version of its meta, then the step that made it when known.
 pub fn entry<R: ReadAt + ?Sized>(
     name: &str,
     r: &mut R,
@@ -111,6 +112,18 @@ pub fn entry<R: ReadAt + ?Sized>(
     o.raw(",\"tp\":").raw(bool_text(meta.get("tp").is_some()));
     o.raw(",\"recipe_hash\":").str(text("recipe_hash"));
     o.raw(",\"crate\":").str(text("crate"));
+    if let Some(c) = meta.get("kinetic").and_then(|k| k.get("counts")) {
+        // the class counts of a table with kinetic columns (`kinetic-cols/1`), written with the meta so that no column is read
+        o.raw(",\"kinetic\":{");
+        for (i, k) in KIN_CLASSES.iter().enumerate() {
+            let n = c.get(k).and_then(|v| v.f64()).unwrap_or(0.0) as i64;
+            o.raw(if i > 0 { ",\"" } else { "\"" })
+                .raw(k)
+                .raw("\":")
+                .int(n);
+        }
+        o.raw("}");
+    }
     if let Some(m) = made {
         o.raw(",\"instance\":").str(&m.instance);
         o.raw(",\"step\":").str(&m.step);
