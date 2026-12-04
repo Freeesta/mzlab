@@ -70,4 +70,4 @@ Tests: `crates/mzlab-feat/tests/quant_targets.rs`, `crates/mzlab-cli/tests/quant
   Each file logs a `states_accepted` choice (rows kept, `excluded_<state>` counts) and `params.states` appears in `union/1`; a table without state columns, or a step run without `states`, is one series and keeps its bytes.
   The step reads each `.mzfeat` as aligned when `states` is set (`union::aligned_csv`; site: `flow_series_csv` with `aligned`).
   Tests: `series_union/tests_aligned.rs`, `union_step.rs`, `quant_union_cli.rs`, `tests/test_flowtab_union_wasm.py`.
-- Not yet (follow-ups): a page node with a polarity split.
+- Polarity split in the page: the card's button "One list per polarity" (`flow-chain.js`, `F.splitPolarity` in `flow-plan.js`) adds a twin node over the same tables with the other polarity (`any` becomes `+`, the twin `-`); each node runs as above. Tests: `tests/test_flow_split_polarity.py`, `tests_e2e/e2e_flow_union_polarity.py`.

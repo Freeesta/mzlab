@@ -63,6 +63,15 @@
     if (F.inheritPreset) F.inheritPreset(inst, step);
     return inst;
   };
+  /** features.union per polarity from one table list: a `+` node and a `-` node read the same sources and keep every other parameter; an `any` node becomes the `+` one.
+   * Returns the id of the added node, or "" when the instance is no union @param {any} plan @param {any} inst */
+  F.splitPolarity = (plan, inst) => {
+    if (!inst.step.startsWith("features.union@")) return "";
+    const own = (inst.params || {}).polarity, from = own === "-" ? "-" : "+", to = from === "+" ? "-" : "+", id = F.freshId(plan, "features.union");
+    inst.params = { ...(inst.params || {}), polarity: from };
+    plan.steps.splice(plan.steps.indexOf(inst) + 1, 0, { id, step: inst.step, in: JSON.parse(JSON.stringify(inst.in || {})), params: { ...inst.params, polarity: to } });
+    return id;
+  };
   /** removes an instance and every reference to it @param {any} plan @param {string} id */
   F.removeStep = (plan, id) => {
     plan.steps = plan.steps.filter((/** @type {any} */ s) => s.id !== id);
