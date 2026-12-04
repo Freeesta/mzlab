@@ -12,7 +12,7 @@ use crate::extract::Parsed;
 /// Rows printed by default.
 const LIMIT: usize = 50;
 /// The keys of `--set` and of the route.
-const SET_KEYS: &[&str] = &["min_sn", "min_points", "alpha", "side_min", "gap_min"];
+const SET_KEYS: &[&str] = &["min_sn", "min_points", "alpha", "side_min", "gap_min", "min_half", "max_fwhm", "max_asym"];
 
 /// The question: the files, the route question (`mzlab_core::rawxic::Ask`), the cap and the polarity.
 pub(crate) struct XicAsk {

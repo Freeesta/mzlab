@@ -215,6 +215,14 @@ fn usage_errors_carry_their_keys() {
         ),
         (vec!["--mz", "241.3", "--rt", "2,1"], "err.raw.xic.param"),
         (
+            vec!["--mz", "241.3", "--rt", "1,2", "--set", "max_asym=0.5"],
+            "err.raw.xic.param",
+        ),
+        (
+            vec!["--mz", "241.3", "--rt", "1,2", "--set", "min_half=1.5"],
+            "err.raw.xic.param",
+        ),
+        (
             vec!["--mz", many.as_str(), "--rt", "1,2"],
             "err.raw.xic.many",
         ),
@@ -266,5 +274,33 @@ fn nothing_at_any_mass_names_the_offset_flag_unless_one_was_given() {
     assert!(!hint(&["--mz", "9999", "--mz-offset", "0.1"]).contains("hint:"));
     // a peak found: no hint
     assert!(!hint(&["--mz", "241.3"]).contains("hint:"));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_shape_gate_forces_the_peak_with_its_checks_and_the_site_route_answers_the_same_bytes() {
+    let (d, f) = mzml_file("xicgate");
+    let off = run(&["raw", "xic", &f, "--mz", "241.3", "--rt", "2.5,3.5"]);
+    let plain = String::from_utf8(off.stdout.clone()).unwrap();
+    assert!(!plain.contains("shape_checks"), "off adds no key");
+    let o = run(&[
+        "raw", "xic", &f, "--mz", "241.3", "--rt", "2.5,3.5", "--set", "min_half=500",
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let r = &json(&o).get("rows").unwrap().arr()[0].clone();
+    assert_eq!(r.get("verdict").unwrap().str(), Some("trace"));
+    assert_eq!(r.get("state").unwrap().str(), Some("forced"));
+    assert!(r.get("rule").unwrap().str().unwrap().contains("shape gate half_pts"));
+    let c = &r.get("shape_checks").unwrap().arr()[0];
+    assert_eq!(c.get("name").unwrap().str(), Some("half_pts"));
+    assert_eq!(c.get("pass"), Some(&Value::Bool(false)));
+    assert!(r.get("area").unwrap().f64().unwrap() > 0.0, "the number stays");
+    let out = String::from_utf8(o.stdout.clone()).unwrap();
+    let route = page_routes(&f)
+        .raw_xic_route(&Query::parse("mz=241.3&rt=2.5,3.5&min_half=500"))
+        .unwrap()
+        .unwrap();
+    let row = &route[route.find("\"rows\":[").unwrap() + 9..route.len() - 2];
+    assert!(out.contains(&row[..row.len() - 1]), "{route}\n{out}");
     let _ = std::fs::remove_dir_all(d);
 }

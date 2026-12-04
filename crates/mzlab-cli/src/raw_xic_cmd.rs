@@ -26,6 +26,7 @@ usage: mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--p
   --rt A,B    the retention-time window, min; the sides of it (the background) are read from the same trace
   --set       min_sn=3 (S/N on the one-ion floor), min_points=3 (scans in a row with an ion), alpha=0.05 (error of the Currie levels),
               side_min=0.3 (shortest side window, min), gap_min=0.05 (gap to a side, min); every value used is in `provenance.params`
+  --set       shape gates, all 0 = off: min_half (scans at or over half height), max_fwhm (s), max_asym (at 10 % of the height; 0 or >= 1); a `peak` that misses one is a `trace` (forced, flag `bad_shape`), its numbers and `shape_checks` kept
   --ions      opt-in: both scales, cps and ions. Each row gains `ions_*`, `cps_net`, `sn_ions`, `verdict_ions`, each sample an `ion_scale` (ions per cps and where it
               comes from: the method values given with --set, else those the file's method names (dwell of a SIM/MRM transition), else 1 / ion quantum) and its `ion_scale_choice`. --scan-type names the scan type (default: read from the scans)
   --set       (with --ions) fill_ms (ems, epi), dwell_ms (sim), scan_s + step_da + mass_lo + mass_hi (q1): the method values of the scan type; a value given wins over the file's method; without any the data estimate is used
