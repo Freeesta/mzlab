@@ -35,14 +35,20 @@ pub fn run(args: Vec<String>) -> Outcome {
         };
         let r: Result<(), String> = match a.as_str() {
             "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--unlink" => Ok(d.set("op", text("unlink"))),
+            "--unlink" => {
+                d.set("op", text("unlink"));
+                Ok(())
+            }
             "--out" => val("--out").map(|v| out = Some(PathBuf::from(v))),
             "--file" | "--note" => val(&a).map(|v| d.set(&a[2..], text(&v))),
             "--row" | "--precursor" | "--ce" | "--rt" => {
                 val(&a).and_then(|v| num(v, &a)).map(|x| d.set(&a[2..], x))
             }
             f if f.starts_with("--") => Err(format!("unknown option {f}")),
-            _ if file.is_none() => Ok(file = Some(PathBuf::from(a))),
+            _ if file.is_none() => {
+                file = Some(PathBuf::from(a));
+                Ok(())
+            }
             _ => Err("spectrum link takes one decisions file".into()),
         };
         if let Err(m) = r {
