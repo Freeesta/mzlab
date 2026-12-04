@@ -18,7 +18,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | id | prompt file | needs first | notes |
 |---|---|---|---|
 | COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
-| SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
@@ -98,3 +97,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SHAPE-GATES-LR | `docs/coda/prompt/SHAPE-GATES-LR.md` | - | `peak auto-lr` and `peak table --auto`: `min_half`, `max_fwhm`, `max_asym` kept as forced with the failed check |
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
+| SPECTRUM-EXPORT-REST | `docs/coda/prompt/SPECTRUM-EXPORT-REST.md` | - | follow-up of SPECTRUM-EXPORT-ENGINE: instrument type and adduct names still in `fair.js`; the mzFinder SIRIUS table export still goes through `FAIR.siriusMs` |
