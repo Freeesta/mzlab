@@ -63,7 +63,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw scan", "mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background", crate::raw_scan_cmd::scan_run)
         .schema("raw-scan/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic FILE [--precursor P] [--product LIST] [--rt A,B] [--tol DA|--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor: list, spectrum, product XIC", crate::raw_ms2_cmd::ms2_run)
+    Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic FILE [--precursor P] [--product LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor: list, spectrum, product XIC", crate::raw_cmd::ms2::ms2_run)
         .schema("raw-ms2/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("sample vars", "mzlab-cli sample vars NAME...   how file names split into variables", |a| crate::samples_cmd::run(pre("vars", a))),

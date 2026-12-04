@@ -94,3 +94,7 @@ fn raw_info_xic_and_scan_give_each_polarity_the_same_answer_in_the_app_and_in_th
     assert!(xic(1).contains("\"verdict\":\"peak\""), "{}", xic(1));
     assert!(xic(2).contains("\"verdict\":\"peak\""), "{}", xic(2));
 }
+
+/// `raw ms2` on a file with two precursors (its own fixture, beside this one).
+#[path = "raw_ms2.rs"]
+mod raw_ms2;

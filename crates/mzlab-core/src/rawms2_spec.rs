@@ -88,6 +88,134 @@ fn interp(t: &[f64], y: &[f64], at: f64) -> Option<f64> {
     Some(y[k - 1] + f * (y[k] - y[k - 1]))
 }
 
+/// The bins of a spectrum: the sum of each bin over the scans and the scans that hold it.
+struct Bins {
+    sums: BTreeMap<i64, f64>,
+    present: BTreeMap<i64, usize>,
+}
+
+/// The rows of the spectrum (`cells` by sum, highest first, `n` scans) and the losses named among them, in mass order.
+fn spectrum_rows(
+    ask: &Ask,
+    grp: &Group,
+    cells: &[(i64, f64)],
+    b: &Bins,
+    n: f64,
+    q: Option<f64>,
+) -> (Vec<String>, Vec<&'static str>) {
+    let base = cells.first().map_or(1.0, |c| c.1 / n);
+    let keep = if ask.top == 0 {
+        cells.len()
+    } else {
+        ask.top.min(cells.len())
+    };
+    let pc = ask.bin.centre(ask.bin.of(grp.mz));
+    let nd = if ask.bin == crate::rawscan::Bin::Tenth {
+        1
+    } else {
+        0
+    };
+    let mut losses: Vec<(i64, &'static str)> = Vec::new();
+    let rows = cells[..keep]
+        .iter()
+        .map(|&(k, s)| {
+            let mz = ask.bin.centre(k);
+            let loss = round(pc - mz, nd);
+            let name = (loss > 0.0)
+                .then(|| crate::rawloss::name_of(loss, 0.3))
+                .flatten();
+            if let Some(nm) = name.filter(|nm| !losses.iter().any(|l| l.1 == *nm)) {
+                losses.push((loss.round() as i64, nm));
+            }
+            let mut o = Out::default();
+            o.raw("{\"bin\":").int(k).raw(",\"mz\":").num(mz);
+            o.raw(",\"mean\":").num(round(s / n, 3));
+            o.raw(",\"share\":").num(round(100.0 * s / n / base, 2));
+            o.raw(",\"loss_da\":").num(loss).raw(",\"loss_name\":");
+            match name {
+                Some(nm) => o.str(nm),
+                None => o.raw("null"),
+            };
+            o.raw(",\"n_scans_present\":")
+                .int(b.present.get(&k).copied().unwrap_or(0) as i64);
+            o.raw(",\"counts\":")
+                .opt(q.map(|q| round(s / q, 3)))
+                .raw("}");
+            o.0
+        })
+        .collect();
+    crate::sortc::slice_by(&mut losses, |a, b| a.0.cmp(&b.0));
+    (rows, losses.into_iter().map(|l| l.1).collect())
+}
+
+/// The `summary` of a spectrum.
+fn spectrum_summary(ask: &Ask, n_scans: usize, cells: &[(i64, f64)], losses: &[&str]) -> String {
+    let mut s = Out::default();
+    s.raw("{\"n_scans\":")
+        .int(n_scans as i64)
+        .raw(",\"base_peak\":");
+    match cells.first() {
+        Some(&(k, v)) => s
+            .raw("{\"mz\":")
+            .num(ask.bin.centre(k))
+            .raw(",\"mean\":")
+            .num(round(v / n_scans.max(1) as f64, 3))
+            .raw("}"),
+        None => s.raw("null"),
+    };
+    s.raw(",\"losses_found\":[");
+    for (i, l) in losses.iter().enumerate() {
+        s.raw(if i > 0 { "," } else { "" }).str(l);
+    }
+    s.raw("],\"n_bins\":").int(cells.len() as i64).raw("}");
+    s.0
+}
+
+/// The members of an `xic` answer after the head and the match: the product window, the quantum and the thresholds of the judge.
+fn xic_members(o: &mut Out, x: &crate::rawxic::Ask, qjson: &str) {
+    o.raw(",\"da\":")
+        .num(x.da)
+        .raw(",\"ion_quantum\":")
+        .raw(qjson);
+    let t = &x.t;
+    o.raw(",\"thresholds\":{\"min_sn\":")
+        .num(t.min_sn)
+        .raw(",\"min_points\":")
+        .int(t.min_points as i64)
+        .raw(",\"alpha\":")
+        .num(t.alpha)
+        .raw(",\"side_min\":")
+        .num(t.side_min)
+        .raw(",\"gap_min\":")
+        .num(t.gap_min)
+        .raw("}");
+}
+
+/// The correlation of a product's points inside `(a, b)` with the MS1 trace interpolated at their times, and how many points it used.
+fn to_precursor(
+    rt: &[f64],
+    y: &[f64],
+    (a, b): (f64, f64),
+    ms1: Option<&(Vec<f64>, Vec<f64>)>,
+) -> String {
+    let (mut u, mut v) = (Vec::new(), Vec::new());
+    if let Some((t1, y1)) = ms1 {
+        for (i, &t) in rt.iter().enumerate().filter(|&(_, &t)| t >= a && t <= b) {
+            if let Some(w) = interp(t1, y1, t) {
+                u.push(y[i]);
+                v.push(w);
+            }
+        }
+    }
+    let mut o = Out::default();
+    o.raw(",\"r_to_precursor\":")
+        .opt(pearson(&u, &v).map(|r| round(r, 3)))
+        .raw(",\"r_points\":")
+        .int(u.len() as i64)
+        .raw("}");
+    o.0
+}
+
 impl<R: ReadAt> Routes<R> {
     /// The ion quantum of the product-ion level (`raw info`'s rule) with its JSON.
     fn ms2_quantum(&mut self) -> Result<(Option<f64>, String)> {
@@ -98,29 +226,33 @@ impl<R: ReadAt> Routes<R> {
         Ok((q, crate::rawinfo::quantum_json(Some(&probe))))
     }
 
-    pub(crate) fn ms2_spectrum(&mut self, ask: &Ask) -> Result<ScanOut> {
-        let p = ask.precursor.unwrap_or(f64::NAN);
-        let g = self.ms2_groups(ask, None)?;
-        let grp = pick(&g, p)?;
-        let (q, qjson) = self.ms2_quantum()?;
-        let si = g.si.unwrap_or(0);
-        let (lo, hi) = ask.rt.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
-        let pos: Vec<usize> = {
-            let (ar, scans) = self.idx.arrays_scans(si)?;
-            grp.pos
-                .iter()
-                .copied()
-                .filter(|&j| ar.rt[j] >= lo && ar.rt[j] <= hi)
-                .filter(|&j| {
-                    ask.ce.is_none_or(|e| {
-                        scans
-                            .get(ar.scan_ids[j] as usize)
-                            .and_then(ce_of)
-                            .is_some_and(|c| (c - e).abs() <= CE_TOL)
-                    })
-                })
-                .collect()
+    /// The group's scans inside the window and, with `ce`, within `CE_TOL` of it.
+    fn spectrum_scans(
+        &mut self,
+        si: usize,
+        grp: &Group,
+        ask: &Ask,
+        (lo, hi): (f64, f64),
+    ) -> Result<Vec<usize>> {
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let ce_ok = |j: usize| {
+            ask.ce.is_none_or(|e| {
+                scans
+                    .get(ar.scan_ids[j] as usize)
+                    .and_then(ce_of)
+                    .is_some_and(|c| (c - e).abs() <= CE_TOL)
+            })
         };
+        Ok(grp
+            .pos
+            .iter()
+            .copied()
+            .filter(|&j| ar.rt[j] >= lo && ar.rt[j] <= hi && ce_ok(j))
+            .collect())
+    }
+
+    /// The bins of the scans `pos` of section `si`.
+    fn bins(&mut self, si: usize, pos: &[usize], bin: crate::rawscan::Bin) -> Result<Bins> {
         let mut lut = vec![u32::MAX; self.idx.arrays(si)?.rt.len()];
         for (n, &j) in pos.iter().enumerate() {
             lut[j] = n as u32;
@@ -129,63 +261,35 @@ impl<R: ReadAt> Routes<R> {
         let mut seen: BTreeSet<(i64, usize)> = BTreeSet::new();
         if !pos.is_empty() {
             self.idx.each_peak_for(si, &lut, |c, mz, y| {
-                let k = ask.bin.of(mz);
+                let k = bin.of(mz);
                 *sums.entry(k).or_default() += y;
                 seen.insert((k, c));
             })?;
         }
-        let n = pos.len() as f64;
         let mut present: BTreeMap<i64, usize> = BTreeMap::new();
         for (k, _) in &seen {
             *present.entry(*k).or_default() += 1;
         }
-        let mut cells: Vec<(i64, f64)> = sums.into_iter().filter(|c| c.1 > 0.0).collect();
-        crate::sortc::slice_by(&mut cells, |a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-        let base = cells.first().map(|c| (c.0, c.1 / n));
-        let keep = if ask.top == 0 {
-            cells.len()
-        } else {
-            ask.top.min(cells.len())
-        };
-        let pc = ask.bin.centre(ask.bin.of(grp.mz));
-        let nd = if ask.bin == crate::rawscan::Bin::Tenth {
-            1
-        } else {
-            0
-        };
-        let mut losses: Vec<(i64, &str)> = Vec::new();
-        let rows: Vec<String> = cells[..keep]
+        Ok(Bins { sums, present })
+    }
+
+    pub(crate) fn ms2_spectrum(&mut self, ask: &Ask) -> Result<ScanOut> {
+        let p = ask.precursor.unwrap_or(f64::NAN);
+        let g = self.ms2_groups(ask, None)?;
+        let grp = pick(&g, p)?;
+        let (q, qjson) = self.ms2_quantum()?;
+        let si = g.si.unwrap_or(0);
+        let win = ask.rt.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
+        let pos = self.spectrum_scans(si, grp, ask, win)?;
+        let b = self.bins(si, &pos, ask.bin)?;
+        let mut cells: Vec<(i64, f64)> = b
+            .sums
             .iter()
-            .map(|&(k, s)| {
-                let mz = ask.bin.centre(k);
-                let loss = round(pc - mz, nd);
-                let name = (loss > 0.0)
-                    .then(|| crate::rawloss::name_of(loss, 0.3))
-                    .flatten();
-                if let Some(nm) = name {
-                    if !losses.iter().any(|l| l.1 == nm) {
-                        losses.push((loss.round() as i64, nm));
-                    }
-                }
-                let mut o = Out::default();
-                o.raw("{\"bin\":").int(k).raw(",\"mz\":").num(mz);
-                o.raw(",\"mean\":").num(round(s / n, 3));
-                o.raw(",\"share\":")
-                    .num(round(100.0 * s / n / base.map_or(1.0, |b| b.1), 2));
-                o.raw(",\"loss_da\":").num(loss).raw(",\"loss_name\":");
-                match name {
-                    Some(nm) => o.str(nm),
-                    None => o.raw("null"),
-                };
-                o.raw(",\"n_scans_present\":")
-                    .int(present.get(&k).copied().unwrap_or(0) as i64);
-                o.raw(",\"counts\":")
-                    .opt(q.map(|q| round(s / q, 3)))
-                    .raw("}");
-                o.0
-            })
+            .map(|(&k, &s)| (k, s))
+            .filter(|c| c.1 > 0.0)
             .collect();
-        crate::sortc::slice_by(&mut losses, |a, b| a.0.cmp(&b.0));
+        crate::sortc::slice_by(&mut cells, |a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        let (rows, losses) = spectrum_rows(ask, grp, &cells, &b, pos.len() as f64, q);
         let mut m = Out::default();
         m.raw(&members_head(ask, &g));
         match_json(&mut m, p, grp);
@@ -197,33 +301,15 @@ impl<R: ReadAt> Routes<R> {
         m.raw(",\"ion_quantum\":").raw(&qjson);
         let ev = self.sum_evidence(
             LEVEL,
-            (lo, hi),
+            win,
             Some(grp.mz),
             None,
             crate::specsum::NO_BACKGROUND,
         )?;
         m.raw(",\"sum_evidence\":").raw(&ev);
-        let mut s = Out::default();
-        s.raw("{\"n_scans\":")
-            .int(pos.len() as i64)
-            .raw(",\"base_peak\":");
-        match base {
-            Some((k, v)) => s
-                .raw("{\"mz\":")
-                .num(ask.bin.centre(k))
-                .raw(",\"mean\":")
-                .num(round(v, 3))
-                .raw("}"),
-            None => s.raw("null"),
-        };
-        s.raw(",\"losses_found\":[");
-        for (i, l) in losses.iter().enumerate() {
-            s.raw(if i > 0 { "," } else { "" }).str(l.1);
-        }
-        s.raw("],\"n_bins\":").int(cells.len() as i64).raw("}");
         Ok(ScanOut {
             members: m.0,
-            summary: s.0,
+            summary: spectrum_summary(ask, pos.len(), &cells, &losses),
             n_bins: cells.len(),
             rows,
         })
@@ -248,6 +334,29 @@ impl<R: ReadAt> Routes<R> {
         Ok(y)
     }
 
+    /// The MS1 trace of `mz` (± `da`) over the scans inside `(a, b)`: times and intensities; `None` without MS1 scans.
+    fn ms1_trace(
+        &mut self,
+        mz: f64,
+        da: f64,
+        (a, b): (f64, f64),
+    ) -> Result<Option<(Vec<f64>, Vec<f64>)>> {
+        let Some(s1) = self.idx.section_of(1, self.pol) else {
+            return Ok(None);
+        };
+        let (t1, pos1): (Vec<f64>, Vec<usize>) = {
+            let ar = self.idx.arrays(s1)?;
+            ar.rt
+                .iter()
+                .enumerate()
+                .filter(|&(_, &t)| t >= a && t <= b)
+                .map(|(j, &t)| (round(t, 4), j))
+                .unzip()
+        };
+        let y1 = self.traces(s1, &pos1, &[mz], da)?.remove(0);
+        Ok(Some((t1, y1)))
+    }
+
     pub(crate) fn ms2_xic(&mut self, ask: &Ask) -> Result<ScanOut> {
         let x = ask
             .xic
@@ -263,27 +372,9 @@ impl<R: ReadAt> Routes<R> {
             grp.pos.iter().map(|&j| round(ar.rt[j], 4)).collect()
         };
         let ys = self.traces(si, &grp.pos, &x.mz, x.da)?;
-        // the MS1 trace of the precursor over the window, for the correlation
-        let (a, b) = x.rt;
-        let ms1 = match self.idx.section_of(1, self.pol) {
-            Some(s1) => {
-                let (t1, pos1): (Vec<f64>, Vec<usize>) = {
-                    let ar = self.idx.arrays(s1)?;
-                    ar.rt
-                        .iter()
-                        .enumerate()
-                        .filter(|&(_, &t)| t >= a && t <= b)
-                        .map(|(j, &t)| (round(t, 4), j))
-                        .unzip()
-                };
-                let y1 = self.traces(s1, &pos1, &[grp.mz], x.da)?.remove(0);
-                Some((t1, y1))
-            }
-            None => None,
-        };
+        let ms1 = self.ms1_trace(grp.mz, x.da, x.rt)?;
         let dt_s = crate::rawxic_judge::step_seconds(&rt);
-        let mut rows = Vec::with_capacity(x.mz.len());
-        let (mut peaks, mut traces) = (0, 0);
+        let (mut rows, mut peaks, mut traces) = (Vec::with_capacity(x.mz.len()), 0, 0);
         for (k, &m) in x.mz.iter().enumerate() {
             let y: Vec<f64> = ys[k].iter().map(|&v| round(v, 1)).collect();
             let j = crate::rawxic::judge(&rt, &y, x.rt, q, &x.t);
@@ -291,44 +382,14 @@ impl<R: ReadAt> Routes<R> {
             traces += usize::from(j.verdict == "trace");
             let mut row =
                 crate::rawxic_json::row_json(m, x.da, x.rt, &j, (dt_s, q), false, &x.t.gates);
-            let (mut u, mut v) = (Vec::new(), Vec::new());
-            if let Some((t1, y1)) = &ms1 {
-                for (i, &t) in rt.iter().enumerate().filter(|&(_, &t)| t >= a && t <= b) {
-                    if let Some(w) = interp(t1, y1, t) {
-                        u.push(y[i]);
-                        v.push(w);
-                    }
-                }
-            }
             row.pop();
-            let mut o = Out::default();
-            o.raw(",\"r_to_precursor\":")
-                .opt(pearson(&u, &v).map(|r| round(r, 3)))
-                .raw(",\"r_points\":")
-                .int(u.len() as i64)
-                .raw("}");
-            rows.push(row + &o.0);
+            rows.push(row + &to_precursor(&rt, &y, x.rt, ms1.as_ref()));
         }
-        let n_win = rt.iter().filter(|&&t| t >= a && t <= b).count();
+        let n_win = rt.iter().filter(|&&t| t >= x.rt.0 && t <= x.rt.1).count();
         let mut m = Out::default();
         m.raw(&members_head(ask, &g));
         match_json(&mut m, p, grp);
-        m.raw(",\"da\":")
-            .num(x.da)
-            .raw(",\"ion_quantum\":")
-            .raw(&qjson);
-        let t = &x.t;
-        m.raw(",\"thresholds\":{\"min_sn\":")
-            .num(t.min_sn)
-            .raw(",\"min_points\":")
-            .int(t.min_points as i64)
-            .raw(",\"alpha\":")
-            .num(t.alpha)
-            .raw(",\"side_min\":")
-            .num(t.side_min)
-            .raw(",\"gap_min\":")
-            .num(t.gap_min)
-            .raw("}");
+        xic_members(&mut m, x, &qjson);
         let mut s = Out::default();
         s.raw("{\"n_scans\":")
             .int(n_win as i64)
@@ -337,11 +398,9 @@ impl<R: ReadAt> Routes<R> {
             Some((t1, _)) => s.int(t1.len() as i64),
             None => s.raw("null"),
         };
-        s.raw(",\"n_products\":")
-            .int(x.mz.len() as i64)
-            .raw(",\"products_with_peak\":")
-            .int(peaks as i64)
-            .raw(",\"products_with_trace\":")
+        s.raw(",\"n_products\":").int(x.mz.len() as i64);
+        s.raw(",\"products_with_peak\":").int(peaks as i64);
+        s.raw(",\"products_with_trace\":")
             .int(traces as i64)
             .raw("}");
         Ok(ScanOut {

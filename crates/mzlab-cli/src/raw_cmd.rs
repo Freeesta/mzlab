@@ -441,3 +441,6 @@ pub fn info_run(args: Vec<String>) -> Outcome {
 #[cfg(test)]
 #[path = "raw_cmd_tests.rs"]
 pub(crate) mod tests;
+
+#[path = "raw_ms2_cmd.rs"]
+pub(crate) mod ms2;

@@ -1,7 +1,7 @@
 //! `raw ms2` on a file with an MS1 scan and two product-ion scans per cycle (two precursors), in the app and in the `.wasm`: the list, a spectrum, a product
 //! XIC with its correlation to the precursor, a window and CE filter, and a precursor that matches no group must give the same bytes (or error key) in both.
 //! The shared example has no MS2 scan, so this is the fixture that makes the `/api/rawms2` steps mean something.
-use super::{compare, from_wasm, run_wasm, Got};
+use crate::{compare, from_wasm, run_wasm, Got};
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 

@@ -2,7 +2,7 @@
 //! is exit 5 with the nearest ones, and badly asked or missing input has its exit code.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use super::super::extract::tests::{dir, page_routes, run};
+use crate::extract::tests::{dir, page_routes, run};
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};

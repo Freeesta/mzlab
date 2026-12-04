@@ -114,6 +114,9 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "mean spectrum of a window minus its sides per m/z bin",
         "raw scan",
     ),
+    ("which precursors were fragmented", "raw ms2"),
+    ("ms2 spectrum of one precursor only with neutral losses", "raw ms2"),
+    ("does a product ion trace follow its precursor", "raw ms2"),
     ("does M+1 and M+2 fit this formula within counting error", "raw isotopes"),
     ("is the plus one bin spill over of the instrument or an isotope", "raw isotopes"),
     (
