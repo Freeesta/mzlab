@@ -122,6 +122,16 @@ pub(crate) fn run(dir: &Path, params: &str) -> Result<Vec<u8>, String> {
 
 /// The calls of the page on the files the base chain left in the work folder.
 fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams), rules: &[u8]) -> Vec<u8> {
+    by_hand_with(dir, tune, rules, &[])
+}
+
+/// `by_hand` with the compounds of imported lists among the hypotheses (`flow_link_biot_tests.rs`).
+pub(crate) fn by_hand_with(
+    dir: &Path,
+    tune: &dyn Fn(&mut HypoParams),
+    rules: &[u8],
+    imported: &[mzlab_feat::hypo::Imported],
+) -> Vec<u8> {
     let w = dir.join("work");
     let idx: Vec<PathBuf> = NAMES
         .iter()
@@ -152,7 +162,7 @@ fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams), rules: &[u8]) -> Vec<u8> 
         FORMULA,
         Some(1.0),
         &hp,
-        &[],
+        imported,
     )
     .unwrap();
     let mz = 434.210804;
