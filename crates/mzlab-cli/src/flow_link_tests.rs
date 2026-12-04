@@ -121,7 +121,7 @@ pub(crate) fn run(dir: &Path, params: &str) -> Result<Vec<u8>, String> {
 }
 
 /// The calls of the page on the files the base chain left in the work folder.
-fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams)) -> Vec<u8> {
+fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams), rules: &[u8]) -> Vec<u8> {
     let w = dir.join("work");
     let idx: Vec<PathBuf> = NAMES
         .iter()
@@ -147,7 +147,7 @@ fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams)) -> Vec<u8> {
     let hypo = run::hypotheses_stored_with(
         &mut ix,
         &mut Files(peaks.clone()),
-        RULES,
+        rules,
         "",
         FORMULA,
         Some(1.0),
@@ -198,7 +198,7 @@ fn the_plan_gives_the_table_with_the_view_and_the_interpretation_of_the_page() {
         &hypotheses(),
     );
     let got = run(&dir, "{}").unwrap();
-    assert_eq!(got, by_hand(&dir, &|_| {}));
+    assert_eq!(got, by_hand(&dir, &|_| {}, RULES));
     let (t, _) = read_table_from(&mut Slice(&got), got.len() as u64).unwrap();
     assert_eq!(
         t.tp.status.len(),
@@ -287,7 +287,7 @@ fn a_registry_of_three_generations_is_linked_under_its_own_parameters() {
     for tune in cases {
         let dir = fixture(&out, &parent, &make(tune));
         let got = run(&dir, "{}").unwrap();
-        assert_eq!(got, by_hand(&dir, tune));
+        assert_eq!(got, by_hand(&dir, tune, RULES));
     }
     // not a registry of `tp.generate`: one hypothesis taken out of the text
     let text = make(cases[0]);
@@ -340,5 +340,58 @@ fn a_series_without_t0_is_flagged_in_the_report() {
     ));
     std::fs::write(dir.join("samples.json"), untimed).unwrap();
     assert!(flagged(&dir), "the report says the series has no t0");
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// A rule file of its own (one hydroxylation) on the `rules` port of `tp.link`: the registry made with it is linked, the bytes are those of the page's
+/// calls under that file, and without the port (the bundled rules) the same registry is still refused.
+#[test]
+fn a_registry_made_with_a_user_rule_file_is_linked_through_the_rules_port() {
+    let Some(out) = series("rules_port") else {
+        return;
+    };
+    let own = br#"{"format":"regole_tp","version":3,"default_profile":"p","profiles":{"p":{"rules":[{"id":"oh","name":"hydroxylation","formula_delta":"+O","max_steps":1,"prediction_level":3,"source":"transformation_table","rt_direction":"more_polar"}]}}}"#;
+    let inp = Inputs {
+        parent: FORMULA,
+        suspects: None,
+        families: &[],
+        imported: &[],
+        fragments: &[],
+        groups: None,
+    };
+    let rules = Rules::parse_profile(own, None).unwrap();
+    let hyp = generate(&rules, &inp, &HypoParams::default())
+        .unwrap()
+        .to_json();
+    let dir = fixture(
+        &out,
+        &format!(r#"{{"formula":"{FORMULA}","rt":1.0}}"#),
+        &hyp,
+    );
+    std::fs::write(dir.join("rules.json"), own).unwrap();
+    let err = run(&dir, "{}").unwrap_err();
+    assert!(err.contains("err.flow.link.hypotheses"), "{err}");
+    let with_port = plan("{}")
+        .replace(
+            r#"{"name":"hyp.json","type":"transform"}"#,
+            r#"{"name":"hyp.json","type":"transform"},{"name":"rules.json","type":"transform"}"#,
+        )
+        .replace(
+            r#""hypotheses":"file:hyp.json""#,
+            r#""hypotheses":"file:hyp.json","rules":"file:rules.json""#,
+        );
+    let (done, prov) =
+        crate::flow::run_plan(with_port.as_bytes(), &dir, &dir.join("work"), 2, None).unwrap();
+    assert!(
+        done.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    let got = std::fs::read(dir.join("work/lnk.mzfeat")).unwrap();
+    assert_eq!(got, by_hand(&dir, &|_| {}, own));
+    // a rule file other than the one the registry was made with is refused too
+    std::fs::write(dir.join("rules.json"), RULES).unwrap();
+    let again =
+        crate::flow::run_plan(with_port.as_bytes(), &dir, &dir.join("work2"), 2, None).unwrap();
+    assert!(again.1.contains("err.flow.link.hypotheses"), "{}", again.1);
     let _ = std::fs::remove_dir_all(&out);
 }
