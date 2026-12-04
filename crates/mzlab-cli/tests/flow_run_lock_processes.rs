@@ -182,7 +182,58 @@ fn two_runs_with_different_sets_leave_the_folder_of_the_one_that_won() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Starts a run and waits until it holds the folder and has begun to write, then ends it with `signal`; the next run must take the folder.
+/// Waits until `child` holds the folder and has begun to write; false when it ended first.
+fn began_to_write(child: &mut Child, out: &Path) -> bool {
+    let lock = out.join("cache").join("run.lock");
+    let started = Instant::now();
+    loop {
+        let note = std::fs::read_to_string(&lock).unwrap_or_default();
+        let wrote = std::fs::read_dir(out).is_ok_and(|d| {
+            d.flatten()
+                .any(|e| e.file_name().to_string_lossy().starts_with("idx-"))
+        });
+        if !note.is_empty() && wrote {
+            return true;
+        }
+        if child.try_wait().unwrap().is_some() {
+            return false;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(120),
+            "the run never began to write"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// Ends a run in `out` with `signal` while it writes; returns its pid. A fast build can finish a run before the signal lands, so it starts again
+/// on a clean folder until one is really cut short.
+#[cfg(unix)]
+fn cut_short(dir: &Path, out: &Path, signal: &str) -> u32 {
+    for _ in 0..40 {
+        let _ = std::fs::remove_dir_all(out);
+        let mut child = cmd(dir, out, SET_A)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        if began_to_write(&mut child, out) {
+            let sent = Command::new("kill")
+                .arg(format!("-{signal}"))
+                .arg(pid.to_string())
+                .status()
+                .unwrap();
+            assert!(sent.success());
+        }
+        if !child.wait().unwrap().success() {
+            return pid;
+        }
+    }
+    panic!("no run was slow enough to be cut short in 40 tries");
+}
+
+/// Kills a run with `signal`; the next run must take the folder, say whether a note was left, and end equal to a clean run without leftovers.
 fn killed_run(tag: &str, signal: &str) {
     #[cfg(not(unix))]
     panic!("{tag}: killing a run by {signal} needs POSIX signals; this platform has none, so the test cannot run here");
@@ -191,52 +242,7 @@ fn killed_run(tag: &str, signal: &str) {
         let dir = fixture(tag);
         let out = dir.join("out");
         let lock = out.join("cache").join("run.lock");
-        // a fast build can finish a run before the signal lands: start again on a clean folder until one is really cut short
-        let mut cut = None;
-        for _ in 0..40 {
-            let _ = std::fs::remove_dir_all(&out);
-            let mut child = cmd(&dir, &out, SET_A)
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .unwrap();
-            let started = Instant::now();
-            let mut ended = false;
-            loop {
-                let note = std::fs::read_to_string(&lock).unwrap_or_default();
-                let wrote = std::fs::read_dir(&out).is_ok_and(|d| {
-                    d.flatten()
-                        .any(|e| e.file_name().to_string_lossy().starts_with("idx-"))
-                });
-                if !note.is_empty() && wrote {
-                    break;
-                }
-                if child.try_wait().unwrap().is_some() {
-                    ended = true;
-                    break;
-                }
-                assert!(
-                    started.elapsed() < Duration::from_secs(120),
-                    "the run never began to write"
-                );
-                std::thread::sleep(Duration::from_millis(1));
-            }
-            let pid = child.id();
-            if !ended {
-                let sent = Command::new("kill")
-                    .arg(format!("-{signal}"))
-                    .arg(pid.to_string())
-                    .status()
-                    .unwrap();
-                assert!(sent.success());
-            }
-            let status = child.wait().unwrap();
-            if !status.success() {
-                cut = Some(pid);
-                break;
-            }
-        }
-        let pid = cut.expect("no run was slow enough to be cut short in 40 tries");
+        let pid = cut_short(&dir, &out, signal);
         let note = std::fs::read_to_string(&lock).unwrap();
 
         let o = run(&dir, &out, SET_A);
