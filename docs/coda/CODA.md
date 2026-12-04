@@ -81,7 +81,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CLI-OTHER-OUT-FLAGS | `docs/coda/prompt/CLI-OTHER-OUT-FLAGS.md` | - | the output flags other than `--out` (`--report`, `--notes`, `--emit-set`, `--full`) can still overwrite an input |
 | MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |
 | BARRA-EMPTY-GROUP-GUARD | `docs/coda/prompt/BARRA-EMPTY-GROUP-GUARD.md` | - | A bar group caret with no entry opens an empty `#stmenu` and throws in `openMenu` (found by `e2e_menu_viewport`); guard tried in closed PR #3918, needs the `e2e_impaginazione` baseline first |
-| FLOW-RUN-LOCK-RACE-TESTS | `docs/coda/prompt/FLOW-RUN-LOCK-RACE-TESTS.md` | - | Follow-up of #3955: process tests for the two-`--set` race and a run killed by a signal |
 | PEAK-TABLE-ONE-CALL | `docs/coda/prompt/PEAK-TABLE-ONE-CALL.md` | - | S3: `peak table --auto` gives windows only, so one call is two; its JSON has no `schema` |
 | FIND-RUN-WORDS | `docs/coda/prompt/FIND-RUN-WORDS.md` | - | S3: `commands --find` misses `flow record`, `verify`, `command` for "replay a run", exports for "excel", a plan for "make a plan" |
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |
