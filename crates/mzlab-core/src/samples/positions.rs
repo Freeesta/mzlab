@@ -278,6 +278,14 @@ pub fn of_file(name: &str, c: &Sample, stem: &str, time: Option<(usize, usize)>)
 }
 
 impl Spans {
+    /// The `kind` span of a role word of the user, in place of the built-in one.
+    pub(super) fn set_kind(&mut self, start: usize, end: usize) {
+        if self.ok {
+            self.items.retain(|p| p.field != "kind");
+            push(&mut self.items, "kind", start, end);
+        }
+    }
+
     /// Adds the series (the prefix of the stem that `c.series` names) and the written replicate `(2)`, in the order of the fields.
     pub fn finish(mut self, c: &Sample, written_replicate: bool) -> Vec<Position> {
         if !self.ok {

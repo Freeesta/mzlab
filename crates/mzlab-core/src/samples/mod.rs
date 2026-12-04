@@ -23,6 +23,7 @@ mod output_variables;
 mod positions;
 mod regex;
 mod relink;
+mod role_words;
 mod roles_pair;
 mod sample_id;
 mod time_token;
@@ -39,11 +40,17 @@ pub use import::import;
 pub use json::{digest, from_json, from_value, to_json};
 pub use json3::{table_digest, table_from_json, table_from_value, table_to_json};
 pub use model::{apply_model, Applied};
-pub use names::{propose, propose_explained, role_and_minutes, table_kind_of_name};
+pub use names::{
+    propose, propose_explained, propose_explained_with_words, propose_with_words, role_and_minutes,
+    table_kind_of_name,
+};
 pub use order::order_like;
 pub use positions::{proposals_json, Position, Proposal};
 pub use relink::{relink, relink_json, RelinkMatch};
-pub use roles_pair::{notes_json, order_for_roles, with_pairing, PairNote, Paired};
+pub use role_words::{model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
+pub use roles_pair::{
+    notes_json, order_for_roles, order_for_roles_with_words, with_pairing, PairNote, Paired,
+};
 pub use validate::{per_tp, per_tp_json, validate, validate_json, PerTp, Warning};
 pub use validate3::validate3;
 
@@ -257,7 +264,7 @@ pub fn route(op: &str, input: &str) -> Result<String> {
 }
 
 /// The `{"files":[{"name","sha256","kind"}]}` of `propose` and its variants.
-fn files_of(input: &str) -> Result<Vec<(String, String, String)>> {
+pub fn files_of(input: &str) -> Result<Vec<(String, String, String)>> {
     let v = crate::json::parse(input.as_bytes())?;
     let s =
         |f: &crate::json::Value, k: &str| f.get(k).and_then(|x| x.str()).unwrap_or("").to_string();

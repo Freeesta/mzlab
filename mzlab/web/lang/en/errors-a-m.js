@@ -202,6 +202,8 @@ I18N.add("en", {
   "error.badCsv": "The CSV is not valid at row {row}, column “{column}”: check the value.",
   "error.badDesign": "The experimental design file is not valid or was made by another program.",
   "error.badListe": "The list of adducts is not valid: use charge 1 or -1.",
+  "error.badRole": "The role “{role}” is not known: use sample, t0, blank, dark, infusion, std, calibration, qc or pool.",
+  "error.badRoleWord": "The role word “{word}” is not valid: use letters and digits only.",
   "error.badModel": "The sample model file is not valid at position {pos}: open a model saved by this program.",
   "error.badMolecules": "The molecule request “{op}” is not valid.",
   "error.badMzfeat": "The feature table does not match the files: open the same files used to build it.",

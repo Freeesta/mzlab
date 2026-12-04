@@ -87,6 +87,8 @@
   "error.attributio": "Engine error message; {detail} = technical detail.",
   "error.badCsv": "Engine error message; {column} = column, {row} = row.",
   "error.badModel": "Engine error message; {pos} = position.",
+  "error.badRole": "Engine error message; {role} = the role as the user typed it after --role or in roles.",
+  "error.badRoleWord": "Engine error message; {word} = a role word the user typed (letters and digits only).",
   "error.badMolecules": "Engine error message; {op} = operation.",
   "error.check.tooBig": "Drawing check error; {max} = maximum number of atoms.",
   "error.cip.tooComplex": "CIP descriptors refused (Draw card, mol cip, exit 1); {atoms} = atoms of the structure, {elements} = its defined stereo elements, {work} = steps it took, {limit} = steps allowed (params also carry stage: sites or labels).",
