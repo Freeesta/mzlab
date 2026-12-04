@@ -99,23 +99,37 @@ fn summary(o: &mut Out, p: &Point, pick: impl Fn(&Rep) -> Option<f64>, max: f64)
     o.raw(",\"state\":").str(state).raw("}");
 }
 
-fn max_of(conds: &[(String, &str, Vec<Point>)], pick: impl Fn(&Rep) -> Option<f64>) -> f64 {
+fn max_of(conds: &Conds, pick: impl Fn(&Rep) -> Option<f64>) -> f64 {
     conds
         .iter()
         .flat_map(|c| c.2.iter().flat_map(|p| p.reps.iter().filter_map(&pick)))
         .fold(0.0, f64::max)
 }
 
-/// The `kin-series/1` of the row with `id` (`output` names the table, empty for none).
-pub fn kin_series(t: &Aligned, s: &[Sample], id: u32, output: &str) -> Result<String> {
-    if s.len() != t.n_files {
-        return Err(Error::new("error.badView"));
+/// The replicates of one point: file, state, raw and normalised area and height.
+fn reps_json(o: &mut Out, p: &Point, (ma, mh): (f64, f64)) {
+    for (q, x) in p.reps.iter().enumerate() {
+        o.raw(if q > 0 { ",{\"file\":" } else { "{\"file\":" })
+            .str(&x.file.file)
+            .raw(",\"state\":")
+            .str(x.state);
+        o.raw(",\"area\":");
+        opt(o, x.area);
+        o.raw(",\"height\":");
+        opt(o, x.height);
+        o.raw(",\"area_norm\":");
+        opt(o, scaled(x, x.area, ma));
+        o.raw(",\"height_norm\":");
+        opt(o, scaled(x, x.height, mh));
+        o.raw("}");
     }
-    let r = t
-        .row_of_id(id)
-        .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
-    let (mut conds, mut skipped): (Vec<(String, &str, Vec<Point>)>, Vec<&Sample>) =
-        (Vec::new(), Vec::new());
+}
+
+type Conds<'a> = Vec<(String, &'static str, Vec<Point<'a>>)>;
+
+/// The conditions with their points in time order, and the files of those kinds that have no time.
+fn collect<'a>(t: &Aligned, s: &'a [Sample], r: usize) -> (Conds<'a>, Vec<&'a Sample>) {
+    let (mut conds, mut skipped): (Conds, Vec<&Sample>) = (Vec::new(), Vec::new());
     for (k, x) in s.iter().enumerate() {
         let kind = match x.kind.as_str() {
             "sample" => "sample",
@@ -157,6 +171,18 @@ pub fn kin_series(t: &Aligned, s: &[Sample], id: u32, output: &str) -> Result<St
     for c in &mut conds {
         c.2.sort_by(|a, b| a.t.total_cmp(&b.t));
     }
+    (conds, skipped)
+}
+
+/// The `kin-series/1` of the row with `id` (`output` names the table, empty for none).
+pub fn kin_series(t: &Aligned, s: &[Sample], id: u32, output: &str) -> Result<String> {
+    if s.len() != t.n_files {
+        return Err(Error::new("error.badView"));
+    }
+    let r = t
+        .row_of_id(id)
+        .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
+    let (conds, skipped) = collect(t, s, r);
     let (ma, mh) = (max_of(&conds, |r| r.area), max_of(&conds, |r| r.height));
     let (ma, mh) = (
         if ma > 0.0 { ma } else { 1.0 },
@@ -200,21 +226,7 @@ pub fn kin_series(t: &Aligned, s: &[Sample], id: u32, output: &str) -> Result<St
             o.raw(",\"height\":");
             summary(&mut o, p, |r| r.height, mh);
             o.raw(",\"replicates\":[");
-            for (q, x) in p.reps.iter().enumerate() {
-                o.raw(if q > 0 { ",{\"file\":" } else { "{\"file\":" })
-                    .str(&x.file.file)
-                    .raw(",\"state\":")
-                    .str(x.state);
-                o.raw(",\"area\":");
-                opt(&mut o, x.area);
-                o.raw(",\"height\":");
-                opt(&mut o, x.height);
-                o.raw(",\"area_norm\":");
-                opt(&mut o, scaled(x, x.area, ma));
-                o.raw(",\"height_norm\":");
-                opt(&mut o, scaled(x, x.height, mh));
-                o.raw("}");
-            }
+            reps_json(&mut o, p, (ma, mh));
             o.raw("]}");
         }
         o.raw("]}");
