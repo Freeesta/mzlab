@@ -15,8 +15,8 @@ impl State {
         if !dir.is_dir() {
             return text(mzlab_feat::tables::document(&[], &[]));
         }
-        let (doc, _) =
-            mzlab_cli::flow_report::tables::document_of(&dir, p["final"].as_str()).map_err(|e| io_error(&e))?;
+        let (doc, _) = mzlab_cli::flow_report::tables::document_of(&dir, p["final"].as_str())
+            .map_err(|e| io_error(&e))?;
         text(doc)
     }
 
