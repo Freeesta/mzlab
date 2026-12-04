@@ -150,110 +150,90 @@ fn choose(list: &[usize], k: usize, f: &mut dyn FnMut(&[usize]) -> bool) -> bool
 /// Hydrogens, charges and bond orders of a solution.
 type Solved = (Vec<u32>, Vec<i32>, Vec<i32>);
 
-/// Places the mobile hydrogens, then the charges, trying the atoms in order; returns `(h, q, orders)` of the first that works.
-fn solve(l: &Layers) -> Result<Solved> {
-    let n = l.el.len();
-    let mut tries = 0u32;
-    let mut found: Option<Solved> = None;
-    let charge_pool: Vec<usize> = {
-        let rank = |a: &usize| match (l.el[*a].as_str(), l.charge > 0) {
-            ("N" | "P", true) | ("O" | "S", false) => 0,
-            ("O" | "S", true) | ("N", false) => 1,
-            _ => 2,
-        };
-        let mut v: Vec<usize> = (0..n)
-            .filter(|a| !valences(&l.el[*a], l.charge.signum()).is_empty())
-            .collect();
-        v.sort_by_key(|a| (rank(a), *a));
-        v
+/// The atoms that can carry the charge, the likeliest first (an N or P for a positive charge, an O or S for a negative one).
+fn charge_pool(l: &Layers) -> Vec<usize> {
+    let rank = |a: &usize| match (l.el[*a].as_str(), l.charge > 0) {
+        ("N" | "P", true) | ("O" | "S", false) => 0,
+        ("O" | "S", true) | ("N", false) => 1,
+        _ => 2,
     };
-    let k = l.charge.unsigned_abs() as usize;
-    if k > 4 {
-        return Err(fail("a charge beyond 4 is not placed"));
-    }
-    // the mobile groups: each hands out its hydrogens in turn; `/p-k` removes hydrogens from the groups first (the atom of the group that is charged)
-    let fixed: u32 = l.h.iter().sum();
-    let mob: u32 = l.mobile.iter().map(|g| g.0).sum();
-    let total = fixed + mob;
-    // hydrogens the formula has beyond the layer (a proton added) go to the atoms of the charge pool
-    let extra_h = l.formula_h as i64 - total as i64;
-    if extra_h != 0 && l.charge == 0 {
-        return Err(fail(
-            "the hydrogens of the layers do not add up to the formula",
-        ));
-    }
-    if l.charge != 0 && extra_h.unsigned_abs() as usize > k + 4 {
-        return Err(fail(
-            "the hydrogens of the layers do not add up to the formula",
-        ));
-    }
-    // expand the mobile groups into every placement (bounded), then every charge placement
-    let mut placements: Vec<Vec<u32>> = vec![l.h.clone()];
+    let mut v: Vec<usize> = (0..l.el.len())
+        .filter(|a| !valences(&l.el[*a], l.charge.signum()).is_empty())
+        .collect();
+    v.sort_by_key(|a| (rank(a), *a));
+    v
+}
+
+/// Every placement of the mobile hydrogens on the fixed ones (bounded), in the order of the atoms of each group.
+fn placements(l: &Layers) -> Vec<Vec<u32>> {
+    let mut all: Vec<Vec<u32>> = vec![l.h.clone()];
     for (cnt, atoms) in &l.mobile {
         let mut next = Vec::new();
         choose(atoms, *cnt as usize, &mut |pick| {
-            for h in &placements {
+            for h in &all {
                 let mut h2 = h.clone();
                 pick.iter().for_each(|a| h2[*a] += 1);
                 next.push(h2);
             }
             next.len() > 2000
         });
-        placements = next;
+        all = next;
     }
-    for h in placements {
-        let mut result: Option<(Vec<i32>, Vec<u32>, Vec<i32>)> = None;
-        let sign = l.charge.signum();
-        // charge atoms: for a positive charge from `/p+` the proton lands on the charged atom; for a negative one it leaves a hydrogen of it
-        choose(&charge_pool, k, &mut |pick| {
-            tries += 1;
-            let mut q = vec![0i32; n];
-            let mut h2 = h.clone();
-            for &a in pick {
-                q[a] = sign;
-            }
-            let delta = extra_h;
-            if delta > 0 {
-                // protons added: one per charged atom first
-                let mut left = delta;
-                for &a in pick {
-                    if left > 0 {
-                        h2[a] += 1;
-                        left -= 1;
-                    }
-                }
-                if left > 0 {
-                    return false;
-                }
-            } else if delta < 0 {
-                let mut left = -delta;
-                for &a in pick {
-                    if left > 0 && h2[a] > 0 {
-                        h2[a] -= 1;
-                        left -= 1;
-                    }
-                }
-                if left > 0 {
-                    return false;
-                }
-            }
-            if let Some(o) = orders(&l.el, &l.bonds, &h2, &q) {
-                result = Some((q, h2, o));
-                return true;
-            }
-            tries > 6000
-        });
-        if k == 0 {
-            if let Some(o) = orders(&l.el, &l.bonds, &h, &vec![0; n]) {
-                found = Some((h, vec![0; n], o));
-                break;
-            }
-        } else if let Some((q, h2, o)) = result {
-            found = Some((h2, q, o));
+    all
+}
+
+/// Adds (`delta` > 0) or removes (`delta` < 0) protons, one per charged atom in turn; `false` when the atoms cannot take them all.
+fn move_protons(h: &mut [u32], pick: &[usize], delta: i64) -> bool {
+    let mut left = delta.abs();
+    for &a in pick {
+        if left == 0 {
             break;
         }
+        if delta > 0 {
+            h[a] += 1;
+        } else if h[a] > 0 {
+            h[a] -= 1;
+        } else {
+            continue;
+        }
+        left -= 1;
     }
-    found.ok_or_else(|| fail("no bond orders fit the hydrogens and the charge"))
+    left == 0
+}
+
+/// Places the mobile hydrogens, then the charges, trying the atoms in order; returns `(h, q, orders)` of the first that works.
+fn solve(l: &Layers) -> Result<Solved> {
+    let n = l.el.len();
+    let k = l.charge.unsigned_abs() as usize;
+    if k > 4 {
+        return Err(fail("a charge beyond 4 is not placed"));
+    }
+    // hydrogens the formula has beyond the layers (a proton added or removed) are tied to the charged atoms
+    let total = l.h.iter().sum::<u32>() + l.mobile.iter().map(|g| g.0).sum::<u32>();
+    let extra_h = l.formula_h as i64 - total as i64;
+    if (extra_h != 0 && l.charge == 0) || extra_h.unsigned_abs() as usize > k + 4 {
+        return Err(fail(
+            "the hydrogens of the layers do not add up to the formula",
+        ));
+    }
+    let (pool, sign, mut tries) = (charge_pool(l), l.charge.signum(), 0u32);
+    for h in placements(l) {
+        let mut found: Option<Solved> = None;
+        choose(&pool, k, &mut |pick| {
+            tries += 1;
+            let (mut q, mut h2) = (vec![0i32; n], h.clone());
+            pick.iter().for_each(|&a| q[a] = sign);
+            if !move_protons(&mut h2, pick, extra_h) {
+                return false;
+            }
+            found = orders(&l.el, &l.bonds, &h2, &q).map(|o| (h2, q, o));
+            found.is_some() || tries > 6000
+        });
+        if found.is_some() {
+            return found.ok_or_else(|| fail("no bond orders fit"));
+        }
+    }
+    Err(fail("no bond orders fit the hydrogens and the charge"))
 }
 
 fn symbol(el: &str, h: u32, q: i32) -> String {
@@ -272,6 +252,86 @@ fn symbol(el: &str, h: u32, q: i32) -> String {
     format!("[{el}{hs}{cs}]")
 }
 
+/// The walk that writes a SMILES: the bond list as adjacency, the tree edges of a depth-first search, and the ring-closure numbers in use.
+struct Writer<'a> {
+    text: Vec<String>,
+    ord: &'a [i32],
+    adj: Vec<Vec<(usize, usize)>>,
+    tree: Vec<bool>,
+    kids: Vec<Vec<(usize, usize)>>,
+    seen: Vec<bool>,
+    done: Vec<bool>,
+    ids: Vec<Option<usize>>,
+    used: Vec<bool>,
+    s: String,
+}
+
+impl Writer<'_> {
+    /// Tree children in visit order; every other edge closes a ring.
+    fn dfs(&mut self, a: usize) {
+        self.seen[a] = true;
+        for i in 0..self.adj[a].len() {
+            let (b, e) = self.adj[a][i];
+            if !self.seen[b] {
+                self.tree[e] = true;
+                self.kids[a].push((b, e));
+                self.dfs(b);
+            }
+        }
+    }
+
+    fn bond(&self, e: usize) -> &'static str {
+        match self.ord[e] {
+            2 => "=",
+            3 => "#",
+            _ => "",
+        }
+    }
+
+    /// The atom, its ring closures (closings free their number first, then openings take the lowest free one), then the branches.
+    fn go(&mut self, a: usize) {
+        self.done[a] = true;
+        self.s.push_str(&self.text[a].clone());
+        let label = |id: usize| {
+            if id < 10 {
+                id.to_string()
+            } else {
+                format!("%{id}")
+            }
+        };
+        for i in 0..self.adj[a].len() {
+            let (b, e) = self.adj[a][i];
+            if !self.tree[e] && self.done[b] && self.ids[e].is_some() {
+                let id = self.ids[e].take().unwrap_or(1);
+                self.s.push_str(&label(id));
+                self.used[id] = false;
+            }
+        }
+        for i in 0..self.adj[a].len() {
+            let (b, e) = self.adj[a][i];
+            if !self.tree[e] && !self.done[b] && self.ids[e].is_none() {
+                let id = (1..100).find(|i| !self.used[*i]).unwrap_or(99);
+                self.used[id] = true;
+                self.ids[e] = Some(id);
+                self.s.push_str(self.bond(e));
+                self.s.push_str(&label(id));
+            }
+        }
+        let k = self.kids[a].clone();
+        for (j, (b, e)) in k.iter().enumerate() {
+            let paren = j + 1 < k.len();
+            if paren {
+                self.s.push('(');
+            }
+            self.s.push_str(self.bond(*e));
+            self.go(*b);
+            if paren {
+                self.s.push(')');
+            }
+        }
+    }
+}
+
 /// SMILES text from the atoms, bonds and orders: a depth-first walk, ring closures numbered from 1 and reused after they close.
 fn write(el: &[String], h: &[u32], q: &[i32], bonds: &[Edge], ord: &[i32]) -> String {
     let n = el.len();
@@ -280,110 +340,30 @@ fn write(el: &[String], h: &[u32], q: &[i32], bonds: &[Edge], ord: &[i32]) -> St
         adj[a].push((b, i));
         adj[b].push((a, i));
     }
-    // pass 1: tree children in visit order, and the closing edges
-    let (mut seen, mut tree, mut kids) = (
-        vec![false; n],
-        vec![false; bonds.len()],
-        vec![Vec::new(); n],
-    );
-    let mut roots = Vec::new();
-    fn dfs(
-        a: usize,
-        adj: &[Vec<(usize, usize)>],
-        seen: &mut [bool],
-        tree: &mut [bool],
-        kids: &mut [Vec<(usize, usize)>],
-    ) {
-        seen[a] = true;
-        for &(b, e) in &adj[a] {
-            if !seen[b] {
-                tree[e] = true;
-                kids[a].push((b, e));
-                dfs(b, adj, seen, tree, kids);
-            }
+    let mut w = Writer {
+        text: (0..n).map(|a| symbol(&el[a], h[a], q[a])).collect(),
+        ord,
+        adj,
+        tree: vec![false; bonds.len()],
+        kids: vec![Vec::new(); n],
+        seen: vec![false; n],
+        done: vec![false; n],
+        ids: vec![None; bonds.len()],
+        used: vec![false; 100],
+        s: String::new(),
+    };
+    for a in 0..n {
+        if !w.seen[a] {
+            w.dfs(a);
         }
     }
     for a in 0..n {
-        if !seen[a] {
-            roots.push(a);
-            dfs(a, &adj, &mut seen, &mut tree, &mut kids);
-        }
-    }
-    let order_of = |e: usize| match ord[e] {
-        2 => "=",
-        3 => "#",
-        _ => "",
-    };
-    let (mut ids, mut used): (Vec<Option<usize>>, Vec<bool>) =
-        (vec![None; bonds.len()], vec![false; 100]);
-    let mut done = vec![false; n];
-    struct W<'a> {
-        s: String,
-        adj: &'a [Vec<(usize, usize)>],
-        kids: &'a [Vec<(usize, usize)>],
-        tree: &'a [bool],
-    }
-    let mut w = W {
-        s: String::new(),
-        adj: &adj,
-        kids: &kids,
-        tree: &tree,
-    };
-    #[allow(clippy::too_many_arguments)]
-    fn go(
-        w: &mut W,
-        a: usize,
-        text: &dyn Fn(usize) -> String,
-        ord: &dyn Fn(usize) -> &'static str,
-        ids: &mut [Option<usize>],
-        used: &mut [bool],
-        done: &mut [bool],
-    ) {
-        done[a] = true;
-        w.s.push_str(&text(a));
-        let label = |id: usize| {
-            if id < 10 {
-                id.to_string()
-            } else {
-                format!("%{id}")
+        if !w.done[a] {
+            if !w.s.is_empty() {
+                w.s.push('.');
             }
-        };
-        // closings first (their id is freed), then openings
-        for &(b, e) in &w.adj[a] {
-            if !w.tree[e] && done[b] && ids[e].is_some() {
-                let id = ids[e].take().unwrap_or(1);
-                w.s.push_str(&label(id));
-                used[id] = false;
-            }
+            w.go(a);
         }
-        for &(b, e) in &w.adj[a] {
-            if !w.tree[e] && !done[b] && ids[e].is_none() {
-                let id = (1..100).find(|i| !used[*i]).unwrap_or(99);
-                used[id] = true;
-                ids[e] = Some(id);
-                w.s.push_str(ord(e));
-                w.s.push_str(&label(id));
-            }
-        }
-        let k = w.kids[a].clone();
-        for (j, (b, e)) in k.iter().enumerate() {
-            let last = j + 1 == k.len();
-            if !last {
-                w.s.push('(');
-            }
-            w.s.push_str(ord(*e));
-            go(w, *b, text, ord, ids, used, done);
-            if !last {
-                w.s.push(')');
-            }
-        }
-    }
-    let text = |a: usize| symbol(&el[a], h[a], q[a]);
-    for (i, r) in roots.iter().enumerate() {
-        if i > 0 {
-            w.s.push('.');
-        }
-        go(&mut w, *r, &text, &order_of, &mut ids, &mut used, &mut done);
     }
     w.s
 }

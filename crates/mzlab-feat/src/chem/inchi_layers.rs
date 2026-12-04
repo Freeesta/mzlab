@@ -102,7 +102,7 @@ fn chain(
             loop {
                 chain(k, prev, n, out, depth + 1)?;
                 match k.peek() {
-                    Some(b',') => k.i += 1,
+                    Some(b',' | b';') => k.i += 1,
                     Some(b')') => {
                         k.i += 1;
                         break;
@@ -129,6 +129,9 @@ fn connectivity(t: &str, l: &mut Layers) -> Result<()> {
         };
         if part.contains('*') {
             return Err(fail("a repeated component (2*...) is not read"));
+        }
+        if part.is_empty() {
+            continue;
         }
         chain(&mut k2, None, n, &mut l.bonds, 0)?;
         if k2.i != part.len() {
@@ -201,7 +204,7 @@ fn hydrogens(t: &str, l: &mut Layers) -> Result<()> {
                     atoms.push(a - 1);
                 }
             }
-            Some(b',') => k.i += 1,
+            Some(b',' | b';') => k.i += 1,
             _ => return Err(bad()),
         }
     }
