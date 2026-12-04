@@ -59,6 +59,9 @@ A peak at S/N 3 to 5 with a one-scan blip shape was `detected` in matrix control
 ## `na` apart from `absent` (opt-in `na_state`, default off)
 - `export.table_csv` `na_state` (page kinds `full_na`, `full_mzmine_na`): a cell the file did not measure (`CELL_NA`, stored in the `.mzfeat` state column) is `NA` in `feature_state`, not `UNKNOWN`; `tp.dig_lr` `na_state`: `points[].state` says `na`, not `absent`, and the settings echo gets `"na_state":true`. Off: every byte stays (CSV, xlsx, Dig, `.mzfeat`). Tests: `flow_export_tests.rs`, `lr_robust.rs`, `test_feat_table_wasm.py`.
 
+## `blank_fold` column (opt-in, default off)
+- `export.table_csv` `blank_fold` (`full`, `full_mzmine`, with or without `na_state`; page kinds with the suffix `_fold`, e.g. `full_fold`): one last column `blank_fold`, per row the fold of the first blank rule of the view (`View::blank_folds`, the value of `counts.blank` evidence); empty without a blank rule, without a view or with no blank level above 0. Off: every byte stays. Tests: `export_fold.rs`, `flow_export_tests.rs`, `test_feat_table_wasm.py`.
+
 ## Not yet (follow-ups of AU-3)
 - Gates elsewhere: the Dig has `min_snr`, `max_fwhm_s`, `min_points` (`peakchk`); `peak auto-lr` only `lr_sn` and `lr_min_pts`; `chrom.transitions` has no shape gate. `raw xic` takes `--set min_half|max_fwhm|max_asym` (`mzlab_core::shape_gates`, the one implementation `quant.targets` uses; off = bytes unchanged): a `peak` that misses one is a `trace` (forced, flag `bad_shape`, `shape_checks[]`, the failed check in `rule`).
 - Per-cell `snr` in the aligned CSV needs a column in the `.mzfeat` table store (not decided; follow-up).

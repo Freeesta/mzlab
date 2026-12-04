@@ -29,13 +29,18 @@ fn unreadable(path: &Path, e: std::io::Error) -> Outcome {
 pub type Named = Vec<(String, String)>;
 
 /// What `flow tables` finds in `dir`: `(name, entry)` of every table and, for files that are not tables, `(name, error_key)`.
-pub fn scan(dir: &Path) -> std::io::Result<(Named, Named)> {
+/// `final_table` overrides the mark of the `plan.json` beside the tables (the app passes the plan the page holds now).
+pub fn scan(dir: &Path, final_table: Option<&str>) -> std::io::Result<(Named, Named)> {
     if dir.is_file() {
         return scan_file(dir);
     }
     let prov: Option<Value> = std::fs::read(dir.join("prov.json"))
         .ok()
         .and_then(|b| parse(&b).ok());
+    let marked = final_table.map(str::to_string).or_else(|| {
+        let plan = parse(&std::fs::read(dir.join("plan.json")).ok()?).ok()?;
+        plan.get("final_table")?.str().map(str::to_string)
+    });
     let mut names: Vec<String> = std::fs::read_dir(dir)?
         .filter_map(|e| e.ok())
         .filter(|e| e.path().extension().is_some_and(|x| x == "mzfeat"))
@@ -47,7 +52,11 @@ pub fn scan(dir: &Path) -> std::io::Result<(Named, Named)> {
         let bytes = std::fs::read(dir.join(&name))?;
         let made = prov
             .as_ref()
-            .and_then(|p| instance_of(p, &name).and_then(|i| Made::from_prov(p, &i)));
+            .and_then(|p| instance_of(p, &name).and_then(|i| Made::from_prov(p, &i)))
+            .map(|m| Made {
+                is_final: marked.as_deref() == Some(m.instance.as_str()),
+                ..m
+            });
         match entry(&name, &mut Slice(&bytes), bytes.len() as u64, made.as_ref()) {
             Ok(e) => tables.push((name, e)),
             Err(e) => skipped.push((name, e.key.to_string())),
@@ -74,8 +83,8 @@ fn scan_file(file: &Path) -> std::io::Result<(Named, Named)> {
 }
 
 /// The `tables/1` document of `dir` and the files that could not be read (the app's route `flow/live/tables` answers it; no citation, as the other routes).
-pub fn document_of(dir: &Path) -> std::io::Result<(String, Named)> {
-    let (tables, skipped) = scan(dir)?;
+pub fn document_of(dir: &Path, final_table: Option<&str>) -> std::io::Result<(String, Named)> {
+    let (tables, skipped) = scan(dir, final_table)?;
     let texts: Vec<String> = tables.into_iter().map(|(_, e)| e).collect();
     Ok((document(&texts, &skipped), skipped))
 }
@@ -111,7 +120,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         return Outcome::fail("usage: mzlab-cli flow tables RUNDIR [--json]");
     };
     let dir = Path::new(dir.as_str());
-    let (tables, skipped) = match scan(dir) {
+    let (tables, skipped) = match scan(dir, None) {
         Ok(x) => x,
         Err(e) => return unreadable(dir, e),
     };

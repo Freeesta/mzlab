@@ -597,6 +597,10 @@
         "operations": {
           "type": "array",
           "description": "the log of mzflow/1, unchanged"
+        },
+        "final_table": {
+          "type": "string",
+          "description": "the id of the step instance whose table the user marked as the final one (a user decision, never set by the program); `flow tables` reports it as final"
         }
       }
     },
