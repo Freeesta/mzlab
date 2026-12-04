@@ -85,7 +85,7 @@ pub(crate) struct Found {
 }
 
 /// Pearson's r of two columns over the scans `at`; `None` for fewer than 3 scans or a column without variance.
-fn pearson(a: &[f64], b: &[f64], at: &[usize]) -> Option<f64> {
+pub(crate) fn pearson(a: &[f64], b: &[f64], at: &[usize]) -> Option<f64> {
     let n = at.len() as f64;
     if at.len() < 3 {
         return None;
@@ -168,7 +168,7 @@ fn test(obs: Option<Ratio>, e: f64, n_k: f64, n_0: f64, quantum: bool, p: &Param
 
 /// The scans of the region of M and of its two sides: the region is the peak the integrator finds in the window, else the window itself; the sides are as
 /// wide as the window (at least `side_min`), `gap_min` away from it (the rule of `raw xic`).
-fn scans_of(
+pub(crate) fn scans_of(
     rt: &[f64],
     region: (f64, f64),
     win: (f64, f64),
