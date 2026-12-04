@@ -12,6 +12,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** Default bytes of every output unchanged, pinned by a test; parity site=app=CLI byte for byte; schema, catalog and docs line; the entry point for an agent (see the brief).
 
-**Out of scope.** The gates of `docs/coda/prompt/SHAPE-GATES-OTHER.md`.
+**Out of scope.** The peak-shape gates (the `SHAPE-GATES-*` rows of `docs/coda/CODA.md`).
 
 **Follow-ups.** Closing step of the brief.
