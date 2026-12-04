@@ -64,6 +64,66 @@ fn blank_names<'a>(
     ))
 }
 
+/// Per band (lower edge in thousandths of a Da, to key it): the median of each blank file and the features behind them.
+type Bands = std::collections::BTreeMap<i64, (Vec<f64>, f64)>;
+
+/// The rows of the `bands` of the blank files of `list`, put together per band.
+fn gather(list: &[Value], blanks: &[&str]) -> Bands {
+    let mut by = Bands::new();
+    for e in list {
+        let name = e.get("file").and_then(Value::str).unwrap_or("");
+        let Some(b) = e.get("bands").filter(|_| blanks.contains(&name)) else {
+            continue;
+        };
+        for r in b.get("rows").map_or(&[][..], Value::arr) {
+            if let [lo, n, m] = r.arr().iter().filter_map(Value::f64).collect::<Vec<_>>()[..] {
+                let slot = by.entry((lo * 1000.0).round() as i64).or_default();
+                slot.0.push(m);
+                slot.1 += n;
+            }
+        }
+    }
+    by
+}
+
+/// The band objects: median over the files with the range, then how far each sits above the typical band (the median of the medians).
+fn band_values(by: Bands, width: f64) -> Vec<Value> {
+    let rows: Vec<(f64, f64, usize, f64, f64, f64)> = by
+        .into_iter()
+        .map(|(k, (mut ms, n))| {
+            let lo = k as f64 / 1000.0;
+            let min = ms.iter().copied().fold(f64::MAX, f64::min);
+            let max = ms.iter().copied().fold(f64::MIN, f64::max);
+            (lo, n, ms.len(), median(&mut ms), min, max)
+        })
+        .collect();
+    let mut all: Vec<f64> = rows.iter().map(|r| r.3).collect();
+    let typical = if all.is_empty() {
+        0.0
+    } else {
+        median(&mut all)
+    };
+    rows.into_iter()
+        .map(|(lo, n, files, med, min, max)| {
+            let ratio = if typical > 0.0 {
+                (med / typical * 100.0).round() / 100.0
+            } else {
+                0.0
+            };
+            Obj::new()
+                .n("lo", lo)
+                .n("hi", lo + width)
+                .i("files", files as i64)
+                .n("features", n)
+                .n("median", med)
+                .n("min", min)
+                .n("max", max)
+                .n("vs_typical", ratio)
+                .done()
+        })
+        .collect()
+}
+
 /// `{"files": [estimates/1 ...], "samples": samples/1 or null}` -> the `blank` member (text, one line).
 pub fn route(body: &str) -> Result<String> {
     let v = json::parse(body.as_bytes())?;
@@ -81,72 +141,11 @@ pub fn route(body: &str) -> Result<String> {
         .collect();
     let (blanks, source) = blank_names(&names, v.get("samples"))?;
     // the width the files were cut with (they all carry the same), blank or not
-    let mut width = list
+    let width = list
         .iter()
         .find_map(|e| e.get("bands")?.get("width")?.f64())
         .unwrap_or(0.0);
-    // band lower edge (thousandths of a Da, to key it) -> (per-file medians, features)
-    let mut by: std::collections::BTreeMap<i64, (Vec<f64>, f64)> =
-        std::collections::BTreeMap::new();
-    for e in list {
-        let name = e.get("file").and_then(Value::str).unwrap_or("");
-        let Some(b) = e.get("bands").filter(|_| blanks.contains(&name)) else {
-            continue;
-        };
-        width = b.get("width").and_then(Value::f64).unwrap_or(width);
-        for r in b.get("rows").map_or(&[][..], Value::arr) {
-            if let [lo, n, m] = r.arr().iter().filter_map(Value::f64).collect::<Vec<_>>()[..] {
-                let slot = by.entry((lo * 1000.0).round() as i64).or_default();
-                slot.0.push(m);
-                slot.1 += n;
-            }
-        }
-    }
-    let bands: Vec<Value> = by
-        .into_iter()
-        .map(|(k, (mut ms, n))| {
-            let lo = k as f64 / 1000.0;
-            let (min, max) = (
-                ms.iter().copied().fold(f64::MAX, f64::min),
-                ms.iter().copied().fold(f64::MIN, f64::max),
-            );
-            Obj::new()
-                .n("lo", lo)
-                .n("hi", lo + width)
-                .i("files", ms.len() as i64)
-                .n("features", n)
-                .n("median", median(&mut ms))
-                .n("min", min)
-                .n("max", max)
-                .done()
-        })
-        .collect();
-    // how far a band sits above the typical band: a noisy region stands out here
-    let mut all: Vec<f64> = bands
-        .iter()
-        .filter_map(|b| b.get("median").and_then(Value::f64))
-        .collect();
-    let typical = if all.is_empty() {
-        0.0
-    } else {
-        median(&mut all)
-    };
-    let bands: Vec<Value> = bands
-        .into_iter()
-        .map(|b| {
-            let m = b.get("median").and_then(Value::f64).unwrap_or(0.0);
-            let Value::Obj(mut o) = b else { return b };
-            o.push((
-                "vs_typical".into(),
-                Value::Num(if typical > 0.0 {
-                    (m / typical * 100.0).round() / 100.0
-                } else {
-                    0.0
-                }),
-            ));
-            Value::Obj(o)
-        })
-        .collect();
+    let bands = band_values(gather(list, &blanks), width);
     let choice = |what: &str, why: &str| {
         Obj::new()
             .put("what", text(what))
