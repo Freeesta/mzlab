@@ -409,7 +409,12 @@ pub(super) fn ms2_link() -> Step {
         ms_levels: vec![2],
         ..Facets::default()
     };
-    let mut decisions = Port::new("decisions", DataType::Report, "Manual links and unlinks (ms2links/1)").formats(&["ms2links/1"]);
+    let mut decisions = Port::new(
+        "decisions",
+        DataType::Report,
+        "Manual links and unlinks (ms2links/1)",
+    )
+    .formats(&["ms2links/1"]);
     decisions.optional = true;
     Step {
         ins: vec![

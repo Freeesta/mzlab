@@ -30,7 +30,11 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Params { tol_ppm: 6.0, tol_da: None, rt_window: 0.2 }
+        Params {
+            tol_ppm: 6.0,
+            tol_da: None,
+            rt_window: 0.2,
+        }
     }
 }
 
@@ -43,13 +47,22 @@ impl Params {
             Error::new("err.flow.param.type")
                 .with("instance", "features.ms2_link")
                 .with("param", name)
-                .with("detail", v.get(name).map(mzlab_core::flow::value_text).unwrap_or_default())
+                .with(
+                    "detail",
+                    v.get(name)
+                        .map(mzlab_core::flow::value_text)
+                        .unwrap_or_default(),
+                )
         };
         let num = |name: &str| -> Result<Option<f64>> {
             match v.get(name) {
                 None => Ok(None),
                 Some(x) if x.is_null() => Ok(None),
-                Some(x) => x.f64().filter(|n| n.is_finite() && *n >= 0.0).map(Some).ok_or_else(|| bad(name)),
+                Some(x) => x
+                    .f64()
+                    .filter(|n| n.is_finite() && *n >= 0.0)
+                    .map(Some)
+                    .ok_or_else(|| bad(name)),
             }
         };
         if let Some(x) = num("tol_ppm")? {
@@ -130,9 +143,22 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
         .iter()
         .enumerate()
         .filter(|(_, s)| s.level == 2 && s.prec(0.0) > 0.0)
-        .map(|(i, s)| Ms2 { number: s.number(i), rt: s.rt, prec: s.prec(0.0), ce: s.collision_energy, polarity: s.polarity, tic: s.tic })
+        .map(|(i, s)| Ms2 {
+            number: s.number(i),
+            rt: s.rt,
+            prec: s.prec(0.0),
+            ce: s.collision_energy,
+            polarity: s.polarity,
+            tic: s.tic,
+        })
         .collect();
-    Ok(File { name: name.to_string(), sha256, dda, tol, scans })
+    Ok(File {
+        name: name.to_string(),
+        sha256,
+        dda,
+        tol,
+        scans,
+    })
 }
 
 fn rows_of(table: &[u8]) -> Result<Vec<Row>> {
@@ -166,10 +192,21 @@ fn auto_links(rows: &[Row], files: &[File], rt_window: f64) -> Vec<Link> {
     let mut links: Vec<Link> = Vec::new();
     for (fi, f) in files.iter().enumerate() {
         for (si, s) in f.scans.iter().enumerate() {
-            let Some(row) = best_row(rows, f, s, rt_window) else { continue };
-            match links.iter_mut().find(|l| l.row == row && l.file == fi && ce_key(l.ce) == ce_key(s.ce)) {
+            let Some(row) = best_row(rows, f, s, rt_window) else {
+                continue;
+            };
+            match links
+                .iter_mut()
+                .find(|l| l.row == row && l.file == fi && ce_key(l.ce) == ce_key(s.ce))
+            {
                 Some(l) => l.scans.push(si),
-                None => links.push(Link { row, file: fi, ce: s.ce, scans: vec![si], user: false }),
+                None => links.push(Link {
+                    row,
+                    file: fi,
+                    ce: s.ce,
+                    scans: vec![si],
+                    user: false,
+                }),
             }
         }
     }
@@ -222,6 +259,12 @@ pub fn link_text(
         None => Vec::new(),
     };
     let decisions = apply::apply(&rows, &files, &mut links, &asked, p.rt_window);
-    let run = Run { params: p, rows, files, links, decisions };
+    let run = Run {
+        params: p,
+        rows,
+        files,
+        links,
+        decisions,
+    };
     Ok(json::text(&run))
 }

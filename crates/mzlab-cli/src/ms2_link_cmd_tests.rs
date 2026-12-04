@@ -11,11 +11,44 @@ fn a_link_then_an_unlink_land_in_the_file() {
     let d = std::env::temp_dir().join(format!("mzlab_ms2_link_cmd_{}.json", std::process::id()));
     let _ = std::fs::remove_file(&d);
     let (p, next) = (d.to_str().unwrap(), d.with_extension("next.json"));
-    let o = run(args(&[p, "--row", "3", "--file", "ms2.mzML", "--precursor", "400.4", "--ce", "15", "--note", "checked", "--out", p]));
+    let o = run(args(&[
+        p,
+        "--row",
+        "3",
+        "--file",
+        "ms2.mzML",
+        "--precursor",
+        "400.4",
+        "--ce",
+        "15",
+        "--note",
+        "checked",
+        "--out",
+        p,
+    ]));
     assert_eq!(o.code, 0, "{}", o.stderr);
-    let o = run(args(&[p, "--row", "2", "--file", "ms2.mzML", "--precursor", "250.2", "--out", next.to_str().unwrap()]));
+    let o = run(args(&[
+        p,
+        "--row",
+        "2",
+        "--file",
+        "ms2.mzML",
+        "--precursor",
+        "250.2",
+        "--out",
+        next.to_str().unwrap(),
+    ]));
     assert_eq!(o.code, 0, "{}", o.stderr);
-    let o = run(args(&[next.to_str().unwrap(), "--unlink", "--row", "1", "--file", "dda.mzML", "--precursor", "300.1235"]));
+    let o = run(args(&[
+        next.to_str().unwrap(),
+        "--unlink",
+        "--row",
+        "1",
+        "--file",
+        "dda.mzML",
+        "--precursor",
+        "300.1235",
+    ]));
     assert_eq!(o.code, 0, "{}", o.stderr);
     let text = String::from_utf8(o.stdout).unwrap();
     assert_eq!(
@@ -36,5 +69,17 @@ fn exit_codes_are_distinct() {
     assert_eq!(run(args(&[p, "--row", "x"])).code, 2);
     assert_eq!(run(args(&["--row", "1"])).code, 2);
     let dir = std::env::temp_dir();
-    assert_eq!(run(args(&[dir.to_str().unwrap(), "--row", "1", "--file", "a", "--precursor", "1"])).code, 4);
+    assert_eq!(
+        run(args(&[
+            dir.to_str().unwrap(),
+            "--row",
+            "1",
+            "--file",
+            "a",
+            "--precursor",
+            "1"
+        ]))
+        .code,
+        4
+    );
 }

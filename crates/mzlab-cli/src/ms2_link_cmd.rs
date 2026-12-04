@@ -4,8 +4,8 @@
 
 use std::path::PathBuf;
 
-use mzlab_core::jsonb::{text, write, Obj};
 use mzlab_core::json::Value;
+use mzlab_core::jsonb::{text, write, Obj};
 
 use crate::Outcome;
 
@@ -26,13 +26,21 @@ pub fn run(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         let mut val = |what: &str| it.next().ok_or(format!("{what} needs a value"));
-        let num = |v: String, what: &str| v.parse::<f64>().ok().filter(|x| x.is_finite()).map(Value::Num).ok_or(format!("{what} needs a number"));
+        let num = |v: String, what: &str| {
+            v.parse::<f64>()
+                .ok()
+                .filter(|x| x.is_finite())
+                .map(Value::Num)
+                .ok_or(format!("{what} needs a number"))
+        };
         let r: Result<(), String> = match a.as_str() {
             "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
             "--unlink" => Ok(d.set("op", text("unlink"))),
             "--out" => val("--out").map(|v| out = Some(PathBuf::from(v))),
             "--file" | "--note" => val(&a).map(|v| d.set(&a[2..], text(&v))),
-            "--row" | "--precursor" | "--ce" | "--rt" => val(&a).and_then(|v| num(v, &a)).map(|x| d.set(&a[2..], x)),
+            "--row" | "--precursor" | "--ce" | "--rt" => {
+                val(&a).and_then(|v| num(v, &a)).map(|x| d.set(&a[2..], x))
+            }
             f if f.starts_with("--") => Err(format!("unknown option {f}")),
             _ if file.is_none() => Ok(file = Some(PathBuf::from(a))),
             _ => Err("spectrum link takes one decisions file".into()),
@@ -41,7 +49,9 @@ pub fn run(args: Vec<String>) -> Outcome {
             return Outcome::fail(&m);
         }
     }
-    let Some(file) = file else { return Outcome::fail("spectrum link needs a decisions file") };
+    let Some(file) = file else {
+        return Outcome::fail("spectrum link needs a decisions file");
+    };
     let before = match std::fs::read(&file) {
         Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),

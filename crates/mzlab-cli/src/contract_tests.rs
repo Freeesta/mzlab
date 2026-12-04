@@ -261,9 +261,9 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
 ];
 
-/// The commands that read no input file: a formula, a number, a query, or nothing.
+/// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
-    "spectrum link", // a missing decisions file starts an empty list
+    "spectrum link",
     "ion elements",
     "sample vars",
     "sample group",
@@ -425,8 +425,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         assert!(listed.contains(&4), "{}: the catalog lacks exit 4", e.name);
         let mut j: Vec<&str> = a.to_vec();
         j.push("--json");
-        let o = run(&j);
-        // a command with no JSON form says so (2); the others answer with the code of the failure
+        let o = run(&j); // no JSON form: 2; the others: the code of the failure
         if crate::cmd::reads_json(&a[..a.len().min(2)].join(" "))
             || crate::cmd::reads_json(a[0])
             || crate::cmd::json_by_default(a[0])

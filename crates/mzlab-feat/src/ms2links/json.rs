@@ -8,17 +8,38 @@ use crate::sortc::SortC;
 
 fn params(o: &mut Out, r: &Run) {
     let p = &r.params;
-    o.raw("\"params\":{\"tol_ppm\":").num(p.tol_ppm).raw(",\"tol_da\":").opt(p.tol_da);
+    o.raw("\"params\":{\"tol_ppm\":")
+        .num(p.tol_ppm)
+        .raw(",\"tol_da\":")
+        .opt(p.tol_da);
     o.raw(",\"rt_window\":").num(p.rt_window).raw("}");
 }
 
 fn files(o: &mut Out, r: &Run) {
     o.raw(",\"files\":[");
     for (k, f) in r.files.iter().enumerate() {
-        let linked: usize = r.links.iter().filter(|l| l.file == k).map(|l| l.scans.len()).sum();
-        o.raw(if k > 0 { "," } else { "" }).raw("{\"file\":").str(&f.name).raw(",\"sha256\":").str(&f.sha256);
-        o.raw(",\"kind\":").str(if f.dda { "dda" } else { "ms2" }).raw(",\"ms2_scans\":").int(f.scans.len() as i64);
-        o.raw(",\"linked_scans\":").int(linked as i64).raw(",\"tol\":").num(f.tol.0).raw(",\"tol_unit\":").str(f.tol.1).raw("}");
+        let linked: usize = r
+            .links
+            .iter()
+            .filter(|l| l.file == k)
+            .map(|l| l.scans.len())
+            .sum();
+        o.raw(if k > 0 { "," } else { "" })
+            .raw("{\"file\":")
+            .str(&f.name)
+            .raw(",\"sha256\":")
+            .str(&f.sha256);
+        o.raw(",\"kind\":")
+            .str(if f.dda { "dda" } else { "ms2" })
+            .raw(",\"ms2_scans\":")
+            .int(f.scans.len() as i64);
+        o.raw(",\"linked_scans\":")
+            .int(linked as i64)
+            .raw(",\"tol\":")
+            .num(f.tol.0)
+            .raw(",\"tol_unit\":")
+            .str(f.tol.1)
+            .raw("}");
     }
     o.raw("]");
 }
@@ -35,17 +56,39 @@ fn links(o: &mut Out, r: &Run) {
         let (f, (id, mz, rt)) = (&r.files[l.file], r.rows[l.row]);
         let top = apex(f, l);
         let (m, ion) = nominal(top.prec, top.polarity);
-        o.raw(if n > 0 { "," } else { "" }).raw("{\"row\":").int(i64::from(id)).raw(",\"mz\":").num(round(mz, 5));
-        o.raw(",\"rt\":").num(r4(rt)).raw(",\"file\":").str(&f.name).raw(",\"precursor\":").num(round(top.prec, 5));
-        o.raw(",\"ce\":").opt(l.ce).raw(",\"polarity\":").int(i64::from(top.polarity)).raw(",\"apex_rt\":").num(r4(top.rt));
-        o.raw(",\"n_scans\":").int(l.scans.len() as i64).raw(",\"scans\":[");
+        o.raw(if n > 0 { "," } else { "" })
+            .raw("{\"row\":")
+            .int(i64::from(id))
+            .raw(",\"mz\":")
+            .num(round(mz, 5));
+        o.raw(",\"rt\":")
+            .num(r4(rt))
+            .raw(",\"file\":")
+            .str(&f.name)
+            .raw(",\"precursor\":")
+            .num(round(top.prec, 5));
+        o.raw(",\"ce\":")
+            .opt(l.ce)
+            .raw(",\"polarity\":")
+            .int(i64::from(top.polarity))
+            .raw(",\"apex_rt\":")
+            .num(r4(top.rt));
+        o.raw(",\"n_scans\":")
+            .int(l.scans.len() as i64)
+            .raw(",\"scans\":[");
         for (j, &s) in l.scans.iter().enumerate() {
             o.raw(if j > 0 { "," } else { "" }).int(f.scans[s].number);
         }
-        o.raw("],\"dmz\":").num(round(top.prec - mz, 5)).raw(",\"drt\":").num(r4(top.rt - rt));
+        o.raw("],\"dmz\":")
+            .num(round(top.prec - mz, 5))
+            .raw(",\"drt\":")
+            .num(r4(top.rt - rt));
         o.raw(",\"ion\":").str(ion).raw(",\"nominal_mass\":").int(m);
-        o.raw(",\"n_parity\":").str(if m % 2 == 0 { "even" } else { "odd" });
-        o.raw(",\"by\":").str(if l.user { "user" } else { "auto" }).raw("}");
+        o.raw(",\"n_parity\":")
+            .str(if m % 2 == 0 { "even" } else { "odd" });
+        o.raw(",\"by\":")
+            .str(if l.user { "user" } else { "auto" })
+            .raw("}");
     }
     o.raw("]");
 }
@@ -57,7 +100,11 @@ fn decisions(o: &mut Out, r: &Run) {
         super::decide::write(o, &a.d);
         // the outcome goes inside the same object: drop its closing brace
         o.0.pop();
-        o.raw(",\"applied\":").raw(if a.applied { "true" } else { "false" }).raw(",\"why\":").str(a.why).raw("}");
+        o.raw(",\"applied\":")
+            .raw(if a.applied { "true" } else { "false" })
+            .raw(",\"why\":")
+            .str(a.why)
+            .raw("}");
     }
     o.raw("]");
 }
@@ -77,8 +124,15 @@ fn log(o: &mut Out, r: &Run) {
             _ => "unit-resolution index and no tol_da: the Q1 unit isolation window",
         };
         sep(o);
-        o.raw("{\"actor\":\"auto\",\"file\":").str(&f.name).raw(",\"choice\":\"tol\",\"value\":").num(f.tol.0);
-        o.raw(",\"unit\":").str(f.tol.1).raw(",\"why\":").str(why).raw("}");
+        o.raw("{\"actor\":\"auto\",\"file\":")
+            .str(&f.name)
+            .raw(",\"choice\":\"tol\",\"value\":")
+            .num(f.tol.0);
+        o.raw(",\"unit\":")
+            .str(f.tol.1)
+            .raw(",\"why\":")
+            .str(why)
+            .raw("}");
     }
     if !r.links.is_empty() {
         sep(o);
