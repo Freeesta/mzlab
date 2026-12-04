@@ -413,7 +413,7 @@ fn draw_probes() -> Probes<'static> {
             (vec!["smiles:C(("], 2),
             (vec!["name:caffeine"], 2),
             // an InChI alone is never parsed: usage, the hint asks for the InChIKey
-            (vec!["InChI=1S/CH4/h1H4"], 2),
+            (vec!["InChI=1/CH4/h1H4"], 2),
             (vec!["/no/such/x.mol"], 4),
             // content that is not a molfile is unreadable input
             (vec!["molfile:not a molfile\nM  END\n"], 4),
