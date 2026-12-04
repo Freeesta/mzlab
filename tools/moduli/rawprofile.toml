@@ -1,0 +1,7 @@
+uscita = "wasm-feat/rawprofile"
+pacchetto = "mzlab-rawprofile-wasm"
+chiavi = { rawprofile = 47 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 262144
+nota = "raw profile (`rawprofile::route_json`: the api/rawxic answers of a series ordered by the samples/1 times, with the shape class of each series); lazy, loaded by rust-raw.js at the first rawprofile request; a module of its own so that rawxic keeps its size (RAW-PROFILE queue prompt: new lazy module); cap provisional until the CI size step measures it"

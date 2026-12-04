@@ -235,7 +235,7 @@ fn summary(masses: &[f64], per_file: &[(String, Vec<Value>)]) -> String {
 }
 
 /// `provenance.params`: every value of the question with its default resolved.
-fn params_json(p: &Parsed, a: &XicAsk) -> String {
+pub(crate) fn params_json(p: &Parsed, a: &XicAsk) -> String {
     let k = &a.ask;
     let mut o = Out::default();
     o.raw("{\"mz\":")
@@ -272,15 +272,15 @@ fn params_json(p: &Parsed, a: &XicAsk) -> String {
 
 /// What the files answered, in file order.
 #[derive(Default)]
-struct Gathered {
-    entries: Vec<String>,
-    per_file: Vec<(String, Vec<Value>)>,
-    provs: Vec<String>,
-    warnings: Vec<String>,
-    choices: Vec<String>,
+pub(crate) struct Gathered {
+    pub(crate) entries: Vec<String>,
+    pub(crate) per_file: Vec<(String, Vec<Value>)>,
+    pub(crate) provs: Vec<String>,
+    pub(crate) warnings: Vec<String>,
+    pub(crate) choices: Vec<String>,
     rows: Vec<String>,
-    notes: String,
-    bad: bool,
+    pub(crate) notes: String,
+    pub(crate) bad: bool,
 }
 
 /// The rows of one file as values; a row that cannot be read or a count other than the masses' fails the file loud (`err.raw.xic.rows`, exit 1).
@@ -301,7 +301,7 @@ fn check_rows(rows: &[String], masses: usize, file: &str) -> Result<Vec<Value>> 
 }
 
 /// Each file through `one`; a file that cannot be answered keeps its place with an `error` entry, a whole-run failure ends the command.
-fn gather(p: &Parsed, a: &XicAsk) -> std::result::Result<Gathered, Outcome> {
+pub(crate) fn gather(p: &Parsed, a: &XicAsk) -> std::result::Result<Gathered, Outcome> {
     let mut g = Gathered::default();
     for f in &a.files {
         let sample = p.sample(f).map_err(|m| Outcome::fail(&m))?;

@@ -28,6 +28,17 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["raw", "scan", "/nonexistent/x.mzML", "--rt", "1,2"],
     &[
         "raw",
+        "profile",
+        "/nonexistent/x.mzML",
+        "--mz",
+        "250",
+        "--rt",
+        "1,2",
+        "--samples",
+        "/nonexistent/s.json",
+    ],
+    &[
+        "raw",
         "isotopes",
         "/nonexistent/x.mzML",
         "--mz",
