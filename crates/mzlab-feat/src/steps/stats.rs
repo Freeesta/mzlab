@@ -21,6 +21,14 @@ pub(super) fn flowkinclass() -> RunsIn {
     }
 }
 
+/// `tp.pillars` has a `.wasm` of its own: inside `flowkinclass` the row reader and the transformation rules took it +27 %, over the growth rule.
+pub(super) fn flowpillars() -> RunsIn {
+    RunsIn {
+        wasm: Some("flowpillars"),
+        ..flowstat()
+    }
+}
+
 /// `table.compare` has a `.wasm` of its own: the shared name parser and the reference engine would take `flowstat` past its growth rule.
 fn flowcompare() -> RunsIn {
     RunsIn {
