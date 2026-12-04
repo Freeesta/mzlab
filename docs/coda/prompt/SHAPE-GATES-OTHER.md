@@ -12,6 +12,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. One shared gate implementation, reused from `quant_targets::gates` (no second copy); each route gets the three parameters with defaults off and the output unchanged by default. 2. A route that applies a gate keeps the peak as `forced` with its numbers and the failed check in its log. 3. Parity site=app=CLI per route, `--json` keys and the exit code of a bad value pinned, schemas, catalogs, a `find_tests.rs` task. 4. Module sizes in the PR body (`rawxic` has 80 B of cap margin: new site code goes to a module with room).
 
-**Out of scope.** The aligned CSV and `export.mztab` (row NA-CELL-STATE); changing the default behaviour of any route.
+**Out of scope.** The aligned CSV and `export.mztab` (`na_state`, done); changing the default behaviour of any route.
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.
