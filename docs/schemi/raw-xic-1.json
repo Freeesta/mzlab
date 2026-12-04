@@ -411,6 +411,13 @@
             ],
             "description": "the same in counts x s (ion quantum x scan time)"
           },
+          "shape_checks": {
+            "type": "array",
+            "description": "only when a shape gate (min_half, max_fwhm, max_asym) is set: the three checks of the peak with name, value, limit (null while off), op and pass",
+            "items": {
+              "type": "object"
+            }
+          },
           "flags": {
             "type": "array",
             "items": {
@@ -419,6 +426,7 @@
                 "no_quantum",
                 "no_background",
                 "one_side",
+                "bad_shape",
                 "offset_applied"
               ]
             }

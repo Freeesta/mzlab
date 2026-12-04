@@ -137,3 +137,29 @@ fn a_list_of_targets_over_many_files_finds_quant_targets_and_the_looped_command_
         "{help}"
     );
 }
+
+/// The shape gates of `raw xic` are found from the task words and listed in its help.
+#[test]
+fn the_shape_gates_of_raw_xic_are_found_from_the_task_and_the_help() {
+    let o = crate::execute(
+        &[
+            "commands", "--find", "max_asym", "min_half", "symmetry", "--json",
+        ]
+        .map(String::from),
+    );
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    let top = &v["matches"].as_array().unwrap()[..5];
+    assert!(top.iter().any(|m| m["name"] == "raw xic"), "{top:?}");
+    let help = crate::execute(&["raw", "xic", "--help"].map(String::from));
+    let h = String::from_utf8_lossy(&help.stdout).into_owned();
+    for w in [
+        "min_half",
+        "max_fwhm",
+        "max_asym",
+        "shape_checks",
+        "bad_shape",
+    ] {
+        assert!(h.contains(w), "{w} not in the help");
+    }
+}

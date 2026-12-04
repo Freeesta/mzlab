@@ -284,17 +284,33 @@ fn a_shape_gate_forces_the_peak_with_its_checks_and_the_site_route_answers_the_s
     let plain = String::from_utf8(off.stdout.clone()).unwrap();
     assert!(!plain.contains("shape_checks"), "off adds no key");
     let o = run(&[
-        "raw", "xic", &f, "--mz", "241.3", "--rt", "2.5,3.5", "--set", "min_half=500",
+        "raw",
+        "xic",
+        &f,
+        "--mz",
+        "241.3",
+        "--rt",
+        "2.5,3.5",
+        "--set",
+        "min_half=500",
     ]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     let r = &json(&o).get("rows").unwrap().arr()[0].clone();
     assert_eq!(r.get("verdict").unwrap().str(), Some("trace"));
     assert_eq!(r.get("state").unwrap().str(), Some("forced"));
-    assert!(r.get("rule").unwrap().str().unwrap().contains("shape gate half_pts"));
+    assert!(r
+        .get("rule")
+        .unwrap()
+        .str()
+        .unwrap()
+        .contains("shape gate half_pts"));
     let c = &r.get("shape_checks").unwrap().arr()[0];
     assert_eq!(c.get("name").unwrap().str(), Some("half_pts"));
     assert_eq!(c.get("pass"), Some(&Value::Bool(false)));
-    assert!(r.get("area").unwrap().f64().unwrap() > 0.0, "the number stays");
+    assert!(
+        r.get("area").unwrap().f64().unwrap() > 0.0,
+        "the number stays"
+    );
     let out = String::from_utf8(o.stdout.clone()).unwrap();
     let route = page_routes(&f)
         .raw_xic_route(&Query::parse("mz=241.3&rt=2.5,3.5&min_half=500"))

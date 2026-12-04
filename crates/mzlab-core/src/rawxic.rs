@@ -370,6 +370,7 @@ impl<R: ReadAt> Routes<R> {
         let scale = self.ion_scale(ask, q);
         let seconds = scale.as_ref().and_then(|s| s.0.as_ref()).map(|f| f.seconds);
         let n = self.xic_len(ask.level);
+        let g = &ask.t.gates;
         let mut rows: Vec<Option<String>> = vec![None; ask.mz.len()];
         let mut dt_s = 0.0;
         // the columns a sweep may hold within half the budget (`sweep_matrix` refuses more): the chunks change nothing in a column
@@ -401,7 +402,7 @@ impl<R: ReadAt> Routes<R> {
                 } else {
                     judge(&rt, &y, ask.rt, q, &ask.t)
                 };
-                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, dt_s, q, applied, &ask.t.gates);
+                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, dt_s, q, applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();

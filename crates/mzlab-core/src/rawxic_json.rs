@@ -10,6 +10,23 @@ fn opt3(o: &mut Out, v: Option<f64>) {
     o.opt(v.map(|x| round(x, 3)));
 }
 
+/// The upper limit says how much could hide under a verdict of nothing.
+fn upper_limit(
+    o: &mut Out,
+    j: &Judged,
+    c: Option<&crate::rawxic_judge::Counts>,
+    q: Option<f64>,
+    dt_s: f64,
+) {
+    let ul = c.filter(|_| j.verdict == "nothing").map(|c| c.ul);
+    o.raw(",\"ul_alpha\":");
+    o.opt(c.filter(|_| ul.is_some()).map(|c| c.alpha));
+    o.raw(",\"ul_counts\":");
+    opt3(o, ul);
+    o.raw(",\"ul_area\":");
+    opt3(o, ul.zip(q).map(|(u, q)| u * q * dt_s));
+}
+
 /// One row (JSON): the mass, its windows, the verdict with its rule and every number behind it.
 pub(crate) fn row_json(
     mz: f64,
@@ -68,14 +85,7 @@ pub(crate) fn row_json(
         o.raw(",\"").raw(k).raw("\":");
         opt3(&mut o, v);
     }
-    // the upper limit says how much could hide under a verdict of nothing
-    let ul = c.filter(|_| j.verdict == "nothing").map(|c| c.ul);
-    o.raw(",\"ul_alpha\":");
-    o.opt(c.filter(|_| ul.is_some()).map(|c| c.alpha));
-    o.raw(",\"ul_counts\":");
-    opt3(&mut o, ul);
-    o.raw(",\"ul_area\":");
-    opt3(&mut o, ul.zip(q).map(|(u, q)| u * q * dt_s));
+    upper_limit(&mut o, j, c, q, dt_s);
     if let Some(h) = h.filter(|_| gates.on()) {
         o.raw(",\"shape_checks\":")
             .raw(&crate::shape_gates::checks_json(&gates.checks(h)));

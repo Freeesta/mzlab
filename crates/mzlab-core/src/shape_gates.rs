@@ -42,10 +42,7 @@ impl ShapeGates {
                 .filter(|x| *x >= 0.0 && x.fract() == 0.0)
                 .map(|x| self.min_half = x as usize)
                 .is_some(),
-            "max_fwhm" => n
-                .filter(|x| *x >= 0.0)
-                .map(|x| self.max_fwhm = x)
-                .is_some(),
+            "max_fwhm" => n.filter(|x| *x >= 0.0).map(|x| self.max_fwhm = x).is_some(),
             "max_asym" => n
                 .filter(|x| *x == 0.0 || *x >= 1.0)
                 .map(|x| self.max_asym = x)
@@ -97,7 +94,13 @@ impl Check {
     pub fn phrase(&self) -> String {
         let v = self.value.map_or("none".to_string(), |v| v.to_string());
         let l = self.limit.map_or("off".to_string(), |l| l.to_string());
-        format!("{} {} {} {}", self.name, v, if self.min { "<" } else { ">" }, l)
+        format!(
+            "{} {} {} {}",
+            self.name,
+            v,
+            if self.min { "<" } else { ">" },
+            l
+        )
     }
 }
 
