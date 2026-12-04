@@ -118,6 +118,7 @@ embed!(
     "parent-1.json",
     "peak-auto-1.json",
     "peak-auto-lr-1.json",
+    "peak-table-auto-1.json",
     "plausible-1.json",
     "prov-1.json",
     "reading-1.json",

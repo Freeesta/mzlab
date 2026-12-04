@@ -6,6 +6,9 @@ mod curve_read;
 mod curve_write;
 pub mod filterspec;
 pub mod kinetics;
+mod kinetics_formation;
+#[cfg(test)]
+mod kinetics_formation_tests;
 pub mod kinetics_read;
 #[cfg(test)]
 mod kinetics_tests;

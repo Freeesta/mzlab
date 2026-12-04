@@ -20,6 +20,7 @@ pub mod adduct_table;
 pub mod analysis;
 pub mod axisroutes;
 pub mod components;
+pub mod comprep;
 pub mod comproute;
 pub mod composition;
 pub mod ddafinestra;

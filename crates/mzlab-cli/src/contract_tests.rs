@@ -126,6 +126,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "1",
     ],
     &["ion", "match", "1", "--tables", "/nonexistent/t.json"],
+    &["ion", "formula", "1", "--spectrum", "/nonexistent/s.txt"],
     &["msn", "graph", "/nonexistent/g.json"],
     &["msn", "lib", "export", "/nonexistent/lib.json"],
     &["msn", "rules", "sum", "/nonexistent/lines.json"],
@@ -282,7 +283,6 @@ const NO_FILE: &[&str] = &[
     "flow defaults",
     "file pair",
 ];
-
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }

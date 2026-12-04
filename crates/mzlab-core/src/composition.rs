@@ -321,6 +321,8 @@ pub fn isotope_ratios(counts: &[(String, i64)]) -> (f64, f64) {
 }
 
 pub struct Opts<'a> {
+    /// Candidates whose combined score is under this percent are dropped after the truncation (0 = keep all).
+    pub min_fit: f64,
     pub elements: Option<Ranges>,
     pub ion: &'a str,
     pub z: Option<i32>,
@@ -354,6 +356,7 @@ pub struct Opts<'a> {
 impl Default for Opts<'_> {
     fn default() -> Self {
         Opts {
+            min_fit: 0.0,
             elements: None,
             ion: "[M+H]+",
             z: None,
@@ -780,6 +783,7 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
             frag: None,
         });
     }
+    let mut dropped = 0;
     if scored {
         crate::sortc::slice_by(&mut res, |a, b| b.total.total_cmp(&a.total));
         if !o.frags.is_empty() {
@@ -801,6 +805,9 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
             crate::sortc::slice_by(&mut res, |a, b| b.total.total_cmp(&a.total));
         }
         res.truncate(o.max_results);
+        let n = res.len();
+        res.retain(|r| r.total * 100.0 >= o.min_fit);
+        dropped = n - res.len();
     }
     let mut out = Out::default();
     out.raw("{\"mz\":")
@@ -923,7 +930,11 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
         }
         out.raw("}");
     }
-    out.raw("]}");
+    out.raw("]");
+    if o.min_fit > 0.0 {
+        out.raw(",\"n_dropped_minfit\":").int(dropped as i64);
+    }
+    out.raw("}");
     Ok(out.0)
 }
 
