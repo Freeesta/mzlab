@@ -1103,7 +1103,7 @@
           {
             "properties":{
               "step":{"const":"features.estimate@1"},
-              "name":{"enum":["polarity","axis","hint_between","hint_split"]},
+              "name":{"enum":["polarity","axis","hint_between","hint_split","band_width"]},
               "value":{
                 "anyOf":[
                   {"enum":[1,-1,0],"default":1,"description":"1 positive, -1 negative, 0 all MS1 scans"},
@@ -1121,6 +1121,13 @@
                     "maximum":1,
                     "default":0.05,
                     "description":"Unit axis only: names the nominal profile when this share of rows is one ion split across the two grids."
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1000,
+                    "default":0,
+                    "description":"Width of the m/z bands of the bands member (median feature height per band); 0 writes no bands."
                   }
                 ]
               }
