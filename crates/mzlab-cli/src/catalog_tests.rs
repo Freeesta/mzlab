@@ -429,10 +429,14 @@ fn reads_stdin(c: &serde_json::Value) -> bool {
         .unwrap()
         .split([' ', '[', ']', '(', ')'])
         .collect();
-    restored_args(c).iter().any(|a| {
-        let w = format!("{}|-", a["name"].as_str().unwrap());
-        words.iter().any(|x| x.trim_end_matches("...") == w)
-    })
+    // `NAME|-` is a positional or a flag value (`--targets FILE|-`)
+    let flag = words
+        .windows(2)
+        .any(|w| w[0].starts_with("--") && w[1].ends_with("|-"));
+    let pos = |a: &serde_json::Value| format!("{}|-", a["name"].as_str().unwrap());
+    flag || restored_args(c)
+        .iter()
+        .any(|a| words.iter().any(|x| x.trim_end_matches("...") == pos(a)))
 }
 
 /// The global `--cache` is the index cache; `db normative build` keeps its own `--cache` (sources folder), and no other command names the flag.

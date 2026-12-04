@@ -91,7 +91,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |
 | RUN-DIGEST | `docs/coda/prompt/RUN-DIGEST.md` | - | S4: two equal runs differ by `ms` in `prov.json`, `report.json`, `flowrun/1`; no single digest compares them |
 | ROLE-KEY-WORDS | `docs/coda/prompt/ROLE-KEY-WORDS.md` | - | S4: `kind`, `type`, `role:` and `--roles` name one thing; `err.compare.selector` gives no grammar |
-| CLI-STDIN-DASH | `docs/coda/prompt/CLI-STDIN-DASH.md` | - | S4: `-` is no input anywhere (`flow check -`, `quant targets --targets -`: exit 4); `/dev/stdin` works |
 | HELP-SIBLINGS | `docs/coda/prompt/HELP-SIBLINGS.md` | - | S4: `dad *`, `msn lib *`, `sample design *`, `llm tools`, `llm replay`, `file inventory`, `file verify` share one help text |
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
