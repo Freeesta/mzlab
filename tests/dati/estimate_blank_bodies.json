@@ -1,0 +1,152 @@
+[
+ {
+  "files": [
+   {
+    "schema": "estimates/1",
+    "file": "Blank_1.mzML",
+    "bands": {
+     "width": 50.0,
+     "rows": [
+      [
+       0.0,
+       40,
+       9000.0
+      ],
+      [
+       50.0,
+       10,
+       1000.0
+      ],
+      [
+       100.0,
+       8,
+       1200.0
+      ]
+     ]
+    }
+   },
+   {
+    "schema": "estimates/1",
+    "file": "Blank_2.mzML",
+    "bands": {
+     "width": 50.0,
+     "rows": [
+      [
+       0.0,
+       60,
+       11000.0
+      ],
+      [
+       50.0,
+       12,
+       1100.0
+      ],
+      [
+       100.0,
+       6,
+       1000.0
+      ]
+     ]
+    }
+   },
+   {
+    "schema": "estimates/1",
+    "file": "Sample_t10.mzML",
+    "bands": {
+     "width": 50.0,
+     "rows": [
+      [
+       0.0,
+       90,
+       50000.0
+      ],
+      [
+       50.0,
+       70,
+       80000.0
+      ]
+     ]
+    }
+   }
+  ],
+  "samples": null
+ },
+ {
+  "files": [
+   {
+    "schema": "estimates/1",
+    "file": "Sample_t10.mzML",
+    "bands": {
+     "width": 50.0,
+     "rows": [
+      [
+       0.0,
+       90,
+       50000.0
+      ],
+      [
+       50.0,
+       70,
+       80000.0
+      ]
+     ]
+    }
+   }
+  ],
+  "samples": null
+ },
+ {
+  "files": [
+   {
+    "schema": "estimates/1",
+    "file": "Blank_1.mzML",
+    "bands": {
+     "width": 50.0,
+     "rows": [
+      [
+       0.0,
+       40,
+       9000.0
+      ],
+      [
+       50.0,
+       10,
+       1000.0
+      ],
+      [
+       100.0,
+       8,
+       1200.0
+      ]
+     ]
+    }
+   },
+   {
+    "schema": "estimates/1",
+    "file": "Blank_2.mzML",
+    "bands": {
+     "width": 50.0,
+     "rows": [
+      [
+       0.0,
+       60,
+       11000.0
+      ],
+      [
+       50.0,
+       12,
+       1100.0
+      ],
+      [
+       100.0,
+       6,
+       1000.0
+      ]
+     ]
+    }
+   }
+  ],
+  "samples": null
+ },
+ {}
+]

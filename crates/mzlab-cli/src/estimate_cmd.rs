@@ -17,20 +17,22 @@ const HELP: &str = "mzlab-cli estimate: the detection parameters measured on the
 defect, RT drift between files), put together over the files with the figures behind each value, and the plan parameters they would set. An estimate is a measurement of THESE files, never a
 setting: nothing is applied, the lines are printed for you to pass with `--set`.
 
-usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--emit-set PLAN.json] [--json] [--out PATH]
+usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--samples FILE] [--band-width DA] [--emit-set PLAN.json] [--json] [--out PATH]
 
   FILE               an mzML, or any file the app reads; each file is measured on its own, the values are the median over the files
   --axis da|ppm      the m/z axis to measure with; default the one the file decides (unit resolution: da) and said in `files`
   --polarity +|-      the polarity to measure (1 and -1 also work); default the one the file decides
   --sample ID        one sample of a file with several (.wiff); default the first
+  --samples FILE     samples/1 roles for the blank bands; default the roles the file names propose
+  --band-width DA    width of the m/z bands of the blank level (default 50)
   --emit-set PLAN    print one `--set INSTANCE.NAME=VALUE` line per parameter of the plan's steps the estimates set, each with its evidence as a comment; the plan is not written
-  --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, hints, drift, choices, notes
+  --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, hints, drift, blank (the blank level per m/z band), choices, notes
   --out PATH         write there instead of the standard output
 
 Peak width and dead volume: the FWHM gives `peak_width_s` (half to twice the median, in seconds; only for instances of `features.detect` with `algorithm` centwave), the dead time gives `tp.dig_lr` `rt_min` (unit axis).
 RT drift: the strongest ions of each file are matched to the file with most anchors; files whose anchors moved by 0.1 min or more give `rt_warp=piecewise` lines (`drift`), never applied.
 files that do not agree on polarity and axis: the group most files share gives the values, the others are listed in `left_out`; fewer than 3 files give a note, never a refusal.
-exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage, 3 the plan is not a plan, 4 a file or the plan is missing, 5 unknown sample, 6 output not written";
+exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage or a samples file that is not samples/1, 3 the plan is not a plan, 4 a file, the plan or the samples file is missing, 5 unknown sample, 6 output not written";
 
 /// The members of the `--set` comment of one proposed parameter.
 fn comment(p: &Value, group: &str) -> String {
@@ -107,6 +109,30 @@ fn hint_lines(doc: &Value, lead: &str) -> String {
         .collect()
 }
 
+/// The blank level per m/z band (`blank`), one line per band; empty when no file is a blank. Evidence only, nothing is set.
+fn blank_lines(doc: &Value) -> String {
+    let Some(b) = doc.get("blank") else {
+        return String::new();
+    };
+    let bands = b.get("bands").map_or(&[][..], Value::arr);
+    if bands.is_empty() {
+        return String::new();
+    }
+    let n = |v: &Value, k: &str| v.get(k).map(value_text).unwrap_or_default();
+    let mut out = format!("\nblank level per m/z band ({} Da, roles from {}; evidence, nothing is set):\nband (m/z)      median   min .. max   files  vs typical\n", n(b, "width"), b.get("roles").and_then(Value::str).unwrap_or(""));
+    for v in bands {
+        let band = format!("{} .. {}", n(v, "lo"), n(v, "hi"));
+        let range = format!("{} .. {}", n(v, "min"), n(v, "max"));
+        out += &format!(
+            "{band:<15} {:<8} {range:<12} {:<6} {}\n",
+            n(v, "median"),
+            n(v, "files"),
+            n(v, "vs_typical")
+        );
+    }
+    out
+}
+
 /// The values and the proposals as an aligned table.
 fn table(doc: &Value) -> String {
     let n = |v: &Value, k: &str| v.get(k).filter(|x| !x.is_null()).map(value_text);
@@ -127,6 +153,7 @@ fn table(doc: &Value) -> String {
         out += "\nwould set (pass with --set; --emit-set PLAN.json names your instances):\n";
         out += &lines;
     }
+    out += &blank_lines(doc);
     let hints = hint_lines(doc, "");
     if !hints.is_empty() {
         out += "\nhint (nothing is applied; pass it with --set to use it):\n";
@@ -175,6 +202,15 @@ fn given_of(p: &Parsed) -> std::result::Result<Vec<(String, Value)>, Error> {
         Some("-" | "-1") => given.push(("polarity".into(), Value::Num(-1.0))),
         Some(v) => return Err(Error::new("err.cli.estimate.polarity").with("value", v)),
     }
+    let width = match p.get("--band-width") {
+        None => mzlab_feat::params_bands::BAND_WIDTH,
+        Some(v) => v
+            .parse::<f64>()
+            .ok()
+            .filter(|w| (1.0..=1000.0).contains(w))
+            .ok_or_else(|| Error::new("err.cli.estimate.bandWidth").with("value", v))?,
+    };
+    given.push(("band_width".into(), Value::Num(width)));
     Ok(given)
 }
 
@@ -202,7 +238,15 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let as_json = args.iter().any(|a| a == "--json");
     let p = match extract::parse(
         args,
-        &["--axis", "--polarity", "--sample", "--emit-set", "--out"],
+        &[
+            "--axis",
+            "--polarity",
+            "--sample",
+            "--samples",
+            "--band-width",
+            "--emit-set",
+            "--out",
+        ],
         &[],
     ) {
         Ok(Some(p)) => p,
@@ -243,7 +287,32 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             }
         }
     }
-    answer(&p, entries, plan, notes, bad, as_json)
+    let roles = match p.get("--samples") {
+        None => Value::Null,
+        Some(path) => match read_roles(path) {
+            Ok(v) => v,
+            Err(o) => return o,
+        },
+    };
+    answer(&p, entries, plan, roles, notes, bad, as_json)
+}
+
+/// The `samples/1` document `--samples` names, or the failure to report (exit 4 missing, 3 not a samples document).
+fn read_roles(path: &str) -> std::result::Result<Value, Outcome> {
+    let bytes = std::fs::read(path).map_err(|e| {
+        Outcome::fail_error(&Error::new("err.flow.io").with("detail", format!("{path}: {e}")))
+    })?;
+    let v = json::parse(&bytes).map_err(|_| Outcome::fail_error(&Error::new("err.flow.json")))?;
+    mzlab_core::samples::from_json(&bytes).map_err(|e| Outcome::fail_error(&e))?;
+    Ok(v)
+}
+
+/// The engine's document with the `blank` member (`mzlab_core::estimates_blank`) added before the closing brace.
+fn with_blank(answer: &str, blank: &str) -> String {
+    match answer.trim_end().strip_suffix('}') {
+        Some(body) => format!("{body},\"blank\":{}}}\n", blank.trim_end()),
+        None => answer.to_string(),
+    }
 }
 
 /// The `estimate/1` of `files` for `llm params` (the first sample of each file, the polarity and axis each file decides): a file that gives no estimate is an
@@ -283,10 +352,17 @@ fn answer(
     p: &Parsed,
     entries: Vec<Value>,
     plan: Value,
+    roles: Value,
     mut notes: String,
     bad: bool,
     as_json: bool,
 ) -> Outcome {
+    let blank_body = write(
+        &Obj::new()
+            .put("files", Value::Arr(entries.clone()))
+            .put("samples", roles)
+            .done(),
+    );
     let body = write(
         &Obj::new()
             .put("files", Value::Arr(entries))
@@ -295,6 +371,10 @@ fn answer(
     );
     let answer = match mzlab_core::estimates::route(&body) {
         Ok(a) => a,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    let answer = match mzlab_core::estimates_blank::route(&blank_body) {
+        Ok(b) => with_blank(&answer, &b),
         Err(e) => return Outcome::fail_error(&e),
     };
     let doc = match json::parse(answer.as_bytes()) {

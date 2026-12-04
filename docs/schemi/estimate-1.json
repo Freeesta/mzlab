@@ -137,6 +137,18 @@
         }
       }
     },
+    "blank": {
+      "type": "object",
+      "description": "CLI member (route estimate_blank in the app and the site): the blank level per m/z band over the files whose role is blank (`roles`: samples file or names). Evidence only; `choices` says no --set line is proposed.",
+      "required": ["width", "roles", "files", "bands", "choices"],
+      "properties": {
+        "width": {"type": "number", "description": "Band width, Da."},
+        "roles": {"enum": ["samples", "names"]},
+        "files": {"type": "array", "items": {"type": "string"}},
+        "bands": {"type": "array", "items": {"type": "object", "required": ["lo", "hi", "files", "features", "median", "min", "max", "vs_typical"]}},
+        "choices": {"type": "array", "items": {"type": "object", "required": ["what", "why"]}}
+      }
+    },
     "left_out": {
       "type": "array",
       "description": "Files with a polarity or axis other than the group the values come from.",

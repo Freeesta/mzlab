@@ -229,6 +229,17 @@ fn the_json_is_the_core_document_plus_the_citation_member_and_nothing_else() {
         mzlab_core::jsonb::write(v.get("files").unwrap())
     );
     let core = mzlab_core::estimates::route(&body).unwrap();
+    // the `blank` member is the blank route's text on the same files (roles from the names), added before the citation
+    let blank_body = format!(
+        "{{\"files\":{},\"samples\":null}}",
+        mzlab_core::jsonb::write(v.get("files").unwrap())
+    );
+    let blank = mzlab_core::estimates_blank::route(&blank_body).unwrap();
+    let core = format!(
+        "{},\"blank\":{}}}\n",
+        core.trim_end().strip_suffix('}').unwrap(),
+        blank.trim_end()
+    );
     let cut = text.rfind(",\"citation\":").expect("citation member");
     assert_eq!(format!("{}}}\n", &text[..cut]), core);
     // the group that fed each proposal is named in its rule and in the `--emit-set` comment
@@ -275,6 +286,8 @@ fn usage_errors_carry_their_keys() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+#[path = "estimate_blank_tests.rs"]
+mod blank;
 #[path = "estimate_drift_tests.rs"]
 mod drift;
 #[path = "estimate_nominal_tests.rs"]
