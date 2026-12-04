@@ -1,6 +1,6 @@
 """quant.kinetics@1: the flowkin .wasm (`flow_kinetics`, through Node) gives the bytes of `mzlab-cli flow run` on the committed synthetic series of
 crates/mzlab-cli/tests/data/kinetics (two conditions of known rate sharing one t0, invented injection factors; the golden file is written by
-`flow_kinetics_tests.rs`), with and without the UV input and under several parameters. Skipped without cargo, wasm-bindgen or node."""
+`flow_kinetics_tests.rs`), with and without the UV input and under several parameters (the formation-decay options included). Skipped without cargo, wasm-bindgen or node."""
 import json
 import shutil
 from pathlib import Path
@@ -39,7 +39,7 @@ def native(tmp_path, params, uv=True):
     return (out / "k.json").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("params,uv", [(GOLDEN_PARAMS, True), ({}, True), ({}, False), ({"uv_mode": "check", "missing": "zero", "use_t0": False}, True), ({"ids": "parent", "boot": 50, "seed": 7, "uv_rt": 4.3, "uv_tol": 5}, True)])
+@pytest.mark.parametrize("params,uv", [(GOLDEN_PARAMS, True), ({}, True), ({}, False), ({"uv_mode": "check", "missing": "zero", "use_t0": False}, True), ({"ids": "parent", "boot": 50, "seed": 7, "uv_rt": 4.3, "uv_tol": 5}, True), ({"products": "parent", "k1": 0.03, "boot": 50}, True), ({"products": "parent", "parent": "ghost"}, True)])
 def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, params, uv):
     got = wasm(pkg, params, uv)
     text = native(tmp_path, params, uv)
