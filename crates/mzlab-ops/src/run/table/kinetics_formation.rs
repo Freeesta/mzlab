@@ -3,11 +3,11 @@
 //! first-order fit in the same series (`parent`) or given (`k1`). Nothing here runs, and no key is written, when `products` is empty.
 
 use mzlab_core::json::Value;
-use mzlab_core::jsonb::{num, opt, text};
+use mzlab_core::jsonb::{num, text};
 use mzlab_core::kinetics::fit_consecutive;
 use mzlab_core::stats::wspearman;
 
-use super::kinetics::{data_of, unfit, Choice, File, Pt};
+use super::kinetics::{data_of, r2_of, unfit, Choice, File, Pt};
 use super::kinetics_read::Set;
 
 /// The extra `params` keys: none for the default (first-order only), so the default bytes do not change.
@@ -75,13 +75,9 @@ pub(super) fn formation_json(
         "model".into(),
         id.into(),
         "formation_decay".into(),
-        format!("{sr}: listed in products; k1 {k1} from {source}"),
+        format!("{sr}: listed in products; k1 from {source}"),
     ));
     let (f, sse) = fit_consecutive(&d.t, &d.y, k1, set.boot, set.seed);
-    let f = f.done();
-    let get = |k: &str| f.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
-    let mean = d.y.iter().sum::<f64>() / d.y.len() as f64;
-    let sst: f64 = d.y.iter().map(|v| (v - mean) * (v - mean)).sum();
     let reliable = d.y.len() >= 5;
     let o = head
         .put(
@@ -90,12 +86,8 @@ pub(super) fn formation_json(
         )
         .n("k1", k1)
         .put("k1_source", text(&source))
-        .n("s", get("s"))
-        .n("k2", get("k2"))
-        .put("k2_ci", f.get("k2_ci").cloned().unwrap_or(Value::Null))
-        .n("t_max", get("t_max"))
-        .n("sse", sse)
-        .put("r2", opt((sst > 0.0).then(|| 1.0 - sse / sst)))
+        .extend(f)
+        .put("r2", r2_of(&d.y, sse))
         .n("spearman_time", wspearman(&d.t, &d.y, None))
         .b("reliable", reliable)
         .done();

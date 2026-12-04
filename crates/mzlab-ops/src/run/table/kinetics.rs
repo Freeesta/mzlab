@@ -214,6 +214,13 @@ pub(super) struct Data {
     pub(super) times: Vec<f64>,
 }
 
+/// `1 - sse / sst` of the values `y`, `null` when they do not vary.
+pub(super) fn r2_of(y: &[f64], sse: f64) -> Value {
+    let mean = y.iter().sum::<f64>() / y.len() as f64;
+    let sst: f64 = y.iter().map(|v| (v - mean) * (v - mean)).sum();
+    opt((sst > 0.0).then(|| 1.0 - sse / sst))
+}
+
 /// Why nothing is fitted (too few times or no signal), `None` when a fit can run.
 pub(super) fn unfit(times: &[f64], y: &[f64]) -> Option<&'static str> {
     if times.len() < MIN_TIMES {
@@ -262,8 +269,6 @@ fn fit_json(
     let f = fit_decay(&t, &y, set.boot, set.seed);
     let get = |k: &str| f.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
     let (k, sse) = (get("k"), get("sse"));
-    let mean = y.iter().sum::<f64>() / y.len() as f64;
-    let sst: f64 = y.iter().map(|v| (v - mean) * (v - mean)).sum();
     let rho = wspearman(&t, &y, None);
     let note = if k > 0.0 {
         ""
@@ -280,7 +285,7 @@ fn fit_json(
         .put("k_ci", f.get("k_ci").cloned().unwrap_or(Value::Null))
         .n("half_life", get("half_life"))
         .n("sse", sse)
-        .put("r2", opt((sst > 0.0).then(|| 1.0 - sse / sst)))
+        .put("r2", r2_of(&y, sse))
         .n("spearman_time", rho)
         .b("reliable", reliable)
         .put("note", text(note))

@@ -56,6 +56,13 @@ impl Obj {
             None => self.0.push((k.to_string(), v)),
         }
     }
+    /// The members of `o` after these, a key already here keeping its place.
+    pub fn extend(mut self, o: Obj) -> Obj {
+        for (k, v) in o.0 {
+            self.set(&k, v);
+        }
+        self
+    }
     pub fn n(self, k: &str, v: f64) -> Obj {
         self.put(k, num(v))
     }

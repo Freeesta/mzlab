@@ -13,8 +13,8 @@ A product forms from the parent and then decays, so a first-order fit is the wro
 - `products`: ids, `;`-separated. Fitted by `mzlab_core::kinetics::fit_consecutive` (`kinetics_formation.rs`): `y = s k1/(k2-k1) (e^{-k1 t} - e^{-k2 t})`, `k2` and `s` free.
 - `parent`: id whose first-order k, in the same series, is `k1`. `k1`: a number (1/min, above 0) that wins over `parent`. Neither: `err.flow.kinetics.param`.
 - A product or parent that `ids` leaves out is still read.
-- Fit keys: `model` (`formation_decay`), `k1`, `k1_source` (`given` or `parent:ID`), `s`, `k2`, `k2_ci`, `t_max`, `sse`, `r2`, `spearman_time`, `reliable`; `error` is `no_parent_k` when the parent has no decay in that series.
-- `choices` logs `model` per product and series with k1 and its source.
+- Fit keys: `model` (`formation_decay`), `k1`, `k1_source` (`given` or `parent:ID`), `s`, `k2`, `k2_ci`, `t_max`, `sse`, `n`, `r2`, `spearman_time`, `reliable`; `error` is `no_parent_k` when the parent has no decay in that series.
+- `choices` logs `model` per product and series with the source of k1.
 
 ## Output
 `kinetics-series/1` JSON, keys in this order:

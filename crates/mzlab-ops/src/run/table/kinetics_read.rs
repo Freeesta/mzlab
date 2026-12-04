@@ -70,13 +70,14 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
             .collect()
     };
     let (ids, products) = (list("ids"), list("products"));
-    let parent = list("parent").into_iter().next().unwrap_or_default();
+    let parent = param(params, "parent")
+        .and_then(Value::str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
     let k1 = number(params, "k1", 0.0, 0.0)?;
-    if !products.is_empty() && k1 <= 0.0 && parent.is_empty() {
+    if !products.is_empty() && (k1 <= 0.0 && parent.is_empty() || products.contains(&parent)) {
         return Err(bad_param("parent", &Value::Null));
-    }
-    if products.contains(&parent) {
-        return Err(bad_param("parent", &Value::Str(parent)));
     }
     let boot = number(params, "boot", DEFAULT_BOOT as f64, 10.0)?;
     Ok(Set {
