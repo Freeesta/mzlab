@@ -37,7 +37,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | PFAS evidence for a feature table (candidate formula, m/C, MD/C, diagnostic fragments, neutral losses, CF2 ladder in MS2) | `mzlab-cli table pfas TABLE --ms2 FILE.mzML --json` (`pfas/1`; `--dry-run` = `pfas-plan/1`; evidence only, every choice in `choices`) |
 | which features rise and fall, only rise, only fall or stay background in a time course, with tmax and t1/2, max/T0, max/blank, treated/dark | Flow step `table.kinetic_class` (`mzlab-cli flow run PLAN --set k.factor=3`): `kinetic-class/1`, one class per feature and condition, no row removed (`schema kinetic-class/1`) |
 | everything one feature of a `.mzfeat` knows (summaries, identity, a cell per file), its XIC in every file, MS1 at the apex, MS2 | `table row T.mzfeat --id N [--traces --index DIR]`: `row/2`, then `row_traces/2` on the next line (`schema row/2`); `--id 3,1,2|all --traces --index DIR --out T.mztraces`: the `row_traces_set/1` file a phone reads (`schema row_traces_set`); id not in the table: exit 5 |
-| MS2 of each row, by hand too | `features.ms2_link`; `spectrum link` |
+| Row MS2, also by hand | `features.ms2_link`; `spectrum link` |
 | which parts of one feature (structure, XIC, kinetics, MS2, isotopes, UV, SIM) the table already has, and what fills the rest | `table slots T.mzfeat --id N`: `feature-slots/1`, per slot `state` filled/empty/na, `source` or `fill` (step and command); id not in the table: exit 5 |
 | correlated ions, isotopes, adducts of one compound | Flow step `features.group`; one ion: `ion pattern`, `ion match` |
 | centroid profile spectra | Flow step `spectra.centroid` |
