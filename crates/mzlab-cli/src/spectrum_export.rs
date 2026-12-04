@@ -103,7 +103,11 @@ fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result<String> {
     let sc = &s.routes.idx.scans[i];
     let mut o = Out::default();
     o.raw("{\"mz\":").floats(&mz).raw(",\"it\":").floats(&y);
-    let prec = if hr { v.get("prec").and_then(Value::f64) } else { sc.precursor };
+    let prec = if hr {
+        v.get("prec").and_then(Value::f64)
+    } else {
+        sc.precursor
+    };
     o.raw(",\"prec\":").opt(prec);
     o.raw(",\"rt\":").num(sc.rt);
     o.raw(",\"sid\":").int(sc.number(i));
@@ -126,10 +130,7 @@ fn notes(doc: &Value) -> String {
                 .iter()
                 .map(|(k, x)| (k.clone(), x.str().unwrap_or("").to_string()))
                 .collect();
-            s += &format!(
-                "{label}: {}\n",
-                crate::error_text::notice_text(key, par)
-            );
+            s += &format!("{label}: {}\n", crate::error_text::notice_text(key, par));
         }
     }
     s
@@ -140,7 +141,10 @@ fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
     match (p.get("--rt"), p.get("--scan")) {
         (Some(_), Some(_)) => Err(Outcome::fail("give --rt or --scan, not both")),
         (None, None) => Err(Outcome::fail("give --rt or --scan")),
-        (None, Some(n)) => n.parse().map(At::Scan).map_err(|_| Outcome::fail("--scan needs a scan number")),
+        (None, Some(n)) => n
+            .parse()
+            .map(At::Scan)
+            .map_err(|_| Outcome::fail("--scan needs a scan number")),
         (Some(r), None) => match r.parse::<f64>() {
             Ok(v) if v.is_finite() => Ok(At::Nearest(v)),
             _ => Err(Outcome::fail("--rt needs minutes")),
@@ -151,7 +155,8 @@ fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
 /// The spectrum document asked for: the file of `--spectrum`, or the scan of FILE; a usage error is the outcome to return.
 fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
     Ok(match (p.get("--spectrum"), p.pos.as_slice()) {
-        (Some(f), []) => std::fs::read_to_string(f).map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        (Some(f), []) => std::fs::read_to_string(f)
+            .map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
         (None, [file]) => {
             let at = scan_at(p)?;
             let level = match p.get("--ms-level") {
@@ -159,13 +164,19 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
                 Some(_) => p.level().map_err(|e| Outcome::fail(&e))?,
             };
             let file = PathBuf::from(file);
-            let sample = p.sample_of("--sample", &file).map_err(|e| Outcome::fail(&e))?;
+            let sample = p
+                .sample_of("--sample", &file)
+                .map_err(|e| Outcome::fail(&e))?;
             extract::with_tmp("spectrum-export", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
                 spectrum_of(&mut s, &at, level)
             })
         }
-        _ => return Err(Outcome::fail("give one FILE with --rt or --scan, or --spectrum FILE")),
+        _ => {
+            return Err(Outcome::fail(
+                "give one FILE with --rt or --scan, or --spectrum FILE",
+            ))
+        }
     })
 }
 
@@ -186,9 +197,14 @@ pub fn export(args: Vec<String>) -> Outcome {
         let Some(p) = extract::parse(args, &valued, &[])? else {
             return Ok(Err(HELP));
         };
-        let to = p.get("--format").ok_or("spectrum export needs --format FORMAT")?;
+        let to = p
+            .get("--format")
+            .ok_or("spectrum export needs --format FORMAT")?;
         if !mzlab_lib::specexport::FORMATS.contains(&to) {
-            return Err(format!("--format takes {}", mzlab_lib::specexport::FORMATS.join(", ")));
+            return Err(format!(
+                "--format takes {}",
+                mzlab_lib::specexport::FORMATS.join(", ")
+            ));
         }
         let params = params(&p)?;
         Ok(Ok((to.to_string(), params, p)))

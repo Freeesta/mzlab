@@ -1,5 +1,4 @@
 //! The agent contract on every command of the table: `--help`/`-h`, unknown options, `--json`, exit codes 4 and 5, `error/1`, a newline at the end of stdout; python3 builds the synthetic `.wiff` (`tools/wiff_grande.py`) and without it the test fails.
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -59,7 +58,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "10",
     ],
     &["spectrum", "get", "/nonexistent/x.mzML", "--rt", "1"],
-    &["spectrum", "list", "/nonexistent/x.mzML"], &["spectrum", "export", "/nonexistent/x.mzML", "--format", "mgf", "--scan", "1"],
+    &["spectrum", "list", "/nonexistent/x.mzML"],
+    &["spectrum", "export", "/x", "--format", "mgf", "--rt", "1"],
     &[
         "spectrum",
         "compare",
