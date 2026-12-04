@@ -17,7 +17,7 @@ const HELP: &str = "mzlab-cli estimate: the detection parameters measured on the
 defect, RT drift between files), put together over the files with the figures behind each value, and the plan parameters they would set. An estimate is a measurement of THESE files, never a
 setting: nothing is applied, the lines are printed for you to pass with `--set`.
 
-usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--samples FILE] [--band-width DA] [--emit-set PLAN.json] [--json] [--out PATH]
+usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--samples FILE] [--band-width DA] [--moved MIN] [--search MIN] [--emit-set PLAN.json] [--json] [--out PATH]
 
   FILE               an mzML, or any file the app reads; each file is measured on its own, the values are the median over the files
   --axis da|ppm      the m/z axis to measure with; default the one the file decides (unit resolution: da) and said in `files`
@@ -25,6 +25,8 @@ usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID]
   --sample ID        one sample of a file with several (.wiff); default the first
   --samples FILE     samples/1 roles for the blank bands; default the roles the file names propose
   --band-width DA    width of the m/z bands of the blank level (default 50)
+  --moved MIN        RT shift that counts as drift (default 0.1)
+  --search MIN       RT window of the anchor search (default 1)
   --emit-set PLAN    print one `--set INSTANCE.NAME=VALUE` line per parameter of the plan's steps the estimates set, each with its evidence as a comment; the plan is not written
   --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, hints, drift, blank (the blank level per m/z band), choices, notes
   --out PATH         write there instead of the standard output
@@ -214,6 +216,28 @@ fn given_of(p: &Parsed) -> std::result::Result<Vec<(String, Value)>, Error> {
     Ok(given)
 }
 
+/// The `drift` limits of the request (`--moved`, `--search`, minutes, above 0), `null` when neither is given so the answer keeps its defaults.
+fn drift_of(p: &Parsed) -> Result<Value> {
+    let mut o = Obj::new();
+    for (opt, key) in [("--moved", "min"), ("--search", "search")] {
+        if let Some(v) = p.get(opt) {
+            let x = v.parse::<f64>().ok().filter(|x| x.is_finite() && *x > 0.0);
+            let x = x.ok_or_else(|| {
+                Error::new("err.cli.estimate.drift")
+                    .with("option", opt)
+                    .with("value", v)
+            })?;
+            o = o.n(key, x);
+        }
+    }
+    let d = o.done();
+    Ok(if d.entries().is_empty() {
+        Value::Null
+    } else {
+        d
+    })
+}
+
 /// The plan `--emit-set` names (`null` without it), or the failure to report.
 fn plan_of(p: &Parsed) -> std::result::Result<Value, Outcome> {
     let Some(path) = p.get("--emit-set") else {
@@ -244,6 +268,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             "--sample",
             "--samples",
             "--band-width",
+            "--moved",
+            "--search",
             "--emit-set",
             "--out",
         ],
@@ -363,12 +389,17 @@ fn answer(
             .put("samples", roles)
             .done(),
     );
-    let body = write(
-        &Obj::new()
-            .put("files", Value::Arr(entries))
-            .put("plan", plan)
-            .done(),
-    );
+    let drift = match drift_of(p) {
+        Ok(d) => d,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    let mut req = Obj::new()
+        .put("files", Value::Arr(entries))
+        .put("plan", plan);
+    if !drift.is_null() {
+        req = req.put("drift", drift);
+    }
+    let body = write(&req.done());
     let answer = match mzlab_core::estimates::route(&body) {
         Ok(a) => a,
         Err(e) => return Outcome::fail_error(&e),
