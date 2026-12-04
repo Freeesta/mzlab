@@ -1,8 +1,8 @@
 //! JSON answers of `mzlab-cli` for agents (`--json`): `flowcheck/1`, `flowdry/1`, `flowrun/1`, `error/1` and the JSONL progress line, written beside
 //! the text forms of `flow_run.rs` and `flow_out.rs`, which stay as they are (stderr never changes). Also `mzlab-cli flow check`.
-
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
 use mzlab_core::error::Error;
 use mzlab_core::flow::{canonical, parse, plan_order, Job, Plan, Problem, Run};
 use mzlab_core::json::{Out, Value};
@@ -131,7 +131,6 @@ pub(crate) fn error_json(
     o.raw("}\n");
     o.0
 }
-
 /// The failure of `flow run`/`flow check` with its code, text and hint (stderr as ever; `error/1` is written by the dispatcher).
 pub(crate) fn fail(err: &Error, msg: &str, hint: &str) -> Outcome {
     let mut o = Outcome {
