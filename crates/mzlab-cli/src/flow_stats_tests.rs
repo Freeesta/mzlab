@@ -202,7 +202,7 @@ fn browser_stats_text_matches_cli_flow_run_with_heat_orders() {
 }
 
 #[path = "flow_stats_states_tests.rs"]
-mod states;
+pub(crate) mod states;
 
 /// A design with one condition and no comparison compares nothing: the step stays `ok` and the record carries `warn.stats.nothingCompared`;
 /// the design of the other tests (a comparison made) carries no warning.

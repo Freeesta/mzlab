@@ -7,6 +7,7 @@ use crate::import::read_full;
 use crate::import::strip_mzml;
 use crate::samples::samples_of;
 use crate::store::{origin_from_meta, read_table};
+use crate::value_state::{area_states, counts};
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
@@ -66,7 +67,14 @@ fn quantity(v: f64) -> f64 {
     }
 }
 
-pub(crate) fn load(table: &[u8], name: &str, quantity_name: &str) -> Result<Loaded> {
+/// `states`: the accepted cell states of the `states` parameter (`value_state::area_states`); a cell in another state is a missing value (0). Only a `.mzfeat`
+/// table has states, so a CSV with a narrower list is refused.
+pub(crate) fn load(
+    table: &[u8],
+    name: &str,
+    quantity_name: &str,
+    states: Option<u8>,
+) -> Result<Loaded> {
     if table.starts_with(b"MZFEAT") {
         let (t, meta) = read_table(table).map_err(|e| unreadable(e.key))?;
         let inputs = origin_from_meta(&meta).inputs;
@@ -75,6 +83,9 @@ pub(crate) fn load(table: &[u8], name: &str, quantity_name: &str) -> Result<Load
         }
         let cell = |r: usize, f: usize| {
             let at = r * t.n_files + f;
+            if !counts(states, t.state[at]) {
+                return 0.0;
+            }
             quantity(if quantity_name == "height" {
                 f64::from(t.height[at])
             } else {
@@ -95,6 +106,12 @@ pub(crate) fn load(table: &[u8], name: &str, quantity_name: &str) -> Result<Load
     }
     if quantity_name == "height" {
         return Err(Error::new("err.compare.quantity"));
+    }
+    if states.is_some() {
+        return Err(Error::new("err.compare.param").with(
+            "detail",
+            "--states needs a .mzfeat table, a CSV has no cell states",
+        ));
     }
     csv(table, name)
 }
@@ -200,7 +217,13 @@ fn run(
         floor: number(params, "floor"),
         rho_min: number(params, "rho_min"),
     };
-    let l = load(table, name, &q)?;
+    let states = area_states(params).map_err(|w| {
+        Error::new("err.compare.param").with(
+            "detail",
+            format!("--states: {w:?} is not an accepted state"),
+        )
+    })?;
+    let l = load(table, name, &q, states)?;
     let meta = samples.map(|s| meta_of(&l, s)).transpose()?;
     let sha = sha256_hex(table);
     let inp = CmpIn {
