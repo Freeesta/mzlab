@@ -86,6 +86,9 @@ fn llm_inspect_and_params_give_the_golden_bytes() {
         "{prop}"
     );
     golden("tests/data/llm/fatti/proposal.json", &prop);
+    // what the page passes when it has measured the files (flow-llm-facts.js `measure`)
+    let quoted = cli(&["llm", "params", d, "--estimate"]);
+    golden("tests/data/llm/fatti/proposal_estimate.json", &quoted);
     for old in ["ispezione", "proposta", "contesto", "ricerca"] {
         assert!(!insp.contains(old) && !prop.contains(old), "{old}");
     }
