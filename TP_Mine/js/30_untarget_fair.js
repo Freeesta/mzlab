@@ -36,7 +36,7 @@
   }
 
   /** the SIRIUS compounds of the features that have an MS2: name = feature key, no formula (SIRIUS finds it), the isotope pattern of the MS1 when the table has it */
-  function sirius(table, feats) {
+  async function sirius(table, feats) {
     return G.FAIR.siriusMs(feats.map(f => ({ name: `feature_${f.key || f.id}`.replace(/:/g, "_"), mass: f.ms2 && f.ms2.prec > 0 ? f.ms2.prec : f.mz, pol: f.pol, rt: f.rt, ms1: f.ms1 || null, ms2: f.ms2 ? [{ mz: f.ms2.mz, it: f.ms2.it, ce: null }] : [] })));
   }
 
@@ -55,7 +55,7 @@
       if (G.loadScript) await G.loadScript("xlsx.js");
       G.dl("gnps2_" + stem(s) + ".zip", G.zipStore(gnps(s.table, feats).map(([n, t]) => [n, enc.encode(t)])), "application/zip");
     };
-    dlg.querySelector("#unt-x-sirius").onclick = async () => { const { s, feats } = pick(); if (!G.FAIR && G.loadScript) await G.loadScript("m:fair.js"); G.dl("sirius_" + stem(s) + ".ms", sirius(s.table, feats), "text/plain;charset=utf-8"); };
+    dlg.querySelector("#unt-x-sirius").onclick = async () => { const { s, feats } = pick(); if (!G.FAIR && G.loadScript) await G.loadScript("m:fair.js"); G.dl("sirius_" + stem(s) + ".ms", await sirius(s.table, feats), "text/plain;charset=utf-8"); };
   }
 
   G.UNTF = { quant, mgf, edges, sirius, gnps, buttons, bind };

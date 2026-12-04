@@ -1,4 +1,8 @@
 I18N.add("en", {
+  "warn.export.precMismatch": "Note: formula and precursor differ by {ppm} ppm.",
+  "warn.export.noCe": "The spectrum does not state the collision energy: the record will leave it out.",
+  "warn.export.adductAssumed": "The adduct was not given: the {polarity} polarity of the spectrum gives {adduct}.",
+  "warn.export.skipped": "{n} spectra without peaks or precursor were left out of the file.",
   "err.noise.noBackground": "No background point is left in the stretch: check that from <= to, widen from/to or narrow the peak window (--rt).",
   "err.normative.usage": "{message}",
   "err.normative.sources": "The sources file is not valid: {message}.",

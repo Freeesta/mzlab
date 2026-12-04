@@ -1,5 +1,5 @@
 """Flow «This browser» tp.review@1 (flow/lazy/flow-web-tp.js `post`, flow-decisions.js): over the synthetic identity series the plan of e2e_flow_tp_post.py goes on with the decisions of the chemist (an input of type
-transform written with FLOW.decisionsSet); the browser makes the same `review/1` that `mzlab-cli flow run` makes of the same plan, byte for byte; the editor and the view are reachable; a second run takes the text from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
+transform written with FLOW.decisionsSet, tpdec/2 with the actor of each entry); the browser makes the same `review/2` that `mzlab-cli flow run` makes of the same plan, byte for byte, the refusal of an agent entry over a user decision included; the editor and the view are reachable; a second run takes the text from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_tp_review.py"""
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -32,8 +32,9 @@ PLAN = {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "sha256": "", "ty
                   {"id": "gen", "step": "tp.generate@1", "in": {"parent": "file:parent.json"}},
                   {"id": "lnk", "step": "tp.link@2", "in": {"table": "gap.table", "samples": "file:samples.json", "parent": "file:parent.json", "index": ["idx.index"], "hypotheses": "gen.hypotheses"}},
                   {"id": "rev", "step": "tp.review@1", "in": {"tp": "lnk.tp", "decisions": "file:decisions.json"}}]}
-ROWS = {"434.2108@1.00": {"l": "3a", "n": "a hydroxylation?"}, "100.0000@5.00": {"l": "nottp", "n": ""}, "200.0000@2.00": {"l": "1", "n": ""}}
-DECISIONS = json.dumps({"schema": "tpdec/1", "rows": ROWS}, separators=(",", ":"))
+ROWS = {"100.0000@5.00": [{"l": "nottp", "n": "", "a": "user"}], "200.0000@2.00": [{"l": "1", "n": "", "a": "user"}],
+        "434.2108@1.00": [{"l": "3a", "n": "a hydroxylation?", "a": "user"}, {"l": "nottp", "n": "proposed", "a": "agent"}]}
+DECISIONS = json.dumps({"schema": "tpdec/2", "rows": ROWS}, separators=(",", ":"))
 
 tmp = Path(tempfile.mkdtemp(prefix="flow_tp_review_"))
 site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
@@ -99,7 +100,7 @@ try:
             nat = [x for x in (run / "out").iterdir() if x.name.startswith("rev") and not x.name.endswith(".mzidx")]
             assert len(nat) == 1, nat
             assert nat[0].read_text() == kept["rev.review.json"], (nat[0].read_text()[:400], kept["rev.review.json"][:400])
-            assert json.loads(kept["rev.review.json"])["schema"] == "review/1"
+            j = json.loads(kept["rev.review.json"]); assert j["schema"] == "review/2" and j["summary"]["user_kept"] == 1, j
         step("tp.review in the browser gives the text of the native flow run", first)
 
         def again():
@@ -109,7 +110,7 @@ try:
 
         def editor():
             html = pg.evaluate("""() => { const S = document.querySelector('.flx-list').__flow, h = document.createElement('div'); h.append(FLOW.decisionsEditor(S, S.plan.inputs.find(i => i.name === 'decisions.json'))); return h.innerHTML; }""")
-            assert "Decided level of 434.2108@1.00" in html and "Note for 100.0000@5.00" in html and "Download" in html, html[:600]
+            assert "Decided level of 434.2108@1.00" in html and "Note for 100.0000@5.00" in html and "Download" in html and "Assistant or agent" in html, html[:600]
         step("the editor lists the decisions with their labels", editor)
         def detail():
             html = pg.evaluate("""() => { const h = document.createElement('div'); document.body.append(h);
