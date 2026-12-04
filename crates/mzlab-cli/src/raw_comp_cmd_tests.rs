@@ -2,7 +2,7 @@
 //! adducts and losses, three files give the cross-file correlation, and a badly asked or unreadable input has its exit code.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use super::super::extract::tests::{dir, run};
+use crate::extract::tests::{dir, run};
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};

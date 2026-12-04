@@ -4,43 +4,31 @@
 //! `[rt(n), y(n)]` for chromatograms and `[n_total, count, (sid, rt, k, mz(k), y(k)) per scan]` for spectra. Errors are JSON
 //! `{"error_key": ..., "params": {...}}` strings (the page translates the key), never a text.
 #![forbid(unsafe_code)]
-mod background_cr;
-mod budget_js;
-mod diff;
-mod info;
-mod items;
-mod labels;
-mod method;
-mod xicbin;
+mod xicbin; mod labels; mod background_cr; mod info; mod diff; mod items; mod method; mod budget_js;
 use js_sys::{Function, Uint8Array};
-pub(crate) use mzlab_core::coalesce::Accorpa;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::{analysis, budget::MemBudget, mzidx, mzml, peakq, peaks};
+pub(crate) use mzlab_core::coalesce::Accorpa;
 use std::collections::HashMap;
 use std::io::Write;
 use wasm_bindgen::prelude::*;
-mod adduct;
-mod blocks;
-mod cache;
-mod centroids;
-mod counted;
-mod courier;
-pub mod external;
-mod fingerprints;
-mod gunzip;
-mod natives;
-mod natives_engine;
-mod natives_samples;
-mod panic;
-mod peak_area;
 mod scans;
-mod search;
-mod source_check;
-mod streamed;
+mod cache;
+mod centroids; mod panic; mod search; mod adduct;
+pub mod external;
+mod counted;
 mod zip;
-pub(crate) use blocks::{js_blocks, BLOCK};
+mod natives; mod natives_samples; mod fingerprints;
+mod courier;
+mod streamed;
+mod natives_engine;
+mod source_check;
+mod blocks;
+mod gunzip;
+mod peak_area;
 pub use peak_area::{noise_floor, peak_area, window_end};
+pub(crate) use blocks::{js_blocks, BLOCK};
 
 /// Version of the engine (core crate), for the page to show and to check the loaded .wasm.
 #[wasm_bindgen]
@@ -109,8 +97,7 @@ pub struct Engine {
     pub(crate) idx: HashMap<u32, Routes<JsReader>>,
     labs: Vec<(mzlab_core::labmethods::Lab, u64)>,
     /// Bytes the cache (maps, arrays and blocks of the indexes) may hold (`set_budget_mb`; 0 = the default).
-    pub(crate) cache_cap: usize,
-    pub(crate) work_cap: usize, // work_cap: what the files opened whole may hold together
+    pub(crate) cache_cap: usize, pub(crate) work_cap: usize,    // work_cap: what the files opened whole may hold together
     /// The slots read straight from the files of a maker (`natives.rs`).
     pub(crate) nat: natives::Natives,
 }
@@ -195,10 +182,7 @@ impl Engine {
     /// Opens the `.mzidx` of a file (`size` bytes, read through `read(offset, length)`). Returns `{"scans": n, "hr1": bool}`.
     pub fn open_index(&mut self, slot: u32, size: f64, read: Function) -> Result<String, JsValue> {
         // beside the files already open: their cache goes first, then the refusal names them (routes_open.rs, the same as the desktop `idxopen`)
-        mzlab_core::routes_open::open_slot(&mut self.idx, slot, None, || {
-            Ok((JsReader { read: read.clone() }, size as u64))
-        })
-        .map_err(|e| error_json(&e))
+        mzlab_core::routes_open::open_slot(&mut self.idx, slot, None, || Ok((JsReader { read: read.clone() }, size as u64))).map_err(|e| error_json(&e))
     }
 
     /// `slot` over the index already open in `from` (the same `.mzidx`, read through `read`): the slots of one file share its scan table instead of
@@ -207,18 +191,11 @@ impl Engine {
         if slot == from || !self.idx.contains_key(&from) {
             return String::new();
         }
-        mzlab_core::routes_open::open_slot(&mut self.idx, slot, Some(from), || {
-            Ok((JsReader { read: read.clone() }, 0))
-        })
-        .unwrap_or_default()
+        mzlab_core::routes_open::open_slot(&mut self.idx, slot, Some(from), || Ok((JsReader { read: read.clone() }, 0))).unwrap_or_default()
     }
 
     /// Makes the item at `slot` the polarity part of a mixed file (`1` or `-1`; anything else = the whole file).
-    pub fn set_polarity(&mut self, slot: u32, pol: i32) {
-        if let Some(r) = self.idx.get_mut(&slot) {
-            r.pol = [1, -1].contains(&pol).then_some(pol as i8);
-        }
-    }
+    pub fn set_polarity(&mut self, slot: u32, pol: i32) { if let Some(r) = self.idx.get_mut(&slot) { r.pol = [1, -1].contains(&pol).then_some(pol as i8); } }
 
     /// The answer of an `api/...` route that only needs the index, as JSON text; an empty string = not answered here (Python's).
     pub fn route(&mut self, slot: u32, path: &str, query: &str) -> Result<String, JsValue> {
@@ -248,22 +225,9 @@ impl Engine {
 
     /// `/api/spectrum` the index alone did not answer, with the mzML (`read`): ONE scan of a centroid HR file (its exact peaks) or a profile level of
     /// single-precision peaks (its spacing read from the mzML first). Empty = Python's.
-    pub fn spectrum_exact(
-        &mut self,
-        slot: u32,
-        query: &str,
-        read: Function,
-    ) -> Result<String, JsValue> {
-        let Some(r) = self.idx.get_mut(&slot) else {
-            return Ok(String::new());
-        };
-        r.mzml_route(
-            "/api/spectrum",
-            &Query::parse(query),
-            &mut self.nat.src(slot, read, 0.0)?.0,
-        )
-        .map(|a| a.unwrap_or_default())
-        .map_err(|e| error_json(&e))
+    pub fn spectrum_exact(&mut self, slot: u32, query: &str, read: Function) -> Result<String, JsValue> {
+        let Some(r) = self.idx.get_mut(&slot) else { return Ok(String::new()) };
+        r.mzml_route("/api/spectrum", &Query::parse(query), &mut self.nat.src(slot, read, 0.0)?.0).map(|a| a.unwrap_or_default()).map_err(|e| error_json(&e))
     }
 
     /// The SRM transitions of the file at `slot` (`[{id, q1, q3, ce, name, dwell, rt, y}]`), from the chromatograms of its mzML (`api/mrm`).
@@ -461,9 +425,7 @@ fn f64s(b: &[u8]) -> Vec<f64> {
 }
 
 /// The files of the session as the page describes them: `[{slot, label, time, full}]`, in session order.
-pub(crate) fn session_items(
-    items: &str,
-) -> Result<Vec<mzlab_core::originroute::ItemMeta>, JsValue> {
+pub(crate) fn session_items(items: &str) -> Result<Vec<mzlab_core::originroute::ItemMeta>, JsValue> {
     mzlab_core::originroute::session_items(items).map_err(|e| error_json(&e))
 }
 
@@ -480,14 +442,7 @@ impl Engine {
         let (Some(mz), Some(parent)) = (num("mz")?, num("parent")?) else {
             return Ok(String::new());
         };
-        let ask = Ask {
-            k: k as i64,
-            mz,
-            parent,
-            rt0: num("rt0")?,
-            rt1: num("rt1")?,
-            formula: q.some("formula"),
-        };
+        let ask = Ask { k: k as i64, mz, parent, rt0: num("rt0")?, rt1: num("rt1")?, formula: q.some("formula") };
         match origin_route(&metas, &mut self.idx, &ask).map_err(|e| error_json(&e))? {
             Some(rep) => Ok(mzlab_core::jsonb::write(&rep)),
             None => Ok(String::new()),
@@ -496,11 +451,8 @@ impl Engine {
 
     /// `api/subxic` of the high-resolution survey in `slot` (the item `k` of the session): empty = Python's (not high resolution, a request Python refuses).
     pub fn subxic(&mut self, slot: u32, k: i32, query: &str) -> Result<String, JsValue> {
-        let Some(r) = self.idx.get_mut(&slot) else {
-            return Ok(String::new());
-        };
-        let out = mzlab_core::subxic::subxic(r, k as i64, &Query::parse(query))
-            .map_err(|e| error_json(&e))?;
+        let Some(r) = self.idx.get_mut(&slot) else { return Ok(String::new()) };
+        let out = mzlab_core::subxic::subxic(r, k as i64, &Query::parse(query)).map_err(|e| error_json(&e))?;
         Ok(out.unwrap_or_default())
     }
 }
@@ -529,13 +481,7 @@ pub fn build_mzidx(
     cap_mb: f64,
     aiuti: JsValue,
 ) -> Result<String, JsValue> {
-    mzlab_core::estimate::check_index(
-        &MemBudget::from_request(cap_mb),
-        levels.len(),
-        scans_json.len(),
-        (budget_mb as usize) << 20,
-    )
-    .map_err(|e| error_json(&e))?;
+    mzlab_core::estimate::check_index(&MemBudget::from_request(cap_mb), levels.len(), scans_json.len(), (budget_mb as usize) << 20).map_err(|e| error_json(&e))?;
     let table = mzidx::ScanTable {
         level: levels.to_vec(),
         polarity: polarities.iter().map(|&b| b as i8).collect(),
@@ -550,20 +496,15 @@ pub fn build_mzidx(
     // every call of `write` is an OPFS write and a read-back in the worker: contiguous writes go in blocks of 1 MiB (`accorpa`), same bytes
     let mut out = Accorpa::flussi(natives::JsOutput { write });
     // peaks that do not fit in the budget go to a scratch file (a second file of OPFS) instead of being decoded again by every round
-    let mut spill = spill_put
-        .zip(spill_get)
-        .map(|(put, get)| Accorpa::new(natives::JsSpill { put, get }));
+    let mut spill = spill_put.zip(spill_get).map(|(put, get)| Accorpa::new(natives::JsSpill { put, get }));
     let st = mzidx::build_mzml_corriere(
         &table,
         js_blocks(read, size as u64),
         &mut out,
         (budget_mb as usize) << 20,
-        spill
-            .as_mut()
-            .map(|s| s as &mut dyn mzlab_core::mzidx_spill::Spill),
+        spill.as_mut().map(|s| s as &mut dyn mzlab_core::mzidx_spill::Spill),
         &mut courier::JsCorriere::new(&aiuti),
-    )
-    .map_err(|e| error_json(&e))?;
+    ).map_err(|e| error_json(&e))?;
     out.fine().map_err(|e| error_json(&e))?;
     Ok(format!(
         "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{}}}",
@@ -586,15 +527,7 @@ pub fn elements() -> String {
 /// `/api/formula`: neutral mass and ion m/z of a formula (`mzlab-core::elements`); an error is JSON with a key.
 #[wasm_bindgen]
 pub fn formula_mz(formula: &str, adduct: &str) -> Result<String, JsValue> {
-    mzlab_core::elements::formula_mz(
-        formula,
-        if adduct.is_empty() {
-            None
-        } else {
-            Some(adduct)
-        },
-    )
-    .map_err(|e| error_json(&e))
+    mzlab_core::elements::formula_mz(formula, if adduct.is_empty() { None } else { Some(adduct) }).map_err(|e| error_json(&e))
 }
 
 /// `api/isotope_fine` from its query string (`?n=C:13,H:25&z=1&min=0.1`): the fine isotope structure of one ion as JSON; an error is JSON with a key.
@@ -612,33 +545,17 @@ pub fn composition(query: &str) -> String {
 /// What the index builder and the loading table need of an uploaded mzML, without Python (`mzlab-core::upload`): the scan table as the eight inputs of
 /// `build_mzidx` (levels, polarities, rt, tic, rows, source, run, hr1) and, at the end, the SHA-256 of the file. `read(offset, length)` gives the bytes. `budget_mb` is the budget of the instance (0 or NaN = 192). `sha256` and `probe`, when both given, are the fingerprints taken during the copy: the file is not read again for them.
 #[wasm_bindgen]
-pub fn prepare_upload(
-    size: f64,
-    read: Function,
-    name: &str,
-    sha256: Option<String>,
-    probe: Option<String>,
-    budget_mb: f64,
-) -> Result<js_sys::Array, JsValue> {
+pub fn prepare_upload(size: f64, read: Function, name: &str, sha256: Option<String>, probe: Option<String>, budget_mb: f64) -> Result<js_sys::Array, JsValue> {
     let mut r = JsReader { read };
     let known = sha256.zip(probe);
     // the scan table is estimated before it is kept: a file that does not fit is refused in order (`error.memoryBudget`, phase `table`)
-    let p = mzlab_core::upload::prepare_in(
-        &mut r,
-        size as u64,
-        name,
-        known,
-        Some(&MemBudget::from_request(budget_mb)),
-    )
-    .map_err(|e| error_json(&e))?;
+    let p = mzlab_core::upload::prepare_in(&mut r, size as u64, name, known, Some(&MemBudget::from_request(budget_mb))).map_err(|e| error_json(&e))?;
     let t = &p.table;
     // copied straight from the wasm memory into JS typed arrays, seen as bytes (little-endian, as wasm is): no byte copy in the wasm memory
     let f8 = |v: &[f64]| Uint8Array::new(&js_sys::Float64Array::from(v).buffer());
     let out = js_sys::Array::new();
     out.push(&Uint8Array::from(&t.level[..]));
-    out.push(&Uint8Array::new(
-        &js_sys::Int8Array::from(&t.polarity[..]).buffer(),
-    ));
+    out.push(&Uint8Array::new(&js_sys::Int8Array::from(&t.polarity[..]).buffer()));
     out.push(&f8(&t.rt));
     out.push(&f8(&t.tic));
     out.push(&Uint8Array::from(&t.scans_json[..]));
@@ -677,14 +594,7 @@ pub fn detect_peaks(rt: &[f64], y: &[f64], mode: u8, out: &mut [f64]) -> u32 {
     let n = rt.len().min(y.len());
     let (rt, y) = (&rt[..n], &y[..n]);
     let found = if mode == 1 {
-        peakq::detect_prominence(
-            rt,
-            y,
-            peakq::ProminenceParams {
-                local_snr: 5.0,
-                ..Default::default()
-            },
-        )
+        peakq::detect_prominence(rt, y, peakq::ProminenceParams { local_snr: 5.0, ..Default::default() })
     } else {
         peaks::detect_peaks(rt, y, peaks::Params::default())
     };
@@ -702,28 +612,13 @@ pub fn detect_peaks(rt: &[f64], y: &[f64], mode: u8, out: &mut [f64]) -> u32 {
 /// (`AutoParams::from_dialog`). Returns the number of peaks written.
 #[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
-pub fn auto_integrate(
-    rt: &[f64],
-    y: &[f64],
-    x0: f64,
-    x1: f64,
-    smooth: u32,
-    snr: f64,
-    area_unit: f64,
-    out: &mut [f64],
-) -> u32 {
+pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, smooth: u32, snr: f64, area_unit: f64, out: &mut [f64]) -> u32 {
     let p = mzlab_core::peakq_auto::AutoParams::from_dialog(smooth as usize, snr);
     let found = mzlab_core::peakq_auto::auto_integrate(rt, y, x0, x1, p);
     let room = out.len() / 5;
     let f = mzlab_core::area_unit::AreaUnit::from_number(Some(area_unit)).factor();
     for (i, k) in found.iter().take(room).enumerate() {
-        out[5 * i..5 * i + 5].copy_from_slice(&[
-            k.lo as f64,
-            k.hi as f64,
-            k.base_lo,
-            k.base_hi,
-            k.area * f,
-        ]);
+        out[5 * i..5 * i + 5].copy_from_slice(&[k.lo as f64, k.hi as f64, k.base_lo, k.base_hi, k.area * f]);
     }
     found.len().min(room) as u32
 }
@@ -732,9 +627,7 @@ pub fn auto_integrate(
 /// of `LrParams::from_dialog`. Returns 2, or 0 when the peak is under the S/N threshold or the arguments do not fit.
 #[wasm_bindgen]
 pub fn lr_edges(rt: &[f64], y: &[f64], at: f64, mrm: bool, params: &[f64], out: &mut [f64]) -> u32 {
-    let Some(pk) = mzlab_core::peakq_lr::LrParams::from_dialog(params) else {
-        return 0;
-    };
+    let Some(pk) = mzlab_core::peakq_lr::LrParams::from_dialog(params) else { return 0 };
     let n = rt.len().min(y.len());
     if out.len() < 2 || n == 0 {
         return 0;
@@ -789,45 +682,19 @@ mod tests {
         use mzlab_core::peakq_auto::{auto_integrate, AutoParams};
         let rt: Vec<f64> = (0..400).map(|i| f64::from(i) * 0.015).collect();
         let g = |t: f64, c: f64, h: f64| h * (-((t - c) / 0.05).powi(2) / 2.0).exp();
-        let y: Vec<f64> = rt
-            .iter()
-            .enumerate()
-            .map(|(i, &t)| {
-                g(t, 1.0, 8.0e4)
-                    + g(t, 2.5, 2.0e4)
-                    + g(t, 4.5, 1.0e5)
-                    + 500.0
-                    + f64::from(i as u32 % 7) * 20.0
-            })
-            .collect();
+        let y: Vec<f64> = rt.iter().enumerate().map(|(i, &t)| g(t, 1.0, 8.0e4) + g(t, 2.5, 2.0e4) + g(t, 4.5, 1.0e5) + 500.0 + f64::from(i as u32 % 7) * 20.0).collect();
         let core = auto_integrate(&rt, &y, 0.0, 6.0, AutoParams::default());
         assert_eq!(core.len(), 3);
-        let row = |f: f64| {
-            move |k: &mzlab_core::peakq_auto::AutoPeak| {
-                vec![k.lo as f64, k.hi as f64, k.base_lo, k.base_hi, k.area * f]
-            }
-        };
+        let row = |f: f64| move |k: &mzlab_core::peakq_auto::AutoPeak| vec![k.lo as f64, k.hi as f64, k.base_lo, k.base_hi, k.area * f];
         let mut out = vec![0.0; 5 * 64];
         // counts x s by default (area_unit 0), counts x min when asked (1)
         let n = super::auto_integrate(&rt, &y, 0.0, 6.0, 5, 5.0, 0.0, &mut out) as usize;
-        assert_eq!(
-            out[..5 * n].to_vec(),
-            core.iter().flat_map(row(60.0)).collect::<Vec<f64>>()
-        );
+        assert_eq!(out[..5 * n].to_vec(), core.iter().flat_map(row(60.0)).collect::<Vec<f64>>());
         let m = super::auto_integrate(&rt, &y, 0.0, 6.0, 5, 5.0, 1.0, &mut out) as usize;
-        assert_eq!(
-            out[..5 * m].to_vec(),
-            core.iter().flat_map(row(1.0)).collect::<Vec<f64>>()
-        );
+        assert_eq!(out[..5 * m].to_vec(), core.iter().flat_map(row(1.0)).collect::<Vec<f64>>());
         let mut short = vec![0.0; 10];
-        assert_eq!(
-            super::auto_integrate(&rt, &y, 0.0, 6.0, 5, 5.0, 0.0, &mut short),
-            2
-        );
-        assert_eq!(
-            short,
-            core[..2].iter().flat_map(row(60.0)).collect::<Vec<f64>>()
-        );
+        assert_eq!(super::auto_integrate(&rt, &y, 0.0, 6.0, 5, 5.0, 0.0, &mut short), 2);
+        assert_eq!(short, core[..2].iter().flat_map(row(60.0)).collect::<Vec<f64>>());
     }
 
     #[test]

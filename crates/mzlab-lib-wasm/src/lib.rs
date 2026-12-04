@@ -70,10 +70,7 @@ pub fn flow_lookup(
 /// `spectrum-compare/1` (`mzlab_lib::speccmp::compare_json`, the function `mzlab-cli spectrum compare` calls): the cosine of two MS2 spectra at nominal mass from the `rebin=nominal`
 /// answers of `/api/spectrum` that the page holds, with the matched ions and the warnings. The error is the JSON `{"error_key", "params"}` text.
 #[wasm_bindgen]
-pub fn spectrum_compare(
-    params_json: &str,
-    sides_json: &str,
-) -> std::result::Result<String, JsValue> {
+pub fn spectrum_compare(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
     mzlab_lib::speccmp::compare_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
@@ -423,29 +420,12 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        let light = |h: &Hit| {
-            merge(
-                meta_json(&self.inner, h.index),
-                json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len()}),
-            )
-        };
+        let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len()}));
         let key = |h: &Hit| {
             let m = self.inner.meta(h.index).unwrap_or_default();
-            let ik: String = m
-                .inchikey
-                .chars()
-                .take(14)
-                .collect::<String>()
-                .to_uppercase();
+            let ik: String = m.inchikey.chars().take(14).collect::<String>().to_uppercase();
             if ik.is_empty() {
-                format!(
-                    "n:{}",
-                    m.name
-                        .to_lowercase()
-                        .chars()
-                        .filter(|c| c.is_ascii_alphanumeric())
-                        .collect::<String>()
-                )
+                format!("n:{}", m.name.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>())
             } else {
                 ik
             }
@@ -454,12 +434,7 @@ impl Lib {
             None => "null".into(),
             Some(h) => {
                 let k = key(h);
-                let alt = hits
-                    .iter()
-                    .skip(1)
-                    .find(|x| key(x) != k)
-                    .map(&light)
-                    .unwrap_or(Value::Null);
+                let alt = hits.iter().skip(1).find(|x| key(x) != k).map(&light).unwrap_or(Value::Null);
                 merge(light(h), json!({"alt": alt})).to_string()
             }
         })

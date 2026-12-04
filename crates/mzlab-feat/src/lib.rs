@@ -12,6 +12,7 @@ mod aligned;
 mod aligned_meta;
 mod aligned_ops;
 mod aligned_perm;
+pub mod kin_block;
 #[cfg(feature = "attributio")]
 pub mod attributio;
 pub mod axis;
@@ -87,7 +88,6 @@ pub mod import;
 pub mod interp;
 pub mod ionnet;
 pub mod isotopes;
-pub mod kin_block;
 pub mod kin_decay;
 pub mod kinetic;
 #[cfg(feature = "legacy")]

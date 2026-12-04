@@ -105,6 +105,56 @@ fn set_of(
         .collect()
 }
 
+/// The scans of the region and of the sides, and the apex scan of M.
+struct Scans<'a> {
+    inside: &'a [usize],
+    sides: &'a [usize],
+    m_apex: Option<usize>,
+}
+
+/// The net counts of one bin and its row when it is kept: `companion` (r, apex shift and counts pass), `weak` (r over `weak_r`, apex shift within the
+/// limit, net > 0), else `None` (dropped).
+fn row_of(
+    ask: &Ask,
+    col: &[f64],
+    my: &[f64],
+    at: &Scans,
+    (m_bin, bin, m_net): (i64, i64, f64),
+    rels: &[(Rel, &'static str)],
+    q: Option<f64>,
+) -> (f64, Option<Row>) {
+    let (net, cs) = net_of(col, at.inside, at.sides, q, ask);
+    let r = pearson(col, my, at.inside);
+    let shift = apex(col, at.inside)
+        .zip(at.m_apex)
+        .map(|(a, b)| a as i64 - b as i64);
+    let (Some(r), Some(shift)) = (r, shift) else {
+        return (net, None);
+    };
+    let shift_ok = shift.unsigned_abs() as usize <= ask.p.max_shift;
+    let significant = cs.map_or(net > 0.0, |(_, l_d, _)| net >= l_d);
+    let verdict = if r >= ask.p.min_r && shift_ok && significant {
+        "companion"
+    } else if r >= ask.p.weak_r && shift_ok && net > 0.0 {
+        "weak"
+    } else {
+        return (net, None);
+    };
+    let row = Row {
+        bin,
+        r,
+        shift,
+        net,
+        sigma: cs.map(|c| c.0),
+        l_d: cs.map(|c| c.1),
+        z: cs.map(|c| c.2),
+        ratio: (m_net > 0.0).then(|| net / m_net),
+        verdict,
+        set: set_of(m_bin, bin, r, rels, ask.p.iso_min_corr),
+    };
+    (net, Some(row))
+}
+
 pub(crate) fn found_of(
     ask: &Ask,
     rt: &[f64],
@@ -161,44 +211,23 @@ pub(crate) fn found_of(
     f.nets.m_peak = j.verdict == "peak";
     f.nets.m_net = m_net;
     let m_apex = apex(my, &inside);
+    let at = Scans {
+        inside: &inside,
+        sides: &sides,
+        m_apex,
+    };
     for (k, col) in y.iter().enumerate() {
         let bin = ask.lo + k as i64;
         if bin == m_bin {
             continue;
         }
-        let (net, cs) = net_of(col, &inside, &sides, q, ask);
+        let (net, row) = row_of(ask, col, my, &at, (m_bin, bin, m_net), rels, q);
         f.nets.bins.push((bin, net));
         f.n_tested += 1;
-        let r = pearson(col, my, &inside);
-        let shift = apex(col, &inside)
-            .zip(m_apex)
-            .map(|(a, b)| a as i64 - b as i64);
-        let (Some(r), Some(shift)) = (r, shift) else {
-            f.n_dropped += 1;
-            continue;
-        };
-        let shift_ok = shift.unsigned_abs() as usize <= ask.p.max_shift;
-        let significant = cs.map_or(net > 0.0, |(_, l_d, _)| net >= l_d);
-        let verdict = if r >= ask.p.min_r && shift_ok && significant {
-            "companion"
-        } else if r >= ask.p.weak_r && shift_ok && net > 0.0 {
-            "weak"
-        } else {
-            f.n_dropped += 1;
-            continue;
-        };
-        f.rows.push(Row {
-            bin,
-            r,
-            shift,
-            net,
-            sigma: cs.map(|c| c.0),
-            l_d: cs.map(|c| c.1),
-            z: cs.map(|c| c.2),
-            ratio: (m_net > 0.0).then(|| net / m_net),
-            verdict,
-            set: set_of(m_bin, bin, r, rels, ask.p.iso_min_corr),
-        });
+        match row {
+            Some(r) => f.rows.push(r),
+            None => f.n_dropped += 1,
+        }
     }
     f.nets.kept = f.rows.iter().map(|r| r.bin).collect();
     f

@@ -6,7 +6,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw isotopes", "mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula", crate::raw_iso_cmd::iso_run)
         .schema("raw-isotopes/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw companions", "mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M", crate::raw_comp_cmd::comp_run)
+    Entry::new("raw companions", "mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M", crate::raw_cmd::comp::comp_run)
         .schema("raw-companions/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("ion mz", "mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift", crate::plain::ion_mz_cmd::run).schema("ion_mz/1").exits(&[0, 1, 2, 6]),
