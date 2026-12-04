@@ -54,7 +54,7 @@ fn no_run_is_an_empty_list_and_a_run_folder_is_the_document_of_the_cli() {
     )
     .unwrap();
     let got = answer(st.flow_live("tables", &json!({})).unwrap());
-    let (want, skipped) = mzlab_cli::flow_report::tables::document_of(&out).unwrap();
+    let (want, skipped) = mzlab_cli::flow_report::tables::document_of(&out, None).unwrap();
     assert_eq!(got, want, "the app and the CLI give the same bytes");
     assert!(
         got.contains(r#""name":"gap.mzfeat""#)
@@ -76,7 +76,7 @@ fn a_file_from_disk_gets_the_entry_the_cli_gives_from_its_head() {
     let bytes = table();
     let file = dir.path().join("mine.mzfeat");
     std::fs::write(&file, &bytes).unwrap();
-    let want = mzlab_cli::flow_report::tables::scan(&file)
+    let want = mzlab_cli::flow_report::tables::scan(&file, None)
         .unwrap()
         .0
         .remove(0)

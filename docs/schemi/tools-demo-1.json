@@ -584,7 +584,7 @@
           {
             "properties":{
               "step":{"const":"export.table_csv@1"},
-              "name":{"enum":["kind","na_state"]},
+              "name":{"enum":["kind","na_state","blank_fold"]},
               "value":{
                 "anyOf":[
                   {
@@ -596,6 +596,11 @@
                     "type":"boolean",
                     "default":false,
                     "description":"full and full_mzmine: a cell the file did not measure is NA instead of UNKNOWN; off: the file is unchanged"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"full and full_mzmine: adds the column blank_fold, the fold of the first blank rule; off: unchanged"
                   }
                 ]
               }

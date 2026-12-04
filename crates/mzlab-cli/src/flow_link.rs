@@ -16,7 +16,7 @@ use mzlab_feat::store::Slice;
 use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::run_tp::{link_evidence, LinkParent, Series as LinkSeries};
 
-use crate::flow::{all_inputs, read_one, FileRunner, Lineage, Made};
+use crate::flow::{all_inputs, read_all, read_one, FileRunner, Lineage, Made};
 use crate::flow_base::{open, rebuild, Files};
 use crate::flow_nature::of_files;
 use mzlab_core::step::DataType;
@@ -72,12 +72,14 @@ fn report_phases(hypo: Duration, evidence: Duration, total: Duration) {
 }
 
 /// The `.mzfeat` with `tp/2` and `interp/1` of the table `table` of the series `series` (the files of `lin`), for the parent file `parent` and the
-/// `samples/1` `samples`; `hypotheses` is the `hypotheses/3` of `tp.generate`, which has to be the one of this parent.
+/// `samples/1` `samples`; `hypotheses` is the `hypotheses/3` of `tp.generate`, which has to be the one of this parent. `rules` is the rule file the
+/// registry was made with (the `rules` port), else the bundled one.
 pub fn link_bytes(
     r: &FileRunner,
     job: &Job,
     series_of: &Series,
     files: [&[u8]; 4],
+    rules: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
     let [table, samples, parent, hypotheses] = files;
     let lin = &series_of.lineage;
@@ -96,7 +98,7 @@ pub fn link_bytes(
     let mut reopen = |k: usize| open(&series_of.indexes[k]);
     let mut laps = Vec::new();
     let made = link_evidence(
-        RULES,
+        rules.unwrap_or(RULES),
         &LinkParent {
             formula: &p.formula,
             smiles: &p.smiles,
@@ -151,6 +153,7 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let indexes = all_inputs(r, job, "index");
     let (table, samples) = (read_one(r, job, "table")?, read_one(r, job, "samples")?);
     let (parent, hypotheses) = (read_one(r, job, "parent")?, read_one(r, job, "hypotheses")?);
+    let rules = read_all(r, job, "rules")?;
     let series = Series { lineage, indexes };
     let files = [
         &table.1[..],
@@ -160,7 +163,13 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     ];
     let roles = TpRoles::for_table(&String::from_utf8_lossy(files[1]), files[0])?;
     crate::flow_digl::pairnotes::print(&roles.notes);
-    let bytes = link_bytes(r, job, &series, files)?;
+    let bytes = link_bytes(
+        r,
+        job,
+        &series,
+        files,
+        rules.first().map(|l| l.1.as_slice()),
+    )?;
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);

@@ -115,6 +115,9 @@ pub fn plan_json(plan: &Plan) -> String {
         step(&mut o, s);
     }
     o.raw("]");
+    if let Some(id) = &plan.final_table {
+        o.raw(",\n\"final_table\":").str(id);
+    }
     if let Some(ops) = &plan.operations {
         o.raw(",\n\"operations\":").raw(&value_text(ops));
     }

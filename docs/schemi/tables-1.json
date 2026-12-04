@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "tables/1",
   "title": "tables/1: the feature tables of a run folder",
-  "description": "The answer of `mzlab-cli flow tables RUNDIR --json`: one entry per `.mzfeat` of the folder, sorted by file name, each read from its meta alone (`mzlab_feat::tables::entry`, the function the Flow column of the site calls over the same bytes). The step that made a table (instance, step, status, ms, warnings) comes from the `prov.json` beside it and is left out when there is none. A file that cannot be read is under `skipped` with its error key and the exit code is 1 (the document is then the `report` of an error/1 answer). Code: crates/mzlab-feat/src/tables.rs, crates/mzlab-cli/src/flow_tables.rs.",
+  "description": "The answer of `mzlab-cli flow tables RUNDIR --json`: one entry per `.mzfeat` of the folder, sorted by file name, each read from its meta alone (`mzlab_feat::tables::entry`, the function the Flow column of the site calls over the same bytes). The step that made a table (instance, step, status, ms, warnings) comes from the `prov.json` beside it and is left out when there is none. The table the user marked as the final one carries `final` and `final_by`, read from the `final_table` of the `plan.json` beside it. A file that cannot be read is under `skipped` with its error key and the exit code is 1 (the document is then the `report` of an error/1 answer). Code: crates/mzlab-feat/src/tables.rs, crates/mzlab-cli/src/flow_tables.rs.",
   "type": "object",
   "required": ["schema", "tables", "skipped"],
   "properties": {
@@ -27,7 +27,9 @@
           "step": {"type": "string", "description": "id@version"},
           "status": {"enum": ["ok", "cached"]},
           "ms": {"type": "number", "minimum": 0},
-          "warnings": {"type": "integer", "minimum": 0}
+          "warnings": {"type": "integer", "minimum": 0},
+          "final": {"const": true, "description": "the user marked this table as the final one (`final_table` of the plan, mzflow/2); left out otherwise; needs the step that made the table"},
+          "final_by": {"const": "user", "description": "who decided: always the user, never the program (present with `final`)"}
         }
       }
     },

@@ -128,16 +128,28 @@ pub fn csv_full_na(c: &Ctx, mzmine_states: bool) -> String {
 
 /// `csv_full` in pieces through `emit`.
 pub fn csv_full_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
-    csv_rows(c, mzmine_states, false, emit);
+    csv_rows(c, mzmine_states, false, false, emit);
 }
 
 /// `csv_full_na` in pieces through `emit`.
 pub fn csv_full_na_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
-    csv_rows(c, mzmine_states, true, emit);
+    csv_rows(c, mzmine_states, true, false, emit);
 }
 
-/// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter).
-fn csv_rows(c: &Ctx, mzmine_states: bool, na_state: bool, emit: &mut dyn FnMut(&str)) {
+/// `csv_full_to` / `csv_full_na_to` with the opt-in `blank_fold` column at the end of every row.
+pub fn csv_full_fold_to(c: &Ctx, mzmine_states: bool, na_state: bool, emit: &mut dyn FnMut(&str)) {
+    csv_rows(c, mzmine_states, na_state, true, emit);
+}
+
+/// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter). `blank_fold` is the opt-in of the
+/// last column: the fold of the first blank rule of the view (sample level over blank level, `Rule::BlankWith`); empty with no blank rule or no blank level.
+fn csv_rows(
+    c: &Ctx,
+    mzmine_states: bool,
+    na_state: bool,
+    blank_fold: bool,
+    emit: &mut dyn FnMut(&str),
+) {
     let t = c.table;
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
@@ -147,6 +159,15 @@ fn csv_rows(c: &Ctx, mzmine_states: bool, na_state: bool, emit: &mut dyn FnMut(&
             head.push(format!("datafile:{}:{col}", stem(&s.file)));
         }
     }
+    if blank_fold {
+        head.push("blank_fold".into());
+    }
+    let folds = if blank_fold {
+        c.view
+            .and_then(|v| v.blank_folds(t, c.samples).ok().flatten())
+    } else {
+        None
+    };
     let mut out = String::new();
     head_line(&mut out, &head, ',');
     for &r in &c.rows() {
@@ -182,6 +203,12 @@ fn csv_rows(c: &Ctx, mzmine_states: bool, na_state: bool, emit: &mut dyn FnMut(&
             } else {
                 state_word(if a.is_some() { st } else { CELL_ABSENT }, mzmine_states)
             });
+        }
+        if blank_fold {
+            out.push(',');
+            if let Some(f) = folds.as_ref().and_then(|f| f[r]).filter(|f| f.is_finite()) {
+                write_sig8(&mut out, f);
+            }
         }
         out.push('\n');
         flush(&mut out, emit);

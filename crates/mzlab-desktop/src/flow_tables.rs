@@ -9,14 +9,14 @@ use crate::engine::State;
 use crate::rpc::{io_error, text, Answer};
 
 impl State {
-    /// `{}` -> `tables/1` (`tables` and `skipped`) of the outputs of the last run.
-    pub(crate) fn flow_tables(&self) -> Result<Answer> {
+    /// `{final?}` (the instance the page marks as final, else the `plan.json` of the folder) -> `tables/1` (`tables` and `skipped`) of the outputs of the last run.
+    pub(crate) fn flow_tables(&self, p: &Value) -> Result<Answer> {
         let dir = self.flow_root().join("out");
         if !dir.is_dir() {
             return text(mzlab_feat::tables::document(&[], &[]));
         }
-        let (doc, _) =
-            mzlab_cli::flow_report::tables::document_of(&dir).map_err(|e| io_error(&e))?;
+        let (doc, _) = mzlab_cli::flow_report::tables::document_of(&dir, p["final"].as_str())
+            .map_err(|e| io_error(&e))?;
         text(doc)
     }
 

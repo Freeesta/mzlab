@@ -138,6 +138,8 @@ pub struct Plan {
     pub steps: Vec<Instance>,
     /// The log of `mzflow/1`, passed through untouched.
     pub operations: Option<Value>,
+    /// The instance whose table the user marked as the final one (a user decision; nothing sets it automatically).
+    pub final_table: Option<String>,
 }
 
 impl Plan {

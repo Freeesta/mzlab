@@ -19,6 +19,11 @@ const RIVAL: f64 = 0.5;
 const TOL_DA: f64 = 0.5;
 const TOL_PPM: f64 = 10.0;
 
+/// A drifting file is curved when its shifts spread (max minus min) over this multiple of the larger of |median| and `moved`: the drift is not a steady offset.
+const CURVE: f64 = 1.0;
+/// Curved files whose rivals are at least this share of (rivals + matched anchors) disagree, so `ransac` is named instead of `loess`.
+const RIVAL_SHARE: f64 = 0.25;
+
 /// The steps whose `rt_warp` the drift proposes.
 pub(super) const STEPS: [&str; 2] = ["features.union", "features.align"];
 
@@ -89,6 +94,10 @@ struct Tally {
     worst: f64,
     lo: f64,
     hi: f64,
+    /// Drifting files whose shifts are curved, the anchors they rest on and their rivals.
+    curved: i64,
+    c_used: i64,
+    c_rivals: i64,
 }
 
 impl Default for Tally {
@@ -99,6 +108,9 @@ impl Default for Tally {
             worst: 0.0,
             lo: f64::MAX,
             hi: f64::MIN,
+            curved: 0,
+            c_used: 0,
+            c_rivals: 0,
         }
     }
 }
@@ -115,6 +127,12 @@ fn file_entry(o: Obj, s: &[f64], rivals: i64, moved: f64, t: &mut Tally) -> Valu
         t.used += ord.len() as i64;
         t.lo = t.lo.min(mn.unwrap_or(0.0));
         t.hi = t.hi.max(mx.unwrap_or(0.0));
+        let spread = mx.unwrap_or(0.0) - mn.unwrap_or(0.0);
+        if spread >= CURVE * median(&ord).abs().max(moved) {
+            t.curved += 1;
+            t.c_used += ord.len() as i64;
+            t.c_rivals += rivals;
+        }
     }
     t.worst = ord.iter().fold(t.worst, |w, x| w.max(x.abs()));
     let status = match (ok, drifts) {
@@ -157,13 +175,10 @@ pub(super) fn drift(
     if all.len() < 2 {
         return (Value::Null, Vec::new());
     }
-    let r = (0..all.len()).fold(0, |b, i| {
-        if all[i].1.len() > all[b].1.len() {
-            i
-        } else {
-            b
-        }
-    });
+    // the first of the files with most anchors
+    let r = (0..all.len())
+        .min_by_key(|&i| std::cmp::Reverse(all[i].1.len()))
+        .unwrap_or(0);
     let mut t = Tally::default();
     let files: Vec<Value> = all
         .iter()
@@ -183,20 +198,16 @@ pub(super) fn drift(
         worst,
         lo,
         hi,
+        ..
     } = t;
     let doc = Obj::new()
         .put("reference", text(&all[r].0.name))
         .i("anchors", all[r].1.len() as i64)
         .n("moved", moved)
         .n("search", search)
-        .put(
-            "mz_tol",
-            Obj::new()
-                .n("value", if da { TOL_DA } else { TOL_PPM })
-                .put("unit", text(if da { "Da" } else { "ppm" }))
-                .done(),
-        )
+        .put("mz_tol", tol_doc(da))
         .i("min_anchors", MIN_ANCHORS as i64)
+        .put("curve", curve_doc(t.curved))
         .i("drifting", drifting)
         .n("max_shift", worst)
         .put("files", Value::Arr(files))
@@ -214,17 +225,70 @@ pub(super) fn drift(
         n(lo),
         n(hi)
     );
-    (doc, proposals(plan, drifting, (lo, hi), used, &evidence))
+    let align = curve_method(&t, moved);
+    let w = Warp {
+        drifting,
+        lo,
+        hi,
+        used,
+        evidence: &evidence,
+        align,
+    };
+    (doc, proposals(plan, &w))
 }
 
-/// One `rt_warp=piecewise` line per instance of `features.union` and `features.align` of the plan (the default instance names without a plan).
-fn proposals(
-    plan: Option<&Value>,
+fn tol_doc(da: bool) -> Value {
+    Obj::new()
+        .n("value", if da { TOL_DA } else { TOL_PPM })
+        .put("unit", text(if da { "Da" } else { "ppm" }))
+        .done()
+}
+
+/// The curve limits (printed so the rule can be read) and how many files met them.
+fn curve_doc(files: i64) -> Value {
+    Obj::new()
+        .n("spread_ratio", CURVE)
+        .n("rival_share", RIVAL_SHARE)
+        .i("files", files)
+        .done()
+}
+
+/// The `rt_warp` for `features.align` where drifting files are curved: `loess`, or `ransac` where a quarter or more of their answers had rivals, with the reason.
+fn curve_method(t: &Tally, moved: f64) -> Option<(&'static str, String)> {
+    let n = |x: f64| value_text(&num(round(x, 3)));
+    let (curved, rivals) = (t.curved, t.c_rivals);
+    let all = rivals + t.c_used;
+    let share = rivals as f64 / all.max(1) as f64;
+    if curved == 0 {
+        return None;
+    }
+    Some(if share < RIVAL_SHARE {
+        ("loess", format!("; {curved} file(s) drift unevenly (shifts spread at least {} times the larger of their median and {} min), so a curve fits better than one offset ({rivals} of {all} answers had rivals)", n(CURVE), n(moved)))
+    } else {
+        ("ransac", format!("; {curved} file(s) drift unevenly and {rivals} of {all} answers had rivals (share {} of at least {}), so anchors disagree and a robust fit is named", n(share), n(RIVAL_SHARE)))
+    })
+}
+
+/// What the proposals say: the drift figures and, for `features.align`, the curve method with its reason.
+struct Warp<'a> {
     drifting: i64,
-    (lo, hi): (f64, f64),
+    lo: f64,
+    hi: f64,
     used: i64,
-    evidence: &str,
-) -> Vec<Value> {
+    evidence: &'a str,
+    align: Option<(&'static str, String)>,
+}
+
+/// One `rt_warp` line per instance of `features.union` and `features.align` of the plan (the default instance names without a plan).
+fn proposals(plan: Option<&Value>, w: &Warp) -> Vec<Value> {
+    let Warp {
+        drifting,
+        lo,
+        hi,
+        used,
+        evidence,
+        ..
+    } = *w;
     let steps = plan.map(plan_steps);
     let mut out = Vec::new();
     for step in STEPS {
@@ -236,14 +300,18 @@ fn proposals(
                 .collect(),
             None => vec![(instance_of(step).to_string(), None)],
         };
+        let (value, extra) = match (&w.align, step) {
+            (Some((m, e)), "features.align") => (*m, e.as_str()),
+            _ => ("piecewise", ""),
+        };
         for (id, now) in instances {
             out.push(
                 Obj::new()
-                    .put("set", text(&format!("{id}.rt_warp=piecewise")))
+                    .put("set", text(&format!("{id}.rt_warp={value}")))
                     .put("instance", text(&id))
                     .put("step", text(step))
                     .put("param", text("rt_warp"))
-                    .put("value", text("piecewise"))
+                    .put("value", text(value))
                     .put("unit", Value::Null)
                     .put(
                         "current",
@@ -259,7 +327,7 @@ fn proposals(
                     .n("min", lo)
                     .n("max", hi)
                     .put("points", int(used))
-                    .put("evidence", text(evidence))
+                    .put("evidence", text(&format!("{evidence}{extra}")))
                     .done(),
             );
         }

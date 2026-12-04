@@ -27,12 +27,12 @@ put("report.json", w.table_report(readTable, bytes.length, samples, spec, sha));
 put("qc.json", w.table_qc(readTable, bytes.length, samples, spec));
 put("check.json", w.table_check(readTable, bytes.length, samples, spec, pol, ""));
 put("plausible.json", w.table_plausible(readTable, bytes.length, ""));
-for (const [name, kind] of [["full.csv", "full"], ["full_mzmine.csv", "full_mzmine"], ["full_na.csv", "full_na"], ["full_mzmine_na.csv", "full_mzmine_na"], ["quant.csv", "quant"], ["features.csv", "csv_semicolon"], ["features.rows.json", "xlsx_rows"], ["export.mzTab", "mztab"], ["export_state.mzTab", "mztab_state"]])
+for (const [name, kind] of [["full.csv", "full"], ["full_mzmine.csv", "full_mzmine"], ["full_na.csv", "full_na"], ["full_mzmine_na.csv", "full_mzmine_na"], ["full_fold.csv", "full_fold"], ["quant.csv", "quant"], ["features.csv", "csv_semicolon"], ["features.rows.json", "xlsx_rows"], ["export.mzTab", "mztab"], ["export_state.mzTab", "mztab_state"]])
   putFile(name, write => w.export_table(readTable, bytes.length, samples, spec, sha, pol, kind, write));
 if (process.env.MZLAB_TABLES_ONLY) process.exit(0); // no index files: stop before the MS2 and trace files
 for (const [name, kind] of [["ms2.mgf", "mgf"], ["sirius.ms", "sirius"]])
   putFile(name, write => w.export_ms2(readTable, bytes.length, samples, spec, sha, pol, kind, readIdx, sizes, write));
-put("entry.json", w.table_entry(readTable, bytes.length, "series.mzfeat", '{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0}'));
+put("entry.json", w.table_entry(readTable, bytes.length, "series.mzfeat", '{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0,"final":true}'));
 const rowId = Number(process.env.MZLAB_ROW_ID || 3); // the row of row.json and row_traces.json; a window of 0 is the one of the table
 put("row.json", w.table_row(readTable, bytes.length, samples, rowId));
 put("row_traces.json", w.table_row_traces(readTable, bytes.length, samples, rowId, readIdx, sizes, 0.0));
