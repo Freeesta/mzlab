@@ -117,6 +117,7 @@ fn the_cli_extraction_commands_hold_the_bytes_of_the_app_routes() {
     smoothed_and_listed_xic(&run, &route, &file);
     swept_xic(&run, &route, &file);
     offset_xic(&run, &route, &file);
+    rtref_xic(&run, &route, &file);
 }
 
 /// The smoothed XIC holds the bytes of the app's route with `smooth`, and a list of ions the documents of each ion alone.
@@ -244,5 +245,57 @@ fn offset_xic(run: &dyn Fn(&[&str]) -> String, route: &dyn Fn(&str, &str) -> Str
     assert!(
         plan.contains(mzcal.trim_start_matches('{').trim_end_matches('}')),
         "{mzcal}"
+    );
+}
+
+/// `--rt-ref`: the trace of the CLI is the app's route with `rtref` (the one the site asks through the wasm `route`) for an applied shift, a refused
+/// one (ambiguous) and with an m/z offset in force, and the evidence is `/api/rtref`, the same text.
+fn rtref_xic(run: &dyn Fn(&[&str]) -> String, route: &dyn Fn(&str, &str) -> String, file: &str) {
+    let evidence = |t: &str| {
+        let from = &t[t.find("\"rt_shift_min\":").unwrap()..];
+        from[..from.find("\"status\":").unwrap()].to_string()
+    };
+    for (spec, off) in [
+        ("241.3@11.8", ""),
+        ("241.3@11.6:0.5", "0.1"),
+        ("300@11.2", ""),
+    ] {
+        let mut args = vec![
+            "trace", "xic", file, "--mz", "300", "--da", "0.5", "--rt-ref", spec,
+        ];
+        let mut q = format!("?mz=300&tol=0.5&level=1&rtref={spec}");
+        if !off.is_empty() {
+            args.extend(["--mz-offset", off]);
+            q += &format!("&mzoff={off}");
+        }
+        let doc = run(&args);
+        let routed = route("/api/xic", &q);
+        assert!(doc.contains(&route_points(&routed, "rt")), "{spec}");
+        assert_eq!(evidence(&doc), evidence(&routed), "{spec}");
+        let (mz, rest) = spec.split_once('@').unwrap();
+        let (rt, span) = rest.split_once(':').unwrap_or((rest, "0.6"));
+        let only = route(
+            "/api/rtref",
+            &format!("?mz={mz}&rt={rt}&span={span}&tol=0.5&level=1&mzoff={off}"),
+        );
+        assert_eq!(evidence(&only), evidence(&doc), "{spec}");
+    }
+    let applied = run(&[
+        "trace",
+        "xic",
+        file,
+        "--mz",
+        "300",
+        "--da",
+        "0.5",
+        "--rt-ref",
+        "241.3@11.8",
+    ]);
+    assert!(applied.contains("\"status\":\"ok\"") && !applied.contains("\"rt_shift_min\":0,"));
+    let refused = run(&[
+        "trace", "xic", file, "--mz", "300", "--da", "0.5", "--rt-ref", "300@11.2",
+    ]);
+    assert!(
+        refused.contains("\"rt_shift_min\":0,") && refused.contains("\"status\":\"ambiguous\"")
     );
 }
