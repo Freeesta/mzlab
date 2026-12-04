@@ -52,7 +52,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
-| RT-DRIFT-OPTIONS | `docs/coda/prompt/RT-DRIFT-OPTIONS.md` | - | AU-6: `moved` and `search` of the `estimate` drift as options of the command (today only in the request body); the catalog has about 12 B of room |
 | RT-DRIFT-CURVE | `docs/coda/prompt/RT-DRIFT-CURVE.md` | - | AU-6: `estimate` names `loess` or `ransac` instead of `piecewise` when the measured shifts are not a steady offset |
 | LLM-PARAMS-PAGE | `docs/coda/prompt/LLM-PARAMS-PAGE.md` | - | AU-6: the assistant page measures `estimate/1` of the open files and passes it to `params.propose` (the wasm export already takes it) |
 | UNION-POLARITY-NODE | `docs/coda/prompt/UNION-POLARITY-NODE.md` | - | AU-4: page node of `features.union` with a polarity split |
