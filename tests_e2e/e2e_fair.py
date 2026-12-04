@@ -58,8 +58,8 @@ try:
             assert ">compound" in txt and ">parentmass" in txt and ">ionization [M+H]+" in txt and ("\n>collision" in txt or "\n>ms2" in txt), txt[:300]
         step("SIRIUS: .ms with parent mass, ionisation and MS2", sirius)
         def lr():
-            assert pg.evaluate("FAIR.check({lr:true,mz:[],y:[]},{},{}).errors[0].key") == "lr"
-        step("low resolution: the check refuses", lr)
+            assert pg.evaluate("WORKFLOW.engineExport('massbank', {lr: true}, {mz: [], it: []}).then(d => d.errors[0].key)") == "err.export.lr"
+        step("low resolution: the engine refuses the record", lr)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
