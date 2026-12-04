@@ -170,6 +170,7 @@ pub mod ionstat;
 pub mod ionstat_ions;
 pub mod rawinfo;
 pub mod rawxic;
+pub mod shape_gates;
 mod rawxic_judge;
 pub mod rawxic_trace;
 pub mod ionscale;

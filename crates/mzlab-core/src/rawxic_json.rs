@@ -10,15 +10,33 @@ fn opt3(o: &mut Out, v: Option<f64>) {
     o.opt(v.map(|x| round(x, 3)));
 }
 
+/// The upper limit says how much could hide under a verdict of nothing.
+fn upper_limit(
+    o: &mut Out,
+    j: &Judged,
+    c: Option<&crate::rawxic_judge::Counts>,
+    q: Option<f64>,
+    dt_s: f64,
+) {
+    let ul = c.filter(|_| j.verdict == "nothing").map(|c| c.ul);
+    o.raw(",\"ul_alpha\":");
+    o.opt(c.filter(|_| ul.is_some()).map(|c| c.alpha));
+    o.raw(",\"ul_counts\":");
+    opt3(o, ul);
+    o.raw(",\"ul_area\":");
+    opt3(o, ul.zip(q).map(|(u, q)| u * q * dt_s));
+}
+
 /// One row (JSON): the mass, its windows, the verdict with its rule and every number behind it.
 pub(crate) fn row_json(
     mz: f64,
     da: f64,
     rt: (f64, f64),
     j: &Judged,
-    dt_s: f64,
-    q: Option<f64>,
+    // the scan time (s) and the ion quantum
+    (dt_s, q): (f64, Option<f64>),
     offset: bool,
+    gates: &crate::shape_gates::ShapeGates,
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"mz\":")
@@ -67,14 +85,11 @@ pub(crate) fn row_json(
         o.raw(",\"").raw(k).raw("\":");
         opt3(&mut o, v);
     }
-    // the upper limit says how much could hide under a verdict of nothing
-    let ul = c.filter(|_| j.verdict == "nothing").map(|c| c.ul);
-    o.raw(",\"ul_alpha\":");
-    o.opt(c.filter(|_| ul.is_some()).map(|c| c.alpha));
-    o.raw(",\"ul_counts\":");
-    opt3(&mut o, ul);
-    o.raw(",\"ul_area\":");
-    opt3(&mut o, ul.zip(q).map(|(u, q)| u * q * dt_s));
+    upper_limit(&mut o, j, c, q, dt_s);
+    if let Some(h) = h.filter(|_| gates.on()) {
+        o.raw(",\"shape_checks\":")
+            .raw(&crate::shape_gates::checks_json(&gates.checks(h)));
+    }
     o.raw(",\"flags\":[");
     let mut flags: Vec<&str> = j.flags.clone();
     if offset {
@@ -129,6 +144,14 @@ pub(crate) fn members_json(
         .num(t.side_min)
         .raw(",\"gap_min\":")
         .num(t.gap_min);
+    if t.gates.on() {
+        o.raw(",\"min_half\":")
+            .int(t.gates.min_half as i64)
+            .raw(",\"max_fwhm\":")
+            .num(t.gates.max_fwhm)
+            .raw(",\"max_asym\":")
+            .num(t.gates.max_asym);
+    }
     o.raw(",\"smooth_half\":")
         .int(SMOOTH_HALF as i64)
         .raw(",\"valley_pct\":")

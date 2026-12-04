@@ -60,5 +60,5 @@ A peak at S/N 3 to 5 with a one-scan blip shape was `detected` in matrix control
 - `export.table_csv` `na_state` (page kinds `full_na`, `full_mzmine_na`): a cell the file did not measure (`CELL_NA`, stored in the `.mzfeat` state column) is `NA` in `feature_state`, not `UNKNOWN`; `tp.dig_lr` `na_state`: `points[].state` says `na`, not `absent`, and the settings echo gets `"na_state":true`. Off: every byte stays (CSV, xlsx, Dig, `.mzfeat`). Tests: `flow_export_tests.rs`, `lr_robust.rs`, `test_feat_table_wasm.py`.
 
 ## Not yet (follow-ups of AU-3)
-- Gates elsewhere: the Dig has `min_snr`, `max_fwhm_s`, `min_points` (`peakchk`); `peak auto-lr` only `lr_sn` and `lr_min_pts`; `chrom.transitions` has no shape gate. `quant.targets` gates are not yet in `raw xic` verdicts (`--set` there: `min_sn`, `min_points`).
+- Gates elsewhere: the Dig has `min_snr`, `max_fwhm_s`, `min_points` (`peakchk`); `peak auto-lr` only `lr_sn` and `lr_min_pts`; `chrom.transitions` has no shape gate. `raw xic` takes `--set min_half|max_fwhm|max_asym` (`mzlab_core::shape_gates`, the one implementation `quant.targets` uses; off = bytes unchanged): a `peak` that misses one is a `trace` (forced, flag `bad_shape`, `shape_checks[]`, the failed check in `rule`).
 - Per-cell `snr` in the aligned CSV needs a column in the `.mzfeat` table store (not decided; follow-up).
