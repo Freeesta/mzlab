@@ -163,7 +163,7 @@ fn aligned_table() -> Vec<u8> {
 
 #[test]
 fn states_make_one_series_per_file_and_forced_and_absent_cells_follow_them() {
-    let t = vec![("al.mzfeat".to_string(), aligned_table())];
+    let t = [("al.mzfeat".to_string(), aligned_table())];
     let t = &t[..];
     let s = |v: &str| vec![("states".to_string(), Value::Str(v.into()))];
     let doc = |p: Vec<(String, Value)>| parse(union_text(&p, t).unwrap().doc.as_bytes()).unwrap();
