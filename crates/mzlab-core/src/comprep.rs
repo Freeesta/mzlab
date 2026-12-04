@@ -58,15 +58,24 @@ pub fn centroid_max(mz: &[f64], y: &[f64]) -> Peaks {
 /// The median of the positive intensities: the noise level of a spectrum.
 fn noise(y: &[f64]) -> Option<f64> {
     let mut s: Vec<f64> = y.iter().copied().filter(|v| *v > 0.0).collect();
-    crate::sortc::slice_by(&mut s, |a, b| a.total_cmp(b));
-    let n = s.len();
-    (n > 0).then(|| {
-        if n % 2 == 1 {
-            s[n / 2]
-        } else {
-            (s[n / 2 - 1] + s[n / 2]) / 2.0
-        }
-    })
+    Some(crate::signal::median_or_in(&mut s, f64::NAN)).filter(|v| !v.is_nan())
+}
+
+/// `x` rounded to `n` decimals (what `toFixed(n)` shows), as the double that prints with those decimals only.
+fn fixed(x: f64, n: i32) -> f64 {
+    let k = libm::pow(10.0, n as f64);
+    libm::round(x * k) / k
+}
+
+/// `x` rounded to 6 significant digits (`toPrecision(6)`).
+fn sig6(x: f64) -> f64 {
+    let e = libm::floor(libm::log10(x)) as i32;
+    let k = libm::pow(10.0, (5 - e).abs() as f64);
+    if e > 5 {
+        libm::round(x / k) * k
+    } else {
+        libm::round(x * k) / k
+    }
 }
 
 /// Peaks under `sn` times the noise are dropped; returns the peaks and the noise level (None when `sn` is 0 or nothing is positive).
@@ -146,7 +155,7 @@ fn prepare_spec(
             p.0.iter()
                 .zip(&p.1)
                 .filter(|(x, v)| **x >= m - 0.5 && **x <= m + 6.5 && **v > 0.0)
-                .map(|(x, v)| format!("{x:.5}:{v:.5e}"))
+                .map(|(x, v)| format!("{}:{}", fixed(*x, 5), sig6(*v)))
                 .collect();
         r.n_obs = win.len();
         pairs.retain(|(k, _)| k != "obs");
