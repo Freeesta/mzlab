@@ -44,7 +44,7 @@ pub(super) fn union() -> Step {
                 .tip("A target whose best sample area is under this many times its mean blank area is marked contaminant."),
             Param::number("blank_tol", "Blank match tolerance").default_num(0.0)
                 .doc("m/z tolerance that matches a target to a row of blanks: ppm, negative = Da; 0 = 10 ppm, or 0.5 Da for a unit-resolution table")
-                .tip("Matches a target to a row of blanks: ppm, negative means Da, 0 means 10 ppm (0.5 Da at unit resolution)."),
+                .tip("Matches a target to a blank row: ppm, negative means Da, 0 means 10 ppm (0.5 Da at unit resolution)."),
         ],
         runs_in: RunsIn {
             wasm: Some("flowtab + rotte + interp"),
