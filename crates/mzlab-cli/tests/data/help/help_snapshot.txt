@@ -91,6 +91,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
+       mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--dry-run] [--out PATH]   time course and shape per series
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
@@ -228,6 +229,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
+       mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--dry-run] [--out PATH]   time course and shape per series
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
@@ -365,6 +367,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
+       mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--dry-run] [--out PATH]   time course and shape per series
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
        mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
