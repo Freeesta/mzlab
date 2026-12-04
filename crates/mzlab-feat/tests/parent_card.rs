@@ -180,3 +180,36 @@ fn bad_requests_have_their_keys() {
     // an isotope-labelled formula is outside the adduct table
     assert_eq!(key(json!({"spec": "smiles:[13CH4]"})), "err.parent.formula");
 }
+
+#[test]
+fn a_structure_file_through_open_gives_the_bytes_of_the_file_fixture() {
+    // the file control of the Flow card: open/1 of the bytes, then the card of the molfile text (tests/dati/parent_file.json, also checked
+    // against the two .wasm, the app and `mzlab-cli mol parent FILE`)
+    use mzlab_feat::chem::structure_file::open_json;
+    let fx: Value =
+        serde_json::from_str(include_str!("../../../tests/dati/parent_file.json")).unwrap();
+    for c in fx["cases"].as_array().unwrap() {
+        let opened: Value =
+            serde_json::from_str(&open_json(&json!({"data": c["bytes_b64"]}).to_string()).unwrap())
+                .unwrap();
+        let spec = format!("molfile:{}", opened["text"].as_str().unwrap());
+        let got = parent_json(&json!({ "spec": spec }).to_string()).unwrap();
+        assert_eq!(got, c["parent"].as_str().unwrap(), "{}", c["name"]);
+    }
+}
+
+#[test]
+fn several_records_are_counted_and_the_first_is_the_card() {
+    use mzlab_feat::chem::parent_card::records_in;
+    let one = "\n  t\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n";
+    assert_eq!(records_in(one), 1);
+    assert_eq!(records_in(&format!("{one}$$$$\n")), 1);
+    assert_eq!(records_in(&format!("{one}$$$$\n{one}$$$$\n{one}")), 3);
+    // a `$$$$` inside a data value that is not a line of its own is no separator
+    assert_eq!(records_in(&format!("{one}>  <X>\na$$$$\n\n$$$$\n")), 1);
+    let p = card(json!({ "spec": format!("molfile:{one}$$$$\n{one}$$$$\n") }));
+    assert_eq!(p["formula"], "CH4");
+    assert_eq!(p["warnings"][0]["key"], "records");
+    let single = card(json!({ "spec": format!("molfile:{one}") }));
+    assert!(single["warnings"].as_array().unwrap().iter().all(|w| w["key"] != "records"));
+}

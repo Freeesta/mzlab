@@ -15,6 +15,8 @@ Schema `docs/schemi/parent-1.json`.
 | app | `feat/grafo` kind `parent` (`feat_graph.rs`) | `crates/mzlab-desktop/tests/labels.rs` |
 | site | parentcard `.wasm` `parent(request)`, the card of the Flow input (`flow/lazy/flow-parent-card.js`, opened by `flow-parent.js`) | `tests/test_parent_wasm.py` (wasm = CLI = fixture) |
 
+A structure file (`.mol`, `.sdf`): the Flow card has a file control that sends the bytes through `open/1` (molkit `.wasm` `open_file`, app `feat/grafo` kind `open`), then asks the card of `molfile:` + the text; `mol parent FILE` reads a path the same way (`file:` lines on standard error for a charset change). An SDF of several records gives the card of the first and the warning `records`. A card made from a file keeps `input.spec: "molfile"`, so the Flow shows it as kept; an ion or time change rebuilds it from its SMILES. Fixture `tests/dati/parent_file.json` (same tool), tests `test_parent_file_wasm.py`, `mzlab-desktop/tests/parent_file.rs`, `mol_parent_cmd_tests.rs`, `parent_card.rs`, e2e `e2e_flow_parent_card.py`.
+
 Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
 
 ## Rules

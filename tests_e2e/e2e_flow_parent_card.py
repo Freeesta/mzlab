@@ -1,6 +1,7 @@
 """Flow, the parent card (flow/lazy/flow-parent-card.js): under the parent box, the parent/1 card of the structure (molkit .wasm route `parent`): formula, adducts, isotopes, logP and pKa
 marked as predictions; the ion and the retention time are kept in the stored text, which still holds the keys of an old parent file; a reference MS2 keeps its file name, SHA-256 and scan
-(the file itself is not kept); the Draw button takes the structure of the canvas. Synthetic molecules only. Builds the site and the engine .wasm.
+(the file itself is not kept); the Draw button takes the structure of the canvas; a .sdf file goes through open/1 and gives the card of its first
+structure, with a warning. Synthetic molecules only. Builds the site and the engine .wasm.
 Run from the repo root: python3 tests_e2e/e2e_flow_parent_card.py"""
 import json, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -65,7 +66,7 @@ try:
         def ms2():
             data = b"stand-in for a reference MS2 file\n"
             pg.fill(CARD + " .flx-pcard-scan", "12")
-            pg.set_input_files(CARD + " input[type=file]", files=[{"name": "ref_ms2.mzML", "mimeType": "application/octet-stream", "buffer": data}])
+            pg.set_input_files(CARD + " input[aria-label='Reference MS2 file']", files=[{"name": "ref_ms2.mzML", "mimeType": "application/octet-stream", "buffer": data}])
             wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('ref_ms2.mzML')")
             m = stored()["ms2"]
             assert m == {"file": "ref_ms2.mzML", "sha256": sha(data), "scan": 12}, m
@@ -77,7 +78,7 @@ try:
             pg.click(CARD + " button:has-text('Remove')")
             wait_for_js(pg, "!FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('ref_ms2.mzML')")
             pg.fill(CARD + " .flx-pcard-scan", "")
-            pg.set_input_files(CARD + " input[type=file]", files=[{"name": "x.mzML", "mimeType": "application/octet-stream", "buffer": b"x"}])
+            pg.set_input_files(CARD + " input[aria-label='Reference MS2 file']", files=[{"name": "x.mzML", "mimeType": "application/octet-stream", "buffer": b"x"}])
             wait_for_js(pg, "/scan number/.test(document.querySelector('.flx-pcard').textContent)")
             assert stored()["ms2"] is None
         step("a file without a scan number is refused with a message and the reference is removable", scan_first)
@@ -90,6 +91,25 @@ try:
             wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('NCC(=O)O')")
             j = stored(); assert j["schema"] == "parent/1" and j["formula"] == "C2H5NO2" and j["adduct"] == "[M-H]-", j
         step("the Draw button takes the structure of the canvas and keeps the ion", draw_button)
+
+        SDF = ("parent P\n  synthetic\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n"
+               "    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+               "    1.2990    0.7500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+               "    2.5981    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n"
+               "  1  2  1  0\n  2  3  1  0\nM  END\n>  <ID>\nP1\n\n$$$$\n"
+               "second\n  synthetic\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n"
+               "    0.0000    0.0000    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n$$$$\n")
+        def structure_file():
+            pg.set_input_files(CARD + " input[aria-label='Parent structure file']", files=[{"name": "two.sdf", "mimeType": "chemical/x-mdl-sdfile", "buffer": SDF.encode()}])
+            wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('C2H6O')")
+            j = stored()
+            assert j["schema"] == "parent/1" and j["input"] == {"kind": "molfile", "spec": "molfile"} and j["name"] == "parent P", j
+            assert j["adduct"] == "[M-H]-", "the ion set before stays"
+            assert [w["key"] for w in j["warnings"]] == ["records"] and "2 structures" in j["warnings"][0]["value"], j["warnings"]
+            wait_for_js(pg, "/two\\.sdf/.test(document.querySelector('.flx-pcard').textContent)")
+            t = pg.inner_text(CARD)
+            assert "C2H6O" in t and "the card is of the first" in t, t
+        step("a .sdf file goes through open/1 and the card is of its first structure, which it says", structure_file)
 
         def bad():
             pg.fill(BOX, "C(("); pg.press(BOX, "Enter")
