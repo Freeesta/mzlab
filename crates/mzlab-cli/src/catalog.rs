@@ -80,6 +80,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--depth", "valley depth, fraction of the lower peak"),
     ("--windows", "JSON file of windows"),
     ("--auto", "engine peaks, as JSON"),
+    ("--with-table", "with --auto: the table too"),
     ("--traces", "JSON file of traces"),
     ("--background", "background SPEC"),
     ("--columns", "sn, fig, quality, state"),
