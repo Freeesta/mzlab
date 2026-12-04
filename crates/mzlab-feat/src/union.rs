@@ -71,7 +71,7 @@ pub fn aligned_csv(table: &[u8]) -> Result<String> {
 
 /// `tables`: `(name, .mzfeat bytes)` of each series in the order of the plan (the first fixes the RT frame); `params` the canonical parameters of the step.
 pub fn union_text(params: &[(String, Value)], tables: &[(String, Vec<u8>)]) -> Result<Made> {
-    let p = Params::from_json(Some(&Value::Obj(params.to_vec())))?;
+    let p = Params::from_json(Some(&Value::Obj(join_params(params))))?;
     // `states` asks for one series per file of each table; without it a table is one series, as it always was
     let by_file = p.states.is_some();
     let named = tables
@@ -94,3 +94,15 @@ pub fn union_text(params: &[(String, Value)], tables: &[(String, Vec<u8>)]) -> R
         .ok_or_else(|| Error::new("err.union.request"))?;
     Ok(Made { csv, doc })
 }
+
+/// The parameters of the join alone: `blank_fold` and `blank_tol` belong to the contaminant columns added afterwards (`contaminant::flag_targets`).
+pub fn join_params(params: &[(String, Value)]) -> Vec<(String, Value)> {
+    params
+        .iter()
+        .filter(|(k, _)| !BLANK_PARAMS.contains(&k.as_str()))
+        .cloned()
+        .collect()
+}
+
+/// The parameters of the contaminant columns of the list.
+pub const BLANK_PARAMS: [&str; 2] = ["blank_fold", "blank_tol"];

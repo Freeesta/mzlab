@@ -7,7 +7,11 @@ use super::FEAT_CEILING;
 
 pub(super) fn union() -> Step {
     Step {
-        ins: vec![Port::new("table", DataType::Table, "One feature table per series, the first fixes the RT frame").many().formats(&["mzfeat", "suspects/1"])],
+        ins: vec![
+            Port::new("table", DataType::Table, "One feature table per series, the first fixes the RT frame").many().formats(&["mzfeat", "suspects/1"]),
+            Port { optional: true, ..Port::new("blanks", DataType::Table, "Feature table with blank files: adds the contaminant columns to the list") },
+            Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles of the files of blanks (needed with blanks)") },
+        ],
         outs: vec![
             Port::new("targets", DataType::Report, "One target list for quant.targets: id, mz, rt_min, rt_max, polarity, role (CSV)").format("csv:targets"),
             Port::new("union", DataType::Report, "The targets with the rows each came from, conflicts, dropped targets and every automatic choice (union/1)").format("union/1"),
@@ -35,13 +39,19 @@ pub(super) fn union() -> Step {
             Param::text("states", "Accepted states").default_str("")
                 .doc("Empty: a table is one series. Words of detected, filled, targeted, estimated (comma): each file of a table is a series holding the rows in these states; the choice is logged")
                 .tip("Cell states that make a row of a file's series; empty keeps each table as one series."),
+            Param::number("blank_fold", "Contaminant fold").min(1.0).default_num(3.0)
+                .doc("With blanks and samples wired: a target whose best sample area is under this many times its mean blank area is marked contaminant=yes; no row is removed")
+                .tip("A target whose best sample area is under this many times its mean blank area is marked contaminant."),
+            Param::number("blank_tol", "Blank match tolerance").default_num(0.0)
+                .doc("m/z tolerance that matches a target to a row of blanks: ppm, negative = Da; 0 = 10 ppm, or 0.5 Da for a unit-resolution table")
+                .tip("Matches a target to a row of blanks: ppm, negative means Da, 0 means 10 ppm (0.5 Da at unit resolution)."),
         ],
         runs_in: RunsIn {
-            wasm: Some("flowtab + rotte"),
+            wasm: Some("flowtab + rotte + interp"),
             wasm_ceiling_bytes: Some(FEAT_CEILING),
             native: true,
         },
-        errors: vec!["err.union.param", "err.union.empty", "err.union.table"],
+        errors: vec!["err.union.param", "err.union.empty", "err.union.table", "error.badSamples"],
         ..Step::core(
             "features.union",
             "Join series",

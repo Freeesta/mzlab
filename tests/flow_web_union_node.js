@@ -9,7 +9,7 @@ const tabs = [{ name: "a.mzfeat", key: "ka", read: async () => new Uint8Array([1
 const flowtab = { flow_series_csv: bytes => { log.ident.push({ mod: "flowtab", op: "flow_series_csv", table: Array.from(bytes) }); return "id,mz,rt\ncsv-of-" + bytes.length + "\n"; } };
 const pool = realPool(root, flowtab);   // the real `ident` and the real op of feat-worker.js over a mock of the .wasm
 globalThis.FLOW = {
-  refs: () => ["file:a", "file:b"], defaults: () => ({ da: 0.5, polarity: "any" }), stepOf: () => ({}),
+  refs: (_, port) => (port === "table" ? ["file:a", "file:b"] : []), defaults: () => ({ da: 0.5, polarity: "any" }), stepOf: () => ({}),
   webMsn: { keep: async () => {} },
   runners: { web: { kit: { getPool: async () => pool } } },
   liveJobs: {
