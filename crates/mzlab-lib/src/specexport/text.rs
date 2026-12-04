@@ -153,7 +153,7 @@ pub(crate) fn sirius(p: &Value, spectra: &[Spec]) -> Written {
     for s in spectra {
         let ms2: Vec<(f64, f64)> = s.peaks.iter().copied().filter(|x| x.1 > 0.0).collect();
         let mass = s.prec.unwrap_or(0.0);
-        if ms2.is_empty() || !(mass > 0.0) {
+        if ms2.is_empty() || mass.is_nan() || mass <= 0.0 {
             skipped += 1;
             continue;
         }
