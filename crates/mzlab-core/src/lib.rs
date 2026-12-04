@@ -204,6 +204,7 @@ pub mod peak_labels;
 pub use mzlab_picchi::signal;
 pub use mzlab_picchi::sortc;
 pub mod spare;
+pub mod specwrite;
 pub mod source_ramp;
 pub mod profspec;
 pub mod project;

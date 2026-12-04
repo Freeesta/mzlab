@@ -1,0 +1,231 @@
+//! `spectrum export`: the MGF, MSP, MassBank record or SIRIUS `.ms` of one spectrum (`spectrum-export/1`). The CLI only selects the scan and reads its precursor, collision
+//! energy, activation and time; the text is `mzlab_lib::specexport`, the function the site `.wasm` and the app call, so the three write the same bytes.
+
+use std::path::PathBuf;
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{parse, Out, Value};
+
+use super::{asked, scan_index, At};
+use crate::extract::{self, Parsed};
+use crate::Outcome;
+
+pub const HELP: &str = "mzlab-cli spectrum export: the file of one spectrum as MGF, MSP, a MassBank record or a SIRIUS .ms (spectrum-export/1).
+
+usage: mzlab-cli spectrum export FILE --to mgf|msp|massbank|sirius (--rt MIN | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
+       mzlab-cli spectrum export --spectrum SPECTRUM.json --to FORMAT [...]
+
+  --to FORMAT   the file to write (mgf, msp, massbank, sirius)
+  --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]}
+  --adduct A    the adduct of the precursor ([M+H]+, [M+Na]+, [M+NH4]+, [M+K]+, [M-H2O+H]+, [M-H]-, [M+Cl]-, [M+HCOO]-, [M+CH3COO]-); without it
+                MSP and SIRIUS take the polarity's [M+H]+ or [M-H]- and say so (warning on stderr, `warnings` and `adduct.source` in the document)
+  --set N=V     lr=true (no names in the file), name, formula, smiles, inchikey, inchi, cls, contributor, id, authors, license, instrument, itype,
+                comment, date (YYYY.MM.DD, default today, UTC); repeat the option, a value may hold commas
+  --json        the spectrum-export/1 document on stdout instead of the file text
+  --out PATH    write the file text (or the document) there
+
+The text on stdout is the file itself. A MassBank record needs the compound and record fields; what is missing is listed on stderr and the exit code is 1.
+Exit codes: 0 written, 1 the record is incomplete, 2 usage, 4 file missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
+
+/// Today as `YYYY.MM.DD` (UTC), the date of a record when `--set date=` gives none.
+fn today() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let z = (secs / 86400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}.{m:02}.{d:02}")
+}
+
+/// `--set NAME=VALUE` and `--adduct` as the parameter object of the engine (strings; `lr` is a boolean).
+fn params(p: &Parsed) -> std::result::Result<String, String> {
+    let mut items: Vec<(String, String)> = Vec::new();
+    for v in p.all("--set") {
+        let (k, x) = v
+            .split_once('=')
+            .ok_or(format!("--set needs NAME=VALUE: {v}"))?;
+        items.retain(|(n, _)| n != k);
+        items.push((k.to_string(), x.to_string()));
+    }
+    if let Some(a) = p.get("--adduct") {
+        items.retain(|(n, _)| n != "adduct");
+        items.push(("adduct".into(), a.to_string()));
+    }
+    if !items.iter().any(|(n, _)| n == "date") {
+        items.push(("date".into(), today()));
+    }
+    let mut o = Out::default();
+    o.raw("{");
+    for (i, (k, x)) in items.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(k).raw(":");
+        match (k.as_str(), x.as_str()) {
+            ("lr", "true" | "false") => o.raw(x),
+            ("lr", _) => return Err("--set lr takes true or false".into()),
+            _ => o.str(x),
+        };
+    }
+    Ok(o.raw("}").0.clone())
+}
+
+/// The spectrum document of the scan asked for: the route's peaks and what the scan record says about the precursor, time, energy and activation.
+fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result<String> {
+    let a = asked(s, at, Some(level), None)?;
+    let i = scan_index(s, at, a.level, None)?.ok_or_else(|| Error::new("err.scan.none"))?;
+    // a high-resolution file is read by `/api/scan` (its own centroids and precursor); the index alone answers the low-resolution routes
+    let q = super::query(&a.pairs);
+    let (text, hr) = match s.routes.handle("/api/spectrum", &q)? {
+        Some(t) => (t, false),
+        None => {
+            let sq = super::query(&[("sid", i.to_string())]);
+            let t = s.routes.mzml_route("/api/scan", &sq, &mut s.mzml.r)?;
+            (t.ok_or_else(|| Error::new("err.scan.none"))?, true)
+        }
+    };
+    let bad = || Error::new("error.badIndex");
+    let v = parse(text.as_bytes())?;
+    let nums = |k: &str| -> Result<Vec<f64>> {
+        Ok(v.get(k)
+            .ok_or_else(bad)?
+            .arr()
+            .iter()
+            .filter_map(Value::f64)
+            .collect())
+    };
+    let (mz, y) = (nums("mz")?, nums("y")?);
+    let sc = &s.routes.idx.scans[i];
+    let mut o = Out::default();
+    o.raw("{\"mz\":").floats(&mz).raw(",\"it\":").floats(&y);
+    let prec = if hr { v.get("prec").and_then(Value::f64) } else { sc.precursor };
+    o.raw(",\"prec\":").opt(prec);
+    o.raw(",\"rt\":").num(sc.rt);
+    o.raw(",\"sid\":").int(sc.number(i));
+    o.raw(",\"file\":").str(&s.name);
+    o.raw(",\"polarity\":").int(i64::from(sc.polarity));
+    o.raw(",\"ce\":").opt(sc.collision_energy);
+    o.raw(",\"act\":").str(sc.act.as_deref().unwrap_or(""));
+    Ok(o.raw("}").0.clone())
+}
+
+/// The stderr lines of the warnings and errors of a document, as the catalogue says them.
+fn notes(doc: &Value) -> String {
+    let mut s = String::new();
+    for (list, label) in [("errors", "error"), ("warnings", "warning")] {
+        for w in doc.get(list).map_or(&[][..], Value::arr) {
+            let key = w.get("key").and_then(Value::str).unwrap_or("");
+            let par = w
+                .get("params")
+                .map_or(&[][..], Value::entries)
+                .iter()
+                .map(|(k, x)| (k.clone(), x.str().unwrap_or("").to_string()))
+                .collect();
+            s += &format!(
+                "{label}: {}\n",
+                crate::error_text::notice_text(key, par)
+            );
+        }
+    }
+    s
+}
+
+pub fn export(args: Vec<String>) -> Outcome {
+    let valued = [
+        "--to",
+        "--rt",
+        "--scan",
+        "--ms-level",
+        "--sample",
+        "--adduct",
+        "--set",
+        "--spectrum",
+        "--out",
+    ];
+    let json = args.iter().any(|a| a == "--json");
+    let go = || -> std::result::Result<_, String> {
+        let Some(p) = extract::parse(args, &valued, &[])? else {
+            return Ok(Err(HELP));
+        };
+        let to = p.get("--to").ok_or("spectrum export needs --to FORMAT")?;
+        if !mzlab_lib::specexport::FORMATS.contains(&to) {
+            return Err(format!(
+                "--to takes {}",
+                mzlab_lib::specexport::FORMATS.join(", ")
+            ));
+        }
+        let params = params(&p)?;
+        Ok(Ok((to.to_string(), params, p)))
+    };
+    let (to, params, p) = match go() {
+        Ok(Ok(x)) => x,
+        Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
+        Err(e) => return Outcome::fail(&e),
+    };
+    let spectrum: Result<String> = match (p.get("--spectrum"), p.pos.as_slice()) {
+        (Some(f), []) => std::fs::read_to_string(f).map_err(|e| {
+            Error::new("err.export.read").with("path", format!("{f}: {e}"))
+        }),
+        (None, [file]) => {
+            let at = match (p.get("--rt"), p.get("--scan")) {
+                (Some(_), Some(_)) => return Outcome::fail("give --rt or --scan, not both"),
+                (None, None) => return Outcome::fail("give --rt or --scan"),
+                (None, Some(n)) => match n.parse() {
+                    Ok(n) => At::Scan(n),
+                    Err(_) => return Outcome::fail("--scan needs a scan number"),
+                },
+                (Some(r), None) => match r.parse::<f64>() {
+                    Ok(v) if v.is_finite() => At::Nearest(v),
+                    _ => return Outcome::fail("--rt needs minutes"),
+                },
+            };
+            let level = match p.get("--ms-level") {
+                None => 2,
+                Some(_) => match p.level() {
+                    Ok(l) => l,
+                    Err(e) => return Outcome::fail(&e),
+                },
+            };
+            let file = PathBuf::from(file);
+            let sample = match p.sample_of("--sample", &file) {
+                Ok(s) => s,
+                Err(e) => return Outcome::fail(&e),
+            };
+            extract::with_tmp("spectrum-export", |tmp| {
+                let mut s = extract::open_sample(&file, sample, tmp)?;
+                spectrum_of(&mut s, &at, level)
+            })
+        }
+        _ => return Outcome::fail("give one FILE with --rt or --scan, or --spectrum FILE"),
+    };
+    let doc = spectrum.and_then(|sp| mzlab_lib::specexport::export_text(&to, &params, &sp));
+    let doc = match doc {
+        Ok(d) => d,
+        Err(e) => return crate::sample_select::fail(&e),
+    };
+    let v = match parse(doc.as_bytes()) {
+        Ok(v) => v,
+        Err(e) => return crate::sample_select::fail(&e),
+    };
+    let stderr = notes(&v);
+    if v.get("errors").is_some_and(|e| !e.arr().is_empty()) {
+        let mut o = Outcome::fail("err.export.invalid");
+        o.stderr = stderr;
+        return o;
+    }
+    let body = if json {
+        doc
+    } else {
+        v.get("text").and_then(Value::str).unwrap_or("").to_string()
+    };
+    let mut o = crate::emit(body, &p.out());
+    if o.code == 0 {
+        o.stderr = stderr;
+    }
+    o
+}

@@ -18,6 +18,8 @@ use help::GET_VALUES;
 pub use help::HELP_GET;
 #[path = "spectrum_compare.rs"]
 mod compare_cmd;
+#[path = "spectrum_export.rs"]
+mod export_cmd;
 #[path = "spectrum_level.rs"]
 mod level;
 #[path = "spectrum_list.rs"]
@@ -29,6 +31,7 @@ mod peak;
 #[path = "spectrum_sum.rs"]
 mod sum;
 pub use compare_cmd::compare;
+pub use export_cmd::export;
 pub use list_cmd::list;
 fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
     match r {
