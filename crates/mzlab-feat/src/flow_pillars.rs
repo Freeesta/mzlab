@@ -227,23 +227,24 @@ pub fn pillars_text(
         .put("rules_profile", text(&rules.profile))
         .done();
     let mut choices = Vec::new();
-    for (key, given, v, why) in [
-        ("cos_min", param(params, "cos_min").is_some(), num(COS_MIN), "the modified cosine at which the MS2 alone supports the link"),
-        ("shared_min", param(params, "shared_min").is_some(), num(SHARED_MIN), "peaks shared with the parent (equal, shifted, common losses) at which the MS2 supports the link"),
-        ("rt_margin", param(params, "rt_margin").is_some(), num(RT_MARGIN), "the RT margin of rt.predict: a shift within it gives no side"),
-        ("factor", param(params, "factor").is_some(), num(3.0), "the factor of table.kinetic_class"),
-        ("drop", param(params, "drop").is_some(), num(RefOpts::default().drop), "the fall of a bell of table.kinetic_class"),
-        ("floor", param(params, "floor").is_some(), num(FLOOR), "smallest estimated pseudocount"),
+    // a value equal to its default is logged as the default the program took (a plan run resolves every default into the parameters)
+    let drop0 = RefOpts::default().drop;
+    for (key, set, v, why) in [
+        ("cos_min", lim.cos_min != COS_MIN, num(COS_MIN), "the modified cosine at which the MS2 alone supports the link"),
+        ("shared_min", lim.shared_min != SHARED_MIN, num(SHARED_MIN), "peaks shared with the parent (equal, shifted, common losses) at which the MS2 supports the link"),
+        ("rt_margin", lim.rt_margin != RT_MARGIN, num(RT_MARGIN), "the RT margin of rt.predict: a shift within it gives no side"),
+        ("factor", o.factor != 3.0, num(3.0), "the factor of table.kinetic_class"),
+        ("drop", o.drop != drop0, num(drop0), "the fall of a bell of table.kinetic_class"),
+        ("floor", o.floor != FLOOR, num(FLOOR), "smallest estimated pseudocount"),
     ] {
-        if !given {
+        if !set {
             choices.push(choice(key, v, &format!("default; {why}")));
         }
     }
-    if let Some(c) = cond.filter(|_| {
-        param(params, "condition")
-            .and_then(Value::str)
-            .is_none_or(|s| s.trim().is_empty())
-    }) {
+    let named = param(params, "condition")
+        .and_then(Value::str)
+        .is_some_and(|s| !s.trim().is_empty());
+    if let Some(c) = cond.filter(|_| !named) {
         choices.push(choice(
             "condition",
             text(&c.name),
