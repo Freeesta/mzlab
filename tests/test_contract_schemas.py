@@ -12,7 +12,7 @@ from cargo_util import ROOT, cli
 sys.path.insert(0, str(ROOT / "tools"))
 from synthetic_data_jagged import CASES, trace, write_csv  # noqa: E402
 
-NAMES = {"peak-auto-lr": 1, "hypotheses": 3}
+NAMES = {"peak-auto-lr": 1, "hypotheses": 3, "peak-table-auto": 1}
 
 
 def schema(name):
@@ -50,3 +50,23 @@ def test_the_output_of_peak_auto_lr_respects_its_schema_and_the_catalog_names_it
     assert "lr_sn is the old name of sn" in old.stderr
     cmds = {c["path"]: c for c in json.loads(cli("commands", "--json", "peak").stdout)["commands"]}
     assert cmds["peak auto-lr"]["stdout"]["schema"] == "peak-auto-lr/1"
+
+
+def test_the_one_call_peak_table_respects_its_schema_and_keeps_the_auto_bytes(tmp_path):
+    name = next(iter(CASES))
+    t, y, _ = trace(name, 1)
+    sets = []
+    for i in range(2):
+        p = tmp_path / f"s{i}.json"
+        p.write_text(json.dumps([{"name": f"s{i}.mzML", "transitions": [{"rt": list(map(float, t)), "y": list(map(float, y)), "label": "XIC"}]}]))
+        sets.append(str(p))
+    args = ["peak", "table", "--traces", sets[0], "--traces", sets[1], "--auto"]
+    plain = cli(*args)
+    one = cli(*args, "--with-table")
+    doc = json.loads(one.stdout)
+    errors = [f"{list(e.path)}: {e.message}" for e in Draft202012Validator(schema("peak-table-auto")).iter_errors(doc)]
+    assert not errors, errors
+    assert doc["windows"] and doc["table"]["rows"]
+    # without the flag the bytes of --auto stay; with it the same keys follow the schema key
+    assert "schema" not in json.loads(plain.stdout)
+    assert {k: v for k, v in doc.items() if k not in ("schema", "table")} == json.loads(plain.stdout)
