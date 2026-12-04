@@ -20,7 +20,10 @@
 .tp .tpsl-card details{margin:4px 0 0;font-size:11px;color:var(--muted)}.tp .tpsl-card summary{cursor:pointer;min-height:24px;display:flex;align-items:center}
 .tp .tpsl-card ul{margin:2px 0;padding:0 0 0 16px}
 .tp .tpsl-card .tpr-ch svg{max-height:150px}
-@media(pointer:coarse){.tp .tpsl-card summary{min-height:40px}}`;
+@media(pointer:coarse){.tp .tpsl-card summary{min-height:40px}}
+.tp .tpsl-uv{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:4px 0;font-size:12px}.tp .tpsl-uv select,.tp .tpsl-uv input{min-height:24px;max-width:100%;font-size:12px}.tp .tpsl-uv input{width:7em}
+.tp .tpsl-uvc svg{width:100%;max-height:150px}.tp .tpsl-uvc .ax{stroke:var(--muted);fill:none}.tp .tpsl-uvc .a{stroke:var(--fg);fill:none;stroke-width:1.2}.tp .tpsl-uvc .d{stroke:var(--muted);fill:none;stroke-dasharray:4 3}
+.tp .tpsl-uvc .lm{stroke:var(--ok);stroke-dasharray:2 2}.tp .tpsl-uvc text{fill:var(--muted);font-size:9px}`;
 
   const TITLE = /** @type {Record<string, string>} */ ({ structure: "Structure", xic: "Peak / XIC", kinetics: "Kinetics", ms2: "MS2", isotopes: "Isotopes / adducts", uv: "UV-Vis", sim: "SIM / MRM" });
   const STATE = /** @type {Record<string, string>} */ ({ filled: "✓ filled", empty: "○ empty", na: "– not applicable" });
@@ -66,9 +69,53 @@
     if (kind === "xic") parts.xic(box, m); else parts.spec(box, m, kind === "spec2");
   }
 
+
+  /** the line chart of a spectrum (nm against mAU) and, dashed, the difference against the blank; the dotted vertical line is the lambda max (the engine's) */
+  function uvChart(/** @type {any} */ d) {
+    const W = 340, H = 150, M = { l: 40, r: 8, t: 8, b: 22 }, a = d.spectrum, b = d.diff && d.diff.spectrum, nm = a.nm;
+    if (!nm.length) return "";
+    const all = [...a.mau, ...(b ? b.mau : [])], lo = Math.min(0, ...all), hi = Math.max(...all, 1e-9), n0 = nm[0], n1 = nm[nm.length - 1] > n0 ? nm[nm.length - 1] : n0 + 1;
+    const X = (/** @type {number} */ v) => M.l + (v - n0) / (n1 - n0) * (W - M.l - M.r), Y = (/** @type {number} */ v) => H - M.b - (v - lo) / (hi - lo) * (H - M.t - M.b);
+    const line = (/** @type {number[]} */ ys, /** @type {string} */ c) => `<path class="${c}" d="${ys.map((y, i) => (i ? "L" : "M") + X(nm[i]).toFixed(1) + "," + Y(y).toFixed(1)).join("")}"/>`;
+    const lm = d.lambda_max ? `<line class="lm" x1="${X(d.lambda_max.nm).toFixed(1)}" x2="${X(d.lambda_max.nm).toFixed(1)}" y1="${M.t}" y2="${H - M.b}"/>` : "";
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="UV-Vis spectrum at the apex${b ? " and its difference against the blank" : ""}"><path class="ax" d="M${M.l},${M.t}V${H - M.b}H${W - M.r}"/>${lm}${line(a.mau, "a")}${b ? line(b.mau, "d") : ""}<text x="${M.l}" y="${H - 8}">${esc(n0.toFixed(0))}</text><text x="${W - M.r}" y="${H - 8}" text-anchor="end">${esc(n1.toFixed(0))} nm</text><text x="${M.l - 3}" y="${M.t + 8}" text-anchor="end">${esc(hi.toFixed(1))}</text><text x="${M.l - 3}" y="${H - M.b}" text-anchor="end">${esc(lo.toFixed(1))} mAU</text></svg>`;
+  }
+
+  /** what `feature-uv/1` says, as text: the delay and where it comes from, the lambda max and its basis, the UV peak, the rows inside it (listed, never decided) */
+  function uvFacts(/** @type {any} */ d) {
+    const dl = d.delay, lm = d.lambda_max, pk = d.peak, co = d.coeluting || [], SRC = /** @type {Record<string, string>} */ ({ auto: "estimated", user: "given", none: "no UV peak matched the TIC, 0 used" });
+    const BASIS = /** @type {Record<string, string>} */ ({ difference: "difference against the blank", peak_edges: "apex less the peak edges", apex: "apex spectrum" });
+    let h = p(`UV time ${num(d.rt_uv, 3)} min = MS time ${num(d.rt_ms, 3)} − delay ${num(dl.min, 3)} min (${esc(SRC[dl.source] || dl.source)}, <code>${esc(dl.source)}</code>)`, "m");
+    h += lm ? p(`λ max ${num(lm.nm, 1)} nm · ${num(lm.mau, 2)} mAU · ${esc(BASIS[lm.basis] || lm.basis)}`) : p("λ max: none");
+    h += pk ? p(`UV peak ${num(pk.left, 2)}–${num(pk.right, 2)} min · height ${num(pk.height, 2)} mAU · S/N ${num(pk.snr, 1)}`, "m") : p("No UV peak at this time.", "m");
+    h += co.length ? p(`Other rows inside the UV peak (possible co-elution): ${co.map((/** @type {any} */ r) => `#${r.id} m/z ${num(r.mz, 4)} at ${num(r.rt_ms, 2)} min`).map(esc).join("; ")}`) : pk ? p("No other row inside the UV peak.", "m") : "";
+    return h;
+  }
+
+  /** the UV-Vis card: the file with the DAD, the blank or T0 run and the delay are the chemist's choices; «Show» asks the engine (`api/pdauv`, `feature-uv/1`) and draws what it answers
+   * @param {HTMLElement} body @param {{ query: () => Promise<string>, files: string[] }} uv */
+  function uvCard(body, uv) {
+    const opt = (/** @type {string} */ v, /** @type {string} */ t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+    const f = document.createElement("div"); f.className = "tpsl-uv";
+    f.innerHTML = `<label>DAD file <select data-uv="file">${uv.files.map(n => opt(n, n)).join("")}</select></label><label>Blank or T0 <select data-uv="blank">${opt("", "none")}${uv.files.map(n => opt(n, n)).join("")}</select></label>`
+      + `<label>Delay (min) <input data-uv="delay" inputmode="decimal" placeholder="auto" aria-label="DAD to MS delay in minutes, empty for the estimate"></label><button type="button" data-uv="go">Show</button>`;
+    const out = document.createElement("div"); out.setAttribute("aria-live", "polite"); body.append(f, out);
+    const val = (/** @type {string} */ k) => /** @type {HTMLInputElement} */ (f.querySelector(`[data-uv="${k}"]`)).value;
+    /** @type {HTMLButtonElement} */ (f.querySelector('[data-uv="go"]')).onclick = async () => {
+      out.textContent = "Reading the DAD…";
+      try {
+        const delay = val("delay").trim() === "" ? null : Number(val("delay"));
+        if (delay !== null && !Number.isFinite(delay)) { out.textContent = "The delay is a number of minutes, or empty for the estimate."; return; }
+        const r = await fetch("api/pdauv", { method: "POST", body: JSON.stringify({ file: val("file"), blank: val("blank"), query: await uv.query(), delay }) }), j = await r.json();
+        if (j.error) { out.textContent = `${j.error}`; return; }
+        out.innerHTML = `<div class="tpsl-uvc">${uvChart(j)}</div>${uvFacts(j)}`;
+      } catch (e) { out.textContent = String(e && /** @type {any} */ (e).message || e); }
+    };
+  }
+
   /** draws the slots of `doc` (`feature-slots/1`) into `panel`, with the model `m` of the row (TPRIGA) for the charts and the drawing
-   * @param {HTMLElement} panel @param {Slots} doc @param {any} m */
-  function fill(panel, doc, m) {
+   * @param {HTMLElement} panel @param {Slots} doc @param {any} m @param {{ query: () => Promise<string>, files: string[] } | null} [uv] the table's side of the UV-Vis slot (`uvQuery` of the session) and its files */
+  function fill(panel, doc, m, uv = /** @type {any} */ (null)) {
     panel.innerHTML = "";
     const grid = document.createElement("div"); grid.className = "tpsl"; grid.setAttribute("role", "list"); panel.appendChild(grid);
     const parts = G.TPRIGA && G.TPRIGA.parts;
@@ -84,6 +131,7 @@
         else if (s.slot === "structure" && G.TPSTRUCT && m.interp) { const b = document.createElement("div"); body.appendChild(b); G.TPSTRUCT.fill(b, m.interp, m.missing && m.missing.structure); }
         body.insertAdjacentHTML("beforeend", source(s));
       } else body.insertAdjacentHTML("beforeend", missing(s));
+      if (s.slot === "uv" && uv) uvCard(body, uv);
       grid.appendChild(card);
     }
   }

@@ -454,6 +454,17 @@ pub fn slots_json<R: ReadAt>(
     mzlab_feat::slots::slots(&t, &s, id, output)
 }
 
+/// The query of the UV-Vis slot of the row with `id` (`mzlab_feat::uvquery`): its time and the rows that may co-elute, for `mzlab_core::uvfeat`.
+pub fn uv_query_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    id: u32,
+) -> Result<String> {
+    let (t, s) = load(r, size, samples_json)?;
+    mzlab_feat::uvquery::uv_query(&t, &s, id)
+}
+
 /// The `row_traces/2` of the row with `id`, read from the index of every file (`open(k)`), within `ppm` of its m/z (positive ppm, negative Da, 0 = the window of the table: `row::look`).
 pub fn row_traces_json<R: ReadAt, I: ReadAt>(
     r: &mut R,

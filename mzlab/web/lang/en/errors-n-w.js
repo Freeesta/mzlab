@@ -90,6 +90,8 @@ I18N.add("en", {
   "err.pda.none": "This file has no DAD matrix.",
   "err.pda.nooverlap": "The two DAD matrices share no retention time and wavelength range, so there is nothing to subtract (check the shift).",
   "err.pda.scale": "Unknown scale {scale}: use none, max, tic, fit or a number.",
+  "err.uv.query": "The table's answer for the UV-Vis slot is not valid: it needs the id, the retention time and the list of rows of the feature.",
+  "err.uv.delay": "The DAD to MS delay needs a number of minutes and a source of auto, user or none, not {source}.",
   "err.pda.view": "Unknown view {view}: use map, spectrum or trace.",
   "err.pda.window": "This command needs {need}.",
   "err.pfas.input": "A table or an MS2 file cannot be read: {detail}.",

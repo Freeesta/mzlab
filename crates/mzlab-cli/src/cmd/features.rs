@@ -9,6 +9,8 @@ use std::path::PathBuf;
 mod table_row_cmd;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;
+#[path = "../table_uv_cmd.rs"]
+mod table_uv_cmd;
 
 struct Args {
     files: Vec<PathBuf>,
@@ -269,6 +271,13 @@ Entry::new(
 )
 .schema("feature-slots/1")
 .exits(&[0, 2, 4, 5, 6]),
+Entry::new(
+    "table uv",
+    "mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum",
+    table_uv_cmd::run,
+)
+.schema("feature-uv/1")
+.exits(&[0, 1, 2, 4, 5, 6]),
 Entry::new(
     "table pair",
     "mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT",

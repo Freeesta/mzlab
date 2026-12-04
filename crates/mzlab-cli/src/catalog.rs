@@ -26,6 +26,8 @@ const GLOBAL: &[(&str, &str)] = &[
 /// What a flag means, by name; the usage line says only its value.
 const FLAG_HELP: &[(&str, &str)] = &[
     ("--out", "output file"),
+    ("--pda", "run with DAD"),
+    ("--delay", "minutes"),
     ("--figure", "SVG file"),
     ("--notes", "features-notes/1"),
     ("--report", "features-report/1"),

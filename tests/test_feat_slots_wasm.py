@@ -18,6 +18,12 @@ const bytes = fs.readFileSync(table);
 let out; try { out = { s: table_slots((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
 
+NODE_UV = """const [dir, table, samples, id] = process.argv.slice(2);
+const { table_uv_query } = require(dir + '/mzlab_feat_slots_wasm.js'), fs = require('fs');
+const bytes = fs.readFileSync(table);
+let out; try { out = { s: table_uv_query((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id)) }; } catch (x) { out = { e: String(x) }; }
+process.stdout.write(JSON.stringify(out));"""
+
 
 def samples_json(idx):
     rows = [{"blank_kind": None, "compound": "", "concentration": None, "concentration_unit": None, "file": Path(p).stem + ".mzML", "injection_order": i + 1, "istd": False,
@@ -46,6 +52,7 @@ def built(tmp_path_factory):
     run("target/release/examples/native", str(series), *idx)
     (root / "samples.json").write_text(samples_json(idx))
     (root / "run.js").write_text(NODE, encoding="utf-8")
+    (root / "run_uv.js").write_text(NODE_UV, encoding="utf-8")
     return root, pkg, series / "series.mzfeat"
 
 
@@ -67,4 +74,17 @@ def test_an_id_the_table_does_not_have_is_the_same_error_everywhere(built):
     bad = subprocess.run([*cli_argv("table", "slots", str(table), "--id", "99999999")], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
     w = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "99999999", ""], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+
+
+def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_function(built):
+    """FEATURE-UV: the table's side of the UV-Vis slot (`table_uv_query`) gives the bytes of the native example (the app's `feat/table` `uv_query`); `item_pda_uv`, `lr_pda_uv` and
+    `mzlab-cli table uv` run the one `uvfeat` function on it (tests `parity_dad_uv.rs`, `table_uv_cmd_tests.rs`)."""
+    root, pkg, table = built
+    nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "3", "table.mzfeat", "uv_query").stdout
+    got = json.loads(subprocess.run(["node", str(root / "run_uv.js"), str(pkg), str(table), str(root / "samples.json"), "3"], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert got["s"] == nat
+    doc = json.loads(nat)
+    assert doc["id"] == 3 and doc["others"][2][0] == 3 and len(doc["others"]) >= 3
+    w = json.loads(subprocess.run(["node", str(root / "run_uv.js"), str(pkg), str(table), str(root / "samples.json"), "99999999"], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
