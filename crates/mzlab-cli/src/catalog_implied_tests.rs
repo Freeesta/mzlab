@@ -1,9 +1,9 @@
-//! The rule of `flag_help_note` on flags (`catalog/doc.rs`, `implied`): the compact `commands --json` leaves `--json` and an optional `--out` out of
-//! `flags`, the synopsis shows them; `flags_of` puts them back, and putting them back gives the flags of the full listing.
+//! The rule of `flag_help_note` on flags (`catalog/doc.rs`, `implied`): the compact `commands --json` leaves `--json`, an optional `--out` and any flag that is only its
+//! name out of `flags`, the synopsis shows them; `flags_of` puts them back, and putting them back gives the flags of the full listing.
 
 use std::collections::BTreeSet;
 
-/// The flags of a compact command with the ones `flag_help_note` leaves out (`--json`, an optional `--out`) put back from the synopsis, in its order.
+/// The flags of a compact command with the ones `flag_help_note` leaves out (`--json`, an optional `--out`, flags with only a name) put back from the synopsis, in its order.
 pub(crate) fn flags_of(c: &serde_json::Value) -> Vec<serde_json::Value> {
     let listed = c["flags"].as_array().cloned().unwrap_or_default();
     let mut seen = BTreeSet::new();
@@ -15,21 +15,17 @@ pub(crate) fn flags_of(c: &serde_json::Value) -> Vec<serde_json::Value> {
         .filter(|w| w.starts_with("--") && seen.insert(w.to_string()))
         .map(|w| match listed.iter().find(|f| f["name"] == w) {
             Some(f) => f.clone(),
+            // a flag with nothing beyond its name is not listed: the synopsis names it
             None => {
-                assert!(
-                    w == "--json" || w == "--out",
-                    "{}: {w} is in the synopsis only",
-                    c["path"]
-                );
                 serde_json::json!({ "name": w })
             }
         })
         .collect();
     assert!(
-        listed.iter().all(|f| f["name"] != "--json"
-                // a bare `--out` is listed only when it is required (written outside brackets, so `required` is read from the synopsis)
-                && (f != &serde_json::json!({"name": "--out"})
-                    || crate::catalog_restore_tests::is_required(c, "--out"))),
+        // no listed flag is only its name (it is left out), and `--json` is never listed
+        listed
+            .iter()
+            .all(|f| f["name"] != "--json" && f.as_object().unwrap().len() > 1),
         "{}",
         c["path"]
     );

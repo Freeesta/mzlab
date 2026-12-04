@@ -22,6 +22,9 @@ pub(super) struct Set {
     pub(super) uv_tol: f64,
     pub(super) boot: usize,
     pub(super) seed: u32,
+    pub(super) products: Vec<String>,
+    pub(super) parent: String,
+    pub(super) k1: f64,
 }
 
 fn bad_param(name: &str, v: &Value) -> Error {
@@ -56,14 +59,26 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
         None | Some(Value::Null) => true,
         Some(v) => v.bool().ok_or_else(|| bad_param("use_t0", v))?,
     };
-    let ids = param(params, "ids")
+    let list = |name: &str| -> Vec<String> {
+        param(params, name)
+            .and_then(Value::str)
+            .unwrap_or("")
+            .split([';', ','])
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(String::from)
+            .collect()
+    };
+    let (ids, products) = (list("ids"), list("products"));
+    let parent = param(params, "parent")
         .and_then(Value::str)
         .unwrap_or("")
-        .split([';', ','])
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(String::from)
-        .collect();
+        .trim()
+        .to_string();
+    let k1 = number(params, "k1", 0.0, 0.0)?;
+    if !products.is_empty() && (k1 <= 0.0 && parent.is_empty() || products.contains(&parent)) {
+        return Err(bad_param("parent", &Value::Null));
+    }
     let boot = number(params, "boot", DEFAULT_BOOT as f64, 10.0)?;
     Ok(Set {
         ids,
@@ -75,6 +90,9 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
         uv_tol: number(params, "uv_tol", DEFAULT_UV_TOL, 0.0)?,
         boot: boot.round() as usize,
         seed: number(params, "seed", 0.0, 0.0)? as u32,
+        products,
+        parent,
+        k1,
     })
 }
 

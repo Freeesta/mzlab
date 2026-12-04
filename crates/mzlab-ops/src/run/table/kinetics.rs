@@ -11,6 +11,7 @@ use mzlab_core::stats::wspearman;
 use mzlab_core::tracestat::percentile;
 use mzlab_feat::samples::samples_of;
 
+use super::kinetics_formation::{formation_json, needed};
 use super::kinetics_read::{parse_areas, parse_uv, settings, stem, Area, Set, Uv};
 use super::kinetics_write::{document, uv_json};
 
@@ -205,14 +206,33 @@ fn points(files: &[File], areas: &[Area], ids: &[String], series: &[String], set
     out
 }
 
-fn fit_json(
-    id: &str,
-    sr: &str,
-    pts: &[&Pt],
-    files: &[File],
-    set: &Set,
-) -> (Value, Vec<&'static str>) {
-    let head = || Obj::new().put("id", text(id)).put("series", text(sr));
+/// The used points of one ion and series as `(times, values)`, the sorted distinct times and the head of the fit object.
+pub(super) struct Data {
+    pub(super) head: Obj,
+    pub(super) t: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) times: Vec<f64>,
+}
+
+/// `1 - sse / sst` of the values `y`, `null` when they do not vary.
+pub(super) fn r2_of(y: &[f64], sse: f64) -> Value {
+    let mean = y.iter().sum::<f64>() / y.len() as f64;
+    let sst: f64 = y.iter().map(|v| (v - mean) * (v - mean)).sum();
+    opt((sst > 0.0).then(|| 1.0 - sse / sst))
+}
+
+/// Why nothing is fitted (too few times or no signal), `None` when a fit can run.
+pub(super) fn unfit(times: &[f64], y: &[f64]) -> Option<&'static str> {
+    if times.len() < MIN_TIMES {
+        Some("too_few_times")
+    } else if y.iter().all(|v| *v <= 0.0) {
+        Some("no_signal")
+    } else {
+        None
+    }
+}
+
+pub(super) fn data_of(id: &str, sr: &str, pts: &[&Pt], files: &[File]) -> Data {
     let used: Vec<&&Pt> = pts.iter().filter(|p| p.y.is_some()).collect();
     let (t, y): (Vec<f64>, Vec<f64>) = used
         .iter()
@@ -226,23 +246,29 @@ fn fit_json(
         .iter()
         .filter(|p| p.area.is_none() && p.out != Some("no_uv_peak"))
         .count();
-    let head = head()
+    let head = Obj::new()
+        .put("id", text(id))
+        .put("series", text(sr))
         .i("n", used.len() as i64)
         .i("n_forced", forced as i64)
         .i("n_missing", missing as i64);
-    if times.len() < MIN_TIMES || y.iter().all(|v| *v <= 0.0) {
-        let why = if times.len() < MIN_TIMES {
-            "too_few_times"
-        } else {
-            "no_signal"
-        };
+    Data { head, t, y, times }
+}
+
+fn fit_json(
+    id: &str,
+    sr: &str,
+    pts: &[&Pt],
+    files: &[File],
+    set: &Set,
+) -> (Value, Vec<&'static str>) {
+    let Data { head, t, y, times } = data_of(id, sr, pts, files);
+    if let Some(why) = unfit(&times, &y) {
         return (head.put("error", text(why)).done(), vec!["notFitted"]);
     }
     let f = fit_decay(&t, &y, set.boot, set.seed);
     let get = |k: &str| f.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
     let (k, sse) = (get("k"), get("sse"));
-    let mean = y.iter().sum::<f64>() / y.len() as f64;
-    let sst: f64 = y.iter().map(|v| (v - mean) * (v - mean)).sum();
     let rho = wspearman(&t, &y, None);
     let note = if k > 0.0 {
         ""
@@ -259,7 +285,7 @@ fn fit_json(
         .put("k_ci", f.get("k_ci").cloned().unwrap_or(Value::Null))
         .n("half_life", get("half_life"))
         .n("sse", sse)
-        .put("r2", opt((sst > 0.0).then(|| 1.0 - sse / sst)))
+        .put("r2", r2_of(&y, sse))
         .n("spearman_time", rho)
         .b("reliable", reliable)
         .put("note", text(note))
@@ -285,8 +311,11 @@ fn series_of(files: &[File]) -> Vec<String> {
 /// The ions to fit: the `ids` parameter, or every id of the areas, in the order of the table.
 fn ids_of(areas: &[Area], set: &Set) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
+    let extra = needed(set);
     for a in areas {
-        if !ids.contains(&a.id) && (set.ids.is_empty() || set.ids.contains(&a.id)) {
+        if !ids.contains(&a.id)
+            && (set.ids.is_empty() || set.ids.contains(&a.id) || extra.contains(&a.id))
+        {
             ids.push(a.id.clone());
         }
     }
@@ -318,16 +347,23 @@ pub fn kinetics_text(
     let ids = ids_of(&areas, &set);
     let pts = points(&files, &areas, &ids, &series, &set);
     let mut flags: Vec<&str> = Vec::new();
-    let mut fits = Vec::new();
-    for id in &ids {
-        for sr in &series {
-            let own: Vec<&Pt> = pts
-                .iter()
-                .filter(|p| p.id == *id && p.series == *sr)
-                .collect();
-            let (j, flag) = fit_json(id, sr, &own, &files, &set);
-            fits.push(j);
-            flags.extend(flag);
+    let mut fits = vec![Value::Null; ids.len() * series.len()];
+    for pass in [false, true] {
+        for (i, id) in ids.iter().enumerate() {
+            let product = set.products.contains(id);
+            for (j, sr) in series.iter().enumerate().filter(|_| product == pass) {
+                let own: Vec<&Pt> = pts
+                    .iter()
+                    .filter(|p| p.id == *id && p.series == *sr)
+                    .collect();
+                let (v, flag) = if product {
+                    formation_json(id, sr, &own, &files, &set, &fits, &mut log)
+                } else {
+                    fit_json(id, sr, &own, &files, &set)
+                };
+                fits[i * series.len() + j] = v;
+                flags.extend(flag);
+            }
         }
     }
     let unmatched: Vec<&Area> = areas

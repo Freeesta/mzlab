@@ -39,7 +39,7 @@ fn strs(v: &[&str]) -> Value {
 }
 
 fn params_json(set: &Set) -> Value {
-    Obj::new()
+    let mut o = Obj::new()
         .put(
             "ids",
             strs(&set.ids.iter().map(String::as_str).collect::<Vec<_>>()),
@@ -57,8 +57,11 @@ fn params_json(set: &Set) -> Value {
         .n("uv_rt_tol", set.uv_rt_tol)
         .n("uv_tol", set.uv_tol)
         .i("boot", set.boot as i64)
-        .i("seed", set.seed as i64)
-        .done()
+        .i("seed", set.seed as i64);
+    for (k, v) in super::kinetics_formation::params_of(set) {
+        o.set(k, v);
+    }
+    o.done()
 }
 
 pub(super) fn document(

@@ -47,18 +47,23 @@ fn solve_decay(t: &[f64], yy: &[f64]) -> (f64, f64, f64) {
     best_on_grid(&ks, yy, &shape, false)
 }
 
+/// Residual bootstrap: what `solve` returns for `n_boot` resamples of the residuals of `fit` against `y` (one copy for every model).
+fn bootstrap(y: &[f64], fit: &[f64], n_boot: usize, seed: u32, solve: &dyn Fn(&[f64]) -> f64) -> Vec<f64> {
+    let res: Vec<f64> = y.iter().zip(fit).map(|(a, b)| a - b).collect();
+    let mut rng = Pcg64::new(seed);
+    (0..n_boot)
+        .map(|_| {
+            let yb: Vec<f64> = rng.choice_replace(res.len(), res.len()).iter().zip(fit).map(|(&i, f)| f + res[i]).collect();
+            solve(&yb)
+        })
+        .collect()
+}
+
 /// First-order decay `y = A exp(-k t)`, `k >= 0`, with residual-bootstrap 95% interval of `k`.
 pub fn fit_decay(t: &[f64], y: &[f64], n_boot: usize, seed: u32) -> Value {
     let (a, k, sse) = solve_decay(t, y);
     let fit: Vec<f64> = t.iter().map(|x| a * libm::exp(-k * x)).collect();
-    let res: Vec<f64> = y.iter().zip(&fit).map(|(a, b)| a - b).collect();
-    let mut rng = Pcg64::new(seed);
-    let ks: Vec<f64> = (0..n_boot)
-        .map(|_| {
-            let yb: Vec<f64> = rng.choice_replace(res.len(), res.len()).iter().zip(&fit).map(|(&i, f)| f + res[i]).collect();
-            solve_decay(t, &yb).1
-        })
-        .collect();
+    let ks = bootstrap(y, &fit, n_boot, seed, &|yb| solve_decay(t, yb).1);
     Obj::new()
         .n("A", a)
         .n("k", k)
@@ -89,14 +94,7 @@ pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) 
     let k2s = geomspace(1e-3 / span, 50.0 / span, 500);
     let (s, k2, sse) = solve_consecutive(t, k1, &k2s, y);
     let fit: Vec<f64> = consecutive_shape(t, k1, k2).iter().map(|v| s * v).collect();
-    let res: Vec<f64> = y.iter().zip(&fit).map(|(a, b)| a - b).collect();
-    let mut rng = Pcg64::new(seed);
-    let kk: Vec<f64> = (0..n_boot)
-        .map(|_| {
-            let yb: Vec<f64> = rng.choice_replace(res.len(), res.len()).iter().zip(&fit).map(|(&i, f)| f + res[i]).collect();
-            solve_consecutive(t, k1, &k2s, &yb).1
-        })
-        .collect();
+    let kk = bootstrap(y, &fit, n_boot, seed, &|yb| solve_consecutive(t, k1, &k2s, yb).1);
     let t_max = if k2 > 0.0 && (k2 - k1).abs() > 1e-9 { libm::log(k2 / k1) / (k2 - k1) } else { 1.0 / k1 };
     let o = Obj::new()
         .n("s", s)

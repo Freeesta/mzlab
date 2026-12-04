@@ -12,6 +12,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. The view reads only the document (no new numbers computed in JS: the curve points come from `A`, `k` and the interval of `fits`; if the band needs more, add it to the Rust text with a parity test). 2. Absent and skipped points are visible, never dropped silently. 3. An e2e test on the committed series of `crates/mzlab-cli/tests/data/kinetics/`.
 
-**Out of scope.** A new fit model; second-order and formation-decay (`KINETICS-FORMATION`).
+**Out of scope.** A new fit model; second-order models (formation-decay is the `products` parameter, already on main).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; delete your id from the `needs first` cells; name each concrete follow-up in the PR body and add its row and prompt.

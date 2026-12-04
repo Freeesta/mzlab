@@ -105,6 +105,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("list the feature tables a run made", "flow tables"),
     ("calibration curve with LOD and LOQ", "quant.curve"),
     ("first order rate constant of a time series", "quant.kinetics"),
+    ("decay constant of a product that forms from the parent and then decays", "quant.kinetics"),
     (
         "what is in the spectrum of a time window that is not in the background",
         "raw scan",
@@ -130,6 +131,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("delay of the uv detector against the ms", "dad delay"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),
+    ("peak table in one call", "peak table"),
     (
         "convert cps to ions with the dwell or fill time of the scan type read from the method of the file",
         "raw xic",
