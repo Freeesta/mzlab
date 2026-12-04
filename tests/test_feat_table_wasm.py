@@ -198,3 +198,28 @@ def test_a_file_from_disk_has_the_same_entry_from_its_head_in_the_wasm_and_the_c
     got = cli("flow", "tables", str(tmp_path / "series.mzfeat"), "--json").stdout
     assert '"tables":[' + wasm + "]" in got
     assert json.loads(wasm)["rows"] > 0 and "step" not in json.loads(wasm)
+
+
+def test_a_kinetic_table_has_the_same_class_counts_in_the_wasm_and_the_cli(built, tmp_path):
+    """`table.kinetic_class@1` with `columns` on writes the class counts into the meta of its table; the entry shows them (`kinetic`) from the head of the file in the .wasm and in
+    `mzlab-cli flow tables` (file and run folder, the route of the app calls the same `entry_head`), and they are the `counts` of the `kinetic-class/1` report, never a sum made by the page."""
+    root, idx, pkg, table = built
+    doc = json.loads(samples_json(idx))
+    for i, s in enumerate(doc["samples"]):
+        s["file"] = Path(idx[i]).name  # the columns of this table are named after the .mzidx files
+        s.update(kind="t0" if i == 0 else "blank" if i == 1 else "sample", series="A" if i > 1 else "", time=None if i < 2 else 10.0 * (i - 1), time_min=None if i < 2 else 10.0 * (i - 1), time_confirmed=i > 1)
+    doc["samples"][0].update(time=0.0, time_min=0.0, time_confirmed=True)
+    (tmp_path / "samples.json").write_text(json.dumps(doc))
+    (tmp_path / "series.mzfeat").write_bytes(table.read_bytes())
+    plan = {"format": "mzflow/2", "inputs": [{"name": "series.mzfeat", "type": "table"}, {"name": "samples.json", "type": "samples"}],
+            "steps": [{"id": "kc", "step": "table.kinetic_class@1", "in": {"table": "file:series.mzfeat", "samples": "file:samples.json"}, "params": {"columns": "on"}}]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan))
+    cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(tmp_path), "--out", str(tmp_path / "run"))
+    kin = tmp_path / "run" / "kc.features.mzfeat"
+    wasm = json.loads(run("node", str(ROOT / "tests/feat_table_head_node.js"), str(pkg), str(kin), "kc.features.mzfeat"))
+    from_file = json.loads(cli("flow", "tables", str(kin), "--json").stdout)["tables"][0]
+    from_run = json.loads(cli("flow", "tables", str(tmp_path / "run"), "--json").stdout)["tables"][0]
+    counts = json.loads((tmp_path / "run" / "kc.json").read_text())["counts"]
+    assert wasm["kinetic"] == counts and sum(counts.values()) == wasm["rows"] > 0
+    assert from_file["kinetic"] == wasm["kinetic"] == from_run["kinetic"]
+    assert "kinetic" not in json.loads(run("node", str(ROOT / "tests/feat_table_head_node.js"), str(pkg), str(table), "series.mzfeat"))

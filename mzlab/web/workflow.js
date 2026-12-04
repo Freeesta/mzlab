@@ -249,68 +249,26 @@ const WORKFLOW = (() => {
     return true;
   }
 
-  // ---------------------------------------------------------------- MGF & MSP formatting
-  function* blocksMgf(spectra, isLr = false) {
-    for (const s of spectra) {
-      const lines = ["BEGIN IONS"];
-      const sid = s.sid != null ? s.sid : (s.scan != null ? s.scan : "");
-      const rt = floatVal(s.rt, 0.0);
-      const fn = s.file || "";
-      let title = `scan=${sid} rt=${rt.toFixed(4)} file=${fn}`;
-      if (!isLr && s.title_extra) title += " " + s.title_extra;
-      lines.push(`TITLE=${title}`);
-      lines.push(`RTINSECONDS=${(rt * 60).toFixed(2)}`);
-      if (s.prec != null) lines.push(`PEPMASS=${s.prec}`);
-      const chg = Math.abs(parseInt(s.charge || 1, 10) || 1);
-      const pol = parseInt(s.polarity || 1, 10);
-      const sign = pol >= 0 ? "+" : "-";
-      lines.push(`CHARGE=${chg}${sign}`);
-      const peaks = s.peaks || [];
-      for (const pk of peaks) {
-        const mz = floatVal(pk[0], 0.0), inten = floatVal(pk[1], 0.0);
-        lines.push(`${mz.toFixed(5)} ${inten.toFixed(1)}`);
-      }
-      lines.push("END IONS");
-      yield lines.join("\n");
+  // ---------------------------------------------------------------- spectrum files: written by the engine
+  /** The `spectrum-export/1` document of one spectrum or a list ({mz, it} or {peaks}, prec, rt, sid, file, polarity, ...): the `specexport` op of the app, the library .wasm on the site.
+   * The page keeps no format: MGF, MSP, MassBank and SIRIUS text is the engine's, the same as `mzlab-cli spectrum export`. Throws the engine's error; the notices stay in `errors` and `warnings`. */
+  async function engineExport(format, params, spectra) {
+    const p = JSON.stringify(params), s = JSON.stringify(Array.isArray(spectra) ? { spectra } : spectra);
+    if (!window.MZLAB_DESKTOP) return JSON.parse((await window.LIB.call("export", { format, params: p, spectra: s })).text);
+    const r = await fetch((/Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/") + "rpc", { method: "POST", body: JSON.stringify({ op: "specexport", format, params: p, spectra: s }) }), x = await r.text();
+    if (r.status !== 200) { let j = null; try { j = JSON.parse(x); } catch (_) { /* plain text */ } throw j ? I18N.err(j) : new Error(x); }
+    return JSON.parse(x);
+  }
+  // the pieces of the file of many spectra (a long list is never one string): the engine writes each chunk, which ends with a newline; the next one starts with the empty line between blocks
+  async function* piecesOf(format, params, spectra) {
+    const CHUNK = 500;
+    for (let i = 0; i < spectra.length; i += CHUNK) {
+      const d = await engineExport(format, params, spectra.slice(i, i + CHUNK));
+      if (!i) for (const w of d.warnings) say(I18N.t(w.key, w.params));
+      yield (i ? "\n" : "") + d.text;
     }
   }
-  // the blocks of the file; the text is the blocks joined by an empty line and a final newline
-  function formatMgf(spectra, isLr = false) { const b = [...blocksMgf(spectra, isLr)]; return b.join("\n\n") + (b.length ? "\n" : ""); }
-  // the same bytes as formatMgf, in pieces (a long list of spectra is never one string)
-  function* piecesMgf(spectra, isLr = false) { let n = 0; for (const b of blocksMgf(spectra, isLr)) yield (n++ ? "\n\n" : "") + b; if (n) yield "\n"; }
-
-  function* blocksMsp(spectra, isLr = false) {
-    for (const s of spectra) {
-      const lines = [];
-      const sid = s.sid != null ? s.sid : (s.scan != null ? s.scan : "");
-      const fn = s.file || "";
-      let name = `${fn}_scan_${sid}`;
-      if (!isLr && s.name_extra) name += `_${s.name_extra}`;
-      lines.push(`NAME: ${name}`);
-      if (s.prec != null) lines.push(`PRECURSORMZ: ${s.prec}`);
-      const pol = parseInt(s.polarity || 1, 10);
-      lines.push(`PRECURSORTYPE: ${pol >= 0 ? "[M+H]+" : "[M-H]-"}`);
-      lines.push(`IONMODE: ${pol >= 0 ? "Positive" : "Negative"}`);
-      const rt = floatVal(s.rt, 0.0);
-      lines.push(`RETENTIONTIME: ${rt.toFixed(4)}`);
-      const peaks = s.peaks || [];
-      lines.push(`Num Peaks: ${peaks.length}`);
-      for (const pk of peaks) {
-        const mz = floatVal(pk[0], 0.0), inten = floatVal(pk[1], 0.0);
-        lines.push(`${mz.toFixed(5)} ${inten.toFixed(1)}`);
-      }
-      yield lines.join("\n");
-    }
-  }
-  // the blocks of the file; the text is the blocks joined by an empty line and a final newline
-  function formatMsp(spectra, isLr = false) { const b = [...blocksMsp(spectra, isLr)]; return b.join("\n\n") + (b.length ? "\n" : ""); }
-  // the same bytes as formatMsp, in pieces (a long list of spectra is never one string)
-  function* piecesMsp(spectra, isLr = false) { let n = 0; for (const b of blocksMsp(spectra, isLr)) yield (n++ ? "\n\n" : "") + b; if (n) yield "\n"; }
-
-  function floatVal(v, def = 0.0) {
-    const n = parseFloat(v);
-    return isNaN(n) ? def : n;
-  }
+  function say(m) { if (typeof nearMsg === "function") nearMsg(m); else if (typeof info === "function") info(m); }
 
   // ---------------------------------------------------------------- Spectrum panel export (single MS2)
   function extractSpecData(p) {
@@ -341,19 +299,23 @@ const WORKFLOW = (() => {
     };
   }
 
-  function exportSpectrumMgf(p) {
+  async function exportSpectrumMgf(p) {
     const data = extractSpecData(p);
     if (!data) return;
-    const text = formatMgf([data.spec], data.isLr);
+    const d = await engineExport("mgf", { lr: data.isLr }, [data.spec]);
+    for (const w of d.warnings) say(I18N.t(w.key, w.params));
+    const text = d.text;
     const safeName = (data.fn || "spettro").replace(/[^\w.-]+/g, "_");
     dl(`${safeName}_scan_${data.sid}.mgf`, text, "text/plain");
     logOp("export_mgf_spectrum", { file: data.fn, sid: data.sid });
   }
 
-  function exportSpectrumMsp(p) {
+  async function exportSpectrumMsp(p) {
     const data = extractSpecData(p);
     if (!data) return;
-    const text = formatMsp([data.spec], data.isLr);
+    const d = await engineExport("msp", { lr: data.isLr }, [data.spec]);
+    for (const w of d.warnings) say(I18N.t(w.key, w.params));
+    const text = d.text;
     const safeName = (data.fn || "spettro").replace(/[^\w.-]+/g, "_");
     dl(`${safeName}_scan_${data.sid}.msp`, text, "text/plain");
     logOp("export_msp_spectrum", { file: data.fn, sid: data.sid });
@@ -373,7 +335,7 @@ const WORKFLOW = (() => {
       file: fn,
       peaks: q.peaks || [],
     }));
-    const text = piecesMgf(spectra, isLr);
+    const text = piecesOf("mgf", { lr: isLr }, spectra);
     const safeName = fn.replace(/[^\w.-]+/g, "_");
     dl(`${safeName}_all_ms2.mgf`, text, "text/plain");
     logOp("export_all_ms2_mgf", { file: fn, n: spectra.length });
@@ -393,7 +355,7 @@ const WORKFLOW = (() => {
       file: fn,
       peaks: q.peaks || [],
     }));
-    const text = piecesMsp(spectra, isLr);
+    const text = piecesOf("msp", { lr: isLr }, spectra);
     const safeName = fn.replace(/[^\w.-]+/g, "_");
     dl(`${safeName}_all_ms2.msp`, text, "text/plain");
     logOp("export_all_ms2_msp", { file: fn, n: spectra.length });
@@ -408,8 +370,7 @@ const WORKFLOW = (() => {
     applyWorkflow,
     splitOps,
     checkFeatureOp,
-    formatMgf,
-    formatMsp,
+    engineExport,
     exportSpectrumMgf,
     exportSpectrumMsp,
     exportQueriesMgf,

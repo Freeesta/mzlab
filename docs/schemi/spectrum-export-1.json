@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spectrum-export/1",
+  "title": "spectrum-export/1: a spectrum as an MGF, MSP, MassBank or SIRIUS file, `mzlab-cli spectrum export`",
+  "description": "The text of the file, the errors that stopped it, the warnings and the adduct written with its source (`user` or `assumed`). Code: crates/mzlab-lib/src/specexport.rs (the function the site .wasm, the app and the CLI call), crates/mzlab-cli/src/spectrum_export.rs (the selection of the scan).",
+  "type": "object",
+  "required": [
+    "schema",
+    "format",
+    "n",
+    "text",
+    "adduct",
+    "errors",
+    "warnings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "spectrum-export/1"
+    },
+    "format": {
+      "enum": [
+        "mgf",
+        "msp",
+        "massbank",
+        "sirius"
+      ]
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Spectra written to the file."
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The file; null when `errors` is not empty."
+    },
+    "adduct": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "value",
+            "source"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "source": {
+              "enum": [
+                "user",
+                "assumed"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "The adduct the file names; `assumed` is the polarity's default, also given in `warnings`."
+    },
+    "errors": {
+      "$ref": "#/$defs/notes"
+    },
+    "warnings": {
+      "$ref": "#/$defs/notes"
+    }
+  },
+  "$defs": {
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "params"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
