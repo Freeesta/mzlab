@@ -190,41 +190,53 @@ fn killed_run(tag: &str, signal: &str) {
     {
         let dir = fixture(tag);
         let out = dir.join("out");
-        let mut child = cmd(&dir, &out, SET_A)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap();
-        let started = Instant::now();
         let lock = out.join("cache").join("run.lock");
-        loop {
-            let note = std::fs::read_to_string(&lock).unwrap_or_default();
-            let wrote = std::fs::read_dir(&out).is_ok_and(|d| {
-                d.flatten()
-                    .any(|e| e.file_name().to_string_lossy().starts_with("idx-"))
-            });
-            if !note.is_empty() && wrote {
+        // a fast build can finish a run before the signal lands: start again on a clean folder until one is really cut short
+        let mut cut = None;
+        for _ in 0..40 {
+            let _ = std::fs::remove_dir_all(&out);
+            let mut child = cmd(&dir, &out, SET_A)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap();
+            let started = Instant::now();
+            let mut ended = false;
+            loop {
+                let note = std::fs::read_to_string(&lock).unwrap_or_default();
+                let wrote = std::fs::read_dir(&out).is_ok_and(|d| {
+                    d.flatten()
+                        .any(|e| e.file_name().to_string_lossy().starts_with("idx-"))
+                });
+                if !note.is_empty() && wrote {
+                    break;
+                }
+                if child.try_wait().unwrap().is_some() {
+                    ended = true;
+                    break;
+                }
+                assert!(
+                    started.elapsed() < Duration::from_secs(120),
+                    "the run never began to write"
+                );
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            let pid = child.id();
+            if !ended {
+                let sent = Command::new("kill")
+                    .arg(format!("-{signal}"))
+                    .arg(pid.to_string())
+                    .status()
+                    .unwrap();
+                assert!(sent.success());
+            }
+            let status = child.wait().unwrap();
+            if !status.success() {
+                cut = Some(pid);
                 break;
             }
-            assert!(
-                child.try_wait().unwrap().is_none(),
-                "the run ended before it could be killed"
-            );
-            assert!(
-                started.elapsed() < Duration::from_secs(120),
-                "the run never began to write"
-            );
-            std::thread::sleep(Duration::from_millis(5));
         }
-        let pid = child.id();
-        let sent = Command::new("kill")
-            .arg(format!("-{signal}"))
-            .arg(pid.to_string())
-            .status()
-            .unwrap();
-        assert!(sent.success());
-        let status = child.wait().unwrap();
-        assert!(!status.success(), "{status:?}");
+        let pid = cut.expect("no run was slow enough to be cut short in 40 tries");
         let note = std::fs::read_to_string(&lock).unwrap();
 
         let o = run(&dir, &out, SET_A);
