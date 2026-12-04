@@ -398,6 +398,10 @@ pub fn xic_run(args: Vec<String>) -> Outcome {
     }
 }
 
+/// `raw profile`: the rows of `gather` by time per series (declared here to keep `lib.rs` under its line limit).
+#[path = "raw_profile_cmd.rs"]
+pub(crate) mod profile;
+
 #[cfg(test)]
 #[path = "raw_xic_cmd_tests.rs"]
 pub(crate) mod tests;

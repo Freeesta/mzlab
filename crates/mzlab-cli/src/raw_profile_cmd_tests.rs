@@ -2,7 +2,7 @@
 //! files, the files not in `samples/1`, and the exit codes of a missing `--samples`, a missing document, a bad value and two masses.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use super::super::extract::tests::{dir, run};
+use crate::extract::tests::{dir, run};
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
@@ -127,6 +127,13 @@ fn a_series_rises_the_washes_decay_and_the_rows_are_those_of_raw_xic() {
             .str(),
         Some("warn.raw.profile.notInSamples")
     );
+}
+
+#[test]
+fn the_rows_are_those_of_raw_xic_and_the_shape_thresholds_are_set_keys() {
+    let (_d, files, samples) = campaign("rawprofile_rows");
+    let v = json(&run(&ask(&files, &samples, &[])));
+    let rows = v.get("rows").unwrap().arr();
     // the value and the verdict of each row are the raw xic row of that file
     let mut xa = vec!["raw", "xic"];
     xa.extend(files.iter().map(String::as_str));

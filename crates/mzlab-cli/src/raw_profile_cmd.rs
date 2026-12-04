@@ -70,80 +70,78 @@ fn split(p: &extract::Parsed, quantity: &str) -> (Vec<String>, String) {
     (xic, shape.join("&"))
 }
 
-pub fn profile_run(args: Vec<String>) -> Outcome {
-    let command: Vec<String> = ["mzlab-cli", "raw", "profile"]
-        .iter()
-        .map(|s| s.to_string())
-        .chain(args.iter().cloned())
-        .collect();
-    let valued = [
-        "--mz",
-        "--rt",
-        "--samples",
-        "--quantity",
-        "--da",
-        "--ms-level",
-        "--polarity",
-        "--mz-offset",
-        "--set",
-        "--sample",
-        "--out",
-    ];
-    let p = match extract::parse(args, &valued, &["--dry-run"]) {
-        Ok(Some(p)) => p,
-        Ok(None) => return Outcome::ok(format!("{PROFILE_HELP}\n").into_bytes()),
-        Err(e) => return Outcome::fail(&e),
-    };
-    let (xic_args, shape) = split(&p, p.get("--quantity").unwrap_or("area"));
-    let ask = match Ask::of(&Query::parse(&shape)) {
-        Ok(a) => a,
-        Err(e) => return Outcome::fail_error(&e),
-    };
+const VALUED: &[&str] = &[
+    "--mz",
+    "--rt",
+    "--samples",
+    "--quantity",
+    "--da",
+    "--ms-level",
+    "--polarity",
+    "--mz-offset",
+    "--set",
+    "--sample",
+    "--out",
+];
+
+/// The resolved question: the `raw xic` flags and question, the shape question, the samples and `query`.
+struct Question {
+    xp: extract::Parsed,
+    a: crate::raw_xic_ask::XicAsk,
+    ask: Ask,
+    samples: Vec<mzlab_core::samples::Sample>,
+    params: String,
+}
+
+/// Every flag checked before a file is read: a usage error is exit 2, a missing file or document exit 4.
+fn question(p: &extract::Parsed) -> std::result::Result<Question, Outcome> {
+    let fail = |e: &Error| Outcome::fail_error(e);
+    let (xic_args, shape) = split(p, p.get("--quantity").unwrap_or("area"));
+    let ask = Ask::of(&Query::parse(&shape)).map_err(|e| fail(&e))?;
     if let Some(m) = p.get("--mz").filter(|m| m.contains(',')) {
-        return Outcome::fail_error(
+        return Err(fail(
             &Error::new("err.raw.profile.param")
                 .with("name", "mz")
                 .with("value", m),
-        );
+        ));
     }
-    let xp = match extract::parse(xic_args, &valued, &[]) {
+    let xp = match extract::parse(xic_args, VALUED, &[]) {
         Ok(Some(x)) => x,
-        Ok(None) | Err(_) => return Outcome::fail_error(&Error::new("err.cli.rawxic.needsFile")),
+        _ => return Err(fail(&Error::new("err.cli.rawxic.needsFile"))),
     };
-    let a = match xic_ask_of(&xp) {
-        Ok(a) => a,
-        Err(e) => return Outcome::fail_error(&e),
-    };
-    let Some(sp) = p.get("--samples").map(std::path::PathBuf::from) else {
-        return Outcome::fail_error(&Error::new("err.cli.rawprofile.needsSamples"));
-    };
+    let a = xic_ask_of(&xp).map_err(|e| fail(&e))?;
+    let sp = p
+        .get("--samples")
+        .map(std::path::PathBuf::from)
+        .ok_or_else(|| fail(&Error::new("err.cli.rawprofile.needsSamples")))?;
     let all: Vec<std::path::PathBuf> = a.files.iter().cloned().chain([sp.clone()]).collect();
     if let Some(e) = missing(&all) {
-        return crate::sample_select::fail(&e);
+        return Err(crate::sample_select::fail(&e));
     }
-    let samples = match std::fs::read(&sp)
+    let samples = std::fs::read(&sp)
         .map_err(|_| Error::new("error.badSamples"))
         .and_then(|b| mzlab_core::samples::from_json(&b))
-    {
-        Ok(s) => s,
-        Err(e) => return Outcome::fail_error(&e),
-    };
+        .map_err(|e| fail(&e))?;
     let mut q = Out::default();
     q.raw("{\"raw_xic\":").raw(&params_json(&xp, &a));
-    q.raw(",\"samples\":")
-        .str(&sp.to_string_lossy())
-        .raw(",\"samples_digest\":")
+    q.raw(",\"samples\":").str(&sp.to_string_lossy());
+    q.raw(",\"samples_digest\":")
         .str(&mzlab_core::samples::digest(&samples));
     q.raw(",\"quantity\":")
-        .str(if ask.area { "area" } else { "height" })
-        .raw(",\"set\":")
-        .raw(&ask.json())
-        .raw("}");
-    let params = q.0;
-    if p.flag("--dry-run") {
-        return plan_of(&xp, &a.files, "raw profile", &params);
-    }
-    let g = match gather(&xp, &a) {
+        .str(if ask.area { "area" } else { "height" });
+    q.raw(",\"set\":").raw(&ask.json()).raw("}");
+    Ok(Question {
+        xp,
+        a,
+        ask,
+        samples,
+        params: q.0,
+    })
+}
+
+/// The `raw-profile/1` document: the `raw xic` entries, the profile of their rows, the warnings of both and the provenance.
+fn answer(q: &Question, command: &[String], out: Option<std::path::PathBuf>) -> Outcome {
+    let g = match gather(&q.xp, &q.a) {
         Ok(g) => g,
         Err(o) => return o,
     };
@@ -165,17 +163,18 @@ pub fn profile_run(args: Vec<String>) -> Outcome {
             })
         })
         .collect();
-    let d = profile(&ins, &samples, &ask);
+    let d = profile(&ins, &q.samples, &q.ask);
     let warnings: Vec<String> = g.warnings.iter().cloned().chain(d.warnings).collect();
     let text = format!(
-        "{{\"schema\":{},\"query\":{params},\"files\":[{}],{},\"warnings\":[{}],{}}}\n",
+        "{{\"schema\":{},\"query\":{},\"files\":[{}],{},\"warnings\":[{}],{}}}\n",
         jstr(SCHEMA),
+        q.params,
         g.entries.join(","),
         d.body,
         warnings.join(","),
-        provenance(&command, &g.provs, &params, &g.choices)
+        provenance(command, &g.provs, &q.params, &g.choices)
     );
-    let mut o = crate::emit(text, &p.out());
+    let mut o = crate::emit(text, &out);
     if o.code == 0 {
         o.stderr = g.notes;
         if g.bad {
@@ -183,6 +182,27 @@ pub fn profile_run(args: Vec<String>) -> Outcome {
         }
     }
     o
+}
+
+pub fn profile_run(args: Vec<String>) -> Outcome {
+    let command: Vec<String> = ["mzlab-cli", "raw", "profile"]
+        .iter()
+        .map(|s| s.to_string())
+        .chain(args.iter().cloned())
+        .collect();
+    let p = match extract::parse(args, VALUED, &["--dry-run"]) {
+        Ok(Some(p)) => p,
+        Ok(None) => return Outcome::ok(format!("{PROFILE_HELP}\n").into_bytes()),
+        Err(e) => return Outcome::fail(&e),
+    };
+    let q = match question(&p) {
+        Ok(q) => q,
+        Err(o) => return o,
+    };
+    if p.flag("--dry-run") {
+        return plan_of(&q.xp, &q.a.files, "raw profile", &q.params);
+    }
+    answer(&q, &command, p.out())
 }
 
 #[cfg(test)]

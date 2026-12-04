@@ -208,11 +208,36 @@ pub struct Class {
     pub fold_per_step: Option<f64>,
 }
 
+fn r4(x: f64) -> f64 {
+    round(x, 4)
+}
+
+/// The evidence of a series with at least one peak: max, its point, the ends as shares of it and max/min over the peaks.
+fn evidence(y: &[f64], peak: &[bool], c: &mut Class) {
+    let n = y.len();
+    let mx = y.iter().copied().fold(f64::MIN, f64::max);
+    let mn = (0..n)
+        .filter(|&i| peak[i])
+        .map(|i| y[i])
+        .fold(f64::MAX, f64::min);
+    c.max = Some(mx);
+    c.max_at = y.iter().position(|v| *v == mx);
+    if mx > 0.0 {
+        c.first_frac = Some(r4(y[0] / mx));
+        c.last_frac = Some(r4(y[n - 1] / mx));
+    }
+    c.max_min_ratio = (mn > 0.0).then(|| r4(mx / mn));
+}
+
+/// The text of a number that may be missing.
+fn or_na(v: Option<f64>) -> String {
+    v.map_or("n/a".to_string(), |r| r.to_string())
+}
+
 pub fn classify(y: &[f64], peak: &[bool], s: &Shape) -> Class {
     let (n, k) = (y.len(), peak.iter().filter(|p| **p).count());
-    let r4 = |x: f64| round(x, 4);
     let mut c = Class {
-        shape: "irregular",
+        shape: "absent",
         rule: String::new(),
         rho: spearman(y).map(r4),
         max: None,
@@ -224,177 +249,171 @@ pub fn classify(y: &[f64], peak: &[bool], s: &Shape) -> Class {
     };
     let head = format!("peak at {k} of {n} points");
     if k == 0 {
-        c.shape = "absent";
         c.rule = format!("{head} -> absent");
         return c;
     }
-    let mx = y.iter().copied().fold(f64::MIN, f64::max);
-    let at = y.iter().position(|v| *v == mx).unwrap_or(0);
-    let pk: Vec<f64> = (0..n).filter(|&i| peak[i]).map(|i| y[i]).collect();
-    let mn = pk.iter().copied().fold(f64::MAX, f64::min);
-    c.max = Some(mx);
-    c.max_at = Some(at);
-    if mx > 0.0 {
-        c.first_frac = Some(r4(y[0] / mx));
-        c.last_frac = Some(r4(y[n - 1] / mx));
-    }
-    c.max_min_ratio = (mn > 0.0).then(|| r4(mx / mn));
-    let adjacent = (1..n).any(|i| peak[i] && peak[i - 1]);
-    if 2 * k < n && !adjacent {
+    evidence(y, peak, &mut c);
+    if 2 * k < n && !(1..n).any(|i| peak[i] && peak[i - 1]) {
         c.shape = "sporadic";
         c.rule = format!("{head} (fewer than half), none next to another -> sporadic");
         return c;
     }
-    let (rho, first, last) = (
-        c.rho,
-        c.first_frac.unwrap_or(0.0),
-        c.last_frac.unwrap_or(0.0),
-    );
-    let (end, ratio) = (1.0 - s.end_frac, c.max_min_ratio.unwrap_or(f64::INFINITY));
-    let rho_t = rho.map_or("n/a".to_string(), |r| r.to_string());
-    if k == n && ratio <= s.flat_ratio {
-        c.shape = "flat";
-        c.rule = format!(
-            "{head}; max/min {} <= flat_ratio {} -> flat",
-            ratio, s.flat_ratio
-        );
-    } else if rho.is_some_and(|r| r >= s.rho_min) && last >= end {
-        c.shape = "rise";
-        c.rule = format!(
-            "{head}; rho {rho_t} >= rho_min {}; last {last} of max >= 1 - end_frac {} -> rise",
-            s.rho_min,
-            r4(end)
-        );
-    } else if rho.is_some_and(|r| r <= -s.rho_min) && first >= end {
-        c.shape = "decay";
+    let (first, last) = (c.first_frac.unwrap_or(0.0), c.last_frac.unwrap_or(0.0));
+    let (end, at, rho) = (r4(1.0 - s.end_frac), c.max_at.unwrap_or(0), or_na(c.rho));
+    let ratio = c.max_min_ratio.unwrap_or(f64::INFINITY);
+    (c.shape, c.rule) = if k == n && ratio <= s.flat_ratio {
+        (
+            "flat",
+            format!(
+                "{head}; max/min {ratio} <= flat_ratio {} -> flat",
+                s.flat_ratio
+            ),
+        )
+    } else if c.rho.is_some_and(|r| r >= s.rho_min) && last >= end {
+        (
+            "rise",
+            format!(
+                "{head}; rho {rho} >= rho_min {}; last {last} of max >= 1 - end_frac {end} -> rise",
+                s.rho_min
+            ),
+        )
+    } else if c.rho.is_some_and(|r| r <= -s.rho_min) && first >= end {
         let folds = (1..n)
             .filter(|&i| y[i] > 0.0 && y[i - 1] > 0.0)
             .map(|i| y[i - 1] / y[i])
             .collect();
         c.fold_per_step = median(folds).map(r4);
-        c.rule = format!(
-            "{head}; rho {rho_t} <= -rho_min -{}; first {first} of max >= 1 - end_frac {} -> decay",
-            s.rho_min,
-            r4(end)
-        );
+        ("decay", format!("{head}; rho {rho} <= -rho_min -{}; first {first} of max >= 1 - end_frac {end} -> decay", s.rho_min))
     } else if at > 0 && at + 1 < n && first < s.inner_frac && last < s.inner_frac {
-        c.shape = "rise_fall";
-        c.rule = format!("{head}; max at inner point {}; first {first} and last {last} of max < inner_frac {} -> rise_fall", at + 1, s.inner_frac);
+        ("rise_fall", format!("{head}; max at inner point {}; first {first} and last {last} of max < inner_frac {} -> rise_fall", at + 1, s.inner_frac))
     } else {
-        c.rule = format!(
-            "{head}; max/min {} (flat needs a peak at every point and <= {}); rho {rho_t} (rise and decay need |rho| >= {} with the end at >= {} of max: first {first}, last {last}); max at point {} (rise_fall needs it inner with both ends < {}) -> irregular",
-            c.max_min_ratio.map_or("n/a".to_string(), |r| r.to_string()), s.flat_ratio, s.rho_min, r4(end), at + 1, s.inner_frac
-        );
-    }
+        ("irregular", format!(
+            "{head}; max/min {} (flat needs a peak at every point and <= {}); rho {rho} (rise and decay need |rho| >= {} with the end at >= {end} of max: first {first}, last {last}); max at point {} (rise_fall needs it inner with both ends < {}) -> irregular",
+            or_na(c.max_min_ratio), s.flat_ratio, s.rho_min, at + 1, s.inner_frac
+        ))
+    };
     c
+}
+
+/// One row of a series: where the file sits, its verdict and value, the counting sigma and the upper limit (area only).
+fn row_json(x: &In, s: &Sample, (role, name): (&str, &str), ask: &Ask) -> (String, f64, bool) {
+    let (row, m) = (x.row, x.members);
+    let qk = if ask.area { "area" } else { "height" };
+    let verdict = row
+        .get("verdict")
+        .and_then(|v| v.str())
+        .unwrap_or("no_data");
+    let value = num(row, qk);
+    let q = m.get("ion_quantum").and_then(|v| num(v, "cps"));
+    let sigma = num(row, "counts_sigma")
+        .zip(q)
+        .zip(num(m, "scan_time_s"))
+        .filter(|_| ask.area)
+        .map(|((c, q), dt)| round(c * q * dt, 3));
+    let ul = num(row, "ul_area").filter(|_| ask.area && verdict == "nothing");
+    let mut o = Out::default();
+    o.raw("{\"series\":").str(name).raw(",\"role\":").str(role);
+    o.raw(",\"time\":")
+        .opt(s.time_min)
+        .raw(",\"order\":")
+        .int(i64::from(s.order));
+    o.raw(",\"file\":")
+        .str(x.file)
+        .raw(",\"verdict\":")
+        .str(verdict);
+    o.raw(",\"value\":")
+        .opt(value)
+        .raw(",\"sigma\":")
+        .opt(sigma);
+    o.raw(",\"ul\":")
+        .opt(ul)
+        .raw(",\"ul_alpha\":")
+        .opt(ul.and(num(row, "ul_alpha")));
+    o.raw("}");
+    let peak = verdict == "peak";
+    (o.0, if peak { value.unwrap_or(0.0) } else { 0.0 }, peak)
+}
+
+/// The rows of one series in time order and its summary with the class.
+fn series_json(
+    ins: &[In],
+    g: (&str, &str),
+    mut v: Vec<Point>,
+    ask: &Ask,
+    rows: &mut Vec<String>,
+) -> String {
+    let timed = v.iter().all(|p| p.s.time_min.is_some());
+    let x_of = |p: &Point| {
+        if timed {
+            p.s.time_min.unwrap_or(0.0)
+        } else {
+            f64::from(p.s.order)
+        }
+    };
+    crate::sortc::slice_by(&mut v, |a, b| {
+        x_of(a).total_cmp(&x_of(b)).then(a.i.cmp(&b.i))
+    });
+    let (mut y, mut peak, mut xs) = (Vec::new(), Vec::new(), Vec::new());
+    for p in &v {
+        let (r, value, is_peak) = row_json(&ins[p.i], p.s, g, ask);
+        rows.push(r);
+        y.push(value);
+        peak.push(is_peak);
+        xs.push(x_of(p));
+    }
+    let c = classify(&y, &peak, &ask.s);
+    let mut o = Out::default();
+    o.raw("{\"series\":").str(g.1).raw(",\"role\":").str(g.0);
+    o.raw(",\"x\":")
+        .str(if timed { "time_min" } else { "injection_order" });
+    o.raw(",\"n\":")
+        .int(y.len() as i64)
+        .raw(",\"n_peak\":")
+        .int(peak.iter().filter(|p| **p).count() as i64);
+    o.raw(",\"x_values\":")
+        .floats(&xs)
+        .raw(",\"shape\":")
+        .str(c.shape)
+        .raw(",\"shape_rule\":")
+        .str(&c.rule);
+    o.raw(",\"rho\":").opt(c.rho).raw(",\"max\":").opt(c.max);
+    o.raw(",\"max_at\":").opt(c.max_at.map(|i| xs[i]));
+    o.raw(",\"first_frac\":")
+        .opt(c.first_frac)
+        .raw(",\"last_frac\":")
+        .opt(c.last_frac);
+    o.raw(",\"max_min_ratio\":")
+        .opt(c.max_min_ratio)
+        .raw(",\"fold_per_step\":")
+        .opt(c.fold_per_step);
+    o.raw("}");
+    o.0
 }
 
 /// The profile of the answers `ins` (file order) with the roles, series and times of `samples`.
 pub fn profile(ins: &[In], samples: &[Sample], ask: &Ask) -> Done {
     let mut warnings = Vec::new();
-    let mut pts: Vec<Point> = Vec::new();
-    for (i, x) in ins.iter().enumerate() {
-        match sample_of(samples, x.file) {
-            Some(s) => pts.push(Point { i, s }),
-            None => warnings.push(warn("warn.raw.profile.notInSamples", x.file)),
-        }
-    }
     // series in the order of their first file
     let mut groups: Vec<((&str, &str), Vec<Point>)> = Vec::new();
-    for p in pts {
-        let g = group_of(p.s);
+    for (i, x) in ins.iter().enumerate() {
+        let Some(s) = sample_of(samples, x.file) else {
+            warnings.push(warn("warn.raw.profile.notInSamples", x.file));
+            continue;
+        };
+        let g = group_of(s);
         match groups.iter_mut().find(|(k, _)| *k == g) {
-            Some((_, v)) => v.push(p),
-            None => groups.push((g, vec![p])),
+            Some((_, v)) => v.push(Point { i, s }),
+            None => groups.push((g, vec![Point { i, s }])),
         }
     }
-    let qk = if ask.area { "area" } else { "height" };
     let (mut rows, mut series) = (Vec::new(), Vec::new());
-    for ((role, name), mut v) in groups {
-        let timed = v.iter().all(|p| p.s.time_min.is_some());
-        let x_of = |p: &Point| {
-            if timed {
-                p.s.time_min.unwrap_or(0.0)
-            } else {
-                f64::from(p.s.order)
-            }
-        };
-        crate::sortc::slice_by(&mut v, |a, b| {
-            x_of(a).total_cmp(&x_of(b)).then(a.i.cmp(&b.i))
-        });
-        let (mut y, mut peak, mut xs) = (Vec::new(), Vec::new(), Vec::new());
-        for p in &v {
-            let (row, m) = (ins[p.i].row, ins[p.i].members);
-            let verdict = row
-                .get("verdict")
-                .and_then(|x| x.str())
-                .unwrap_or("no_data");
-            let value = num(row, qk);
-            let is_peak = verdict == "peak";
-            y.push(if is_peak { value.unwrap_or(0.0) } else { 0.0 });
-            peak.push(is_peak);
-            xs.push(x_of(p));
-            let q = m.get("ion_quantum").and_then(|x| num(x, "cps"));
-            let sigma = num(row, "counts_sigma")
-                .zip(q)
-                .zip(num(m, "scan_time_s"))
-                .filter(|_| ask.area)
-                .map(|((c, q), dt)| round(c * q * dt, 3));
-            let ul = num(row, "ul_area").filter(|_| ask.area && verdict == "nothing");
-            let mut o = Out::default();
-            o.raw("{\"series\":").str(name).raw(",\"role\":").str(role);
-            o.raw(",\"time\":")
-                .opt(p.s.time_min)
-                .raw(",\"order\":")
-                .int(i64::from(p.s.order));
-            o.raw(",\"file\":")
-                .str(ins[p.i].file)
-                .raw(",\"verdict\":")
-                .str(verdict);
-            o.raw(",\"value\":")
-                .opt(value)
-                .raw(",\"sigma\":")
-                .opt(sigma);
-            o.raw(",\"ul\":")
-                .opt(ul)
-                .raw(",\"ul_alpha\":")
-                .opt(ul.and(num(row, "ul_alpha")));
-            o.raw("}");
-            rows.push(o.0);
-        }
-        let c = classify(&y, &peak, &ask.s);
-        let mut o = Out::default();
-        o.raw("{\"series\":").str(name).raw(",\"role\":").str(role);
-        o.raw(",\"x\":")
-            .str(if timed { "time_min" } else { "injection_order" });
-        o.raw(",\"n\":")
-            .int(y.len() as i64)
-            .raw(",\"n_peak\":")
-            .int(peak.iter().filter(|p| **p).count() as i64);
-        o.raw(",\"x_values\":")
-            .floats(&xs)
-            .raw(",\"shape\":")
-            .str(c.shape)
-            .raw(",\"shape_rule\":")
-            .str(&c.rule);
-        o.raw(",\"rho\":").opt(c.rho).raw(",\"max\":").opt(c.max);
-        o.raw(",\"max_at\":").opt(c.max_at.map(|i| xs[i]));
-        o.raw(",\"first_frac\":")
-            .opt(c.first_frac)
-            .raw(",\"last_frac\":")
-            .opt(c.last_frac);
-        o.raw(",\"max_min_ratio\":")
-            .opt(c.max_min_ratio)
-            .raw(",\"fold_per_step\":")
-            .opt(c.fold_per_step);
-        o.raw("}");
-        series.push(o.0);
+    for (g, v) in groups {
+        series.push(series_json(ins, g, v, ask, &mut rows));
     }
     let mut o = Out::default();
     o.raw("\"quantity\":")
-        .str(qk)
-        .raw(",\"shape_set\":")
-        .raw(&ask.json());
+        .str(if ask.area { "area" } else { "height" });
+    o.raw(",\"shape_set\":").raw(&ask.json());
     o.raw(",\"rows\":[")
         .raw(&rows.join(","))
         .raw("],\"series\":[")

@@ -245,7 +245,6 @@ mod raw_cache_cmd;
 mod raw_cmd;
 mod raw_iso_cmd;
 mod raw_plan;
-mod raw_profile_cmd;
 mod raw_scan_cmd;
 mod raw_xic_ask;
 mod raw_xic_cmd;
