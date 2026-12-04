@@ -40,22 +40,8 @@ fn ce_text(s: &Spec) -> Option<String> {
     })
 }
 
-pub(crate) fn record(p: &Value, spectra: &[Spec]) -> Written {
-    let mut w = Written {
-        text: None,
-        errors: Vec::new(),
-        warnings: Vec::new(),
-        adduct: None,
-        n: 0,
-    };
-    let [s] = spectra else {
-        w.errors.push(err("err.export.one"));
-        return w;
-    };
-    if p.get("lr").and_then(Value::bool).unwrap_or(false) {
-        w.errors.push(err("err.export.lr"));
-        return w;
-    }
+/// What blocks the record (`w.errors`) and what is doubtful (`w.warnings`); the adduct written.
+fn check(p: &Value, s: &Spec, w: &mut Written) {
     let g = |k: &str| pick(p, k);
     let (name, smiles, formula, prec_type, license) = (
         g("name"),
@@ -124,12 +110,48 @@ pub(crate) fn record(p: &Value, spectra: &[Spec]) -> Written {
         w.warnings.push(Note("warn.export.noCe", Vec::new()));
     }
     w.adduct = shift.map(|_| (prec_type.clone(), "user"));
-    let date = g("date");
-    if !w.errors.is_empty() {
-        return w;
-    }
-    sortc::by(&mut pk, |a, b| a.0.total_cmp(&b.0));
+}
+
+/// The acquisition, precursor and peak lines of the record: collision energy, activation, time, the precursor and the peaks with their relative intensity.
+fn acquisition(l: &mut Vec<String>, s: &Spec, pk: &[(f64, f64)], (prec_type, ce): (&str, Option<&str>)) {
     let top = pk.iter().fold(0.0_f64, |t, x| t.max(x.1));
+    if let Some(c) = ce {
+        l.push(format!("AC$MASS_SPECTROMETRY: COLLISION_ENERGY {c}"));
+    }
+    if !s.act.is_empty() {
+        l.push(format!(
+            "AC$MASS_SPECTROMETRY: FRAGMENTATION_MODE {}",
+            s.act.to_uppercase()
+        ));
+    }
+    l.push("AC$MASS_SPECTROMETRY: IONIZATION ESI".into());
+    if let Some(rt) = s.rt {
+        l.push(format!(
+            "AC$CHROMATOGRAPHY: RETENTION_TIME {} min",
+            fixed(rt, 3)
+        ));
+    }
+    l.push(format!(
+        "MS$FOCUSED_ION: PRECURSOR_M/Z {}",
+        fixed(s.prec.unwrap_or(0.0), 4)
+    ));
+    l.push(format!("MS$FOCUSED_ION: PRECURSOR_TYPE {prec_type}"));
+    l.push(format!("PK$NUM_PEAK: {}", pk.len()));
+    l.push("PK$PEAK: m/z int. rel.int.".into());
+    for (m, y) in pk {
+        let rel = (999.0 * y / top + 0.5).floor().max(1.0);
+        l.push(format!("  {} {} {}", fixed(*m, 4), fixed(*y, 1), rel));
+    }
+    l.push("//".into());
+}
+
+/// The text of the record of a spectrum that passed `check`.
+fn body(p: &Value, s: &Spec) -> String {
+    let g = |k: &str| pick(p, k);
+    let (name, smiles, formula, prec_type, license) = (g("name"), g("smiles"), g("formula"), g("adduct"), super::pstr(p, "license"));
+    let (mass, itype, date) = (formula_mass(&formula), g("itype"), g("date"));
+    let mut pk: Vec<(f64, f64)> = s.peaks.iter().copied().filter(|x| x.1 > 0.0).collect();
+    sortc::by(&mut pk, |a, b| a.0.total_cmp(&b.0));
     let ce = ce_text(s);
     let ce_part = ce
         .as_ref()
@@ -187,35 +209,30 @@ pub(crate) fn record(p: &Value, spectra: &[Spec]) -> Written {
             }
         ),
     ];
-    if let Some(c) = &ce {
-        l.push(format!("AC$MASS_SPECTROMETRY: COLLISION_ENERGY {c}"));
+    acquisition(&mut l, s, &pk, (&prec_type, ce.as_deref()));
+    l.join("\n") + "\n"
+}
+
+pub(crate) fn record(p: &Value, spectra: &[Spec]) -> Written {
+    let mut w = Written {
+        text: None,
+        errors: Vec::new(),
+        warnings: Vec::new(),
+        adduct: None,
+        n: 0,
+    };
+    let [s] = spectra else {
+        w.errors.push(err("err.export.one"));
+        return w;
+    };
+    if p.get("lr").and_then(Value::bool).unwrap_or(false) {
+        w.errors.push(err("err.export.lr"));
+        return w;
     }
-    if !s.act.is_empty() {
-        l.push(format!(
-            "AC$MASS_SPECTROMETRY: FRAGMENTATION_MODE {}",
-            s.act.to_uppercase()
-        ));
+    check(p, s, &mut w);
+    if w.errors.is_empty() {
+        w.text = Some(body(p, s));
+        w.n = 1;
     }
-    l.push("AC$MASS_SPECTROMETRY: IONIZATION ESI".into());
-    if let Some(rt) = s.rt {
-        l.push(format!(
-            "AC$CHROMATOGRAPHY: RETENTION_TIME {} min",
-            fixed(rt, 3)
-        ));
-    }
-    l.push(format!(
-        "MS$FOCUSED_ION: PRECURSOR_M/Z {}",
-        fixed(s.prec.unwrap_or(0.0), 4)
-    ));
-    l.push(format!("MS$FOCUSED_ION: PRECURSOR_TYPE {prec_type}"));
-    l.push(format!("PK$NUM_PEAK: {}", pk.len()));
-    l.push("PK$PEAK: m/z int. rel.int.".into());
-    for (m, y) in &pk {
-        let rel = (999.0 * y / top + 0.5).floor().max(1.0);
-        l.push(format!("  {} {} {}", fixed(*m, 4), fixed(*y, 1), rel));
-    }
-    l.push("//".into());
-    w.text = Some(l.join("\n") + "\n");
-    w.n = 1;
     w
 }

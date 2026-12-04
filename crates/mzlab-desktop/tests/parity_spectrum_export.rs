@@ -57,7 +57,7 @@ fn text(a: Answer) -> String {
 fn cli(s: &Setup, to: &str, adduct: Option<&str>, set: &[&str]) -> mzlab_cli::Outcome {
     let mut a: Vec<String> = ["spectrum", "export"].map(String::from).to_vec();
     a.push(s.file.to_string_lossy().into_owned());
-    a.extend(["--to", to, "--scan", "1", "--json"].map(String::from));
+    a.extend(["--format", to, "--scan", "1", "--json"].map(String::from));
     if let Some(x) = adduct {
         a.extend(["--adduct".to_string(), x.to_string()]);
     }
@@ -182,11 +182,11 @@ fn exit_codes_and_the_assumed_adduct() {
     // an unknown scan: 5; a missing file: 4; a usage error: 2
     let mut a: Vec<String> = ["spectrum", "export"].map(String::from).to_vec();
     a.push(s.file.to_string_lossy().into_owned());
-    a.extend(["--to", "mgf", "--scan", "99"].map(String::from));
+    a.extend(["--format", "mgf", "--scan", "99"].map(String::from));
     assert_eq!(mzlab_cli::execute(&a).code, 5);
-    let a: Vec<String> = ["spectrum", "export", "--to", "mgf", "--spectrum", "/nonexistent/x.json"].map(String::from).to_vec();
+    let a: Vec<String> = ["spectrum", "export", "--format", "mgf", "--spectrum", "/nonexistent/x.json"].map(String::from).to_vec();
     assert_eq!(mzlab_cli::execute(&a).code, 4);
-    let a: Vec<String> = ["spectrum", "export", "--to", "nope", "--spectrum", "x"].map(String::from).to_vec();
+    let a: Vec<String> = ["spectrum", "export", "--format", "nope", "--spectrum", "x"].map(String::from).to_vec();
     assert_eq!(mzlab_cli::execute(&a).code, 2);
     // the adduct nobody chose is written, logged and on stderr
     let o = cli(&s, "msp", None, &[]);

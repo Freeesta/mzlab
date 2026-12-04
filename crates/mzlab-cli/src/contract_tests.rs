@@ -60,6 +60,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["spectrum", "get", "/nonexistent/x.mzML", "--rt", "1"],
     &["spectrum", "list", "/nonexistent/x.mzML"],
+    &["spectrum", "export", "/nonexistent/x.mzML", "--format", "mgf", "--scan", "1"],
     &[
         "spectrum",
         "compare",

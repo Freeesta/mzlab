@@ -12,10 +12,10 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum export: the file of one spectrum as MGF, MSP, a MassBank record or a SIRIUS .ms (spectrum-export/1).
 
-usage: mzlab-cli spectrum export FILE --to mgf|msp|massbank|sirius (--rt MIN | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
-       mzlab-cli spectrum export --spectrum SPECTRUM.json --to FORMAT [...]
+usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius (--rt MIN | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
+       mzlab-cli spectrum export --spectrum SPECTRUM.json --format FORMAT [...]
 
-  --to FORMAT   the file to write (mgf, msp, massbank, sirius)
+  --format FORMAT   the file to write (mgf, msp, massbank, sirius)
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
   --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]}
   --adduct A    the adduct of the precursor ([M+H]+, [M+Na]+, [M+NH4]+, [M+K]+, [M-H2O+H]+, [M-H]-, [M+Cl]-, [M+HCOO]-, [M+CH3COO]-); without it
@@ -135,9 +135,43 @@ fn notes(doc: &Value) -> String {
     s
 }
 
+/// Where the scan is: `--rt MIN` (nearest) or `--scan NO`; a usage error is the outcome to return.
+fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
+    match (p.get("--rt"), p.get("--scan")) {
+        (Some(_), Some(_)) => Err(Outcome::fail("give --rt or --scan, not both")),
+        (None, None) => Err(Outcome::fail("give --rt or --scan")),
+        (None, Some(n)) => n.parse().map(At::Scan).map_err(|_| Outcome::fail("--scan needs a scan number")),
+        (Some(r), None) => match r.parse::<f64>() {
+            Ok(v) if v.is_finite() => Ok(At::Nearest(v)),
+            _ => Err(Outcome::fail("--rt needs minutes")),
+        },
+    }
+}
+
+/// The spectrum document asked for: the file of `--spectrum`, or the scan of FILE; a usage error is the outcome to return.
+fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
+    Ok(match (p.get("--spectrum"), p.pos.as_slice()) {
+        (Some(f), []) => std::fs::read_to_string(f).map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        (None, [file]) => {
+            let at = scan_at(p)?;
+            let level = match p.get("--ms-level") {
+                None => 2,
+                Some(_) => p.level().map_err(|e| Outcome::fail(&e))?,
+            };
+            let file = PathBuf::from(file);
+            let sample = p.sample_of("--sample", &file).map_err(|e| Outcome::fail(&e))?;
+            extract::with_tmp("spectrum-export", |tmp| {
+                let mut s = extract::open_sample(&file, sample, tmp)?;
+                spectrum_of(&mut s, &at, level)
+            })
+        }
+        _ => return Err(Outcome::fail("give one FILE with --rt or --scan, or --spectrum FILE")),
+    })
+}
+
 pub fn export(args: Vec<String>) -> Outcome {
     let valued = [
-        "--to",
+        "--format",
         "--rt",
         "--scan",
         "--ms-level",
@@ -152,12 +186,9 @@ pub fn export(args: Vec<String>) -> Outcome {
         let Some(p) = extract::parse(args, &valued, &[])? else {
             return Ok(Err(HELP));
         };
-        let to = p.get("--to").ok_or("spectrum export needs --to FORMAT")?;
+        let to = p.get("--format").ok_or("spectrum export needs --format FORMAT")?;
         if !mzlab_lib::specexport::FORMATS.contains(&to) {
-            return Err(format!(
-                "--to takes {}",
-                mzlab_lib::specexport::FORMATS.join(", ")
-            ));
+            return Err(format!("--format takes {}", mzlab_lib::specexport::FORMATS.join(", ")));
         }
         let params = params(&p)?;
         Ok(Ok((to.to_string(), params, p)))
@@ -167,41 +198,9 @@ pub fn export(args: Vec<String>) -> Outcome {
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let spectrum: Result<String> = match (p.get("--spectrum"), p.pos.as_slice()) {
-        (Some(f), []) => std::fs::read_to_string(f).map_err(|e| {
-            Error::new("err.export.read").with("path", format!("{f}: {e}"))
-        }),
-        (None, [file]) => {
-            let at = match (p.get("--rt"), p.get("--scan")) {
-                (Some(_), Some(_)) => return Outcome::fail("give --rt or --scan, not both"),
-                (None, None) => return Outcome::fail("give --rt or --scan"),
-                (None, Some(n)) => match n.parse() {
-                    Ok(n) => At::Scan(n),
-                    Err(_) => return Outcome::fail("--scan needs a scan number"),
-                },
-                (Some(r), None) => match r.parse::<f64>() {
-                    Ok(v) if v.is_finite() => At::Nearest(v),
-                    _ => return Outcome::fail("--rt needs minutes"),
-                },
-            };
-            let level = match p.get("--ms-level") {
-                None => 2,
-                Some(_) => match p.level() {
-                    Ok(l) => l,
-                    Err(e) => return Outcome::fail(&e),
-                },
-            };
-            let file = PathBuf::from(file);
-            let sample = match p.sample_of("--sample", &file) {
-                Ok(s) => s,
-                Err(e) => return Outcome::fail(&e),
-            };
-            extract::with_tmp("spectrum-export", |tmp| {
-                let mut s = extract::open_sample(&file, sample, tmp)?;
-                spectrum_of(&mut s, &at, level)
-            })
-        }
-        _ => return Outcome::fail("give one FILE with --rt or --scan, or --spectrum FILE"),
+    let spectrum = match spectrum_doc(&p) {
+        Ok(s) => s,
+        Err(o) => return o,
     };
     let doc = spectrum.and_then(|sp| mzlab_lib::specexport::export_text(&to, &params, &sp));
     let doc = match doc {

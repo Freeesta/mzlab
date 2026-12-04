@@ -98,9 +98,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass", crate::spectrum_cmd::compare)
         .schema("spectrum-compare/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("spectrum export", "mzlab-cli spectrum export FILE --to mgf|msp|massbank|sirius (--rt MIN | --scan NO) [--adduct A] [--set NAME=VALUE...]   one spectrum as a file", crate::spectrum_cmd::export)
-        .schema("spectrum-export/1")
-        .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum export", "mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius   export", crate::spectrum_cmd::export),
     Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file", crate::spectrum_cmd::list)
         .schema("scanlist/1")
         .exits(&[0, 2, 4, 5, 6]),

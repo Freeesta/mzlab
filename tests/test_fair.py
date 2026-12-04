@@ -35,7 +35,7 @@ def export(tmp_path, fmt, spec=None, adduct="[M+H]+", **fields):
     f = tmp_path / "spectrum.json"
     f.write_text(json.dumps(spec or SPEC))
     sets = [x for k, v in {**COMPOUND, **fields}.items() for x in ("--set", f"{k}={v}")]
-    p = subprocess.run(cli_argv("spectrum", "export", "--spectrum", str(f), "--to", fmt, "--json", *(["--adduct", adduct] if adduct else []), *sets), capture_output=True, encoding="utf-8")
+    p = subprocess.run(cli_argv("spectrum", "export", "--spectrum", str(f), "--format", fmt, "--json", *(["--adduct", adduct] if adduct else []), *sets), capture_output=True, encoding="utf-8")
     return p.returncode, (json.loads(p.stdout)["text"] if p.returncode == 0 else None), p.stderr
 
 

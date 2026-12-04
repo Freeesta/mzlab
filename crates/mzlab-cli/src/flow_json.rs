@@ -411,10 +411,7 @@ fn check_args(args: Vec<String>) -> Result<(String, Vec<String>), Outcome> {
     let mut it = args.into_iter();
     while let Some(x) = it.next() {
         match x.as_str() {
-            "--help" | "-h" => {
-                let help = format!("{CHECK_HELP}\n").into_bytes();
-                return Err(Outcome::ok(help));
-            }
+            "--help" | "-h" => return Err(Outcome::ok(format!("{CHECK_HELP}\n").into_bytes())),
             "--json" => {}
             "--set" => match it.next() {
                 Some(s) => sets.push(s),
