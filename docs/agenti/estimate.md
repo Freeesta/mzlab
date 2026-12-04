@@ -26,7 +26,9 @@
 ## RT drift between files (`drift`)
 - Each file's `estimates/1` carries `anchors`: its 40 strongest features as `[m/z, apex RT, height]` (`params_drift::anchors_json`). The aggregator (`estimates_drift.rs`) takes the file with most anchors as the reference and matches each of its anchors in every other file: same m/z (0.5 Da on the Da axis, 10 ppm on ppm), one feature within `search` minutes (default 1), no rival of at least half its height, and no isomer of the anchor in the reference window.
 - Per file `drift.files[]`: `anchors` matched, `moved` (anchors shifted by `moved` minutes or more, default 0.1), `rivals` left out, and the `median`, `min` and `max` of RT in the file minus RT in the reference. A file with fewer than 3 matched anchors is `few` and counts for nothing; one with at least 3 moved anchors is `drifts`, the others `steady`.
-- Files that drift give `INSTANCE.rt_warp=piecewise` in `params` (`from` drift, `evidence` text) for every instance of `features.union` and `features.align` in the plan (`union` and `align` without one); `--emit-set` prints it with the evidence as a comment. Never applied; `drift` is `null` with fewer than two files that carry anchors. `moved` and `search` are the optional `drift` object of the request (`{"min", "search"}`) and are printed in the member; the CLI sets them with `--moved MIN` and `--search MIN` (above 0, else `err.cli.estimate.drift`, exit 2).
+- Files that drift give `INSTANCE.rt_warp=piecewise` in `params` (`from` drift, `evidence` text) for every instance of `features.union` and `features.align` in the plan (`union` and `align` without one); `--emit-set` prints it with the evidence as a comment.
+- Curved drift: a drifting file is curved when its shifts spread (max minus min) at least `drift.curve.spread_ratio` (1) times the larger of |median| and `moved`: then `features.align` gets `loess` instead, or `ransac` when rivals are `drift.curve.rival_share` (0.25) or more of rivals plus matched anchors over the curved files; the evidence prints those counts and `features.union` keeps `piecewise` (its only warp). 
+- Never applied; `drift` is `null` with fewer than two files that carry anchors. `moved` and `search` are the optional `drift` object of the request (`{"min", "search"}`) and are printed in the member; the CLI sets them with `--moved MIN` and `--search MIN` (above 0, else `err.cli.estimate.drift`, exit 2).
 - The RT correction itself (curve fitted on anchors found with a coarse alignment) is `rtwarp.rs`; the quant `rt_ref` measures one internal reference per file (`quant-targets.md`) and is not used here, since a non-targeted series has no named reference.
 
 ## Blank level per m/z band (`blank`)
@@ -51,4 +53,4 @@ What ships: the aggregator in the `rotte` `.wasm` (`estimate_set`) and the app o
 `mzlab-cli llm params FILE... --estimate` quotes the aggregate of this command on every rule proposal that sets the same step parameter (`llm-params.md`, "The estimate quoted next to a proposal"); the rule texts of `llm params` live in `params_rules::TARGETS`.
 
 ## Not in this slice (follow-ups)
-proposing `loess` or `ransac` for the curved drift.
+none from the drift (the curve limits are fixed numbers printed in `drift.curve`, not `--set` flags).

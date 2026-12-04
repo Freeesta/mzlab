@@ -42,7 +42,7 @@
   /** the facets a file input declares @param {any} v */
   const observed = v => ({ resolution: (v && v.resolution || []).filter((/** @type {any} */ x) => typeof x === "string"), polarity: (v && v.polarity || []).filter(Number.isFinite), ms_levels: (v && v.ms_levels || []).filter(Number.isFinite) });
 
-  const ROOT = ["format", "program", "profile", "inputs", "steps", "operations"], INPUT = ["name", "sha256", "bytes", "type", "facets"];
+  const ROOT = ["format", "program", "profile", "inputs", "steps", "operations", "final_table"], INPUT = ["name", "sha256", "bytes", "type", "facets"];
   const STEP = ["id", "step", "algorithm", "preset", "label", "in", "params"];
   /** @param {string} path @param {string} expected */
   const shape = (path, expected) => fail("err.flow.shape", { path, expected });
@@ -85,6 +85,7 @@
     }
     if (v.format !== undefined) needText(v.format, "format");
     if (v.profile !== undefined) needText(v.profile, "profile");
+    if (v.final_table !== undefined) needText(v.final_table, "final_table");
   };
 
   /** flow::parse: the plan as the checker reads it; throws an Error with {key, params} for a file that is not an mzflow/2 object

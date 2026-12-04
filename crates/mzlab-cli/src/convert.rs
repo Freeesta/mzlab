@@ -13,7 +13,7 @@ use mzlab_core::json::Out;
 use crate::convert_entries::{entries, Entry};
 pub(crate) use crate::convert_help::HELP;
 use crate::convert_report::fail;
-use crate::convert_report::{compression_sets, head_of, summary, write_report, Item};
+use crate::convert_report::{compression_sets, head_of, summary, write_report, Info, Item};
 use crate::flow::{steps, DoneFn, FileRunner};
 use crate::flow_base::convert_file;
 use crate::flow_run::{apply_set, fill_inputs, prepare, problem_text, run_checked};
@@ -200,24 +200,25 @@ fn place(from: &Path, to: &Path) -> std::io::Result<()> {
 /// The `--report` item of an entry (its file-name root in the work folder is `root`) after its job `ended` in `run`, with the mzML placed in `out`.
 fn item(
     root: &str,
-    e: &Entry,
+    (e, info): (&Entry, Info),
     (ended, run): (Option<&Ended>, &Run),
     (work, out): (&Path, &Path),
 ) -> Item {
+    let info = Box::new(info);
     let input = e.input.display().to_string();
     let (seconds, skipped) = match ended {
         Some((ms, cached, None)) => (ms / 1e3, *cached),
         Some((_, _, Some(cause))) => {
             return Item::Failed {
                 input,
-                label: e.label.clone(),
+                info,
                 cause: cause.clone(),
             }
         }
         None => {
             return Item::Failed {
                 input,
-                label: e.label.clone(),
+                info,
                 cause: "err.flow.worker".into(),
             }
         }
@@ -235,6 +236,7 @@ fn item(
             Item::Done {
                 input,
                 output: to.display().to_string(),
+                info,
                 sha256,
                 spectra,
                 seconds,
@@ -247,12 +249,26 @@ fn item(
                 rename: e.note.clone(),
             }
         }
-        Err(cause) => Item::Failed {
-            input,
-            label: e.label.clone(),
-            cause,
-        },
+        Err(cause) => Item::Failed { input, info, cause },
     }
+}
+
+/// The items of a finished run, one per entry in order.
+fn results(
+    list: &[Entry],
+    ended: &Mutex<Vec<Option<Ended>>>,
+    run: &Run,
+    (work, out): (&Path, &Path),
+    roots: &[String],
+) -> Vec<Item> {
+    let ended = ended.lock().unwrap_or_else(|e| e.into_inner());
+    list.iter()
+        .zip(crate::convert_dry::infos(list))
+        .enumerate()
+        .map(|(k, (e, (info, _)))| {
+            item(&roots[k], (e, info), (ended[k].as_ref(), run), (work, out))
+        })
+        .collect()
 }
 
 /// The plan of `entries` with the settings of `sets`, checked and ready to run.
@@ -391,7 +407,11 @@ pub fn run(args: Vec<String>) -> Outcome {
     {
         return o;
     }
-    let out = out.canonicalize().unwrap_or(out);
+    // a dry run creates nothing, so `canonicalize` fails on a new folder: its paths take the absolute form of the real run's
+    let out = out
+        .canonicalize()
+        .or_else(|_| std::path::absolute(&out))
+        .unwrap_or(out);
     let (units, left) = match datasets(&a, &out) {
         Ok(u) => u,
         Err(o) => return o,
@@ -433,13 +453,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok((run, _)) => run,
         Err(e) => return fail(3, &e.to_string(), "this is a bug of mzlab-cli file convert"),
     };
-    let ended = ended.lock().unwrap_or_else(|e| e.into_inner());
-    let roots = file_roots(&plan);
-    let mut items: Vec<Item> = list
-        .iter()
-        .enumerate()
-        .map(|(k, e)| item(&roots[k], e, (ended[k].as_ref(), &run), (&work, &out)))
-        .collect();
+    let mut items = results(&list, &ended, &run, (&work, &out), &file_roots(&plan));
     let converted = items.len();
     crate::convert_scan::append_left(&mut items, &left);
     crate::convert_names::record(&list, &items[..converted], &work);

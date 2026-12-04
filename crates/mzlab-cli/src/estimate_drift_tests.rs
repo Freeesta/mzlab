@@ -18,8 +18,8 @@ const IONS: [(f64, f64); 8] = [
     (367.2393, 9.0),
 ];
 
-/// One file whose ions of `ions` sit `shift` minutes later than in `IONS`.
-fn mzml(shift: f64, ions: &[(f64, f64)]) -> Vec<u8> {
+/// One file whose ions of `ions` sit `shift` minutes later than in `IONS`, plus `slope` minutes per minute of RT after the first ion (a drift that grows along the run).
+fn mzml(shift: f64, slope: f64, ions: &[(f64, f64)]) -> Vec<u8> {
     let head = Header {
         run: "d".into(),
         ..Default::default()
@@ -44,7 +44,8 @@ fn mzml(shift: f64, ions: &[(f64, f64)]) -> Vec<u8> {
                 let h = 1.0e6 * (1.0 - 0.05 * k as f64);
                 (
                     m,
-                    (h * (-0.5 * ((rt - at - shift) / 0.07).powi(2)).exp()) as f32,
+                    (h * (-0.5 * ((rt - at - shift - slope * (at - 2.0)) / 0.07).powi(2)).exp())
+                        as f32,
                 )
             })
             .filter(|p| p.1 > 50.0)
@@ -70,16 +71,25 @@ fn mzml(shift: f64, ions: &[(f64, f64)]) -> Vec<u8> {
     w.finish().unwrap()
 }
 
+/// One file of a series: its shift, its slope and its ions.
+type Spec<'a> = (f64, f64, &'a [(f64, f64)]);
+
 fn series(tag: &str, files: &[(f64, &[(f64, f64)])]) -> (std::path::PathBuf, Vec<String>) {
+    let slopes: Vec<Spec> = files.iter().map(|&(s, i)| (s, 0.0, i)).collect();
+    series_slope(tag, &slopes)
+}
+
+/// As `series`, each file with a `(shift, slope, ions)`.
+fn series_slope(tag: &str, files: &[Spec]) -> (std::path::PathBuf, Vec<String>) {
     let dir = std::env::temp_dir().join(format!("mzlab_rtd_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let paths = files
         .iter()
         .enumerate()
-        .map(|(k, (shift, ions))| {
+        .map(|(k, (shift, slope, ions))| {
             let f = dir.join(format!("d{k}.mzML"));
-            std::fs::write(&f, mzml(*shift, ions)).unwrap();
+            std::fs::write(&f, mzml(*shift, *slope, ions)).unwrap();
             f.display().to_string()
         })
         .collect();
@@ -223,5 +233,65 @@ fn a_larger_moved_removes_the_proposal_and_the_limits_are_printed() {
     for (opt, bad) in [("--moved", "0"), ("--moved", "abc"), ("--search", "-1")] {
         assert_eq!(estimate(&files, &[opt, bad]).code, 2, "{opt} {bad}");
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn drift_sets(v: &Value) -> Vec<String> {
+    v.get("params")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter(|p| p.get("from").and_then(Value::str) == Some("drift"))
+        .filter_map(|p| p.get("set").and_then(Value::str).map(String::from))
+        .collect()
+}
+
+#[test]
+fn a_drift_that_grows_along_the_run_names_loess_for_align_and_keeps_piecewise_for_union() {
+    // shifts from 0.1 to 0.8 min across the ions: the spread is far over the median
+    let (dir, files) = series_slope(
+        "curve",
+        &[(0.0, 0.0, &IONS), (0.1, 0.1, &IONS), (0.1, 0.12, &IONS)],
+    );
+    let d = json::parse(&estimate(&files, &["--json"]).stdout).unwrap();
+    assert_eq!(
+        drift_sets(&d),
+        ["union.rt_warp=piecewise", "align.rt_warp=loess"]
+    );
+    let curve = d.get("drift").unwrap().get("curve").unwrap();
+    assert_eq!(member(curve, "spread_ratio"), 1.0);
+    assert_eq!(member(curve, "rival_share"), 0.25);
+    assert_eq!(member(curve, "files"), 2.0);
+    let align = d
+        .get("params")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|p| p.get("set").and_then(Value::str) == Some("align.rt_warp=loess"))
+        .unwrap();
+    let evidence = align
+        .get("evidence")
+        .and_then(Value::str)
+        .unwrap()
+        .to_string();
+    assert!(
+        evidence.contains("drift unevenly") && evidence.contains("rivals"),
+        "{evidence}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_steady_offset_stays_piecewise_for_align_too() {
+    let (dir, files) = series("offset", &[(0.0, &IONS), (0.3, &IONS), (0.6, &IONS)]);
+    let d = json::parse(&estimate(&files, &["--json"]).stdout).unwrap();
+    assert_eq!(
+        drift_sets(&d),
+        ["union.rt_warp=piecewise", "align.rt_warp=piecewise"]
+    );
+    assert_eq!(
+        member(d.get("drift").unwrap().get("curve").unwrap(), "files"),
+        0.0
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -14,12 +14,12 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli quant targets: every target of a table integrated in every file, one pass per file.
 
-usage: mzlab-cli quant targets --targets FILE INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS]
+usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS]
                                [--rt-ref off|auto|ID[@RT]] [--sample LIST]
                                [--ions [--scan-type ems|epi|q1|sim|other]]
                                [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N] [--cache DIR]
 
-  --targets FILE   CSV (id,mz,rt_min,rt_max[,polarity][,role]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan),
+  --targets FILE   (- reads the standard input) CSV (id,mz,rt_min,rt_max[,polarity][,role]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan),
                    role target, standard or parent (where --offset auto measures the offset)
   INPUT            mzML files, maker's files or folders (.d, .raw, .wiff), folders holding them, or .mzidx indexes; every file
                    name must be new (two files of one name are refused), and a .mzidx beside its source file is skipped
@@ -306,7 +306,11 @@ fn items(paths: &[PathBuf], sample: &Option<Vec<u32>>) -> Result<(Vec<Item>, Str
 }
 
 fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
-    let targets = read(&j.targets)?;
+    let targets = if j.targets.as_os_str() == "-" {
+        crate::argv::read_input("-").map_err(|e| input_error(Path::new("- (standard input)"), e))?
+    } else {
+        read(&j.targets)?
+    };
     let found = files(&j.inputs)?;
     let (items, members, notes) = items(&found, &j.sample)?;
     *said = notes;

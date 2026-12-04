@@ -13,7 +13,7 @@
     look: ico('<circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14z" fill="currentColor"/>'),
     read: ico('<path d="M3 4.5h5a2 2 0 0 1 2 2V16a2 2 0 0 0-2-2H3zM17 4.5h-5a2 2 0 0 0-2 2V16a2 2 0 0 1 2-2h5z"/>'),
     data: ico('<ellipse cx="10" cy="5" rx="6" ry="2.5"/><path d="M4 5v10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/>'),
-    sug: ico('<path d="M7.5 14.5h5M8.3 17h3.4M10 2.5a5 5 0 0 0-2.6 9.3c.4.3.6.7.6 1.2v.5h4V13c0-.5.2-.9.6-1.2A5 5 0 0 0 10 2.5z"/>'),
+    sug: ico('<path d="M9 6.5l6.2-3a1 1 0 0 1 1.3.9v10.2a1 1 0 0 1-1.3.9L9 12.5H5A1.5 1.5 0 0 1 3.5 11V8A1.5 1.5 0 0 1 5 6.5zM7.5 6.5v6M5.5 12.5c0 1.6.4 3.1 1.2 4.2a1.2 1.2 0 0 0 2-1.4c-.5-.8-.8-1.7-.9-2.8"/>'),
     bug: ico('<path d="M7.5 5.5a2.5 2.5 0 0 1 5 0"/><rect x="6" y="5.5" width="8" height="10" rx="4"/><path d="M10 8v7.5M6 10H3M6.2 13H3.5M14 10h3M13.8 13h2.7M7 4L5.5 2.8M13 4l1.5-1.2"/>'),
     app: ico('<rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M3 7.5h14"/>'),
     play: ico('<path d="M6 4l10 6-10 6z" fill="currentColor"/>'),

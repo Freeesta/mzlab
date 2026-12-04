@@ -80,6 +80,11 @@ pub(crate) fn finish(args: &[String], command: &str, mut o: Outcome) -> Outcome 
     {
         let (message, hint) = message_of(&o.stderr);
         let mut f = failure_of(&mut o, &message);
+        let message = if f.message.is_empty() {
+            message
+        } else {
+            f.message.clone()
+        };
         if f.hint.is_empty() {
             f.hint = hint;
         }
@@ -116,6 +121,7 @@ pub(crate) fn error_line(code: u8, e: &mzlab_core::Error, hint: &str, command: &
             .collect(),
         hint: hint.to_string(),
         problems: None,
+        message: String::new(),
     };
     crate::flow_json::error_json(code, &f, &crate::error_text::human_error(e), command, None)
 }

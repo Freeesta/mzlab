@@ -318,6 +318,10 @@ fn read(toks: &[String], optional: bool, u: &mut Usage) {
                 .is_some_and(|n| !n.starts_with('-') && n != "|" && n != "...")
             {
                 value = Some(toks[i].as_str());
+                if let Some(v) = value.and_then(|v| v.strip_suffix("|-")) {
+                    u.stdin = true;
+                    value = Some(v);
+                }
                 i += 1;
                 // `--set hr=1 ppm=N`: the next words of the same setting
                 while toks
