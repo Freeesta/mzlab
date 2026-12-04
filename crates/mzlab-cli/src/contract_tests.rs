@@ -256,6 +256,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["mol", "parent", "/nonexistent/p.mol"],
     &["mol", "biot", "/nonexistent/out.csv"],
+    &["mol", "ecosar", "/nonexistent/s.csv"],
+    &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
 ];
 
 /// The commands that read no input file: a formula, a number, a query, or nothing.

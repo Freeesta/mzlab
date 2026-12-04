@@ -40,7 +40,7 @@ pub struct Parsed {
 }
 
 /// The fields of one CSV text (comma, or tab when the header has tabs and no comma); quoted fields may hold the delimiter and doubled quotes.
-fn records(text: &str) -> Vec<(usize, Vec<String>)> {
+pub(crate) fn records(text: &str) -> Vec<(usize, Vec<String>)> {
     let first = text.lines().next().unwrap_or("");
     let delim = if first.contains('\t') && !first.contains(',') {
         '\t'
@@ -83,7 +83,7 @@ fn records(text: &str) -> Vec<(usize, Vec<String>)> {
     out
 }
 
-fn key(h: &str) -> String {
+pub(crate) fn key(h: &str) -> String {
     h.chars()
         .filter(char::is_ascii_alphanumeric)
         .map(|c| c.to_ascii_lowercase())
@@ -91,7 +91,7 @@ fn key(h: &str) -> String {
 }
 
 /// The column of the first header that matches one of the names.
-fn col(head: &[String], names: &[&str]) -> Option<usize> {
+pub(crate) fn col(head: &[String], names: &[&str]) -> Option<usize> {
     names
         .iter()
         .find_map(|n| head.iter().position(|h| key(h) == *n))
