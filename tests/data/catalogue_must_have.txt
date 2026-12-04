@@ -138,3 +138,8 @@ trimethylsulfonium
 didecyldimethylammonium
 benzododecinium
 myristalkonium
+ziram
+propineb
+maneb
+zineb
+mancozeb
