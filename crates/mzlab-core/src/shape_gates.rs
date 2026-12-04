@@ -1,0 +1,102 @@
+//! The optional peak-shape gates (`min_half`, `max_fwhm`, `max_asym`) in one place: `quant.targets`, `raw xic`, `peak auto-lr`, `peak table --auto`,
+//! `chrom.transitions` and the Dig judge a peak through here, so a limit means the same on every surface. All three off (0) is the default and
+//! judges nothing; a gate that is off is still listed with its measured value, so the number that would separate the peaks can be read.
+
+use crate::rawxic::Hit;
+
+/// The three limits, each `0` = off.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ShapeGates {
+    /// Fewest scans in an unbroken run at or over half the height.
+    pub min_half: usize,
+    /// Widest full width at half maximum, seconds.
+    pub max_fwhm: f64,
+    /// Largest asymmetry at 10 % of the height (the larger of right/left and left/right; 1 = symmetric).
+    pub max_asym: f64,
+}
+
+/// One check: what was measured, the limit, and whether the peak passed. `min` limits are `value >= limit`, the others `value <= limit`.
+/// `limit` is `None` for a gate that is off (the value is listed, nothing is judged).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Check {
+    pub name: &'static str,
+    /// `None`: the trace gave no number (an asymmetry on a peak that does not come down inside its limits); such a check passes.
+    pub value: Option<f64>,
+    pub limit: Option<f64>,
+    pub min: bool,
+    pub pass: bool,
+}
+
+impl ShapeGates {
+    /// Whether any gate is on.
+    pub fn on(&self) -> bool {
+        self.min_half > 0 || self.max_fwhm > 0.0 || self.max_asym > 0.0
+    }
+
+    /// One `--set`/query value: `Some(true)` if `name` is a gate and `text` a valid limit (stored), `Some(false)` if the value is out of range,
+    /// `None` if `name` is not a gate. A caller turns `Some(false)` into its own parameter error.
+    pub fn set(&mut self, name: &str, text: &str) -> Option<bool> {
+        let n = text.trim().parse::<f64>().ok().filter(|x| x.is_finite());
+        Some(match name {
+            "min_half" => n
+                .filter(|x| *x >= 0.0 && x.fract() == 0.0)
+                .map(|x| self.min_half = x as usize)
+                .is_some(),
+            "max_fwhm" => n
+                .filter(|x| *x >= 0.0)
+                .map(|x| self.max_fwhm = x)
+                .is_some(),
+            "max_asym" => n
+                .filter(|x| *x == 0.0 || *x >= 1.0)
+                .map(|x| self.max_asym = x)
+                .is_some(),
+            _ => return None,
+        })
+    }
+
+    /// The three checks of `h`, in a fixed order, the shape ones judged only when set.
+    pub fn checks(&self, h: &Hit) -> Vec<Check> {
+        // the larger of right/left and left/right, so a front and a tail of the same weight both count
+        let asym = h.asym.map(|a| {
+            let a = if a > 0.0 {
+                a.max(1.0 / a).min(9999.0)
+            } else {
+                9999.0
+            };
+            (a * 100.0).round() / 100.0
+        });
+        let on = self.min_half > 0;
+        let max = |name, v: Option<f64>, limit: f64| Check {
+            name,
+            value: v,
+            limit: (limit > 0.0).then_some(limit),
+            min: false,
+            pass: limit <= 0.0 || v.is_none_or(|v| v <= limit),
+        };
+        vec![
+            Check {
+                name: "half_pts",
+                value: Some(h.half_pts as f64),
+                limit: on.then_some(self.min_half as f64),
+                min: true,
+                pass: !on || h.half_pts >= self.min_half,
+            },
+            max("fwhm_s", Some(h.fwhm_s), self.max_fwhm),
+            max("asym", asym, self.max_asym),
+        ]
+    }
+
+    /// The checks that failed.
+    pub fn failed(&self, h: &Hit) -> Vec<Check> {
+        self.checks(h).into_iter().filter(|c| !c.pass).collect()
+    }
+}
+
+impl Check {
+    /// `half_pts 2 < 3`: the failed check as one phrase with its number and limit.
+    pub fn phrase(&self) -> String {
+        let v = self.value.map_or("none".to_string(), |v| v.to_string());
+        let l = self.limit.map_or("off".to_string(), |l| l.to_string());
+        format!("{} {} {} {}", self.name, v, if self.min { "<" } else { ">" }, l)
+    }
+}
