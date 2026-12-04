@@ -142,6 +142,32 @@ fn a_synthetic_series_gives_its_rates_back_and_the_bytes_of_the_shared_text() {
 }
 
 #[test]
+fn the_formation_decay_option_is_the_bytes_of_the_shared_text_and_the_default_has_none_of_it() {
+    let d = dir("form");
+    let p = r#"{"products":"parent","k1":0.03,"boot":50}"#;
+    let json = run(&d, true, p);
+    assert!(
+        json.contains(r#""model":"formation_decay""#) && json.contains(r#""k1_source":"given""#),
+        "{json}"
+    );
+    let read = |f: &str| std::fs::read(d.join(f)).unwrap();
+    let params = match mzlab_core::json::parse(p.as_bytes()).unwrap() {
+        mzlab_core::json::Value::Obj(o) => o,
+        _ => unreachable!(),
+    };
+    let (text, _) = mzlab_ops::run::table::kinetics::kinetics_text(
+        &params,
+        &read("work/q.csv"),
+        &read("samples.json"),
+        &read("uv.csv"),
+    )
+    .unwrap();
+    assert_eq!(text, json);
+    assert!(!run(&d, true, "{}").contains("formation_decay"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
 fn without_the_uv_input_nothing_is_divided_and_the_log_says_so() {
     let d = dir("nouv");
     let json = run(&d, false, r#"{"boot":50}"#);

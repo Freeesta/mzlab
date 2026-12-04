@@ -105,6 +105,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("list the feature tables a run made", "flow tables"),
     ("calibration curve with LOD and LOQ", "quant.curve"),
     ("first order rate constant of a time series", "quant.kinetics"),
+    ("decay constant of a product that forms from the parent and then decays", "quant.kinetics"),
     (
         "what is in the spectrum of a time window that is not in the background",
         "raw scan",
