@@ -21,13 +21,13 @@ pub fn columns_on(params: &[(String, Value)]) -> Result<bool> {
     }
 }
 
-/// The `.mzfeat` `table` with the kinetic columns of `table.kinetic_class` under `params`; `samples` is an optional `samples/1` document.
-pub fn kinetic_class_table(
+/// The kinetic block of `table.kinetic_class` under `params`; `samples` is an optional `samples/1` document.
+pub fn kinetic_class_block(
     params: &[(String, Value)],
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
-) -> Result<Vec<u8>> {
+) -> Result<KinBlock> {
     if !table.starts_with(b"MZFEAT") {
         return Err(Error::new("err.compare.input").with(
             "detail",
@@ -49,14 +49,29 @@ pub fn kinetic_class_table(
         k.t_max.push(nan(c.t_max));
         k.t_half.push(nan(c.t_half.map(|h| h[0])));
     }
+    Ok(k)
+}
+
+/// `table` (a `.mzfeat`) with the columns of `kin` added: same rows, same order, the rest unchanged.
+pub fn table_with_kin(table: &[u8], kin: &KinBlock) -> Result<Vec<u8>> {
     let (t, meta) = read_table(table)?;
     let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
     let evid = read_evid(table).unwrap_or_default();
     Ok(write_table_kin(
         &t,
-        &k,
+        kin,
         recipe,
         &origin_from_meta(&meta),
         &evid,
     ))
+}
+
+/// The `.mzfeat` `table` with the kinetic columns of `table.kinetic_class` under `params`: the bytes `flow run` writes.
+pub fn kinetic_class_table(
+    params: &[(String, Value)],
+    name: &str,
+    table: &[u8],
+    samples: Option<&[u8]>,
+) -> Result<Vec<u8>> {
+    table_with_kin(table, &kinetic_class_block(params, name, table, samples)?)
 }

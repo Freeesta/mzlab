@@ -202,3 +202,11 @@ pub fn flow_pair(
         .map_err(crate::js_err)?;
     Ok(m.doc)
 }
+
+/// `table` (a `.mzfeat`) with the class columns of `table.kinetic_class` (`kin`: the bytes of `flow_kinetic_block`): the bytes `flow run` writes for the port `features`.
+#[wasm_bindgen]
+pub fn flow_table_with_kin(table: &[u8], kin: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
+    let k = mzlab_feat::kin_block::KinBlock::from_bytes(kin)
+        .ok_or_else(|| crate::js_err(mzlab_core::error::Error::new("err.compare.input")))?;
+    mzlab_feat::flow_kinetic_cols::table_with_kin(table, &k).map_err(crate::js_err)
+}

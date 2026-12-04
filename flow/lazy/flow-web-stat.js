@@ -53,7 +53,7 @@
       ports.forEach((port, i) => { m[port] = enc(/** @type {string} */ (texts[i])); });
       let text;
       try { text = await p.ident(fn === "flow_kinetic_class" ? "flowkinclass" : own ? "flowcompare" : "flowstat", fn, m); } catch (e) { throw asError(e); }
-      if (cols) { await p.fs.write(tpath, (await p.ident("flowkinclass", "flow_kinetic_table", m, true)).bytes.slice()); keepTable(); }
+      if (cols) { await p.fs.write(tpath, (await p.ident("flowtab", "flow_table_with_kin", { table: m.table, kin: (await p.ident("flowkinclass", "flow_kinetic_block", m, true)).bytes }, true)).bytes.slice()); keepTable(); }
       const r = { name: inst.id + ".json", text };
       // a comparison that compared nothing ends ok with `warn.stats.nothingCompared` (`flow_stats_warnings`, the keys `flow run` records)
       const warnings = fn === "flow_stats" ? JSON.parse(await p.ident("flowstat", "flow_stats_warnings", { text })) : [];

@@ -40,6 +40,62 @@ impl KinBlock {
         )
     }
 
+    /// The block as bytes between two modules (`flowkinclass` makes it, `flowtab` writes the table): u32 conditions, each name as u32 length + UTF-8, u32 rows, the class bytes, then the five f64 arrays, all little-endian.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut o = (self.conditions.len() as u32).to_le_bytes().to_vec();
+        for c in &self.conditions {
+            o.extend((c.len() as u32).to_le_bytes());
+            o.extend(c.as_bytes());
+        }
+        o.extend((self.class.len() as u32).to_le_bytes());
+        o.extend(&self.class);
+        for a in self.numbers() {
+            a.iter().for_each(|v| o.extend(v.to_le_bytes()));
+        }
+        o
+    }
+
+    /// The block of `to_bytes`; `None` when the bytes are cut short or inconsistent.
+    pub fn from_bytes(b: &[u8]) -> Option<KinBlock> {
+        let mut at = 0usize;
+        let mut take = |n: usize| -> Option<&[u8]> {
+            let s = b.get(at..at.checked_add(n)?)?;
+            at += n;
+            Some(s)
+        };
+        let u32_of = |s: &[u8]| u32::from_le_bytes([s[0], s[1], s[2], s[3]]) as usize;
+        let nc = u32_of(take(4)?);
+        let mut k = KinBlock::default();
+        for _ in 0..nc {
+            let n = u32_of(take(4)?);
+            k.conditions
+                .push(String::from_utf8(take(n)?.to_vec()).ok()?);
+        }
+        let rows = u32_of(take(4)?);
+        k.class = take(rows)?.to_vec();
+        let mut col = || -> Option<Vec<f64>> {
+            let s = take(rows.checked_mul(8)?)?;
+            Some(
+                s.chunks(8)
+                    .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+                    .collect(),
+            )
+        };
+        (k.max_t0, k.max_blank, k.treated_dark, k.t_max, k.t_half) =
+            (col()?, col()?, col()?, col()?, col()?);
+        (at == b.len()).then_some(k)
+    }
+
+    fn numbers(&self) -> [&Vec<f64>; 5] {
+        [
+            &self.max_t0,
+            &self.max_blank,
+            &self.treated_dark,
+            &self.t_max,
+            &self.t_half,
+        ]
+    }
+
     /// The conditions of a meta written by `meta_json`; `None` when the table has no such entry or another schema.
     pub fn conditions_of(meta: &Value) -> Option<Vec<String>> {
         let k = meta.get("kinetic")?;
@@ -53,5 +109,34 @@ impl KinBlock {
                 .filter_map(|c| c.str().map(str::to_string))
                 .collect(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_bytes_between_the_two_modules_give_the_block_back_and_nan_stays_nan() {
+        let k = KinBlock {
+            conditions: vec!["A".into(), "B ü".into()],
+            class: vec![0, 3],
+            max_t0: vec![1.5, f64::NAN],
+            max_blank: vec![2.0, 3.0],
+            treated_dark: vec![f64::NAN, 4.0],
+            t_max: vec![5.0, f64::NAN],
+            t_half: vec![6.0, 7.0],
+        };
+        let b = k.to_bytes();
+        let back = KinBlock::from_bytes(&b).unwrap();
+        assert_eq!(back.to_bytes(), b);
+        assert!(back.max_t0[1].is_nan() && back.t_max[1].is_nan());
+        assert_eq!(back.conditions, k.conditions);
+        assert!(KinBlock::from_bytes(&b[..b.len() - 1]).is_none());
+        assert!(KinBlock::from_bytes(&[b.as_slice(), &[0]].concat()).is_none());
+        assert_eq!(
+            KinBlock::from_bytes(&KinBlock::default().to_bytes()),
+            Some(KinBlock::default())
+        );
     }
 }
