@@ -27,7 +27,10 @@ fn the_omitted_keys_restore_to_the_full_listing() {
         assert_eq!(c["id"], f["id"], "{id}");
         let version = c.get("version").cloned().unwrap_or(Value::from(1));
         assert_eq!(version, f["version"], "{id} version");
-        assert!(c.get("version").is_none_or(|v| *v != Value::from(1)), "{id}: version 1 is left out");
+        assert!(
+            c.get("version").is_none_or(|v| *v != Value::from(1)),
+            "{id}: version 1 is left out"
+        );
         versioned += usize::from(c.get("version").is_some());
         let algs = c.get("algorithms").cloned().unwrap_or(Value::Array(vec![]));
         // the full descriptor leaves an empty list out too
