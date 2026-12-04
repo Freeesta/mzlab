@@ -8,6 +8,7 @@ use mzlab_core::error::Error;
 use mzlab_core::flow::{canonical, parse, plan_order, Job, Plan, Problem, Run};
 use mzlab_core::json::{Out, Value};
 use mzlab_core::step::Step;
+
 use crate::flow::steps;
 use crate::flow_run::{apply_set, prepare, problem_text};
 use crate::Outcome;
@@ -20,8 +21,7 @@ pub(crate) const JSONL_MARK: &str = "\u{1}jsonl";
 pub(crate) struct Style {
     pub json: bool,
     pub jsonl: bool,
-    /// `--events`: the `flowlive/1` events of the run on stdout.
-    pub events: bool,
+    pub events: bool, // `--events`: the `flowlive/1` events of the run on stdout
 }
 
 fn params_obj(o: &mut Out, params: &[(&str, String)]) {
