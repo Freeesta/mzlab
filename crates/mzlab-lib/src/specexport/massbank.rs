@@ -113,7 +113,12 @@ fn check(p: &Value, s: &Spec, w: &mut Written) {
 }
 
 /// The acquisition, precursor and peak lines of the record: collision energy, activation, time, the precursor and the peaks with their relative intensity.
-fn acquisition(l: &mut Vec<String>, s: &Spec, pk: &[(f64, f64)], (prec_type, ce): (&str, Option<&str>)) {
+fn acquisition(
+    l: &mut Vec<String>,
+    s: &Spec,
+    pk: &[(f64, f64)],
+    (prec_type, ce): (&str, Option<&str>),
+) {
     let top = pk.iter().fold(0.0_f64, |t, x| t.max(x.1));
     if let Some(c) = ce {
         l.push(format!("AC$MASS_SPECTROMETRY: COLLISION_ENERGY {c}"));
@@ -148,7 +153,13 @@ fn acquisition(l: &mut Vec<String>, s: &Spec, pk: &[(f64, f64)], (prec_type, ce)
 /// The text of the record of a spectrum that passed `check`.
 fn body(p: &Value, s: &Spec) -> String {
     let g = |k: &str| pick(p, k);
-    let (name, smiles, formula, prec_type, license) = (g("name"), g("smiles"), g("formula"), g("adduct"), super::pstr(p, "license"));
+    let (name, smiles, formula, prec_type, license) = (
+        g("name"),
+        g("smiles"),
+        g("formula"),
+        g("adduct"),
+        super::pstr(p, "license"),
+    );
     let (mass, itype, date) = (formula_mass(&formula), g("itype"), g("date"));
     let mut pk: Vec<(f64, f64)> = s.peaks.iter().copied().filter(|x| x.1 > 0.0).collect();
     sortc::by(&mut pk, |a, b| a.0.total_cmp(&b.0));

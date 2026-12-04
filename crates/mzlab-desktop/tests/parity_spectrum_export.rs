@@ -24,8 +24,14 @@ fn mzml() -> Vec<u8> {
         intensity: vec![12000.0, 100000.0, 30000.25],
         ..Default::default()
     };
-    w.spectrum_with(&s, &SpectrumExtra { ce: Some(35.0), ..Default::default() })
-        .unwrap();
+    w.spectrum_with(
+        &s,
+        &SpectrumExtra {
+            ce: Some(35.0),
+            ..Default::default()
+        },
+    )
+    .unwrap();
     w.close_spectra().unwrap();
     w.finish().unwrap()
 }
@@ -70,7 +76,10 @@ fn cli(s: &Setup, to: &str, adduct: Option<&str>, set: &[&str]) -> mzlab_cli::Ou
 /// The `.wasm` through Node, `{s}` or `{e}`.
 fn wasm(s: &Setup, to: &str, params: &str, spectrum: &str) -> Option<Value> {
     let pkg = std::env::var("MZLAB_SPECEXPORT_WASM_PKG").ok()?;
-    let (p, q) = (s.dir.path().join("params.json"), s.dir.path().join("spectrum.json"));
+    let (p, q) = (
+        s.dir.path().join("params.json"),
+        s.dir.path().join("spectrum.json"),
+    );
     std::fs::write(&p, params).unwrap();
     std::fs::write(&q, spectrum).unwrap();
     let out = Command::new("node")
@@ -78,7 +87,11 @@ fn wasm(s: &Setup, to: &str, params: &str, spectrum: &str) -> Option<Value> {
         .args([Path::new(&pkg), Path::new(to), &p, &q])
         .output()
         .expect("node runs");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     Some(serde_json::from_slice(&out.stdout).unwrap())
 }
 
@@ -121,7 +134,11 @@ fn every_format_is_the_same_in_the_app_the_cli_and_the_wasm() {
         ("mgf", None, vec![]),
         ("msp", None, vec![]),
         ("msp", Some("[M+Na]+"), vec![]),
-        ("sirius", Some("[M+H]+"), vec!["name=Example feature", "formula=C2H6O"]),
+        (
+            "sirius",
+            Some("[M+H]+"),
+            vec!["name=Example feature", "formula=C2H6O"],
+        ),
         ("massbank", Some("[M+H]+"), mb),
     ];
     // the activation the scan record gives (the CLI reads it from the file)
@@ -132,11 +149,21 @@ fn every_format_is_the_same_in_the_app_the_cli_and_the_wasm() {
     for (to, adduct, set) in cases {
         let o = cli(&s, to, adduct, &set);
         assert_eq!(o.code, 0, "{to}: {}", o.stderr);
-        let got = String::from_utf8(o.stdout).unwrap().trim_end_matches('\n').to_string();
+        let got = String::from_utf8(o.stdout)
+            .unwrap()
+            .trim_end_matches('\n')
+            .to_string();
         let spec = spectrum(&act_of(&s));
         let p = params(to, adduct, &set);
         let want = mzlab_lib::specexport::export_text(to, &p, &spec).unwrap();
-        let app = text(s.st.rpc("specexport", &json!({"format": to, "params": p, "spectra": spec}), &[]).unwrap());
+        let app = text(
+            s.st.rpc(
+                "specexport",
+                &json!({"format": to, "params": p, "spectra": spec}),
+                &[],
+            )
+            .unwrap(),
+        );
         assert_eq!(app, want, "{to}: app");
         assert_eq!(got, want, "{to}: cli");
         if let Some(w) = wasm(&s, to, &p, &spec) {
@@ -163,10 +190,36 @@ fn act_of(s: &Setup) -> String {
 fn the_sirius_block_is_the_one_of_the_feature_table_writer() {
     use mzlab_core::specwrite::{sirius_compound, Ms2Block, SiriusCompound};
     let spec = spectrum("");
-    let doc: Value = serde_json::from_str(&mzlab_lib::specexport::export_text("sirius", r#"{"adduct":"[M+H]+","name":"feature_7"}"#, &spec).unwrap()).unwrap();
-    let peaks = [(110.0713, 12000.0), (138.0662, 100000.0), (195.0877, 30000.2)];
+    let doc: Value = serde_json::from_str(
+        &mzlab_lib::specexport::export_text(
+            "sirius",
+            r#"{"adduct":"[M+H]+","name":"feature_7"}"#,
+            &spec,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let peaks = [
+        (110.0713, 12000.0),
+        (138.0662, 100000.0),
+        (195.0877, 30000.2),
+    ];
     let mut want = format!("{}\n", mzlab_core::specwrite::SIRIUS_HEADER);
-    sirius_compound(&mut want, &SiriusCompound { name: "feature_7", mass: 253.1, ion: "[M+H]+", formula: None, rt_min: Some(1.0), ms1: &[], ms2: &[Ms2Block { collision: Some("35"), peaks: &peaks }] });
+    sirius_compound(
+        &mut want,
+        &SiriusCompound {
+            name: "feature_7",
+            mass: 253.1,
+            ion: "[M+H]+",
+            formula: None,
+            rt_min: Some(1.0),
+            ms1: &[],
+            ms2: &[Ms2Block {
+                collision: Some("35"),
+                peaks: &peaks,
+            }],
+        },
+    );
     assert_eq!(doc["text"].as_str(), Some(want.as_str()));
     // and the table writer's lines for the same spectrum, `>ms2` instead of the energy
     assert!(want.contains(">rt 60s\n>collision 35\n110.0713 12000\n"));
@@ -184,14 +237,29 @@ fn exit_codes_and_the_assumed_adduct() {
     a.push(s.file.to_string_lossy().into_owned());
     a.extend(["--format", "mgf", "--scan", "99"].map(String::from));
     assert_eq!(mzlab_cli::execute(&a).code, 5);
-    let a: Vec<String> = ["spectrum", "export", "--format", "mgf", "--spectrum", "/nonexistent/x.json"].map(String::from).to_vec();
+    let a: Vec<String> = [
+        "spectrum",
+        "export",
+        "--format",
+        "mgf",
+        "--spectrum",
+        "/nonexistent/x.json",
+    ]
+    .map(String::from)
+    .to_vec();
     assert_eq!(mzlab_cli::execute(&a).code, 4);
-    let a: Vec<String> = ["spectrum", "export", "--format", "nope", "--spectrum", "x"].map(String::from).to_vec();
+    let a: Vec<String> = ["spectrum", "export", "--format", "nope", "--spectrum", "x"]
+        .map(String::from)
+        .to_vec();
     assert_eq!(mzlab_cli::execute(&a).code, 2);
     // the adduct nobody chose is written, logged and on stderr
     let o = cli(&s, "msp", None, &[]);
     assert_eq!(o.code, 0);
     let v: Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(v["adduct"], json!({"value": "[M+H]+", "source": "assumed"}));
-    assert!(o.stderr.contains("warning:") && o.stderr.contains("[M+H]+"), "{}", o.stderr);
+    assert!(
+        o.stderr.contains("warning:") && o.stderr.contains("[M+H]+"),
+        "{}",
+        o.stderr
+    );
 }

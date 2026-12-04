@@ -165,11 +165,18 @@ pub(crate) fn sirius(p: &Value, spectra: &[Spec]) -> Written {
             .collect::<Vec<_>>()
             .join("_");
         let name = if name.is_empty() {
-            one(&fallback_name).split_whitespace().collect::<Vec<_>>().join("_")
+            one(&fallback_name)
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join("_")
         } else {
             name
         };
-        let name = if name.is_empty() { "unknown".to_string() } else { name };
+        let name = if name.is_empty() {
+            "unknown".to_string()
+        } else {
+            name
+        };
         if a.1 == "assumed" {
             out.push_str(&format!(
                 "# ionization of {name} assumed from the polarity: {}\n",
@@ -180,7 +187,11 @@ pub(crate) fn sirius(p: &Value, spectra: &[Spec]) -> Written {
             }
         }
         let ce = s.ce.map(js_num);
-        let formula = one(if s.formula.is_empty() { &fallback_formula } else { &s.formula });
+        let formula = one(if s.formula.is_empty() {
+            &fallback_formula
+        } else {
+            &s.formula
+        });
         let block = [Ms2Block {
             collision: ce.as_deref(),
             peaks: &ms2,
