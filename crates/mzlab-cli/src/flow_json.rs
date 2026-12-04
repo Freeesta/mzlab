@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
 use mzlab_core::error::Error;
 use mzlab_core::flow::{canonical, parse, plan_order, Job, Plan, Problem, Run};
 use mzlab_core::json::{Out, Value};
@@ -11,7 +12,6 @@ use mzlab_core::step::Step;
 use crate::flow::steps;
 use crate::flow_run::{apply_set, prepare, problem_text};
 use crate::Outcome;
-
 /// Last element of the instance order that asks `progress_line` for JSONL: the instances come first, so their positions do not move.
 pub(crate) const JSONL_MARK: &str = "\u{1}jsonl";
 
