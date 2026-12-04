@@ -74,11 +74,12 @@
     const open = async (name, load) => {
       try { F.openResult({ type: "table", label: name, file: await load() }); } catch (e) { note.textContent = F.message ? F.message(/** @type {any} */ (e)) : String(e); }
     };
+    let said = "";   // what the last mark said: the list is drawn again after it, and the line must stay
     /** sets or clears the final table of the plan; the plan change goes through the shared refresh, so it can be undone and the list is made again @param {Row} r */
     const mark = r => {
       if (r.final) delete S.plan.final_table; else S.plan.final_table = r.instance;
+      said = r.final ? T.clearsay : `${T.marksay} ${r.name}`;
       S.refresh(null);
-      note.textContent = r.final ? T.clearsay : `${T.marksay} ${r.name}`;
     };
     const fact = (/** @type {Row} */ r) => `${T.n(r.rows, "row")} · ${T.n(r.files, "file")}`;
     let sig = "";
@@ -101,7 +102,7 @@
           el("strong", { text: (r ? r.title : f.name) + pol }), r ? el("small", { text: fact(r) }) : null, el("small", { text: size }))));
       }
       const odd = skipped.concat(disk.filter(d => d.bad).map(d => d.file.name));
-      note.textContent = odd.length ? odd.map(n => `${n} could not be read as a feature table`).join(" ") : list.children.length ? "" : T.empty;
+      note.textContent = [...odd.map(n => `${n} could not be read as a feature table`), said].filter(Boolean).join(" ") || (list.children.length ? "" : T.empty);
     };
     let asked = 0;
     const refresh = async () => {
