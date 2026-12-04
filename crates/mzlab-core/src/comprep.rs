@@ -110,6 +110,73 @@ fn number(q: &Query, k: &str, d: f64) -> Result<f64> {
     })
 }
 
+/// What the preparation of the main spectrum did, for `prep`.
+#[derive(Default)]
+struct Spec {
+    n_raw: usize,
+    n_cent: usize,
+    n_kept: usize,
+    n_obs: usize,
+    level: Option<f64>,
+    m12: (Option<f64>, Option<f64>),
+}
+
+/// Centroid, cut and read the raw spectrum; the isotope window becomes `obs` of the engine query.
+fn prepare_spec(
+    raw: Peaks,
+    (max, sn, otol): (bool, f64, f64),
+    mz: Option<f64>,
+    pairs: &mut Vec<(String, String)>,
+) -> Spec {
+    let mut r = Spec {
+        n_raw: raw.0.len(),
+        ..Spec::default()
+    };
+    let c = if max {
+        centroid_max(&raw.0, &raw.1)
+    } else {
+        raw
+    };
+    r.n_cent = c.0.len();
+    let (p, nz) = sn_keep(c, sn);
+    (r.n_kept, r.level) = (p.0.len(), nz);
+    if let Some(m) = mz {
+        let win: Vec<String> =
+            p.0.iter()
+                .zip(&p.1)
+                .filter(|(x, v)| **x >= m - 0.5 && **x <= m + 6.5 && **v > 0.0)
+                .map(|(x, v)| format!("{x:.5}:{v:.5e}"))
+                .collect();
+        r.n_obs = win.len();
+        pairs.retain(|(k, _)| k != "obs");
+        pairs.push(("obs".into(), win.join(";")));
+        r.m12 = observed(&p, m, otol);
+    }
+    r
+}
+
+/// The MS2 text cut at `sn`; what is left becomes `frags`. Returns the counts before and after and the noise.
+fn prepare_ms2(
+    q: &Query,
+    sn: f64,
+    pairs: &mut Vec<(String, String)>,
+) -> (usize, usize, Option<f64>) {
+    let raw = q.some("ms2").map(parse_peaks);
+    let n_ms2 = raw.as_ref().map_or(0, |p| p.0.len());
+    let ms2 = raw.map(|p| sn_keep(p, sn));
+    let (kept, noise) = ms2.as_ref().map_or((0, None), |(p, nz)| (p.0.len(), *nz));
+    if let Some((p, _)) = ms2.filter(|(p, _)| !p.0.is_empty()) {
+        pairs.retain(|(k, _)| k != "frags");
+        let t: Vec<String> =
+            p.0.iter()
+                .zip(&p.1)
+                .map(|(m, v)| format!("{m}:{v}"))
+                .collect();
+        pairs.push(("frags".into(), t.join(";")));
+    }
+    (n_ms2, kept, noise)
+}
+
 /// The composition route with the spectrum prepared: `engine` answers on a query that carries `obs`, `frags`, `m1`, `m2` ready.
 pub fn route(q: &Query, engine: fn(&Query) -> Result<String>) -> Result<String> {
     if !KEYS.iter().any(|k| q.some(k).is_some()) {
@@ -131,47 +198,13 @@ pub fn route(q: &Query, engine: fn(&Query) -> Result<String>) -> Result<String> 
             .filter(|(k, _)| !KEYS.contains(&k.as_str()))
             .cloned()
             .collect();
-    let (mut n_raw, mut n_cent, mut n_kept, mut n_obs, mut level, mut m12) =
-        (0, 0, 0, 0, None, (None, None));
     let spec = q.some("spec").map(parse_peaks).filter(|p| !p.0.is_empty());
-    if let Some(raw) = spec {
-        n_raw = raw.0.len();
-        let c = if cent == "max" {
-            centroid_max(&raw.0, &raw.1)
-        } else {
-            raw
-        };
-        n_cent = c.0.len();
-        let (p, nz) = sn_keep(c, sn);
-        (n_kept, level) = (p.0.len(), nz);
-        if let Some(m) = mz {
-            let win: Vec<String> =
-                p.0.iter()
-                    .zip(&p.1)
-                    .filter(|(x, v)| **x >= m - 0.5 && **x <= m + 6.5 && **v > 0.0)
-                    .map(|(x, v)| format!("{x:.5}:{v:.5e}"))
-                    .collect();
-            n_obs = win.len();
-            pairs.retain(|(k, _)| k != "obs");
-            pairs.push(("obs".into(), win.join(";")));
-            m12 = observed(&p, m, otol);
-        }
-    }
-    let raw2 = q.some("ms2").map(parse_peaks);
-    let n_ms2 = raw2.as_ref().map_or(0, |p| p.0.len());
-    let ms2 = raw2.map(|p| sn_keep(p, sn));
-    let (n_ms2_kept, ms2_noise) = ms2.as_ref().map_or((0, None), |(p, nz)| (p.0.len(), *nz));
-    if let Some((p, _)) = ms2.filter(|(p, _)| !p.0.is_empty()) {
-        pairs.retain(|(k, _)| k != "frags");
-        pairs.push((
-            "frags".into(),
-            p.0.iter()
-                .zip(&p.1)
-                .map(|(m, v)| format!("{m}:{v}"))
-                .collect::<Vec<_>>()
-                .join(";"),
-        ));
-    }
+    let sp = spec.map_or_else(Spec::default, |raw| {
+        prepare_spec(raw, (cent == "max", sn, otol), mz, &mut pairs)
+    });
+    let (n_raw, n_cent, n_kept, n_obs, level, m12) =
+        (sp.n_raw, sp.n_cent, sp.n_kept, sp.n_obs, sp.level, sp.m12);
+    let (n_ms2, n_ms2_kept, ms2_noise) = prepare_ms2(q, sn, &mut pairs);
     let iso_check = q.some("isoc").is_some_and(|v| v != "0");
     if iso_check {
         for (k, v) in [("m1", m12.0), ("m2", m12.1)] {

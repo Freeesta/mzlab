@@ -43,26 +43,27 @@ fn read(path: &str) -> Result<String, Outcome> {
     r.map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, e)))
 }
 
-pub fn run(args: Vec<String>) -> Outcome {
+/// The options as (query pairs, m/z text, `--out`); `Err` is the outcome to return at once.
+fn parse(args: Vec<String>) -> Result<(Vec<(String, String)>, Option<PathBuf>), Outcome> {
     let (mut pos, mut out, mut pairs) = (Vec::new(), None, Vec::<(String, String)>::new());
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
+            "--help" | "-h" => return Err(Outcome::ok(format!("{HELP}\n").into_bytes())),
             "--json" => {}
             "--out" => match it.next() {
                 Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
+                None => return Err(Outcome::fail("--out needs a path")),
             },
             "--spectrum" | "--ms2" => {
                 let Some(p) = it.next() else {
-                    return Outcome::fail(&format!("{a} needs a path"));
+                    return Err(Outcome::fail(&format!("{a} needs a path")));
                 };
                 match read(&p) {
                     Ok(t) => {
                         pairs.push((a.trim_start_matches("--").replace("spectrum", "spec"), t))
                     }
-                    Err(o) => return o,
+                    Err(o) => return Err(o),
                 }
             }
             "--set" => {
@@ -70,23 +71,31 @@ pub fn run(args: Vec<String>) -> Outcome {
                     s.split_once('=')
                         .map(|(k, v)| (k.to_string(), v.to_string()))
                 }) else {
-                    return Outcome::fail("--set needs NAME=VALUE");
+                    return Err(Outcome::fail("--set needs NAME=VALUE"));
                 };
                 if !NAMES.contains(&k.as_str()) {
-                    return Outcome::fail(&format!(
+                    return Err(Outcome::fail(&format!(
                         "--set {k} is not a composition setting (see --help)"
-                    ));
+                    )));
                 }
                 pairs.push((k, v));
             }
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
+            o if o.starts_with("--") => return Err(Outcome::fail(&format!("unknown option {o}"))),
             _ => pos.push(a),
         }
     }
     let [mz] = pos.as_slice() else {
-        return Outcome::fail("ion composition needs one m/z");
+        return Err(Outcome::fail("ion composition needs one m/z"));
     };
     pairs.push(("mz".into(), mz.clone()));
+    Ok((pairs, out))
+}
+
+pub fn run(args: Vec<String>) -> Outcome {
+    let (pairs, out) = match parse(args) {
+        Ok(p) => p,
+        Err(o) => return o,
+    };
     match mzlab_core::comproute::composition_try(&Query(pairs)) {
         Ok(j) => crate::emit(format!("{j}\n"), &out),
         Err(e) => Outcome::fail_error(&e),
