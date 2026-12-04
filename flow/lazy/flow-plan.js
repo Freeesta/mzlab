@@ -75,6 +75,7 @@
   /** removes an instance and every reference to it @param {any} plan @param {string} id */
   F.removeStep = (plan, id) => {
     plan.steps = plan.steps.filter((/** @type {any} */ s) => s.id !== id);
+    if (plan.final_table === id) delete plan.final_table;
     for (const s of plan.steps) for (const [port, v] of Object.entries(s.in || {})) {
       const keep = [].concat(/** @type {any} */ (v)).filter((/** @type {any} */ r) => r.startsWith("file:") || r.split(".")[0] !== id);
       if (keep.length) s.in[port] = Array.isArray(v) ? keep : keep[0]; else delete s.in[port];

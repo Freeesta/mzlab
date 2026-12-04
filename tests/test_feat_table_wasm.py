@@ -71,6 +71,10 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     # `na_state` kinds: the same bytes as the default where the table has no cell the file did not measure; with one, `NA` replaces `UNKNOWN` and nothing else
     na = (nat / "full_na.csv").read_text()
     assert na.replace(",NA", ",UNKNOWN") == "\n".join(full) + "\n"
+    # `blank_fold` kind: the default file with one more column at the end of every row
+    fold = (nat / "full_fold.csv").read_text().splitlines()
+    assert len(fold) == len(full) and fold[0] == full[0] + ",blank_fold"
+    assert all(b.startswith(a + ",") for a, b in zip(full[1:], fold[1:]))
     # the opt-in state columns: the default file has none, the other one only appends them
     assert "opt_assay" not in (nat / "export.mzTab").read_text()
     assert "opt_assay[1]_cell_state" in (nat / "export_state.mzTab").read_text()
@@ -177,10 +181,12 @@ def test_the_wasm_the_native_example_and_the_cli_give_the_same_tables_entry(buil
     (folder / "series.mzfeat").write_bytes(table.read_bytes())
     prov = {"schema": "prov/1", "entity": {}, "activity": {"series": {"step": "features.gapfill@1", "ms": 12.34, "warnings": []}}}
     (folder / "prov.json").write_text(json.dumps(prov))
+    (folder / "plan.json").write_text(json.dumps({"format": "mzflow/2", "inputs": [], "steps": [], "final_table": "series"}))
     got = cli("flow", "tables", str(folder), "--json").stdout
     assert '"tables":[' + entries["nat"] + "]" in got
     entry = json.loads(entries["nat"])
     assert entry["name"] == "series.mzfeat" and entry["rows"] > 0 and entry["step"] == "features.gapfill@1" and entry["ms"] == 12.3
+    assert entry["final"] is True and entry["final_by"] == "user"
 
 
 def test_a_file_from_disk_has_the_same_entry_from_its_head_in_the_wasm_and_the_cli(built, tmp_path):

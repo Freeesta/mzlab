@@ -18,6 +18,8 @@ pub struct Made {
     pub status: String,
     pub ms: f64,
     pub warnings: usize,
+    /// The user marked this table as the final one (`final_table` of the plan).
+    pub is_final: bool,
 }
 
 impl Made {
@@ -30,6 +32,7 @@ impl Made {
             status: s("status").unwrap_or_else(|| "ok".into()),
             ms: v.get("ms").and_then(|x| x.f64()).unwrap_or(0.0),
             warnings: v.get("warnings").and_then(|x| x.f64()).unwrap_or(0.0) as usize,
+            is_final: v.get("final").and_then(|x| x.bool()) == Some(true),
         })
     }
 
@@ -47,6 +50,7 @@ impl Made {
             .to_string(),
             ms: a.get("ms").and_then(|x| x.f64()).unwrap_or(0.0),
             warnings: a.get("warnings").map_or(0, |w| w.arr().len()),
+            is_final: false,
         })
     }
 }
@@ -113,6 +117,10 @@ pub fn entry<R: ReadAt + ?Sized>(
         o.raw(",\"status\":").str(&m.status);
         o.raw(",\"ms\":").num((m.ms * 10.0).round() / 10.0);
         o.raw(",\"warnings\":").int(m.warnings as i64);
+        if m.is_final {
+            // set by the user alone, never by the program: the entry says so
+            o.raw(",\"final\":true,\"final_by\":\"user\"");
+        }
     }
     o.raw("}");
     Ok(o.0)

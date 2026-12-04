@@ -25,6 +25,10 @@ pub(super) fn link() -> Step {
                 ..Facets::default()
             }),
             Port::new("hypotheses", DataType::Transform, "Hypotheses of the parent (tp.generate)"),
+            Port {
+                optional: true,
+                ..Port::new("rules", DataType::Transform, "Rule file (regole_tp/3) the hypotheses were made with")
+            },
         ],
         outs: vec![Port::new("tp", DataType::Tp, "Table with the view of the products and, for each row, its modification, linked MS2 and comparison with the parent")],
         params: vec![

@@ -76,7 +76,10 @@
     if (!samples) throw fail("err.flow.input.missing", { input: sref });
     const href = F.refs(inst, "hypotheses")[0] || "", gen = href.startsWith("file:") ? null : x.inst(href.split(".")[0]);
     if (!gen || String(gen.step).split("@")[0] !== "tp.generate") return null;
-    try { return { ...await parentOf(S, inst), samples, hypotheses: (await generateIn(x, pool, gen)).text }; } catch (e) { throw asError(e); }
+    // a rule file wired to the `rules` port is the one the hypotheses were made with, as in `flow run`
+    const rref = String(F.refs(inst, "rules")[0] || "").replace(/^file:/, ""), own = rref && S.samplesJson && S.samplesJson[rref];
+    if (rref && typeof own !== "string") throw fail("err.flow.input.missing", { input: rref });
+    try { const base = await parentOf(S, inst); return { ...base, rules: rref ? new TextEncoder().encode(own) : base.rules, samples, hypotheses: (await generateIn(x, pool, gen)).text }; } catch (e) { throw asError(e); }
   };
 
   /** the inputs of tp.dig_lr that are text: the parent with its structure and the samples (the table, the peaks and the indexes come from the files of the series) @param {any} S @param {any} inst */
