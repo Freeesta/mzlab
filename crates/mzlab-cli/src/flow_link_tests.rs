@@ -16,6 +16,7 @@ use mzlab_feat::interp::store;
 use mzlab_feat::store::{read_table_from, Slice};
 use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::run::{self, RowSources};
+use mzlab_ops::run::feat::run_tp;
 
 use crate::flow_base::Files;
 
@@ -119,7 +120,7 @@ pub(crate) fn run(dir: &Path, params: &str) -> Result<Vec<u8>, String> {
 }
 
 /// The calls of the page on the files the base chain left in the work folder.
-fn by_hand(dir: &Path) -> Vec<u8> {
+fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams)) -> Vec<u8> {
     let w = dir.join("work");
     let idx: Vec<PathBuf> = NAMES
         .iter()
@@ -140,14 +141,16 @@ fn by_hand(dir: &Path) -> Vec<u8> {
     let samples = std::fs::read_to_string(dir.join("samples.json")).unwrap();
     let roles = TpRoles::from_json(&samples).unwrap();
     let mut ix: Vec<_> = idx.iter().map(|p| open(p).unwrap()).collect();
-    let hypo = run::hypotheses_stored(
+    let mut hp = run_tp::base_params(&recipe);
+    tune(&mut hp);
+    let hypo = run::hypotheses_stored_with(
         &mut ix,
         &mut Files(peaks.clone()),
         RULES,
         "",
         FORMULA,
         Some(1.0),
-        &recipe,
+        &hp,
     )
     .unwrap();
     let mz = 434.210804;
@@ -194,7 +197,7 @@ fn the_plan_gives_the_table_with_the_view_and_the_interpretation_of_the_page() {
         &hypotheses(),
     );
     let got = run(&dir, "{}").unwrap();
-    assert_eq!(got, by_hand(&dir));
+    assert_eq!(got, by_hand(&dir, &|_| {}));
     let (t, _) = read_table_from(&mut Slice(&got), got.len() as u64).unwrap();
     assert_eq!(
         t.tp.status.len(),
@@ -232,6 +235,57 @@ fn the_thresholds_reach_the_interpretation_and_a_wrong_input_is_refused() {
     // hypotheses that are not the ones of this parent
     std::fs::write(dir.join("hyp.json"), "{}").unwrap();
     assert!(run(&dir, "{}").is_err());
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// The registry of a `tp.generate` with three generations, a cap, the log or the filter: `tp.link` reads the parameters from the registry, so the plan gives
+/// the bytes of the calls of the page under those parameters; a registry no run could make (here one with a hypothesis taken out) is still refused.
+#[test]
+fn a_registry_of_three_generations_is_linked_under_its_own_parameters() {
+    let Some(out) = series("generations") else {
+        return;
+    };
+    let parent = format!(r#"{{"formula":"{FORMULA}","rt":1.0}}"#);
+    let make = |tune: &dyn Fn(&mut HypoParams)| {
+        let mut hp = HypoParams::default();
+        tune(&mut hp);
+        let inp = Inputs {
+            parent: FORMULA,
+            suspects: None,
+            families: &[],
+            imported: &[],
+            fragments: &[],
+            groups: None,
+        };
+        let rules = Rules::parse_profile(RULES, None).unwrap();
+        generate(&rules, &inp, &hp).unwrap().to_json()
+    };
+    let cases: [&dyn Fn(&mut HypoParams); 3] = [
+        &|h| {
+            h.max_steps = 3;
+            h.max_per_generation = 5;
+        },
+        &|h| {
+            h.max_steps = 3;
+            h.generation_log = true;
+        },
+        &|h| {
+            h.formula_filter = true;
+            h.filter_steps = 3;
+        },
+    ];
+    for tune in cases {
+        let dir = fixture(&out, &parent, &make(tune));
+        let got = run(&dir, "{}").unwrap();
+        assert_eq!(got, by_hand(&dir, tune));
+    }
+    // not a registry of `tp.generate`: one hypothesis taken out of the text
+    let text = make(cases[0]);
+    let cut = text.find("{\"id\":3,").expect("a third hypothesis");
+    let end = cut + text[cut..].find("},{").unwrap() + 3;
+    let dir = fixture(&out, &parent, &format!("{}{}", &text[..cut], &text[end..]));
+    let err = run(&dir, "{}").unwrap_err();
+    assert!(err.contains("err.flow.link.hypotheses"), "{err}");
     let _ = std::fs::remove_dir_all(&out);
 }
 
