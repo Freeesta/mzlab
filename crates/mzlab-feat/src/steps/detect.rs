@@ -57,6 +57,12 @@ pub(super) fn estimate() -> Step {
                 .default_num(crate::nominal_hint::CUT_SPLIT)
                 .doc("Unit axis only: names the nominal profile when this share of rows is one ion split across the two grids.")
                 .advanced(),
+            Param::number("band_width", "Blank bands: width (Da)")
+                .min(0.0)
+                .max(1000.0)
+                .default_num(0.0)
+                .doc("Width of the m/z bands of the bands member (median feature height per band); 0 writes no bands.")
+                .advanced(),
         ],
         runs_in: feat_runs_in(),
         errors: vec!["error.memoryBudget", "err.file.index"],

@@ -1,0 +1,14 @@
+[
+  {
+    "s": "{\"width\":50,\"roles\":\"names\",\"files\":[\"Blank_1.mzML\",\"Blank_2.mzML\"],\"bands\":[{\"lo\":0,\"hi\":50,\"files\":2,\"features\":100,\"median\":10000,\"min\":9000,\"max\":11000,\"vs_typical\":9.09},{\"lo\":50,\"hi\":100,\"files\":2,\"features\":22,\"median\":1050,\"min\":1000,\"max\":1100,\"vs_typical\":0.95},{\"lo\":100,\"hi\":150,\"files\":2,\"features\":14,\"median\":1100,\"min\":1000,\"max\":1200,\"vs_typical\":1}],\"choices\":[{\"what\":\"blank bands\",\"why\":\"evidence only: no step of a plan has a per-band blank level or floor, so no --set line is proposed; vs_typical is the band median over the median of the bands\"}]}\n"
+  },
+  {
+    "s": "{\"width\":50,\"roles\":\"names\",\"files\":[],\"bands\":[],\"choices\":[{\"what\":\"blank bands\",\"why\":\"evidence only: no step of a plan has a per-band blank level or floor, so no --set line is proposed; vs_typical is the band median over the median of the bands\"},{\"what\":\"blank files\",\"why\":\"no file has the role blank (samples file or names): there are no bands\"}]}\n"
+  },
+  {
+    "s": "{\"width\":50,\"roles\":\"names\",\"files\":[\"Blank_1.mzML\",\"Blank_2.mzML\"],\"bands\":[{\"lo\":0,\"hi\":50,\"files\":2,\"features\":100,\"median\":10000,\"min\":9000,\"max\":11000,\"vs_typical\":9.09},{\"lo\":50,\"hi\":100,\"files\":2,\"features\":22,\"median\":1050,\"min\":1000,\"max\":1100,\"vs_typical\":0.95},{\"lo\":100,\"hi\":150,\"files\":2,\"features\":14,\"median\":1100,\"min\":1000,\"max\":1200,\"vs_typical\":1}],\"choices\":[{\"what\":\"blank bands\",\"why\":\"evidence only: no step of a plan has a per-band blank level or floor, so no --set line is proposed; vs_typical is the band median over the median of the bands\"}]}\n"
+  },
+  {
+    "e": "err.flow.shape"
+  }
+]
