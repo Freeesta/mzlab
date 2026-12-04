@@ -5,7 +5,7 @@ Rust engine (`rust.md`). Native binary `mzlab-cli` (never in the site; `mzlab` i
 Generated list (`python3 tools/cli_doc.py`):
 <!--cli-->
 `features`, `table compare|pfas|row|slots|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|report|record|verify|command`, `file list|info|index|inventory|verify|items|method|channels|pair|validate|pack|unpack|check-pack|convert`, `raw info|cache|xic|scan`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`
-`spectrum get|compare|list|dda-window`, `peak auto|auto-lr|noise|edges|area|window|split|table`, `msn graph|complete|compare|figure`, `msn lib add|build|export|search`, `msn rules`, `msn rules sum`, `raw isotopes`, `ion mz|pattern|match|elements`, `mol label|anal|check|cip|measure|parent|hilite|biot|sel|ecosar|link|draw|export|open|cut|mech|find|search`, `db normative build|pack|listings|import-official`, `db insilico pack`, `db ref-list`
+`spectrum get|compare|list|dda-window`, `peak auto|auto-lr|noise|edges|area|window|split|table`, `msn graph|complete|compare|figure`, `msn lib add|build|export|search`, `msn rules`, `msn rules sum`, `raw isotopes`, `ion mz|pattern|formula|match|elements`, `mol label|anal|check|cip|measure|parent|hilite|biot|sel|ecosar|link|draw|export|open|cut|mech|find|search`, `db normative build|pack|listings|import-official`, `db insilico pack`, `db ref-list`
 `llm tools|inspect|params|context|replay|eval`, `completions bash|zsh|fish`, `commands`, `schema`
 <!--/cli-->
 - `mzlab-cli features FILE... [--out PATH] [--notes PATH] [--report PATH] [--centroid auto|on|off] [--mz-offset DA|auto:MZ[@RT]] [--dry-run] [--preset auto|pos|neg | --params FILE.json] [--help]`: runs the page's engine on the files (several files = a series, in order; per-file work on a thread pool: `par.rs`, `MZLAB_PHASES=1`) and writes the aligned feature table as CSV. Each command is an entry in `src/cmd/<family>.rs`: `execute` of `src/lib.rs` looks it up; `--help` comes from the table.
@@ -78,8 +78,8 @@ Generated list (`python3 tools/cli_doc.py`):
 - Route `api/flow/line` (app: `flow/line`): without `line` it gives the line, with `line` the plan with the `--set`s applied; `err.cli.line` if it is not a `flow run`.
 - **Binary**: `tools/install.sh` installs a release build (Linux x86_64/aarch64, macOS arm64; `cli-agenti.md`); else `cargo install --path crates/mzlab-cli --profile cli`; the copyable command assumes it in the PATH.
 
-## Names (grammar of command, option, step and parameter names)
-1. **Language**: English for every name the engine and the CLI read or print.
+## Names (grammar of command, option, step, parameter names)
+1. **Language**: English for every name the engine and CLI read or print.
 2. **Order**: commands are `name` or `name-name` with the object first (`msn graph`, `ion pattern`), subcommands are verbs (`run`, `check`, `build`, `sum`); options are a noun or an adjective (`--out`, `--clean`), a verb only for an action (`--annotate`).
 3. **Singular** in commands and step names (`peak edges`); plural only for a value that is a list (`--names`).
 4. **Case**: commands and options in kebab-case (`^--?[a-z][a-z0-9]*(-[a-z0-9]+)*$`); step ids `family.name[_name]` (`^[a-z]+\.[a-z0-9]+(_[a-z0-9]+)*$`); parameters in snake_case; environment variables `MZLAB_UPPER_SNAKE`.

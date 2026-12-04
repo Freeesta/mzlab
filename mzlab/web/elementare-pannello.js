@@ -110,11 +110,11 @@ function cxPanel(/** @type {HTMLElement} */ b, /** @type {any} */ ctx) {
     busy = true; lastSig = sig; const my = ++seq;
     C.wr({ ...C.rd(), tol: v.tol, unit: v.unit, cxmax: v.max, n: v.n, r0: v.r0, r1: v.r1, els: ta.value, ["ion" + (pol || "+")]: v.ion });
     const s = C.rd(), q = { mz: v.mz, ion: v.ion, tol: v.tol, unit: v.unit, max: v.max, n: v.n, rdb: `${v.r0},${v.r1}`, elements: v.els, rules: (s.rules || []).join(",") };
-    C.scoreParams(q, ctx.spec ? C.prepSpec(ctx.spec, s) : null, "", s);
+    C.scoreParams(q, ctx.spec, "", s);
     o.setAttribute("aria-busy", "true");
     try {
       const j = await J("api/composition?" + C.qs(q));
-      if (my === seq && !again) { st.res = C.afterFit(j, s); st.sel = 0; show(); }
+      if (my === seq && !again) { st.res = j; st.sel = 0; show(); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); lastSig = ""; if (my === seq) o.innerHTML = cxFail(e.message); }
     busy = false; o.removeAttribute("aria-busy");
     if (again) { again = false; run(); }

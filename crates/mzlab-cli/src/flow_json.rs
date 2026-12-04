@@ -77,7 +77,6 @@ fn problem(o: &mut Out, p: &Problem) {
     params_obj(o, &p.params);
     o.raw("}");
 }
-
 fn problem_list(o: &mut Out, problems: &[Problem]) {
     o.raw("[");
     for (k, p) in problems.iter().enumerate() {
