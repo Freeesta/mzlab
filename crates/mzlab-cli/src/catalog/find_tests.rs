@@ -375,5 +375,8 @@ fn the_full_listing_of_a_command_names_its_see_also_and_bulk() {
 #[test]
 fn the_formulas_of_an_exact_mass_from_a_raw_spectrum_are_found_from_the_task() {
     let got: Vec<String> = search(&words("which elemental composition formula candidates fit this exact mass of a high resolution raw spectrum")).into_iter().take(3).map(|(it, _, _)| it.name).collect();
-    assert!(got.iter().any(|g| g == "ion composition"), "ion composition not in {got:?}");
+    assert!(
+        got.iter().any(|g| g == "ion composition"),
+        "ion composition not in {got:?}"
+    );
 }

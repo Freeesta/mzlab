@@ -10,7 +10,9 @@ use crate::Outcome;
 
 /// The names `--set` takes: the query keys of the route.
 const NAMES: &[&str] = &[
-    "ion", "z", "tol", "unit", "max", "n", "rdb", "elements", "rules", "parent", "m1", "m2", "isotol", "r200", "sppm", "sint", "imin", "inoise", "fppm", "norm", "w", "cent", "sn", "minfit", "otol", "isoc",
+    "ion", "z", "tol", "unit", "max", "n", "rdb", "elements", "rules", "parent", "m1", "m2",
+    "isotol", "r200", "sppm", "sint", "imin", "inoise", "fppm", "norm", "w", "cent", "sn",
+    "minfit", "otol", "isoc",
 ];
 
 pub const HELP: &str = "mzlab-cli ion composition: the elemental compositions that fit an exact m/z, as JSON (candidates, never an identification).
@@ -33,7 +35,11 @@ multiplied by, minfit, otol, c13_step, n_raw, n_centroid, n_kept, n_obs, m1, m2,
 when a spectrum or a preparation setting is given. Exit codes: 2 a bad option, number or request; 4 a spectrum file that cannot be read; 6 --out.";
 
 fn read(path: &str) -> Result<String, Outcome> {
-    let r = if path == "-" { std::io::read_to_string(std::io::stdin()) } else { std::fs::read_to_string(path) };
+    let r = if path == "-" {
+        std::io::read_to_string(std::io::stdin())
+    } else {
+        std::fs::read_to_string(path)
+    };
     r.map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, e)))
 }
 
@@ -49,18 +55,27 @@ pub fn run(args: Vec<String>) -> Outcome {
                 None => return Outcome::fail("--out needs a path"),
             },
             "--spectrum" | "--ms2" => {
-                let Some(p) = it.next() else { return Outcome::fail(&format!("{a} needs a path")) };
+                let Some(p) = it.next() else {
+                    return Outcome::fail(&format!("{a} needs a path"));
+                };
                 match read(&p) {
-                    Ok(t) => pairs.push((a.trim_start_matches("--").replace("spectrum", "spec"), t)),
+                    Ok(t) => {
+                        pairs.push((a.trim_start_matches("--").replace("spectrum", "spec"), t))
+                    }
                     Err(o) => return o,
                 }
             }
             "--set" => {
-                let Some((k, v)) = it.next().and_then(|s| s.split_once('=').map(|(k, v)| (k.to_string(), v.to_string()))) else {
+                let Some((k, v)) = it.next().and_then(|s| {
+                    s.split_once('=')
+                        .map(|(k, v)| (k.to_string(), v.to_string()))
+                }) else {
                     return Outcome::fail("--set needs NAME=VALUE");
                 };
                 if !NAMES.contains(&k.as_str()) {
-                    return Outcome::fail(&format!("--set {k} is not a composition setting (see --help)"));
+                    return Outcome::fail(&format!(
+                        "--set {k} is not a composition setting (see --help)"
+                    ));
                 }
                 pairs.push((k, v));
             }
@@ -68,7 +83,9 @@ pub fn run(args: Vec<String>) -> Outcome {
             _ => pos.push(a),
         }
     }
-    let [mz] = pos.as_slice() else { return Outcome::fail("ion composition needs one m/z") };
+    let [mz] = pos.as_slice() else {
+        return Outcome::fail("ion composition needs one m/z");
+    };
     pairs.push(("mz".into(), mz.clone()));
     match mzlab_core::comproute::composition_try(&Query(pairs)) {
         Ok(j) => crate::emit(format!("{j}\n"), &out),
@@ -86,14 +103,39 @@ mod tests {
 
     #[test]
     fn the_command_prints_the_route_json_and_exits_are_pinned() {
-        let o = run(&["ion", "composition", "180.0634", "--set", "elements=C:0-12,H:0-24,O:0-8"]);
+        let o = run(&[
+            "ion",
+            "composition",
+            "180.0634",
+            "--set",
+            "elements=C:0-12,H:0-24,O:0-8",
+        ]);
         assert_eq!(o.code, 0);
-        let want = mzlab_core::comproute::composition_route(&mzlab_core::routes::Query::parse("mz=180.0634&elements=C%3A0-12%2CH%3A0-24%2CO%3A0-8")).unwrap();
+        let want = mzlab_core::comproute::composition_route(&mzlab_core::routes::Query::parse(
+            "mz=180.0634&elements=C%3A0-12%2CH%3A0-24%2CO%3A0-8",
+        ))
+        .unwrap();
         assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
         assert_eq!(run(&["ion", "composition", "--help"]).code, 0);
-        for bad in [vec!["ion", "composition"], vec!["ion", "composition", "1", "--nope"], vec!["ion", "composition", "1", "--set", "x=1"], vec!["ion", "composition", "x"], vec!["ion", "composition", "1", "--set", "cent=weird"]] {
+        for bad in [
+            vec!["ion", "composition"],
+            vec!["ion", "composition", "1", "--nope"],
+            vec!["ion", "composition", "1", "--set", "x=1"],
+            vec!["ion", "composition", "x"],
+            vec!["ion", "composition", "1", "--set", "cent=weird"],
+        ] {
             assert_eq!(run(&bad).code, 2, "{bad:?}");
         }
-        assert_eq!(run(&["ion", "composition", "1", "--spectrum", "/nonexistent/s.txt"]).code, 4);
+        assert_eq!(
+            run(&[
+                "ion",
+                "composition",
+                "1",
+                "--spectrum",
+                "/nonexistent/s.txt"
+            ])
+            .code,
+            4
+        );
     }
 }
