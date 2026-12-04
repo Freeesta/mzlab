@@ -193,3 +193,35 @@ fn emit_set_names_the_instances_of_the_plan_with_the_evidence_as_a_comment() {
     assert!(!text.contains("align.rt_warp"), "{text}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_larger_moved_removes_the_proposal_and_the_limits_are_printed() {
+    let (dir, files) = series("moved", &[(0.0, &IONS), (0.3, &IONS), (0.6, &IONS)]);
+    let proposals = |v: &Value| {
+        v.get("params")
+            .unwrap()
+            .arr()
+            .iter()
+            .filter(|p| p.get("from").and_then(Value::str) == Some("drift"))
+            .count()
+    };
+    let base = json::parse(&estimate(&files, &["--json"]).stdout).unwrap();
+    assert_eq!(proposals(&base), 2);
+    // the defaults are printed, and a smaller `--moved` or another `--search` keeps the proposal
+    assert_eq!(member(base.get("drift").unwrap(), "moved"), 0.1);
+    let small =
+        json::parse(&estimate(&files, &["--moved", "0.2", "--search", "0.7", "--json"]).stdout)
+            .unwrap();
+    assert_eq!(proposals(&small), 2);
+    assert_eq!(member(small.get("drift").unwrap(), "search"), 0.7);
+    // above the largest shift (0.6 min) no file drifts and nothing is proposed
+    let big = json::parse(&estimate(&files, &["--moved", "0.9", "--json"]).stdout).unwrap();
+    assert_eq!(member(big.get("drift").unwrap(), "moved"), 0.9);
+    assert_eq!(member(big.get("drift").unwrap(), "drifting"), 0.0);
+    assert_eq!(proposals(&big), 0);
+    // a bad value is a usage error, exit 2
+    for (opt, bad) in [("--moved", "0"), ("--moved", "abc"), ("--search", "-1")] {
+        assert_eq!(estimate(&files, &[opt, bad]).code, 2, "{opt} {bad}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

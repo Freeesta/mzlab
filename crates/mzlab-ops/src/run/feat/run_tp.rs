@@ -9,6 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
+use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{biot, generate, m2obs, HypoParams, Imported, Inputs, Rules, Structure};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
@@ -251,14 +252,19 @@ fn recorded_params(hypotheses: &str, base: &HypoParams) -> Option<HypoParams> {
         hp.max_per_generation = g.get("max_per_generation")?.f64()? as usize;
     }
     if let Some(f) = v.get("filter") {
-        if f.get("m2_file").is_some() {
-            return None;
-        }
         hp.formula_filter = true;
         hp.filter_steps = f.get("steps")?.f64()? as u8;
         hp.m2_tol = f.get("m2_tol")?.f64()?;
         if f.get("m2_source")?.str()? == "observed" {
             hp.m2_ref = Some(f.get("m2_ref")?.f64()?);
+            if let Some(file) = f.get("m2_file") {
+                hp.m2_obs = Some(M2Obs {
+                    file: file.str()?.to_string(),
+                    sigma: f.get("m2_sigma").and_then(Value::f64),
+                });
+            }
+        } else if f.get("m2_file").is_some() {
+            return None;
         }
     }
     Some(hp)

@@ -151,3 +151,63 @@ fn an_input_with_no_treated_sample_fails_with_the_key_of_the_engine() {
     assert!(text.contains("err.kinclass.noTreated"), "{text}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+fn plan_cols(d: &Path, on: &str) -> (String, std::path::PathBuf) {
+    let p = format!(r#"{{"columns":"{on}"}}"#);
+    let (_, prov) =
+        crate::flow::run_plan(plan(&p, true).as_bytes(), d, &d.join("work"), 1, None).unwrap();
+    (prov, d.join("work").join("k.features.mzfeat"))
+}
+
+#[test]
+fn columns_off_writes_no_table_and_the_report_does_not_change() {
+    let d = dir("coloff");
+    let (_, table) = plan_cols(&d, "off");
+    assert!(!table.exists());
+    assert_eq!(
+        std::fs::read_to_string(d.join("work").join("k.json")).unwrap(),
+        by_hand(&[])
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn columns_on_writes_the_same_rows_with_the_class_and_na_is_never_zero() {
+    use mzlab_feat::kin_block::KIN_CLASSES;
+    let d = dir("colon");
+    let (prov, path) = plan_cols(&d, "on");
+    assert!(!prov.contains("\"error\""), "{prov}");
+    let bytes = std::fs::read(&path).unwrap();
+    // the same bytes the engine function gives (the function the .wasm calls)
+    let params = [("columns".to_string(), Value::Str("on".into()))];
+    let by = mzlab_feat::flow_kinetic_cols::kinetic_class_table(
+        &params,
+        "table.mzfeat",
+        &table(),
+        Some(&samples()),
+    )
+    .unwrap();
+    assert_eq!(bytes, by);
+    let k = mzlab_feat::store::read_kin(&bytes).unwrap();
+    let (t, _) = mzlab_feat::store::read_table(&bytes).unwrap();
+    let (t0, _) = mzlab_feat::store::read_table(&table()).unwrap();
+    assert_eq!((t.mz.clone(), t.area.clone()), (t0.mz, t0.area));
+    let report = parse(by_hand(&[]).as_bytes()).unwrap();
+    let want: Vec<&str> = report
+        .get("rows")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|r| r.get("class").and_then(Value::str).unwrap())
+        .collect();
+    let got: Vec<&str> = k.class.iter().map(|&c| KIN_CLASSES[c as usize]).collect();
+    assert_eq!(got, want);
+    // a background row has no t1/2: NaN, not 0
+    assert!(k
+        .t_half
+        .iter()
+        .zip(&k.class)
+        .any(|(h, &c)| c == 3 && h.is_nan()));
+    assert!(k.t_half.iter().all(|h| h.is_nan() || *h > 0.0));
+    let _ = std::fs::remove_dir_all(&d);
+}

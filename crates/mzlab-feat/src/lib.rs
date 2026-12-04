@@ -12,6 +12,7 @@ mod aligned;
 mod aligned_meta;
 mod aligned_ops;
 mod aligned_perm;
+pub mod kin_block;
 #[cfg(feature = "attributio")]
 pub mod attributio;
 pub mod axis;
@@ -61,6 +62,7 @@ pub mod flow_formula_ms2;
 pub mod flow_insilico;
 pub mod flow_kinetic_class;
 mod flow_kinetic_class_cells;
+pub mod flow_kinetic_cols;
 pub mod flow_level;
 pub mod flow_ms2;
 pub mod flow_ms2_index;

@@ -88,6 +88,16 @@
               }
             }
           },
+          "blank": {
+            "type": "object",
+            "required": ["kept", "dropped", "fold"],
+            "description": "table.filter with a blank rule: rows kept and dropped by it and the fold it applied (counts.blank of the view)",
+            "properties": {
+              "kept": {"type": "integer", "minimum": 0},
+              "dropped": {"type": "integer", "minimum": 0},
+              "fold": {"type": "number"}
+            }
+          },
           "warnings": {
             "type": "array",
             "items": {

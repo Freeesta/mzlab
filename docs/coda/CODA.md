@@ -31,8 +31,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PARENT-MOLFILE-FILE | `docs/coda/prompt/PARENT-MOLFILE-FILE.md` | - | a `.mol`/`.sdf` file picker on the Flow parent card (the card reads a molfile only from the CLI today) |
 | PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | FEATURE-KINETICS | `docs/coda/prompt/FEATURE-KINETICS.md` | - | mzflow 6: the kinetics slot, `kin-series/1`, `table kinetics` |
-| KINETIC-CLASS-TABLE | `docs/coda/prompt/KINETIC-CLASS-TABLE.md` | - | `table.kinetic_class` also writes the class and ratios as columns of a `.mzfeat` (opt-in port) so the table view can filter and sort by class |
-| KINETIC-CLASS-ENTRY | `docs/coda/prompt/KINETIC-CLASS-ENTRY.md` | KINETIC-CLASS-TABLE | the entry of the kinetic class table in the list of feature tables shows the class counts (the card already does) |
+| KINETIC-CLASS-ENTRY | `docs/coda/prompt/KINETIC-CLASS-ENTRY.md` | - | the entry of the kinetic class table in the list of feature tables shows the class counts (the card already does) |
 | FEATURE-UV | `docs/coda/prompt/FEATURE-UV.md` | - | mzflow 8: the UV-Vis slot, `table uv` |
 | MS2-LINK-FILES | `docs/coda/prompt/MS2-LINK-FILES.md` | - | mzflow 9: an executor for `features.ms2_link`, dedicated MS2 files, manual link and unlink |
 | LINK-PILLARS | `docs/coda/prompt/LINK-PILLARS.md` | - | mzflow 10: step `tp.pillars`, the three pillars of the parent-TP link |
@@ -44,7 +43,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | TP-SUSPECT-POLARITY | `docs/coda/prompt/TP-SUSPECT-POLARITY.md` | - | mzflow 15d: the polarity of a `tp.suspects` row reaches the union table (today only the table recipe holds it) |
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
-| TP-LINK-FILTERED | `docs/coda/prompt/TP-LINK-FILTERED.md` | - | `tp.link` and `tp.filter` accept the `hypotheses/3` of a `tp.generate` run with the formula filter or an observed M+2/M (today the byte check refuses it) |
 | TP-LINK-RULES-PORT | `docs/coda/prompt/TP-LINK-RULES-PORT.md` | - | `tp.link` and `tp.filter` accept the `hypotheses/3` of a `tp.generate` made with a user rule file (an optional `rules` port, as `tp.generate` has) |
 | BIOTRANSFORMER-PROOFS | `docs/coda/prompt/BIOTRANSFORMER-PROOFS.md` | - | mzflow 19 follow-up: `tp.link` and `tp.filter` keep the imported hypotheses of `tp.generate` (today a registry with imported entries is refused there) |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
@@ -52,10 +50,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ECOSAR-IO | `docs/coda/prompt/ECOSAR-IO.md` | - | mzflow 20 (v2): ECOSAR by file exchange |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
-| RT-DRIFT-OPTIONS | `docs/coda/prompt/RT-DRIFT-OPTIONS.md` | - | AU-6: `moved` and `search` of the `estimate` drift as options of the command (today only in the request body); the catalog has about 12 B of room |
 | RT-DRIFT-CURVE | `docs/coda/prompt/RT-DRIFT-CURVE.md` | - | AU-6: `estimate` names `loess` or `ransac` instead of `piecewise` when the measured shifts are not a steady offset |
 | LLM-PARAMS-PAGE | `docs/coda/prompt/LLM-PARAMS-PAGE.md` | - | AU-6: the assistant page measures `estimate/1` of the open files and passes it to `params.propose` (the wasm export already takes it) |
-| BLANK-SUMMARY | `docs/coda/prompt/BLANK-SUMMARY.md` | - | AU-7: CLI summary line of the blank filter |
 | BLANK-FOLD-COLUMN | `docs/coda/prompt/BLANK-FOLD-COLUMN.md` | - | AU-7: `blank_fold` as an opt-in per-row export column |
 | BLANK-CONTAM-TARGETS | `docs/coda/prompt/BLANK-CONTAM-TARGETS.md` | - | the contaminant flag of `export.inclusion` on the target lists of `quant targets` and `quant union` |
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |

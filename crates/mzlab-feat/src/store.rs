@@ -13,6 +13,7 @@ use mzlab_core::json::Out;
 
 use crate::rowident::adduct_names;
 use crate::table::{Aligned, FileFeatures};
+use crate::kin_block::KinBlock;
 use crate::tp_block::TpBlock;
 
 /// The old paths of the crate-internal base of the container (`interp::store`, `spill`), in `store_base` with the rest.
@@ -345,13 +346,20 @@ pub fn write_table_tp<W: WriteAt, R: RecipeTexts + ?Sized>(
     o: &Origin,
     evid: &mut dyn Section,
 ) -> Result<()> {
-    write_table_recipe(sink, t, tp, &r.table_text(), o, evid)
+    write_table_recipe(sink, t, tp, &KinBlock::default(), &r.table_text(), o, evid)
+}
+
+/// Bytes of the `.mzfeat` of `t` with the block `kin` (`kinetic-cols/1`), its `tp/2` block and `evid` bytes kept, under the recipe text of the source table.
+pub fn write_table_kin(t: &Aligned, kin: &KinBlock, recipe: &str, o: &Origin, evid: &[u8]) -> Vec<u8> {
+    let mut v = Vec::new();
+    write_table_recipe(&mut v, t, &t.tp, kin, recipe, o, &mut { evid }).expect("a Vec grows");
+    v
 }
 
 /// Bytes of the `.mzfeat` of a series whose recipe is the text `recipe` of another table (`"recipe"` of its meta), with no block `tp/2` and no graph of the proofs.
 pub fn write_table_like(t: &Aligned, recipe: &str, o: &Origin) -> Vec<u8> {
     let mut v = Vec::new();
-    write_table_recipe(&mut v, t, &TpBlock::default(), recipe, o, &mut (&[][..]))
+    write_table_recipe(&mut v, t, &TpBlock::default(), &KinBlock::default(), recipe, o, &mut (&[][..]))
         .expect("a Vec grows");
     v
 }
@@ -360,6 +368,7 @@ fn write_table_recipe<W: WriteAt>(
     sink: &mut W,
     t: &Aligned,
     tp: &TpBlock,
+    kin: &KinBlock,
     recipe: &str,
     o: &Origin,
     evid: &mut dyn Section,
@@ -414,11 +423,20 @@ fn write_table_recipe<W: WriteAt>(
     if iso {
         shape.push(("isotopes", 1));
     }
-    let tp = if tp_cols(tp, &mut cols) {
+    let mut tp = if tp_cols(tp, &mut cols) {
         format!(",\"tp\":{}", tp.meta_json())
     } else {
         String::new()
     };
+    if !kin.is_empty() {
+        cols.push(("kin_class", Col::U8(&kin.class)));
+        cols.push(("kin_max_t0", Col::F64(&kin.max_t0)));
+        cols.push(("kin_max_blank", Col::F64(&kin.max_blank)));
+        cols.push(("kin_treated_dark", Col::F64(&kin.treated_dark)));
+        cols.push(("kin_t_max", Col::F64(&kin.t_max)));
+        cols.push(("kin_t_half", Col::F64(&kin.t_half)));
+        tp.push_str(&format!(",\"kinetic\":{}", kin.meta_json()));
+    }
     write_container(sink, "table", recipe, o, &shape, &tp, &cols, evid)
 }
 

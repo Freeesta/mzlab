@@ -10,6 +10,72 @@ const KNOWN: &[(&str, &str)] = &[
         "formula.ms1.features <- features.group.groups",
         "err.flow.formula.table",
     ),
+    // `table.kinetic_class.features` is made only with `columns` on (opt-in: the default run writes the report alone and no existing bytes change), so a plan that
+    // wires it and leaves `columns` off passes the check and finds no port at run; the step documents it (`high-resolution-statistics.md`).
+    (
+        "export.annotations.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "export.inclusion.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "export.mztab.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "export.table_csv.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "features.group.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "features.pair.neg <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "features.pair.pos <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "features.union.table <- table.kinetic_class.features",
+        "err.union.empty",
+    ),
+    (
+        "formula.ms1.features <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "spectra.chimeric.features <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "table.filter.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "table.kinetic_class.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "table.kmd.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "table.match.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "table.plausible.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "table.stats.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
 ];
 
 /// The pairs the formats of the ports close (`format` / `formats`, `err.flow.port.format`): the check refuses each, with that key.
