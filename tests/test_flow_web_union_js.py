@@ -26,10 +26,10 @@ def test_the_page_sends_the_csv_of_each_table_to_the_join_and_keeps_both_outputs
     # the polarity of each table first, then each CSV with all of them and its place, and the document of the join with the names and polarities
     calls = [(i["op"], i.get("table"), i.get("pols"), i.get("k")) for i in got["ident"]]
     assert calls[:2] == [("flow_table_polarity", [1, 2], None, None), ("flow_table_polarity", [3], None, None)]
-    assert calls[2:4] == [("flow_series_csv", [1, 2], "[-1,1]", 0), ("flow_series_csv", [3], "[-1,1]", 1)]
+    assert calls[2:4] == [("flow_series_csv", [1, 2], "-1,1", 0), ("flow_series_csv", [3], "-1,1", 1)]
     assert all(i["mod"] == "flowtab" for i in got["ident"]) and got["ident"][2]["aligned"] is False
     (log,) = got["ident"][4:]
-    assert (log["op"], log["doc"], log["names"], log["pols"]) == ("flow_union_log", doc, ["a.mzfeat", "view-0123456789abcdef.mzfeat"], "[-1,1]")
+    assert (log["op"], log["doc"], log["names"], log["pols"]) == ("flow_union_log", doc, ["a.mzfeat", "view-0123456789abcdef.mzfeat"], "-1,1")
     (rpc,) = got["rpc"]
     assert rpc["op"] == "lr_union"
     body = json.loads(rpc["body"])

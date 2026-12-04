@@ -10,7 +10,7 @@ use crate::store_read::{open, Slice};
 use crate::table::{CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
 use crate::tables::recipe_polarity;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{parse, write_value, Out, Value};
+use mzlab_core::json::{parse, Out, Value};
 use mzlab_core::series_union::{run, Params};
 
 /// The target list (CSV) and the `union/1` document.
@@ -106,32 +106,47 @@ pub fn signed_csv(csv: String, sign: &str) -> String {
     if sign.is_empty() {
         return csv;
     }
-    csv.lines().enumerate().fold(String::new(), |o, (i, l)| {
-        o + l + "," + if i == 0 { "polarity" } else { sign } + "\n"
-    })
+    // line by line on the bytes (every line of `series_csv` ends with a newline); `str::lines` costs size in the `flowtab` `.wasm`
+    let mut out = String::with_capacity(csv.len() + 16);
+    let mut head = true;
+    for c in csv.chars() {
+        if c == '\n' {
+            out += if head { ",polarity" } else { "," };
+            out += if head { "" } else { sign };
+            head = false;
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// The `union/1` document with one `polarity_from_table` choice per table (`names`, `pols` in the plan order) when the polarities differ; unchanged else.
+/// The choices are appended where `series_union` ends its `choices` list, right before the last member `csv` (no string holds an unescaped quote).
 pub fn signs_logged(doc: String, names: &[String], pols: &[i32]) -> Result<String> {
     let signs = series_signs(pols);
     if signs.iter().all(|s| s.is_empty()) {
         return Ok(doc);
     }
-    let mut v = parse(doc.as_bytes()).map_err(|_| Error::new("err.union.request"))?;
-    if let Value::Obj(m) = &mut v {
-        if let Some((_, Value::Arr(c))) = m.iter_mut().find(|(k, _)| k == "choices") {
-            c.extend(names.iter().zip(&signs).map(|(n, s)| {
-                Value::Obj(vec![
-                    ("what".into(), Value::Str("polarity_from_table".into())),
-                    ("series".into(), Value::Str(n.clone())),
-                    ("value".into(), Value::Str((*s).into())),
-                ])
-            }));
-        }
-    }
+    // a byte search: `str::rfind` would link the two-way searcher into the `flowtab` `.wasm`
+    let pat = b"],\"csv\":\"";
+    let at = doc
+        .as_bytes()
+        .windows(pat.len())
+        .rposition(|w| w == pat)
+        .ok_or_else(|| Error::new("err.union.request"))?;
     let mut o = Out::default();
-    write_value(&mut o, &v);
-    Ok(o.0)
+    for (k, (n, s)) in names.iter().zip(&signs).enumerate() {
+        let first = k == 0 && doc[..at].ends_with('[');
+        o.raw(if first { "" } else { "," });
+        o.raw("{\"what\":\"polarity_from_table\",\"series\":")
+            .str(n)
+            .raw(",\"value\":")
+            .str(s)
+            .raw("}");
+    }
+    let mut out = doc;
+    out.insert_str(at, &o.0);
+    Ok(out)
 }
 
 /// `tables`: `(name, .mzfeat bytes)` of each series in the order of the plan (the first fixes the RT frame); `params` the canonical parameters of the step.

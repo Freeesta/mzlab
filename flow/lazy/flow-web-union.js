@@ -29,11 +29,11 @@
       let made;
       try {
         // the polarity of each table, then its CSV and the document: flowtab decides whether a `polarity` column is written (`union::series_signs`)
-        const pols = JSON.stringify(await Promise.all(tabs.map(async t => Number(await p.ident("flowtab", "flow_table_polarity", { table: await t.read() })))));
+        const pols = (await Promise.all(tabs.map(async t => Number(await p.ident("flowtab", "flow_table_polarity", { table: await t.read() }))))).join(",");
         const texts = await Promise.all(tabs.map(async (t, k) => p.ident("flowtab", "flow_series_csv", { table: await t.read(), aligned: !!params.states, pols, k })));
         const got = await rb.rpc({ op: "lr_union", body: JSON.stringify({ tables: tabs.map((t, k) => ({ name: t.name, text: texts[k] })), params }) });
         if (got.dead || got.error) throw got.error || "error.featFailed";
-        const doc = await p.ident("flowtab", "flow_union_log", { doc: got.info, names: JSON.stringify(tabs.map(t => t.name)), pols });
+        const doc = await p.ident("flowtab", "flow_union_log", { doc: got.info, names: tabs.map(t => t.name).join("\n"), pols });
         made = { doc, csv: JSON.parse(doc).csv };
       } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".csv", text: made.csv, docName: inst.id + ".union.json", doc: made.doc };

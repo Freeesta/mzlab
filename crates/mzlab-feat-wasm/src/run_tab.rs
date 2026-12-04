@@ -174,7 +174,7 @@ impl Companioned {
 }
 
 /// The CSV of one series table (`mzlab_feat::union::series_csv`): the page sends the CSVs of all the series to the `rotte` module (`union_tables`, the same
-/// `series_union::run` that `flow run` calls), so the join itself is not linked here. `pols` (JSON array of `flow_table_polarity`, one per table, or
+/// `series_union::run` that `flow run` calls), so the join itself is not linked here. `pols` (`flow_table_polarity` of each table joined by commas, or
 /// empty) and `k`, this table's place, give its `polarity` column (`union::series_signs`). Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
 pub fn flow_series_csv(
@@ -200,32 +200,31 @@ pub fn flow_table_polarity(table: &[u8]) -> std::result::Result<i32, JsValue> {
     mzlab_feat::union::table_polarity(table).map_err(crate::js_err)
 }
 
-/// The `union/1` text of `union_tables` with the polarity choice of each table (`union::signs_logged`; `names` and `pols` are JSON arrays in the plan order).
+/// The `union/1` text of `union_tables` with the polarity choice of each table (`union::signs_logged`; `names` one per line, `pols` as for
+/// `flow_series_csv`, both in the plan order).
 #[wasm_bindgen]
 pub fn flow_union_log(
     doc: String,
     names: &str,
     pols: &str,
 ) -> std::result::Result<String, JsValue> {
-    let names: Vec<String> = mzlab_core::json::parse(names.as_bytes())
-        .map(|v| {
-            v.arr()
-                .iter()
-                .filter_map(|n| n.str().map(String::from))
-                .collect()
-        })
-        .unwrap_or_default();
+    let names: Vec<String> = names.split('\n').map(String::from).collect();
     mzlab_feat::union::signs_logged(doc, &names, &ints(pols)).map_err(crate::js_err)
 }
 
-/// A JSON array of whole numbers; anything else is no number at all.
+/// The signs joined by commas (`1,-1,0`): `-` makes a word negative, any digit other than 0 positive, anything else 0 (by bytes: `str::parse` costs size).
 fn ints(text: &str) -> Vec<i32> {
-    mzlab_core::json::parse(text.as_bytes()).map_or(Vec::new(), |v| {
-        v.arr()
-            .iter()
-            .filter_map(|x| x.f64().map(|f| f as i32))
-            .collect()
-    })
+    text.split(',')
+        .map(|w| {
+            let b = w.as_bytes();
+            let n = i32::from(b.iter().any(|c| (b'1'..=b'9').contains(c)));
+            if b.first() == Some(&b'-') {
+                -n
+            } else {
+                n
+            }
+        })
+        .collect()
 }
 
 /// The `pair/1` text of a positive and a negative table (the bytes of two `.mzfeat`, named as the page names them): the pairs by neutral mass and RT

@@ -8,7 +8,7 @@ const rotte = require(path.join(process.argv[3], "mzlab_rotte_wasm.js"));
 const files = process.argv.slice(5);
 // as the page does: the polarity of each table, its CSV with all of them and its place, the join, then the polarity choices in the document
 const bytes = files.map(f => new Uint8Array(fs.readFileSync(f))), aligned = !!JSON.parse(process.argv[4]).states;
-const pols = JSON.stringify(bytes.map(b => tab.flow_table_polarity(b)));
+const pols = bytes.map(b => tab.flow_table_polarity(b)).join(",");
 const tables = files.map((f, k) => ({ name: path.basename(f), text: tab.flow_series_csv(bytes[k], aligned, pols, k) }));
-const doc = tab.flow_union_log(rotte.union_tables(JSON.stringify({ tables, params: JSON.parse(process.argv[4]) })), JSON.stringify(files.map(f => path.basename(f))), pols);
+const doc = tab.flow_union_log(rotte.union_tables(JSON.stringify({ tables, params: JSON.parse(process.argv[4]) })), files.map(f => path.basename(f)).join("\n"), pols);
 process.stdout.write(JSON.stringify({ csv: JSON.parse(doc).csv, doc }));
