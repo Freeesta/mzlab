@@ -17,7 +17,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| COMPOSITION-PREP-ENGINE | `docs/coda/prompt/COMPOSITION-PREP-ENGINE.md` | - | rule: spectrum preparation and score parameters in `composizione.js` |
 | SPECTRUM-EXPORT-ENGINE | `docs/coda/prompt/SPECTRUM-EXPORT-ENGINE.md` | - | rule: MGF, MSP, SIRIUS and record exports built in `workflow.js` and `fair.js` beside the Rust writers |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |

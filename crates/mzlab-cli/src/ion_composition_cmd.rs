@@ -1,0 +1,99 @@
+//! `mzlab-cli ion composition MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VALUE...] [--out PATH]`: the formulas that fit an exact m/z, with the spectrum
+//! prepared by the engine (centroiding, S/N cut, observed M+1/M and M+2/M, minimum fit). The JSON of `api/composition` (`mzlab_core::comproute`), byte for
+//! byte what the page and the app show for the same raw spectrum and parameters.
+
+use std::path::PathBuf;
+
+use mzlab_core::routes::Query;
+
+use crate::Outcome;
+
+/// The names `--set` takes: the query keys of the route.
+const NAMES: &[&str] = &[
+    "ion", "z", "tol", "unit", "max", "n", "rdb", "elements", "rules", "parent", "m1", "m2", "isotol", "r200", "sppm", "sint", "imin", "inoise", "fppm", "norm", "w", "cent", "sn", "minfit", "otol", "isoc",
+];
+
+pub const HELP: &str = "mzlab-cli ion composition: the elemental compositions that fit an exact m/z, as JSON (candidates, never an identification).
+
+usage: mzlab-cli ion composition MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VALUE...] [--json] [--out PATH]
+
+  MZ             the exact m/z of the ion
+  --spectrum F   the RAW spectrum around the ion, one `mz intensity` pair per line (- = standard input); the engine centroids and cuts it, reads
+                 the isotope peaks (-0.5 to +6.5 m/z) for the isotope score and measures M+1/M and M+2/M
+  --ms2 FILE     the MS2 spectrum of the ion, same format: the fragment constraint (the S/N cut applies to it too)
+  --set NAME=V   ion (default [M+H]+), z, tol (5), unit (ppm|mda), max (10), n (none|even|odd), rdb (-1,100), elements (C:0-60,...), rules (HC,NC,...),
+                 parent, cent (file|max), sn (0 = no cut: peaks under sn x median are dropped), minfit (0: drop candidates under that % of fit),
+                 otol (0.006 Da: window of the isotope peaks), isoc (1: compare the measured M+1/M, M+2/M with each candidate), m1, m2 (set them
+                 yourself), r200, sppm, sint, imin, inoise, fppm, norm, w, isotol (score settings of the isotope panel)
+  --json         the only format (accepted so that the command reads like the others)
+  --out PATH     write there instead of the standard output
+
+The answer is {mz, charge, tol, unit, ion, n_candidates, results: [...], prep}: `prep` names what was applied (cent, sn, noise = the median that sn was
+multiplied by, minfit, otol, c13_step, n_raw, n_centroid, n_kept, n_obs, m1, m2, iso_check, n_ms2, n_ms2_kept, ms2_noise, n_dropped_minfit); it appears only
+when a spectrum or a preparation setting is given. Exit codes: 2 a bad option, number or request; 4 a spectrum file that cannot be read; 6 --out.";
+
+fn read(path: &str) -> Result<String, Outcome> {
+    let r = if path == "-" { std::io::read_to_string(std::io::stdin()) } else { std::fs::read_to_string(path) };
+    r.map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, e)))
+}
+
+pub fn run(args: Vec<String>) -> Outcome {
+    let (mut pos, mut out, mut pairs) = (Vec::new(), None, Vec::<(String, String)>::new());
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
+            "--json" => {}
+            "--out" => match it.next() {
+                Some(p) => out = Some(PathBuf::from(p)),
+                None => return Outcome::fail("--out needs a path"),
+            },
+            "--spectrum" | "--ms2" => {
+                let Some(p) = it.next() else { return Outcome::fail(&format!("{a} needs a path")) };
+                match read(&p) {
+                    Ok(t) => pairs.push((a.trim_start_matches("--").replace("spectrum", "spec"), t)),
+                    Err(o) => return o,
+                }
+            }
+            "--set" => {
+                let Some((k, v)) = it.next().and_then(|s| s.split_once('=').map(|(k, v)| (k.to_string(), v.to_string()))) else {
+                    return Outcome::fail("--set needs NAME=VALUE");
+                };
+                if !NAMES.contains(&k.as_str()) {
+                    return Outcome::fail(&format!("--set {k} is not a composition setting (see --help)"));
+                }
+                pairs.push((k, v));
+            }
+            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
+            _ => pos.push(a),
+        }
+    }
+    let [mz] = pos.as_slice() else { return Outcome::fail("ion composition needs one m/z") };
+    pairs.push(("mz".into(), mz.clone()));
+    match mzlab_core::comproute::composition_try(&Query(pairs)) {
+        Ok(j) => crate::emit(format!("{j}\n"), &out),
+        Err(e) => Outcome::fail_error(&e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::execute;
+
+    fn run(a: &[&str]) -> crate::Outcome {
+        execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn the_command_prints_the_route_json_and_exits_are_pinned() {
+        let o = run(&["ion", "composition", "180.0634", "--set", "elements=C:0-12,H:0-24,O:0-8"]);
+        assert_eq!(o.code, 0);
+        let want = mzlab_core::comproute::composition_route(&mzlab_core::routes::Query::parse("mz=180.0634&elements=C%3A0-12%2CH%3A0-24%2CO%3A0-8")).unwrap();
+        assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
+        assert_eq!(run(&["ion", "composition", "--help"]).code, 0);
+        for bad in [vec!["ion", "composition"], vec!["ion", "composition", "1", "--nope"], vec!["ion", "composition", "1", "--set", "x=1"], vec!["ion", "composition", "x"], vec!["ion", "composition", "1", "--set", "cent=weird"]] {
+            assert_eq!(run(&bad).code, 2, "{bad:?}");
+        }
+        assert_eq!(run(&["ion", "composition", "1", "--spectrum", "/nonexistent/s.txt"]).code, 4);
+    }
+}
