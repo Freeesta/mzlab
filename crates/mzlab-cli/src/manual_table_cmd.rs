@@ -17,6 +17,8 @@ use mzlab_core::readers::Limits;
 mod ions_cmd;
 #[path = "manual_table_one.rs"]
 mod one;
+#[path = "manual_table_rtref.rs"]
+mod rt;
 use crate::Outcome;
 use ions_cmd::IonAsk;
 use one::csv_to_json;
@@ -30,7 +32,7 @@ pub fn help() -> String {
     format!(
 "mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -45,6 +47,10 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
   --max-shift MIN  a followed window never moves more than MIN minutes (0 = rigid: windows never move): when the apex found in another sample is farther
               from the source's apex, the window stays where it was, its origin is too_far, and shift_min holds the shift that was refused; MIN is in
               retention time units (min); without it a window follows its apex wherever it is
+  --rt-ref MZ@RT[:S]  an internal RT reference: in each sample the channel nearest m/z MZ (within 0.5 Da: a SIM ion, a transition by its Q1, an XIC of --traces)
+              gives the shift = its tallest apex within RT +- S (0.6) minus RT, and every window of that sample moves by it (edges, line, noise, splits; a follow
+              window is applied from its moved place). weak, edge, ambiguous or not_found move nothing (warning). Last column rt_shift_min; --json adds
+              rt_ref (per sample: sample_id, file, channel, match_da, rt_shift_min and the evidence of trace xic --rt-ref); one stderr line per sample
   --sums      after the windows of each channel a row sum with the sum of their areas
   --times PATH    a JSON object {{\"<sample>\": MINUTES or null}} that replaces the time point a sample's name carries (null = none); the others keep theirs
   --shifts    instead of the table, where the FIRST window lands in the other samples, as JSON
@@ -100,6 +106,7 @@ struct Request {
     background: Option<mzlab_core::trace_fondo::Fondo>,
     columns: Vec<String>,
     max_shift: Option<f64>,
+    rt_ref: Option<mzlab_core::rtref::Spec>,
     ions: Option<IonAsk>,
     json: bool,
     out: Option<PathBuf>,
@@ -119,6 +126,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     let (mut auto, mut params, mut times, mut traces) = (false, None, None, Vec::new());
     let (mut columns, mut json): (Vec<String>, bool) = (Vec::new(), false);
     let mut max_shift: Option<f64> = None;
+    let mut rt_ref = None;
     let (mut background, mut with_table) = (None, false);
     let (mut with_ions, mut scan_type, mut sets): (bool, Option<String>, Vec<String>) =
         (false, None, Vec::new());
@@ -146,6 +154,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
                     &it.next().ok_or("--max-shift needs a number of minutes")?,
                 )?)
             }
+            "--rt-ref" => rt_ref = Some(rt::flag(&it.next().ok_or("--rt-ref needs MZ@RT[:S]")?)?),
             "--background" => background = Some(crate::plain::background_flag::parse(&mut it)?),
             "--ions" => with_ions = true,
             "--scan-type" => scan_type = Some(it.next().ok_or("--scan-type needs a kind")?),
@@ -158,25 +167,16 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
             _ => files.push(PathBuf::from(a)),
         }
     }
-    if files.is_empty() == traces.is_empty() {
-        return Err("peak table needs at least one file, or --traces PATH... (not both)".into());
-    }
     if !auto && (with_table || params.is_some()) {
         return Err("--params PATH and --with-table go with --auto".into());
     }
-    if max_shift.is_some() && auto {
-        return Err("--max-shift goes with --windows (a window with follow), not --auto".into());
-    }
     let ions = ions_cmd::parse_flags(with_ions, scan_type.as_deref(), &sets, !(auto || shifts))?;
-    if auto && shifts {
-        return Err("--auto and --shifts are two answers: pick one".into());
-    }
     let windows = match (windows, auto) {
         (Some(w), _) => w,
         (None, true) => PathBuf::new(),
         (None, false) => return Err("peak table needs --windows PATH".into()),
     };
-    Ok(Some(Request {
+    Request {
         files,
         windows,
         sums,
@@ -188,10 +188,37 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
         background,
         columns,
         max_shift,
+        rt_ref,
         ions,
         json,
         out,
-    }))
+    }
+    .checked()
+    .map(Some)
+}
+
+impl Request {
+    /// The flags that cannot go together.
+    fn checked(self) -> std::result::Result<Request, String> {
+        let auto = self.auto.is_some();
+        if self.files.is_empty() == self.traces.is_empty() {
+            return Err(
+                "peak table needs at least one file, or --traces PATH... (not both)".into(),
+            );
+        }
+        if self.max_shift.is_some() && auto {
+            return Err(
+                "--max-shift goes with --windows (a window with follow), not --auto".into(),
+            );
+        }
+        if self.rt_ref.is_some() && auto {
+            return Err("--rt-ref moves the windows of --windows, not --auto".into());
+        }
+        if auto && self.shifts {
+            return Err("--auto and --shifts are two answers: pick one".into());
+        }
+        Ok(self)
+    }
 }
 
 fn io(e: std::io::Error) -> Error {
@@ -370,6 +397,8 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
     }
     let text = std::fs::read_to_string(&c.windows).map_err(io)?;
     let name = c.windows.display().to_string();
+    // the reference moves the windows of each sample before anything reads them
+    let (text, ev) = rt::prepare(c.rt_ref, &files, &name, text, warn)?;
     if c.shifts {
         let doc = mzlab_core::json::parse(windows_doc(&name, &text, &[], None)?.as_bytes())?;
         let list = mzlab_core::manint::windows_list(&doc).unwrap_or(&[]);
@@ -394,9 +423,18 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
     if c.ions.is_none() {
         let csv = mzlab_core::manint::table_text(&files, &windows, c.sums)?;
         negative_note(&csv, warn);
-        return Ok(if c.json { csv_to_json(&csv) } else { csv });
+        return rt::finish(csv, c.json, ev.as_deref());
     }
-    ions_cmd::table(&files, &windows, c.sums, c.json, &scales, warn, csv_to_json)
+    let ev = ev.as_deref();
+    ions_cmd::table(
+        &files,
+        &windows,
+        (c.sums, c.json),
+        &scales,
+        warn,
+        csv_to_json,
+        ev,
+    )
 }
 
 /// Logs the choice of `--columns state`: a window with a negative signed area is `forced` with the flag `negative_area`, never `detected`.
@@ -449,6 +487,10 @@ mod fullscan_tests;
 #[cfg(test)]
 #[path = "manual_table_traces_tests.rs"]
 mod traces_tests;
+
+#[cfg(test)]
+#[path = "manual_table_rtref_tests.rs"]
+mod rtref_tests;
 
 #[cfg(test)]
 #[path = "manual_table_guard_tests.rs"]

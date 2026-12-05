@@ -47,3 +47,23 @@ fn an_rt_drift_of_a_trace_finds_trace_xic_and_its_reference() {
         .unwrap()
         .contains("--rt-ref MZ@RT[:S]"));
 }
+
+/// Fixed windows on a drifting run find `peak table` (its `--rt-ref`) among the first three answers.
+#[test]
+fn fixed_windows_on_a_drifting_run_find_peak_table_and_its_reference() {
+    for task in [
+        "move the fixed windows by an internal reference rt drift",
+        "peak table windows retention time shift internal reference",
+    ] {
+        let got: Vec<String> = search(&words(task))
+            .into_iter()
+            .take(3)
+            .map(|(it, _, _)| it.name)
+            .collect();
+        assert!(got.iter().any(|g| g == "peak table"), "{task:?}: {got:?}");
+    }
+    let help = crate::execute(&["peak".into(), "table".into(), "--help".into()]);
+    assert!(String::from_utf8(help.stdout)
+        .unwrap()
+        .contains("--rt-ref MZ@RT[:S]"));
+}
