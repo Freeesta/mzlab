@@ -3,11 +3,12 @@
 //! Facts only: a slot without evidence has `evidence: null`, never a made-up number. The same bytes on the site, in the app and from the CLI.
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::Out;
+use mzlab_core::json::{Out, Value};
 
 use crate::aligned::{
     no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE,
 };
+use crate::ms2links::slot::evidence;
 use crate::norm::measured;
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
@@ -198,25 +199,30 @@ fn kinetics<'a>(t: &Aligned, s: &'a [Sample], r: usize) -> Slot<'a> {
     }
 }
 
-fn ms2<'a>(t: &Aligned, s: &'a [Sample], r: usize) -> Slot<'a> {
+fn ms2<'a>(t: &Aligned, s: &'a [Sample], r: usize, links: Option<&Value>) -> Slot<'a> {
     let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
-    match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < s.len()) {
-        Some(q) => {
-            let file = &s[q.ms2_file as usize];
-            let mut o = Out::default();
-            o.raw("{\"file\":")
-                .str(&file.file)
-                .raw(",\"purity\":")
-                .opt(fin(q.ms2_purity).filter(|p| *p >= 0.0))
-                .raw("}");
-            Slot {
-                state: "filled",
-                reason: None,
-                evidence: Some(o.0),
-                files: vec![file],
-            }
-        }
-        None => Slot::empty(),
+    let file = q
+        .filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < s.len())
+        .map(|q| {
+            (
+                &s[q.ms2_file as usize],
+                fin(q.ms2_purity).filter(|p| *p >= 0.0),
+            )
+        });
+    let mut o = Out::default();
+    if !evidence(
+        &mut o,
+        file.map(|(f, p)| (f.file.as_str(), p)),
+        links,
+        t.id(r),
+    ) {
+        return Slot::empty();
+    }
+    Slot {
+        state: "filled",
+        reason: None,
+        evidence: Some(o.0),
+        files: file.map(|f| vec![f.0]).unwrap_or_default(),
     }
 }
 
@@ -289,12 +295,18 @@ fn write_files(o: &mut Out, files: &[&Sample]) {
 
 /// The `feature-slots/1` of the row with `id`. `output` names the table the row is read from (`null` when empty).
 pub fn slots(t: &Aligned, s: &[Sample], id: u32, output: &str) -> Result<String> {
+    slots_with(t, s, id, output, "")
+}
+
+/// `slots` with the `ms2links/1` text of `features.ms2_link` (empty: none): the MS2 slot then lists the links of the row (`ms2links::slot`).
+pub fn slots_with(t: &Aligned, s: &[Sample], id: u32, output: &str, links: &str) -> Result<String> {
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));
     }
     let r = t
         .row_of_id(id)
         .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
+    let links = crate::ms2links::slot::read(links, t)?;
     let mut o = Out::default();
     o.raw("{\"schema\":")
         .str(SCHEMA)
@@ -316,7 +328,7 @@ pub fn slots(t: &Aligned, s: &[Sample], id: u32, output: &str) -> Result<String>
             "structure" => structure(t, r),
             "xic" => xic(t, s, r),
             "kinetics" => kinetics(t, s, r),
-            "ms2" => ms2(t, s, r),
+            "ms2" => ms2(t, s, r, links.as_ref()),
             "isotopes" => isotopes(t, r),
             "sim" => sim(t, r),
             _ => Slot::empty(),

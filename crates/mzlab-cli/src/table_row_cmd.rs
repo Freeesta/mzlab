@@ -11,11 +11,12 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table row: everything one row of a feature table knows, for the page of one feature (row/2).
 
-usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR [--ppm P]] [--json] [--out PATH]
+usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P]] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
+  --links F     the ms2links/1 of features.ms2_link for this table: `ms2` of row/2 also lists the links of the row (file, index SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
   --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
   --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 5 ppm on the other); row_traces/2 names it in `window`
@@ -24,7 +25,7 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
 
 stdout is row/2, then with --traces row_traces/2 on the next line (one document per line, each with its own bytes, the same as the site). A summary that was not computed is null.
 A set (--id LIST or all, needs --traces) prints row_traces_set/1 instead and no row/2: a header `{schema, table_sha256, ppm, rows, ids}`, then one row_traces/2 per row in the order of the list. Name it `TABLE.mztraces` with --out and the phone view of the tables finds it beside the table; it holds every point of every chart, so choose ids for a large table.
-Exit codes: 0 ok; 2 usage (no --id, --traces without --index, a list without --traces, a repeated id); 4 table, samples or an index missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage (no --id, --traces without --index, a list without --traces, a repeated id, --links with a list); 3 --links is not the ms2links/1 of this table; 4 table, samples, links or an index missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
 
 /// The rows asked: one (`row/2`), or a set for the phone file (empty = every row).
 enum Rows {
@@ -61,13 +62,14 @@ struct Job {
     table: std::path::PathBuf,
     rows: Rows,
     samples: Option<std::path::PathBuf>,
+    links: Option<std::path::PathBuf>,
     index: Option<std::path::PathBuf>,
     ppm: f64,
     out: Option<std::path::PathBuf>,
 }
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
-    let valued = ["--id", "--samples", "--index", "--ppm", "--out"];
+    let valued = ["--id", "--samples", "--links", "--index", "--ppm", "--out"];
     let Some(p) = extract::parse(args, &valued, &["--traces"])? else {
         return Ok(Err(HELP));
     };
@@ -86,6 +88,9 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     if matches!(rows, Rows::Set(_)) && !traces {
         return Err("a list of ids or `all` needs --traces --index DIR".into());
     }
+    if matches!(rows, Rows::Set(_)) && p.get("--links").is_some() {
+        return Err("--links is for one row (row/2)".into());
+    }
     if !traces && (p.get("--index").is_some() || p.get("--ppm").is_some()) {
         return Err("--index and --ppm are for --traces".into());
     }
@@ -93,10 +98,20 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         table,
         rows,
         samples: p.get("--samples").map(Into::into),
+        links: p.get("--links").map(Into::into),
         index: traces.then(|| p.get("--index").map(Into::into)).flatten(),
         ppm,
         out: p.out(),
     }))
+}
+
+/// The `ms2links/1` text of `--links` (empty: none given).
+pub(super) fn links_of(given: Option<&std::path::Path>) -> Result<String> {
+    let Some(p) = given else {
+        return Ok(String::new());
+    };
+    String::from_utf8(read(p)?)
+        .map_err(|_| Error::new("err.cli.file").with("path", p.display().to_string()))
 }
 
 pub(super) fn read(path: &std::path::Path) -> Result<Vec<u8>> {
@@ -189,7 +204,13 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         }
         (Rows::One(id), _) => (
             *id,
-            core::row_json(&mut table.clone(), size, &samples, *id)?,
+            core::row_json(
+                &mut table.clone(),
+                size,
+                &samples,
+                *id,
+                &links_of(j.links.as_deref())?,
+            )?,
         ),
         (Rows::Set(_), None) => {
             unreachable!("a set needs --traces, checked when the arguments are read")

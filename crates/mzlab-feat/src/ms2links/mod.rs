@@ -6,6 +6,7 @@
 mod apply;
 mod decide;
 mod json;
+pub mod slot;
 
 pub use decide::decide_text;
 

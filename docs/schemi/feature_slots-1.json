@@ -83,7 +83,7 @@
               "object",
               "null"
             ],
-            "description": "The numbers the table has for the slot (keys by slot: structure neutral, adduct, sources; xic files, detected, filled, targeted, absent, na, rt_lo, rt_hi; kinetics points, times_min; ms2 file, purity; isotopes iso_m1, adduct, family_size; sim q1, q3); null unless filled."
+            "description": "The numbers the table has for the slot (keys by slot: structure neutral, adduct, sources; xic files, detected, filled, targeted, absent, na, rt_lo, rt_hi; kinetics points, times_min; ms2 file, purity and, when an ms2links/1 is given (`--links`), links: per link of features.ms2_link file, sha256 of its index, ce, polarity, precursor, apex_rt, n_scans, ion, nominal_mass, n_parity, by (schema row/2 `ms2.links`; a links file of another table is err.ms2links.table); isotopes iso_m1, adduct, family_size; sim q1, q3); null unless filled."
           },
           "source": {
             "type": [

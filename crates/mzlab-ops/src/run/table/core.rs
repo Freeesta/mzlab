@@ -14,8 +14,14 @@ use mzlab_feat::tabcheck;
 use mzlab_feat::table::Aligned;
 use mzlab_feat::view::{self, View};
 
+pub use super::feature::{kinetics_json, row_json, slots_json};
+
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.
-fn load<R: ReadAt>(r: &mut R, size: u64, samples_json: &str) -> Result<(Aligned, Vec<Sample>)> {
+pub(crate) fn load<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+) -> Result<(Aligned, Vec<Sample>)> {
     load_with_recipe(r, size, samples_json).map(|(t, s, _)| (t, s))
 }
 
@@ -434,36 +440,6 @@ fn ms2_note(text: String, info: &ms2spec::SpecInfo) -> String {
     let mut out = text;
     out.insert_str(at, &note);
     out
-}
-
-/// The `row/2` of the row with `id` (`error.rowNotFound` when the table has none).
-pub fn row_json<R: ReadAt>(r: &mut R, size: u64, samples_json: &str, id: u32) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    row::row(&t, &s, id)
-}
-
-/// The `feature-slots/1` of the row with `id`: what fills each slot of the feature view (`output` names the table, empty for none).
-pub fn slots_json<R: ReadAt>(
-    r: &mut R,
-    size: u64,
-    samples_json: &str,
-    id: u32,
-    output: &str,
-) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    mzlab_feat::slots::slots(&t, &s, id, output)
-}
-
-/// The `kin-series/1` of the row with `id`: area and height per condition and time, normalised, with mean, SD and n (`output` names the table, empty for none).
-pub fn kinetics_json<R: ReadAt>(
-    r: &mut R,
-    size: u64,
-    samples_json: &str,
-    id: u32,
-    output: &str,
-) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    mzlab_feat::kin_series::kin_series(&t, &s, id, output)
 }
 
 /// The `row_traces/2` of the row with `id`, read from the index of every file (`open(k)`), within `ppm` of its m/z (positive ppm, negative Da, 0 = the window of the table: `row::look`).
