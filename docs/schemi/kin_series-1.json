@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kin-series/1",
+  "title": "kin-series/1: area and height of one feature over time, per condition",
+  "description": "Printed by `mzlab-cli table kinetics`; the same bytes as `table_kinetics` of the site and `kinetics` of the app. One condition per group of the files of kind sample, dark and t0; one point per time with its replicates. Area and height are each divided by the largest value of the row (`norm`). An `absent` replicate is a point at 0 (normalised 0), a `na` one has no number; `decisions` lists every automatic choice. Code: crates/mzlab-feat/src/kin_series.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "mz",
+    "rt",
+    "output",
+    "norm",
+    "sd",
+    "conditions",
+    "skipped",
+    "decisions"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kin-series/1"
+    },
+    "id": {
+      "type": "integer"
+    },
+    "mz": {
+      "type": "number"
+    },
+    "rt": {
+      "type": "number"
+    },
+    "output": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "norm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "area",
+        "height"
+      ],
+      "properties": {
+        "basis": {
+          "const": "row_max"
+        },
+        "area": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      }
+    },
+    "sd": {
+      "const": "sample",
+      "description": "The SD is the sample SD (n-1); null for n below 2."
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "condition",
+          "kind",
+          "points"
+        ],
+        "properties": {
+          "condition": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "sample",
+              "dark",
+              "t0"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "t",
+                "area",
+                "height",
+                "replicates"
+              ],
+              "properties": {
+                "t": {
+                  "type": "number",
+                  "description": "Time in minutes."
+                },
+                "area": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "n",
+                    "mean",
+                    "sd",
+                    "mean_norm",
+                    "sd_norm",
+                    "state"
+                  ],
+                  "description": "Mean and sample SD of the replicates with a number, raw and divided by norm.area; n counts them.",
+                  "properties": {
+                    "n": {
+                      "type": "integer"
+                    },
+                    "mean": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "sd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "mean_norm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "sd_norm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "detected",
+                        "forced",
+                        "filled",
+                        "absent",
+                        "na"
+                      ]
+                    }
+                  }
+                },
+                "height": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "n",
+                    "mean",
+                    "sd",
+                    "mean_norm",
+                    "sd_norm",
+                    "state"
+                  ],
+                  "description": "The same for the height, divided by norm.height.",
+                  "properties": {
+                    "n": {
+                      "type": "integer"
+                    },
+                    "mean": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "sd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "mean_norm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "sd_norm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "detected",
+                        "forced",
+                        "filled",
+                        "absent",
+                        "na"
+                      ]
+                    }
+                  }
+                },
+                "replicates": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "file",
+                      "state",
+                      "area",
+                      "height",
+                      "area_norm",
+                      "height_norm"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "enum": [
+                          "detected",
+                          "forced",
+                          "filled",
+                          "absent",
+                          "na"
+                        ]
+                      },
+                      "area": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "height": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "area_norm": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "height_norm": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files of the kinds above that have no time."
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

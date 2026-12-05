@@ -29,6 +29,10 @@ const KNOWN: &[(&str, &str)] = &[
         "err.flow.port.missing",
     ),
     (
+        "features.ms2_link.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
         "features.group.table <- table.kinetic_class.features",
         "err.flow.port.missing",
     ),

@@ -40,6 +40,25 @@ impl ReadAt for JsReader {
     }
 }
 
+/// The `kin-series/1` of the row with `id`; `output` names the table (empty: none).
+#[wasm_bindgen]
+pub fn table_kinetics(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    id: u32,
+    output: &str,
+) -> std::result::Result<String, JsValue> {
+    core::kinetics_json(
+        &mut JsReader(table_read),
+        size as u64,
+        samples_json,
+        id,
+        output,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_json()))
+}
+
 /// The `feature-slots/1` of the row with `id`; `output` names the table (empty: none).
 #[wasm_bindgen]
 pub fn table_slots(
@@ -55,6 +74,23 @@ pub fn table_slots(
         samples_json,
         id,
         output,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_json()))
+}
+
+/// The table's side of the UV-Vis slot of the row with `id` (`feature-uv-query`): handed to `item_pda_uv` of the engine with the DAD files.
+#[wasm_bindgen]
+pub fn table_uv_query(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    id: u32,
+) -> std::result::Result<String, JsValue> {
+    mzlab_ops::run::table::uv::uv_query_json(
+        &mut JsReader(table_read),
+        size as u64,
+        samples_json,
+        id,
     )
     .map_err(|e| JsValue::from_str(&e.to_json()))
 }

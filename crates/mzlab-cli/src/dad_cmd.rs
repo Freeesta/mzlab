@@ -238,7 +238,7 @@ fn exists(file: &Path) -> Result<()> {
 }
 
 /// The DAD matrix of `file`: an mzML through the engine's own route (`pda_dad`), any other file through its reader, the same matrix the site and the app serve.
-fn dad_of(file: &Path, sample: Option<u32>) -> Result<Arc<DadData>> {
+pub(crate) fn dad_of(file: &Path, sample: Option<u32>) -> Result<Arc<DadData>> {
     if file.to_string_lossy().to_lowercase().ends_with(".mzml") {
         let f = File::open(file).map_err(idx_err)?;
         let size = f.metadata().map_err(idx_err)?.len();

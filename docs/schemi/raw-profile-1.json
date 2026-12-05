@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raw-profile/1",
+  "title": "raw-profile/1: how does this mass change with time in each series? `mzlab-cli raw profile`",
+  "description": "The raw xic row of each file (never measured again) ordered by the samples/1 time of the file (injection order when a file of the series has none), and per series the shape class (absent, sporadic, flat, rise, decay, rise_fall, irregular) with its evidence and `shape_rule`. Blanks, washes and darks are series of their own. Values of points that are not `peak` count as 0 for the shape. The site (lazy .wasm rawprofile) and the app (op rawprofile) give `schema`, `quantity`, `shape_set`, `rows`, `series` and `warnings`; the CLI adds `query`, `files` and `provenance`. Code: crates/mzlab-core/src/rawprofile.rs, crates/mzlab-cli/src/raw_profile_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "quantity",
+    "shape_set",
+    "rows",
+    "series",
+    "warnings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "raw-profile/1"
+    },
+    "query": {
+      "type": "object"
+    },
+    "files": {
+      "type": "array",
+      "description": "the files entries of raw-xic/1"
+    },
+    "quantity": {
+      "enum": [
+        "area",
+        "height"
+      ]
+    },
+    "shape_set": {
+      "type": "object",
+      "required": [
+        "rho_min",
+        "end_frac",
+        "inner_frac",
+        "flat_ratio"
+      ],
+      "properties": {
+        "rho_min": {
+          "type": "number"
+        },
+        "end_frac": {
+          "type": "number"
+        },
+        "inner_frac": {
+          "type": "number"
+        },
+        "flat_ratio": {
+          "type": "number"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "series",
+          "role",
+          "time",
+          "order",
+          "file",
+          "verdict",
+          "value",
+          "sigma",
+          "ul",
+          "ul_alpha"
+        ],
+        "properties": {
+          "series": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "description": "sample (samples and time zeros), wash, blank, dark or another samples/1 role"
+          },
+          "time": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "time_min of samples/1"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "file": {
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "peak",
+              "trace",
+              "nothing",
+              "no_data"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "the area or height of the raw xic row"
+          },
+          "sigma": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "area only: counts_sigma x ion quantum x scan time"
+          },
+          "ul": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "area only, a nothing row: ul_area of the raw xic row"
+          },
+          "ul_alpha": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "series",
+          "role",
+          "x",
+          "n",
+          "n_peak",
+          "x_values",
+          "shape",
+          "shape_rule",
+          "rho",
+          "max",
+          "max_at",
+          "first_frac",
+          "last_frac",
+          "max_min_ratio",
+          "fold_per_step"
+        ],
+        "properties": {
+          "series": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "x": {
+            "enum": [
+              "time_min",
+              "injection_order"
+            ]
+          },
+          "n": {
+            "type": "integer"
+          },
+          "n_peak": {
+            "type": "integer"
+          },
+          "x_values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "shape": {
+            "enum": [
+              "absent",
+              "sporadic",
+              "flat",
+              "rise",
+              "decay",
+              "rise_fall",
+              "irregular"
+            ]
+          },
+          "shape_rule": {
+            "type": "string",
+            "description": "the numbers and thresholds that decided the shape"
+          },
+          "rho": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max_at": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "first_frac": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "last_frac": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max_min_ratio": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fold_per_step": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "decay only: median ratio of consecutive values"
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "params"
+        ]
+      }
+    },
+    "provenance": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,214 @@
+//! Tests of `rawms2` on a synthetic index with two precursors: an MS1 scan and two product-ion scans per cycle; the products of the first precursor
+//! follow its MS1 peak, the second precursor's product is steady. The grouping, the tolerance, the spectrum with its losses, the XIC verdicts and
+//! the correlation to the precursor, and the refusals with their keys.
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
+use super::*;
+use crate::idxread::Index;
+use crate::json::{parse, Value};
+use crate::mzml::Spectrum;
+use crate::mzmlwrite::{Header, MzmlWriter};
+
+const P1: f64 = 250.3;
+const P2: f64 = 320.1;
+
+/// The height in ions (200 cps each) of the first precursor's peak at cycle `i`: a peak of 30 ions at 4.0 min.
+fn ions(i: usize) -> f64 {
+    let t = 1.0 + i as f64 * 0.03;
+    (30.0 * (-((t - 4.0) / 0.15).powi(2) / 2.0).exp()).round()
+}
+
+fn mzidx() -> Vec<u8> {
+    let mut w = MzmlWriter::new(
+        Vec::new(),
+        &Header {
+            run: "r".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    w.open_spectra(600).unwrap();
+    let mut k = 0;
+    for i in 0..200 {
+        let rt = 1.0 + i as f64 * 0.03;
+        let n = ions(i);
+        let mut s = |level: u8, rt: f64, prec: Option<f64>, mz: Vec<f64>, y: Vec<f32>| {
+            w.spectrum(&Spectrum {
+                index: k,
+                id: format!("scan={}", k + 1),
+                level,
+                rt,
+                polarity: 1,
+                precursor: prec,
+                mz,
+                intensity: y,
+                ..Default::default()
+            })
+            .unwrap();
+            k += 1;
+        };
+        s(
+            1,
+            rt,
+            None,
+            vec![150.3, P1],
+            vec![200.0, (n * 400.0) as f32],
+        );
+        s(
+            2,
+            rt + 0.01,
+            Some(P1),
+            vec![206.3, 232.3],
+            vec![(n * 200.0) as f32, (n * 400.0) as f32],
+        );
+        s(
+            2,
+            rt + 0.02,
+            Some(P2 + if i % 2 == 0 { 0.05 } else { -0.05 }),
+            vec![302.1],
+            vec![400.0],
+        );
+    }
+    w.close_spectra().unwrap();
+    let b = w.finish().unwrap();
+    let mut src = b.clone();
+    let p = crate::upload::prepare(&mut src, b.len() as u64, "r.mzML").unwrap();
+    crate::mzidx::build_mzml_to_vec(&p.table, &b, 64 << 20)
+        .unwrap()
+        .0
+}
+
+fn route(query: &str) -> crate::Result<Value> {
+    let idx = mzidx();
+    let n = idx.len() as u64;
+    let mut r = Routes::new(Index::open(idx, n).unwrap());
+    let t = crate::rawinfo::handle(&mut r, "/api/rawms2", &Query::parse(query))?.unwrap();
+    Ok(parse(t.as_bytes()).unwrap())
+}
+
+fn num(v: &Value, k: &str) -> f64 {
+    v.get(k)
+        .and_then(|x| x.f64())
+        .unwrap_or_else(|| panic!("no {k} in {v:?}"))
+}
+
+#[test]
+fn list_groups_the_scans_by_precursor_within_the_tolerance() {
+    let v = route("op=list").unwrap();
+    let rows = v.get("rows").unwrap().arr();
+    assert_eq!(rows.len(), 2, "{v:?}");
+    assert_eq!(num(&rows[0], "precursor_mz"), P1);
+    assert_eq!(num(&rows[0], "n_scans"), 200.0);
+    // the second precursor wanders by 0.1 Da: one group at unit tolerance, its spread kept
+    assert_eq!(num(&rows[1], "precursor_min"), 320.05);
+    assert_eq!(num(&rows[1], "precursor_max"), 320.15);
+    assert_eq!(num(&rows[1], "tic_median"), 400.0);
+    let tol = v.get("tolerance").unwrap();
+    assert_eq!(tol.get("source").unwrap().str(), Some("unit"));
+    assert_eq!(num(tol, "value"), 0.5);
+    assert_eq!(num(v.get("summary").unwrap(), "n_precursors"), 2.0);
+    assert!(rows[0]
+        .get("channel")
+        .unwrap()
+        .str()
+        .unwrap()
+        .starts_with("ms:"));
+    // a tighter tolerance splits the wandering precursor; a window keeps only its scans
+    assert_eq!(
+        route("op=list&tol=0.05")
+            .unwrap()
+            .get("rows")
+            .unwrap()
+            .arr()
+            .len(),
+        3
+    );
+    assert_eq!(
+        route("op=list&ppm=10")
+            .unwrap()
+            .get("tolerance")
+            .unwrap()
+            .get("source")
+            .unwrap()
+            .str(),
+        Some("user")
+    );
+    let w = route("op=list&rt=1,1.5").unwrap();
+    assert_eq!(num(&w.get("rows").unwrap().arr()[0], "n_scans"), 17.0);
+}
+
+#[test]
+fn spectrum_reads_only_the_scans_of_its_precursor_and_names_the_losses() {
+    let v = route(&format!("op=spectrum&precursor={P1}&rt=3.5,4.5")).unwrap();
+    let rows = v.get("rows").unwrap().arr();
+    // 302.1 belongs to the other precursor: never in this spectrum
+    assert!(rows.iter().all(|r| num(r, "mz") != 302.0), "{rows:?}");
+    assert_eq!(num(&rows[0], "mz"), 232.0);
+    assert_eq!(num(&rows[0], "share"), 100.0);
+    assert_eq!(num(&rows[0], "loss_da"), 18.0);
+    assert_eq!(rows[0].get("loss_name").unwrap().str(), Some("H2O"));
+    assert_eq!(rows[1].get("loss_name").unwrap().str(), Some("CO2"));
+    assert_eq!(num(&rows[1], "share"), 50.0);
+    let s = v.get("summary").unwrap();
+    assert_eq!(num(s, "n_scans"), 33.0);
+    let found: Vec<&str> = s
+        .get("losses_found")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|x| x.str().unwrap())
+        .collect();
+    assert_eq!(found, ["H2O", "CO2"]);
+    // the evidence of `spectrum get --sum` counts the same scans
+    assert_eq!(num(v.get("sum_evidence").unwrap(), "n_scans"), 33.0);
+    // the ion counts: 200 cps per ion
+    assert!(rows[0].get("counts").unwrap().f64().is_some());
+}
+
+#[test]
+fn xic_judges_each_product_and_correlates_it_with_the_precursor() {
+    let v = route(&format!(
+        "op=xic&precursor={P1}&product=232.3,302.1&rt=3.6,4.4"
+    ))
+    .unwrap();
+    let rows = v.get("rows").unwrap().arr();
+    assert_eq!(
+        rows[0].get("verdict").unwrap().str(),
+        Some("peak"),
+        "{:?}",
+        rows[0]
+    );
+    assert!(num(&rows[0], "r_to_precursor") > 0.95, "{:?}", rows[0]);
+    // the other precursor's product is not in these scans
+    assert_eq!(
+        rows[1].get("verdict").unwrap().str(),
+        Some("nothing"),
+        "{:?}",
+        rows[1]
+    );
+    assert!(rows[1].get("r_to_precursor").unwrap().is_null());
+    assert_eq!(num(v.get("summary").unwrap(), "products_with_peak"), 1.0);
+}
+
+#[test]
+fn an_unknown_precursor_names_the_nearest_and_bad_values_are_refused() {
+    let e = route("op=spectrum&precursor=400").unwrap_err();
+    assert_eq!(e.key, "err.raw.ms2.precursor");
+    assert!(e.to_json().contains("320.1, 250.3"), "{}", e.to_json());
+    for q in [
+        "op=bad",
+        "op=spectrum",
+        "op=list&tol=0.5&ppm=5",
+        "op=list&rt=5,4",
+        "op=spectrum&precursor=250.3&bin=0.2",
+        "op=xic&precursor=250.3&rt=3,4",
+    ] {
+        assert_eq!(route(q).unwrap_err().key, "err.raw.ms2.param", "{q}");
+    }
+    assert_eq!(
+        route("op=xic&precursor=250.3&product=232.3")
+            .unwrap_err()
+            .key,
+        "err.raw.xic.param"
+    );
+}

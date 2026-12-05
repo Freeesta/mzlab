@@ -22,6 +22,7 @@ pub const GROWING: u8 = 8;
 
 const INPUT_KEYS: &[&str] = &[
     "err.cli.input.missing",
+    "err.cli.rawcomp.list",
     "err.export.read",
     "err.cli.input.twice",
     "err.cli.file",
@@ -55,6 +56,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.compare.selector",
     "error.rowNotFound",
     "err.canali.unknown",
+    "err.raw.ms2.precursor",
     "err.scan.unknown",
     "err.scan.level",
     "err.spectrum.compare.precursors",

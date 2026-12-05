@@ -271,6 +271,12 @@ pub fn pda_propose<M: ReadAt>(m: &mut Mzml<M>, rt0: f64, rt1: f64) -> Result<Str
     Err(Error::new("err.pda.none"))
 }
 
+/// The UV-Vis slot of a feature (`feature-uv/1`, `uvfeat`) for the DAD of `a`, against the DAD `blank` of the chosen blank or T0 run when there is one.
+#[cfg(feature = "mappa-dad")]
+pub fn pda_uv<M: ReadAt>(a: &mut Mzml<M>, blank: Option<&crate::wiff::dad::DadData>, query: &str, delay_min: f64, source: &str) -> Result<String> {
+    crate::uvfeat::uv_feature_json(&*pda_dad(a)?, blank, query, delay_min, source)
+}
+
 /// `/api/chrom` of an MRM file (no scans): the first chromatogram of the mzML with that kind (`tic`, `bpc`, `srm`), empty when it has none. The m/z window, the
 /// precursor and the filter do not apply to it. Not the UV route: for `pda` it would answer the TWC whatever the wavelengths, so the page sends `kind=pda` to
 /// `pda_trace`/`pda_wavelength` (ops `lr_pda`, `lr_pda_wavelength`).

@@ -1,6 +1,6 @@
 // @ts-check
 // Flow (administrator mode): features.union in this browser. The feature tables of the series (one alignment of the same plan per series, kept in OPFS, or the table a `table.filter` view of it
-// stands for: `F.liveJobs.tableOf`) are written as CSV by `flow_series_csv` of the `flowtab` .wasm (`mzlab_feat::union::series_csv`) and joined by `union_tables` of the `rotte` .wasm (the rust worker op `lr_union`:
+// stands for: `F.liveJobs.tableOf`) are written as CSV by `flow_series_csv` of the `flowtab` .wasm (`mzlab_feat::union::series_csv`, with a `polarity` column only when the tables' polarities differ) and joined by `union_tables` of the `rotte` .wasm (the rust worker op `lr_union`:
 // `series_union::run`, the function `flow run` calls), so the bytes are the same and flowtab does not carry the join. Both are kept like the two outputs of quant.targets: `<id>.csv` and, under `<id>.union`,
 // `<id>.union.json`; the job cache holds one {name, text} per key, so the document is a second entry, `<key>-union`, and a hit needs both. With `blanks` and `samples` wired
 // the list gains the contaminant columns: `flow_union_flag` of the `interp` .wasm (`mzlab_feat::contaminant::flag_list`, same bytes as `flow run`). English only.
@@ -43,10 +43,13 @@
     return J().detached(x, spec, inst, async () => {
       let made;
       try {
-        const texts = await Promise.all(tabs.map(async t => p.ident("flowtab", "flow_series_csv", params.states ? { table: await t.read(), aligned: true } : { table: await t.read() })));
+        // the polarity of each table, then its CSV and the document: flowtab decides whether a `polarity` column is written (`union::series_signs`)
+        const pols = (await Promise.all(tabs.map(async t => Number(await p.ident("flowtab", "flow_table_polarity", { table: await t.read() }))))).join(",");
+        const texts = await Promise.all(tabs.map(async (t, k) => p.ident("flowtab", "flow_series_csv", { table: await t.read(), aligned: !!params.states, pols, k })));
         const got = await rb.rpc({ op: "lr_union", body: JSON.stringify({ tables: tabs.map((t, k) => ({ name: t.name, text: texts[k] })), params }) });
         if (got.dead || got.error) throw got.error || "error.featFailed";
-        made = { doc: got.info, csv: JSON.parse(got.info).csv };
+        const doc = await p.ident("flowtab", "flow_union_log", { doc: got.info, names: tabs.map(t => t.name).join("\n"), pols });
+        made = { doc, csv: JSON.parse(doc).csv };
         if (blanks) made.csv = await p.ident("interp", "flow_union_flag", { params: JSON.stringify({ blank_fold, blank_tol }), csv: made.csv, table: await blanks.read(), samples: enc(String(samples)) });
       } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".csv", text: made.csv, docName: inst.id + ".union.json", doc: made.doc };

@@ -137,6 +137,31 @@ impl Engine {
         mzlab_core::itemroutes::pda_subtract(&mut m, &db, &o, v).map_err(|e| error_json(&e))
     }
 
+    /// The UV-Vis slot of a feature (`feature-uv/1`): the DAD of the file `item` at `slot`, against the DAD of the blank at `blank_slot` when `has_blank` is set; `query` is the
+    /// table's answer (`table_uv_query`), `delay` in minutes (`user`) or, when it is not finite, the engine's estimate (`auto`, or `none` when no UV peak matches the TIC).
+    #[allow(clippy::too_many_arguments)]
+    pub fn item_pda_uv(&mut self, slot: u32, item: &str, size: f64, read: Function, has_blank: bool, blank_slot: u32, blank_size: f64, blank_read: Function, query: &str, delay: f64) -> Result<String, JsValue> {
+        let db = if has_blank {
+            let mut mb = self.mzml_of(blank_slot, blank_size, blank_read)?;
+            Some(mzlab_core::itemroutes::pda_dad(&mut mb).map_err(|e| error_json(&e))?)
+        } else {
+            None
+        };
+        let (delay, source) = if delay.is_finite() {
+            (delay, "user")
+        } else {
+            let r = self.idx.get_mut(&slot).ok_or_else(no_index)?;
+            let end = r.idx.scans.last().map_or(0, |s| s.end);
+            let mut m = self.nat.mzml(slot, read.clone(), size)?;
+            let chroms = m.chromatograms(end).map_err(|e| error_json(&e))?;
+            let answer = r.delay_item(&mut m, &chroms, item).map_err(|e| error_json(&e))?;
+            let (d, src, _, _) = mzlab_core::uvfeat::delay_from_answer(&answer);
+            (d, src)
+        };
+        let mut m = self.mzml_of(slot, size, read)?;
+        mzlab_core::itemroutes::pda_uv(&mut m, db.as_deref(), query, delay, source).map_err(|e| error_json(&e))
+    }
+
     /// `/api/uvpropose`: the XWC band proposed from the DAD (at the strongest TWC peak, or in `rt0`..`rt1`).
     pub fn item_pda_propose(&mut self, slot: u32, size: f64, read: Function, rt0: f64, rt1: f64) -> Result<String, JsValue> {
         let mut m = self.mzml_of(slot, size, read)?;

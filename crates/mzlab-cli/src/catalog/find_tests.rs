@@ -25,6 +25,10 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ),
     ("which file is which: the dark control, blank, standard", "sample table"),
     (
+        "our lab names its dark controls dc: give file name words a role",
+        "sample table",
+    ),
+    (
         "tp.dig_lr fails when the plan contains a standard: set the roles from a csv",
         "sample import",
     ),
@@ -115,7 +119,12 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "mean spectrum of a window minus its sides per m/z bin",
         "raw scan",
     ),
+    ("which precursors were fragmented", "raw ms2"),
+    ("ms2 spectrum of one precursor only with neutral losses", "raw ms2"),
+    ("does a product ion trace follow its precursor", "raw ms2"),
     ("does M+1 and M+2 fit this formula within counting error", "raw isotopes"),
+    ("which other masses rise and fall with this one in the raw file", "raw companions"),
+    ("is this ion a sodium adduct or an in-source loss of my peak", "raw companions"),
     ("is the plus one bin spill over of the instrument or an isotope", "raw isotopes"),
     (
         "weak noise peaks forced into blanks and matrix: S/N and peak shape gates of a target list",
@@ -161,12 +170,15 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("where does the dead time end", "estimate"),
     ("targets from many series", "quant union"),
     ("targets from many series", "features.union"),
+    ("union of suspects and a table of the other polarity", "features.union"),
     ("is there a peak at this mass", "raw xic"),
     ("how many ions", "raw xic"),
     ("sum a split profile fragment into one nominal mass bin", "spectrum get"),
     ("a click on a trace, the junk window is refused", "peak edges"),
     ("cosine of two ms2 spectra", "spectrum compare"),
     ("compare ms2 spectra from different calibrations", "spectrum compare"),
+    ("link the ms2 of a separate injection file to the feature rows", "features.ms2_link"),
+    ("this ms2 belongs to another row: unlink it by hand", "spectrum link"),
 ];
 
 /// Short queries where a one-at-a-time command scores the same as the one call for many: the one call comes first.

@@ -1,0 +1,33 @@
+"""A structure file on the Flow parent card: open/1 of the molkit .wasm, then parent/1 of the parentcard .wasm (tests/parent_file_wasm_node.js, the
+route of flow/lazy/flow-parent-card.js) gives every card of tests/dati/parent_file.json byte for byte like `mzlab-cli mol parent FILE --json` and the
+app (crates/mzlab-desktop/tests/parent_file.rs). Skipped without cargo, wasm-bindgen or node on a machine, never in CI."""
+import base64
+import json
+from pathlib import Path
+
+import pytest
+from cargo_util import cli, run, wasm_leg, wasm_module
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
+
+
+@pytest.fixture(scope="module")
+def pkgs(tmp_path_factory):
+    d = tmp_path_factory.mktemp("parentfile")
+    for crate, out in (("mzlab-mol-wasm", "molkit"), ("mzlab-parent-wasm", "parentcard")):
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / out), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", crate)))
+    return d / "molkit", d / "parentcard"
+
+
+def test_a_structure_file_through_the_two_wasm_equals_the_cli_and_the_app_fixture(pkgs, tmp_path):
+    fx = json.loads((ROOT / "tests" / "dati" / "parent_file.json").read_text(encoding="utf-8"))
+    assert {c["name"] for c in fx["cases"]} >= {"sdf_two_records", "utf16_molfile"}
+    for c in fx["cases"]:
+        f = tmp_path / c["file"]
+        f.write_bytes(base64.b64decode(c["bytes_b64"]))
+        site = run("node", "tests/parent_file_wasm_node.js", str(pkgs[0]), str(pkgs[1]), str(f)).stdout
+        assert site.strip() == c["parent"], c["name"]
+        assert site == cli("mol", "parent", str(f), "--json", runner=lambda *a: run(*a).stdout), c["name"]
+    two = json.loads(next(c["parent"] for c in fx["cases"] if c["name"] == "sdf_two_records"))
+    assert two["schema"] == "parent/1" and two["input"]["kind"] == "molfile" and any(w["key"] == "records" for w in two["warnings"])

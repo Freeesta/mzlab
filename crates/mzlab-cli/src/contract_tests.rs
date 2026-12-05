@@ -7,7 +7,6 @@ use crate::{
     execute, pack_cmd_tests::MISSING as PACK, raw_cmd::tests::MISSING as RAW,
     samples_import::tests::MISSING as IMPORT, samples_pair::tests::MISSING as PAIR, Outcome,
 };
-
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
     &["estimate", "/nonexistent/x.mzML"],
@@ -26,6 +25,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "pfas", "/no/t.csv"],
     &["table", "row", "/no/t.mzfeat", "--id", "1"],
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
+    &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
+    &["table", "uv", "/no/t", "--id", "1", "--pda", "/no/x"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
     &[
@@ -261,8 +262,9 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
 ];
 
-/// The commands that read no input file: a formula, a number, a query, or nothing.
+/// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "spectrum link",
     "ion elements",
     "sample vars",
     "sample group",
@@ -424,8 +426,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         assert!(listed.contains(&4), "{}: the catalog lacks exit 4", e.name);
         let mut j: Vec<&str> = a.to_vec();
         j.push("--json");
-        let o = run(&j);
-        // a command with no JSON form says so (2); the others answer with the code of the failure
+        let o = run(&j); // no JSON form: 2; the others: the code of the failure
         if crate::cmd::reads_json(&a[..a.len().min(2)].join(" "))
             || crate::cmd::reads_json(a[0])
             || crate::cmd::json_by_default(a[0])
@@ -447,7 +448,6 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         );
     }
 }
-
 pub(crate) fn wiff(name: &str) -> (PathBuf, String) {
     let dir =
         std::env::temp_dir().join(format!("mzlab_cli_contract_{name}_{}", std::process::id()));
