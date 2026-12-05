@@ -9,7 +9,11 @@ use mzlab_core::json::{parse, Value};
 
 use crate::samples::Sample;
 
+mod section;
 mod svg;
+mod write;
+
+use write::H;
 
 pub const SCHEMA: &str = "feature-card/1";
 /// The table's side of the page, one JSON text: `{schema, slots, row, kinetics, recipe, files: [{file, sha256, kind, time_min}]}`.
@@ -33,102 +37,6 @@ table{border-collapse:collapse;font-size:12px;width:100%}td,th{border-bottom:1px
 footer{border-top:2px solid #1d2330;margin-top:12px;padding-top:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}\
 @media print{section{break-inside:avoid}}";
 
-const TITLE: [(&str, &str); 7] = [
-    ("structure", "Structure"),
-    ("xic", "Peak / XIC"),
-    ("kinetics", "Kinetics"),
-    ("ms2", "MS2"),
-    ("isotopes", "Isotopes / adducts"),
-    ("uv", "UV-Vis"),
-    ("sim", "SIM / MRM"),
-];
-
-const WHY: [(&str, &str); 4] = [
-    ("no_identity", "This table holds no identity."),
-    ("files_do_not_cover", "No file covers this feature."),
-    (
-        "no_time_axis",
-        "The files have no time axis (two or more times are needed).",
-    ),
-    ("not_a_transition_table", "This is not a transition table."),
-];
-
-/// The page being written: raw text, escaped text and numbers with fixed decimals. Never inlined: one call each instead of a copy of `push_str` per piece.
-#[derive(Default)]
-pub(crate) struct H(pub(crate) String);
-
-impl H {
-    #[inline(never)]
-    pub(crate) fn t(&mut self, s: &str) -> &mut Self {
-        self.0.push_str(s);
-        self
-    }
-    /// Text that can sit in HTML text and attribute values.
-    #[inline(never)]
-    pub(crate) fn e(&mut self, s: &str) -> &mut Self {
-        for c in s.chars() {
-            match c {
-                '&' => self.0.push_str("&amp;"),
-                '<' => self.0.push_str("&lt;"),
-                '>' => self.0.push_str("&gt;"),
-                '"' => self.0.push_str("&quot;"),
-                _ => self.0.push(c),
-            }
-        }
-        self
-    }
-    /// A whole number.
-    #[inline(never)]
-    pub(crate) fn i(&mut self, mut n: u64) -> &mut Self {
-        let mut d = [0u8; 20];
-        let mut k = d.len();
-        loop {
-            k -= 1;
-            d[k] = b'0' + (n % 10) as u8;
-            n /= 10;
-            if n == 0 {
-                break;
-            }
-        }
-        for b in &d[k..] {
-            self.0.push(char::from(*b));
-        }
-        self
-    }
-    /// A number with `d` decimals (half away from zero), `–` when there is none.
-    #[inline(never)]
-    pub(crate) fn n(&mut self, v: Option<f64>, d: u32) -> &mut Self {
-        let Some(x) = v.filter(|x| x.is_finite()) else {
-            return self.t("–");
-        };
-        let p = 10u64.pow(d);
-        let m = (x.abs() * p as f64).round();
-        if m >= 1.8e19 {
-            return self.t(if x < 0.0 { "-∞" } else { "∞" });
-        }
-        let m = m as u64;
-        if x < 0.0 && m != 0 {
-            self.t("-");
-        }
-        self.i(m / p);
-        if d > 0 {
-            self.t(".");
-            let f = m % p;
-            let mut q = p / 10;
-            while q > 1 && f < q {
-                self.t("0");
-                q /= 10;
-            }
-            self.i(f);
-        }
-        self
-    }
-    #[inline(never)]
-    fn p(&mut self, muted: bool) -> &mut Self {
-        self.t(if muted { "<p class=\"m\">" } else { "<p>" })
-    }
-}
-
 fn num(v: &Value, k: &str) -> Option<f64> {
     v.get(k).and_then(Value::f64)
 }
@@ -146,236 +54,11 @@ fn doc(t: &str) -> Result<Option<Value>> {
         .map_err(|_| Error::new("error.badView"))
 }
 
-/// The facts of a filled slot, as text: every number is the engine's, none is computed here.
-fn facts(o: &mut H, slot: &str, e: &Value, row: &Value) {
-    match slot {
-        "structure" => {
-            o.p(false).t("Neutral mass ").n(num(e, "neutral"), 4);
-            if let Some(a) = text(e, "adduct") {
-                o.t(" · ").e(a);
-            }
-            let src = e.get("sources").map_or(&[][..], Value::arr);
-            for (k, w) in src.iter().filter_map(Value::str).enumerate() {
-                o.t(if k == 0 { " · from " } else { ", " }).e(w);
-            }
-            o.t("</p>");
-        }
-        "xic" => {
-            o.p(false).n(num(e, "files"), 0).t(" files: ");
-            for (k, (key, word)) in [
-                ("detected", " detected"),
-                ("filled", " filled"),
-                ("targeted", " targeted"),
-                ("absent", " absent"),
-                ("na", " not acquired"),
-            ]
-            .iter()
-            .enumerate()
-            {
-                o.t(if k == 0 { "" } else { ", " })
-                    .n(num(e, key), 0)
-                    .t(word);
-            }
-            let q = row.get("quality");
-            let qn = |k| q.and_then(|q| num(q, k));
-            o.t("</p>").p(true).t("Apex ").n(num(row, "rt"), 2);
-            o.t(" min · peak edges ")
-                .n(num(e, "rt_lo"), 2)
-                .t("–")
-                .n(num(e, "rt_hi"), 2);
-            o.t(" min · S/N ")
-                .n(qn("snr"), 1)
-                .t(" · FWHM ")
-                .n(qn("fwhm"), 2);
-            o.t(" · shape ").n(qn("shape"), 2).t("</p>");
-        }
-        "kinetics" => {
-            o.p(false).n(num(e, "points"), 0).t(" points at ");
-            for (k, t) in e
-                .get("times_min")
-                .map_or(&[][..], Value::arr)
-                .iter()
-                .enumerate()
-            {
-                o.t(if k == 0 { "" } else { ", " }).n(t.f64(), 1);
-            }
-            o.t(" min</p>");
-        }
-        "ms2" => {
-            if let Some(f) = text(e, "file") {
-                o.p(false).t("File ").e(f);
-                if let Some(x) = num(e, "purity") {
-                    o.t(" · precursor purity ").n(Some(x), 2);
-                }
-                o.t("</p>");
-            }
-            for k in e.get("links").map_or(&[][..], Value::arr) {
-                o.p(false)
-                    .e(text(k, "file").unwrap_or(""))
-                    .t(" · CE ")
-                    .n(num(k, "ce"), 1);
-                o.t(" · apex ")
-                    .n(num(k, "apex_rt"), 2)
-                    .t(" min · ")
-                    .n(num(k, "n_scans"), 0);
-                o.t(" scans · precursor ")
-                    .n(num(k, "precursor"), 4)
-                    .t(" · ");
-                o.e(text(k, "ion").unwrap_or(""))
-                    .t(if text(k, "by") == Some("user") {
-                        " · linked by the user</p>"
-                    } else {
-                        " · automatic</p>"
-                    });
-                if let Some(s) = text(k, "sha256") {
-                    o.p(true).t("Index <code>").e(s).t("</code></p>");
-                }
-            }
-        }
-        "isotopes" => {
-            o.p(false).t("M+1/M ").n(num(e, "iso_m1"), 3);
-            if let Some(a) = text(e, "adduct") {
-                o.t(" · ").e(a);
-            }
-            if let Some(n) = num(e, "family_size") {
-                o.t(" · ").n(Some(n), 0).t(" ions in the family");
-            }
-            o.t("</p>");
-        }
-        "sim" => {
-            o.p(false)
-                .t("Q1 ")
-                .n(num(e, "q1"), 3)
-                .t(" → Q3 ")
-                .n(num(e, "q3"), 3)
-                .t("</p>");
-        }
-        _ => {}
-    }
-}
-
-const NO_TRACES: &str = "<p class=\"m\">Chart: the .mzidx of the files were not read (mzlab-cli table card --index DIR, or open the files in the Data view).</p>";
-
-/// The chart of a slot from the traces and the kinetics, or the line that says why there is none.
-fn chart(o: &mut H, slot: &str, c: &Ctx) {
-    match slot {
-        "xic" => match &c.traces {
-            Some(t) => svg::xic(o, t, c.samples, c.row),
-            None => {
-                o.t(NO_TRACES);
-            }
-        },
-        "kinetics" => {
-            if let Some(k) = c.kin {
-                svg::kinetics(o, k, "area");
-                svg::kinetics(o, k, "height");
-                o.p(true).t("Each measure divided by its row maximum; mean with SD bars, replicates as small marks (hollow: absent, at 0); a time not acquired is a gap.</p>");
-            }
-        }
-        "isotopes" | "ms2" => {
-            let ms2 = slot == "ms2";
-            let Some(t) = &c.traces else {
-                o.t(NO_TRACES);
-                return;
-            };
-            match t
-                .get(if ms2 { "ms2" } else { "ms1" })
-                .filter(|s| !s.is_null())
-            {
-                Some(s) => {
-                    svg::sticks(o, s);
-                    o.p(true).t(match num(t, "polarity") {
-                        Some(x) if x < 0.0 => "ESI−",
-                        Some(_) => "ESI+",
-                        None => "polarity not recorded",
-                    });
-                    if ms2 {
-                        o.t(" · precursor ").n(num(s, "prec"), 4);
-                    } else {
-                        o.t(" · MS1 at ").n(num(s, "rt"), 2).t(" min");
-                    }
-                    o.t(" · ").e(text(s, "file").unwrap_or("")).t("</p>");
-                }
-                None => {
-                    o.p(true).t(if ms2 {
-                        "No MS2 scan of this row in the files.</p>"
-                    } else {
-                        "No MS1 scan at the apex.</p>"
-                    });
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
 struct Ctx<'a> {
     row: &'a Value,
     kin: Option<&'a Value>,
     traces: Option<Value>,
     samples: &'a [Sample],
-}
-
-fn section(o: &mut H, s: &Value, c: &Ctx) {
-    let slot = text(s, "slot").unwrap_or("");
-    let state = text(s, "state").unwrap_or("empty");
-    let title = TITLE.iter().find(|x| x.0 == slot).map_or(slot, |x| x.1);
-    o.t("<section data-slot=\"")
-        .e(slot)
-        .t("\" data-state=\"")
-        .e(state);
-    o.t("\"><h2>").e(title).t(match state {
-        "filled" => "<span>✓ filled</span></h2>",
-        "na" => "<span>– not applicable</span></h2>",
-        _ => "<span>○ empty</span></h2>",
-    });
-    if state == "filled" {
-        if let Some(e) = s.get("evidence") {
-            facts(o, slot, e, c.row);
-        }
-        chart(o, slot, c);
-        if let Some(src) = s.get("source") {
-            o.p(true)
-                .t("Source: ")
-                .e(text(src, "output").unwrap_or("this table"));
-            if let Some(w) = text(src, "step") {
-                o.t(" · step <code>").e(w).t("</code>");
-            }
-            let n = src.get("files").map_or(0, |f| f.arr().len());
-            o.t(" · ").i(n as u64).t(if n == 1 {
-                " input file</p>"
-            } else {
-                " input files</p>"
-            });
-        }
-    } else {
-        let why = text(s, "reason")
-            .and_then(|r| WHY.iter().find(|x| x.0 == r))
-            .map_or("Nothing in this table yet.", |x| x.1);
-        o.p(false).t(why).t("</p>");
-        let f = s.get("fill");
-        let (step, cmd) = (
-            f.and_then(|f| text(f, "step")),
-            f.and_then(|f| text(f, "command")),
-        );
-        if state == "empty" && (step.is_some() || cmd.is_some()) {
-            o.p(true).t("Fill it with ");
-            if let Some(w) = step {
-                o.t("step <code>").e(w).t("</code>");
-            }
-            if let Some(w) = cmd {
-                o.t(if step.is_some() {
-                    " or <code>"
-                } else {
-                    "<code>"
-                })
-                .e(w)
-                .t("</code>");
-            }
-            o.t(".</p>");
-        }
-    }
-    o.t("</section>");
 }
 
 /// The `name@version` of every step the recipe names, in the order of the text, each once.
@@ -488,6 +171,27 @@ pub fn docs(slots: &str, row: &str, kinetics: &str, recipe: &str, files: &[Sampl
     o.0
 }
 
+/// The files of a `feature-card-docs/1`: name, SHA-256, kind and time (the rest of a sample is not drawn).
+fn files_of(d: &Value) -> Vec<Sample> {
+    d.get("files")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .map(|f| Sample {
+            file: text(f, "file").unwrap_or("").into(),
+            sha256: text(f, "sha256").unwrap_or("").into(),
+            kind: text(f, "kind").unwrap_or("").into(),
+            time_min: num(f, "time_min"),
+            replicate: 0,
+            group: String::new(),
+            conc: None,
+            unit: None,
+            order: 0,
+            istd: false,
+            note: String::new(),
+        })
+        .collect()
+}
+
 /// The page of one row from its `feature-card-docs/1` and, when read, its `row_traces/2` (`traces`, empty: none); `table` names the table (empty: none) and
 /// `table_sha256` is the SHA-256 of its bytes.
 pub fn page(docs: &str, traces: &str, table: &str, table_sha256: &str) -> Result<String> {
@@ -506,24 +210,7 @@ pub fn page(docs: &str, traces: &str, table: &str, table_sha256: &str) -> Result
     if traces.as_ref().is_some_and(|t| num(t, "id") != Some(id)) {
         return Err(bad());
     }
-    let files: Vec<Sample> = d
-        .get("files")
-        .map_or(&[][..], Value::arr)
-        .iter()
-        .map(|f| Sample {
-            file: text(f, "file").unwrap_or("").into(),
-            sha256: text(f, "sha256").unwrap_or("").into(),
-            kind: text(f, "kind").unwrap_or("").into(),
-            time_min: num(f, "time_min"),
-            replicate: 0,
-            group: String::new(),
-            conc: None,
-            unit: None,
-            order: 0,
-            istd: false,
-            note: String::new(),
-        })
-        .collect();
+    let files = files_of(&d);
     let c = Ctx {
         row,
         kin: d.get("kinetics").filter(|k| !k.is_null()),
@@ -561,7 +248,7 @@ pub fn page(docs: &str, traces: &str, table: &str, table_sha256: &str) -> Result
     o.i(files.len() as u64)
         .t(" files</p></header><main class=\"g\">");
     for s in slots.get("slots").map_or(&[][..], Value::arr) {
-        section(&mut o, s, &c);
+        section::section(&mut o, s, &c);
     }
     o.t("</main>");
     footer(&mut o, &i, &c);
