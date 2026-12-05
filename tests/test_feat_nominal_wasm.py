@@ -1,7 +1,8 @@
 """The `nominal` preset of `features.detect` (nominal-resolution triple quadrupole: lower floor and height, wider grid merge) acts in the mzFinder `.wasm` (through Node) exactly as in
 the native engine: every `.mzfeatf` and the `series.mzfeat` of a synthetic unit-resolution series have the same bytes with the preset's layer as with the default recipe, and the
 preset writes other bytes than the default. The preset values are read from the committed step export, the one source the site, the app and the CLI share. Skipped without cargo,
-wasm-bindgen or node only outside CI: in CI a missing tool or a missing numpy FAILS the test (this is the wasm leg of the parity rule for the preset)."""
+wasm-bindgen or node only outside CI: in CI a missing tool or a missing numpy FAILS the test (this is the wasm leg of the parity rule for the preset). The `unit` preset named after the
+instrument (detection, alignment and gap filling, ±0.5 Da) is held to the same rule on the same series."""
 import json
 import os
 import subprocess
@@ -93,3 +94,20 @@ def test_the_features_command_gives_the_same_table_for_the_recipe_of_the_panel_a
     page.write_text(PANEL_NOMINAL_TEXT, encoding="utf-8")
     alone.write_text(json.dumps({"polarity": 1, "preset": "nominal"}), encoding="utf-8")
     assert cli("features", *files, "--params", str(page)).stdout == cli("features", *files, "--params", str(alone)).stdout
+
+
+def test_the_unit_instrument_preset_gives_the_same_bytes_in_node_and_native_and_its_tolerance_acts(built):
+    root, idx, pkg = built
+    steps = json.loads((ROOT / "docs/schemi/steps-1.json").read_text(encoding="utf-8"))
+    presets = {s["id"]: s.get("presets", {}) for s in steps}
+    chain = ("features.detect", "features.align", "features.gapfill")
+    layers = [{"step": s, "params": presets[s]["unit"]["params"]} for s in chain]
+    unit_n, unit_w = both(root, idx, pkg, "unit", json.dumps({"fill": True, "layers": layers}))
+    lr_n, _ = both(root, idx, pkg, "lr", preset_layer("lr"))
+    names = sorted(p.name for p in unit_n.iterdir())
+    assert "series.mzfeat" in names
+    for f in names:
+        assert (unit_n / f).read_bytes() == (unit_w / f).read_bytes(), f
+    # the detection writes the values of lr; the ±0.5 Da of the table is what changes the series
+    assert presets["features.detect"]["unit"]["params"] == presets["features.detect"]["lr"]["params"]
+    assert (unit_n / "series.mzfeat").read_bytes() != (lr_n / "series.mzfeat").read_bytes()

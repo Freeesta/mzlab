@@ -108,6 +108,7 @@ pub(super) fn align() -> Step {
         errors: vec!["error.memoryBudget", "error.newerFormat", "err.file.index", "error.badRecipe"],
         algorithms: super::table_algo::align(),
         default_algorithm: Some("groups"),
+        presets: super::instrument_presets::tolerance(),
         ..Step::core(
             "features.align",
             "Align features",
@@ -196,6 +197,7 @@ pub(super) fn gapfill() -> Step {
         errors: vec!["error.memoryBudget", "err.file.index", "error.badRecipe"],
         algorithms: super::table_algo::gapfill(),
         default_algorithm: Some("integrate"),
+        presets: super::instrument_presets::tolerance(),
         ..Step::core(
             "features.gapfill",
             "Fill gaps",

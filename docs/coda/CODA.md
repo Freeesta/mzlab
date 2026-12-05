@@ -25,7 +25,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PARENT-MS2-SAMPLE | `docs/coda/prompt/PARENT-MS2-SAMPLE.md` | - | follow-up of PARENT-MS2-VENDOR: `parent/1` keeps no sample, so the card of a multi-sample `.wiff` reads its first sample |
 | MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | - | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
-| INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
 | PILLARS-SLOT-PAGE | `docs/coda/prompt/PILLARS-SLOT-PAGE.md` | MS2-LINK-SLOT-PAGE | follow-up of SLOTS-PILLARS: the Flow result `pillars/1` reaches the link slot of the feature view on the site, the app and the phone page (`pillars` of the session) |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
@@ -64,3 +63,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
 | RAW-LOG-CLI | `docs/coda/prompt/RAW-LOG-CLI.md` | - | S4: parity, the instrument log of a `.raw` (`natregistro`) has no CLI route; follow-up of MASSCAL-CLI |
+| ESTIMATE-PRESET-CURRENT | `docs/coda/prompt/ESTIMATE-PRESET-CURRENT.md` | needs owner decision: `current` of `estimate/1` changes bytes for plans that name a preset | INSTRUMENT-PRESETS follow-up: `estimate` shows the value a named preset writes as `current` with its source (`user` preset, `auto` measure) |
