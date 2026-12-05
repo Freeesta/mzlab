@@ -58,7 +58,13 @@ fn fin(v: f32) -> Option<f64> {
 /// The `row/2` of the row with `id`: `{schema, id, mz, rt, rt_lo, rt_hi, charge, quality, iso_m1, ms2, ident, cells}`. `quality`, `ms2` and `ident` are
 /// `null` when the table has no such summary for the row (a targeted row has no quality).
 pub fn row(t: &Aligned, s: &[Sample], id: u32) -> Result<String> {
+    row_with(t, s, id, "")
+}
+
+/// `row` with the `ms2links/1` text of `features.ms2_link` (empty: none): `ms2` then also lists the links of the row (`ms2links::slot`).
+pub fn row_with(t: &Aligned, s: &[Sample], id: u32, links: &str) -> Result<String> {
     let r = check(t, s, id)?;
+    let links = crate::ms2links::slot::read(links, t)?;
     let mut o = Out::default();
     o.raw("{\"schema\":")
         .str(SCHEMA)
@@ -78,15 +84,17 @@ pub fn row(t: &Aligned, s: &[Sample], id: u32) -> Result<String> {
     write_quality(&mut o, q.as_ref());
     o.raw(",\"iso_m1\":").opt(q.and_then(|q| fin(q.iso_m1)));
     o.raw(",\"ms2\":");
-    match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files) {
-        Some(q) => o
-            .raw("{\"file\":")
-            .str(&s[q.ms2_file as usize].file)
-            .raw(",\"purity\":")
-            .opt(fin(q.ms2_purity).filter(|p| *p >= 0.0))
-            .raw("}"),
-        None => o.raw("null"),
-    };
+    let file = q
+        .filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files)
+        .map(|q| {
+            (
+                s[q.ms2_file as usize].file.as_str(),
+                fin(q.ms2_purity).filter(|p| *p >= 0.0),
+            )
+        });
+    if !crate::ms2links::slot::evidence(&mut o, file, links.as_ref(), id) {
+        o.raw("null");
+    }
     write_ident(&mut o, t, r);
     write_family(&mut o, t, r);
     write_cells(&mut o, t, s, r);

@@ -79,6 +79,7 @@ fn the_slots_are_the_bytes_of_the_engine_and_name_the_table() {
         &c.samples,
         id,
         "t.mzfeat",
+        "",
     )
     .unwrap();
     assert!(want.starts_with("{\"schema\":\"feature-slots/1\""));
@@ -192,6 +193,7 @@ fn the_task_words_find_the_command() {
         "what fills the slots of a feature",
         "feature view slots of one row",
         "which slot of a feature is empty",
+        "linked ms2 of one feature with ms2links",
     ] {
         let (code, out) = call(&["commands", "--find", q, "--json"]);
         assert_eq!(code, 0);
@@ -206,4 +208,89 @@ fn the_task_words_find_the_command() {
             .collect();
         assert!(top.contains(&"table slots"), "{q:?}: {top:?}");
     }
+}
+
+/// An `ms2links/1` with one link on row `id` at `mz` (what `flow run` writes with features.ms2_link; written by hand here).
+fn links_file(c: &Case, id: u32, mz: f64) -> String {
+    let text = format!(
+        "{{\"schema\":\"ms2links/1\",\"files\":[{{\"file\":\"d.mzML\",\"sha256\":\"{}\",\"kind\":\"dda\",\"ms2_scans\":1,\"linked_scans\":1,\"tol\":6,\"tol_unit\":\"ppm\"}}],\"links\":[{{\"row\":{id},\"mz\":{mz},\"rt\":1,\"file\":\"d.mzML\",\"precursor\":{mz},\"ce\":15,\"polarity\":1,\"apex_rt\":1.5,\"n_scans\":3,\"scans\":[2,4,6],\"dmz\":0,\"drt\":0,\"ion\":\"[M+H]+\",\"nominal_mass\":200,\"n_parity\":\"even\",\"by\":\"auto\"}}],\"decisions\":[],\"log\":[]}}\n",
+        "cd".repeat(32)
+    );
+    let path = p(c, &format!("links_{mz}.json"));
+    std::fs::write(&path, text).unwrap();
+    path
+}
+
+#[test]
+fn links_fill_the_ms2_slot_and_the_row_with_the_bytes_of_the_engine() {
+    let c = case("links");
+    let id = first_id(&c);
+    let (t, s) = (p(&c, "t.mzfeat"), p(&c, "samples.json"));
+    let (_, plain, _) = run(&[&t, "--id", &id.to_string(), "--samples", &s]);
+    let mz = mzlab_core::json::parse(plain.as_bytes())
+        .unwrap()
+        .get("mz")
+        .unwrap()
+        .f64()
+        .unwrap();
+    let l = links_file(&c, id, (mz * 1e5).round() / 1e5);
+    let text = std::fs::read_to_string(&l).unwrap();
+    let size = c.table.len() as u64;
+    let want = core::slots_json(
+        &mut Slice(&c.table),
+        size,
+        &c.samples,
+        id,
+        "t.mzfeat",
+        &text,
+    )
+    .unwrap();
+    let (code, out, err) = run(&[&t, "--id", &id.to_string(), "--samples", &s, "--links", &l]);
+    assert_eq!((code, out), (0, format!("{want}\n")), "{err}");
+    assert!(want.contains("\"links\":[{\"file\":\"d.mzML\""), "{want}");
+    let row = core::row_json(&mut Slice(&c.table), size, &c.samples, id, &text).unwrap();
+    let (code, out) = call(&[
+        "table",
+        "row",
+        &t,
+        "--id",
+        &id.to_string(),
+        "--samples",
+        &s,
+        "--links",
+        &l,
+    ]);
+    assert_eq!((code, out), (0, format!("{row}\n")));
+    assert!(row.contains("\"n_parity\":\"even\""), "{row}");
+    // exit codes: another table's links 3, a missing file 4, a list of ids 2
+    let other = links_file(&c, id, mz + 1.0);
+    let (code, out, _) = run(&[&t, "--id", &id.to_string(), "--links", &other]);
+    assert_eq!(code, 3);
+    assert!(
+        out.contains("\"error_key\":\"err.ms2links.table\""),
+        "{out}"
+    );
+    assert_eq!(
+        call(&[
+            "table",
+            "row",
+            &t,
+            "--id",
+            &id.to_string(),
+            "--links",
+            &other
+        ])
+        .0,
+        3
+    );
+    assert_eq!(
+        run(&[&t, "--id", &id.to_string(), "--links", &p(&c, "none.json")]).0,
+        4
+    );
+    let ix = p(&c, "idx");
+    assert_eq!(
+        call(&["table", "row", &t, "--id", "1,2", "--traces", "--index", &ix, "--links", &l]).0,
+        2
+    );
+    let _ = std::fs::remove_dir_all(&c.dir);
 }

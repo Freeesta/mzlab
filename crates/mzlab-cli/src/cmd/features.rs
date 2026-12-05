@@ -271,18 +271,18 @@ Entry::new(
 .exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "table row",
-    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2",
+    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2",
     table_row_cmd::run,
 )
 .schema("row/2")
-.exits(&[0, 2, 4, 5, 6]),
+.exits(&[0, 2, 3, 4, 5, 6]),
 Entry::new(
     "table slots",
-    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature's slots",
+    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--out PATH]   a feature's slots",
     table_slots_cmd::run,
 )
 .schema("feature-slots/1")
-.exits(&[0, 2, 4, 5, 6]),
+.exits(&[0, 2, 3, 4, 5, 6]),
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",

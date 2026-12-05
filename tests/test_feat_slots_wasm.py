@@ -109,3 +109,25 @@ def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_func
     assert doc["id"] == 3 and doc["others"][2][0] == 3 and len(doc["others"]) >= 3
     w = json.loads(subprocess.run(["node", str(root / "run_uv.js"), str(pkg), str(table), str(root / "samples.json"), "99999999"], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+
+
+def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_and_the_cli(built):
+    """MS2-LINK-SLOT: with an ms2links/1 beside the table (`table_slots(..., links)`, the example `slots ... links F`, `mzlab-cli table slots --links F`) the MS2 slot lists the
+    links of the row with their provenance, the same bytes in the three; `row/2` of the app function (example `row`) is the bytes of `mzlab-cli table row --links`."""
+    from test_feat_table_wasm import links_text
+    root, pkg, table = built
+    s = str(root / "samples.json")
+    plain = json.loads(example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
+    links = root / "links.json"
+    links.write_text(links_text(plain))
+    nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat", "links", str(links)).stdout
+    js = NODE.replace("Number(id), output)", "Number(id), output, fn === 'links' ? fs.readFileSync(process.argv[8], 'utf8') : undefined)")
+    (root / "run_links.js").write_text(js, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(root / "run_links.js"), str(pkg), str(table), s, "3", "table.mzfeat", "links", str(links)], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert got["s"] == nat
+    out = cli("table", "slots", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout
+    assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
+    ms2 = next(x for x in json.loads(nat)["slots"] if x["slot"] == "ms2")
+    assert ms2["state"] == "filled" and ms2["evidence"]["links"][0]["sha256"] == "ef" * 32 and ms2["source"]["step"] == "features.ms2_link"
+    row = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "-", "row", str(links)).stdout
+    assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"

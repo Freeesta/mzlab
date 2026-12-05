@@ -121,18 +121,93 @@
           ],
           "properties": {
             "file": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The table's MS2 file; null when only a link holds the row."
             },
             "purity": {
               "type": [
                 "number",
                 "null"
               ]
+            },
+            "links": {
+              "type": "array",
+              "description": "Only when an ms2links/1 was given (`--links`, the same input on the site and in the app): the links of features.ms2_link for this row, empty when it has none.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file",
+                  "sha256",
+                  "ce",
+                  "polarity",
+                  "precursor",
+                  "apex_rt",
+                  "n_scans",
+                  "ion",
+                  "nominal_mass",
+                  "n_parity",
+                  "by"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "SHA-256 of the scan index (.mzidx) of the file, from `files` of the ms2links/1."
+                  },
+                  "ce": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "polarity": {
+                    "type": "integer"
+                  },
+                  "precursor": {
+                    "type": "number"
+                  },
+                  "apex_rt": {
+                    "type": "number",
+                    "description": "RT of the linked scan with the highest TIC."
+                  },
+                  "n_scans": {
+                    "type": "integer"
+                  },
+                  "ion": {
+                    "type": "string"
+                  },
+                  "nominal_mass": {
+                    "type": "integer"
+                  },
+                  "n_parity": {
+                    "enum": [
+                      "even",
+                      "odd"
+                    ],
+                    "description": "Nitrogen-rule parity of the neutral nominal mass."
+                  },
+                  "by": {
+                    "enum": [
+                      "auto",
+                      "user"
+                    ]
+                  }
+                }
+              }
             }
           }
         }
       ],
-      "description": "The file whose MS2 the exports use."
+      "description": "The file whose MS2 the exports use; with an ms2links/1 given, also the links of the row (null when neither exists)."
     },
     "ident": {
       "oneOf": [

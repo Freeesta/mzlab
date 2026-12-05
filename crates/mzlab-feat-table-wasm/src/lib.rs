@@ -370,15 +370,25 @@ pub fn cross_polarity(
     .map_err(js_err)
 }
 
-/// The `row/2` of the row with `id`: summaries, identity and one cell per file. An id the table does not have is `error.rowNotFound`.
+/// The `row/2` of the row with `id`: summaries, identity and one cell per file. An id the table does not have is `error.rowNotFound`. `links` is the
+/// `ms2links/1` of `features.ms2_link` (absent: none): `ms2` then lists the links of the row.
 #[wasm_bindgen]
 pub fn table_row(
     table_read: Function,
     size: f64,
     samples_json: &str,
     id: u32,
+    links: Option<String>,
 ) -> std::result::Result<String, JsValue> {
-    core::row_json(&mut table_reader(table_read), size as u64, samples_json, id).map_err(js_err)
+    let links = links.as_deref().unwrap_or("");
+    core::row_json(
+        &mut table_reader(table_read),
+        size as u64,
+        samples_json,
+        id,
+        links,
+    )
+    .map_err(js_err)
 }
 
 /// The `row_traces/2` of the row with `id`: XIC of every file, MS1 at the best apex and MS2, read from the `.mzidx` of the series

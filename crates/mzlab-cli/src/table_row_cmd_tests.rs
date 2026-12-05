@@ -79,7 +79,7 @@ fn the_row_and_its_traces_are_the_bytes_of_the_engine() {
     let c = case("bytes");
     let id = first_id(&c);
     let size = c.table.len() as u64;
-    let row = core::row_json(&mut Slice(&c.table), size, &c.samples, id).unwrap();
+    let row = core::row_json(&mut Slice(&c.table), size, &c.samples, id, "").unwrap();
     assert!(row.starts_with("{\"schema\":\"row/2\""));
     let (code, out, err) = run(&a(&[
         &p(&c, "t.mzfeat"),

@@ -4,6 +4,7 @@ pub mod core;
 pub mod curve;
 mod curve_read;
 mod curve_write;
+mod feature;
 pub mod filterspec;
 pub mod kinetics;
 mod kinetics_formation;

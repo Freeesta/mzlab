@@ -223,3 +223,39 @@ def test_a_kinetic_table_has_the_same_class_counts_in_the_wasm_and_the_cli(built
     assert wasm["kinetic"] == counts and sum(counts.values()) == wasm["rows"] > 0
     assert from_file["kinetic"] == wasm["kinetic"] == from_run["kinetic"]
     assert "kinetic" not in json.loads(run("node", str(ROOT / "tests/feat_table_head_node.js"), str(pkg), str(table), "series.mzfeat"))
+
+
+def links_text(row):
+    """An `ms2links/1` of the shape features.ms2_link writes, with one user link on `row` (written by hand: the slot only reads it)."""
+    mz = round(row["mz"], 5)
+    link = {"row": row["id"], "mz": mz, "rt": round(row["rt"], 4), "file": "dda.mzML", "precursor": mz, "ce": 25, "polarity": 1, "apex_rt": round(row["rt"], 4), "n_scans": 2,
+            "scans": [5, 7], "dmz": 0, "drt": 0, "ion": "[M+H]+", "nominal_mass": round(mz - 1.007276), "n_parity": "even" if round(mz - 1.007276) % 2 == 0 else "odd", "by": "user"}
+    files = [{"file": "dda.mzML", "sha256": "ef" * 32, "kind": "dda", "ms2_scans": 2, "linked_scans": 2, "tol": 6, "tol_unit": "ppm"}]
+    return json.dumps({"schema": "ms2links/1", "params": {"tol_ppm": 6, "tol_da": None, "rt_window": 0.2}, "files": files, "links": [link], "decisions": [], "log": []})
+
+
+NODE_ROW = """const [dir, table, samples, links] = process.argv.slice(2);
+const w = require(dir + '/mzlab_feat_table_wasm.js'), fs = require('fs'), bytes = fs.readFileSync(table);
+let out; try { out = { s: w.table_row((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), 3, links ? fs.readFileSync(links, 'utf8') : undefined) }; } catch (x) { out = { e: String(x) }; }
+process.stdout.write(JSON.stringify(out));"""
+
+
+def test_the_row_lists_the_ms2_links_with_the_same_bytes_in_the_wasm_and_the_cli(built):
+    """MS2-LINK-SLOT: `table_row` with an ms2links/1 and `mzlab-cli table row --links` give the same row/2 (the CLI runs the app function), with the link of the row in `ms2.links`;
+    without the input the .wasm gives the bytes of before, and another table's links are err.ms2links.table (exit 3)."""
+    root, idx, pkg, table = built
+    (root / "row.js").write_text(NODE_ROW, encoding="utf-8")
+    plain = cli("table", "row", str(table), "--id", "3", "--samples", str(root / "samples.json"), runner=run)
+    links = root / "links.json"
+    links.write_text(links_text(json.loads(plain)))
+    node = lambda *a: json.loads(run("node", str(root / "row.js"), str(pkg), str(table), str(root / "samples.json"), *a))
+    assert node()["s"] + "\n" == plain
+    got = node(str(links))["s"]
+    assert cli("table", "row", str(table), "--id", "3", "--samples", str(root / "samples.json"), "--links", str(links), runner=run) == got + "\n"
+    k = json.loads(got)["ms2"]["links"]
+    assert [(x["by"], x["n_scans"], x["sha256"]) for x in k] == [("user", 2, "ef" * 32)]
+    other = root / "other.json"
+    other.write_text(links_text({**json.loads(plain), "mz": json.loads(plain)["mz"] + 1}))
+    assert json.loads(node(str(other))["e"])["error_key"] == "err.ms2links.table"
+    bad = subprocess.run([*cli_argv("table", "row", str(table), "--id", "3", "--links", str(other))], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert bad.returncode == 3 and json.loads(bad.stdout)["error_key"] == "err.ms2links.table"
