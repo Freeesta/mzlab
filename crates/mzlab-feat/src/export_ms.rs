@@ -4,6 +4,7 @@
 
 use crate::export::{fix, Ctx};
 use crate::export_write::{collect, CHUNK};
+use mzlab_core::specwrite::{sirius_feature, SiriusFeature};
 
 /// The MS2 spectrum chosen for a row.
 #[derive(Debug, Clone, PartialEq)]
@@ -117,7 +118,7 @@ fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn
     out.end();
 }
 
-/// SIRIUS 6 `.ms`: one compound per row with a spectrum, named after the row (`feature_<id>`), no formula (SIRIUS finds it).
+/// SIRIUS 6 `.ms`: one compound per row with a spectrum, named after the row (`feature_<id>`), no formula (SIRIUS finds it); the block is `specwrite::sirius_feature`, which the mzFinder table export writes too.
 pub fn sirius(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
     collect(|e| sirius_to(c, spectra, e))
 }
@@ -129,24 +130,24 @@ pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
         buf: String::new(),
         emit,
     };
-    out.push("# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.");
+    out.push(mzlab_core::specwrite::SIRIUS_HEADER);
     out.many(c.header());
     for (&r, s) in c.rows().iter().zip(spectra) {
         let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else {
             continue;
         };
-        let mass = if s.prec > 0.0 { s.prec } else { c.table.mz[r] };
-        out.many([
-            String::new(),
-            format!(">compound feature_{}", c.table.id(r)),
-            format!(">parentmass {}", fix(mass, 5)),
-            format!(">ionization {ion}"),
-        ]);
-        out.many([
-            format!(">rt {}s", fix(c.table.rt[r] * 60.0, 1)),
-            ">ms2".to_string(),
-        ]);
-        peaks(&mut out, s);
+        let peaks: Vec<(f64, f64)> = s.mz.iter().copied().zip(s.it.iter().copied()).collect();
+        sirius_feature(
+            &mut out.buf,
+            &SiriusFeature {
+                name: &format!("feature_{}", c.table.id(r)),
+                mass: if s.prec > 0.0 { s.prec } else { c.table.mz[r] },
+                ion,
+                rt_min: Some(c.table.rt[r]),
+                ms1: &[],
+                ms2: &peaks,
+            },
+        );
         out.flush();
     }
     out.end();

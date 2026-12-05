@@ -28,6 +28,11 @@
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
     },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "results_digest (mzrun.md) of the outputs, keyed instance.port: two runs with the same digest wrote the same bytes, whatever their ms; equal to the results_digest of their flow record; checked and compared by flow verify"
+    },
     "steps": {
       "type": "array",
       "items": {

@@ -20,6 +20,11 @@ pub(super) fn pair() -> Step {
             Param::number("rt_tol", "RT tolerance").min(0.0).max(60.0).default_num(0.1).unit("min")
                 .doc("Largest RT difference of the two ions of a pair; the RT axes of the two methods are compared as they are, with no map")
                 .tip("Largest RT difference of a pair."),
+            Param::choice("rt_warp", "RT map", &["off", "piecewise"]).default_str("off")
+                .doc("piecewise maps the negative RT axis onto the positive one before pairing, from the ions of the same neutral mass nearest in RT (two gradients or dead times; rt_tol then applies to the mapped RT; fewer than 3 anchors: no map, logged)")
+                .tip("Maps the negative RT axis onto the positive one before pairing."),
+            Param::number("rt_gap", "Widest anchor gap").min(0.001).max(5.0).default_num(0.5).unit("min")
+                .doc("Widest RT gap between two ions that may serve as an anchor of the map").advanced(),
             Param::number("mass_tol", "Mass tolerance").min(0.0).max(1000.0).default_num(5.0)
                 .doc("Largest difference of the two neutral masses, in the unit below; a unit-mass table needs Da (0.4 is a usual choice)")
                 .tip("Largest difference of the two neutral masses."),

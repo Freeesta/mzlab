@@ -359,8 +359,10 @@
   /** tp.link@2 (flow-web-tp.js): the hypotheses searched in the series, the proofs on the table of the alignment and the interpretation of the rows, in two calls to the pool (the same Rust as `flow run`); the `.mzfeat`
    * is kept in OPFS under the plan_key of the job. A file of hypotheses or a table that is not this plan's stays with the computer @param {any} x @param {any} spec @param {any} inst */
   const tpLink = async (x, spec, inst) => {
-    const j = job(spec), k = kit(), p = await k.getPool(), path = DIR + spec.key + ".tp.mzfeat";
-    if (await has(p, path)) { await x.call("cached", { job: j }); return {}; }
+    const j = job(spec), k = kit(), p = await k.getPool(), path = DIR + spec.key + ".tp.mzfeat", notes = DIR + spec.key + ".tp.pairing.json";
+    // the pairing notes (tp-pairing/1, the `pairing` output) cannot live in the binary `.mzfeat`: a document of their own, shown like the second output of quant.targets
+    const keepNotes = (/** @type {string} */ text) => x.files.set(inst.id + ".pairing", { id: inst.id, name: inst.id + ".pairing.json", text });
+    if (await has(p, path) && await has(p, notes)) { keepNotes(new TextDecoder().decode(await p.fs.read(notes))); await x.call("cached", { job: j }); return {}; }
     const t = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]) || inst, al = x.alignOf(t), alKey = x.tableKey(t), up = x.upstream(al);
     const inp = F.webTp ? await F.webTp.linkInputs(x, p, inst).catch(/** @param {any} e */ e => { x.errors.set(inst.id, e); return e; }) : null;
     if (inp instanceof Error) { await x.call("started", { job: j }); await fail(x, spec, inst, inp); return {}; }
@@ -373,6 +375,8 @@
       const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), budgetMb: budgetMb(), peaks, paths });
       const out = await p.linkInterp({ table: ev.table, parent: ev.parent, registry: ev.registry, polarity: ev.polarity, params: JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), infusion: ev.infusion, paths });
       await p.fs.write(path, out.slice());
+      await p.fs.write(notes, new TextEncoder().encode(ev.pairing));
+      keepNotes(ev.pairing);
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
     });
   };

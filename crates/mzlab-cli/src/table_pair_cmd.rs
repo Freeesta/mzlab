@@ -16,7 +16,9 @@ pub const HELP: &str = "mzlab-cli table pair: the features of a positive and a n
 usage: mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]
 
   POS, NEG         the feature table of each method: the CSV of `mzlab-cli features` (columns id, mz, rt; the others are not read) or a `.mzfeat`
-  --set NAME=VALUE a parameter by its name: rt_tol (min, default 0.1; the two RT axes are compared as they are, with no map), mass_tol (default 5),
+  --set NAME=VALUE a parameter by its name: rt_tol (min, default 0.1), rt_warp (off, the default: the RT axes are compared as they are; piecewise:
+                   the negative RT is mapped onto the positive one first, from anchor ions of the same neutral mass), rt_gap (min, default 0.5, widest
+                   anchor gap), mass_tol (default 5),
                    mass_unit (ppm, the default, of the neutral mass; or da, for unit-mass tables),
                    pos_adducts and neg_adducts (comma-separated: names of the adduct table such as [M+Na]+ or [M+HCOO]-, or LABEL:SHIFT, the mass the
                    adduct adds to M for a singly charged ion; defaults [M+H]+ and [M-H]-)
@@ -90,6 +92,27 @@ fn lines(doc: &Value) -> String {
                 ("list", text(&params, k).to_string()),
             ],
         ) + "\n");
+    }
+    // the RT map, when it is on: one line, its anchors are in `choices`
+    let choices = doc.get("choices").map(Value::arr).unwrap_or_default();
+    for c in choices {
+        let n = |k: &str| number(c, k);
+        match c.get("what").and_then(Value::str) {
+            Some("rt_warp") => {
+                out += &(say(
+                    "err.cli.pair.warp",
+                    &[
+                        ("anchors", n("n_anchors")),
+                        ("median", n("median_shift")),
+                        ("max", n("max_shift")),
+                    ],
+                ) + "\n")
+            }
+            Some("rt_warp_skipped") => {
+                out += &(say("err.cli.pair.warpSkipped", &[("anchors", n("n_anchors"))]) + "\n")
+            }
+            _ => {}
+        }
     }
     out
 }

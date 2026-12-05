@@ -74,6 +74,13 @@
     };
   }
 
+  /** `useLinks(text, id)` of a session: the ms2links/1 that the row and the MS2 slot read from now on, checked at once against the table by `row(id)` (`id` a row of the table),
+   *  so a links file of another table is `err.ms2links.table` here and the session keeps the links it had; an empty text drops them */
+  const linksSetter = (/** @type {any} */ a, /** @type {(id: number) => any} */ row) => async (/** @type {string} */ text, /** @type {number} */ id) => {
+    const before = a.links; a.links = text;
+    try { await row(id); } catch (e) { a.links = before; throw e; }
+  };
+
   /** a session on one table: `a` = { interp (optional, see interpFeed), base, bytes (.mzfeat), names (stems of the files), inputs ([{name, sha256}] of the table), pol, pool() (for the traces),
    *  links (optional: the ms2links/1 text of features.ms2_link, read by the row and the MS2 slot), pillars (optional: the pillars/1 text of tp.pillars, read by the link slot) } */
   async function open(/** @type {any} */ a) {
@@ -86,7 +93,7 @@
     const sinkBlob = fn => { const parts = /** @type {BlobPart[]} */ ([]); run(() => fn((_, b) => { parts.push(/** @type {BlobPart} */ (b.slice())); })); return new Blob(parts); };
     const proposed = run(() => m.table_samples(JSON.stringify({ files: a.names.map((/** @type {string} */ n, /** @type {number} */ i) => ({ name: n + ".mzML", sha256: (a.inputs[i] || {}).sha256 || "" })) })));
     const samples = a.samples ? withRoles(proposed, a.samples) : proposed;
-    return {
+    const s = {
       samples, sha, size, bytes,
       qc: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_qc(read, size, samples, spec))),
       view: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_view(read, size, samples, spec))),
@@ -103,6 +110,7 @@
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
       ...interpFeed(a, bytes),
     };
+    return Object.assign(s, { useLinks: linksSetter(a, s.row) });
   }
 
   /** the same session in the app: every call is the native route `feat/table` (the table the last step of the Pipeline holds in the app, named by its SHA-256), so the methods answer with a Promise */
@@ -116,7 +124,7 @@
     const samples = a.samples ? withRoles(proposed, a.samples) : proposed;
     // the app holds the table with the interpretation block once it is built: later requests name that one
     /** @type {(kind: string, spec: string, more?: Record<string, any>) => Promise<string>} */ const V = async (kind, spec, more) => { await gate; return T(kind, { samples, spec, sha256: sha, polarity: a.pol, ...more }); };
-    return {
+    const s = {
       samples, sha: sha0, size, bytes,
       qc: async (/** @type {string} */ spec) => JSON.parse(await V("qc", spec)),
       view: async (/** @type {string} */ spec) => JSON.parse(await V("view", spec)),
@@ -133,6 +141,7 @@
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => V("export", spec, { export_kind: kind }),
       ...interpFeed(a, bytes, built => { gate = built.then(async t => { sha = await G.UNT.sha256Hex(t); }, () => undefined); }),
     };
+    return Object.assign(s, { useLinks: linksSetter(a, s.row) });
   }
 
   // ------------------------------------------------------------ step 5: quality control

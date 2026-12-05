@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tp-pairing/1",
+  "title": "tp-pairing/1: the pairing notes of a tp.link run",
+  "description": "The `pairing` output of the Flow step tp.link@2 (`<instance>.pairing.json` in the run folder; `<plan_key>.tp.pairing.json` in the site's OPFS, same bytes). The table of tp.link is a binary `.mzfeat` whose bytes do not change, so every automatic choice of the pairing of the samples with the files of the table is here: the same array the results of tp.dig_lr and tp.network carry as `pairing` (see sample-pair/1). Written on every run; `pairing` is empty when every sample paired. Code: crates/mzlab-core/src/samples/roles_pair.rs (`pairing_doc`).",
+  "type": "object",
+  "required": ["schema", "pairing"],
+  "properties": {
+    "schema": {"const": "tp-pairing/1"},
+    "pairing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "file", "role", "evidence"],
+        "properties": {
+          "action": {"enum": ["left_out", "proposed"]},
+          "file": {"type": "string", "description": "The file of the sample left out, or the file of the table that had no sample."},
+          "role": {"type": "string", "description": "The role of the sample left out, or the role the name proposed."},
+          "evidence": {"type": "string", "description": "proposed: the part of the name that decided the role, the minutes for a time zero, \"\" when no word did; left_out: \"\"."}
+        }
+      }
+    }
+  }
+}

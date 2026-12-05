@@ -1,16 +1,18 @@
 //! The native executors of `export.table_csv` and `export.mztab`: the table file (`mzlab_ops::run::table::core::table_file`, the one the page
-//! downloads) of a `.mzfeat` with the roles of the samples file, as CSV or as mzTab-M, so the plan and the page write the same bytes.
+//! downloads) of a `.mzfeat` with the roles of the samples file, as CSV or as mzTab-M, so the plan and the page write the same bytes. The text goes to
+//! disk in the pieces of the `_to` writer (`table_file_to`), hashed on the way: no whole file is held in memory.
 
 use std::path::PathBuf;
 
 use crate::flow::{read_one, FileRunner};
 use crate::flow_base::open;
-use mzlab_core::budget::sha256_hex;
+use crate::flow_hash::Discard;
+use mzlab_core::budget::{sha256_hex, Hashing, WriteAt};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
 use mzlab_feat::store::Slice;
-use mzlab_ops::run::table::core::{table_file, view_origin};
+use mzlab_ops::run::table::core::{table_file_to, view_origin};
 use mzlab_ops::run::table::pol;
 
 /// A view read by a step that wants a `.mzfeat` (every step but these exports): the table it stands for.
@@ -45,25 +47,46 @@ pub(crate) fn table_by_sha(r: &FileRunner, sha: &str) -> Option<PathBuf> {
         })
 }
 
-/// The text of the file `kind` of the table under the view `spec` (empty: the whole table).
-pub(crate) fn export_text(
+/// The file `kind` of the table under the view `spec` (empty: the whole table), written to `out` in pieces as the writer emits them; answers its size
+/// and SHA-256. A failed write stops the output and is `err.flow.io`.
+pub(crate) fn export_file(
     table: &[u8],
     samples: &[u8],
     kind: &str,
     files: &[PathBuf],
     spec: &str,
-) -> Result<String> {
+    out: &std::path::Path,
+) -> Result<(u64, String)> {
+    use std::io::Write;
     let samples = crate::flow_table::samples_text(samples)?;
     let sha = sha256_hex(table);
-    table_file(
+    let pol = polarity_of(table, files)?;
+    let mut f = std::io::BufWriter::new(std::fs::File::create(out).map_err(crate::flow::io)?);
+    let mut h = Hashing::new(Discard);
+    let (mut failed, mut pos) = (None, 0u64);
+    table_file_to(
         &mut Slice(table),
         table.len() as u64,
         &samples,
         spec,
         &sha,
-        polarity_of(table, files)?,
+        pol,
         kind,
-    )
+        &mut |p| {
+            if failed.is_none() {
+                failed = f.write_all(p.as_bytes()).err();
+                // in order by construction: `Hashing` refuses only a write that is not at the end
+                let _ = h.write_at(pos, p.as_bytes());
+                pos += p.len() as u64;
+            }
+        },
+    )?;
+    if let Some(e) = failed {
+        return Err(crate::flow::io(e));
+    }
+    f.flush().map_err(crate::flow::io)?;
+    let (_, bytes, sha) = h.finish();
+    Ok((bytes, sha))
 }
 
 fn export_job(r: &FileRunner, job: &Job, kind: &str, ext: &str) -> Result<Artifact> {
@@ -92,10 +115,12 @@ fn export_job(r: &FileRunner, job: &Job, kind: &str, ext: &str) -> Result<Artifa
         .and_then(|a| r.lineage(&a))
         .map(|l| l.index)
         .unwrap_or_default();
-    let text = export_text(&table, &samples.1, kind, &files, &spec)?;
     let out = r.work.join(format!("{}.{ext}", job.instance.id));
-    crate::flow_out::lock::put(&out, text)?;
-    r.keep(out, DataType::Report)
+    // under a temporary name until whole, as `lock::put` did: a run that dies leaves the old file or none
+    let part = crate::flow_out::lock::part_of(&out);
+    let made = export_file(&table, &samples.1, kind, &files, &spec, &part);
+    let (bytes, sha) = crate::flow_out::lock::finish_part(&part, &out, made)?;
+    Ok(r.keep_known(out, DataType::Report, bytes, sha))
 }
 
 /// `export.table_csv`: the file of the parameter `kind` (`full` when it is left out).
