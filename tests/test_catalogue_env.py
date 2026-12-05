@@ -54,8 +54,13 @@ def test_size_and_uniqueness():
     assert all(r["origin"] == "catalog" and r["catalog"] == "hrms" for r in CAT)
 
 
+HAND = {"fosetyl"}          # the only rows whose descriptors are hand-given (`query` = hand): no PubChem record is the anion that is measured
+
+
 def test_the_source_rows_have_their_pubchem_columns():
-    assert all(r["pubchem_cid"].isdigit() and r["formula"] and r["smiles"] and r["inchikey"] for r in ENV)
+    assert all(r["formula"] and r["smiles"] and r["inchikey"] for r in ENV)
+    assert [r["name"] for r in ENV if not r["pubchem_cid"].isdigit()] == sorted(HAND)
+    assert {r["name"] for r in ENV if r["query"] == "hand"} == HAND
     assert {r["group"] for r in ENV} <= GROUPS
 
 
@@ -99,15 +104,25 @@ def test_the_accepted_abbreviations_are_all_in_use():
 
 
 IONS = {"diquat": 2, "paraquat": 2, "chlormequat": 1, "mepiquat": 1, "difenzoquat": 1, "dodine": 1, "trimethylsulfonium": 1, "didecyldimethylammonium": 1,
-        "benzododecinium": 1, "myristalkonium": 1}
+        "benzododecinium": 1, "myristalkonium": 1, "fosetyl": -1}
 
 
-def test_a_cation_is_listed_as_the_ion_with_its_own_adduct():
+def test_an_ion_is_listed_as_the_ion_with_its_own_adduct():
     by_name = {r["name"]: r for r in CAT}
     for name, z in IONS.items():
         r = by_name[name]
-        assert int(r["charge"]) == z and r["adducts"] == ("[M]+" if z == 1 else "[M]2+"), name
-        assert re.search(r"\+", r["smiles"]) and "." not in r["smiles"], name      # the ion itself, not a salt
+        assert int(r["charge"]) == z and r["adducts"] == {1: "[M]+", 2: "[M]2+", -1: "[M]-"}[z], name
+        assert re.search(r"\+" if z > 0 else r"-\]", r["smiles"]) and "." not in r["smiles"], name      # the ion itself, not a salt
         assert not re.search(r"[+-]\d*$", r["molecular_formula"]), "the charge has its own column"
     assert {r["name"] for r in CAT if r["charge"]} == set(IONS)              # no other record is charged
     assert [r["name"] for r in ENV if r["charge"]] == list(IONS)
+
+
+def test_the_fosetyl_anion_has_the_hand_given_descriptors_of_ethyl_phosphonate():
+    # C2H6O3P-, the deprotonated O-ethyl ester of phosphonic acid (fosetyl-aluminium dissociates to it); InChIKey from the standard InChI
+    # InChI=1S/C2H7O3P/c1-2-5-6(3)4/h6H,2H2,1H3,(H,3,4)/p-1: the -M suffix is the one proton taken off
+    r = {x["name"]: x for x in CAT}["fosetyl"]
+    assert (r["molecular_formula"], r["charge"], r["smiles"], r["inchikey"], r["adducts"]) == (
+        "C2H6O3P", "-1", "CCO[PH](=O)[O-]", "VUERQRKTYBIULR-UHFFFAOYSA-M", "[M]-")
+    assert abs(float(r["monoisotopic_mass"]) - 109.006004) < 2e-6 and r["pubchem_cid"] == ""
+    assert {"fosetyl-aluminium", "fosetyl-al"} <= names(r)

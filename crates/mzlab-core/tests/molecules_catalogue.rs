@@ -137,8 +137,8 @@ fn the_screening_list_gives_the_mz_of_every_record() {
     }
 }
 
-/// A cation or a dication of the catalogue (diquat, chlormequat) is listed as the ion: `mass` is the ion's, the adduct is `[M]+` / `[M]2+` and its m/z is the mass
-/// divided by the charge; asked for `[M+H]+` it has none.
+/// A cation, a dication or an anion of the catalogue (chlormequat, diquat, fosetyl) is listed as the ion: `mass` is the ion's, the adduct is `[M]+` / `[M]2+` / `[M]-`
+/// and its m/z is the mass divided by the charge; asked for `[M+H]+` it has none.
 #[test]
 fn a_charged_record_lists_its_own_ion() {
     let (text, all) = catalogue();
@@ -146,7 +146,7 @@ fn a_charged_record_lists_its_own_ion() {
     route("load", &format!("{{\"catalog\":{}}}", quoted(&text))).unwrap();
     let out = route(
         "list",
-        "{\"catalog\":\"hrms\",\"adducts\":[\"[M]+\",\"[M]2+\",\"[M+H]+\"]}",
+        "{\"catalog\":\"hrms\",\"adducts\":[\"[M]+\",\"[M]2+\",\"[M+H]+\",\"[M]-\"]}",
     )
     .unwrap();
     let list = parse(out.as_bytes()).unwrap();
@@ -165,4 +165,11 @@ fn a_charged_record_lists_its_own_ion() {
     assert_eq!((diquat.formula.as_str(), diquat.load), ("C12H12N2", 2));
     assert!((mz[1].f64().unwrap() - 92.0495).abs() < 1e-3, "{:?}", mz[1]);
     assert!(mz[0].f64().is_none() && mz[2].f64().is_none());
+    let (fosetyl, mz) = get("fosetyl");
+    assert_eq!((fosetyl.formula.as_str(), fosetyl.load), ("C2H6O3P", -1));
+    assert!((mz[3].f64().unwrap() - 109.006).abs() < 1e-3, "{:?}", mz[3]);
+    assert!(mz[0].f64().is_none() && mz[2].f64().is_none());
+    for n in ["chlormequat", "diquat"] {
+        assert!(get(n).1[3].f64().is_none(), "{n} has no [M]-");
+    }
 }
