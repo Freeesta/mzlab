@@ -30,7 +30,7 @@ Checked on main with `tools/indice.py`, `docs/agenti/INDICE.md` and `mzlab-cli c
 | one table with the origin of each row | `features.union` (`union/1`, conflicts listed), `table.match` | origin A/B/C per row and "found by two engines" not written |
 | isotopes Cl/Br/S | `raw isotopes` (observed vs expected, Poisson z, `cl_br_s_possible`); HR isotope finder + `formula_id/1` | at unit resolution the element is never named (by design) |
 | adducts, neutral mass, in-source fragments | `features.group` (HR), `features.companions` (LR, `companion_of`), `lr/isf.rs` | flagged, never deleted: already so |
-| ESI+ / ESI- bridge | wasm `cross_polarity` (`polpair/1`, two HR tables); `POLARITY-PAIR` queued (LR) | `polpair/1` has no CLI route |
+| ESI+ / ESI- bridge | wasm `cross_polarity` (`polpair/1`, two HR tables); `POLARITY-PAIR` queued (LR) | `polpair/1` also from `mzlab-cli table polpair` and the app |
 | MS2 net spectrum, CE, apex, scans | `spectrum get --peak auto` (window at the apex minus the sides; `--minus` a blank), `spectrum dda-window`, `spectrum compare` (cosine, matched and missing ions, CE warning) | neutral losses vs the parent not in `spectrum compare`; mirror card queued (`SPECTRUM-COMPARE-MIRROR`) |
 | MS2 linked by m/z + RT window, manual link/unlink | `tp.link` (HR: DDA MS2 with purity, fragments vs parent); study `docs/studies/TABUI_MS2_LR.md` for separate LR MS2 injections | `features.ms2_link` has no executor; dedicated MS2 files and manual link with provenance not built |
 | three pillars of the parent-TP link | MS2 vs parent (`tp.link`), kinetic coupling to the parent k (`kinetic/evidence.rs`), RT-logP check (Attributio) | not shown together; RT-shift direction vs parent not a field |

@@ -354,7 +354,8 @@ impl State {
     }
 
     /// `feat/polpair`: the proof of the other polarity. `step` = `stash` (keep the table and the files of the run just done) or `pair` (the held table is the run of the
-    /// other polarity: pair it with the kept one, `pol` = polarity of the kept run, and hold the kept run again). Answers the `polpair/1` text.
+    /// other polarity: pair it with the kept one, `pol` = polarity of the kept run, and hold the kept run again; `params` = the JSON text of the
+    /// tolerances, as `mzlab-cli table polpair --set`, absent = defaults). Answers the `polpair/1` text.
     fn feat_polpair(&self, p: &Value) -> Result<Answer> {
         let mut g = self.feat_lock();
         if p["step"].as_str() == Some("stash") {
@@ -379,7 +380,7 @@ impl State {
             pos.len() as u64,
             &mut Slice(neg),
             neg.len() as u64,
-            "",
+            p["params"].as_str().unwrap_or(""),
         );
         g.table = Some(main);
         g.files = files;
@@ -474,6 +475,10 @@ pub struct FeatState {
     /// the MSn tree of the standard of the last `finder/dig` (none without an MSn file)
     pub(crate) msn: Option<crate::feat_msn::Msn>,
 }
+
+#[cfg(test)]
+#[path = "feat_polpair_tests.rs"]
+mod polpair_tests;
 
 #[cfg(test)]
 mod tests_budget {

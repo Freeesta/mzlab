@@ -178,6 +178,7 @@ I18N.add("en", {
   "err.cli.pair.summary": "{pos} positive and {neg} negative rows -> {pairs} pairs ({mutual} nearest for both rows); {pos_free} positive and {neg_free} negative rows have no partner",
   "err.cli.pair.tolerance": "rule: RT within {rt} min and neutral masses within {mass} {unit}",
   "err.cli.pair.adducts": "adducts of the {side} table: {list}",
+  "err.cli.polpair.summary": "{pos} positive and {neg} negative rows -> {pairs} pairs; rule: neutral mass within {ppm} ppm, RT within {rt_tol} min, same course {trend} (r >= {min_r} on >= {min_common} files)",
   "err.cli.format.csvNotUvAuto": "--format csv does not apply to uv:auto: its band is a JSON document (uvband/1).",
   "err.cli.out": "The output {path} cannot be written.",
   "err.cli.out.input": "--out {path} is also an input ({input}) or a file inside one: give another path, an input is never overwritten.",

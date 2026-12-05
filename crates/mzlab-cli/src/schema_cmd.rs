@@ -128,6 +128,7 @@ embed!(
     "peak-auto-lr-1.json",
     "peak-table-auto-1.json",
     "plausible-1.json",
+    "polpair-1.json",
     "prov-1.json",
     "reading-1.json",
     "replay-1.json",

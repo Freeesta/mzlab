@@ -225,3 +225,59 @@ fn a_neutral_mass_moved_by_a_few_hundredths_of_a_dalton_loses_the_pairs() {
         assert!(c * 10 <= truth);
     }
 }
+
+/// The two committed tables of `tests/data/polpair`: an acid in `[M-H]-`, one in `[M+Cl]-` with a course of its own, one a minute apart, one with the
+/// opposite course and a positive row with no partner; the same five files on both sides.
+fn golden_tables() -> [(&'static str, Vec<u8>); 2] {
+    let own = [2e6, 3e6, 5e6, 6e6, 9e6];
+    let down = [1.6e7, 8e6, 4e6, 2e6, 1e6];
+    let pos = [
+        (180.0634 + PROTON, 3.2, UP),
+        (254.0579 + PROTON, 6.4, own),
+        (301.1410 + PROTON, 8.0, UP),
+        (333.0500 + PROTON, 9.1, UP),
+        (402.2002 + PROTON, 10.5, UP),
+    ];
+    let neg = [
+        (180.0634 - PROTON + 0.0004, 3.25, UP.map(|v| v / 4.0)),
+        (254.0579 + 34.969402, 6.38, own.map(|v| v * 0.7 + 1e5)),
+        (301.1410 - PROTON, 9.0, UP),
+        (333.0500 - PROTON, 9.1, down),
+    ];
+    let names = ["s1.mzML", "s2.mzML", "s3.mzML", "s4.mzML", "s5.mzML"];
+    [
+        ("pos.mzfeat", file(&table(&pos), &Recipe::default(), &names)),
+        ("neg.mzfeat", file(&table(&neg), &Recipe::default(), &names)),
+    ]
+}
+
+/// The committed tables and `polpair/1` (defaults): the shared golden of the engine, the CLI (`table polpair`), the app (`feat/polpair`) and the
+/// `table` `.wasm` (`tests/test_polpair_wasm.py`). `MZLAB_UPDATE_POLPAIR=1 cargo test -p mzlab-feat --test polpair` rewrites them.
+#[test]
+fn the_golden_text_is_the_engine_text() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/polpair");
+    let [(np, bp), (nn, bn)] = golden_tables();
+    let doc = cross_polarity(
+        &mut bp.clone(),
+        bp.len() as u64,
+        &mut bn.clone(),
+        bn.len() as u64,
+        "",
+    )
+    .unwrap();
+    if std::env::var_os("MZLAB_UPDATE_POLPAIR").is_some() {
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(np), &bp).unwrap();
+        std::fs::write(dir.join(nn), &bn).unwrap();
+        std::fs::write(dir.join("polpair.json"), &doc).unwrap();
+    }
+    let read = |n: &str| std::fs::read(dir.join(n)).unwrap();
+    assert_eq!(read(np), bp, "the committed tables are those of this test");
+    assert_eq!(read(nn), bn);
+    assert_eq!(
+        doc.as_bytes(),
+        read("polpair.json"),
+        "MZLAB_UPDATE_POLPAIR=1 rewrites it"
+    );
+    assert_eq!(doc.matches("\"row_pos\"").count(), 2, "{doc}");
+}
