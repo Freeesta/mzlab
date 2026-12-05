@@ -1,5 +1,5 @@
 //! `quant targets --sample LIST` (members `FILE@ID`, names by the label rule, the same bytes as a `flow run` over `NAME@ID` inputs) and the stderr hint of the commands that
-//! read one sample of a file with several (`file items`, `trace background`, `dad ms-at|delay|peaks`). Synthetic `.wiff` of `tools/wiff_grande.py`; python3 is part of the test.
+//! read one sample of a file with several (`file items`, `trace background`, `dad ms-at|delay|peaks`) and their `--sample ID`. Synthetic `.wiff` of `tools/wiff_grande.py`; python3 is part of the test.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -215,13 +215,17 @@ fn the_flow_over_name_at_id_inputs_gives_the_bytes_of_the_command() {
 }
 
 #[test]
-fn the_commands_that_read_the_first_sample_say_how_to_reach_the_others_and_keep_their_exit_and_bytes(
-) {
+fn the_commands_that_read_one_sample_name_sample_id_and_keep_their_exit_and_bytes() {
     let (dir, wiff) = pair("hints");
-    let key = "(note.sample.firstOnly)";
+    let key = "(note.sample.firstChoose)";
     let items = run(&["file", "items", &wiff]);
     let bg = run(&["trace", "background", &wiff]);
-    for (o, command) in [(&items, "file items"), (&bg, "trace background")] {
+    let ms = run(&["dad", "ms-at", &wiff, "--rt", "0.5"]);
+    for (o, command) in [
+        (&items, "file items"),
+        (&bg, "trace background"),
+        (&ms, "dad ms-at"),
+    ] {
         assert_eq!(o.code, 0, "{}", o.stderr);
         let hint = o
             .stderr
@@ -232,8 +236,7 @@ fn the_commands_that_read_the_first_sample_say_how_to_reach_the_others_and_keep_
             hint.starts_with("hint: ")
                 && hint.contains(command)
                 && hint.contains("holds 3 samples")
-                && hint.contains("file convert")
-                && hint.contains("--sample LIST")
+                && hint.contains("--sample ID")
                 && hint.contains("sample list"),
             "{hint}"
         );
@@ -244,20 +247,98 @@ fn the_commands_that_read_the_first_sample_say_how_to_reach_the_others_and_keep_
         "{}",
         text(&items)
     );
-    // dad takes --sample ID: the hint names it, and goes away once a sample is chosen
-    let ms = run(&["dad", "ms-at", &wiff, "--rt", "0.5"]);
-    assert_eq!(ms.code, 0, "{}", ms.stderr);
-    assert!(
-        ms.stderr.contains("(note.sample.firstChoose)") && ms.stderr.contains("--sample ID"),
-        "{}",
-        ms.stderr
-    );
-    let chosen = run(&["dad", "ms-at", &wiff, "--rt", "0.5", "--sample", "2"]);
-    assert_eq!(chosen.code, 0, "{}", chosen.stderr);
-    assert!(
-        !chosen.stderr.contains("note.sample.first"),
-        "{}",
-        chosen.stderr
+    // once a sample is chosen the hint goes away
+    for a in [
+        &["file", "items", &wiff, "--sample", "2"][..],
+        &["trace", "background", &wiff, "--sample", "2"],
+        &[
+            "trace",
+            "background",
+            &wiff,
+            "--sample",
+            "2",
+            "--blank",
+            &wiff,
+            "--blank-sample",
+            "3",
+        ],
+        &["dad", "ms-at", &wiff, "--rt", "0.5", "--sample", "2"],
+    ] {
+        let chosen = run(a);
+        assert_eq!(chosen.code, 0, "{a:?}: {}", chosen.stderr);
+        assert!(
+            !chosen.stderr.contains("note.sample.first"),
+            "{}",
+            chosen.stderr
+        );
+    }
+    // a blank read as its first sample still gets the hint
+    let blank = run(&[
+        "trace",
+        "background",
+        &wiff,
+        "--sample",
+        "2",
+        "--blank",
+        &wiff,
+    ]);
+    assert_eq!(blank.stderr.matches(key).count(), 1, "{}", blank.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn sample_id_of_items_and_background_reads_that_sample_and_the_first_by_default() {
+    let (dir, wiff) = pair("pick");
+    for cmd in [&["file", "items"][..], &["trace", "background"]] {
+        let with = |more: &[&str]| {
+            let mut a: Vec<&str> = cmd.to_vec();
+            a.push(&wiff);
+            a.extend_from_slice(more);
+            run(&a)
+        };
+        let (plain, first, second) = (
+            with(&[]),
+            with(&["--sample", "1"]),
+            with(&["--sample", "2"]),
+        );
+        for o in [&plain, &first, &second] {
+            assert_eq!(o.code, 0, "{cmd:?}: {}", o.stderr);
+        }
+        // without the flag the bytes are those of the first sample
+        assert_eq!(text(&plain), text(&first), "{cmd:?}");
+        assert_ne!(text(&first), text(&second), "{cmd:?}");
+        // an id the file does not have: exit 5 naming the ids present, error/1 on stdout
+        let missing = with(&["--sample", "9"]);
+        assert_eq!(missing.code, 5, "{cmd:?}: {}", missing.stderr);
+        assert!(
+            missing
+                .stderr
+                .contains("no sample 9: its samples are 1, 2, 3")
+                && missing.stderr.contains("(err.sample.unknown)"),
+            "{}",
+            missing.stderr
+        );
+        assert!(
+            text(&missing).starts_with("{\"schema\":\"error/1\",\"code\":5,"),
+            "{}",
+            text(&missing)
+        );
+        // a word that is not an id: usage, exit 2
+        assert_eq!(with(&["--sample", "x"]).code, 2, "{cmd:?}");
+    }
+    let bad_blank = run(&[
+        "trace",
+        "background",
+        &wiff,
+        "--blank",
+        &wiff,
+        "--blank-sample",
+        "9",
+    ]);
+    assert_eq!(bad_blank.code, 5, "{}", bad_blank.stderr);
+    assert_eq!(
+        run(&["trace", "background", &wiff, "--blank-sample", "2"]).code,
+        2
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
