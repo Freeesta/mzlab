@@ -47,8 +47,11 @@ fn member(k: &str, v: &str) -> Option<String> {
     ok.then(|| x.to_string())
 }
 
+/// Each parameter name with its value as JSON text.
+type Values = Vec<(&'static str, String)>;
+
 /// The parameters: the defaults of `PolParams`, replaced by each `--set`; all of them go to the engine (as its JSON text) and to stderr.
-fn values(sets: &[&str]) -> Result<(Vec<(&'static str, String)>, String), Outcome> {
+fn values(sets: &[&str]) -> Result<(Values, String), Outcome> {
     let mut vals: Vec<(&str, String)> = KEYS
         .iter()
         .zip(["5", "0.15", "true", "0.8", "4"])
