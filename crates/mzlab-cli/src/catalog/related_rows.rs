@@ -44,6 +44,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
     r("table kinetics", "kinetics one feature over time area height replicates mean sd condition normalised absent na kin-series/1 id", &["table slots", "quant.kinetics"])
         .ex("mzlab-cli table kinetics t.mzfeat --id 3"),
+    r("campaign decide", "banco bench 2b decision save feature_decisions.csv level identity justification who decided actor user auto agent assistant refused history decision-saved/1", &["table slots"]),
     r("features.ms2_link", "attach ms2 to rows dda dedicated ms2 files separate injection precursor rt window provenance sha-256 scans collision energy apex nitrogen rule parity manual link unlink decisions ms2links/1", &["spectrum link", "table slots"]),
     r("spectrum link", "link unlink ms2 by hand manual decision wrong row move ms2 to another row decisions file ms2links/1 actor user", &["features.ms2_link"])
         .ex("mzlab-cli spectrum link dec.json --unlink --row 12 --file a.mzML --precursor 268.1 --out dec2.json"),

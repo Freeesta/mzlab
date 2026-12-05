@@ -31,10 +31,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SLOTS-SOURCE-STEP | `docs/coda/prompt/SLOTS-SOURCE-STEP.md` | - | `feature-slots/1` names the exact step and output of each slot, not the step by kind; the page passes the table name |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
-| AUDIT-ACTOR-CSV | `docs/coda/prompt/AUDIT-ACTOR-CSV.md` | - | mzflow 14 follow-up: `actor` in `feature_decisions.csv` (Banco save, auto 2b); an agent row never overwrites a user row; CLI route for the Banco save |
 | AUDIT-ACTOR-LOG | `docs/coda/prompt/AUDIT-ACTOR-LOG.md` | - | mzflow 14 follow-up: `actor` in the site op log (`logOp`), the "by assistant" entries and the `decisions` record of `mzrun/2` |
 | SLOTS-PILLARS | `docs/coda/prompt/SLOTS-PILLARS.md` | - | mzflow 10b: the link-to-parent line of the feature view (`feature-slots/1`, Slots tab) from `pillars/1` |
-| AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR-CSV | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
+| AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
 | ECOSAR-SITE | `docs/coda/prompt/ECOSAR-SITE.md` | - | mzflow 20 follow-up: the site and the app write the ECOSAR input from a table and take its results as `_pred` columns |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |

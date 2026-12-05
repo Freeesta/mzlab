@@ -1,6 +1,6 @@
 //! The decision of the chemist in the Banco 2b, written in the format of `feature_decisions.csv`: the page sends one decision as JSON; this module checks it with
 //! the rules of the Banco, adds it to the decisions already in the folder (a history: only the row with the same `decided_on` and `decided_by` is replaced) and
-//! gives back the text of the whole file for the caller to store. The checklist the chemist ticked goes in the last column, `evidence_checklist`, separated by `|`.
+//! gives back the text of the whole file for the caller to store; `actor` says who decided, and only the user changes a user decision. The checklist the chemist ticked goes in the last column, `evidence_checklist`, separated by `|`.
 
 use super::bench::{Bench, CHECKLIST};
 use super::rules::{decision_changes, Current, Rec};
@@ -8,7 +8,8 @@ use crate::attributio::annotate::Feature;
 use crate::attributio::error::{CampaignError, Result};
 use crate::attributio::io::Io;
 use crate::attributio::readers::feature_decisions::{
-    merge_decisions, write_feature_decisions, DecisionTable, EVIDENCE_COLUMNS, PROVENANCE_COLUMNS,
+    merge_decisions, write_feature_decisions, DecisionTable, ACTORS, ERR_USER_DECISION,
+    EVIDENCE_COLUMNS, PROVENANCE_COLUMNS,
 };
 use mzlab_core::json::{self, Value};
 
@@ -83,6 +84,23 @@ fn ticked_items(d: &Value) -> Result<Vec<String>> {
     }
 }
 
+/// `actor` of the decision: `user` when not given, else one of `ACTORS`.
+fn actor_of_json(a: String) -> Result<String> {
+    if a.is_empty() {
+        Ok("user".to_string())
+    } else {
+        choice("actor", a, &ACTORS)
+    }
+}
+
+/// The refusal of a decision that is not the user's on a feature the user decided last (`ERR_USER_DECISION` leads the message).
+fn refused(row: &DecisionTable, id: i64) -> CampaignError {
+    bad(format!(
+        "{ERR_USER_DECISION}: the last decision of {} {id} is the user's; only the user changes it",
+        row.get(0, "pol")
+    ))
+}
+
 /// The rules of the Banco: a note when the decision changes something, a note for every 2b, no analog as Level 2a.
 fn check_rules(
     f: &Feature,
@@ -115,7 +133,9 @@ fn check_rules(
     Ok(())
 }
 
-/// `decision` is `{pol, id, level, name, group, justification, decided_by, decided_on, rt_check, checklist: [keys], plan_sha256, engine_version (both optional), evidence: {type, library, entry, cosine, matched, delta_mz, delta_formula, note}}`.
+/// `decision` is `{pol, id, level, name, group, justification, decided_by, decided_on, rt_check, actor, checklist: [keys], plan_sha256, engine_version (both optional), evidence: {type, library, entry, cosine, matched, delta_mz, delta_formula, note}}`.
+/// `actor` is `user` (the default), `auto` or `agent`; a decision that is not the user's, on a feature whose last decision is the user's, is refused
+/// (`ERR_USER_DECISION`) and nothing is written.
 pub fn decision_text(io: &Io, root: &str, decision: &str) -> Result<Saved> {
     let d = json::parse(decision.as_bytes()).map_err(|_| bad("the decision is not valid JSON"))?;
     let g = |k: &str| text(d.get(k));
@@ -174,6 +194,7 @@ pub fn decision_text(io: &Io, root: &str, decision: &str) -> Result<Saved> {
         ("evidence_delta_mz", ev_text("delta_mz")),
         ("evidence_delta_formula", ev_text("delta_formula")),
         ("evidence_note", ev_text("note")),
+        ("actor", actor_of_json(g("actor"))?),
         ("evidence_checklist", ticked.join("|")),
     ];
     debug_assert!(EVIDENCE_COLUMNS
@@ -184,6 +205,9 @@ pub fn decision_text(io: &Io, root: &str, decision: &str) -> Result<Saved> {
     }
     let (path, _) = b.decisions_path();
     let (merged, stats) = merge_decisions(&b.decisions(io)?, &row);
+    (stats.refused == 0)
+        .then_some(())
+        .ok_or_else(|| refused(&row, id))?;
     Ok(Saved {
         path,
         text: write_feature_decisions(&merged),

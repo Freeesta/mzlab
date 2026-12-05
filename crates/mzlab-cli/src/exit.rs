@@ -125,6 +125,7 @@ const DATA_KEYS: &[&str] = &[
     "err.spectrum.rebin.hr",
     "err.spectrum.compare.empty",
     "err.noise.noBackground",
+    "err.flow.review.user_decision",
 ];
 
 /// The chemistry keys that are not usage, one rule: content that cannot be read (a request, a molfile, a structure list) is input (4); a valid

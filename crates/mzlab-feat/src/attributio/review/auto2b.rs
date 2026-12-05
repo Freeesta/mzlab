@@ -1,5 +1,5 @@
 //! The optional automatic 2b (`[levels] auto_2b = true` in `campaign.toml`, off by default): a Level 3 feature whose proposal of the review is `2b-strong`
-//! gets a decision row with `decided_by = auto`. The rows are an ordinary decisions table placed BEFORE the chemist's own, so any row of the chemist
+//! gets a decision row with `decided_by = auto` and `actor = auto`. The rows are an ordinary decisions table placed BEFORE the chemist's own, so any row of the chemist
 //! supersedes them (deleting an `auto` row restores the programme's level); `annotate::decide` marks those features `auto-2b` and keeps them in the audit log.
 
 use super::bench::Run;
@@ -20,7 +20,11 @@ const STRONG: &str = "2b-strong";
 /// The decision rows for the `(feature, tier, reasons)` items whose tier is `2b-strong` and that are Level 3 without the chemist's 3b.
 pub fn auto_rows(items: &[(&Feature, &str, &[String])]) -> DecisionTable {
     let mut t = DecisionTable {
-        columns: COLUMNS.iter().map(|c| c.to_string()).collect(),
+        columns: COLUMNS
+            .iter()
+            .chain(&["actor"])
+            .map(|c| c.to_string())
+            .collect(),
         rows: Vec::new(),
     };
     for (f, tier, reasons) in items {
@@ -40,6 +44,7 @@ pub fn auto_rows(items: &[(&Feature, &str, &[String])]) -> DecisionTable {
                 String::new(),
                 AUTO.into(),
                 why,
+                AUTO.into(),
             ]
             .to_vec(),
         );
