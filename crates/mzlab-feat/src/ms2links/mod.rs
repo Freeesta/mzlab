@@ -16,7 +16,7 @@ use mzlab_core::json::{round, Value};
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
 /// Mass of a proton, for the neutral nominal mass of `[M+H]+` / `[M-H]-`.
-const PROTON: f64 = 1.007276;
+const PROTON: f64 = mzlab_core::elements::PROTON_6DP;
 
 /// The thresholds of the step; the defaults are those of the descriptor.
 #[derive(Clone, Debug, PartialEq)]
