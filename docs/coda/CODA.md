@@ -22,18 +22,16 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
-| KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
+| CURVE-VIEW | `docs/coda/prompt/CURVE-VIEW.md` | - | follow-up of KINETICS-VIEW: the calibration plot of `quant.curve` (standards, line, residuals, LOD/LOQ, excluded standards drawn apart) |
 | PARENT-MS2-VENDOR | `docs/coda/prompt/PARENT-MS2-VENDOR.md` | - | follow-up of PARENT-MS2-SCAN: `parentms2/1` reads only mzML; a reference MS2 in a `.raw`, `.wiff` or `.d` is refused by the mzML reader |
 | PARENT-MS2-APP-BIG | `docs/coda/prompt/PARENT-MS2-APP-BIG.md` | - | follow-up of PARENT-MS2-SCAN: the app takes the reference MS2 as base64 from the page, so a file over 256 MB is left to the CLI |
 | MS2-LINK-UI | `docs/coda/prompt/MS2-LINK-UI.md` | - | follow-up of mzflow 9: the `ms2links/1` result as a table in the Flow view, with link and unlink by hand (`ms2_decide`) |
 | MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | MS2-LINK-UI | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
-| SLOTS-SOURCE-STEP | `docs/coda/prompt/SLOTS-SOURCE-STEP.md` | - | `feature-slots/1` names the exact step and output of each slot, not the step by kind; the page passes the table name |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR-CSV | `docs/coda/prompt/AUDIT-ACTOR-CSV.md` | - | mzflow 14 follow-up: `actor` in `feature_decisions.csv` (Banco save, auto 2b); an agent row never overwrites a user row; CLI route for the Banco save |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
-| TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | - | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | SLOTS-PILLARS | `docs/coda/prompt/SLOTS-PILLARS.md` | - | mzflow 10b: the link-to-parent line of the feature view (`feature-slots/1`, Slots tab) from `pillars/1` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR-CSV | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
@@ -42,15 +40,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
-| PEAK-TABLE-RT-REF-FOLLOW | `docs/coda/prompt/PEAK-TABLE-RT-REF-FOLLOW.md` | - | follow-up of PEAK-TABLE-RT-REF: a `follow` window applied to another sample starts from that sample's own `--rt-ref` shift, not the source's |
-| ALIGN-RT-REF-FILL | `docs/coda/prompt/ALIGN-RT-REF-FILL.md` | - | with the alignment's `rt_ref` on, the gap filling and `rt_range` follow each file's shift |
 | ALIGN-RT-REF-SLABS | `docs/coda/prompt/ALIGN-RT-REF-SLABS.md` | - | the alignment's `rt_ref` applied in a series aligned in slabs (today reported, not applied) |
 | MZ-OFFSET-POLARITY | `docs/coda/prompt/MZ-OFFSET-POLARITY.md` | - | per-polarity `--mz-offset` spec (`+:AUTO,-:AUTO`) for `trace xic` and `features`, as `quant targets --offset auto` already does per file and polarity |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |
 | SAMPLE-PAIR-SITE | `docs/coda/prompt/SAMPLE-PAIR-SITE.md` | - | `sample pair` as a site op: the pairing notes before the run, same bytes as the CLI route |
 | TP-LINK-NOTES | `docs/coda/prompt/TP-LINK-NOTES.md` | - | `tp.link` pairing notes in a result document (its output is a binary `.mzfeat`; no byte may change) |
 | ROLE-SHORT-NAMES | `docs/coda/prompt/ROLE-SHORT-NAMES.md` | - | short ambiguous names (`dk`, `dc`, a lone `D`) reported as possible roles, never guessed |
-| RAWXIC-PARITY | `docs/coda/prompt/RAWXIC-PARITY.md` | - | AU-13: equality with `trace xic` + `peak auto-lr` and `quant targets` on the wasm leg; app-leg `--sample` if the limit is not real |
 | RAW-PROFILE-FIGURE | `docs/coda/prompt/RAW-PROFILE-FIGURE.md` | - | follow-up of RAW-PROFILE: `raw profile --figure` (SVG of each series) |
 | SUM-CHANNEL | `docs/coda/prompt/SUM-CHANNEL.md` | - | `spectrum get --sum --id`: a channel's scans in the sum evidence without growing `rawxic` over 5 % |
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: counts and format facts of the real `.wiff` method streams (which field holds fill time and Q1 resolution, how many samples and experiments carry them), never file names or data | `file method`: decode fill time and Q1 resolution of `.wiff`; then write MS:1000927 in the mzML |

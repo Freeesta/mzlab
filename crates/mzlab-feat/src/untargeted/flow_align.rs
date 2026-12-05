@@ -102,9 +102,11 @@ pub(crate) fn peak_finder<R: ReadAt>(
             .collect();
         // the rows hold corrected m/z; this file's raw scans are read at m/z + its offset
         let d = r.screen.offsets.get(k);
+        // and their RT is in the `rt_ref` frame: this file's peak is looked for at the row RT + its shift (0 without `rt_ref`)
+        let late = r.screen.rt_shifts.get(k);
         let gaps: Vec<(f64, f64)> = rows
             .iter()
-            .map(|&row| (table.mz[row] + d, table.rt[row]))
+            .map(|&row| (table.mz[row] + d, table.rt[row] + late))
             .collect();
         for (&row, found) in rows.iter().zip(fill_file(&mut open(k)?, &gaps, &p)?) {
             let Some(c) = found else { continue };

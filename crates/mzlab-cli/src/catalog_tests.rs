@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::catalog_implied_tests::flags_of;
-use crate::catalog_restore_tests::restored_args;
+use crate::catalog_restore_tests::{path_from_synopsis, path_of, restored_args};
 use crate::cmd::entries;
 use crate::execute;
 
@@ -25,7 +25,10 @@ fn every_entry_is_in_the_catalog_with_its_usage_line() {
     let cmds = doc["commands"].as_array().unwrap();
     assert_eq!(cmds.len(), entries().count());
     for (e, c) in entries().zip(cmds) {
-        assert_eq!(c["path"], e.name);
+        // the compact listing leaves the path to the synopsis's leading lowercase words (`flag_help_note`)
+        assert_eq!(path_of(c), e.name);
+        let derived = path_from_synopsis(c["synopsis"].as_str().unwrap()) == e.name;
+        assert_eq!(c.get("path").is_none(), derived, "{}", e.name);
         let want = e
             .help
             .split("   ")
@@ -92,7 +95,7 @@ fn flags_have_type_unit_and_default() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|c| c["path"] == "mol cip")
+        .find(|c| path_of(c) == "mol cip")
         .unwrap();
     assert!(cip["synopsis"].as_str().unwrap().contains("|-") && cip.get("stdin").is_none());
 }

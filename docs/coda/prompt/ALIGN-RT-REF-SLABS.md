@@ -10,6 +10,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** A test that forces the slab route (small `MemBudget`) on the `tools/lr_synthetic.py --rt-series` files and gets the rows of the in-memory run; the wasm parity of ALIGN-RT-REF extended to that route; the `skipped` choice gone. Without `rt_ref` no byte changes. `slabs.rs` stays under 500 lines (move code out).
 
-**Out of scope.** The gap filling (ALIGN-RT-REF-FILL).
+**Out of scope.** The gap filling itself: it already follows `rtref_align::applied` (fill windows, peak finder, `rt_range`); `skip_in_slabs` clears the shifts so nothing moves there today, so once the slabs apply them stop clearing.
 
 **Follow-ups.** Closing step of the brief.

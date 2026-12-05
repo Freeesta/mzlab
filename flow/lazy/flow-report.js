@@ -23,6 +23,7 @@
     try { corsa = JSON.parse(await item.text()); } catch (_) { say.textContent = `${item.label} is not a run report (run-report/2).`; return; }
     if (corsa && /^msn-graph\/1$/.test(corsa.schema) && F.openMsnGraph) { say.remove(); F.openMsnGraph(page, corsa, item.label); return; }
     if (corsa && corsa.schema === "pillars/1" && F.openPillars) { say.remove(); F.openPillars(page, corsa, item.label); return; }
+    if (corsa && corsa.format === "kinetics-series/1" && F.openKinetics) { say.remove(); F.openKinetics(page, corsa, item.label); return; }
     if (!corsa || corsa.schema !== "run-report/2") { say.textContent = `${item.label} is not a run report (run-report/2).`; return; }
     try { await loadStatic("rapporto-flow.js"); } catch (e) { say.textContent = String((e && /** @type {any} */ (e).message) || e); return; }
     G.RAPPORTO_FLOW.render(page, corsa);

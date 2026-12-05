@@ -166,7 +166,6 @@ fn the_keys_are_those_of_the_schema() {
 #[test]
 fn every_step_and_command_a_slot_names_exists() {
     let steps = call(&["flow", "steps", "--compact"]).1;
-    let cmds = call(&["commands", "--json"]).1;
     for (slot, step, command) in mzlab_feat::slots::SLOTS {
         assert!(
             step.is_some() || command.is_some(),
@@ -179,8 +178,12 @@ fn every_step_and_command_a_slot_names_exists() {
             );
         }
         if let Some(c) = command {
+            // the path listing names the command (the compact one leaves `path` to the synopsis)
+            let mut args = vec!["commands", "--json"];
+            args.extend(c.split(' '));
+            let (code, out) = call(&args);
             assert!(
-                cmds.contains(&format!("\"path\":\"{c}\"")),
+                code == 0 && out.contains(&format!("\"path\":\"{c}\"")),
                 "{slot}: no command {c}"
             );
         }
