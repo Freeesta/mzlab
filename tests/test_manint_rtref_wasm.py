@@ -1,6 +1,7 @@
 """`peak table --rt-ref` in the site: the engine .wasm (`manual_rtref`, `manual_rtref_windows`, `manual_rtref_column`) and the lazy `rotte` .wasm (`manual_table`),
 called in the order of `manTable` in rust-worker.js, write byte for byte the CSV of `mzlab-cli peak table --traces F --windows W --rt-ref SPEC --sums`, and the engine's
-evidence is the `rt_ref` member of the CLI's `--json`: an applied shift, a search too narrow (nothing moves) and an ion that is no channel. The app's op `manint`
+evidence is the `rt_ref` member of the CLI's `--json`: an applied shift, a search too narrow (nothing moves) and an ion that is no channel; a `follow` window
+starts in each sample from the difference of the two reference shifts. The app's op `manint`
 (`manint_rtref::table_any`) is pinned to the CLI in `manual_table_rtref_tests.rs`. Synthetic traces. Skipped on a machine without cargo, wasm-bindgen or node;
 in CI a missing tool fails."""
 import csv
@@ -37,6 +38,7 @@ def work(tmp_path_factory):
     (w / "files.json").write_text(json.dumps(files), encoding="utf-8")
     wins = [{"file": i, "tr": 0, "a": 2.8, "b": 3.2, "baseline": "line", "line": [2.8, 100, 3.2, 100], "label": "x, y"} for i in range(3)]
     (w / "windows.json").write_text(json.dumps({"windows": wins, "columns": ["state"]}), encoding="utf-8")
+    (w / "follow.json").write_text(json.dumps({"windows": [{"file": 0, "tr": 0, "a": 2.8, "b": 3.2, "follow": True}], "max_shift": 0.1}), encoding="utf-8")
     build("-p", "mzlab-cli")
     build("--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), "target/wasm32-unknown-unknown/release/mzlab_wasm.wasm")
@@ -45,12 +47,12 @@ def work(tmp_path_factory):
     return w
 
 
-def site(work, spec, mode="table"):
-    return run("node", str(work / "run.js"), str(work / "pkg"), str(work / "rotte"), str(work / "files.json"), str(work / "windows.json"), spec, mode).stdout
+def site(work, spec, mode="table", windows="windows.json"):
+    return run("node", str(work / "run.js"), str(work / "pkg"), str(work / "rotte"), str(work / "files.json"), str(work / windows), spec, mode).stdout
 
 
-def app(work, spec, *more):
-    return cli("peak", "table", "--traces", str(work / "files.json"), "--windows", str(work / "windows.json"), "--sums", "--rt-ref", spec, *more)
+def app(work, spec, *more, windows="windows.json"):
+    return cli("peak", "table", "--traces", str(work / "files.json"), "--windows", str(work / windows), "--sums", "--rt-ref", spec, *more)
 
 
 @pytest.mark.parametrize("spec,shifts", [("300.2@5", ["0", "0.3", "-0.2"]), ("300.2@4:0.1", ["0", "0", "0"]), ("450@5", ["0", "0", "0"])])
@@ -70,3 +72,17 @@ def test_the_site_table_and_evidence_are_the_cli_bytes(work, spec, shifts):
 def test_a_bad_spec_is_the_same_key_in_the_site(work):
     got = site(work, "300.2")
     assert got.startswith("E") and '"err.rt.ref.spec"' in got, got
+
+
+def test_a_follow_window_starts_from_each_sample_reference_in_the_site_too(work):
+    p = app(work, "300.2@5", windows="follow.json")
+    assert site(work, "300.2@5", windows="follow.json") == p.stdout
+    head, *rows = list(csv.reader(io.StringIO(p.stdout)))
+    at = {c: head.index(c) for c in ("start_min", "end_min", "origin", "shift_min", "sample_id")}
+    late = {r[at["sample_id"]]: r for r in rows if r[1] != "sum"}
+    # the late and the early sample: the reference explains their drift, the apex search adds nothing and max_shift 0.1 refuses nothing
+    assert [late[i][at["start_min"]] for i in "012"] == ["2.800", "3.100", "2.600"]
+    assert [late[i][at["origin"]] for i in "12"] == ["applied", "applied"]
+    assert [late[i][at["shift_min"]] for i in "12"] == ["0.000", "0.000"]
+    shifts = json.loads(app(work, "300.2@5", "--shifts", windows="follow.json").stdout)
+    assert [(s["a"], s["b"]) for s in shifts] == [(3.1, 3.5), (2.6, 3.0)]

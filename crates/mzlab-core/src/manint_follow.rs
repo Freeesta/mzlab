@@ -12,12 +12,14 @@ use crate::peakq_lr::near_idx;
 /// The window `a..b` of the channel `src` applied to the same channel `dst` of another sample: the apex is searched within the window's width on each
 /// side (`peak1d::find_peak`, S/N ≥ `FOLLOW_SN`); an apex inside the window keeps its edges (`applied`), one outside moves the window by the apex's offset
 /// from the source's (`shifted`), none leaves it where it was (`no_peak`). With `max_shift` a move longer than it is refused: the window stays where it was
-/// (`too_far`, rigid mode at 0). Returns the shift applied (min), the shift the search found (the evidence, also of a refused one) and the origin.
+/// (`too_far`, rigid mode at 0). `off` (min) is what the internal RT reference already explains (target shift - source shift, `manint_rtref`): the
+/// search starts from the edges moved by it and the shift found, the one `max_shift` judges, is only the rest. Returns the shift applied (min, `off`
+/// included), the shift the search found (the evidence, also of a refused one) and the origin.
 fn follow(
     src: &Trace,
     dst: &Trace,
-    a: f64,
-    b: f64,
+    (a, b): (f64, f64),
+    off: f64,
     max_shift: Option<f64>,
 ) -> (f64, Option<f64>, &'static str) {
     let width = b - a;
@@ -26,7 +28,9 @@ fn follow(
             Some(k) if src.y[k] >= src.y[j] => Some(k),
             _ => Some(j),
         })
-        .map_or((a + b) / 2.0, |k| src.t[k]);
+        .map_or((a + b) / 2.0, |k| src.t[k])
+        + off;
+    let (a, b) = (a + off, b + off);
     let found = find_peak(
         &dst.t,
         &dst.y,
@@ -37,13 +41,13 @@ fn follow(
     )
     .filter(|f| f.ok && f.snr.is_finite() && f.snr >= FOLLOW_SN);
     match found {
-        None => (0.0, None, "no_peak"),
-        Some(f) if f.apex_rt >= a && f.apex_rt <= b => (0.0, Some(f.apex_rt - at_src), "applied"),
+        None => (off, None, "no_peak"),
+        Some(f) if f.apex_rt >= a && f.apex_rt <= b => (off, Some(f.apex_rt - at_src), "applied"),
         Some(f) => {
             let d = f.apex_rt - at_src;
             match max_shift {
-                Some(m) if d.abs() > m => (0.0, Some(d), "too_far"),
-                _ => (d, Some(d), "shifted"),
+                Some(m) if d.abs() > m => (off, Some(d), "too_far"),
+                _ => (off + d, Some(d), "shifted"),
             }
         }
     }
@@ -61,18 +65,28 @@ fn limit_of(v: &Value) -> Result<Option<f64>> {
     }
 }
 
+/// The reference shift of every sample (min, by sample) that `manint_rtref::windows_text` writes into a window (`rt_ref_shifts`); none without it.
+fn ref_shifts(v: &Value) -> Vec<f64> {
+    v.get(crate::manint_rtref::KEY)
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .map(|x| x.f64().filter(|x| x.is_finite()).unwrap_or(0.0))
+        .collect()
+}
+
 /// The default `max_shift` of the windows document (`{"windows": [...], "max_shift": MIN}`); an array of windows has none.
 pub(super) fn max_shift(doc: &Value) -> Result<Option<f64>> {
     limit_of(doc)
 }
 
 /// The windows the source `src` (at `at`) gives the other samples that hold its channel and have no window of their own on it (`own`: the samples
-/// with one, by channel): one item per sample, in the order of the samples.
+/// with one, by channel): one item per sample, in the order of the samples. `refs`: the reference shift of each sample (`ref_shifts`, may be empty).
 pub(super) fn followers(
     src: &Item,
     samples: &[Sample],
     own: &[(usize, Key)],
     max_shift: Option<f64>,
+    refs: &[f64],
 ) -> Vec<Item> {
     let tr = &samples[src.file].1[src.tr];
     let k = key_of(tr);
@@ -84,12 +98,20 @@ pub(super) fn followers(
         if f == src.file || dst.t.len() < 2 || own.iter().any(|(of, ok)| *of == f && *ok == k) {
             continue;
         }
-        let (shift, found, origin) = follow(tr, dst, src.a, src.b, max_shift);
+        let r = |i: usize| refs.get(i).copied().unwrap_or(0.0);
+        // `+ 0.0` keeps a zero offset positive, so the bytes without a reference stay the same
+        let off = crate::json::round(r(f) - r(src.file), 6) + 0.0;
+        let (shift, found, origin) = follow(tr, dst, (src.a, src.b), off, max_shift);
+        // a reference offset is rounded as the windows it moved are (`manint_rtref`); without one the edges stay as they always were
+        let at = |x: f64| match off {
+            0.0 => x + shift,
+            _ => crate::json::round(x + shift, 6),
+        };
         out.push(Item {
             file: f,
             tr: dst.pos,
-            a: src.a + shift,
-            b: src.b + shift,
+            a: at(src.a),
+            b: at(src.b),
             shift,
             found,
             origin,
@@ -117,7 +139,7 @@ pub fn follow_text(files: &str, window: &str) -> Result<String> {
         gkey: a,
         found: None,
     };
-    let out: Vec<String> = followers(&src, &samples, &[], limit_of(&w)?)
+    let out: Vec<String> = followers(&src, &samples, &[], limit_of(&w)?, &ref_shifts(&w))
         .iter()
         .map(|f| {
             format!(
@@ -174,8 +196,9 @@ pub(super) fn items_of(
         .filter(|it| list.arr()[it.w].get("follow").and_then(Value::bool) == Some(true))
         .collect();
     for it in &sources {
-        let max = limit_of(&list.arr()[it.w])?.or(default_max);
-        items.extend(followers(it, samples, &own, max));
+        let w = &list.arr()[it.w];
+        let max = limit_of(w)?.or(default_max);
+        items.extend(followers(it, samples, &own, max, &ref_shifts(w)));
     }
     // a window drawn in another sample over the peak of a source is a row of that peak's group (it overrides the applied one there)
     for it in items.iter_mut().filter(|it| it.origin == "manual") {
