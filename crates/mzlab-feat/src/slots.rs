@@ -1,6 +1,7 @@
 //! `feature-slots/1`: the fixed slots of the feature view (structure, peak/XIC, kinetics, MS2, isotopes/adducts, UV-Vis, SIM) of one row. Each slot is `filled`
 //! (the table holds evidence, with its source), `empty` (nothing yet: the step or command that fills it is named) or `na` (the table cannot hold it).
-//! Facts only: a slot without evidence has `evidence: null`, never a made-up number. The same bytes on the site, in the app and from the CLI.
+//! Facts only: a slot without evidence has `evidence: null`, never a made-up number, and the step of a source is read from the recipe of the table.
+//! The same bytes on the site, in the app and from the CLI.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
@@ -8,7 +9,7 @@ use mzlab_core::json::{Out, Value};
 use crate::aligned::{
     no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE,
 };
-use crate::ms2links::slot::evidence;
+use crate::ms2links::slot::{evidence, row_of};
 use crate::norm::measured;
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
@@ -27,16 +28,52 @@ pub const SLOTS: [(&str, Option<&str>, Option<&str>); 7] = [
     ("sim", Some("chrom.transitions"), None),
 ];
 
-/// The step that writes the evidence of a filled slot (by kind: the `.mzfeat` records its recipe, not one step per column).
-fn writer(slot: &str) -> Option<&'static str> {
-    match slot {
-        "structure" => Some("tp.generate"),
-        "xic" | "kinetics" => Some("features.align"),
-        "ms2" => Some("features.ms2_link"),
-        "isotopes" => Some("features.group"),
-        "sim" => Some("chrom.transitions"),
-        _ => None,
+/// The Flow step that wrote the table, read from its recipe (`"recipe"` of the meta) and its columns: a table of one step names it in its JSON
+/// recipe (`{"step":"tp.suspects@1",...}`: `single`, the version cut off); the text of a run's `Recipe` is `chrom.transitions` on a transition table
+/// (it has a Q3 column) and `features.align` otherwise. `None` for a table without a recipe: no step is guessed.
+struct Producer {
+    step: String,
+    single: bool,
+}
+
+fn producer(recipe: &str, t: &Aligned) -> Option<Producer> {
+    if recipe.trim().is_empty() {
+        return None;
     }
+    if recipe.starts_with('{') {
+        let v = mzlab_core::json::parse(recipe.as_bytes()).ok()?;
+        let step = v.get("step").and_then(Value::str)?;
+        return Some(Producer {
+            step: step.split('@').next().unwrap_or(step).to_string(),
+            single: true,
+        });
+    }
+    let step = if t.q3.is_empty() {
+        "features.align"
+    } else {
+        "chrom.transitions"
+    };
+    Some(Producer {
+        step: step.to_string(),
+        single: false,
+    })
+}
+
+/// The step that recorded the evidence of a filled slot. The links of `features.ms2_link` are its own file; a table of one step wrote all the rest;
+/// in a run, the hypotheses behind a structure come from `tp.generate`, the best MS2 from the `features.ms2_link` settings of the recipe, and
+/// the cells, their times, the M+1/M and the families (XIC, kinetics, isotopes, SIM) from the step that wrote the table.
+fn writer(slot: &str, by_links: bool, p: Option<&Producer>) -> Option<String> {
+    let p = match p {
+        _ if by_links => return Some("features.ms2_link".to_string()),
+        Some(p) => p,
+        None => return None,
+    };
+    Some(match slot {
+        _ if p.single => p.step.clone(),
+        "structure" => "tp.generate".to_string(),
+        "ms2" => "features.ms2_link".to_string(),
+        _ => p.step.clone(),
+    })
 }
 
 fn fin(v: f32) -> Option<f64> {
@@ -49,6 +86,8 @@ struct Slot<'a> {
     reason: Option<&'static str>,
     evidence: Option<String>,
     files: Vec<&'a Sample>,
+    /// The evidence includes links of an `ms2links/1` (their step is `features.ms2_link`, whatever wrote the table).
+    by_links: bool,
 }
 
 impl Slot<'_> {
@@ -58,6 +97,7 @@ impl Slot<'_> {
             reason: None,
             evidence: None,
             files: Vec::new(),
+            by_links: false,
         }
     }
 
@@ -96,6 +136,7 @@ fn structure(t: &Aligned, r: usize) -> Slot<'static> {
         reason: None,
         evidence: Some(o.0),
         files: Vec::new(),
+        by_links: false,
     }
 }
 
@@ -148,6 +189,7 @@ fn xic<'a>(t: &Aligned, s: &'a [Sample], r: usize) -> Slot<'a> {
         reason: None,
         evidence: Some(o.0),
         files,
+        by_links: false,
     }
 }
 
@@ -196,6 +238,7 @@ fn kinetics<'a>(t: &Aligned, s: &'a [Sample], r: usize) -> Slot<'a> {
         reason: None,
         evidence: Some(o.0),
         files,
+        by_links: false,
     }
 }
 
@@ -223,6 +266,9 @@ fn ms2<'a>(t: &Aligned, s: &'a [Sample], r: usize, links: Option<&Value>) -> Slo
         reason: None,
         evidence: Some(o.0),
         files: file.map(|f| vec![f.0]).unwrap_or_default(),
+        by_links: links
+            .and_then(|v| v.get("links"))
+            .is_some_and(|l| l.arr().iter().any(|l| row_of(l) == Some(t.id(r)))),
     }
 }
 
@@ -256,6 +302,7 @@ fn isotopes(t: &Aligned, r: usize) -> Slot<'static> {
         reason: None,
         evidence: Some(o.0),
         files: Vec::new(),
+        by_links: false,
     }
 }
 
@@ -274,6 +321,7 @@ fn sim(t: &Aligned, r: usize) -> Slot<'static> {
                 reason: None,
                 evidence: Some(o.0),
                 files: Vec::new(),
+                by_links: false,
             }
         }
         None => Slot::na("not_a_transition_table"),
@@ -293,13 +341,54 @@ fn write_files(o: &mut Out, files: &[&Sample]) {
     o.raw("]");
 }
 
-/// The `feature-slots/1` of the row with `id`. `output` names the table the row is read from (`null` when empty).
-pub fn slots(t: &Aligned, s: &[Sample], id: u32, output: &str) -> Result<String> {
-    slots_with(t, s, id, output, "")
+/// `"source":` of a filled slot: the table, the step that recorded the evidence and the files behind it (`"fill":null` after it).
+fn write_source(o: &mut Out, output: &str, step: Option<&str>, files: &[&Sample]) {
+    o.raw("{\"output\":");
+    if output.is_empty() {
+        o.raw("null");
+    } else {
+        o.str(output);
+    }
+    o.raw(",\"step\":");
+    match step {
+        Some(w) => o.str(w),
+        None => o.raw("null"),
+    };
+    o.raw(",\"files\":");
+    write_files(o, files);
+    o.raw("}").raw(",\"fill\":null");
+}
+
+/// `"source":null` and the `fill` of a slot that is not filled: the Flow step and the command that fill it.
+fn write_fill(o: &mut Out, step: Option<&str>, command: Option<&str>) {
+    o.raw("null").raw(",\"fill\":{\"step\":");
+    match step {
+        Some(w) => o.str(w),
+        None => o.raw("null"),
+    };
+    o.raw(",\"command\":");
+    match command {
+        Some(w) => o.str(&format!("mzlab-cli {w}")),
+        None => o.raw("null"),
+    };
+    o.raw("}");
+}
+
+/// The `feature-slots/1` of the row with `id`. `output` names the table the row is read from (`null` when empty); `recipe` is the `"recipe"` of its
+/// meta, which says the step of each source (empty: `null`).
+pub fn slots(t: &Aligned, s: &[Sample], id: u32, output: &str, recipe: &str) -> Result<String> {
+    slots_with(t, s, id, output, recipe, "")
 }
 
 /// `slots` with the `ms2links/1` text of `features.ms2_link` (empty: none): the MS2 slot then lists the links of the row (`ms2links::slot`).
-pub fn slots_with(t: &Aligned, s: &[Sample], id: u32, output: &str, links: &str) -> Result<String> {
+pub fn slots_with(
+    t: &Aligned,
+    s: &[Sample],
+    id: u32,
+    output: &str,
+    recipe: &str,
+    links: &str,
+) -> Result<String> {
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));
     }
@@ -307,6 +396,7 @@ pub fn slots_with(t: &Aligned, s: &[Sample], id: u32, output: &str, links: &str)
         .row_of_id(id)
         .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
     let links = crate::ms2links::slot::read(links, t)?;
+    let made_by = producer(recipe, t);
     let mut o = Out::default();
     o.raw("{\"schema\":")
         .str(SCHEMA)
@@ -346,32 +436,10 @@ pub fn slots_with(t: &Aligned, s: &[Sample], id: u32, output: &str, links: &str)
             .raw(slot.evidence.as_deref().unwrap_or("null"))
             .raw(",\"source\":");
         if slot.state == "filled" {
-            o.raw("{\"output\":");
-            if output.is_empty() {
-                o.raw("null");
-            } else {
-                o.str(output);
-            }
-            o.raw(",\"step\":");
-            match writer(name) {
-                Some(w) => o.str(w),
-                None => o.raw("null"),
-            };
-            o.raw(",\"files\":");
-            write_files(&mut o, &slot.files);
-            o.raw("}").raw(",\"fill\":null");
+            let step = writer(name, slot.by_links, made_by.as_ref());
+            write_source(&mut o, output, step.as_deref(), &slot.files);
         } else {
-            o.raw("null").raw(",\"fill\":{\"step\":");
-            match step {
-                Some(w) => o.str(w),
-                None => o.raw("null"),
-            };
-            o.raw(",\"command\":");
-            match command {
-                Some(w) => o.str(&format!("mzlab-cli {w}")),
-                None => o.raw("null"),
-            };
-            o.raw("}");
+            write_fill(&mut o, *step, *command);
         }
         o.raw("}");
     }
