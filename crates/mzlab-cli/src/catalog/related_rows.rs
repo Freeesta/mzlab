@@ -81,7 +81,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol ecosar", "ecosar ecotoxicity toxicity aquatic fish daphnid algae lc50 ec50 chv predicted prediction qsar column table input list result file csv import export hazard", &["mol parent", "table row", "mol biot"])
         .ex("mzlab-cli mol ecosar features.csv --out ecosar_in.csv"),
     r("flow record", "provenance record reproducible", &["flow verify", "flow report"]),
-    r("flow verify", "provenance check fingerprints reproducible", &["flow record"]),
+    r("flow verify", "provenance check fingerprints reproducible digest identical runs", &["flow record"]),
     r("flow report", "provenance report parameters times", &["flow record"]),
     r("flow steps", "plan template step parameters", &["flow defaults", "flow check", "flow run"]),
     r("flow defaults", "default parameter value limit unit set key off when empty what can i change", &["flow steps", "flow check", "estimate"]),
