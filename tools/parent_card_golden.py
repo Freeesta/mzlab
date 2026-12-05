@@ -1,11 +1,13 @@
 """Writes tests/dati/parent_card.json: the `parent/1` card of a few synthetic structures, from the CLI (`mzlab-cli mol parent`), as the golden bytes that
-the engine, the CLI, the app route and the molkit `.wasm` are all tested against.
+the engine, the CLI, the app route and the molkit `.wasm` are all tested against; and tests/dati/parent_file.json: the card of structure files (an SDF
+of two records, a UTF-16 molfile) read through `open/1`, as the file control of the Flow card reads them.
 
     python3 tools/parent_card_golden.py            # needs target/debug/mzlab-cli (cargo build -p mzlab-cli)
 
 Each case has the engine `request`, the `cli` arguments that make the same request (the reference MS2 file of a case is `ms2_bytes` written to
 `ms2_name` by the test) and the expected `parent` text. Inputs are small generic molecules; no lab data.
 """
+import base64
 import hashlib
 import json
 import subprocess
@@ -40,6 +42,30 @@ CASES = [
 ]
 
 
+def sdf_two() -> bytes:
+    """Two records with a data item: the card is of the first and says so."""
+    return (molfile("OC(=O)CCN") + ">  <ID>\nP1\n\n$$$$\n" + molfile("CCO") + "$$$$\n").encode("utf-8")
+
+
+def utf16_titled() -> bytes:
+    """A molfile with a title line, as UTF-16 with a byte-order mark: open/1 decodes it."""
+    return ("parent P" + molfile("Oc1ccc(Cl)cc1")).encode("utf-16")
+
+
+FILE_CASES = [("sdf_two_records", "two.sdf", sdf_two), ("utf16_molfile", "parent.mol", utf16_titled)]
+
+
+def file_cases():
+    out = []
+    for name, file, make in FILE_CASES:
+        data = make()
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / file).write_bytes(data)
+            card = subprocess.run([str(CLI), "mol", "parent", str(Path(d) / file), "--json"], capture_output=True, encoding="utf-8", check=True).stdout
+        out.append({"name": name, "file": file, "bytes_b64": base64.b64encode(data).decode("ascii"), "parent": card.rstrip("\n")})
+    return out
+
+
 def main():
     for c in CASES:
         args = [str(CLI), "mol", "parent", *c["cli"], "--json"]
@@ -51,6 +77,10 @@ def main():
     out = ROOT / "tests" / "dati" / "parent_card.json"
     out.write_text(json.dumps({"cases": CASES}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {out.relative_to(ROOT)}: {len(CASES)} cases")
+    files = file_cases()
+    out = ROOT / "tests" / "dati" / "parent_file.json"
+    out.write_text(json.dumps({"cases": files}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {out.relative_to(ROOT)}: {len(files)} cases")
 
 
 if __name__ == "__main__":
