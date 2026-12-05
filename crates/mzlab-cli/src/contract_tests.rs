@@ -10,6 +10,7 @@ use crate::{
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
     &["estimate", "/nonexistent/x.mzML"],
+    &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],
     &[
         "sample",
         "design",
@@ -300,33 +301,8 @@ fn paths() -> Vec<Vec<String>> {
         .collect()
 }
 
-/// One error/1 document on stdout, with the code, and nothing else there.
-pub(crate) fn one_error(o: &Outcome, code: u8, what: &str) -> serde_json::Value {
-    let out = text(o);
-    assert_eq!(o.code, code, "{what}: {}", o.stderr);
-    assert_eq!(
-        out.matches("\"schema\":\"error/1\"").count(),
-        1,
-        "{what}: {out}"
-    );
-    assert!(
-        out.ends_with('\n') && out.lines().count() == 1,
-        "{what}: {out}"
-    );
-    let v: serde_json::Value =
-        serde_json::from_str(out.trim_end()).unwrap_or_else(|e| panic!("{what}: {e}: {out}"));
-    assert_eq!(v["code"], code, "{what}");
-    assert!(
-        v["error_key"].as_str().unwrap().starts_with("err."),
-        "{what}"
-    );
-    assert!(
-        !v["message"].as_str().unwrap().starts_with("error:")
-            && !v["message"].as_str().unwrap().ends_with('\n'),
-        "{what}"
-    );
-    v
-}
+/// One error/1 document on stdout, with the code, and nothing else there (kept beside the verdict tests).
+pub(crate) use crate::contract_verdict_tests::one_error;
 
 #[test]
 fn help_and_h_print_the_help_and_nothing_runs() {

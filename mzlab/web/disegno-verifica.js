@@ -72,6 +72,24 @@ export async function openFile(/** @type {Uint8Array} */ bytes) {
   return JSON.parse((await loadWasm()).open_file(bytes));
 }
 
+/** `parentms2/1` of the reference MS2 of the parent card (`mzlab-cli mol parent-ms2`, one Rust function): the app reads the bytes the page sends (base64,
+ * as `open/1`), the site's engine worker reads the file in blocks (`parent_ms2` of the engine .wasm, any size). A scan the file does not hold throws `err.parent.scan`;
+ * resolves null when the site's engine is not running. @param {File} file @param {number} scan @param {string | undefined} sha the card's SHA-256 */
+export async function parentMs2(file, scan, sha) {
+  const W = /** @type {any} */ (window);
+  if (W.MZLAB_DESKTOP) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return JSON.parse(await rpc("parentms2", JSON.stringify({ data: btoa(bin), file: file.name, scan, ...(sha ? { card_sha256: sha } : {}) })));
+  }
+  if (!W.MZLAB_RUST || !W.MZLAB_RUST.rpc) return null;
+  const r = await W.MZLAB_RUST.rpc({ op: "parentms2", blob: file, file: file.name, scan, sha });   // the engine worker's op (rust-worker.js)
+  if (r.dead) return null;
+  if (r.error) throw r.error;
+  return JSON.parse(r.info);
+}
+
 /** Whether a file of this many bytes is read: `{limit}`, else the engine refuses (`error.open.tooBig`, with the size and the limit). Asked before the file is read, so a huge drop costs nothing.
  * @returns {Promise<{ limit: number }>} */
 export async function openSize(/** @type {number} */ size) {

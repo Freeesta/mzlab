@@ -38,7 +38,7 @@ Files: `crates/mzlab-core/src/calib.rs` (pure math: weights, QR, R², inverse), 
 - Test data: `tools/synthetic_data_calibration.py` (8 levels 0.5–100 ng/mL, blank, QC at 15, four unknowns of which one below and one above the range, linear analyte A, curved analyte B, constant IS, injection volume ±5 %), called by `tools/dati_sintetici.py` in the `taratura` folder.
 
 ## Not yet
-- No view: the line plot with residuals, the standards table with accuracy, click exclusions (which write `exclude`) and the direct link from the integrations table are the next step.
+- No view: the line plot with residuals, the standards table with accuracy, click exclusions (which write `exclude`) and the direct link from the integrations table are the next step (queue row CURVE-VIEW; the kinetics view `flow-views-kinetics.js` is the pattern).
 
 ## Literature
 - ICH Q2(R2), Validation of analytical procedures (2023): LOD = 3.3σ/S, LOQ = 10σ/S, σ from the residuals of the line; S/N 3 and 10.

@@ -46,7 +46,7 @@ One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open,
 | scan table | 14.30 s | 8.88 s |
 | write mzML | 9.25 s | 4.94 s |
 
-Conversion gain 1.87x (over the 1.3x bar). The SRM-from-scans wrapper (`srm.rs`) is unchanged: keying its transitions and not cloning the index added about 4 KB to every lettori `.wasm` (all over their caps in CI, thermo 781,184 B against 778,240 B), so that part waits for module room (follow-up THERMO-SRM-KEYS).
+Conversion gain 1.87x (over the 1.3x bar). The SRM-from-scans wrapper (`srm.rs`) is unchanged: keying its transitions and not cloning the index added about 4 KB to every lettori `.wasm` (all over their caps in CI, thermo 781,184 B against 778,240 B), and measured later the gain stays under 1.3x on open + traces (discarded, `optimizations-tried.md`).
 
 ## Scale of HR series: open items, ranked
 

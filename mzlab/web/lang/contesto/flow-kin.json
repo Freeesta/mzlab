@@ -1,0 +1,15 @@
+{
+  "flow.kin.wrong": "Note in the first-order rate view; {label} = file name.",
+  "flow.kin.open": "Button on the quant.kinetics node; {name} = the kinetics-series/1 file a web run kept.",
+  "flow.kin.summary": "Summary line of the first-order rate view; counts read from kinetics-series/1.",
+  "flow.kin.uvOn": "UV line of the view; {rt} = reference RT (min), {ref} = reference UV area, {tol} = tolerance in %, {mode} = normalise or check.",
+  "flow.kin.fit": "Caption of one decay chart; {k}, {lo}, {hi} in 1/min, {half} in min, {r2} = R squared, {n} = points used.",
+  "flow.kin.fitFd": "Caption of a formation-decay chart; {k1}, {k2}, {lo}, {hi} in 1/min, {src} = given or parent:ID, {tmax} in min.",
+  "flow.kin.notFitted": "Caption of an ion and series with no fit; {why} = reason words, {n} = points used, {missing} = files without a peak.",
+  "flow.kin.chart": "Text description of a chart for screen readers; {title} = the caption, then the counts of the marks.",
+  "flow.kin.point": "Hover text of a point; {file}, {t} = time (min), {v} = normalised area, {area} = raw area, {f} = UV factor.",
+  "flow.kin.pointOut": "Hover text of a point not used; {file}, {t} = time (min), {why} = reason words.",
+  "flow.kin.stripPoint": "Hover text of a bar of the UV strip; {file}, {t} = time (min), {f} = UV factor.",
+  "flow.kin.files": "Caption of the files table; {label} = file name.",
+  "flow.kin.choices": "Caption of the automatic choices table; {label} = file name."
+}

@@ -105,8 +105,8 @@ fn comp_steps() -> Vec<Value> {
 /// `raw info`, `raw xic`, `raw scan`, `raw ms2`, `raw isotopes` and `raw companions` on the index of slot 0 (`/api/rawinfo`, `/api/rawxic`, `/api/rawscan`, `/api/rawms2`, `/api/rawiso`, `docs/agenti/raw-access.md`): a short probe, a measured offset, a probe
 /// out of range; two masses (a peak and an empty one), changed thresholds, an m/z offset, a question with no time and a width out of range; then the
 /// slot reopened on the negative section and back on every section. The shared example holds positive scans only, so that negative section is the empty one; a
-/// file of alternating polarity (each section with its own answer) is `raw_pol.rs`. There is no `--sample` step: the app and the site answer a route over the
-/// index of one sample already chosen (a multi-sample file reaches them as one file per sample), so the sample choice is the CLI's, pinned CLI against wasm.
+/// file of alternating polarity (each section with its own answer) is `raw_pol.rs`. There is no `--sample` step here: a route answers over the index of one
+/// sample already chosen (a multi-sample file reaches the app as one native per sample); `parity_raw_sample.rs` pins that choice against `raw xic --sample`.
 pub fn raw_steps() -> Vec<Value> {
     let info = ["?probe=8", "?probe=64&offset_mz=300", "?probe=0"]
         .map(|q| json!({"op": "route", "slot": 0, "path": "/api/rawinfo", "query": q}));

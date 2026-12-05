@@ -1,6 +1,7 @@
 //! `rt_ref` of `features.align`: the RT shift of each file measured on an internal reference ion (`mzlab_core::rtref`, the measure of
 //! `trace xic --rt-ref`) and subtracted from its features' RT before the grouping, so the rows hold reference-frame RT. As with `rt_warp`, only the
-//! RT the grouping reads moves: the cells keep the apex RT of their file, and the gap filling reads the files as before. Off by default.
+//! RT the grouping reads moves: the cells keep the apex RT of their file. The gap filling looks for a row in each file at the row RT plus that file's
+//! shift, and the RT range of a row is written in the reference frame like its RT (`applied`). Off by default.
 
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
@@ -105,9 +106,25 @@ pub(crate) fn restore(table: &mut Aligned, r: &Recipe) {
     }
 }
 
-/// The slabs of a large series group a few rows of every file at a time: the reference is measured and reported but not applied.
+/// Each of the `n` files' shift where the rows were grouped in the reference frame (the fill windows and the RT range of a row add or take it off);
+/// empty when no file moved, so a run without `rt_ref` reads the same values as before.
+pub(crate) fn applied(n: usize, r: &Recipe) -> Vec<f64> {
+    if r.screen.rt_ref.is_none() {
+        return Vec::new();
+    }
+    let v: Vec<f64> = (0..n).map(|k| r.screen.rt_shifts.get(k)).collect();
+    if v.iter().all(|&d| d == 0.0) {
+        Vec::new()
+    } else {
+        v
+    }
+}
+
+/// The slabs of a large series group a few rows of every file at a time: the reference is measured and reported but not applied, so no later step
+/// reads a shift (`applied` is empty).
 pub(crate) fn skip_in_slabs(r: &Recipe) {
     if r.screen.rt_ref.is_some() {
+        r.screen.rt_shifts.set(Vec::new());
         choose(
             r,
             "rt_ref",

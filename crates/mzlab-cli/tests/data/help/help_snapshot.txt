@@ -109,6 +109,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
+       mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   check a card's reference MS2 scan
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer input file, or its output as hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
@@ -253,6 +254,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
+       mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   check a card's reference MS2 scan
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer input file, or its output as hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection
@@ -397,6 +399,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bond counts, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
+       mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   check a card's reference MS2 scan
        mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer input file, or its output as hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection

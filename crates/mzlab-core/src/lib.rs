@@ -159,6 +159,7 @@ pub mod mzmlwrite;
 #[cfg(any(not(target_family = "wasm"), feature = "valida"))]
 pub mod mzml_validate;
 pub mod pace;
+pub mod parentms2;
 pub mod peak1d;
 pub mod baseline;
 pub mod intwin;

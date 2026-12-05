@@ -27,6 +27,7 @@ mod source_check;
 mod blocks;
 mod gunzip;
 mod peak_area;
+mod parent_ms2;
 pub use peak_area::{noise_floor, peak_area, window_end};
 pub(crate) use blocks::{js_blocks, BLOCK};
 
