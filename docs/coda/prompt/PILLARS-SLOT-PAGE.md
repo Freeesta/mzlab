@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Why.** SLOTS-PILLARS gave the engine (`slots_link.rs`), the CLI flag `table slots --pillars`, the `pillars` argument of `table_slots`, the app route, the session option and the slot text; no page fills that option yet.
 
-**Read first.** `crates/mzlab-feat/src/slots_link.rs`, `TP_Mine/js/36_feature_qc.js` (`open`, `openNative`), `TP_Mine/js/48_tp_slots.js` (`pillars`), `flow/lazy/flow-views-pillars.js`, `docs/agenti/mzfeat-table.md` (Slots, Link to parent). Do it after MS2-LINK-SLOT-PAGE, which wires `links` the same way: reuse its path.
+**Read first.** `crates/mzlab-feat/src/slots_link.rs`, `TP_Mine/js/36_feature_qc.js` (`open`, `openNative`), `TP_Mine/js/48_tp_slots.js` (`pillars`), `flow/lazy/flow-views-pillars.js`, `docs/agenti/mzfeat-table.md` (Slots, Link to parent). MS2-LINK-SLOT-PAGE wired `links` the same way (`useLinks` of the session, `flow/lazy/flow-views-features.js`, `mzlab/web/telefono-tabelle.js`): reuse its path.
 
 **Done means.** 1. The pipeline result view and the phone page pass the pillars of the shown table (matched by the run or by the table's SHA-256 in `pillars/1` `table.sha256`, never by name alone). 2. An e2e test on synthetic fixtures where the link slot shows the three pillars. 3. User-facing text through `lang/` keys.
 
