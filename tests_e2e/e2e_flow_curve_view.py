@@ -2,7 +2,8 @@
 browser runs write) open as one chart per analyte with the standards, the line drawn from a and b, the residuals below and LOD/LOQ on the concentration axis; the caption carries the equation, R², n,
 s(y/x), range and the limits with their method; the standard the user excluded is drawn apart at its response with the user's reason on hover; a standard without a response is drawn on the axis
 (never dropped); a curve that could not be fitted keeps its standards; each curve has its standards table with accuracy; the curves and the log are tables; a file that is no calibration/1 is
-named; the document a web run kept in OPFS is a button on the node; no axe violation, targets of 24 px.
+named; the document a web run kept in OPFS is a button on the node; clicking a standard (or its row) writes `analyte|sample|reason` into the `exclude` parameter of the step on the page
+(reason required) and restoring removes exactly that entry; without the step the view says it is read only; no axe violation, targets of 24 px.
 Builds the site (no .wasm: the view is JS only). Run from the repo root: python3 tests_e2e/e2e_flow_curve_view.py"""
 # covers: flow/lazy/flow-views-curve.js, flow/lazy/flow-report.js, mzlab/web/lang/en/flow-cal.js
 import copy, json, shutil, socket, subprocess, sys, tempfile
@@ -129,8 +130,75 @@ try:
             assert len(pg.evaluate(PANELS)) == 2
         step("the document a web run kept in OPFS is a button on the node and opens the view", kept)
 
+        PLAN = """(exclude) => { const S = document.querySelector('.flx-list').__flow;
+          S.plan.inputs = [{ name: 'r.csv', sha256: '', type: 'report' }, { name: 's.csv', sha256: '', type: 'report' }];
+          S.plan.steps = [{ id: 'cu', step: 'quant.curve@1', in: { responses: 'file:r.csv', standards: 'file:s.csv' }, ...(exclude ? { params: { exclude } } : {}) }]; }"""
+        PARAMS = "() => document.querySelector('.flx-list').__flow.plan.steps[0].params || null"
+        ACT = ".flx-res [data-cal=panel][data-analyte={a}] [data-cal=act]"
+
+        def click_point(a, sample):
+            pg.locator(f".flx-res [data-cal=panel][data-analyte={a}] g[data-part=point][data-sample={sample}]").click()
+
+        def read_only():
+            pg.evaluate("() => { const S = document.querySelector('.flx-list').__flow; S.plan.steps = []; }")
+            pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)
+            t = pg.locator(".flx-res [data-cal=how]").inner_text()
+            assert t == "To exclude a standard by clicking it, open this file from the plan that holds its quant.curve step.", t
+            assert pg.locator(".flx-res g[role=button]").count() == 0
+            pg.evaluate("document.querySelector('.flx-res g[data-part=point]').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+            assert pg.locator(".flx-res [data-cal=act] *").count() == 0
+        step("without the quant.curve step on the page the view is read only and says so", read_only)
+
+        def exclude():
+            pg.evaluate(PLAN, None); pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)
+            assert "of step cu with your reason" in pg.locator(".flx-res [data-cal=how]").inner_text()
+            click_point("A", "std3")
+            act = pg.locator(ACT.format(a="A"))
+            assert act.locator("label").inner_text() == "Why exclude std3 from the line of A? (required)"
+            act.locator("[data-cal=exclude]").click()
+            assert act.locator("[data-cal=err]").inner_text() == "Write the reason: every exclusion is logged with it."
+            assert pg.evaluate(PARAMS) is None, "an empty reason writes nothing"
+            act.locator("[data-cal=reason]").fill("a;b"); act.locator("[data-cal=exclude]").click()
+            assert "cannot hold a semicolon" in act.locator("[data-cal=err]").inner_text() and pg.evaluate(PARAMS) is None
+            act.locator("[data-cal=reason]").fill("  spiked vial "); act.locator("[data-cal=exclude]").click()
+            assert pg.evaluate(PARAMS) == {"exclude": "A|std3|spiked vial"}, pg.evaluate(PARAMS)
+            t = act.locator("[data-cal=said]").inner_text()
+            assert t == "std3 of A is now excluded in the plan (exclude = A|std3|spiked vial); the curve changes at the next run.", t
+            # the view never refits: the mark is still a used standard
+            assert pg.locator(".flx-res [data-cal=panel][data-analyte=A] g[data-part=point][data-sample=std3]").get_attribute("data-kind") == "used"
+            # the row of the standards table opens the same form; a second standard is appended with the same separator as by hand
+            pg.locator(".flx-res [data-cal=panel][data-analyte=A] table tbody tr").nth(4).click()
+            act.locator("[data-cal=reason]").fill("broken vial"); act.locator("[data-cal=reason]").press("Enter")
+            assert pg.evaluate(PARAMS) == {"exclude": "A|std3|spiked vial; A|std5|broken vial"}, pg.evaluate(PARAMS)
+        step("clicking a standard or its row asks a reason and writes only analyte|sample|reason into exclude", exclude)
+
+        def restore():
+            click_point("A", "std3")
+            act = pg.locator(ACT.format(a="A"))
+            assert act.locator("p").first.inner_text() == "std3 is excluded from the line of A in the plan (spiked vial)."
+            act.locator("[data-cal=restore]").click()
+            assert pg.evaluate(PARAMS) == {"exclude": "A|std5|broken vial"}, pg.evaluate(PARAMS)
+            click_point("A", "std5"); act.locator("[data-cal=restore]").click()
+            assert pg.evaluate(PARAMS) is None, "an empty exclude goes back to the default and leaves the plan"
+            # the standard the committed run excluded (B std8) is restored from its plan entry; another analyte's entry stays
+            pg.evaluate(PLAN, "B|std8|saturated detector;A|std2|x"); pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)
+            click_point("B", "std8"); actb = pg.locator(ACT.format(a="B"))
+            actb.locator("[data-cal=restore]").click()
+            assert pg.evaluate(PARAMS) == {"exclude": "A|std2|x"}, pg.evaluate(PARAMS)
+            # a `*` entry holds every analyte: it is named and left to the step's settings
+            pg.evaluate(PLAN, "*|std1|blank carry-over"); pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)
+            focused = pg.locator(".flx-res [data-cal=panel][data-analyte=A] g[data-part=point][data-sample=std1]")
+            assert focused.get_attribute("role") == "button" and focused.get_attribute("tabindex") == "0"
+            focused.focus(); pg.keyboard.press("Enter")
+            t = pg.locator(ACT.format(a="A")).locator("[data-cal=star]").inner_text()
+            assert t == "std1 is excluded for every analyte by the entry *|std1|blank carry-over: change it in the settings of the step.", t
+            pg.locator(ACT.format(a="A")).locator("[data-cal=cancel]").click()
+            assert pg.locator(ACT.format(a="A") + " *").count() == 0 and pg.evaluate(PARAMS) == {"exclude": "*|std1|blank carry-over"}
+        step("restoring removes exactly that entry; a * entry is named, not edited; marks work from the keyboard", restore)
+
         def access():
             pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)
+            click_point("A", "std2"); pg.wait_for_selector(".flx-res [data-cal=reason]")  # the form of a clicked standard is checked too
             small = pg.evaluate("[...document.querySelectorAll('.flx-res button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.width < 24 || r.height < 24); }).map(b => b.className + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height))")
             assert not small, small
             if AXE:
