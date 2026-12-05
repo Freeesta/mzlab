@@ -74,6 +74,7 @@ embed!(
     "index-build-1.json",
     "items-1.json",
     "raw-cache-1.json",
+    "raw-companions-1.json",
     "raw-info-1.json",
     "raw-isotopes-1.json",
     "raw-plan-1.json",
