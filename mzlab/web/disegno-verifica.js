@@ -72,16 +72,22 @@ export async function openFile(/** @type {Uint8Array} */ bytes) {
   return JSON.parse((await loadWasm()).open_file(bytes));
 }
 
-/** `parentms2/1` of the reference MS2 of the parent card (`mzlab-cli mol parent-ms2`, one Rust function): the app reads the bytes the page sends (base64,
- * as `open/1`), the site's engine worker reads the file in blocks (`parent_ms2` of the engine .wasm, any size). A scan the file does not hold throws `err.parent.scan`;
- * resolves null when the site's engine is not running. @param {File} file @param {number} scan @param {string | undefined} sha the card's SHA-256 */
+/** the number of a file of the disk in the app (the shim's stub carries it in `type`, `application/x-mzlab-file;id=N`), else null @param {Blob} f */
+const diskId = f => { const m = /;id=(\d+)$/.exec(f.type || ""); return m ? Number(m[1]) : null; };
+
+/** `parentms2/1` of the reference MS2 of the parent card (`mzlab-cli mol parent-ms2`, one Rust function): the app reads a file of the disk by its number
+ * (a stub of the system dialog, any size; a File the page holds goes as base64, as `open/1`), the site's engine worker reads the file in blocks (`parent_ms2`
+ * of the engine .wasm, any size). A scan the file does not hold throws `err.parent.scan`; resolves null when the site's engine is not running.
+ * @param {File} file @param {number} scan @param {string | undefined} sha the card's SHA-256 */
 export async function parentMs2(file, scan, sha) {
   const W = /** @type {any} */ (window);
   if (W.MZLAB_DESKTOP) {
+    const fid = diskId(file), rest = { file: file.name, scan, ...(sha ? { card_sha256: sha } : {}) };
+    if (fid != null) return JSON.parse(await rpc("parentms2", JSON.stringify({ fid, ...rest })));
     const bytes = new Uint8Array(await file.arrayBuffer());
     let bin = "";
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return JSON.parse(await rpc("parentms2", JSON.stringify({ data: btoa(bin), file: file.name, scan, ...(sha ? { card_sha256: sha } : {}) })));
+    return JSON.parse(await rpc("parentms2", JSON.stringify({ data: btoa(bin), ...rest })));
   }
   if (!W.MZLAB_RUST || !W.MZLAB_RUST.rpc) return null;
   const r = await W.MZLAB_RUST.rpc({ op: "parentms2", blob: file, file: file.name, scan, sha });   // the engine worker's op (rust-worker.js)
@@ -92,13 +98,15 @@ export async function parentMs2(file, scan, sha) {
 
 /** `parentms2/1` of a reference MS2 recorded in a vendor file (`.raw`, `.wiff` + `.wiff.scan`, a `.D` folder: `mzlab-cli mol parent-ms2`, `parentms2_set` in Rust):
  * `set.members` its Files with their names relative to the dataset (`x.D/AcqData/MSScan.bin`), `set.file` the name the card keeps, `set.sample` the sample id
- * (undefined: the first). The app takes the members as base64, the site's engine worker reads them in blocks (`parent_ms2_native`, a `.raw` through the `thermo` module).
+ * (undefined: the first). The app reads members of the disk by number (stubs of the system dialogs; Files the page holds go as base64), the site's engine worker reads them in blocks (`parent_ms2_native`, a `.raw` through the `thermo` module).
  * Resolves null when the site's engine is not running. @param {{ file: string, sample?: number, members: { name: string, blob: File }[] }} set @param {number} scan @param {string | undefined} sha */
 export async function parentMs2Set(set, scan, sha) {
   const W = /** @type {any} */ (window);
   if (W.MZLAB_DESKTOP) {
     const members = [];
     for (const m of set.members) {
+      const fid = diskId(m.blob);
+      if (fid != null) { members.push({ name: m.name, fid }); continue; }
       const bytes = new Uint8Array(await m.blob.arrayBuffer());
       let bin = "";
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

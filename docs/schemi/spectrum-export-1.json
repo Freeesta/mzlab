@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "spectrum-export/1",
   "title": "spectrum-export/1: a spectrum as an MGF, MSP, MassBank or SIRIUS file, `mzlab-cli spectrum export`",
-  "description": "The text of the file, the errors that stopped it, the warnings and the adduct written with its source (`user` or `assumed`). Code: crates/mzlab-lib/src/specexport.rs (the function the site .wasm, the app and the CLI call), crates/mzlab-cli/src/spectrum_export.rs (the selection of the scan).",
+  "description": "The text of the file, the errors that stopped it, the warnings and the adduct written with its source (`user` or `assumed`). Code: crates/mzlab-lib/src/specexport.rs (the function the site .wasm, the app and the CLI call), crates/mzlab-cli/src/spectrum_export.rs (the selection of the scan). The input is spectra or, for `sirius`, a table of features `{features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}` written with the block of the feature-table export (crates/mzlab-lib/src/specexport/features.rs).",
   "type": "object",
   "required": [
     "schema",
@@ -29,7 +29,7 @@
     "n": {
       "type": "integer",
       "minimum": 0,
-      "description": "Spectra written to the file."
+      "description": "Spectra (or features of a table, `sirius` only) written to the file."
     },
     "text": {
       "type": [

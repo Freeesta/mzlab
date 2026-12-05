@@ -22,7 +22,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | CURVE-EXCLUDE-CLICK | `docs/coda/prompt/CURVE-EXCLUDE-CLICK.md` | - | follow-up of CURVE-VIEW: exclude or restore a standard by clicking it in the calibration view, writing the `exclude` parameter of `quant.curve` with the user's reason |
-| PARENT-MS2-APP-BIG | `docs/coda/prompt/PARENT-MS2-APP-BIG.md` | - | follow-up of PARENT-MS2-SCAN: the app takes the reference MS2 as base64 from the page, so a file over 256 MB is left to the CLI |
 | MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | - | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
@@ -52,7 +51,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | WIFF-OPEN-PUT | `docs/coda/prompt/WIFF-OPEN-PUT.md` | - | Open selected on 4 ticked samples still takes about 300 ms in `e2e_wiff_choose.py` after the index is open ahead: `lr_put` re-checks each copy in place and writes the stub (about 80 ms per sample), then `lr_method_warnings` and `lr_entry` run; make that near zero too |
 | CATALOGUE-FOSETYL | `docs/coda/prompt/CATALOGUE-FOSETYL.md` | - | fosetyl and fosetyl-aluminium are not in the built-in list: PubChem has no fosetyl anion (its "Fosetyl" is a protonated cation, the aluminium salt a multi-component record); choose the source of the anion `[M]-` |
 | PHONE-TRACES-SITE | `docs/coda/prompt/PHONE-TRACES-SITE.md` | - | the page writes the `.mztraces` of a table beside it in OPFS (the wasm route `table_row_traces_set` exists, no page plumbing or button yet), so a phone gets charts without the CLI |
-| MOL-ENGINE-FOLLOWUPS | `docs/coda/prompt/MOL-ENGINE-FOLLOWUPS.md` | - | S3: `cip/1` `digraphTooBig` has no `stage`; `layout_2d_fixed` lacks the `cut` flag; bicyclo[2.2.2]octane layout overlaps |
 | BARRA-EMPTY-GROUP-GUARD | `docs/coda/prompt/BARRA-EMPTY-GROUP-GUARD.md` | - | A bar group caret with no entry opens an empty `#stmenu` and throws in `openMenu` (found by `e2e_menu_viewport`); guard tried in closed PR #3918, needs the `e2e_impaginazione` baseline first |
 | FIND-RUN-WORDS | `docs/coda/prompt/FIND-RUN-WORDS.md` | - | S3: `commands --find` misses `flow record`, `verify`, `command` for "replay a run", exports for "excel", a plan for "make a plan" |
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |
@@ -62,9 +60,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
 | STEP-DOC-LINES | `docs/coda/prompt/STEP-DOC-LINES.md` | - | S4: 14 steps have no line in `cli-passi.md`; the cli-audit skill names `cli.md`; plans use `features.detect@1` |
-| EXPORT-STREAM | `docs/coda/prompt/EXPORT-STREAM.md` | - | text exports: write in pieces to OPFS/disk; remaining peak is the whole text (+311 MB at 100,000 x 200) plus the copy across the wasm boundary |
+| EXPORT-STREAM-APP | `docs/coda/prompt/EXPORT-STREAM-APP.md` | - | app mzFinder: `feat/table` `export` still answers the whole table file as one text over the local RPC; write it to the chosen file in pieces |
 | SHAPE-GATES-LR | `docs/coda/prompt/SHAPE-GATES-LR.md` | - | `peak auto-lr` and `peak table --auto`: `min_half`, `max_fwhm`, `max_asym` kept as forced with the failed check |
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
-| SPECTRUM-EXPORT-REST | `docs/coda/prompt/SPECTRUM-EXPORT-REST.md` | - | follow-up of SPECTRUM-EXPORT-ENGINE: instrument type and adduct names still in `fair.js`; the mzFinder SIRIUS table export still goes through `FAIR.siriusMs` |
 | RAW-LOG-CLI | `docs/coda/prompt/RAW-LOG-CLI.md` | - | S4: parity, the instrument log of a `.raw` (`natregistro`) has no CLI route; follow-up of MASSCAL-CLI |

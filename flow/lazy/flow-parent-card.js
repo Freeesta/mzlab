@@ -13,7 +13,7 @@
     massValue: p => `${p.mass} Da`, ion: a => `${a.adduct} ${a.mz}`, isotopes: p => `Isotope pattern of ${p.adduct}`, peak: p => `M+${p.off} ${p.mz} (${p.pct} %)`,
     logpValue: p => `${p.value} · prediction (${p.method})`, pkaGroup: p => `${p.pka}, ${p.group} · prediction (typical value of the group)`, pkaCharge: p => `Net charge at pH ${p.ph}: ${p.charge} · prediction`,
     fileLine: p => `${p.file}${p.changes ? " · " + p.changes : ""}`, charset: p => `decoded as ${p.charset}`, replaced: p => `${p.count} characters not valid in that charset became U+FFFD`,
-    ms2Line: p => `${p.file} · scan ${p.scan}${p.sample != null ? " · sample " + p.sample : ""} · SHA-256 ${p.sha}…`, ms2SampleOpt: p => `${p.id}${p.name ? " (" + p.name + ")" : ""}`, ms2Big: p => `This file is over ${p.mb} MB: the app does not take it from the page. Use mzlab-cli mol parent-ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
+    ms2Line: p => `${p.file} · scan ${p.scan}${p.sample != null ? " · sample " + p.sample : ""} · SHA-256 ${p.sha}…`, ms2SampleOpt: p => `${p.id}${p.name ? " (" + p.name + ")" : ""}`, ms2Big: p => `This file is over ${p.mb} MB: this version of the app does not take it from the page. Update the app, or use mzlab-cli mol parent-ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
     ms2Error: p => `The reference MS2 was not kept: ${p.message}`, ms2Spec: p => `MS${p.level} · precursor m/z ${p.prec} · RT ${p.rt} min · ${p.n} peaks${p.warn ? " · " + p.warn : ""}`, ms2Top: p => `Most intense: ${p.list}`,
     ms2Unchecked: () => "The engine is not running: the file was hashed but its scan was not read. mzlab-cli mol parent-ms2 checks it.", reading: () => "Reading the file…",
     ms2Pair: () => "Pick the .wiff and its .wiff.scan together.", ms2NoEngine: () => "The engine is not running: a vendor file is read by the engine only. mzlab-cli mol parent-ms2 reads it.",
@@ -93,15 +93,17 @@
     sel.addEventListener("change", () => again({})); rt.addEventListener("change", () => again({}));
     const scan = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "1", value: c.ms2 ? String(c.ms2.scan) : "", "aria-label": "Scan", class: "flx-pcard-scan" }));
     const note = el("span", { class: "fl-note", role: "status" });
-    /** the reference MS2 picked: one mzML, or the members of a vendor file (several Files, or a .D folder) @param {HTMLInputElement} input */
-    const picked = async input => {
-      const all = Array.from(input.files || []); if (!all.length) return;
-      if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; input.value = ""; return; }
+    /** the reference MS2 picked: one mzML, or the members of a vendor file (several Files, or a .D folder); in the app they are files of the disk (stubs of the
+     * system dialogs, read by the native engine in blocks, any size) @param {File[]} all */
+    const picked = async all => {
+      if (!all.length) return;
+      if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; return; }
       const n = Number(scan.value), path = (/** @type {File} */ f) => /** @type {any} */ (f).webkitRelativePath || f.name;
       const folder = all.length > 1 && path(all[0]).includes("/"), lead = all.find(f => /\.(raw|wiff)$/i.test(f.name));
-      const vendor = folder || !!lead, size = all.reduce((a, f) => a + f.size, 0), big = size > MAX_MB * 1048576;
-      if (big && G.MZLAB_DESKTOP) { note.textContent = W.ms2Big({ mb: MAX_MB }); input.value = ""; return; }
-      if (lead && /\.wiff$/i.test(lead.name) && !all.some(f => /\.wiff\.scan$/i.test(f.name))) { note.textContent = W.ms2Pair(); input.value = ""; return; }
+      // an app without the disk dialogs (an older app with this page) still sends the bytes of the page, so a large file is left to the CLI there
+      const vendor = folder || !!lead, size = all.reduce((a, f) => a + f.size, 0), big = size > MAX_MB * 1048576 && !all.every(f => /^application\/x-mzlab-file;/.test(f.type));
+      if (big && G.MZLAB_DESKTOP) { note.textContent = W.ms2Big({ mb: MAX_MB }); return; }
+      if (lead && /\.wiff$/i.test(lead.name) && !all.some(f => /\.wiff\.scan$/i.test(f.name))) { note.textContent = W.ms2Pair(); return; }
       note.textContent = W.reading();
       try {
         const f = all[0], name = folder ? path(f).split("/")[0] : (lead || f).name;
@@ -120,10 +122,16 @@
         else if (vendor) note.textContent = W.ms2NoEngine();
         else { const sha = await sha256(f); seenMs2.set(seenKey({ sha256: sha, scan: n }), { unchecked: true }); await again({ ms2: { file: f.name, sha256: sha, scan: n } }); }
       } catch (e) { note.textContent = W.ms2Error({ message: reason(e) }); }
-      input.value = "";
     };
-    const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", multiple: true, "aria-label": "Reference MS2 file", title: "An mzML, a .raw, or a .wiff with its .wiff.scan", onchange: () => picked(file) }));
-    const dir = /** @type {HTMLInputElement} */ (el("input", { type: "file", webkitdirectory: true, "aria-label": "Reference MS2 folder (.D)", onchange: () => picked(dir) }));
+    const fromInput = async (/** @type {HTMLInputElement} */ input) => { await picked(Array.from(input.files || [])); input.value = ""; };
+    // the app: the system dialog instead of the page's chooser (the page never holds the bytes); an app without it keeps the page's chooser
+    const native = (/** @type {string} */ how) => async (/** @type {Event} */ e) => {
+      const ask = G[how]; if (typeof ask !== "function") return;
+      e.preventDefault();
+      try { await picked(await ask()); } catch (x) { note.textContent = W.ms2Error({ message: reason(x) }); }
+    };
+    const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", multiple: true, "aria-label": "Reference MS2 file", title: "An mzML, a .raw, or a .wiff with its .wiff.scan", onclick: native("MZLAB_PICK_FILES"), onchange: () => fromInput(file) }));
+    const dir = /** @type {HTMLInputElement} */ (el("input", { type: "file", webkitdirectory: true, "aria-label": "Reference MS2 folder (.D)", onclick: native("MZLAB_PICK_FOLDER"), onchange: () => fromInput(dir) }));
     const clear = el("button", { type: "button", class: "flx-btn", onclick: () => { c.ms2 = null; again({}); } }, "Remove");
     const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sample: c.ms2.sample, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
     const seen = c.ms2 ? seenMs2.get(seenKey(c.ms2)) : null;

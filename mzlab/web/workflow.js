@@ -270,8 +270,13 @@ const WORKFLOW = (() => {
    * The page keeps no format: MGF, MSP, MassBank and SIRIUS text is the engine's, the same as `mzlab-cli spectrum export`. Throws the engine's error; the notices stay in `errors` and `warnings`. */
   async function engineExport(format, params, spectra) {
     const p = JSON.stringify(params), s = JSON.stringify(Array.isArray(spectra) ? { spectra } : spectra);
-    if (!window.MZLAB_DESKTOP) return JSON.parse((await window.LIB.call("export", { format, params: p, spectra: s })).text);
-    const r = await fetch((/Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/") + "rpc", { method: "POST", body: JSON.stringify({ op: "specexport", format, params: p, spectra: s }) }), x = await r.text();
+    return engineCall("export", "specexport", { format, params: p, spectra: s });
+  }
+  /** `spectrum-export-options/1` for the analyzers of a file: the formats, the adducts a file can name and the MassBank instrument type they suggest (the dialog offers them). */
+  const engineExportOptions = analyzers => engineCall("exportOptions", "specexportoptions", { analyzers: JSON.stringify(analyzers || []) });
+  async function engineCall(cmd, op, msg) {
+    if (!window.MZLAB_DESKTOP) return JSON.parse((await window.LIB.call(cmd, msg)).text);
+    const r = await fetch((/Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/") + "rpc", { method: "POST", body: JSON.stringify({ op, ...msg }) }), x = await r.text();
     if (r.status !== 200) { let j = null; try { j = JSON.parse(x); } catch (_) { /* plain text */ } throw j ? I18N.err(j) : new Error(x); }
     return JSON.parse(x);
   }
@@ -387,6 +392,7 @@ const WORKFLOW = (() => {
     splitOps,
     checkFeatureOp,
     engineExport,
+    engineExportOptions,
     exportSpectrumMgf,
     exportSpectrumMsp,
     exportQueriesMgf,

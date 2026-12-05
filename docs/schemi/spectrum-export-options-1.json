@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spectrum-export-options/1",
+  "title": "spectrum-export-options/1: what the spectrum export offers before a file is written, `mzlab-cli spectrum export [FILE] --options`",
+  "description": "The formats, the adducts a file can name and the MassBank instrument type (AC$INSTRUMENT_TYPE) that the analyzers of the mzML suggest; the user can change it. Code: crates/mzlab-lib/src/specexport/options.rs (the function the site .wasm, the app and the CLI call).",
+  "type": "object",
+  "required": [
+    "schema",
+    "formats",
+    "adducts",
+    "analyzers",
+    "instrument_type"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "spectrum-export-options/1"
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "mgf",
+          "msp",
+          "massbank",
+          "sirius"
+        ]
+      }
+    },
+    "adducts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the engine's adduct table a file can name (`[M-H2O+H]+` is the MassBank spelling of `[M+H-H2O]+`)."
+    },
+    "analyzers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The analyzers read: from FILE in the CLI, given by the caller in the site and the app; empty when unknown."
+    },
+    "instrument_type": {
+      "type": "string",
+      "pattern": "^LC-ESI-",
+      "description": "`LC-ESI-QFT`, `LC-ESI-ITFT`, `LC-ESI-QTOF`, `LC-ESI-IT`, or `LC-ESI-` (to be completed) when the analyzers do not say."
+    }
+  }
+}

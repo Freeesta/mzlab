@@ -155,6 +155,7 @@ embed!(
     "spectrum-bins-1.json",
     "spectrum-compare-1.json",
     "spectrum-export-1.json",
+    "spectrum-export-options-1.json",
     "step-params-1.json",
     "substructure-1.json",
     "substructure_db-1.json",

@@ -33,9 +33,11 @@ fn too_complex(stage: &str, atoms: usize, elements: usize, work: u64, limit: u64
         .with("limit", limit)
 }
 
-/// The refusal of a structure whose label digraphs reached `NODE_CAP` (`nodes` is the node that passed it).
+/// The refusal of a structure whose label digraphs reached `NODE_CAP` (`nodes` is the node that passed it); `stage` is `digraph`, so a
+/// caller tells the two refusals apart by one parameter as well as by key.
 fn too_big(atoms: usize, elements: usize) -> Error {
     Error::new("error.cip.digraphTooBig")
+        .with("stage", "digraph")
         .with("atoms", atoms)
         .with("elements", elements)
         .with("nodes", NODE_CAP + 1)
