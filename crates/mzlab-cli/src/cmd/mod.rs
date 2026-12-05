@@ -6,6 +6,7 @@ mod completions;
 mod db;
 mod docs;
 mod features;
+pub(crate) use features::card_docs_of;
 mod file;
 mod flow;
 mod ion;

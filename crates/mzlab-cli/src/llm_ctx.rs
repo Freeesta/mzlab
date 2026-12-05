@@ -1,4 +1,5 @@
-//! `mzlab-cli llm context RUNDIR` writes the `context/1` the assistant would get from a run folder; `mzlab-cli llm eval CASES_DIR --replay DIR` scores
+//! `mzlab-cli llm context RUNDIR` writes the `context/1` the assistant would get from a run folder (a request file instead gives the structure task of one
+//! feature card, or checks the model's structures: `structure`); `mzlab-cli llm eval CASES_DIR --replay DIR` scores
 //! the evaluation cases against their recordings (CI), `--provider ID --key-file F` is for trying a real model by hand (no transport yet).
 //! The logic lives in `mzlab-llm`; this file only reads folders and prints.
 
@@ -120,12 +121,59 @@ pub(crate) fn context(args: Vec<String>) -> Outcome {
         }
     }
     let Some(dir) = dir else {
-        return Outcome::fail("usage: mzlab-cli llm context RUNDIR [--budget N] [--hide-names]");
+        return Outcome::fail(
+            "usage: mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]",
+        );
     };
+    if Path::new(&dir).is_file() {
+        return structure(&dir);
+    }
     if !Path::new(&dir).is_dir() {
         return Outcome::fail_error(&mzlab_core::Error::new("err.cli.file").with("path", &dir));
     }
     match build(&sources(Path::new(&dir), hide), budget) {
+        Ok(t) => Outcome::ok((t + "\n").into_bytes()),
+        Err(e) => Outcome::fail_error(&e),
+    }
+}
+
+/// A request file instead of a run folder: `{"table", "id", "samples"?, "links"?, "parent"?}` (paths, as `table card` reads them) or `{"docs", "parent"?}` gives the `structure-task/1` of one feature card, `{"task", "answer"}` the
+/// `structure-proposals/1` of the model's answer (`mzlab_feat::chem::proposal`, the same bytes as the molkit `.wasm` and the app).
+fn structure(path: &str) -> Outcome {
+    use mzlab_feat::chem::proposal::{proposals_json, task_json};
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) => {
+            return Outcome::fail_error(
+                &Error::new("err.cli.file").with("path", format!("{path}: {e}")),
+            )
+        }
+    };
+    let v = parse(text.as_bytes()).ok();
+    let field = |k: &str| v.as_ref().and_then(|v| v.get(k));
+    let done = if field("task").is_some() {
+        proposals_json(&text)
+    } else if let Some(table) = field("table").and_then(Value::str) {
+        // a table and a row: the card's docs are read here, as `table card` reads them
+        let path = |k: &str| field(k).and_then(Value::str).map(Path::new);
+        let id = field("id").and_then(Value::f64).unwrap_or(-1.0);
+        if id < 0.0 || id.fract() != 0.0 {
+            return Outcome::fail("the request needs \"id\", the row (a whole number)");
+        }
+        crate::cmd::card_docs_of(Path::new(table), id as u32, path("samples"), path("links"))
+            .and_then(|docs| {
+                let mut o = mzlab_core::json::Out::default();
+                o.raw("{\"docs\":").raw(&docs).raw(",\"parent\":");
+                match field("parent").and_then(Value::str) {
+                    Some(p) => o.str(p),
+                    None => o.raw("null"),
+                };
+                task_json(&(o.0 + "}"))
+            })
+    } else {
+        task_json(&text)
+    };
+    match done {
         Ok(t) => Outcome::ok((t + "\n").into_bytes()),
         Err(e) => Outcome::fail_error(&e),
     }
@@ -248,3 +296,7 @@ pub(crate) fn eval(args: Vec<String>) -> Outcome {
         },
     }
 }
+
+#[cfg(test)]
+#[path = "llm_structure_tests.rs"]
+mod structure_tests;

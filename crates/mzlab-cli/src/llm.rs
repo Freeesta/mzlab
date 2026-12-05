@@ -23,6 +23,10 @@ const HELP: &str = "mzlab-cli llm tools [--demo] [--compact] [--out FILE]   the 
 mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay/1: the normalized events of a recording (stdout);
   the turn defaults to the number of assistant messages of the conversation; --strict also compares the SHA-256 of the request
 mzlab-cli llm context RUNDIR [--budget N] [--hide-names]   the context/1 the assistant gets from a run folder (stdout)
+mzlab-cli llm context REQUEST.json   structures for one feature: {\"table\": FILE.mzfeat, \"id\": N, \"samples\"?, \"links\"?, \"parent\"?: SMILES}
+  (or {\"docs\": feature-card-docs/1} in place of table and id) gives
+  structure-task/1 (the text card to read before sending it, the instructions, the closed answer schema); {\"task\", \"answer\"} gives
+  structure-proposals/1 (1-3 SMILES checked as mol check does, formula, mass, ion m/z against the card, actor agent, never a level)
 mzlab-cli llm eval CASES_DIR --replay DIR   evalrun/1: score the evaluation cases against their recordings DIR/<id>.jsonl (exit 1 if one fails)
 mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   the inspection/1 of mzML files (a folder gives its files by name), indexed in parallel, without a model
 mzlab-cli llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names]   the param-proposal/1 of the rules for the same files; or
