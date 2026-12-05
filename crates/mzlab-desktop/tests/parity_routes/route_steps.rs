@@ -234,3 +234,26 @@ pub fn check_import_answers(plan: &[Value], wasm: &[Value]) {
     });
     assert_eq!(n.count(), 4);
 }
+
+/// One line of the operation log with its actor (`oplog/2`, `api/oplog`): the three actors, details with numbers to canonicalise, and the refusals.
+fn oplog_steps() -> Vec<Value> {
+    let mut steps = Vec::new();
+    for body in [
+        r#"{"op":"stat_pca","t":"2026-12-05T08:00:00.000Z","actor":"user","details":{"n":3,"scaling":"pareto","w":[1.50,2e-3]}}"#,
+        r#"{"op":"samples","t":"T","actor":"auto","details":null}"#,
+        r#"{"op":"flow_edit","t":"T","actor":"agent","details":{"label":"Added Detect features"}}"#,
+        r#"{"op":"x","t":"T","actor":"robot"}"#,
+        r#"{"op":"x","t":"T","actor":"user","details":{"t":"again"}}"#,
+        "{",
+    ] {
+        steps.push(json!({"op": "lr_oplog", "body": body}));
+    }
+    steps
+}
+
+/// The operation-log steps, then the samples steps.
+pub fn oplog_and_sample_steps() -> Vec<Value> {
+    let mut steps = oplog_steps();
+    steps.extend(sample_steps());
+    steps
+}

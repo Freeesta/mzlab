@@ -1,4 +1,7 @@
 {
+  "err.oplog.read": "Operation-log engine error (api/oplog): the request body is not JSON; no parameter.",
+  "err.oplog.field": "Operation-log engine error (api/oplog). {field} = op, t, actor or details when missing or of the wrong type, or a key of details that repeats op, t or actor.",
+  "err.oplog.actor": "Operation-log and run-record error. {actor} = the word given as actor (who made a choice), which is not user, auto or agent.",
   "err.mzrun.commit": "Run-log engine error. The prov/1 of the run has no 40-character commit in its agent (program built outside git without MZLAB_COMMIT); no parameter.",
   "err.mzrun.roleNone": "CLI flow record error. {file} = a file name in the roles file with no sha256, {inputs} = the file names of the run, comma separated.",
   "err.mzrun.roleSeveral": "CLI flow record error. Same as err.mzrun.roleNone, but several inputs of the run with different content have that file name.",

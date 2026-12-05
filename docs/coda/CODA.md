@@ -31,7 +31,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR-CSV | `docs/coda/prompt/AUDIT-ACTOR-CSV.md` | - | mzflow 14 follow-up: `actor` in `feature_decisions.csv` (Banco save, auto 2b); an agent row never overwrites a user row; CLI route for the Banco save |
-| AUDIT-ACTOR-LOG | `docs/coda/prompt/AUDIT-ACTOR-LOG.md` | - | mzflow 14 follow-up: `actor` in the site op log (`logOp`), the "by assistant" entries and the `decisions` record of `mzrun/2` |
+| AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
 | TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | - | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
 | SLOTS-PILLARS | `docs/coda/prompt/SLOTS-PILLARS.md` | - | mzflow 10b: the link-to-parent line of the feature view (`feature-slots/1`, Slots tab) from `pillars/1` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR-CSV | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |

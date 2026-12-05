@@ -155,6 +155,7 @@ pub mod numarray;
 pub mod numfmt;
 pub mod numpress;
 pub mod activations;
+pub mod actor;
 pub mod mzmlwrite;
 #[cfg(any(not(target_family = "wasm"), feature = "valida"))]
 pub mod mzml_validate;

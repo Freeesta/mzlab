@@ -115,7 +115,7 @@ fn a_changed_byte_names_what_no_longer_matches() {
 
 #[test]
 fn a_newer_or_foreign_file_is_refused() {
-    let t = built().replace("\"min_reader\":1", "\"min_reader\":2");
+    let t = built().replace("\"min_reader\":1", "\"min_reader\":3");
     assert_eq!(verify(t.as_bytes()).unwrap_err().key, "error.newerFormat");
     assert_eq!(
         verify(b"{\"schema\":\"x\"}").unwrap_err().key,
@@ -266,10 +266,44 @@ fn a_preset_with_nothing_to_migrate_keeps_its_content() {
     );
     assert_ne!(migrate(PRESET.as_bytes()).unwrap(), text);
     assert_eq!(
-        migrate(b"{\"schema\":\"mzrun/2\",\"min_reader\":2}")
+        migrate(b"{\"schema\":\"mzrun/2\",\"min_reader\":3}")
             .unwrap_err()
             .key,
         "error.newerFormat"
     );
     assert_eq!(migrate(b"[]").unwrap_err().key, "err.mzrun.read");
+}
+
+fn built_with(decisions: Vec<Value>) -> crate::error::Result<String> {
+    let (plan, prov, roles) = parts_text();
+    let (plan, prov) = (
+        parse(plan.as_bytes()).unwrap(),
+        parse(prov.as_bytes()).unwrap(),
+    );
+    build(&Parts {
+        plan: &plan,
+        prov: &prov,
+        roles: &roles,
+        resources: vec![],
+        decisions,
+        limits: vec![],
+    })
+}
+
+#[test]
+fn a_decision_with_its_actor_needs_reader_2_and_verifies() {
+    let d = |actor: &str| {
+        parse(format!(r#"{{"seq":1,"kind":"role","target":"S01","before":"sample","after":"blank","actor":"{actor}"}}"#).as_bytes()).unwrap()
+    };
+    let t = built_with(vec![d("agent")]).unwrap();
+    assert!(t.contains("\"actor\":\"agent\"") && t.contains("\"min_reader\":2"));
+    assert_eq!(verify(t.as_bytes()).unwrap().problems, Vec::<String>::new());
+    let m = migrate(t.as_bytes()).unwrap();
+    assert!(m.contains("\"actor\":\"agent\"") && m.contains("\"min_reader\":2"));
+    // no actor: the bytes of reader 1, as before the key existed
+    assert!(built().contains("\"min_reader\":1"));
+    assert_eq!(
+        built_with(vec![d("robot")]).unwrap_err().key,
+        "err.oplog.actor"
+    );
 }
