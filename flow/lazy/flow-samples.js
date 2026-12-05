@@ -89,6 +89,23 @@
   /** an empty entry of the table @param {number} i */
   const blank = F.sampleBlank = i => ({ compound: "", concentration: null, file: "", istd: false, note: "", injection_order: i + 1, replicate: 1, series: "", sha256: "", time: null, time_confirmed: false, time_min: null, kind: "sample", blank_kind: null, concentration_unit: null, time_unit: "min" });
 
+  /** the pairing that tp.dig_lr, tp.link and tp.network make of a sample list with the scan files of the plan to run, shown before the run: the op `pair` (the Rust of
+   * `mzlab-cli sample pair --json`, sample-pair/1; on the site the lazy .wasm `samplepair`). No role words, as the steps use none @param {any} S @param {any} doc @returns {Promise<HTMLElement>} */
+  F.samplesPair = async (S, doc) => {
+    const I = G.I18N, t = (/** @type {string} */ k, /** @type {any} */ p) => I.t(k, p), { el } = F, note = (/** @type {string} */ text) => el("p", { class: "fl-note", role: "status", text });
+    const files = F.runPlanFromData(S).plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").map((/** @type {any} */ i) => i.name);
+    if (!files.length) return note(t("flow.samplepair.noFiles"));
+    /** @type {any} */ let r = null;
+    try { const c = await G.SAMPLES_DOC.canonical(doc); r = await G.SAMPLES_DOC.post("pair", { samples: c.json, files }); } catch (_) { /* no answer: said below */ }
+    if (!r || r.error_key || r.schema !== "sample-pair/1") return note(r && r.error_key ? I.err(r).message : t("flow.samplepair.fail"));
+    const cell = (/** @type {string} */ text) => el("td", { text });
+    const choices = r.pairing.map((/** @type {any} */ n) => el("tr", {}, cell(n.file), cell(t(`flow.samplepair.${n.action}`)), cell(n.role), cell(n.evidence)));
+    const marks = r.short_tokens.map((/** @type {any} */ m) => el("li", { text: t("flow.samplepair.short", { file: m.file, token: m.token, role: m.role }) }));
+    return el("div", { class: "mg-panel" }, note(r.status === "complete" ? t("flow.samplepair.complete", { n: files.length }) : t("flow.samplepair.adjusted", { n: r.pairing.length, files: files.length })),
+      choices.length ? el("table", {}, el("caption", { text: t("flow.samplepair.caption") }), el("tr", {}, ...["file", "action", "role", "evidence"].map(h => el("th", { text: t(`flow.samplepair.h.${h}`) }))), ...choices) : null,
+      marks.length ? el("ul", { class: "fl-note" }, ...marks) : null);
+  };
+
   /** the editor of one sample list: the metadata grid of flow-meta-grid.js @param {any} S @param {any} input the input of the plan */
   F.samplesEditor = (S, input) => (F.metaGrid ? F.metaGrid(S, input) : F.el("p", { class: "fl-note", text: "Loading the sample table…" }));
 })();
