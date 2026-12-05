@@ -22,7 +22,7 @@ fn text<'a>(v: &'a Value, k: &str) -> &'a str {
 }
 
 /// The row id of a link (`None` when it is not a whole number of 1 or more).
-fn row_of(l: &Value) -> Option<u32> {
+pub(crate) fn row_of(l: &Value) -> Option<u32> {
     num(l, "row")
         .filter(|r| *r >= 1.0 && r.fract() == 0.0 && *r <= f64::from(u32::MAX))
         .map(|r| r as u32)

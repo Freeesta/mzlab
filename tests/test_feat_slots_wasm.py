@@ -68,6 +68,9 @@ def test_cli_table_slots_gives_the_bytes_of_the_app_and_of_the_wasm(built):
     assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
     doc = json.loads(out)
     assert doc["schema"] == "feature-slots/1" and doc["id"] == 3 and [s["slot"] for s in doc["slots"]][:3] == ["structure", "xic", "kinetics"]
+    # SLOTS-SOURCE-STEP: the step of a source is read from the recipe of the run that wrote the table (the same bytes on the three paths above)
+    filled = {s["slot"]: s["source"]["step"] for s in doc["slots"] if s["state"] == "filled"}
+    assert filled.get("xic") == "features.align" and all(v in ("features.align", "features.ms2_link", "tp.generate") for v in filled.values()), filled
 
 
 def test_an_id_the_table_does_not_have_is_the_same_error_everywhere(built):

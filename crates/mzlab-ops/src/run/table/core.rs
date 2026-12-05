@@ -26,7 +26,7 @@ pub(crate) fn load<R: ReadAt>(
 }
 
 /// `load` and the recipe text of the table (empty when it holds none).
-fn load_with_recipe<R: ReadAt>(
+pub(crate) fn load_with_recipe<R: ReadAt>(
     r: &mut R,
     size: u64,
     samples_json: &str,

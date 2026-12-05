@@ -40,10 +40,12 @@ export async function clearDetectCache(pool) { return (await pool.fs.trim(CACHE_
 //   detect  = L1-L3 of every file, in parallel (one job per file); a file already detected with these numbers comes from the cache of OPFS (`row.cached` = how many)
 //   align   = L4-L6 of the series (alignment, gap filling) in one worker
 //   hypotheses = L7 in a worker of its own, only with a parent; proofs = L8-L9 (graph of the proofs) in another one
-// Resolves with { stored, table, evid, tried, found, registry, timings, degraded }; `timings` has one row per phase { phase, ms, files?, cached?, perFileMs? }.
+// Resolves with { stored, table, name, evid, tried, found, registry, timings, degraded } (`name` = TABLE_NAME, the output the views name); `timings` has one row per phase { phase, ms, files?, cached?, perFileMs? }.
 // The .mzfeatf and the .mzfeat are written to OPFS (`mzlab/feat/`) by the archive worker when `save` is true, each as soon as its phase ends, so a phase that the
 // memory refuses (`error.featMemory`) leaves the earlier ones saved: the hypotheses or the proofs refused give the table without proofs and the warning
 // `tpmine.feat.degraded` (`degraded` = the phase), the detection or the alignment refused stop the run with the error (and `params.files`).
+/** the name of the table of a run: its OPFS file (`mzlab/feat/`) and the output that `feature-slots/1` names */
+export const TABLE_NAME = "series.mzfeat";
 export async function runFeatPipeline(pool, { files, recipe, parent, save = false, onPhase = _ => {}, askMore = globalThis.mzlabAskMore }) {
   const raised = [], more = run => withMore(pool, askMore, raised, run);      // the budget the pool had is given back at the end of the run
   const timings = [], t00 = performance.now();
@@ -63,7 +65,7 @@ export async function runFeatPipeline(pool, { files, recipe, parent, save = fals
   // the engine «untargeted» (mzmine-like, Attributio): its own detect and align calls, no hypotheses or proofs
   const unt = (() => { try { return JSON.parse(recipe).engine === "untargeted"; } catch (_) { return false; } })();
   const putFiles = async () => { for (let i = 0; i < files.length; i++) await pool.fs.write("mzlab/feat/" + files[i].name + ".mzfeatf", stored[i].slice()); };
-  const putTable = bytes => pool.fs.write("mzlab/feat/series.mzfeat", bytes.slice());
+  const putTable = bytes => pool.fs.write("mzlab/feat/" + TABLE_NAME, bytes.slice());
   let stored, table, cached = 0;
   try {
     let row;
@@ -78,7 +80,7 @@ export async function runFeatPipeline(pool, { files, recipe, parent, save = fals
     catch (e) { if (refused(e)) e.params = { ...e.params, files: files.length }; throw e; }
     arow.peakMB = peaks.align;
     if (save) await phase("save", () => putTable(table));
-    const out = { stored, table, evid: null, tried: 0, found: 0, registry: null, timings, degraded: null };
+    const out = { stored, table, name: TABLE_NAME, evid: null, tried: 0, found: 0, registry: null, timings, degraded: null };
     if (parent && !unt) {
       const args = { table, stored, paths: files.map(f => f.path), recipe, ...parent };
       try {
