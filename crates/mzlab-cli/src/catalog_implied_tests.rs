@@ -27,7 +27,7 @@ pub(crate) fn flags_of(c: &serde_json::Value) -> Vec<serde_json::Value> {
             .iter()
             .all(|f| f["name"] != "--json" && f.as_object().unwrap().len() > 1),
         "{}",
-        c["path"]
+        crate::catalog_restore_tests::path_of(c)
     );
     flags
 }
@@ -42,7 +42,8 @@ fn the_flags_put_back_from_the_synopsis_are_the_full_ones() {
     let mut put_back = 0;
     for c in doc["commands"].as_array().unwrap() {
         let mut path = vec!["commands", "--json"];
-        path.extend(c["path"].as_str().unwrap().split(' '));
+        let name = crate::catalog_restore_tests::path_of(c);
+        path.extend(name.split(' '));
         let whole = run(&path);
         let names =
             |v: &[serde_json::Value]| v.iter().map(|f| f["name"].clone()).collect::<Vec<_>>();
@@ -51,7 +52,7 @@ fn the_flags_put_back_from_the_synopsis_are_the_full_ones() {
             .cloned()
             .unwrap_or_default();
         let back = flags_of(c);
-        assert_eq!(names(&back), names(&full), "{}", c["path"]);
+        assert_eq!(names(&back), names(&full), "{name}");
         put_back += back.len() - c["flags"].as_array().map_or(0, Vec::len);
     }
     assert!(put_back > 30, "only {put_back} flags left out");
