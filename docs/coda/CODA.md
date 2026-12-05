@@ -21,7 +21,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
-| CURVE-EXCLUDE-CLICK | `docs/coda/prompt/CURVE-EXCLUDE-CLICK.md` | - | follow-up of CURVE-VIEW: exclude or restore a standard by clicking it in the calibration view, writing the `exclude` parameter of `quant.curve` with the user's reason |
+| CURVE-LINK-INTEGRATIONS | `docs/coda/prompt/CURVE-LINK-INTEGRATIONS.md` | - | follow-up of CURVE-EXCLUDE-CLICK: from a row of the integrations table, open the calibration view on the curve of that analyte |
 | FEATURE-CARD-UV | `docs/coda/prompt/FEATURE-CARD-UV.md` | - | follow-up of FEATURE-CARD-EXPORT: the UV-Vis slot of `table card` drawn from `feature-uv/1` (`--pda`, the site's Show answer) |
 | FEATURE-CARD-DECISIONS | `docs/coda/prompt/FEATURE-CARD-DECISIONS.md` | - | follow-up of FEATURE-CARD-EXPORT: the structure drawing, level and note of the row in `table card` |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
@@ -51,7 +51,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | HELP-SIBLINGS | `docs/coda/prompt/HELP-SIBLINGS.md` | - | S4: `dad *`, `msn lib *`, `sample design *`, `llm tools`, `llm replay`, `file inventory`, `file verify` share one help text |
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
-| EXPORT-STREAM-APP | `docs/coda/prompt/EXPORT-STREAM-APP.md` | - | app mzFinder: `feat/table` `export` still answers the whole table file as one text over the local RPC; write it to the chosen file in pieces |
 | SHAPE-GATES-LR | `docs/coda/prompt/SHAPE-GATES-LR.md` | - | `peak auto-lr` and `peak table --auto`: `min_half`, `max_fwhm`, `max_asym` kept as forced with the failed check |
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |

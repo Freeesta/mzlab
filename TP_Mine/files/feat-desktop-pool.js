@@ -7,6 +7,7 @@
 
 const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
 const CHUNK = 32 << 20;
+const PIECE = 8 << 20;   // a range of a table file the app wrote (`feat/table` `export_bytes`)
 const DETECT_LANES = 4;
 
 /** an engine error is `{error_key, params}`: the Error carries `key` and `params` as the pool's errors do (feat-run.js tests `key === "error.featMemory"`) @param {string} t */
@@ -41,6 +42,15 @@ async function aligning(run, tell) {
   const poll = async () => { while (on) { await new Promise(r => setTimeout(r, 500)); if (on) try { tell(await json("feat/progress")); } catch (_) { /* a missed step: the next one says it */ } } };
   poll();
   try { return await run(); } finally { on = false; }
+}
+/** a table file (`feat/table` `export`, `export_kind` in `p`): the app writes it in pieces to a file of its own (an engine error is thrown here); the answer is its pieces of
+ *  at most 8 MiB, read in order, and the file is dropped after the last @param {Record<string, any>} p @returns {Promise<AsyncGenerator<Uint8Array>>} */
+export async function tableFile(p) {
+  const r = await json("feat/table", { kind: "export", ...p });
+  return (async function* () {
+    try { for (let off = 0; off < r.bytes; off += PIECE) yield new Uint8Array(await (await call("feat/table", { kind: "export_bytes", part: r.part, off, len: PIECE })).arrayBuffer()); }
+    finally { call("feat/table", { kind: "export_drop", part: r.part }).catch(() => undefined); }
+  })();
 }
 /** the name the app knows a file by, from the OPFS-like path or name of the panel (`mzlab/idx/<name>.mzidx`) @param {string} s */
 const nameOf = s => s.replace(/^.*\//, "").replace(/\.mzidx$/, "");
