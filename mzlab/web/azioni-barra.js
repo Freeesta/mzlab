@@ -9,6 +9,7 @@
   const navIc = (/** @type {string} */ id) => () => MAPPA.SV(MAPPA.ICO[/** @type {any} */ (AZIONI.get(id)).ic]);
   const ic = (/** @type {string} */ w, /** @type {string} */ d) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true" focusable="false">${d}</svg>`;
   const IC_LENS = ic("1.5", '<circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'), IC_TAB = ic("1.4", '<rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6h13M1.5 9.7h13M6 6v7.5"/>');
+  const IC_PAR = ic("1.5", '<path d="M2.5 5h11M2.5 11h11" stroke-linecap="round"/><path d="M6 3v4M10 9v4" stroke-linecap="round"/>');   // sliders: the settings of the spectrum
   const shift = (/** @type {Ctx} */ c) => !!(c.e && c.e.shiftKey), uv = (/** @type {Ctx} */ c) => !!c.p.uv, xw = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.press(c.p, shift(c))), lens = (/** @type {Ctx} */ c) => !!window.XICBTN && XICBTN.lens.ok(c.p);
   const pop = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.pop(c.p, c.b)), B = ' type="button"', P = ' aria-haspopup="dialog"';
   const W = (/** @type {string} */ n) => /** @type {any} */ (window)[n];
@@ -33,7 +34,7 @@
     ...["mapzin", "mapzout", "maphelp"].map(id => /** @type {any} */ ([id, ["map"], "v", `cmd.${id}.tip`, `cmd.${id}.name`, navIc(id), "bt", nav(id)])),
     ["tlink", LENS, "l", "panel.tlink.title", "panel.tlink.aria", () => IC_SYNC, "bt", { toggle: 1, checked: c => !!c.p.tl, run: c => toggleTl(c.p) }],
     ["rul", ["spec"], "s", "panel.rul.title", "", () => IC_RULER, "bt", { checked: c => !!c.p.rul, run: c => { const p = c.p; COMMANDS.run("spec.ruler", p, () => { p.rul = !p.rul; if (!p.rul && p.meas && p.meas.ref != null && !p.meas.list.length) { p.meas = null; draw(p); } }); AZIONI.refresh(c); } }],
-    ["par", ["spec"], "s", "panel.par.title", "panel.par.aria", "&#9662;", "bt", { run: c => specParams(c.p, c.b) }],
+    ["par", ["spec"], "s", "panel.par.title", "panel.par.aria", IC_PAR, "bt", { run: c => specParams(c.p, c.b) }],
     ["rel", ["spec"], "s", "panel.rel.title", "", "%", "bt", { checked: c => !!specRel(c.p), run: c => { const p = c.p; COMMANDS.run("spec.display", p, () => { p.rel = !specRel(p); }); AZIONI.refresh(c); draw(p); uiSave(); } }],
     ["lock", ["spec"], "s", "lock.off.title", "=", c => c.p.lock ? IC_LOCK : IC_UNLOCK, "bt", { toggle: 1, checked: c => !!c.p.lock, gone: c => !!c.p._exp, tip: c => T(c.p.lock ? "lock.on.title" : "lock.off.title"), run: c => toggleLock(c.p) }],
     ["iauto", LENS, "i", "panel.iauto.title", "", () => IC_AUTO, "bt", { checked: c => c.p.imode === "auto", run: mode("auto") }],
