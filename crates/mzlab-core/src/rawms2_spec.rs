@@ -302,7 +302,7 @@ impl<R: ReadAt> Routes<R> {
         let ev = self.sum_evidence(
             LEVEL,
             win,
-            Some(grp.mz),
+            (Some(grp.mz), None),
             None,
             crate::specsum::NO_BACKGROUND,
         )?;

@@ -18,6 +18,12 @@ const comp = () => compMod || (compMod = require(path.join(process.argv[2], "mzl
 const scan = () => scanMod || (scanMod = require(path.join(process.argv[2], "mzlab_rawscan_wasm.js")));
 const ms2 = () => ms2Mod || (ms2Mod = require(path.join(process.argv[2], "mzlab_rawms2_wasm.js")));
 let slotPol = 0;
+// as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `rawxic`; "" = a channel with no scans
+const specSum = s => {
+  let q = s.query || "";
+  if (new URLSearchParams(q).get("channel")) { const r = e.route(s.slot, "/api/channel_scans", q); if (!r) return ""; q = JSON.parse(r).query; }
+  return xic().spec_sum(idx.length, rdIdx, slotPol, q);
+};
 const idx = fs.readFileSync(process.argv[3]), mzml = fs.readFileSync(process.argv[4]);
 const plan = JSON.parse(fs.readFileSync(process.argv[5], "utf8"));
 const reader = buf => (off, len) => new Uint8Array(buf.subarray(off, off + len));
@@ -31,7 +37,7 @@ const run = s => {
   switch (s.op) {
     // the polarity of the slot (0 = every section) is the step's `pol`, as the app's `idxopen`: the engine and the raw modules read the same section
     case "idxopen": { slotPol = s.pol || 0; const r = e.open_index(s.slot, idx.length, rdIdx); e.set_polarity(s.slot, slotPol); return { s: r }; }
-    case "route": return { s: s.path === "/api/rawinfo" ? raw().raw_info(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawxic" ? xic().raw_xic(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/xicions" ? xic().xic_ions(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? xic().spec_sum(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawscan" ? scan().raw_scan(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawms2" ? ms2().raw_ms2(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawiso" ? iso().raw_isotopes(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawcomp" ? comp().raw_companions(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specpeak" ? peak().spec_peak(idx.length, rdIdx, slotPol, s.query || "") : e.route(s.slot, s.path, s.query || "") };
+    case "route": return { s: s.path === "/api/rawinfo" ? raw().raw_info(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawxic" ? xic().raw_xic(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/xicions" ? xic().xic_ions(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? specSum(s) : s.path === "/api/rawscan" ? scan().raw_scan(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawms2" ? ms2().raw_ms2(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawiso" ? iso().raw_isotopes(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawcomp" ? comp().raw_companions(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specpeak" ? peak().spec_peak(idx.length, rdIdx, slotPol, s.query || "") : e.route(s.slot, s.path, s.query || "") };
     case "specbg": return { s: e.spectrum_bg(s.slot, s.query || "") };
     case "fileinfo": return { s: e.fileinfo(s.slot, s.name, mzml.length, rdMzml) };
     case "canali": return { s: e.canali(s.slot, s.name, mzml.length, rdMzml) };
