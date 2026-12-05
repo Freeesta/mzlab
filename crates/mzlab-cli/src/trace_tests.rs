@@ -367,3 +367,6 @@ fn the_tic_of_a_file_of_transitions_is_their_sum() {
     );
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[path = "trace_thin_tests.rs"]
+mod thin;

@@ -77,7 +77,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     } else {
         catalog_json_with(&steps(), UI_TOOLS, &executable, &extra)
     };
-    emit(text, &out)
+    // the full catalog is large: the standard error points to the compact form (the bytes of the answer stay the same)
+    let hint = format!("llm tools: {} bytes of full tool descriptions; --compact gives tools-compact/1 (names, classes, input names) in a few KB\n", text.len());
+    let mut o = emit(text, &out);
+    if o.code == 0 {
+        o.stderr = hint;
+    }
+    o
 }
 
 /// `tools-compact/1`: the tools of the catalog by name and class with the names of their inputs; the full text stays one call away.

@@ -40,12 +40,17 @@ pub fn pressure_to_bar(y: &[f64], unit: &str) -> Option<Vec<f64>> {
 
 /// (t, y) with at most about 2 n points: per interval of equal width the lowest and the highest value, in time order.
 pub fn reduce_minmax(t: &[f64], y: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    if t.len() <= 2 * n || n < 1 {
-        return (t.to_vec(), y.to_vec());
+    reduce_minmax_indices(t.len(), y, n).iter().filter_map(|&k| Some((*t.get(k)?, *y.get(k)?))).unzip()
+}
+
+/// The indices `reduce_minmax` keeps out of `len` points (every index when `len <= 2 n` or `n == 0`): `trace chrom --n` keeps the route's tokens of those points.
+pub fn reduce_minmax_indices(len: usize, y: &[f64], n: usize) -> Vec<usize> {
+    if len <= 2 * n || n < 1 {
+        return (0..len).collect();
     }
-    let step = t.len() as f64 / n as f64;
-    let edge = |i: usize| if i == n { t.len() } else { to_idx(i as f64 * step) };
-    let (mut tt, mut yy) = (Vec::new(), Vec::new());
+    let step = len as f64 / n as f64;
+    let edge = |i: usize| if i == n { len } else { to_idx(i as f64 * step) };
+    let mut out = Vec::new();
     for i in 0..n {
         let (a, b) = (edge(i), edge(i + 1));
         if b <= a {
@@ -68,14 +73,9 @@ pub fn reduce_minmax(t: &[f64], y: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
         let mut ks = vec![lo, hi];
         crate::sortc::slice_ord(&mut ks);
         ks.dedup();
-        for k in ks {
-            if let (Some(&tk), Some(&yk)) = (t.get(k), y.get(k)) {
-                tt.push(tk);
-                yy.push(yk);
-            }
-        }
+        out.extend(ks.into_iter().filter(|&k| k < len));
     }
-    (tt, yy)
+    out
 }
 
 /// `{"i", "kind", "id", "unit", "t", "y"}` of one analog trace, reduced for drawing; a pressure with a declared pressure unit is in bar, otherwise as the file has it.

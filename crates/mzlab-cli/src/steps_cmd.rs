@@ -165,19 +165,30 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             ),
         }
     } else {
-        let lines: Vec<String> = list
-            .iter()
-            .map(|s| {
-                format!(
-                    "{}@{}  {}  {}\n",
-                    s.id,
-                    s.version,
-                    if executable(s.id) { "native" } else { "page" },
-                    s.title
-                )
-            })
-            .collect();
-        lines.concat()
+        text_list(&list)
     };
-    Outcome::ok(stdout.into_bytes())
+    // the whole step/1 list is the biggest answer of the catalog: the standard error points to the compact form an agent needs
+    let size = stdout.len();
+    let mut o = Outcome::ok(stdout.into_bytes());
+    if st.json && !compact && id.is_none() {
+        o.stderr = format!("flow steps --json: {size} bytes of full descriptors; --compact gives steps-compact/1 (ids, ports, parameters) in a few KB, --id ID one step\n");
+    }
+    o
+}
+
+/// One line per step: id@version, native or page, title.
+fn text_list(list: &[&Step]) -> String {
+    let lines: Vec<String> = list
+        .iter()
+        .map(|s| {
+            format!(
+                "{}@{}  {}  {}\n",
+                s.id,
+                s.version,
+                if executable(s.id) { "native" } else { "page" },
+                s.title
+            )
+        })
+        .collect();
+    lines.concat()
 }
