@@ -1,7 +1,8 @@
 //! `rt_ref` of `features.align`: the RT shift of each file measured on an internal reference ion (`mzlab_core::rtref`, the measure of
 //! `trace xic --rt-ref`) and subtracted from its features' RT before the grouping, so the rows hold reference-frame RT. As with `rt_warp`, only the
 //! RT the grouping reads moves: the cells keep the apex RT of their file. The gap filling looks for a row in each file at the row RT plus that file's
-//! shift, and the RT range of a row is written in the reference frame like its RT (`applied`). Off by default.
+//! shift, and the RT range of a row is written in the reference frame like its RT (`applied`). The slabs of a large series read each part of a file
+//! in the reference frame (`to_ref`) and give the table of the alignment in memory. Off by default.
 
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
@@ -82,14 +83,31 @@ pub(crate) fn shifted(files: &[&FileFeatures], r: &Recipe) -> Option<Vec<FileFea
             .enumerate()
             .map(|(k, f)| {
                 let mut f = (*f).clone();
-                let d = r.screen.rt_shifts.get(k) as f32;
-                for v in [&mut f.rt, &mut f.left, &mut f.right] {
-                    v.iter_mut().for_each(|t| *t -= d);
-                }
+                to_ref(&mut f, k, r);
                 f
             })
             .collect(),
     )
+}
+
+/// File `k` in the reference frame: its shift taken off its RT, apex and limits (nothing without `rt_ref` or a shift). The slabs read every part of
+/// a file through it, so they group what the alignment in memory groups.
+pub(crate) fn to_ref(f: &mut FileFeatures, k: usize, r: &Recipe) {
+    let d = r.screen.rt_shifts.get(k) as f32;
+    if r.screen.rt_ref.is_none() || d == 0.0 {
+        return;
+    }
+    for v in [&mut f.rt, &mut f.left, &mut f.right] {
+        v.iter_mut().for_each(|t| *t -= d);
+    }
+}
+
+/// `table` grouped from files read through `to_ref`, with its cells back in their file's RT (`restore`) when a file moved.
+pub(crate) fn restored(mut table: Aligned, r: &Recipe) -> Aligned {
+    if !applied(table.n_files, r).is_empty() {
+        restore(&mut table, r);
+    }
+    table
 }
 
 /// The cells back in the RT of their file once the rows are grouped: the row RT stays in the reference frame, as with `rt_warp`.
@@ -117,19 +135,5 @@ pub(crate) fn applied(n: usize, r: &Recipe) -> Vec<f64> {
         Vec::new()
     } else {
         v
-    }
-}
-
-/// The slabs of a large series group a few rows of every file at a time: the reference is measured and reported but not applied, so no later step
-/// reads a shift (`applied` is empty).
-pub(crate) fn skip_in_slabs(r: &Recipe) {
-    if r.screen.rt_ref.is_some() {
-        r.screen.rt_shifts.set(Vec::new());
-        choose(
-            r,
-            "rt_ref",
-            "skipped",
-            "the series is aligned in slabs: the shifts are reported, not applied",
-        );
     }
 }
