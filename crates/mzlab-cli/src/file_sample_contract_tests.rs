@@ -271,13 +271,9 @@ fn probe_growing(
 }
 
 /// Every explicit `.exits()` list of the file and sample entries is exactly the set of codes the command produces: each code is probed, none is left unlisted.
-#[test]
-fn the_explicit_exit_lists_are_the_codes_the_commands_produce() {
-    use crate::convert_fixtures::{folder, makers, mzxml};
-    use std::collections::{BTreeMap, BTreeSet};
-    let dir = folder("contract_exits");
-    let src = makers(&dir, false);
-    let (s, out) = (src.to_str().unwrap(), dir.join("out"));
+/// A folder holding an mzXML cut in half (exit 3 of `file convert`).
+fn cut_mzxml(dir: &Path) -> std::path::PathBuf {
+    use crate::convert_fixtures::mzxml;
     let cut = dir.join("cut");
     std::fs::create_dir_all(&cut).unwrap();
     let opz = mzxml::Opz {
@@ -286,6 +282,17 @@ fn the_explicit_exit_lists_are_the_codes_the_commands_produce() {
     };
     let whole = mzxml::mzxml(&mzxml::run(), opz);
     std::fs::write(cut.join("t.mzXML"), &whole[..whole.len() / 2]).unwrap();
+    cut
+}
+
+#[test]
+fn the_explicit_exit_lists_are_the_codes_the_commands_produce() {
+    use crate::convert_fixtures::{folder, makers};
+    use std::collections::{BTreeMap, BTreeSet};
+    let dir = folder("contract_exits");
+    let src = makers(&dir, false);
+    let (s, out) = (src.to_str().unwrap(), dir.join("out"));
+    let cut = cut_mzxml(&dir);
     let junk = dir.join("junk.txt");
     std::fs::write(&junk, b"not a data file").unwrap();
     let (_wdir, w) = crate::contract_tests::wiff("file_sample_exits");
