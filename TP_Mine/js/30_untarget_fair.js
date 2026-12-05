@@ -58,8 +58,8 @@
     };
     dlg.querySelector("#unt-x-sirius").onclick = async () => {
       const { s, feats } = pick(), doc = await sirius(s.table, feats);
-      const say = G.toast || G.nearMsg;   // the ion assumed from the polarity and the features left out are said, not silent
-      if (G.I18N && typeof say === "function") doc.warnings.forEach(w => say(G.I18N.t(w.key, w.params)));
+      // the ion assumed from the polarity and the features left out are said, not silent (English texts of Tabui, `TE`)
+      if (typeof G.toast === "function" && G.TE) doc.warnings.forEach(w => G.toast(G.TE(w.key, w.params)));
       G.dl("sirius_" + stem(s) + ".ms", doc.text, "text/plain;charset=utf-8");
     };
   }
