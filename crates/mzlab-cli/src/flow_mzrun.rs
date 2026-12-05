@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_core::mzrun::{build, verify, Parts};
+use mzlab_core::mzrun::{build, results_digest, verify, Parts, Verdict};
 use mzlab_core::samples;
 
 use crate::convert::Notice;
@@ -173,19 +173,82 @@ pub fn record(args: Vec<String>) -> Outcome {
     outcome(r, log)
 }
 
-/// `flow verify FILE [--json]`: nothing when all matches; else one line per mismatch on stderr, exit 3. `--json` writes the `verify/1` document on
-/// stdout instead (`{"schema":"verify/1","ok":..,"self_sha256":..,"problems":[..]}`), same exit codes.
+/// The `digest` a saved `flowrun/1` states and the one its outputs give (`results_digest` over `instance.port` -> SHA-256, as `flow record` has them).
+fn run_digest(v: &Value) -> (Option<&str>, String) {
+    let mut made = Vec::new();
+    for s in v.get("steps").map_or(&[][..], Value::arr) {
+        let inst = s.get("instance").and_then(Value::str).unwrap_or("");
+        for o in s.get("outputs").map_or(&[][..], Value::arr) {
+            let field = |k| o.get(k).and_then(Value::str).unwrap_or("");
+            made.push((
+                format!("{inst}.{}", field("port")),
+                field("sha256").to_string(),
+            ));
+        }
+    }
+    (v.get("digest").and_then(Value::str), results_digest(&made))
+}
+
+/// One file: an `mzrun/2` record (its fingerprints) or a saved `flow run --json` (`flowrun/1`: its `digest`, `self_sha256` = SHA-256 of the file).
+/// The digest of the outputs comes back with the verdict, recomputed.
+fn one(file: &str) -> Result<(Verdict, String), String> {
+    let bytes = read(file)?;
+    let doc = parse(&bytes).ok();
+    if let Some(v) = doc
+        .as_ref()
+        .filter(|v| v.get("schema").and_then(Value::str) == Some("flowrun/1"))
+    {
+        let (said, got) = run_digest(v);
+        let problems = if said == Some(got.as_str()) {
+            Vec::new()
+        } else {
+            vec!["digest".to_string()]
+        };
+        let self_sha256 = mzlab_core::budget::sha256_hex(&bytes);
+        return Ok((
+            Verdict {
+                self_sha256,
+                problems,
+            },
+            got,
+        ));
+    }
+    let verdict = verify(&bytes).map_err(|e| e.to_string())?;
+    let ents: Vec<(String, String)> = doc
+        .as_ref()
+        .and_then(|v| v.get("results")?.get("entities"))
+        .map_or(&[][..], Value::entries)
+        .iter()
+        .map(|(k, h)| (k.clone(), h.str().unwrap_or("").to_string()))
+        .collect();
+    Ok((verdict, results_digest(&ents)))
+}
+
+/// `flow verify FILE [OTHER] [--json]`: nothing when all matches; else one line per mismatch on stderr, exit 3. With OTHER (another record or
+/// `flowrun/1`) its problems come as `other:NAME` and different output digests as `outputs_differ`. `--json` writes the `verify/1` document on stdout
+/// instead (`{"schema":"verify/1","ok":..,"self_sha256":..,"digest":..,"problems":[..]}`), same exit codes.
 pub fn check(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
     let args: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
     let go = || -> Result<_, String> {
         let (pos, _) = opts(args, &[])?;
-        let [file] = &pos[..] else {
-            return Err("one record only".into());
+        let (file, other) = match &pos[..] {
+            [f] => (f, None),
+            [f, g] => (f, Some(g)),
+            _ => return Err("one record, or two to compare".into()),
         };
-        verify(&read(file)?).map_err(|e| e.to_string())
+        let (mut v, digest) = one(file)?;
+        if let Some(g) = other {
+            let (w, theirs) = one(g)?;
+            v.problems
+                .extend(w.problems.iter().map(|p| format!("other:{p}")));
+            if theirs != digest {
+                v.problems.push("outputs_differ".into());
+            }
+        }
+        Ok((v, digest))
     };
-    let v = match go() {
+    let (v, digest) = match go() {
         Err(m) => return Outcome::fail(&m),
         Ok(v) => v,
     };
@@ -196,6 +259,8 @@ pub fn check(args: Vec<String>) -> Outcome {
             .raw(if code == 0 { "true" } else { "false" });
         o.raw(",\"self_sha256\":")
             .str(&v.self_sha256)
+            .raw(",\"digest\":")
+            .str(&digest)
             .raw(",\"problems\":[");
         for (k, p) in v.problems.iter().enumerate() {
             if k > 0 {
@@ -218,3 +283,7 @@ pub fn check(args: Vec<String>) -> Outcome {
         error: None,
     }
 }
+
+#[cfg(test)]
+#[path = "flow_digest_tests.rs"]
+mod digest_tests;
