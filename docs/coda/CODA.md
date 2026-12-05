@@ -26,14 +26,14 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | MS2-LINK-UI | `docs/coda/prompt/MS2-LINK-UI.md` | - | follow-up of mzflow 9: the `ms2links/1` result as a table in the Flow view, with link and unlink by hand (`ms2_decide`) |
 | MS2-LINK-SLOT | `docs/coda/prompt/MS2-LINK-SLOT.md` | - | follow-up of mzflow 9: the MS2 slot of `feature-slots/1` and `table row` read a linked `ms2links/1` |
-| LINK-PILLARS | `docs/coda/prompt/LINK-PILLARS.md` | - | mzflow 10: step `tp.pillars`, the three pillars of the parent-TP link |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
 | SLOTS-SOURCE-STEP | `docs/coda/prompt/SLOTS-SOURCE-STEP.md` | - | `feature-slots/1` names the exact step and output of each slot, not the step by kind; the page passes the table name |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR-CSV | `docs/coda/prompt/AUDIT-ACTOR-CSV.md` | - | mzflow 14 follow-up: `actor` in `feature_decisions.csv` (Banco save, auto 2b); an agent row never overwrites a user row; CLI route for the Banco save |
 | AUDIT-ACTOR-LOG | `docs/coda/prompt/AUDIT-ACTOR-LOG.md` | - | mzflow 14 follow-up: `actor` in the site op log (`logOp`), the "by assistant" entries and the `decisions` record of `mzrun/2` |
-| TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
+| TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | - | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
+| SLOTS-PILLARS | `docs/coda/prompt/SLOTS-PILLARS.md` | - | mzflow 10b: the link-to-parent line of the feature view (`feature-slots/1`, Slots tab) from `pillars/1` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR-CSV | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
 | PARENT-MOLFILE-KEEP | `docs/coda/prompt/PARENT-MOLFILE-KEEP.md` | - | follow-up of PARENT-MOLFILE-FILE: a card made from a structure file loses its molfile notes (title, `records` warning) when the ion or time changes |

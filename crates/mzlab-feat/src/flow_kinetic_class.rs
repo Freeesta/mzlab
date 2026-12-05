@@ -103,7 +103,7 @@ pub(crate) struct Opts {
     pub(crate) drop: f64,
 }
 
-fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
+pub(crate) fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
     let o = Opts {
         quantity: param(params, "quantity")
             .and_then(Value::str)
