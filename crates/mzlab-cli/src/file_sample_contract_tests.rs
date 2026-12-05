@@ -308,6 +308,7 @@ fn the_explicit_exit_lists_are_the_codes_the_commands_produce() {
         ("file items", vec![], 2),
         ("file items", vec!["/no/such"], 4),
         ("file items", vec![&m, "--out", nodir], 6),
+        ("file items", vec![&w, "--sample", "9"], 5),
         ("file pair", vec![&w], 0),
         ("file pair", vec!["/no/such/x.wiff"], 1),
         ("file pair", vec![], 2),
