@@ -24,7 +24,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("file method", "method acquisition parameters collision energy spread ces declustering potential dp fill time q1 resolution precursor tandem msms ms2 name mismatch wrong label lc gradient dad source", &["file items", "file info", "sample list"])
         .ex("mzlab-cli file method run.wiff --sample 1"),
     r("file channels", "sim srm mrm channel list transitions", &["trace chrom", "peak table"]),
-    r("file convert", "convert mzml vendor wiff raw sample names", &["sample list", "sample select", "file validate", "convert.mzml"])
+    r("file convert", "convert mzml vendor wiff raw sample names apply dad uv pda detector delay at conversion move uv onto ms clock", &["sample list", "sample select", "file validate", "convert.mzml", "dad delay"])
         .ex("mzlab-cli file convert run.wiff --out mzml/ --json"),
     r("sample list", "sample names wiff", &["sample select", "file convert", "file method"]),
     r("sample table", "roles blank qc standard control dark time point names which file is which identify role of each file samples.json tp.dig_lr tp.link not recognised lab words naming", &["sample import", "sample pair", "sample design propose", "tp.dig_lr"]),

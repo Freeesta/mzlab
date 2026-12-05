@@ -51,6 +51,10 @@ fn convert_mzml() -> Step {
             .default_bool(false)
             .doc("Also write the UV / PDA matrix of the sample as MS:1000804 spectra (one per instant, wavelengths in nm) after the scans; off: the file is the one written without the option")
             .advanced(),
+        // no default: a plan without it resolves to the same parameters (and the same files) as before the option existed
+        Param::text("dad_delay", "Detector delay")
+            .doc("Move the UV / PDA traces onto the MS clock: auto (the dad delay estimate, 0 with a warning when no UV peak matches the TIC) or signed minutes (MS time = UV time + delay); absent or off: the times as acquired. Written in the run of the mzML (mzLab dad delay)")
+            .advanced(),
     ];
     Step {
         cv: Some("MS:1000544"),
@@ -66,6 +70,7 @@ fn convert_mzml() -> Step {
             "error.memoryBudget",
             "err.conv.noProfile",
             "err.conv.mzlabNoProfile",
+            "err.conv.dadDelay",
         ],
         per_item: true,
         converts: Some((DataType::Raw, DataType::Mzml)),

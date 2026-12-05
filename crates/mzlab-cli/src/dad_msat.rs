@@ -70,7 +70,7 @@ pub(crate) fn delay_note(answer: &str) -> String {
                 .and_then(|x| x.f64())
         });
     min.map_or_else(String::new, |m| {
-        format!("dad: delay {m} min, not applied; use it with `dad ms-at FILE --rt T --offset {m}` (`dad peaks` applies it by default, --offset auto)\n")
+        format!("dad: delay {m} min, not applied; use it with `dad ms-at FILE --rt T --offset {m}` (`dad peaks` applies it by default, --offset auto; `file convert --dad-delay auto` writes the UV on the MS clock)\n")
     })
 }
 

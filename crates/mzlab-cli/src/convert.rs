@@ -12,6 +12,8 @@ use mzlab_core::json::Out;
 
 use crate::convert_entries::{entries, Entry};
 pub(crate) use crate::convert_help::HELP;
+#[path = "convert_delay.rs"]
+pub(crate) mod delay;
 use crate::convert_report::fail;
 use crate::convert_report::{compression_sets, head_of, summary, write_report, Info, Item};
 use crate::flow::{steps, DoneFn, FileRunner};
@@ -72,6 +74,9 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
                 }
                 a.sets.push(format!("conv.spectrum={v}"));
             }
+            "--dad-delay" => a
+                .sets
+                .push(format!("conv.dad_delay={}", value(&mut it, &x)?)),
             "--set" => a.sets.push(value(&mut it, &x)?),
             "--fresh" => a.fresh = true,
             "--json" => a.json = true,
@@ -100,6 +105,7 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
             _ => a.inputs.push(x.into()),
         }
     }
+    crate::convert::delay::check_sets(&a.sets)?;
     if a.inputs.is_empty() {
         return Err("no input: pass a file, a maker's folder or a folder that holds them".into());
     }
@@ -246,6 +252,7 @@ fn item(
                 flagged: crate::convert_report::flagged_of(run, &e.label),
                 lost: crate::convert_report::lost_of(run, &e.label),
                 spectrum_type: crate::convert_report::spectrum_type_of(run, &e.label),
+                dad_delay: crate::convert::delay::dad_delay_of(run, &e.label),
                 rename: e.note.clone(),
             }
         }

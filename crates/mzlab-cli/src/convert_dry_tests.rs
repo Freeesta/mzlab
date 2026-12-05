@@ -150,6 +150,7 @@ fn a_note_that_every_sample_repeats_is_said_once() {
         flagged: None,
         lost: None,
         spectrum_type: None,
+        dad_delay: None,
         rename: None,
     };
     let o = summary(&[done(1), done(2), done(3)], Path::new("o"), false);

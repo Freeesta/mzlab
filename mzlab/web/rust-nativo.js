@@ -278,7 +278,7 @@ async function writerOf(/** @type {Stub} */ st, /** @type {Function} */ native_t
     return (/** @type {any[]} */ ...a) => native_to_mzml(a[0], a[1], a[2], a[3], st.centroid, a[4], a[5], a[6]);
   const w = await loadModulo("sciex").catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: "sciex", detail: String(e && e.message || e) } }); });
   const write = trapGuard("sciex", w.to_mzml_with);     // a trapped module is not used for the next sample
-  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], false, a[4], a[5], a[6]);
+  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], false, a[4], "", a[5], a[6]);
 }
 
 const quotaErr = (/** @type {any} */ e) => /quota/i.test(typeof e === "string" ? e : String(e && (e.name || e.message)));

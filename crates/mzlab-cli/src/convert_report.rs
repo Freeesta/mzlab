@@ -67,6 +67,8 @@ pub(crate) enum Item {
         lost: Option<(usize, usize, String)>,
         /// The spectrum-type decision (always, for a file written by this version); boxed so that `Done` stays within the size gap of `Failed`.
         spectrum_type: Option<Box<str>>,
+        /// The detector delay applied (`dad_delay` JSON), only when `--dad-delay` was given.
+        dad_delay: Option<Box<str>>,
         /// Why the file got a name other than the plain one (a clash, the `K-` prefix of the default naming, an unsafe sample name with `--name sample`).
         rename: Option<String>,
     },
@@ -226,21 +228,6 @@ pub(crate) fn merged_lines(items: &[Item]) -> String {
         .collect()
 }
 
-/// One stderr line per input with the spectrum-type decision (from the note of its file, so a file taken from the cache says it too).
-pub(crate) fn spectrum_lines(items: &[Item]) -> String {
-    items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Done {
-                input,
-                spectrum_type: Some(t),
-                ..
-            } => Some(format!("spectrum type: {input}: {t}\n")),
-            _ => None,
-        })
-        .collect()
-}
-
 /// The scans declared and read and the cause key when the `conversion/1` document `conv` says the read was partial.
 pub(crate) fn partial_of(conv: &str) -> Option<(usize, usize, String)> {
     let doc = mzlab_core::json::parse(conv.as_bytes()).ok()?;
@@ -257,7 +244,7 @@ fn done_tail(
     o: &mut Out,
     (conv, notes): (Option<&str>, &[(String, String)]),
     flagged: Option<(usize, usize)>,
-    spectrum_type: Option<&str>,
+    (spectrum_type, dad_delay): (Option<&str>, Option<&str>),
 ) {
     if let Some(c) = conv {
         o.raw(",\"conversion\":").raw(c);
@@ -274,6 +261,9 @@ fn done_tail(
     }
     if let Some(t) = spectrum_type {
         o.raw(",\"spectrum_type\":").str(t);
+    }
+    if let Some(d) = dad_delay {
+        o.raw(",\"dad_delay\":").raw(d);
     }
 }
 
@@ -316,6 +306,7 @@ pub(crate) fn report(items: &[Item], out: &Path, dry: bool) -> String {
                 flagged,
                 spectrum_type,
                 rename,
+                dad_delay,
                 ..
             } => {
                 o.raw("{\"input\":").str(input);
@@ -324,11 +315,8 @@ pub(crate) fn report(items: &[Item], out: &Path, dry: bool) -> String {
                 o.raw(",\"sha256\":").str(sha256);
                 o.raw(",\"spectra\":").int(*spectra as i64);
                 o.raw(",\"seconds\":").num((seconds * 1e3).round() / 1e3);
-                o.raw(if *skipped {
-                    ",\"skipped\":true"
-                } else {
-                    ",\"skipped\":false"
-                });
+                o.raw(",\"skipped\":")
+                    .raw(if *skipped { "true" } else { "false" });
                 if let Some(r) = rename {
                     o.raw(",\"rename\":").str(r);
                 }
@@ -336,7 +324,7 @@ pub(crate) fn report(items: &[Item], out: &Path, dry: bool) -> String {
                     &mut o,
                     (conv.as_deref(), notes),
                     *flagged,
-                    spectrum_type.as_deref(),
+                    (spectrum_type.as_deref(), dad_delay.as_deref()),
                 );
                 o.raw("}");
             }
@@ -417,7 +405,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
     let notes = note_lines(items);
     let partial = partial_lines(items);
-    let notes = notes + &spectrum_lines(items) + &crate::convert_report::merged_lines(items);
+    let notes = notes + &crate::convert::delay::spectrum_lines(items) + &merged_lines(items);
     let (code, stderr) = if failed == 0 {
         (
             if partial.is_empty() { 0 } else { 3 },
