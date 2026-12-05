@@ -1,4 +1,4 @@
-//! Text of the spectrum files (MGF, MSP, MassBank, SIRIUS `.ms`): the number formats and the SIRIUS compound block that every writer shares.
+//! Text of the spectrum files (MGF, MSP, MassBank, SIRIUS `.ms`): the number formats and the SIRIUS compound and feature blocks that every writer shares.
 //! `fixed` is the JavaScript `toFixed` the pages used to call (the exact decimal expansion, a tie rounds away from zero), so the files keep their digits.
 
 use std::fmt::Write;
@@ -104,6 +104,48 @@ pub fn sirius_compound(o: &mut String, c: &SiriusCompound) {
     }
 }
 
+/// `v` with `d` decimals as Rust writes it (`{:.d$}`), without the trailing zeros: the numbers of the feature-table `.ms`, whose bytes the Flow exports keep.
+pub fn rounded(v: f64, d: usize) -> String {
+    let mut s = format!("{v:.d$}");
+    if s.contains('.') {
+        let keep = s.trim_end_matches('0').trim_end_matches('.').len();
+        s.truncate(keep);
+    }
+    s
+}
+
+/// One feature of a feature table in a `.ms` file: named after the row, the ionisation of the polarity, no formula (SIRIUS finds it).
+pub struct SiriusFeature<'a> {
+    pub name: &'a str,
+    pub mass: f64,
+    pub ion: &'a str,
+    pub rt_min: Option<f64>,
+    pub ms1: &'a [(f64, f64)],
+    pub ms2: &'a [(f64, f64)],
+}
+
+fn rounded_peaks(o: &mut String, p: &[(f64, f64)]) {
+    for (m, y) in p {
+        let _ = writeln!(o, "{} {}", rounded(*m, 5), rounded(*y, 1));
+    }
+}
+
+/// The block of one feature, led by an empty line: the one writer of the Flow feature-table export and of the mzFinder table export.
+pub fn sirius_feature(o: &mut String, f: &SiriusFeature) {
+    let _ = writeln!(o, "\n>compound {}", f.name);
+    let _ = writeln!(o, ">parentmass {}", rounded(f.mass, 5));
+    let _ = writeln!(o, ">ionization {}", f.ion);
+    if let Some(rt) = f.rt_min {
+        let _ = writeln!(o, ">rt {}s", rounded(rt * 60.0, 1));
+    }
+    if !f.ms1.is_empty() {
+        o.push_str(">ms1\n");
+        rounded_peaks(o, f.ms1);
+    }
+    o.push_str(">ms2\n");
+    rounded_peaks(o, f.ms2);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +190,23 @@ mod tests {
             },
         );
         assert_eq!(o, "\n>compound a\n>parentmass 195.0877\n>ionization [M+H]+\n>rt 312s\n>collision 35\n110.0713 12000\n");
+    }
+
+    #[test]
+    fn a_feature_block() {
+        let mut o = String::new();
+        sirius_feature(
+            &mut o,
+            &SiriusFeature {
+                name: "feature_7",
+                mass: 184.13320,
+                ion: "[M-H]-",
+                rt_min: Some(5.2),
+                ms1: &[(184.1332, 1000.0)],
+                ms2: &[(110.07130, 12000.04)],
+            },
+        );
+        assert_eq!(o, "\n>compound feature_7\n>parentmass 184.1332\n>ionization [M-H]-\n>rt 312s\n>ms1\n184.1332 1000\n>ms2\n110.0713 12000\n");
+        assert_eq!(rounded(12.0, 1), "12");
     }
 }

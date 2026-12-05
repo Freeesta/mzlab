@@ -52,7 +52,7 @@ fn setup() -> Setup {
     Setup { dir, file, st }
 }
 
-fn text(a: Answer) -> String {
+fn text_of(a: Answer) -> String {
     match a {
         Answer::Text(t) => t,
         Answer::Bytes(_) => panic!("bytes"),
@@ -156,7 +156,7 @@ fn every_format_is_the_same_in_the_app_the_cli_and_the_wasm() {
         let spec = spectrum(&act_of(&s));
         let p = params(to, adduct, &set);
         let want = mzlab_lib::specexport::export_text(to, &p, &spec).unwrap();
-        let app = text(
+        let app = text_of(
             s.st.rpc(
                 "specexport",
                 &json!({"format": to, "params": p, "spectra": spec}),
@@ -262,4 +262,195 @@ fn exit_codes_and_the_assumed_adduct() {
         "{}",
         o.stderr
     );
+}
+
+/// The `.wasm`'s `spectrum_export_options` through Node, `{s}` or `{e}`.
+fn wasm_options(s: &Setup, analyzers: &str) -> Option<Value> {
+    let pkg = std::env::var("MZLAB_SPECEXPORT_WASM_PKG").ok()?;
+    let a = s.dir.path().join("analyzers.json");
+    std::fs::write(&a, analyzers).unwrap();
+    let out = Command::new("node")
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/specexport_wasm_node.js"))
+        .args([Path::new(&pkg), Path::new("--options"), &a])
+        .output()
+        .expect("node runs");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    Some(serde_json::from_slice(&out.stdout).unwrap())
+}
+
+/// A table of features as mzFinder hands it over (numbers invented): one with MS1 and MS2, one negative, one without MS2.
+fn features() -> String {
+    json!({"features": [
+        {"id": "1:pos", "mz": 184.1332, "rt": 5.2, "polarity": 1, "ms1": {"mz": [184.1332, 185.1366], "it": [100000.0, 9000.0]}, "ms2": {"prec": 184.1333, "mz": [110.0713, 138.0662], "it": [12000.25, 100000.0]}},
+        {"id": 7, "mz": 301.1, "rt": 1.0, "polarity": -1, "ms1": null, "ms2": {"prec": 0, "mz": [100.0], "it": [5.0]}},
+        {"id": "9", "mz": 200.0, "rt": 2.0, "polarity": 1, "ms2": null}
+    ]})
+    .to_string()
+}
+
+/// The text the features of `features()` give: the blocks of the feature-table writer (`sirius_feature`, what the Flow table export writes), the ion the polarity's.
+fn features_text() -> String {
+    use mzlab_core::specwrite::{sirius_feature, SiriusFeature, SIRIUS_HEADER};
+    let mut text = format!("{SIRIUS_HEADER}\n");
+    for (name, mass, ion, rt, ms1, ms2) in [
+        (
+            "feature_1_pos",
+            184.1333,
+            "[M+H]+",
+            5.2,
+            &[(184.1332, 100000.0), (185.1366, 9000.0)][..],
+            &[(110.0713, 12000.25), (138.0662, 100000.0)][..],
+        ),
+        (
+            "feature_7",
+            301.1,
+            "[M-H]-",
+            1.0,
+            &[][..],
+            &[(100.0, 5.0)][..],
+        ),
+    ] {
+        sirius_feature(
+            &mut text,
+            &SiriusFeature {
+                name,
+                mass,
+                ion,
+                rt_min: Some(rt),
+                ms1,
+                ms2,
+            },
+        );
+    }
+    text
+}
+
+#[test]
+fn a_table_of_features_is_the_same_in_the_app_the_cli_and_the_wasm() {
+    let s = setup();
+    let doc = features();
+    let want = mzlab_lib::specexport::export_text("sirius", "{}", &doc).unwrap();
+    let text = features_text();
+    let v: Value = serde_json::from_str(&want).unwrap();
+    assert_eq!(v["text"].as_str(), Some(text.as_str()));
+    assert_eq!(v["n"], 2);
+    let keys: Vec<&str> = v["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "warn.export.adductAssumed",
+            "warn.export.adductAssumed",
+            "warn.export.skipped"
+        ]
+    );
+    let app = text_of(
+        s.st.rpc(
+            "specexport",
+            &json!({"format": "sirius", "params": "{}", "spectra": doc}),
+            &[],
+        )
+        .unwrap(),
+    );
+    assert_eq!(app, want, "app");
+    let f = s.dir.path().join("features.json");
+    std::fs::write(&f, &doc).unwrap();
+    let a: Vec<String> = [
+        "spectrum",
+        "export",
+        "--format",
+        "sirius",
+        "--json",
+        "--spectrum",
+    ]
+    .map(String::from)
+    .into_iter()
+    .chain([f.to_string_lossy().into_owned()])
+    .collect();
+    let o = mzlab_cli::execute(&a);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(
+        String::from_utf8(o.stdout).unwrap().trim_end_matches('\n'),
+        want,
+        "cli"
+    );
+    assert!(o.stderr.contains("[M-H]-"), "{}", o.stderr);
+    if let Some(w) = wasm(&s, "sirius", "{}", &doc) {
+        assert_eq!(w["s"].as_str(), Some(want.as_str()), "wasm {w}");
+    }
+    // a table of features is a SIRIUS file only: any other format is a usage error (2)
+    let a: Vec<String> = ["spectrum", "export", "--format", "mgf", "--spectrum"]
+        .map(String::from)
+        .into_iter()
+        .chain([f.to_string_lossy().into_owned()])
+        .collect();
+    assert_eq!(mzlab_cli::execute(&a).code, 2);
+}
+
+#[test]
+fn the_options_are_the_same_in_the_app_the_cli_and_the_wasm() {
+    let s = setup();
+    let lists = [
+        ("[\"quadrupole\",\"orbitrap\"]", "LC-ESI-QFT"),
+        ("[\"orbitrap\"]", "LC-ESI-ITFT"),
+        ("[\"quadrupole\",\"time-of-flight\"]", "LC-ESI-QTOF"),
+        ("[\"radial ejection linear ion trap\"]", "LC-ESI-IT"),
+        ("[]", "LC-ESI-"),
+    ];
+    for (analyzers, itype) in lists {
+        let want = mzlab_lib::specexport::options_text(analyzers).unwrap();
+        let v: Value = serde_json::from_str(&want).unwrap();
+        assert_eq!(v["instrument_type"], itype, "{analyzers}");
+        assert_eq!(
+            v["adducts"].as_array().unwrap().len(),
+            mzlab_lib::specexport::ADDUCTS.len()
+        );
+        let app = text_of(
+            s.st.rpc("specexportoptions", &json!({"analyzers": analyzers}), &[])
+                .unwrap(),
+        );
+        assert_eq!(app, want, "app {analyzers}");
+        if let Some(w) = wasm_options(&s, analyzers) {
+            assert_eq!(w["s"].as_str(), Some(want.as_str()), "wasm {w}");
+        }
+    }
+    // the CLI reads the analyzers of the file; without a file it is the empty list
+    let o = mzlab_cli::execute(&["spectrum", "export", "--options"].map(String::from));
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(
+        String::from_utf8(o.stdout).unwrap().trim_end_matches('\n'),
+        mzlab_lib::specexport::options_text("[]").unwrap()
+    );
+    let a: Vec<String> = [
+        "spectrum".to_string(),
+        "export".into(),
+        s.file.to_string_lossy().into_owned(),
+        "--options".into(),
+    ]
+    .to_vec();
+    let o = mzlab_cli::execute(&a);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v: Value = serde_json::from_slice(&o.stdout).unwrap();
+    let names = serde_json::to_string(&v["analyzers"]).unwrap();
+    assert_eq!(
+        serde_json::to_string(&v).unwrap(),
+        serde_json::to_string(
+            &serde_json::from_str::<Value>(&mzlab_lib::specexport::options_text(&names).unwrap())
+                .unwrap()
+        )
+        .unwrap()
+    );
+    // a missing file: 4
+    let o = mzlab_cli::execute(
+        &["spectrum", "export", "/nonexistent/a.mzML", "--options"].map(String::from),
+    );
+    assert_eq!(o.code, 4, "{}", o.stderr);
 }

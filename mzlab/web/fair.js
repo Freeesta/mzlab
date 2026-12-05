@@ -4,36 +4,18 @@
 // decides if and where to upload them (NORMAN 2023 guidance, FAIR data). Never in low resolution (Principle 1: no record with annotations there).
 // The compound fields (name, SMILES, InChIKey) are typed by the user (SMILES may come from «Disegno»); instrument, ionisation, collision energy, precursor and peaks come from the mzML.
 // The files are written by the engine (`spectrum-export/1`, WORKFLOW.engineExport: the library .wasm on the site, the app's `specexport` op, `mzlab-cli spectrum export`); this page keeps no format, no exact mass and no adduct shift:
-// it collects the fields, shows the notices of the document through `lang/` keys and downloads the text. The menu entries are in fair-azioni.js (start-up); this file loads on their first use. The untargeted tables of mzFinder use `siriusMs` through TP_Mine/js/30_untarget_fair.js.
+// it collects the fields, shows the notices of the document through `lang/` keys and downloads the text. The menu entries are in fair-azioni.js (start-up); this file loads on their first use. The adducts and the instrument type it offers are the engine's (`spectrum-export-options/1`).
 const FAIR = (() => {
   // the licences MassBank accepts for contributed records
   const LICENSES = ["CC BY", "CC0", "CC BY-SA", "CC BY-NC", "CC BY-NC-SA"];
-  // the adducts a file can name (the engine's table gives their shifts)
-  const ADDUCTS = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M-H2O+H]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-"];
   const one = s => String(s == null ? "" : s).replace(/[\r\n]+/g, " ").trim();
   const num = (v, d) => (Number.isFinite(+v) ? (+v).toFixed(d) : "");
-
-  /** instrument type string of MassBank (AC$INSTRUMENT_TYPE) from the analyzers named in the mzML; the user can change it */
-  function instrumentType(analyzers) {
-    const a = (analyzers || []).join(" ").toLowerCase(), has = x => a.includes(x);
-    const q = has("quadrupole") || has("q-") || a === "q";
-    if (has("orbitrap") || has("fourier")) return q ? "LC-ESI-QFT" : "LC-ESI-ITFT";
-    if (has("time-of-flight") || has("tof")) return "LC-ESI-QTOF";
-    if (has("ion trap")) return "LC-ESI-IT";
-    return "LC-ESI-";
-  }
 
   /** The date of a record as the page's user reads it, `YYYY.MM.DD` (local time). */
   const today = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`; };
 
   /** The document of the engine for one spectrum of the panel (`specOf`); `extra` joins the spectrum data (ms1, name, formula, adduct). */
   const engine = (format, params, spec, extra = {}) => WORKFLOW.engineExport(format, params, { mz: spec.mz, it: spec.y, prec: spec.prec, rt: spec.rt, sid: spec.sid, file: spec.file, polarity: spec.polarity, ce: spec.ce, nce: spec.nce, act: spec.act, ...extra });
-
-  /** SIRIUS 6 .ms of compounds {name, mass (parent m/z), ion, formula?, pol?, rt (min)?, ms1?:{mz,it}, ms2:[{mz,it,ce?}]}: the engine writes it (items without MS2 or mass are left out). */
-  async function siriusMs(items) {
-    const spectra = items.map(it => { const s = (it.ms2 || [])[0] || { mz: [], it: [] }; return { mz: s.mz, it: s.it, ce: s.ce, prec: it.mass, rt: it.rt, polarity: it.pol, adduct: it.ion, name: it.name, formula: it.formula, ms1: it.ms1 }; });
-    return (await WORKFLOW.engineExport("sirius", {}, spectra)).text;
-  }
 
   // ------------------------------------------------------------------ dialog (browser only)
   const T = (k, p) => I18N.t(k, p);
@@ -71,6 +53,8 @@ const FAIR = (() => {
     const spec = specOf(p); if (!spec) return;
     const mem0 = mem.get(); let info = {};
     try { if (spec.k != null && window.J) info = await J(`api/fileinfo?k=${spec.k}`); } catch (_) { /* optional */ }
+    // the adducts and the instrument type the analyzers suggest come from the engine's tables (spectrum-export-options/1)
+    const opt = await WORKFLOW.engineExportOptions(info.analyzers);
     const mb = kind === "massbank";
     let d = /** @type {HTMLDialogElement | null} */ (document.getElementById("fairdlg")); if (!d) { d = document.createElement("dialog"); d.id = "fairdlg"; document.body.appendChild(d); }
     const f = (id, label, val, extra = "") => `<label class="fr"><span>${T(label)}</span><input id="fa-${id}" value="${EHt(val == null ? "" : val)}" ${extra}></label>`;
@@ -83,8 +67,8 @@ const FAIR = (() => {
         <label class="fr"><span>SMILES</span><input id="fa-smiles" value="" autocomplete="off"><button type="button" id="fa-draw" ${window.TPDraw && TPDraw.ready && TPDraw.ready() ? "" : "hidden"}>${T("fair.fromDraw")}</button></label>
         ${mb ? f("ik", "fair.inchikey", "", 'placeholder="XXXXXXXXXXXXXX-YYYYYYYYYY-Z" spellcheck="false"') + f("inchi", "fair.inchi", "") : f("formula", "fair.formulaOpt", "")}
         <div class="sm muted" id="fa-calc" role="status"></div></fieldset>
-      <fieldset class="fa"><legend>${T("fair.acq")}</legend>${sel("prec", "fair.precType", ADDUCTS, pol === "+" ? "[M+H]+" : "[M-H]-")}
-        ${mb ? f("instr", "fair.instrument", info.instrument || "") + f("itype", "fair.itype", instrumentType(info.analyzers)) : ""}</fieldset>
+      <fieldset class="fa"><legend>${T("fair.acq")}</legend>${sel("prec", "fair.precType", opt.adducts, pol === "+" ? "[M+H]+" : "[M-H]-")}
+        ${mb ? f("instr", "fair.instrument", info.instrument || "") + f("itype", "fair.itype", opt.instrument_type) : ""}</fieldset>
       ${mb ? `<fieldset class="fa"><legend>${T("fair.record")}</legend>${f("contrib", "fair.contributor", mem0.contributor || "")}${f("id", "fair.recordId", "MZLAB" + String(spec.sid).replace(/\W+/g, "").padStart(5, "0"))}
         ${f("authors", "fair.authors", mem0.authors || "")}${sel("lic", "fair.license", LICENSES, mem0.license || "CC BY")}</fieldset>` : ""}
       <div id="fa-msg" class="sm" role="alert" style="margin:8px 0"></div>
@@ -117,7 +101,7 @@ const FAIR = (() => {
   }
 
   const massbank = p => openDialog(p, "massbank"), sirius = p => openDialog(p, "sirius");
-  return { LICENSES, ADDUCTS, instrumentType, siriusMs, massbank, sirius, specOf, available };
+  return { LICENSES, massbank, sirius, specOf, available };
 })();
 if (typeof window !== "undefined") window.FAIR = FAIR;
 // the actions of the spectrum menu (registry actions/1): a high-resolution MS2 spectrum as a MassBank record or a SIRIUS .ms file
