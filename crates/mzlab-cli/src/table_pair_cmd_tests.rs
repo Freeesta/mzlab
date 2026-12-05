@@ -207,3 +207,43 @@ fn the_same_bytes_as_the_flow_step_for_mzfeat_tables() {
     );
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The RT map from the command line: `--set rt_warp=piecewise` adds the mapped RT column and one stderr line; too few anchors say so; a bad value is 2.
+#[test]
+fn the_rt_map_is_a_set_value_and_its_choice_is_on_stderr() {
+    let d = dir("warp");
+    let (mut p, mut n) = (Vec::new(), Vec::new());
+    for k in 1..=6 {
+        let (m, t) = (150.05 + 20.1 * k as f64, k as f64);
+        p.push((format!("P{k}"), m + H, t));
+        n.push((format!("N{k}"), m - H, t + 0.3));
+    }
+    fn rows(v: &[(String, f64, f64)]) -> Vec<(&str, f64, f64)> {
+        v.iter().map(|(a, b, c)| (a.as_str(), *b, *c)).collect()
+    }
+    std::fs::write(d.join("p.csv"), csv(&rows(&p))).unwrap();
+    std::fs::write(d.join("n.csv"), csv(&rows(&n))).unwrap();
+    let off = go(&d, &[]);
+    assert_eq!(off.code, 0, "{}", off.stderr);
+    assert!(!off.stderr.contains("RT map") && !off.stderr.contains("mapped"));
+    let on = go(&d, &["--set", "rt_warp=piecewise"]);
+    assert_eq!(on.code, 0, "{}", on.stderr);
+    let text = String::from_utf8_lossy(&on.stdout).into_owned();
+    assert!(text.starts_with(
+        "pos_id,neg_id,rule,neutral_mass,err_da,err_ppm,rt_pos,rt_neg,drt,mutual,rt_neg_mapped\n"
+    ));
+    assert_eq!(text.lines().filter(|l| l.contains("true")).count(), 6);
+    assert!(
+        on.stderr
+            .contains("negative RT mapped onto the positive axis from 6 anchors"),
+        "{}",
+        on.stderr
+    );
+    let few = go(&d, &["--set", "rt_warp=piecewise", "--set", "rt_gap=0.1"]);
+    assert!(
+        few.stderr.contains("RT map skipped, 0 anchors"),
+        "{}",
+        few.stderr
+    );
+    assert_eq!(go(&d, &["--set", "rt_warp=yes"]).code, 2);
+}

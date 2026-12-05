@@ -1,6 +1,7 @@
 //! The RT map of one series onto the first one (`rt_warp = piecewise`). Anchors are the rows that both series hold: for a row of the series, its nearest row
 //! (in RT) of the reference within `da` and `rt_gap`, kept only when the choice is mutual. Their RT differences are cut into blocks of near-equal count along
-//! the RT, each block gives its median point, and the map is the line through those points (flat outside). Fewer than 3 anchors: no map, said in the log.
+//! the RT, each block gives its median point, and the map is the line through those points (flat outside, `fit`, also used by `features.pair`).
+//! Fewer than 3 anchors: no map, said in the log.
 
 use super::params::Params;
 use super::read::Row;
@@ -96,6 +97,12 @@ pub fn build(reference: &[Row], rows: &[Row], p: &Params) -> Option<Curve> {
             anchors.push((r.rt, reference[j].rt - r.rt));
         }
     }
+    fit(anchors)
+}
+
+/// The map through anchor points `(RT, shift to add)`: blocks of near-equal count along RT, the median point of each, the line through them.
+/// Fewer than 3 anchors: no map. Shared with `features.pair` (`rt_warp`), so both steps map the same way.
+pub fn fit(mut anchors: Vec<(f64, f64)>) -> Option<Curve> {
     if anchors.len() < 3 {
         return None;
     }
