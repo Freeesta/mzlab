@@ -18,9 +18,11 @@ pub(crate) struct Made {
     pub preset: Option<&'static str>,
 }
 
-/// The preset ids a step can decide from its files, as the static text `Made` holds.
+/// The preset ids a detection can name or decide from its files, as the static text `Made` holds (a cached run names the preset a fresh one names).
 pub(crate) fn preset_id(id: &str) -> Option<&'static str> {
-    ["lr", "nominal"].into_iter().find(|p| *p == id)
+    ["hr", "lr", "nominal", "unit", "orbitrap"]
+        .into_iter()
+        .find(|p| *p == id)
 }
 
 /// The preset the plan names for the step of `job`, else the one the files decided (`auto`): the record of a run names the preset in force.

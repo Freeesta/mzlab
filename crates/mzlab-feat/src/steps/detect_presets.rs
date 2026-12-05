@@ -1,4 +1,4 @@
-//! The presets of `features.detect` (high resolution, unit resolution, nominal resolution) and the unit-axis grid merge reach.
+//! The presets of `features.detect` (high resolution, unit resolution, nominal resolution, and those named after the instrument) and the unit-axis grid merge reach.
 //! The values are the constants of `recipe_lr.rs`; `recipe_map` is the one mapping to the recipe.
 
 use mzlab_core::step::{Facets, Param, Preset};
@@ -8,7 +8,11 @@ use crate::axis::LR_TOUCH;
 use crate::recipe_lr::{NOMINAL_FLOOR, NOMINAL_GRID_TOUCH, NOMINAL_MIN_HEIGHT};
 
 pub(super) fn presets() -> Vec<Preset> {
-    vec![preset_hr(), preset_lr(), preset_nominal()]
+    let (hr, lr) = (preset_hr(), preset_lr());
+    let named = super::instrument_presets::detect(&lr, &hr);
+    let mut all = vec![hr, lr, preset_nominal()];
+    all.extend(named);
+    all
 }
 
 /// The reach of the merge of the two grids of the unit axis (`Params::grid_touch`); high resolution merges by ppm and ignores it.
