@@ -10,29 +10,36 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table slots: what fills each slot of the feature view of one row (feature-slots/1).
 
-usage: mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links MS2LINKS.json] [--json] [--out PATH]
+usage: mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links MS2LINKS.json] [--pillars PILLARS.json] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the ms2 slot lists the links of the row (file, index SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
+  --pillars F   the pillars/1 of tp.pillars (`flow run`) for this table: the link slot shows the row's three pillars of the link to its parent (MS2, RT shift, kinetics: sign, reason, numbers)
   --json        accepted: the answer is always JSON
   --out PATH    write there instead of the standard output
 
-Slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim. Each has `state` (filled: the table holds evidence; empty: nothing yet; na: this table cannot hold it, `reason` says why),
+Slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim, link. Each has `state` (filled: the table holds evidence; empty: nothing yet; na: this table cannot hold it, `reason` says why),
 `evidence` (the numbers the table has, else null), `source` (output, step that writes it, input files with SHA-256) when filled, and `fill` (the Flow step and the command) when not.
-Exit codes: 0 ok; 2 usage (no --id); 3 --links is not the ms2links/1 of this table (err.ms2links.table); 4 table, samples or links missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage (no --id); 3 --links or --pillars is not of this table (err.ms2links.table, err.pillars.table); 4 table, samples, links or pillars missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
 
 struct Job {
     table: std::path::PathBuf,
     id: u32,
     samples: Option<std::path::PathBuf>,
     links: Option<std::path::PathBuf>,
+    pillars: Option<std::path::PathBuf>,
     out: Option<std::path::PathBuf>,
 }
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
-    let Some(p) = extract::parse(args, &["--id", "--samples", "--links", "--out"], &[])? else {
+    let Some(p) = extract::parse(
+        args,
+        &["--id", "--samples", "--links", "--pillars", "--out"],
+        &[],
+    )?
+    else {
         return Ok(Err(HELP));
     };
     let table = match p.pos.as_slice() {
@@ -50,6 +57,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         id,
         samples: p.get("--samples").map(Into::into),
         links: p.get("--links").map(Into::into),
+        pillars: p.get("--pillars").map(Into::into),
         out: p.out(),
     }))
 }
@@ -68,6 +76,7 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         j.id,
         &name,
         &links_of(j.links.as_deref())?,
+        &links_of(j.pillars.as_deref())?,
     )?;
     Ok((text + "\n", proposed))
 }

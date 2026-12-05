@@ -1,4 +1,4 @@
-//! `feature-slots/1`: the fixed slots of the feature view (structure, peak/XIC, kinetics, MS2, isotopes/adducts, UV-Vis, SIM) of one row. Each slot is `filled`
+//! `feature-slots/1`: the fixed slots of the feature view (structure, peak/XIC, kinetics, MS2, isotopes/adducts, UV-Vis, SIM, link to parent) of one row. Each slot is `filled`
 //! (the table holds evidence, with its source), `empty` (nothing yet: the step or command that fills it is named) or `na` (the table cannot hold it).
 //! Facts only: a slot without evidence has `evidence: null`, never a made-up number, and the step of a source is read from the recipe of the table.
 //! The same bytes on the site, in the app and from the CLI.
@@ -18,7 +18,7 @@ pub const SCHEMA: &str = "feature-slots/1";
 
 /// The slots in the order of the view, and what fills each: `(slot, step, command)`. Every step id is a Flow step and every command a `mzlab-cli` command
 /// (a test of the CLI checks both against the catalogs).
-pub const SLOTS: [(&str, Option<&str>, Option<&str>); 7] = [
+pub const SLOTS: [(&str, Option<&str>, Option<&str>); 8] = [
     ("structure", Some("tp.generate"), None),
     ("xic", Some("quant.targets"), Some("trace xic")),
     ("kinetics", None, Some("sample table")),
@@ -26,6 +26,7 @@ pub const SLOTS: [(&str, Option<&str>, Option<&str>); 7] = [
     ("isotopes", Some("features.group"), Some("ion pattern")),
     ("uv", None, Some("table uv")),
     ("sim", Some("chrom.transitions"), None),
+    ("link", Some("tp.pillars"), Some("flow run")),
 ];
 
 /// The Flow step that wrote the table, read from its recipe (`"recipe"` of the meta) and its columns, and whether it is a table of one step: such a
@@ -58,6 +59,9 @@ fn producer<'r>(recipe: &'r str, t: &Aligned) -> Option<(&'r str, bool)> {
 fn writer<'r>(slot: &str, by_links: bool, p: Option<(&'r str, bool)>) -> Option<&'r str> {
     if by_links {
         return Some("features.ms2_link");
+    }
+    if slot == "link" {
+        return Some("tp.pillars");
     }
     let (step, single) = p?;
     Some(match slot {
@@ -320,6 +324,23 @@ fn sim(t: &Aligned, r: usize) -> Slot<'static> {
     }
 }
 
+/// The link to the parent: empty without a `pillars/1`, na when the pillars hold no line for the row (`tp.link` did not interpret it).
+fn link(pillars: Option<&Value>, id: u32) -> Slot<'static> {
+    let Some(v) = pillars else {
+        return Slot::empty();
+    };
+    match crate::slots_link::evidence(v, id) {
+        Some(e) => Slot {
+            state: "filled",
+            reason: None,
+            evidence: Some(e),
+            files: Vec::new(),
+            by_links: false,
+        },
+        None => Slot::na("not_linked"),
+    }
+}
+
 fn write_files(o: &mut Out, files: &[&Sample]) {
     o.raw("[");
     for (i, f) in files.iter().enumerate() {
@@ -369,10 +390,11 @@ fn write_fill(o: &mut Out, step: Option<&str>, command: Option<&str>) {
 /// The `feature-slots/1` of the row with `id`. `output` names the table the row is read from (`null` when empty); `recipe` is the `"recipe"` of its
 /// meta, which says the step of each source (empty: `null`).
 pub fn slots(t: &Aligned, s: &[Sample], id: u32, output: &str, recipe: &str) -> Result<String> {
-    slots_with(t, s, id, output, recipe, "")
+    slots_with(t, s, id, output, recipe, "", "")
 }
 
-/// `slots` with the `ms2links/1` text of `features.ms2_link` (empty: none): the MS2 slot then lists the links of the row (`ms2links::slot`).
+/// `slots` with the `ms2links/1` text of `features.ms2_link` and the `pillars/1` text of `tp.pillars` (each empty: none): the MS2 slot then lists the
+/// links of the row (`ms2links::slot`) and the link slot its three pillars (`slots_link`).
 pub fn slots_with(
     t: &Aligned,
     s: &[Sample],
@@ -380,6 +402,7 @@ pub fn slots_with(
     output: &str,
     recipe: &str,
     links: &str,
+    pillars: &str,
 ) -> Result<String> {
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));
@@ -388,6 +411,7 @@ pub fn slots_with(
         .row_of_id(id)
         .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
     let links = crate::ms2links::slot::read(links, t)?;
+    let pillars = crate::slots_link::read(pillars, t)?;
     let made_by = producer(recipe, t);
     let mut o = Out::default();
     o.raw("{\"schema\":")
@@ -413,6 +437,7 @@ pub fn slots_with(
             "ms2" => ms2(t, s, r, links.as_ref()),
             "isotopes" => isotopes(t, r),
             "sim" => sim(t, r),
+            "link" => link(pillars.as_ref(), id),
             _ => Slot::empty(),
         };
         o.raw(if i > 0 { ",{\"slot\":" } else { "{\"slot\":" })

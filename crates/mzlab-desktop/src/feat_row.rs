@@ -7,7 +7,7 @@ use mzlab_ops::run::table::core as t;
 use serde_json::Value;
 
 /// `kind` is `row`, `slots`, `kinetics` or `uv_query` (the table's side of the UV-Vis slot); `p` carries `samples`, `id`, for `slots` and `kinetics` the `output`
-/// name of the table and, for `row` and `slots`, `links` (the `ms2links/1` text).
+/// name of the table and, for `row` and `slots`, `links` (the `ms2links/1` text); for `slots`, `pillars` (the `pillars/1` text of `tp.pillars`).
 pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> Result<String> {
     let samples = p["samples"].as_str().unwrap_or("");
     let id = p["id"].as_u64().unwrap_or(0) as u32;
@@ -21,6 +21,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             id,
             p["output"].as_str().unwrap_or(""),
             links,
+            p["pillars"].as_str().unwrap_or(""),
         )
     } else if kind == "kinetics" {
         t::kinetics_json(at, size, samples, id, p["output"].as_str().unwrap_or(""))
