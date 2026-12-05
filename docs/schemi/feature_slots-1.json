@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "feature-slots/1",
   "title": "feature-slots/1: the fixed slots of the feature view of one row",
-  "description": "Printed by `mzlab-cli table slots`; the same bytes as `table_slots` of the site and `slots` of the app. Seven slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim. A filled slot has evidence and its source; an empty or na slot has `fill`, the Flow step and the command that fill it, never a made-up value. `source.step` is the step that normally writes that evidence: the .mzfeat records its recipe, not one step per column. Code: crates/mzlab-feat/src/slots.rs.",
+  "description": "Printed by `mzlab-cli table slots`; the same bytes as `table_slots` of the site and `slots` of the app. Seven slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim. A filled slot has evidence and its source; an empty or na slot has `fill`, the Flow step and the command that fill it, never a made-up value. `source.step` is read from the recipe of the .mzfeat: the step of a one-step table, else chrom.transitions (a transition table) or features.align for the cells, tp.generate for a structure, features.ms2_link for MS2; null without a recipe. Code: crates/mzlab-feat/src/slots.rs.",
   "type": "object",
   "additionalProperties": false,
   "required": [

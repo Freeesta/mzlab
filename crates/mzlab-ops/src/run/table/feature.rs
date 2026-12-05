@@ -5,7 +5,7 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
 use mzlab_feat::row;
 
-use super::core::load;
+use super::core::{load, load_with_recipe};
 
 /// The `row/2` of the row with `id` (`error.rowNotFound` when the table has none); `links` is the `ms2links/1` of `features.ms2_link` (empty: none).
 pub fn row_json<R: ReadAt>(
@@ -20,7 +20,7 @@ pub fn row_json<R: ReadAt>(
 }
 
 /// The `feature-slots/1` of the row with `id`: what fills each slot of the feature view (`output` names the table, empty for none; `links` is the
-/// `ms2links/1` of `features.ms2_link`, empty for none).
+/// `ms2links/1` of `features.ms2_link`, empty for none); the recipe of the table says the step of each source.
 pub fn slots_json<R: ReadAt>(
     r: &mut R,
     size: u64,
@@ -29,8 +29,8 @@ pub fn slots_json<R: ReadAt>(
     output: &str,
     links: &str,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    mzlab_feat::slots::slots_with(&t, &s, id, output, links)
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
+    mzlab_feat::slots::slots_with(&t, &s, id, output, &recipe, links)
 }
 
 /// The `kin-series/1` of the row with `id`: area and height per condition and time, normalised, with mean, SD and n (`output` names the table, empty for none).
