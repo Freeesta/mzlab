@@ -54,6 +54,7 @@ fn convert_mzml() -> Step {
         // no default: a plan without it resolves to the same parameters (and the same files) as before the option existed
         Param::text("dad_delay", "Detector delay")
             .doc("Move the UV / PDA traces onto the MS clock: auto (the dad delay estimate, 0 with a warning when no UV peak matches the TIC) or signed minutes (MS time = UV time + delay); absent or off: the times as acquired. Written in the run of the mzML (mzLab dad delay)")
+            .tip("Moves the UV traces onto the MS clock: auto or minutes; off keeps the times as acquired.")
             .advanced(),
     ];
     Step {
