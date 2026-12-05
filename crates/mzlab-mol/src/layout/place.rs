@@ -218,22 +218,22 @@ fn fuse_ring(g: &G, r: &[usize], sys_atoms: &[usize], pos: &mut Pos) {
         }
         // a third bridge between the same two bridgeheads (bicyclo[2.2.2]octane) gets both arcs on top of the ring already drawn:
         // only then the run is tried flattened toward its chord, inside the ring, so no two atoms share a place
-        if let Some((pen, cand)) = best.as_ref().filter(|b| b.0 > 1e-9) {
-            if on_top(cand, &pos, r) {
-                best = Some((*pen, cand.clone()));
-                for f in FLAT {
-                    for side in [left, !left] {
-                        let flat = flatten(&arc(a, b, j - i, side), a, b, f);
-                        let mut trial = pos.clone();
-                        let mut mv = vec![false; g.n];
-                        for (k, p) in flat.iter().enumerate() {
-                            trial[at(i + k)] = Some(*p);
-                            mv[at(i + k)] = true;
-                        }
-                        let pen = penalty(g, &trial, &mv);
-                        if best.as_ref().is_none_or(|b| pen < b.0 - 1e-9) {
-                            best = Some((pen, flat));
-                        }
+        if best
+            .as_ref()
+            .is_some_and(|b| b.0 > 1e-9 && on_top(&b.1, pos, r))
+        {
+            for f in FLAT {
+                for side in [left, !left] {
+                    let flat = flatten(&arc(a, b, j - i, side), a, b, f);
+                    let mut trial = pos.clone();
+                    let mut mv = vec![false; g.n];
+                    for (k, p) in flat.iter().enumerate() {
+                        trial[at(i + k)] = Some(*p);
+                        mv[at(i + k)] = true;
+                    }
+                    let pen = penalty(g, &trial, &mv);
+                    if best.as_ref().is_none_or(|b| pen < b.0 - 1e-9) {
+                        best = Some((pen, flat));
                     }
                 }
             }
