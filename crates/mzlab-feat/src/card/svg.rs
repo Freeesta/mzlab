@@ -17,28 +17,34 @@ const R: f64 = 8.0;
 const T: f64 = 8.0;
 const B: f64 = 24.0;
 
-struct Frame {
+pub(super) struct Frame {
     x0: f64,
     x1: f64,
+    y0: f64,
     y1: f64,
 }
 
 impl Frame {
-    fn new(x0: f64, x1: f64, y1: f64) -> Self {
+    pub(super) fn new(x0: f64, x1: f64, y1: f64) -> Self {
+        Frame::span(x0, x1, 0.0, y1)
+    }
+    /// A frame whose y axis starts at `y0` (a difference spectrum goes below 0); `y0` = 0 gives the coordinates of `new` to the bit.
+    pub(super) fn span(x0: f64, x1: f64, y0: f64, y1: f64) -> Self {
         Frame {
             x0,
             x1: if x1 > x0 { x1 } else { x0 + 1.0 },
-            y1: if y1 > 0.0 { y1 } else { 1.0 },
+            y0,
+            y1: if y1 > y0 { y1 } else { y0 + 1.0 },
         }
     }
-    fn x(&self, v: f64) -> f64 {
+    pub(super) fn x(&self, v: f64) -> f64 {
         L + (v - self.x0) / (self.x1 - self.x0) * (W - L - R)
     }
-    fn y(&self, v: f64) -> f64 {
-        HT - B - v / self.y1 * (HT - T - B)
+    pub(super) fn y(&self, v: f64) -> f64 {
+        HT - B - (v - self.y0) / (self.y1 - self.y0) * (HT - T - B)
     }
     /// The opening tag, the axes, the end labels of the x axis (`xd` decimals, unit `xu`), the top of the y axis (`yd` decimals) and its name `yu`.
-    fn open(&self, o: &mut H, label: &str, xu: &str, yu: &str, xd: u32, yd: u32) {
+    pub(super) fn open(&self, o: &mut H, label: &str, xu: &str, yu: &str, xd: u32, yd: u32) {
         o.t("<svg viewBox=\"0 0 340 170\" role=\"img\" aria-label=\"")
             .e(label);
         o.t("\"><path class=\"ax\" d=\"M44,8V146H332\"/><text x=\"44\" y=\"162\">")
@@ -49,13 +55,17 @@ impl Frame {
             .e(xu);
         o.t("</text><text x=\"41\" y=\"16\" text-anchor=\"end\">")
             .n(Some(self.y1), yd);
-        o.t("</text><text x=\"41\" y=\"146\" text-anchor=\"end\">0</text><text x=\"48\" y=\"16\">")
-            .e(yu)
-            .t("</text>");
+        o.t("</text><text x=\"41\" y=\"146\" text-anchor=\"end\">");
+        if self.y0 == 0.0 {
+            o.t("0");
+        } else {
+            o.n(Some(self.y0), yd);
+        }
+        o.t("</text><text x=\"48\" y=\"16\">").e(yu).t("</text>");
     }
 }
 
-fn floats(v: Option<&Value>) -> Vec<f64> {
+pub(super) fn floats(v: Option<&Value>) -> Vec<f64> {
     v.map_or(&[][..], Value::arr)
         .iter()
         .map(|x| x.f64().unwrap_or(f64::NAN))
@@ -76,7 +86,7 @@ fn pt(o: &mut H, x: f64, y: f64) {
 }
 
 /// A polyline over the finite points; a missing value breaks the line.
-fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, extra: &str) {
+pub(super) fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, extra: &str) {
     o.t("<path fill=\"none\" stroke-width=\"1.2\" stroke=\"")
         .t(col)
         .t(extra)
@@ -95,11 +105,11 @@ fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, extra: &str) {
 }
 
 /// One entry of a legend: a short line in the colour and dash of the series, then its text (written by the caller, then `</li>`).
-fn key(o: &mut H, col: &str, extra: &str) {
+pub(super) fn key(o: &mut H, col: &str, extra: &str) {
     o.t("<li><svg viewBox=\"0 0 24 8\"><line x1=\"0\" y1=\"4\" x2=\"24\" y2=\"4\" stroke-width=\"2\" stroke=\"").t(col).t(extra).t("\"/></svg> ");
 }
 
-fn range(v: impl Iterator<Item = f64>) -> Option<(f64, f64)> {
+pub(super) fn range(v: impl Iterator<Item = f64>) -> Option<(f64, f64)> {
     v.filter(|x| x.is_finite()).fold(None, |r, x| {
         Some(r.map_or((x, x), |(a, b): (f64, f64)| (a.min(x), b.max(x))))
     })

@@ -68,7 +68,7 @@ pub fn card_docs<R: ReadAt>(
 }
 
 /// The `feature-card/1` page of the row with `id` (the app and the CLI; the site draws the same `card_docs` with the `.wasm` `msnfigura`): `traces` is its
-/// `row_traces/2` (empty: none) and `table_sha256` the SHA-256 of the table's bytes, which the caller holds.
+/// `row_traces/2` (empty: none), `uv` its `feature-uv/1` (empty: none) and `table_sha256` the SHA-256 of the table's bytes, which the caller holds.
 #[allow(clippy::too_many_arguments)]
 pub fn card_html<R: ReadAt>(
     r: &mut R,
@@ -78,8 +78,9 @@ pub fn card_html<R: ReadAt>(
     output: &str,
     links: &str,
     traces: &str,
+    uv: &str,
     table_sha256: &str,
 ) -> Result<String> {
     let docs = card_docs(r, size, samples_json, id, output, links)?;
-    mzlab_feat::card::page(&docs, traces, output, table_sha256)
+    mzlab_feat::card::page(&docs, traces, uv, output, table_sha256)
 }

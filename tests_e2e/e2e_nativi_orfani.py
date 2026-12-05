@@ -26,6 +26,10 @@ FILES = "async () => { const d = await (await (await navigator.storage.getDirect
 PUT = """async n => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('files');
   const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(new Uint8Array(64)); await w.close(); }"""
 HOLD = "k => { window.__free = null; return new Promise(ok => navigator.locks.request('mzlab-nat:' + k, { mode: 'shared' }, () => { ok(); return new Promise(r => { window.__free = r; }); })); }"
+# the member stores the stubs of the loaded samples point to (a stub is the JSON .mzml of files/ with `members[].store`; the boot sweep keeps exactly these)
+USED = """async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('files'); const o = new Set();
+  for await (const [k, h] of d.entries()) if (/\\.mzml$/i.test(k)) { try { const j = JSON.parse(await (await h.getFile()).text()); (j.members || []).forEach(m => o.add(m.store)); } catch (_) {} }
+  return [...o].sort(); }"""
 X, Y = "nat~x.wiff-aaaaaa~x.wiff", "nat~y.wiff-bbbbbb~y.wiff"
 
 r = Run(port=8830 + 151, wd="/tmp/wd_nat_orfani")
@@ -40,7 +44,13 @@ try:
         A = opened(c.new_page())
         A.set_input_files("#pick", PAIR); wait_for_js(A, DONE, timeout=120000)
         kept = [n for n in A.evaluate(FILES) if n.startswith("nat~")]
-        step("the pair is loaded and its members are in the storage", lambda: (len(kept) == 2) or (_ for _ in ()).throw(AssertionError(A.evaluate(FILES))))
+        def stored():
+            # each sample copies only its own byte ranges of the .wiff.scan, in a store tagged by its plan (storeOf, rust-nativo.js): one store per readable
+            # sample, beside the whole .wiff; so the stores are counted against what the stubs point to, not against the two files of the pair
+            used = A.evaluate(USED)
+            assert used and set(kept) == set(used), ("the members in the storage are not the ones the samples point to", kept, used)
+            assert any(n.endswith("~misto.wiff") for n in kept) and any(n.endswith("~misto.wiff.scan") for n in kept), kept
+        step("the pair is loaded and its members are in the storage", stored)
         # two orphan datasets: x nobody copies, y another tab (A) is copying now
         A.evaluate(PUT, X); A.evaluate(PUT, Y); A.evaluate(HOLD, "y.wiff-bbbbbb")
         B = opened(c.new_page())

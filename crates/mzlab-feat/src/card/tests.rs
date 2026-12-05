@@ -41,7 +41,7 @@ fn docs_text() -> String {
 }
 
 fn page_of(traces: &str) -> String {
-    page(&docs_text(), traces, "t.mzfeat", "cd").unwrap()
+    page(&docs_text(), traces, "", "t.mzfeat", "cd").unwrap()
 }
 
 #[test]
@@ -84,8 +84,8 @@ fn traces_draw_the_xic_on_one_scale_and_the_blank_dashed() {
 #[test]
 fn traces_of_another_row_and_other_documents_are_refused() {
     let other = TRACES.replace("\"id\":7", "\"id\":8");
-    assert!(page(&docs_text(), &other, "", "").is_err());
-    assert!(page(SLOTS, "", "", "").is_err());
+    assert!(page(&docs_text(), &other, "", "", "").is_err());
+    assert!(page(SLOTS, "", "", "", "").is_err());
 }
 
 #[test]
@@ -96,4 +96,42 @@ fn step_versions_are_read_once_each_in_order() {
         ),
         vec!["tp.suspects@1", "features.align@2"]
     );
+}
+
+/// A `feature-uv/1` of row 7 with a blank: the difference goes below 0, one other row inside the UV peak.
+const UV: &str = r#"{"schema":"feature-uv/1","id":7,"rt_ms":5.4,"rt_uv":5.35,"delay":{"min":0.05,"source":"user"},"spectrum":{"nm":[200,250,300],"mau":[1,8,2],"rt0":5.35,"rt1":5.35,"unit":"mAU"},"diff":{"spectrum":{"nm":[200,250,300],"mau":[-0.5,6,1],"rt0":5.35,"rt1":5.35,"unit":"mAU"},"sub":{}},"lambda_max":{"nm":250,"mau":6,"basis":"difference"},"peak":{"rt_uv":5.35,"left":5.3,"right":5.45,"height":8,"snr":40},"coeluting":[{"id":9,"mz":310.2,"rt_ms":5.45}],"warnings":[]}"#;
+
+/// The page less its UV-Vis section.
+fn without_uv(h: &str) -> String {
+    let a = h.find("<section data-slot=\"uv\"").unwrap();
+    let z = a + h[a..].find("</section>").unwrap();
+    format!("{}{}", &h[..a], &h[z..])
+}
+
+#[test]
+fn a_uv_answer_fills_the_uv_slot_and_changes_nothing_else() {
+    let h = page(&docs_text(), TRACES, UV, "t.mzfeat", "cd").unwrap();
+    assert_eq!(without_uv(&h), without_uv(&page_of(TRACES)));
+    assert!(h.contains(
+        "<section data-slot=\"uv\" data-state=\"filled\"><h2>UV-Vis<span>✓ filled</span>"
+    ));
+    assert!(h.contains("λ max 250.0 nm · 6.00 mAU · difference against the blank"));
+    assert!(h.contains(
+        "UV time 5.350 min = MS time 5.400 − delay 0.050 min (given, <code>user</code>)"
+    ));
+    assert!(h.contains("UV peak 5.30–5.45 min · height 8.00 mAU · S/N 40.0"));
+    assert!(h.contains("possible co-elution): #9 m/z 310.2000 at 5.45 min"));
+    assert!(h.contains("aria-label=\"UV-Vis spectrum at the apex\""));
+    assert!(h.contains("difference against the blank (same time, no shift, no scale)"));
+    // the axis starts at the lowest point of the difference
+    assert!(h.contains("text-anchor=\"end\">-0.5</text>"));
+    assert!(!h.contains("Fill it with <code>mzlab-cli table uv</code>."));
+}
+
+#[test]
+fn a_uv_answer_of_another_row_or_another_document_is_refused() {
+    let key = |uv: &str| page(&docs_text(), "", uv, "", "").unwrap_err().key;
+    assert_eq!(key(&UV.replace("\"id\":7", "\"id\":8")), "err.card.uv");
+    assert_eq!(key(TRACES), "err.card.uv");
+    assert_eq!(key("not json"), "err.card.uv");
 }
