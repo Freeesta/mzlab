@@ -10,7 +10,22 @@ pub use migrate::migrate;
 pub use verify::{verify, Verdict};
 
 use crate::budget::sha256_hex;
+use crate::error::{Error, Result};
 use crate::json::Value;
+
+/// The reader version of this engine: 2 reads the `actor` of the decisions (`docs/agenti/actor.md`); a file of `min_reader` 1 has none and is read the
+/// same way. A record that holds an actor is written with `min_reader` 2, so an older reader opens it read-only instead of dropping the key.
+pub const READER: u32 = 2;
+
+/// `error.newerFormat` for a file whose `min_reader` is missing or above `READER`.
+pub(crate) fn readable(v: &Value) -> Result<()> {
+    let min_reader = v.get("min_reader").and_then(Value::f64);
+    if min_reader.is_none_or(|n| n > f64::from(READER)) {
+        let version = min_reader.map_or_else(|| "?".to_string(), |n| n.to_string());
+        return Err(Error::new("error.newerFormat").with("version", version));
+    }
+    Ok(())
+}
 
 /// SHA-256 of the lines `name<TAB>sha256\n` sorted by name: the only thing two records are compared by (`ms`, `heap_peak_bytes`, `cached` and the agent
 /// are not in it).

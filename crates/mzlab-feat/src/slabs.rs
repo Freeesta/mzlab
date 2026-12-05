@@ -19,6 +19,8 @@ use crate::recipe::{Mode, Recipe};
 use crate::rtmap::{RtMap, RtParams};
 use crate::series::{finish, StrongFile};
 pub(crate) use crate::slab_cuts::cuts;
+use crate::slab_route::{route, CELL, TABLE_ROW};
+pub use crate::slab_route::{rows_of, stima, Stima, Via};
 use crate::spill::Spill;
 use crate::store::{read_file_from, read_meta_mz, Slice, Want};
 use crate::table::{Aligned, FileFeatures};
@@ -27,9 +29,6 @@ use crate::trace_base::filled;
 /// Bytes of a lean row in memory (`store::Want::lean`), and of what an alignment holds beside it (items, sorted copies, logarithms).
 pub(crate) const LEAN_ROW: usize = 39;
 pub(crate) const WORK_ROW: usize = 40;
-/// Bytes of a cell of the aligned table (area, height, apex, width, state) and of a row (m/z, RT, member start).
-const CELL: usize = 21;
-const TABLE_ROW: usize = 28;
 
 /// The stored `.mzfeatf` of a series, a file at a time: the page keeps them (in JavaScript or in OPFS) and gives a copy when asked.
 pub trait Stored {
@@ -76,6 +75,19 @@ pub(crate) fn read_want(src: &mut dyn Stored, k: usize, want: Want) -> Result<Fi
     Ok(f)
 }
 
+/// `lean` in the reference frame of `rt_ref` (each file's shift taken off its RT), as the slabs group it; the table is put back with
+/// `rtref_align::restored`.
+fn lean_ref(
+    src: &mut dyn Stored,
+    k: usize,
+    range: Option<(f64, f64)>,
+    r: &Recipe,
+) -> Result<FileFeatures> {
+    let mut f = lean(src, k, range)?;
+    crate::rtref_align::to_ref(&mut f, k, r);
+    Ok(f)
+}
+
 /// The lean table of file `k`, only the rows with m/z in `range`.
 fn lean(src: &mut dyn Stored, k: usize, range: Option<(f64, f64)>) -> Result<FileFeatures> {
     let want = Want {
@@ -109,75 +121,6 @@ fn survey(src: &mut dyn Stored, budget: &MemBudget) -> Result<Survey> {
         s.all.extend_from_slice(&mz);
     }
     Ok(s)
-}
-
-/// The way a series is aligned (the three ways of the module).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Via {
-    Memory,
-    Slabs,
-    Refused,
-}
-
-impl Via {
-    /// The word `prov/1` and `run-report/2` report: `memory`, `slabs` or `refused`.
-    pub fn name(self) -> &'static str {
-        match self {
-            Via::Memory => "memory",
-            Via::Slabs => "slabs",
-            Via::Refused => "refused",
-        }
-    }
-}
-
-/// What the alignment of a series asks for: the way and the bytes it holds at once (the whole estimate in memory, the survey, the slab and the table in
-/// slabs, what it would need when refused).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Stima {
-    pub bytes: usize,
-    pub via: Via,
-}
-
-/// Features in each file of a stored series, from their metadata only.
-pub fn rows_of(src: &mut dyn Stored) -> Result<Vec<usize>> {
-    (0..src.count())
-        .map(|k| Ok(read_meta_mz(&src.bytes(k)?)?.1.len()))
-        .collect()
-}
-
-/// The way for a series of `rows` features per file under a free budget of `left` bytes (after the survey of m/z is reserved); `sorted` is false when a
-/// file does not list its features by m/z (the slabs need that order). The one rule `align_and_fill_stored` follows.
-fn route(rows: &[usize], r: &Recipe, left: usize, sorted: bool) -> Stima {
-    let (total, widest, n) = (
-        rows.iter().sum::<usize>(),
-        rows.iter().copied().max().unwrap_or(0),
-        rows.len(),
-    );
-    let table_guess = widest * 3 / 2 * (n * CELL + TABLE_ROW);
-    let whole = total * (LEAN_ROW + WORK_ROW) + table_guess;
-    // the join of mzmine scores every feature against every row of a round: it has no slabs
-    if whole <= left / 2 || !sorted || r.join.is_some() {
-        let via = if whole > left {
-            Via::Refused
-        } else {
-            Via::Memory
-        };
-        return Stima { bytes: whole, via };
-    }
-    let slab = (left / 4).max(16 * (LEAN_ROW + WORK_ROW));
-    // "per family" mode also keeps the group of every row (4 bytes)
-    let groups = if r.mode == Mode::Family { total * 4 } else { 0 };
-    Stima {
-        bytes: total * 8 + groups + slab + table_guess,
-        via: Via::Slabs,
-    }
-}
-
-/// The way and the memory of aligning a series whose files hold `rows` features each, under `budget_bytes` (the features listed by m/z, as the
-/// files are written). What `flow` reports for the step and what the page asks before it starts.
-pub fn stima(rows: &[usize], r: &Recipe, budget_bytes: usize) -> Stima {
-    let survey = rows.iter().sum::<usize>() * 8;
-    route(rows, r, budget_bytes.saturating_sub(survey), true)
 }
 
 /// Aligns and fills a series stored as `.mzfeatf` (see the module). `open(k)` gives the index of file `k`. Returns the table and the cells filled.
@@ -256,29 +199,15 @@ fn align_inner<R: ReadAt>(
         let t = in_memory(src, n, r)?;
         prog.tick(1);
         t
-    } else if r.mode == Mode::Family {
-        skip_recenter(r);
-        family_slabs(src, &mut s, budget, r, widest * 3 / 2, &mut prog)?
     } else {
         skip_recenter(r);
-        let cuts = cuts(&mut s.all, slab_rows(budget.left() / 4), r.align.ion.ppm);
-        prog.add_total(cuts.len().saturating_sub(1) + stages_after(r, n));
-        prog.announce();
-        let map = if r.align.warp.on() {
-            first_map(src, &cuts, budget, r, &r.rt, Plan::default())?
+        // grouped in the reference frame of `rt_ref` (`lean_ref`), the cells then back in their file's RT
+        let t = if r.mode == Mode::Family {
+            family_slabs(src, &mut s, budget, r, widest * 3 / 2, &mut prog)?
         } else {
-            RtMap::default()
+            ion_slabs(src, &mut s, budget, r, &mut prog)?
         };
-        slabs(
-            src,
-            &cuts,
-            budget,
-            r,
-            map.ok().then_some(&map),
-            None,
-            Plan::default(),
-            &mut prog,
-        )?
+        crate::rtref_align::restored(t, r)
     };
     drop(s);
     let (mut table, filled) = finish(
@@ -308,6 +237,34 @@ fn align_inner<R: ReadAt>(
     Ok((table, filled))
 }
 
+/// "Per ion" mode in slabs: the cuts of m/z, the map of RT when `rt_warp` asks for it, then the slabs in order.
+fn ion_slabs(
+    src: &mut dyn Stored,
+    s: &mut Survey,
+    budget: &MemBudget,
+    r: &Recipe,
+    prog: &mut Prog,
+) -> Result<Aligned> {
+    let cuts = cuts(&mut s.all, slab_rows(budget.left() / 4), r.align.ion.ppm);
+    prog.add_total(cuts.len().saturating_sub(1) + stages_after(r, s.rows.len()));
+    prog.announce();
+    let map = if r.align.warp.on() {
+        first_map(src, &cuts, budget, r, &r.rt, Plan::default())?
+    } else {
+        RtMap::default()
+    };
+    slabs(
+        src,
+        &cuts,
+        budget,
+        r,
+        map.ok().then_some(&map),
+        None,
+        Plan::default(),
+        prog,
+    )
+}
+
 /// Units of progress `finish` reports after the alignment: a file of the weak tier and a file whose gaps are filled.
 fn stages_after(r: &Recipe, n: usize) -> usize {
     n * (usize::from(r.weak_files > 0) + usize::from(r.fill_gaps))
@@ -316,7 +273,6 @@ fn stages_after(r: &Recipe, n: usize) -> usize {
 /// A series aligned in slabs never holds the rows of all its files at once, so the anchors of `recenter` are not there: said in the evidence, with the
 /// reason, where the unit recipe would have looked for a shift.
 fn skip_recenter(r: &Recipe) {
-    crate::rtref_align::skip_in_slabs(r);
     if r.is_lr() && r.screen.recenter != crate::lrscreen::Switch::Off {
         crate::lrscreen::choose(
             r,
@@ -381,7 +337,7 @@ fn slabs(
             return Err(budget.refuse("align", held + slab));
         }
         let files = (0..n)
-            .map(|k| lean(src, k, Some((w[0], w[1]))))
+            .map(|k| lean_ref(src, k, Some((w[0], w[1])), r))
             .collect::<Result<Vec<_>>>()?;
         let rows: usize = files.iter().map(FileFeatures::len).sum();
         let _g = budget.reserve("align", rows * (LEAN_ROW + WORK_ROW))?;
@@ -490,7 +446,7 @@ fn family_slabs(
     let _votes = budget.reserve("align", ions.len() * 24 + widest * LEAN_ROW)?;
     let mut c = Collector::new(ions.len())?;
     for (k, g) in group_of.iter().enumerate() {
-        c.add(k, &lean(src, k, None)?, g, p);
+        c.add(k, &lean_ref(src, k, None, r)?, g, p);
     }
     drop(group_of);
     Ok(assemble(ions, c, p))

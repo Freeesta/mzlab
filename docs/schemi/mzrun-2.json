@@ -151,7 +151,8 @@
     "before": {},
     "after": {},
     "note_sha256": {"$ref": "#/$defs/sha256"},
-    "input_sha256": {"$ref": "#/$defs/sha256"}
+    "input_sha256": {"$ref": "#/$defs/sha256"},
+    "actor": {"enum": ["user", "auto", "agent"], "description": "who made the choice (docs/agenti/actor.md); a record with an actor has min_reader 2, an older decision has none"}
    },
    "additionalProperties": false
   },

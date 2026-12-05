@@ -273,3 +273,6 @@ fn flow_run_has_the_threads_of_the_desktop_app_unless_workers_is_given() {
     );
     assert_eq!(workers(&["p.json", "--dry-run", "--workers", "1"]), 1);
 }
+
+#[path = "flow_budget_tests_rtref.rs"]
+mod rtref;

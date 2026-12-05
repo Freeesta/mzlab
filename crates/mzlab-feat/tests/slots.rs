@@ -6,6 +6,8 @@ use mzlab_feat::slots::{slots, slots_with, SLOTS};
 use mzlab_feat::table::{
     Aligned, RowIdent, RowQ, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_TARGETED,
 };
+/// The recipe text of a run (any non-JSON text: the `Recipe` of the pipeline).
+const RUN: &str = "mzlab-feat 1\nmode=Ion";
 const STATES: [u8; 3] = [CELL_DETECTED, CELL_FILLED, CELL_TARGETED];
 
 fn table() -> Aligned {
@@ -87,7 +89,12 @@ fn state(v: &Value, name: &str) -> String {
 }
 
 fn of(t: &Aligned, id: u32) -> Value {
-    parse(slots(t, &samples(), id, "t.mzfeat").unwrap().as_bytes()).unwrap()
+    parse(
+        slots(t, &samples(), id, "t.mzfeat", RUN)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -166,7 +173,7 @@ fn kinetics_is_empty_with_one_timed_point_and_na_without_a_time_axis() {
     for x in &mut s {
         x.time_min = None;
     }
-    let v = parse(slots(&t, &s, 1, "").unwrap().as_bytes()).unwrap();
+    let v = parse(slots(&t, &s, 1, "", RUN).unwrap().as_bytes()).unwrap();
     let k = slot(&v, "kinetics");
     assert_eq!(k.get("state").unwrap().str(), Some("na"));
     assert_eq!(k.get("reason").unwrap().str(), Some("no_time_axis"));
@@ -251,11 +258,11 @@ fn a_row_of_a_transition_table_fills_sim_and_an_all_na_row_is_na() {
 #[test]
 fn an_unknown_id_is_row_not_found_and_the_bytes_are_stable() {
     let t = table();
-    let e = slots(&t, &samples(), 99, "").unwrap_err();
+    let e = slots(&t, &samples(), 99, "", RUN).unwrap_err();
     assert_eq!(e.key, "error.rowNotFound");
     assert_eq!(
-        slots(&t, &samples(), 3, "t.mzfeat").unwrap(),
-        slots(&t, &samples(), 3, "t.mzfeat").unwrap()
+        slots(&t, &samples(), 3, "t.mzfeat", RUN).unwrap(),
+        slots(&t, &samples(), 3, "t.mzfeat", RUN).unwrap()
     );
 }
 
@@ -279,7 +286,7 @@ fn the_ms2_slot_lists_the_links_of_the_row_with_their_provenance() {
     let t = table();
     let l = links(250.0);
     let v = parse(
-        slots_with(&t, &samples(), 5, "t.mzfeat", &l)
+        slots_with(&t, &samples(), 5, "t.mzfeat", RUN, &l)
             .unwrap()
             .as_bytes(),
     )
@@ -313,7 +320,12 @@ fn the_ms2_slot_lists_the_links_of_the_row_with_their_provenance() {
         Some("features.ms2_link")
     );
     // row 2: the table's MS2 file and the user's link side by side
-    let v = parse(slots_with(&t, &samples(), 2, "", &l).unwrap().as_bytes()).unwrap();
+    let v = parse(
+        slots_with(&t, &samples(), 2, "", RUN, &l)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
     let e = slot(&v, "ms2").get("evidence").unwrap();
     assert_eq!(e.get("file").unwrap().str(), Some("t10.mzML"));
     assert_eq!(
@@ -321,7 +333,12 @@ fn the_ms2_slot_lists_the_links_of_the_row_with_their_provenance() {
         Some("user")
     );
     // row 1 has its own MS2 file and no link: an empty list, the file kept
-    let v = parse(slots_with(&t, &samples(), 1, "", &l).unwrap().as_bytes()).unwrap();
+    let v = parse(
+        slots_with(&t, &samples(), 1, "", RUN, &l)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
     assert!(slot(&v, "ms2")
         .get("evidence")
         .unwrap()
@@ -336,8 +353,8 @@ fn without_links_the_bytes_are_those_of_before_and_another_tables_links_are_refu
     let t = table();
     for id in 1..=5 {
         assert_eq!(
-            slots_with(&t, &samples(), id, "t.mzfeat", "").unwrap(),
-            slots(&t, &samples(), id, "t.mzfeat").unwrap()
+            slots_with(&t, &samples(), id, "t.mzfeat", RUN, "").unwrap(),
+            slots(&t, &samples(), id, "t.mzfeat", RUN).unwrap()
         );
         assert_eq!(
             mzlab_feat::row::row_with(&t, &samples(), id, "").unwrap(),
@@ -359,14 +376,14 @@ fn without_links_the_bytes_are_those_of_before_and_another_tables_links_are_refu
         Some(2.0)
     );
     let field = |text: &str| {
-        slots_with(&t, &samples(), 1, "", text)
+        slots_with(&t, &samples(), 1, "", RUN, text)
             .unwrap_err()
             .params
             .iter()
             .find(|(k, _)| *k == "field")
             .map(|(_, v)| v.clone())
     };
-    let e = slots_with(&t, &samples(), 1, "", &links(251.0)).unwrap_err();
+    let e = slots_with(&t, &samples(), 1, "", RUN, &links(251.0)).unwrap_err();
     assert_eq!(e.key, "err.ms2links.table");
     assert_eq!(field(&links(251.0)).as_deref(), Some("mz"));
     assert_eq!(

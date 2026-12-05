@@ -168,7 +168,7 @@ fn plan() -> Vec<Value> {
     ] {
         steps.push(json!({"op": "lr_ricerca", "body": format!("{head}{tables}}}")}));
     }
-    steps.extend(route_steps::sample_steps());
+    steps.extend(route_steps::oplog_and_sample_steps());
     steps.extend([
         json!({"op": "tic", "slot": 8, "level": 1, "px": 0}),
         json!({"op": "xic", "slot": 8, "level": 1, "mz": 300.0, "tol": 0.5, "px": 0}),

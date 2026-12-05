@@ -1,0 +1,169 @@
+// @ts-check
+// Flow (administrator mode): the view of a calibration/1 (quant.curve): per analyte the standards against concentration with the fitted line, the residuals below, LOD/LOQ as marks on the
+// concentration axis, the excluded standards drawn apart (reason on hover) and the standards without a response on the axis (never dropped), then the standards table with accuracy and the log.
+// Every number is read from the document; only the line is drawn from a, b, c. The run report view hands the document here (flow-report.js). Texts: flow.cal.* keys.
+(() => {
+  "use strict";
+  const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (globalThis);
+  const NS = "http://www.w3.org/2000/svg";
+  const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = G.I18N; return I ? I.t(k, p) : k; };
+  const no = (/** @type {any} */ n) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n));
+  const fx = (/** @type {any} */ n, /** @type {number} */ d) => (no(n) ? "–" : Number(n).toFixed(d));
+  const p4 = (/** @type {any} */ n) => (no(n) ? "–" : Number(Number(n).toPrecision(4)).toString());
+  // the reasons, choices and LOD/LOQ methods the step writes, as keys written out so the catalog check sees them
+  const WHY = /** @type {Record<string, string>} */ ({ excluded_by_user: "flow.cal.why.byUser", no_response: "flow.cal.why.noResponse", no_istd: "flow.cal.why.noIstd", weight_undefined: "flow.cal.why.weightUndefined",
+    sum_row: "flow.cal.why.sumRow", no_sample: "flow.cal.why.noSample", peak_at_window_edge: "flow.cal.why.edge", peak_status: "flow.cal.why.peakStatus", snr_not_positive: "flow.cal.why.snrNotPositive",
+    response_not_positive: "flow.cal.why.notPositive", not_in_standards: "flow.cal.why.notInStandards", unit_differs: "flow.cal.why.unitDiffers", internal_standard: "flow.cal.why.istd",
+    lowest_nonzero_standard: "flow.cal.why.lowest", no_degrees_of_freedom: "flow.cal.why.noDof", slope_not_positive: "flow.cal.why.slopeNotPositive" });
+  const METHOD = /** @type {Record<string, string>} */ ({ "ich_3.3_s_yx_over_slope": "flow.cal.method.ich33", ich_10_s_yx_over_slope: "flow.cal.method.ich10",
+    sn_3_lowest_standard: "flow.cal.method.sn3", sn_10_lowest_standard: "flow.cal.method.sn10" });
+  const MARK = /** @type {Record<string, string>} */ ({ used: "flow.cal.mark.used", excluded: "flow.cal.mark.excluded", absent: "flow.cal.mark.absent" });
+  const word = (/** @type {Record<string, string>} */ m, /** @type {any} */ v) => (m[String(v)] ? T(m[String(v)]) : String(v));
+  // one shape and colour per kind of standard (shape is the cue that does not need colour)
+  const SHAPE = /** @type {Record<string, { d: string, fill: string, stroke: string }>} */ ({
+    used: { d: "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", fill: "var(--gv1)", stroke: "var(--gv1)" },
+    excluded: { d: "M-4 -4h8v8h-8z", fill: "none", stroke: "var(--bad)" },
+    absent: { d: "M-4 -4L4 4M4 -4L-4 4", fill: "none", stroke: "var(--bad)" },
+  });
+
+  /** calibration/1 → one panel per curve with its standards and the user's note of each exclusion (pure: no DOM) @param {any} doc */
+  F.readCurve = doc => {
+    const log = /** @type {any[]} */ (doc.log || []);
+    const panels = (doc.curves || []).map((/** @type {any} */ c) => {
+      const note = (/** @type {any} */ p) => { const l = log.find(l => l.analyte === c.analyte && l.sample === p.sample && l.reason === p.reason && l.note); return l ? l.note : ""; };
+      const points = (c.points || []).map((/** @type {any} */ p) => ({ ...p, kind: p.used ? "used" : no(p.y) ? "absent" : "excluded", note: p.used ? "" : note(p) }));
+      return { curve: c, points };
+    });
+    const all = panels.flatMap((/** @type {any} */ p) => p.points);
+    return { panels, log, failed: panels.filter((/** @type {any} */ p) => p.curve.error).length, excluded: all.filter((/** @type {any} */ p) => p.kind === "excluded").length, absent: all.filter((/** @type {any} */ p) => p.kind === "absent").length };
+  };
+
+  /** the line of a curve at concentration x, null without a fit @param {any} c @param {number} x */
+  const lineAt = (c, x) => (c.error || no(c.a) || no(c.b) ? null : Number(c.a) + Number(c.b) * x + (no(c.c) ? 0 : Number(c.c)) * x * x);
+
+  /** the LOD/LOQ of a curve as words: value with unit and method, or not computed @param {any[]} list @param {string} unit */
+  const limits = (list, unit) => (list || []).map(l => T(no(l.value) ? "flow.cal.limitNone" : "flow.cal.limit", { v: p4(l.value), unit, method: word(METHOD, l.method) })).join("; ") || "–";
+
+  /** the caption of a curve @param {any} c @param {number} total */
+  F.curveCaption = (c, total) => {
+    const who = c.istd ? T("flow.cal.withIstd", { analyte: c.analyte, istd: c.istd }) : c.analyte;
+    if (c.error) return T("flow.cal.notFitted", { who, why: T(c.error), n: c.n, total });
+    const eq = no(c.c) || Number(c.c) === 0 ? T("flow.cal.eqLinear", { a: p4(c.a), b: p4(c.b) }) : T("flow.cal.eqQuad", { a: p4(c.a), b: p4(c.b), c: p4(c.c) });
+    const r = Array.isArray(c.range) ? c.range : [];
+    return T("flow.cal.fit", { who, eq, r2: fx(c.r2, 4), n: c.n, total, syx: p4(c.s_yx), lo: p4(r[0]), hi: p4(r[1]), unit: c.unit, lod: limits(c.lod, c.unit), loq: limits(c.loq, c.unit) });
+  };
+
+  const sv = (/** @type {string} */ tag, /** @type {Record<string, any>} */ attrs, /** @type {string} */ title = "") => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; e.append(t); }
+    return e;
+  };
+  const ticks = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n) => {
+    const raw = (b - a) / Math.max(1, n), mag = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || mag, out = [];
+    for (let v = Math.ceil(a / step) * step; v <= b + step * 1e-9; v += step) out.push(Math.round(v / step) * step);
+    return out;
+  };
+  const text = (/** @type {SVGElement} */ svg, /** @type {Record<string, any>} */ at, /** @type {string} */ s) => { const e = sv("text", { class: "flx-tick", ...at }); e.textContent = s; svg.append(e); };
+
+  /** the hover text of a standard @param {any} p @param {string} unit */
+  const tip = (p, unit) => {
+    const head = T("flow.cal.point", { sample: p.sample, level: p.level || "–", x: p4(p.x), unit, y: p4(p.y), w: p4(p.weight), res: p4(p.residual), acc: fx(p.accuracy_pct, 1) });
+    if (p.kind === "used") return head;
+    const why = word(WHY, p.reason) + (p.note ? ` (${p.note})` : "");
+    return p.kind === "absent" ? T("flow.cal.pointOut", { sample: p.sample, level: p.level || "–", x: p4(p.x), unit, why }) : `${head}; ${T("flow.cal.excludedFor", { why })}`;
+  };
+
+  /** the chart of one curve: standards and line above, residuals below, LOD/LOQ on the concentration axis @param {HTMLElement} host @param {any} panel */
+  const chart = (host, panel) => {
+    const { el } = F, c = panel.curve, W = 640, L = 72, R = 12, T0 = 12, PH = 220, GAP = 34, RH = 90, B = 40, H = T0 + PH + GAP + RH + B;
+    const caption = F.curveCaption(c, panel.points.length), unit = c.unit || "";
+    const xs = panel.points.map((/** @type {any} */ p) => Number(p.x) || 0), hi = Math.max(1e-12, ...xs) * 1.04;
+    const ys = panel.points.filter((/** @type {any} */ p) => !no(p.y)).map((/** @type {any} */ p) => Number(p.y)), ends = [lineAt(c, 0), lineAt(c, hi)].filter(v => v !== null).map(Number);
+    const ylo = Math.min(0, ...ys, ...ends), yhi = Math.max(1e-12, ...ys, ...ends) * 1.08, pad = (yhi - ylo) * 0.02;
+    const x = (/** @type {number} */ v) => L + v / hi * (W - L - R), y = (/** @type {number} */ v) => T0 + (1 - (v - ylo + pad) / (yhi - ylo + 2 * pad)) * PH, base = T0 + PH;
+    const res = panel.points.filter((/** @type {any} */ p) => !no(p.residual)).map((/** @type {any} */ p) => Math.abs(Number(p.residual))), rmax = Math.max(1e-12, ...res) * 1.15;
+    const r0 = base + GAP, rmid = r0 + RH / 2, ry = (/** @type {number} */ v) => rmid - v / rmax * (RH / 2), rbase = r0 + RH;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "flx-sticks", role: "img", "aria-label": caption, "data-cal": "chart" });
+    svg.append(sv("line", { x1: L, y1: base, x2: W - R, y2: base, class: "flx-ax" }), sv("line", { x1: L, y1: T0, x2: L, y2: base, class: "flx-ax" }),
+      sv("line", { x1: L, y1: rmid, x2: W - R, y2: rmid, class: "flx-prec" }), sv("line", { x1: L, y1: r0, x2: L, y2: rbase, class: "flx-ax" }), sv("line", { x1: L, y1: rbase, x2: W - R, y2: rbase, class: "flx-ax" }));
+    for (const t of ticks(0, hi, 6)) text(svg, { x: x(t), y: rbase + 14, "text-anchor": "middle" }, String(t));
+    for (const t of ticks(ylo, yhi, 4)) text(svg, { x: L - 5, y: y(t) + 4, "text-anchor": "end" }, p4(t));
+    for (const t of [-rmax / 1.15, 0, rmax / 1.15]) text(svg, { x: L - 5, y: ry(t) + 4, "text-anchor": "end" }, p4(t));
+    text(svg, { x: (L + W - R) / 2, y: rbase + 30, "text-anchor": "middle" }, T("flow.cal.xl", { unit }));
+    text(svg, { x: 12, y: T0 + PH / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${T0 + PH / 2})` }, T(c.istd ? "flow.cal.ylRatio" : "flow.cal.yl"));
+    text(svg, { x: 12, y: rmid, "text-anchor": "middle", transform: `rotate(-90 12 ${rmid})` }, T("flow.cal.rl"));
+    // LOD and LOQ as dashed marks on the concentration axis of both plots, the method on hover
+    for (const [kind, list] of [["lod", c.lod], ["loq", c.loq]]) for (const l of /** @type {any[]} */ (list || [])) {
+      if (no(l.value) || Number(l.value) > hi) continue;
+      const lx = x(Number(l.value)).toFixed(1), t = T(kind === "lod" ? "flow.cal.lodMark" : "flow.cal.loqMark", { v: p4(l.value), unit, method: word(METHOD, l.method) });
+      svg.append(sv("line", { x1: lx, y1: T0, x2: lx, y2: rbase, stroke: kind === "lod" ? "var(--gv5)" : "var(--gv2)", "stroke-dasharray": /^sn_/.test(l.method) ? "2 3" : "6 3", "stroke-width": 1.2, "data-cal": kind }, t));
+    }
+    const line = [];
+    for (let i = 0; i <= 80; i++) { const v = hi * i / 80, w = lineAt(c, v); if (w !== null && Number.isFinite(w)) line.push(`${x(v).toFixed(1)},${y(w).toFixed(1)}`); }
+    if (line.length) svg.append(sv("polyline", { points: line.join(" "), fill: "none", stroke: "var(--gv1)", "stroke-width": 1.6, "data-cal": "line" }, caption));
+    for (const p of panel.points) {
+      const s = SHAPE[p.kind], t = tip(p, unit), px = x(Number(p.x) || 0).toFixed(1);
+      const mark = (/** @type {number} */ at, /** @type {string} */ part) => { const g = sv("g", { transform: `translate(${px} ${at.toFixed(1)})`, "data-kind": p.kind, "data-part": part }, t); g.append(sv("path", { d: s.d, fill: s.fill, stroke: s.stroke, "stroke-width": 1.6 })); svg.append(g); };
+      mark(p.kind === "absent" ? base : y(Number(p.y)), "point");
+      if (!no(p.residual)) mark(ry(Number(p.residual)), "residual");
+    }
+    const box = el("figure", { class: "flx-one", "data-cal": "panel", "data-analyte": c.analyte });
+    box.append(el("figcaption", { class: "fl-note", text: caption }), svg);
+    host.append(box);
+    data(box, svg, panel, caption);
+  };
+
+  /** the standards table of a curve with accuracy: TDATI when the page has it, else a table under the chart @param {HTMLElement} box @param {SVGElement} svg @param {any} panel @param {string} caption */
+  const data = (box, svg, panel, caption) => {
+    const head = ["flow.cal.col.sample", "flow.cal.col.level", "flow.cal.col.x", "flow.cal.col.y", "flow.cal.col.weight", "flow.cal.col.used", "flow.cal.col.reason", "flow.cal.col.fit", "flow.cal.col.residual", "flow.cal.col.back", "flow.cal.col.accuracy", "flow.cal.col.state", "flow.cal.col.sn"].map(k => T(k, { unit: panel.curve.unit || "" }));
+    const rows = panel.points.map((/** @type {any} */ p) => [p.sample, p.level || "", p4(p.x), p4(p.y), p4(p.weight), T(p.used ? "flow.cal.yes" : "flow.cal.no"), p.reason ? word(WHY, p.reason) + (p.note ? ` (${p.note})` : "") : "",
+      p4(p.fit), p4(p.residual), p4(p.back), fx(p.accuracy_pct, 1), p.state || "", p4(p.sn)]);
+    const tally = (/** @type {string} */ k) => panel.points.filter((/** @type {any} */ p) => p.kind === k).length;
+    const sum = T("flow.cal.chart", { title: caption, used: tally("used"), excluded: tally("excluded"), absent: tally("absent") });
+    if (G.TDATI) { G.TDATI.addButton(svg, () => ({ title: caption, head, rows, rowHeader: false })); G.TDATI.describe(svg, sum); const b = /** @type {HTMLElement | undefined} */ (/** @type {any} */ (svg)._tdBtn); if (b) { b.style.minHeight = "32px"; b.style.minWidth = "32px"; } }
+    F.drawTable(box, { caption: T("flow.cal.standards", { analyte: panel.curve.analyte }), head, rows, label: sum });
+  };
+
+  /** the marks of the charts, once @param {HTMLElement} host */
+  const legend = host => {
+    const { el } = F, item = (/** @type {SVGElement} */ m, /** @type {string} */ k) => el("li", {}, m, ` ${T(k)}`);
+    const marks = Object.keys(SHAPE).map(k => { const m = sv("svg", { width: 14, height: 14, viewBox: "-7 -7 14 14", "aria-hidden": "true" }), s = SHAPE[k]; m.append(sv("path", { d: s.d, fill: s.fill, stroke: s.stroke, "stroke-width": 1.6 })); return item(m, MARK[k]); });
+    const dash = (/** @type {string} */ colour, /** @type {string} */ da, /** @type {string} */ k) => { const m = sv("svg", { width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true" }); m.append(sv("line", { x1: 7, y1: 0, x2: 7, y2: 14, stroke: colour, "stroke-dasharray": da, "stroke-width": 1.6 })); return item(m, k); };
+    host.append(el("ul", { class: "fl-note", "aria-label": T("flow.cal.legend"), style: "list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;padding:0;margin:4px 0" },
+      ...marks, dash("var(--gv5)", "6 3", "flow.cal.mark.lod"), dash("var(--gv2)", "6 3", "flow.cal.mark.loq"), dash("var(--ink)", "2 3", "flow.cal.mark.sn")));
+  };
+
+  /** calibration/1 → summary, legend, one chart and standards table per curve, the curves table and the log @param {HTMLElement} host @param {any} doc @param {string} label */
+  const open = (host, doc, label) => {
+    const { el } = F, r = F.readCurve(doc);
+    host.append(el("p", { class: "fl-note", "data-cal": "summary", text: T("flow.cal.summary", { curves: r.panels.length, failed: r.failed, signal: doc.signal, model: doc.model, weight: doc.weight,
+      zero: T(doc.zero ? "flow.cal.yes" : "flow.cal.no"), excluded: r.excluded, absent: r.absent }) }));
+    legend(host);
+    for (const p of r.panels) chart(host, p);
+    F.drawTable(host, { caption: T("flow.cal.curves", { label }), label: T("flow.cal.curves", { label }),
+      head: ["flow.cal.col.analyte", "flow.cal.col.istd", "flow.cal.col.unit", "flow.cal.col.a", "flow.cal.col.b", "flow.cal.col.c", "flow.cal.col.n", "flow.cal.col.r2", "flow.cal.col.syx", "flow.cal.col.sw", "flow.cal.col.range", "flow.cal.col.lod", "flow.cal.col.loq", "flow.cal.col.error"].map(k => T(k)),
+      rows: r.panels.map((/** @type {any} */ p) => { const c = p.curve, rg = Array.isArray(c.range) ? `${p4(c.range[0])} – ${p4(c.range[1])}` : "–";
+        return [c.analyte, c.istd || "", c.unit || "", p4(c.a), p4(c.b), p4(c.c), String(c.n), fx(c.r2, 4), p4(c.s_yx), p4(c.s_w), rg, limits(c.lod, c.unit), limits(c.loq, c.unit), c.error ? T(c.error) : ""]; }) });
+    if (r.log.length) F.drawTable(host, { caption: T("flow.cal.log", { label }), label: T("flow.cal.log", { label }), head: ["flow.cal.col.analyte", "flow.cal.col.sample", "flow.cal.col.choice", "flow.cal.col.reason", "flow.cal.col.note"].map(k => T(k)),
+      rows: r.log.map((/** @type {any} */ l) => [l.analyte, l.sample, l.choice, word(WHY, l.reason), l.note]) });
+  };
+  F.openCurve = (/** @type {HTMLElement} */ host, /** @type {any} */ doc, /** @type {string} */ label) => {
+    if (!doc || doc.format !== "calibration/1") { host.append(F.el("p", { class: "fl-note", role: "alert", text: T("flow.cal.wrong", { label }) })); return; }
+    open(host, doc, label);
+  };
+
+  // the block of a «Calibration line» node: the document the last run in this browser kept in OPFS (mzlab/flow/<id>.json, flow-web-quant.js)
+  F.extraResults.push((/** @type {any} */ S, /** @type {any} */ node) => {
+    const id = (node.ids || []).find((/** @type {string} */ i) => { const inst = F.instanceOf(S.plan, i); return inst && String(inst.step).split("@")[0] === "quant.curve"; });
+    if (!id) return null;
+    const slot = F.el("div", { class: "fl-results", "data-cal": "kept" }), name = id + ".json";
+    (async () => {
+      let d = await navigator.storage.getDirectory();
+      for (const p of ["mzlab", "flow"]) d = await d.getDirectoryHandle(p);
+      const h = await d.getFileHandle(name), item = { type: "report", label: name, text: async () => (await h.getFile()).text() };
+      slot.append(F.btn("file", T("flow.cal.open", { name }), () => { S.results = S.results || {}; S.results[id] = [...(S.results[id] || []).filter((/** @type {any} */ r) => r.label !== name), item]; F.openResult(item); }, name));
+    })().catch(() => { /* nothing kept yet */ });
+    return slot;
+  });
+})();

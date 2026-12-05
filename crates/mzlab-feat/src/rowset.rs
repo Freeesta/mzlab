@@ -49,3 +49,71 @@ pub fn traces_set<R: ReadAt>(
     }
     Ok(o.0)
 }
+
+pub const PLAN_SCHEMA: &str = "row_traces_plan/1";
+/// Bytes of one XIC point at most: two numbers in their shortest form (≤ 23 characters) and their commas.
+pub const POINT_BYTES: u64 = 48;
+/// Bytes counted for the two spectra of a row (MS1 at the apex, MS2): a guess, since a spectrum has no cap of points.
+pub const SPECTRA_BYTES: u64 = 16_384;
+
+/// The `.mzidx` of one file for the plan: its path as the CLI would open it and its size, `None` when it is not there.
+pub struct IndexAt {
+    pub path: String,
+    pub bytes: Option<u64>,
+}
+
+/// `row_traces_plan/1`, what `traces_set` would write, from the table alone (no `.mzidx` is read): the ids, the index of every file (missing ones listed) and
+/// `est_bytes`, the XIC at its cap of points in every file plus `SPECTRA_BYTES` per row, so a large set is usually smaller than this.
+pub fn plan(
+    t: &Aligned,
+    s: &[Sample],
+    ids: &[u32],
+    table_sha256: &str,
+    files: &[IndexAt],
+    look: Look,
+) -> Result<String> {
+    let all: Vec<u32> = (1..=t.len() as u32).collect();
+    let ids = if ids.is_empty() { &all[..] } else { ids };
+    for &id in ids {
+        check(t, s, id)?;
+    }
+    let per_row: u64 = 200
+        + SPECTRA_BYTES
+        + s.iter()
+            .map(|x| 40 + x.file.len() as u64 + crate::row::MAX_POINTS as u64 * POINT_BYTES)
+            .sum::<u64>();
+    let est = 120 + 11 * ids.len() as u64 + per_row * ids.len() as u64;
+    let mut o = Out::default();
+    o.raw("{\"schema\":")
+        .str(PLAN_SCHEMA)
+        .raw(",\"table_sha256\":")
+        .str(table_sha256)
+        .raw(",\"ppm\":")
+        .num(look.tol)
+        .raw(",\"rows\":")
+        .int(ids.len() as i64)
+        .raw(",\"ids\":[");
+    for (i, id) in ids.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).int(i64::from(*id));
+    }
+    o.raw("],\"indexes\":[");
+    for (k, (f, smp)) in files.iter().zip(s).enumerate() {
+        o.raw(if k > 0 { "," } else { "" })
+            .raw("{\"file\":")
+            .str(&smp.file)
+            .raw(",\"index\":")
+            .str(&f.path)
+            .raw(",\"bytes\":");
+        match f.bytes {
+            Some(b) => o.int(b as i64),
+            None => o.raw("null"),
+        };
+        o.raw("}");
+    }
+    o.raw("],\"missing\":[");
+    for (k, f) in files.iter().filter(|f| f.bytes.is_none()).enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(&f.path);
+    }
+    o.raw("],\"est_bytes\":").int(est as i64).raw("}\n");
+    Ok(o.0)
+}

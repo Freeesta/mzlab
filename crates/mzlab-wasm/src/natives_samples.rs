@@ -61,3 +61,9 @@ pub fn sample_default(ids: &[u32], sizes: &[f64], empty: &[u32], budget_mb: f64)
 pub fn sample_labels(members: &str) -> Result<String, JsValue> {
     mzlab_core::readers::label::labels_json(members).map_err(|e| crate::error_json(&e))
 }
+
+/// `api/oplog` (op `lr_oplog`): one line of the operation log with its actor (`mzlab_core::actor::entry`), the bytes the app answers.
+#[wasm_bindgen]
+pub fn oplog_entry(body: &str) -> Result<String, JsValue> {
+    mzlab_core::actor::entry(body).map_err(|e| crate::error_json(&e))
+}

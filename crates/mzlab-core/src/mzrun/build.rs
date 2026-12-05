@@ -156,10 +156,15 @@ pub fn build(p: &Parts) -> Result<String> {
         .filter_map(|(k, e)| Some((k.clone(), e.get("sha256")?.str()?.to_string())))
         .collect();
     let entities = Value::Obj(made.iter().map(|(k, h)| (k.clone(), s(h))).collect());
+    // a decision that names its actor needs a reader that knows the key (`READER`); a record without one keeps the bytes of `min_reader` 1
+    let mut acted = false;
+    for d in &p.decisions {
+        acted |= crate::actor::of(d)?.is_some();
+    }
     let mut kv = vec![
         ("schema", s("mzrun/2")),
         ("kind", s("record")),
-        ("min_reader", int(1)),
+        ("min_reader", int(if acted { 2 } else { 1 })),
         ("engine", engine(p.prov)?),
         ("plan", p.plan.clone()),
         ("plan_sha256", s(&sha256_hex(plan_text.as_bytes()))),

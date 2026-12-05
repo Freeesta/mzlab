@@ -1,7 +1,7 @@
 //! The internal RT reference of the integrations table (`peak table --rt-ref MZ@RT[:SPAN]`, `rtref=` of `api/manint` and `api/mantraces`): in each
 //! sample the channel of the reference ion (a SIM ion, a transition by its Q1, an XIC by its m/z) gives the shift of that sample (`rtref::measure`), and
-//! every window drawn on that sample moves by it (edges, line, noise zone, drop lines), so fixed windows follow a drifting run. A window with `follow`
-//! is applied to the other samples from its moved place (the apex search does the rest). The table gains one last column `rt_shift_min`. Opt-in.
+//! every window drawn on that sample moves by it (edges, line, noise zone, drop lines); a `follow` window reaches each other sample moved again by the
+//! two shifts' difference (`rt_ref_shifts`), so its apex search measures only the rest. The table gains one last column `rt_shift_min`. Opt-in.
 
 use crate::error::{Error, Result};
 use crate::json::{parse, round, write_value, Out, Value};
@@ -11,6 +11,8 @@ use crate::rtref::{measure, Shift, Spec};
 pub const MATCH_DA: f64 = 0.5;
 /// The column the table gains: the shift of the sample of each row (min), empty in a `sum` row.
 pub const COLUMN: &str = "rt_shift_min";
+/// The key `windows_text` adds to every window: the reference shift of each sample (min, by sample), read by `manint_follow` for a `follow` window.
+pub const KEY: &str = "rt_ref_shifts";
 
 /// What the reference said in one sample: its file name, the Q1 of the channel taken (none: no channel near the reference m/z) and the shift.
 pub struct Ref {
@@ -104,7 +106,7 @@ fn shifts_of(evidence: &str) -> Result<Vec<f64>> {
 }
 
 /// The windows document (either shape) with every window moved by the shift of its sample (`file`): `a`, `b`, `t0` and `t1` of `line`, `noise`,
-/// `splits`. A window of a sample with no shift is written as it came.
+/// `splits`. A window of a sample with no shift is written as it came. When any sample has a shift, every window also gains `KEY` (all the shifts).
 pub fn windows_text(windows: &str, evidence: &str) -> Result<String> {
     let shifts = shifts_of(evidence)?;
     let mut doc = parse(windows.as_bytes())
@@ -113,8 +115,16 @@ pub fn windows_text(windows: &str, evidence: &str) -> Result<String> {
         Value::Obj(m) => m.iter_mut().find(|(k, _)| k == "windows").map(|(_, v)| v),
         v => Some(v),
     };
+    let any = shifts.iter().any(|s| *s != 0.0);
     if let Some(Value::Arr(ws)) = list {
         for w in ws.iter_mut() {
+            if let (true, Value::Obj(m)) = (any, &mut *w) {
+                m.retain(|(k, _)| k != KEY);
+                m.push((
+                    KEY.to_string(),
+                    Value::Arr(shifts.iter().map(|s| Value::Num(*s)).collect()),
+                ));
+            }
             let f = w.get("file").and_then(Value::f64).unwrap_or(-1.0);
             let s = if f >= 0.0 {
                 shifts.get(f as usize).copied().unwrap_or(0.0)

@@ -49,7 +49,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               retention time units (min); without it a window follows its apex wherever it is
   --rt-ref MZ@RT[:S]  an internal RT reference: in each sample the channel nearest m/z MZ (within 0.5 Da: a SIM ion, a transition by its Q1, an XIC of --traces)
               gives the shift = its tallest apex within RT +- S (0.6) minus RT, and every window of that sample moves by it (edges, line, noise, splits; a follow
-              window is applied from its moved place). weak, edge, ambiguous or not_found move nothing (warning). Last column rt_shift_min; --json adds
+              window reaches each other sample moved by the two shifts' difference, so shift_min is only the rest). weak, edge, ambiguous or
+              not_found move nothing (warning). Last column rt_shift_min; --json adds
               rt_ref (per sample: sample_id, file, channel, match_da, rt_shift_min and the evidence of trace xic --rt-ref); one stderr line per sample
   --sums      after the windows of each channel a row sum with the sum of their areas
   --times PATH    a JSON object {{\"<sample>\": MINUTES or null}} that replaces the time point a sample's name carries (null = none); the others keep theirs

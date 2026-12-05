@@ -202,3 +202,35 @@ fn with_the_ion_scale_the_shift_is_the_last_column_and_follows_ion_scale() {
         "{j}"
     );
 }
+
+#[test]
+fn a_follow_window_starts_from_each_sample_reference_and_shifts_agrees() {
+    let (tp, _) = setup("follow");
+    let wp = tp.with_file_name("follow.json");
+    std::fs::write(&wp, r#"[{"file":0,"tr":0,"a":2.8,"b":3.2,"follow":true}]"#).unwrap();
+    let (t, w) = (tp.to_str().unwrap(), wp.to_str().unwrap());
+    let args = ["--traces", t, "--windows", w, "--max-shift", "0.1"];
+    let o = run(&[&args[..], &["--rt-ref", "300.2@5"]].concat());
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let csv = String::from_utf8(o.stdout).unwrap();
+    let late: Vec<&str> = csv.lines().nth(2).unwrap().split(',').collect();
+    // start, end, origin, shift_min, rt_shift_min: the reference explains the whole drift, the apex search adds nothing
+    assert_eq!(
+        (late[6], late[7], late[13], late[16], late[17]),
+        ("3.100", "3.500", "applied", "0.000", "0.3")
+    );
+    let s = run(&[&args[..], &["--rt-ref", "300.2@5", "--shifts"]].concat());
+    let s = String::from_utf8(s.stdout).unwrap();
+    assert!(
+        s.contains(r#""a":3.1,"b":3.5,"shift":0.3,"found_shift":0,"origin":"applied""#),
+        "{s}"
+    );
+    // the app's op is the same bytes (the flag is the document's max_shift there); without the reference the move is refused
+    let files = std::fs::read_to_string(&tp).unwrap();
+    let doc = r#"{"windows":[{"file":0,"tr":0,"a":2.8,"b":3.2,"follow":true}],"max_shift":0.1}"#;
+    let app = mzlab_core::manint_rtref::table_any(&files, doc, false, "", "300.2@5").unwrap();
+    assert_eq!(app, csv);
+    let plain = String::from_utf8(run(&args).stdout).unwrap();
+    assert!(plain.lines().nth(2).unwrap().contains(",2.800,3.200,"));
+    assert!(plain.contains(",too_far,"), "{plain}");
+}
