@@ -65,6 +65,7 @@ I18N.add("en", {
   "err.compare.input": "The table or the samples file cannot be read: {detail}.",
   "err.compare.param": "A comparison setting is wrong: {detail}.",
   "err.compare.selector": "A selector matches no column: {detail}.",
+  "err.compare.selectorHint": "A selector is a comma list of column-name globs (t0*,blank*), role:WORD or time:MINUTES; role: and time: need --samples. WORD is the kind of the samples document: {roles}, or reference (= t0); kind: and type: mean role:. --dry-run lists the columns of each role.",
   "err.compare.duplicateHint": "Make the table again with mzlab-cli features FILE --sample LIST (one column per sample); mzlab-cli sample list FILE gives the ids.",
   "err.compare.duplicate": "Two columns have the same name, so no selector can tell them apart: {detail}. A table made from several samples of one file needs one column per sample.",
   "err.compare.overlap": "A column cannot be both reference and blank: {detail}.",

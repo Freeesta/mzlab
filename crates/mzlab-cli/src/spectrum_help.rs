@@ -8,7 +8,7 @@ usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level
   --rt A,B    the mean spectrum of the scans between A and B (minutes)
   --sum       with --rt A,B: add the scans instead of averaging them (`mzlab-cli spectrum get f.mzML --rt 6,7 --ms-level 2 --sum`); `evidence.sum` gives the
               scans added, their counts (cps summed), the ions (counts x fill time) per scan type and the ion quantum, so a reader can judge whether the
-              spectrum rests on enough ions; no background is subtracted (`evidence.sum.background`); not with --minus or --id
+              spectrum rests on enough ions; no background is subtracted (`evidence.sum.background`); with --id the channel's scans only; not with --minus
   --peak auto with --rt A,B: find the apex of the chromatogram of the level (of --precursor MZ at a product-ion level) between A and B, sum the scans of
               a window of `factor` x FWHM around it and subtract the mean of the two side windows, per nominal mass, per profile point or per high-resolution line (`evidence.peak.cell` names which and how lines are matched) (`mzlab-cli spectrum get f.mzML --rt 4,9 --ms-level 2
               --precursor 250.3 --peak auto`); `evidence.peak` names the apex time, FWHM, window, side windows, background level, `n_scans`, `total_ions`

@@ -12,6 +12,7 @@ mod ident_formula;
 mod ident_screen;
 mod ident_spectra;
 mod inclusion;
+mod instrument_presets;
 mod moiety;
 mod pair;
 mod pillars;

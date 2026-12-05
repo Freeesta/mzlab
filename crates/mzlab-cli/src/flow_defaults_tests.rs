@@ -161,7 +161,7 @@ fn the_presets_of_a_step_are_listed_with_every_value_they_write() {
     let d = doc("features.detect");
     let presets = d.get("presets").map(Value::arr).expect("presets");
     let ids: Vec<&str> = presets.iter().filter_map(|p| p.get("id")?.str()).collect();
-    assert_eq!(ids, ["hr", "lr", "nominal"]);
+    assert_eq!(ids, ["hr", "lr", "nominal", "unit", "orbitrap"]);
     let nominal = &presets[2];
     assert_eq!(
         nominal.get("set_key").and_then(Value::str),
@@ -187,5 +187,23 @@ fn the_presets_of_a_step_are_listed_with_every_value_they_write() {
         ),
         "{text}"
     );
-    assert!(doc("features.align").get("presets").is_none());
+    assert!(doc("table.filter").get("presets").is_none());
+}
+
+/// The presets named after the instrument: the steps that match m/z list them with the tolerance they write (`flow defaults`, text and JSON).
+#[test]
+fn the_instrument_presets_list_the_owners_tolerances() {
+    for (step, inst) in [("features.align", "align"), ("features.gapfill", "gapfill")] {
+        let d = doc(step);
+        let presets = d.get("presets").map(Value::arr).expect("presets");
+        let ids: Vec<&str> = presets.iter().filter_map(|p| p.get("id")?.str()).collect();
+        assert_eq!(ids, ["unit", "orbitrap"], "{step}");
+        let text = String::from_utf8(run(&["flow", "defaults", step]).stdout).unwrap();
+        for want in [
+            format!("preset unit: --set {inst}.preset=unit writes {inst}.tol_da=0.5"),
+            format!("preset orbitrap: --set {inst}.preset=orbitrap writes {inst}.ppm=5"),
+        ] {
+            assert!(text.lines().any(|l| l.starts_with(&want)), "{want}\n{text}");
+        }
+    }
 }

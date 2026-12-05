@@ -245,7 +245,7 @@ impl<R: ReadAt> Routes<R> {
         let side_r = side_of(&rt, &y, g.right);
         let n_side = side_l.0 + side_r.0;
         let background = background_json(n_side, side_l.1 + side_r.1);
-        let sum = self.sum_evidence(level, g.window, precursor, fill, &background)?;
+        let sum = self.sum_evidence(level, g.window, (precursor, None), fill, &background)?;
         let mut flags = g.flags.clone();
         if n_side == 0 {
             flags.push("no_background");

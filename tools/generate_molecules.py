@@ -4,7 +4,7 @@ Run by hand:  python3 tools/generate_molecules.py
 Reads mzlab/chem/pesticides.csv and mzlab/chem/env_compounds.csv (curated names, PubChem formula/SMILES/InChIKey filled by tools/download_pesticides.py and
 tools/download_env_compounds.py). A compound in both files, or twice under one InChIKey, is one record (the first name stays, the others become synonyms).
 Records are written sorted by name; every record is in the screening list (`catalog = hrms`). A charged species (diquat, chlormequat: `charge` column of env_compounds.csv) is listed as the ion: its formula without the charge sign, `charge` set, the mass of the ion
-and the single adduct `[M]+` (`[M]2+` for a dication). Every record with a SMILES also gets the `structure:` classes
+and the single adduct `[M]+` (`[M]2+` for a dication, `[M]-` for an anion: fosetyl, whose descriptors are hand-given, `query` = `hand`). Every record with a SMILES also gets the `structure:` classes
 of tools/classes_structure.py. The file is written in the canonical form of the Rust writer
 (`molecules::to_csv`): the test `crates/mzlab-core/tests/molecules.rs` checks that reading it and writing it back gives the same bytes.
 """
@@ -49,6 +49,10 @@ def quote(s):
     return '"' + s.replace('"', '""') + '"' if any(c in s for c in ';"\n\r') or s.startswith("#") else s
 
 
+# `query` = "hand": descriptors written by hand, no PubChem record fits (fosetyl: PubChem has its cation and its aluminium salt, not the anion that is measured)
+HAND = "hand"
+
+
 def ion_adduct(z):
     """The one adduct of an ion that is already charged: `[M]+`, `[M]2+`, `[M]-` (the ion is detected as itself; a cation takes no [M+H]+)."""
     return "[M]" + (str(abs(z)) if abs(z) > 1 else "") + ("+" if z > 0 else "-")
@@ -72,7 +76,7 @@ def sources():
         cl = ["group:pesticide", "use:" + r["use"], "chemical:" + r["class"]]
         yield r["name"], LONG_NAMES.get(r["name"], "").split("|"), r["formula"], r["smiles"], r["inchikey"], r["pubchem_cid"], cl, 0
     for r in csv.DictReader(ENV.open(encoding="utf-8", newline=""), delimiter=";"):
-        if not r["pubchem_cid"]:
+        if not r["pubchem_cid"] and r["query"] != HAND:
             sys.exit(f"{r['name']}: no PubChem data; run tools/download_env_compounds.py or remove the row")
         cl = ["group:" + r["group"]]
         if r["group"] == "transformation_product":

@@ -3,7 +3,8 @@
 //! for each scan (index version 4, `Scan::fill_ms`), only when every scan has one) and the ion quantum of the level
 //! (`ionstat::quantum`, the one of `raw info`). Read from the index only (the arrays of the section), so the site (the lazy `rawxic` `.wasm`), the app and
 //! the CLI answer the same bytes. Nothing is subtracted: the answer says so (`background.applied`). The scans are chosen here from the section's arrays
-//! (window, level, precursor within 0.6 Da), not by `select_scans`: its filters (`msn:` tree, channels) would add ~65 KB to the lazy `.wasm`, so a channel is not asked of this route.
+//! (window, level, precursor within 0.6 Da), not by `select_scans`: its filters (`msn:` tree, channels) would add ~65 KB to the lazy `.wasm`. A channel comes as
+//! `scans=` ranges of the scan table, which the engine resolves (`/api/channel_scans`): the lazy `.wasm` carries a range parser, not the channel code.
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
@@ -70,8 +71,8 @@ pub(crate) struct Tally {
 }
 
 impl<R: ReadAt> Routes<R> {
-    /// `/api/specsum?rt0=A&rt1=B[&level=N][&precursor=P][&fill_ms=T]`: the evidence of the summed spectrum of the window, `None` when
-    /// the request has no window.
+    /// `/api/specsum?rt0=A&rt1=B[&level=N][&precursor=P][&fill_ms=T][&scans=RANGES]`: the evidence of the summed spectrum of the window, only of the
+    /// scans `scans` names when given (a channel, `/api/channel_scans`); `None` when the request has no window.
     pub fn spec_sum_route(&mut self, q: &Query) -> Result<Option<String>> {
         let (Some(rt0), Some(rt1)) = (q.num("rt0")?, q.num("rt1")?) else {
             return Ok(None);
@@ -79,22 +80,24 @@ impl<R: ReadAt> Routes<R> {
         let level = q.level();
         let fill = fill_of(q)?;
         let precursor = q.num("precursor")?;
+        let mask = scan_mask(q.some("scans"), self.idx.scans.len())?;
         let (lo, hi) = (rt0.min(rt1), rt0.max(rt1));
         Ok(Some(self.sum_evidence(
             level,
             (lo, hi),
-            precursor,
+            (precursor, mask.as_deref()),
             fill,
             NO_BACKGROUND,
         )?))
     }
 
-    /// The evidence of the sum of a window, with the `background` member the caller states (`NO_BACKGROUND` or what `specpeak` subtracted).
+    /// The evidence of the sum of a window (of the scans of `mask` when given), with the `background` member the caller states (`NO_BACKGROUND` or what
+    /// `specpeak` subtracted).
     pub(crate) fn sum_evidence(
         &mut self,
         level: u8,
         (lo, hi): (f64, f64),
-        precursor: Option<f64>,
+        (precursor, mask): (Option<f64>, Option<&[bool]>),
         fill: Option<f64>,
         background: &str,
     ) -> Result<String> {
@@ -102,19 +105,20 @@ impl<R: ReadAt> Routes<R> {
         let prec = (precursor, 0.6);
         let probe = self.probe(level, crate::rawxic::PROBE)?;
         let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
-        let t = self.tally(level, (lo, hi), prec)?;
+        let t = self.tally(level, (lo, hi), prec, mask)?;
         // an index of version 3 has no fill-time column: the note asks for it to be built again
         let old = self.idx.version < 4;
         Ok(answer(level, (fill, old), &t, (&probe, quant), background))
     }
 
-    /// The scans of a window of one level (inside it and, for a product-ion level, near the precursor): how many, their counts, and the same per scan type
-    /// (in order of first appearance). Read from the arrays of the section and the scan table, borrowed.
+    /// The scans of a window of one level (inside it, in `mask` when given and, for a product-ion level, near the precursor): how many, their counts, and the
+    /// same per scan type (in order of first appearance). Read from the arrays of the section and the scan table, borrowed.
     pub(crate) fn tally(
         &mut self,
         level: u8,
         (lo, hi): (f64, f64),
         (precursor, tol): (Option<f64>, f64),
+        mask: Option<&[bool]>,
     ) -> Result<Tally> {
         let mut t = Tally {
             fills: (f64::INFINITY, 0.0, 0.0),
@@ -126,8 +130,10 @@ impl<R: ReadAt> Routes<R> {
         let want = if level > 1 { precursor } else { None };
         let (ar, scans) = self.idx.arrays_scans(si)?;
         for j in 0..ar.rt.len() {
-            let s = &scans[ar.scan_ids[j] as usize];
+            let id = ar.scan_ids[j] as usize;
+            let s = &scans[id];
             if ar.rt[j] < lo
+                || mask.is_some_and(|m| !m.get(id).copied().unwrap_or(false))
                 || ar.rt[j] > hi
                 || want.is_some_and(|p| (s.prec(-1.0) - p).abs() > tol)
             {
@@ -149,6 +155,23 @@ impl<R: ReadAt> Routes<R> {
         }
         Ok(t)
     }
+}
+
+/// `scans=A-B,C,...` (indices of the scan table, as `/api/channel_scans` writes them) as a mask over the `n` scans; `err.request.badNumber` for a range that
+/// is not one or lies outside the table.
+fn scan_mask(v: Option<&str>, n: usize) -> Result<Option<Vec<bool>>> {
+    let Some(v) = v else { return Ok(None) };
+    let bad = || Error::new("err.request.badNumber").with("name", "scans");
+    let mut m = vec![false; n];
+    for part in v.split(',') {
+        let (a, b) = part.split_once('-').unwrap_or((part, part));
+        let (a, b): (usize, usize) = (a.parse().map_err(|_| bad())?, b.parse().map_err(|_| bad())?);
+        if a > b || b >= n {
+            return Err(bad());
+        }
+        m[a..=b].iter_mut().for_each(|x| *x = true);
+    }
+    Ok(Some(m))
 }
 
 /// The type of a scan for the split of a sum, as `Scan::key` names it for the survey and the product-ion scans (the filter without its range, or analyzer and

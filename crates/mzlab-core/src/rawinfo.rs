@@ -59,7 +59,19 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
         return r.raw_companions_route(q);
     }
     if path == "/api/specsum" {
-        return r.spec_sum_route(q);
+        // a channel: the engine resolves it to scan ranges first, as the site's worker asks the engine before the lazy `rawxic`
+        if q.some("channel").is_none() {
+            return r.spec_sum_route(q);
+        }
+        let Some(ans) = r.channel_scans(q)? else {
+            return Ok(None);
+        };
+        let v = crate::json::parse(ans.as_bytes())?;
+        let rq = v
+            .get("query")
+            .and_then(crate::json::Value::str)
+            .unwrap_or("");
+        return r.spec_sum_route(&Query::parse(rq));
     }
     if path == "/api/specpeak" {
         return r.spec_peak_route(q);

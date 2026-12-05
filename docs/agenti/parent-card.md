@@ -11,7 +11,7 @@ Schema `docs/schemi/parent-1.json`.
 | Face | Route | Test |
 |---|---|---|
 | engine | `parent_json(request)` | `crates/mzlab-feat/tests/parent_card.rs` |
-| CLI | `mzlab-cli mol parent SPEC [--set db\|name\|adduct\|rt=V] [--ms2 FILE --scan N] [--out PATH] [--json]` | `mol_parent_cmd_tests.rs`, `chem_contract_tests.rs` |
+| CLI | `mzlab-cli mol parent SPEC [--set db\|name\|adduct\|rt=V] [--ms2 FILE --scan N [--sample ID]] [--out PATH] [--json]` | `mol_parent_cmd_tests.rs`, `chem_contract_tests.rs` |
 | app | `feat/grafo` kind `parent` (`feat_graph.rs`) | `crates/mzlab-desktop/tests/labels.rs` |
 | site | parentcard `.wasm` `parent(request)`, the card of the Flow input (`flow/lazy/flow-parent-card.js`, opened by `flow-parent.js`) | `tests/test_parent_wasm.py` (wasm = CLI = fixture) |
 
@@ -38,9 +38,12 @@ Schema `docs/schemi/parent-1.json`.
 - Vendor faces: CLI and app open the set with `mzlab_lettori::open_sample` (app: `feat/grafo` kind `parentms2` with `members: [{name, fid}]`, the members memory-mapped from the disk; `[{name, data}]` base64 from an older app).
   The site: engine `.wasm` `parent_ms2_native` (worker op `parentms2` with `members`, `rust-nativo.js` `parentMs2`), a `.raw` through the `thermo` module (`lettore-esterno.js`).
   The Flow card takes several Files (a `.wiff` needs its `.wiff.scan`) or a `.D` folder and shows "Read from" (format, sample, hashed member). Engine off: a vendor file is not kept (no page hash).
+- **Sample on the card**: `mol parent --ms2 FILE --scan N --sample ID` writes `ms2.sample` (only when given: other cards keep their bytes; not for an mzML).
+  `mol parent-ms2 --card` reads that sample (`--sample` wins; on an mzML it is set aside with a note). The Flow card lists the samples of a picked file
+  (`nativeSamples`, the engine's `native_samples`) in "Sample"; a choice reads that sample's scan, then keeps it. Fixture case `ms2_vendor_sample`.
   Tests: `tests/test_parent_ms2_vendor_wasm.py` (`.wasm` = CLI: wiff samples 1 and 2, `.D`, `.raw`), `crates/mzlab-desktop/tests/parent_ms2_vendor.rs` (app), step `ms2_vendor` of `tests_e2e/e2e_flow_parent_card.py`.
 
-Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
+Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan", "sample"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
 
 ## Rules
 - Every predicted value says so: `predicted.logp` and `predicted.pka` carry `basis: "prediction"` and the method; pKa is the typical value of each group from the table, never computed. Every automatic choice (default adduct `[M+H]+`, which adducts, SMILES as typed or written) is in `choices`; doubts (charged structure: no adduct) in `warnings`.

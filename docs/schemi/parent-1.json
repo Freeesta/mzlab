@@ -92,12 +92,13 @@
     "rt": { "type": ["number", "null"], "description": "retention time of the parent, min" },
     "ms2": {
       "type": ["object", "null"],
-      "description": "the link to a reference MS2: the file name, its SHA-256 and the scan; the file is not read or kept",
+      "description": "the link to a reference MS2: the file name, its SHA-256, the scan and, only when one was given, the sample of a vendor file of several; the file is not read or kept",
       "required": ["file", "sha256", "scan"],
       "properties": {
         "file": { "type": "string" },
         "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "scan": { "type": "integer", "minimum": 0 }
+        "scan": { "type": "integer", "minimum": 0 },
+        "sample": { "type": "integer", "minimum": 0, "description": "the sample id of a vendor file of several (sample list FILE); absent: the first" }
       }
     },
     "choices": { "$ref": "#/$defs/notes" },
