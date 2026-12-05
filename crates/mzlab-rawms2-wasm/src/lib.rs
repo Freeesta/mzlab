@@ -1,4 +1,4 @@
-//! wasm-bindgen bridge of `api/rawms2` (`mzlab_core::rawms2`, `docs/agenti/raw-access.md`): the product-ion scans of a sample by precursor (the list, the
+//! wasm-bindgen bridge of `api/rawms2` (`mzlab_core::rawms2`, `docs/agenti/raw-ms2.md`): the product-ion scans of a sample by precursor (the list, the
 //! mean product spectrum of one precursor, its product XICs), from the `.mzidx` of a sample (the members, summary and rows of `mzlab-cli raw ms2`). A `.wasm`
 //! of its own, so that `raw`, `rawxic` and `rawscan` keep their size; fetched by the worker of the engine on the first request (`load("rawms2")` of
 //! `mzlab/web/rust-raw.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.

@@ -438,6 +438,9 @@ pub fn info_run(args: Vec<String>) -> Outcome {
     o
 }
 
+// `raw companions` lives in its own file; declared here because the crate root is at its line limit
+#[path = "raw_comp_cmd.rs"]
+pub(crate) mod comp;
 #[cfg(test)]
 #[path = "raw_cmd_tests.rs"]
 pub(crate) mod tests;

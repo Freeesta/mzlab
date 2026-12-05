@@ -36,6 +36,15 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "--rt",
         "1,2",
     ],
+    &[
+        "raw",
+        "companions",
+        "/nonexistent/x.mzML",
+        "--mz",
+        "181",
+        "--rt",
+        "1,2",
+    ],
 ];
 
 fn json(o: &crate::Outcome) -> mzlab_core::json::Value {

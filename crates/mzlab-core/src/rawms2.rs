@@ -1,4 +1,4 @@
-//! `raw ms2` (`/api/rawms2`, `docs/agenti/raw-access.md`): which precursors were fragmented, what is the mean product spectrum of one, and does a product
+//! `raw ms2` (`/api/rawms2`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, what is the mean product spectrum of one, and does a product
 //! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` and `op=xic` (`rawms2_spec.rs`) read only the
 //! scans of one group. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawms2`) answer through here, so the bytes are one.
 

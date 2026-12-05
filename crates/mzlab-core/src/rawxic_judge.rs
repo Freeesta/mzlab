@@ -88,7 +88,7 @@ fn cmp(ok: bool) -> &'static str {
 }
 
 /// The counts of the scans `region` (indices) against the sides, from the intensities `y` and the ion quantum `q` (cps per ion).
-fn count_stats(
+pub(crate) fn count_stats(
     y: &[f64],
     region: &[usize],
     sides: &[usize],

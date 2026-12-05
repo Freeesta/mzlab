@@ -22,7 +22,8 @@
     "neutral_formula": {"type": "string"},
     "ion_formula": {"type": "string"},
     "ppm": {"type": "number"},
-    "source": {"enum": ["rule", "cleavage", "network", "formula"]},
+    "source": {"enum": ["rule", "cleavage", "network", "imported", "formula"]},
+    "provenance": {"type": "string", "description": "where an imported hypothesis came from (BioTransformer: tool, reaction, enzyme, biosystem, precursor), as `hypotheses/3` gives it; written only for an imported hypothesis"},
     "alternatives": {"type": "array", "items": {"type": "object", "required": ["delta", "ion_formula", "ppm"], "properties": {"delta": {"type": "string"}, "ion_formula": {"type": "string"}, "ppm": {"type": "number"}}}}
    }
   },

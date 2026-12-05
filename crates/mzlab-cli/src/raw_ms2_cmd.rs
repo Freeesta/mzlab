@@ -1,4 +1,4 @@
-//! `mzlab-cli raw ms2 list|spectrum|xic FILE` (`raw-ms2/1`, `docs/agenti/raw-access.md`): which precursors were fragmented, the mean product spectrum of
+//! `mzlab-cli raw ms2 list|spectrum|xic FILE` (`raw-ms2/1`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, the mean product spectrum of
 //! one, the product traces of one with their verdicts. The members, the summary and the rows come from `mzlab_core::rawms2` (the `/api/rawms2` route the
 //! app and the site answer), so their bytes are the route's; this file reads the flags, opens the sample, caps the rows and adds the `provenance`.
 
