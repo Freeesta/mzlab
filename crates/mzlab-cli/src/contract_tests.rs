@@ -7,7 +7,6 @@ use crate::{
     execute, pack_cmd_tests::MISSING as PACK, raw_cmd::tests::MISSING as RAW,
     samples_import::tests::MISSING as IMPORT, samples_pair::tests::MISSING as PAIR, Outcome,
 };
-
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
     &["estimate", "/nonexistent/x.mzML"],
@@ -27,6 +26,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "row", "/no/t.mzfeat", "--id", "1"],
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
+    &["table", "uv", "/no/t", "--id", "1", "--pda", "/no/x"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
     &[

@@ -217,7 +217,7 @@ fn uv_is_empty_and_sim_is_na_for_a_table_of_ions() {
     assert_eq!(uv.get("state").unwrap().str(), Some("empty"));
     assert_eq!(
         uv.get("fill").unwrap().get("command").unwrap().str(),
-        Some("mzlab-cli dad spectrum")
+        Some("mzlab-cli table uv")
     );
     assert_eq!(
         slot(&v, "sim").get("reason").unwrap().str(),

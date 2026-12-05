@@ -77,3 +77,20 @@ pub fn table_slots(
     )
     .map_err(|e| JsValue::from_str(&e.to_json()))
 }
+
+/// The table's side of the UV-Vis slot of the row with `id` (`feature-uv-query`): handed to `item_pda_uv` of the engine with the DAD files.
+#[wasm_bindgen]
+pub fn table_uv_query(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    id: u32,
+) -> std::result::Result<String, JsValue> {
+    mzlab_ops::run::table::uv::uv_query_json(
+        &mut JsReader(table_read),
+        size as u64,
+        samples_json,
+        id,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_json()))
+}

@@ -78,6 +78,8 @@ pub mod nuclides;
 pub mod itemroutes;
 #[cfg(feature = "mappa-dad")]
 pub mod pdapeaks;
+#[cfg(feature = "mappa-dad")]
+pub mod uvfeat;
 pub mod infusion;
 pub mod iteminfo;
 pub mod chromlist;
