@@ -7,5 +7,5 @@ Moved from `cli.md` ("Coverage"): which registries exist, which steps `FileRunne
   Also `chrom.transitions` (`flow_transitions.rs`, `transitions.md`) and `structure.moiety` (`flow_moiety.rs`), with their own `EXECUTORS`.
   Also `features.ms2_link` (`flow_ms2links.rs`, chained in `flow_drift.rs`; browser: `flow-web-ms2links.js`).
   A step without an executor is refused before starting (`err.flow.step.native`, also in the desktop's `flow/run`).
-- Step by step: `cli-passi.md` (a line per registry step with a native executor).
+- Step by step: `cli-passi.md` (a line per registry step; `python3 tools/controlla_passi.py` lists the steps without one, also run by `pre_pr.py` and `tests/test_controlla_passi.py`).
 - Parameters: every parameter of the exported steps (plus `features.table` and `meta.compare`, not exported), also of the algorithms, is set with `--set`. `features.table` uses the keys of the Pipeline panel (`ppm`, `rt_tol`, which `apply_params` splits into two fields) and has no `fill`.

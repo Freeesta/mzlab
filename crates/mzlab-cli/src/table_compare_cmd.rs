@@ -16,7 +16,7 @@ usage: mzlab-cli table compare TABLE --ref SEL --blank SEL [--samples FILE.json]
 
   TABLE         the `features` CSV (mzmine full table, areas) or a .mzfeat
   --ref SEL     the reference columns; --blank SEL the blank columns. SEL: comma list of case-insensitive globs over the column names (t0*, MQ*,blank*),
-                or role:blank, role:reference, time:0 (these need --samples). Every other column is treated. A column in both lists is exit 2
+                or role:blank, role:reference (kind:, type: alike), time:0 (these need --samples). Every other column is treated. A column in both lists is exit 2
   --samples F   a samples/1 document (`sample table`): the roles and times; without it the times are parsed from the column names
   --quantity Q  area (default) or height (.mzfeat only)
   --factor F    ratio a feature needs against the reference and the blank (default 3)
@@ -180,6 +180,13 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) if e.key == "err.compare.duplicate" => Outcome::fail_error(&e).with_hint(
             &crate::samples_import::say("err.compare.duplicateHint", &[]),
         ),
+        Err(e) if e.key == "err.compare.selector" => {
+            let roles = mzlab_core::samples::TYPES.join(", ");
+            Outcome::fail_error(&e).with_hint(&crate::samples_import::say(
+                "err.compare.selectorHint",
+                &[("roles", roles)],
+            ))
+        }
         Err(e) => crate::sample_select::fail(&e),
         Ok(t) => crate::emit(t, &j.out),
     }

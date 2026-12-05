@@ -73,6 +73,19 @@ fn the_cli_gives_the_bytes_of_the_engine_and_takes_the_scan_from_the_card() {
         ),
         (Some(12), Some(true), Some(2))
     );
+    // a card's sample (made from a vendor file) on an mzML of one sample: read as it is, with a note, same bytes
+    let card2 = dir.join("card_sample.json");
+    std::fs::write(&card2, format!("{{\"schema\":\"parent/1\",\"ms2\":{{\"file\":\"ref_ms2.mzML\",\"sha256\":\"{sha}\",\"scan\":12,\"sample\":2}}}}")).unwrap();
+    let c2 = card2.to_str().unwrap();
+    let o2 = run(args(&[file.to_str().unwrap(), "--card", c2, "--json"]));
+    assert_eq!((o2.code, &o2.stdout), (0, &o.stdout));
+    assert!(
+        o2.stderr.contains("the card names sample 2"),
+        "{}",
+        o2.stderr
+    );
+    std::fs::write(&card2, format!("{{\"schema\":\"parent/1\",\"ms2\":{{\"file\":\"x\",\"sha256\":\"{sha}\",\"scan\":12,\"sample\":-1}}}}")).unwrap();
+    assert_eq!(run(args(&[file.to_str().unwrap(), "--card", c2])).code, 2);
     // a scan the file does not hold: the keyed error and exit 5, never a card
     let o = run(args(&[file.to_str().unwrap(), "--scan", "99"]));
     assert_eq!(

@@ -27,5 +27,19 @@ I18N.add("en", {
 "flow.pair.unmatchedPos": "Positive rows without a partner: {n}",
 "flow.pair.unmatchedNeg": "Negative rows without a partner: {n}",
 "flow.pair.unmatchedNone": "none",
-"flow.pair.open": "Open {name}"
+"flow.pair.open": "Open {name}",
+"flow.samplepair.label": "Check pairing",
+"flow.samplepair.do": "Show how the transformation-product steps pair this sample list with the files of the plan, before the run",
+"flow.samplepair.noFiles": "The plan has no scan file to pair the samples with.",
+"flow.samplepair.fail": "The pairing could not be checked.",
+"flow.samplepair.complete": "All {n} files have their sample and no sample is left over: nothing is chosen for you.",
+"flow.samplepair.adjusted": "The transformation-product steps will make {n} automatic choices over the {files} files. Change the role in the grid to overrule one.",
+"flow.samplepair.caption": "Automatic choices",
+"flow.samplepair.h.file": "File",
+"flow.samplepair.h.action": "Choice",
+"flow.samplepair.h.role": "Role",
+"flow.samplepair.h.evidence": "Evidence in the name",
+"flow.samplepair.left_out": "left out: the file is not in the plan",
+"flow.samplepair.proposed": "role from its name: the file has no sample",
+"flow.samplepair.short": "{file}: the short mark \u201c{token}\u201d could mean {role}; it changes nothing."
 });

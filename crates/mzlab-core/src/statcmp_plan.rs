@@ -38,18 +38,26 @@ fn lower(s: &str) -> Vec<char> {
     s.trim().to_lowercase().chars().collect()
 }
 
+/// The prefix of a role token: `role:`, or `kind:` and `type:`, the words the samples document and the tables use for the same field.
+fn role_word(low: &str) -> Option<&str> {
+    ["role:", "kind:", "type:"]
+        .iter()
+        .find_map(|p| low.strip_prefix(p))
+}
+
 /// The columns a selector picks: a comma list of globs over the names, `role:NAME` (`reference` is the role `t0`) or `time:MINUTES`; the last two need the samples document.
 fn select(sel: &str, names: &[String], cols: &[Col], has_meta: bool) -> R<Vec<usize>> {
     let mut hit = vec![false; names.len()];
     for tok in sel.split(',').map(str::trim).filter(|t| !t.is_empty()) {
         let low = tok.to_lowercase();
-        if let Some(role) = low.strip_prefix("role:") {
+        if let Some(role) = role_word(&low) {
             if !has_meta {
                 return user(
                     "err.compare.samples",
                     "role: and time: selectors need --samples",
                 );
             }
+            let role = role.trim();
             let role = if role == "reference" { "t0" } else { role };
             (0..names.len())
                 .filter(|&i| cols[i].role.as_deref() == Some(role))
@@ -90,9 +98,17 @@ fn select(sel: &str, names: &[String], cols: &[Col], has_meta: bool) -> R<Vec<us
         } else {
             String::new()
         };
+        let mut roles: Vec<&str> = cols.iter().filter_map(|c| c.role.as_deref()).collect();
+        crate::sortc::slice_ord(&mut roles);
+        roles.dedup();
+        let present = if roles.is_empty() {
+            String::new()
+        } else {
+            format!("; the roles in --samples are: {}", roles.join(", "))
+        };
         return user(
             "err.compare.selector",
-            &format!("no column matches '{sel}'; the columns are: {list}{more}"),
+            &format!("no column matches '{sel}'; the columns are: {list}{more}{present}"),
         );
     }
     Ok(found)
