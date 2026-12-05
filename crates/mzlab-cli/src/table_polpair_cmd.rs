@@ -47,6 +47,38 @@ fn member(k: &str, v: &str) -> Option<String> {
     ok.then(|| x.to_string())
 }
 
+/// The parameters: the defaults of `PolParams`, replaced by each `--set`; all of them go to the engine (as its JSON text) and to stderr.
+fn values(sets: &[&str]) -> Result<(Vec<(&'static str, String)>, String), Outcome> {
+    let mut vals: Vec<(&str, String)> = KEYS
+        .iter()
+        .zip(["5", "0.15", "true", "0.8", "4"])
+        .map(|(k, v)| (*k, v.to_string()))
+        .collect();
+    for s in sets {
+        let (k, v) = s.split_once('=').unwrap_or((s, ""));
+        let Some(slot) = vals.iter_mut().find(|(n, _)| *n == k.trim()) else {
+            return Err(usage(&format!(
+                "--set {s}: the parameters are {}",
+                KEYS.join(", ")
+            )));
+        };
+        slot.1 = member(slot.0, v.trim()).ok_or_else(|| {
+            usage(&format!(
+                "--set {s}: not a value of {} (mzlab-cli table polpair --help)",
+                slot.0
+            ))
+        })?;
+    }
+    let params = format!(
+        "{{{}}}",
+        vals.iter()
+            .map(|(k, v)| format!("\"{k}\":{v}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    Ok((vals, params))
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let p = match crate::extract::parse(args, &["--set", "--out"], &[]) {
         Ok(Some(p)) => p,
@@ -56,37 +88,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     if p.pos.len() != 2 {
         return usage("table polpair needs two .mzfeat, the positive one first: mzlab-cli table polpair --help");
     }
-    // the defaults of `PolParams`, replaced by each --set; all of them go to the engine and to stderr
-    let mut vals: Vec<(&str, String)> = KEYS
-        .iter()
-        .zip(["5", "0.15", "true", "0.8", "4"])
-        .map(|(k, v)| (*k, v.to_string()))
-        .collect();
-    for s in p.all("--set") {
-        let (k, v) = s.split_once('=').unwrap_or((s, ""));
-        let Some(slot) = vals.iter_mut().find(|(n, _)| *n == k.trim()) else {
-            return usage(&format!(
-                "--set {s}: the parameters are {}",
-                KEYS.join(", ")
-            ));
-        };
-        match member(slot.0, v.trim()) {
-            Some(m) => slot.1 = m,
-            None => {
-                return usage(&format!(
-                    "--set {s}: not a value of {} (mzlab-cli table polpair --help)",
-                    slot.0
-                ))
-            }
-        }
-    }
-    let params = format!(
-        "{{{}}}",
-        vals.iter()
-            .map(|(k, v)| format!("\"{k}\":{v}"))
-            .collect::<Vec<_>>()
-            .join(",")
-    );
+    let (vals, params) = match values(&p.all("--set")) {
+        Ok(v) => v,
+        Err(o) => return o,
+    };
     let out = p.out();
     if let Some(o) = out.as_ref().map(|o| o.to_string_lossy().into_owned())
         && p.pos
