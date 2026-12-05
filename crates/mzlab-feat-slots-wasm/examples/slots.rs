@@ -11,8 +11,13 @@ fn main() {
     if a.get(4).is_some_and(|k| k == "uv_query") {
         print!(
             "{}",
-            core::uv_query_json(&mut Slice(&table), table.len() as u64, &samples, id)
-                .expect("uv query")
+            mzlab_ops::run::table::uv::uv_query_json(
+                &mut Slice(&table),
+                table.len() as u64,
+                &samples,
+                id
+            )
+            .expect("uv query")
         );
         return;
     }

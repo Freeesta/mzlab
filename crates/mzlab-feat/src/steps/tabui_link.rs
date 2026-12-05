@@ -251,12 +251,12 @@ fn rule_arcs() -> Algorithm {
     )
 }
 
-/// `tp.review`: the level and the note the chemist decides for each row of the table of the products, checked with the rules of the levels (`interp::review`, `review/1`).
+/// `tp.review`: the level and the note the chemist decides for each row of the table of the products, checked with the rules of the levels (`interp::review`, `review/2`, with the actor of each).
 pub(super) fn review() -> Step {
     Step {
         ins: vec![
             Port::new("tp", DataType::Tp, "Rows with the level the interpretation proposes (interp/1)").requires(any_resolution()),
-            Port::new("decisions", DataType::Transform, "The decisions of the chemist by row (tpdec/1): level and note, kept with the plan"),
+            Port::new("decisions", DataType::Transform, "The decisions by row (tpdec/2): level, note and who decided, kept with the plan"),
         ],
         outs: vec![Port::new("review", DataType::Transform, "Each decision with its row, the proposed level and whether the rules of the levels allow it")],
         algorithms: vec![level_rules()],
@@ -264,7 +264,7 @@ pub(super) fn review() -> Step {
         ..tabui_step(
             "tp.review",
             "Decide the levels",
-            "Keeps what the chemist decides for each row: a level, a note of up to 200 characters, or not a TP. The programme proposes and shows the evidence; a decision is allowed by the rules of the levels (2b only on a row proposed at 2a, 3a, 3b or 4; 1 only with a standard marked) and a refused one is listed with its reason and not counted. It decides nothing by itself.",
+            "Keeps what the chemist decides for each row: a level, a note of up to 200 characters, or not a TP. The programme proposes and shows the evidence; a decision is allowed by the rules of the levels (2b only on a row proposed at 2a, 3a, 3b or 4; 1 only with a standard marked) and a refused one is listed with its reason and not counted. Only the user changes a user decision. It decides nothing by itself.",
             INTERP_WASM,
             INTERP_CEILING,
         )

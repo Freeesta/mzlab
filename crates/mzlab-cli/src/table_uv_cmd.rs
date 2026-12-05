@@ -93,7 +93,12 @@ fn delay_of(j: &Job, notes: &mut String) -> Result<(f64, &'static str)> {
 fn answer(j: &Job, notes: &mut String) -> Result<String> {
     let table = read(&j.table)?;
     let (samples, proposed) = samples_of(j.samples.as_deref(), &table)?;
-    let query = core::uv_query_json(&mut table.clone(), table.len() as u64, &samples, j.id)?;
+    let query = mzlab_ops::run::table::uv::uv_query_json(
+        &mut table.clone(),
+        table.len() as u64,
+        &samples,
+        j.id,
+    )?;
     if proposed {
         *notes += "note.table.slots.samples: no --samples, the types and times come from the file names\n";
     }

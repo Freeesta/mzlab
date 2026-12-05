@@ -1,4 +1,4 @@
-"""`feature-slots/1` of a row in the site: the lazy .wasm `slots` (mzlab-feat-slots-wasm, through Node: `table_slots(read, size, samples, id, output)`, the call
+"""`feature-slots/1` and `kin-series/1` of a row in the site: the lazy .wasm `slots` (mzlab-feat-slots-wasm, through Node: `table_slots(read, size, samples, id, output)`, the call
 TP_Mine/js/36_feature_qc.js makes) gives the same bytes as the native example `slots` (the app function) and as `mzlab-cli table slots`, on the synthetic series of
 tools/feat_mirato.py aligned by the native example `native`. An id the table does not have is exit 5. Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
@@ -12,10 +12,10 @@ from cargo_util import CI, build, cli, cli_argv, example, run, wasm_leg, wasm_mo
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
-NODE = """const [dir, table, samples, id, output] = process.argv.slice(2);
-const { table_slots } = require(dir + '/mzlab_feat_slots_wasm.js'), fs = require('fs');
+NODE = """const [dir, table, samples, id, output, fn] = process.argv.slice(2);
+const { table_slots, table_kinetics } = require(dir + '/mzlab_feat_slots_wasm.js'), fs = require('fs');
 const bytes = fs.readFileSync(table);
-let out; try { out = { s: table_slots((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output) }; } catch (x) { out = { e: String(x) }; }
+let out; try { out = { s: (fn === 'kinetics' ? table_kinetics : table_slots)((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
 
 NODE_UV = """const [dir, table, samples, id] = process.argv.slice(2);
@@ -27,7 +27,7 @@ process.stdout.write(JSON.stringify(out));"""
 
 def samples_json(idx):
     rows = [{"blank_kind": None, "compound": "", "concentration": None, "concentration_unit": None, "file": Path(p).stem + ".mzML", "injection_order": i + 1, "istd": False,
-             "kind": "sample", "note": "", "replicate": 1, "series": "", "sha256": "00" * 32, "time": None, "time_confirmed": False, "time_min": None, "time_unit": "min"} for i, p in enumerate(idx)]
+             "kind": "sample", "note": "", "replicate": 1, "series": "", "sha256": "00" * 32, "time": 10.0 * (i // 2), "time_confirmed": True, "time_min": 10.0 * (i // 2), "time_unit": "min"} for i, p in enumerate(idx)]
     return json.dumps({"schema": "samples/1", "samples": rows})
 
 
@@ -45,6 +45,7 @@ def built(tmp_path_factory):
     idx = sorted(str(p) for p in ser.glob("*.mzidx"))
     build("-p", "mzlab-feat-wasm", "--example", "native")
     build("-p", "mzlab-feat-slots-wasm", "--example", "slots")
+    build("-p", "mzlab-feat-slots-wasm", "--example", "kinetics")
     pkg = root / "pkg"
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-slots-wasm")))
     series = root / "series"
@@ -75,6 +76,26 @@ def test_an_id_the_table_does_not_have_is_the_same_error_everywhere(built):
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
     w = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "99999999", ""], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+
+
+def test_cli_table_kinetics_gives_the_bytes_of_the_app_and_of_the_wasm(built):
+    """FEATURE-KINETICS: `mzlab-cli table kinetics` prints kin-series/1 with the bytes of the native example (the app function) and of the .wasm (`table_kinetics`)."""
+    root, pkg, table = built
+    nat = example("mzlab-feat-slots-wasm", "kinetics", str(table), str(root / "samples.json"), "3", "table.mzfeat").stdout
+    got = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "3", "table.mzfeat", "kinetics"], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert got["s"] == nat
+    out = cli("table", "kinetics", str(table), "--id", "3", "--samples", str(root / "samples.json")).stdout
+    assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
+    doc = json.loads(out)
+    assert doc["schema"] == "kin-series/1" and doc["id"] == 3 and doc["conditions"] and doc["decisions"]
+    assert all(p["t"] in (0.0, 10.0, 20.0, 30.0, 40.0, 50.0) for c in doc["conditions"] for p in c["points"])
+
+
+def test_an_id_the_table_does_not_have_is_the_same_error_for_kinetics(built):
+    root, pkg, table = built
+    bad = subprocess.run([*cli_argv("table", "kinetics", str(table), "--id", "99999999")], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
+    w = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "99999999", "", "kinetics"], capture_output=True, encoding="utf-8", check=True).stdout)
 
 
 def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_function(built):

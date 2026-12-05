@@ -7,8 +7,14 @@ use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
 use mzlab_feat::flow_drift::drift_text;
 
-/// The step of this file, chained by `flow::all_executors`.
-pub(crate) const EXECUTORS: &[(&str, Exec)] = &[("table.drift", Exec::File("table", drift_job))];
+#[path = "flow_ms2links.rs"]
+pub(crate) mod ms2links;
+
+/// The step of this file and `features.ms2_link` (declared here so that `lib.rs` and `flow.rs` do not grow), chained by `flow::all_executors`.
+pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
+    ("table.drift", Exec::File("table", drift_job)),
+    ("features.ms2_link", Exec::File("links", ms2links::job)),
+];
 
 pub(crate) fn drift_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let table = read_one(r, job, "table")?;

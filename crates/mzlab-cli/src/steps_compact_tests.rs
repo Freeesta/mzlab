@@ -1,5 +1,5 @@
-//! `flow steps --compact` leaves out what is the default (`algorithms` when empty, `executable_native` when true): putting those two keys back gives
-//! the same facts as the full listing (`flow steps --json`), step by step.
+//! `flow steps --compact` leaves out what is the default (`version` 1, a port's `type` equal to its name, `params` and `algorithms` when empty,
+//! `executable_native` when true): putting those keys back gives the same facts as the full listing (`flow steps --json`), step by step.
 
 use crate::execute;
 use serde_json::Value;
@@ -21,10 +21,25 @@ fn the_omitted_keys_restore_to_the_full_listing() {
         full.as_array().unwrap(),
     );
     assert_eq!(c.len(), f.len());
-    let (mut empty, mut page_only) = (0, 0);
+    let (mut empty, mut page_only, mut same) = (0, 0, 0);
     for (c, f) in c.iter().zip(f) {
         let id = f["id"].as_str().unwrap();
         assert_eq!(c["id"], f["id"], "{id}");
+        assert_eq!(
+            c.get("version").unwrap_or(&Value::from(1)),
+            &f["version"],
+            "{id} version"
+        );
+        assert_ne!(
+            c.get("version"),
+            Some(&Value::from(1)),
+            "{id}: version 1 is left out"
+        );
+        assert_eq!(c["title"], f["title"], "{id} title");
+        for k in ["in", "out"] {
+            ports(&c[k], &f[k], &mut same, &format!("{id} {k}"));
+        }
+        params(c, f, id);
         let algs = c.get("algorithms").cloned().unwrap_or(Value::Array(vec![]));
         // the full descriptor leaves an empty list out too
         let want: Vec<Value> = f.get("algorithms").map_or(vec![], |a| {
@@ -59,7 +74,56 @@ fn the_omitted_keys_restore_to_the_full_listing() {
     }
     // the rule is exercised on both sides: steps without algorithms exist, and so do steps only the page runs
     assert!(
-        empty > 0 && page_only > 0,
-        "empty={empty} page_only={page_only}"
+        empty > 0 && page_only > 0 && same > 0,
+        "empty={empty} page_only={page_only} same={same}"
+    );
+}
+
+/// The ports of one side: the full descriptor keys them by name; same flags and types, a missing `type` being the port's name; `same` counts the
+/// types left out.
+fn ports(c: &Value, f: &Value, same: &mut usize, at: &str) {
+    let (c, f) = (c.as_array().unwrap(), f.as_object().unwrap());
+    assert_eq!(c.len(), f.len(), "{at}");
+    for p in c {
+        let name = p["name"].as_str().unwrap();
+        let q = &f[name];
+        assert_eq!(
+            p.get("type").unwrap_or(&p["name"]),
+            &q["type"],
+            "{at} {name} type"
+        );
+        assert_ne!(
+            p.get("type"),
+            Some(&p["name"]),
+            "{at} {name}: a type equal to the name is left out"
+        );
+        *same += usize::from(p.get("type").is_none());
+        for k in ["many", "optional"] {
+            let full = q.get(k).and_then(Value::as_bool).unwrap_or(false);
+            assert_eq!(p.get(k).is_some(), full, "{at} {name} {k}");
+        }
+    }
+}
+
+/// The parameter names of one step: `params` is left out when empty, and the full descriptor's parameters are the properties of its JSON schema.
+fn params(c: &Value, f: &Value, id: &str) {
+    // key order aside
+    let mut want: Vec<&str> = f["params"]["properties"]
+        .as_object()
+        .map_or(vec![], |o| o.keys().map(String::as_str).collect());
+    let mut got: Vec<&str> = c.get("params").map_or(vec![], |a| {
+        a.as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect()
+    });
+    want.sort_unstable();
+    got.sort_unstable();
+    assert_eq!(got, want, "{id} params");
+    assert!(
+        c.get("params")
+            .is_none_or(|a| !a.as_array().unwrap().is_empty()),
+        "{id}: an empty params is left out"
     );
 }

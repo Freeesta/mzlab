@@ -10,6 +10,7 @@
 
 use super::blank_words::is_blank_name;
 use super::positions::{self, Proposal};
+use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
 use super::time_token::{is_sep, time_of};
 use super::{minutes_per, number_replicates, Sample};
 use crate::project::{guess_conc, guess_sample as guess_stem, guess_type};
@@ -278,6 +279,33 @@ pub fn propose(files: &[(String, String, String)]) -> Vec<Sample> {
 
 /// The same as `propose`, each file with the parts of its name that decided its fields (`positions.rs`); the values are the ones of `propose`.
 pub fn propose_explained(files: &[(String, String, String)]) -> Vec<Proposal> {
+    explained(files, |_| None).0
+}
+
+/// `propose_explained` with the role words of a lab (`role_words.rs`): a word wins over the built-in role, its span is the `kind` position and
+/// each use is logged. The words apply before the series and replicates, which depend on the role.
+pub fn propose_explained_with_words(
+    files: &[(String, String, String)],
+    words: &RoleWords,
+) -> (Vec<Proposal>, Vec<RoleWordUse>) {
+    explained(files, |n| words.find(n))
+}
+
+/// `propose` with the role words, and their uses.
+pub fn propose_with_words(
+    files: &[(String, String, String)],
+    words: &RoleWords,
+) -> (Vec<Sample>, Vec<RoleWordUse>) {
+    let (p, uses) = propose_explained_with_words(files, words);
+    (p.into_iter().map(|p| p.sample).collect(), uses)
+}
+
+/// The one loop of the proposals; `word` is the role word of a name (none for the built-in rules alone, which then compile as before).
+fn explained<F: Fn(&str) -> Option<Hit>>(
+    files: &[(String, String, String)],
+    word: F,
+) -> (Vec<Proposal>, Vec<RoleWordUse>) {
+    let mut uses = Vec::new();
     let mut out = Vec::with_capacity(files.len());
     let mut prefixes = Vec::with_capacity(files.len());
     let mut written = Vec::with_capacity(files.len());
@@ -296,6 +324,18 @@ pub fn propose_explained(files: &[(String, String, String)]) -> Vec<Proposal> {
             c.set_time(Some(t.value), t.unit);
         }
         c.kind = kind_of(&low, &lowc, guess, c.time_min, file_kind == "msn").to_string();
+        let hit = word(name);
+        if let Some(h) = &hit {
+            uses.push(use_of(name, c.role(), h));
+            // a name the built-in rules did not read as a sample has no time read yet
+            if time.is_none() && matches!(h.role, "sample" | "t0" | "dark") {
+                time = time_of(&lowc);
+                if let Some(t) = &time {
+                    c.set_time(Some(t.value), t.unit);
+                }
+            }
+            set_role(&mut c, h.role);
+        }
         if c.kind == "infusion" || c.kind == "qc" {
             c.set_time(None, "min");
             time = None;
@@ -307,12 +347,11 @@ pub fn propose_explained(files: &[(String, String, String)]) -> Vec<Proposal> {
             c.conc = Some(v);
             c.unit = u;
         }
-        spans.push(positions::of_file(
-            name,
-            &c,
-            &stem,
-            time.as_ref().map(|t| (t.start, t.end)),
-        ));
+        let mut sp = positions::of_file(name, &c, &stem, time.as_ref().map(|t| (t.start, t.end)));
+        if let Some(h) = hit {
+            sp.set_kind(h.start, h.end);
+        }
+        spans.push(sp);
         prefixes.push(time.map(|t| prefix_of(&stem, &lowc, t.start)));
         written.push(written_replicate(&stem));
         out.push(c);
@@ -325,7 +364,8 @@ pub fn propose_explained(files: &[(String, String, String)]) -> Vec<Proposal> {
             c.replicate = *n;
         }
     }
-    out.into_iter()
+    let p = out
+        .into_iter()
         .zip(spans)
         .zip(written)
         .map(|((c, sp), w)| {
@@ -335,5 +375,6 @@ pub fn propose_explained(files: &[(String, String, String)]) -> Vec<Proposal> {
                 positions,
             }
         })
-        .collect()
+        .collect();
+    (p, uses)
 }
