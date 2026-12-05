@@ -139,10 +139,24 @@ fn share(n: &Note) -> f64 {
 /// The recipe of the series in one line: the axis with the numbers of the first file and, on the unit axis, the three switches.
 fn recipe_line(recipe: &Recipe, first: Option<&Note>) -> String {
     let line = recipe_base(recipe, first);
-    match recipe.screen.mz_offset {
+    let line = match recipe.screen.mz_offset {
         s if s.is_zero() => line,
         s => format!("{line}, mz_offset={s}"),
+    };
+    match &recipe.screen.rt_ref {
+        None => line,
+        Some(s) => format!("{line}, rt_ref={}", mzlab_feat::rtref_align::text(s)),
     }
+}
+
+/// The stderr lines of the internal RT reference of one member: the shift and, when it moved nothing, why.
+fn rt_ref_lines(name: &str, s: &mzlab_core::rtref::Shift) -> String {
+    let mut out = format!("{}\n", s.line(name));
+    if let Some(k) = s.warning() {
+        let text = crate::error_text::catalog_text(k).unwrap_or_default();
+        out += &format!("warning: {name}: {text} ({k})\n");
+    }
+    out
 }
 
 fn recipe_base(recipe: &Recipe, first: Option<&Note>) -> String {
@@ -173,7 +187,7 @@ fn defect_of(recipe: &Recipe) -> f64 {
     }
 }
 
-/// `features-plan/1`: the decision of each member from its index; nothing is detected, except that an `auto:` m/z offset is measured on the index
+/// `features-plan/1`: the decision of each member from its index; nothing is detected, except that an `auto:` m/z offset and the `--rt-ref` shift are measured on the index
 /// (its evidence is in the plan, and its lines go to stderr as in a run).
 pub(crate) fn plan_text(
     recipe: &Recipe,
@@ -206,6 +220,19 @@ pub(crate) fn plan_text(
             eprint!("{}", crate::mz_offset::lines(&x.name, &f));
             o.raw(",").raw(&f.members());
         }
+        if let Some(spec) = recipe.screen.rt_ref {
+            // measured as the run does: the alignment's m/z window, the polarity and the file's m/z offset
+            let mut routes = mzlab_core::routes::Routes::new(crate::idx_open::open(&idxs[k])?);
+            routes.pol = recipe.detect.polarity;
+            routes.mz_off = match recipe.screen.mz_offset {
+                s if s.is_zero() => 0.0,
+                s => s.resolve(&mut routes.idx, recipe.detect.polarity)?.da,
+            };
+            let tol = mzlab_feat::rtref_align::tol(recipe, &spec);
+            let sh = routes.rt_shift(spec, tol, 1)?;
+            eprint!("{}", rt_ref_lines(&x.name, &sh));
+            o.raw(",").raw(&sh.members());
+        }
         o.raw("}");
     }
     o.raw("]}\n");
@@ -233,7 +260,7 @@ fn files_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log, rows: &[usi
             .str(&x.name);
         column(o, x);
         o.raw(&format!(
-            ",\"unit\":{},\"profile_fraction\":{},\"centroided\":{},\"defect\":{},\"mz_shift_da\":{},\"recentred\":{},\"rows\":{}{}}}",
+            ",\"unit\":{},\"profile_fraction\":{},\"centroided\":{},\"defect\":{},\"mz_shift_da\":{},\"recentred\":{},\"rows\":{}{}",
             x.note.unit,
             num(share(&x.note)),
             x.centroid,
@@ -246,6 +273,11 @@ fn files_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log, rows: &[usi
                 .get(k)
                 .map_or(String::new(), |f| format!(",{}", f.members()))
         ));
+        // only with `--rt-ref`: the shift and what the reference showed in this file
+        if let Some(sh) = log.rt_refs.get(k) {
+            o.raw(",").raw(&sh.members());
+        }
+        o.raw("}");
     }
 }
 
@@ -388,6 +420,9 @@ pub(crate) fn report_text(
         .unwrap_or_default();
     for (x, f) in m.iter().zip(&log.offsets) {
         eprint!("{}", crate::mz_offset::lines(&x.name, f));
+    }
+    for (x, sh) in m.iter().zip(&log.rt_refs) {
+        eprint!("{}", rt_ref_lines(&x.name, sh));
     }
     if let Some(n) = near_notice(&log) {
         eprintln!("note: {}", crate::error_text::warning(&n));

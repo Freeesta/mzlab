@@ -1,0 +1,118 @@
+//! `rt_ref` of `features.align`: the RT shift of each file measured on an internal reference ion (`mzlab_core::rtref`, the measure of
+//! `trace xic --rt-ref`) and subtracted from its features' RT before the grouping, so the rows hold reference-frame RT. As with `rt_warp`, only the
+//! RT the grouping reads moves: the cells keep the apex RT of their file, and the gap filling reads the files as before. Off by default.
+
+use mzlab_core::error::Result;
+use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::routes::Routes;
+use mzlab_core::rtref::Spec;
+
+use crate::lrscreen::choose;
+use crate::recipe::Recipe;
+use crate::table::{Aligned, FileFeatures};
+
+/// `MZ@RT:SPAN`: the text of a reference in the recipe and in the values of the step.
+pub fn text(s: &Spec) -> String {
+    format!("{}@{}:{}", s.mz, s.rt, s.span)
+}
+
+/// `off` or `MZ@RT[:SPAN]`; `None` for any other text.
+pub fn parse(t: &str) -> Option<Option<Spec>> {
+    if t == "off" {
+        return Some(None);
+    }
+    Spec::parse(t).ok().map(Some)
+}
+
+/// The m/z half window the reference ion is read with: the one the alignment groups with (ppm, or Da on the unit axis).
+pub fn tol(r: &Recipe, s: &Spec) -> f64 {
+    crate::axis::half(s.mz, r.align.ion.ppm)
+}
+
+/// Measures the shift of each of the `n` files (`open(k)` = the index of file `k`, read with its m/z offset) and keeps it in the recipe for
+/// `shifted`; a reference that is weak, clipped, ambiguous or not found moves nothing and says why. Nothing is read without `rt_ref`.
+pub(crate) fn resolve<R: ReadAt>(
+    n: usize,
+    r: &Recipe,
+    open: &mut impl FnMut(usize) -> Result<Index<R>>,
+) -> Result<()> {
+    let Some(spec) = r.screen.rt_ref else {
+        r.screen.rt_shifts.set(Vec::new());
+        return Ok(());
+    };
+    let tol = tol(r, &spec);
+    choose(
+        r,
+        "rt_ref_tol",
+        tol.to_string(),
+        "m/z half window of features.align",
+    );
+    let mut all = Vec::with_capacity(n);
+    for k in 0..n {
+        let mut routes = Routes::new(open(k)?);
+        routes.pol = r.detect.polarity;
+        routes.mz_off = r.screen.offsets.get(k);
+        let s = routes.rt_shift(spec, tol, 1)?;
+        choose(
+            r,
+            "rt_ref",
+            s.shift.to_string(),
+            format!("file {}: {}", k + 1, s.status),
+        );
+        all.push(s);
+    }
+    r.screen
+        .rt_shifts
+        .set(all.iter().map(|s| s.shift).collect());
+    if let Some(e) = &r.screen.evidence {
+        e.with(|l| l.rt_refs = all);
+    }
+    Ok(())
+}
+
+/// The files with each file's shift subtracted from its RT (apex and limits), or `None` when no file moves (the caller keeps the originals).
+pub(crate) fn shifted(files: &[&FileFeatures], r: &Recipe) -> Option<Vec<FileFeatures>> {
+    if r.screen.rt_ref.is_none() || (0..files.len()).all(|k| r.screen.rt_shifts.get(k) == 0.0) {
+        return None;
+    }
+    Some(
+        files
+            .iter()
+            .enumerate()
+            .map(|(k, f)| {
+                let mut f = (*f).clone();
+                let d = r.screen.rt_shifts.get(k) as f32;
+                for v in [&mut f.rt, &mut f.left, &mut f.right] {
+                    v.iter_mut().for_each(|t| *t -= d);
+                }
+                f
+            })
+            .collect(),
+    )
+}
+
+/// The cells back in the RT of their file once the rows are grouped: the row RT stays in the reference frame, as with `rt_warp`.
+pub(crate) fn restore(table: &mut Aligned, r: &Recipe) {
+    let nf = table.n_files;
+    if nf == 0 {
+        return;
+    }
+    for (c, t) in table.apex_rt.iter_mut().enumerate() {
+        let d = r.screen.rt_shifts.get(c % nf) as f32;
+        if !t.is_nan() {
+            *t += d;
+        }
+    }
+}
+
+/// The slabs of a large series group a few rows of every file at a time: the reference is measured and reported but not applied.
+pub(crate) fn skip_in_slabs(r: &Recipe) {
+    if r.screen.rt_ref.is_some() {
+        choose(
+            r,
+            "rt_ref",
+            "skipped",
+            "the series is aligned in slabs: the shifts are reported, not applied",
+        );
+    }
+}

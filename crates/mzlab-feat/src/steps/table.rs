@@ -98,6 +98,7 @@ pub(super) fn align() -> Step {
             .advanced(),
     );
     params.push(super::table_algo::mz_offset_param());
+    params.push(super::table_algo::rt_ref_param());
     params.extend(family_link_params());
     Step {
         ins: vec![Port::new("peaks", DataType::Peaks, "Features of each file").many()],
