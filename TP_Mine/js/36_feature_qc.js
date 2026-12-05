@@ -110,17 +110,19 @@
     const bytes = /** @type {Uint8Array} */ (a.bytes), size = bytes.length, sha0 = await G.UNT.sha256Hex(bytes);
     let sha = sha0, gate = Promise.resolve();
     const url = URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["feat-desktop-pool.js"]], { type: "text/javascript" }));
-    const pool = (await import(url)).createDesktopPool();
+    const mod = await import(url), pool = mod.createDesktopPool();
     /** @type {(kind: string, p: Record<string, any>) => Promise<string>} */ const T = (kind, p) => pool.table(kind, p);       // its errors carry `key` and `params`
     const proposed = await T("samples", { files: JSON.stringify({ files: a.names.map((/** @type {string} */ n, /** @type {number} */ i) => ({ name: n + ".mzML", sha256: (a.inputs[i] || {}).sha256 || "" })) }) });
     const samples = a.samples ? withRoles(proposed, a.samples) : proposed;
     // the app holds the table with the interpretation block once it is built: later requests name that one
     /** @type {(kind: string, spec: string, more?: Record<string, any>) => Promise<string>} */ const V = async (kind, spec, more) => { await gate; return T(kind, { samples, spec, sha256: sha, polarity: a.pol, ...more }); };
+    /** a table file: the app writes it to disk in pieces and the page reads it back in pieces (never one string) @type {(spec: string, kind: string) => Promise<AsyncGenerator<Uint8Array>>} */
+    const F = async (spec, kind) => { await gate; return mod.tableFile({ samples, spec, sha256: sha, polarity: a.pol, export_kind: kind }); };
     return {
       samples, sha: sha0, size, bytes,
       qc: async (/** @type {string} */ spec) => JSON.parse(await V("qc", spec)),
       view: async (/** @type {string} */ spec) => JSON.parse(await V("view", spec)),
-      rows: async (/** @type {string} */ spec) => JSON.parse(await V("export", spec, { export_kind: "xlsx_rows" })).hojas[0].filas,
+      rows: async (/** @type {string} */ spec) => JSON.parse(await (await G.PIPEX.blobOf(await F(spec, "xlsx_rows"))).text()).hojas[0].filas,
       report: async (/** @type {string} */ spec) => JSON.parse(await V("report", spec)),
       row: async (/** @type {number} */ id) => JSON.parse(await V("row", "", { id, links: a.links || "" })),
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "" })),
@@ -130,7 +132,7 @@
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
-      file: (/** @type {string} */ spec, /** @type {string} */ kind) => V("export", spec, { export_kind: kind }),
+      file: F,
       ...interpFeed(a, bytes, built => { gate = built.then(async t => { sha = await G.UNT.sha256Hex(t); }, () => undefined); }),
     };
   }

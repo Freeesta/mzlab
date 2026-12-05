@@ -161,7 +161,7 @@ try:
                 const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', e.table))).map(x => x.toString(16).padStart(2, '0')).join('');
                 const smp = await pool.table('samples', { files: JSON.stringify({ files: names.map(n => ({ name: n, sha256: '' })) }) });
                 const qc = JSON.parse(await pool.table('qc', { samples: smp, spec: '', sha256: sha, polarity: 1 }));
-                const csv = await pool.table('export', { samples: smp, spec: '', sha256: sha, polarity: 1, export_kind: 'full_mzmine' });
+                const csv = await new Blob(await Array.fromAsync(await (await import('/static/mzfinder/feat-desktop-pool.js')).tableFile({ samples: smp, spec: '', sha256: sha, polarity: 1, export_kind: 'full_mzmine' }))).text();
                 let wrong = ''; try { await pool.table('qc', { samples: smp, spec: '', sha256: '0'.repeat(64), polarity: 1 }); } catch (x) { wrong = x.key || String(x); }
                 return { qc: Array.isArray(qc.file) ? qc.file.length : -1, csv: csv.length, wrong, list, crate: await pool.crateVersion(), prev: Object.keys(prev), n: stored.length, table: table.length, evid: e.table.length, tried: h.tried, reg: !!h.registry };
             }""", [[f.name for f in files], "/static/mzfinder/regole_tp_3.json", PARENT["neutral"]])
@@ -183,6 +183,10 @@ try:
             pg.wait_for_function("(document.querySelector('#ft-n') || {}).textContent && document.querySelector('#ft-n').textContent.includes(' of ')", timeout=120000)
             pg.click("#px-report")
             pg.wait_for_function("!document.querySelector('#pipe-exp .err')", timeout=60000)
+            # the CSV with `;`: the app writes it in pieces, the page reads them back and saves them after the BOM
+            with pg.expect_download(timeout=60000) as d: pg.click("#px-semi")
+            got = Path(d.value.path()).read_bytes()
+            assert got.startswith("\ufeff".encode()) and b";" in got and got.count(b"\n") > 1, got[:200]
             assert not pg.evaluate("window.MZLAB_LR_MISS && window.MZLAB_LR_MISS.length"), "miss"
         step("Pipeline panel in the app: roles from the native engine, Run, quality control, table, report", pipeline_panel)
         def import_native():
