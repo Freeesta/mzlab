@@ -107,6 +107,7 @@ I18N.add("en", {
   "err.parent.formula": "The formula {formula} cannot go through the adduct table (isotope labels and charged formulas are outside it), so the parent card cannot list its adducts.",
   "err.parent.ms2": "The reference MS2 cannot be used: {why}. It needs a file name, a SHA-256 of 64 hex digits and a whole scan number.",
   "err.parent.request": "The parent request cannot be used: {why}.",
+  "err.parent.scan": "{file} holds no scan {scan}: its {spectra} spectra run from scan {first} to {last}. Check the scan number of the reference spectrum (spectrum list shows them).",
   "err.parent.rt": "The retention time must be a number of minutes, 0 or more.",
   "err.xic.sweep.mz": "trace xic takes either --mz (a list of m/z) or --sweep LO:HI:STEP, one of the two.",
   "err.xic.sweep.spec": "--sweep takes three numbers first:last:step, with step above 0 and first below last, for example 100:1000:1.",

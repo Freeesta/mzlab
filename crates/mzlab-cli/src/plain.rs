@@ -40,6 +40,8 @@ pub(crate) mod mol_mech_cmd;
 pub(crate) mod mol_open_cmd;
 #[path = "mol_parent_cmd.rs"]
 pub(crate) mod mol_parent_cmd;
+#[path = "mol_parent_ms2_cmd.rs"]
+pub(crate) mod mol_parent_ms2_cmd;
 #[path = "mol_sel_cmd.rs"]
 pub(crate) mod mol_sel_cmd;
 #[path = "ms2_link_cmd.rs"]

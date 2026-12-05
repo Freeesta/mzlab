@@ -150,7 +150,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | discarded attempts, CI cuts already measured and Rust job times (area: cumulative speed-gain table (date · PR · step ·…) | `docs/agenti/optimizations-tried.md` |
 | panel titles (single rules per panel type × signal, `titoli.js`, "spectrum of" label, exported file names) | `docs/agenti/panel-titles.md` |
 | docking and moving panels (handle, drop zones, dividers, undo) | `docs/agenti/panels-side-by-side.md` |
-| parent card `parent/1` (`mol parent`, `chem/parent_card.rs`, molkit `parent`, `feat/grafo` kind `parent`, Flow input `parent`), predicted logP/pKa marked, reference MS2 link, `parent_card.json` parity | `docs/agenti/parent-card.md` |
+| parent card `parent/1` (`mol parent`, `chem/parent_card.rs`, molkit `parent`, `feat/grafo` kind `parent`, Flow input `parent`), predicted logP/pKa marked, reference MS2 link and its scan check (`mol parent-ms2`, `parentms2/1`), `parent_card.json` parity | `docs/agenti/parent-card.md` |
 | site ↔ app parity (functions and Flow steps on one side only, engine operations missing in the app, missing parity tests, next steps); function × face × test, guard for `rust-worker.js` ops without a branch (`test_parita_operazioni.py`) | `docs/agenti/parity.md` |
 | peak box on a spectrum (hover, keys, live region), highlighted stick, pinned/removed labels (`peak-info.js`, `p.lblOn`/`lblOff`) | `docs/agenti/peak-info.md` |
 | spectrum peak table to copy (TSV), y axis in % up to 100, XIC button only on MS¹ | `docs/agenti/peak-table.md` |
