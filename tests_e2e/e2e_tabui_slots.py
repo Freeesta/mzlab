@@ -1,6 +1,6 @@
 """Tabui, the «Slots» tab of an open row (TP_Mine/js/48_tp_slots.js, `TPSLOTS`): fed with a synthetic `feature-slots/1` (no wasm needed), it lays the eight slots out in a fixed order
 (three columns, one under 600 px), says filled / empty / not applicable in words, names the step and the command that fill an empty slot, lists the source files with their SHA-256 for a filled one,
-and reuses the charts of TPRIGA. Checked at 390 px without horizontal scroll, in the dark theme, with reduced motion and with axe. Run from the repo root: python3 tests_e2e/e2e_tabui_slots.py"""
+and reuses the charts of TPRIGA; the «Card» button downloads the feature-card/1 page of the session. Checked at 390 px without horizontal scroll, in the dark theme, with reduced motion and with axe. Run from the repo root: python3 tests_e2e/e2e_tabui_slots.py"""
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -98,6 +98,15 @@ try:
             assert pn.evaluate("() => getComputedStyle(document.querySelector('#sl-panel .tpsl')).gridTemplateColumns.split(' ').length") == 1
             w = pn.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"); assert w[0] <= w[1], w
         step("three columns, one under 600 px, no horizontal scroll at 390 px", grid)
+        def card():
+            pc = fresh()
+            pc.evaluate("([d, m]) => TPSLOTS.fill(document.getElementById('sl-panel'), d, m, null, async () => '<!DOCTYPE html><title>card</title>')", [DOC, MODEL])
+            assert len(cards(pc)) == 8
+            with pc.expect_download() as got: pc.evaluate("() => document.querySelector('#sl-panel [data-slots=card]').click()")
+            d = got.value; assert d.suggested_filename == "feature_7.html", d.suggested_filename
+            assert Path(d.path()).read_text(encoding="utf-8") == "<!DOCTYPE html><title>card</title>"
+            assert pg.evaluate("() => document.querySelectorAll('#sl-panel [data-slots=card]').length") == 0, "no card button without a session that writes one"
+        step("FEATURE-CARD-EXPORT: the Card button downloads the page the engine wrote as feature_<id>.html", card)
         def dark():
             pd = fresh("dark"); show(pd); assert len(cards(pd)) == 8
             assert pd.evaluate("() => getComputedStyle(document.querySelector('#sl-panel .tpsl-card h4')).color") != "rgb(0, 0, 0)"
