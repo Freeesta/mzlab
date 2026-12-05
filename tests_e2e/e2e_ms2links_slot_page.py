@@ -103,7 +103,7 @@ try:
         q.click("#phtables"); wait_for_js(q, "document.querySelector('#phview input[type=file]')", timeout=60000)
         def phone(files, ok):
             q.set_input_files("#phview input[type=file]", [str(DATA / "table.mzfeat"), *map(str, files)])
-            wait_for_js(q, "document.querySelectorAll('#phview .phv-tab').length === 7", timeout=60000)
+            wait_for_js(q, "document.querySelectorAll('#phview .phv-tab').length > 0 && document.querySelector('#phview .phv-sub').textContent", timeout=60000)
             line = q.inner_text("#phview [data-links]")
             if not ok: assert "The MS2 links in other.json were not shown. The MS2 links file does not belong to this table" in line, line; return
             assert f"MS2 links from links.json: {N} links in the MS2 slot." in line, line
