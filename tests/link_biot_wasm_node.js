@@ -1,5 +1,5 @@
 // The browser calls of tp.generate, tp.link@2 and tp.filter@2 (flow-live-jobs.js: tp_generate and tp_link_evidence of the hr .wasm, tp_link_interp and tp_refilter of the
-// interp .wasm, both mzlab-feat-wasm, wasm-bindgen --target nodejs) on the work folder a `mzlab-cli flow run` of the same plan left: writes gen.json, lnk.mzfeat and flt.json to OUT.
+// interp .wasm, both mzlab-feat-wasm, wasm-bindgen --target nodejs) on the work folder a `mzlab-cli flow run` of the same plan left: writes gen.json, lnk.mzfeat, lnk.pairing.json and flt.json to OUT.
 // usage: node link_biot_wasm_node.js <hr pkg> <interp pkg> <rules json> <run dir> <out dir> <recipe text> <name>... (see tests/test_link_biot_wasm.py)
 const fs = require("fs");
 const path = require("path");
@@ -24,4 +24,5 @@ const write = (off, bytes) => {
 ip.tp_link_interp(ev.table(), ev.parent(), ev.registry(), ev.polarity(), "{}", indexRead, sizes, ev.infusion(), write);
 fs.writeFileSync(path.join(out, "gen.json"), registry);
 fs.writeFileSync(path.join(out, "lnk.mzfeat"), tp);
+fs.writeFileSync(path.join(out, "lnk.pairing.json"), ev.pairing());
 fs.writeFileSync(path.join(out, "flt.json"), ip.tp_refilter(tp, registry, "{}"));

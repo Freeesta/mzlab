@@ -139,7 +139,7 @@ pub fn link_bytes(
     Ok(out)
 }
 
-/// `tp.link`: the `.mzfeat` with `tp/2` and `interp/1` of the series; no t0 among the samples adds `warn.flow.link.noT0` to the run.
+/// `tp.link`: the `.mzfeat` with `tp/2` and `interp/1` of the series and the `tp-pairing/1` of its samples; no t0 among the samples adds `warn.flow.link.noT0` to the run.
 pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let table_in = job
         .inputs
@@ -173,6 +173,10 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);
+    // the `.mzfeat` cannot carry the notes without changing its bytes: they are a document of their own, the same one the page writes
+    let notes = r.work.join(format!("{}.pairing.json", job.instance.id));
+    crate::flow_out::lock::put(&notes, mzlab_core::samples::pairing_doc(&roles.notes))?;
+    made.extra = Some(("pairing", r.keep(notes, DataType::Report)?));
     if given_polarity(job).is_none() {
         let detect = rebuild(&series.lineage)?.detect.polarity;
         made.estimates
