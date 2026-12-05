@@ -1,0 +1,231 @@
+//! `tp.pillars@1` (`pillars/1`) on a `.mzfeat` with the blocks `tp/2` and `interp/1` written by the real store on invented rows: each pillar says
+//! supports, against or no_data with the reason, the rows are never removed, the defaults are printed, a given threshold changes a sign, and a file
+//! without the blocks is refused with the keys of `tp.network`.
+
+use mzlab_core::json::{parse, Value};
+use mzlab_core::samples::{propose, to_json};
+use mzlab_feat::flow_pillars::pillars_text;
+use mzlab_feat::interp::store::append;
+use mzlab_feat::recipe::Recipe;
+use mzlab_feat::store::{write_table, Origin, Slice};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::tp::{TpBlock, ST_PARENT, ST_TP};
+
+const NAMES: [&str; 7] = [
+    "X_blank",
+    "X_TiO2_t000min",
+    "X_TiO2_t005min",
+    "X_TiO2_t010min",
+    "X_TiO2_t020min",
+    "X_TiO2_t040min",
+    "X_TiO2_t080min",
+];
+const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
+
+/// The parent (decays), +O earlier (rises), +2O later (rises), -2H present at t0 (falls).
+#[rustfmt::skip]
+const ROWS: [(f64, f64, [f64; 7]); 4] = [
+    (317.1642, 5.0, [1e3, 1e7, 8e6, 6e6, 4e6, 2e6, 5e5]),
+    (333.1591, 4.5, [1e3, 0.0, 2e5, 5e5, 8e5, 9e5, 9e5]),
+    (349.1540, 6.0, [1e3, 0.0, 0.0, 1e5, 3e5, 6e5, 1e6]),
+    (315.1485, 5.1, [1e3, 9e5, 7e5, 5e5, 3e5, 2e5, 1e5]),
+];
+
+fn samples() -> Vec<u8> {
+    let files: Vec<_> = NAMES
+        .iter()
+        .map(|n| (n.to_string(), String::new(), String::new()))
+        .collect();
+    to_json(&propose(&files)).into_bytes()
+}
+
+fn table() -> Vec<u8> {
+    let mut t = Aligned::with_capacity(NAMES.len(), ROWS.len());
+    for (mz, rt, a) in ROWS {
+        t.mz.push(mz);
+        t.rt.push(rt);
+        for v in a {
+            t.area.push(v);
+            t.height.push((v / 10.0) as f32);
+            t.apex_rt.push(rt as f32);
+            t.width.push(0.1);
+            t.state
+                .push(if v > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
+        }
+    }
+    t.tp = TpBlock {
+        status: vec![ST_PARENT, ST_TP, ST_TP, ST_TP],
+        notes: vec![0; 4],
+        via: vec![0; 4],
+        kinship: vec![0; 4],
+        parent_row: 0,
+        ..TpBlock::default()
+    };
+    let names: Vec<(String, String)> = NAMES
+        .iter()
+        .map(|n| (format!("{n}.mzML"), String::new()))
+        .collect();
+    write_table(
+        &t,
+        &Recipe::default(),
+        &Origin {
+            inputs: names,
+            ..Origin::default()
+        },
+    )
+}
+
+fn with_interp(bytes: &[u8]) -> Vec<u8> {
+    let row = |id: u32, ion: &str, vs: &str, scans: &str| {
+        let s = format!(
+            "{{\"id\":{id},\"change\":{{\"delta\":\"d{id}\",\"neutral_formula\":\"x\",\"ion_formula\":\"{ion}\",\"ppm\":0.3,\"source\":\"rule\",\"alternatives\":[]}},\"ms2\":{{\"scans\":{scans}}},\"vs_parent\":{vs},\"hidden\":null}}"
+        );
+        (id, s)
+    };
+    let rows = vec![
+        row(2, "C13H25N4O4S", "{\"ref\":\"dda\",\"cos_mod\":0.81,\"entropy\":0.7,\"equal\":[100.1,116.2],\"shifted\":[132.2],\"losses\":[]}", "[{}]"),
+        row(3, "C13H25N4O5S", "null", "[]"),
+        row(4, "C13H23N4O3S", "{\"ref\":\"dda\",\"cos_mod\":0.1,\"entropy\":0.1,\"equal\":[],\"shifted\":[],\"losses\":[]}", "[{}]"),
+    ];
+    let meta = "{\"version\":1,\"parent\":{\"ion_formula\":\"C13H25N4O3S\",\"mz\":317.1642}}";
+    let mut out = Vec::new();
+    append(&mut Slice(bytes), bytes.len() as u64, &mut out, meta, &rows).unwrap();
+    out
+}
+
+fn run(params: &[(String, Value)]) -> Value {
+    let file = with_interp(&table());
+    let s = samples();
+    parse(
+        pillars_text(params, "series.mzfeat", &file, Some(&s), RULES)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap()
+}
+
+fn signs(v: &Value, id: i64) -> [(String, String); 3] {
+    let r = v
+        .get("rows")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|r| r.get("id").and_then(Value::f64) == Some(id as f64))
+        .unwrap();
+    ["ms2", "rt", "kinetics"].map(|k| {
+        let p = r.get(k).unwrap();
+        (
+            p.get("sign").and_then(Value::str).unwrap().to_string(),
+            p.get("reason").and_then(Value::str).unwrap().to_string(),
+        )
+    })
+}
+
+fn pair(a: &str, b: &str) -> (String, String) {
+    (a.to_string(), b.to_string())
+}
+
+#[test]
+fn each_pillar_says_supports_against_or_no_data_with_its_reason() {
+    let v = run(&[]);
+    assert_eq!(v.get("schema").and_then(Value::str), Some("pillars/1"));
+    assert_eq!(
+        v.get("rows").unwrap().arr().len(),
+        3,
+        "every interpreted row is kept"
+    );
+    assert_eq!(
+        signs(&v, 2),
+        [
+            pair("supports", "cosine"),
+            pair("supports", "same_side"),
+            pair("supports", "rises_as_parent_decays")
+        ]
+    );
+    assert_eq!(
+        signs(&v, 3),
+        [
+            pair("no_data", "no_ms2"),
+            pair("against", "other_side"),
+            pair("supports", "rises_as_parent_decays")
+        ]
+    );
+    assert_eq!(
+        signs(&v, 4),
+        [
+            pair("against", "little_in_common"),
+            pair("no_data", "within_margin"),
+            pair("against", "does_not_rise")
+        ]
+    );
+    let by = v
+        .get("counts")
+        .unwrap()
+        .get("by_supports")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|x| x.f64().unwrap() as i64)
+        .collect::<Vec<_>>();
+    assert_eq!(by, [1, 1, 0, 1]);
+    let parent = v.get("parent").unwrap();
+    assert_eq!(parent.get("class").and_then(Value::str), Some("decreasing"));
+}
+
+#[test]
+fn the_defaults_are_printed_and_a_given_threshold_changes_the_sign() {
+    let v = run(&[]);
+    let keys: Vec<&str> = v
+        .get("choices")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(|c| c.get("key").and_then(Value::str))
+        .collect();
+    for k in [
+        "cos_min",
+        "shared_min",
+        "rt_margin",
+        "factor",
+        "drop",
+        "floor",
+        "condition",
+        "pillar_rules",
+    ] {
+        assert!(keys.contains(&k), "{k} is logged");
+    }
+    // no cosine is enough at 0.9: the three shared peaks still support (2 by default); at 4 they do not
+    let strict = run(&[
+        ("cos_min".into(), Value::Num(0.9)),
+        ("shared_min".into(), Value::Num(4.0)),
+    ]);
+    assert_eq!(signs(&strict, 2)[0], pair("against", "little_in_common"));
+    let shared = run(&[("cos_min".into(), Value::Num(0.9))]);
+    assert_eq!(signs(&shared, 2)[0], pair("supports", "shared_peaks"));
+    // a margin wider than the shifts leaves the RT pillar without a side
+    let wide = run(&[("rt_margin".into(), Value::Num(2.0))]);
+    assert_eq!(signs(&wide, 2)[1], pair("no_data", "within_margin"));
+}
+
+#[test]
+fn the_same_inputs_give_the_same_bytes_and_a_file_without_blocks_is_refused() {
+    let file = with_interp(&table());
+    let s = samples();
+    let a = pillars_text(&[], "series.mzfeat", &file, Some(&s), RULES).unwrap();
+    assert_eq!(
+        a,
+        pillars_text(&[], "series.mzfeat", &file, Some(&s), RULES).unwrap()
+    );
+    let plain = table();
+    let e = pillars_text(&[], "t.mzfeat", &plain, Some(&s), RULES).unwrap_err();
+    assert_eq!(e.key, "error.rete.noInterp");
+    let bad = pillars_text(
+        &[("condition".into(), Value::Str("nowhere".into()))],
+        "t.mzfeat",
+        &file,
+        Some(&s),
+        RULES,
+    )
+    .unwrap_err();
+    assert_eq!(bad.key, "err.compare.param");
+}

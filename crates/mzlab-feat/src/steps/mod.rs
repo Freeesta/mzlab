@@ -14,6 +14,7 @@ mod ident_spectra;
 mod inclusion;
 mod moiety;
 mod pair;
+mod pillars;
 pub use ident_spectra::table_match;
 pub use moiety::moiety;
 mod qcreport;
@@ -73,6 +74,7 @@ pub fn registry() -> Vec<Step> {
         stats::kmd(),
         stats::compare(),
         stats::kinetic_class(),
+        pillars::pillars(),
         stats::plausible(),
         detect::ms2_link(),
         table::export_csv(),

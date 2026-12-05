@@ -14,9 +14,17 @@ fn flowstat() -> RunsIn {
 }
 
 /// `table.kinetic_class` has a `.wasm` of its own too: the shape fits and the bootstrap took `flowcompare` +21 %, over the growth rule.
-fn flowkinclass() -> RunsIn {
+pub(super) fn flowkinclass() -> RunsIn {
     RunsIn {
         wasm: Some("flowkinclass"),
+        ..flowstat()
+    }
+}
+
+/// `tp.pillars` has a `.wasm` of its own: inside `flowkinclass` the row reader and the transformation rules took it +27 %, over the growth rule.
+pub(super) fn flowpillars() -> RunsIn {
+    RunsIn {
+        wasm: Some("flowpillars"),
         ..flowstat()
     }
 }

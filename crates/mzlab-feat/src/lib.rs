@@ -12,7 +12,6 @@ mod aligned;
 mod aligned_meta;
 mod aligned_ops;
 mod aligned_perm;
-pub mod kin_block;
 #[cfg(feature = "attributio")]
 pub mod attributio;
 pub mod axis;
@@ -70,6 +69,8 @@ pub mod flow_ms2_index;
 pub mod flow_pfas;
 #[cfg(feature = "untargeted")]
 mod flow_pfas_scans;
+pub mod flow_pillars;
+mod flow_pillars_judge;
 #[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
@@ -86,8 +87,10 @@ pub mod iimn;
 pub mod import;
 #[cfg(feature = "interp")]
 pub mod interp;
+pub mod interp_read;
 pub mod ionnet;
 pub mod isotopes;
+pub mod kin_block;
 pub mod kin_decay;
 pub mod kinetic;
 #[cfg(feature = "legacy")]
