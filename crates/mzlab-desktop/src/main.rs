@@ -215,6 +215,16 @@ async fn release_check() -> String {
         .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
 }
 
+/// Opt-in: is there a build of main newer than this binary? JSON `{status:"newer", commit, date, url}` or `{status:"none"}`; never an error.
+#[tauri::command]
+async fn build_check() -> String {
+    tauri::async_runtime::spawn_blocking(|| {
+        release::check_build(release::BUILD_API, release::binary_commit())
+    })
+    .await
+    .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
+}
+
 #[tauri::command]
 fn update_restart(app: AppHandle) {
     app.restart();
@@ -399,6 +409,7 @@ fn main() {
             update_apply,
             update_restart,
             release_check,
+            build_check,
             data_choose_dir,
             data_get_dir,
             data_list,

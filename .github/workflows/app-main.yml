@@ -59,7 +59,7 @@ jobs:
         with:
           pattern: mzlab-desktop-*
           path: parts
-      - name: Give the files their fixed names (tools/note_app_main.py is the one list) and write SHA256SUMS
+      - name: Give the files their fixed names (tools/note_app_main.py is the one list), add the build asset and write SHA256SUMS
         run: |
           mkdir out
           python3 tools/note_app_main.py --names | while IFS='|' read -r art glob name; do
@@ -68,6 +68,9 @@ jobs:
             [ -n "$f" ] || { echo "::error::no $glob in the artifact $art"; exit 1; }
             cp "$f" "out/$name"
           done
+          # the commit of this build for the installed app's opt-in notice "a newer build exists" (crates/mzlab-desktop/src/release.rs)
+          python3 tools/note_app_main.py --build-json --sha "$GITHUB_SHA" --commit-date "$(git show -s --format=%cs "$GITHUB_SHA")" \
+            > "out/$(python3 tools/note_app_main.py --build-asset)"
           (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
       - name: Notes (commit, dates, how to open an unsigned app)
         run: |
