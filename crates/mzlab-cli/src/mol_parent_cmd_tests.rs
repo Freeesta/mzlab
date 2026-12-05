@@ -233,3 +233,35 @@ fn card_gives_the_bytes_of_the_kept_fixture_and_its_errors_have_codes() {
         2
     );
 }
+
+#[test]
+fn sample_needs_a_vendor_ms2_and_a_whole_number() {
+    let ms2 = std::env::temp_dir().join(format!("mol_parent_sample_{}.wiff", std::process::id()));
+    std::fs::write(&ms2, "x").unwrap();
+    let m = ms2.to_str().unwrap();
+    // alone, on an mzML or not a whole number it is a usage error; on a vendor file it is kept
+    for (a, code) in [
+        (vec!["--sample", "2"], 2),
+        (
+            vec!["--ms2", "/no/ref.mzML", "--scan", "3", "--sample", "2"],
+            2,
+        ),
+        (vec!["--ms2", m, "--scan", "3", "--sample", "x"], 2),
+        (
+            vec!["--ms2", m, "--scan", "3", "--sample", "2", "--json"],
+            0,
+        ),
+    ] {
+        let full: Vec<&str> = ["mol", "parent", "smiles:CCO"]
+            .into_iter()
+            .chain(a.clone())
+            .collect();
+        let o = run(&full);
+        assert_eq!(o.code, code, "{a:?}: {}", o.stderr);
+        if code == 0 {
+            let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+            assert_eq!(v["ms2"]["sample"], 2);
+        }
+    }
+    std::fs::remove_file(&ms2).ok();
+}

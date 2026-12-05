@@ -52,6 +52,26 @@
     } }],
   });
 
+  /** the ms2links/1 of the run that made `item` (matched by the run, never by name): the features.ms2_link step whose `table` port the step holding `item` in its
+   * results feeds; its result there, else the text this browser kept for it. null when the run has no such step or result @param {any} item */
+  const runLinks = async (/** @type {any} */ item) => {
+    const S = /** @type {any} */ (document.querySelector(".flx-list"))?.__flow || F.current, res = (S && S.results) || {}, from = Object.keys(res).find(id => (res[id] || []).includes(item));
+    const inst = from && (S.plan.steps || []).find((/** @type {any} */ i) => String(i.step).split("@")[0] === "features.ms2_link" && String(F.refs(i, "table")[0] || "").split(".")[0] === from);
+    if (!inst) return null;
+    const made = (res[inst.id] || []).find((/** @type {any} */ r) => /\.json$/i.test(r.label) && r.text) || (F.ms2LinksKept ? await F.ms2LinksKept(inst.id) : null);
+    return made ? { label: made.label, text: await made.text() } : null;
+  };
+  /** hands the links of the run (or the file picked beside the table, `item.links`) to the session; the line says which file and how many links, or why none is shown
+   * (a file of another table: err.ms2links.table, and the table opens without links) @param {any} session @param {any} item @param {number} first a row id of the table @returns {Promise<string>} */
+  const useLinks = async (session, item, first) => {
+    const T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), got = item.links || await runLinks(item).catch(() => null);
+    if (!got) return "";
+    try {
+      await session.useLinks(got.text, first);
+      return T("flow.ms2links.slotUsed", { name: got.label, n: (JSON.parse(got.text).links || []).length });
+    } catch (e) { const x = /** @type {any} */ (e); return T("flow.ms2links.slotFailed", { name: got.label }) + " " + (x && x.key ? T(x.key, x.params) : String(x && x.message || x)); }
+  };
+
   F.registerView({ id: "feattable", title: "Feature table", types: ["table"], accepts: (/** @type {any} */ item) => !!item.file && /\.mzfeat$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {
     const { el } = F, say = el("p", { class: "fl-note", role: "status" }), box = el("div", { class: "tp flw-feat" });
     host.append(say, box);
@@ -62,7 +82,8 @@
       // the roles of the files come from the sample list of the plan; without it the table opens as before and the line says why
       const { cs, note } = F.samplesFor(F.current, names);
       const session = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: G.ATTRIBUTIO_CORE.pool });
-      say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}`;
+      const links = data.rows ? await useLinks(session, item, data.id ? data.id[0] : 1) : "";
+      say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}${links ? " " + links : ""}`;
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
@@ -70,7 +91,12 @@
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();
-      box.append(F.legend({ levels: true })); F.watchRows(box, "feattable");
+      // the ms2links/1 of features.ms2_link for this table, chosen beside it: the view opens again with it
+      const T = (/** @type {string} */ k) => (G.I18N ? G.I18N.t(k) : k), pick = el("input", { type: "file", hidden: true, accept: ".json", "aria-label": T("flow.ms2links.slotChoose"), "data-ms2links": "pick", onchange: async (/** @type {any} */ e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        item.links = { label: f.name, text: await f.text() }; F.openResult(item);
+      } });
+      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), F.legend({ levels: true })); F.watchRows(box, "feattable");
     } catch (e) { say.textContent = "Feature table: " + ((/** @type {any} */ (e)).message || e); }
   } });
 })();

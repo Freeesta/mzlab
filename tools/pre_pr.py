@@ -54,7 +54,7 @@ def files_cambiati() -> list[str]:
 def doc_only_steps() -> list[tuple[str, list[str]]]:
     """The checks a documents-only diff needs."""
     p = [("code map", [PY, "tools/indice.py", "--verify"]), ("size limits", [PY, "tools/controlla.py"]),
-         ("paths in the docs", [PY, "tools/check_link_docs.py"])]
+         ("paths in the docs", [PY, "tools/check_link_docs.py"]), ("step lines", [PY, "tools/controlla_passi.py"])]
     return p
 
 
@@ -66,7 +66,7 @@ def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
     p = [
         ("code map", [PY, "tools/indice.py", "--verify"]),
         ("size limits", [PY, "tools/controlla.py"]),
-        ("paths in the docs", [PY, "tools/check_link_docs.py"]),
+        ("paths in the docs", [PY, "tools/check_link_docs.py"]), ("step lines", [PY, "tools/controlla_passi.py"]),
         ("languages (i18n)", [PY, "tools/controlla_i18n.py"]),
         ("caps of the .wasm modules against the base", [PY, "tools/moduli.py", "--verify", "--base", "origin/main"]),
     ]

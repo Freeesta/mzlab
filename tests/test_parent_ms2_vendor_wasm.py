@@ -70,6 +70,26 @@ def test_the_card_sha_is_the_hashed_member_in_both(work, tmp_path):
     assert s.stdout == want and json.loads(want)["same_file"] is True
 
 
+def test_the_card_keeps_its_sample_and_parent_ms2_reads_it(work, tmp_path):
+    """`mol parent --sample` writes ms2.sample; `mol parent-ms2 --card` reads that sample (= --sample, = the .wasm the Flow card calls with it);
+    a --sample given beside the card wins."""
+    ds = work / "in/prodotto.wiff"
+    card = json.loads(cli("mol", "parent", "CCO", "--ms2", str(ds), "--scan", "2", "--sample", "2", "--json").stdout)
+    assert card["ms2"]["sample"] == 2
+    c = tmp_path / "card.json"
+    c.write_text(json.dumps(card), encoding="utf-8")
+    want = cli("mol", "parent-ms2", str(ds), "--card", str(c), "--json").stdout
+    assert json.loads(want)["source"]["sample"] == 2
+    assert want == cli("mol", "parent-ms2", str(ds), "--scan", "2", "--sample", "2", "--card", str(c), "--json").stdout
+    s = site(work, ds, 2, card["ms2"]["sample"], card["ms2"]["sha256"])
+    assert s.returncode == 0 and s.stdout == want, s.stderr
+    first = cli("mol", "parent-ms2", str(ds), "--card", str(c), "--sample", "1", "--json").stdout
+    assert json.loads(first)["source"]["sample"] == 1
+    # without --sample the card names none: its bytes are those of a card made before the option
+    plain = json.loads(cli("mol", "parent", "CCO", "--ms2", str(ds), "--scan", "2", "--json").stdout)
+    assert "sample" not in plain["ms2"]
+
+
 @pytest.mark.parametrize("scan,sample,key", [(99999, None, "err.parent.scan"), (2, 9, "err.sample.unknown")])
 def test_a_missing_scan_or_sample_is_a_keyed_error(work, scan, sample, key):
     r = site(work, work / "in/prodotto.wiff", scan, sample)

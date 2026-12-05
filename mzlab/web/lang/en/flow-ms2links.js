@@ -58,5 +58,9 @@ I18N.add("en", {
 "flow.ms2links.col.outcome": "Outcome",
 "flow.ms2links.col.why": "Why",
 "flow.ms2links.col.choice": "Choice",
-"flow.ms2links.col.value": "Value"
+"flow.ms2links.col.value": "Value",
+"flow.ms2links.slotUsed": "MS2 links from {name}: {n, plural, one {# link} other {# links}} in the MS2 slot of the rows.",
+"flow.ms2links.slotFailed": "The MS2 links in {name} were not shown.",
+"flow.ms2links.slotPick": "MS2 links…",
+"flow.ms2links.slotChoose": "Choose the MS2 links file (ms2links/1 of Link MS2 scans) of this table"
 });

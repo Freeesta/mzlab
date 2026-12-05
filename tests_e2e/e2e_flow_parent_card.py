@@ -97,6 +97,16 @@ try:
             assert "SHA-256 of prodotto.wiff" in t and "MS2 · precursor m/z 305.0000" in t, t
         step("a reference MS2 in a .wiff + .wiff.scan pair is read by the engine: the .wiff alone is refused, the pair keeps the SHA-256 of the .wiff", ms2_vendor)
 
+        def ms2_sample():
+            ss = CARD + " select[aria-label='Sample of the reference MS2']"
+            wait_for_js(pg, "document.querySelectorAll(\".flx-pcard select[aria-label='Sample of the reference MS2'] option\").length === 2")
+            assert pg.input_value(ss) == "1"
+            pg.select_option(ss, "2")
+            wait_for_js(pg, "/sciex-wiff · sample 2 of 2/.test(document.querySelector('.flx-pcard').textContent)")
+            assert stored()["ms2"]["sample"] == 2 and stored()["ms2"]["scan"] == 2, stored()["ms2"]
+            assert pg.input_value(ss) == "2", "the choice stays on the card made again"
+        step("a .wiff of two samples offers them on the card; the sample chosen is read and kept as ms2.sample", ms2_sample)
+
         def scan_first():
             pg.click(CARD + " button:has-text('Remove')")
             wait_for_js(pg, "!FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('prodotto.wiff')")

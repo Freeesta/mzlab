@@ -4,7 +4,6 @@
 use std::path::Path;
 
 use mzlab_core::error::Error;
-use mzlab_core::json::Out;
 
 use crate::Outcome;
 
@@ -90,22 +89,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let short = mzlab_core::samples::short_tokens(&names);
     let shown = if json {
-        let mut o = Out::default();
-        o.raw("{\"schema\":\"sample-pair/1\",\"status\":")
-            .str(if paired.notes.is_empty() {
-                "complete"
-            } else {
-                "adjusted"
-            })
-            .raw(",\"samples\":")
-            .raw(&paired.text)
-            .raw(",\"pairing\":");
-        let pairing = mzlab_core::samples::notes_json(&paired.notes);
-        o.raw(if pairing.is_empty() { "[]" } else { &pairing })
-            .raw(",\"short_tokens\":")
-            .raw(&mzlab_core::samples::short_tokens_json(&short))
-            .raw("}");
-        o.0
+        mzlab_core::samples::pair_document(&paired, &names)
     } else {
         paired.text.clone()
     };
