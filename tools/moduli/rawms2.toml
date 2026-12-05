@@ -1,6 +1,6 @@
 uscita = "wasm-feat/rawms2"
 pacchetto = "mzlab-rawms2-wasm"
-chiavi = { rawms2 = 46 }
+chiavi = { rawms2 = 47 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 331776
