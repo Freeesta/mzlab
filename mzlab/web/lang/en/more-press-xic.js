@@ -41,7 +41,7 @@ I18N.add("en", {
   "release.get": "Download",
   "build.new": "A newer build of the app exists (commit {commit}, {date})",
   "build.settings.label": "Tell me about newer builds",
-  "build.settings.title": "Once a day, check whether a newer build of the app from the main branch exists; nothing is downloaded or installed",
+  "build.settings.title": "Once a day, check for a newer build of the app from main; nothing is downloaded",
   "update.copy": "Copy details",
   "update.copied": "Copied",
   "update.siteNew": "New version ready",
