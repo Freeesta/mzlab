@@ -36,7 +36,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SLOTS-PILLARS | `docs/coda/prompt/SLOTS-PILLARS.md` | - | mzflow 10b: the link-to-parent line of the feature view (`feature-slots/1`, Slots tab) from `pillars/1` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR-CSV | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
-| PARENT-MOLFILE-KEEP | `docs/coda/prompt/PARENT-MOLFILE-KEEP.md` | - | follow-up of PARENT-MOLFILE-FILE: a card made from a structure file loses its molfile notes (title, `records` warning) when the ion or time changes |
 | ECOSAR-SITE | `docs/coda/prompt/ECOSAR-SITE.md` | - | mzflow 20 follow-up: the site and the app write the ECOSAR input from a table and take its results as `_pred` columns |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
@@ -47,7 +46,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ALIGN-RT-REF-SLABS | `docs/coda/prompt/ALIGN-RT-REF-SLABS.md` | - | the alignment's `rt_ref` applied in a series aligned in slabs (today reported, not applied) |
 | MZ-OFFSET-POLARITY | `docs/coda/prompt/MZ-OFFSET-POLARITY.md` | - | per-polarity `--mz-offset` spec (`+:AUTO,-:AUTO`) for `trace xic` and `features`, as `quant targets --offset auto` already does per file and polarity |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |
-| ROLE-WORDS-UI | `docs/coda/prompt/ROLE-WORDS-UI.md` | - | Data view editor of the role words of a lab (`roles` of the `model` op, `rolewords` `.wasm`); show each use with its word |
 | SAMPLE-PAIR-SITE | `docs/coda/prompt/SAMPLE-PAIR-SITE.md` | - | `sample pair` as a site op: the pairing notes before the run, same bytes as the CLI route |
 | TP-LINK-NOTES | `docs/coda/prompt/TP-LINK-NOTES.md` | - | `tp.link` pairing notes in a result document (its output is a binary `.mzfeat`; no byte may change) |
 | ROLE-SHORT-NAMES | `docs/coda/prompt/ROLE-SHORT-NAMES.md` | - | short ambiguous names (`dk`, `dc`, a lone `D`) reported as possible roles, never guessed |

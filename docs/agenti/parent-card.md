@@ -19,11 +19,12 @@ Schema `docs/schemi/parent-1.json`.
 - The Flow card has a file control: the bytes go through `open/1` (molkit `.wasm` `open_file`, app `feat/grafo` kind `open`), then the card of `molfile:` + the text.
 - `mol parent FILE` reads a path the same way (`file:` lines on standard error for a charset change).
 - An SDF of several records gives the card of the first and the warning `records`.
-- A card made from a file keeps `input.spec: "molfile"`: the Flow shows it as kept; an ion or time change rebuilds it from its SMILES.
+- A card made from a file keeps `input.spec: "molfile"`: the Flow shows it as kept. An ion, time or MS2 change sends the stored card back (request key `card`, `mol parent --card FILE`): the structure is read from its SMILES, its `input`, name and source notes (`molfile_version`, `records`, any note the builder does not write itself) are kept, the settings are the new ones.
+- The pKa groups keep the order and atom numbers of the file when the SMILES gives the same groups; otherwise the card lists those of the SMILES and warns `card`. Fixture `tests/dati/parent_kept.json` (same tool; engine `parent_kept.rs`, desktop `parent_file.rs`, CLI, `test_parent_file_wasm.py`, e2e).
 - Fixture `tests/dati/parent_file.json` (same tool); tests `test_parent_file_wasm.py`, desktop `parent_file.rs`, `mol_parent_cmd_tests.rs`, `parent_card.rs`, e2e.
 
 
-Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
+Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
 
 ## Rules
 - Every predicted value says so: `predicted.logp` and `predicted.pka` carry `basis: "prediction"` and the method; pKa is the typical value of each group from the table, never computed. Every automatic choice (default adduct `[M+H]+`, which adducts, SMILES as typed or written) is in `choices`; doubts (charged structure: no adduct) in `warnings`.

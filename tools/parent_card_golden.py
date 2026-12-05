@@ -1,6 +1,7 @@
 """Writes tests/dati/parent_card.json: the `parent/1` card of a few synthetic structures, from the CLI (`mzlab-cli mol parent`), as the golden bytes that
 the engine, the CLI, the app route and the molkit `.wasm` are all tested against; and tests/dati/parent_file.json: the card of structure files (an SDF
-of two records, a UTF-16 molfile) read through `open/1`, as the file control of the Flow card reads them.
+of two records, a UTF-16 molfile) read through `open/1`, as the file control of the Flow card reads them; and tests/dati/parent_kept.json: a stored
+card of a structure file made again with new settings (request key `card`, `mol parent --card FILE`), as the Flow card does on an ion or time change.
 
     python3 tools/parent_card_golden.py            # needs target/debug/mzlab-cli (cargo build -p mzlab-cli)
 
@@ -66,6 +67,40 @@ def file_cases():
     return out
 
 
+# A molfile whose atom order is not the order of its SMILES (the acid O is atom 1 here, atom 2 in the SMILES): the pKa atom numbers stay those of the file.
+REORDERED = ("\n  reordered\n\n  4  3  0  0  0  0  0  0  0  0999 V2000\n"
+             + "".join(f"{x:10.4f}{y:10.4f}    0.0000 {e:<3} 0  0  0  0  0  0  0  0  0  0  0  0\n"
+                       for x, y, e in ((0, 0, "C"), (1.5, 1, "O"), (1.5, 0, "C"), (2.5, -1, "O")))
+             + "  1  3  1  0  0  0  0\n  3  2  1  0  0  0  0\n  3  4  2  0  0  0  0\nM  END\n")
+
+# (case, stored card source, settings): the settings as engine keys; the CLI gives them with --set
+KEPT = [
+    ("sdf_records_ion_rt", "sdf_two_records", {"adduct": "[M-H]-", "rt": 4.2}),
+    ("utf16_title_ion", "utf16_molfile", {"adduct": "[M+Na]+"}),
+    ("reordered_atoms", "reordered", {"adduct": "[M-H]-"}),
+    ("predictions_differ", "reordered_edited", {}),
+]
+
+
+def kept_cases(files):
+    stored = {c["name"]: c["parent"] for c in files}
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "reordered.mol").write_text(REORDERED, encoding="utf-8")
+        stored["reordered"] = subprocess.run([str(CLI), "mol", "parent", str(Path(d) / "reordered.mol"), "--json"], capture_output=True, encoding="utf-8", check=True).stdout.rstrip("\n")
+    # a card edited by hand: its pKa group is not the one of its SMILES, so the new card lists the groups of the SMILES and says so
+    edited = json.loads(stored["reordered"])
+    edited["predicted"]["pka"]["groups"][0]["pka"] = 3.0
+    stored["reordered_edited"] = json.dumps(edited, separators=(",", ":"), ensure_ascii=False)
+    out = []
+    for name, src, settings in KEPT:
+        cli = [a for k, v in settings.items() for a in ("--set", f"{k}={v}")]
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "card.json").write_text(stored[src], encoding="utf-8")
+            card = subprocess.run([str(CLI), "mol", "parent", "--card", str(Path(d) / "card.json"), *cli, "--json"], capture_output=True, encoding="utf-8", check=True).stdout
+        out.append({"name": name, "card": stored[src], "settings": settings, "cli": cli, "parent": card.rstrip("\n")})
+    return out
+
+
 def main():
     for c in CASES:
         args = [str(CLI), "mol", "parent", *c["cli"], "--json"]
@@ -81,6 +116,10 @@ def main():
     out = ROOT / "tests" / "dati" / "parent_file.json"
     out.write_text(json.dumps({"cases": files}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {out.relative_to(ROOT)}: {len(files)} cases")
+    kept = kept_cases(files)
+    out = ROOT / "tests" / "dati" / "parent_kept.json"
+    out.write_text(json.dumps({"cases": kept}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {out.relative_to(ROOT)}: {len(kept)} cases")
 
 
 if __name__ == "__main__":

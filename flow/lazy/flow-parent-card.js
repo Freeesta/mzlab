@@ -2,7 +2,8 @@
 // Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the parentcard .wasm on the site, `feat/grafo` kind
 // `parent` in the app, `mzlab-cli mol parent`: one Rust function, same bytes): formula, masses, adducts per polarity, isotope pattern, logP and pKa marked as predictions, and a reference MS2
 // (file name, SHA-256 of its bytes, scan). The card is a view of the parent that the node holds; taking the drawing, opening a .mol/.sdf file (through open/1), choosing
-// the ion, the retention time or the reference MS2 keeps the card itself as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt). Docs: docs/agenti/parent-card.md.
+// the ion, the retention time or the reference MS2 keeps the card itself as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt); a card made
+// from a file is made again from itself, so its source notes stay. Docs: docs/agenti/parent-card.md.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
@@ -64,7 +65,9 @@
     const sel = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "Ion the steps use" }, ...names.map(n => el("option", { value: n }, n))));
     sel.value = c.adduct || "[M+H]+"; sel.disabled = c.charge !== 0;
     const rt = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "any", value: c.rt == null ? "" : String(c.rt), "aria-label": "Retention time, min" }));
-    const again = (/** @type {any} */ extra) => keep({ spec: c.input.spec.startsWith("smiles:") ? c.input.spec : "smiles:" + c.smiles, ...(c.name ? { name: c.name } : {}), adduct: sel.value, ...(rt.value !== "" ? { rt: Number(rt.value) } : {}), ...(c.ms2 ? { ms2: c.ms2 } : {}), ...extra });
+    // a card made from a structure file is given back whole (request key `card`): the engine reads its SMILES and keeps its source notes (molfile_version, records)
+    const source = c.input.kind === "molfile" ? { card: c } : { spec: c.input.spec.startsWith("smiles:") ? c.input.spec : "smiles:" + c.smiles };
+    const again = (/** @type {any} */ extra) => keep({ ...source, ...(c.name ? { name: c.name } : {}), adduct: sel.value, ...(rt.value !== "" ? { rt: Number(rt.value) } : {}), ...(c.ms2 ? { ms2: c.ms2 } : {}), ...extra });
     sel.addEventListener("change", () => again({})); rt.addEventListener("change", () => again({}));
     const scan = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "1", value: c.ms2 ? String(c.ms2.scan) : "", "aria-label": "Scan", class: "flx-pcard-scan" }));
     const note = el("span", { class: "fl-note", role: "status" });
