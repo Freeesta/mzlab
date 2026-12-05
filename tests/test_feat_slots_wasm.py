@@ -136,18 +136,29 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"
 
 
-NODE_CARD = """const [dir, fig, table, samples, id, output, traces] = process.argv.slice(2);
+NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv] = process.argv.slice(2);
 const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msnfigura_wasm.js'), fs = require('fs');
 const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
 let out; try { const docs = table_card_docs((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output);
-  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), output, sha) }; } catch (x) { out = { e: String(x) }; }
+  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), uv ? fs.readFileSync(uv, 'utf8') : undefined, output, sha) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
+
+
+UV_ANSWER = ('{"schema":"feature-uv/1","id":3,"rt_ms":5.4,"rt_uv":5.3,"delay":{"min":0.1,"source":"auto"},"spectrum":{"nm":[220,254,280],"mau":[2,9,3],"rt0":5.3,"rt1":5.3,"unit":"mAU"},'
+             '"diff":null,"lambda_max":{"nm":254,"mau":9,"basis":"peak_edges"},"peak":{"rt_uv":5.3,"left":5.2,"right":5.4,"height":9,"snr":30},"coeluting":[],"warnings":[]}')
+
+
+def without_uv(page):
+    """The page less its UV-Vis section."""
+    a = page.index('<section data-slot="uv"')
+    return page[:a] + page[page.index("</section>", a):]
 
 
 def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built):
     """FEATURE-CARD-EXPORT: the site's card (`table_card_docs` of the .wasm slots, drawn by `card_page` of the .wasm msnfigura with the row_traces/2 the pool reads),
     the app function (example `slots ... card`) and `mzlab-cli table card` (`--index` reads the same traces) are the same HTML page, with and without traces;
-    the table's side is the same document in the .wasm and natively; an id the table does not have is the same error."""
+    the table's side is the same document in the .wasm and natively; an id the table does not have is the same error. With the feature-uv/1 of Show
+    (FEATURE-CARD-UV) the .wasm and the app give the same page; the CLI has no route for it yet (the agent catalog has no room, docs/coda CARD-UV-CLI)."""
     root, pkg, table = built
     s, ser = str(root / "samples.json"), str(root / "ser")
     fig = root / "fig"
@@ -164,6 +175,18 @@ def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built
         assert cli("table", "card", str(table), "--id", "3", "--samples", s, *index).stdout == nat
         assert nat.startswith("<!DOCTYPE html>") and 'content="feature-card/1"' in nat and "DOI: to be added" in nat
         assert ("XIC of every file on one intensity scale" in nat) == (tr != "-")
+    # FEATURE-CARD-UV: the feature-uv/1 of Show fills the UV-Vis slot, the same page in the .wasm and the app; the rest of the page is unchanged
+    uv = root / "uv.json"
+    uv.write_text(UV_ANSWER, encoding="utf-8")
+    for tr in ("-", str(traces)):
+        nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr, str(uv)).stdout
+        got = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, tr, str(uv)], capture_output=True, encoding="utf-8", check=True).stdout)
+        assert got["s"] == nat and 'data-slot="uv" data-state="filled"' in nat and "λ max 254.0 nm" in nat
+        plain = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr).stdout
+        assert without_uv(nat) == without_uv(plain)
+    uv.write_text(UV_ANSWER.replace('"id":3', '"id":4'), encoding="utf-8")
+    bad = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, "-", str(uv)], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert json.loads(bad["e"])["error_key"] == "err.card.uv"
     w = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "99999999", table.name, "-"], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
 

@@ -8,7 +8,7 @@ use serde_json::Value;
 
 /// `kind` is `row`, `slots`, `kinetics`, `uv_query` (the table's side of the UV-Vis slot) or `card` (the `feature-card/1` page); `p` carries `samples`, `id`,
 /// for `slots`, `kinetics` and `card` the `output` name of the table, for `row`, `slots` and `card` `links` (the `ms2links/1` text), for `slots` `pillars`
-/// (the `pillars/1` text of `tp.pillars`) and for `card` `traces` (the `row_traces/2` of the row, empty: none) and `table_sha256` (of the table's file).
+/// (the `pillars/1` text of `tp.pillars`) and for `card` `traces` (the `row_traces/2` of the row, empty: none), `uv` (its `feature-uv/1`, empty: none) and `table_sha256` (of the table's file).
 pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> Result<String> {
     let samples = p["samples"].as_str().unwrap_or("");
     let id = p["id"].as_u64().unwrap_or(0) as u32;
@@ -23,6 +23,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             p["output"].as_str().unwrap_or(""),
             links,
             p["traces"].as_str().unwrap_or(""),
+            p["uv"].as_str().unwrap_or(""),
             p["table_sha256"].as_str().unwrap_or(""),
         );
     }

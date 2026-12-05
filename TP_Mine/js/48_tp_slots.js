@@ -141,8 +141,8 @@
   }
 
   /** the UV-Vis card: the file with the DAD, the blank or T0 run and the delay are the chemist's choices; «Show» asks the engine (`api/pdauv`, `feature-uv/1`) and draws what it answers
-   * @param {HTMLElement} body @param {{ query: () => Promise<string>, files: string[] }} uv @param {number} id the row */
-  function uvCard(body, uv, id) {
+   * @param {HTMLElement} body @param {{ query: () => Promise<string>, files: string[] }} uv @param {number} id the row @param {{ uv: string }} held the last answer, which the «Card» button puts in the page */
+  function uvCard(body, uv, id, held) {
     const opt = (/** @type {string} */ v, /** @type {string} */ t) => `<option value="${esc(v)}">${esc(t)}</option>`;
     const f = document.createElement("div"); f.className = "tpsl-uv";
     f.innerHTML = `<label>DAD file <select data-uv="file">${uv.files.map(n => opt(n, n)).join("")}</select></label><label>Blank or T0 <select data-uv="blank">${opt("", "none")}${uv.files.map(n => opt(n, n)).join("")}</select></label>`
@@ -150,12 +150,13 @@
     const out = document.createElement("div"); out.setAttribute("aria-live", "polite"); body.append(f, out);
     const val = (/** @type {string} */ k) => /** @type {HTMLInputElement} */ (f.querySelector(`[data-uv="${k}"]`)).value;
     /** @type {HTMLButtonElement} */ (f.querySelector('[data-uv="go"]')).onclick = async () => {
-      out.textContent = "Reading the DAD…";
+      out.textContent = "Reading the DAD…"; held.uv = "";
       try {
         const delay = val("delay").trim() === "" ? null : Number(val("delay"));
         if (delay !== null && !Number.isFinite(delay)) { out.textContent = "The delay is a number of minutes, or empty for the estimate."; return; }
-        const r = await fetch("api/pdauv", { method: "POST", body: JSON.stringify({ file: val("file"), blank: val("blank"), query: await uv.query(), delay }) }), j = await r.json();
+        const r = await fetch("api/pdauv", { method: "POST", body: JSON.stringify({ file: val("file"), blank: val("blank"), query: await uv.query(), delay }) }), text = await r.text(), j = JSON.parse(text);
         if (j.error) { out.textContent = `${j.error}`; return; }
+        held.uv = text.trim();
         out.innerHTML = `<div class="tpsl-uvc">${uvChart(j)}</div>${uvFacts(j)}`;
         const b = document.createElement("button"); b.type = "button"; b.dataset.uv = "panel"; b.textContent = "Open in the UV panel";
         b.title = "Open this spectrum in a UV panel of the Data view";
@@ -166,26 +167,28 @@
     };
   }
 
-  /** the «Card» button: one HTML page of the row (slots, SVG charts, provenance, citation), written by the engine and downloaded as feature_<id>.html
-   * @param {HTMLElement} panel @param {number} id @param {() => Promise<string>} card */
-  function cardButton(panel, id, card) {
+  /** the «Card» button: one HTML page of the row (slots, SVG charts, provenance, citation), written by the engine and downloaded as feature_<id>.html; after
+   * Show in the UV-Vis slot the page holds that answer too
+   * @param {HTMLElement} panel @param {number} id @param {(uv: string) => Promise<string>} card @param {{ uv: string }} held */
+  function cardButton(panel, id, card, held) {
     const bar = document.createElement("div"); bar.className = "tpsl-bar";
     const b = document.createElement("button"); b.type = "button"; b.dataset.slots = "card"; b.textContent = "Card";
     b.title = "Download one HTML page of this feature: its slots with charts and the source files with SHA-256 (print it to PDF from the browser)";
     const say = document.createElement("span"); say.className = "tpsl-p m"; say.setAttribute("aria-live", "polite");
     b.onclick = async () => {
       say.textContent = "Writing the card…";
-      try { await G.dl(`feature_${id}.html`, await card(), "text/html;charset=utf-8"); say.textContent = ""; } catch (e) { say.textContent = String(e && /** @type {any} */ (e).message || e); }
+      try { await G.dl(`feature_${id}.html`, await card(held.uv), "text/html;charset=utf-8"); say.textContent = ""; } catch (e) { say.textContent = String(e && /** @type {any} */ (e).message || e); }
     };
     bar.append(b, say); panel.appendChild(bar);
   }
 
   /** draws the slots of `doc` (`feature-slots/1`) into `panel`, with the model `m` of the row (TPRIGA) for the charts and the drawing
    * @param {HTMLElement} panel @param {Slots} doc @param {any} m @param {{ query: () => Promise<string>, files: string[] } | null} [uv] the table's side of the UV-Vis slot (`uvQuery` of the session) and its files
-   * @param {(() => Promise<string>) | null} [card] the `feature-card/1` page of the row (`card` of the session), downloaded by the «Card» button */
+   * @param {((uv: string) => Promise<string>) | null} [card] the `feature-card/1` page of the row (`card` of the session) with the `feature-uv/1` of Show ('' before it), downloaded by the «Card» button */
   function fill(panel, doc, m, uv = /** @type {any} */ (null), card = /** @type {any} */ (null)) {
     panel.innerHTML = "";
-    if (card) cardButton(panel, doc.id, card);
+    const held = { uv: "" };
+    if (card) cardButton(panel, doc.id, card, held);
     const grid = document.createElement("div"); grid.className = "tpsl"; grid.setAttribute("role", "list"); panel.appendChild(grid);
     const parts = G.TPRIGA && G.TPRIGA.parts;
     for (const s of doc.slots) {
@@ -201,7 +204,7 @@
         else if (s.slot === "structure" && G.TPSTRUCT && m.interp) { const b = document.createElement("div"); body.appendChild(b); G.TPSTRUCT.fill(b, m.interp, m.missing && m.missing.structure); }
         body.insertAdjacentHTML("beforeend", source(s));
       } else body.insertAdjacentHTML("beforeend", missing(s));
-      if (s.slot === "uv" && uv) uvCard(body, uv, doc.id);
+      if (s.slot === "uv" && uv) uvCard(body, uv, doc.id, held);
       grid.appendChild(card);
     }
   }

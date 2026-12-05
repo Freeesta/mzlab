@@ -111,6 +111,7 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         &name,
         &links_of(j.links.as_deref())?,
         &traces,
+        "",
         &mzlab_core::budget::sha256_hex(&table),
     )?;
     Ok((page, proposed))
