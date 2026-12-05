@@ -36,6 +36,16 @@ try:
             pg.wait_for_function("document.querySelector('#ts-status').textContent.includes('finished')", timeout=60000)
             assert pg.locator("#ts-tbody tr[data-m-idx]").count() >= 1, pg.inner_text("#ts-status")
         step("a synthetic one-compound run gives at least one match", finds_peak)
+        def anion_box():
+            # the [M]- box (fosetyl) shows only for a negative-mode run, and the engine gives the anion's m/z from the catalogue
+            assert pg.locator("#ts-ad-ionneg-l").is_hidden(), "shown without a negative-mode file"
+            pg.evaluate("E.files.push({ id: 'neg-probe', polarity: 'negative' })")
+            pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#ts-ad-ionneg-l:not([hidden])", timeout=20000)
+            pg.evaluate("E.files.splice(E.files.findIndex(f => f.id === 'neg-probe'), 1)")
+            mz = pg.evaluate("(async () => (await LISTE_TARGET.listMolecules(['[M]-'])).find(m => m.name_en === 'fosetyl').mz['[M]-'])()")
+            assert abs(mz - 109.006) < 1e-3, mz
+        step("the [M]- box shows only for a negative-mode run and fosetyl has its m/z", anion_box)
         def no_miss():
             miss = pg.evaluate("window.MZLAB_LR_MISS || []"); assert not miss, miss
         step("no request left unserved by the engine", no_miss)

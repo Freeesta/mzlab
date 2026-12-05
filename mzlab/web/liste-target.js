@@ -89,6 +89,7 @@ const LISTE_TARGET = (function() {
             <label><input type="checkbox" id="ts-ad-mna" checked> [M+Na]+</label>
             <label><input type="checkbox" id="ts-ad-mnh4" checked> [M+NH4]+</label>
             <label><input type="checkbox" id="ts-ad-ion" checked> [M]+</label>
+            <label id="ts-ad-ionneg-l" hidden><input type="checkbox" id="ts-ad-ionneg" checked> [M]-</label>
           </span>
 
           <div style="display:inline-flex;gap:6px;margin-left:auto">
@@ -218,14 +219,38 @@ const LISTE_TARGET = (function() {
     };
   }
 
-  function getSelectedAdducts(/** @type {HTMLElement} */ container) {
+  /** true when an open file was acquired in negative mode: only then is the anion `[M]-` (fosetyl) offered. */
+  function negativeRun() {
+    const files = typeof E !== "undefined" ? E.files : null;      // stato.js: a global of the page, not a property of window
+    return Array.isArray(files) && files.some((/** @type {any} */ f) => f && f.polarity === "negative");
+  }
+
+  /**
+   * The adducts asked of the engine from the ticked boxes; the anion `[M]-` only for a negative-mode run.
+   * @param {{ mh?: boolean, mna?: boolean, mnh4?: boolean, ion?: boolean, ionNeg?: boolean }} on
+   * @param {boolean} neg
+   */
+  function pickAdducts(on, neg) {
     const adducts = [];
-    if (container.querySelector("#ts-ad-mh")?.checked) adducts.push("[M+H]+");
-    if (container.querySelector("#ts-ad-mna")?.checked) adducts.push("[M+Na]+");
-    if (container.querySelector("#ts-ad-mnh4")?.checked) adducts.push("[M+NH4]+");
-    // ions already charged in the list (diquat, chlormequat): detected as themselves, the engine gives their m/z only for these names
-    if (container.querySelector("#ts-ad-ion")?.checked) adducts.push("[M]+", "[M]2+");
+    if (on.mh) adducts.push("[M+H]+");
+    if (on.mna) adducts.push("[M+Na]+");
+    if (on.mnh4) adducts.push("[M+NH4]+");
+    // ions already charged in the list (diquat, chlormequat, fosetyl): detected as themselves, the engine gives their m/z only for these names
+    if (on.ion) adducts.push("[M]+", "[M]2+");
+    if (on.ionNeg && neg) adducts.push("[M]-");
     return adducts.length ? adducts : ["[M+H]+"];
+  }
+
+  /** Shows the `[M]-` box only for a negative-mode run. @param {HTMLElement} container */
+  function showNegative(container) {
+    const l = container.querySelector("#ts-ad-ionneg-l");
+    if (l) l.hidden = !negativeRun();
+  }
+
+  function getSelectedAdducts(/** @type {HTMLElement} */ container) {
+    const on = (/** @type {string} */ id) => !!container.querySelector("#" + id)?.checked;
+    showNegative(container);
+    return pickAdducts({ mh: on("ts-ad-mh"), mna: on("ts-ad-mna"), mnh4: on("ts-ad-mnh4"), ion: on("ts-ad-ion"), ionNeg: on("ts-ad-ionneg") }, negativeRun());
   }
 
   async function executeScreening(/** @type {TgtEntry[]} */ entries, /** @type {Bag} */ opts, /** @type {{ shouldAbort: () => boolean, onProgress: (done: number, tot: number, hits: TgtMatch[]) => void }} */ callbacks) {
@@ -339,6 +364,7 @@ const LISTE_TARGET = (function() {
     setupExport(btnExport, () => allMatches);
     setupFilterEvents(container, renderMatches);
     setupUploadHandler(container, (/** @type {Bag} */ doc) => { customDoc = doc; });
+    showNegative(container);
     renderMatches();
   }
 
@@ -372,6 +398,7 @@ const LISTE_TARGET = (function() {
     cercaTargets,
     csvExport,
     calcTargetMz,
+    pickAdducts,
     estimateNoise,
     detectChromPeaks,
     extractXic,

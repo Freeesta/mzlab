@@ -143,3 +143,5 @@ propineb
 maneb
 zineb
 mancozeb
+fosetyl
+fosetyl-aluminium

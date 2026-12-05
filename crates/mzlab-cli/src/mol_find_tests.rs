@@ -57,6 +57,28 @@ fn the_answer_keys_are_stable_and_the_limit_counts() {
     assert!(o.stdout.ends_with(b"\n"));
 }
 
+/// Fosetyl is listed as the anion that is measured (ESI-): its own `[M]-` at the ion's mass, found by the salt's name and by the m/z.
+#[test]
+fn fosetyl_aluminium_finds_the_fosetyl_anion_and_its_m_z() {
+    for q in ["fosetyl", "fosetyl-aluminium", "fosetyl-Al", "109.0060"] {
+        let o = run(&[q]);
+        assert_eq!(o.code, 0, "{q}");
+        let j: Value = serde_json::from_slice(&o.stdout).unwrap();
+        let hit = j["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["name"] == "fosetyl")
+            .unwrap_or_else(|| panic!("{q}: {j}"));
+        assert_eq!(
+            (&hit["charge"], &hit["formula"]),
+            (&Value::from(-1), &Value::from("C2H6O3P"))
+        );
+        assert_eq!(hit["adducts"], serde_json::json!(["[M]-"]));
+        assert!((hit["mass"].as_f64().unwrap() - 109.006).abs() < 1e-3);
+    }
+}
+
 #[test]
 fn the_removed_codes_find_nothing_and_that_is_exit_0() {
     let o = run(&["SDB-006"]);
