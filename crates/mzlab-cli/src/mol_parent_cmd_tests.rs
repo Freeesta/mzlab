@@ -147,3 +147,50 @@ fn errors_have_their_exit_codes_and_a_json_error_under_json() {
     assert_eq!(run(&["mol", "parent", "--help"]).code, 0);
     std::fs::remove_file(&ms2).ok();
 }
+
+/// Standard base64 with padding, decoded here and not borrowed from the engine: the fixture bytes are written as the user's file.
+fn unb64(s: &str) -> Vec<u8> {
+    let val = |c: u8| match c {
+        b'A'..=b'Z' => c - b'A',
+        b'a'..=b'z' => c - b'a' + 26,
+        b'0'..=b'9' => c - b'0' + 52,
+        b'+' => 62,
+        _ => 63,
+    };
+    let (mut out, mut acc, mut bits) = (Vec::new(), 0u32, 0);
+    for c in s.bytes().filter(|&c| c != b'=') {
+        acc = acc << 6 | u32::from(val(c));
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+        }
+    }
+    out
+}
+
+#[test]
+fn a_structure_file_is_read_as_the_card_of_the_site_reads_it() {
+    // tests/dati/parent_file.json: an SDF of two records (the first is the card, a `records` warning says so) and a UTF-16 molfile (decoded
+    // by open/1, a `file:` line on standard error); the same bytes as the two .wasm and the app
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/parent_file.json")).unwrap();
+    let dir = std::env::temp_dir().join(format!("mol_parent_file_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for c in fx["cases"].as_array().unwrap() {
+        let p = dir.join(c["file"].as_str().unwrap());
+        std::fs::write(&p, unb64(c["bytes_b64"].as_str().unwrap())).unwrap();
+        let o = run(&["mol", "parent", p.to_str().unwrap(), "--json"]);
+        assert_eq!(o.code, 0, "{}: {}", c["name"], o.stderr);
+        let want = format!("{}\n", c["parent"].as_str().unwrap());
+        assert_eq!(String::from_utf8(o.stdout).unwrap(), want, "{}", c["name"]);
+        let utf16 = c["name"] == "utf16_molfile";
+        assert_eq!(
+            o.stderr.contains("file: decoded as UTF-16"),
+            utf16,
+            "{}",
+            c["name"]
+        );
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}

@@ -18,5 +18,6 @@
   "flow.card.kc.params": "Line listing the parameters the kinetic class step used; {list} = the parameters.",
   "flow.card.kc.unread": "Shown on the card when the result of the kinetic class step cannot be read back.",
   "flow.union.split": "Button text on a features.union card of Flow: adds a second node so one table list gives a union for positive and one for negative scans.",
-  "flow.union.split.aria": "Accessible name of the button on a features.union card; {id} = the node name."
+  "flow.union.split.aria": "Accessible name of the button on a features.union card; {id} = the node name.",
+  "flow.facts.estimate": "Line under a parameter proposal of the Files card: the measure of the open files (estimate/1) quoted next to the rule's value; {from} = the measure's name, {value} {unit} = its median, {files} = files measured, {min} {max} = their range."
 }

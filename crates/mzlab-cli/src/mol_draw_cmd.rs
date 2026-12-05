@@ -47,7 +47,7 @@ const NAMES: [&str; 8] = [
     "highlight",
     "edit",
 ];
-const PREFIXES: [&str; 5] = ["smiles:", "molfile:", "name:", "inchikey:", "InChI="];
+pub(crate) const PREFIXES: [&str; 5] = ["smiles:", "molfile:", "name:", "inchikey:", "InChI="];
 
 /// SPEC, `--out`, `--json` and the `--set` values in the order of `NAMES`.
 type Words = (String, Option<PathBuf>, bool, [Option<String>; 8]);

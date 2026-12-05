@@ -454,6 +454,18 @@ pub fn slots_json<R: ReadAt>(
     mzlab_feat::slots::slots(&t, &s, id, output)
 }
 
+/// The `kin-series/1` of the row with `id`: area and height per condition and time, normalised, with mean, SD and n (`output` names the table, empty for none).
+pub fn kinetics_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    id: u32,
+    output: &str,
+) -> Result<String> {
+    let (t, s) = load(r, size, samples_json)?;
+    mzlab_feat::kin_series::kin_series(&t, &s, id, output)
+}
+
 /// The `row_traces/2` of the row with `id`, read from the index of every file (`open(k)`), within `ppm` of its m/z (positive ppm, negative Da, 0 = the window of the table: `row::look`).
 pub fn row_traces_json<R: ReadAt, I: ReadAt>(
     r: &mut R,

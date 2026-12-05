@@ -87,13 +87,13 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 | 8 | input still being written |
 <!--/exits-->
   A bug never ends as signal 134 (the release profile aborts on a panic): `main` answers first with its own exit 7 (in no `exit_codes`: any command can end so), `err.run.internal` (the panic message and position in `params.detail`) and, under `--json`, one `error/1`; the test `no_command_panics_on_an_empty_or_garbage_input` runs every command on empty and garbage files. Bad or empty input is still exit 2 or 4 with its own key.
-  Which codes a command can end with: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`). Every non-zero code is one `error/1` on stdout under `--json`.
+  Codes a command can end with: `commands --json PATH` (`exit_codes`; derived rule: the listing's `exit_codes_note`). Every non-zero code is one `error/1` on stdout under `--json`.
 
 ## Learn the CLI in one call
 - `mzlab-cli commands [--json] [PATH...]`: the `commands/1` catalog: per command its `synopsis` (the usage line of `--help`, from which `args` and `flags` are read, so help and catalog cannot differ), flags with type, unit, default and enum (null and false members left out), `stdout` (`format` json|csv|text, `schema` when there is one), `exit_codes` (meanings once at the top) and examples. `PATH...` narrows it (`commands --json flow`); unknown path: exit 5; `--find`: `commands-find/1`.
   - The whole listing (no PATH) is compact (under 33,000 bytes): what is shared or derivable is said once at the top or left to the usage line; `commands --json PATH...` gives each command in full. Every rule (shared `flag_help`/`flag_type`, derived `exit_codes`, `examples`, `stdout`, `stdin`, `args`, a flag's `required`/`repeat`/`enum`, implied `--json`/`--out`) and how to add a command: `docs/agenti/cli-catalog.md`.
 - `mzlab-cli schema [--list | NAME]`: the JSON Schemas of `docs/schemi/` embedded in the binary (`error/1`, `mzflow/2`, `prov/1`, `samples/1`, `design/1`, ...); `--list` is `schemas/1`. `mzflow/2` is the plan the engine reads: `program` and input fingerprints are optional. Unknown name: exit 5.
-- `flow steps --compact` (`steps-compact/1`, under 20 KB: ids, versions, titles, ports, parameter names; `algorithms` is left out when empty and `executable_native` when true, so read them as `[]` and `true`) and `llm tools --compact` (`tools-compact/1`) are the small forms; `llm tools` names the catalog in `cli_catalog`.
+- `flow steps --compact` (`steps-compact/1`, under 20 KB: ids, versions, titles, ports, parameter names; defaults left out: `version` 1, port `type` = name, empty `params`/`algorithms`, `executable_native` true) and `llm tools --compact` (`tools-compact/1`) are the small forms; `llm tools` names the catalog in `cli_catalog`.
 
 ## Sequence
 0. A plan with `table.stats@1` or `table.drift@1` needs `samples` and `design` inputs: `sample table FILE... > samples.json`, `sample design propose --samples samples.json --out design.json`, `sample design validate design.json --samples samples.json` (exit 3 names each bad key); `design-cli.md`.
@@ -110,10 +110,10 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
-`table row|slots`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window`, `peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`
+`table row|slots|kinetics`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`
 `msn rules sum`, `raw isotopes`, `ion mz|pattern|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`
 - text or CSV, `--json` gives the document:
-`table compare|pfas|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|verify|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `peak table`, `msn lib export`, `ion elements`, `mol parent|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
+`table compare|pfas|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|verify|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
 `features`, `peak split`, `ion formula`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->

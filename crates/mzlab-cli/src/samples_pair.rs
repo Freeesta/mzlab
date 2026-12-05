@@ -10,11 +10,13 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli sample pair: how a samples/1 pairs with the files of a series, as the transformation-product steps (tp.dig_lr, tp.link, tp.network) pair it (sample-pair/1).
 
-usage: mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--json]
+usage: mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]
 
   SAMPLES.json   the samples/1 (`sample table`, `sample import`)
   FILE...        the files of the series, in the order of the table (or --table, one of the two); only their names are used, they need not exist
   --table T      the files of an aligned table (.mzfeat) instead
+  --role R=W,..  a file with no sample takes role R when a whole token of its name is one of the words (any case), before the built-in words;
+                 repeatable, the first role given wins; the word is the `evidence`; an unknown role is exit 2
   --json         the sample-pair/1 document on stdout ({schema, status, samples, pairing}); without it the paired samples/1 alone, so `> samples.json` works as with `sample table`
 A sample whose file is not in the series is left out; a file with no sample takes the role its name proposes. Nothing is refused for it: every choice is a `pairing` entry
 ({action: left_out|proposed, file, role, evidence}) and one line on stderr; edit `kind` in the samples/1 (or the CSV of `sample import`) and run it again.
@@ -51,6 +53,10 @@ pub(crate) fn route(sub: &str, args: Vec<String>) -> Outcome {
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
     let rest: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
+    let (words, rest) = match crate::samples_table::role_flags(rest) {
+        Ok(x) => x,
+        Err(o) => return o,
+    };
     let p = match crate::extract::parse(rest, &["--table"], &[]) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
@@ -74,7 +80,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(n) => n,
         Err(o) => return o,
     };
-    let paired = match mzlab_core::samples::order_for_roles(&text, &names) {
+    let paired = match mzlab_core::samples::order_for_roles_with_words(&text, &names, &words) {
         Ok(p) => p,
         Err(e) => {
             let hint = crate::flow_digl::pairnotes::hint(e.key);

@@ -64,6 +64,10 @@ fn a_pasted_inchi_text_is_found_from_the_task() {
     for (q, want) in [
         ("draw the structure of a pasted inchi string", "mol draw"),
         ("parent compound card from an inchi text", "mol parent"),
+        (
+            "parent compound card from a .sdf structure file",
+            "mol parent",
+        ),
     ] {
         let got: Vec<String> = search(&words(q))
             .into_iter()
