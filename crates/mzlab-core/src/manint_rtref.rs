@@ -107,7 +107,8 @@ fn shifts_of(evidence: &str) -> Result<Vec<f64>> {
 /// `splits`. A window of a sample with no shift is written as it came.
 pub fn windows_text(windows: &str, evidence: &str) -> Result<String> {
     let shifts = shifts_of(evidence)?;
-    let mut doc = parse(windows.as_bytes()).map_err(|_| Error::new("err.manint.windows"))?;
+    let mut doc = parse(windows.as_bytes())
+        .map_err(|_| Error::new("err.manint.windows").with("file", "windows"))?;
     let list = match &mut doc {
         Value::Obj(m) => m.iter_mut().find(|(k, _)| k == "windows").map(|(_, v)| v),
         v => Some(v),
