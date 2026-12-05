@@ -11,15 +11,17 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli trace background: the TIC or BPC of a file without its chemical background, as JSON.
 
-usage: mzlab-cli trace background FILE [--blank FILE] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli trace background FILE [--sample ID] [--blank FILE [--blank-sample ID]] [--set NAME=VALUE...] [--out PATH]
 
-  FILE        an mzML, or any single file the app reads (.raw, mzXML, ...)
+  FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...)
+  --sample ID the sample of a file with several (.wiff), by its id from `sample list`; default the first; --blank-sample ID the same for the blank
   --blank     a blank sample: with mode=blank its persistent ions and their levels are the background
   --set       kind=tic|bpc, level=N, mode=auto|quiet|blank, action=subtract|exclude, persist=0.8, res=auto|unit|hr,
               bin=1 (Da), ppm=10, block=0.01, window=15, floor=1|0, rt0=MIN, rt1=MIN (mode=quiet),
               ex=MZ:TOL,... (windows taken out), keep=MZ,... (ions left raw); NAME may carry an instance prefix (background.mode=quiet)
   --out PATH  write there instead of the standard output
-  output      {\"rt\",\"y\",\"raw\",\"kind\",\"ions\":[{mz,lo,hi,persistence,cv,level,share,confidence}],\"removed\",\"windows\",\"floor\",\"params\"}";
+  output      {\"rt\",\"y\",\"raw\",\"kind\",\"ions\":[{mz,lo,hi,persistence,cv,level,share,confidence}],\"removed\",\"windows\",\"floor\",\"params\"}
+exit codes: 0 ok, 2 usage, 4 a file missing or unreadable, 5 a sample id the file does not have";
 
 const NAMES: [&str; 15] = [
     "kind", "level", "mode", "action", "persist", "res", "bin", "ppm", "block", "window", "floor",
@@ -29,6 +31,9 @@ const NAMES: [&str; 15] = [
 struct Request {
     file: PathBuf,
     blank: Option<PathBuf>,
+    /// `--sample` and `--blank-sample` (none: the first sample).
+    sample: Option<u32>,
+    blank_sample: Option<u32>,
     query: Vec<(String, String)>,
     out: Option<PathBuf>,
 }
@@ -36,8 +41,11 @@ struct Request {
 fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     let mut it = args.into_iter();
     let (mut file, mut blank, mut query, mut out) = (None, None, Vec::new(), None);
+    let (mut sample, mut blank_sample) = (None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
+            "--sample" => sample = Some(crate::items_cmd::sample_id(it.next())?),
+            "--blank-sample" => blank_sample = Some(crate::items_cmd::sample_id(it.next())?),
             "--blank" => blank = Some(PathBuf::from(it.next().ok_or("--blank needs a file")?)),
             "--out" => out = Some(PathBuf::from(it.next().ok_or("--out needs a path")?)),
             "--set" => {
@@ -56,20 +64,44 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
             o => return Err(format!("one file only ({o})")),
         }
     }
-    let file = file.ok_or("background needs a file (see --help)")?;
+    let file: PathBuf = file.ok_or("background needs a file (see --help)")?;
+    if blank_sample.is_some() && blank.is_none() {
+        return Err("--blank-sample needs --blank".into());
+    }
+    let mzml = |s: Option<u32>, f: Option<&PathBuf>| {
+        s.is_some() && f.is_some_and(|f| crate::extract::is_mzml(f))
+    };
+    if mzml(sample, Some(&file)) || mzml(blank_sample, blank.as_ref()) {
+        return Err(
+            "--sample is for a file of several samples (.wiff, ...), an mzML holds one".into(),
+        );
+    }
     Ok(Some(Request {
         file,
         blank,
+        sample,
+        blank_sample,
         query,
         out,
     }))
 }
 
-fn index(file: &Path, tmp: &Path, k: u32) -> Result<Routes<std::fs::File>> {
+/// The index of `file` (of its sample `id`, labelled `NAME@ID` as `dad` and `trace` label it; none: the first), the id checked first (exit 5).
+fn index(file: &Path, id: Option<u32>, tmp: &Path, k: u32) -> Result<Routes<std::fs::File>> {
     let idx = tmp.join(format!("{k}.mzidx"));
+    let label = match id {
+        Some(i) => {
+            crate::sample_select::resolve(file, &[i])?;
+            let name = file
+                .file_name()
+                .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+            format!("{name}@{i}")
+        }
+        None => String::new(),
+    };
     crate::flow_pace::build_index_of(
         file,
-        "",
+        &label,
         &idx,
         mzlab_core::budget_auto::native_index_budget(),
     )?;
@@ -78,10 +110,10 @@ fn index(file: &Path, tmp: &Path, k: u32) -> Result<Routes<std::fs::File>> {
 
 fn read(c: &Request, tmp: &Path) -> Result<String> {
     let mut files = HashMap::new();
-    files.insert(0, index(&c.file, tmp, 0)?);
+    files.insert(0, index(&c.file, c.sample, tmp, 0)?);
     let mut q = Query(c.query.clone());
     if let Some(b) = &c.blank {
-        files.insert(1, index(b, tmp, 1)?);
+        files.insert(1, index(b, c.blank_sample, tmp, 1)?);
         q.0.push(("blank".into(), "1".into()));
     }
     let blank = if c.blank.is_some() { 1 } else { -1 };
@@ -110,13 +142,20 @@ pub fn run(args: Vec<String>) -> Outcome {
         .and_then(|_| read(&c, &tmp));
     let _ = std::fs::remove_dir_all(&tmp);
     match r {
-        Err(e) => Outcome::fail_error(&e),
+        Err(e) => crate::sample_select::fail(&e),
         Ok(t) => {
             let mut o = crate::emit(t + "\n", &c.out);
             if o.code == 0 {
-                for f in std::iter::once(&c.file).chain(c.blank.iter()) {
-                    o.stderr +=
-                        &crate::sample_select::members::first_hint(f, "trace background", false);
+                // a hint only for a file read as its first sample because none was chosen
+                let read = [
+                    (Some(&c.file), c.sample),
+                    (c.blank.as_ref(), c.blank_sample),
+                ];
+                for (f, s) in read {
+                    if let (Some(f), None) = (f, s) {
+                        o.stderr +=
+                            &crate::sample_select::members::first_hint(f, "trace background");
+                    }
                 }
             }
             o

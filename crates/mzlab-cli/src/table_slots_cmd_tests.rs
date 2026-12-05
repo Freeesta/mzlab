@@ -80,6 +80,7 @@ fn the_slots_are_the_bytes_of_the_engine_and_name_the_table() {
         id,
         "t.mzfeat",
         "",
+        "",
     )
     .unwrap();
     assert!(want.starts_with("{\"schema\":\"feature-slots/1\""));
@@ -246,6 +247,7 @@ fn links_fill_the_ms2_slot_and_the_row_with_the_bytes_of_the_engine() {
         id,
         "t.mzfeat",
         &text,
+        "",
     )
     .unwrap();
     let (code, out, err) = run(&[&t, "--id", &id.to_string(), "--samples", &s, "--links", &l]);
@@ -294,6 +296,110 @@ fn links_fill_the_ms2_slot_and_the_row_with_the_bytes_of_the_engine() {
     assert_eq!(
         call(&["table", "row", &t, "--id", "1,2", "--traces", "--index", &ix, "--links", &l]).0,
         2
+    );
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+/// A `pillars/1` of a table of `rows` rows with one line on row `id` at `mz` (what `flow run` writes with tp.pillars; written by hand here).
+fn pillars_file(c: &Case, rows: usize, id: u32, mz: f64) -> String {
+    let text = format!(
+        "{{\"schema\":\"pillars/1\",\"table\":{{\"name\":\"t.mzfeat\",\"sha256\":\"{}\",\"rows\":{rows},\"interpreted\":1}},\"parent\":{{\"id\":1,\"mz\":250.1,\"rt_min\":5.5,\"ion_formula\":\"C10H12NO4\",\"class\":\"decreasing\",\"t_half_min\":12}},\"params\":{{}},\"choices\":[],\"counts\":{{}},\"rows\":[{{\"id\":{id},\"mz\":{mz},\"rt_min\":4.2,\"delta\":\"+O\",\"hidden\":null,\"n_supports\":2,\"ms2\":{{\"sign\":\"supports\",\"reason\":\"cosine\",\"ref\":null,\"cos_mod\":0.81,\"entropy\":0.7,\"equal\":3,\"shifted\":2,\"losses\":1}},\"rt\":{{\"sign\":\"supports\",\"reason\":\"same_side\",\"shift_min\":-1.3,\"observed\":\"more_polar\",\"expected\":\"more_polar\",\"rules\":[\"hydroxylation\"]}},\"kinetics\":{{\"sign\":\"no_data\",\"reason\":\"no_time_course\"}}}}]}}\n",
+        "ab".repeat(32)
+    );
+    let path = p(c, &format!("pillars_{mz}.json"));
+    std::fs::write(&path, text).unwrap();
+    path
+}
+
+fn link_slot(doc: &str) -> mzlab_core::json::Value {
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    v.get("slots").unwrap().arr().last().unwrap().clone()
+}
+
+/// A case with its row ids and the first row's id and m/z.
+fn pillars_case(tag: &str) -> (Case, Vec<u32>, u32, f64) {
+    let c = case(tag);
+    let view = core::view_json(&mut Slice(&c.table), c.table.len() as u64, &c.samples, "").unwrap();
+    let ids: Vec<u32> = mzlab_core::json::parse(view.as_bytes())
+        .unwrap()
+        .get("rows")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(|r| r.f64())
+        .map(|r| r as u32)
+        .collect();
+    let (_, plain, _) = run(&[&p(&c, "t.mzfeat"), "--id", &ids[0].to_string()]);
+    let mz = mzlab_core::json::parse(plain.as_bytes())
+        .unwrap()
+        .get("mz")
+        .unwrap()
+        .f64()
+        .unwrap();
+    let first = ids[0];
+    (c, ids, first, mz)
+}
+
+#[test]
+fn pillars_fill_the_link_slot_with_the_bytes_of_the_engine() {
+    let (c, ids, id, mz) = pillars_case("pillars");
+    let (t, s, n) = (p(&c, "t.mzfeat"), p(&c, "samples.json"), id.to_string());
+    let (_, plain, _) = run(&[&t, "--id", &n, "--samples", &s]);
+    // without --pillars the link slot is empty and names tp.pillars
+    let empty = link_slot(&plain);
+    assert_eq!(empty.get("slot").unwrap().str(), Some("link"));
+    assert_eq!(empty.get("state").unwrap().str(), Some("empty"));
+    let fill = "\"fill\":{\"step\":\"tp.pillars\",\"command\":\"mzlab-cli flow run\"}";
+    assert!(plain.contains(fill), "{plain}");
+    let f = pillars_file(&c, ids.len(), id, mz);
+    let text = std::fs::read_to_string(&f).unwrap();
+    let size = c.table.len() as u64;
+    let want = core::slots_json(
+        &mut Slice(&c.table),
+        size,
+        &c.samples,
+        id,
+        "t.mzfeat",
+        "",
+        &text,
+    )
+    .unwrap();
+    let (code, out, err) = run(&[&t, "--id", &n, "--samples", &s, "--pillars", &f]);
+    assert_eq!((code, out), (0, format!("{want}\n")), "{err}");
+    assert_eq!(link_slot(&want).get("state").unwrap().str(), Some("filled"));
+    let ev = "\"evidence\":{\"parent\":{\"id\":1,\"mz\":250.1,\"rt_min\":5.5},\"delta\":\"+O\",\"n_supports\":2,\"ms2\":{\"sign\":\"supports\"";
+    assert!(want.contains(ev), "{want}");
+    let src = "\"source\":{\"output\":\"t.mzfeat\",\"step\":\"tp.pillars\",\"files\":[]}";
+    assert!(want.contains(src), "{want}");
+    // a row the pillars do not hold is na (not_linked)
+    if let Some(o) = ids.get(1) {
+        let (code, out, _) = run(&[&t, "--id", &o.to_string(), "--samples", &s, "--pillars", &f]);
+        assert_eq!(code, 0);
+        let l = link_slot(&out);
+        let got = (
+            l.get("state").unwrap().str(),
+            l.get("reason").unwrap().str(),
+        );
+        assert_eq!(got, (Some("na"), Some("not_linked")));
+    }
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+#[test]
+fn another_tables_pillars_are_exit_3_and_a_missing_file_4() {
+    let (c, ids, id, mz) = pillars_case("pillars_bad");
+    let (t, n) = (p(&c, "t.mzfeat"), id.to_string());
+    for bad in [
+        pillars_file(&c, ids.len(), id, mz + 1.0),
+        pillars_file(&c, ids.len() + 1, id, mz),
+    ] {
+        let (code, out, _) = run(&[&t, "--id", &n, "--pillars", &bad]);
+        assert_eq!(code, 3);
+        assert!(out.contains("\"error_key\":\"err.pillars.table\""), "{out}");
+    }
+    assert_eq!(
+        run(&[&t, "--id", &n, "--pillars", &p(&c, "none.json")]).0,
+        4
     );
     let _ = std::fs::remove_dir_all(&c.dir);
 }
