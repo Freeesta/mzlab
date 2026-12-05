@@ -11,6 +11,8 @@ const TASKS: &[(&str, &str)] = &[
     ("wrong mass in the xic, the peak is shifted", "trace xic"),
     ("mass shift in raw xic", "raw xic"),
     ("time offset between uv and ms", "dad delay"),
+    ("apply the uv detector delay at conversion", "file convert"),
+    ("convert to mzml with the dad delay applied", "file convert"),
     ("lock mass", "raw masscal"),
     ("mass calibration", "raw masscal"),
     (

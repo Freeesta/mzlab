@@ -26,11 +26,13 @@ pub struct Options {
     pub thread: usize,
     /// Also write the optical (DAD / PDA) matrix of the sample, one `MS:1000804` spectrum per instant, after the scans (`MzmlWriter::uv_spectrum`). Off: the file is the same as without it.
     pub dad: bool,
+    /// The PDA/UV detector delay moved onto the MS clock (`dad_delay.rs`); off: the file is the same as without it.
+    pub dad_delay: crate::dad_delay::DadDelay,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { livello: ZLIB_LEVEL, numpress: false, thread: default_threads(), dad: false }
+        Options { livello: ZLIB_LEVEL, numpress: false, thread: default_threads(), dad: false, dad_delay: crate::dad_delay::DadDelay::Off }
     }
 }
 

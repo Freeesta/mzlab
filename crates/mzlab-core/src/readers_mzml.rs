@@ -3,6 +3,7 @@ use std::io::Write;
 
 #[cfg(not(target_family = "wasm"))]
 use crate::centroids::{Buf, Params};
+use crate::dad_delay::{self, Applied};
 use crate::error::{Error, Result};
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::{Header, MzmlWriter, Options, ProcStep};
@@ -193,9 +194,11 @@ fn dad_di(_: Options, _: &mut dyn Reader, _: usize) -> Result<Option<crate::wiff
 fn uv_spettri<W: Write>(
     w: &mut MzmlWriter<W>,
     dad: Option<&crate::wiff::dad::DadData>,
+    shift: f64,
 ) -> Result<()> {
     if let Some(d) = dad {
         for (i, &t) in d.time_min.iter().enumerate() {
+            let t = if shift == 0.0 { t } else { t + shift };
             w.uv_spectrum(i, t, &d.wavelengths_nm, d.spectrum_at(i).unwrap_or(&[]))?;
         }
     }
@@ -206,6 +209,7 @@ fn uv_spettri<W: Write>(
 fn uv_spettri<W: Write>(
     _: &mut MzmlWriter<W>,
     _: Option<&crate::wiff::dad::DadData>,
+    _: f64,
 ) -> Result<()> {
     Ok(())
 }
@@ -221,12 +225,30 @@ pub struct Conversion<'a> {
     pub spectrum: SpectrumType,
     /// The decision already taken for the sample (`type_choice`), so a caller that logs it does not make it twice; `None`: taken in `write_counted`.
     pub decided: Option<TypeChoice>,
+    /// The detector delay already decided for the sample (`delay_choice`); `None`: decided in `write_counted` from `opz.dad_delay`.
+    pub delay: Option<Applied>,
 }
 
 impl Conversion<'_> {
     /// The decision of the spectrum-type term for sample `c`: the one `write_counted` takes (same inputs, same answer).
     pub fn type_choice(&self, l: &mut dyn Reader, c: usize) -> Result<TypeChoice> {
         spectrum_type::choose(self.spectrum, self.peaks, l, c)
+    }
+
+    /// The detector delay of sample `c` (`dad_delay::decide`): `None` when `opz.dad_delay` is off, so the file keeps its bytes. In the site only the
+    /// module that writes the optical matrix (`sciex`, as `dad_di`) carries it: the others refuse a delay at their entry (`to_mzml_with`), and here
+    /// answer none, so none of its code is in them.
+    #[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+    pub fn delay_choice(&self, l: &mut dyn Reader, c: usize) -> Result<Option<Applied>> {
+        match self.delay {
+            Some(a) => Ok(Some(a)),
+            None => dad_delay::decide(self.opz.dad_delay, l, c),
+        }
+    }
+
+    #[cfg(all(target_family = "wasm", not(feature = "sciex")))]
+    pub fn delay_choice(&self, _: &mut dyn Reader, _: usize) -> Result<Option<Applied>> {
+        Ok(None)
     }
 
     /// Writes sample `c` of `l` to `out`; `progress(done, total)` counts the spectra.
@@ -264,6 +286,11 @@ impl Conversion<'_> {
         }
         h.run_params
             .push(("mzLab conversion/1".into(), crate::conv::resoconto(l, c)?));
+        let delay = self.delay_choice(l, c)?;
+        if let Some(a) = &delay {
+            h.run_params.push(("mzLab dad delay".into(), a.json()));
+        }
+        let shift = Applied::shift(delay.as_ref());
         let mut w = match self.steps {
             Some(steps) => {
                 h.steps = steps.to_vec();
@@ -280,11 +307,11 @@ impl Conversion<'_> {
         progress(0, n);
         spettri(&mut w, l, (c, n), (self.peaks, &mut pick, choice), progress)?;
         progress(n, n);
-        uv_spettri(&mut w, dad.as_ref())?;
+        uv_spettri(&mut w, dad.as_ref(), shift)?;
         if n + uv > 0 {
             w.close_spectra()?;
         }
-        chromatograms(l, c, &mut w)?;
+        chromatograms(l, c, &mut w, shift)?;
         Ok((w.finish()?, flagged(&pick)))
     }
 }
@@ -372,10 +399,19 @@ pub fn write_indexed<W: Write>(
 }
 
 /// The chromatograms of sample `c` that hold points, numbered again from 0 as `write` writes them.
-fn chromatograms<W: Write>(l: &mut dyn Reader, c: usize, w: &mut MzmlWriter<W>) -> Result<()> {
+fn chromatograms<W: Write>(
+    l: &mut dyn Reader,
+    c: usize,
+    w: &mut MzmlWriter<W>,
+    shift: f64,
+) -> Result<()> {
     let mut traces = Vec::new();
     for v in l.chromatograms(c)? {
         let mut t = l.chromatogram(c, &v.id)?;
+        // the optical traces on the MS clock when a detector delay was asked for (0: untouched)
+        if shift != 0.0 && v.tipo == crate::mzml::ChromKind::Pda {
+            t.time.iter_mut().for_each(|x| *x += shift);
+        }
         if !t.time.is_empty() {
             t.index = traces.len();
             traces.push(t);
@@ -404,7 +440,7 @@ pub fn guscio(l: &mut dyn Reader, c: usize) -> Result<Vec<u8>> {
         w.open_spectra(n)?;
         w.close_spectra()?;
     }
-    chromatograms(l, c, &mut w)?;
+    chromatograms(l, c, &mut w, 0.0)?;
     let (pos, neg) = l
         .index_without_tic(c)?
         .iter()

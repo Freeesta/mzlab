@@ -38,6 +38,7 @@ pub(crate) mod flow_indexes;
 #[path = "flow_indexes_tests.rs"]
 pub(crate) mod flow_indexes_tests;
 
+use crate::convert::delay::Decided;
 use crate::flow::{io, FileRunner, Lineage, Made};
 use crate::flow_made::named_preset;
 use crate::flow_pace::{Gate, Gated, Stop, Stopping};
@@ -327,6 +328,7 @@ pub(crate) fn convert_job(r: &FileRunner, job: &Job) -> Result<Made> {
             .params
             .iter()
             .any(|(k, v)| k == "dad" && v.bool() == Some(true)),
+        dad_delay: crate::convert::delay::of_params(&job.resolved.params)?,
         ..Options::default()
     };
     let out = r.work.join(convert_file(
@@ -355,7 +357,7 @@ pub(crate) fn convert_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let gate = r.gate(job);
     let (path, label) = (r.path(input), input.label.as_deref());
     let mut pace = gate.pace();
-    let (profile, bytes, sha256, lost, flagged, chosen) = write_mzml_with(
+    let (profile, bytes, sha256, lost, flagged, decided) = write_mzml_with(
         &path,
         label,
         &out,
@@ -372,7 +374,7 @@ pub(crate) fn convert_job(r: &FileRunner, job: &Job) -> Result<Made> {
     if peaks == Peaks::Mzlab {
         crate::flow_convert_notes::note_flagged(&mut made, flagged);
     }
-    crate::flow_convert_notes::note_spectrum(&mut made, chosen);
+    crate::flow_convert_notes::note_spectrum(&mut made, decided);
     Ok(made)
 }
 
@@ -389,9 +391,8 @@ pub(crate) fn write_mzml(
     write_mzml_with(path, label, out, how, &mut |_, _| {}, &None).map(|w| w.0)
 }
 
-/// What `write_mzml_with` gives: profile kept, size, SHA-256, losses of the read, centroids flagged (merged, saturated), the spectrum-type decision when
-/// it is recorded in the file (asked, or sparse data written as centroid).
-type Written = (bool, u64, String, Losses, (usize, usize), String);
+/// What `write_mzml_with` gives: profile kept, size, SHA-256, losses of the read, centroids flagged (merged, saturated), the decisions (`Decided`).
+type Written = (bool, u64, String, Losses, (usize, usize), Decided);
 
 /// `write_mzml` telling `step(done, total)` how many scans it has written, at most once per 1 %; the file is the same with any `step`. With the flag
 /// `stop` up the write ends at the next piece with `err.flow.cancelled`. Gives whether the file keeps its profile points, the size and SHA-256 of the file
@@ -424,10 +425,11 @@ pub(crate) fn write_mzml_with(
         opz,
         steps: Some(&[]),
         spectrum,
-        decided: None,
+        ..Conversion::default()
     };
     let choice = conv.type_choice(&mut *reader, sample)?;
     conv.decided = Some(choice);
+    crate::convert::delay::decide(&mut conv, path, &mut *reader, sample)?;
     // the flag of the first scan as the reader gives it (a scan that does not read counts as centroid: the writer reports it)
     let first = if peaks == Peaks::File && !reader.index(sample)?.is_empty() {
         reader.scan(sample, 0).ok().map(|s| (s.profile, s.level))
@@ -436,7 +438,7 @@ pub(crate) fn write_mzml_with(
     };
     // The note of the file always carries the decision (`--report`, stderr of `convert`, prov.json); the mzML itself only when it is the user's or it
     // changed what the reader says, so the other files keep their bytes.
-    let note = choice.text();
+    let note = Decided(choice.text(), conv.delay.map(|a| a.json()));
     // The file keeps its profile points: the index of the next step picks the peaks, and the run says so.
     let profile = first.is_some_and(|(p, l)| p && choice.keeps(p, l));
     let written = File::create(out).map_err(io).and_then(|f| {

@@ -562,7 +562,7 @@
           {
             "properties":{
               "step":{"const":"convert.mzml@1"},
-              "name":{"enum":["peaks","spectrum","zlib_level","numpress","dad"]},
+              "name":{"enum":["peaks","spectrum","zlib_level","numpress","dad","dad_delay"]},
               "value":{
                 "anyOf":[
                   {
@@ -591,6 +591,10 @@
                     "type":"boolean",
                     "default":false,
                     "description":"Also write the UV / PDA matrix of the sample as MS:1000804 spectra (one per instant, wavelengths in nm) after the scans; off: the file is the one written without the option"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Move the UV / PDA traces onto the MS clock: auto (the dad delay estimate, 0 with a warning when no UV peak matches the TIC) or signed minutes (MS time = UV time + delay); absent or off: the times as acquired. Written in the run of the mzML (mzLab dad delay)"
                   }
                 ]
               }

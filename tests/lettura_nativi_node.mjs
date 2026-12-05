@@ -20,7 +20,7 @@ writeFileSync(process.argv[2] + "/wasm-lettori/manifest.json", JSON.stringify({ 
 writeFileSync(modDir + "/mzlab_lettori_wasm.js", "globalThis.sciexLoads = (globalThis.sciexLoads || 0) + 1;\nexport default async () => {};\nexport const to_mzml_with = (...a) => globalThis.fakeModule(...a);\n");
 globalThis.fetch = async u => { const b = readFileSync(fileURLToPath(u)); return { json: async () => JSON.parse(b.toString()), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 let dads = [];
-globalThis.fakeModule = (names, sizes, rd, c, dad, _comp, sink) => { dads.push(dad); return run(names, sizes, rd, c, false, sink); };
+globalThis.fakeModule = (names, sizes, rd, c, dad, _comp, _delay, sink) => { dads.push(dad); return run(names, sizes, rd, c, false, sink); };
 const { createNativo, reader, PREFIX, MAGIC } = await import(dir + "/rust-nativo.js");
 const { openSource } = await import(dir + "/lettura-sync.js");
 

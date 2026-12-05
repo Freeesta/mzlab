@@ -198,6 +198,7 @@ I18N.add("en", {
   "err.run.internal": "mzlab-cli stopped on an internal error ({detail}). This is a bug, not a problem with your data: please report the command line.",
   "err.cli.schema.unknown": "No schema is named “{name}”: mzlab-cli schema --list lists them.",
   "err.cli.json.unsupported": "This command has no JSON form: run it without --json.",
+  "err.conv.dadDelay": "The detector delay \"{value}\" is not valid: use auto, off or a number of minutes (MS time = UV time + delay).",
   "err.conv.noProfile": "This file has only centroided peaks and no profile data, so it cannot be converted to a profile mzML. Use the centroid mzML as it is.",
   "err.conv.mzlabNoProfile": "This file has only the instrument's centroids and no profile data, so mzLab cannot compute its own centroids. Convert with peaks = file to keep the instrument's centroids.",
   "err.run_report.prov": "The provenance record of this run is missing or has an unknown format: run the analysis again.",

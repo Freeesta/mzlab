@@ -155,6 +155,7 @@ fn cycle(
         numpress: false,
         thread: 1,
         dad: false,
+        ..Options::default()
     };
     let output: Box<dyn Write> = if v.su_file {
         Box::new(BufWriter::with_capacity(
@@ -223,6 +224,7 @@ fn bytes_of(l: &mut dyn Reader, h: &Header, profilo: bool, v: Variant) -> u64 {
         numpress: false,
         thread: 1,
         dad: false,
+        ..Options::default()
     };
     let mut w = MzmlWriter::with_options(Sink::nuovo(false), h, opz).expect("writer");
     w.open_spectra(n).expect("open");
@@ -332,6 +334,7 @@ pub fn scale(
                 numpress: false,
                 thread: t,
                 dad: false,
+                ..Options::default()
             };
             let conv = Conversion {
                 peaks: src.picchi(),
