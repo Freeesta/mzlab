@@ -4,8 +4,9 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use super::contract_tests::{one_error, run, text, wiff};
+use super::contract_tests::{run, text, wiff};
 use crate::cmd::entries;
+use crate::Outcome;
 
 /// A file written into a fresh folder of its own.
 fn scratch(name: &str, file: &str, bytes: &[u8]) -> (PathBuf, String) {
@@ -220,4 +221,32 @@ fn flow_command_takes_json() {
         let v = one_error(&run(&a), code, &a.join(" "));
         assert_ne!(v["error_key"], "err.cli.json.unsupported", "{a:?}");
     }
+}
+
+/// One error/1 document on stdout, with the code, and nothing else there.
+pub(crate) fn one_error(o: &Outcome, code: u8, what: &str) -> serde_json::Value {
+    let out = text(o);
+    assert_eq!(o.code, code, "{what}: {}", o.stderr);
+    assert_eq!(
+        out.matches("\"schema\":\"error/1\"").count(),
+        1,
+        "{what}: {out}"
+    );
+    assert!(
+        out.ends_with('\n') && out.lines().count() == 1,
+        "{what}: {out}"
+    );
+    let v: serde_json::Value =
+        serde_json::from_str(out.trim_end()).unwrap_or_else(|e| panic!("{what}: {e}: {out}"));
+    assert_eq!(v["code"], code, "{what}");
+    assert!(
+        v["error_key"].as_str().unwrap().starts_with("err."),
+        "{what}"
+    );
+    assert!(
+        !v["message"].as_str().unwrap().starts_with("error:")
+            && !v["message"].as_str().unwrap().ends_with('\n'),
+        "{what}"
+    );
+    v
 }
