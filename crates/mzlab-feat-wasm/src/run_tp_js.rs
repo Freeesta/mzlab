@@ -94,6 +94,7 @@ pub fn series_estimates(
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub struct LinkEvidence {
     inner: LinkRun,
+    pairing: String,
 }
 
 #[cfg(feature = "proofs")]
@@ -113,6 +114,10 @@ impl LinkEvidence {
     }
     pub fn polarity(&self) -> i32 {
         self.inner.polarity as i32
+    }
+    /// The `tp-pairing/1` document of the samples (`samples::pairing_doc`, the bytes `flow run` writes as the `pairing` output).
+    pub fn pairing(&self) -> String {
+        self.pairing.clone()
     }
     /// Position of the infusion file in the series, -1 without one.
     pub fn infusion(&self) -> i32 {
@@ -140,7 +145,7 @@ pub fn tp_link_evidence(
     index_read: js_sys::Function,
     index_sizes: Vec<f64>,
 ) -> std::result::Result<LinkEvidence, wasm_bindgen::JsValue> {
-    let run = || -> Result<LinkRun> {
+    let run = || -> Result<LinkEvidence> {
         let file = read_parent(parent.as_bytes());
         let formula = parent_formula(&file, structure)?;
         let p = LinkParent {
@@ -177,10 +182,12 @@ pub fn tp_link_evidence(
             &MemBudget::from_request(budget_mb),
             &mut |_| {},
         )
+        .map(|inner| LinkEvidence {
+            inner,
+            pairing: mzlab_core::samples::pairing_doc(&roles.notes),
+        })
     };
-    run()
-        .map(|inner| LinkEvidence { inner })
-        .map_err(crate::js_err)
+    run().map_err(crate::js_err)
 }
 
 /// BioTransformer by file exchange (`run_tp::biot_text`): `{"parent": TEXT}` gives the input file for the parent, `{"read": CSV}` the `imported/1` list of an output.

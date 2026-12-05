@@ -36,6 +36,10 @@ pub struct Params {
     pub unit: Unit,
     pub pos: Vec<Adduct>,
     pub neg: Vec<Adduct>,
+    /// `rt_warp = piecewise`: the negative RT axis is mapped onto the positive one before pairing (`super::warp`); off by default.
+    pub warp: bool,
+    /// Widest RT gap of two ions that may serve as an anchor of the map, min.
+    pub rt_gap: f64,
 }
 
 pub const POS_DEFAULT: &str = "[M+H]+";
@@ -98,10 +102,19 @@ impl Params {
     pub fn from_json(v: Option<&Value>) -> Result<Params> {
         let (mut rt_tol, mut mass_tol, mut unit) = (0.1, 5.0, Unit::Ppm);
         let (mut pos, mut neg) = (POS_DEFAULT.to_string(), NEG_DEFAULT.to_string());
+        let (mut warp, mut rt_gap) = (false, 0.5);
         for (k, x) in v.map_or(&[][..], Value::entries) {
             match k.as_str() {
                 "rt_tol" => rt_tol = number(k, x, 0.0, 60.0)?,
                 "mass_tol" => mass_tol = number(k, x, 0.0, 1000.0)?,
+                "rt_gap" => rt_gap = number(k, x, 0.001, 5.0)?,
+                "rt_warp" => {
+                    warp = match x.str() {
+                        Some("off") => false,
+                        Some("piecewise") => true,
+                        s => return Err(bad(k, s.unwrap_or(""))),
+                    }
+                }
                 "mass_unit" => {
                     unit = match x.str() {
                         Some("ppm") => Unit::Ppm,
@@ -126,6 +139,8 @@ impl Params {
             unit,
             pos: adducts("pos_adducts", &pos, 1)?,
             neg: adducts("neg_adducts", &neg, -1)?,
+            warp,
+            rt_gap,
         })
     }
 

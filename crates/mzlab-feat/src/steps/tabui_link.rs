@@ -30,7 +30,10 @@ pub(super) fn link() -> Step {
                 ..Port::new("rules", DataType::Transform, "Rule file (regole_tp/3) the hypotheses were made with")
             },
         ],
-        outs: vec![Port::new("tp", DataType::Tp, "Table with the view of the products and, for each row, its modification, linked MS2 and comparison with the parent")],
+        outs: vec![
+            Port::new("tp", DataType::Tp, "Table with the view of the products and, for each row, its modification, linked MS2 and comparison with the parent"),
+            Port::new("pairing", DataType::Report, "Every automatic choice of the pairing of the samples with the files: a sample left out, a role proposed from a name (tp-pairing/1)").format("tp-pairing/1"),
+        ],
         params: vec![
             Param::choice_num("polarity", "Polarity", &[1.0, -1.0])
                 .default_num(1.0)

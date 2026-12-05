@@ -33,7 +33,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
        mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow verify RECORD   do a record's fingerprints match
+       mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
@@ -181,7 +181,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
        mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow verify RECORD   do a record's fingerprints match
+       mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
@@ -329,7 +329,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
        mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow verify RECORD   do a record's fingerprints match
+       mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
@@ -459,7 +459,7 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
        mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow verify RECORD   do a record's fingerprints match
+       mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match
        mzlab-cli flow command PLAN.json [--json]   rerun script
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
@@ -475,7 +475,7 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
        mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow verify RECORD   do a record's fingerprints match
+       mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match
        mzlab-cli flow command PLAN.json [--json]   rerun script
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
@@ -1276,7 +1276,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/m
 === mzlab-cli flow verify --help
 exit 0
 --- stdout
-usage: mzlab-cli flow verify RECORD   do a record's fingerprints match
+usage: mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
 --- stderr

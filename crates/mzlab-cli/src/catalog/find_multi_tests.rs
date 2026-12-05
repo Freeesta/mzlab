@@ -59,6 +59,7 @@ fn the_words_of_the_polarity_task_find_the_pairing() {
         "which species are acids in both polarities",
         "pair positive and negative features by neutral mass",
         "[M+H]+ and [M-H]- match with an RT tolerance",
+        "positive and negative methods with two gradients need an rt map",
     ] {
         let got: Vec<String> = search(&words(q))
             .into_iter()

@@ -233,7 +233,12 @@ pub(crate) fn dry_json(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBu
     o.0
 }
 
-fn outputs(o: &mut Out, run: &Run, instance: &str, generated: &[String]) {
+fn outputs(
+    o: &mut Out,
+    run: &Run,
+    (instance, generated): (&str, &[String]),
+    made: &mut Vec<(String, String)>,
+) {
     o.raw("[");
     let mut first = true;
     for key in generated {
@@ -249,6 +254,7 @@ fn outputs(o: &mut Out, run: &Run, instance: &str, generated: &[String]) {
             .raw(",\"bytes\":")
             .int(a.bytes as i64)
             .raw("}");
+        made.push((key.clone(), a.sha256.clone()));
         first = false;
     }
     o.raw("]");
@@ -285,7 +291,8 @@ fn noticed(o: &mut Out, warnings: &[String], (files, by_file): (&[(String, Value
 type ByFile = (String, Vec<(String, Value, Value)>);
 
 /// `flowrun/1`: how a run ended. Per instance the status (`ok|cached|error|skipped`), `ms`, the files it wrote with their SHA-256 and its warnings and
-/// notes of files, as `prov/1` has them; the instances that did not run come last.
+/// notes of files, as `prov/1` has them; the instances that did not run come last. `digest` (last key) is `mzrun::results_digest` of the outputs, the
+/// `results_digest` of `flow record`: two runs with the same digest wrote the same bytes, whatever their `ms`.
 pub(crate) fn run_json(
     code: u8,
     out: &Path,
@@ -301,6 +308,7 @@ pub(crate) fn run_json(
         .raw(",\"plan_sha256\":")
         .str(plan_sha256)
         .raw(",\"steps\":[");
+    let mut made = Vec::new();
     for (k, a) in run.activities.iter().enumerate() {
         let status = match (&a.error, a.cached) {
             (Some(_), _) => "error",
@@ -320,7 +328,7 @@ pub(crate) fn run_json(
         .raw(",\"ms\":")
         .num((a.ms * 10.0).round() / 10.0)
         .raw(",\"outputs\":");
-        outputs(&mut o, run, &a.instance, &a.generated);
+        outputs(&mut o, run, (&a.instance, &a.generated), &mut made);
         o.raw(&crate::flow_out::blank::json(blank, &a.instance));
         noticed(&mut o, &a.warnings, (&a.files, &a.by_file));
         if let Some(e) = &a.error {
@@ -348,7 +356,9 @@ pub(crate) fn run_json(
             .str(id)
             .raw(",\"status\":\"skipped\",\"ms\":0,\"outputs\":[]}");
     }
-    o.raw("]}\n");
+    o.raw("],\"digest\":")
+        .str(&mzlab_core::mzrun::results_digest(&made))
+        .raw("}\n");
     o.0
 }
 

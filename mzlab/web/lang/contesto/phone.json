@@ -1,6 +1,8 @@
 {
   "phone.about.title": "Title of the \"i\" tab on smartphones; {app} = program name.",
   "phone.feature.facts": "Line under the feature title in the phone table viewer; {mz} = m/z, {rt} = retention time in minutes, {name} = the table's file name.",
+  "phone.feature.links": "Line under the feature facts in the phone table viewer when an MS2 links file (ms2links/1) was chosen with the table; {name} = its file name, {n} = links in it.",
+  "phone.feature.linksOther": "Start of the line when the chosen MS2 links file is not this table's (the engine error follows); {name} = its file name.",
   "phone.feature.none": "Message when the feature id typed in the phone table viewer is not in the table; {id} = the typed id.",
   "phone.feature.of": "Position in the phone table viewer; {n} = this feature's position, {total} = number of features in the table.",
   "phone.feature.title": "Title of one feature in the phone table viewer; {id} = the feature id.",
