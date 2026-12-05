@@ -1,6 +1,7 @@
 {
   "flow.cal.wrong": "Note in the calibration line view; {label} = file name.",
   "flow.cal.open": "Button on the quant.curve node; {name} = the calibration/1 file a web run kept.",
+  "flow.cal.linkTo": "Name of the button on a row of the integrations table that opens the calibration line of that row; {analyte} = analyte name, {name} = the calibration/1 file.",
   "flow.cal.summary": "Summary line of the calibration line view; counts and parameters read from calibration/1; {zero} = yes or no.",
   "flow.cal.withIstd": "Analyte name with its internal standard, as the response is a ratio.",
   "flow.cal.fit": "Caption of one calibration chart; {who} = analyte, {eq} = the equation, {r2} = R squared, {syx} = residual standard deviation, {lod} and {loq} = lists of limits with method.",

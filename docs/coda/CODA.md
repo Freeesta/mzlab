@@ -21,7 +21,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
-| CURVE-LINK-INTEGRATIONS | `docs/coda/prompt/CURVE-LINK-INTEGRATIONS.md` | - | follow-up of CURVE-EXCLUDE-CLICK: from a row of the integrations table, open the calibration view on the curve of that analyte |
 | FEATURE-CARD-UV | `docs/coda/prompt/FEATURE-CARD-UV.md` | - | follow-up of FEATURE-CARD-EXPORT: the UV-Vis slot of `table card` drawn from `feature-uv/1` (`--pda`, the site's Show answer) |
 | FEATURE-CARD-DECISIONS | `docs/coda/prompt/FEATURE-CARD-DECISIONS.md` | - | follow-up of FEATURE-CARD-EXPORT: the structure drawing, level and note of the row in `table card` |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |

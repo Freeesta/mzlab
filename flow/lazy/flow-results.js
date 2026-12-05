@@ -61,14 +61,16 @@
     const { el } = F;
     if (!/\.(csv|tsv|txt)$/i.test(item.label)) { host.append(el("p", { class: "fl-note", text: `${item.label} is not a text table, so there is nothing to show here.` })); return; }
     const rows = F.parseCsv(await item.text()), head = rows[0] || [], cols = Math.min(head.length, MAX_COLS), oc = head.indexOf("origin");
+    // a table that a quant.curve step of the run read as its responses: each row links to the curve of its analyte (flow-views-curve.js)
+    const link = F.curveLink ? await F.curveLink(item, head) : null;
     // a list with an `origin` column (features.union with origin on) gets one chip per combination of series; a chip filters the rows of the whole file
     /** @type {Set<string>} */ const picked = new Set();
     const caption = el("caption", { text: "" }), tbody = el("tbody", {});
-    const table = el("table", { class: "flx-table" }, caption, el("thead", {}, el("tr", {}, ...head.slice(0, cols).map((/** @type {string} */ h) => el("th", { scope: "col", text: h })))), tbody);
+    const table = el("table", { class: "flx-table" }, caption, el("thead", {}, el("tr", {}, ...head.slice(0, cols).map((/** @type {string} */ h) => el("th", { scope: "col", text: h })), link ? el("th", { scope: "col", text: link.head }) : null)), tbody);
     const draw = () => {
       const all = rows.slice(1).filter((/** @type {string[]} */ r) => oc < 0 || !picked.size || picked.has(r[oc] || "")), body = all.slice(0, MAX_ROWS);
       caption.textContent = `${item.label}: ${body.length} of ${all.length} rows, ${cols} of ${head.length} columns${oc >= 0 && picked.size ? ` (origin: ${[...picked].join(", ")})` : ""}`;
-      tbody.replaceChildren(...body.map((/** @type {string[]} */ r) => el("tr", {}, ...r.slice(0, cols).map(c => el("td", { text: c })))));
+      tbody.replaceChildren(...body.map((/** @type {string[]} */ r) => el("tr", {}, ...(link ? head.slice(0, cols).map((/** @type {string} */ _, /** @type {number} */ k) => r[k] ?? "") : r.slice(0, cols)).map(c => el("td", { text: c })), link ? el("td", {}, link.cell(r)) : null)));
     };
     draw();
     /** @type {HTMLElement | null} */ let chips = null;

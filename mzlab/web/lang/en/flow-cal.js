@@ -1,6 +1,9 @@
 I18N.add("en", {
 "flow.cal.wrong": "{label} is not a calibration/1 document, so there is nothing to show here.",
 "flow.cal.open": "Open {name}",
+"flow.cal.linkCol": "Calibration line",
+"flow.cal.link": "Curve",
+"flow.cal.linkTo": "Curve of {analyte} in {name}",
 "flow.cal.summary": "{curves} calibration lines ({failed} not fitted); signal {signal}, model {model}, weight {weight}, through the origin: {zero}; {excluded} standards excluded, {absent} without a response.",
 "flow.cal.withIstd": "{analyte} / {istd}",
 "flow.cal.fit": "{who}: {eq}, R² {r2}, {n} of {total} standards used, s(y/x) {syx}, range {lo} to {hi} {unit}; LOD {lod}; LOQ {loq}",
