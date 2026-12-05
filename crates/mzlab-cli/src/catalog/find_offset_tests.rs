@@ -1,5 +1,5 @@
 //! `commands --find` for a mass axis that is off by a fraction of a Da and a UV trace that lags the MS: the flag and the estimate that exist
-//! (`--mz-offset`, `dad delay`) are among the first three answers.
+//! (`--mz-offset`, `dad delay`) and the lock mass check (`raw masscal`) are among the first three answers.
 
 use super::{search, words};
 
@@ -11,6 +11,12 @@ const TASKS: &[(&str, &str)] = &[
     ("wrong mass in the xic, the peak is shifted", "trace xic"),
     ("mass shift in raw xic", "raw xic"),
     ("time offset between uv and ms", "dad delay"),
+    ("lock mass", "raw masscal"),
+    ("mass calibration", "raw masscal"),
+    (
+        "check the mass calibration of a file on the background ions",
+        "raw masscal",
+    ),
 ];
 
 #[test]
