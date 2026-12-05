@@ -38,3 +38,8 @@ pub mod run_formula;
 #[cfg(feature = "flow_ms2")]
 #[path = "run_massacc.rs"]
 pub mod run_massacc;
+
+// `features.ms2_link` (same .wasm, same feature): declared here so that lib.rs does not grow.
+#[cfg(feature = "flow_ms2")]
+#[path = "run_ms2links.rs"]
+pub mod run_ms2links;

@@ -96,14 +96,12 @@ fn paper_block_c_xcms() {
 
 #[test]
 fn paper_block_d_patroon() {
-    // `det` is not in the sketch; tp.generate and tp.link are not steps; features.ms2_link reads scans, not a table
+    // `det` is not in the sketch; tp.generate and tp.link are not steps; features.ms2_link reads the index of the scans and the table
     let want = [
         "fg|peaks|err.flow.ref.unknown|ref=det.peaks",
         "flt||err.flow.param.unknown|param=abs_min_intensity",
         "flt|samples|err.flow.input.unknown|ref=samples.json",
-        "ms2|table|err.flow.port.unknown|port=table",
         "ms2|index|err.flow.port.missing|port=index",
-        "ms2|peaks|err.flow.port.missing|port=peaks",
         "tpl||err.flow.step.unknown|step=tp.generate",
         "tpb||err.flow.step.unknown|step=tp.generate",
         "lnk||err.flow.step.unknown|step=tp.link",

@@ -101,6 +101,7 @@ pub mod lrscreen_recenter;
 pub mod massacc;
 pub mod methods;
 pub mod mrm;
+pub mod ms2links;
 pub mod ms2;
 pub mod ms2spec;
 #[cfg(feature = "figura")]

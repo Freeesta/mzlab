@@ -26,6 +26,7 @@
           "features.estimate",
           "features.gapfill",
           "features.group",
+          "features.ms2_link",
           "features.pair",
           "features.table",
           "features.union",
@@ -1385,7 +1386,7 @@
           {
             "properties":{
               "step":{"const":"features.ms2_link@1"},
-              "name":{"enum":["default_half_window","tol_ppm","tol_da","weak","margin_s"]},
+              "name":{"enum":["default_half_window","tol_ppm","tol_da","rt_window","weak","margin_s"]},
               "value":{
                 "anyOf":[
                   {
@@ -1406,6 +1407,7 @@
                     "maximum":1,
                     "description":"Unit axis only; left empty, the recipe of the file (measured window or 0.35 Da)"
                   },
+                  {"type":"number","minimum":0,"default":0.2,"description":"RT window"},
                   {
                     "type":"number",
                     "minimum":0,
