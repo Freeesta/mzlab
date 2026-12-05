@@ -63,7 +63,7 @@ struct Row {
     area: f64,
     height: f64,
     snr: Option<f64>,
-    eng_sn: Option<f64>, // the `sn` an `--auto` window carries
+    eng: (Option<f64>, bool), // the `sn` an `--auto` window carries; whether a shape gate forced it
     base: &'static str,
     /// A part of a window split at its valleys, with its Hp/Hv.
     drop: bool,
@@ -328,7 +328,7 @@ fn measure(
             area,
             height,
             snr: snr_of(tr, a, b),
-            eng_sn: w.get("sn").and_then(Value::f64).filter(|v| v.is_finite()),
+            eng: fig::engine_of(w),
             base: base.name(),
             drop,
             pv,

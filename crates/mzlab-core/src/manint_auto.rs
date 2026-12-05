@@ -3,8 +3,9 @@
 //! `manint::table_text` reads, plus a log per file. A peak alone in its group, while another file holds the channel, is marked `unmatched`. The page's
 //! `api/manauto`, the app op `auto` and `mzlab-cli peak table --set auto=true` (plus `--set params=PATH`) are these bytes.
 
-use super::{key_of, parse, samples_and_keys, Key, Result, Value};
+use super::{key_of, parse, samples_and_keys, Error, Key, Result, Value};
 use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams};
+use crate::shape_gates::{checks_json, Check, ShapeGates};
 
 /// Two peaks of one channel are the same peak when their apexes are this close (min).
 pub const RT_TOL: f64 = 0.10;
@@ -19,11 +20,14 @@ struct Found {
     apex: f64,
     line: [f64; 4],
     sn: f64,
+    /// The shape checks of the peak (empty while every gate is off).
+    checks: Vec<Check>,
     group: usize,
 }
 
-/// The engine's numbers from the request `{"rt_tol_min", "half", "valley" (%), "sn", "min_pts", "despike", "split": "drop"|"valley"}`; a missing one keeps its default.
-fn params_of(p: &Value) -> (LrAutoParams, f64) {
+/// The engine's numbers from the request `{"rt_tol_min", "half", "valley" (%), "sn", "min_pts", "despike", "split": "drop"|"valley", "min_half",
+/// "max_fwhm", "max_asym"}`; a missing one keeps its default (the shape gates off); a gate out of range is `err.peak.shapeGate`.
+fn params_of(p: &Value) -> Result<(LrAutoParams, f64, ShapeGates)> {
     let num = |k: &str| p.get(k).and_then(Value::f64).unwrap_or(-1.0);
     let split = match p.get("split").and_then(Value::str) {
         Some("valley") => 1.0,
@@ -42,7 +46,20 @@ fn params_of(p: &Value) -> (LrAutoParams, f64) {
         despike,
         split,
     ]);
-    (lr, if tol > 0.0 { tol } else { RT_TOL })
+    let mut gates = ShapeGates::default();
+    for k in ["min_half", "max_fwhm", "max_asym"] {
+        if let Some(v) = p.get(k) {
+            let text = v
+                .f64()
+                .map_or("not a number".to_string(), |x| x.to_string());
+            if gates.set(k, &text) != Some(true) {
+                return Err(Error::new("err.peak.shapeGate")
+                    .with("name", k)
+                    .with("value", text));
+            }
+        }
+    }
+    Ok((lr, if tol > 0.0 { tol } else { RT_TOL }, gates))
 }
 
 /// The peaks of one channel, from every file that holds it, in groups of apexes within `tol` of the group's mean (a file gives a group one peak).
@@ -73,18 +90,20 @@ fn group(found: &mut [Found], tol: f64) -> Vec<f64> {
 }
 
 /// The windows of every peak of every channel of every file, grouped, and the log of each file, as JSON:
-/// `{"tol", "windows": [{"file", "tr", "a", "b", "baseline": "line", "line": [t0, y0, t1, y1], "grp", "origin": "auto"|"unmatched", "sn", "state": "detected"}], "log": [{"file", "tr", "peaks": [apex...]}], "groups", "unmatched"}`.
+/// `{"tol", "windows": [{"file", "tr", "a", "b", "baseline": "line", "line": [t0, y0, t1, y1], "grp", "origin": "auto"|"unmatched", "sn", "state": "detected" (`forced` when a shape gate
+/// misses), "shape_checks" (only while a gate is on)}], "log": [{"file", "tr", "peaks": [apex...]}], "groups", "unmatched"}`.
 /// `grp` is the mean apex of the group (min): the table orders the rows of a channel by it.
+/// While a gate is on, the three limits follow `tol`.
 pub fn auto_text(files: &str, params: &str) -> Result<String> {
     let (samples, keys) = samples_and_keys(files)?;
-    let (lr, tol) = params_of(&parse(
+    let (lr, tol, gates) = params_of(&parse(
         if params.trim().is_empty() {
             "{}"
         } else {
             params
         }
         .as_bytes(),
-    )?);
+    )?)?;
     let mut found: Vec<Found> = Vec::new();
     let mut log: Vec<String> = Vec::new();
     for (file, (_, trs, _, _)) in samples.iter().enumerate() {
@@ -101,7 +120,8 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
                 tr.pos,
                 apexes.join(",")
             ));
-            for p in &r.peaks {
+            let checks = gates.lr_checks(&tr.t, &tr.y, &r);
+            for (p, checks) in r.peaks.iter().zip(checks) {
                 found.push(Found {
                     file,
                     tr: tr.pos,
@@ -111,6 +131,7 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
                     apex: tr.t[p.apex],
                     line: [tr.t[p.lo], p.base_lo, tr.t[p.hi], p.base_hi],
                     sn: p.sn,
+                    checks,
                     group: 0,
                 });
             }
@@ -129,24 +150,41 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
         for f in &mine {
             let alone = held > 1 && mine.iter().filter(|g| g.group == f.group).count() == 1;
             n_alone += usize::from(alone);
-            out.push(format!(
-                "{{\"file\":{},\"tr\":{},\"a\":{},\"b\":{},\"baseline\":\"line\",\"line\":[{},{},{},{}],\"grp\":{},\"origin\":\"{}\",\"sn\":{},\"state\":\"{}\"}}",
-                f.file, f.tr, f.a, f.b, f.line[0], f.line[1], f.line[2], f.line[3], means[f.group],
-                if alone { "unmatched" } else { "auto" }, f.sn,
-                crate::value_word::origin_state(if alone { "unmatched" } else { "auto" })
-            ));
+            out.push(window(f, means[f.group], alone, gates.on()));
         }
     }
     Ok(format!(
-        "{{\"tol\":{tol},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}}}",
+        "{{\"tol\":{tol}{},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}}}",
+        gates.params_json(),
         out.join(","),
         log.join(",")
     ))
 }
 
+/// One window of the answer: a peak that misses a shape gate stays a window, its numbers kept, `forced`, with every check (`shape_checks` only
+/// while a gate is on).
+fn window(f: &Found, grp: f64, alone: bool, gated: bool) -> String {
+    let origin = if alone { "unmatched" } else { "auto" };
+    let state = if f.checks.iter().any(|c| !c.pass) {
+        crate::value_word::FORCED
+    } else {
+        crate::value_word::origin_state(origin)
+    };
+    let checks = if gated {
+        format!(",\"shape_checks\":{}", checks_json(&f.checks))
+    } else {
+        String::new()
+    };
+    format!(
+        "{{\"file\":{},\"tr\":{},\"a\":{},\"b\":{},\"baseline\":\"line\",\"line\":[{},{},{},{}],\"grp\":{grp},\"origin\":\"{origin}\",\"sn\":{},\"state\":\"{state}\"{checks}}}",
+        f.file, f.tr, f.a, f.b, f.line[0], f.line[1], f.line[2], f.line[3], f.sn
+    )
+}
+
 fn copy(f: &Found) -> Found {
     Found {
         key: f.key.clone(),
+        checks: f.checks.clone(),
         ..*f
     }
 }

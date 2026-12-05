@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "peak-table-auto/1",
   "title": "peak-table-auto/1: the windows and the table of `mzlab-cli peak table --auto --with-table`",
-  "description": "One answer for what `peak table --auto` and `peak table --windows` give in two calls: the engine's peaks of every channel of every sample grouped by time (the keys of --auto, unchanged) and the table measured from exactly those windows (the --json table, with --columns state by default). Without --with-table the --auto answer has no schema key and its bytes do not change. Code: crates/mzlab-cli/src/manual_table_one.rs, crates/mzlab-core/src/manint_auto.rs.",
+  "description": "One answer for what `peak table --auto` and `peak table --windows` give in two calls: the engine's peaks of every channel of every sample grouped by time (the keys of --auto, unchanged) and the table measured from exactly those windows (the --json table, with --columns state by default). Without --with-table the --auto answer has no schema key and its bytes do not change. Code: crates/mzlab-cli/src/manual_table_one.rs, crates/mzlab-core/src/manint_auto.rs. The --params keys min_half, max_fwhm, max_asym (shape gates, 0 = off) echo after tol while on; a window that misses one is state forced with shape_checks, and its table row is state forced, flag bad_shape.",
   "type": "object",
   "required": [
     "schema",
@@ -77,7 +77,56 @@
             "type": "number"
           },
           "state": {
-            "type": "string"
+            "enum": [
+              "detected",
+              "forced"
+            ],
+            "description": "detected for the engine's peak; forced when it misses a shape gate that is on."
+          },
+          "shape_checks": {
+            "type": "array",
+            "description": "Only while a shape gate is on (min_half, max_fwhm, max_asym): the three checks in a fixed order, each with the measured value, the limit (null while that gate is off), op and pass (crates/mzlab-core/src/shape_gates.rs, the shape of quant-targets-log/1 checks[]).",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "limit",
+                "op",
+                "pass"
+              ],
+              "properties": {
+                "name": {
+                  "enum": [
+                    "half_pts",
+                    "fwhm_s",
+                    "asym"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "limit": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "op": {
+                  "enum": [
+                    ">=",
+                    "<="
+                  ]
+                },
+                "pass": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }
@@ -142,6 +191,18 @@
         },
         "definitions": {}
       }
+    },
+    "min_half": {
+      "type": "integer",
+      "description": "Shape gate, only written while a gate is on: fewest scans at or over half the height (0 = off)."
+    },
+    "max_fwhm": {
+      "type": "number",
+      "description": "Shape gate, only written while a gate is on: widest FWHM, s (0 = off)."
+    },
+    "max_asym": {
+      "type": "number",
+      "description": "Shape gate, only written while a gate is on: largest asymmetry at 10 % of the height, 0 (off) or at least 1."
     }
   },
   "examples": [

@@ -9,7 +9,7 @@ use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
 use crate::peakq::{half_width, quality};
-use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, Split};
+use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 
@@ -87,9 +87,20 @@ pub fn tallest(
         .filter(|&i| rt[i] >= x0 && rt[i] <= x1)
         .collect();
     let edge = inside.first() == Some(&pk.apex) || inside.last() == Some(&pk.apex);
-    let q = quality(rt, y, pk.lo, pk.hi, r.noise);
+    (
+        Some(hit_of(rt, y, &pk, r.noise)),
+        r.peaks.len(),
+        r.half,
+        edge,
+    )
+}
+
+/// One peak of `lr_auto_integrate` as a `Hit`, its numbers rounded as the answers print them: what the shape gates of every surface judge
+/// (`shape_gates::ShapeGates::lr_checks` for `peak auto-lr` and `peak table --auto`).
+pub fn hit_of(rt: &[f64], y: &[f64], pk: &LrAutoPeak, noise: f64) -> Hit {
+    let q = quality(rt, y, pk.lo, pk.hi, noise);
     let (half_pts, fwhm) = half_width(rt, y, pk.lo, pk.hi);
-    let hit = Hit {
+    Hit {
         area: round(pk.area * SECONDS, 1),
         height: round(pk.height, 1),
         sn: round(pk.sn, 2),
@@ -101,8 +112,7 @@ pub fn tallest(
         half_pts,
         fwhm_s: round(fwhm * SECONDS, 2),
         asym: q.asymmetry.map(|a| round(a, 2)),
-    };
-    (Some(hit), r.peaks.len(), r.half, edge)
+    }
 }
 
 /// The thresholds of the verdict and the error of the Currie levels.

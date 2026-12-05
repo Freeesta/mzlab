@@ -50,8 +50,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | HELP-SIBLINGS | `docs/coda/prompt/HELP-SIBLINGS.md` | - | S4: `dad *`, `msn lib *`, `sample design *`, `llm tools`, `llm replay`, `file inventory`, `file verify` share one help text |
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
-| SHAPE-GATES-LR | `docs/coda/prompt/SHAPE-GATES-LR.md` | - | `peak auto-lr` and `peak table --auto`: `min_half`, `max_fwhm`, `max_asym` kept as forced with the failed check |
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
+| SHAPE-GATES-PAGE | `docs/coda/prompt/SHAPE-GATES-PAGE.md` | - | «Integrate all peaks» dialog and the all-files auto mode: fields for `min_half`, `max_fwhm`, `max_asym` (the engine already takes them) |
 | RAW-LOG-CLI | `docs/coda/prompt/RAW-LOG-CLI.md` | - | S4: parity, the instrument log of a `.raw` (`natregistro`) has no CLI route; follow-up of MASSCAL-CLI |
 | ESTIMATE-PRESET-CURRENT | `docs/coda/prompt/ESTIMATE-PRESET-CURRENT.md` | needs owner decision: `current` of `estimate/1` changes bytes for plans that name a preset | INSTRUMENT-PRESETS follow-up: `estimate` shows the value a named preset writes as `current` with its source (`user` preset, `auto` measure) |

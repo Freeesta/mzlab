@@ -137,3 +137,46 @@ fn old_set_names_are_aliases_with_a_note() {
     );
     let _ = std::fs::remove_file(&f);
 }
+
+// the shape gates (`shape_gates`): --set min_half/max_fwhm/max_asym are the core's gated bytes (those of the page's lr_auto_integrate, slots 7-9);
+// off = the old bytes; a value out of range is err.peak.shapeGate, exit 2
+#[test]
+fn shape_gates_are_the_core_gated_bytes_and_a_bad_value_exits_2() {
+    use mzlab_core::area_unit::lr_auto_json_gated_in;
+    use mzlab_core::shape_gates::ShapeGates;
+    let (rt, y) = trace();
+    let f = write(&rt, &y, "gates");
+    let p = f.to_str().unwrap();
+    let core = lr_auto_integrate(&rt, &y, rt[0], rt[rt.len() - 1], LrAutoParams::default());
+    let plain = run(args(&[p]));
+    assert_eq!(run(args(&[p, "--set", "min_half=0"])).stdout, plain.stdout);
+    let o = run(args(&[p, "--set", "min_half=500", "--set", "max_asym=1.5"]));
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let g = ShapeGates {
+        min_half: 500,
+        max_fwhm: 0.0,
+        max_asym: 1.5,
+    };
+    let cs = g.lr_checks(&rt, &y, &core);
+    let want = lr_auto_json_gated_in(&rt, &core, AreaUnit::Seconds, Some((&g, &cs)));
+    let out = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(out, format!("{want}\n"));
+    assert_eq!(out.matches("\"state\":\"forced\"").count(), 4, "{out}");
+    assert_eq!(out.matches("\"shape_checks\":[").count(), 3, "{out}");
+    for (kv, v) in [
+        ("min_half=1.5", "1.5"),
+        ("max_asym=0.5", "0.5"),
+        ("max_fwhm=x", "x"),
+    ] {
+        let o = run(args(&[p, "--set", kv]));
+        assert_eq!(o.code, 2, "{kv}");
+        let e = o.error.expect("error/1");
+        assert_eq!(e.key, "err.peak.shapeGate", "{kv}");
+        assert!(
+            e.params.iter().any(|(k, x)| k == "value" && x == v),
+            "{kv}: {:?}",
+            e.params
+        );
+    }
+    let _ = std::fs::remove_file(&f);
+}

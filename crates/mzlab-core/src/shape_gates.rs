@@ -2,6 +2,7 @@
 //! `chrom.transitions` and the Dig judge a peak through here, so a limit means the same on every surface. All three off (0) is the default and
 //! judges nothing; a gate that is off is still listed with its measured value, so the number that would separate the peaks can be read.
 
+use crate::peakq_lrauto::LrAuto;
 use crate::rawxic::Hit;
 
 /// The three limits, each `0` = off.
@@ -83,6 +84,34 @@ impl ShapeGates {
         ]
     }
 
+    /// The checks of every peak of `r` (found on the trace `rt`, `y`), in the order of `r.peaks`: `peak auto-lr` and `peak table --auto`.
+    /// Empty lists while every gate is off: nothing is measured then.
+    pub fn lr_checks(&self, rt: &[f64], y: &[f64], r: &LrAuto) -> Vec<Vec<Check>> {
+        if !self.on() {
+            return vec![Vec::new(); r.peaks.len()];
+        }
+        r.peaks
+            .iter()
+            .map(|pk| self.checks(&crate::rawxic::hit_of(rt, y, pk, r.noise)))
+            .collect()
+    }
+
+    /// The three limits as keys to append to a JSON object, `,"min_half":..,"max_fwhm":..,"max_asym":..` (empty while every gate is off, so the
+    /// bytes of the defaults stay).
+    pub fn params_json(&self) -> String {
+        if !self.on() {
+            return String::new();
+        }
+        let mut o = crate::json::Out::default();
+        o.raw(",\"min_half\":")
+            .int(self.min_half as i64)
+            .raw(",\"max_fwhm\":")
+            .num(self.max_fwhm)
+            .raw(",\"max_asym\":")
+            .num(self.max_asym);
+        o.0
+    }
+
     /// The checks that failed.
     pub fn failed(&self, h: &Hit) -> Vec<Check> {
         self.checks(h).into_iter().filter(|c| !c.pass).collect()
@@ -123,3 +152,7 @@ pub fn checks_json(cs: &[Check]) -> String {
     o.raw("]");
     o.0
 }
+
+#[cfg(test)]
+#[path = "shape_gates_lr_tests.rs"]
+mod lr_tests;
