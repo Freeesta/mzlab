@@ -291,3 +291,51 @@ fn blank_fold_is_the_file_of_the_page_and_off_keeps_the_bytes() {
     }
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A table whose files pass many 64 KiB pieces: what `export_file` streams to disk is the text of the page, with its size and SHA-256.
+#[test]
+fn a_streamed_file_is_the_text_of_the_page_with_its_hash() {
+    let mut t = Aligned::with_capacity(3, 4000);
+    for r in 0..4000 {
+        t.mz.push(100.0 + r as f64 * 0.0123);
+        t.rt.push(1.0 + (r % 900) as f64 * 0.011);
+        for k in 0..3 {
+            let a = if (r + k) % 5 == 0 {
+                0.0
+            } else {
+                1e5 + (r * 7 + k) as f64 * 13.7
+            };
+            t.area.push(a);
+            t.height.push((a / 10.0) as f32);
+            t.apex_rt.push(1.0);
+            t.width.push(0.1);
+            t.state
+                .push(if a > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
+        }
+    }
+    let table = write_table(&t, &Recipe::default(), &Origin::default());
+    let d = dir("stream");
+    for kind in ["full", "quant", "csv_semicolon", "xlsx_rows", "mztab"] {
+        let out = d.join(format!("big.{kind}"));
+        let (bytes, sha) =
+            crate::flow_export::export_file(&table, samples_text().as_bytes(), kind, &[], "", &out)
+                .unwrap();
+        let got = std::fs::read(&out).unwrap();
+        let want = page_of(&table, 1, kind);
+        assert!(want.len() > 3 * 64 * 1024, "{kind}: {}", want.len());
+        assert_eq!(got, want.as_bytes(), "{kind}");
+        assert_eq!((bytes, sha), (got.len() as u64, sha256_hex(&got)), "{kind}");
+    }
+    // a destination that cannot be written is the I/O error of the flow
+    let e = crate::flow_export::export_file(
+        &table,
+        samples_text().as_bytes(),
+        "full",
+        &[],
+        "",
+        &d.join("no/such/dir/x.csv"),
+    )
+    .unwrap_err();
+    assert_eq!(e.key, "err.flow.io");
+    let _ = std::fs::remove_dir_all(&d);
+}

@@ -231,11 +231,11 @@ fn a_drawing_left_with_no_label_by_the_node_cap_is_refused() {
     let e = drawing_labels(&drawing(m.clone())).err().unwrap();
     assert_eq!(e.key, "error.cip.digraphTooBig");
     let p = |k: &str| e.params.iter().find(|x| x.0 == k).unwrap().1.clone();
-    let got: Vec<String> = ["atoms", "elements", "nodes", "limit"]
+    let got: Vec<String> = ["stage", "atoms", "elements", "nodes", "limit"]
         .iter()
         .map(|k| p(k))
         .collect();
-    assert_eq!(got, ["42", "1", "40001", "40000"]);
+    assert_eq!(got, ["digraph", "42", "1", "40001", "40000"]);
 }
 
 #[test]

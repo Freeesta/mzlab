@@ -86,6 +86,13 @@ pub fn spectrum_export(
         .map_err(|e| JsValue::from_str(&e))
 }
 
+/// `spectrum-export-options/1` (`mzlab_lib::specexport::options_text`, also the app's `specexportoptions` op and `mzlab-cli spectrum export --options`): the formats, the adducts
+/// a file can name and the MassBank instrument type the analyzers of the file (a JSON list of names) suggest.
+#[wasm_bindgen]
+pub fn spectrum_export_options(analyzers_json: &str) -> std::result::Result<String, JsValue> {
+    mzlab_lib::specexport::options_json(analyzers_json).map_err(|e| JsValue::from_str(&e))
+}
+
 /// Total bytes of block cache for all the open libraries: 64 MB, 32 MB on iPad and phones (the one place is `mzlab_lib::read`).
 #[wasm_bindgen]
 pub fn total_cache_budget(small_device: bool) -> f64 {

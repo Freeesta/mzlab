@@ -411,3 +411,34 @@ fn a_registry_made_with_a_user_rule_file_is_linked_through_the_rules_port() {
 // `lib.rs` is at its line limit, so the plan with BioTransformer lists hangs here.
 #[path = "flow_link_biot_tests.rs"]
 mod biot;
+
+/// The `.mzfeat` of `tp.link` cannot carry the pairing notes: they are its `pairing` output (`tp-pairing/1`), which the run record lists. A sample whose file
+/// is not in the series is left out and a file with no sample takes the role of its name; the hr `.wasm` gives the same bytes (`tests/test_link_biot_wasm.py`).
+#[test]
+fn the_pairing_choices_are_a_document_of_the_run() {
+    let Some(out) = series("pairing") else { return };
+    let dir = fixture(
+        &out,
+        &format!(r#"{{"formula":"{FORMULA}","rt":1.0}}"#),
+        &hypotheses(),
+    );
+    let files: Vec<_> = NAMES
+        .iter()
+        .filter(|n| !n.ends_with("dark"))
+        .chain(&["SIN_gone"])
+        .map(|n| (format!("{n}.mzML"), String::new(), String::new()))
+        .collect();
+    std::fs::write(dir.join("samples.json"), to_json(&propose(&files))).unwrap();
+    let (_, prov) =
+        crate::flow::run_plan(plan("{}").as_bytes(), &dir, &dir.join("work"), 2, None).unwrap();
+    assert!(prov.contains("lnk.pairing.json"), "{prov}");
+    let doc = std::fs::read_to_string(dir.join("work/lnk.pairing.json")).unwrap();
+    assert_eq!(
+        doc,
+        concat!(
+            r#"{"schema":"tp-pairing/1","pairing":[{"action":"left_out","file":"SIN_gone.mzML","role":"sample","evidence":""},"#,
+            r#"{"action":"proposed","file":"SIN_dark.mzML","role":"dark","evidence":"dark"}]}"#
+        )
+    );
+    let _ = std::fs::remove_dir_all(&out);
+}

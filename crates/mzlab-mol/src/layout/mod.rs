@@ -265,6 +265,11 @@ impl Mol {
         self.layout_run(fixed).0
     }
 
+    /// `layout_2d_fixed` and whether the overlap cleanup of some piece stopped at its work budget, as `layout_2d_checked` tells it.
+    pub fn layout_2d_fixed_checked(&self, fixed: &[Option<[f64; 2]>]) -> (Coords, bool) {
+        self.layout_run(fixed)
+    }
+
     fn layout_run(&self, fixed: &[Option<[f64; 2]>]) -> (Coords, bool) {
         let mut g = G::new(self);
         for (i, f) in fixed.iter().enumerate().take(g.n) {

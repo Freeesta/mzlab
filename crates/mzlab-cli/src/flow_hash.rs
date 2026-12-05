@@ -11,7 +11,7 @@ use mzlab_core::step::DataType;
 use crate::flow::{io, FileRunner};
 
 /// A sink that keeps nothing: `Hashing` over it gives the size and SHA-256 of a stream.
-struct Discard;
+pub(crate) struct Discard;
 
 impl WriteAt for Discard {
     fn write_at(&mut self, _: u64, _: &[u8]) -> Result<()> {

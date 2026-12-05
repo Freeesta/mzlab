@@ -6,10 +6,16 @@ use mzlab_core::elements::parse_formula;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
+#[path = "specexport/features.rs"]
+mod features;
 #[path = "specexport/massbank.rs"]
 mod massbank;
+#[path = "specexport/options.rs"]
+mod options;
 #[path = "specexport/text.rs"]
 mod text;
+
+pub use options::{instrument_type, options_for, options_text};
 
 /// The formats `export_json` writes.
 pub const FORMATS: [&str; 4] = ["mgf", "msp", "massbank", "sirius"];
@@ -208,20 +214,47 @@ fn notes(o: &mut Out, key: &str, list: &[Note]) {
 }
 
 /// The document: the file text (`null` when `errors` is not empty), the errors that stopped it, the warnings and the adduct written with its source.
+/// `spectrum_json` is spectra (`{"spectra": [...]}` or one) or, for `sirius`, a table of features (`{"features": [...]}`, `features.rs`).
 pub fn export_text(format: &str, params_json: &str, spectrum_json: &str) -> Result<String> {
     let params = parse(params_json.as_bytes())?;
-    let spectra = spectra_of(&parse(spectrum_json.as_bytes())?)?;
-    let w = match format {
-        "mgf" => text::mgf(&params, &spectra),
-        "msp" => text::msp(&params, &spectra),
-        "sirius" => text::sirius(&params, &spectra),
-        "massbank" => massbank::record(&params, &spectra),
-        _ => {
-            return Err(Error::new("err.export.format")
-                .with("format", format)
-                .with("formats", FORMATS.join(", ")))
+    let doc = parse(spectrum_json.as_bytes())?;
+    let w = match (format, doc.get("features")) {
+        ("sirius", Some(f)) => features::sirius(f)?,
+        (_, Some(_)) if FORMATS.contains(&format) => {
+            return Err(bad(
+                "spectra (a table of features is written as sirius only)",
+            ))
         }
+        _ => by_spectra(format, &params, &spectra_of_doc(format, &doc)?)?,
     };
+    document(format, &w)
+}
+
+/// The spectra of the document, unless the format is unknown (that error first).
+fn spectra_of_doc(format: &str, doc: &Value) -> Result<Vec<Spec>> {
+    if !FORMATS.contains(&format) {
+        return Err(unknown(format));
+    }
+    spectra_of(doc)
+}
+
+fn unknown(format: &str) -> Error {
+    Error::new("err.export.format")
+        .with("format", format)
+        .with("formats", FORMATS.join(", "))
+}
+
+fn by_spectra(format: &str, params: &Value, spectra: &[Spec]) -> Result<Written> {
+    Ok(match format {
+        "mgf" => text::mgf(params, spectra),
+        "msp" => text::msp(params, spectra),
+        "sirius" => text::sirius(params, spectra),
+        "massbank" => massbank::record(params, spectra),
+        _ => return Err(unknown(format)),
+    })
+}
+
+fn document(format: &str, w: &Written) -> Result<String> {
     let mut o = Out::default();
     o.raw("{\"schema\":\"spectrum-export/1\",\"format\":")
         .str(format)
@@ -245,6 +278,11 @@ pub fn export_text(format: &str, params_json: &str, spectrum_json: &str) -> Resu
     notes(&mut o, "errors", &w.errors);
     notes(&mut o, "warnings", &w.warnings);
     Ok(o.raw("}").0.clone())
+}
+
+/// `options_text` for the browser, the error as in `export_json`.
+pub fn options_json(analyzers_json: &str) -> std::result::Result<String, String> {
+    options_text(analyzers_json).map_err(|e| crate::flowmatch::error_json(&e))
 }
 
 /// `export_text` for the browser: the error as the `{error_key, params}` text of every `.wasm`.

@@ -182,6 +182,8 @@ fn an_agent_gets_the_defaults_and_a_distinct_exit_code() {
     let text = String::from_utf8_lossy(&o.stdout).into_owned();
     for k in [
         "rt_tol",
+        "rt_warp",
+        "rt_gap",
         "mass_tol",
         "mass_unit",
         "pos_adducts",
