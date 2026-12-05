@@ -5,9 +5,9 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | task | one call |
 |---|---|
 | what a folder holds | `file list DIR --json`; per `.wiff` sample: `file inventory`, `sample list` |
-| convert with sample names | `sample list FILE --json` (sample numbers and names), then `file convert FILE... --out DIR --sample LIST --json`: one `NAME-ID.mzML` per sample (NAME = the file name, ID = the sample number) |
+| convert with sample names | `sample list FILE --json` (numbers and names), then `file convert FILE... --out DIR --sample LIST --json`: one `NAME-ID.mzML` per sample (file name, sample number) |
 | roles (blank, QC, standard, dark control, time) | `sample table FILE... > samples.json` (`tp.dig_lr`/`tp.link` take the role of a file's name when the samples lack it, logged on stderr; preview them with `sample pair samples.json FILE...`); roles and names from a lab CSV: `sample import META.csv DIR --dry-run`, then without it; design: `sample design propose`; a plan whose step has no `samples` input fails `flow check`/`flow run` (exit 3) with a hint naming these commands |
-| profile or centroid, ion counts, m/z grid, mass offset of a file | `raw info FILE... [--offset-ion MZ@RT]` (`raw-info/1`); index cache: `raw cache FILE... --cache DIR` |
+| profile or centroid, ion counts, m/z grid, mass offset of a file | `raw info FILE... [--offset-ion MZ@RT]` (`raw-info/1`); cache: `raw cache FILE... --cache DIR`; lock mass: `raw masscal FILE` |
 | peaks sit a fraction of a Da off (mass shift, m/z calibration), or the UV trace lags the MS | m/z: `trace xic`, `raw xic` or `features` with `--mz-offset DA\|auto:MZ@RT` (measured per file on a known ion; evidence: `raw info FILE --offset-ion MZ@RT`); many files and polarities: `quant targets --offset auto`; UV against MS: `dad delay FILE` (evidence) then `--offset MIN` of `dad ms-at` / `dad peaks` |
 | is there a peak at this m/z and time, in each file (verdict, rule, upper limit); its time course per series | `raw xic FILE... --mz LIST --rt A,B` (`raw-xic/1`); `--ions`: ions next to cps (factor: method dwell, `--set`, else 1 / quantum); `raw profile ... --samples S.json` (`shape` per series) |
 | what is in a window's spectrum and not in the background (net per m/z bin, ratio, verdict) | `raw scan FILE... --rt A,B` (`raw-scan/1`), `--bin 0.1`, `--top N`, `--full DIR` |

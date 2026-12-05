@@ -89,6 +89,7 @@ const JSON_DEFAULT: &[&str] = &[
     "file index",
     "raw info",
     "raw cache",
+    "raw masscal",
     "raw xic",
     "raw scan",
     "raw ms2",
