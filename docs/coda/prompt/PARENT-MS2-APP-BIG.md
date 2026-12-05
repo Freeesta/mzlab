@@ -10,6 +10,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** A file the app knows by number (or a native file dialog) is read with `mzlab_core::parentms2::check` over the file on disk; the same `parentms2/1` bytes as the CLI and the site (desktop test against the function); the 256 MB note of the card goes away in the app. No existing output byte changes. Synthetic data only.
 
-**Out of scope.** Vendor files (PARENT-MS2-VENDOR).
+**Out of scope.** Nothing else; but a vendor file (`.raw`, `.wiff` + `.wiff.scan`, `.D`) goes the same way: today its members cross as base64 (`members`, `parentms2_set::check_set_json`); read them from disk with `check_set` and `mzlab_lettori::open_sample`.
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; delete your id from the `needs first` cells; name each concrete follow-up in the PR body and add its row and prompt.

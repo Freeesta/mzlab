@@ -99,3 +99,21 @@ fn the_ecosar_files_are_found_from_the_task() {
         );
     }
 }
+
+#[test]
+fn a_reference_ms2_in_a_vendor_file_is_found_from_the_task() {
+    for q in [
+        "check the reference ms2 scan of the parent card in a wiff file",
+        "parent reference spectrum recorded in a thermo raw file",
+    ] {
+        let got: Vec<String> = search(&words(q))
+            .into_iter()
+            .take(3)
+            .map(|(it, _, _)| it.name)
+            .collect();
+        assert!(
+            got.iter().any(|g| g == "mol parent-ms2"),
+            "{q:?}: mol parent-ms2 not in {got:?}"
+        );
+    }
+}
