@@ -37,8 +37,13 @@ Files: `crates/mzlab-core/src/calib.rs` (pure math: weights, QR, R², inverse), 
 - Parity in the browser: `tests_e2e/e2e_flow_web_quant.py` (site = native, also for a second `quant.curve` that reads the standards from `cu.concentrations`). The ICH limits of the Miller & Miller §5.4 line are compared with the numbers in the book in `curve_tests.rs`.
 - Test data: `tools/synthetic_data_calibration.py` (8 levels 0.5–100 ng/mL, blank, QC at 15, four unknowns of which one below and one above the range, linear analyte A, curved analyte B, constant IS, injection volume ±5 %), called by `tools/dati_sintetici.py` in the `taratura` folder.
 
+## View
+- `flow/lazy/flow-views-curve.js` (texts `flow.cal.*`, `lang/en/flow-cal.js`): the run report view hands a `calibration/1` to `F.openCurve`; the quant.curve node offers `<id>.json` kept in OPFS by a web run.
+- One chart per curve: the standards against concentration, the line drawn from `a`, `b`, `c` only, the residuals below, LOD/LOQ as dashed marks (S/N ones dotted) with the method on hover; equation, R², n, `s_yx`, range and limits in the caption.
+- Marks: used, excluded (drawn at its response, reason and the user's note from `log` on hover) and no response (on the concentration axis). Each curve has its standards table with accuracy; curves and log are tables. Test `tests_e2e/e2e_flow_curve_view.py`.
+
 ## Not yet
-- No view: the line plot with residuals, the standards table with accuracy, click exclusions (which write `exclude`) and the direct link from the integrations table are the next step (queue row CURVE-VIEW; the kinetics view `flow-views-kinetics.js` is the pattern).
+- Click exclusions (which write `exclude`) and the direct link from the integrations table (queue row CURVE-EXCLUDE-CLICK).
 
 ## Literature
 - ICH Q2(R2), Validation of analytical procedures (2023): LOD = 3.3σ/S, LOQ = 10σ/S, σ from the residuals of the line; S/N 3 and 10.

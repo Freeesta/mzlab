@@ -26,7 +26,7 @@ pub(crate) fn load<R: ReadAt>(
 }
 
 /// `load` and the recipe text of the table (empty when it holds none).
-fn load_with_recipe<R: ReadAt>(
+pub(crate) fn load_with_recipe<R: ReadAt>(
     r: &mut R,
     size: u64,
     samples_json: &str,
@@ -467,6 +467,20 @@ pub fn row_traces_set_text<R: ReadAt, I: ReadAt>(
     let sha = mzlab_core::budget::sha256_hex_at(r, size)?;
     let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
     mzlab_feat::rowset::traces_set(&t, &s, ids, &sha, open, row::look(&recipe, ppm))
+}
+
+/// `row_traces_plan/1`: what `row_traces_set_text` would write, from the table alone (`table row --traces --dry-run`); `files` are the indexes as the caller found them.
+pub fn row_traces_plan_text<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    ids: &[u32],
+    ppm: f64,
+    files: &[mzlab_feat::rowset::IndexAt],
+) -> Result<String> {
+    let sha = mzlab_core::budget::sha256_hex_at(r, size)?;
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
+    mzlab_feat::rowset::plan(&t, &s, ids, &sha, files, row::look(&recipe, ppm))
 }
 
 /// `samples/1`: `op` is `propose`, `validate`, `per_tp`, `canonical` or `digest` (`mzlab_core::samples::route_finder`: the rest is over the cap of this .wasm, `rotte` serves it).
