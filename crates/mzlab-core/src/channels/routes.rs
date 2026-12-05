@@ -4,9 +4,10 @@
 use std::sync::Arc;
 
 use super::{Channels, Famiglia};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::iteminfo::Facts;
+use crate::json::Out;
 use crate::msnroute::Filter;
 use crate::mzmlhead::Chrom;
 use crate::routes::{trace, Query, Routes};
@@ -51,6 +52,45 @@ impl<R: ReadAt> Routes<R> {
             .into_iter()
             .for_each(|k| mask[k as usize] = true);
         Ok(Filter::Node(Arc::new(mask)))
+    }
+
+    /// `/api/channel_scans?channel=<id>[&...]`: the scans of an `ms:` or `dd:` channel as ranges of the scan table (`scans`), and `query`: the rest of the
+    /// request with the channel resolved (its level unless `level` is given, and `scans=`), the request `/api/specsum` takes, so that the lazy `rawxic`
+    /// `.wasm` carries no channel code. `tic` and `bpc` keep the request as it is (every scan, `scans` null), as `with_channel` does for a spectrum;
+    /// `None` for a channel with no scans here (a transition, a UV trace) or a request with no channel.
+    pub(crate) fn channel_scans(&mut self, q: &Query) -> Result<Option<String>> {
+        let Some(id) = q.some("channel") else {
+            return Ok(None);
+        };
+        let channels = self.canali();
+        let i = channels.find(id).ok_or_else(|| channels.unknown(id))?;
+        let c = &channels.v[i];
+        let mut r: Vec<(String, String)> =
+            q.0.iter()
+                .filter(|(k, _)| k != "channel" && k != "scans")
+                .cloned()
+                .collect();
+        let mut o = Out::default();
+        o.raw("{\"channel\":").str(id).raw(",\"family\":");
+        o.str(c.famiglia.name()).raw(",\"ms_level\":");
+        o.int(i64::from(c.livello)).raw(",\"n_scans\":");
+        match c.famiglia {
+            Famiglia::Ms | Famiglia::Dd => {
+                if !r.iter().any(|(k, _)| k == "level") {
+                    r.push(("level".into(), c.livello.to_string()));
+                }
+                let ids = channels.scansioni(i);
+                let ranges = ranges_of(&ids);
+                o.int(ids.len() as i64).raw(",\"scans\":").str(&ranges);
+                r.push(("scans".into(), ranges));
+            }
+            Famiglia::Tic | Famiglia::Bpc => {
+                o.raw("null,\"scans\":null");
+            }
+            _ => return Ok(None),
+        }
+        o.raw(",\"query\":").str(&query_text(&r)).raw("}");
+        Ok(Some(o.0))
     }
 
     /// The request `path` with `channel=<id>`: the same request with the level and the filter of the channel; `None` for a channel with no scans here
@@ -192,9 +232,58 @@ impl<R: ReadAt> Routes<R> {
         if path == "/api/channels" {
             return Some(Ok(Some(self.canali().json())));
         }
+        if path == "/api/channel_scans" {
+            return Some(self.channel_scans(q));
+        }
         let id = q.some("channel").filter(|_| WITH_CHANNEL.contains(&path))?;
         Some(self.with_channel(path, q, id))
     }
+}
+
+/// Scan-table indices as runs `A-B` (or `A` alone) joined by commas, in the order given.
+fn ranges_of(ids: &[u32]) -> String {
+    let mut o = String::new();
+    let mut k = 0;
+    while k < ids.len() {
+        let mut e = k;
+        while e + 1 < ids.len() && ids[e + 1] == ids[e] + 1 {
+            e += 1;
+        }
+        if !o.is_empty() {
+            o.push(',');
+        }
+        o.push_str(&ids[k].to_string());
+        if e > k {
+            o.push('-');
+            o.push_str(&ids[e].to_string());
+        }
+        k = e + 1;
+    }
+    o
+}
+
+/// Pairs as a query `k=v&...`, every byte but letters, digits and `-._~,:` percent-encoded (`Query::parse` reads it back).
+fn query_text(r: &[(String, String)]) -> String {
+    let enc = |s: &str| {
+        s.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z'
+                | b'a'..=b'z'
+                | b'0'..=b'9'
+                | b'-'
+                | b'.'
+                | b'_'
+                | b'~'
+                | b','
+                | b':' => (b as char).to_string(),
+                _ => format!("%{b:02X}"),
+            })
+            .collect::<String>()
+    };
+    r.iter()
+        .map(|(k, v)| format!("{}={}", enc(k), enc(v)))
+        .collect::<Vec<_>>()
+        .join("&")
 }
 
 /// What a file keeps for its channels: the chromatogram headers the page read from the mzML, and the channels built from them (once).

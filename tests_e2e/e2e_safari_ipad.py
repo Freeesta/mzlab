@@ -138,9 +138,15 @@ try:
             pg.evaluate("BARRA.close()"); ready(pg)
             cv = pg.locator(".pnl.chrom canvas").first; cv.scroll_into_view_if_needed(); bb = cv.bounding_box()
             at = lambda fx: (bb["x"] + bb["width"] * fx, bb["y"] + bb["height"] * 0.5)
-            # a point of the page that answers no click (the margin below the panels): iOS sends no click there
-            empty = pg.evaluate("""(() => { for (let y = innerHeight - 8; y > innerHeight / 2; y -= 12) for (const x of [12, innerWidth / 2, innerWidth - 12]) {
-              const e = document.elementFromPoint(x, y); if (e === document.documentElement || e === document.body) return [x, y]; } return null; })()""")
+            # a point of the page that answers no click (the margin below the panels): iOS sends no click there. Scanned pixel by pixel and tapped in the middle
+            # of the band: on the macOS runner WebKit's toolbar is 18 px taller than Chromium's and leaves a margin of 4 px only, which a 12 px grid stepped over
+            empty = pg.evaluate("""(() => { const bare = (x, y) => (e => e === document.documentElement || e === document.body)(document.elementFromPoint(x, y));
+              for (let y = innerHeight - 1; y > innerHeight / 2; y--) for (const x of [12, innerWidth / 2, innerWidth - 12]) if (bare(x, y)) {
+                let top = y; while (top > 0 && bare(x, top - 1)) top--; return [x, (top + y) / 2]; } return null; })()""")
+            if not empty:   # where the page fills the window: its height, the boxes of the column down to the panels and what sits at the bottom edge
+                print("IPAD-LAYOUT", pg.evaluate("""JSON.stringify([innerWidth, innerHeight, document.documentElement.scrollHeight, scrollY,
+                  [...document.querySelectorAll('header, #v-data, #v-workspace, #dpanels, .pnl')].map(e => (r => [e.id || e.className, Math.round(r.top), Math.round(r.bottom)])(e.getBoundingClientRect())),
+                  [12, innerWidth / 2, innerWidth - 12].map(x => (e => e && (e.id || e.className || e.tagName))(document.elementFromPoint(x, innerHeight - 4)))])"""))
             assert empty, "no empty point of the page to tap"
             ctx = "(c => !!c && !c.hidden && c.offsetWidth > 0)(document.getElementById('ctx'))"
             left = []

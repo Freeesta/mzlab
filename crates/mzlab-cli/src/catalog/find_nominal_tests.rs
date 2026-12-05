@@ -1,5 +1,6 @@
 //! `commands --find` for the nominal-resolution hint: the words of a user who loses low-mass products or sees one ion in two rows, and of one who asks whether
-//! the nominal profile fits the data, reach `estimate` (which measures the signature and names the preset) among the first three answers.
+//! the nominal profile fits the data, reach `estimate` (which measures the signature and names the preset) among the first three answers; so do the words
+//! of the presets named after the instrument.
 
 use super::{search, words};
 
@@ -49,6 +50,29 @@ fn the_words_of_a_blank_subtracted_or_summed_binned_spectrum_reach_spectrum_get_
         assert!(
             got.iter().any(|g| g == "spectrum get"),
             "{task:?}: spectrum get not in {got:?}"
+        );
+    }
+}
+
+/// The presets named after the instrument: a user who names the instrument or its tolerance reaches the detection or the alignment that carry them.
+const INSTRUMENT: &[(&str, &str)] = &[
+    ("preset named after the instrument", "features.detect"),
+    ("orbitrap preset", "features.detect"),
+    ("orbitrap 5 ppm tolerance preset", "features.align"),
+    ("unit resolution 0.5 da tolerance preset", "features.align"),
+];
+
+#[test]
+fn the_words_of_an_instrument_preset_reach_the_steps_that_carry_it_among_the_first_three() {
+    for (task, want) in INSTRUMENT {
+        let got: Vec<String> = search(&words(task))
+            .into_iter()
+            .take(3)
+            .map(|(it, _, _)| it.name)
+            .collect();
+        assert!(
+            got.iter().any(|g| g == want),
+            "{task:?}: {want} not in {got:?}"
         );
     }
 }

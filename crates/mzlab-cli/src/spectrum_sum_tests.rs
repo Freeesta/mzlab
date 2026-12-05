@@ -169,25 +169,103 @@ fn the_sum_can_be_found_from_the_help_the_task_words_and_the_catalog() {
 }
 
 #[test]
-fn a_channel_is_not_summed_and_its_mean_carries_no_hint_at_the_sum() {
+fn a_channel_sums_the_same_scans_as_its_spectrum_at_both_levels() {
     let Some(d) = synthetic() else { return };
     let p = d.join("C_IDA.mzML").to_string_lossy().into_owned();
-    let get = [
+    for (id, level) in [("ms:ms2 364", "2"), ("ms:ms1", "1")] {
+        let get = [
+            "spectrum",
+            "get",
+            &p,
+            "--rt",
+            "0,20",
+            "--id",
+            id,
+            "--ms-level",
+            level,
+        ];
+        let (v, doc, _) = ok(&[&get[..], &["--sum"]].concat());
+        let e = v.get("evidence").unwrap();
+        let n = |m: &Value| m.get("n_scans").unwrap().f64().unwrap();
+        let sum = e.get("sum").unwrap();
+        // the sum adds the scans the channel's spectrum rests on, and the evidence is the route's bytes
+        assert_eq!(
+            e.get("answer").unwrap().get("scans").unwrap().f64(),
+            Some(n(sum)),
+            "{id}"
+        );
+        let (mean, _, _) = ok(&get);
+        let mean_n = mean
+            .get("evidence")
+            .unwrap()
+            .get("answer")
+            .unwrap()
+            .get("scans")
+            .unwrap()
+            .f64();
+        assert_eq!(mean_n, Some(n(sum)), "{id}");
+        let mut r = page_routes(&p);
+        let q = format!(
+            "rt0=0&rt1=20&level={level}&channel={}",
+            id.replace(' ', "%20")
+        );
+        let ev = mzlab_core::rawinfo::handle(&mut r, "/api/specsum", &Query::parse(&q))
+            .unwrap()
+            .unwrap();
+        assert!(doc.contains(&format!("\"sum\":{ev}}}")), "{id}");
+        // the mean of a channel points at its sum
+        let hint = mean.get("evidence").unwrap().get("hint").unwrap();
+        assert_eq!(
+            hint.get("command").unwrap().str(),
+            Some("spectrum get FILE --rt A,B --id CHANNEL --sum")
+        );
+    }
+}
+
+#[test]
+fn a_channel_sum_is_a_part_of_its_level_and_an_unknown_channel_is_exit_5() {
+    let Some(d) = synthetic() else { return };
+    let p = d.join("C_IDA.mzML").to_string_lossy().into_owned();
+    // a product-ion channel is a part of its level: fewer scans than the level's sum
+    let level = ok(&[
         "spectrum",
         "get",
         &p,
         "--rt",
         "0,20",
-        "--id",
-        "ms:ms2 364",
         "--ms-level",
         "2",
-    ];
-    let o = run(&[&get[..], &["--sum"]].concat());
-    assert_eq!(o.code, 2, "{}", o.stderr);
-    assert!(o.stderr.contains("--sum is not for --id"), "{}", o.stderr);
-    // the mean of the channel's window is as before, with no pointer to a command that would refuse it
-    let o = run(&get);
-    assert_eq!(o.code, 0, "{}", o.stderr);
-    assert!(!String::from_utf8_lossy(&o.stdout).contains("\"hint\""));
+        "--sum",
+    ])
+    .0;
+    let chan = ok(&[
+        "spectrum",
+        "get",
+        &p,
+        "--rt",
+        "0,20",
+        "--ms-level",
+        "2",
+        "--sum",
+        "--id",
+        "ms:ms2 364",
+    ])
+    .0;
+    let n = |v: &Value| {
+        v.get("evidence")
+            .unwrap()
+            .get("sum")
+            .unwrap()
+            .get("n_scans")
+            .unwrap()
+            .f64()
+            .unwrap()
+    };
+    assert!(n(&chan) < n(&level), "{} {}", n(&chan), n(&level));
+    // an unknown channel is the error of every channel route, exit code and all
+    let o = run(&[
+        "spectrum", "get", &p, "--rt", "0,20", "--id", "ms:nope", "--sum",
+    ]);
+    assert_eq!(o.code, 5, "{}", o.stderr);
+    assert!(o.stderr.contains("err.canali.unknown"), "{}", o.stderr);
 }
