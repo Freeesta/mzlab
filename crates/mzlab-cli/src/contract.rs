@@ -47,6 +47,7 @@ pub(crate) const VERDICT: &[&str] = &[
     "raw ms2",
     "raw isotopes",
     "raw companions",
+    "raw profile",
     "sample list",
     "sample import",
     "sample pair",
