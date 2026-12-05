@@ -140,5 +140,7 @@ Scans x rows, without the table / with it, before -> after: 20,000 x 12,000: 0.8
 ## Text exports of the table (`export.rs`, `export_mztab.rs`; release, 4 vCPU, synthetic table, `cargo run --release -p mzlab-feat --example export_mem -- ROWS FILES EXPORT`)
 Rows go straight into the output (`write_sig8`/`write_fix` in `export_write.rs`, no `String` per cell, buffer reserved once from the first 64 rows), bytes unchanged. 100,000 x 200 (table 405 MB), time, peak growth over the table: `csv_semicolon` 7.2 s, +1,995 MB -> 3.1 s, +311 MB (0.95 x its 326 MB text); `xlsx_rows` 3.8 s, +2,029 MB -> 2.2 s, +496 MB (519 MB text); `csv_full` 12.9 s -> 6.3 s; `quant` 5.4 s -> 2.6 s; mzTab 12.1 s -> 5.4 s (peak = text). 20,000 x 50: `csv_semicolon` 0.39 s, +120 MB -> 0.16 s, +16 MB.
 
-In pieces (EXPORT-STREAM, `export_mem ... stream`: the `_to` writer into a file, as the flow exports and the `.wasm` `export_table` sink do), 100,000 x 200: `csv_semicolon` +311 MB -> +1 MB (4.0 s -> 3.7 s), `xlsx_rows` +496 MB -> +1 MB, same FNV of the bytes. The one-`String` forms stay for the tests and the app's `feat/table` answer.
+In pieces (EXPORT-STREAM, `export_mem ... stream`: the `_to` writer into a file, as the flow exports and the `.wasm` `export_table` sink do), 100,000 x 200: `csv_semicolon` +311 MB -> +1 MB (4.0 s -> 3.7 s), `xlsx_rows` +496 MB -> +1 MB, same FNV of the bytes. The one-`String` form stays for the tests.
+
+The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop --release --lib -- --ignored --nocapture export_peak`, `MZLAB_EXPORT_PEAK=string|parts`), same table, `csv_semicolon`: one `String` +743 MB -> file in pieces read by 8 MiB ranges +405 MB (the decoded table, as in the site and the CLI), 3.9 s -> 5.2 s with the reads.
 

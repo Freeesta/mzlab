@@ -215,7 +215,7 @@ impl State {
         a
     }
 
-    /// `feat/table`: the table held by the last `feat/align` or `feat/evidence`. `kind` = `view`, `report`, `qc`, `check` (`tabcheck/1`; `polarity`, `options`), `plausible` (`plausible/1`; `options`), `samples`, `export` (`export_kind`), `ms2`
+    /// `feat/table`: the table held by the last `feat/align` or `feat/evidence`. `kind` = `view`, `report`, `qc`, `check` (`tabcheck/1`; `polarity`, `options`), `plausible` (`plausible/1`; `options`), `samples`, `export` (`export_kind`; written to a file the page reads with `export_bytes` and drops with `export_drop`, `feat_export.rs`), `ms2`
     /// (`export_kind`, the indexes of `names`) as the Pipeline panel asks of `mzlab-feat-table-wasm`; `bytes` = a piece (`off`, `len`) of the `.mzfeat`.
     fn feat_table(&self, p: &Value) -> Result<Answer> {
         use mzlab_ops::run::table::core as t;
@@ -224,9 +224,12 @@ impl State {
         if kind == "samples" {
             return text(t::samples_json(s("files"))?);
         }
-        let g = self.feat_lock();
-        let table = g
-            .table
+        let mut g = self.feat_lock();
+        if kind == "export_bytes" || kind == "export_drop" {
+            return g.parts.op(kind, p);
+        }
+        let FeatState { table, parts, .. } = &mut *g;
+        let table = table
             .as_deref()
             .ok_or_else(|| Error::new("error.featState"))?;
         if kind == "bytes" {
@@ -253,15 +256,9 @@ impl State {
             "qc" => t::qc_json(&mut at, size, s("samples"), s("spec"))?,
             "tp_table" => t::tp_table_json(&mut at, size, s("samples"), s("spec"))?,
             "check" | "plausible" => Self::check_text(kind, &mut at, size, p, pol)?,
-            "export" => t::table_file(
-                &mut at,
-                size,
-                s("samples"),
-                s("spec"),
-                &sha,
-                pol,
-                s("export_kind"),
-            )?,
+            "export" => {
+                return parts.write(table, s("samples"), s("spec"), &sha, pol, s("export_kind"))
+            }
             "ms2" => {
                 let ns = names(p);
                 t::ms2_file(
@@ -474,6 +471,8 @@ pub struct FeatState {
     pub(crate) lr: Option<(LrDig, Vec<String>)>,
     /// the MSn tree of the standard of the last `finder/dig` (none without an MSn file)
     pub(crate) msn: Option<crate::feat_msn::Msn>,
+    /// the files of `feat/table` `export` the page has not read and dropped yet (`feat_export.rs`)
+    pub(crate) parts: crate::feat_export::Parts,
 }
 
 #[cfg(test)]
