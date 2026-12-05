@@ -2,6 +2,7 @@
 // Flow (administrator mode): the view of a calibration/1 (quant.curve): per analyte the standards against concentration with the fitted line, the residuals below, LOD/LOQ as marks on the
 // concentration axis, the excluded standards drawn apart (reason on hover) and the standards without a response on the axis (never dropped), then the standards table with accuracy and the log.
 // Every number is read from the document; only the line is drawn from a, b, c. The run report view hands the document here (flow-report.js). Texts: flow.cal.* keys.
+// Clicking a standard (or its row) writes or removes its `analyte|sample|reason` entry in the `exclude` parameter of the step on the page: the plan changes, the view never refits.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (globalThis);
@@ -36,6 +37,54 @@
     });
     const all = panels.flatMap((/** @type {any} */ p) => p.points);
     return { panels, log, failed: panels.filter((/** @type {any} */ p) => p.curve.error).length, excluded: all.filter((/** @type {any} */ p) => p.kind === "excluded").length, absent: all.filter((/** @type {any} */ p) => p.kind === "absent").length };
+  };
+
+  /** the entries of an `exclude` text as quant.curve splits them (curve_read.rs): `;`-separated, trimmed, empty items dropped @param {any} text @returns {string[]} */
+  F.curveExcludes = text => String(text || "").split(";").map(s => s.trim()).filter(Boolean);
+  /** analyte and sample of one entry (the reason is everything after the second `|`) @param {string} e */
+  const who = e => { const [a = "", s = ""] = e.split("|").map(x => x.trim()); return { a, s, why: e.split("|").slice(2).join("|").trim() }; };
+  /** `exclude` with `analyte|sample|reason` added (null when the reason is empty, or a name or the reason would not read back the same) @param {any} text @param {string} analyte @param {string} sample @param {string} reason */
+  F.curveExcludeAdd = (text, analyte, sample, reason) => {
+    const r = String(reason || "").trim(), e = `${analyte}|${sample}|${r}`;
+    if (!r || /[;|]/.test(analyte + sample) || r.includes(";") || analyte !== analyte.trim() || sample !== sample.trim()) return null;
+    return [...F.curveExcludes(text), e].join("; ");
+  };
+  /** `exclude` without the entries of exactly this analyte and sample (a `*` entry stays: it holds every analyte), null when nothing is left @param {any} text @param {string} analyte @param {string} sample */
+  F.curveExcludeDrop = (text, analyte, sample) => F.curveExcludes(text).filter(e => { const w = who(e); return !(w.a === analyte && w.s === sample); }).join("; ") || null;
+
+  /** the quant.curve step of the plan on the page that wrote `label`: the instance named by the file, else the only one; null = the view is read only @param {string} label */
+  const curveStep = label => {
+    const S = /** @type {any} */ (document.querySelector(".flx-list"))?.__flow || F.current;
+    if (!S || !S.plan || !F.stepOf) return null;
+    const all = (S.plan.steps || []).filter((/** @type {any} */ i) => String(i.step).split("@")[0] === "quant.curve"), id = String(label).replace(/^.*[\\/]/, "").replace(/\.json$/i, "");
+    const inst = all.find((/** @type {any} */ i) => i.id === id) || (all.length === 1 ? all[0] : null), step = inst && F.stepOf(S.reg, inst);
+    return inst && step ? { S, inst, step } : null;
+  };
+
+  /** the form of one clicked standard: exclude it with a reason, or restore the plan's entry for it; writes only `exclude` @param {HTMLElement} act @param {any} at @param {any} c @param {any} p */
+  const ask = (act, at, c, p) => {
+    const { el } = F, now = () => (at.inst.params || {}).exclude, say = el("p", { class: "fl-note", role: "status", "data-cal": "said" });
+    const done = (/** @type {string} */ key, /** @type {any} */ v) => {
+      F.setParam(at.inst, at.step, "exclude", v);
+      act.replaceChildren(say); say.textContent = T(key, { sample: p.sample, analyte: c.analyte, exclude: now() || "–" });
+      if (at.S.refresh) at.S.refresh(null); else document.querySelector(".flx-list")?.dispatchEvent(new CustomEvent("flow:changed", { bubbles: true }));
+    };
+    const cancel = el("button", { type: "button", class: "fl-b", "data-cal": "cancel", text: T("flow.cal.cancel"), onclick: () => act.replaceChildren() });
+    const mine = F.curveExcludes(now()).filter(e => { const w = who(e); return w.a === c.analyte && w.s === p.sample; });
+    const star = F.curveExcludes(now()).find(e => { const w = who(e); return w.a === "*" && w.s === p.sample; });
+    if (mine.length) {
+      act.replaceChildren(el("p", { class: "fl-note", text: T("flow.cal.inPlan", { sample: p.sample, analyte: c.analyte, why: mine.map(e => who(e).why || "–").join("; ") }) }),
+        el("button", { type: "button", class: "fl-b", "data-cal": "restore", text: T("flow.cal.restore"), onclick: () => done("flow.cal.restored", F.curveExcludeDrop(now(), c.analyte, p.sample)) }), cancel);
+    } else if (star) act.replaceChildren(el("p", { class: "fl-note", "data-cal": "star", text: T("flow.cal.star", { sample: p.sample, entry: star }) }), cancel);
+    else if (p.kind === "used" || p.reason === "excluded_by_user") {
+      const id = `flx-cal-why-${Math.random().toString(36).slice(2)}`, input = /** @type {HTMLInputElement} */ (el("input", { id, type: "text", required: "", "data-cal": "reason", autocomplete: "off" }));
+      const err = el("p", { class: "fl-note", role: "alert", "data-cal": "err" });
+      const go = () => { const v = F.curveExcludeAdd(now(), c.analyte, p.sample, input.value); if (v === null) { err.textContent = T(input.value.trim() ? "flow.cal.badReason" : "flow.cal.needReason"); input.focus(); return; } done("flow.cal.excludedNow", v); };
+      input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+      act.replaceChildren(el("label", { for: id, class: "fl-note", text: T("flow.cal.askWhy", { sample: p.sample, analyte: c.analyte }) }), input,
+        el("button", { type: "button", class: "fl-b", "data-cal": "exclude", text: T("flow.cal.exclude"), onclick: go }), cancel, err);
+      input.focus();
+    } else act.replaceChildren(el("p", { class: "fl-note", "data-cal": "byStep", text: T("flow.cal.byStep", { sample: p.sample, why: word(WHY, p.reason) }) }), cancel);
   };
 
   /** the line of a curve at concentration x, null without a fit @param {any} c @param {number} x */
@@ -75,7 +124,7 @@
   };
 
   /** the chart of one curve: standards and line above, residuals below, LOD/LOQ on the concentration axis @param {HTMLElement} host @param {any} panel */
-  const chart = (host, panel) => {
+  const chart = (host, panel, at) => {
     const { el } = F, c = panel.curve, W = 640, L = 72, R = 12, T0 = 12, PH = 220, GAP = 34, RH = 90, B = 40, H = T0 + PH + GAP + RH + B;
     const caption = F.curveCaption(c, panel.points.length), unit = c.unit || "";
     const xs = panel.points.map((/** @type {any} */ p) => Number(p.x) || 0), hi = Math.max(1e-12, ...xs) * 1.04;
@@ -84,7 +133,7 @@
     const x = (/** @type {number} */ v) => L + v / hi * (W - L - R), y = (/** @type {number} */ v) => T0 + (1 - (v - ylo + pad) / (yhi - ylo + 2 * pad)) * PH, base = T0 + PH;
     const res = panel.points.filter((/** @type {any} */ p) => !no(p.residual)).map((/** @type {any} */ p) => Math.abs(Number(p.residual))), rmax = Math.max(1e-12, ...res) * 1.15;
     const r0 = base + GAP, rmid = r0 + RH / 2, ry = (/** @type {number} */ v) => rmid - v / rmax * (RH / 2), rbase = r0 + RH;
-    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "flx-sticks", role: "img", "aria-label": caption, "data-cal": "chart" });
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "flx-sticks", role: at ? "group" : "img", "aria-label": caption, "data-cal": "chart" });
     svg.append(sv("line", { x1: L, y1: base, x2: W - R, y2: base, class: "flx-ax" }), sv("line", { x1: L, y1: T0, x2: L, y2: base, class: "flx-ax" }),
       sv("line", { x1: L, y1: rmid, x2: W - R, y2: rmid, class: "flx-prec" }), sv("line", { x1: L, y1: r0, x2: L, y2: rbase, class: "flx-ax" }), sv("line", { x1: L, y1: rbase, x2: W - R, y2: rbase, class: "flx-ax" }));
     for (const t of ticks(0, hi, 6)) text(svg, { x: x(t), y: rbase + 14, "text-anchor": "middle" }, String(t));
@@ -102,16 +151,35 @@
     const line = [];
     for (let i = 0; i <= 80; i++) { const v = hi * i / 80, w = lineAt(c, v); if (w !== null && Number.isFinite(w)) line.push(`${x(v).toFixed(1)},${y(w).toFixed(1)}`); }
     if (line.length) svg.append(sv("polyline", { points: line.join(" "), fill: "none", stroke: "var(--gv1)", "stroke-width": 1.6, "data-cal": "line" }, caption));
+    const box = el("figure", { class: "flx-one", "data-cal": "panel", "data-analyte": c.analyte }), act = el("div", { "data-cal": "act" });
+    const pick = (/** @type {any} */ p) => (at ? () => ask(act, at, c, p) : null);
+    const hits = sv("g", { "data-cal": "hits" }); svg.append(hits);
     for (const p of panel.points) {
-      const s = SHAPE[p.kind], t = tip(p, unit), px = x(Number(p.x) || 0).toFixed(1);
-      const mark = (/** @type {number} */ at, /** @type {string} */ part) => { const g = sv("g", { transform: `translate(${px} ${at.toFixed(1)})`, "data-kind": p.kind, "data-part": part }, t); g.append(sv("path", { d: s.d, fill: s.fill, stroke: s.stroke, "stroke-width": 1.6 })); svg.append(g); };
+      const s = SHAPE[p.kind], t = tip(p, unit), px = x(Number(p.x) || 0).toFixed(1), go = pick(p);
+      const mark = (/** @type {number} */ yy, /** @type {string} */ part) => {
+        const g = sv("g", { transform: `translate(${px} ${yy.toFixed(1)})`, "data-kind": p.kind, "data-part": part, "data-sample": p.sample }, t);
+        g.append(sv("path", { d: s.d, fill: s.fill, stroke: s.stroke, "stroke-width": 1.6 }));
+        if (go) {
+          // a 24 px hit area under every mark (marks on top, so close standards stay apart where they are drawn)
+          const hit = sv("rect", { x: -12, y: -12, width: 24, height: 24, fill: "transparent", transform: `translate(${px} ${yy.toFixed(1)})`, "aria-hidden": "true" });
+          hit.style.cursor = g.style.cursor = "pointer"; /** @type {SVGElement} */ (g.lastChild).setAttribute("pointer-events", "all"); hit.addEventListener("click", go); g.addEventListener("click", go); hits.append(hit);
+          if (part === "point") clickable(g, go);
+        }
+        svg.append(g);
+      };
       mark(p.kind === "absent" ? base : y(Number(p.y)), "point");
       if (!no(p.residual)) mark(ry(Number(p.residual)), "residual");
     }
-    const box = el("figure", { class: "flx-one", "data-cal": "panel", "data-analyte": c.analyte });
-    box.append(el("figcaption", { class: "fl-note", text: caption }), svg);
+    box.append(el("figcaption", { class: "fl-note", text: caption }), svg, act);
     host.append(box);
     data(box, svg, panel, caption);
+    // each row of the standards table is the same standard as its mark
+    if (at) box.querySelectorAll("table tbody tr").forEach((tr, k) => { const go = pick(panel.points[k]); if (go) { /** @type {HTMLElement} */ (tr).style.cursor = "pointer"; tr.addEventListener("click", go); clickable(/** @type {any} */ (tr), go, true); } });
+  };
+  /** Enter or Space on a focusable element acts as its click @param {Element} e @param {() => void} go @param {boolean} [row] */
+  const clickable = (e, go, row) => {
+    e.setAttribute("tabindex", "0"); if (!row) e.setAttribute("role", "button");
+    e.addEventListener("keydown", ev => { const k = /** @type {KeyboardEvent} */ (ev).key; if (k === "Enter" || k === " ") { ev.preventDefault(); go(); } });
   };
 
   /** the standards table of a curve with accuracy: TDATI when the page has it, else a table under the chart @param {HTMLElement} box @param {SVGElement} svg @param {any} panel @param {string} caption */
@@ -139,8 +207,10 @@
     const { el } = F, r = F.readCurve(doc);
     host.append(el("p", { class: "fl-note", "data-cal": "summary", text: T("flow.cal.summary", { curves: r.panels.length, failed: r.failed, signal: doc.signal, model: doc.model, weight: doc.weight,
       zero: T(doc.zero ? "flow.cal.yes" : "flow.cal.no"), excluded: r.excluded, absent: r.absent }) }));
+    const at = curveStep(label);
+    host.append(el("p", { class: "fl-note", "data-cal": "how", text: T(at ? "flow.cal.how" : "flow.cal.readOnly", { id: at ? at.inst.id : "" }) }));
     legend(host);
-    for (const p of r.panels) chart(host, p);
+    for (const p of r.panels) chart(host, p, at);
     F.drawTable(host, { caption: T("flow.cal.curves", { label }), label: T("flow.cal.curves", { label }),
       head: ["flow.cal.col.analyte", "flow.cal.col.istd", "flow.cal.col.unit", "flow.cal.col.a", "flow.cal.col.b", "flow.cal.col.c", "flow.cal.col.n", "flow.cal.col.r2", "flow.cal.col.syx", "flow.cal.col.sw", "flow.cal.col.range", "flow.cal.col.lod", "flow.cal.col.loq", "flow.cal.col.error"].map(k => T(k)),
       rows: r.panels.map((/** @type {any} */ p) => { const c = p.curve, rg = Array.isArray(c.range) ? `${p4(c.range[0])} – ${p4(c.range[1])}` : "–";
