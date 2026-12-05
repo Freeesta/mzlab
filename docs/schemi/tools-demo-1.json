@@ -1363,12 +1363,12 @@
                     "minimum":0,
                     "maximum":60,
                     "default":0.1,
-                    "description":"Largest RT difference of the two ions of a pair; the RT axes are compared as they are, or after the map when rt_warp is on"
+                    "description":"Largest RT difference of the two ions of a pair; the RT axes of the two methods are compared as they are, with no map"
                   },
                   {
                     "enum":["off","piecewise"],
                     "default":"off",
-                    "description":"piecewise maps the negative RT axis onto the positive one before pairing, from the ions of the same neutral mass nearest in RT (two gradients or dead times; fewer than 3 anchors: no map, logged)"
+                    "description":"piecewise maps the negative RT axis onto the positive one before pairing, from the ions of the same neutral mass nearest in RT (two gradients or dead times; rt_tol then applies to the mapped RT; fewer than 3 anchors: no map, logged)"
                   },
                   {
                     "type":"number",
