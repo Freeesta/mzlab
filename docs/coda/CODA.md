@@ -22,7 +22,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | CURVE-LINK-INTEGRATIONS | `docs/coda/prompt/CURVE-LINK-INTEGRATIONS.md` | - | follow-up of CURVE-EXCLUDE-CLICK: from a row of the integrations table, open the calibration view on the curve of that analyte |
-| PARENT-MS2-SAMPLE | `docs/coda/prompt/PARENT-MS2-SAMPLE.md` | - | follow-up of PARENT-MS2-VENDOR: `parent/1` keeps no sample, so the card of a multi-sample `.wiff` reads its first sample |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
@@ -34,7 +33,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |
-| SAMPLE-PAIR-SITE | `docs/coda/prompt/SAMPLE-PAIR-SITE.md` | - | `sample pair` as a site op: the pairing notes before the run, same bytes as the CLI route |
 | RAW-PROFILE-FIGURE | `docs/coda/prompt/RAW-PROFILE-FIGURE.md` | - | follow-up of RAW-PROFILE: `raw profile --figure` (SVG of each series) |
 | SUM-CHANNEL | `docs/coda/prompt/SUM-CHANNEL.md` | - | `spectrum get --sum --id`: a channel's scans in the sum evidence without growing `rawxic` over 5 % |
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: counts and format facts of the real `.wiff` method streams (which field holds fill time and Q1 resolution, how many samples and experiments carry them), never file names or data | `file method`: decode fill time and Q1 resolution of `.wiff`; then write MS:1000927 in the mzML |
@@ -53,11 +51,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FIND-RUN-WORDS | `docs/coda/prompt/FIND-RUN-WORDS.md` | - | S3: `commands --find` misses `flow record`, `verify`, `command` for "replay a run", exports for "excel", a plan for "make a plan" |
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |
 | RUN-DIGEST-REPORT | `docs/coda/prompt/RUN-DIGEST-REPORT.md` | needs owner decision: a `digest` key in `run-report/2` (`report.json`) changes its bytes in the site and the app | follow-up of RUN-DIGEST: only `flowrun/1` (CLI) carries the digest; a page run has no single value to compare |
-| ROLE-KEY-WORDS | `docs/coda/prompt/ROLE-KEY-WORDS.md` | - | S4: `kind`, `type`, `role:` and `--roles` name one thing; `err.compare.selector` gives no grammar |
 | HELP-SIBLINGS | `docs/coda/prompt/HELP-SIBLINGS.md` | - | S4: `dad *`, `msn lib *`, `sample design *`, `llm tools`, `llm replay`, `file inventory`, `file verify` share one help text |
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |
-| STEP-DOC-LINES | `docs/coda/prompt/STEP-DOC-LINES.md` | - | S4: 14 steps have no line in `cli-passi.md`; the cli-audit skill names `cli.md`; plans use `features.detect@1` |
 | EXPORT-STREAM-APP | `docs/coda/prompt/EXPORT-STREAM-APP.md` | - | app mzFinder: `feat/table` `export` still answers the whole table file as one text over the local RPC; write it to the chosen file in pieces |
 | SHAPE-GATES-LR | `docs/coda/prompt/SHAPE-GATES-LR.md` | - | `peak auto-lr` and `peak table --auto`: `min_half`, `max_fwhm`, `max_asym` kept as forced with the failed check |
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |

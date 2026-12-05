@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "target" / "debug" / "mzlab-cli"
 MS2_NAME, MS2_BYTES = "ref_ms2.mzML", "stand-in for a reference MS2 file\n"
+MS2_VENDOR = "ref_ms2.wiff"
 
 
 def molfile(smiles: str) -> str:
@@ -39,6 +40,13 @@ CASES = [
                     "ms2": {"file": MS2_NAME, "sha256": hashlib.sha256(MS2_BYTES.encode()).hexdigest(), "scan": 12}},
         "cli": ["smiles:OC(=O)c1ccccc1", "--set", "name=parent P", "--set", "adduct=[M-H]-", "--set", "rt=6.5", "--scan", "12"],
         "ms2_name": MS2_NAME, "ms2_bytes": MS2_BYTES,
+    },
+    {
+        "name": "ms2_vendor_sample",
+        "request": {"spec": "smiles:OC(=O)c1ccccc1",
+                    "ms2": {"file": MS2_VENDOR, "sha256": hashlib.sha256(MS2_BYTES.encode()).hexdigest(), "scan": 2, "sample": 2}},
+        "cli": ["smiles:OC(=O)c1ccccc1", "--scan", "2", "--sample", "2"],
+        "ms2_name": MS2_VENDOR, "ms2_bytes": MS2_BYTES,
     },
 ]
 

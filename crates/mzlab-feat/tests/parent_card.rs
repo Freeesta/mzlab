@@ -171,6 +171,29 @@ fn bad_requests_have_their_keys() {
         "err.parent.ms2"
     );
     assert_eq!(ms2(json!({"sha256": sha, "scan": 1})), "err.parent.ms2");
+    // the sample of a vendor file: a whole number, written only when given
+    for bad in [json!(-1), json!(1.5), json!("2")] {
+        assert_eq!(
+            ms2(json!({"file": "f.wiff", "sha256": sha, "scan": 1, "sample": bad})),
+            "err.parent.ms2"
+        );
+    }
+    let card =
+        |m: Value| parent_json(&json!({"spec": "smiles:CCO", "ms2": m}).to_string()).unwrap();
+    let with = card(json!({"file": "f.wiff", "sha256": sha, "scan": 1, "sample": 2}));
+    assert!(
+        with.contains(&format!(
+            r#""ms2":{{"file":"f.wiff","sha256":"{sha}","scan":1,"sample":2}}"#
+        )),
+        "{with}"
+    );
+    let without = card(json!({"file": "f.wiff", "sha256": sha, "scan": 1, "sample": null}));
+    assert!(
+        without.contains(&format!(
+            r#""ms2":{{"file":"f.wiff","sha256":"{sha}","scan":1}}"#
+        )),
+        "{without}"
+    );
     assert_eq!(key(json!({"spec": "smiles:C(("})), "err.mol.draw.smiles");
     // an InChI that cannot be read
     assert_eq!(

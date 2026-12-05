@@ -107,6 +107,28 @@
    "ms2_name": "ref_ms2.mzML",
    "ms2_bytes": "stand-in for a reference MS2 file\n",
    "parent": "{\"schema\":\"parent/1\",\"name\":\"parent P\",\"input\":{\"kind\":\"smiles\",\"spec\":\"smiles:OC(=O)c1ccccc1\"},\"smiles\":\"OC(=O)c1ccccc1\",\"formula\":\"C7H6O2\",\"charge\":0,\"mass\":122.036779,\"average\":122.121606,\"adduct\":\"[M-H]-\",\"adducts\":{\"positive\":[{\"adduct\":\"[M+H]+\",\"mz\":123.0441},{\"adduct\":\"[M+NH4]+\",\"mz\":140.0706},{\"adduct\":\"[M+Na]+\",\"mz\":145.026},{\"adduct\":\"[M+K]+\",\"mz\":160.9999}],\"negative\":[{\"adduct\":\"[M-H]-\",\"mz\":121.0295},{\"adduct\":\"[M+HCOO]-\",\"mz\":167.035},{\"adduct\":\"[M+CH3COO]-\",\"mz\":181.0506},{\"adduct\":\"[M+Cl]-\",\"mz\":157.0062}]},\"isotopes\":[{\"adduct\":\"[M+H]+\",\"peaks\":[{\"off\":0,\"mz\":123.04406,\"pct\":100},{\"off\":1,\"mz\":124.04745,\"pct\":7.728},{\"off\":2,\"mz\":125.04929,\"pct\":0.669}]},{\"adduct\":\"[M-H]-\",\"peaks\":[{\"off\":0,\"mz\":121.0295,\"pct\":100},{\"off\":1,\"mz\":122.03289,\"pct\":7.705},{\"off\":2,\"mz\":123.03472,\"pct\":0.667}]}],\"predicted\":{\"logp\":{\"value\":1.3848,\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":{\"basis\":\"prediction\",\"method\":\"typical pKa of each group, from a table; none is computed\",\"ph\":7,\"charge\":-1,\"groups\":[{\"group\":\"carboxylic acid\",\"kind\":\"acid\",\"pka\":4.5,\"atom\":0}]}},\"rt\":6.5,\"ms2\":{\"file\":\"ref_ms2.mzML\",\"sha256\":\"971e097ffec8cbf5237389f4614a0f3b7387bf11f589ce1651e8fa041bd123bb\",\"scan\":12},\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"smiles\",\"value\":\"as typed\"},{\"key\":\"adduct\",\"value\":\"[M-H]- (given)\"},{\"key\":\"adducts\",\"value\":\"the common adducts of the adduct table, per polarity\"},{\"key\":\"isotopes\",\"value\":\"unit-resolution pattern of the first common adduct of each polarity\"},{\"key\":\"predicted\",\"value\":\"logP (Wildman-Crippen) and pKa (typical values of the groups) are predictions for the isolated molecule\"}],\"warnings\":[]}"
+  },
+  {
+   "name": "ms2_vendor_sample",
+   "request": {
+    "spec": "smiles:OC(=O)c1ccccc1",
+    "ms2": {
+     "file": "ref_ms2.wiff",
+     "sha256": "971e097ffec8cbf5237389f4614a0f3b7387bf11f589ce1651e8fa041bd123bb",
+     "scan": 2,
+     "sample": 2
+    }
+   },
+   "cli": [
+    "smiles:OC(=O)c1ccccc1",
+    "--scan",
+    "2",
+    "--sample",
+    "2"
+   ],
+   "ms2_name": "ref_ms2.wiff",
+   "ms2_bytes": "stand-in for a reference MS2 file\n",
+   "parent": "{\"schema\":\"parent/1\",\"name\":\"\",\"input\":{\"kind\":\"smiles\",\"spec\":\"smiles:OC(=O)c1ccccc1\"},\"smiles\":\"OC(=O)c1ccccc1\",\"formula\":\"C7H6O2\",\"charge\":0,\"mass\":122.036779,\"average\":122.121606,\"adduct\":\"[M+H]+\",\"adducts\":{\"positive\":[{\"adduct\":\"[M+H]+\",\"mz\":123.0441},{\"adduct\":\"[M+NH4]+\",\"mz\":140.0706},{\"adduct\":\"[M+Na]+\",\"mz\":145.026},{\"adduct\":\"[M+K]+\",\"mz\":160.9999}],\"negative\":[{\"adduct\":\"[M-H]-\",\"mz\":121.0295},{\"adduct\":\"[M+HCOO]-\",\"mz\":167.035},{\"adduct\":\"[M+CH3COO]-\",\"mz\":181.0506},{\"adduct\":\"[M+Cl]-\",\"mz\":157.0062}]},\"isotopes\":[{\"adduct\":\"[M+H]+\",\"peaks\":[{\"off\":0,\"mz\":123.04406,\"pct\":100},{\"off\":1,\"mz\":124.04745,\"pct\":7.728},{\"off\":2,\"mz\":125.04929,\"pct\":0.669}]},{\"adduct\":\"[M-H]-\",\"peaks\":[{\"off\":0,\"mz\":121.0295,\"pct\":100},{\"off\":1,\"mz\":122.03289,\"pct\":7.705},{\"off\":2,\"mz\":123.03472,\"pct\":0.667}]}],\"predicted\":{\"logp\":{\"value\":1.3848,\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":{\"basis\":\"prediction\",\"method\":\"typical pKa of each group, from a table; none is computed\",\"ph\":7,\"charge\":-1,\"groups\":[{\"group\":\"carboxylic acid\",\"kind\":\"acid\",\"pka\":4.5,\"atom\":0}]}},\"rt\":null,\"ms2\":{\"file\":\"ref_ms2.wiff\",\"sha256\":\"971e097ffec8cbf5237389f4614a0f3b7387bf11f589ce1651e8fa041bd123bb\",\"scan\":2,\"sample\":2},\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"smiles\",\"value\":\"as typed\"},{\"key\":\"adduct\",\"value\":\"[M+H]+ (default of the steps)\"},{\"key\":\"adducts\",\"value\":\"the common adducts of the adduct table, per polarity\"},{\"key\":\"isotopes\",\"value\":\"unit-resolution pattern of the first common adduct of each polarity\"},{\"key\":\"predicted\",\"value\":\"logP (Wildman-Crippen) and pKa (typical values of the groups) are predictions for the isolated molecule\"}],\"warnings\":[]}"
   }
  ]
 }
