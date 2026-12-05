@@ -164,7 +164,7 @@ fn spectrum_json(o: &mut Out, s: &Spectrum, y: &[f64]) {
     o.raw("],\"mz\":")
         .floats(&s.mz)
         .raw(",\"intensity\":")
-        .floats(&y)
+        .floats(y)
         .raw("}");
 }
 
