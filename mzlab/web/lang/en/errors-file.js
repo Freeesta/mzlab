@@ -25,6 +25,7 @@ I18N.add("en", {
   "err.file.mzmlWrite": "The mzML could not be written.",
   "err.file.mzmlInvalid": "The mzML written from this file breaks the mzML rules ({detail}), so it was not kept. This is a fault of this program, not of the file: please report it.",
   "err.file.unknown": "The program did not receive the file ({detail}): try loading it again.",
+  "err.file.folder": "The folder holds more than {max} files, so it was not taken: pick the dataset folder itself (such as a .D folder).",
   "err.file.read": "The file could not be read from byte {offset} ({length} bytes): it is shorter than expected, or it was moved, changed or closed after it was chosen. Choose the file again; if the copy may be incomplete, copy it again.",
   "err.file.index": "The index of the file could not be built ({detail}).",
   "err.store.write": "{name} could not be saved in the data folder of the app ({detail}). Nothing was changed: free some disk space or check that the folder can be written, then try again.",

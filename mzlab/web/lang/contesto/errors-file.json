@@ -23,6 +23,7 @@
   "err.file.wiffMassRange": "{experiment} = experiment number in the method (from 1); {expected} = entries announced by the header; {detail} = technical cause in English.",
   "err.file.shimadzu": "{detail} = technical reason (English text from the reader).",
   "err.file.unknown": "{detail} = technical reason (English text from the engine).",
+  "err.file.folder": "Desktop app: a folder picked for a dataset (the reference MS2 of the Flow parent card, such as an Agilent .D) holds too many files; {max} = the file limit.",
   "err.file.read": "A read of the source file (mzML or vendor file) that failed or was truncated; {offset} = start byte, {length} = bytes requested. It is not the index: that stays error.badIndex.",
   "err.store.write": "{name} = file of the app's data folder that could not be written (kv.json = the notebook, molecules.json = the user's molecules, files.json = the file list); {detail} = the system's reason, in English.",
   "err.store.read": "{name} = file of the app's data folder that could not be read; {detail} = the system's reason, in English.",
