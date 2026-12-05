@@ -10,5 +10,7 @@
   "flow.ms2links.scans": "Cell of the scans column; {n} = number of scans, {list} = their numbers.",
   "flow.ms2links.parity": "Cell of the nitrogen rule column; {mass} = neutral nominal mass, {parity} = even or odd.",
   "flow.ms2links.unlinkTip": "Accessible name of an Unlink button; {file} = MS2 file, {ce} = collision energy, {row} = row id.",
-  "flow.ms2links.open": "Button in the Results of the step; {name} = file name."
+  "flow.ms2links.open": "Button in the Results of the step; {name} = file name.",
+  "flow.ms2links.slotUsed": "Status of the Flow feature table view when the MS2 links of its run or of a chosen file reach the MS2 slot; {name} = the links file, {n} = links in it.",
+  "flow.ms2links.slotFailed": "Status of the Flow feature table view when the links file is not this table's (the engine error follows); {name} = the links file."
 }

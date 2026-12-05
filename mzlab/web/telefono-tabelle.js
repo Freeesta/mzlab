@@ -62,18 +62,32 @@ async function entryOf(f) {
 /** @param {HTMLElement} root the container inside #phone */
 function mount(root) {
   root.replaceChildren();
-  const note = h("p", { class: "phv-note", role: "status" }), list = h("ul", { class: "phv-list" }), pick = /** @type {HTMLInputElement} */ (h("input", { type: "file", hidden: true, multiple: true, accept: ".mzfeat,.mztraces", "aria-label": t("phone.tables.pick") }));
+  const note = h("p", { class: "phv-note", role: "status" }), list = h("ul", { class: "phv-list" }), pick = /** @type {HTMLInputElement} */ (h("input", { type: "file", hidden: true, multiple: true, accept: ".mzfeat,.mztraces,.json", "aria-label": t("phone.tables.pick") }));
   const back = h("button", { type: "button", class: "phv-btn", text: t("phone.tables.back"), onclick: () => root.dispatchEvent(new CustomEvent("phview:close")) });
   const view = h("div", { class: "phv-table", hidden: true });
   const home = h("div", { class: "phv-home" }, h("h2", { text: t("phone.tables.title") }), h("p", { class: "phv-ro", text: t("phone.tables.readonly") }), list, note, pick,
     h("button", { type: "button", class: "phv-btn", text: t("phone.tables.open"), onclick: () => pick.click() }), back);
   root.append(home, view);
-  /** @type {File[]} */ const files = [], traceFiles = [];
+  /** @type {File[]} */ const files = [], traceFiles = [], linkFiles = [];
 
   /** the traces file made for this table (its header holds the SHA-256 of the table), if the phone has one @param {string} sha */
   async function tracesFor(sha) {
     for (const f of traceFiles) { try { const r = await readTraces(f); if (r.sha === sha) return r; } catch (_) { /* not a traces file: skipped */ } }
     return null;
+  }
+
+  /** the ms2links/1 of features.ms2_link chosen beside the tables: the first the engine accepts for this table (its row ids and m/z) goes to the MS2 slot.
+   * A chosen file of another table says so (err.ms2links.table), never a silent mismatch. The line to show, empty without a links file @param {any} session @param {number} id */
+  async function linksFor(session, id) {
+    let why = "";
+    for (const f of linkFiles) {
+      try {
+        const text = await f.text();
+        await session.useLinks(text, id);
+        return t("phone.feature.links", { name: f.name, n: (JSON.parse(text).links || []).length });
+      } catch (e) { why = why || t("phone.feature.linksOther", { name: f.name }) + " " + (/** @type {any} */ (e).key ? t(/** @type {any} */ (e).key, /** @type {any} */ (e).params) : String(/** @type {any} */ (e).message || e)); }
+    }
+    return why;
   }
 
   /** @param {File} f */
@@ -86,9 +100,10 @@ function mount(root) {
       // no pool: the traces need the .mzidx of the series, which this phone does not hold, and the Slots grid says so
       const session = await G.PIPEQC.open({ base, bytes, names, inputs, pol: data.meta && data.meta.polarity < 0 ? -1 : 1, output: f.name, pool: async () => { throw new Error("traces"); } });
       const ids = Array.from({ length: data.rows }, (_, i) => (data.id ? data.id[i] : i));
+      const links = ids.length ? await linksFor(session, ids[0]) : "";
       note.textContent = "";
       home.hidden = true; view.hidden = false;
-      feature(view, session, ids, f.name, await tracesFor(session.sha), () => { view.hidden = true; home.hidden = false; });
+      feature(view, session, ids, f.name, await tracesFor(session.sha), links, () => { view.hidden = true; home.hidden = false; });
     } catch (e) { note.textContent = fail(e); }
   }
 
@@ -106,7 +121,7 @@ function mount(root) {
   }
   // the table and its traces can be chosen together; the first table opens, the traces are matched to it by the SHA-256 in their header
   pick.addEventListener("change", () => {
-    const all = [...(pick.files || [])]; pick.value = ""; traceFiles.push(...all.filter(f => /\.mztraces$/i.test(f.name)));
+    const all = [...(pick.files || [])]; pick.value = ""; traceFiles.push(...all.filter(f => /\.mztraces$/i.test(f.name))); linkFiles.push(...all.filter(f => /\.json$/i.test(f.name)));
     const tab = all.filter(f => /\.mzfeat$/i.test(f.name)); if (!tab.length) { note.textContent = t("phone.tables.needTable"); return; }
     files.push(...tab.filter(f => !files.some(g => g.name === f.name && g.size === f.size))); draw(files); openTable(tab[0]);
   });
@@ -118,8 +133,8 @@ function mount(root) {
 const fail = e => t("phone.tables.fail") + " " + (e && e.key ? t(e.key, e.params) : String((e && e.message) || e));
 
 /** one feature at a time: the header, the tabs of the slots (one shown), previous and next; `traces` is the `.mztraces` of the table, if there is one
- * @param {HTMLElement} host @param {any} session @param {number[]} ids @param {string} name @param {{ get: (id: number) => Promise<any> } | null} traces @param {() => void} close */
-function feature(host, session, ids, name, traces, close) {
+ * @param {HTMLElement} host @param {any} session @param {number[]} ids @param {string} name @param {{ get: (id: number) => Promise<any> } | null} traces @param {string} links the line of the MS2 links file (linksFor) @param {() => void} close */
+function feature(host, session, ids, name, traces, links, close) {
   host.replaceChildren();
   let at = 0, slot = "xic", seq = 0;
   const head = h("h2", { class: "phv-head" }), sub = h("p", { class: "phv-sub" }), tabs = h("div", { class: "phv-tabs", role: "tablist", "aria-label": t("phone.feature.slots") });
@@ -130,7 +145,7 @@ function feature(host, session, ids, name, traces, close) {
   const field = /** @type {HTMLInputElement} */ (h("input", { type: "number", inputmode: "numeric", min: "0", "aria-label": t("phone.feature.id") }));
   const goto = h("button", { type: "button", class: "phv-btn", text: t("phone.feature.go"), onclick: () => { const i = ids.indexOf(Number(field.value)); if (i < 0) say.textContent = t("phone.feature.none", { id: field.value }); else go(i); } });
   field.addEventListener("keydown", e => { if (e.key === "Enter") goto.click(); });
-  host.append(h("button", { type: "button", class: "phv-btn", text: t("phone.tables.back"), onclick: close }), head, sub, tabs, panel, say,
+  host.append(h("button", { type: "button", class: "phv-btn", text: t("phone.tables.back"), onclick: close }), head, sub, ...(links ? [h("p", { class: "phv-note", "data-links": "", text: links })] : []), tabs, panel, say,
     h("div", { class: "phv-nav" }, prev, pos, next), h("div", { class: "phv-find" }, field, goto));
 
   /** @param {number} i */
