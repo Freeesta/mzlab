@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "pair/1",
  "title": "pair/1: the [M+H]+ and [M-H]- features of two polarity methods paired by neutral mass and RT",
- "description": "The answer of `mzlab-cli table pair --json` and of the `features.pair` Flow step (same bytes in the site and the app): every positive row is paired with every negative row whose neutral mass (from the adduct lists, user-editable) agrees within `mass_tol` and whose RT agrees within `rt_tol`; `csv` is the same table as text. Rows left without a partner are in `unmatched`; every automatic choice (the rule, the adduct lists, the sign of the mass error, how `mutual` is decided) is in `choices`. Nothing is refused for a finding; identification of the compounds is out of scope. Code: crates/mzlab-feat/src/polarity_pair/.",
+ "description": "The answer of `mzlab-cli table pair --json` and of the `features.pair` Flow step (same bytes in the site and the app): every positive row is paired with every negative row whose neutral mass (from the adduct lists, user-editable) agrees within `mass_tol` and whose RT agrees within `rt_tol`; `csv` is the same table as text. Rows left without a partner are in `unmatched`; every automatic choice (the rule, the adduct lists, the sign of the mass error, how `mutual` is decided, the RT map and its anchors when `rt_warp` is on) is in `choices`. With `rt_warp` = piecewise the negative RT axis is mapped onto the positive one before pairing (`rt_neg_mapped`, one more CSV column); the keys of the map are absent from a run without it. Nothing is refused for a finding; identification of the compounds is out of scope. Code: crates/mzlab-feat/src/polarity_pair/.",
  "type": "object",
  "required": [
   "schema",
@@ -48,6 +48,16 @@
     "neg_adducts": {
      "type": "string",
      "description": "The negative adducts used, same form."
+    },
+    "rt_warp": {
+     "enum": [
+      "piecewise"
+     ],
+     "description": "Present only when the RT map is on."
+    },
+    "rt_gap": {
+     "type": "number",
+     "description": "Widest RT gap of an anchor of the map, min; present only when the map is on."
     }
    }
   },
@@ -135,9 +145,13 @@
       "type": "number",
       "description": "min"
      },
+     "rt_neg_mapped": {
+      "type": "number",
+      "description": "RT of the negative row on the positive axis, min; present only when `rt_warp` is on (then `drt` uses it)."
+     },
      "drt": {
       "type": "number",
-      "description": "RT of the negative row minus RT of the positive row, min."
+      "description": "RT of the negative row (mapped when `rt_warp` is on) minus RT of the positive row, min."
      },
      "dist": {
       "type": "number",
@@ -224,8 +238,73 @@
        "rule",
        "adducts",
        "mass_error",
-       "mutual"
+       "mutual",
+       "rt_warp",
+       "rt_warp_skipped"
       ]
+     },
+     "n_anchors": {
+      "type": "integer",
+      "description": "`rt_warp`, `rt_warp_skipped`: anchors found (3 needed for a map)."
+     },
+     "anchors": {
+      "type": "array",
+      "description": "`rt_warp`, `rt_warp_skipped`: every anchor, a positive and a negative ion of the same neutral mass nearest of each other in RT within `rt_gap`.",
+      "items": {
+       "type": "object",
+       "required": [
+        "pos",
+        "neg",
+        "rt_pos",
+        "rt_neg",
+        "shift"
+       ],
+       "properties": {
+        "pos": {
+         "type": "string"
+        },
+        "neg": {
+         "type": "string"
+        },
+        "rt_pos": {
+         "type": "number"
+        },
+        "rt_neg": {
+         "type": "number"
+        },
+        "shift": {
+         "type": "number",
+         "description": "rt_pos - rt_neg, min."
+        }
+       }
+      }
+     },
+     "nodes": {
+      "type": "array",
+      "description": "`rt_warp`: the points of the map (median of each block of anchors along RT); the map is the line through them, flat outside.",
+      "items": {
+       "type": "object",
+       "required": [
+        "rt_neg",
+        "shift"
+       ],
+       "properties": {
+        "rt_neg": {
+         "type": "number"
+        },
+        "shift": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "median_shift": {
+      "type": "number",
+      "description": "`rt_warp`: median absolute shift of the nodes, min."
+     },
+     "max_shift": {
+      "type": "number",
+      "description": "`rt_warp`: largest absolute shift of the nodes, min."
      }
     }
    }

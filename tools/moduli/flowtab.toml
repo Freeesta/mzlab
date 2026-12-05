@@ -5,6 +5,6 @@ senza_default = true
 chiavi = { flowtab = 8 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 569344
+tetto = 577536
 misura = 566010
 nota = "table.drift and the table steps that no longer fit `table`; standard cap"

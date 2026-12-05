@@ -178,6 +178,8 @@ I18N.add("en", {
   "err.cli.pair.summary": "{pos} positive and {neg} negative rows -> {pairs} pairs ({mutual} nearest for both rows); {pos_free} positive and {neg_free} negative rows have no partner",
   "err.cli.pair.tolerance": "rule: RT within {rt} min and neutral masses within {mass} {unit}",
   "err.cli.pair.adducts": "adducts of the {side} table: {list}",
+  "err.cli.pair.warp": "auto: negative RT mapped onto the positive axis from {anchors} anchors (median shift {median} min, largest {max} min); every anchor is in choices",
+  "err.cli.pair.warpSkipped": "auto: RT map skipped, {anchors} anchors (3 needed): the RT axes are compared as they are",
   "err.cli.polpair.summary": "{pos} positive and {neg} negative rows -> {pairs} pairs; rule: neutral mass within {ppm} ppm, RT within {rt_tol} min, same course {trend} (r >= {min_r} on >= {min_common} files)",
   "err.cli.format.csvNotUvAuto": "--format csv does not apply to uv:auto: its band is a JSON document (uvband/1).",
   "err.cli.out": "The output {path} cannot be written.",

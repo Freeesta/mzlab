@@ -1,12 +1,14 @@
 //! `pair` (`pair/1`): the features of the positive and the negative method of one sample set paired by their neutral mass and RT, to see which species
 //! are seen in both polarities (an acid shows as [M-H]- and as [M+H]+ at the same RT). Each ion gives a neutral mass under every adduct of its side
 //! (a list the user edits: names of the adduct table or `LABEL:SHIFT`); two ions are a pair within `mass_tol` and `rt_tol`. Nothing is merged and
-//! every pair, the rule behind it and the rows without a partner are in the answer.
+//! every pair, the rule behind it and the rows without a partner are in the answer. An opt-in RT map (`rt_warp`) puts the negative RT axis onto the
+//! positive one first, from anchor ions both tables hold (`warp`), for two methods with different gradients.
 
 mod pairs;
 mod params;
 mod report;
 mod table;
+mod warp;
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
@@ -41,9 +43,14 @@ pub fn run(pos: &(String, String), neg: &(String, String), p: &Params) -> Result
     if a.is_empty() && b.is_empty() {
         return Err(Error::new("err.pair.empty"));
     }
-    let m = pairs::run(&a, &b, p);
-    Ok(report::document(&a, &b, &m, p))
+    let map = p.warp.then(|| warp::build(&a, &b, p));
+    let raw: Vec<f64> = b.iter().map(|r| r.rt).collect();
+    let m = pairs::run(&a, &b, map.as_ref().map_or(&raw, |w| &w.rt), p);
+    Ok(report::document(&a, &b, &m, map.as_ref(), p))
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_warp;

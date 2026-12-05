@@ -14,6 +14,7 @@ pub struct Pair {
     /// Neutral masses implied by the positive and the negative ion.
     pub m_pos: f64,
     pub m_neg: f64,
+    /// RT of the negative row (mapped onto the positive axis when `rt_warp` is on) minus RT of the positive row, min.
     pub drt: f64,
     /// Both tolerances in one number: 1 = on the edge of either; the ranking of the candidates of a row.
     pub dist: f64,
@@ -58,7 +59,9 @@ fn scaled(err: f64, mass: f64, drt: f64, p: &Params) -> f64 {
     (a * a + b * b).sqrt()
 }
 
-pub fn run(pos: &[Row], neg: &[Row], p: &Params) -> Matched {
+/// Every (positive row, negative row, adduct pair) within `mass_tol` and within `rt_lim` of RT, the negative RT read from `neg_rt` (the map applied
+/// or the RT as it is). Also the candidates of the anchors of the map (`super::warp`, with `rt_gap`).
+pub fn within(pos: &[Row], neg: &[Row], neg_rt: &[f64], p: &Params, rt_lim: f64) -> Vec<Pair> {
     // the negative ions as neutral masses, sorted: each positive ion looks up its window
     let mut ions: Vec<(f64, usize, usize)> = Vec::new();
     for (i, r) in neg.iter().enumerate() {
@@ -76,8 +79,8 @@ pub fn run(pos: &[Row], neg: &[Row], p: &Params) -> Matched {
             let w = window(m, p) * (1.0 + 1e-9) + 1e-12;
             let from = ions.partition_point(|x| x.0 < m - w);
             for &(mn, j, b) in ions[from..].iter().take_while(|x| x.0 <= m + w) {
-                let drt = neg[j].rt - r.rt;
-                if (mn - m).abs() > window(m, p) || drt.abs() > p.rt_tol {
+                let drt = neg_rt[j] - r.rt;
+                if (mn - m).abs() > window(m, p) || drt.abs() > rt_lim {
                     continue;
                 }
                 let dist = scaled(mn - m, m, drt, p);
@@ -97,6 +100,12 @@ pub fn run(pos: &[Row], neg: &[Row], p: &Params) -> Matched {
             }
         }
     }
+    pairs
+}
+
+/// The pairs within both tolerances, `neg_rt` the RT of each negative row on the positive axis (the RT itself without a map).
+pub fn run(pos: &[Row], neg: &[Row], neg_rt: &[f64], p: &Params) -> Matched {
+    let mut pairs = within(pos, neg, neg_rt, p, p.rt_tol);
     mzlab_core::sortc::slice_by(&mut pairs, |x, y| {
         x.neutral()
             .total_cmp(&y.neutral())
