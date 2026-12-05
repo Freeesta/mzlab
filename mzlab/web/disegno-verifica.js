@@ -90,6 +90,29 @@ export async function parentMs2(file, scan, sha) {
   return JSON.parse(r.info);
 }
 
+/** `parentms2/1` of a reference MS2 recorded in a vendor file (`.raw`, `.wiff` + `.wiff.scan`, a `.D` folder: `mzlab-cli mol parent-ms2`, `parentms2_set` in Rust):
+ * `set.members` its Files with their names relative to the dataset (`x.D/AcqData/MSScan.bin`), `set.file` the name the card keeps, `set.sample` the sample id
+ * (undefined: the first). The app takes the members as base64, the site's engine worker reads them in blocks (`parent_ms2_native`, a `.raw` through the `thermo` module).
+ * Resolves null when the site's engine is not running. @param {{ file: string, sample?: number, members: { name: string, blob: File }[] }} set @param {number} scan @param {string | undefined} sha */
+export async function parentMs2Set(set, scan, sha) {
+  const W = /** @type {any} */ (window);
+  if (W.MZLAB_DESKTOP) {
+    const members = [];
+    for (const m of set.members) {
+      const bytes = new Uint8Array(await m.blob.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      members.push({ name: m.name, data: btoa(bin) });
+    }
+    return JSON.parse(await rpc("parentms2", JSON.stringify({ members, file: set.file, scan, ...(set.sample != null ? { sample: set.sample } : {}), ...(sha ? { card_sha256: sha } : {}) })));
+  }
+  if (!W.MZLAB_RUST || !W.MZLAB_RUST.rpc) return null;
+  const r = await W.MZLAB_RUST.rpc({ op: "parentms2", members: set.members, file: set.file, sample: set.sample, scan, sha });
+  if (r.dead) return null;
+  if (r.error) throw r.error;
+  return JSON.parse(r.info);
+}
+
 /** Whether a file of this many bytes is read: `{limit}`, else the engine refuses (`error.open.tooBig`, with the size and the limit). Asked before the file is read, so a huge drop costs nothing.
  * @returns {Promise<{ limit: number }>} */
 export async function openSize(/** @type {number} */ size) {

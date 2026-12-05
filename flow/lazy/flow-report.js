@@ -19,9 +19,10 @@
   F.registerView({ id: "corsa", title: "Run report", types: ["report"], accepts: (/** @type {any} */ item) => /\.json$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {
     const { el } = F, say = el("p", { class: "fl-note", role: "status" }), page = el("div");
     host.append(say, page);
-    let corsa = null;
-    try { corsa = JSON.parse(await item.text()); } catch (_) { say.textContent = `${item.label} is not a run report (run-report/2).`; return; }
+    let corsa = null, raw = "";
+    try { raw = await item.text(); corsa = JSON.parse(raw); } catch (_) { say.textContent = `${item.label} is not a run report (run-report/2).`; return; }
     if (corsa && /^msn-graph\/1$/.test(corsa.schema) && F.openMsnGraph) { say.remove(); F.openMsnGraph(page, corsa, item.label); return; }
+    if (corsa && corsa.schema === "ms2links/1" && F.openMs2Links) { say.remove(); F.openMs2Links(page, corsa, item.label, raw); return; }
     if (corsa && corsa.schema === "pillars/1" && F.openPillars) { say.remove(); F.openPillars(page, corsa, item.label); return; }
     if (corsa && corsa.format === "kinetics-series/1" && F.openKinetics) { say.remove(); F.openKinetics(page, corsa, item.label); return; }
     if (corsa && corsa.format === "calibration/1" && F.openCurve) { say.remove(); F.openCurve(page, corsa, item.label); return; }

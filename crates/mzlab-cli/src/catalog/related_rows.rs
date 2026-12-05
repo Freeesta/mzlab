@@ -12,6 +12,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),
     r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data", &["file info", "raw cache", "trace xic"]),
     r("raw cache", "index cache build check prebuild entries", &["file index", "raw info"]),
+    r("raw masscal", "lock mass calibration check background contaminant ions mass accuracy error ppm offset spread drift is the mass axis calibrated", &["qc.mass_accuracy", "raw info", "raw xic"]),
     r("raw xic", "is this real peak or noise blip verdict state offset calibrate mz-offset peak trace nothing detected forced absent present at this mass time many ions counted counts poisson detection limit upper limit carryover verdict cps ions factor dwell fill time scan type read from the method of the file min_half max_fwhm max_asym half height width symmetry", &["quant targets", "trace xic", "raw info"])
         .bulk("mzlab-cli raw xic FILE... --mz M1,M2,... --rt A,B: every mass in every file, one call; a list with an RT window per row: quant targets"),
     r("raw scan", "spectrum mean window background subtracted what is in the spectrum here that is not in the background ions masses bins net unknown contaminant interference ratio", &["raw xic", "spectrum get", "raw info"]),
@@ -76,7 +77,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles inchi 2d", &["structure.render", "tp.network", "mol export"])
         .ex("mzlab-cli mol draw 'smiles:CCO' --format svg --out ethanol.svg"),
     r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile inchi", &["mol draw", "ion mz", "mol measure"]),
-    r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion", &["mol parent", "spectrum get"]),
+    r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion vendor raw wiff agilent", &["mol parent", "spectrum get"]),
     r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
         .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
     r("mol ecosar", "ecosar ecotoxicity toxicity aquatic fish daphnid algae lc50 ec50 chv predicted prediction qsar column table input list result file csv import export hazard", &["mol parent", "table row", "mol biot"])

@@ -20,13 +20,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | needs owner decision: the XIC window of a high-resolution row changes from 5 ppm to the 15 ppm of its summaries (new bytes) | follow-up of ROW-TRACES-AXIS: `row_traces/2` keeps 5 ppm on a high-resolution table while `row/2` summaries look in 15 ppm |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | needs owner decision: a detection proof naming each file changes single-file `prov/1` bytes | proof names the first file |
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
-| MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | CURVE-EXCLUDE-CLICK | `docs/coda/prompt/CURVE-EXCLUDE-CLICK.md` | - | follow-up of CURVE-VIEW: exclude or restore a standard by clicking it in the calibration view, writing the `exclude` parameter of `quant.curve` with the user's reason |
-| PARENT-MS2-VENDOR | `docs/coda/prompt/PARENT-MS2-VENDOR.md` | - | follow-up of PARENT-MS2-SCAN: `parentms2/1` reads only mzML; a reference MS2 in a `.raw`, `.wiff` or `.d` is refused by the mzML reader |
+| PARENT-MS2-SAMPLE | `docs/coda/prompt/PARENT-MS2-SAMPLE.md` | - | follow-up of PARENT-MS2-VENDOR: `parent/1` keeps no sample, so the card of a multi-sample `.wiff` reads its first sample |
 | PARENT-MS2-APP-BIG | `docs/coda/prompt/PARENT-MS2-APP-BIG.md` | - | follow-up of PARENT-MS2-SCAN: the app takes the reference MS2 as base64 from the page, so a file over 256 MB is left to the CLI |
-| MS2-LINK-UI | `docs/coda/prompt/MS2-LINK-UI.md` | - | follow-up of mzflow 9: the `ms2links/1` result as a table in the Flow view, with link and unlink by hand (`ms2_decide`) |
-| MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | MS2-LINK-UI | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |
+| MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | - | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |
 | FEATURE-CARD-UV | `docs/coda/prompt/FEATURE-CARD-UV.md` | - | follow-up of FEATURE-CARD-EXPORT: the UV-Vis slot of `table card` drawn from `feature-uv/1` (`--pda`, the site's Show answer) |
 | FEATURE-CARD-DECISIONS | `docs/coda/prompt/FEATURE-CARD-DECISIONS.md` | - | follow-up of FEATURE-CARD-EXPORT: the structure drawing, level and note of the row in `table card` |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
@@ -38,7 +36,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
-| ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |
 | SAMPLE-PAIR-SITE | `docs/coda/prompt/SAMPLE-PAIR-SITE.md` | - | `sample pair` as a site op: the pairing notes before the run, same bytes as the CLI route |
 | TP-LINK-NOTES | `docs/coda/prompt/TP-LINK-NOTES.md` | - | `tp.link` pairing notes in a result document (its output is a binary `.mzfeat`; no byte may change) |
@@ -72,3 +69,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
 | SPECTRUM-EXPORT-REST | `docs/coda/prompt/SPECTRUM-EXPORT-REST.md` | - | follow-up of SPECTRUM-EXPORT-ENGINE: instrument type and adduct names still in `fair.js`; the mzFinder SIRIUS table export still goes through `FAIR.siriusMs` |
+| RAW-LOG-CLI | `docs/coda/prompt/RAW-LOG-CLI.md` | - | S4: parity, the instrument log of a `.raw` (`natregistro`) has no CLI route; follow-up of MASSCAL-CLI |

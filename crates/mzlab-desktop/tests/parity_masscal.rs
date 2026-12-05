@@ -1,5 +1,6 @@
 //! The op `masscal` of the desktop engine (TIC menu «Check calibration (contaminants)…») gives the bytes of `mzlab_feat::massacc::check`, the function `flow run` and the site's
-//! `.wasm` call: here an `.mzidx` built apart from the app's own, the same lab list and the same parameters. The file is synthetic: ions of the lab list seen at +3 ppm in every scan.
+//! `.wasm` call: here an `.mzidx` built apart from the app's own, the same lab list and the same parameters, and `mzlab-cli raw masscal` on the same file (the CLI leg; the site leg
+//! is `tests/test_masscal_wasm.py`). The file is synthetic: ions of the lab list seen at +3 ppm in every scan.
 use mzlab_core::idxread::Index;
 use mzlab_core::json::parse;
 use mzlab_core::mzidx::build_mzml_to_vec;
@@ -120,7 +121,7 @@ fn the_app_reports_the_bytes_of_the_shared_check() {
     let bytes = mzml();
     let file = dir.path().join("masscal.mzML");
     std::fs::write(&file, &bytes).unwrap();
-    let (fid, _) = st.pick(file).unwrap();
+    let (fid, _) = st.pick(file.clone()).unwrap();
     st.rpc("lr_put", &json!({"name": "masscal.mzML", "fid": fid}), &[])
         .unwrap();
     st.rpc("lr_index", &json!({"name": "masscal.mzML"}), &[])
@@ -130,6 +131,26 @@ fn the_app_reports_the_bytes_of_the_shared_check() {
         assert_eq!(app, direct(&bytes, "masscal.mzML", params), "{params}");
         let v: Value = serde_json::from_str(&app).unwrap();
         assert_eq!(v["format"], "massacc/1", "{app}");
+    }
+    // the CLI with the page's parameters (its defaults), then with one changed through --set
+    let page = r#"{"search_ppm":20,"min_intensity":10000,"min_refs":3,"model":"linear_mz_rt"}"#;
+    let ten = r#"{"search_ppm":10,"min_intensity":10000,"min_refs":3,"model":"linear_mz_rt"}"#;
+    for (set, params) in [(None, page), (Some("search_ppm=10"), ten)] {
+        let mut args: Vec<String> = ["raw", "masscal", file.to_str().unwrap()]
+            .map(String::from)
+            .to_vec();
+        args.extend(
+            set.iter()
+                .flat_map(|s| ["--set".to_string(), s.to_string()]),
+        );
+        let cli = mzlab_cli::execute(&args);
+        assert_eq!(cli.code, 0, "{}", cli.stderr);
+        let cli = String::from_utf8(cli.stdout).unwrap();
+        assert_eq!(
+            cli.trim_end_matches('\n'),
+            on_app(&st, "masscal.mzML", params),
+            "the CLI writes the bytes of the app ({set:?})"
+        );
     }
     let found = serde_json::from_str::<Value>(&on_app(&st, "masscal.mzML", "{}")).unwrap();
     assert!(

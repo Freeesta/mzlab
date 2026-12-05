@@ -1,7 +1,8 @@
 // @ts-check
 // Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the parentcard .wasm on the site, `feat/grafo` kind
 // `parent` in the app, `mzlab-cli mol parent`: one Rust function, same bytes): formula, masses, adducts per polarity, isotope pattern, logP and pKa marked as predictions, and a reference MS2
-// (file name, SHA-256 of its bytes, scan; the scan is read and shown through parentms2/1, `mzlab-cli mol parent-ms2`). The card is a view of the parent that the node holds; taking the drawing, opening a .mol/.sdf file (through open/1), choosing
+// (file name, SHA-256 of its bytes, scan; the scan is read and shown through parentms2/1, `mzlab-cli mol parent-ms2`; an mzML, or a vendor file: a .raw, a .wiff with its
+// .wiff.scan, a .D folder, whose SHA-256 is the one of the member the engine names in `source.hashed`). The card is a view of the parent that the node holds; taking the drawing, opening a .mol/.sdf file (through open/1), choosing
 // the ion, the retention time or the reference MS2 keeps the card itself as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt); a card made
 // from a file is made again from itself, so its source notes stay. Docs: docs/agenti/parent-card.md.
 (() => {
@@ -15,6 +16,8 @@
     ms2Line: p => `${p.file} · scan ${p.scan} · SHA-256 ${p.sha}…`, ms2Big: p => `This file is over ${p.mb} MB: the app does not take it from the page. Use mzlab-cli mol parent-ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
     ms2Error: p => `The reference MS2 was not kept: ${p.message}`, ms2Spec: p => `MS${p.level} · precursor m/z ${p.prec} · RT ${p.rt} min · ${p.n} peaks${p.warn ? " · " + p.warn : ""}`, ms2Top: p => `Most intense: ${p.list}`,
     ms2Unchecked: () => "The engine is not running: the file was hashed but its scan was not read. mzlab-cli mol parent-ms2 checks it.", reading: () => "Reading the file…",
+    ms2Pair: () => "Pick the .wiff and its .wiff.scan together.", ms2NoEngine: () => "The engine is not running: a vendor file is read by the engine only. mzlab-cli mol parent-ms2 reads it.",
+    ms2Source: p => `${p.format} · sample ${p.sample} of ${p.samples}${p.name ? " (" + p.name + ")" : ""} · SHA-256 of ${p.hashed}`,
   });
   const MAX_MB = 256, el = (/** @type {any[]} */ ...a) => F.el(...a);
   /** the parentms2/1 read when a reference MS2 was picked, by `sha256:scan` (`{unchecked: true}` when the engine could not read it) @type {Map<string, any>} */
@@ -26,7 +29,8 @@
     const svg = svgEl("svg", { viewBox: "0 0 300 80", width: 300, height: 80, class: "flx-pcard-ms2", role: "img", "aria-label": `Reference MS2, scan ${d.scan}` });
     mz.forEach((/** @type {number} */ m, /** @type {number} */ i) => { const x = 5 + 290 * (m - lo) / span; svg.appendChild(svgEl("line", { x1: x, x2: x, y1: 78, y2: 78 - 74 * y[i] / max, stroke: "currentColor" })); });
     const fix = (/** @type {number | null} */ v, /** @type {number} */ n) => v == null ? "–" : v.toFixed(n);
-    return [row("Reference spectrum", W.ms2Spec({ level: sp.ms_level, prec: fix(sp.precursor_mz, 4), rt: fix(sp.rt_min, 2), n: sp.peaks, warn: d.warnings.map((/** @type {any} */ w) => w.value).join(" · ") })),
+    const src = d.source ? [row("Read from", W.ms2Source({ format: d.source.format, sample: d.source.sample, samples: d.source.samples, name: d.source.sample_name, hashed: d.source.hashed }))] : [];
+    return [...src, row("Reference spectrum", W.ms2Spec({ level: sp.ms_level, prec: fix(sp.precursor_mz, 4), rt: fix(sp.rt_min, 2), n: sp.peaks, warn: d.warnings.map((/** @type {any} */ w) => w.value).join(" · ") })),
       ...(mz.length ? [svg, row("", W.ms2Top({ list: sp.top.map((/** @type {number[]} */ p) => `${p[0].toFixed(4)} (${Math.round(100 * p[1] / max)} %)`).join(" · ") }))] : [])];
   };
   /** the app module `name` (loaded once, the same instance as the app's) @param {string} name */
@@ -85,26 +89,36 @@
     sel.addEventListener("change", () => again({})); rt.addEventListener("change", () => again({}));
     const scan = /** @type {HTMLInputElement} */ (el("input", { type: "number", min: "0", step: "1", value: c.ms2 ? String(c.ms2.scan) : "", "aria-label": "Scan", class: "flx-pcard-scan" }));
     const note = el("span", { class: "fl-note", role: "status" });
-    const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", "aria-label": "Reference MS2 file", onchange: async () => {
-      const f = file.files && file.files[0]; if (!f) return;
-      if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; file.value = ""; return; }
-      const n = Number(scan.value), big = f.size > MAX_MB * 1048576;
-      if (big && G.MZLAB_DESKTOP) { note.textContent = W.ms2Big({ mb: MAX_MB }); file.value = ""; return; }
+    /** the reference MS2 picked: one mzML, or the members of a vendor file (several Files, or a .D folder) @param {HTMLInputElement} input */
+    const picked = async input => {
+      const all = Array.from(input.files || []); if (!all.length) return;
+      if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; input.value = ""; return; }
+      const n = Number(scan.value), path = (/** @type {File} */ f) => /** @type {any} */ (f).webkitRelativePath || f.name;
+      const folder = all.length > 1 && path(all[0]).includes("/"), lead = all.find(f => /\.(raw|wiff)$/i.test(f.name));
+      const vendor = folder || !!lead, size = all.reduce((a, f) => a + f.size, 0), big = size > MAX_MB * 1048576;
+      if (big && G.MZLAB_DESKTOP) { note.textContent = W.ms2Big({ mb: MAX_MB }); input.value = ""; return; }
+      if (lead && /\.wiff$/i.test(lead.name) && !all.some(f => /\.wiff\.scan$/i.test(f.name))) { note.textContent = W.ms2Pair(); input.value = ""; return; }
       note.textContent = W.reading();
       try {
+        const f = all[0], name = folder ? path(f).split("/")[0] : (lead || f).name;
         // the engine reads the scan (an error with its key when the file has none) and hashes the file in blocks, any size
-        const d = await (await app("disegno-verifica.js")).parentMs2(f, n);
-        if (d) { seenMs2.set(`${d.sha256}:${n}`, d); await again({ ms2: { file: f.name, sha256: d.sha256, scan: n } }); }
+        const mod = await app("disegno-verifica.js");
+        const members = folder ? all.map(x => ({ name: path(x), blob: x })) : [lead || f, ...all.filter(x => x !== (lead || f))].map(x => ({ name: x.name, blob: x }));
+        const d = vendor ? await mod.parentMs2Set({ file: name, members }, n) : await mod.parentMs2(f, n);
+        if (d) { seenMs2.set(`${d.sha256}:${n}`, d); await again({ ms2: { file: name, sha256: d.sha256, scan: n } }); }
         else if (big) note.textContent = W.ms2Big({ mb: MAX_MB });
+        else if (vendor) note.textContent = W.ms2NoEngine();
         else { const sha = await sha256(f); seenMs2.set(`${sha}:${n}`, { unchecked: true }); await again({ ms2: { file: f.name, sha256: sha, scan: n } }); }
       } catch (e) { note.textContent = W.ms2Error({ message: reason(e) }); }
-      file.value = "";
-    } }));
+      input.value = "";
+    };
+    const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", multiple: true, "aria-label": "Reference MS2 file", title: "An mzML, a .raw, or a .wiff with its .wiff.scan", onchange: () => picked(file) }));
+    const dir = /** @type {HTMLInputElement} */ (el("input", { type: "file", webkitdirectory: true, "aria-label": "Reference MS2 folder (.D)", onchange: () => picked(dir) }));
     const clear = el("button", { type: "button", class: "flx-btn", onclick: () => { c.ms2 = null; again({}); } }, "Remove");
     const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
     const seen = c.ms2 ? seenMs2.get(`${c.ms2.sha256}:${c.ms2.scan}`) : null;
     const view = !seen ? [] : seen.unchecked ? [row("Reference spectrum", W.ms2Unchecked())] : ms2View(seen);
-    return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, ...view, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
+    return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, ...view, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), row("Or a .D folder", dir), note];
   };
 
   /** the file control: the bytes go through open/1 (the Draw route, `mzlab-cli mol open`), then the card is made of the molfile text (the engine

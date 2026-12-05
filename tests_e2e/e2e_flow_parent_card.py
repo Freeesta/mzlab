@@ -1,5 +1,5 @@
 """Flow, the parent card (flow/lazy/flow-parent-card.js): under the parent box, the parent/1 card of the structure (molkit .wasm route `parent`): formula, adducts, isotopes, logP and pKa
-marked as predictions; the ion and the retention time are kept in the stored text, which still holds the keys of an old parent file; a reference MS2 is read by the engine worker (parentms2/1: a missing scan is refused,
+marked as predictions; the ion and the retention time are kept in the stored text, which still holds the keys of an old parent file; a reference MS2 (an mzML, or a synthetic .wiff + .wiff.scan pair) is read by the engine worker (parentms2/1: a missing scan is refused,
 the peaks are shown) and keeps its file name, SHA-256 and scan (the file itself is not kept); the Draw button takes the structure of the canvas; a .sdf file goes through open/1 and gives the card of its first
 structure, with a warning, which an ion change keeps. Synthetic molecules only. Builds the site and the engine .wasm.
 Run from the repo root: python3 tests_e2e/e2e_flow_parent_card.py"""
@@ -82,9 +82,24 @@ try:
             assert pg.locator(CARD + " svg.flx-pcard-ms2").count() in (0, 1)
         step("a reference MS2 is read by the engine: a missing scan is refused, a found one keeps file name, SHA-256 and scan and shows its peaks", ms2)
 
+        def ms2_vendor():
+            subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(tmp / "wf")], check=True, capture_output=True)
+            wiff, scan = (tmp / "wf" / "prodotto.wiff").read_bytes(), (tmp / "wf" / "prodotto.wiff.scan").read_bytes()
+            f = lambda n, b: {"name": n, "mimeType": "application/octet-stream", "buffer": b}
+            pg.fill(CARD + " .flx-pcard-scan", "2")
+            pg.set_input_files(CARD + " input[aria-label='Reference MS2 file']", files=[f("prodotto.wiff", wiff)])
+            wait_for_js(pg, "/its .wiff.scan together/.test(document.querySelector('.flx-pcard').textContent)")
+            pg.set_input_files(CARD + " input[aria-label='Reference MS2 file']", files=[f("prodotto.wiff.scan", scan), f("prodotto.wiff", wiff)])
+            wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('prodotto.wiff')")
+            assert stored()["ms2"] == {"file": "prodotto.wiff", "sha256": sha(wiff), "scan": 2}, stored()["ms2"]
+            wait_for_js(pg, "/sciex-wiff · sample 1 of 2/.test(document.querySelector('.flx-pcard').textContent)")
+            t = pg.inner_text(CARD)
+            assert "SHA-256 of prodotto.wiff" in t and "MS2 · precursor m/z 305.0000" in t, t
+        step("a reference MS2 in a .wiff + .wiff.scan pair is read by the engine: the .wiff alone is refused, the pair keeps the SHA-256 of the .wiff", ms2_vendor)
+
         def scan_first():
             pg.click(CARD + " button:has-text('Remove')")
-            wait_for_js(pg, "!FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('ref_ms2.mzML')")
+            wait_for_js(pg, "!FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('prodotto.wiff')")
             pg.fill(CARD + " .flx-pcard-scan", "")
             pg.set_input_files(CARD + " input[aria-label='Reference MS2 file']", files=[{"name": "x.mzML", "mimeType": "application/octet-stream", "buffer": b"x"}])
             wait_for_js(pg, "/scan number/.test(document.querySelector('.flx-pcard').textContent)")

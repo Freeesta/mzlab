@@ -26,3 +26,29 @@ pub fn parent_ms2(
     )
     .map_err(|e| error_json(&e))
 }
+
+/// `parentms2/1` of a vendor file (`.raw`, `.wiff` + `.wiff.scan`, `.D`) given as its members (`names`, `sizes`, `read(member, offset, length)`, as
+/// `native_samples`): `mzlab_core::parentms2_set::check_set`, the function of `mzlab-cli mol parent-ms2` and of the app. `sample` the sample id (the
+/// first when undefined). A `.raw` is opened on the `thermo` module the page registered (`native_external`, `lettore-esterno.js` `prepara`).
+#[wasm_bindgen]
+pub fn parent_ms2_native(
+    names: js_sys::Array,
+    sizes: &[f64],
+    read: Function,
+    sample: Option<u32>,
+    file: &str,
+    scan: f64,
+    card_sha: Option<String>,
+) -> Result<String, JsValue> {
+    let m = crate::natives::Members::new(names, sizes, read)?;
+    let mut open = |fs, _id: Option<u32>| m.open_fs(fs, false);
+    mzlab_core::parentms2_set::check_set(
+        m.fileset(),
+        &mut open,
+        file,
+        sample,
+        scan as i64,
+        card_sha.as_deref(),
+    )
+    .map_err(|e| error_json(&e))
+}

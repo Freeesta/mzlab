@@ -10,6 +10,10 @@ use mzlab_core::json::{parse, Out, Value};
 use crate::extract::{self, jstr, Parsed};
 use crate::Outcome;
 
+// `raw masscal` (the background mass check of one file) lives in its own file, declared here because the crate root is at its line limit
+#[path = "raw_masscal_cmd.rs"]
+pub(crate) mod masscal;
+
 pub const INFO_HELP: &str = "mzlab-cli raw info: what kind of data a file holds and whether its ions can be counted, as JSON (raw-info/1), from its index:
 per sample polarity, RT, scans per MS level, scan types, mass range, and on probed scans the m/z grid, the ion quantum and the spectrum-type label
 against the data (warn.raw.labelMismatch when they differ); `provenance` names the program, files, parameters and automatic choices.

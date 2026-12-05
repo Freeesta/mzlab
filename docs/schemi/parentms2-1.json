@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "parentms2/1",
-  "title": "parentms2/1: the reference MS2 of a parent card read from its mzML (the scan exists, the file is the card's, its peaks)",
-  "description": "The answer of `mzlab-cli mol parent-ms2`, the engine `.wasm` `parent_ms2` (the Flow parent card) and the app (`feat/grafo` kind `parentms2`): one function, crates/mzlab-core/src/parentms2.rs. The file is read once in blocks: its SHA-256 and the spectrum of `scan` (the scan number of `spectrum get --scan`: the `scan=N` of the id, else the position + 1). A scan the file does not hold is the error `err.parent.scan` (params file, scan, spectra, first, last). Warnings never refuse.",
+  "title": "parentms2/1: the reference MS2 of a parent card read from its mzML or vendor file (the scan exists, the file is the card's, its peaks)",
+  "description": "The answer of `mzlab-cli mol parent-ms2`, the engine `.wasm` `parent_ms2` (the Flow parent card) and the app (`feat/grafo` kind `parentms2`): one function, crates/mzlab-core/src/parentms2.rs (mzML) and parentms2_set.rs (a Thermo .raw, a SCIEX .wiff + .wiff.scan, an Agilent .D: the engine `.wasm` `parent_ms2_native`). An mzML is read once in blocks: its SHA-256 and the spectrum of `scan` (the scan number of `spectrum get --scan`: the `scan=N` of the id, else the position + 1). A vendor file adds `source`; its SHA-256 is that of the member `source.hashed` names. A scan the file does not hold is the error `err.parent.scan` (params file, scan, spectra, first, last; `sample` for a vendor file); a sample it does not hold `err.sample.unknown`. Warnings never refuse.",
   "type": "object",
   "required": ["schema", "file", "sha256", "bytes", "scan", "card_sha256", "same_file", "spectra", "spectrum", "warnings"],
   "properties": {
@@ -13,7 +13,20 @@
     "scan": { "type": "integer" },
     "card_sha256": { "type": ["string", "null"], "description": "the SHA-256 the card keeps, when one was given" },
     "same_file": { "type": ["boolean", "null"], "description": "sha256 equals card_sha256; null without a card" },
-    "spectra": { "type": "integer", "description": "spectra in the file" },
+    "spectra": { "type": "integer", "description": "spectra in the file (of a vendor file: in the sample read)" },
+    "source": {
+      "type": "object",
+      "description": "only for a vendor file (absent for an mzML): what was read and which member the SHA-256 is of",
+      "required": ["format", "sample", "sample_name", "samples", "hashed", "members"],
+      "properties": {
+        "format": { "type": "string", "description": "thermo-raw, sciex-wiff, agilent-d, ..." },
+        "sample": { "type": "integer", "description": "the sample id read (--sample; default the first)" },
+        "sample_name": { "type": "string" },
+        "samples": { "type": "integer", "description": "samples in the file" },
+        "hashed": { "type": "string", "description": "the member whose SHA-256 is sha256: the .wiff (not the .wiff.scan), the .raw, the AcqData/MSScan.bin of a .D" },
+        "members": { "type": "array", "items": { "type": "string" }, "description": "the files of the dataset read" }
+      }
+    },
     "spectrum": {
       "type": "object",
       "required": ["index", "id", "ms_level", "rt_min", "polarity", "precursor_mz", "profile", "peaks", "top", "mz", "intensity"],

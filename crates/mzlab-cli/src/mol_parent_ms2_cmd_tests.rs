@@ -91,6 +91,16 @@ fn the_cli_gives_the_bytes_of_the_engine_and_takes_the_scan_from_the_card() {
         (vec!["/no/such.mzML", "--scan", "1"], 4),
         (vec![file.to_str().unwrap()], 2),
         (vec![file.to_str().unwrap(), "--scan", "x"], 2),
+        // --sample is for a vendor file; a missing vendor file is exit 4 as a missing mzML
+        (
+            vec![file.to_str().unwrap(), "--scan", "12", "--sample", "1"],
+            2,
+        ),
+        (
+            vec![file.to_str().unwrap(), "--scan", "12", "--sample", "x"],
+            2,
+        ),
+        (vec!["/no/such.wiff", "--scan", "1"], 4),
     ] {
         assert_eq!(run(args(&a)).code, code, "{a:?}");
     }
