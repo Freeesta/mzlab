@@ -44,7 +44,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
 | BLANK-CONTAM-TARGETS | `docs/coda/prompt/BLANK-CONTAM-TARGETS.md` | - | the contaminant flag of `export.inclusion` on the target lists of `quant targets` and `quant union` |
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
-| PEAK-TABLE-RT-REF | `docs/coda/prompt/PEAK-TABLE-RT-REF.md` | - | `peak table FILE... --windows PATH --rt-ref MZ@RT[:S]`: move the fixed windows of each file by its shift (`mzlab_core::rtref`, as `trace xic --rt-ref`) |
+| PEAK-TABLE-RT-REF-FOLLOW | `docs/coda/prompt/PEAK-TABLE-RT-REF-FOLLOW.md` | - | follow-up of PEAK-TABLE-RT-REF: a `follow` window applied to another sample starts from that sample's own `--rt-ref` shift, not the source's |
 | ALIGN-RT-REF | `docs/coda/prompt/ALIGN-RT-REF.md` | - | an opt-in internal-reference RT shift per file before the `features` alignment (`mzlab_core::rtref`), evidence per file |
 | MZ-OFFSET-POLARITY | `docs/coda/prompt/MZ-OFFSET-POLARITY.md` | - | per-polarity `--mz-offset` spec (`+:AUTO,-:AUTO`) for `trace xic` and `features`, as `quant targets --offset auto` already does per file and polarity |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |

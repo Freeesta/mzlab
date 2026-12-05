@@ -85,6 +85,27 @@ pub fn manual_auto(files: &str, params: &str) -> String {
     }
 }
 
+/// The internal RT reference of the integrations table (`mzlab_core::manint_rtref`, `peak table --rt-ref`), here because `rtref::measure` already is:
+/// the evidence of each sample for `spec` = `MZ@RT[:SPAN]`, the windows moved by it, and the table of `rotte` / `manions` with the column `rt_shift_min`.
+/// "E" + JSON = the user's error.
+#[wasm_bindgen]
+pub fn manual_rtref(files: &str, spec: &str) -> String {
+    mzlab_core::manint_rtref::evidence_text(files, spec)
+        .unwrap_or_else(|e| format!("E{}", e.to_json()))
+}
+
+#[wasm_bindgen]
+pub fn manual_rtref_windows(windows: &str, evidence: &str) -> String {
+    mzlab_core::manint_rtref::windows_text(windows, evidence)
+        .unwrap_or_else(|e| format!("E{}", e.to_json()))
+}
+
+#[wasm_bindgen]
+pub fn manual_rtref_column(csv: &str, evidence: &str) -> String {
+    mzlab_core::manint_rtref::column_text(csv, evidence)
+        .unwrap_or_else(|e| format!("E{}", e.to_json()))
+}
+
 #[cfg(test)]
 #[path = "peak_area_tests.rs"]
 mod tests;

@@ -148,6 +148,7 @@ mod mzmlarray;
 pub mod mzmlhead;
 pub mod mzmlsrm;
 pub mod manint;
+pub mod manint_rtref;
 #[cfg(feature = "mappa-dad")]
 mod mzml_dad;
 pub mod numarray;
