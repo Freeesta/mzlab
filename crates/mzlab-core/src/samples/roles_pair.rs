@@ -149,3 +149,54 @@ pub fn with_pairing(json: &str, notes: &[PairNote]) -> String {
         _ => json.to_string(),
     }
 }
+
+/// The `sample-pair/1` document (`mzlab-cli sample pair --json`, the site and app op `pair`): status, the paired samples, the choices and the short
+/// marks of the names that could be a role.
+pub fn pair_document(paired: &Paired, names: &[String]) -> String {
+    let short = super::short_tokens(names);
+    let pairing = notes_json(&paired.notes);
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"sample-pair/1\",\"status\":")
+        .str(if paired.notes.is_empty() {
+            "complete"
+        } else {
+            "adjusted"
+        })
+        .raw(",\"samples\":")
+        .raw(&paired.text)
+        .raw(",\"pairing\":")
+        .raw(if pairing.is_empty() { "[]" } else { &pairing })
+        .raw(",\"short_tokens\":")
+        .raw(&super::short_tokens_json(&short))
+        .raw("}");
+    o.0
+}
+
+/// The op `pair`: `{"samples": TEXT of a samples/1 (or the document itself), "files": [NAMES of the series, in order], "roles"?: {ROLE: [WORDS]}}`
+/// → the `sample-pair/1` of `sample pair --json`, so the page shows the choices of the TP steps before a run. The text is read as given, so the
+/// bytes are those of the CLI reading the same file.
+pub fn pair_route(input: &str) -> Result<String> {
+    let v = parse(input.as_bytes())?;
+    let text = match v.get("samples") {
+        Some(Value::Str(t)) => t.clone(),
+        Some(d @ Value::Obj(_)) => {
+            let mut o = Out::default();
+            write_value(&mut o, d);
+            o.0
+        }
+        _ => return Err(crate::error::Error::new("error.badSamples")),
+    };
+    let names: Vec<String> = v
+        .get("files")
+        .map(Value::arr)
+        .unwrap_or_default()
+        .iter()
+        .map(|n| n.str().unwrap_or("").to_string())
+        .collect();
+    let words = match v.get("roles") {
+        Some(r) => RoleWords::from_value(r)?,
+        None => RoleWords::default(),
+    };
+    let paired = order_for_roles_with_words(&text, &names, &words)?;
+    Ok(pair_document(&paired, &names))
+}

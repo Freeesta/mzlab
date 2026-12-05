@@ -7,5 +7,8 @@
   "flow.pair.showAll": "Button that draws the rows left out of the pairs table; {total} = number of rows.",
   "flow.pair.unmatchedPos": "Caption of the unmatched positive rows; {n} = their number.",
   "flow.pair.unmatchedNeg": "Caption of the unmatched negative rows; {n} = their number.",
-  "flow.pair.open": "Button of the Results block; {name} = file name."
+  "flow.pair.open": "Button of the Results block; {name} = file name.",
+  "flow.samplepair.complete": "Status line of the pairing check of a sample list in the Flow; {n} = number of scan files of the plan.",
+  "flow.samplepair.adjusted": "Status line of the pairing check; {n} = automatic choices (sample-pair/1 pairing entries), {files} = scan files of the plan.",
+  "flow.samplepair.short": "One line per short mark of a file name that could be a role (short_tokens of sample-pair/1); {file} = file name, {token} = the mark, {role} = the role it could mean."
 }
