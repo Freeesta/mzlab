@@ -1,0 +1,1 @@
+{"schema":"ms2links/1","decisions":[{"op":"unlink","row":1,"file":"dda.mzML","precursor":300.1235,"ce":25},{"op":"link","row":3,"file":"ms2.mzML","precursor":400.4,"ce":15,"note":"checked by eye"},{"op":"link","row":1,"file":"ms2.mzML","precursor":300.12},{"op":"unlink","row":9,"file":"dda.mzML","precursor":300.1}]}
