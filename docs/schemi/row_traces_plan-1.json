@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "row_traces_plan/1",
+  "title": "row_traces_plan/1: what a traces file would hold, read from the table alone",
+  "description": "Printed by `mzlab-cli table row TABLE.mzfeat --id LIST|all --traces --index DIR --dry-run`: no `.mzidx` is opened and nothing is written. A missing index is exit 4 with an error/1 that carries this plan as `report`. Code: crates/mzlab-feat/src/rowset.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "table_sha256",
+    "ppm",
+    "rows",
+    "ids",
+    "indexes",
+    "missing",
+    "est_bytes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "row_traces_plan/1"
+    },
+    "table_sha256": {
+      "type": "string",
+      "description": "SHA-256 of the .mzfeat, lower-case hex: the one the header of row_traces_set/1 would carry."
+    },
+    "ppm": {
+      "type": "number",
+      "description": "The window of the XIC, signed as `--ppm` is (ppm if positive, minus Da if negative); by default the window of the table."
+    },
+    "rows": {
+      "type": "integer",
+      "description": "How many row_traces/2 lines the run would write."
+    },
+    "ids": {
+      "type": "array",
+      "description": "Their ids, in order (`all` = every row).",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "indexes": {
+      "type": "array",
+      "description": "One entry per file of the series, in the order of the table.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "index",
+          "bytes"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "index": {
+            "type": "string",
+            "description": "The path of the .mzidx the run would open."
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Its size on disk; null when it is not there."
+          }
+        }
+      }
+    },
+    "missing": {
+      "type": "array",
+      "description": "The paths of the indexes that are not there.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "est_bytes": {
+      "type": "integer",
+      "description": "Estimated size of the .mztraces: every XIC at its cap of 400 points (48 bytes a point) plus 16,384 bytes per row for the two spectra, which have no cap; a real file is usually smaller."
+    }
+  }
+}

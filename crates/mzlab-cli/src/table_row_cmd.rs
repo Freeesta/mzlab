@@ -11,7 +11,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table row: everything one row of a feature table knows, for the page of one feature (row/2).
 
-usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P]] [--json] [--out PATH]
+usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P] [--dry-run]] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
@@ -20,12 +20,13 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
   --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
   --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 5 ppm on the other); row_traces/2 names it in `window`
+  --dry-run     with --traces: print row_traces_plan/1 (the ids, the `.mzidx` of every file and its bytes, `missing`, `est_bytes` of the traces) and read no trace; write nothing
   --json        accepted: the answer is always JSON
   --out PATH    write there instead of the standard output
 
 stdout is row/2, then with --traces row_traces/2 on the next line (one document per line, each with its own bytes, the same as the site). A summary that was not computed is null.
 A set (--id LIST or all, needs --traces) prints row_traces_set/1 instead and no row/2: a header `{schema, table_sha256, ppm, rows, ids}`, then one row_traces/2 per row in the order of the list. Name it `TABLE.mztraces` with --out and the phone view of the tables finds it beside the table; it holds every point of every chart, so choose ids for a large table.
-Exit codes: 0 ok; 2 usage (no --id, --traces without --index, a list without --traces, a repeated id, --links with a list); 3 --links is not the ms2links/1 of this table; 4 table, samples, links or an index missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage (no --id, --traces without --index, a list without --traces, a repeated id, --links with a list); 3 --links is not the ms2links/1 of this table; 4 table, samples, links or an index missing or unreadable (--dry-run: the plan rides as `report` of the error/1); 5 the id is not in the table; 6 --out cannot be written.";
 
 /// The rows asked: one (`row/2`), or a set for the phone file (empty = every row).
 enum Rows {
@@ -65,12 +66,13 @@ struct Job {
     links: Option<std::path::PathBuf>,
     index: Option<std::path::PathBuf>,
     ppm: f64,
+    dry: bool,
     out: Option<std::path::PathBuf>,
 }
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
     let valued = ["--id", "--samples", "--links", "--index", "--ppm", "--out"];
-    let Some(p) = extract::parse(args, &valued, &["--traces"])? else {
+    let Some(p) = extract::parse(args, &valued, &["--traces", "--dry-run"])? else {
         return Ok(Err(HELP));
     };
     let table = match p.pos.as_slice() {
@@ -91,8 +93,8 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     if matches!(rows, Rows::Set(_)) && p.get("--links").is_some() {
         return Err("--links is for one row (row/2)".into());
     }
-    if !traces && (p.get("--index").is_some() || p.get("--ppm").is_some()) {
-        return Err("--index and --ppm are for --traces".into());
+    if !traces && (p.get("--index").is_some() || p.get("--ppm").is_some() || p.flag("--dry-run")) {
+        return Err("--index, --ppm and --dry-run are for --traces".into());
     }
     Ok(Ok(Job {
         table,
@@ -101,6 +103,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         links: p.get("--links").map(Into::into),
         index: traces.then(|| p.get("--index").map(Into::into)).flatten(),
         ppm,
+        dry: p.flag("--dry-run"),
         out: p.out(),
     }))
 }
@@ -184,6 +187,39 @@ pub(super) fn opener<'a>(
     }
 }
 
+/// The dry run: `row_traces_plan/1` from the table and the sizes of the `.mzidx` on disk (none is opened), and the first missing one.
+fn plan(j: &Job, dir: &std::path::Path) -> Result<(String, Option<String>)> {
+    let table = read(&j.table)?;
+    let (samples, _) = samples_of(j.samples.as_deref(), &table)?;
+    let files: Vec<_> = series_names(&table, &samples)?
+        .iter()
+        .map(|n| {
+            let p = index_path(dir, n);
+            let bytes = std::fs::metadata(&p)
+                .ok()
+                .filter(|m| m.is_file())
+                .map(|m| m.len());
+            mzlab_feat::rowset::IndexAt {
+                path: p.display().to_string(),
+                bytes,
+            }
+        })
+        .collect();
+    let ids = match &j.rows {
+        Rows::One(id) => vec![*id],
+        Rows::Set(ids) => ids.clone(),
+    };
+    let size = table.len() as u64;
+    let text = core::row_traces_plan_text(&mut table.clone(), size, &samples, &ids, j.ppm, &files)?;
+    Ok((
+        text,
+        files
+            .into_iter()
+            .find(|f| f.bytes.is_none())
+            .map(|f| f.path),
+    ))
+}
+
 fn answer(j: &Job) -> Result<(String, bool)> {
     let table = read(&j.table)?;
     let size = table.len() as u64;
@@ -238,6 +274,18 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
+    if let (true, Some(dir)) = (j.dry, j.index.as_deref()) {
+        return match plan(&j, dir) {
+            Err(e) => Outcome::fail_error(&e),
+            Ok((t, None)) => Outcome::ok(t.into_bytes()),
+            // exit 4 as the run would; the plan rides as `report` of the error/1
+            Ok((t, Some(path))) => {
+                let mut o = Outcome::fail_error(&Error::new("err.cli.file").with("path", path));
+                o.stdout = t.into_bytes();
+                o
+            }
+        };
+    }
     match answer(&j) {
         Err(e) => Outcome::fail_error(&e),
         Ok((t, proposed)) => {
@@ -257,3 +305,7 @@ pub(super) mod tests;
 #[cfg(test)]
 #[path = "table_row_axis_tests.rs"]
 mod axis_tests;
+
+#[cfg(test)]
+#[path = "table_row_dry_tests.rs"]
+mod dry_tests;
