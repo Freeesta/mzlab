@@ -21,9 +21,25 @@ pub(crate) fn note_flagged(made: &mut Made, (merged, saturated): (usize, usize))
     }
 }
 
-/// The spectrum-type decision in the note of the file, so `prov.json` and `--report` carry it.
-pub(crate) fn note_spectrum(made: &mut Made, text: String) {
+/// The spectrum-type decision in the note of the file, so `prov.json` and `--report` carry it, and the detector delay applied when one was asked for.
+pub(crate) fn note_spectrum(
+    made: &mut Made,
+    crate::convert::delay::Decided(text, delay): crate::convert::delay::Decided,
+) {
     let item = ("spectrum_type".to_string(), Value::Str(text));
+    match &mut made.file {
+        Some(Value::Obj(o)) => o.push(item),
+        _ => made.file = Some(Value::Obj(vec![item])),
+    }
+    note_dad_delay(made, delay);
+}
+
+/// The detector delay applied (`dad_delay::Applied::json`) in the note of the file, only when it was asked for: `prov.json` and `--report` carry it.
+fn note_dad_delay(made: &mut Made, json: Option<String>) {
+    let Some(v) = json.and_then(|t| mzlab_core::json::parse(t.as_bytes()).ok()) else {
+        return;
+    };
+    let item = ("dad_delay".to_string(), v);
     match &mut made.file {
         Some(Value::Obj(o)) => o.push(item),
         _ => made.file = Some(Value::Obj(vec![item])),

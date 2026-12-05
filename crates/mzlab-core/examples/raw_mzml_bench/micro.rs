@@ -129,6 +129,7 @@ fn xml() -> Value {
         numpress: false,
         thread: 1,
         dad: false,
+        ..Options::default()
     };
     let mut rows = Vec::new();
     for points in [0usize, 64, 526] {

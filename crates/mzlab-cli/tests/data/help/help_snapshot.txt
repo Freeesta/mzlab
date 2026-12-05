@@ -1143,7 +1143,7 @@ exit 0
 --- stdout
 mzlab-cli file convert: vendor files to indexed mzML, the step convert.mzml of the Flow page.
 
-usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file|sample] [--compression KIND] [--zlib N] [--numpress] [--peaks WHICH] [--spectrum TYPE] [--workers N] [--report FILE.json] [--json] [--dry-run] [--fresh] [--set conv.NAME=VALUE...]
+usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file|sample] [--compression KIND] [--zlib N] [--numpress] [--peaks WHICH] [--spectrum TYPE] [--dad-delay D] [--workers N] [--report FILE.json] [--json] [--dry-run] [--fresh] [--set conv.NAME=VALUE...]
 
   INPUT...             a file, a maker's folder (.D, .d, .raw) or a folder to look through; a .wiff is taken with its .wiff.scan, and a dataset
                        with several samples gives one mzML per sample
@@ -1165,6 +1165,9 @@ usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file
                        ion counts with no continuous trace, are written as centroid MS:1000127), centroid or profile (every spectrum as asked).
                        The decision is told on stderr (`spectrum type: INPUT: ...`) and kept as `spectrum_type` in the provenance and in the --report;
                        when you asked or auto changed the reader's flag it is also in the run of the mzML (userParam `mzLab spectrum type`)
+  --dad-delay D        moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when
+                       no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay`
+                       {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`)
   --workers N          files converted at once (default: the cores but one, 1 to 4, fewer when the memory budget of the computer does not give
                        each its share, with a note; the bytes written do not depend on it)
   --report FILE.json   the convert/1 document in a file: {schema, dry_run, out, items}, one item per input: input, output, sha256, spectra, seconds, skipped,
@@ -1174,7 +1177,7 @@ usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file
                        without writing anything
   --fresh              converts every file again; without it a file already converted from the same bytes, with the same parameters and the same
                        program is not converted again
-  --set conv.NAME=V    a parameter of the step convert.mzml (zlib_level, numpress, peaks, spectrum, dad); the options above are the short forms
+  --set conv.NAME=V    a parameter of the step convert.mzml (zlib_level, numpress, peaks, spectrum, dad, dad_delay); the options above are the short forms
   --help               this text
 
 progress goes to stderr (one line per file), stdout lists the mzML files; exit codes: 0 done, 1 a file failed (the others are written), 2 usage, 3 a file was written with scans missing (conversion/1 partial; a
