@@ -7,6 +7,8 @@ use std::path::PathBuf;
 // declared here, not in lib.rs, which is at its line limit
 #[path = "../table_kinetics_cmd.rs"]
 mod table_kinetics_cmd;
+#[path = "../table_polpair_cmd.rs"]
+mod table_polpair_cmd;
 #[path = "../table_row_cmd.rs"]
 mod table_row_cmd;
 #[path = "../table_slots_cmd.rs"]
@@ -299,6 +301,8 @@ Entry::new(
 )
 .schema("pair/1")
 .exits(&[0, 2, 3, 4, 6]),
+Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI- (HR)", table_polpair_cmd::run)
+.schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "quant targets",
     "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file",

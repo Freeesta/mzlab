@@ -431,7 +431,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
                 why.replace('_', " ")
             );
             // a systematic shift of the m/z axis looks like an absent ion: name the flag that measures and corrects it
-            if off.da == 0.0 && off.auto.is_none() {
+            if off.is_silent() {
                 s.note += &format!("hint: {}\n", crate::mz_offset::SHIFT_HINT);
             }
         }
@@ -457,13 +457,13 @@ pub fn xic(args: Vec<String>) -> Outcome {
         }
         // an `auto` offset is the one thing the plan reads data for: its evidence is part of what the run would do
         let planned = match j.off {
-            Spec::Auto { .. } => extract::with_tmp("xic", |tmp| {
+            Spec::Auto { .. } | Spec::Polar { .. } => extract::with_tmp("xic", |tmp| {
                 let mut s = extract::open_sample(&j.file, j.sample, tmp)?;
                 let off = j.off.resolve(&mut s.routes.idx, j.pol)?;
                 let note = crate::mz_offset::lines(&s.name, &off);
                 Ok((off, note))
             }),
-            Spec::Fixed(da) => Ok((Offset { da, auto: None }, String::new())),
+            Spec::Fixed(da) => Ok((Offset::fixed(da), String::new())),
             Spec::Zero => Ok((Offset::default(), String::new())),
         };
         return trace_cmd::finish(

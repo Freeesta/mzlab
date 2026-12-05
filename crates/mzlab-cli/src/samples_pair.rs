@@ -17,9 +17,10 @@ usage: mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--ro
   --table T      the files of an aligned table (.mzfeat) instead
   --role R=W,..  a file with no sample takes role R when a whole token of its name is one of the words (any case), before the built-in words;
                  repeatable, the first role given wins; the word is the `evidence`; an unknown role is exit 2
-  --json         the sample-pair/1 document on stdout ({schema, status, samples, pairing}); without it the paired samples/1 alone, so `> samples.json` works as with `sample table`
+  --json         the sample-pair/1 document on stdout ({schema, status, samples, pairing, short_tokens}); without it the paired samples/1 alone, so `> samples.json` works as with `sample table`
 A sample whose file is not in the series is left out; a file with no sample takes the role its name proposes. Nothing is refused for it: every choice is a `pairing` entry
 ({action: left_out|proposed, file, role, evidence}) and one line on stderr; edit `kind` in the samples/1 (or the CSV of `sample import`) and run it again.
+A short mark that could be a role (`dk`, `dc`, a lone `d`, `bk`) is a `short_tokens` entry ({file, token, start, end, could_be, role}) and a `short:` line; it never changes a role, the status or the exit code.
 Exit codes: 0 every file has its sample and no sample is left over; 1 automatic choices were made (the document is still written); 2 usage; 3 the samples file is not a valid samples/1; 4 a file missing or unreadable.";
 
 /// The names of the files of the series: the file names of the arguments, or the inputs of the table.
@@ -87,6 +88,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             return crate::samples_import::engine(&e).with_hint(&hint);
         }
     };
+    let short = mzlab_core::samples::short_tokens(&names);
     let shown = if json {
         let mut o = Out::default();
         o.raw("{\"schema\":\"sample-pair/1\",\"status\":")
@@ -100,6 +102,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             .raw(",\"pairing\":");
         let pairing = mzlab_core::samples::notes_json(&paired.notes);
         o.raw(if pairing.is_empty() { "[]" } else { &pairing })
+            .raw(",\"short_tokens\":")
+            .raw(&mzlab_core::samples::short_tokens_json(&short))
             .raw("}");
         o.0
     } else {
@@ -109,6 +113,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     for l in crate::flow_digl::pairnotes::lines(&paired.notes) {
         stderr += &format!("{l}\n");
     }
+    stderr += &mzlab_core::samples::short_tokens_lines(&short);
     Outcome {
         code: u8::from(!paired.notes.is_empty()),
         stdout: format!("{shown}\n").into_bytes(),

@@ -17,9 +17,26 @@ const MAX_SCANS: usize = 15;
 /// A spread of the centroids above this is "wide": still applied, with a warning.
 const WIDE_DA: f64 = 0.15;
 
-/// `--mz-offset`: a number of Da, or the known ion to measure it on (and optionally the RT to look near).
+/// `--mz-offset`: a number of Da, or the known ion to measure it on (and optionally the RT to look near), or one of those per polarity
+/// (`+:A,-:B`, `mzcal_polar.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum Spec {
+    #[default]
+    Zero,
+    Fixed(f64),
+    Auto {
+        mz: f64,
+        rt: Option<f64>,
+    },
+    Polar {
+        pos: One,
+        neg: One,
+    },
+}
+
+/// One side of a per-polarity spec: what `Spec` is without `Polar`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum One {
     #[default]
     Zero,
     Fixed(f64),
@@ -36,6 +53,7 @@ impl std::fmt::Display for Spec {
             Spec::Fixed(d) => write!(f, "{d}"),
             Spec::Auto { mz, rt: None } => write!(f, "auto:{mz}"),
             Spec::Auto { mz, rt: Some(t) } => write!(f, "auto:{mz}@{t}"),
+            Spec::Polar { pos, neg } => write!(f, "+:{},-:{}", pos.spec(), neg.spec()),
         }
     }
 }
@@ -43,6 +61,9 @@ impl std::fmt::Display for Spec {
 impl Spec {
     /// `0`, a number within the limit, or `auto:MZ[@RT]`. `Err` is `err.mz.offset.spec` (not that form) or `err.mz.offset.range` (above the limit).
     pub fn parse(s: &str) -> Result<Spec> {
+        if s.starts_with("+:") || s.starts_with("-:") {
+            return crate::mzcal_polar::parse(s);
+        }
         let bad = || Error::new("err.mz.offset.spec").with("text", s.to_string());
         let num = |t: &str| t.parse::<f64>().ok().filter(|x| x.is_finite());
         if let Some(a) = s.strip_prefix("auto:") {
@@ -73,8 +94,9 @@ impl Spec {
     pub fn resolve<R: ReadAt>(&self, idx: &mut Index<R>, pol: Option<i8>) -> Result<Offset> {
         match *self {
             Spec::Zero => Ok(Offset::default()),
-            Spec::Fixed(da) => Ok(Offset { da, auto: None }),
+            Spec::Fixed(da) => Ok(Offset::fixed(da)),
             Spec::Auto { mz, rt } => estimate(idx, pol, mz, rt),
+            Spec::Polar { pos, neg } => crate::mzcal_polar::resolve(idx, pol, pos, neg),
         }
     }
 }
@@ -98,14 +120,25 @@ pub struct Evidence {
 pub struct Offset {
     pub da: f64,
     pub auto: Option<Evidence>,
+    /// With a per-polarity spec: the side taken (+1 or -1) and whether it came from the file (no polarity asked, `"file"`) or was asked.
+    pub side: Option<(i8, &'static str)>,
 }
 
 impl Offset {
+    /// A number of Da, not measured.
+    pub fn fixed(da: f64) -> Offset {
+        Offset {
+            da,
+            ..Offset::default()
+        }
+    }
+
     /// `{"mode":..,...}`: the evidence of an estimate, or `{"mode":"fixed"}`.
     pub fn evidence_json(&self) -> String {
         let mut o = Out::default();
+        let tail = crate::mzcal_polar::side_json(self.side);
         let Some(e) = &self.auto else {
-            return "{\"mode\":\"fixed\"}".into();
+            return format!("{{\"mode\":\"fixed\"{tail}}}");
         };
         o.raw("{\"mode\":\"auto\",\"ion_mz\":").num(e.ion_mz);
         o.raw(",\"rt_min\":").opt(e.rt_min);
@@ -114,18 +147,24 @@ impl Offset {
         o.raw(",\"apex_rt_min\":").opt(e.apex_rt_min);
         o.raw(",\"apex_intensity\":").num(e.apex_intensity);
         o.raw(",\"spread_da\":").opt(e.spread_da);
-        o.raw(",\"snr\":").num(e.snr).raw("}");
+        o.raw(",\"snr\":").num(e.snr).raw(&tail).raw("}");
         o.0
     }
 
-    /// The members every output carries: `"mz_offset_da":D,"mz_offset":{..}`; nothing for an offset of 0 that was not measured (so today's bytes stay).
+    /// The members every output carries: `"mz_offset_da":D,"mz_offset":{..}`; nothing for an offset of 0 that was not measured nor picked by
+    /// polarity (so today's bytes stay).
     pub fn members(&self) -> String {
-        if self.da == 0.0 && self.auto.is_none() {
+        if self.is_silent() {
             return String::new();
         }
         let mut o = Out::default();
         o.raw("\"mz_offset_da\":").num(self.da);
         format!("{},\"mz_offset\":{}", o.0, self.evidence_json())
+    }
+
+    /// An offset of 0 that nothing measured or picked: it writes no member and no line.
+    pub fn is_silent(&self) -> bool {
+        self.da == 0.0 && self.auto.is_none() && self.side.is_none()
     }
 
     /// The stderr line of one file or sample.
@@ -141,7 +180,8 @@ impl Offset {
                 e.spread_da.unwrap_or(0.0)
             ),
         };
-        format!("mz offset {name}: {:+} Da ({how})", self.da)
+        let side = crate::mzcal_polar::side_text(self.side);
+        format!("mz offset {name}: {:+} Da ({how}{side})", self.da)
     }
 
     /// The `warn.*` key of an estimate that did not go cleanly.
@@ -223,6 +263,7 @@ pub fn estimate<R: ReadAt>(
 ) -> Result<Offset> {
     let miss = |snr: f64, apex: f64| Offset {
         da: 0.0,
+        side: None,
         auto: Some(Evidence {
             ion_mz: mz,
             rt_min: rt,
@@ -280,6 +321,7 @@ pub fn estimate<R: ReadAt>(
     let spread = round(median(&mut dev), 4);
     Ok(Offset {
         da: round(centre - mz, 4),
+        side: None,
         auto: Some(Evidence {
             ion_mz: mz,
             rt_min: rt,

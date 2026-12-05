@@ -3,6 +3,7 @@
 //! merged alignment of that polarity); a missing file gives no rows, never an error (a campaign can be analysed before SIRIUS or GNPS2 are exported).
 //! Best-hit selection uses a STABLE sort, so ties are broken by the order of the export file.
 
+mod decision_merge;
 pub mod feature_decisions;
 pub mod gnps;
 pub mod ms2;

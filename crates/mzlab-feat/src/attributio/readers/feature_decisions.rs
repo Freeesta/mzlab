@@ -2,7 +2,7 @@
 //! The chemist's decisions on single features of a campaign: one `;`-separated file declared in `[curation] feature_decisions`, with the columns
 //! `pol;feature_id;mz;rt;level;name;identity;decided_on;decided_by;justification` and the optional ones (`group`, the evidence, `rt_check`, the provenance of
 //! the review, and `evidence_checklist`: the checks the chemist ticked before a 2b, separated by `|`; read if there, always written last), then `plan_sha256` and
-//! `engine_version` of the Flow run the decision comes from (only in files that have a value for them).
+//! `engine_version` of the Flow run the decision comes from (only in files that have a value for them). `actor` (`user`, `auto`, `agent`) says who decided.
 //! `level` `2b` (probable structure from diagnostic fragments, in-silico spectra or an unambiguous chemical context; only the chemist writes it, needs
 //! `justification`), `3a` (few positional/isomeric candidates among homologues), `3b` (a generic class with many plausible isomers), `3` (a Level 2 goes to
 //! Level 3 without saying which; never raises a level), `2` (a record) or empty; `name` replaces the
@@ -11,9 +11,13 @@
 
 use super::standards::{DECISION_MZ_PPM, DECISION_RT_MIN};
 use crate::attributio::error::{py_list, CampaignError, Result};
-use crate::attributio::frame::{to_csv, to_num, Frame};
+use crate::attributio::frame::{to_num, Frame};
 use crate::sortc::SortC;
 use std::collections::BTreeSet;
+
+pub use super::decision_merge::{
+    merge_decisions, same_feature, write_feature_decisions, MergeStats,
+};
 
 pub const COLUMNS: [&str; 10] = [
     "pol",
@@ -37,7 +41,7 @@ pub const EVIDENCE_COLUMNS: [&str; 8] = [
     "evidence_delta_formula",
     "evidence_note",
 ];
-pub const OPTIONAL_COLUMNS: [&str; 16] = [
+pub const OPTIONAL_COLUMNS: [&str; 17] = [
     "group",
     "evidence_type",
     "evidence_library",
@@ -53,8 +57,22 @@ pub const OPTIONAL_COLUMNS: [&str; 16] = [
     "settings_used",
     "evidence_ref_hash",
     "evidence_ref_source",
+    "actor",
     "evidence_checklist",
 ];
+/// Who made a decision (`actor`): the person, the programme by itself, or an assistant or external agent (the `tp.review` words).
+pub const ACTORS: [&str; 3] = ["user", "auto", "agent"];
+/// The key of the refusal: a later `agent` or `auto` row never supersedes the user's decision of the same feature.
+pub const ERR_USER_DECISION: &str = "err.flow.review.user_decision";
+
+/// The actor of row `r`: its `actor` cell, or for a row written before the column existed `auto` when `decided_by` is `auto`, else `user`.
+pub fn actor_of(t: &DecisionTable, r: usize) -> &str {
+    match t.get(r, "actor").trim() {
+        "" if t.get(r, "decided_by").trim() == "auto" => "auto",
+        "" => "user",
+        a => a,
+    }
+}
 /// The run a decision comes from, copied from `prov/1` (`plan_sha256`, `agent.version`) when it was made from a Flow run: read if there, written last, and only
 /// once a row has a value, so a file without them is read and written back as it was.
 pub const PROVENANCE_COLUMNS: [&str; 2] = ["plan_sha256", "engine_version"];
@@ -102,7 +120,7 @@ pub fn all_columns() -> Vec<String> {
 }
 
 /// The known columns followed by the others a file holds.
-fn with_extra(have: &[String]) -> Vec<String> {
+pub(super) fn with_extra(have: &[String]) -> Vec<String> {
     let mut cols = all_columns();
     for c in have {
         if !cols.contains(c) {
@@ -200,6 +218,13 @@ fn check_decisions(t: &DecisionTable, path: &str) -> Result<()> {
         "rt_check",
         &["", "peak", "isomer"],
         "rt_check must be 'peak', 'isomer' or empty",
+    )?;
+    check_values(
+        t,
+        path,
+        "actor",
+        &["", "user", "auto", "agent"],
+        "actor must be 'user', 'auto', 'agent' or empty",
     )?;
     let unjustified: Vec<String> = (0..t.len())
         .filter(|&r| t.get(r, "level") == "2b" && t.get(r, "justification").trim().is_empty())
@@ -356,111 +381,6 @@ pub fn match_decisions(
         });
     }
     out
-}
-
-/// True when two decision rows are about the same feature: same polarity and either the same feature id with m/z and RT within the decision tolerances, or
-/// (the ids of another mzMine run) the same m/z and RT. The rule of `find_feature`, applied between two files.
-pub fn same_feature(a: &DecisionTable, ra: usize, b: &DecisionTable, rb: usize) -> bool {
-    if a.get(ra, "pol").trim().to_uppercase() != b.get(rb, "pol").trim().to_uppercase() {
-        return false;
-    }
-    let (amz, bmz, art, brt) = (
-        to_num(a.get(ra, "mz")),
-        to_num(b.get(rb, "mz")),
-        to_num(a.get(ra, "rt")),
-        to_num(b.get(rb, "rt")),
-    );
-    let near = match (amz, bmz, art, brt) {
-        (Some(am), Some(bm), Some(at), Some(bt)) => {
-            (am - bm).abs() / bm * 1e6 <= DECISION_MZ_PPM && (at - bt).abs() <= DECISION_RT_MIN
-        }
-        _ => true,
-    };
-    let same_id = a.get(ra, "feature_id").trim() == b.get(rb, "feature_id").trim();
-    near && (same_id || (amz.is_some() && art.is_some()))
-}
-
-/// What `merge_decisions` did with the new rows.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct MergeStats {
-    pub replaced: usize,
-    pub added: usize,
-    pub unchanged: usize,
-}
-
-/// `existing` with the rows of `new` (the review app's decisions). The older decisions are never overwritten. For each new row: `unchanged` when the last row
-/// of its feature already says the same thing (nothing is written); `replaced` when that last row has the same `decided_on` and `decided_by` (the chemist
-/// revises the decision of the day: the row is replaced); `added` otherwise (appended after the older ones, which it supersedes).
-pub fn merge_decisions(
-    existing: &DecisionTable,
-    new: &DecisionTable,
-) -> (DecisionTable, MergeStats) {
-    let cols = with_extra(&existing.columns);
-    let mut ex = DecisionTable {
-        rows: Vec::new(),
-        columns: cols,
-    };
-    for r in 0..existing.len() {
-        let row = ex
-            .columns
-            .iter()
-            .map(|c| existing.get(r, c).to_string())
-            .collect();
-        ex.rows.push(row);
-    }
-    // the columns of the run appear in the file with the first row that has a value for them
-    for c in PROVENANCE_COLUMNS {
-        let given = (0..new.len()).any(|n| !new.get(n, c).trim().is_empty());
-        if given && !ex.columns.iter().any(|x| x == c) {
-            ex.columns.push(c.to_string());
-            ex.rows.iter_mut().for_each(|row| row.push(String::new()));
-        }
-    }
-    let mut stats = MergeStats::default();
-    for n in 0..new.len() {
-        let row: Vec<String> = ex
-            .columns
-            .iter()
-            .map(|c| new.get(n, c).trim().to_string())
-            .collect();
-        let incoming = DecisionTable {
-            columns: ex.columns.clone(),
-            rows: vec![row.clone()],
-        };
-        let last = (0..ex.len())
-            .rev()
-            .find(|&i| same_feature(&ex, i, &incoming, 0));
-        match last {
-            Some(i)
-                if DECISION_FIELDS
-                    .iter()
-                    .all(|c| ex.get(i, c).trim() == incoming.get(0, c)) =>
-            {
-                stats.unchanged += 1
-            }
-            Some(i)
-                if ex.get(i, "decided_on").trim() == incoming.get(0, "decided_on")
-                    && ex.get(i, "decided_by").trim() == incoming.get(0, "decided_by") =>
-            {
-                ex.rows[i] = row;
-                stats.replaced += 1;
-            }
-            _ => {
-                ex.rows.push(row);
-                stats.added += 1;
-            }
-        }
-    }
-    (ex, stats)
-}
-
-/// The text of a decisions file (`;`-separated, every known column first, `evidence_checklist` last among them), for the caller to write atomically.
-pub fn write_feature_decisions(t: &DecisionTable) -> String {
-    let cols = with_extra(&t.columns);
-    let rows: Vec<Vec<String>> = (0..t.len())
-        .map(|r| cols.iter().map(|c| t.get(r, c).to_string()).collect())
-        .collect();
-    to_csv(&cols, &rows, ';')
 }
 
 impl DecisionTable {

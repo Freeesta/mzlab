@@ -1,0 +1,91 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "polpair/1",
+ "title": "polpair/1: rows of a positive and a negative table of the same files with the same neutral mass, RT and course",
+ "description": "The answer of `mzlab-cli table polpair`, of `cross_polarity` of the table .wasm and of the app route `feat/polpair`, byte for byte. One proof more, never a verdict: the two tables stay separate. Forms [M+H]+ [M+Na]+ [M+NH4]+ against [M-H]- [M+FA-H]- [M+Cl]-; a pair needs the neutral masses within `ppm`, the RTs within `rt_tol` min and (with `trend`) a Pearson r of the areas >= `min_r` on >= `min_common` files. Tables at unit resolution give no pair. Code: crates/mzlab-feat/src/polpair.rs.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "pairs"
+ ],
+ "properties": {
+  "schema": {
+   "const": "polpair/1"
+  },
+  "pairs": {
+   "type": "array",
+   "description": "Ordered by positive row, then by |ppm|; a row can be in several pairs.",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "row_pos",
+     "row_neg",
+     "id_pos",
+     "id_neg",
+     "ion_pos",
+     "ion_neg",
+     "ppm",
+     "d_rt",
+     "r",
+     "n_common"
+    ],
+    "properties": {
+     "row_pos": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "position of the row in the positive table"
+     },
+     "row_neg": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "position of the row in the negative table"
+     },
+     "id_pos": {
+      "type": "integer",
+      "description": "id of the positive row (first column of its CSV)"
+     },
+     "id_neg": {
+      "type": "integer",
+      "description": "id of the negative row"
+     },
+     "ion_pos": {
+      "enum": [
+       "[M+H]+",
+       "[M+Na]+",
+       "[M+NH4]+"
+      ]
+     },
+     "ion_neg": {
+      "enum": [
+       "[M-H]-",
+       "[M+FA-H]-",
+       "[M+Cl]-"
+      ]
+     },
+     "ppm": {
+      "type": "number",
+      "description": "neutral mass, negative minus positive, ppm (2 decimals)"
+     },
+     "d_rt": {
+      "type": "number",
+      "description": "RT, negative minus positive, min (3 decimals)"
+     },
+     "r": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Pearson r of the areas along the series (3 decimals); null with fewer than min_common common files"
+     },
+     "n_common": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "files detected on both sides"
+     }
+    }
+   }
+  }
+ }
+}

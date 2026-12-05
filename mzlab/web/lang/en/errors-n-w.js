@@ -197,7 +197,7 @@ I18N.add("en", {
   "error.sub.query": "The structure to search for cannot be used as a query: {detail}.",
   "error.sub.request": "The substructure search request is not valid.",
   "error.normNoStandard": "The normalisation needs at least one internal standard: mark one in the table.",
-  "error.polpair.files": "The positive and negative tables must come from the same number of files.",
+  "error.polpair.files": "The positive and negative tables must come from the same files, in the same order.",
   "error.posiz.formula": "The sites belong to different products ({a} and {b}): use one product.",
   "error.posiz.noSites": "No site for the transformation {transform} was found in this structure.",
   "error.posiz.peaks": "The peak list is not valid: give m/z and intensity for each peak.",

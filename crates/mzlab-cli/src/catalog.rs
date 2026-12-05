@@ -59,6 +59,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--db", "catalogue CSV"),
     ("--user", "your molecules/1 JSON or CSV"),
     ("--dry-run", "check only"),
+    ("--decision", "Banco decision JSON"),
     ("--row", "row id"),
     ("--file", "MS2 file name"),
     ("--precursor", "m/z"),

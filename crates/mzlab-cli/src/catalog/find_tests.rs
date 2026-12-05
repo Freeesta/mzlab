@@ -7,6 +7,10 @@ use crate::catalog::related::RELATED;
 pub(crate) const TASKS: &[(&str, &str)] = &[
     ("inventory of a folder of raw files", "file list"),
     (
+        "save a level 2b decision of the assistant in feature_decisions.csv",
+        "campaign decide",
+    ),
+    (
         "collision energy spread and declustering potential of a tandem file",
         "file method",
     ),
@@ -142,6 +146,11 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "mass offset differs by polarity, measure it on the parent",
         "quant targets",
     ),
+    (
+        "one m/z offset for the positive scans and one for the negative",
+        "trace xic",
+    ),
+    ("feature table with an m/z offset per polarity", "features"),
     ("delay of the uv detector against the ms", "dad delay"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),

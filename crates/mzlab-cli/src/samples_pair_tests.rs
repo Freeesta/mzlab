@@ -120,6 +120,34 @@ fn the_check_names_what_it_left_out_and_what_it_proposed() {
     );
 }
 
+/// A short mark (`dk`) that could be a dark control is a `short_tokens` entry and a `short:` line; the role, the status and the exit code stay.
+#[test]
+fn a_short_mark_is_listed_never_applied() {
+    let d = dir("s");
+    let s = samples_file(&d, &["S_t0.mzML", "S_dk_t10.mzML"]);
+    let (code, out, err) = run(&["sample", "pair", &s, "S_t0.mzML", "S_dk_t10.mzML", "--json"]);
+    assert_eq!(code, 0, "{out}");
+    let v = parse(out.as_bytes()).unwrap();
+    assert_eq!(v.get("status").and_then(|x| x.str()), Some("complete"));
+    let t = &v.get("short_tokens").unwrap().arr()[0];
+    let f = |k: &str| t.get(k).and_then(|x| x.str()).unwrap().to_string();
+    assert_eq!(
+        (f("file"), f("token"), f("could_be"), f("role")),
+        (
+            "S_dk_t10.mzML".into(),
+            "dk".into(),
+            "dark".into(),
+            "sample".into()
+        )
+    );
+    assert_eq!(
+        err,
+        "short: S_dk_t10.mzML \"dk\" at 2-4 could be dark (role kept: sample)\n"
+    );
+    let (_, out, _) = run(&["sample", "pair", &s, "S_t0.mzML", "S_dk_t10.mzML"]);
+    assert!(out.contains("\"kind\":\"sample\""), "{out}");
+}
+
 /// The failure modes keep their codes: usage 2, a samples file that is not a samples/1 (a `sample-import/1` here) 3 with the hint naming the commands, a missing file 4.
 #[test]
 fn the_failure_modes_have_distinct_pinned_codes() {

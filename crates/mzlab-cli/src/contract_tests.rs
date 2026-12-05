@@ -10,6 +10,7 @@ use crate::{
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
     &["estimate", "/nonexistent/x.mzML"],
+    &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
     &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],
     &[
         "sample",
@@ -23,6 +24,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["features", "/nonexistent/x.mzML"],
     &["table", "compare", "/no/t", "--ref", "a", "--blank", "b"],
     &["table", "pair", "/no/p.csv", "/no/n.csv"],
+    &["table", "polpair", "/no/p.mzfeat", "/no/n.mzfeat"],
     &["table", "pfas", "/no/t.csv"],
     &["table", "row", "/no/t.mzfeat", "--id", "1"],
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],

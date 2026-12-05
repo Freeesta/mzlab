@@ -48,8 +48,14 @@ fn the_table_takes_the_words_and_logs_them_as_role_word() {
         "{err}"
     );
     // without --role the same names keep the built-in roles
-    let (_, plain, _) = run(&["sample", "table", "--text"], Some(&p));
+    let (_, plain, plain_err) = run(&["sample", "table", "--text"], Some(&p));
     assert!(plain.contains("Smp_dc_t30min\tsample\t30\t"), "{plain}");
+    // the short mark is listed as evidence only when no word read it
+    assert!(!err.contains("short:"), "{err}");
+    assert!(
+        plain_err.contains("short: Smp_dc_t30min \"dc\" at 4-6 could be dark (role kept: sample)"),
+        "{plain_err}"
+    );
 }
 
 #[test]
