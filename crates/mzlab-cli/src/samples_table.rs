@@ -130,7 +130,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let cs: Vec<_> = props.iter().map(|p| p.sample.clone()).collect();
     let t = samples::to_json(&cs);
     let mut o = Outcome::ok(if text { text_table(&t) } else { t + "\n" }.into_bytes());
-    o.stderr = decisions(&samples::proposals_json(&props), &uses);
+    // the short marks that could be a role (`dk`, a lone `d`) are listed as evidence, never applied
+    o.stderr = decisions(&samples::proposals_json(&props), &uses)
+        + &samples::short_tokens_lines(&samples::short_tokens_of(&props));
     o
 }
 

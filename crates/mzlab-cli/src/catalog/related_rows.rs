@@ -29,7 +29,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("sample table", "roles blank qc standard control dark time point names which file is which identify role of each file samples.json tp.dig_lr tp.link not recognised lab words naming", &["sample import", "sample pair", "sample design propose", "tp.dig_lr"]),
     r("sample import", "metadata csv tsv sample names roles group blank dark wash qc standard from a spreadsheet unmatched duplicate samples.json tp.dig_lr", &["sample table", "sample pair", "tp.dig_lr"]),
     r("sample pair", "roles of a table check preview which files left out proposed from the name dark control standard samples.json tp.dig_lr tp.link tp.network pairing", &["sample table", "sample import", "tp.dig_lr"]),
-    r("features", "non-targeted untargeted feature table csv peak picking all files many shift offset calibrate calibration correct mz-offset duplicate rows near duplicates same peak twice products lost nominal resolution triple quadrupole qtrap profile preset", &["features.table", "features.gapfill", "features.detect", "estimate", "flow run"])
+    r("features", "non-targeted untargeted feature table csv peak picking all files many shift offset calibrate calibration correct mz-offset per-polarity polarity positive negative duplicate rows near duplicates same peak twice products lost nominal resolution triple quadrupole qtrap profile preset", &["features.table", "features.gapfill", "features.detect", "estimate", "flow run"])
         .ex("mzlab-cli features a.mzML b.mzML --report report.json --out table.csv"),
     r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp dead time dead volume void centwave level per mass band noisy low mass region", &["flow defaults", "features", "flow run"]),
     r("llm params", "rule proposals plan parameters folder of files rule confidence signals measured estimate quoted next to the proposal", &["estimate", "flow defaults", "flow check"]),
@@ -44,6 +44,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
     r("table kinetics", "kinetics one feature over time area height replicates mean sd condition normalised absent na kin-series/1 id", &["table slots", "quant.kinetics"])
         .ex("mzlab-cli table kinetics t.mzfeat --id 3"),
+    r("campaign decide", "banco bench 2b decision save feature_decisions.csv level identity justification who decided actor user auto agent assistant refused history decision-saved/1", &["table slots"]),
     r("features.ms2_link", "attach ms2 to rows dda dedicated ms2 files separate injection precursor rt window provenance sha-256 scans collision energy apex nitrogen rule parity manual link unlink decisions ms2links/1", &["spectrum link", "table slots"]),
     r("spectrum link", "link unlink ms2 by hand manual decision wrong row move ms2 to another row decisions file ms2links/1 actor user", &["features.ms2_link"])
         .ex("mzlab-cli spectrum link dec.json --unlink --row 12 --file a.mzML --precursor 268.1 --out dec2.json"),
@@ -53,7 +54,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli table card t.mzfeat --id 3 --index idx --out card.html"),
     r("table uv", "uv vis spectrum at the apex lambda max difference reference run t0 co-elution window delay dad", &["table slots", "dad spectrum", "dad delay"])
         .ex("mzlab-cli table uv t.mzfeat --id 3 --pda s.wiff --blank b.wiff"),
-    r("trace xic", "extracted ion chromatogram eic xic many ions many masses list of ions every mass every m/z sweep range grid step from to scan masses loop tens of thousands of calls mz mass offset shift calibrate calibration wrong error mz-offset auto internal reference standard rt drift retention time shift align traces of files polarity ion counts per point ions column cps to ions fill time dwell time", &["peak table", "trace chrom", "chrom.transitions", "raw xic", "quant targets", "peak noise"])
+    r("trace xic", "extracted ion chromatogram eic xic many ions many masses list of ions every mass every m/z sweep range grid step from to scan masses loop tens of thousands of calls mz mass offset shift calibrate calibration wrong error mz-offset auto internal reference standard rt drift retention time shift align traces of files polarity per-polarity positive negative scans ion counts per point ions column cps to ions fill time dwell time", &["peak table", "trace chrom", "chrom.transitions", "raw xic", "quant targets", "peak noise"])
         .bulk("one call per file: --mz M1,M2,... (or --sweep) gives every ion; never one call per ion")
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
@@ -91,7 +92,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("features.group", "correlated correlation ions isotopes adducts in-source fragments group compound neutral mass", &["ion pattern", "ion match", "features.align"]),
     r("features.companions", "companions companion co-eluting coeluting adducts in-source fragments isotopes m+1 m+2 group isotope group spill-over spillover q1 unit mass nominal low resolution edges", &["features.group", "ion match", "features.align"]),
     r("features.union", "union join series conditions replicates one target list all targets many masses every ion many files campaign align rt map suspects polarity contaminant", &["quant union", "quant.targets", "features.align"]),
-    r("table pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables", &["features.pair", "quant union", "features"]),
+    r("table pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables", &["features.pair", "table polpair", "quant union", "features"]),
+    r("table polpair", "polarity proof same neutral mass esi+ esi- both polarities other polarity same course trend pearson tp card high resolution [m+h]+ [m-h]- [m+cl]-", &["table pair", "table row"]),
     r("features.pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables", &["table pair", "features.union", "features.align"]),
     r("features.align", "align table samples families ions rt drift retention shift internal reference rt_ref feature table", &["features.group", "features.gapfill"]),
     r("features.detect", "products lost below the height one ion split in two rows nominal resolution triple quadrupole qtrap profile preset floor grid", &["features", "features.align"]).ex("mzlab-cli flow run plan.json --in files/ --out out/ --set detect.preset=nominal"),

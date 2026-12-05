@@ -21,9 +21,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI- (HR)
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
+       mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision (actor user|auto|agent)
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
@@ -166,9 +168,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI- (HR)
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
+       mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision (actor user|auto|agent)
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
@@ -311,9 +315,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI- (HR)
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
+       mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision (actor user|auto|agent)
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, without the input files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
@@ -493,7 +499,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
   --centroid MODE    unit resolution: auto (default) centroids a file that is mostly profile scans before detecting, on does it for every such file, off
                      detects the profile points as they are; high-resolution files are never centroided here
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the
-                     grouping (the report names each file's offset); default 0, nothing changes
+                     grouping (the report names each file's offset); default 0, nothing changes. +:SPEC,-:SPEC: one per polarity, the side
+                     of --preset pos|neg or of each file's own scans (both polarities and no preset: exit 2)
   --rt-ref MZ@RT[:S] an internal reference ion: the apex of its tallest peak within S min (default 0.6) of RT gives each file's RT shift, taken off
                      before the grouping (rows in the reference frame, cells in their file's RT); weak, clipped or ambiguous: shift 0. The report and
                      stderr give each file's shift and evidence; off by default. Flow step features.align: rt_ref

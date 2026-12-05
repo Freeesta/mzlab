@@ -4,7 +4,7 @@
   "title": "sample-pair/1: how a samples/1 pairs with the files of a series",
   "description": "The answer of `mzlab-cli sample pair --json`: `samples` is the samples/1 in the order of the files, `pairing` every automatic choice made on the way (the same array the result of tp.dig_lr and tp.network carries as `pairing`). A sample whose file is not in the series is `left_out`; a file with no sample is `proposed` with the role its name gives and the part of the name that decided it. Nothing is refused for a choice; `status` is `adjusted` when there is one. Code: crates/mzlab-core/src/samples/roles_pair.rs.",
   "type": "object",
-  "required": ["schema", "status", "samples", "pairing"],
+  "required": ["schema", "status", "samples", "pairing", "short_tokens"],
   "properties": {
     "schema": {"const": "sample-pair/1"},
     "status": {"enum": ["complete", "adjusted"]},
@@ -19,6 +19,22 @@
           "file": {"type": "string", "description": "The file of the sample left out, or the file of the table that had no sample."},
           "role": {"type": "string", "description": "The role of the sample left out, or the role the name proposed."},
           "evidence": {"type": "string", "description": "proposed: the part of the name that decided the role, the minutes for a time zero, \"\" when no word did; left_out: \"\"."}
+        }
+      }
+    },
+    "short_tokens": {
+      "type": "array",
+      "description": "Short marks of the file names that could be a role but are not read as one (dk, dc, a lone d, bk, bl, drk), as evidence: never applied, they change no role, status or exit code. Code: crates/mzlab-core/src/samples/short_names.rs.",
+      "items": {
+        "type": "object",
+        "required": ["file", "token", "start", "end", "could_be", "role"],
+        "properties": {
+          "file": {"type": "string"},
+          "token": {"type": "string", "description": "As written in the name."},
+          "start": {"type": "integer", "description": "Characters of the whole name, end excluded."},
+          "end": {"type": "integer"},
+          "could_be": {"enum": ["dark", "blank"]},
+          "role": {"type": "string", "description": "The role the name proposes, kept."}
         }
       }
     }

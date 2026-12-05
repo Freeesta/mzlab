@@ -178,6 +178,7 @@ I18N.add("en", {
   "err.cli.pair.summary": "{pos} positive and {neg} negative rows -> {pairs} pairs ({mutual} nearest for both rows); {pos_free} positive and {neg_free} negative rows have no partner",
   "err.cli.pair.tolerance": "rule: RT within {rt} min and neutral masses within {mass} {unit}",
   "err.cli.pair.adducts": "adducts of the {side} table: {list}",
+  "err.cli.polpair.summary": "{pos} positive and {neg} negative rows -> {pairs} pairs; rule: neutral mass within {ppm} ppm, RT within {rt_tol} min, same course {trend} (r >= {min_r} on >= {min_common} files)",
   "err.cli.format.csvNotUvAuto": "--format csv does not apply to uv:auto: its band is a JSON document (uvband/1).",
   "err.cli.out": "The output {path} cannot be written.",
   "err.cli.out.input": "--out {path} is also an input ({input}) or a file inside one: give another path, an input is never overwritten.",
@@ -370,7 +371,8 @@ I18N.add("en", {
   "warn.features.profileUnit": "{profile} of {scans} MS1 scans are profile mode at unit resolution. Features are found on 1 Da channels, so the pieces of one peak that a channel border cuts can come out as extra rows a fraction of a Da away and bias the m/z of the main row. Centroid first (the spectra.centroid step, or convert --peaks mzlab) and compare the tables.",
   "warn.bruker.noCalibration": "Some frames of this .d folder have no usable m/z calibration (MzCalibration): their spectra are left out and counted, since their m/z cannot be computed; the other spectra are read and written.",
   "warn.agilent.damaged": "Some scan records of this .D folder are damaged (no time, points outside the data file, or a data.ms record that does not frame): those scans are left out and counted, the others are read and written. Check the copy of the folder.",
-  "err.mz.offset.spec": "--mz-offset takes a number of Da, such as 0.24, or auto:MZ with the m/z of a known ion and optionally the time to look near, such as auto:304.1@6.2: “{text}” is neither.",
+  "err.mz.offset.spec": "--mz-offset takes a number of Da, such as 0.24, or auto:MZ with the m/z of a known ion and optionally the time to look near, such as auto:304.1@6.2, or one of those per polarity, such as +:auto:304.1,-:0.1: “{text}” is none of these.",
+  "err.mz.offset.polarity": "The m/z offset “{spec}” has one value per polarity, and this file has scans of both (or of none known): choose the polarity (+ or -) to read.",
   "err.mz.offset.range": "An m/z offset of {da} Da is above the 0.6 Da a calibration error can be: give a number from -0.6 to 0.6.",
   "warn.mz.offset.notFound": "The known ion was not found well enough to measure the m/z offset (no peak at least 3 times the median of its trace): no offset was applied. Look at the trace, or pass the number of Da.",
   "warn.mz.offset.wide": "The m/z of the known ion varies by more than 0.15 Da across its scans: the offset was applied, but check it against the trace."

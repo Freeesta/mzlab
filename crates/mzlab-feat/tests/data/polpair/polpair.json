@@ -1,0 +1,1 @@
+{"schema":"polpair/1","pairs":[{"row_pos":0,"row_neg":0,"id_pos":1,"id_neg":1,"ion_pos":"[M+H]+","ion_neg":"[M-H]-","ppm":2.22,"d_rt":0.05,"r":1,"n_common":5},{"row_pos":1,"row_neg":1,"id_pos":2,"id_neg":2,"ion_pos":"[M+H]+","ion_neg":"[M+Cl]-","ppm":0,"d_rt":-0.02,"r":1,"n_common":5}]}
