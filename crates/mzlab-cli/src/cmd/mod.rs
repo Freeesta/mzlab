@@ -1,6 +1,7 @@
 //! The table of commands: each family file lists its commands as `Entry` values; `find` looks a command up and `help` prints `--help` from the same rows.
 //! A command with an empty `help` is listed on the line of another one.
 
+mod campaign;
 mod completions;
 mod db;
 mod docs;
@@ -52,6 +53,7 @@ const JSON_FLAG: &[&str] = &[
 /// Commands whose stdout is JSON anyway: `--json` changes nothing, except that a failure is an `error/1` as well.
 const JSON_DEFAULT: &[&str] = &[
     "file method",
+    "campaign decide",
     "table row",
     "table slots",
     "table kinetics",
@@ -174,8 +176,9 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 9] = [
+static FAMILIES: [&[Entry]; 10] = [
     features::TABLE,
+    campaign::TABLE,
     flow::TABLE,
     file::TABLE,
     peak::TABLE,
