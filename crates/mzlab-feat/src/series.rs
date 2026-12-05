@@ -9,7 +9,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use crate::detect_route::detect;
 use crate::famalign::{align_families, align_ions};
 use crate::family::analyse_families;
-use crate::gapfill::{fill_apply, fill_find, FillParams};
+use crate::gapfill::{fill_apply, fill_find_in, FillParams};
 use crate::lrscreen::centroids_of;
 use crate::pipeline::analyse_with;
 use crate::prog::Prog;
@@ -57,6 +57,7 @@ fn find_screened<R: ReadAt>(
     k: usize,
     map: Option<&RtMap>,
     r: &Recipe,
+    shifts: &[f64],
 ) -> Result<Vec<(usize, f64)>> {
     // the table holds corrected m/z; the raw scans are read at m/z + the file's offset
     let fill = FillParams {
@@ -65,9 +66,9 @@ fn find_screened<R: ReadAt>(
         ..r.fill
     };
     if let Some(mut c) = crate::lrscreen::centroids_of_file(index, r, k)? {
-        return fill_find(&mut c.index, al, k, map, &r.detect, &fill);
+        return fill_find_in(&mut c.index, al, k, map, &r.detect, &fill, shifts);
     }
-    fill_find(index, al, k, map, &r.detect, &fill)
+    fill_find_in(index, al, k, map, &r.detect, &fill, shifts)
 }
 
 /// The SHA-256 of the file an index was built from (empty when the index does not carry it).
@@ -199,7 +200,8 @@ pub fn align_and_fill<R: ReadAt>(
         None,
         &mut Prog::off(),
     )?;
-    crate::rowmeta::compute_in(&mut table, r.row_window(), &mut |k, (lo, hi)| {
+    let shifts = crate::rtref_align::applied(files.len(), r);
+    crate::rowmeta::compute_shifted(&mut table, r.row_window(), &shifts, &mut |k, (lo, hi)| {
         let mut part = FileFeatures {
             dt: files[k].dt,
             ..FileFeatures::default()
@@ -332,9 +334,11 @@ fn fill_threads<R: ReadAt>(
 ) -> Result<usize> {
     let workers = std::thread::available_parallelism().map_or(1, |w| w.get());
     let mut found: Vec<Option<Result<Cells>>> = (0..n).map(|_| None).collect();
+    let shifts = crate::rtref_align::applied(n, r);
     {
         let al: &Aligned = table;
-        let find = |k: usize| open(k).and_then(|mut ix| find_screened(&mut ix, al, k, map, r));
+        let find =
+            |k: usize| open(k).and_then(|mut ix| find_screened(&mut ix, al, k, map, r, &shifts));
         if workers > 1 && n > 1 {
             let next = std::sync::atomic::AtomicUsize::new(0);
             let slots = std::sync::Mutex::new(&mut found);
@@ -426,12 +430,13 @@ pub(crate) fn finish<R: ReadAt>(
             table.sort_rows();
             return Ok((table, filled));
         }
+        let shifts = crate::rtref_align::applied(n, r);
         for k in 0..n {
             let mut index = match par_open {
                 Some(po) => po(k)?,
                 None => open(k)?,
             };
-            let found = find_screened(&mut index, &table, k, map, r)?;
+            let found = find_screened(&mut index, &table, k, map, r, &shifts)?;
             filled += fill_apply(&mut table, k, &found);
             prog.tick(1);
         }

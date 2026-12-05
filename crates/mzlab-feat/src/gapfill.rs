@@ -84,13 +84,15 @@ fn median32(mut v: Vec<f32>) -> f32 {
     }
 }
 
-/// Where the peak of `row` is expected in `file`: (centre, half width) in minutes, `None` when no file saw the row.
+/// Where the peak of `row` is expected in `file`: (centre, half width) in minutes, `None` when no file saw the row. `shifts` (empty: none): each
+/// file's `rt_ref` shift, so without a usable map the centre is the median apex in the reference frame plus the shift of `file`.
 pub(crate) fn expected_window(
     al: &Aligned,
     row: usize,
     file: usize,
     map: Option<&RtMap>,
     p: &FillParams,
+    shifts: &[f64],
 ) -> Option<(f64, f64)> {
     let nf = al.n_files;
     let seen: Vec<usize> = (0..nf)
@@ -106,9 +108,14 @@ pub(crate) fn expected_window(
             .collect();
         return Some((m.expected(median(refs), file), p.rt_tol + 2.0 * m.rms[file]));
     }
-    let centre = median32(seen.iter().map(|&j| al.apex_rt[row * nf + j]).collect());
+    let d = |j: usize| shifts.get(j).copied().unwrap_or(0.0);
+    let centre = median32(
+        seen.iter()
+            .map(|&j| al.apex_rt[row * nf + j] - d(j) as f32)
+            .collect(),
+    );
     let width = median32(seen.iter().map(|&j| al.width[row * nf + j]).collect());
-    Some((centre as f64, width as f64 / 2.0 + p.rt_tol))
+    Some((centre as f64 + d(file), width as f64 / 2.0 + p.rt_tol))
 }
 
 /// Area (counts x seconds) of the strongest trace whose apex lies in the scans `i0..i1`; `y` holds the summed intensity of the scans `s0..`.
@@ -192,13 +199,14 @@ fn todo(
     rt: &[f64],
     map: Option<&RtMap>,
     p: &FillParams,
+    shifts: &[f64],
     na: &mut Vec<usize>,
 ) -> Vec<Todo> {
     let nf = al.n_files;
     let (first, last) = (rt[0], rt[rt.len() - 1]);
     let mut out = Vec::new();
     for row in (0..al.len()).filter(|&r| al.state[r * nf + file] == CELL_ABSENT) {
-        let Some((c, w)) = expected_window(al, row, file, map, p) else {
+        let Some((c, w)) = expected_window(al, row, file, map, p, shifts) else {
             continue;
         };
         if c < first || c > last {
@@ -246,6 +254,19 @@ pub fn fill_find<R: ReadAt>(
     params: &Params,
     p: &FillParams,
 ) -> Result<Vec<(usize, f64)>> {
+    fill_find_in(index, al, file, map, params, p, &[])
+}
+
+/// `fill_find` with each file's `rt_ref` shift (`rtref_align::applied`; empty: none) for the windows of a table grouped in the reference frame.
+pub(crate) fn fill_find_in<R: ReadAt>(
+    index: &mut Index<R>,
+    al: &Aligned,
+    file: usize,
+    map: Option<&RtMap>,
+    params: &Params,
+    p: &FillParams,
+    shifts: &[f64],
+) -> Result<Vec<(usize, f64)>> {
     let Some(si) = index.section_of(1, params.polarity) else {
         return Ok(Vec::new());
     };
@@ -256,7 +277,7 @@ pub fn fill_find<R: ReadAt>(
     }
     let dt = median(rt.windows(2).map(|w| w[1] - w[0]).collect()) * 60.0;
     let mut na = Vec::new();
-    let list = todo(al, file, &rt, map, p, &mut na);
+    let list = todo(al, file, &rt, map, p, shifts, &mut na);
     let ranges = ppm_ranges(
         &list.iter().map(|t| t.mz + p.mz_shift).collect::<Vec<_>>(),
         p.ppm,
