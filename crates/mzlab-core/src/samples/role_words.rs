@@ -212,10 +212,13 @@ pub fn model_route(input: &str) -> Result<String> {
     Ok(format!("{head},\"role_words\":{}}}", uses_json(&uses)))
 }
 
-/// The samples ops of the app (`lr_samples`): `route_all`, with `model` through `model_route` (the role words; the same bytes without `roles`).
+/// The samples ops of the app (`lr_samples`): `route_all`, with `model` through `model_route` (the role words; the same bytes without `roles`) and `pair`
+/// (`pair_route`, the check of `sample pair`).
 pub fn route_app(op: &str, input: &str) -> Result<String> {
     if op == "model" {
         model_route(input)
+    } else if op == "pair" {
+        super::pair_route(input)
     } else {
         super::route_all(op, input)
     }
