@@ -47,3 +47,27 @@ fn an_rt_drift_of_a_trace_finds_trace_xic_and_its_reference() {
         .unwrap()
         .contains("--rt-ref MZ@RT[:S]"));
 }
+
+/// An RT drift between the files of a feature table finds `features` (its `--rt-ref`) or the Flow step `features.align` (`rt_ref`) among the first three.
+#[test]
+fn an_rt_drift_of_a_feature_table_finds_the_alignment_reference() {
+    for task in [
+        "rt drift between files in the feature table",
+        "align the feature table on an internal reference",
+        "retention shift of the features between batches",
+    ] {
+        let got: Vec<String> = search(&words(task))
+            .into_iter()
+            .take(3)
+            .map(|(it, _, _)| it.name)
+            .collect();
+        assert!(
+            got.iter().any(|g| g == "features" || g == "features.align"),
+            "{task:?}: {got:?}"
+        );
+    }
+    let help = crate::execute(&["features".into(), "--help".into()]);
+    assert!(String::from_utf8(help.stdout)
+        .unwrap()
+        .contains("--rt-ref MZ@RT[:S]"));
+}

@@ -88,7 +88,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("features.union", "union join series conditions replicates one target list all targets many masses every ion many files campaign align rt map suspects polarity", &["quant union", "quant.targets", "features.align"]),
     r("table pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables", &["features.pair", "quant union", "features"]),
     r("features.pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables", &["table pair", "features.union", "features.align"]),
-    r("features.align", "align table samples families ions", &["features.group", "features.gapfill"]),
+    r("features.align", "align table samples families ions rt drift retention shift internal reference rt_ref feature table", &["features.group", "features.gapfill"]),
     r("features.detect", "products lost below the height one ion split in two rows nominal resolution triple quadrupole qtrap profile preset floor grid", &["features", "features.align"]).ex("mzlab-cli flow run plan.json --in files/ --out out/ --set detect.preset=nominal"),
     r("features.gapfill", "duplicate rows split peak shoulder broad top parent peak same peak two rows merge dedup near duplicates overlap unit resolution", &["features", "features.align"])
         .ex("mzlab-cli flow run plan.json --in files/ --out out/ --set gapfill1.dedup_overlap=0"),

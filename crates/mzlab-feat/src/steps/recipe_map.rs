@@ -262,6 +262,14 @@ fn set_mz_offset(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
     Ok(())
 }
 
+/// `rt_ref` of `features.align`: `off` or `MZ@RT[:SPAN]`.
+#[inline(never)]
+fn set_rt_ref(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
+    let spec = v.str().and_then(crate::rtref_align::parse);
+    r.screen.rt_ref = spec.ok_or_else(|| bad(step, k, v))?;
+    Ok(())
+}
+
 fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
     let num = || v.f64().ok_or_else(|| bad(step, k, v));
     axis_gate(r, step, k)?;
@@ -321,6 +329,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.detect", "centroid") => r.screen.centroid = switch(step, k, v, true)?,
         ("features.align", "recenter") => r.screen.recenter = switch(step, k, v, false)?,
         ("features.align", "mz_offset") => set_mz_offset(r, step, k, v)?,
+        ("features.align", "rt_ref") => set_rt_ref(r, step, k, v)?,
         ("features.gapfill", "dedup") => r.screen.dedup = switch(step, k, v, false)?,
         ("features.gapfill", "dedup_overlap") => r.screen.dedup_overlap = Some(num()?),
         ("features.gapfill", "floor") => r.fill.floor = num()?,
@@ -382,6 +391,44 @@ fn push_peak(peak: &Peak, v: &mut Vec<(&'static str, Value)>) {
     }
 }
 
+/// The values of `features.align` (`values`).
+fn align_values(r: &Recipe) -> Vec<(&'static str, Value)> {
+    let n = |x: f64| Value::Num(x);
+    let mut v = vec![
+        (
+            "mode",
+            Value::Str(if r.mode == Mode::Ion { "ion" } else { "family" }.into()),
+        ),
+        ("rt_gap", n(r.align.ion.rt_gap)),
+        ("drop_artefacts", Value::Bool(r.align.ion.drop_artefacts)),
+        ("split_gap", r.align.ion.split_gap.map_or(Value::Null, n)),
+        ("rt_warp", Value::Str(r.align.warp.method.name().into())),
+        ("rt_coarse_gap", n(r.align.warp.coarse_gap)),
+        ("rt_span", n(r.align.warp.span)),
+        ("rt_inlier", n(r.align.warp.inlier)),
+        ("rt_seed", n(r.align.warp.seed as f64)),
+        ("link_rt", n(r.align.link_rt)),
+        ("max_span", n(r.align.max_span)),
+        ("min_dependent", n(f64::from(r.align.min_dependent))),
+        ("weak_files", n(r.weak_files as f64)),
+        ("recenter", Value::Str(r.screen.recenter.name().into())),
+    ];
+    v.extend(reference_values(r));
+    v
+}
+
+/// `mz_offset` and `rt_ref` of `features.align` as the texts the step reads back.
+fn reference_values(r: &Recipe) -> [(&'static str, Value); 2] {
+    let rt_ref = r
+        .screen
+        .rt_ref
+        .map_or("off".into(), |s| crate::rtref_align::text(&s));
+    [
+        ("mz_offset", Value::Str(r.screen.mz_offset.to_string())),
+        ("rt_ref", Value::Str(rt_ref)),
+    ]
+}
+
 /// The values `r` holds for every parameter of `step` that `apply` knows (sorted by name; `mass_defect` only on the unit axis).
 pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
     let n = |x: f64| Value::Num(x);
@@ -417,26 +464,7 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
             }
             v
         }
-        "features.align" => vec![
-            (
-                "mode",
-                Value::Str(if r.mode == Mode::Ion { "ion" } else { "family" }.into()),
-            ),
-            ("rt_gap", n(r.align.ion.rt_gap)),
-            ("drop_artefacts", Value::Bool(r.align.ion.drop_artefacts)),
-            ("split_gap", r.align.ion.split_gap.map_or(Value::Null, n)),
-            ("rt_warp", Value::Str(r.align.warp.method.name().into())),
-            ("rt_coarse_gap", n(r.align.warp.coarse_gap)),
-            ("rt_span", n(r.align.warp.span)),
-            ("rt_inlier", n(r.align.warp.inlier)),
-            ("rt_seed", n(r.align.warp.seed as f64)),
-            ("link_rt", n(r.align.link_rt)),
-            ("max_span", n(r.align.max_span)),
-            ("min_dependent", n(f64::from(r.align.min_dependent))),
-            ("weak_files", n(r.weak_files as f64)),
-            ("recenter", Value::Str(r.screen.recenter.name().into())),
-            ("mz_offset", Value::Str(r.screen.mz_offset.to_string())),
-        ],
+        "features.align" => align_values(r),
         "features.gapfill" => vec![
             ("floor", n(r.fill.floor)),
             ("rt_tol", n(r.fill.rt_tol)),

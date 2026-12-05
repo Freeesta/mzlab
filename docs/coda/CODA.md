@@ -45,7 +45,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | BLANK-CONTAM-TARGETS | `docs/coda/prompt/BLANK-CONTAM-TARGETS.md` | - | the contaminant flag of `export.inclusion` on the target lists of `quant targets` and `quant union` |
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
 | PEAK-TABLE-RT-REF | `docs/coda/prompt/PEAK-TABLE-RT-REF.md` | - | `peak table FILE... --windows PATH --rt-ref MZ@RT[:S]`: move the fixed windows of each file by its shift (`mzlab_core::rtref`, as `trace xic --rt-ref`) |
-| ALIGN-RT-REF | `docs/coda/prompt/ALIGN-RT-REF.md` | - | an opt-in internal-reference RT shift per file before the `features` alignment (`mzlab_core::rtref`), evidence per file |
+| ALIGN-RT-REF-FILL | `docs/coda/prompt/ALIGN-RT-REF-FILL.md` | - | with the alignment's `rt_ref` on, the gap filling and `rt_range` follow each file's shift |
+| ALIGN-RT-REF-SLABS | `docs/coda/prompt/ALIGN-RT-REF-SLABS.md` | - | the alignment's `rt_ref` applied in a series aligned in slabs (today reported, not applied) |
 | MZ-OFFSET-POLARITY | `docs/coda/prompt/MZ-OFFSET-POLARITY.md` | - | per-polarity `--mz-offset` spec (`+:AUTO,-:AUTO`) for `trace xic` and `features`, as `quant targets --offset auto` already does per file and polarity |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |
 | ROLE-WORDS-UI | `docs/coda/prompt/ROLE-WORDS-UI.md` | - | Data view editor of the role words of a lab (`roles` of the `model` op, `rolewords` `.wasm`); show each use with its word |

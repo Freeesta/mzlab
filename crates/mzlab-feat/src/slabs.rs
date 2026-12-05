@@ -234,13 +234,14 @@ fn align_inner<R: ReadAt>(
     src: &mut dyn Stored,
     budget: &MemBudget,
     r: &Recipe,
-    open: impl FnMut(usize) -> Result<Index<R>>,
+    mut open: impl FnMut(usize) -> Result<Index<R>>,
     spill: Option<&mut dyn Spill>,
     par_open: Option<&crate::series::FillOpen<R>>,
     progress: &mut dyn FnMut(usize, usize),
 ) -> Result<(Aligned, usize)> {
     let mut prog = Prog::new(progress);
     let n = src.count();
+    crate::rtref_align::resolve(n, r, &mut open)?;
     let mut s = survey(src, budget)?;
     let widest = s.rows.iter().copied().max().unwrap_or(0);
     let _all = budget.reserve("align", s.all.len() * 8)?;
@@ -314,6 +315,7 @@ fn stages_after(r: &Recipe, n: usize) -> usize {
 /// A series aligned in slabs never holds the rows of all its files at once, so the anchors of `recenter` are not there: said in the evidence, with the
 /// reason, where the unit recipe would have looked for a shift.
 fn skip_recenter(r: &Recipe) {
+    crate::rtref_align::skip_in_slabs(r);
     if r.is_lr() && r.screen.recenter != crate::lrscreen::Switch::Off {
         crate::lrscreen::choose(
             r,

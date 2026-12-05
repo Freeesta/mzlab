@@ -147,6 +147,7 @@ pub mod rowlook;
 pub mod rowmeta;
 pub mod rowset;
 pub mod rtmap;
+pub mod rtref_align;
 pub mod rtwarp;
 pub mod runorder;
 pub mod samples;

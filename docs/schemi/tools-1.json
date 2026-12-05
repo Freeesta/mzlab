@@ -711,6 +711,7 @@
                   "weak_files",
                   "recenter",
                   "mz_offset",
+                  "rt_ref",
                   "link_rt",
                   "max_span",
                   "min_dependent",
@@ -799,6 +800,11 @@
                     "type":"string",
                     "default":"0",
                     "description":"The instrument's m/z offset, observed minus true, in Da (|DA| up to 0.6): a number, or auto:MZ[@RT] to measure it per file on the known ion at m/z MZ (near RT min). It is subtracted from each file's m/z before the grouping, so rows hold corrected m/z; the gap filling reads the raw scans at m/z plus the offset; recenter then works on the corrected m/z"
+                  },
+                  {
+                    "type":"string",
+                    "default":"off",
+                    "description":"MZ@RT[:S]: the tallest peak of this internal reference ion within S min (default 0.6) of RT gives each file's RT shift, subtracted before the grouping; rows hold reference RT, cells their file's RT. Weak, clipped or ambiguous: shift 0"
                   },
                   {
                     "type":"number",
