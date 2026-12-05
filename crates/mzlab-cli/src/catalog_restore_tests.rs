@@ -112,7 +112,26 @@ pub(crate) fn is_required(c: &Value, name: &str) -> bool {
 }
 
 fn skip_of(c: &Value) -> usize {
-    c["path"].as_str().unwrap().split(' ').count()
+    path_of(c).split(' ').count()
+}
+
+/// The path of a command of either listing: its own `path`, else the leading `a-z0-9-` words of its synopsis (`flag_help_note`), read here without the catalog's code.
+pub(crate) fn path_of(c: &Value) -> String {
+    match c.get("path") {
+        Some(p) => p.as_str().unwrap().to_string(),
+        None => path_from_synopsis(c["synopsis"].as_str().unwrap()),
+    }
+}
+
+pub(crate) fn path_from_synopsis(synopsis: &str) -> String {
+    let lower = |w: &&str| {
+        !w.is_empty()
+            && !w.starts_with('-')
+            && w.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    };
+    let words: Vec<&str> = synopsis.split(' ').take_while(lower).collect();
+    words.join(" ")
 }
 
 /// The `args` of a compact command as the listing would show them: its own list, else the operands of the synopsis, each a path (`...` a rest).

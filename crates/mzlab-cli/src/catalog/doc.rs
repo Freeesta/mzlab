@@ -211,6 +211,18 @@ pub(super) fn implied(f: &Flag) -> bool {
     f.name == "--json" || f.name == "--out" && !f.required
 }
 
+/// The command path the compact listing leaves to the synopsis (`flag_help_note`): its leading words made only of `a-z`, `0-9` and `-`.
+/// A command whose synopsis does not start that way (a lowercase literal operand after the path) keeps its `path`.
+pub(super) fn path_in_synopsis(synopsis: &str) -> String {
+    let lower = |w: &&str| {
+        w.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && w.chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    };
+    let words: Vec<&str> = synopsis.split(' ').take_while(lower).collect();
+    words.join(" ")
+}
+
 /// `compact`: leave out what the top of the listing or the usage line already says (`flag_help`, `flag_type`, an argument of kind `path`,
 /// the derived exit codes, a skeleton example, a stdout of JSON without a schema).
 fn command_json(
@@ -226,8 +238,11 @@ fn command_json(
     } else {
         e.examples.iter().map(|x| x.to_string()).collect()
     };
-    let mut o = Obj::new()
-        .put("path", text(e.name))
+    let mut o = Obj::new();
+    if !(compact && path_in_synopsis(&u.synopsis) == e.name) {
+        o = o.put("path", text(e.name));
+    }
+    let mut o = o
         .put("synopsis", text(&u.synopsis))
         .put("summary", text(&u.summary));
     let args = args_json(&u, compact);
@@ -358,7 +373,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("detail", text("commands --json PATH... gives each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("left out = derived: help, type = flag_help, flag_type (else string); required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of the synopsis, listed only with more than a name"))
+            .put("flag_help_note", text("left out = derived: path = leading a-z0-9- words of the synopsis; help, type = flag_help, flag_type (else string); required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of the synopsis, listed only with more than a name"))
             .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
             .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
             .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema"));

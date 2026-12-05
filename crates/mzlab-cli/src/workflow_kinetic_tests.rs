@@ -377,16 +377,8 @@ fn shortcut_is_the_flow_table(d: &Path, mzml: &Path, run: &Path) {
 /// parameter of that instance's step in the plan template.
 #[test]
 fn the_recipe_cites_only_what_exists() {
-    let cat =
-        String::from_utf8(crate::execute(&["commands".into(), "--json".into()]).stdout).unwrap();
-    let cat = parse(cat.as_bytes()).unwrap();
-    let paths: Vec<String> = cat
-        .get("commands")
-        .unwrap()
-        .arr()
-        .iter()
-        .map(|c| text(c, "path"))
-        .collect();
+    // the command table itself (the compact `commands --json` leaves `path` to the synopsis)
+    let paths: Vec<String> = crate::cmd::entries().map(|e| e.name.to_string()).collect();
     let mut cited = 0;
     for (n, line) in RECIPE.lines().enumerate() {
         for cmd in line.split("mzlab-cli ").skip(1) {
