@@ -22,6 +22,7 @@ usage: mzlab-cli mol parent SPEC [--set NAME=VALUE...] [--ms2 FILE --scan N] [--
   --set adduct   the ion the steps use: [M+H]+ (default), [M+NH4]+, [M+Na]+, [M+K]+, [M-H]-, [M+Cl]-, [M+HCOO]-
   --set rt       retention time of the parent, min
   --ms2 FILE     a reference MS2 of the parent: its file name and SHA-256 are kept; --scan N names the scan (both or none)
+                 the file is not read otherwise: mol parent-ms2 FILE --card CARD checks that the scan is in it and lists its peaks
   --out PATH     write there instead of the standard output
   --json         the card as parent/1 (without it: a short text; choices and warnings go to standard error)
 
