@@ -27,7 +27,7 @@ def _lines(path: Path) -> list[str]:
 
 
 def step_ids(root: Path) -> list[str]:
-    """Ids of every step/1 descriptor: `mzlab-cli flow steps --json` when the real tree has the binary, else the exported docs/schemi/steps-*-1.json."""
+    """Ids of every step/1 descriptor: `mzlab-cli flow steps --json` when the real tree has the binary, else the exported docs/schemi/steps*-1.json."""
     exe = shutil.which("mzlab-cli") if root == ROOT else None
     if exe:
         r = subprocess.run([exe, "flow", "steps", "--json"], capture_output=True, text=True)
@@ -37,7 +37,7 @@ def step_ids(root: Path) -> list[str]:
             except (ValueError, KeyError, TypeError):
                 pass
     ids: list[str] = []
-    for f in sorted(glob.glob(str(root / "docs/schemi/steps-*-1.json"))):
+    for f in sorted(glob.glob(str(root / "docs/schemi/steps*-1.json"))):
         ids += [s["id"] for s in json.loads(Path(f).read_text(encoding="utf-8"))]
     return ids
 
