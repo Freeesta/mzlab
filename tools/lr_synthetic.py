@@ -168,21 +168,28 @@ def make_drift_series(out: Path, profile: bool, seed: int = 1, drifts: tuple = D
 
 RT_SHIFTS = (0.0, 6.0, 9.0, 9.0)                              # s, how late each sample of the RT series runs (0, 0.1, 0.15, 0.15 min)
 RT_SCANS = 75                                                 # 1 s each: room for the latest apex
+RT_LATE = (0.0, 0.0, 33.0, 33.0)                              # s, the late RT series: the last two samples 0.55 min late (above the 0.5 min of the RT map)
+RT_LATE_SCANS = 100                                           # 1 s each: room for the latest apex of the late series
+RT_LATE_WEAK = 0.02                                           # the last ion of the last late sample at this share of its height: under the minimum height, filled
 
 
-def make_rt_series(out: Path, seed: int = 1, prefix: str = "rts") -> list[Path]:
-    """`RT_SHIFTS` centroid samples `<prefix>-s<k>.mzML` of the ions of the drift series (no m/z drift), every apex of sample k later by `RT_SHIFTS[k]` s,
-    and `<prefix>-ref.json` with the internal reference (the first ion: its m/z and apex in the first sample, min) for `features --rt-ref`. Same seed = same bytes."""
+def make_rt_series(out: Path, seed: int = 1, prefix: str = "rts", shifts=RT_SHIFTS, scans: int = RT_SCANS, weak: float = 1.0) -> list[Path]:
+    """`shifts` centroid samples `<prefix>-s<k>.mzML` of the ions of the drift series (no m/z drift), every apex of sample k later by `shifts[k]` s,
+    and `<prefix>-ref.json` with the internal reference (the first ion: its m/z and apex in the first sample, min) for `features --rt-ref`; the last ion
+    of the last sample at `weak` of its height. Same seed = same bytes."""
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
     apex = rng.uniform(8.0, DRIFT_SCANS - 8.0, len(DRIFT_IONS))
     height = np.exp(rng.uniform(np.log(5000.0), np.log(20000.0), len(DRIFT_IONS)))
     paths = []
-    for k, late in enumerate(RT_SHIFTS):
+    for k, late in enumerate(shifts):
         specs = []
-        for s in range(RT_SCANS):
+        h = height.copy()
+        if k == len(shifts) - 1:
+            h[-1] *= weak
+        for s in range(scans):
             t = s + 0.5
-            amp = height * _chrom(t, apex + late)
+            amp = h * _chrom(t, apex + late)
             keep = amp > 0.2
             m = np.array(DRIFT_IONS)
             specs.append(_spec(s, t / 60.0, np.round(m[keep], 4), np.round(amp[keep] * GAIN, 1), filt="+ c ESI Q1MS [100.000-400.000]"))
@@ -190,7 +197,7 @@ def make_rt_series(out: Path, seed: int = 1, prefix: str = "rts") -> list[Path]:
         _write(path, specs, [])
         paths.append(path)
     ref = out / f"{prefix}-ref.json"
-    ref.write_text(json.dumps({"mz": DRIFT_IONS[0], "rt": round(float(apex[0]) / 60.0, 4), "shifts_min": [x / 60.0 for x in RT_SHIFTS]}), encoding="utf-8")
+    ref.write_text(json.dumps({"mz": DRIFT_IONS[0], "rt": round(float(apex[0]) / 60.0, 4), "shifts_min": [x / 60.0 for x in shifts]}), encoding="utf-8")
     return paths + [ref]
 
 
@@ -217,10 +224,13 @@ if __name__ == "__main__":
     ap.add_argument("--offset-series", choices=("profile", "centroid"), help="write the 5-sample series with the instrument offsets `OFFSETS` (+0.24 +- 0.05 Da) in this mode")
     ap.add_argument("--floor-series", action="store_true", help="write the 3-sample profile series `floor-s<k>.mzML` whose noise, and so the floor each file estimates, differs (`FLOORS`)")
     ap.add_argument("--rt-series", action="store_true", help="write the 4 centroid samples `rts-s<k>.mzML` whose apexes run later by `RT_SHIFTS`, and `rts-ref.json` (the internal reference)")
+    ap.add_argument("--rt-late", action="store_true", help="write the 4 samples `rtl-s<k>.mzML` of the RT series late by `RT_LATE` (the last ion of the last one weak, `RT_LATE_WEAK`) and `rtl-ref.json`")
     ap.add_argument("--replicates", type=int, metavar="N", help="write N replicates of the benchmark sample (`make_replicate_series`) instead of the benchmark")
     n = ap.parse_args()
     if n.rt_series:
         files = make_rt_series(n.out, n.seed)
+    elif n.rt_late:
+        files = make_rt_series(n.out, n.seed, "rtl", RT_LATE, RT_LATE_SCANS, RT_LATE_WEAK)
     elif n.replicates:
         files = make_replicate_series(n.out, n.seed, n.replicates, n.jitter)
     elif n.floor_series:

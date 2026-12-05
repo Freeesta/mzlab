@@ -10,6 +10,10 @@ use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_FILLED};
 use crate::flow_bentazone_tests::array;
 use crate::flow_run_tests::{flow_run, folder, p};
 
+// the same plan with `rt_ref` and a late file
+#[path = "flow_align_rtref_fill_tests.rs"]
+mod rtref_fill;
+
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"raw"},{"name":"b.mzML","type":"raw"},{"name":"c.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:a.mzML","file:b.mzML","file:c.mzML"]}},
 {"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}},

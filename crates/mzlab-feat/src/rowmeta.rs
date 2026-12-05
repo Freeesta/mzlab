@@ -63,6 +63,12 @@ pub fn compute(table: &mut Aligned, load: &mut dyn FnMut(usize, (f64, f64)) -> R
 
 /// `compute` with the window of m/z of a peak of a file around the mean m/z of a row (ppm, or minus Da: unit resolution, where M+1/M is left undefined).
 pub fn compute_in(table: &mut Aligned, win: f64, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
+    compute_shifted(table, win, &[], load)
+}
+
+/// `compute_in` for a table grouped in the `rt_ref` frame: each file's edges less its shift (`shifts`, empty: none), so the RT range of a row is in
+/// the frame of its RT. The peaks are still found at the apex RT of their file.
+pub(crate) fn compute_shifted(table: &mut Aligned, win: f64, shifts: &[f64], load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
     debug_assert!(table.is_id_ordered(), "the rows are sorted before their summaries are computed");
     let (rows, nf) = (table.len(), table.n_files);
     let mut meta = RowMeta::default();
@@ -82,6 +88,7 @@ pub fn compute_in(table: &mut Aligned, win: f64, load: &mut dyn FnMut(usize, (f6
         let mut qreason = filled(n, 0u8)?;
         for k in 0..nf {
             let f = load(k, (lo, hi))?;
+            let d = shifts.get(k).map_or(0.0, |&d| d as f32);
             for r in a..b {
                 let c = table.cell(r, k);
                 if table.state[c] != CELL_DETECTED || table.apex_rt[c].is_nan() {
@@ -89,7 +96,7 @@ pub fn compute_in(table: &mut Aligned, win: f64, load: &mut dyn FnMut(usize, (f6
                 }
                 let Some(j) = find(&f, table.mz[r], table.apex_rt[c], win) else { continue };
                 let (i, g) = (r - a, (r - a) * nf + k);
-                let cols = [f.left[j], f.right[j], f.shape[j], f.snr[j], f.fwhm[j]];
+                let cols = [f.left[j] - d, f.right[j] - d, f.shape[j], f.snr[j], f.fwhm[j]];
                 for (q, v) in cols.iter().enumerate() {
                     grid[q * n * nf + g] = *v;
                 }

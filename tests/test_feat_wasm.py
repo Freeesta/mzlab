@@ -401,15 +401,19 @@ def test_the_mz_offset_gives_the_same_bytes_native_and_in_node(built, lr_offsets
 @pytest.fixture(scope="module")
 def rt_series(built):
     """The 4 centroid samples of tools/lr_synthetic.py whose apexes run later by 0, 0.1, 0.15, 0.15 min, indexed by the CLI, and their internal reference."""
-    root, _, _ = built
-    d = root / "rt_series"
-    run("python3", "tools/lr_synthetic.py", str(d), "--rt-series")
-    files = sorted(str(p) for p in d.glob("rts-s*.mzML"))
+    return rt_files(built[0], "rt_series", "--rt-series", "rts", 0.3)
+
+
+def rt_files(root, name, flag, prefix, span):
+    """The 4 samples that `tools/lr_synthetic.py FLAG` writes, indexed by the CLI, and the `rt_ref` text of their internal reference."""
+    d = root / name
+    run("python3", "tools/lr_synthetic.py", str(d), flag)
+    files = sorted(str(p) for p in d.glob(f"{prefix}-s*.mzML"))
     listed = json.loads(cli("file", "index", "--cache", str(root / "lr_cache"), *files).stdout)["files"]
     out = [str(root / "lr_cache" / f["key"]) for f in listed]
     assert len(out) == 4
-    ref = json.loads((d / "rts-ref.json").read_text())
-    return out, f"{ref['mz']}@{ref['rt']}:0.3"
+    ref = json.loads((d / f"{prefix}-ref.json").read_text())
+    return out, f"{ref['mz']}@{ref['rt']}:{span}"
 
 
 def test_the_rt_reference_gives_the_same_bytes_native_and_in_node(built, rt_series):
@@ -422,6 +426,24 @@ def test_the_rt_reference_gives_the_same_bytes_native_and_in_node(built, rt_seri
         assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
     base, _ = plain(root, idx, pkg, "rt_ref_off", "")
     assert (nat_dir / "series.mzfeat").read_bytes() != (base / "series.mzfeat").read_bytes()
+
+
+@pytest.fixture(scope="module")
+def rt_late(built):
+    """The 4 centroid samples of tools/lr_synthetic.py --rt-late (the last two 0.55 min late, above the 0.5 min of the RT map; the last ion of the
+    last one under the minimum height), indexed by the CLI, and their internal reference."""
+    return rt_files(built[0], "rt_late", "--rt-late", "rtl", 0.7)
+
+
+def test_the_rt_reference_fills_a_late_gap_with_the_same_bytes_native_and_in_node(built, rt_late):
+    """With `rt_ref` and a shift above 0.5 min the gap filling looks for a row in each file at the row RT plus that file's shift, and the RT range of a
+    row is in the reference frame: the same bytes in the .wasm as natively, the weak ion of the last file filled (one cell, state 2), none without it."""
+    root, _, pkg = built
+    idx, spec = rt_late
+    nat_dir, wasm_dir = plain(root, idx, pkg, "rt_late_on", json.dumps({"rt_ref": spec}))
+    for f in sorted(p.name for p in nat_dir.iterdir()):
+        assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
+    assert state_counts(nat_dir / "series.mzfeat").get(2, 0) == 1, state_counts(nat_dir / "series.mzfeat")
 
 
 @pytest.fixture(scope="module")
@@ -458,11 +480,12 @@ def state_counts(path):
     head = int.from_bytes(raw[8:16], "little")
     arrays = json.loads(raw[16:16 + head])["arrays"]
     a = next(x for x in arrays if x["name"] == "state")
-    cells = raw[16 + head + a["offset"]:16 + head + a["offset"] + a["count"]]
+    base = (16 + head + 63) // 64 * 64  # the arrays start after the meta padded to 64 bytes (`store.rs`)
+    cells = raw[base + a["offset"]:base + a["offset"] + a["count"]]
     return {s: cells.count(s) for s in sorted(set(cells))}
 
 
-FILLED_CELLS = 337  # the .wasm once filled 58 of them (a lean index without the scan table)
+FILLED_CELLS = 339  # 337 when the state array was read 5 bytes early (no 64-byte padding); the .wasm once filled 58 of them (a lean index without the scan table)
 
 
 def test_the_gap_fill_of_a_centroiding_series_fills_as_many_cells_in_node_as_natively(built, lr_replicates):

@@ -248,7 +248,7 @@ pub fn fill_file(al: &mut Aligned, file: usize, traces: &[Srm], p: &MrmParams) -
         else {
             continue;
         };
-        let Some((c, w)) = expected_window(al, row, file, None, &base) else {
+        let Some((c, w)) = expected_window(al, row, file, None, &base, &[]) else {
             continue;
         };
         let (i0, i1) = (
