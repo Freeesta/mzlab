@@ -84,6 +84,21 @@ fn mgf_and_sirius_hold_only_the_rows_with_a_spectrum() {
     assert!(!ms.contains("feature_1"));
 }
 
+/// The compound block of the table writer is the one `mzlab_core::specwrite` writes for the spectrum-panel export (`mzlab-cli spectrum export`): the two files cannot drift.
+#[test]
+fn the_sirius_block_is_the_one_of_the_spectrum_export() {
+    use mzlab_core::specwrite::{sirius_compound, Ms2Block, SiriusCompound, SIRIUS_HEADER};
+    let (t, s) = (table(), samples());
+    let c = Ctx { table: &t, samples: &s, view: None, table_sha256: "ab", polarity: -1 };
+    let sp = vec![None, Some(Ms2 { prec: 300.2001, mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1 })];
+    let ms = sirius(&c, &sp);
+    let mut want = String::new();
+    let peaks = [(100.0, 10.0), (150.123456, 55.56)];
+    sirius_compound(&mut want, &SiriusCompound { name: "feature_2", mass: 300.2001, ion: "[M-H]-", formula: None, rt_min: Some(7.0), ms1: &[], ms2: &[Ms2Block { collision: None, peaks: &peaks }] });
+    assert!(ms.starts_with(SIRIUS_HEADER));
+    assert!(ms.ends_with(&want), "table writer:\n{ms}\nspectrum export:\n{want}");
+}
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }

@@ -164,6 +164,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("where does the dead time end", "estimate"),
     ("targets from many series", "quant union"),
     ("targets from many series", "features.union"),
+    ("union of suspects and a table of the other polarity", "features.union"),
     ("is there a peak at this mass", "raw xic"),
     ("how many ions", "raw xic"),
     ("sum a split profile fragment into one nominal mass bin", "spectrum get"),
