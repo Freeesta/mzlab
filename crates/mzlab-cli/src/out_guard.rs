@@ -120,12 +120,15 @@ pub(crate) fn check(command: &str, args: &[String]) -> Option<Outcome> {
         });
         if let Some(i) = hit {
             let e = match w.flag {
-                "--out" => Error::new("err.cli.out.input"),
-                f => Error::new("err.cli.out.flagInput").with("flag", f),
+                "--out" => Error::new("err.cli.out.input")
+                    .with("path", w.value)
+                    .with("input", i),
+                f => Error::new("err.cli.out.flagInput")
+                    .with("flag", f)
+                    .with("path", w.value)
+                    .with("input", i),
             };
-            return Some(Outcome::fail_error(
-                &e.with("path", w.value).with("input", i),
-            ));
+            return Some(Outcome::fail_error(&e));
         }
     }
     None
