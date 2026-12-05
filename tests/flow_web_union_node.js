@@ -13,7 +13,7 @@ const flowtab = {
 };
 const pool = realPool(root, flowtab);   // the real `ident` and the real op of feat-worker.js over a mock of the .wasm
 globalThis.FLOW = {
-  refs: () => ["file:a", "file:b"], defaults: () => ({ da: 0.5, polarity: "any" }), stepOf: () => ({}),
+  refs: (_, port) => (port === "table" ? ["file:a", "file:b"] : []), defaults: () => ({ da: 0.5, polarity: "any" }), stepOf: () => ({}),
   webMsn: { keep: async () => {} },
   runners: { web: { kit: { getPool: async () => pool } } },
   liveJobs: {

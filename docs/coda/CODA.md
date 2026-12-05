@@ -41,7 +41,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: the version numbers of the owner's Thermo `.raw` files (format facts only) | mzflow 21: Thermo `.raw` versions beyond 57, 63, 64, 66 |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
-| BLANK-CONTAM-TARGETS | `docs/coda/prompt/BLANK-CONTAM-TARGETS.md` | - | the contaminant flag of `export.inclusion` on the target lists of `quant targets` and `quant union` |
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
 | PEAK-TABLE-RT-REF | `docs/coda/prompt/PEAK-TABLE-RT-REF.md` | - | `peak table FILE... --windows PATH --rt-ref MZ@RT[:S]`: move the fixed windows of each file by its shift (`mzlab_core::rtref`, as `trace xic --rt-ref`) |
 | ALIGN-RT-REF | `docs/coda/prompt/ALIGN-RT-REF.md` | - | an opt-in internal-reference RT shift per file before the `features` alignment (`mzlab_core::rtref`), evidence per file |

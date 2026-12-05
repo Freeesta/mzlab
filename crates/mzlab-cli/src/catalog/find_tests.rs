@@ -90,6 +90,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "join the feature tables of several series into one target list",
         "features.union",
     ),
+    ("flag contaminants on the target list", "quant union"),
     (
         "kinetics dig of the transformation products at unit resolution",
         "tp.dig_lr",

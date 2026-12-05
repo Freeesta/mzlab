@@ -139,3 +139,54 @@ impl Check {
         }
     }
 }
+
+/// A target list (the CSV of `quant union` / `features.union`: `id,mz,rt_min,rt_max,...`, comma separated) with the contaminant columns of the inclusion list
+/// at the end of every row, judged on the window of the row; no row is removed and every other byte is kept. A list without a number in `mz`, `rt_min` or
+/// `rt_max` is `err.union.table`.
+pub fn flag_targets(csv: &str, check: &Check) -> Result<String> {
+    use crate::export_inclusion::{flag_columns, FLAG_HEADER};
+    use crate::lists::csv::split;
+    let bad = |row: usize, detail: &str| {
+        Error::new("err.union.table")
+            .with("table", "targets")
+            .with("row", row.to_string())
+            .with("detail", detail)
+    };
+    let mut lines = csv.lines();
+    let header = lines.next().unwrap_or("");
+    let names = split(header, ',');
+    let col = |k: &str| {
+        names
+            .iter()
+            .position(|n| n == k)
+            .ok_or_else(|| bad(1, &format!("no column {k}")))
+    };
+    let at = [col("mz")?, col("rt_min")?, col("rt_max")?];
+    let mut out = format!("{header},{FLAG_HEADER}");
+    for (i, l) in lines.enumerate() {
+        let cells = split(l, ',');
+        let mut v = [0.0; 3];
+        for (k, &c) in at.iter().enumerate() {
+            v[k] = cells
+                .get(c)
+                .and_then(|x| x.parse::<f64>().ok())
+                .ok_or_else(|| bad(i + 2, &format!("{} is not a number", names[c])))?;
+        }
+        out.push('\n');
+        out.push_str(l);
+        out.push_str(&flag_columns(&check.judge(v[0], v[1], v[2])));
+    }
+    if csv.ends_with('\n') {
+        out.push('\n');
+    }
+    Ok(out)
+}
+
+/// `flag_targets` with the check built from the `.mzfeat` of the blanks, its `samples/1`, the fold and the tolerance (the parameters `blank_fold`, `blank_tol`).
+/// A samples file that is not JSON is `error.badSamples`, as one of another schema is.
+pub fn flag_list(csv: &str, table: &[u8], samples: &[u8], fold: f64, tol: f64) -> Result<String> {
+    if mzlab_core::json::parse(samples).is_err() {
+        return Err(Error::new("error.badSamples"));
+    }
+    flag_targets(csv, &Check::new(table, samples, fold, tol)?)
+}

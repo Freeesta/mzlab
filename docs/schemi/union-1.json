@@ -112,6 +112,7 @@
       "description": "Every automatic choice: rt_warp (anchors, max_shift), rt_warp_skipped (anchors), window_from_rt_tol (rows without a window got rt +- rt_tol), polarity_from_param (rows), rt_min_clamped (targets whose start fell below 0).",
       "items": {"type": "object", "required": ["what", "series"], "properties": {"what": {"type": "string"}, "series": {"type": "string"}}}
     },
-    "csv": {"type": "string", "description": "id,mz,rt_min,rt_max,polarity,role, one row per target, role `target`; with `origin` on a last column `origin` (the series names joined by `+`, quoted when a name holds a comma)."}
+    "csv": {"type": "string", "description": "id,mz,rt_min,rt_max,polarity,role, one row per target, role `target`; with `origin` on a last column `origin` (the series names joined by `+`, quoted when a name holds a comma)."},
+    "flagged_csv": {"type": "string", "description": "Only from `quant union --blanks T.mzfeat --samples S`: the list of `csv` with the columns contaminant (yes, no, unknown), blank_fold, blank_value, rule at the end of every row; no row removed."}
   }
 }

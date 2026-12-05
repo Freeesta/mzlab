@@ -182,6 +182,22 @@ pub fn flow_inclusion(
         .map_err(js_err)
 }
 
+/// The contaminant columns of the target list of `features.union` in the browser: the `csv` of the join (`union_tables` of the `rotte` `.wasm`) flagged
+/// against the blank `table` and its `samples` under `blank_fold` / `blank_tol` of `params` (`mzlab_feat::contaminant::flag_list`, the function `flow run` calls).
+#[wasm_bindgen]
+pub fn flow_union_flag(
+    params: &str,
+    csv: &str,
+    table: &[u8],
+    samples: &[u8],
+) -> std::result::Result<String, JsValue> {
+    let set = getter(params)?;
+    let num = |k: &str, d: f64| set.get(k).and_then(Value::f64).unwrap_or(d);
+    let fold = num("blank_fold", mzlab_feat::contaminant::DEFAULT_FOLD);
+    mzlab_feat::contaminant::flag_list(csv, table, samples, fold, num("blank_tol", 0.0))
+        .map_err(js_err)
+}
+
 /// `structure.render` in the browser: `drawings/1` of the `sites/1` file over the parent file (`mzlab_feat::interp::redraw::render_text`, the function
 /// `flow run` calls).
 #[wasm_bindgen]

@@ -1,0 +1,5 @@
+id,mz,rt_min,rt_max,polarity,role,contaminant,blank_fold,blank_value,rule
+U0001,230,1.94,2.14,,target,unknown,,0.0,"no table row; blank_fold<3 mean blank area +-10 ppm"
+U0002,301.05,2.9,3.14,,target,yes,1.5,400000.0,"row 1; blank_fold<3 mean blank area +-10 ppm"
+U0003,402.2,3.9,4.14,,target,no,900.0,10000.0,"row 2; blank_fold<3 mean blank area +-10 ppm"
+U0004,512.1,5.9,6.1,,target,no,,0.0,"row 3 not in blanks; blank_fold<3 mean blank area +-10 ppm"
