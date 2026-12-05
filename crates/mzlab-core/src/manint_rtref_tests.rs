@@ -45,7 +45,7 @@ fn each_sample_moves_its_windows_by_its_reference_shift() {
     let w = windows_text(WINDOWS, &ev).unwrap();
     assert_eq!(
         w,
-        r#"[{"file":0,"tr":0,"a":2.8,"b":3.2},{"file":1,"tr":0,"a":3.1,"b":3.5,"baseline":"line","line":[3.1,100,3.5,100],"noise":[1.3,2.3]}]"#
+        r#"[{"file":0,"tr":0,"a":2.8,"b":3.2,"rt_ref_shifts":[0,0.3]},{"file":1,"tr":0,"a":3.1,"b":3.5,"baseline":"line","line":[3.1,100,3.5,100],"noise":[1.3,2.3],"rt_ref_shifts":[0,0.3]}]"#
     );
     let csv = column_text(&table_text(&f, &w, true).unwrap(), &ev).unwrap();
     let head: Vec<&str> = csv.lines().next().unwrap().split(',').collect();
@@ -98,4 +98,39 @@ fn a_bad_spec_is_refused_by_its_key() {
 fn a_quoted_label_does_not_move_the_sample_cell() {
     assert_eq!(field(r#"x,"a,b",3,"#, 2), "3");
     assert_eq!(field("x,y", 5), "");
+}
+
+#[test]
+fn a_follow_window_reaches_each_sample_moved_by_the_difference_of_their_shifts() {
+    // the window drawn on the first sample follows to the second, which runs 0.3 min late: the reference explains all of it
+    let f = files(0.3);
+    let ev = evidence_text(&f, "300.2@5").unwrap();
+    let drawn = r#"{"windows":[{"file":0,"tr":0,"a":2.8,"b":3.2,"follow":true}],"max_shift":0.1}"#;
+    let w = windows_text(drawn, &ev).unwrap();
+    let csv = column_text(&table_text(&f, &w, false).unwrap(), &ev).unwrap();
+    let rows: Vec<Vec<&str>> = csv
+        .lines()
+        .skip(1)
+        .map(|l| l.split(',').collect())
+        .collect();
+    // apex, start, end, origin, shift_min, rt_shift_min: only what the reference did not explain is left, so max_shift 0.1 refuses nothing
+    let pick = |r: &Vec<&str>| [r[4], r[6], r[7], r[13], r[16], r[17]].map(str::to_string);
+    assert_eq!(
+        pick(&rows[1]),
+        ["3.300", "3.100", "3.500", "applied", "0.000", "0.3"].map(str::to_string)
+    );
+    // --shifts (`follow_text`) gives the same edges for the moved window
+    let one = crate::json::parse(w.as_bytes()).unwrap();
+    let mut o = crate::json::Out::default();
+    crate::json::write_value(&mut o, &crate::manint::windows_list(&one).unwrap()[0]);
+    let s = crate::manint::follow_text(&f, &o.0).unwrap();
+    assert!(
+        s.starts_with(r#"[{"file":1,"tr":0,"a":3.1,"b":3.5,"shift":0.3,"found_shift":0"#),
+        "{s}"
+    );
+    assert!(s.ends_with(r#""origin":"applied"}]"#), "{s}");
+    // without the reference the same window searches from the first sample's place and max_shift refuses the move
+    let plain = table_text(&f, drawn, false).unwrap();
+    let r1: Vec<&str> = plain.lines().nth(2).unwrap().split(',').collect();
+    assert_eq!((r1[6], r1[13]), ("2.800", "too_far"));
 }
