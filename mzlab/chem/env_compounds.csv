@@ -887,6 +887,7 @@ trimethylsulfonium;pesticide;herbicide;glyphosate-trimesium cation;trimethylsulf
 didecyldimethylammonium;pesticide;biocide;DDAC|didecyldimethylammonium chloride;didecyldimethylammonium;16958;C22H48N;CCCCCCCCCC[N+](C)(C)CCCCCCCCCC;JGFDZZLUDWMUQH-UHFFFAOYSA-N;1
 benzododecinium;pesticide;biocide;BAC12|benzyldimethyldodecylammonium|benzalkonium C12;benzyldimethyldodecylammonium;8754;C21H38N;CCCCCCCCCCCC[N+](C)(C)CC1=CC=CC=C1;CYDRXTMLKJDRQH-UHFFFAOYSA-N;1
 myristalkonium;pesticide;biocide;BAC14|benzyldimethyltetradecylammonium|benzalkonium C14;benzyldimethyltetradecylammonium;8756;C23H42N;CCCCCCCCCCCCCC[N+](C)(C)CC1=CC=CC=C1;WNBGYVXHFTYOBY-UHFFFAOYSA-N;1
+fosetyl;pesticide;fungicide;fosetyl-aluminium|fosetyl-Al|fosetyl anion|ethyl phosphonate anion;hand;;C2H6O3P;CCO[PH](=O)[O-];VUERQRKTYBIULR-UHFFFAOYSA-M;-1
 ziram;pesticide;fungicide;;ziram;8722;C6H12N2S4Zn;CN(C)C(=S)[S-].CN(C)C(=S)[S-].[Zn+2];DUBNHZYBDBBJHD-UHFFFAOYSA-L;
 propineb;pesticide;fungicide;;propineb;6100711;C5H8N2S4Zn;CC(CNC(=S)[S-])NC(=S)[S-].[Zn+2];KKMLIVYBGSAJPM-UHFFFAOYSA-L;
 maneb;pesticide;fungicide;;maneb;3032581;C4H6MnN2S4;C(CNC(=S)[S-])NC(=S)[S-].[Mn+2];YKSNLCVSTHTHJA-UHFFFAOYSA-L;

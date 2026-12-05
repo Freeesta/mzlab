@@ -1,7 +1,7 @@
 """Integration and unit tests for the HRMS target screening module (mzlab/web/liste-target.js).
 
 Tests:
-- Target m/z (values of the molecules engine, else mass + adduct delta).
+- Target m/z (values of the molecules engine, else mass + adduct delta); the anion [M]- asked only for a negative-mode run.
 - Target screening engine (XIC extraction, peak detection, S/N threshold, M+1 isotope pattern scoring, MS2 precursor matching).
 - Identification proposal assignment: Prev. 1 (MS1 + isotope + MS2), Prev. 2 (MS1 + isotope), Prev. 3 (accurate mass).
 - Sorting by proposal rank (Prev. 1 > Prev. 2 > Prev. 3) and descending S/N.
@@ -49,6 +49,22 @@ console.log(JSON.stringify([LT.calcTargetMz(e, '[M]+'), LT.calcTargetMz(e, '[M+H
     ion, none = json.loads(res.stdout)
     assert ion == 122.0731
     assert none is None  # JSON of NaN: no target, not the neutral mass
+
+
+@pytest.mark.skipif(not NODE, reason="node not available")
+def test_the_anion_is_asked_only_for_a_negative_mode_run():
+    code = r"""
+const LT = require(process.argv[1]);
+const all = { mh: true, ion: true, ionNeg: true };
+const e = { monoisotopic_mass: 109.006005, mz: { '[M+H]+': null, '[M]-': 109.006005 } };
+console.log(JSON.stringify([LT.pickAdducts(all, false), LT.pickAdducts(all, true), LT.pickAdducts({ ionNeg: false }, true), LT.calcTargetMz(e, '[M]-'), LT.calcTargetMz(e, '[M+H]+')]));
+"""
+    res = subprocess.run([NODE, "-e", code, str(TARGET_JS)], capture_output=True, text=True, encoding="utf-8", check=True)
+    pos, neg, off, anion, none = json.loads(res.stdout)
+    assert pos == ["[M+H]+", "[M]+", "[M]2+"]
+    assert neg == ["[M+H]+", "[M]+", "[M]2+", "[M]-"]
+    assert off == ["[M+H]+"]          # nothing ticked: the default
+    assert anion == 109.006005 and none is None
 
 
 def _run_screening_js():

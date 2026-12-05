@@ -16,7 +16,7 @@ pub(crate) struct SumOpt {
 pub(crate) fn options(
     p: &Parsed,
     at: &At,
-    (has_blank, has_chan): (bool, bool),
+    (has_blank, _): (bool, bool),
 ) -> std::result::Result<Option<SumOpt>, String> {
     if !p.flag("--sum") {
         return match p.get("--fill-ms") {
@@ -30,16 +30,13 @@ pub(crate) fn options(
     if has_blank {
         return Err("--sum is not for --minus (a sum has no blank subtracted)".into());
     }
-    if has_chan {
-        return Err("--sum is not for --id (the sum reads the scans of the level; a channel is not asked of it yet)".into());
-    }
     p.num("--fill-ms")?;
     Ok(Some(SumOpt {
         fill_ms: p.get("--fill-ms").map(String::from),
     }))
 }
 
-/// The evidence of a sum (`/api/specsum` of the same window): the one route of the site, the app and the CLI.
+/// The evidence of a sum (`/api/specsum` of the same window, of the channel's scans for `--id`): the one route of the site, the app and the CLI.
 pub(crate) fn evidence(
     s: &mut Sample,
     pairs: &[(&str, String)],
@@ -47,7 +44,7 @@ pub(crate) fn evidence(
 ) -> Result<String> {
     let mut q: Vec<(&str, String)> = pairs
         .iter()
-        .filter(|(k, _)| matches!(*k, "rt0" | "rt1" | "level" | "precursor"))
+        .filter(|(k, _)| matches!(*k, "rt0" | "rt1" | "level" | "precursor" | "channel"))
         .cloned()
         .collect();
     if let Some(f) = fill {
@@ -65,7 +62,7 @@ fn note_text(key: &str) -> String {
 }
 
 /// What follows the evidence of `spectrum get` (a member to add to it) and the lines for the terminal: the sum's evidence and the notes it carries,
-/// or, for the mean of a window of two scans or more, the hint at `--sum` (in the evidence for JSON, on the terminal for CSV; none for `--id`, which a sum does not take).
+/// or, for the mean of a window of two scans or more, the hint at `--sum` (in the evidence for JSON, on the terminal for CSV; with `--id` for a channel's mean).
 pub(crate) fn tail(
     sum: Option<&str>,
     at: &At,
@@ -82,7 +79,7 @@ pub(crate) fn tail(
             }
         }
         extra = format!(",\"sum\":{e}");
-    } else if matches!(at, At::Window(..)) && !has_chan {
+    } else if matches!(at, At::Window(..)) {
         let n = parse(answer.as_bytes())?
             .get("scans")
             .and_then(Value::f64)
@@ -92,8 +89,9 @@ pub(crate) fn tail(
             if csv {
                 notes += &format!("hint: {}\n", note_text(k));
             } else {
+                let id = if has_chan { " --id CHANNEL" } else { "" };
                 extra = format!(
-                    ",\"hint\":{{\"key\":\"{k}\",\"text\":{},\"command\":\"spectrum get FILE --rt A,B --sum\"}}",
+                    ",\"hint\":{{\"key\":\"{k}\",\"text\":{},\"command\":\"spectrum get FILE --rt A,B{id} --sum\"}}",
                     extract::jstr(&note_text(k))
                 );
             }

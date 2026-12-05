@@ -3,7 +3,8 @@
 Run by hand, with network:  python3 tools/download_env_compounds.py
 Only descriptors PubChem computes itself are taken (formula, SMILES, InChIKey, charge): NCBI places no restriction on their use. Rows that already have
 a `pubchem_cid` are kept as they are. A single-component ion (diquat, chlormequat) is taken as the ion itself: `formula` is the Hill formula without the
-charge sign and `charge` the whole number PubChem gives (empty = neutral). `query` is a name, or `cid:NNN` when a name gives the salt or the wrong ion.
+charge sign and `charge` the whole number PubChem gives (empty = neutral). `query` is a name, or `cid:NNN` when a name gives the salt or the wrong ion,
+or `hand` when no PubChem record is the measured ion (fosetyl): the row keeps its hand-given descriptors, checked by tests/test_catalogue_env.py.
 A name that PubChem does not resolve, resolves to more than one compound or to a multi-component one (a salt, a metal complex; a net-neutral complex is taken when `query` names it) is listed on stderr
 (exit 1) and keeps empty PubChem columns: name it exactly in `query` or remove the row.
 """
@@ -58,7 +59,7 @@ if __name__ == "__main__":
     rows = list(csv.DictReader(CSV.open(encoding="utf-8"), delimiter=";"))
     bad = []
     for r in rows:
-        if r["pubchem_cid"]:
+        if r["pubchem_cid"] or r["query"] == "hand":                  # hand-given descriptors (fosetyl anion): no PubChem record to take
             continue
         p, why = fetch(r["query"] or r["name"], complex_ok=bool(r["query"]))
         if p is None:

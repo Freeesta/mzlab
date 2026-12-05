@@ -616,6 +616,7 @@
               "name":{
                 "enum":[
                   "algorithm",
+                  "preset",
                   "mode",
                   "ppm",
                   "tol_da",
@@ -644,6 +645,7 @@
               "value":{
                 "anyOf":[
                   {"enum":["groups","join"]},
+                  {"enum":["unit","orbitrap"]},
                   {
                     "enum":["family","ion"],
                     "default":"family",
@@ -931,7 +933,7 @@
               "value":{
                 "anyOf":[
                   {"enum":["masstrace","centwave","adap_localmin","threshold"]},
-                  {"enum":["hr","lr","nominal"]},
+                  {"enum":["hr","lr","nominal","unit","orbitrap"]},
                   {"enum":[1,-1,0],"default":1,"description":"1 positive, -1 negative, 0 all MS1 scans"},
                   {
                     "type":"number",
@@ -1163,6 +1165,7 @@
               "name":{
                 "enum":[
                   "algorithm",
+                  "preset",
                   "floor",
                   "ppm",
                   "tol_da",
@@ -1179,6 +1182,7 @@
               "value":{
                 "anyOf":[
                   {"enum":["integrate","peak_finder"]},
+                  {"enum":["unit","orbitrap"]},
                   {"type":"number","minimum":0,"default":20000,"description":"Noise floor"},
                   {
                     "type":"number",

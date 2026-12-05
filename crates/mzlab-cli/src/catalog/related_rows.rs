@@ -96,8 +96,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("table pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables rt map two gradients dead time", &["features.pair", "table polpair", "quant union", "features"]),
     r("table polpair", "polarity proof same neutral mass esi+ esi- both polarities other polarity same course trend pearson tp card high resolution [m+h]+ [m-h]- [m+cl]-", &["table pair", "table row"]),
     r("features.pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables rt map two gradients dead time", &["table pair", "features.union", "features.align"]),
-    r("features.align", "align table samples families ions rt drift retention shift internal reference rt_ref feature table", &["features.group", "features.gapfill"]),
-    r("features.detect", "products lost below the height one ion split in two rows nominal resolution triple quadrupole qtrap profile preset floor grid", &["features", "features.align"]).ex("mzlab-cli flow run plan.json --in files/ --out out/ --set detect.preset=nominal"),
+    r("features.align", "align table samples families ions rt drift retention shift internal reference rt_ref feature table mz tolerance instrument preset orbitrap 5 ppm unit 0.5 da", &["features.group", "features.gapfill"]),
+    r("features.detect", "products lost below the height one ion split in two rows nominal resolution triple quadrupole qtrap profile preset floor grid instrument named orbitrap unit", &["features", "features.align"]).ex("mzlab-cli flow run plan.json --in files/ --out out/ --set detect.preset=nominal"),
     r("features.gapfill", "duplicate rows split peak shoulder broad top parent peak same peak two rows merge dedup near duplicates overlap unit resolution", &["features", "features.align"])
         .ex("mzlab-cli flow run plan.json --in files/ --out out/ --set gapfill1.dedup_overlap=0"),
     r("spectra.centroid", "centroid profile peak picking spectra", &["convert.mzml", "spectrum get"]),

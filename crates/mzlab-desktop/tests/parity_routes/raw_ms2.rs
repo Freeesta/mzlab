@@ -87,3 +87,54 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
     assert!(text(3).contains("\"loss_name\":\"H2O\""), "{}", text(3));
     assert!(text(5).contains("\"verdict\":\"peak\""), "{}", text(5));
 }
+
+/// `spectrum get --sum --id CHANNEL` (`/api/specsum?channel=`): the engine resolves the channel to scan ranges (`/api/channel_scans`) and the lazy `rawxic`
+/// sums them, in the app and in the `.wasm`; a product-ion channel of each precursor, the survey channel, `tic`, an unknown channel.
+#[test]
+fn a_channel_sum_gives_the_same_bytes_in_the_app_and_in_the_wasm() {
+    let Ok(pkg) = std::env::var("MZLAB_WASM_PKG") else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join(MS2);
+    std::fs::write(&file, ms2_mzml()).unwrap();
+    let st = State::new();
+    st.set_data_folder(dir.path().join("app"));
+    st.set_index_folder(dir.path().join("idx")).unwrap();
+    let (fid, _) = st.pick(file.clone()).unwrap();
+    st.rpc("lr_put", &json!({"name": MS2, "fid": fid}), &[])
+        .unwrap();
+    st.rpc("lr_index", &json!({"name": MS2}), &[]).unwrap();
+    let route = |p: &str, q: &str| json!({"op": "route", "slot": 0, "path": p, "query": q});
+    let plan: Vec<Value> = vec![
+        json!({"op": "idxopen", "slot": 0, "name": MS2, "pol": 0}),
+        route("/api/channels", ""),
+        route(
+            "/api/specsum",
+            "?rt0=2.5&rt1=3.5&level=2&channel=ms:ms2%20250%20@cid",
+        ),
+        route(
+            "/api/specsum",
+            "?rt0=2.5&rt1=3.5&level=2&channel=ms:ms2%20320%20@cid&fill_ms=20",
+        ),
+        route("/api/specsum", "?rt0=2.5&rt1=3.5&channel=ms:ms1"),
+        route("/api/specsum", "?rt0=2.5&rt1=3.5&level=1&channel=tic"),
+        route("/api/specsum", "?rt0=2.5&rt1=3.5&level=2&channel=ms:nope"),
+        route(
+            "/api/channel_scans",
+            "?channel=ms:ms2%20250%20@cid&rt0=2.5&rt1=3.5",
+        ),
+    ];
+    let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
+    let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);
+    compare(&st, fid, &plan, &wasm, &[1, 2, 3, 4, 5, 7]);
+    let n = |k: usize| match from_wasm(&wasm[k]) {
+        Got::Text(t) => serde_json::from_str::<Value>(&t).unwrap()["n_scans"]
+            .as_u64()
+            .unwrap(),
+        other => panic!("step {k}: {other:?}"),
+    };
+    // each precursor's channel holds its half of the product-ion scans of the window, the survey channel the MS1 scans
+    assert_eq!((n(2), n(3), n(4), n(5)), (50, 50, 50, 50));
+    assert!(matches!(from_wasm(&wasm[6]), Got::Err(k) if k == "err.canali.unknown"));
+}
