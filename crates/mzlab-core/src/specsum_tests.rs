@@ -286,3 +286,87 @@ fn a_file_without_fill_times_has_a_version_4_index_and_the_plain_note() {
     let f = v.get("fill_time").unwrap();
     assert_eq!(f.get("note").unwrap().str(), Some(super::specsum::NO_FILL));
 }
+
+#[test]
+fn scans_ranges_keep_only_those_scans_and_a_bad_range_is_refused() {
+    let mut r = routes();
+    // scans 50..59 and 70 (rt 2.00..2.18 and 2.40) of the window 1.0..3.0: 11 scans, 6 of them even (600 cps) and 5 odd (200 cps)
+    let v = ask(&mut r, "/api/specsum", "rt0=1&rt1=3&level=2&scans=50-59,70").unwrap();
+    assert_eq!(v.get("n_scans").unwrap().f64(), Some(11.0));
+    assert_eq!(
+        v.get("counts_cps").unwrap().f64(),
+        Some(6.0 * 3.0 * Q + 5.0 * Q)
+    );
+    // the window still applies: scan 10 is at 1.2 min
+    let v = ask(&mut r, "/api/specsum", "rt0=2&rt1=3&level=2&scans=10,50").unwrap();
+    assert_eq!(v.get("n_scans").unwrap().f64(), Some(1.0));
+    for bad in ["5-2", "0-100", "x", "1,,2", "-3"] {
+        let e = ask(
+            &mut r,
+            "/api/specsum",
+            &format!("rt0=1&rt1=3&level=2&scans={bad}"),
+        )
+        .unwrap_err();
+        assert_eq!(e.key, "err.request.badNumber", "{bad}");
+    }
+}
+
+#[test]
+fn a_channel_is_resolved_to_its_scans_and_summed_as_the_ranges() {
+    let mut r = routes();
+    let ch = r.canali();
+    let id =
+        ch.v.iter()
+            .find(|c| c.id.starts_with("ms:"))
+            .unwrap()
+            .id
+            .clone();
+    let enc = id.replace(' ', "%20");
+    let c = ask(
+        &mut r,
+        "/api/channel_scans",
+        &format!("channel={enc}&rt0=1.49&rt1=1.99"),
+    )
+    .unwrap();
+    assert_eq!(c.get("scans").unwrap().str(), Some("0-99"));
+    assert_eq!(c.get("n_scans").unwrap().f64(), Some(100.0));
+    assert_eq!(
+        c.get("query").unwrap().str(),
+        Some("rt0=1.49&rt1=1.99&level=2&scans=0-99")
+    );
+    // the sum of the channel is the sum of its ranges, byte for byte
+    let by_chan = crate::rawinfo::handle(
+        &mut r,
+        "/api/specsum",
+        &Query::parse(&format!("rt0=1.49&rt1=1.99&level=2&channel={enc}")),
+    )
+    .unwrap()
+    .unwrap();
+    let by_scans = crate::rawinfo::handle(
+        &mut r,
+        "/api/specsum",
+        &Query::parse("rt0=1.49&rt1=1.99&level=2&scans=0-99"),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(by_chan, by_scans);
+    assert_eq!(
+        parse(by_chan.as_bytes())
+            .unwrap()
+            .get("n_scans")
+            .unwrap()
+            .f64(),
+        Some(25.0)
+    );
+    // `tic` keeps the request; an unknown channel is the channels' error
+    let t = ask(
+        &mut r,
+        "/api/channel_scans",
+        "channel=tic&rt0=1&rt1=2&level=2",
+    )
+    .unwrap();
+    assert_eq!(t.get("scans"), Some(&Value::Null));
+    assert_eq!(t.get("query").unwrap().str(), Some("rt0=1&rt1=2&level=2"));
+    let e = ask(&mut r, "/api/specsum", "rt0=1&rt1=2&channel=ms:nope").unwrap_err();
+    assert_eq!(e.key, "err.canali.unknown");
+}
