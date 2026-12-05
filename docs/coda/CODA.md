@@ -22,10 +22,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | CURVE-LINK-INTEGRATIONS | `docs/coda/prompt/CURVE-LINK-INTEGRATIONS.md` | - | follow-up of CURVE-EXCLUDE-CLICK: from a row of the integrations table, open the calibration view on the curve of that analyte |
-| FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
+| FEATURE-CARD-UV | `docs/coda/prompt/FEATURE-CARD-UV.md` | - | follow-up of FEATURE-CARD-EXPORT: the UV-Vis slot of `table card` drawn from `feature-uv/1` (`--pda`, the site's Show answer) |
+| FEATURE-CARD-DECISIONS | `docs/coda/prompt/FEATURE-CARD-DECISIONS.md` | - | follow-up of FEATURE-CARD-EXPORT: the structure drawing, level and note of the row in `table card` |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
 | PILLARS-SLOT-PAGE | `docs/coda/prompt/PILLARS-SLOT-PAGE.md` | - | follow-up of SLOTS-PILLARS: the Flow result `pillars/1` reaches the link slot of the feature view on the site, the app and the phone page (`pillars` of the session) |
-| AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
+| AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | - | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
 | ECOSAR-SITE | `docs/coda/prompt/ECOSAR-SITE.md` | - | mzflow 20 follow-up: the site and the app write the ECOSAR input from a table and take its results as `_pred` columns |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: the header line of one real BioTransformer output CSV (column names only, no data) | mzflow 19 follow-up: check the column aliases of the reader against a real output |

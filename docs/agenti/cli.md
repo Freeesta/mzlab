@@ -1,10 +1,10 @@
 # Command line (`crates/mzlab-cli`)
-Rust engine (`rust.md`). Native binary `mzlab-cli` (never in the site; `mzlab` is the app's binary). Plans and `prov/1`: `rust-flow.md`; `step/1` descriptors: `rust-step.md`; canvas: `flow-graphics.md`.
+Rust engine (`rust.md`). Native binary `mzlab-cli` (not in the site; app binary: `mzlab`). Plans and `prov/1`: `rust-flow.md`; `step/1` descriptors: `rust-step.md`; canvas: `flow-graphics.md`.
 
 ## Commands
 Generated list (`python3 tools/cli_doc.py`):
 <!--cli-->
-`features`, `table compare|pfas|row|slots|kinetics|uv|pair|polpair`, `quant targets|union`, `estimate`, `campaign decide`, `flow run|check|steps|tables|defaults|report|record|verify|command`, `file list|info|index|inventory|verify|items|method|channels|pair|validate|pack|unpack|check-pack|convert`, `raw info|cache|masscal|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`
+`features`, `table compare|pfas|row|slots|card|kinetics|uv|pair|polpair`, `quant targets|union`, `estimate`, `campaign decide`, `flow run|check|steps|tables|defaults|report|record|verify|command`, `file list|info|index|inventory|verify|items|method|channels|pair|validate|pack|unpack|check-pack|convert`, `raw info|cache|masscal|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`
 `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|export|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window|split|table`, `msn graph|complete|compare|figure`, `msn lib add|build|export|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|formula|match|elements`, `mol label|anal|check|cip|measure|parent|parent-ms2|hilite|biot|sel|ecosar|link|draw|export|open|cut|mech|find|search`
 `db normative build|pack|listings|import-official`, `db insilico pack`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `completions bash|zsh|fish`, `commands`, `schema`
 <!--/cli-->

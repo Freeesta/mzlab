@@ -18,7 +18,7 @@
 .tp .tpsl-st{font-size:11px;font-weight:400;color:var(--muted)}.tp .tpsl-card[data-state=filled] .tpsl-st{color:var(--ok)}
 .tp .tpsl-p{margin:2px 0;font-size:12px;overflow-wrap:anywhere}.tp .tpsl-p.m{color:var(--muted)}.tp .tpsl-p code{font-size:11px}
 .tp .tpsl-card details{margin:4px 0 0;font-size:11px;color:var(--muted)}.tp .tpsl-card summary{cursor:pointer;min-height:24px;display:flex;align-items:center}
-.tp .tpsl-card ul{margin:2px 0;padding:0 0 0 16px}
+.tp .tpsl-card ul{margin:2px 0;padding:0 0 0 16px}.tp .tpsl-bar{display:flex;gap:8px;align-items:center;margin:0 0 6px}
 .tp .tpsl-card[data-slot=link]{grid-column:1/-1}.tp .tpsl-pil{display:flex;flex-wrap:wrap;gap:4px 8px;margin:2px 0;font-size:12px}.tp .tpsl-pil>span{border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .tp .tpsl-card .tpr-ch svg{max-height:150px}
 @media(pointer:coarse){.tp .tpsl-card summary{min-height:40px}}
@@ -166,10 +166,26 @@
     };
   }
 
+  /** the «Card» button: one HTML page of the row (slots, SVG charts, provenance, citation), written by the engine and downloaded as feature_<id>.html
+   * @param {HTMLElement} panel @param {number} id @param {() => Promise<string>} card */
+  function cardButton(panel, id, card) {
+    const bar = document.createElement("div"); bar.className = "tpsl-bar";
+    const b = document.createElement("button"); b.type = "button"; b.dataset.slots = "card"; b.textContent = "Card";
+    b.title = "Download one HTML page of this feature: its slots with charts and the source files with SHA-256 (print it to PDF from the browser)";
+    const say = document.createElement("span"); say.className = "tpsl-p m"; say.setAttribute("aria-live", "polite");
+    b.onclick = async () => {
+      say.textContent = "Writing the card…";
+      try { await G.dl(`feature_${id}.html`, await card(), "text/html;charset=utf-8"); say.textContent = ""; } catch (e) { say.textContent = String(e && /** @type {any} */ (e).message || e); }
+    };
+    bar.append(b, say); panel.appendChild(bar);
+  }
+
   /** draws the slots of `doc` (`feature-slots/1`) into `panel`, with the model `m` of the row (TPRIGA) for the charts and the drawing
-   * @param {HTMLElement} panel @param {Slots} doc @param {any} m @param {{ query: () => Promise<string>, files: string[] } | null} [uv] the table's side of the UV-Vis slot (`uvQuery` of the session) and its files */
-  function fill(panel, doc, m, uv = /** @type {any} */ (null)) {
+   * @param {HTMLElement} panel @param {Slots} doc @param {any} m @param {{ query: () => Promise<string>, files: string[] } | null} [uv] the table's side of the UV-Vis slot (`uvQuery` of the session) and its files
+   * @param {(() => Promise<string>) | null} [card] the `feature-card/1` page of the row (`card` of the session), downloaded by the «Card» button */
+  function fill(panel, doc, m, uv = /** @type {any} */ (null), card = /** @type {any} */ (null)) {
     panel.innerHTML = "";
+    if (card) cardButton(panel, doc.id, card);
     const grid = document.createElement("div"); grid.className = "tpsl"; grid.setAttribute("role", "list"); panel.appendChild(grid);
     const parts = G.TPRIGA && G.TPRIGA.parts;
     for (const s of doc.slots) {

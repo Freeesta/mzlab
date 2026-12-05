@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-card/1",
+  "title": "feature-card/1: the HTML card of one feature that table card wrote",
+  "description": "Printed by `mzlab-cli table card --json`; without --json the page itself (HTML, with a meta tag mzlab-schema = feature-card/1) is the output. The page is the same bytes as the site (`table_card_docs` of the .wasm slots drawn by `card_page` of the .wasm msnfigura) and `card` of the app. Code: crates/mzlab-feat/src/card/.",
+  "type": "object",
+  "required": ["schema", "id", "file", "bytes", "sha256", "traces", "html"],
+  "properties": {
+    "schema": {"const": "feature-card/1"},
+    "id": {"type": "integer", "description": "the row"},
+    "file": {"type": ["string", "null"], "description": "the page written (--out); null without --out"},
+    "bytes": {"type": "integer"},
+    "sha256": {"type": "string", "description": "SHA-256 of the page"},
+    "traces": {"type": "boolean", "description": "true when --index was given: the XIC, MS1 and MS2 charts were read from the .mzidx"},
+    "html": {"type": ["string", "null"], "description": "the page, when no --out was given; null when it was written to file"}
+  }
+}

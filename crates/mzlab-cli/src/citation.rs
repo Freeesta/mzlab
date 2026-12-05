@@ -1,10 +1,8 @@
 //! The citation of mzLab, written ONCE: `--help`, `--version`, `steps --json`, `llm tools` and the `prov.json` of a run all take it from here.
-//! When the DOI exists, set `DOI` below and nothing else needs to change (also add it to `CITATION.cff`, which carries a comment on where).
+//! The URL, the DOI and the line itself live in `mzlab_core::cite` (the feature card of the site and the app prints the same line): when the DOI exists,
+//! set `DOI` there and nothing else needs to change (also add it to `CITATION.cff`, which carries a comment on where).
 
-/// The repository the software is cited by.
-pub const URL: &str = "https://github.com/Freeesta/mzlab";
-/// The DOI, once there is one (never invent it): `Some("10.xxxx/...")`.
-pub const DOI: Option<&str> = None;
+pub use mzlab_core::cite::{DOI, URL};
 
 /// The version of this build.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -46,10 +44,7 @@ pub fn version_json() -> String {
 
 /// `mzLab 1.2.3, https://github.com/Freeesta/mzlab, DOI: to be added`.
 pub fn text() -> String {
-    format!(
-        "mzLab {VERSION}, {URL}, DOI: {}",
-        DOI.unwrap_or("to be added")
-    )
+    mzlab_core::cite::text()
 }
 
 /// The reminder line of `--help` and `--version`.
