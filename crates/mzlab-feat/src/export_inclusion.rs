@@ -129,9 +129,9 @@ pub fn inclusion_expected_flagged(
 }
 
 /// The header of the columns the blank check adds.
-const FLAG_HEADER: &str = "contaminant,blank_fold,blank_value,rule";
+pub(crate) const FLAG_HEADER: &str = "contaminant,blank_fold,blank_value,rule";
 
-fn flag_columns(e: &Evidence) -> String {
+pub(crate) fn flag_columns(e: &Evidence) -> String {
     let fold = e.fold.map_or(String::new(), |f| num(round(f, 2)));
     format!(
         ",{},{fold},{},\"{}\"",

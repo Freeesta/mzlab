@@ -30,19 +30,19 @@ pub enum Bin {
 }
 
 impl Bin {
-    fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Bin::Nominal => "nominal",
             Bin::Tenth => "0.1",
         }
     }
-    fn of(self, mz: f64) -> i64 {
+    pub(crate) fn of(self, mz: f64) -> i64 {
         match self {
             Bin::Nominal => mz.round() as i64,
             Bin::Tenth => (mz * 10.0).round() as i64,
         }
     }
-    fn centre(self, k: i64) -> f64 {
+    pub(crate) fn centre(self, k: i64) -> f64 {
         match self {
             Bin::Nominal => k as f64,
             Bin::Tenth => round(k as f64 / 10.0, 1),

@@ -2,7 +2,7 @@
 //! (`mzlab_feat::union::union_text`, the function the `flowtab` `.wasm` calls in the browser). This file only reads and writes the files.
 //! Called by `flow.rs`.
 
-use crate::flow::{all_inputs, io, Exec, FileRunner};
+use crate::flow::{all_inputs, io, read_one, Exec, FileRunner};
 use crate::flow_made::Made;
 use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
@@ -30,8 +30,25 @@ fn union_job(r: &FileRunner, job: &Job) -> Result<Made> {
         })
         .collect::<Result<Vec<_>>>()?;
     let u = mzlab_feat::union::union_text(&job.resolved.params, &tables)?;
+    // The contaminant columns need the blanks and their samples together: one without the other is a missing port, never a silent plain list.
+    let has = |port: &str| job.inputs.iter().any(|(n, v)| n == port && !v.is_empty());
+    let list = if has("blanks") || has("samples") {
+        let (t, s) = (read_one(r, job, "blanks")?, read_one(r, job, "samples")?);
+        let num = |k: &str, d: f64| {
+            job.resolved
+                .params
+                .iter()
+                .find(|(n, _)| n == k)
+                .and_then(|(_, v)| v.f64())
+                .unwrap_or(d)
+        };
+        let fold = num("blank_fold", mzlab_feat::contaminant::DEFAULT_FOLD);
+        mzlab_feat::contaminant::flag_list(&u.csv, &t.1, &s.1, fold, num("blank_tol", 0.0))?
+    } else {
+        u.csv
+    };
     let csv = r.work.join(format!("{}.csv", job.instance.id));
-    crate::flow_out::lock::put(&csv, &u.csv)?;
+    crate::flow_out::lock::put(&csv, &list)?;
     let doc = r.work.join(format!("{}.union.json", job.instance.id));
     crate::flow_out::lock::put(&doc, &u.doc)?;
     let mut made = Made::new("targets", r.keep(csv, DataType::Report)?);

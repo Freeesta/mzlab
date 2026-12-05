@@ -51,10 +51,12 @@ fn ports(id: &str, table: &str) -> String {
         DataType::Design => "file:design.json".into(),
         other => panic!("{id}: no file of type {other:?}"),
     };
+    // an optional table (blanks of features.union) goes with its optional samples: one without the other is a missing port
+    let paired = s.ins.iter().any(|p| p.optional && p.ty == DataType::Table);
     let ins: Vec<String> = s
         .ins
         .iter()
-        .filter(|p| !p.optional || p.ty == DataType::Table)
+        .filter(|p| !p.optional || p.ty == DataType::Table || (paired && p.ty == DataType::Samples))
         .map(|p| format!(r#""{}":"{}""#, p.name, wire(p.ty)))
         .collect();
     format!("{{{}}}", ins.join(","))

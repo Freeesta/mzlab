@@ -57,8 +57,25 @@ export async function open(from, k, r0, r1, via) {
   const link = from && ["chrom", "xic", "mrm"].includes(from.type) ? from.id : null;
   return newSpec(from, r0, r1, k, link, { uv: true, via, title: "@uv", ks: pdaKs(from, k), wl: from && from.kind === "pda" && from.mz0 != null ? [from.mz0, from.mz1 ?? from.mz0] : null });
 }
+/**
+ * The spectrum of the UV-Vis slot of a feature (TP_Mine 48_tp_slots.js) as a UV panel of the Data view: file `k` at the UV time of the apex, fixed (no source panel),
+ * the blank or T0 run overlaid, the engine's difference against it dashed (`diff`, not saved with the session), the slot's delay in the subtitle.
+ * A message and no panel when the file has no DAD. @param {number} k @param {number} rt DAD time (min)
+ * @param {{ id: number | null, ms: number, d: number, src: string, blank?: number | null, diff?: { nm: number[], mau: number[] } | null }} slot
+ */
+export async function openSlot(k, rt, slot) {
+  const f = E.files[k]; if (!f) return null;
+  if (typeof setView === "function") setView("data");
+  if (f.kind !== E.tab && window.setTab) setTab(f.kind, true, "new-panel");
+  if (!await ensureMat(k)) try { await load(k, rt, rt); } catch (e) { if (window.toast) toast(/** @type {any} */ (e)?.error_key === "err.pda.none" ? T("uv.none") : reason(e)); return null; }
+  const b = slot.blank, ks = [k, ...(b != null && b !== k && E.files[b] && await ensureMat(b) ? [b] : [])];
+  const p = openWithUndo(addPanel("spec", { tab: f.kind, link: null, src: null, k, r0: rt, r1: rt, level: f.lv || 1, uv: true, via: "slot", title: "@uv", ks, uvslot: { id: slot.id, ms: slot.ms, d: slot.d, src: slot.src }, uvdiff: slot.diff || null }));
+  relayout(); fitHost(); return reveal(p);
+}
 /** Where the spectrum comes from (the boxed legend `leg2`, wrapped inside the plot): the source panel, how it was asked for and, when the source is shown later by «Align DAD and mass», the delay between the two clocks. @param {any} p @param {number} rt DAD time of the spectrum */
 function provenance(p, rt) {
+  const u = p.uvslot;      // a slot spectrum: the delay as the slot words it (UV time = MS time − delay, and where the delay comes from)
+  if (u) return h`<span class="uvsrc">${T("uv.leg.slot", { id: u.id ?? "?", rt: rt.toFixed(3), ms: (+u.ms).toFixed(3), d: (+u.d).toFixed(3), src: /** @type {Record<string, string>} */ ({ auto: T("uv.slot.auto"), user: T("uv.slot.user"), none: T("uv.slot.none") })[u.src] || u.src })}</span>`;
   const src = p.src != null ? E.panels.find((/** @type {any} */ q) => q.id === p.src) : null;
   if (!src) return "";
   const how = p.via === "dbl" ? T("uv.how.dbl") : p.via === "menu" ? T("uv.how.menu") : "", sh = window.DISP ? DISP.pdaShift(src) : 0, live = p.link === src.id;
@@ -112,6 +129,8 @@ export async function draw(p) {
   if (tok !== p._tok) return false;
   /** @type {{ f: any, nm: number[], y: number[], d: any }[]} */
   const ser = []; got.forEach((d, i) => { if (d && !d.err && d.nm && d.nm.length) ser.push({ f: E.files[ks[i]], nm: d.nm, y: d.mau, d }); });
+  const df = p.uvdiff;      // the slot's difference against the blank, as the engine gave it (feature-uv/1 diff.spectrum): drawn dashed, never computed here
+  if (ser.length && df && df.nm && df.nm.length === (df.mau || []).length) ser.push({ f: { k: null, label: T("uv.slot.diff"), color: ecss("--muted"), dash: true }, nm: df.nm, y: df.mau, d: ser[0].d });
   if (!ser.length) { const e = got[0] && got[0].err; return say(e && e.error_key !== "err.pda.none" ? reason(e) : T("uv.none")); }
   /** @type {any} */ (window).EMPTYHINT?.clear(p);
   const d = ser[0].d, nm = ser[0].nm, y = ser[0].y;
@@ -129,11 +148,11 @@ export async function draw(p) {
     g.globalAlpha = 0.18; g.fillStyle = ecss("--accent"); g.fillRect(Math.min(a, (a + b) / 2 - 1), M.t, Math.max(2, b - a), ph); g.globalAlpha = 1;
   }
   for (const s of ser.slice().reverse()) {          // the sample of the click on top
-    g.strokeStyle = s.f.color || ecss("--ink"); g.lineWidth = s === ser[0] ? 1.6 : 1.2; g.beginPath();
+    g.strokeStyle = s.f.color || ecss("--ink"); g.lineWidth = s === ser[0] ? 1.6 : 1.2; g.setLineDash(s.f.dash ? [5, 3] : []); g.beginPath();
     let pen = false; s.nm.forEach((w, i) => { if (w < x0 - 1 || w > x1 + 1) return; const px = X(w), py = Y(s.y[i]); if (pen) g.lineTo(px, py); else { g.moveTo(px, py); pen = true; } });
     g.stroke();
   }
-  g.restore();
+  g.setLineDash([]); g.restore();
   const near = (/** @type {number[]} */ a, /** @type {number} */ w) => Math.max(0, Math.min(a.length - 1, Math.round((w - a[0]) / ((a[a.length - 1] - a[0]) / Math.max(1, a.length - 1)))));
   const rt = d.n > 1 ? `${d.rt0.toFixed(2)}–${d.rt1.toFixed(2)}` : d.rt0.toFixed(2);
   p._a = { x0, x1, y0, y1, ymin: y0, ymax: y1, yfull, full, W, H, X, Y, f, uvd: { nm, y, rt: d.rt0, rt1: d.rt1, n: d.n, ser: ser.map(s => ({ k: s.f.k, label: s.f.label, nm: s.nm, y: s.y, rt: s.d.rt0 })) },

@@ -57,5 +57,5 @@ The answer is the plain JSON of the view (`map`, `spectrum`, `trace`) plus `sub`
   - `delay.source` is `user` (given), `auto` (the `delay` estimate with peaks behind it) or `none` (no matching peak: 0, warning `delay_unmatched`); the CLI logs it on stderr.
   - The table side is `uvquery.rs` (`table_uv_query` of the slots `.wasm`, `feat/table` `uv_query`).
   - Seams: CLI `table uv TABLE --id N --pda FILE [--blank FILE] [--delay auto|MIN]`, site `item_pda_uv` (POST `api/pdauv`, `lr-method.js`), app op `lr_pda_uv`.
-  - The Slots tab (`TP_Mine/js/48_tp_slots.js`) draws it with its own SVG: `uv-spettro.js` draws a panel of the main page and cannot be mounted in the slot grid.
+  - The Slots tab (`TP_Mine/js/48_tp_slots.js`) draws it with its own SVG: `uv-spettro.js` draws a panel of the main page and cannot be mounted in the slot grid. After «Show», «Open in the UV panel» calls `openSlot` (`uv-spettro.js`, reached through `uvMod` of `eventi.js`): the file open in the Data view with the same stem, a fixed `spec` panel with `uv: true` at `rt_uv`, the blank overlaid and the engine's `diff.spectrum` dashed (`p.uvdiff`, not saved), `p.uvslot` (saved) words the delay in the subtitle (`uv.leg.slot`). Test `tests_e2e/e2e_uv_slot_panel.py`.
   - Tests: `uvfeat_tests.rs`, `table_uv_cmd_tests.rs`, `mzlab-desktop/tests/parity_dad_uv.rs`, `tests/test_feat_slots_wasm.py`.

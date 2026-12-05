@@ -444,3 +444,6 @@ pub(crate) mod comp;
 #[cfg(test)]
 #[path = "raw_cmd_tests.rs"]
 pub(crate) mod tests;
+
+#[path = "raw_ms2_cmd.rs"]
+pub(crate) mod ms2;

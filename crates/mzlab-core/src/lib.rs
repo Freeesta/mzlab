@@ -148,6 +148,7 @@ mod mzmlarray;
 pub mod mzmlhead;
 pub mod mzmlsrm;
 pub mod manint;
+pub mod manint_rtref;
 #[cfg(feature = "mappa-dad")]
 mod mzml_dad;
 pub mod numarray;
@@ -192,6 +193,9 @@ mod specpeak_tests;
 mod specsum_tests;
 mod rawxic_json;
 pub mod rawscan;
+pub mod rawms2;
+mod rawms2_spec;
+pub mod rawloss;
 pub mod rawiso;
 pub mod massdiff;
 pub mod rawcomp;

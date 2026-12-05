@@ -21,7 +21,7 @@
 .tp .tpsl-card ul{margin:2px 0;padding:0 0 0 16px}
 .tp .tpsl-card .tpr-ch svg{max-height:150px}
 @media(pointer:coarse){.tp .tpsl-card summary{min-height:40px}}
-.tp .tpsl-uv{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:4px 0;font-size:12px}.tp .tpsl-uv select,.tp .tpsl-uv input{min-height:24px;max-width:100%;font-size:12px}.tp .tpsl-uv input{width:7em}
+.tp .tpsl-uv{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:4px 0;font-size:12px}.tp .tpsl-uv select,.tp .tpsl-uv input{min-height:24px;max-width:100%;font-size:12px}.tp .tpsl-uv input{width:7em}.tp [data-uv=panel]{min-height:24px;margin:4px 0 0}
 .tp .tpsl-uvc svg{width:100%;max-height:150px}.tp .tpsl-uvc .ax{stroke:var(--muted);fill:none}.tp .tpsl-uvc .a{stroke:var(--fg);fill:none;stroke-width:1.2}.tp .tpsl-uvc .d{stroke:var(--muted);fill:none;stroke-dasharray:4 3}
 .tp .tpsl-uvc .lm{stroke:var(--ok);stroke-dasharray:2 2}.tp .tpsl-uvc text{fill:var(--muted);font-size:9px}`;
 
@@ -92,9 +92,25 @@
     return h;
   }
 
+  /** the stem of a file name, as the Data view and the table name the same run (S01.mzML, S01.wiff) */
+  const stem = (/** @type {string} */ n) => (String(n || "").split(/[\\/]/).pop() || "").replace(/\.(mzml|mzxml|mzidx|raw|wiff|d)$/i, "").toLowerCase();
+  /** the slot's spectrum in the UV panel of the Data view (`uv-spettro.js` `openSlot`): the file open there with the same name, at `rt_uv`; '' when opened, else why not
+   * @param {string} file @param {string} blank @param {any} j the `feature-uv/1` answer @param {number} id @returns {Promise<string>} */
+  async function toPanel(file, blank, j, id) {
+    const fs = typeof E !== "undefined" ? /** @type {any[]} */ (E.files) : [], at = (/** @type {string} */ n) => n ? fs.findIndex(f => f && !f.gone && stem(f.name || f.file) === stem(n)) : -1;
+    const k = at(file);
+    if (k < 0) return `Open ${file} in the Data view first: the UV panel reads its DAD there.`;
+    try {
+      if (typeof G.uvMod !== "function") return "The Data view is not ready.";
+      const U = await G.uvMod();
+      const p = await U.openSlot(k, j.rt_uv, { id, ms: j.rt_ms, d: j.delay.min, src: j.delay.source, blank: at(blank) < 0 ? null : at(blank), diff: j.diff && j.diff.spectrum || null });
+      return p ? "" : "This file has no DAD matrix for the UV panel.";
+    } catch (e) { return String(e && /** @type {any} */ (e).message || e); }
+  }
+
   /** the UV-Vis card: the file with the DAD, the blank or T0 run and the delay are the chemist's choices; «Show» asks the engine (`api/pdauv`, `feature-uv/1`) and draws what it answers
-   * @param {HTMLElement} body @param {{ query: () => Promise<string>, files: string[] }} uv */
-  function uvCard(body, uv) {
+   * @param {HTMLElement} body @param {{ query: () => Promise<string>, files: string[] }} uv @param {number} id the row */
+  function uvCard(body, uv, id) {
     const opt = (/** @type {string} */ v, /** @type {string} */ t) => `<option value="${esc(v)}">${esc(t)}</option>`;
     const f = document.createElement("div"); f.className = "tpsl-uv";
     f.innerHTML = `<label>DAD file <select data-uv="file">${uv.files.map(n => opt(n, n)).join("")}</select></label><label>Blank or T0 <select data-uv="blank">${opt("", "none")}${uv.files.map(n => opt(n, n)).join("")}</select></label>`
@@ -109,6 +125,11 @@
         const r = await fetch("api/pdauv", { method: "POST", body: JSON.stringify({ file: val("file"), blank: val("blank"), query: await uv.query(), delay }) }), j = await r.json();
         if (j.error) { out.textContent = `${j.error}`; return; }
         out.innerHTML = `<div class="tpsl-uvc">${uvChart(j)}</div>${uvFacts(j)}`;
+        const b = document.createElement("button"); b.type = "button"; b.dataset.uv = "panel"; b.textContent = "Open in the UV panel";
+        b.title = "Open this spectrum in a UV panel of the Data view";
+        const say = document.createElement("p"); say.className = "tpsl-p m"; say.setAttribute("aria-live", "polite");
+        b.onclick = () => toPanel(val("file"), val("blank"), j, id).then(t => { say.textContent = t; });
+        out.append(b, say);
       } catch (e) { out.textContent = String(e && /** @type {any} */ (e).message || e); }
     };
   }
@@ -132,7 +153,7 @@
         else if (s.slot === "structure" && G.TPSTRUCT && m.interp) { const b = document.createElement("div"); body.appendChild(b); G.TPSTRUCT.fill(b, m.interp, m.missing && m.missing.structure); }
         body.insertAdjacentHTML("beforeend", source(s));
       } else body.insertAdjacentHTML("beforeend", missing(s));
-      if (s.slot === "uv" && uv) uvCard(body, uv);
+      if (s.slot === "uv" && uv) uvCard(body, uv, doc.id);
       grid.appendChild(card);
     }
   }

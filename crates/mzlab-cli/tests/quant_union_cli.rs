@@ -339,3 +339,104 @@ fn an_aligned_table_is_one_series_per_file_and_logs_its_states() {
         Some(2)
     );
 }
+
+/// `--blanks` with `--samples` adds the contaminant columns of the inclusion list (`contaminant::flag_list`, the function of the Flow step and of the
+/// `interp` `.wasm`), `--json` carries the flagged list as `flagged_csv` beside the unchanged `csv`, `--set blank_fold` is the threshold, the rows still
+/// feed `quant targets`, and each failure has its exit code.
+#[test]
+fn blanks_add_the_contaminant_columns_and_quant_targets_still_reads_the_list() {
+    let d = dir("blanks");
+    let gold = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mzlab-feat/tests/data/union");
+    let (t, s) = (gold.join("blanks.mzfeat"), gold.join("blanks.samples.json"));
+    let (t, s) = (t.to_str().unwrap(), s.to_str().unwrap());
+    let plain = text(&cli(&["quant", "union", "a.csv", "b.csv", "--rt-tol", "0.3"], &d).stdout);
+    let base = [
+        "quant",
+        "union",
+        "a.csv",
+        "b.csv",
+        "--rt-tol",
+        "0.3",
+        "--blanks",
+        t,
+        "--samples",
+        s,
+    ];
+    let o = cli(&base, &d);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o.stderr));
+    let want = mzlab_feat::contaminant::flag_list(
+        &plain,
+        &std::fs::read(t).unwrap(),
+        &std::fs::read(s).unwrap(),
+        3.0,
+        0.0,
+    )
+    .unwrap();
+    assert_eq!(text(&o.stdout), want);
+    assert!(
+        want.starts_with(
+            "id,mz,rt_min,rt_max,polarity,role,contaminant,blank_fold,blank_value,rule\n"
+        ),
+        "{want}"
+    );
+    let j = cli(&[&base[..], &["--json"]].concat(), &d);
+    let v = mzlab_core::json::parse(&j.stdout).unwrap();
+    assert_eq!(
+        v.get("flagged_csv").and_then(|x| x.str()),
+        Some(want.as_str())
+    );
+    assert_eq!(v.get("csv").and_then(|x| x.str()), Some(plain.as_str()));
+    let loose = cli(
+        &[
+            &base[..],
+            &["--set", "blank_tol=-1", "--set", "blank_fold=1"],
+        ]
+        .concat(),
+        &d,
+    );
+    assert!(
+        text(&loose.stdout).contains("blank_fold<1 mean blank area +-1 Da"),
+        "{}",
+        text(&loose.stdout)
+    );
+    std::fs::write(d.join("flagged.csv"), &want).unwrap();
+    let q = cli(
+        &[
+            "quant",
+            "targets",
+            "--targets",
+            "flagged.csv",
+            "A.mzML",
+            "B.mzML",
+        ],
+        &d,
+    );
+    assert_eq!(q.status.code(), Some(0), "{}", text(&q.stderr));
+}
+
+fn golden(n: &str) -> String {
+    let p = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../mzlab-feat/tests/data/union")
+        .join(n);
+    p.to_str().unwrap().to_string()
+}
+
+/// `--blanks` without `--samples` is usage (2), a missing blank table 4, a samples file that cannot be used 3, a fold under 1 usage (2).
+#[test]
+fn blanks_failures_have_their_exit_codes() {
+    let d = dir("blank_exits");
+    let (t, s) = (golden("blanks.mzfeat"), golden("blanks.samples.json"));
+    let (t, s) = (t.as_str(), s.as_str());
+    let code = |args: &[&str]| {
+        cli(&[&["quant", "union", "a.csv"], args].concat(), &d)
+            .status
+            .code()
+    };
+    assert_eq!(code(&["--blanks", t]), Some(2), "--blanks needs --samples");
+    assert_eq!(code(&["--blanks", "none.mzfeat", "--samples", s]), Some(4));
+    assert_eq!(code(&["--blanks", t, "--samples", "a.csv"]), Some(3));
+    assert_eq!(
+        code(&["--blanks", t, "--samples", s, "--set", "blank_fold=0.5"]),
+        Some(2)
+    );
+}

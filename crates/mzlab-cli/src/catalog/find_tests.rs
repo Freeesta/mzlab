@@ -90,6 +90,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "join the feature tables of several series into one target list",
         "features.union",
     ),
+    ("flag contaminants on the target list", "quant union"),
     (
         "kinetics dig of the transformation products at unit resolution",
         "tp.dig_lr",
@@ -118,6 +119,9 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "mean spectrum of a window minus its sides per m/z bin",
         "raw scan",
     ),
+    ("which precursors were fragmented", "raw ms2"),
+    ("ms2 spectrum of one precursor only with neutral losses", "raw ms2"),
+    ("does a product ion trace follow its precursor", "raw ms2"),
     ("does M+1 and M+2 fit this formula within counting error", "raw isotopes"),
     ("which other masses rise and fall with this one in the raw file", "raw companions"),
     ("is this ion a sodium adduct or an in-source loss of my peak", "raw companions"),

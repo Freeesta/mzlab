@@ -274,3 +274,41 @@ fn an_agent_gets_the_defaults_the_json_of_the_run_and_a_distinct_exit_code() {
     );
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// With `blanks` and `samples` wired the list gains the contaminant columns of the committed golden (`mzlab-feat/tests/union_blanks.rs`, the bytes the
+/// `interp` `.wasm` and `quant union --blanks` write), `union/1` keeps its bytes, `blank_fold` reaches the check, and one port without the other is refused.
+#[test]
+fn blanks_and_samples_add_the_contaminant_columns_of_the_golden() {
+    let gold = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mzlab-feat/tests/data/union");
+    let d = dir("blanks");
+    for n in ["blanks.mzfeat", "blanks.samples.json"] {
+        std::fs::copy(gold.join(n), d.join(n)).unwrap();
+    }
+    let wired = |params: &str, ports: &str| {
+        format!(
+            r#"{{"format":"mzflow/2","inputs":[{{"name":"a.mzfeat","type":"table"}},{{"name":"b.mzfeat","type":"table"}},{{"name":"blanks.mzfeat","type":"table"}},
+            {{"name":"blanks.samples.json","type":"samples"}}],"steps":[{{"id":"uni","step":"features.union@1","in":{{"table":["file:a.mzfeat","file:b.mzfeat"]{ports}}},
+            "params":{params}}}]}}"#
+        )
+    };
+    let both = r#","blanks":"file:blanks.mzfeat","samples":"file:blanks.samples.json""#;
+    let go = |plan: String| crate::flow::run_plan(plan.as_bytes(), &d, &d.join("work"), 1, None);
+    let read = |n: &str| std::fs::read_to_string(d.join("work").join(n)).unwrap();
+    go(wired("{}", both)).unwrap();
+    let want = std::fs::read_to_string(gold.join("union_flagged.csv")).unwrap();
+    assert_eq!(read("uni.csv"), want);
+    assert_eq!(
+        read("uni.union.json"),
+        engine(&[]).1,
+        "union/1 keeps its bytes"
+    );
+    go(wired(r#"{"blank_fold":1.2}"#, both)).unwrap();
+    assert!(read("uni.csv").contains(",no,1.5,"), "{}", read("uni.csv"));
+    let half = r#","blanks":"file:blanks.mzfeat""#;
+    let e = match go(wired("{}", half)) {
+        Ok((run, prov)) => format!("{:?} {prov}", run.skipped),
+        Err(e) => format!("{e:?}"),
+    };
+    assert!(e.contains("err.flow.port.missing"), "{e}");
+    let _ = std::fs::remove_dir_all(&d);
+}

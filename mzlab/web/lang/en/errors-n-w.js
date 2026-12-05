@@ -274,6 +274,8 @@ I18N.add("en", {
   "err.raw.companions.param": "The value «{value}» of {name} cannot be used: see the range in the help of raw companions.",
   "err.raw.companions.range": "The mass range {lo} to {hi} holds more than {max} whole masses: give a narrower --mz-range.",
   "err.raw.companions.list": "The mass-difference list cannot be used at «{item}»: each item needs a name and a change of formula (or NAME:DA) that is not 0 Da, in a list of kind transformations.",
+  "err.raw.ms2.param": "The value «{value}» of {name} cannot be used: see the range in the help of raw ms2.",
+  "err.raw.ms2.precursor": "No product-ion scans have the precursor {precursor} within the tolerance; the nearest precursors are {nearest}.",
   "err.raw.scan.channel": "The channel {id} holds no mass spectra to average: pick a scan channel (ms:...) from mzlab-cli file channels.",
   "err.raw.scan.param": "The value «{value}» of {name} cannot be used: see the range in the help of raw scan.",
   "err.raw.xic.many": "{count} masses are too many for one question: the most is {max}. Split the list.",
