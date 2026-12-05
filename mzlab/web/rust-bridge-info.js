@@ -8,7 +8,7 @@ import { cercaRoute, grafoRoute, libreriaRoute } from "./rust-msngrafo-pagina.js
 
 /** @param {string} path  @param {URL} u  @param {{slots: any[], rpc: (m: any) => Promise<any>, base: (n: string) => string, stats: any, t0: number, init?: any}} env */
 export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) {
-  if (path === "/api/manint" || path === "/api/manvalley" || path === "/api/manfollow" || path === "/api/manauto") return manintRoute(u, { slots, rpc, stats, t0 }, path.slice(8));
+  if (path === "/api/manint" || path === "/api/manvalley" || path === "/api/manfollow" || path === "/api/manauto" || path === "/api/manrtref") return manintRoute(u, { slots, rpc, stats, t0 }, path.slice(8));
   if (path === "/api/mantraces") return tracesRoute({ rpc, stats, t0 }, init);   // POST {files, windows, sums}: the traces the page supplies (chromatogram, XIC, DAD)
   if (path === "/api/msnlib/add") {                               // add an entry to the msn-lib/1 library of the user (POST)
     const r = await libreriaRoute({ slots, rpc, stats }, init);
@@ -77,7 +77,9 @@ async function tracesRoute({ rpc, stats, t0 }, init) {
   if (!b || typeof b.files !== "string" || typeof b.windows !== "string") return null;
   // `ions` (a JSON text, see rust-manions.js) asks for the ion scale: the columns after the others (peak table --ions); `choices: true` answers what it told the engine per sample
   const ions = typeof b.ions === "string" ? b.ions : "";
-  const r = await rpc(ions && b.choices ? { op: "manionchoices", files: b.files, ions } : { op: "manint", files: b.files, windows: b.windows, sums: !!b.sums, ions });
+  // `rtref` (MZ@RT[:SPAN], peak table --rt-ref) moves each sample's windows by its reference's shift and adds the column rt_shift_min
+  const rtref = typeof b.rtref === "string" ? b.rtref : "";
+  const r = await rpc(ions && b.choices ? { op: "manionchoices", files: b.files, ions } : { op: "manint", files: b.files, windows: b.windows, sums: !!b.sums, ions, rtref });
   if (r.dead || r.error || !r.info) return null;
   stats.rust++;
   const bad = r.info[0] === "E";
@@ -87,8 +89,9 @@ async function tracesRoute({ rpc, stats, t0 }, init) {
 /** api/manint?k=..&w=JSON windows (manint::table_text, `file` = the place in k)[&sums=1][&tm=JSON minutes of the files, null = none]: the `mrm` transitions of every slot, then the op `manint` of the
  * worker; "E" + JSON (a window that names no channel, an unknown baseline) = a 400. api/manvalley?k=..&w=JSON window&depth=D: the op `valleys`
  * (manint::valleys_text), `{"splits":[MIN,...]}`. api/manfollow?k=..&w=JSON window: the op `follow` (manint::follow_text), where the window lands in the other files.
- * api/manauto?k=..&p=JSON params: the op `auto` (manint::auto_text), every peak of every file grouped by time.
- * @param {URL} u  @param {{slots: any[], rpc: (m: any) => Promise<any>, stats: any, t0: number}} env  @param {string} [what] "int" | "valley" | "follow" | "auto" */
+ * api/manauto?k=..&p=JSON params: the op `auto` (manint::auto_text), every peak of every file grouped by time. `&rtref=MZ@RT[:SPAN]` on api/manint: each file's windows
+ * moved by its reference's shift and the column rt_shift_min (peak table --rt-ref); api/manrtref?k=..&rtref=..: that evidence alone (manint_rtref::evidence_text).
+ * @param {URL} u  @param {{slots: any[], rpc: (m: any) => Promise<any>, stats: any, t0: number}} env  @param {string} [what] "int" | "valley" | "follow" | "auto" | "rtref" */
 async function manintRoute(u, { slots, rpc, stats, t0 }, what = "int") {
   const valleys = what === "valley", follow = what === "follow", auto = what === "auto";
   const q = u.searchParams, ks = (q.get("k") || "").split(",").filter(Boolean).map(Number), windows = q.get("w") || "[]";
@@ -102,9 +105,10 @@ async function manintRoute(u, { slots, rpc, stats, t0 }, what = "int") {
   const timeOf = (/** @type {number} */ i) => Array.isArray(tm) && tm.length === ks.length ? `,"time":${typeof tm[i] === "number" && Number.isFinite(tm[i]) ? tm[i] : "null"}` : "";
   const files = `[${ks.map((k, i) => `{"name":${JSON.stringify(slots[k].name)}${timeOf(i)},"transitions":${rs[i].info}}`).join(",")}]`;
   const r = await rpc(valleys ? { op: "valleys", files, window: windows, depth: Number(q.get("depth") || "NaN") }
-    : auto ? { op: "auto", files, params: q.get("p") || "{}" } : follow ? { op: "follow", files, window: windows } : { op: "manint", files, windows, sums: q.get("sums") === "1" });
+    : auto ? { op: "auto", files, params: q.get("p") || "{}" } : follow ? { op: "follow", files, window: windows } : what === "rtref" ? { op: "manrtref", files, rtref: q.get("rtref") || "" }
+    : { op: "manint", files, windows, sums: q.get("sums") === "1", rtref: q.get("rtref") || "" });
   if (r.dead || r.error || !r.info) return null;
   stats.rust++;
   const bad = r.info[0] === "E";
-  return { status: bad ? 400 : 200, text: bad ? r.info.slice(1) : r.info, type: bad || valleys || follow || auto ? "application/json" : "text/csv", ms: performance.now() - t0 };
+  return { status: bad ? 400 : 200, text: bad ? r.info.slice(1) : r.info, type: bad || valleys || follow || auto || what === "rtref" ? "application/json" : "text/csv", ms: performance.now() - t0 };
 }

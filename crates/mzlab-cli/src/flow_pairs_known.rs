@@ -45,6 +45,10 @@ const KNOWN: &[(&str, &str)] = &[
         "err.flow.port.missing",
     ),
     (
+        "features.union.blanks <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
         "features.union.table <- table.kinetic_class.features",
         "err.union.empty",
     ),
@@ -130,6 +134,10 @@ const BY_DATA: &[(&str, &str)] = &[
     ),
     (
         "export.inclusion.table <- table of one sample",
+        "error.badSamples",
+    ),
+    (
+        "features.union.blanks <- table of one sample",
         "error.badSamples",
     ),
     (

@@ -172,11 +172,11 @@ pub(crate) fn of_trace_files(
 pub(crate) fn table(
     files: &str,
     windows: &str,
-    sums: bool,
-    json: bool,
+    (sums, json): (bool, bool),
     scales: &[Scale],
     warn: &mut String,
     to_json: fn(&str) -> String,
+    rt_ref: Option<&str>,
 ) -> Result<String, mzlab_core::error::Error> {
     let doc = doc(scales);
     let csv = mzlab_core::manint::table_text_ions(files, windows, sums, &doc)?;
@@ -192,12 +192,17 @@ pub(crate) fn table(
             *warn += &format!("sum rows: {n} left the ion cells empty, their rows have different or missing factors\n");
         }
     }
+    // the RT reference's column goes after the ion columns, its evidence after `ion_scale`
+    let csv = super::rt::column(csv, rt_ref)?;
     if !json {
         return Ok(csv);
     }
     let mut j = to_json(&csv);
     j.truncate(j.trim_end().len() - 1);
-    Ok(format!("{j},\"ion_scale\":{choices}}}\n"))
+    Ok(super::rt::member(
+        format!("{j},\"ion_scale\":{choices}}}\n"),
+        rt_ref,
+    ))
 }
 
 /// The `ions` document of the engine (`manint_ions`), one entry per sample in the order of the files.

@@ -14,7 +14,7 @@ const lrUnion = new Async("rotte", "m", "return " + m[1]);
 const log = { answerKeys: [], infoType: null, files: {}, remembered: [], calls: [] };
 const tabs = files.map(f => ({ name: path.basename(f), key: path.basename(f), read: async () => new Uint8Array(fs.readFileSync(f)) }));
 globalThis.FLOW = {
-  refs: () => files, defaults: () => JSON.parse(paramsJson), stepOf: () => ({}), webMsn: { keep: async () => {} },
+  refs: (_, port) => (port === "table" ? files : []), defaults: () => JSON.parse(paramsJson), stepOf: () => ({}), webMsn: { keep: async () => {} },
   runners: { web: { kit: { getPool: async () => pool } } },
   liveJobs: { job: () => "job", sha: async s => "sha:" + s, recall: async () => null, remember: async (p, key) => { log.remembered.push(key); }, tableOf: async (x, p, inst, port, k) => tabs[k], detached: async (x, spec, inst, fn) => fn() },
 };
