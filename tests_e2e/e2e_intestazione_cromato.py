@@ -98,7 +98,7 @@ try:
             fol.focus(); pg.keyboard.press("Enter"); wait_for_js(pg, "!document.getElementById('ctx').hidden")
             t = pg.inner_text("#ctx"); assert "None (fixed spectrum)" in t and "Panel" in t, t
             pg.locator("#ctx div", has_text="None").click(); wait_for_js(pg, "E.panels.filter(p=>p.type==='spec').every(p=>!p.link)")
-            assert pg.evaluate("E.panels.filter(p=>p.type==='spec').every(p=>!p.link)") and pg.locator(f'{S} .ctl .fol').count() == 0 and "fixed" in pg.locator(f'{S} .ppair.fol', has_text="\u2298").first.get_attribute("aria-label")
+            assert pg.evaluate("E.panels.filter(p=>p.type==='spec').every(p=>!p.link)") and pg.locator(f'{S} .ctl .fol').count() == 0 and "fixed" in pg.locator(f'{S} .ppair.fol:has(svg.plu)').first.get_attribute("aria-label")
             pg.locator(f'{S} .fol').first.click(); pg.locator("#ctx div", has_text="Panel").first.click(); wait_for_js(pg, "E.panels.some(p=>p.type==='spec'&&p.link)")
             assert pg.evaluate("E.panels.some(p=>p.type==='spec'&&p.link)")
         step("spectrum pair tag is the follow button: follows panel N, menu picks the chromatogram or «none» (fixed)", follow)

@@ -1,6 +1,6 @@
 uscita = "wasm-feat/rawprofile"
 pacchetto = "mzlab-rawprofile-wasm"
-chiavi = { rawprofile = 46 }
+chiavi = { rawprofile = 47 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 122880

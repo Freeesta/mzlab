@@ -14,6 +14,7 @@ I18N.add("en", {
   "err.flow.quant.curves": "The calibration curves file cannot be read ({detail}).",
   "err.flow.quant.duplicate": "The calibration curve {name} appears more than once in the curves file.",
   "err.flow.quant.kind": "The calibration kind {kind} is not one the step knows.",
+  "err.flow.review.user_decision": "Only the user changes a user decision: this entry of an agent or of the programme is listed as a proposal and not applied.",
   "err.flow.rtpredict.candidates": "The candidates file is not a valid candidates/1 list.",
   "err.flow.rtpredict.gradient": "The gradient must be at least two points “minutes:%B” separated by “;”, with minutes increasing.",
   "err.flow.rtpredict.parent": "The parent SMILES could not be read.",

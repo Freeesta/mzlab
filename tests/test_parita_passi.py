@@ -12,7 +12,6 @@ SOLO_APP = {
     "import.raw": "the readers module opens maker files in Data; the browser plan starts from index.mzidx of the files opened there",
     "features.table": "the whole chain in one step: the browser gives the same CSV with the base chain and export.table_csv (flow-web.md)",
     "structure.draw": "the Ketcher editor of the page: a drawing, not a computation (native: false)",
-    "features.ms2_link": "inside features.detect on every face; no executor anywhere (BUCHI of flow_rule_tests.rs)",
     "annot.hazard": "descriptor only, no executor anywhere (BUCHI of flow_rule_tests.rs)",
     "convert.mzml": "gap: the site converts at upload (conversione.js), not as a Flow step",
     "spectra.chimeric": "gap: no Flow executor in the browser yet",

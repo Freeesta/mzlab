@@ -43,8 +43,8 @@ function placeRows(order, only) {  // rows of the stack (layout.js): y for all, 
   order.forEach((/** @type {Pannello} */ q) => { const r = g.pos.get(q); if (!r || only && !only(q)) return; q.x = r.x; q.y = r.y; q.w = r.w; q.h = r.h; apply(q); });
 }
 // the «#n» of every panel of the tab, in the title, in order from the top (follows moves); keys 1-9 activate the panel
-// a two-link chain: the link to the paired panel (one stroke weight, currentColor)
-function linkGlyph() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) s.setAttribute(k, v); s.classList.add("plk"); s.innerHTML = '<path d="M15 7h3a5 5 0 0 1 0 10h-3m-6 0H6A5 5 0 0 1 6 7h3"/><path d="M8 12h8"/>'; return s; }
+// a two-link chain: the link to the paired panel (one stroke weight, currentColor); `off`: the broken chain of a spectrum that follows nothing
+function linkGlyph(off = false) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) s.setAttribute(k, v); s.classList.add(off ? "plu" : "plk"); s.innerHTML = off ? '<path d="M9 17H7A5 5 0 0 1 7 7M15 7h2a5 5 0 0 1 4 8M8 12h4M2 2l20 20"/>' : '<path d="M15 7h3a5 5 0 0 1 0 10h-3m-6 0H6A5 5 0 0 1 6 7h3"/><path d="M8 12h8"/>'; return s; }
 function panelNumEl(/** @type {any} */ n, /** @type {boolean} */ light = false) { const e = document.createElement("span"); e.className = light ? "pn pnl2" : "pn"; e.textContent = I18N.t("panel.num.label", { n: n ?? "?" }); return e; }
 const panelGo = (/** @type {Pannello} */ q) => loadScript("panel-reveal.js").then(() => revealPanel(q), () => {});
 function numberPanels() {
@@ -52,17 +52,17 @@ function numberPanels() {
   E.panels.forEach((/** @type {Pannello} */ q) => { const n = q.el && q.el.querySelector(".pnum"); if (n) n.hidden = true; });
   st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.setAttribute("role", "img"); n.setAttribute("aria-label", I18N.t("panel.num.aria", { n: i + 1 })); n.title = I18N.t("panel.num.title", { n: i + 1 }); });
   markPairs(st); }
-// a spectrum following a chromatogram: both share a coloured side bar and a link-glyph + n title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag («⊘»: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
+// a spectrum following a chromatogram: both share a coloured side bar and a link-glyph + n title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag (a broken chain: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
 function markPairs(/** @type {Pannello[]} */ st) {
   let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ arrow, /** @type {number | null} */ num, /** @type {string} */ tip, /** @type {Pannello | null} */ target) => {
-    const fo = a.type === "spec" && (a.tab || E.tab) !== "ms2", t = document.createElement(fo || target ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.append(...(arrow === "link" ? [linkGlyph()] : [arrow]), ...(num != null ? [panelNumEl(num, true)] : [])); t.title = tip; t.setAttribute("aria-label", tip);
+    const fo = a.type === "spec" && (a.tab || E.tab) !== "ms2", t = document.createElement(fo || target ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.append(...(arrow === "link" || arrow === "unlink" ? [linkGlyph(arrow === "unlink")] : [arrow]), ...(num != null ? [panelNumEl(num, true)] : [])); t.title = tip; t.setAttribute("aria-label", tip);
     if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) panelGo(target); followMenu(a, e); }; } else if (target) t.onclick = () => panelGo(target);
     (a.el.querySelector(".pnum") || a.el.firstChild).after(t);
   };
   E.panels.forEach((/** @type {Pannello} */ q) => { if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
   st.forEach((/** @type {Pannello} */ sp) => {
     const src = sp.type === "spec" && sp.link ? st.find((/** @type {Pannello} */ q) => q.id === sp.link) : null;
-    if (!src) { if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "\u2298", null, I18N.t("spec.follow.none.title"), null); return; }
+    if (!src) { if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "unlink", null, I18N.t("spec.follow.none.title"), null); return; }
     if (!idx.has(src)) idx.set(src, ++ord);
     const c = (idx.get(src) - 1) % 4 + 1;
     /** @type {[Pannello, string, Pannello, string][]} */ ([[src, "link", sp, "panel.pair.to"], [sp, "link", src, "spec.follow.aria"]]).forEach(([a, arrow, b, key]) => {
@@ -545,7 +545,8 @@ const ICN = (/** @type {string} */ d) => `<svg width="18" height="18" viewBox="0
 /** @type {Record<string, string>} */
 const CIC = { none: ICN('<circle cx="9" cy="9" r="6"/><path d="M4.8 13.2L13.2 4.8"/>'), blank: ICN('<path d="M4 2.5h5.5L12.5 5.5v10H4z"/><path d="M9.5 2.5v3h3"/><path d="M6.2 10.5h3.6" stroke-width="2"/>'),
   tract: ICN('<path d="M2 13c3 0 4-8 7-8s4 8 7 8"/><path d="M2 15.5h14" stroke-width="2.2"/><path d="M5 14v3M13 14v3"/>'), snip: ICN('<path d="M2 14c3 0 4-9 7-9s4 9 7 9"/><path d="M2 13c3-2 4-.5 7-.5s4-1.5 7 .5" stroke-dasharray="2 2"/>'),
-  msub: ICN('<path d="M1.5 14c2.5 0 3.5-9 6-9s3.5 9 6 9"/><path d="M12 4h4.5" stroke-width="2"/>') };  // a peak and a «−»
+  msub: ICN('<path d="M1.5 14c2.5 0 3.5-9 6-9s3.5 9 6 9"/><path d="M12 4h4.5" stroke-width="2"/>'),  // a peak and a «−»
+  ssub: ICN('<path d="M1.5 16h11M3.5 16v-5M6.5 16V7M9.5 16v-3.5"/><path d="M11.5 4.5h5" stroke-width="2"/>') };  // a spectrum and a «−»: the idle button of spectrum and map («⊘» reads as forbidden)
 function corrRows(/** @type {Pannello} */ p, /** @type {Bag} */ o) {  // the file entry has a chooser (default: the session reference, else the t0)
   const T0 = p.tab || E.tab, fileOpts = o.files.length > (o.min ?? 1) ? o.files : [], cfile = o.cur[0] === "f";
   const refK = /** @type {unknown} */ (S.ref.k) !== "auto" && fileOpts.some((/** @type {MzFile} */ x) => x.k === /** @type {unknown} */ (S.ref.k)) ? S.ref.k : (SUBREF.autoFile(T0) || {}).k;  // default file: the reference of the session
@@ -584,7 +585,7 @@ function corrWire(/** @type {HTMLElement & { disabled: boolean }} */ x, /** @typ
   };
 }
   // «Corrections»: ONE icon opens the .corrbar popover with what is active (reference, factor, background, notes); a dot marks an active one
-CIC.sub = ICN('<circle cx="9" cy="9" r="6.5"/><path d="M5.9 9h6.2"/>');
+CIC.sub = ICN('<path d="M8.5 4.5h7M8.5 9h7M8.5 13.5h7"/><path d="M2 4.5l1.3 1.3L5.6 3.5M2 9l1.3 1.3L5.6 8M2 13.5l1.3 1.3 2.3-2.3"/>');  // a checklist: the summary of what is applied («⊖» reads as remove)
 function corrActive(/** @type {Pannello} */ p) {
   if (p.corrbar && p.corrbar.querySelector(".subchip,.ibk")) return true;
   if (p.type === "spec") return p.bg === "w" || (p.bg !== "x" && p.bg !== "" && p.bg != null);
@@ -702,7 +703,7 @@ function ctl(/** @type {Pannello} */ p) {
     const sf = TF, opt = (/** @type {number | string} */ v, /** @type {number | string} */ cur, /** @type {number | string} */ lab) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${EH(lab)}</option>`;
     const G = (/** @type {string} */ lab, /** @type {string} */ inner) => `<span class="mzg" role="group" aria-label="${lab}">${inner}</span>`, fol = follow(p.tab || E.tab), lvf = (E.files[fol ? E.cur : p.k] || {}).lv || 1;
     const cur = E.files[fol ? E.cur : p.k] || {}, mc = MAPPA.corrState(p), others = sf.filter((/** @type {MzFile} */ x) => x.k !== cur.k), isF = mc.now[0] === "f";  // a file minus itself is not offered
-    const mCorr = corrWidget(p, { files: others, min: 0, cur: mc.now === "auto" ? "snip" : mc.now, snip: true, dis: "", tractDesc: I18N.t("corr.tract.mapdesc"), snipDesc: I18N.t("corr.auto.mapdesc"), fileDesc: I18N.t("corr.file.mapdesc") });
+    const mCorr = corrWidget(p, { files: others, min: 0, cur: mc.now === "auto" ? "snip" : mc.now, snip: true, dis: "", tractDesc: I18N.t("corr.tract.mapdesc"), snipDesc: I18N.t("corr.auto.mapdesc"), fileDesc: I18N.t("corr.file.mapdesc"), idle: "ssub" });
     const /** @type {string[]} */ mChips = [];  // next to «Options»: the correction and what is not at its default value
     if (isF) mChips.push(I18N.t("corr.file.short", { label: (E.files[+mc.now.slice(1)] || {}).label || "" })); else if (mc.now === "tract") mChips.push(I18N.t("corr.tract")); else if (mc.now === "auto") mChips.push(I18N.t("corr.snip"));
     mChips.push(...MAPPA.optChips(p));
@@ -727,7 +728,7 @@ function ctl(/** @type {Pannello} */ p) {
     const idle = fol || ONEF;  // one file ticked: the spectrum follows it, so neither the file menu nor «Overlay files» can act and neither is shown
     c.innerHTML = (idle ? "" : `<select data-o="k" aria-label="${I18N.t("ctl.map.file")}">${(prodTab && fl.length ? fl : vf.length ? vf : f).map((/** @type {MzFile} */ x) => `<option value="${x.k}" ${x.k === p.k ? "selected" : ""}>${EH(x.label)}</option>`).join("")}</select>`) + (prodTab || idle ? "" : SPECBAR.overlay(p, p.level > 1, I18N.t("ctl.spec.overlayMs2"))) +
             (hasMs2 ? `<select data-o="level"${off(T0 === "ms2", I18N.t("ctl.spec.levelMs2"))}><option value="1" ${p.level === 1 ? "selected" : ""}>MS1</option><option value="${msn}" ${p.level > 1 ? "selected" : ""}>MS${msn}</option></select>` : "") +
-      corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => x.kind !== "mrm"), cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null ? "f" + p.bg : sref0 ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec") }) + corrInfo(p) +
+      corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => x.kind !== "mrm"), cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null ? "f" + p.bg : sref0 ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec"), idle: "ssub" }) + corrInfo(p) +
       (p.bg === "w" ? FONDOSP.box(p) : "") +
       (p.level > 1 ? `<select data-o="prec" aria-label="${I18N.t("ctl.prec.title")}" style="min-width:7em"><option value="">${I18N.t("ctl.prec.all")}</option>${(prodTab ? precN : [...new Set(f.flatMap((/** @type {MzFile} */ x) => x.precursors))].sort((a, b) => a - b).map(v => ({ prec: v }))).map((/** @type {Bag} */ e) => `<option value="${e.prec}" ${String(p.prec) === String(e.prec) ? "selected" : ""}>${e.prec}</option>`).join("")}</select>` : "");
   }

@@ -73,7 +73,7 @@ try:
         steps.append(("reopening .mzflow and restoring parameters", "ok"))
 
         # 6. Test MGF and MSP formatting in LR (no annotations/names - Principle 1)
-        mgf_out = pg.evaluate("""() => {
+        mgf_out = pg.evaluate("""async () => {
             const spec = {
                 sid: 42,
                 rt: 3.1415,
@@ -84,7 +84,7 @@ try:
                 peaks: [[120.08, 1500.0], [285.12, 10000.0]],
                 title_extra: 'SECRET_COMPOUND'
             };
-            return WORKFLOW.formatMgf([spec], true);
+            return (await WORKFLOW.engineExport('mgf', { lr: true }, [spec])).text;
         }""")
         assert "BEGIN IONS" in mgf_out
         assert "TITLE=scan=42 rt=3.1415 file=campione.mzML" in mgf_out
@@ -94,7 +94,7 @@ try:
         assert "120.08000 1500.0" in mgf_out
         assert "END IONS" in mgf_out
 
-        msp_out = pg.evaluate("""() => {
+        msp_out = pg.evaluate("""async () => {
             const spec = {
                 sid: 42,
                 rt: 3.1415,
@@ -105,7 +105,7 @@ try:
                 peaks: [[120.08, 1500.0], [285.12, 10000.0]],
                 name_extra: 'SECRET_COMPOUND'
             };
-            return WORKFLOW.formatMsp([spec], true);
+            return (await WORKFLOW.engineExport('msp', { lr: true }, [spec])).text;
         }""")
         assert "NAME: campione.mzML_scan_42" in msp_out
         assert "SECRET_COMPOUND" not in msp_out, "Principle 1 violated in LR MSP"

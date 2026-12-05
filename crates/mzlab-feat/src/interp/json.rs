@@ -74,9 +74,12 @@ fn change(o: &mut Out, r: &RowInterp) {
         .str(&c.ion_formula)
         .raw(",\"ppm\":")
         .num(round(c.ppm, 2));
-    o.raw(",\"source\":")
-        .str(c.source)
-        .raw(",\"alternatives\":[");
+    o.raw(",\"source\":").str(c.source);
+    // only an imported hypothesis has one, so the rows of the other registries keep their bytes
+    if !c.provenance.is_empty() {
+        o.raw(",\"provenance\":").str(&c.provenance);
+    }
+    o.raw(",\"alternatives\":[");
     for (i, a) in r.change[1..].iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"delta\":")

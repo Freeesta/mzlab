@@ -1,5 +1,4 @@
 //! The agent contract on every command of the table: `--help`/`-h`, unknown options, `--json`, exit codes 4 and 5, `error/1`, a newline at the end of stdout; python3 builds the synthetic `.wiff` (`tools/wiff_grande.py`) and without it the test fails.
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -27,6 +26,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "pfas", "/no/t.csv"],
     &["table", "row", "/no/t.mzfeat", "--id", "1"],
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
+    &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
     &[
@@ -60,6 +60,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["spectrum", "get", "/nonexistent/x.mzML", "--rt", "1"],
     &["spectrum", "list", "/nonexistent/x.mzML"],
+    &["spectrum", "export", "/x", "--format", "mgf", "--rt", "1"],
     &[
         "spectrum",
         "compare",
@@ -261,8 +262,9 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
 ];
 
-/// The commands that read no input file: a formula, a number, a query, or nothing.
+/// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "spectrum link",
     "ion elements",
     "sample vars",
     "sample group",
@@ -424,8 +426,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         assert!(listed.contains(&4), "{}: the catalog lacks exit 4", e.name);
         let mut j: Vec<&str> = a.to_vec();
         j.push("--json");
-        let o = run(&j);
-        // a command with no JSON form says so (2); the others answer with the code of the failure
+        let o = run(&j); // no JSON form: 2; the others: the code of the failure
         if crate::cmd::reads_json(&a[..a.len().min(2)].join(" "))
             || crate::cmd::reads_json(a[0])
             || crate::cmd::json_by_default(a[0])
@@ -447,7 +448,6 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         );
     }
 }
-
 pub(crate) fn wiff(name: &str) -> (PathBuf, String) {
     let dir =
         std::env::temp_dir().join(format!("mzlab_cli_contract_{name}_{}", std::process::id()));

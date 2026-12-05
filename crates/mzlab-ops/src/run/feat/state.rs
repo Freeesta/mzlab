@@ -1,7 +1,7 @@
 //! The result of the hypotheses (L7) as bytes, so that the proofs (L8-L9) can run in another worker: each of the two phases lives in a worker of its own
 //! and gives its memory back by closing it. Only what the proofs read is kept: the hypotheses (id, source, label, formula, masses, direction, RT of the
-//! base), the polarity and the targeted rows with their cells; the outcomes, the adducts and the peaks of the files are not (they are not read there,
-//! and the registry for the page is taken from the hypotheses worker). Little-endian; the first 8 bytes name the format.
+//! base, provenance of an imported one), the polarity and the targeted rows with their cells; the outcomes, the adducts and the peaks of the files are
+//! not (they are not read there, and the registry for the page is taken from the hypotheses worker). Little-endian; the first 8 bytes name the format.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_feat::hypo::{Dir, Hypothesis, Registry};
@@ -80,6 +80,12 @@ pub fn dump(h: &HypoRun) -> Vec<u8> {
     o.str(h.profile.as_deref().unwrap_or(""));
     // Appended after the first release of the format: states without it read as an empty parent formula.
     o.str(&h.parent);
+    // Appended later too, only when an imported hypothesis has one (so the other states keep their bytes): the provenance of each hypothesis.
+    if reg.hyps.iter().any(|x| !x.provenance.is_empty()) {
+        for x in &reg.hyps {
+            o.str(&x.provenance);
+        }
+    }
     o.0
 }
 
@@ -133,7 +139,6 @@ fn hypothesis(g: &mut Get) -> Result<Hypothesis> {
         },
         rt_ref: (has != 0).then_some(rt),
         alternatives: Vec::new(),
-        // the proofs do not read where a hypothesis came from
         provenance: String::new(),
     })
 }
@@ -196,6 +201,12 @@ pub fn load(bytes: &[u8]) -> Result<HypoRun> {
     } else {
         g.str()?
     };
+    let mut hyps = hyps;
+    if !g.0.is_empty() {
+        for h in &mut hyps {
+            h.provenance = g.str()?;
+        }
+    }
     Ok(HypoRun {
         rules_src,
         parent,

@@ -1,15 +1,35 @@
 //! `mzlab-cli sample table`: the samples/1 the names propose, the roles and times it chose logged on stderr (`auto:` lines) and the plain `--text` table.
 
 use mzlab_core::json::{parse, Value};
+use mzlab_core::samples::{self, RoleWordUse, RoleWords};
 
 use crate::Outcome;
 
-/// The `auto:` lines of the roles and times the names decided: field, value, the part of the name and the rule (`word`, `lone-d`, `time`) from `propose_explained`, one line per file.
-fn decisions(body: &str) -> String {
-    let Ok(doc) = mzlab_core::samples::route_all("propose_explained", body)
-        .map_err(|e| e.key)
-        .and_then(|j| parse(j.as_bytes()).map_err(|e| e.key))
-    else {
+/// The `--role ROLE=W1,W2` flags (repeatable) taken out of `args`: the role words of a lab, and the other arguments. A role the model does not
+/// know is `error.badRole` (exit 2), a word not made of letters and digits `error.badRoleWord`.
+pub(crate) fn role_flags(args: Vec<String>) -> Result<(RoleWords, Vec<String>), Outcome> {
+    let (mut words, mut rest) = (RoleWords::default(), Vec::new());
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        let spec = match a.strip_prefix("--role=") {
+            Some(v) => v.to_string(),
+            None if a == "--role" => it
+                .next()
+                .ok_or_else(|| Outcome::fail("--role needs ROLE=W1,W2"))?,
+            None => {
+                rest.push(a);
+                continue;
+            }
+        };
+        words.add_spec(&spec).map_err(|e| Outcome::fail_error(&e))?;
+    }
+    Ok((words, rest))
+}
+
+/// The `auto:` lines of the roles and times the names decided: field, value, the part of the name and the rule (`word`, `lone-d`, `time`, or
+/// `role-word` for a word of `--role`) from `propose_explained`, one line per file.
+fn decisions(proposals: &str, uses: &[RoleWordUse]) -> String {
+    let Ok(doc) = parse(proposals.as_bytes()) else {
         return String::new();
     };
     let (rows, spans) = (
@@ -49,7 +69,9 @@ fn decisions(body: &str) -> String {
                     .to_string(),
             };
             // the rule that read it: a time (also the t0 of a time zero), the lone `d` after a condition, or a word of the name
+            let user = field == "kind" && uses.iter().any(|u| u.file == name);
             let rule = match (field, value.as_str(), part.to_lowercase().as_str()) {
+                _ if user => "role-word",
                 ("time", ..) | ("kind", "t0", _) => "time",
                 ("kind", "dark", "d") => "lone-d",
                 _ => "word",
@@ -91,16 +113,27 @@ fn text_table(json: &str) -> String {
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let text = args.iter().any(|a| a == "--text");
     let rest: Vec<String> = args.into_iter().filter(|a| a != "--text").collect();
+    let (words, rest) = match role_flags(rest) {
+        Ok(x) => x,
+        Err(o) => return o,
+    };
     let body = match crate::samples_cmd::table(rest) {
         Ok(b) => b,
         Err(e) => return Outcome::fail(&e),
     };
-    match mzlab_core::samples::route_all("propose", &body) {
-        Ok(t) => {
-            let mut o = Outcome::ok(if text { text_table(&t) } else { t + "\n" }.into_bytes());
-            o.stderr = decisions(&body);
-            o
-        }
-        Err(e) => Outcome::fail(&format!("{} {:?}", e.key, e.params)),
-    }
+    let files = match samples::files_of(&body) {
+        Ok(f) => f,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    // the same proposal as `api/samples/propose` (no word) or the `model` op with `roles` (words)
+    let (props, uses) = samples::propose_explained_with_words(&files, &words);
+    let cs: Vec<_> = props.iter().map(|p| p.sample.clone()).collect();
+    let t = samples::to_json(&cs);
+    let mut o = Outcome::ok(if text { text_table(&t) } else { t + "\n" }.into_bytes());
+    o.stderr = decisions(&samples::proposals_json(&props), &uses);
+    o
 }
+
+#[cfg(test)]
+#[path = "samples_role_tests.rs"]
+mod role_tests;

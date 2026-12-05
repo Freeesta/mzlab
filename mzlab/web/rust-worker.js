@@ -19,7 +19,7 @@ import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -342,7 +342,7 @@ async function lrOp(m) {
     case "lr_flow_command": return { info: (await rotte()).flow_command(m.body || "") };  case "lr_flow_defaults": return { info: (await rotte()).flow_defaults(m.body || "") }; case "lr_estimate": return { info: (await rotte()).estimate_set(m.body || "") };  case "lr_union": return { info: (await rotte()).union_tables(m.body || "") };   // the copyable shell command of a mzflow/2 plan; step-params/1 of a step/1 object; "E" + JSON = an error
     case "lr_flow_line": { const r = await rotte(); try { return { info: r.flow_line(m.body || "") }; } catch (e) { return { info: "E" + String(e) }; } }   // the short line of a plan, or the plan with a line's --set applied; "E" + JSON = an error
     case "lr_flow_sched": return { info: (await rotte()).flow_sched(m.sop || "", m.body || "") };                   // the live scheduler of the Flow (sched_route): JSON in, JSON out
-    case "lr_samples": return { info: (await rotte()).samples(m.cop || "", m.body || "") };                       // samples/1 (propose, validate, ...): JSON in, JSON out
+    case "lr_samples": return { info: hasRoles(m.cop || "", m.body || "") ? await roleWords(m.body) : (await rotte()).samples(m.cop || "", m.body || "") };   // samples/1 (propose, validate, ...): JSON in, JSON out; `model` with `roles` is the lazy rolewords
     case "lr_molecules": return { info: (await rotte()).molecules(m.mop || "", m.body || "") };                     // molecules/1 (load, search, get, from_csv, ...): JSON in, JSON out
     case "lr_molecules_archive": return { info: await moleculesStore(m.mop || "", m.body || "") };     // the molecules of the user, kept in the browser (IndexedDB) or, in the app, in a file
     case "lr_ricerca": return { info: search_number(m.body || "") }; case "lr_reflist": return { info: reflist_parse(m.body || "") }; case "lr_reflist_match": return { info: reflist_match(m.body || "") };

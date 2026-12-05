@@ -42,6 +42,8 @@ pub(crate) mod mol_open_cmd;
 pub(crate) mod mol_parent_cmd;
 #[path = "mol_sel_cmd.rs"]
 pub(crate) mod mol_sel_cmd;
+#[path = "ms2_link_cmd.rs"]
+pub(crate) mod ms2_link_cmd;
 #[path = "peak_area_cmd.rs"]
 pub(crate) mod peak_area_cmd;
 #[path = "peak_split_cmd.rs"]

@@ -10,12 +10,15 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
 use mzlab_feat::hypo::m2obs::M2Obs;
-use mzlab_feat::hypo::{biot, generate, m2obs, HypoParams, Imported, Inputs, Rules, Structure};
+use mzlab_feat::hypo::{
+    biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure,
+};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
 use mzlab_feat::store::{read_table_from, Slice};
 use mzlab_feat::tp::{TpRoles, OFFSET_MAX};
+use std::collections::BTreeSet;
 
 // `lib.rs` is at its line limit, so the Dig inputs of `tp.dig_lr` (shared by the CLI and the browser) hang here.
 #[path = "run_dig.rs"]
@@ -135,25 +138,35 @@ pub fn generate_text(
     // the observed M+2/M of a `raw-isotopes/1` record becomes `m2_ref` (logged in the filter block)
     let mut hp = hp.clone();
     m2obs::apply(&mut hp, isotopes)?;
-    let hp = &hp;
-    let st = Structure::parse(structure)?;
-    st.check_parent(formula)?;
     let imported: Vec<Imported> = lists.iter().flat_map(|l| l.kept.iter().cloned()).collect();
-    let inp = Inputs {
-        parent: formula,
-        suspects: None,
-        families: &[],
-        imported: &imported,
-        fragments: &st.fragments,
-        groups: st.groups.as_deref(),
-    };
-    let rules = Rules::parse_profile(rules, st.profile.as_deref())?;
     let log = if lists.is_empty() {
         String::new()
     } else {
         biot::log_json(lists)
     };
-    Ok(generate(&rules, &inp, hp)?.to_json_with(&log))
+    Ok(registry_of(rules, formula, structure, &hp, &imported)?.to_json_with(&log))
+}
+
+/// The registry of a parent under the rules and the imported compounds.
+fn registry_of(
+    rules: &[u8],
+    formula: &str,
+    structure: &str,
+    hp: &HypoParams,
+    imported: &[Imported],
+) -> Result<Registry> {
+    let st = Structure::parse(structure)?;
+    st.check_parent(formula)?;
+    let inp = Inputs {
+        parent: formula,
+        suspects: None,
+        families: &[],
+        imported,
+        fragments: &st.fragments,
+        groups: st.groups.as_deref(),
+    };
+    let rules = Rules::parse_profile(rules, st.profile.as_deref())?;
+    generate(&rules, &inp, hp)
 }
 
 /// The parent of a link: neutral formula, SMILES (empty for a formula), the structure text of the SMILES and the time the parent file gives.
@@ -270,20 +283,28 @@ fn recorded_params(hypotheses: &str, base: &HypoParams) -> Option<HypoParams> {
     Some(hp)
 }
 
-/// The parameters a run of `tp.generate` made `hypotheses` under: those it records, with the `max_steps` (not written) whose run gives its bytes. The engine
-/// searches the hypotheses of the recipe (merged by nominal m/z at unit resolution): the registry has to be that one or, as before the step read the files,
-/// the exact-mass one. `None` when no run gives it.
+/// The parameters a run of `tp.generate` made `hypotheses` under: those it records, with the `max_steps` (not written) whose run gives its bytes, and the imported
+/// compounds it holds (`imported_of`). The engine searches the hypotheses of the recipe (merged by nominal m/z at unit resolution): the registry has to be that
+/// one or, as before the step read the files, the exact-mass one. `None` when no run gives it.
 fn registry_params(
     rules: &[u8],
     p: &LinkParent,
     hypotheses: &str,
     recipe: &Recipe,
-) -> Option<HypoParams> {
+) -> Option<(HypoParams, Vec<Imported>)> {
     let unit = recipe.align.ion.ppm < 0.0;
     let hp = recorded_params(hypotheses, &base_params(recipe))?;
-    let same = |hp: &HypoParams| {
-        generate_text(rules, p.formula, p.structure, hp, &[], &[])
-            .is_ok_and(|t| t == hypotheses.trim())
+    let text = hypotheses.trim();
+    let log = imported_block(text);
+    let v = log.and_then(|_| parse(text.as_bytes()).ok());
+    let same = |hp: &HypoParams| -> Option<Vec<Imported>> {
+        let own = registry_of(rules, p.formula, p.structure, hp, &[]).ok()?;
+        let (Some(v), Some(log)) = (&v, log) else {
+            return (own.to_json() == text).then(Vec::new);
+        };
+        let imported = imported_of(v, &ways(&own));
+        let with = registry_of(rules, p.formula, p.structure, hp, &imported).ok()?;
+        (with.to_json_with(log) == text).then_some(imported)
     };
     [2u8, 3, 1, 4].into_iter().find_map(|max_steps| {
         let hp = HypoParams {
@@ -294,12 +315,65 @@ fn registry_params(
             nominal: false,
             ..hp.clone()
         };
-        (same(&hp) || (unit && same(&exact))).then_some(hp)
+        let found = same(&hp).or_else(|| unit.then(|| same(&exact)).flatten());
+        found.map(|imported| (hp, imported))
     })
 }
 
+/// The `imported` block of a registry as `tp.generate` wrote it (`biot::log_json`), just before the hypotheses; its key cannot occur inside a string, whose
+/// quotes are escaped. `None` for a registry made without a list.
+fn imported_block(text: &str) -> Option<&str> {
+    let start = text.find(",\"imported\":{")? + ",\"imported\":".len();
+    let end = start + text[start..].find(",\"hypotheses\":[")?;
+    Some(&text[start..end])
+}
+
+/// Every way to an ion of a registry, `FORMULA (LABEL)` as the alternatives write it: the leader and its alternatives.
+fn ways(reg: &Registry) -> BTreeSet<String> {
+    let lead = reg
+        .hyps
+        .iter()
+        .map(|h| format!("{} ({})", h.formula, h.label));
+    let alts = reg.hyps.iter().flat_map(|h| h.alternatives.iter().cloned());
+    lead.chain(alts).collect()
+}
+
+/// The imported compounds of a registry, read back from it: the ways of its hypotheses of source `imported` that the run without lists does not give
+/// (`rule_ways`), each with the provenance of its ion and, without a formula, the neutral mass of the ion. The caller checks that they give the registry again,
+/// so a compound the formula filter dropped (not written, but counted) makes the registry refused rather than guessed.
+fn imported_of(v: &Value, rule_ways: &BTreeSet<String>) -> Vec<Imported> {
+    let mut out = Vec::new();
+    for h in v.get("hypotheses").map_or(&[][..], Value::arr) {
+        let s = |k: &str| h.get(k).and_then(Value::str).unwrap_or("").to_string();
+        let sources = h.get("sources").map_or(&[][..], Value::arr);
+        if !sources.iter().any(|x| x.str() == Some("imported")) {
+            continue;
+        }
+        let alts = h.get("alternatives").map_or(&[][..], Value::arr);
+        let alts = alts.iter().filter_map(Value::str).map(str::to_string);
+        for way in std::iter::once(format!("{} ({})", s("formula"), s("label"))).chain(alts) {
+            let Some((formula, name)) = way.split_once(" (") else {
+                continue;
+            };
+            if rule_ways.contains(&way) {
+                continue;
+            }
+            out.push(Imported {
+                name: name.strip_suffix(')').unwrap_or(name).to_string(),
+                formula: formula.to_string(),
+                mass: h
+                    .get("mass")
+                    .and_then(Value::f64)
+                    .filter(|_| formula.is_empty()),
+                provenance: s("provenance"),
+            });
+        }
+    }
+    out
+}
+
 /// The hypotheses, the search in the series and the proofs on `table` for the parent `p`; `hypotheses` has to be the `hypotheses/3` of `tp.generate` for this
-/// parent in this polarity, with the bundled rules and the steps, cap, log or filter its own text records (`recorded_params`). `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
+/// parent in this polarity, with the bundled rules and the steps, cap, log, filter or imported compounds its own text records (`recorded_params`, `imported_of`). `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
 #[allow(clippy::too_many_arguments)]
 pub fn link_evidence<I: ReadAt>(
     rules: &[u8],
@@ -320,7 +394,7 @@ pub fn link_evidence<I: ReadAt>(
     );
     let polarity = polarity_of(given.or(open.map(f64::from)), recipe);
     recipe.detect.polarity = Some(polarity);
-    let hp = registry_params(rules, p, hypotheses, recipe)
+    let (hp, imported) = registry_params(rules, p, hypotheses, recipe)
         .ok_or_else(|| Error::new("err.flow.link.hypotheses").with("parent", p.formula))?;
     let mz = parent_mz(p, polarity)?;
     let rt = p.rt.map_or_else(|| parent_rt(table, mz), Ok)?;
@@ -332,6 +406,7 @@ pub fn link_evidence<I: ReadAt>(
         p.formula,
         p.rt,
         &hp,
+        &imported,
     )?;
     lap("hypotheses");
     let mut with_tp = Vec::new();
@@ -374,3 +449,7 @@ pub fn biot_text(request: &str) -> Result<String> {
         .unwrap_or_default();
     biot::export_input(&name, &read_parent(text.as_bytes()).smiles)
 }
+
+#[cfg(test)]
+#[path = "run_tp_tests.rs"]
+mod tests;

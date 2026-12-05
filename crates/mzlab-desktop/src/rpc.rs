@@ -278,7 +278,7 @@ impl State {
             },
             "filemethod" => text(mzlab_core::filemethod::document(p["sample"].as_u64().map(|x| x as u32), Some(s("method")).filter(|m| !m.is_empty()), s("items"))?), "rawprofile" => text(mzlab_core::rawprofile::route_json(s("answers"), s("samples"), s("query"))?),
             "ionfacts" => text(mzlab_core::ionfacts::read_json(s("method"), s("scan_type"))?),
-            "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?),
+            "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?),
             "ticbg" => opt(mzlab_core::ticbg_route::route_files(&mut eng.idx, u("slot"), p["blank"].as_i64().unwrap_or(-1), &q())?),
             "map" => {
                 let metas = session_items(s("items"))?;
