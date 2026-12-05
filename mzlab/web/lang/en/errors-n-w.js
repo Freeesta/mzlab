@@ -269,7 +269,6 @@ I18N.add("en", {
   "note.quant.targets.ionScale": "Ion scale, {file} ({polarity}): {factor} ions per cps from the {source}, {scan_type} scan.",
   "note.quant.targets.ionScaleNone": "Ion scale, {file} ({polarity}): no factor, so its ion columns are empty.",
   "note.sample.firstChoose": "{file} holds {count} samples and {command} reads only the first one: choose another with --sample ID (the ids come from mzlab-cli sample list {file}).",
-  "note.sample.firstOnly": "{file} holds {count} samples and {command} reads only the first one: for another, run mzlab-cli file convert {file} --sample LIST --out DIR (the ids come from mzlab-cli sample list {file}) and give that mzML here.",
   "warn.quant.targets.noScans": "Some files have no scan of that MS level and polarity (for example SIM or SRM stored only as chromatograms): their rows are flagged no_scans.",
   "err.raw.probe": "The probe takes a whole number of scans from 1 to {max}.",
   "err.raw.isotopes.adductNeedsFormula": "An adduct needs a formula: give --formula (or formula=) with it, or leave the adduct out to count M, M+1 and M+2 alone.",

@@ -139,21 +139,16 @@ pub(crate) fn first_sample_note(f: &Path, key: &'static str) -> String {
 }
 
 /// The stderr hint of a command that reads one sample of a file with several, when no sample was asked for: it names the command, how many samples the file has
-/// and the way to another one. `choose`: the command takes `--sample ID` (`note.sample.firstChoose`); else it reads the first sample by design and the way
-/// is `convert --sample LIST` (`note.sample.firstOnly`). Empty when the file has one sample (or is an mzML, an index, or cannot be listed): never an error.
-pub(crate) fn first_hint(f: &Path, command: &str, choose: bool) -> String {
+/// and `--sample ID`, which every such command takes (`note.sample.firstChoose`). Empty when the file has one sample (or is an mzML, an index, or cannot be
+/// listed): never an error.
+pub(crate) fn first_hint(f: &Path, command: &str) -> String {
     let Some(count) = crate::sample_select::several(f) else {
         return String::new();
-    };
-    let key = if choose {
-        "note.sample.firstChoose"
-    } else {
-        "note.sample.firstOnly"
     };
     format!(
         "hint: {}\n",
         crate::error_text::warning(&crate::convert::Notice {
-            key,
+            key: "note.sample.firstChoose",
             params: vec![
                 ("command", command.to_string()),
                 ("file", f.display().to_string()),
