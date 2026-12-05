@@ -1,0 +1,14 @@
+{
+  "flow.ms2links.counts": "Summary line of the MS2 links view (ms2links/1); {links} = links, {user} = links made by the user, {files} = files, {decisions} = decisions.",
+  "flow.ms2links.params": "Window line of the MS2 links view; {tol_ppm}, {tol_da} and {rt_window} as the run used them.",
+  "flow.ms2links.unlinked": "Status after an unlink; {row} = row id, {file} = MS2 file, {name} = decisions file of the plan.",
+  "flow.ms2links.linked": "Status after a link; {row} = row id, {file} = MS2 file, {name} = decisions file of the plan.",
+  "flow.ms2links.filesCaption": "Caption of the files table; {n} = number of files.",
+  "flow.ms2links.linksCaption": "Caption of the links table; {shown} = rows drawn, {total} = links of the document.",
+  "flow.ms2links.decisionsCaption": "Caption of the decisions table; {n} = number of decisions.",
+  "flow.ms2links.showAll": "Button that draws every link; {total} = number of links.",
+  "flow.ms2links.scans": "Cell of the scans column; {n} = number of scans, {list} = their numbers.",
+  "flow.ms2links.parity": "Cell of the nitrogen rule column; {mass} = neutral nominal mass, {parity} = even or odd.",
+  "flow.ms2links.unlinkTip": "Accessible name of an Unlink button; {file} = MS2 file, {ce} = collision energy, {row} = row id.",
+  "flow.ms2links.open": "Button in the Results of the step; {name} = file name."
+}
