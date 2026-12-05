@@ -28,51 +28,43 @@ pub const SLOTS: [(&str, Option<&str>, Option<&str>); 7] = [
     ("sim", Some("chrom.transitions"), None),
 ];
 
-/// The Flow step that wrote the table, read from its recipe (`"recipe"` of the meta) and its columns: a table of one step names it in its JSON
-/// recipe (`{"step":"tp.suspects@1",...}`: `single`, the version cut off); the text of a run's `Recipe` is `chrom.transitions` on a transition table
-/// (it has a Q3 column) and `features.align` otherwise. `None` for a table without a recipe: no step is guessed.
-struct Producer {
-    step: String,
-    single: bool,
-}
-
-fn producer(recipe: &str, t: &Aligned) -> Option<Producer> {
+/// The Flow step that wrote the table, read from its recipe (`"recipe"` of the meta) and its columns, and whether it is a table of one step: such a
+/// table opens its JSON recipe with its step (`{"step":"tp.suspects@1",...}`, the version cut off); the text of a run's `Recipe` is
+/// `chrom.transitions` on a transition table (it has a Q3 column) and `features.align` otherwise. `None` for a table without a recipe: no step is guessed.
+fn producer<'r>(recipe: &'r str, t: &Aligned) -> Option<(&'r str, bool)> {
     if recipe.trim().is_empty() {
         return None;
     }
-    if recipe.starts_with('{') {
-        let v = mzlab_core::json::parse(recipe.as_bytes()).ok()?;
-        let step = v.get("step").and_then(Value::str)?;
-        return Some(Producer {
-            step: step.split('@').next().unwrap_or(step).to_string(),
-            single: true,
-        });
+    if let Some(rest) = recipe.strip_prefix("{\"step\":\"") {
+        let end = rest.find(['@', '"']).unwrap_or(rest.len());
+        return Some((&rest[..end], true));
     }
-    let step = if t.q3.is_empty() {
-        "features.align"
-    } else {
-        "chrom.transitions"
-    };
-    Some(Producer {
-        step: step.to_string(),
-        single: false,
-    })
+    if recipe.starts_with('{') {
+        return None;
+    }
+    Some((
+        if t.q3.is_empty() {
+            "features.align"
+        } else {
+            "chrom.transitions"
+        },
+        false,
+    ))
 }
 
 /// The step that recorded the evidence of a filled slot. The links of `features.ms2_link` are its own file; a table of one step wrote all the rest;
 /// in a run, the hypotheses behind a structure come from `tp.generate`, the best MS2 from the `features.ms2_link` settings of the recipe, and
 /// the cells, their times, the M+1/M and the families (XIC, kinetics, isotopes, SIM) from the step that wrote the table.
-fn writer(slot: &str, by_links: bool, p: Option<&Producer>) -> Option<String> {
-    let p = match p {
-        _ if by_links => return Some("features.ms2_link".to_string()),
-        Some(p) => p,
-        None => return None,
-    };
+fn writer<'r>(slot: &str, by_links: bool, p: Option<(&'r str, bool)>) -> Option<&'r str> {
+    if by_links {
+        return Some("features.ms2_link");
+    }
+    let (step, single) = p?;
     Some(match slot {
-        _ if p.single => p.step.clone(),
-        "structure" => "tp.generate".to_string(),
-        "ms2" => "features.ms2_link".to_string(),
-        _ => p.step.clone(),
+        _ if single => step,
+        "structure" => "tp.generate",
+        "ms2" => "features.ms2_link",
+        _ => step,
     })
 }
 
@@ -436,8 +428,8 @@ pub fn slots_with(
             .raw(slot.evidence.as_deref().unwrap_or("null"))
             .raw(",\"source\":");
         if slot.state == "filled" {
-            let step = writer(name, slot.by_links, made_by.as_ref());
-            write_source(&mut o, output, step.as_deref(), &slot.files);
+            let step = writer(name, slot.by_links, made_by);
+            write_source(&mut o, output, step, &slot.files);
         } else {
             write_fill(&mut o, *step, *command);
         }
