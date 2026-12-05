@@ -3,7 +3,7 @@
 {"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}},
-{"id":"cls","step":"table.compare@1","in":{"table":"gap.table","samples":"file:samples.json"},"params":{"ref":"role:reference","blank":"role:blank"}},
+{"id":"cls","step":"table.kinetic_class@1","in":{"table":"gap.table","samples":"file:samples.json"}},
 {"id":"gen","step":"tp.generate@1","in":{"parent":"file:parent.json","index":["idx.index"]}},
 {"id":"lnk","step":"tp.link@2","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"],"hypotheses":"gen.hypotheses"}},
 {"id":"flt","step":"tp.filter@2","in":{"tp":"lnk.tp","hypotheses":"gen.hypotheses"}},
@@ -11,4 +11,5 @@
 {"id":"uni","step":"features.union@1","in":{"table":["gap.table","sus.table"]},"params":{"origin":"on"}},
 {"id":"qt","step":"quant.targets@1","in":{"raw":["idx.index"],"targets":"uni.targets"},"params":{"offset":"auto","blank_pattern":"blank*"}},
 {"id":"kin","step":"quant.kinetics@1","in":{"areas":"qt.table","samples":"file:samples.json"}},
-{"id":"dig","step":"tp.dig_lr@1","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"]}}]}
+{"id":"dig","step":"tp.dig_lr@1","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"]}},
+{"id":"pil","step":"tp.pillars@1","in":{"tp":"lnk.tp","samples":"file:samples.json"}}]}

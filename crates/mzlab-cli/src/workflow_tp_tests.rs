@@ -1,5 +1,6 @@
 //! The TP study template (`docs/recipes/tp-study.mzflow.json`, `docs/agenti/recipes.md`) on the synthetic unit-resolution series of the kinetic chain:
-//! A direct table, B class column, C hypotheses with their link, the union with the origin of each target, the targets measured and their kinetics.
+//! A direct table, B kinetic class column, C hypotheses with their link, the union with the origin of each target, the targets measured and their kinetics,
+//! and the three pillars of each linked row.
 //! The plan runs with `flow run`; the outputs of its steps are the bytes of the stand-alone routes, and the recipe cites only what exists.
 
 use std::path::Path;
@@ -64,30 +65,51 @@ fn tp_study_template() {
     block_a_and_b(&run);
     block_c(&run);
     union_and_kinetics(&run);
+    pillars(&run);
     polarity_of_the_suspects(&run);
     stand_alone_routes_give_the_bytes(&d, &mzml, &run);
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A: one aligned table; B: a class for every row (no row is removed) and the roles it read.
+/// A: one aligned table; B: a kinetic class for every row (no row is removed), per condition, from the roles of the sample list.
 fn block_a_and_b(run: &Path) {
     let cls = json(&run.join("cls.json"));
+    assert_eq!(cls["schema"], "kinetic-class/1");
     let rows = cls["table"]["rows"].as_u64().unwrap();
     assert!(rows > 3, "the aligned table has rows: {cls}");
-    assert_eq!(
-        cls["rows"].as_array().unwrap().len() as u64,
-        rows,
-        "the class column keeps every row"
+    let list = cls["rows"].as_array().unwrap();
+    assert_eq!(list.len() as u64, rows, "the class column keeps every row");
+    let classes = ["bell", "rising", "decreasing", "background"];
+    assert!(
+        list.iter()
+            .all(|r| classes.contains(&r["class"].as_str().unwrap())),
+        "{cls}"
     );
-    let counted: u64 = cls["counts"]
-        .as_object()
+    let sum = |counts: &serde_json::Value| -> u64 {
+        classes.iter().map(|k| counts[*k].as_u64().unwrap()).sum()
+    };
+    assert_eq!(
+        sum(&cls["counts"]),
+        rows,
+        "the counts add up to the rows: {cls}"
+    );
+    let conds: Vec<&str> = cls["conditions"]
+        .as_array()
         .unwrap()
-        .values()
-        .map(|n| n.as_u64().unwrap())
-        .sum();
-    assert_eq!(counted, rows, "the counts add up to the rows: {cls}");
-    assert_eq!(cls["roles"]["reference"]["columns"][0], "t0");
-    assert_eq!(cls["roles"]["blank"]["columns"][0], "Blank_01");
+        .iter()
+        .map(|c| {
+            assert_eq!(sum(&c["counts"]), rows, "every row in every condition: {c}");
+            assert_eq!(c["t0"][0], "t0", "{c}");
+            assert_eq!(c["blank"][0], "Blank_01", "{c}");
+            c["name"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(conds, ["Fe", "Cu"], "one class per condition");
+    // the classes of the synthetic series: rows that decay, one that rises, the rest background
+    assert_eq!(
+        cls["counts"].to_string(),
+        r#"{"background":13,"bell":0,"decreasing":3,"rising":1}"#
+    );
 }
 
 /// C: the hypotheses of the parent, their link to the table, the filter that keeps a view, the LR dig with the parent's rate per condition.
@@ -206,33 +228,58 @@ fn polarity_of_the_suspects(run: &Path) {
     );
 }
 
-/// The plan's `cls`, `uni` and `qt` are the bytes of `table compare`, `quant union` and `quant targets` run alone.
+/// The last step: one row per row `tp.link` interpreted, three pillars each, and counts that add up (by pillar and by number of supports).
+fn pillars(run: &Path) {
+    let pil = json(&run.join("pil.json"));
+    assert_eq!(pil["schema"], "pillars/1");
+    let rows = pil["rows"].as_array().unwrap();
+    let n = rows.len() as u64;
+    assert!(n >= 1, "the link interpreted rows: {pil}");
+    assert_eq!(
+        pil["table"]["interpreted"].as_u64(),
+        Some(n),
+        "no row removed"
+    );
+    let by: Vec<u64> = pil["counts"]["by_supports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_u64().unwrap())
+        .collect();
+    assert_eq!(by.len(), 4);
+    assert_eq!(by.iter().sum::<u64>(), n, "{}", pil["counts"]);
+    for (k, want) in by.iter().enumerate() {
+        let got = rows
+            .iter()
+            .filter(|r| r["n_supports"].as_u64() == Some(k as u64))
+            .count() as u64;
+        assert_eq!(got, *want, "rows with {k} supporting pillars");
+    }
+    for p in ["ms2", "rt", "kinetics"] {
+        let c = &pil["counts"]["by_pillar"][p];
+        let signs = ["supports", "against", "no_data"];
+        let total: u64 = signs.iter().map(|s| c[*s].as_u64().unwrap()).sum();
+        assert_eq!(total, n, "{p}: {c}");
+        for sgn in signs {
+            let got = rows.iter().filter(|r| r[p]["sign"] == sgn).count() as u64;
+            assert_eq!(c[sgn].as_u64(), Some(got), "{p} {sgn}");
+        }
+    }
+    // the synthetic series has no MS2 scans and its products match no RT rule: those two pillars have no data, the kinetics decide
+    assert_eq!(
+        pil["counts"].to_string(),
+        r#"{"by_pillar":{"kinetics":{"against":3,"no_data":0,"supports":1},"ms2":{"against":0,"no_data":4,"supports":0},"rt":{"against":0,"no_data":4,"supports":0}},"by_supports":[3,1,0,0]}"#
+    );
+}
+
+/// The plan's `qt` and its log are the bytes of `quant targets` run alone (`table.kinetic_class` and `tp.pillars` have no command of their own: `flow run` is their route).
 fn stand_alone_routes_give_the_bytes(d: &Path, mzml: &Path, run: &Path) {
-    let (gap, samples) = (run.join("gap.mzfeat"), mzml.join("samples.json"));
     let alone = |args: &[&str]| {
         let a: Vec<String> = args.iter().map(|x| x.to_string()).collect();
         let o = crate::execute(&a);
         assert_eq!(o.code, 0, "{args:?}: {}", o.stderr);
         o.stdout
     };
-    let cls = alone(&[
-        "table",
-        "compare",
-        s(&gap),
-        "--ref",
-        "role:reference",
-        "--blank",
-        "role:blank",
-        "--samples",
-        s(&samples),
-        "--json",
-    ]);
-    // stdout ends with a newline that the step file does not carry
-    assert_eq!(
-        cls.strip_suffix(b"\n").unwrap(),
-        bytes(&run.join("cls.json")),
-        "table compare = cls"
-    );
     let (out, log) = (d.join("alone.csv"), d.join("alone.log.json"));
     let targets = run.join("uni.csv");
     let mut a = vec![

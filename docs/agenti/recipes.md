@@ -27,8 +27,8 @@ Variants: SIM/SRM files stored as chromatograms give `no_scans` rows in `quant.t
 ## TP study (unit resolution, ESI+, one parent, files with a sample list)
 Template: `docs/recipes/tp-study.mzflow.json`; the "TP study" card of the Flow templates builds the same plan. Inputs: the raw files, `samples.json` (`sample table`) and `parent.json` (a `mol parent` card or `{"formula": ...}`); replace `inputs` and `idx.in.source` with your files. Check, dry-run and run as chain 4 above.
 - A direct: `index.mzidx@1` → `features.detect@2` → `features.align@1` → `features.gapfill@1`.
-- B class: `table.compare@1` (a class per row, never removes one); by hand `mzlab-cli table compare TABLE --ref role:reference --blank role:blank --samples samples.json --json` gives the bytes of `cls.json`.
+- B class: `table.kinetic_class@1` (a kinetic class per row and condition, bell, rising, decreasing or background, never removes one); its route is `flow run` (`--set cls.factor=3`).
 - C suspect: `tp.generate@1` → `tp.link@2` → `tp.filter@2`, and `tp.dig_lr@1` for the parent's k per condition.
 - C table: `tp.suspects@1` (one row per hypothesis; `rt`, `rt_win` set the window).
 - Union with origin: `features.union@1` (`origin=on`, the A and C tables) → `quant.targets@1` → `quant.kinetics@1`; `origin` is `gap.mzfeat`, `sus.mzfeat` or both. A C table of the other polarity than A (detection `polarity` set) keeps its sign in the `polarity` column.
-- The three pillars are not one step yet: MS2 vs parent is `lnk`, kinetic coupling is `dig` and `kin`.
+- Pillars: `tp.pillars@1` (`pil`, port `tp` = `lnk.tp`) puts MS2 vs parent, RT side and kinetic coupling side by side for every linked row (`pillars/1`), never combined.
