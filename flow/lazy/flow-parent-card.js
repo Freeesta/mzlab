@@ -1,7 +1,7 @@
 // @ts-check
 // Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the parentcard .wasm on the site, `feat/grafo` kind
 // `parent` in the app, `mzlab-cli mol parent`: one Rust function, same bytes): formula, masses, adducts per polarity, isotope pattern, logP and pKa marked as predictions, and a reference MS2
-// (file name, SHA-256 of its bytes, scan). The card is a view of the parent that the node holds; taking the drawing, opening a .mol/.sdf file (through open/1), choosing
+// (file name, SHA-256 of its bytes, scan; the scan is read and shown through parentms2/1, `mzlab-cli mol parent-ms2`). The card is a view of the parent that the node holds; taking the drawing, opening a .mol/.sdf file (through open/1), choosing
 // the ion, the retention time or the reference MS2 keeps the card itself as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt); a card made
 // from a file is made again from itself, so its source notes stay. Docs: docs/agenti/parent-card.md.
 (() => {
@@ -12,9 +12,23 @@
     massValue: p => `${p.mass} Da`, ion: a => `${a.adduct} ${a.mz}`, isotopes: p => `Isotope pattern of ${p.adduct}`, peak: p => `M+${p.off} ${p.mz} (${p.pct} %)`,
     logpValue: p => `${p.value} · prediction (${p.method})`, pkaGroup: p => `${p.pka}, ${p.group} · prediction (typical value of the group)`, pkaCharge: p => `Net charge at pH ${p.ph}: ${p.charge} · prediction`,
     fileLine: p => `${p.file}${p.changes ? " · " + p.changes : ""}`, charset: p => `decoded as ${p.charset}`, replaced: p => `${p.count} characters not valid in that charset became U+FFFD`,
-    ms2Line: p => `${p.file} · scan ${p.scan} · SHA-256 ${p.sha}…`, ms2Big: p => `This file is over ${p.mb} MB: the browser does not hash it. Use mzlab-cli mol parent --ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
+    ms2Line: p => `${p.file} · scan ${p.scan} · SHA-256 ${p.sha}…`, ms2Big: p => `This file is over ${p.mb} MB: the app does not take it from the page. Use mzlab-cli mol parent-ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
+    ms2Error: p => `The reference MS2 was not kept: ${p.message}`, ms2Spec: p => `MS${p.level} · precursor m/z ${p.prec} · RT ${p.rt} min · ${p.n} peaks${p.warn ? " · " + p.warn : ""}`, ms2Top: p => `Most intense: ${p.list}`,
+    ms2Unchecked: () => "The engine is not running: the file was hashed but its scan was not read. mzlab-cli mol parent-ms2 checks it.", reading: () => "Reading the file…",
   });
   const MAX_MB = 256, el = (/** @type {any[]} */ ...a) => F.el(...a);
+  /** the parentms2/1 read when a reference MS2 was picked, by `sha256:scan` (`{unchecked: true}` when the engine could not read it) @type {Map<string, any>} */
+  const seenMs2 = new Map();
+  const NS = "http://www.w3.org/2000/svg", svgEl = (/** @type {string} */ t, /** @type {Record<string, any>} */ a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, String(a[k])); return e; };
+  /** the spectrum of a parentms2/1 as sticks, its facts and its most intense peaks @param {any} d */
+  const ms2View = d => {
+    const sp = d.spectrum, mz = sp.mz, y = sp.intensity, max = Math.max(1e-30, ...y), lo = Math.min(...mz), hi = Math.max(...mz), span = hi - lo || 1;
+    const svg = svgEl("svg", { viewBox: "0 0 300 80", width: 300, height: 80, class: "flx-pcard-ms2", role: "img", "aria-label": `Reference MS2, scan ${d.scan}` });
+    mz.forEach((/** @type {number} */ m, /** @type {number} */ i) => { const x = 5 + 290 * (m - lo) / span; svg.appendChild(svgEl("line", { x1: x, x2: x, y1: 78, y2: 78 - 74 * y[i] / max, stroke: "currentColor" })); });
+    const fix = (/** @type {number | null} */ v, /** @type {number} */ n) => v == null ? "–" : v.toFixed(n);
+    return [row("Reference spectrum", W.ms2Spec({ level: sp.ms_level, prec: fix(sp.precursor_mz, 4), rt: fix(sp.rt_min, 2), n: sp.peaks, warn: d.warnings.map((/** @type {any} */ w) => w.value).join(" · ") })),
+      ...(mz.length ? [svg, row("", W.ms2Top({ list: sp.top.map((/** @type {number[]} */ p) => `${p[0].toFixed(4)} (${Math.round(100 * p[1] / max)} %)`).join(" · ") }))] : [])];
+  };
   /** the app module `name` (loaded once, the same instance as the app's) @param {string} name */
   const app = name => import(/* webpackIgnore: true */ new URL(name, G.QTOOLS && G.QTOOLS.ctx ? G.QTOOLS.ctx.base : document.baseURI).href);
 
@@ -74,12 +88,23 @@
     const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", "aria-label": "Reference MS2 file", onchange: async () => {
       const f = file.files && file.files[0]; if (!f) return;
       if (scan.value === "" || !Number.isInteger(Number(scan.value)) || Number(scan.value) < 0) { note.textContent = "Write the scan number of the reference spectrum first."; file.value = ""; return; }
-      if (f.size > MAX_MB * 1048576) { note.textContent = W.ms2Big({ mb: MAX_MB }); file.value = ""; return; }
-      again({ ms2: { file: f.name, sha256: await sha256(f), scan: Number(scan.value) } });
+      const n = Number(scan.value), big = f.size > MAX_MB * 1048576;
+      if (big && G.MZLAB_DESKTOP) { note.textContent = W.ms2Big({ mb: MAX_MB }); file.value = ""; return; }
+      note.textContent = W.reading();
+      try {
+        // the engine reads the scan (an error with its key when the file has none) and hashes the file in blocks, any size
+        const d = await (await app("disegno-verifica.js")).parentMs2(f, n);
+        if (d) { seenMs2.set(`${d.sha256}:${n}`, d); await again({ ms2: { file: f.name, sha256: d.sha256, scan: n } }); }
+        else if (big) note.textContent = W.ms2Big({ mb: MAX_MB });
+        else { const sha = await sha256(f); seenMs2.set(`${sha}:${n}`, { unchecked: true }); await again({ ms2: { file: f.name, sha256: sha, scan: n } }); }
+      } catch (e) { note.textContent = W.ms2Error({ message: reason(e) }); }
+      file.value = "";
     } }));
     const clear = el("button", { type: "button", class: "flx-btn", onclick: () => { c.ms2 = null; again({}); } }, "Remove");
     const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
-    return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
+    const seen = c.ms2 ? seenMs2.get(`${c.ms2.sha256}:${c.ms2.scan}`) : null;
+    const view = !seen ? [] : seen.unchecked ? [row("Reference spectrum", W.ms2Unchecked())] : ms2View(seen);
+    return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, ...view, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
   };
 
   /** the file control: the bytes go through open/1 (the Draw route, `mzlab-cli mol open`), then the card is made of the molfile text (the engine
