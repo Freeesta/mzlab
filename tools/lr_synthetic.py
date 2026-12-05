@@ -166,6 +166,34 @@ def make_drift_series(out: Path, profile: bool, seed: int = 1, drifts: tuple = D
     return paths
 
 
+RT_SHIFTS = (0.0, 6.0, 9.0, 9.0)                              # s, how late each sample of the RT series runs (0, 0.1, 0.15, 0.15 min)
+RT_SCANS = 75                                                 # 1 s each: room for the latest apex
+
+
+def make_rt_series(out: Path, seed: int = 1, prefix: str = "rts") -> list[Path]:
+    """`RT_SHIFTS` centroid samples `<prefix>-s<k>.mzML` of the ions of the drift series (no m/z drift), every apex of sample k later by `RT_SHIFTS[k]` s,
+    and `<prefix>-ref.json` with the internal reference (the first ion: its m/z and apex in the first sample, min) for `features --rt-ref`. Same seed = same bytes."""
+    out.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(seed)
+    apex = rng.uniform(8.0, DRIFT_SCANS - 8.0, len(DRIFT_IONS))
+    height = np.exp(rng.uniform(np.log(5000.0), np.log(20000.0), len(DRIFT_IONS)))
+    paths = []
+    for k, late in enumerate(RT_SHIFTS):
+        specs = []
+        for s in range(RT_SCANS):
+            t = s + 0.5
+            amp = height * _chrom(t, apex + late)
+            keep = amp > 0.2
+            m = np.array(DRIFT_IONS)
+            specs.append(_spec(s, t / 60.0, np.round(m[keep], 4), np.round(amp[keep] * GAIN, 1), filt="+ c ESI Q1MS [100.000-400.000]"))
+        path = out / f"{prefix}-s{k}.mzML"
+        _write(path, specs, [])
+        paths.append(path)
+    ref = out / f"{prefix}-ref.json"
+    ref.write_text(json.dumps({"mz": DRIFT_IONS[0], "rt": round(float(apex[0]) / 60.0, 4), "shifts_min": [x / 60.0 for x in RT_SHIFTS]}), encoding="utf-8")
+    return paths + [ref]
+
+
 def make_replicate_series(out: Path, seed: int = 1, n: int = 4, jitter: float = 0.05, prefix: str = "rep") -> list[Path]:
     """`prefix`-s<k>.mzML: `n` replicates of the benchmark sample of `seed` (same compounds, one noise draw each) as unit-resolution profile scans. The
     strong ions come out as two or three rows a fraction of a Da and of a scan apart in some of the files (a broad top or a shoulder cut off), and the
@@ -188,9 +216,12 @@ if __name__ == "__main__":
     ap.add_argument("--drift-series", choices=("profile", "centroid", "mislabelled"), help="write the 8-sample drift series in this mode instead of the benchmark (mislabelled: centroid points under a profile label)")
     ap.add_argument("--offset-series", choices=("profile", "centroid"), help="write the 5-sample series with the instrument offsets `OFFSETS` (+0.24 +- 0.05 Da) in this mode")
     ap.add_argument("--floor-series", action="store_true", help="write the 3-sample profile series `floor-s<k>.mzML` whose noise, and so the floor each file estimates, differs (`FLOORS`)")
+    ap.add_argument("--rt-series", action="store_true", help="write the 4 centroid samples `rts-s<k>.mzML` whose apexes run later by `RT_SHIFTS`, and `rts-ref.json` (the internal reference)")
     ap.add_argument("--replicates", type=int, metavar="N", help="write N replicates of the benchmark sample (`make_replicate_series`) instead of the benchmark")
     n = ap.parse_args()
-    if n.replicates:
+    if n.rt_series:
+        files = make_rt_series(n.out, n.seed)
+    elif n.replicates:
         files = make_replicate_series(n.out, n.seed, n.replicates, n.jitter)
     elif n.floor_series:
         files = make_drift_series(n.out, True, n.seed, (0.0, 0.0, 0.0), "floor", baseline=FLOORS)

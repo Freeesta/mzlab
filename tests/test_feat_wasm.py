@@ -399,6 +399,32 @@ def test_the_mz_offset_gives_the_same_bytes_native_and_in_node(built, lr_offsets
 
 
 @pytest.fixture(scope="module")
+def rt_series(built):
+    """The 4 centroid samples of tools/lr_synthetic.py whose apexes run later by 0, 0.1, 0.15, 0.15 min, indexed by the CLI, and their internal reference."""
+    root, _, _ = built
+    d = root / "rt_series"
+    run("python3", "tools/lr_synthetic.py", str(d), "--rt-series")
+    files = sorted(str(p) for p in d.glob("rts-s*.mzML"))
+    listed = json.loads(cli("file", "index", "--cache", str(root / "lr_cache"), *files).stdout)["files"]
+    out = [str(root / "lr_cache" / f["key"]) for f in listed]
+    assert len(out) == 4
+    ref = json.loads((d / "rts-ref.json").read_text())
+    return out, f"{ref['mz']}@{ref['rt']}:0.3"
+
+
+def test_the_rt_reference_gives_the_same_bytes_native_and_in_node(built, rt_series):
+    """`rt_ref` of `features.align` (each file's RT shifted by the apex of an internal reference ion before the grouping) acts in the .wasm as natively:
+    every `.mzfeatf` and the `series.mzfeat` have the same bytes, and the table differs from the one without it (the key reaches the .wasm)."""
+    root, _, pkg = built
+    idx, spec = rt_series
+    nat_dir, wasm_dir = plain(root, idx, pkg, "rt_ref_on", json.dumps({"rt_ref": spec}))
+    for f in sorted(p.name for p in nat_dir.iterdir()):
+        assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
+    base, _ = plain(root, idx, pkg, "rt_ref_off", "")
+    assert (nat_dir / "series.mzfeat").read_bytes() != (base / "series.mzfeat").read_bytes()
+
+
+@pytest.fixture(scope="module")
 def lr_replicates(built):
     """The 4 noise replicates of tools/lr_synthetic.py (a strong ion cut in two rows in some of them), indexed by the CLI."""
     root, _, _ = built

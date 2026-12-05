@@ -218,3 +218,7 @@ required-features = ["ions"]
 [[test]]
 name = "contaminant"
 required-features = ["interp"]
+
+[[test]]
+name = "pillars"
+required-features = ["interp"]

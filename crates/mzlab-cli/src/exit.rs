@@ -56,6 +56,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.compare.selector",
     "error.rowNotFound",
     "err.canali.unknown",
+    "err.raw.ms2.precursor",
     "err.scan.unknown",
     "err.scan.level",
     "err.spectrum.compare.precursors",

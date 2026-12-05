@@ -87,6 +87,7 @@ const JSON_DEFAULT: &[&str] = &[
     "raw cache",
     "raw xic",
     "raw scan",
+    "raw ms2",
     "raw isotopes",
     "raw companions",
     "raw profile",
@@ -319,6 +320,9 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
                      detects the profile points as they are; high-resolution files are never centroided here
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the
                      grouping (the report names each file's offset); default 0, nothing changes
+  --rt-ref MZ@RT[:S] an internal reference ion: the apex of its tallest peak within S min (default 0.6) of RT gives each file's RT shift, taken off
+                     before the grouping (rows in the reference frame, cells in their file's RT); weak, clipped or ambiguous: shift 0. The report and
+                     stderr give each file's shift and evidence; off by default. Flow step features.align: rt_ref
   --report PATH      features-report/1: per file the profile share, the centroiding, the m/z shift and the rows, the merged duplicate rows and every
                      automatic choice with its reason; the CSV is the same with or without it
   --dry-run          print features-plan/1 (members, unit/profile/centroid decision of each, recipe) and write nothing
