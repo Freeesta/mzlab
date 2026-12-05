@@ -25,6 +25,7 @@ GROUPS = {
         "build -p mzlab-feat-wasm --example native",
         "build -p mzlab-feat-table-wasm --example table",
         "build -p mzlab-feat-slots-wasm --example slots",
+        "build -p mzlab-feat-slots-wasm --example kinetics",
         "build -p mzlab-feat-wasm --example estimate_detect",
         "build -p mzlab-feat-wasm --example read_estimate",
         "build -p mzlab-lettori --features tutte --example synthetic",
