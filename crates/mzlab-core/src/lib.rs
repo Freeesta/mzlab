@@ -15,6 +15,7 @@ pub mod bench_stats;
 pub mod budget;
 pub mod budget_auto;
 pub mod calib;
+pub mod cite;
 pub mod centroids;
 pub mod adduct_table;
 pub mod analysis;

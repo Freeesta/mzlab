@@ -51,6 +51,9 @@
     return pool.rowTraces({ table: bytes, samples, sha: await G.UNT.sha256Hex(bytes), id, ppm, paths: a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") });
   }
 
+  /** the `row_traces/2` text the card draws its charts from; "" when the .mzidx cannot be read (the page then says that no trace was read) */
+  const cardTraces = (/** @type {any} */ a, /** @type {Uint8Array} */ bytes, /** @type {string} */ samples, /** @type {number} */ id) => tracesVia(a, bytes, samples, id, 0).catch(() => "");
+
   /** candidate compositions of a row (`formula_id/1`) from its MS1 spectrum, computed by the pool (the `.wasm` `untargeted` in the page, the native route in the app) */
   async function compositionVia(/** @type {any} */ a, /** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) {
     const pool = await a.pool();
@@ -96,6 +99,8 @@
       slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || ""))); },   // its own .wasm, fetched at the first Slots tab
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
       uvQuery: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_uv_query(read, size, samples, id)); },   // the table's side of the UV-Vis slot (text, for api/pdauv)
+      // feature-card/1: the table's side from `slots`, the page drawn by `msnfigura` (the bytes of the app and of `mzlab-cli table card`)
+      card: async (/** @type {number} */ id) => { const tr = await cardTraces(a, bytes, samples, id), sl = await engine(a.base, "slots"), fig = await engine(a.base, "msnfigura"); return run(() => fig.card_page(sl.table_card_docs(read, size, samples, id, a.output || "", a.links || ""), tr, a.output || "", sha)); },
       tpTable: () => JSON.parse(run(() => m.tp_table(read, size, samples, ""))),
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
@@ -126,6 +131,7 @@
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       uvQuery: async (/** @type {number} */ id) => V("uv_query", "", { id }),
+      card: async (/** @type {number} */ id) => V("card", "", { id, output: a.output || "", links: a.links || "", traces: await cardTraces(a, bytes, samples, id), table_sha256: sha0 }),
       tpTable: async () => JSON.parse(await V("tp_table", "")),
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),

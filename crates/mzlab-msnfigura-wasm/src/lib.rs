@@ -1,5 +1,6 @@
 //! wasm-bindgen bridge of `mzlab_feat::msnfigure`: the figure of a fragmentation graph `msn-graph/1` as SVG or stand-alone HTML, the bytes `flow run` writes for
-//! `msn.figure@1`. A `.wasm` of its own, loaded by the pool of the Flow on the first `msn.figure` job; errors are JSON `{"error_key", "params"}` strings.
+//! `msn.figure@1`, and the page of one feature (`feature-card/1`, `mzlab_feat::card`). A `.wasm` of its own, loaded by the pool of the Flow on the first
+//! `msn.figure` job and by the Card button of the Slots tab; errors are JSON `{"error_key", "params"}` strings.
 use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Value};
 use wasm_bindgen::prelude::*;
@@ -15,5 +16,18 @@ pub fn flow_figure(params_json: &str, graph: &[u8]) -> std::result::Result<Strin
     let text =
         |k: &str, d: &'static str| params.get(k).and_then(Value::str).unwrap_or(d).to_string();
     mzlab_feat::msnfigure::figure_text(graph, &text("format", "svg"), &text("view", "tree"))
+        .map_err(js_err)
+}
+
+/// The `feature-card/1` page of one feature from the `feature-card-docs/1` of the `.wasm` `slots` (`table_card_docs`), its `row_traces/2` (absent: none), the
+/// table's name and the SHA-256 of its bytes: the bytes of `mzlab-cli table card` and of the app's `feat/table` `card`.
+#[wasm_bindgen]
+pub fn card_page(
+    docs: &str,
+    traces: Option<String>,
+    table: &str,
+    table_sha256: &str,
+) -> std::result::Result<String, JsValue> {
+    mzlab_feat::card::page(docs, traces.as_deref().unwrap_or(""), table, table_sha256)
         .map_err(js_err)
 }

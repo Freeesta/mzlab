@@ -80,6 +80,28 @@ pub fn table_slots(
     .map_err(|e| JsValue::from_str(&e.to_json()))
 }
 
+/// The `feature-card-docs/1` of the row with `id`: the table's side of its card (slots, row, kinetics, recipe, files), drawn into the page by `card_page` of the
+/// `.wasm` `msnfigura`; `output` names the table (empty: none), `links` is the `ms2links/1` (absent: none).
+#[wasm_bindgen]
+pub fn table_card_docs(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    id: u32,
+    output: &str,
+    links: Option<String>,
+) -> std::result::Result<String, JsValue> {
+    core::card_docs(
+        &mut JsReader(table_read),
+        size as u64,
+        samples_json,
+        id,
+        output,
+        links.as_deref().unwrap_or(""),
+    )
+    .map_err(|e| JsValue::from_str(&e.to_json()))
+}
+
 /// The table's side of the UV-Vis slot of the row with `id` (`feature-uv-query`): handed to `item_pda_uv` of the engine with the DAD files.
 #[wasm_bindgen]
 pub fn table_uv_query(

@@ -23,6 +23,7 @@ const JSON_FLAG: &[&str] = &[
     "flow steps",
     "flow defaults",
     "flow tables",
+    "table card",
     "table compare",
     "table pfas",
     "table pair",

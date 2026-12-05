@@ -1,4 +1,4 @@
-//! `feat/table` `row`, `slots`, `row_traces` and `row_traces_set`: the `row/2`, the `feature-slots/1` and the traces of the held table, the bytes of the site (`table_row`,
+//! `feat/table` `row`, `slots`, `card`, `row_traces` and `row_traces_set`: the `row/2`, the `feature-slots/1` and the traces of the held table, the bytes of the site (`table_row`,
 //! `table_slots`, `table_row_traces`, `table_row_traces_set`) and of the CLI.
 
 use mzlab_core::error::Result;
@@ -6,13 +6,26 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_ops::run::table::core as t;
 use serde_json::Value;
 
-/// `kind` is `row`, `slots`, `kinetics` or `uv_query` (the table's side of the UV-Vis slot); `p` carries `samples`, `id`, for `slots` and `kinetics` the `output`
-/// name of the table and, for `row` and `slots`, `links` (the `ms2links/1` text).
+/// `kind` is `row`, `slots`, `kinetics`, `uv_query` (the table's side of the UV-Vis slot) or `card` (the `feature-card/1` page); `p` carries `samples`, `id`,
+/// for `slots`, `kinetics` and `card` the `output` name of the table, for `row`, `slots` and `card` `links` (the `ms2links/1` text) and for `card` `traces`
+/// (the `row_traces/2` of the row, empty: none) and `table_sha256` (of the table's file).
 pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> Result<String> {
     let samples = p["samples"].as_str().unwrap_or("");
     let id = p["id"].as_u64().unwrap_or(0) as u32;
     // the `ms2links/1` of `features.ms2_link` beside the table (absent: none)
     let links = p["links"].as_str().unwrap_or("");
+    if kind == "card" {
+        return t::card_html(
+            at,
+            size,
+            samples,
+            id,
+            p["output"].as_str().unwrap_or(""),
+            links,
+            p["traces"].as_str().unwrap_or(""),
+            p["table_sha256"].as_str().unwrap_or(""),
+        );
+    }
     if kind == "slots" {
         t::slots_json(
             at,

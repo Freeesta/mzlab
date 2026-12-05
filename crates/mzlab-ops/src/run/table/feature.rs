@@ -44,3 +44,41 @@ pub fn kinetics_json<R: ReadAt>(
     let (t, s) = load(r, size, samples_json)?;
     mzlab_feat::kin_series::kin_series(&t, &s, id, output)
 }
+
+/// The `feature-card-docs/1` of the row with `id`: the table's side of its card (slots, `row/2`, `kin-series/1`, the recipe and the files in the table's order);
+/// `output` names the table, `links` is the `ms2links/1` of `features.ms2_link` (empty: none).
+pub fn card_docs<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    id: u32,
+    output: &str,
+    links: &str,
+) -> Result<String> {
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
+    let slots = mzlab_feat::slots::slots_with(&t, &s, id, output, &recipe, links)?;
+    Ok(mzlab_feat::card::docs(
+        &slots,
+        &row::row_with(&t, &s, id, links)?,
+        &mzlab_feat::kin_series::kin_series(&t, &s, id, output)?,
+        &recipe,
+        &s,
+    ))
+}
+
+/// The `feature-card/1` page of the row with `id` (the app and the CLI; the site draws the same `card_docs` with the `.wasm` `msnfigura`): `traces` is its
+/// `row_traces/2` (empty: none) and `table_sha256` the SHA-256 of the table's bytes, which the caller holds.
+#[allow(clippy::too_many_arguments)]
+pub fn card_html<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    id: u32,
+    output: &str,
+    links: &str,
+    traces: &str,
+    table_sha256: &str,
+) -> Result<String> {
+    let docs = card_docs(r, size, samples_json, id, output, links)?;
+    mzlab_feat::card::page(&docs, traces, output, table_sha256)
+}

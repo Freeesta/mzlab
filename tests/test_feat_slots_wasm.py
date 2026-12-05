@@ -1,4 +1,4 @@
-"""`feature-slots/1` and `kin-series/1` of a row in the site: the lazy .wasm `slots` (mzlab-feat-slots-wasm, through Node: `table_slots(read, size, samples, id, output)`, the call
+"""`feature-slots/1`, `kin-series/1` and the `feature-card/1` page of a row in the site: the lazy .wasm `slots` (mzlab-feat-slots-wasm, through Node: `table_slots(read, size, samples, id, output)`, the call
 TP_Mine/js/36_feature_qc.js makes) gives the same bytes as the native example `slots` (the app function) and as `mzlab-cli table slots`, on the synthetic series of
 tools/feat_mirato.py aligned by the native example `native`. An id the table does not have is exit 5. Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
@@ -134,3 +134,35 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     assert ms2["state"] == "filled" and ms2["evidence"]["links"][0]["sha256"] == "ef" * 32 and ms2["source"]["step"] == "features.ms2_link"
     row = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "-", "row", str(links)).stdout
     assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"
+
+
+NODE_CARD = """const [dir, fig, table, samples, id, output, traces] = process.argv.slice(2);
+const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msnfigura_wasm.js'), fs = require('fs');
+const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
+let out; try { const docs = table_card_docs((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output);
+  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), output, sha) }; } catch (x) { out = { e: String(x) }; }
+process.stdout.write(JSON.stringify(out));"""
+
+
+def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built):
+    """FEATURE-CARD-EXPORT: the site's card (`table_card_docs` of the .wasm slots, drawn by `card_page` of the .wasm msnfigura with the row_traces/2 the pool reads),
+    the app function (example `slots ... card`) and `mzlab-cli table card` (`--index` reads the same traces) are the same HTML page, with and without traces;
+    the table's side is the same document in the .wasm and natively; an id the table does not have is the same error."""
+    root, pkg, table = built
+    s, ser = str(root / "samples.json"), str(root / "ser")
+    fig = root / "fig"
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msnfigura-wasm")))
+    (root / "run_card.js").write_text(NODE_CARD, encoding="utf-8")
+    row = cli("table", "row", str(table), "--id", "3", "--samples", s, "--traces", "--index", ser).stdout
+    traces = root / "traces.json"
+    traces.write_text(row.splitlines()[1], encoding="utf-8")
+    docs = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card_docs").stdout
+    for tr, index in (("-", []), (str(traces), ["--index", ser])):
+        nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr).stdout
+        got = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, tr], capture_output=True, encoding="utf-8", check=True).stdout)
+        assert got["d"] == docs and got["s"] == nat
+        assert cli("table", "card", str(table), "--id", "3", "--samples", s, *index).stdout == nat
+        assert nat.startswith("<!DOCTYPE html>") and 'content="feature-card/1"' in nat and "DOI: to be added" in nat
+        assert ("XIC of every file on one intensity scale" in nat) == (tr != "-")
+    w = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "99999999", table.name, "-"], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert json.loads(w["e"])["error_key"] == "error.rowNotFound"

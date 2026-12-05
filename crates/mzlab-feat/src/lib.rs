@@ -20,6 +20,7 @@ pub mod broad;
 pub mod broad_blank;
 mod broad_front;
 pub mod broad_gt;
+pub mod card;
 pub mod centwave;
 mod channels;
 #[cfg(feature = "chem")]

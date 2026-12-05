@@ -49,6 +49,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli spectrum link dec.json --unlink --row 12 --file a.mzML --precursor 268.1 --out dec2.json"),
     r("table slots", "feature view slots one row what is missing structure xic kinetics ms2 isotopes uv sim filled empty fill step source feature-slots/1 id linked ms2 links of the row ms2links/1 links file", &["table row", "dad spectrum", "features.ms2_link"])
         .ex("mzlab-cli table slots t.mzfeat --id 3 --links ms2links.json"),
+    r("table card", "export feature card one html page per feature svg charts print pdf report provenance sha-256 citation xic kinetics ms2 feature-card/1", &["table slots", "table row"])
+        .ex("mzlab-cli table card t.mzfeat --id 3 --index idx --out card.html"),
     r("table uv", "uv vis spectrum at the apex lambda max difference reference run t0 co-elution window delay dad", &["table slots", "dad spectrum", "dad delay"])
         .ex("mzlab-cli table uv t.mzfeat --id 3 --pda s.wiff --blank b.wiff"),
     r("trace xic", "extracted ion chromatogram eic xic many ions many masses list of ions every mass every m/z sweep range grid step from to scan masses loop tens of thousands of calls mz mass offset shift calibrate calibration wrong error mz-offset auto internal reference standard rt drift retention time shift align traces of files polarity ion counts per point ions column cps to ions fill time dwell time", &["peak table", "trace chrom", "chrom.transitions", "raw xic", "quant targets", "peak noise"])
