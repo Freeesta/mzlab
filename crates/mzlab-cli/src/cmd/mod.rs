@@ -87,6 +87,7 @@ const JSON_DEFAULT: &[&str] = &[
     "raw xic",
     "raw scan",
     "raw isotopes",
+    "raw companions",
     "file inventory",
     "trace chrom",
     "trace xic",

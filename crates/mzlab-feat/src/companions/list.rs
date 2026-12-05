@@ -4,23 +4,8 @@
 use super::Params;
 use mzlab_core::error::{Error, Result};
 
-pub const ADDUCTS: &str = "17,22,38,41,63";
-pub const LOSSES: &str = "17,18,28,42,44,46";
-pub const ADDUCT_NAMES: &[(i64, &str)] = &[
-    (17, "adduct_nh4"),
-    (22, "adduct_na"),
-    (38, "adduct_k"),
-    (41, "adduct_acn_h"),
-    (63, "adduct_na_acn"),
-];
-pub const LOSS_NAMES: &[(i64, &str)] = &[
-    (17, "loss_nh3"),
-    (18, "loss_h2o"),
-    (28, "loss_co"),
-    (42, "loss_c2h2o"),
-    (44, "loss_co2"),
-    (46, "loss_hcooh"),
-];
+/// One table with `raw companions` (`mzlab_core::massdiff`).
+pub use mzlab_core::massdiff::{ADDUCTS, ADDUCT_NAMES, LOSSES, LOSS_NAMES};
 
 /// A mass difference (Da, heavier minus lighter) and the name of the relation it stands for.
 #[derive(Debug, Clone, PartialEq)]
