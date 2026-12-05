@@ -496,7 +496,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
   --centroid MODE    unit resolution: auto (default) centroids a file that is mostly profile scans before detecting, on does it for every such file, off
                      detects the profile points as they are; high-resolution files are never centroided here
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the
-                     grouping (the report names each file's offset); default 0, nothing changes
+                     grouping (the report names each file's offset); default 0, nothing changes. +:SPEC,-:SPEC: one per polarity, the side
+                     of --preset pos|neg or of each file's own scans (both polarities and no preset: exit 2)
   --rt-ref MZ@RT[:S] an internal reference ion: the apex of its tallest peak within S min (default 0.6) of RT gives each file's RT shift, taken off
                      before the grouping (rows in the reference frame, cells in their file's RT); weak, clipped or ambiguous: shift 0. The report and
                      stderr give each file's shift and evidence; off by default. Flow step features.align: rt_ref

@@ -25,8 +25,10 @@ pub(crate) fn resolve<R: ReadAt>(
     let mut all: Vec<Offset> = Vec::with_capacity(n);
     for k in 0..n {
         all.push(match spec {
-            Spec::Auto { .. } => spec.resolve(&mut open(k)?, r.detect.polarity)?,
-            Spec::Fixed(da) => Offset { da, auto: None },
+            Spec::Auto { .. } | Spec::Polar { .. } => {
+                spec.resolve(&mut open(k)?, r.detect.polarity)?
+            }
+            Spec::Fixed(da) => Offset::fixed(da),
             Spec::Zero => Offset::default(),
         });
         if let Some(e) = &all[k].auto {
