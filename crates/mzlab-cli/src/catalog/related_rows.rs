@@ -45,8 +45,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("features.ms2_link", "attach ms2 to rows dda dedicated ms2 files separate injection precursor rt window provenance sha-256 scans collision energy apex nitrogen rule parity manual link unlink decisions ms2links/1", &["spectrum link", "table slots"]),
     r("spectrum link", "link unlink ms2 by hand manual decision wrong row move ms2 to another row decisions file ms2links/1 actor user", &["features.ms2_link"])
         .ex("mzlab-cli spectrum link dec.json --unlink --row 12 --file a.mzML --precursor 268.1 --out dec2.json"),
-    r("table slots", "feature view slots one row what is missing structure xic kinetics ms2 isotopes uv sim filled empty fill step source feature-slots/1 id", &["table row", "dad spectrum", "features.ms2_link"])
-        .ex("mzlab-cli table slots t.mzfeat --id 3"),
+    r("table slots", "feature view slots one row what is missing structure xic kinetics ms2 isotopes uv sim filled empty fill step source feature-slots/1 id linked ms2 links of the row ms2links/1 links file", &["table row", "dad spectrum", "features.ms2_link"])
+        .ex("mzlab-cli table slots t.mzfeat --id 3 --links ms2links.json"),
     r("table uv", "uv vis spectrum at the apex lambda max difference reference run t0 co-elution window delay dad", &["table slots", "dad spectrum", "dad delay"])
         .ex("mzlab-cli table uv t.mzfeat --id 3 --pda s.wiff --blank b.wiff"),
     r("trace xic", "extracted ion chromatogram eic xic many ions many masses list of ions every mass every m/z sweep range grid step from to scan masses loop tens of thousands of calls mz mass offset shift calibrate calibration wrong error mz-offset auto internal reference standard rt drift retention time shift align traces of files polarity ion counts per point ions column cps to ions fill time dwell time", &["peak table", "trace chrom", "chrom.transitions", "raw xic", "quant targets", "peak noise"])

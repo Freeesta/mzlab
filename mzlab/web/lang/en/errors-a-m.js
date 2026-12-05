@@ -92,6 +92,7 @@ I18N.add("en", {
   "err.cli.answer": "The engine answer of {route} has a shape this command does not read.",
   "err.msn.rules.document": "The file {path} is not an msn-rules/1 document: pass the output of msn rules.",
   "err.ms2links.decision": "A manual MS2 link or unlink is not valid: {field} ({detail}). A decision needs op link or unlink, a row id of 1 or more, a file and a precursor m/z.",
+  "err.ms2links.table": "The MS2 links file does not belong to this table: {field} ({detail}). Give the ms2links/1 that features.ms2_link wrote for this same table.",
   "err.mol.draw.request": "The drawing request is incomplete: it needs a SPEC (a SMILES, a molfile, a name or an InChIKey).",
   "err.mol.draw.binary": "A PNG is a binary file: ask for its bytes, or add json to get it as base64 in draw-image/1.",
   "err.mol.draw.element": "The atom “{symbol}” is not an element, so it cannot be written to KET or CDXML.",

@@ -26,7 +26,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | UV-SLOT-PANEL | `docs/coda/prompt/UV-SLOT-PANEL.md` | - | a button on the UV-Vis slot that opens its spectrum in the `uv-spettro.js` panel |
 | MS2-LINK-UI | `docs/coda/prompt/MS2-LINK-UI.md` | - | follow-up of mzflow 9: the `ms2links/1` result as a table in the Flow view, with link and unlink by hand (`ms2_decide`) |
-| MS2-LINK-SLOT | `docs/coda/prompt/MS2-LINK-SLOT.md` | - | follow-up of mzflow 9: the MS2 slot of `feature-slots/1` and `table row` read a linked `ms2links/1` |
+| MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | MS2-LINK-UI | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |
 | LINK-PILLARS | `docs/coda/prompt/LINK-PILLARS.md` | - | mzflow 10: step `tp.pillars`, the three pillars of the parent-TP link |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
 | SLOTS-SOURCE-STEP | `docs/coda/prompt/SLOTS-SOURCE-STEP.md` | - | `feature-slots/1` names the exact step and output of each slot, not the step by kind; the page passes the table name |

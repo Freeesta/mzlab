@@ -2,7 +2,7 @@
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::samples::{propose, Sample};
-use mzlab_feat::slots::{slots, SLOTS};
+use mzlab_feat::slots::{slots, slots_with, SLOTS};
 use mzlab_feat::table::{
     Aligned, RowIdent, RowQ, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_TARGETED,
 };
@@ -256,5 +256,130 @@ fn an_unknown_id_is_row_not_found_and_the_bytes_are_stable() {
     assert_eq!(
         slots(&t, &samples(), 3, "t.mzfeat").unwrap(),
         slots(&t, &samples(), 3, "t.mzfeat").unwrap()
+    );
+}
+
+/// An `ms2links/1` with one auto link on row 5 (no MS2 in the table) and one user link on row 2, at the m/z of the table.
+fn links(mz5: f64) -> String {
+    format!(
+        concat!(
+            "{{\"schema\":\"ms2links/1\",\"files\":[{{\"file\":\"dda.mzML\",\"sha256\":\"{sha}\",\"kind\":\"dda\",\"ms2_scans\":4,\"linked_scans\":3,\"tol\":6,\"tol_unit\":\"ppm\"}}],",
+            "\"links\":[{{\"row\":2,\"mz\":212.5,\"rt\":4,\"file\":\"dda.mzML\",\"precursor\":212.50001,\"ce\":null,\"polarity\":1,\"apex_rt\":4.01,\"n_scans\":1,\"scans\":[7],",
+            "\"dmz\":1e-05,\"drt\":0.01,\"ion\":\"[M+H]+\",\"nominal_mass\":211,\"n_parity\":\"odd\",\"by\":\"user\"}},",
+            "{{\"row\":5,\"mz\":{mz5},\"rt\":7,\"file\":\"dda.mzML\",\"precursor\":250.00002,\"ce\":20,\"polarity\":1,\"apex_rt\":7.02,\"n_scans\":2,\"scans\":[9,11],",
+            "\"dmz\":2e-05,\"drt\":0.02,\"ion\":\"[M+H]+\",\"nominal_mass\":249,\"n_parity\":\"odd\",\"by\":\"auto\"}}],\"decisions\":[],\"log\":[]}}\n"
+        ),
+        sha = "ab".repeat(32),
+        mz5 = mz5
+    )
+}
+
+#[test]
+fn the_ms2_slot_lists_the_links_of_the_row_with_their_provenance() {
+    let t = table();
+    let l = links(250.0);
+    let v = parse(
+        slots_with(&t, &samples(), 5, "t.mzfeat", &l)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    let ms2 = slot(&v, "ms2");
+    assert_eq!(
+        ms2.get("state").unwrap().str(),
+        Some("filled"),
+        "a link fills a slot the table leaves empty"
+    );
+    let e = ms2.get("evidence").unwrap();
+    assert!(e.get("file").unwrap().is_null());
+    let k = &e.get("links").unwrap().arr()[0];
+    for (key, want) in [
+        ("file", "dda.mzML"),
+        ("n_parity", "odd"),
+        ("by", "auto"),
+        ("ion", "[M+H]+"),
+    ] {
+        assert_eq!(k.get(key).unwrap().str(), Some(want), "{key}");
+    }
+    assert_eq!(
+        k.get("sha256").unwrap().str(),
+        Some("ab".repeat(32).as_str())
+    );
+    assert_eq!(k.get("ce").unwrap().f64(), Some(20.0));
+    assert_eq!(k.get("apex_rt").unwrap().f64(), Some(7.02));
+    assert_eq!(k.get("n_scans").unwrap().f64(), Some(2.0));
+    assert_eq!(
+        ms2.get("source").unwrap().get("step").unwrap().str(),
+        Some("features.ms2_link")
+    );
+    // row 2: the table's MS2 file and the user's link side by side
+    let v = parse(slots_with(&t, &samples(), 2, "", &l).unwrap().as_bytes()).unwrap();
+    let e = slot(&v, "ms2").get("evidence").unwrap();
+    assert_eq!(e.get("file").unwrap().str(), Some("t10.mzML"));
+    assert_eq!(
+        e.get("links").unwrap().arr()[0].get("by").unwrap().str(),
+        Some("user")
+    );
+    // row 1 has its own MS2 file and no link: an empty list, the file kept
+    let v = parse(slots_with(&t, &samples(), 1, "", &l).unwrap().as_bytes()).unwrap();
+    assert!(slot(&v, "ms2")
+        .get("evidence")
+        .unwrap()
+        .get("links")
+        .unwrap()
+        .arr()
+        .is_empty());
+}
+
+#[test]
+fn without_links_the_bytes_are_those_of_before_and_another_tables_links_are_refused() {
+    let t = table();
+    for id in 1..=5 {
+        assert_eq!(
+            slots_with(&t, &samples(), id, "t.mzfeat", "").unwrap(),
+            slots(&t, &samples(), id, "t.mzfeat").unwrap()
+        );
+        assert_eq!(
+            mzlab_feat::row::row_with(&t, &samples(), id, "").unwrap(),
+            mzlab_feat::row::row(&t, &samples(), id).unwrap()
+        );
+    }
+    let row = parse(
+        mzlab_feat::row::row_with(&t, &samples(), 5, &links(250.0))
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    let ms2 = row.get("ms2").unwrap();
+    assert_eq!(
+        ms2.get("links").unwrap().arr()[0]
+            .get("n_scans")
+            .unwrap()
+            .f64(),
+        Some(2.0)
+    );
+    let field = |text: &str| {
+        slots_with(&t, &samples(), 1, "", text)
+            .unwrap_err()
+            .params
+            .iter()
+            .find(|(k, _)| *k == "field")
+            .map(|(_, v)| v.clone())
+    };
+    let e = slots_with(&t, &samples(), 1, "", &links(251.0)).unwrap_err();
+    assert_eq!(e.key, "err.ms2links.table");
+    assert_eq!(field(&links(251.0)).as_deref(), Some("mz"));
+    assert_eq!(
+        field("{\"schema\":\"ms2links/1\",\"decisions\":[]}").as_deref(),
+        Some("links")
+    );
+    assert_eq!(
+        field("{\"schema\":\"samples/1\"}").as_deref(),
+        Some("schema")
+    );
+    assert_eq!(field("not json").as_deref(), Some("text"));
+    assert_eq!(
+        field(&links(250.0).replace("\"row\":5", "\"row\":9")).as_deref(),
+        Some("row")
     );
 }

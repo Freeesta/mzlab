@@ -41,10 +41,18 @@
     if (s.slot === "structure") return p(`Neutral mass ${num(e.neutral, 4)}${e.adduct ? ` · ${esc(e.adduct)}` : ""}${e.sources && e.sources.length ? ` · from ${esc(e.sources.join(", "))}` : ""}`);
     if (s.slot === "xic") return p(`${e.files} files: ${e.detected} detected, ${e.filled} filled, ${e.targeted} targeted, ${e.absent} absent, ${e.na} not acquired`) + p(`Peak edges ${num(e.rt_lo, 2)}–${num(e.rt_hi, 2)} min`, "m");
     if (s.slot === "kinetics") return p(`${e.points} points at ${esc((e.times_min || []).join(", "))} min`);
-    if (s.slot === "ms2") return p(`File ${esc(e.file)}${typeof e.purity === "number" ? ` · precursor purity ${num(e.purity, 2)}` : ""}`);
+    if (s.slot === "ms2") return (e.file ? p(`File ${esc(e.file)}${typeof e.purity === "number" ? ` · precursor purity ${num(e.purity, 2)}` : ""}`) : "") + links(e.links);
     if (s.slot === "isotopes") return p(`M+1/M ${num(e.iso_m1, 3)}${e.adduct ? ` · ${esc(e.adduct)}` : ""}${e.family_size ? ` · ${e.family_size} ions in the family` : ""}`);
     if (s.slot === "sim") return p(`Q1 ${num(e.q1, 3)} → Q3 ${num(e.q3, 3)}`);
     return "";
+  }
+
+  /** the MS2 links of the row (features.ms2_link), one line each with its provenance; nothing when no ms2links/1 was given */
+  function links(/** @type {any[] | undefined} */ ls) {
+    if (!ls) return "";
+    if (!ls.length) return p("No MS2 link for this row", "m");
+    return ls.map(k => p(`${esc(k.file)} · CE ${num(k.ce, 1)} · apex ${num(k.apex_rt, 2)} min · ${k.n_scans} scan${k.n_scans === 1 ? "" : "s"} · precursor ${num(k.precursor, 4)} · ${esc(k.ion)} N ${esc(k.n_parity)} · ${k.by === "user" ? "linked by the user" : "automatic"}`)
+      + (k.sha256 ? p(`Index <code>${esc(k.sha256)}</code>`, "m") : "")).join("");
   }
 
   /** where a filled slot comes from: output, step, and the input files with their SHA-256 */
