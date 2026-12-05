@@ -24,6 +24,13 @@ Schema `docs/schemi/parent-1.json`.
 - Fixture `tests/dati/parent_file.json` (same tool); tests `test_parent_file_wasm.py`, desktop `parent_file.rs`, `mol_parent_cmd_tests.rs`, `parent_card.rs`, e2e.
 
 
+## Reference MS2 check (`parentms2/1`)
+- One function, `mzlab_core::parentms2::check` (schema `docs/schemi/parentms2-1.json`): the mzML read once in blocks (any size), its SHA-256 and the spectrum of the card's scan (scan number as `spectrum get --scan`), compared with the card's SHA-256 (`same_file`); the 10 most intense peaks in `top`.
+- A scan the file does not hold is `err.parent.scan` (exit 5; `file`, `scan`, `spectra`, `first`, `last`), never a silent card. Warnings `level` (MS1), `empty`, `sha256`.
+- Faces: CLI `mol parent-ms2 FILE [--scan N] [--card CARD]` (`mol_parent_ms2_cmd_tests.rs`); site: engine `.wasm` `parent_ms2` through the worker op `parentms2` (`MZLAB_RUST.rpc`, `tests/test_parent_ms2_wasm.py`: `.wasm` = CLI); app `feat/grafo` kind `parentms2` with the file as base64 (`crates/mzlab-desktop/tests/parent_ms2.rs`).
+- The Flow card reads the scan before it keeps the link and shows the sticks and the most intense peaks. With the engine off the site falls back to the page hash (up to 256 MB) and says the scan was not read. In the app a file over 256 MB is left to the CLI (the page sends the bytes).
+- `mol parent --ms2` itself still only hashes the file (its bytes are unchanged).
+
 Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
 
 ## Rules

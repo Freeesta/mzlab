@@ -43,6 +43,7 @@
   "err.parent.adduct": "Parent card error; {adduct} = the adduct text that is not in the adduct table.",
   "err.parent.formula": "Parent card error; {formula} = the molecular formula the adduct table cannot read.",
   "err.parent.ms2": "Parent card error; {why} = what is wrong with the reference MS2 link (file, sha256, scan).",
+  "err.parent.scan": "Parent card error: the reference MS2 file has no spectrum with that scan number; {file} = file name, {scan} = the scan asked for, {spectra} = spectra in the file, {first}/{last} = first and last scan numbers.",
   "err.parent.request": "Parent card error; {why} = what is wrong with the request (not JSON, an unknown key, no spec).",
   "err.parent.rt": "Parent card error; the retention time is not a number of 0 or more.",
   "err.subxic.many": "Formula XIC error; {n} = number of subformulas of the formula typed.",

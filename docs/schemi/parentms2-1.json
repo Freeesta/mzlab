@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parentms2/1",
+  "title": "parentms2/1: the reference MS2 of a parent card read from its mzML (the scan exists, the file is the card's, its peaks)",
+  "description": "The answer of `mzlab-cli mol parent-ms2`, the engine `.wasm` `parent_ms2` (the Flow parent card) and the app (`feat/grafo` kind `parentms2`): one function, crates/mzlab-core/src/parentms2.rs. The file is read once in blocks: its SHA-256 and the spectrum of `scan` (the scan number of `spectrum get --scan`: the `scan=N` of the id, else the position + 1). A scan the file does not hold is the error `err.parent.scan` (params file, scan, spectra, first, last). Warnings never refuse.",
+  "type": "object",
+  "required": ["schema", "file", "sha256", "bytes", "scan", "card_sha256", "same_file", "spectra", "spectrum", "warnings"],
+  "properties": {
+    "schema": { "const": "parentms2/1" },
+    "file": { "type": "string", "description": "the file name written on the card" },
+    "sha256": { "type": "string", "description": "SHA-256 (hex) of the whole file" },
+    "bytes": { "type": "integer", "description": "size of the file read" },
+    "scan": { "type": "integer" },
+    "card_sha256": { "type": ["string", "null"], "description": "the SHA-256 the card keeps, when one was given" },
+    "same_file": { "type": ["boolean", "null"], "description": "sha256 equals card_sha256; null without a card" },
+    "spectra": { "type": "integer", "description": "spectra in the file" },
+    "spectrum": {
+      "type": "object",
+      "required": ["index", "id", "ms_level", "rt_min", "polarity", "precursor_mz", "profile", "peaks", "top", "mz", "intensity"],
+      "properties": {
+        "index": { "type": "integer", "description": "position in the file, from 0" },
+        "id": { "type": "string", "description": "the native id" },
+        "ms_level": { "type": "integer" },
+        "rt_min": { "type": ["number", "null"] },
+        "polarity": { "enum": ["positive", "negative", null] },
+        "precursor_mz": { "type": ["number", "null"] },
+        "profile": { "type": "boolean" },
+        "peaks": { "type": "integer" },
+        "top": { "type": "array", "description": "the 10 most intense peaks, [m/z, intensity], most intense first", "items": { "type": "array", "items": { "type": "number" } } },
+        "mz": { "type": "array", "items": { "type": "number" } },
+        "intensity": { "type": "array", "items": { "type": "number" } }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "level (the scan is MS1), empty (no peaks), sha256 (the file is not the card's)",
+      "items": { "type": "object", "required": ["key", "value"], "properties": { "key": { "type": "string" }, "value": { "type": "string" } } }
+    }
+  }
+}
