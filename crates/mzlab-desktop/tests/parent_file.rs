@@ -32,3 +32,22 @@ fn open_then_parent_gives_the_bytes_of_the_file_fixture() {
         );
     }
 }
+
+#[test]
+fn a_stored_card_made_again_gives_the_bytes_of_the_kept_fixture() {
+    // the Flow card on an ion or time change: kind `parent` of {"card": stored card, settings} (tests/dati/parent_kept.json)
+    let fx: Value =
+        serde_json::from_str(include_str!("../../../tests/dati/parent_kept.json")).unwrap();
+    let st = State::new();
+    for c in fx["cases"].as_array().unwrap() {
+        let mut r = c["settings"].clone();
+        r["card"] = serde_json::from_str(c["card"].as_str().unwrap()).unwrap();
+        let p = json!({"kind": "parent", "request": r});
+        assert_eq!(
+            text(st.rpc("feat/grafo", &p, &[]).unwrap()),
+            c["parent"].as_str().unwrap(),
+            "{}",
+            c["name"]
+        );
+    }
+}

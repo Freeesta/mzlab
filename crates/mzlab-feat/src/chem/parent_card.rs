@@ -15,9 +15,12 @@ use super::draw::{draw, Drawn, Note};
 use super::graph::Mol as Graph;
 use super::protomer;
 
+#[path = "parent_card_keep.rs"]
+mod keep;
+
 /// The ion the steps use when the card names none.
 const DEFAULT_ADDUCT: &str = "[M+H]+";
-const KEYS: [&str; 6] = ["spec", "db", "name", "adduct", "rt", "ms2"];
+const KEYS: [&str; 7] = ["spec", "db", "name", "adduct", "rt", "ms2", "card"];
 
 /// The link to a reference MS2: where it is, its SHA-256 and the scan.
 struct Ms2<'a> {
@@ -58,12 +61,13 @@ fn ms2_of(v: &Value) -> Result<Ms2<'_>> {
     }
 }
 
-fn notes(o: &mut Out, key: &str, list: &[Note]) {
+/// The notes of a list: first the ones a stored card carries over (`{key, value}` as stored), then the ones made now.
+fn notes(o: &mut Out, key: &str, kept: &[(&str, &str)], list: &[Note]) {
     o.raw(",").str(key).raw(":[");
-    for (i, n) in list.iter().enumerate() {
-        o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" })
-            .str(n.key);
-        o.raw(",\"value\":").str(&n.value).raw("}");
+    let made = list.iter().map(|n| (n.key, n.value.as_str()));
+    for (i, (k, v)) in kept.iter().copied().chain(made).enumerate() {
+        o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" }).str(k);
+        o.raw(",\"value\":").str(v).raw("}");
     }
     o.raw("]");
 }
@@ -157,13 +161,9 @@ pub fn records_in(text: &str) -> usize {
 }
 
 /// The choices and warnings of the drawing, as the first notes of the card (the layout choice is of the picture, not of the card), and the
-/// warning `records` when the molfile text is an SDF of several records.
+/// warning `records` when the molfile text is an SDF of several records; then how the SMILES of the card was written.
 fn source_notes(drawn: &Drawn, spec: &str) -> (Vec<Note>, Vec<Note>) {
-    let mut warnings: Vec<Note> = drawn
-        .warnings
-        .iter()
-        .map(|n| note(n.key, &n.value))
-        .collect();
+    let mut warnings: Vec<Note> = drawn.warnings.clone();
     let records = if drawn.kind == "molfile" {
         records_in(spec)
     } else {
@@ -173,18 +173,37 @@ fn source_notes(drawn: &Drawn, spec: &str) -> (Vec<Note>, Vec<Note>) {
         let why = format!("the file holds {records} structures: the card is of the first");
         warnings.push(note("records", &why));
     }
-    let choices = drawn
+    let mut choices: Vec<Note> = drawn
         .choices
         .iter()
         .filter(|n| n.key != "layout")
-        .map(|n| note(n.key, &n.value))
+        .cloned()
         .collect();
+    let how = if drawn.kind == "smiles" {
+        "as typed"
+    } else {
+        "written from the structure record"
+    };
+    choices.push(note("smiles", how));
     (choices, warnings)
+}
+
+/// `input` of the card: the stored one of a card made again; else the kind of the spec and the spec, a molfile in a short form (it is large
+/// and already in the file the user gave).
+fn input_out(o: &mut Out, drawn: &Drawn, spec: &str, kept: Option<&keep::Kept>) {
+    let (kind, short) = match kept {
+        Some(k) => (k.kind, k.spec),
+        None if drawn.kind == "molfile" => (drawn.kind, "molfile"),
+        None => (drawn.kind, spec),
+    };
+    o.raw(",\"input\":{\"kind\":").str(kind).raw(",\"spec\":");
+    o.str(short).raw("}");
 }
 
 /// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required (the forms of `mol draw`;
 /// an InChI string alone is read from its main layer as there). `adduct` is the ion the steps use (default `[M+H]+`, one of the seven of `ion mz`); `rt` in minutes.
-/// Every automatic choice is listed in `choices`, every doubt in `warnings`.
+/// Every automatic choice is listed in `choices`, every doubt in `warnings`. `card`, a stored `parent/1`, takes the place of `spec` and `db`: the
+/// structure is read from its SMILES and what it says of its source (`input`, name, notes of the drawing) is kept (`parent_card_keep.rs`).
 pub fn parent_json(request: &str) -> Result<String> {
     let v = json::parse(request.as_bytes()).map_err(|_| request_err("the request is not JSON"))?;
     check_keys(&v)?;
@@ -194,7 +213,12 @@ pub fn parent_json(request: &str) -> Result<String> {
             .map(str::trim)
             .filter(|s| !s.is_empty())
     };
-    let spec = text("spec").ok_or_else(|| request_err("spec is required"))?;
+    let kept = keep::kept_of(&v)?;
+    let from_card = kept.as_ref().map(|k| format!("smiles:{}", k.smiles));
+    let spec = match &from_card {
+        Some(s) => s.as_str(),
+        None => text("spec").ok_or_else(|| request_err("spec is required"))?,
+    };
     let (rt, ms2) = checked(&v)?;
     let adduct = text("adduct");
     if let Some(a) = adduct.filter(|a| elements::ion_mz(0.0, a).is_none()) {
@@ -207,30 +231,18 @@ pub fn parent_json(request: &str) -> Result<String> {
     let formula = field("formula").and_then(Value::str).unwrap_or("");
     let charge = field("charge").and_then(Value::f64).unwrap_or(0.0) as i64;
     let mass = field("mass").and_then(Value::f64);
-    let (mut choices, mut warnings) = source_notes(&drawn, spec);
-    let name = text("name").unwrap_or(drawn.title.trim());
+    let (kept_choices, kept_warnings) = kept.as_ref().map(keep::Kept::notes).unwrap_or_default();
+    let (mut choices, mut warnings) = match &kept {
+        Some(_) => (Vec::new(), Vec::new()),
+        None => source_notes(&drawn, spec),
+    };
+    let name = text("name").unwrap_or(kept.as_ref().map_or(drawn.title.trim(), |k| k.name));
     let smiles = smiles_of(&drawn, spec);
-    choices.push(note(
-        "smiles",
-        if drawn.kind == "smiles" {
-            "as typed"
-        } else {
-            "written from the structure record"
-        },
-    ));
 
     let mut o = Out::default();
     o.raw("{\"schema\":\"parent/1\",\"name\":").str(name);
-    o.raw(",\"input\":{\"kind\":")
-        .str(drawn.kind)
-        .raw(",\"spec\":");
-    // a molfile is large and already in the file the user gave: the card keeps its kind and a short form of it
-    o.str(if drawn.kind == "molfile" {
-        "molfile"
-    } else {
-        spec
-    });
-    o.raw("},\"smiles\":");
+    input_out(&mut o, &drawn, spec, kept.as_ref());
+    o.raw(",\"smiles\":");
     match &smiles {
         Some(s) => o.str(s),
         None => {
@@ -251,13 +263,15 @@ pub fn parent_json(request: &str) -> Result<String> {
             .and_then(Value::f64),
     );
     adducts_isotopes(&mut o, formula, charge, adduct, &mut choices, &mut warnings)?;
-    predicted_out(&mut o, &d, &drawn.mol, smiles.is_some(), &mut warnings)?;
+    o.raw(",\"predicted\":");
+    let made = (&d, &drawn.mol, smiles.is_some());
+    predicted_out(&mut o, made, kept.as_ref(), &mut warnings)?;
     o.raw(",\"rt\":").opt(rt);
     o.raw(",\"ms2\":");
     ms2_out(&mut o, ms2.as_ref());
     choices.push(note("predicted", "logP (Wildman-Crippen) and pKa (typical values of the groups) are predictions for the isolated molecule"));
-    notes(&mut o, "choices", &choices);
-    notes(&mut o, "warnings", &warnings);
+    notes(&mut o, "choices", &kept_choices, &choices);
+    notes(&mut o, "warnings", &kept_warnings, &warnings);
     o.raw("}");
     Ok(o.0)
 }
@@ -311,22 +325,21 @@ fn adducts_isotopes(
     Ok(())
 }
 
-/// `predicted`: logP and the ionisable groups, both marked as predictions.
+/// `predicted`: logP and the ionisable groups, both marked as predictions (`made`: the descriptors, the record, whether it has a SMILES).
 fn predicted_out(
     o: &mut Out,
-    d: &Value,
-    mol: &mzlab_mol::Mol,
-    has_smiles: bool,
+    (d, mol, has_smiles): (&Value, &mzlab_mol::Mol, bool),
+    kept: Option<&keep::Kept>,
     warnings: &mut Vec<Note>,
 ) -> Result<()> {
-    o.raw(",\"predicted\":{\"logp\":{\"value\":")
+    o.raw("{\"logp\":{\"value\":")
         .opt(d.get("logp").and_then(Value::f64));
     o.raw(",\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":");
     match has_smiles
         .then(|| Graph::from_record(mol, true).ok())
         .flatten()
     {
-        Some(g) => pka_out(o, &g)?,
+        Some(g) => pka_out(o, &g, kept, warnings)?,
         None => {
             warnings.push(note(
                 "pka",
@@ -404,8 +417,14 @@ fn isotopes_out(o: &mut Out, formula: &str, adduct: &str) -> Result<()> {
     Ok(())
 }
 
-/// The ionisable groups with their typical pKa, and the charge of the single most probable form at pH 7.
-fn pka_out(o: &mut Out, g: &Graph) -> Result<()> {
+/// The ionisable groups with their typical pKa, and the charge of the single most probable form at pH 7. From a stored card the groups keep
+/// its order and atom numbers (those of its source) when they are the same groups.
+fn pka_out(
+    o: &mut Out,
+    g: &Graph,
+    kept: Option<&keep::Kept>,
+    warnings: &mut Vec<Note>,
+) -> Result<()> {
     let (form, _) = protomer::ionise(g);
     let charge: i32 = form.atoms.iter().map(|a| a.charge).sum();
     o.raw("{\"basis\":\"prediction\",\"method\":\"typical pKa of each group, from a table; none is computed\",\"ph\":")
@@ -413,7 +432,22 @@ fn pka_out(o: &mut Out, g: &Graph) -> Result<()> {
         .raw(",\"charge\":")
         .int(i64::from(charge))
         .raw(",\"groups\":[");
-    for (i, x) in protomer::groups(g).iter().enumerate() {
+    let groups = protomer::groups(g);
+    let order = match kept.map(|k| k.atoms(&groups)) {
+        Some(Some(order)) => order,
+        made => {
+            if made.is_some() {
+                warnings.push(note("card", "the pKa groups of the stored card are not those of its SMILES: the card lists those of the SMILES (atom numbers in its order)"));
+            }
+            groups
+                .iter()
+                .enumerate()
+                .map(|(i, x)| (i, x.atom))
+                .collect()
+        }
+    };
+    for (i, &(at, atom)) in order.iter().enumerate() {
+        let x = &groups[at];
         o.raw(if i > 0 { ",{\"group\":" } else { "{\"group\":" })
             .str(x.group);
         o.raw(",\"kind\":")
@@ -421,7 +455,7 @@ fn pka_out(o: &mut Out, g: &Graph) -> Result<()> {
         o.raw(",\"pka\":")
             .num(round(x.pka, 2))
             .raw(",\"atom\":")
-            .int(x.atom as i64)
+            .int(atom as i64)
             .raw("}");
     }
     o.raw("]}");
