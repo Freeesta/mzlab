@@ -218,6 +218,9 @@ fn set_axis(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
     Ok(())
 }
 
+/// Parameters of a feature step that its own executor reads and the recipe of the detection does not hold (`ms2links`): `apply` takes them, `values` has none.
+pub const EXECUTOR_ONLY: &[(&str, &str)] = &[("features.ms2_link", "rt_window")];
+
 /// `err.flow.param.unknown` for parameter `k` of instance `step`.
 fn unknown(step: &str, k: &str) -> Error {
     Error::new("err.flow.param.unknown")
@@ -330,6 +333,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.ms2_link", "tol_ppm") => r.steps.ms2.tol_ppm = num()?,
         ("features.ms2_link", "weak") => r.steps.ms2.weak = num()? as f32,
         ("features.ms2_link", "margin_s") => r.steps.ms2.margin_s = num()?,
+        (_, _) if EXECUTOR_ONLY.contains(&(step, k)) => {}
         _ => return Err(unknown(step, k)),
     }
     Ok(())

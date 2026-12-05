@@ -82,3 +82,73 @@ fn the_union_names_the_series_of_each_target() {
     .unwrap();
     assert!(m.csv.contains("gap.mzfeat+sus.mzfeat"), "{}", m.csv);
 }
+
+#[test]
+fn a_polarity_column_only_when_the_tables_differ() {
+    use mzlab_feat::union::{series_signs, table_polarity};
+    let p = params(r#"{"rt":4.0,"rt_win":0.5}"#);
+    let pos = suspects_table(&p, REGISTRY.as_bytes()).unwrap();
+    let neg = suspects_table(
+        &p,
+        REGISTRY
+            .replace("\"polarity\":1", "\"polarity\":-1")
+            .as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(
+        (table_polarity(&pos).unwrap(), table_polarity(&neg).unwrap()),
+        (1, -1)
+    );
+    assert_eq!(series_signs(&[1, 0, 1]), ["", "", ""]);
+    assert_eq!(series_signs(&[-1, 0, 1]), ["-", "", "+"]);
+    // one polarity: the bytes of before, no polarity choice
+    let one = union_text(
+        &[],
+        &[
+            ("a.mzfeat".into(), pos.clone()),
+            ("b.mzfeat".into(), pos.clone()),
+        ],
+    )
+    .unwrap();
+    assert!(!one.doc.contains("polarity_from_table"), "{}", one.doc);
+    assert!(
+        one.csv
+            .lines()
+            .skip(1)
+            .all(|l| l.split(',').nth(4) == Some("")),
+        "{}",
+        one.csv
+    );
+    // a negative and a positive table: the same m/z stay two targets, each with its polarity, and the choice of each table is logged
+    let two = union_text(
+        &[],
+        &[("neg.mzfeat".into(), neg), ("pos.mzfeat".into(), pos)],
+    )
+    .unwrap();
+    let signs: Vec<&str> = two
+        .csv
+        .lines()
+        .skip(1)
+        .map(|l| l.split(',').nth(4).unwrap())
+        .collect();
+    assert_eq!(signs, ["-", "-", "-", "+", "+", "+"], "{}", two.csv);
+    let v = parse(two.doc.as_bytes()).unwrap();
+    let logged: Vec<(String, String)> = v
+        .get("choices")
+        .map(Value::arr)
+        .unwrap()
+        .iter()
+        .filter(|c| c.get("what").and_then(Value::str) == Some("polarity_from_table"))
+        .map(|c| {
+            let s = |k| c.get(k).and_then(Value::str).unwrap().to_string();
+            (s("series"), s("value"))
+        })
+        .collect();
+    assert_eq!(
+        logged,
+        [
+            ("neg.mzfeat".into(), "-".into()),
+            ("pos.mzfeat".into(), "+".into())
+        ]
+    );
+}

@@ -5,6 +5,7 @@
 
 use super::order::{base, order_like, pair};
 use super::positions::role_word;
+use super::role_words::{Hit, RoleWords};
 use super::{from_json, role_and_minutes, to_json, Sample};
 use crate::error::Result;
 use crate::json::{parse, write_value, Out, Value};
@@ -28,6 +29,19 @@ pub struct Paired {
 
 /// `order_like` for the steps that read the roles of a table. Equal sets of files give its text unchanged and no note.
 pub fn order_for_roles(text: &str, names: &[String]) -> Result<Paired> {
+    pair_roles(text, names, |_| None)
+}
+
+/// `order_for_roles` with the role words of a lab: a table file with no sample takes the role of a word of its name first, the word as evidence.
+pub fn order_for_roles_with_words(
+    text: &str,
+    names: &[String],
+    words: &RoleWords,
+) -> Result<Paired> {
+    pair_roles(text, names, |n| words.find(n))
+}
+
+fn pair_roles<F: Fn(&str) -> Option<Hit>>(text: &str, names: &[String], word: F) -> Result<Paired> {
     if let Ok(t) = order_like(text, names) {
         return Ok(Paired {
             text: t,
@@ -71,16 +85,23 @@ pub fn order_for_roles(text: &str, names: &[String]) -> Result<Paired> {
         let mut s = Sample::new(name, "", i as u32 + 1);
         s.kind = role.into();
         s.set_time(minutes, "min");
+        let hit = word(name);
+        if let Some(h) = &hit {
+            super::role_words::set_role(&mut s, h.role);
+        }
+        let role = s.kind.clone();
         // a time zero has no word: the minutes decided it
-        let evidence = if role == "t0" {
+        let evidence = if let Some(h) = &hit {
+            name.chars().skip(h.start).take(h.end - h.start).collect()
+        } else if role == "t0" {
             minutes.map(|m| m.to_string()).unwrap_or_default()
         } else {
-            role_word(name, role)
+            role_word(name, &role)
         };
         notes.push(PairNote {
             action: "proposed",
             file: name.to_string(),
-            role: role.into(),
+            role,
             evidence,
         });
         // the row as `to_json` writes it

@@ -12,6 +12,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. A button on the parent card downloads `ID,SMILES` (the bytes of `mol biot`), through the engine and not JS. 2. The Flow tab offers the optional `imported` input for `tp.generate` and shows `imported.skipped` of the registry. 3. Text through `lang/en` keys. 4. One e2e test (synthetic output file `tests/dati/biotransformer_output.csv`), run with `python3 tools/verifica.py --changed`. 5. Agent docs.
 
-**Out of scope.** Running BioTransformer; the proofs on imported entries (BIOTRANSFORMER-PROOFS).
+**Out of scope.** Running BioTransformer; the proofs on imported entries (done: `docs/agenti/biotransformer.md` step 5).
 
 **Follow-ups.** Closing step of the brief.

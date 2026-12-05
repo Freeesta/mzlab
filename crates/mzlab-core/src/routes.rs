@@ -102,7 +102,7 @@ impl<R: ReadAt> Routes<R> {
         if !self.has_scans() { return Ok(crate::mrmroutes::no_scans(path, q)); }
         self.with_opts(q, |r| match path {
             "/api/chrom" => r.chrom(q),
-            "/api/xic" => r.xic_route(q),
+            "/api/xic" | "/api/rtref" => r.rtref_route(path, q),
             "/api/mzcal" => r.mzcal_route(q),
             "/api/filters" => r.filters().map(Some),
             "/api/scanlist" => r.scanlist(q),

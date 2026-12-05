@@ -23,6 +23,7 @@ pub const GROWING: u8 = 8;
 const INPUT_KEYS: &[&str] = &[
     "err.cli.input.missing",
     "err.cli.rawcomp.list",
+    "err.export.read",
     "err.cli.input.twice",
     "err.cli.file",
     "err.flow.io",
@@ -111,6 +112,7 @@ const DATA_KEYS: &[&str] = &[
     "err.dad.delayNoPeaks",
     "err.flow.cancelled",
     "err.run.data",
+    "err.export.invalid",
     "err.pfas.empty",
     "err.raw.xic.rows",
     "err.llm.eval.loop",

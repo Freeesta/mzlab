@@ -1,6 +1,6 @@
 uscita = "wasm-feat/rawcomp"
 pacchetto = "mzlab-rawcomp-wasm"
-chiavi = { rawcomp = 46 }
+chiavi = { rawcomp = 47 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 241664

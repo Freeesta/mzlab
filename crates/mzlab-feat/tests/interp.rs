@@ -36,6 +36,7 @@ fn hyp(formula: &str, mz: f64, src: &str) -> Hyp {
         level: 3,
         sources: vec![src.into()],
         alternatives: vec![],
+        provenance: String::new(),
     }
 }
 

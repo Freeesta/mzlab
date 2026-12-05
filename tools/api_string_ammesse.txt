@@ -9,3 +9,5 @@ mzlab-feat-wasm/finder.rs::inclusion_csv
 mzlab-feat-wasm/run_quant.rs::csv
 # the MSn graph export: one tree (library text or modifications/nodes/peaks table), tens of KB
 mzlab-msngrafo-wasm/lib.rs::msn_graph_export
+# the text of the spectrum files of one spectrum panel (spectrum-export/1): MGF, MSP, MassBank record or SIRIUS .ms of one spectrum (500 spectra at most per call, the page chunks a longer list)
+mzlab-lib-wasm/lib.rs::spectrum_export

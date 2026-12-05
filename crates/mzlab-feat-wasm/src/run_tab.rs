@@ -174,16 +174,57 @@ impl Companioned {
 }
 
 /// The CSV of one series table (`mzlab_feat::union::series_csv`): the page sends the CSVs of all the series to the `rotte` module (`union_tables`, the same
-/// `series_union::run` that `flow run` calls), so the join itself is not linked here. Errors are JSON `{"error_key","params"}` texts.
+/// `series_union::run` that `flow run` calls), so the join itself is not linked here. `pols` (`flow_table_polarity` of each table joined by commas, or
+/// empty) and `k`, this table's place, give its `polarity` column (`union::series_signs`). Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
-pub fn flow_series_csv(table: &[u8], aligned: bool) -> std::result::Result<String, JsValue> {
+pub fn flow_series_csv(
+    table: &[u8],
+    aligned: bool,
+    pols: &str,
+    k: usize,
+) -> std::result::Result<String, JsValue> {
+    use mzlab_feat::union as u;
     // `aligned` (the step parameter `states` is set): one state column per file, `mzlab_feat::union::aligned_csv`
     let csv = if aligned {
-        mzlab_feat::union::aligned_csv(table)
+        u::aligned_csv(table)
     } else {
-        mzlab_feat::union::series_csv(table)
+        u::series_csv(table)
     };
-    csv.map_err(crate::js_err)
+    let sign = u::series_signs(&ints(pols)).get(k).copied().unwrap_or("");
+    csv.map(|c| u::signed_csv(c, sign)).map_err(crate::js_err)
+}
+
+/// The polarity a series table was made in (`mzlab_feat::union::table_polarity`): 1, -1 or 0 when its recipe does not say.
+#[wasm_bindgen]
+pub fn flow_table_polarity(table: &[u8]) -> std::result::Result<i32, JsValue> {
+    mzlab_feat::union::table_polarity(table).map_err(crate::js_err)
+}
+
+/// The `union/1` text of `union_tables` with the polarity choice of each table (`union::signs_logged`; `names` one per line, `pols` as for
+/// `flow_series_csv`, both in the plan order).
+#[wasm_bindgen]
+pub fn flow_union_log(
+    doc: String,
+    names: &str,
+    pols: &str,
+) -> std::result::Result<String, JsValue> {
+    let names: Vec<String> = names.split('\n').map(String::from).collect();
+    mzlab_feat::union::signs_logged(doc, &names, &ints(pols)).map_err(crate::js_err)
+}
+
+/// The signs joined by commas (`1,-1,0`): `-` makes a word negative, any digit other than 0 positive, anything else 0 (by bytes: `str::parse` costs size).
+fn ints(text: &str) -> Vec<i32> {
+    text.split(',')
+        .map(|w| {
+            let b = w.as_bytes();
+            let n = i32::from(b.iter().any(|c| (b'1'..=b'9').contains(c)));
+            if b.first() == Some(&b'-') {
+                -n
+            } else {
+                n
+            }
+        })
+        .collect()
 }
 
 /// The `pair/1` text of a positive and a negative table (the bytes of two `.mzfeat`, named as the page names them): the pairs by neutral mass and RT
