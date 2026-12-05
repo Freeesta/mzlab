@@ -141,6 +141,10 @@ try:
             # a point of the page that answers no click (the margin below the panels): iOS sends no click there
             empty = pg.evaluate("""(() => { for (let y = innerHeight - 8; y > innerHeight / 2; y -= 12) for (const x of [12, innerWidth / 2, innerWidth - 12]) {
               const e = document.elementFromPoint(x, y); if (e === document.documentElement || e === document.body) return [x, y]; } return null; })()""")
+            if not empty:   # where the page fills the window: its height, the boxes of the column down to the panels and what sits at the bottom edge
+                print("IPAD-LAYOUT", pg.evaluate("""JSON.stringify([innerWidth, innerHeight, document.documentElement.scrollHeight, scrollY,
+                  [...document.querySelectorAll('header, #v-data, #v-workspace, #dpanels, .pnl')].map(e => (r => [e.id || e.className, Math.round(r.top), Math.round(r.bottom)])(e.getBoundingClientRect())),
+                  [12, innerWidth / 2, innerWidth - 12].map(x => (e => e && (e.id || e.className || e.tagName))(document.elementFromPoint(x, innerHeight - 4)))])"""))
             assert empty, "no empty point of the page to tap"
             ctx = "(c => !!c && !c.hidden && c.offsetWidth > 0)(document.getElementById('ctx'))"
             left = []
