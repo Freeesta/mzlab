@@ -54,7 +54,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FIND-RUN-WORDS | `docs/coda/prompt/FIND-RUN-WORDS.md` | - | S3: `commands --find` misses `flow record`, `verify`, `command` for "replay a run", exports for "excel", a plan for "make a plan" |
 | CATALOG-CAP-DRIFT | `docs/coda/prompt/CATALOG-CAP-DRIFT.md` | needs owner decision: raising the 34,000 B guard, or shortening the catalog | S3: compact `commands --json` is 33,172 B; the test asserts 34,000, docs say 33,000 |
 | RUN-DIGEST-REPORT | `docs/coda/prompt/RUN-DIGEST-REPORT.md` | needs owner decision: a `digest` key in `run-report/2` (`report.json`) changes its bytes in the site and the app | follow-up of RUN-DIGEST: only `flowrun/1` (CLI) carries the digest; a page run has no single value to compare |
-| ROLE-KEY-WORDS | `docs/coda/prompt/ROLE-KEY-WORDS.md` | - | S4: `kind`, `type`, `role:` and `--roles` name one thing; `err.compare.selector` gives no grammar |
 | HELP-SIBLINGS | `docs/coda/prompt/HELP-SIBLINGS.md` | - | S4: `dad *`, `msn lib *`, `sample design *`, `llm tools`, `llm replay`, `file inventory`, `file verify` share one help text |
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | BIG-ANSWERS | `docs/coda/prompt/BIG-ANSWERS.md` | - | S4: `flow steps --json` 194 KB, `llm tools` 172 KB, `trace chrom` of an SRM channel 287 KB (`--n` thins analog only) |

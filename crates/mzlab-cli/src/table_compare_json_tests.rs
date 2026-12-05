@@ -55,3 +55,30 @@ fn a_height_of_a_csv_and_a_selection_with_nothing_to_treat_are_usage_errors() {
     assert_eq!(code, 2, "{err}");
     assert!(err.contains("err.stat.ref.notreated"), "{err}");
 }
+
+/// A selector that matches nothing (`kind=qc` is a glob, not a role word) answers with the selector grammar and every role word in `hint`.
+#[test]
+fn a_selector_miss_carries_the_grammar_and_the_role_words_in_the_hint() {
+    let (_, t) = table("sel_hint");
+    let (code, out, _) = run(&[
+        "table", "compare", &t, "--json", "--ref", "kind=qc", "--blank", "MQ*",
+    ]);
+    assert_eq!(code, 5);
+    let v = mzlab_core::json::parse(out.as_bytes()).unwrap();
+    let hint = v
+        .get("hint")
+        .and_then(mzlab_core::json::Value::str)
+        .unwrap();
+    for w in [
+        "role:WORD",
+        "time:MINUTES",
+        "--samples",
+        "kind: and type: mean role:",
+        "--dry-run",
+    ] {
+        assert!(hint.contains(w), "{w}: {hint}");
+    }
+    for w in mzlab_core::samples::TYPES {
+        assert!(hint.contains(w), "{w}: {hint}");
+    }
+}
