@@ -254,11 +254,13 @@ function pushLinked(p, r0, r1, k, keepZoom, o = {}) {
     drawSoon(s);
   });
 }
-/** A UV spectrum of the DAD under panel `from` (module loaded on first use). @param {any} from @param {number} k @param {number} r0 @param {number} r1 @param {string} [via] */
-async function uvOpen(from, k, r0, r1, via) {
+/** The UV spectrum module (uv-spettro.js), loaded on first use; also the way in for mzFinder's UV-Vis slot (`openSlot`). */
+async function uvMod() {
   if (!window.UVSPEC) window.UVSPEC = await import("./uv-spettro.js");
-  return window.UVSPEC.open(from, k, r0, r1, via);
+  return window.UVSPEC;
 }
+/** A UV spectrum of the DAD under panel `from`. @param {any} from @param {number} k @param {number} r0 @param {number} r1 @param {string} [via] */
+async function uvOpen(from, k, r0, r1, via) { return (await uvMod()).open(from, k, r0, r1, via); }
 /** The controls of a DAD chromatogram: the XWC split button (xwc.js) instead of "XIC", and the band of the trace in nm. @param {any} p @returns {string} */
 function wlCtl(p) {
   const pda = p.kind === "pda";

@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raw-ms2/1",
+  "title": "raw-ms2/1: which precursors were fragmented, what is the mean product spectrum of one, does a product trace follow it? `mzlab-cli raw ms2`",
+  "description": "One file, one sample. `query.op` is list, spectrum or xic. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "query",
+    "files",
+    "summary",
+    "rows",
+    "n_total",
+    "limit",
+    "truncated",
+    "warnings",
+    "provenance"
+  ],
+  "properties": {
+    "schema": {
+      "const": "raw-ms2/1"
+    },
+    "query": {
+      "type": "object",
+      "required": [
+        "op",
+        "rt",
+        "tolerance",
+        "precursor",
+        "ce",
+        "top",
+        "bin",
+        "polarity",
+        "sample",
+        "xic",
+        "limit"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "file",
+              "container",
+              "sha256",
+              "size_bytes",
+              "samples"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "container": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size_bytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "samples": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "op",
+                    "ms_level",
+                    "n_level_scans",
+                    "n_no_precursor",
+                    "tolerance",
+                    "rt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "op": {
+                      "enum": [
+                        "list",
+                        "spectrum",
+                        "xic"
+                      ]
+                    },
+                    "ms_level": {
+                      "type": "integer"
+                    },
+                    "n_level_scans": {
+                      "type": "integer"
+                    },
+                    "n_no_precursor": {
+                      "type": "integer",
+                      "description": "product-ion scans with no precursor m/z (the dependent scans of a .wiff IDA): never grouped"
+                    },
+                    "tolerance": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "unit",
+                        "source",
+                        "analyzer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "number"
+                        },
+                        "unit": {
+                          "enum": [
+                            "Da",
+                            "ppm"
+                          ]
+                        },
+                        "source": {
+                          "enum": [
+                            "user",
+                            "analyzer",
+                            "unit"
+                          ]
+                        },
+                        "analyzer": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "rt": {
+                      "type": [
+                        "array",
+                        "null"
+                      ]
+                    },
+                    "precursor": {
+                      "type": "number"
+                    },
+                    "match": {
+                      "type": "object",
+                      "required": [
+                        "precursor_mz",
+                        "precursor_min",
+                        "precursor_max",
+                        "delta",
+                        "n_scans"
+                      ]
+                    },
+                    "bin": {
+                      "enum": [
+                        "nominal",
+                        "0.1"
+                      ]
+                    },
+                    "ce": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "top": {
+                      "type": "integer"
+                    },
+                    "ion_quantum": {
+                      "type": "object"
+                    },
+                    "sum_evidence": {
+                      "type": "object"
+                    },
+                    "da": {
+                      "type": "number"
+                    },
+                    "thresholds": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "file",
+              "error"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "error": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "sample"
+        ],
+        "properties": {
+          "n_precursors": {
+            "type": "integer"
+          },
+          "n_scans": {
+            "type": "integer"
+          },
+          "base_peak": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "losses_found": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "n_bins": {
+            "type": "integer"
+          },
+          "n_ms1_scans": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "n_products": {
+            "type": "integer"
+          },
+          "products_with_peak": {
+            "type": "integer"
+          },
+          "products_with_trace": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "sample"
+        ],
+        "properties": {
+          "precursor_mz": {
+            "type": "number"
+          },
+          "precursor_min": {
+            "type": "number"
+          },
+          "precursor_max": {
+            "type": "number"
+          },
+          "channel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "n_channels": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "dd": {
+            "type": "boolean"
+          },
+          "ce": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ce_min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ce_max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "n_scans": {
+            "type": "integer"
+          },
+          "rt_min": {
+            "type": "number"
+          },
+          "rt_max": {
+            "type": "number"
+          },
+          "tic_median": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bin": {
+            "type": "integer"
+          },
+          "mz": {
+            "type": "number"
+          },
+          "mean": {
+            "type": "number"
+          },
+          "share": {
+            "type": "number",
+            "description": "% of the base peak"
+          },
+          "loss_da": {
+            "type": "number"
+          },
+          "loss_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the nominal loss list of crates/mzlab-core/src/rawloss.rs: 17 NH3, 18 H2O, 28 CO, 42 C2H2O, 44 CO2, 46 HCOOH"
+          },
+          "n_scans_present": {
+            "type": "integer"
+          },
+          "counts": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "the bin summed over the scans in ions (sum / ion quantum), null without a quantum; nothing subtracted"
+          },
+          "verdict": {
+            "enum": [
+              "peak",
+              "trace",
+              "nothing",
+              "no_data"
+            ]
+          },
+          "r_to_precursor": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "r_points": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "n_total": {
+      "type": "integer"
+    },
+    "limit": {
+      "type": "integer"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "warnings": {
+      "type": "array"
+    },
+    "provenance": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

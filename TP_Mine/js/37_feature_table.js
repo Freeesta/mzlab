@@ -90,7 +90,7 @@
     const loadInterp = (/** @type {any} */ e, /** @type {number} */ id) => (o.session.interp ? Promise.resolve(o.session.interp(id)).then((/** @type {any} */ v) => { e.interp = v; }, (/** @type {any} */ x) => { e.interpErr = msg(x); }) : Promise.resolve());
     const loadTr = (/** @type {number} */ id) => { const e = entry(id); return e.trP || (e.trP = Promise.resolve(o.session.traces(id, 0)).then((/** @type {any} */ v) => { e.tr = v; }, (/** @type {any} */ x) => { e.trErr = msg(x); })); };
     /** the `feature-slots/1` of the row (`session.slots`): the states and sources are the engine's; a failure leaves the tab with its reason */
-    const loadSlots = (/** @type {number} */ id) => { const e = entry(id); return e.slP || (e.slP = o.session.slots ? Promise.resolve(o.session.slots(id)).then((/** @type {any} */ v) => { e.slots = v; }, (/** @type {any} */ x) => { e.slotsErr = msg(x); }) : Promise.resolve()); };
+    const loadSlots = (/** @type {number} */ id) => { const e = entry(id); return e.slP || (e.slP = o.session.slots ? Promise.resolve(o.session.slots(id)).then(async (/** @type {any} */ v) => { const k = v.slots.find((/** @type {any} */ s) => s.slot === "kinetics"); if (k && k.state === "filled" && o.session.kinetics) v.kin = await o.session.kinetics(id); e.slots = v; }, (/** @type {any} */ x) => { e.slotsErr = msg(x); }) : Promise.resolve()); };
     /** the cells of the row (typed and timed) by file @param {FtRow} r @param {any} e */
     const sampleOf = (r, e, j) => { const c = e.row && e.row.cells && e.row.cells[j]; return { file: o.names[j], type: c ? c.type : (o.cs && o.cs[j] ? o.cs[j].kind : undefined), time: c ? c.time : (o.cs && o.cs[j] ? o.cs[j].time_min : null), area: c ? c.area : r.areas[j] || null, state: c ? c.state : r.states[j],
       apexRt: c ? c.apex_rt : null, lo: null, hi: null }; };
@@ -194,7 +194,7 @@
     // the «Slots» tab (after the built-in tabs and the ones of the caller): the fixed slots of `feature-slots/1`, drawn by TPSLOTS with the charts of TPRIGA
     const slotsTab = { key: "slots", label: "Slots", help: "ft.tab.slots", fill: (/** @type {HTMLElement} */ p, /** @type {FtRow} */ r) => {
       const { doc, err } = slotsOf(r.id);
-      if (doc && G.TPSLOTS) G.TPSLOTS.fill(p, doc, model(r)); else p.textContent = err || (o.session.slots ? "Reading the slots…" : "The slots are not available for this table.");
+      if (doc && G.TPSLOTS) G.TPSLOTS.fill(p, doc, model(r), o.session.uvQuery ? { query: () => o.session.uvQuery(r.id), files: o.names.map((/** @type {string} */ n) => n + ".mzML") } : null); else p.textContent = err || (o.session.slots ? "Reading the slots…" : "The slots are not available for this table.");
     } };
     const hook = G.TPRIGA.hook(model, [...(o.extraTabs || []), slotsTab]);
     /** @type {Map<number, any>} */ const cmp = new Map();

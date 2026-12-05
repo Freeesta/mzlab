@@ -43,7 +43,7 @@ try:
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
-            pg.wait_for_function("window.TPSLOTS && window.TPRIGA && window.TPRIGA.parts", timeout=60000)
+            pg.wait_for_function("window.TPSLOTS && window.TPRIGA && window.TPRIGA.parts && window.TPKIN", timeout=60000)
             pg.evaluate("() => { const d = document.createElement('div'); d.className = 'tp'; d.id = 'sl-host'; d.style.cssText = 'position:fixed;left:0;top:0;width:100%;background:var(--panel)'; const p = document.createElement('div'); p.id = 'sl-panel'; d.appendChild(p); document.body.appendChild(d); }")
             return pg
         def show(pg, doc=DOC): pg.evaluate("([d, m]) => TPSLOTS.fill(document.getElementById('sl-panel'), d, m)", [doc, MODEL])
@@ -66,6 +66,20 @@ try:
             assert pg.evaluate("() => document.querySelectorAll('#sl-panel [data-slot=isotopes] details').length") == 0
         step("a filled slot shows its source: output, step, the input files with SHA-256", source)
         step("the XIC slot reuses the chart of TPRIGA", lambda: pg.evaluate("() => document.querySelectorAll('#sl-panel [data-slot=xic] .tpr-ch svg').length") == 1 or (_ for _ in ()).throw(AssertionError("no chart")))
+        def kinetics():
+            norm = lambda m, sd, n, st="detected": {"n": n, "mean": m, "sd": sd, "mean_norm": m, "sd_norm": sd, "state": st}
+            rep = lambda f, st, a: {"file": f, "state": st, "area": a, "height": a, "area_norm": a, "height_norm": a}
+            pt = lambda t, m, sd, reps, st="detected": {"t": t, "area": norm(m, sd, len(reps), st), "height": norm(m, sd, len(reps), st), "replicates": reps}
+            kin = {"schema": "kin-series/1", "conditions": [
+                {"condition": "treated", "kind": "sample", "points": [pt(0, 0.0, None, [rep("a", "absent", 0.0)], "absent"), pt(10, 0.6, 0.1, [rep("b", "detected", 0.5), rep("c", "detected", 0.7)]), pt(20, 1.0, None, [rep("d", "filled", 1.0), rep("e", "na", None)])]},
+                {"condition": "dark", "kind": "dark", "points": [pt(0, 0.0, None, [rep("f", "absent", 0.0)], "absent"), pt(20, 0.1, None, [rep("g", "detected", 0.1)])]}]}
+            doc = {**DOC, "slots": [dict(s, state="filled", reason=None, evidence={"points": 4, "times_min": [0, 10, 20]}, source=SRC("features.align"), fill=None) if s["slot"] == "kinetics" else s for s in DOC["slots"]], "kin": kin}
+            pk = fresh(); show(pk, doc)
+            assert pk.evaluate("() => document.querySelectorAll('#sl-panel [data-slot=kinetics] svg.tpk').length") == 2
+            assert pk.evaluate("() => document.querySelectorAll('#sl-panel [data-slot=kinetics] svg.tpk circle[fill=\"var(--panel)\"], #sl-panel [data-slot=kinetics] svg.tpk rect[fill=\"var(--panel)\"]').length") >= 2, "hollow points for absent"
+            t = pk.inner_text("#sl-panel [data-slot=kinetics]"); assert "Area" in t and "Height" in t and "treated" in t and "dark" in t, t
+            w = pk.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"); assert w[0] <= w[1], w
+        step("the kinetics slot draws area and height per condition, absent as a hollow point", kinetics)
         def grid():
             cols = lambda w: pg.evaluate("() => getComputedStyle(document.querySelector('#sl-panel .tpsl')).gridTemplateColumns.split(' ').length")
             assert cols(1100) == 3

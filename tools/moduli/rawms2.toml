@@ -1,0 +1,8 @@
+uscita = "wasm-feat/rawms2"
+pacchetto = "mzlab-rawms2-wasm"
+chiavi = { rawms2 = 49 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 331776
+misura = 315279
+nota = "api/rawms2 (`raw ms2`: the product-ion scans by precursor, list, mean spectrum and product XIC over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first raw ms2 request; a module of its own (new lazy module, RAW-MS2 prompt); 315,279 B after wasm-opt (CI size step, 71d50de), cap = measurement x 1.05 rounded up to 4 KiB"

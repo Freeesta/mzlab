@@ -2,7 +2,7 @@ uscita = "wasm-feat/flowpillars"
 pacchetto = "mzlab-feat-wasm"
 feature = "flow_pillars"
 senza_default = true
-chiavi = { flowpillars = 46 }
+chiavi = { flowpillars = 50 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 270336

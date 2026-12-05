@@ -71,6 +71,33 @@ impl State {
         Ok(Answer::Text(r.pda_peaks_item(&mut m, &chroms, s("name"), &po, &mo)?))
     }
 
+    /// `lr_pda_uv`: `itemroutes::pda_uv` of file `name`, against the DAD of file `blank` when given (`query` from the table); `delay` in minutes (`user`), else the engine's estimate.
+    fn pda_uv(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
+        let s = |k: &str| p[k].as_str().unwrap_or("");
+        let blank = match s("blank") {
+            "" => None,
+            b => {
+                let (mut mb, _, _) = self.chroms(eng, b.split('#').next().unwrap_or(""))?;
+                Some(mzlab_core::itemroutes::pda_dad(&mut mb)?)
+            }
+        };
+        let name = s("name").split('#').next().unwrap_or("");
+        let slot = self.open_lr(eng, name)?;
+        let end = eng.idx[&slot].idx.scans.last().map_or(0, |s| s.end);
+        let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
+        let mut m = Mzml::new(rd, size);
+        let chroms = m.chromatograms(end)?;
+        let (delay, source) = match p["delay"].as_f64().filter(|d| d.is_finite()) {
+            Some(d) => (d, "user"),
+            None => {
+                let r = eng.idx.get_mut(&slot).ok_or_else(bad_index)?;
+                let (d, src, _, _) = mzlab_core::uvfeat::delay_from_answer(&r.delay_item(&mut m, &chroms, s("name"))?);
+                (d, src)
+            }
+        };
+        Ok(Answer::Text(mzlab_core::itemroutes::pda_uv(&mut m, blank.as_deref(), s("query"), delay, source)?))
+    }
+
     #[allow(unused_variables)]
     pub(crate) fn op_files(&self, eng: &mut Eng, op: &str, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
@@ -174,7 +201,7 @@ impl State {
                 Some(Ok(j)) => text(j),
                 Some(Err(j)) => text(format!("E{j}")),
             },
-            "lr_samples" => text(mzlab_core::samples::route_all(s("cop"), s("body"))?),
+            "lr_samples" => text(mzlab_core::samples::route_app(s("cop"), s("body"))?),
             "lr_molecules_archive" => text(self.store.lock().unwrap_or_else(|e| e.into_inner()).molecules(s("mop"), s("body"))?),
             "lr_molecules" => text(mzlab_core::molecules::route(s("mop"), s("body"))?),
             "lr_elements" => text(mzlab_core::periodic::elements_json()),
@@ -299,7 +326,7 @@ impl State {
                 text(if op == "lr_pda_propose" { mzlab_core::itemroutes::pda_propose(&mut m, a, b) } else { mzlab_core::itemroutes::pda_spectrum(&mut m, a, b) }?)
             }
             "lr_pda_sub" => self.pda_sub(eng, p),
-            "lr_pda_peaks" => self.pda_peaks(eng, p),
+            "lr_pda_peaks" => self.pda_peaks(eng, p), "lr_pda_uv" => self.pda_uv(eng, p),
             "lr_delay" => {
                 let name = s("name").split('#').next().unwrap_or("");
                 let slot = self.open_lr(eng, name)?;

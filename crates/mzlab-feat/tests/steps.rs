@@ -157,6 +157,7 @@ fn recipe_map_reads_back_what_it_writes() {
         }
         apply_defaults(&mut r, s);
         let mut want = defaults(s);
+        want.retain(|(k, _)| !recipe_map::EXECUTOR_ONLY.contains(&(id, k.as_str())));
         mzlab_core::sortc::slice_by(&mut want, |a, b| a.0.cmp(&b.0));
         let got: Vec<(String, Value)> = recipe_map::values(&r, id)
             .into_iter()

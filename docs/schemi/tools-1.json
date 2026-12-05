@@ -26,6 +26,7 @@
           "features.estimate",
           "features.gapfill",
           "features.group",
+          "features.ms2_link",
           "features.pair",
           "features.table",
           "features.union",
@@ -1388,7 +1389,7 @@
           {
             "properties":{
               "step":{"const":"features.ms2_link@1"},
-              "name":{"enum":["default_half_window","tol_ppm","tol_da","weak","margin_s"]},
+              "name":{"enum":["default_half_window","tol_ppm","tol_da","rt_window","weak","margin_s"]},
               "value":{
                 "anyOf":[
                   {
@@ -1409,6 +1410,7 @@
                     "maximum":1,
                     "description":"Unit axis only; left empty, the recipe of the file (measured window or 0.35 Da)"
                   },
+                  {"type":"number","minimum":0,"default":0.2,"description":"RT window"},
                   {
                     "type":"number",
                     "minimum":0,
@@ -1488,7 +1490,21 @@
           {
             "properties":{
               "step":{"const":"features.union@1"},
-              "name":{"enum":["da","rt_tol","rt_warp","rt_gap","min_series","pad","polarity","origin","states"]},
+              "name":{
+                "enum":[
+                  "da",
+                  "rt_tol",
+                  "rt_warp",
+                  "rt_gap",
+                  "min_series",
+                  "pad",
+                  "polarity",
+                  "origin",
+                  "states",
+                  "blank_fold",
+                  "blank_tol"
+                ]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -1545,6 +1561,17 @@
                     "type":"string",
                     "default":"",
                     "description":"Empty: a table is one series. Words of detected, filled, targeted, estimated (comma): each file of a table is a series holding the rows in these states; the choice is logged"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":3,
+                    "description":"With blanks and samples wired: a target whose best sample area is under this many times its mean blank area is marked contaminant=yes; no row is removed"
+                  },
+                  {
+                    "type":"number",
+                    "default":0,
+                    "description":"m/z tolerance that matches a target to a row of blanks: ppm, negative = Da; 0 = 10 ppm, or 0.5 Da for a unit-resolution table"
                   }
                 ]
               }

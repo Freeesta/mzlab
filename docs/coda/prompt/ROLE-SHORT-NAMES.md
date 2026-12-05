@@ -12,6 +12,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** 1. A rule that lists the ambiguous short tokens found in a name set with the file and position, without changing any proposed role (a new key or a stderr line, never a changed value). 2. A test on synthetic names. 3. The note appears in `sample table` and `sample pair` output, with a `--json` key.
 
-**Out of scope.** User word lists (row ROLE-WORDS-CLI).
+**Out of scope.** User word lists (`sample table --role`, `docs/agenti/role-words.md`).
 
 **Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body and add its row and prompt.

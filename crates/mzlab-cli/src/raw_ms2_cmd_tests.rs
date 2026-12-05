@@ -1,0 +1,164 @@
+//! `raw ms2` on a synthetic mzML with two precursors: the members, summary and rows are the engine route's bytes, a precursor that matches no group
+//! is exit 5 with the nearest ones, and badly asked or missing input has its exit code.
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
+use crate::extract::tests::{dir, page_routes, run};
+use mzlab_core::json::{parse, Value};
+use mzlab_core::mzml::Spectrum;
+use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+use mzlab_core::routes::Query;
+
+/// 100 cycles of an MS1 scan and two product-ion scans (precursors 250.3 and 320.1); the first precursor's product 232.3 rises at 3.0 min.
+fn two_precursors(tag: &str) -> (std::path::PathBuf, String) {
+    let d = dir(tag);
+    let mut w = MzmlWriter::new(
+        Vec::new(),
+        &Header {
+            run: "r".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    w.open_spectra(300).unwrap();
+    let mut k = 0;
+    for i in 0..100 {
+        let rt = 2.0 + i as f64 * 0.02;
+        let h = (30.0 * (-((rt - 3.0) / 0.1f64).powi(2) / 2.0).exp()).round() * 200.0;
+        for (level, prec, mz, y) in [
+            (1, None, vec![250.3], vec![h as f32 * 2.0]),
+            (2, Some(250.3), vec![232.3], vec![h as f32]),
+            (2, Some(320.1), vec![302.1], vec![400.0]),
+        ] {
+            let s = Spectrum {
+                index: k,
+                id: format!("scan={}", k + 1),
+                level,
+                rt: rt + 0.005 * level as f64,
+                polarity: 1,
+                precursor: prec,
+                mz,
+                intensity: y,
+                ..Default::default()
+            };
+            w.spectrum(&s).unwrap();
+            k += 1;
+        }
+    }
+    w.close_spectra().unwrap();
+    let f = d.join("a.mzML");
+    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    (d, f.to_string_lossy().into_owned())
+}
+
+fn json(o: &crate::Outcome) -> Value {
+    parse(&o.stdout).unwrap_or_else(|e| panic!("{e:?}: {}", String::from_utf8_lossy(&o.stdout)))
+}
+
+#[test]
+fn list_spectrum_and_xic_print_the_bytes_of_the_route() {
+    let (d, f) = two_precursors("ms2route");
+    for (args, query) in [
+        (vec!["list"], "op=list"),
+        (
+            vec![
+                "spectrum",
+                "--precursor",
+                "250.3",
+                "--rt",
+                "2.8,3.2",
+                "--top",
+                "3",
+            ],
+            "op=spectrum&precursor=250.3&rt=2.8,3.2&top=3",
+        ),
+        (
+            vec![
+                "xic",
+                "--precursor",
+                "250.3",
+                "--product",
+                "232.3,302.1",
+                "--rt",
+                "2.8,3.2",
+            ],
+            "op=xic&precursor=250.3&product=232.3,302.1&rt=2.8,3.2",
+        ),
+    ] {
+        let mut a = vec!["raw", "ms2", args[0], &f];
+        a.extend(&args[1..]);
+        let o = run(&a);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let out = String::from_utf8(o.stdout.clone()).unwrap();
+        assert!(out.starts_with("{\"schema\":\"raw-ms2/1\""));
+        let route = page_routes(&f)
+            .raw_ms2_route(&Query::parse(query))
+            .unwrap()
+            .unwrap();
+        let members = &route[1..route.find(",\"summary\":{").unwrap()];
+        assert!(out.contains(members), "{route}\n{out}");
+        let body = &route[route.find("\"rows\":[").unwrap() + 8..route.len() - 2];
+        for row in body.split(",{\"").filter(|r| !r.is_empty()) {
+            let tail = &row[row.find(',').unwrap()..];
+            assert!(out.contains(tail), "{row}\n{out}");
+        }
+    }
+    let v = json(&run(&["raw", "ms2", "list", &f]));
+    assert_eq!(v.get("rows").unwrap().arr().len(), 2);
+    let x = json(&run(&[
+        "raw",
+        "ms2",
+        "xic",
+        &f,
+        "--precursor",
+        "250.3",
+        "--product",
+        "232.3",
+        "--rt",
+        "2.8,3.2",
+    ]));
+    let r = &x.get("rows").unwrap().arr()[0];
+    assert!(
+        r.get("r_to_precursor").unwrap().f64().unwrap() > 0.95,
+        "{r:?}"
+    );
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn the_exit_codes_are_pinned() {
+    let (d, f) = two_precursors("ms2exit");
+    let o = run(&["raw", "ms2", "spectrum", &f, "--precursor", "400"]);
+    assert_eq!(o.code, 5, "{}", o.stderr);
+    let e = json(&o);
+    assert_eq!(
+        e.get("error_key").unwrap().str(),
+        Some("err.raw.ms2.precursor")
+    );
+    assert_eq!(
+        e.get("params").unwrap().get("nearest").unwrap().str(),
+        Some("320.1, 250.3")
+    );
+    for bad in [
+        vec!["raw", "ms2", "nope", &f],
+        vec!["raw", "ms2", "list"],
+        vec!["raw", "ms2", "spectrum", &f],
+        vec!["raw", "ms2", "list", &f, "--tol", "0.5", "--ppm", "5"],
+        vec![
+            "raw",
+            "ms2",
+            "xic",
+            &f,
+            "--precursor",
+            "250.3",
+            "--product",
+            "232.3",
+        ],
+        vec!["raw", "ms2", "list", &f, "--polarity", "x"],
+    ] {
+        assert_eq!(run(&bad).code, 2, "{bad:?}");
+    }
+    assert_eq!(run(&["raw", "ms2", "list", "/no/such/file.mzML"]).code, 4);
+    let plan = json(&run(&["raw", "ms2", "list", &f, "--dry-run"]));
+    assert_eq!(plan.get("schema").unwrap().str(), Some("raw-plan/1"));
+    let _ = std::fs::remove_dir_all(d);
+}

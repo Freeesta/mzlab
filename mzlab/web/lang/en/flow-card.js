@@ -43,5 +43,6 @@ I18N.add("en", {
   "flow.card.pil.why.ruleFree": "the rule allows either side",
   "flow.card.pil.why.withinMargin": "shift within the margin",
   "flow.card.pil.why.parentNotDecaying": "the parent does not decay",
-  "flow.card.pil.why.noTimeCourse": "no time course"
+  "flow.card.pil.why.noTimeCourse": "no time course",
+  "flow.facts.estimate": "Measured on the files ({from}): {value} {unit}, median over {files, plural, one {# file} other {# files}}, from {min} to {max}. Not applied."
 });

@@ -69,6 +69,8 @@ pub struct Candidate {
     pub ion_formula: String,
     pub ppm: f64,
     pub source: &'static str,
+    /// Where the hypothesis came from when it was imported (`hypo::biot`); empty otherwise and then not written.
+    pub provenance: String,
 }
 
 /// The `source` of a hypothesis from the names the registry gives its sources.
@@ -80,6 +82,8 @@ fn source_of(h: &Hyp) -> &'static str {
         "cleavage"
     } else if has("network") {
         "network"
+    } else if has("imported") {
+        "imported"
     } else {
         "formula"
     }
@@ -118,6 +122,7 @@ pub fn candidates_with(mz: f64, parent: &Formula, hyps: &[&Hyp], match_ppm: f64)
             ion_formula: protonated(&f),
             ppm,
             source: source_of(h),
+            provenance: h.provenance.clone(),
         };
         if !out.iter().any(|o| o.neutral_formula == c.neutral_formula) {
             out.push(c);

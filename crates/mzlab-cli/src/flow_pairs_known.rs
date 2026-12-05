@@ -29,6 +29,10 @@ const KNOWN: &[(&str, &str)] = &[
         "err.flow.port.missing",
     ),
     (
+        "features.ms2_link.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
         "features.group.table <- table.kinetic_class.features",
         "err.flow.port.missing",
     ),
@@ -38,6 +42,10 @@ const KNOWN: &[(&str, &str)] = &[
     ),
     (
         "features.pair.pos <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "features.union.blanks <- table.kinetic_class.features",
         "err.flow.port.missing",
     ),
     (
@@ -126,6 +134,10 @@ const BY_DATA: &[(&str, &str)] = &[
     ),
     (
         "export.inclusion.table <- table of one sample",
+        "error.badSamples",
+    ),
+    (
+        "features.union.blanks <- table of one sample",
         "error.badSamples",
     ),
     (

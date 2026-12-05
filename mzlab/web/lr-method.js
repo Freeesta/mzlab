@@ -1,10 +1,10 @@
 // @ts-strict
 // The routes of lr.js about the methods (.dam) and how an item was acquired, answered by the Rust engine: /api/method, /api/method_warnings, /api/analog,
-// /api/delay, /api/chrom?kind=pda, /api/gradient (GET and POST), /api/gradient_parse. `get` and `post` return { status, text }, or undefined when the route is
+// /api/delay, /api/chrom?kind=pda, /api/gradient (GET and POST), /api/gradient_parse, POST /api/pdauv (the UV-Vis slot of a feature, feature-uv/1: `file` and `blank` are file names,
+// `query` the table's answer (table_uv_query), `delay` minutes or null = the engine's estimate). `get` and `post` return { status, text }, or undefined when the route is
 // not theirs, or null when it is not served (a part of a mixed file with a PDA for the delay, a reference file).
 export function createMethodRoutes({ rpc, json, items }) {
-  let methods = [];                       // App.methods(): [{name, size, info}], oldest first
-  const gradients = new Map();            // item file -> the gradient typed, pasted or imported for it (the model)
+  let methods = []; const gradients = new Map();   // methods = App.methods(): [{name, size, info}], oldest first; gradients: item file -> the gradient typed, pasted or imported for it (the model)
   const api = { gradients, list: () => methods, clear: () => { methods = []; } };
   const num = (q, k, d) => (q.get(k) === null || q.get(k) === "" ? d : Number(q.get(k)));
   // an error of the engine with a key: the JSON of Python's _fail (the page words it from the key); 500 for a GET, as Python's
@@ -15,7 +15,7 @@ export function createMethodRoutes({ rpc, json, items }) {
     return json({ error: j.error_key, error_key: j.error_key, params: j.params || {} }, status);
   };
   const item = q => { const k = num(q, "k", NaN), it = items(); return it && Number.isInteger(k) && it[k] ? it[k] : null; };
-  const raw = r => ({ status: 200, text: r.info });
+  const raw = r => ({ status: 200, text: r.info }), uvOp = b => ({ op: "lr_pda_uv", name: b.file, blank: b.blank || "", query: b.query, delay: Number.isFinite(b.delay) ? b.delay : null });
 
   api.refresh = async () => { methods = JSON.parse((await rpc({ op: "lr_dam_sync" })).info); };
 
@@ -69,6 +69,7 @@ export function createMethodRoutes({ rpc, json, items }) {
   api.post = async (path, body) => {
     try {
       if (path === "/api/gradient_parse") return json({ gradient: await make(["course", "chromeleon"].includes(body.fmt) ? body.fmt : "csv", body.text || "") });
+      if (path === "/api/pdauv") return raw(await rpc(uvOp(body)));
       if (path !== "/api/gradient") return undefined;
       const its = items();
       const ks = (Array.isArray(body.all) && body.all.length ? body.all : [body.k]).map(Number);

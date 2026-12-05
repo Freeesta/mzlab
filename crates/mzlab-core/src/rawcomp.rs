@@ -1,0 +1,264 @@
+//! `raw companions` (`/api/rawcomp`, `docs/agenti/raw-access.md`): which other whole masses rise and fall with M? The trace of every bin of a range is
+//! correlated with the trace of M over M's peak region (pointwise Pearson), its apex compared with M's, its net counts tested against the Currie L_D,
+//! and each kept bin named by every relation of the mass-difference table that fits (`massdiff`, shared with `features.companions`). Nothing is merged
+//! or removed. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawcomp`) answer through here, so the bytes are one.
+
+use crate::error::{Error, Result};
+use crate::idxread::ReadAt;
+use crate::json::round;
+use crate::massdiff::{self, Rel};
+use crate::mzcal::{Offset, Spec};
+use crate::rawxic::{self, PROBE};
+use crate::routes::{Query, Routes};
+
+/// Defaults (`--set`): the least r of a companion and of a weak row, the most apex shift in scans, the least r of an isotope (`spillrule`).
+pub const MIN_R: f64 = 0.8;
+pub const WEAK_R: f64 = 0.6;
+pub const MAX_SHIFT: usize = 1;
+pub use crate::spillrule::ISO_MIN_CORR;
+/// Most bins of one question: each bin is one trace held in memory.
+pub const MAX_BINS: usize = 1500;
+/// Rows of a result by default (`limit=0`: every row); the summary always counts them all.
+pub const LIMIT: usize = 50;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Params {
+    pub min_r: f64,
+    pub weak_r: f64,
+    pub max_shift: usize,
+    pub iso_min_corr: f64,
+    pub x: rawxic::Thresholds,
+}
+
+impl Default for Params {
+    fn default() -> Self {
+        Params {
+            min_r: MIN_R,
+            weak_r: WEAK_R,
+            max_shift: MAX_SHIFT,
+            iso_min_corr: ISO_MIN_CORR,
+            x: rawxic::Thresholds::default(),
+        }
+    }
+}
+
+fn bad(name: &str, v: &str) -> Error {
+    Error::new("err.raw.companions.param")
+        .with("name", name.to_string())
+        .with("value", v.to_string())
+}
+
+fn num(q: &Query, k: &str) -> Result<Option<f64>> {
+    match q.some(k) {
+        None => Ok(None),
+        Some(v) => v
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|x| x.is_finite())
+            .map(Some)
+            .ok_or_else(|| bad(k, v)),
+    }
+}
+
+fn range(q: &Query, k: &str, d: f64, lo: f64, hi: f64) -> Result<f64> {
+    match num(q, k)? {
+        None => Ok(d),
+        Some(x) if (lo..=hi).contains(&x) => Ok(x),
+        Some(x) => Err(bad(k, &x.to_string())),
+    }
+}
+
+fn whole(q: &Query, k: &str, d: usize, lo: f64) -> Result<usize> {
+    match num(q, k)? {
+        None => Ok(d),
+        Some(x) if (lo..=1e6).contains(&x) && x.fract() == 0.0 => Ok(x as usize),
+        Some(x) => Err(bad(k, &x.to_string())),
+    }
+}
+
+/// `A,B`: two numbers, the first under the second.
+fn pair(q: &Query, k: &str) -> Result<Option<(f64, f64)>> {
+    let Some(t) = q.some(k) else { return Ok(None) };
+    let w: Vec<f64> = t
+        .split(',')
+        .filter_map(|s| s.trim().parse::<f64>().ok().filter(|x| x.is_finite()))
+        .collect();
+    match w[..] {
+        [a, b] if a < b && t.split(',').count() == 2 => Ok(Some((a, b))),
+        _ => Err(bad(k, t)),
+    }
+}
+
+fn params_of(q: &Query) -> Result<Params> {
+    let d = Params::default();
+    let r = |k: &str, d: f64, lo: f64, hi: f64| range(q, k, d, lo, hi);
+    let p = Params {
+        min_r: r("min_r", d.min_r, -1.0, 1.0)?,
+        weak_r: r("weak_r", d.weak_r, -1.0, 1.0)?,
+        max_shift: whole(q, "max_shift_scans", d.max_shift, 0.0)?,
+        iso_min_corr: r("iso_min_corr", d.iso_min_corr, -1.0, 1.0)?,
+        x: rawxic::Thresholds {
+            min_sn: r("min_sn", d.x.min_sn, 0.0, 1e6)?,
+            min_points: whole(q, "min_points", d.x.min_points, 1.0)?,
+            alpha: r("alpha", d.x.alpha, 1e-6, 0.5)?,
+            side_min: r("side_min", d.x.side_min, 0.0, 1e4)?,
+            gates: d.x.gates,
+            gap_min: r("gap_min", d.x.gap_min, 0.0, 1e4)?,
+        },
+    };
+    // a weak row is a near miss of a companion: its floor cannot be above the companion's
+    if p.weak_r > p.min_r {
+        return Err(bad("weak_r", &p.weak_r.to_string()));
+    }
+    Ok(p)
+}
+
+/// The question of `raw companions` as the route reads it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ask {
+    pub mz: f64,
+    pub rt: (f64, f64),
+    /// The whole masses searched, `lo..=hi` (default M - 100 to 2M + 50, never under 1).
+    pub lo: i64,
+    pub hi: i64,
+    /// Whether the range is the default one (logged as a choice).
+    pub range_default: bool,
+    pub level: u8,
+    pub offset: Option<Spec>,
+    /// The adducts and losses of `rel=` (a user list), else `None` and the defaults of the polarity.
+    pub rel: Option<Vec<Rel>>,
+    /// Rows written per result (`n_rows` and `truncated` say what was cut); 0 = every row.
+    pub limit: usize,
+    pub p: Params,
+}
+
+impl Ask {
+    /// `mz=M&rt=A,B[&mz_range=LO,HI][&ms_level=N][&mz_offset=TEXT][&rel=NAME:DA,...][&limit=N][&min_r=..&weak_r=..&max_shift_scans=..&iso_min_corr=..&min_sn=..
+    /// &min_points=..&alpha=..&side_min=..&gap_min=..]`; a value out of its range is refused, so is a range of more than `MAX_BINS` whole masses.
+    pub fn of(q: &Query) -> Result<Ask> {
+        let mz = match num(q, "mz")? {
+            Some(x) if x >= 1.0 => x,
+            _ => return Err(bad("mz", q.some("mz").unwrap_or(""))),
+        };
+        let rt = pair(q, "rt")?.ok_or_else(|| bad("rt", ""))?;
+        let m = mz.round();
+        let given = pair(q, "mz_range")?;
+        let (lo, hi) = given.unwrap_or(((m - 100.0).max(1.0), 2.0 * m + 50.0));
+        let (lo, hi) = (lo.round().max(1.0) as i64, hi.round() as i64);
+        if hi < lo || (hi - lo + 1) as usize > MAX_BINS {
+            return Err(Error::new("err.raw.companions.range")
+                .with("lo", lo)
+                .with("hi", hi)
+                .with("max", MAX_BINS as i64));
+        }
+        let level = match num(q, "ms_level")? {
+            None => 1,
+            Some(x) if (1.0..=10.0).contains(&x) && x.fract() == 0.0 => x as u8,
+            Some(x) => return Err(bad("ms_level", &x.to_string())),
+        };
+        Ok(Ask {
+            mz,
+            rt,
+            lo,
+            hi,
+            range_default: given.is_none(),
+            level,
+            offset: q.some("mz_offset").map(Spec::parse).transpose()?,
+            rel: q.some("rel").map(massdiff::parse_rel).transpose()?,
+            limit: whole(q, "limit", LIMIT, 0.0)?,
+            p: params_of(q)?,
+        })
+    }
+
+    /// The relations in force for the polarity `neg`: isotopes and dimers, then the user list or the default adducts and losses.
+    pub fn relations(&self, neg: bool) -> Vec<(Rel, &'static str)> {
+        let shifts = self.rel.clone().map_or_else(
+            || {
+                massdiff::shifts(neg)
+                    .into_iter()
+                    .map(|r| (r, "default"))
+                    .collect::<Vec<_>>()
+            },
+            |v| v.into_iter().map(|r| (r, "list")).collect(),
+        );
+        massdiff::fixed(neg)
+            .into_iter()
+            .map(|r| (r, "fixed"))
+            .chain(shifts)
+            .collect()
+    }
+}
+
+/// What one sample answered: the members (no braces), the `result` object and the net counts of M and of every bin (for `across`).
+pub struct CompOut {
+    pub members: String,
+    pub result: String,
+    pub nets: crate::rawcomp_found::Nets,
+}
+
+impl<R: ReadAt> Routes<R> {
+    /// `/api/rawcomp?mz=M&rt=A,B[...]`: the members of `raw-companions/1` for this sample and its `result`.
+    pub fn raw_companions_route(&mut self, q: &Query) -> Result<Option<String>> {
+        let o = self.raw_companions(&Ask::of(q)?)?;
+        Ok(Some(format!("{{{},\"result\":{}}}", o.members, o.result)))
+    }
+
+    /// The answer of `ask` on this sample (its polarity `pol`).
+    pub fn raw_companions(&mut self, ask: &Ask) -> Result<CompOut> {
+        let keep = self.mz_off;
+        let r = self.raw_companions_at(ask);
+        self.mz_off = keep;
+        r
+    }
+
+    fn raw_companions_at(&mut self, ask: &Ask) -> Result<CompOut> {
+        let off: Option<Offset> = ask
+            .offset
+            .as_ref()
+            .map(|s| s.resolve(&mut self.idx, self.pol))
+            .transpose()?;
+        if let Some(o) = &off {
+            self.mz_off = o.da;
+        }
+        let probe = self.probe(ask.level, PROBE)?;
+        let q = crate::rawinfo::quantum_of(Some(&probe))
+            .filter(|q| q.accepted)
+            .map(|q| q.q);
+        let centres: Vec<f64> = (ask.lo..=ask.hi).map(|b| b as f64).collect();
+        let n = self.xic_len(ask.level);
+        self.forget_sweep();
+        let (rt, y): (Vec<f64>, Vec<Vec<f64>>) = if n == 0 {
+            (Vec::new(), vec![Vec::new(); centres.len()])
+        } else {
+            let m = self.sweep_matrix(&centres, &vec![0.5; centres.len()], ask.level, None)?;
+            (
+                m.rt.iter().map(|&x| round(x, 4)).collect(),
+                m.y.iter()
+                    .map(|c| c.iter().map(|&v| round(v, 1)).collect())
+                    .collect(),
+            )
+        };
+        self.forget_sweep();
+        let neg = self.pol == Some(-1);
+        let rels = ask.relations(neg);
+        let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, q);
+        Ok(CompOut {
+            members: crate::rawcomp_json::members_json(
+                ask,
+                n,
+                &probe,
+                off.as_ref(),
+                q.is_some(),
+                neg,
+                &rels,
+            ),
+            result: crate::rawcomp_json::result_json(ask, &found),
+            nets: found.nets,
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "rawcomp_tests.rs"]
+mod tests;

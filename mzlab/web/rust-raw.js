@@ -1,5 +1,5 @@
 // @ts-strict
-// `api/rawinfo`, `api/rawxic`, `api/xicions`, `api/specsum`, `api/rawscan`, `api/rawiso` and `api/specpeak` in the worker of the engine (rust-worker.js, op "route"): the .wasm `raw` (crates/mzlab-raw-wasm; `rawxic`, crates/mzlab-rawxic-wasm, for `/api/rawxic`, `/api/xicions` and `/api/specsum`; `rawscan`, crates/mzlab-rawscan-wasm, for `/api/rawscan`; `rawiso`, crates/mzlab-rawiso-wasm, for `/api/rawiso`; `specpeak`, crates/mzlab-specpeak-wasm, for `/api/specpeak`) of wasm-feat/manifest.json
+// `api/rawinfo`, `api/rawxic`, `api/xicions`, `api/specsum`, `api/rawscan`, `api/rawms2`, `api/rawiso`, `api/rawcomp` and `api/specpeak` in the worker of the engine (rust-worker.js, op "route"): the .wasm `raw` (crates/mzlab-raw-wasm; `rawxic`, crates/mzlab-rawxic-wasm, for `/api/rawxic`, `/api/xicions` and `/api/specsum`; `rawscan`, crates/mzlab-rawscan-wasm, for `/api/rawscan`; `rawiso`, crates/mzlab-rawiso-wasm, for `/api/rawiso`; `rawms2`, crates/mzlab-rawms2-wasm, for `/api/rawms2`; `rawcomp`, crates/mzlab-rawcomp-wasm, for `/api/rawcomp`; `specpeak`, crates/mzlab-specpeak-wasm, for `/api/specpeak`) of wasm-feat/manifest.json
 // is fetched on the first request and reads the .mzidx of the file from OPFS itself; the members are those of `mzlab-cli raw info`, the rows those of `raw xic`.
 // The engine's .wasm has no room for it (docs/agenti/raw-access.md).
 
@@ -17,12 +17,21 @@ import { ionFacts } from "./rust-filemethod.js";
 export async function rawInfo(m, { nameOf, polOf, readerFor, methodOf }) {
   const name = nameOf(m.slot), blob = name ? await ARCH.get("idx", name + ".mzidx") : null;
   if (!blob || !name) return "";
-  const key = ({ "/api/rawxic": "rawxic", "/api/xicions": "rawxic", "/api/specsum": "rawxic", "/api/rawscan": "rawscan", "/api/rawiso": "rawiso", "/api/specpeak": "specpeak" })[m.path ?? ""] ?? "raw";
+  const key = ({ "/api/rawxic": "rawxic", "/api/xicions": "rawxic", "/api/specsum": "rawxic", "/api/rawscan": "rawscan", "/api/rawms2": "rawms2", "/api/rawiso": "rawiso", "/api/rawcomp": "rawcomp", "/api/specpeak": "specpeak" })[m.path ?? ""] ?? "raw";
   const mod = await load(key);
-  const ask = ({ raw: mod.raw_info, rawxic: m.path === "/api/specsum" ? mod.spec_sum : m.path === "/api/xicions" ? mod.xic_ions : mod.raw_xic, rawscan: mod.raw_scan, rawiso: mod.raw_isotopes, specpeak: mod.spec_peak })[key];
+  const ask = ({ raw: mod.raw_info, rawxic: m.path === "/api/specsum" ? mod.spec_sum : m.path === "/api/xicions" ? mod.xic_ions : mod.raw_xic, rawscan: mod.raw_scan, rawms2: mod.raw_ms2, rawiso: mod.raw_isotopes, rawcomp: mod.raw_companions, specpeak: mod.spec_peak })[key];
   let query = m.query || "";
   if (key === "rawxic" && (m.path === "/api/rawxic" || m.path === "/api/xicions") && methodOf) query = await withMethod(query, () => methodOf(name));
   return ask(blob.size, readerFor(blob, ["idx", name + ".mzidx"]), polOf(m.slot), query);
+}
+
+/**
+ * `raw profile` (`raw_profile` of the lazy .wasm `rawprofile`, crates/mzlab-rawprofile-wasm): the `/api/rawxic` answers of the files of a series (one mass) ordered by
+ * the times of `samples/1`, with the shape class of each series; the bytes `mzlab-cli raw profile` prints. A failure is thrown as the JSON string `{error_key, params}`.
+ * @param {{answers: string, samples: string, query?: string}} m  `[{file, answer}]` with each answer the `/api/rawxic` text of one sample, the `samples/1` text, the shape keys
+ */
+export async function rawProfile(m) {
+  return (await load("rawprofile")).raw_profile(m.answers, m.samples, m.query || "");
 }
 
 /** The query with the method values from `methodOf` (the `lr_metodo` answer `{info: {source, method}}`, asked only with `ions=1`) for every ion-scale value it leaves out (a value in the query wins); unchanged without `ions=1`. */

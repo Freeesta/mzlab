@@ -55,7 +55,9 @@ fn section(pol: i32) -> Vec<Value> {
         route("/api/rawinfo", "?probe=16"),
         route("/api/rawxic", "?mz=241.3,300.7&rt=2.5,3.5&da=0.2"),
         route("/api/rawscan", "?rt=2.5,3.5"),
+        route("/api/rawms2", "?op=list"),
         route("/api/rawiso", "?mz=241&rt=2.5,3.5"),
+        route("/api/rawcomp", "?mz=241&rt=2.5,3.5&mz_range=200,320"),
     ]
 }
 
@@ -77,9 +79,9 @@ fn raw_info_xic_and_scan_give_each_polarity_the_same_answer_in_the_app_and_in_th
     let plan: Vec<Value> = [0, 1, -1, 0].into_iter().flat_map(section).collect();
     let idx = dir.path().join("idx").join(format!("{MIXED}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);
-    // five steps per section: the polarity, then info, xic, scan and isotopes
+    // seven steps per section: the polarity, then info, xic, scan, ms2, isotopes and companions
     let asked: Vec<usize> = (0..4)
-        .flat_map(|s| (1..5).map(move |k| 5 * s + k))
+        .flat_map(|s| (1..7).map(move |k| 7 * s + k))
         .collect();
     compare(&st, fid, &plan, &wasm, &asked);
     // each section answers for itself: `+` and `-` differ from each other, and the last (every section) is the first again
@@ -87,9 +89,13 @@ fn raw_info_xic_and_scan_give_each_polarity_the_same_answer_in_the_app_and_in_th
         Got::Text(t) => t,
         other => panic!("step {k}: {other:?}"),
     };
-    let xic = |s: usize| text(5 * s + 2);
+    let xic = |s: usize| text(7 * s + 2);
     assert_ne!(xic(1), xic(2), "the two polarities gave one answer");
     assert_eq!(xic(0), xic(3));
     assert!(xic(1).contains("\"verdict\":\"peak\""), "{}", xic(1));
     assert!(xic(2).contains("\"verdict\":\"peak\""), "{}", xic(2));
 }
+
+/// `raw ms2` on a file with two precursors (its own fixture, beside this one).
+#[path = "raw_ms2.rs"]
+mod raw_ms2;

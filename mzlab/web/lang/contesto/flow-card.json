@@ -43,5 +43,6 @@
   "flow.card.pil.why.ruleFree": "Reason of no data: the rules give no direction or disagree.",
   "flow.card.pil.why.withinMargin": "Reason of no data: the RT shift is smaller than the margin.",
   "flow.card.pil.why.parentNotDecaying": "Reason of no data: the parent's class is not decreasing.",
-  "flow.card.pil.why.noTimeCourse": "Reason of no data: no treated file with a time."
+  "flow.card.pil.why.noTimeCourse": "Reason of no data: no treated file with a time.",
+  "flow.facts.estimate": "Line under a parameter proposal of the Files card: the measure of the open files (estimate/1) quoted next to the rule's value; {from} = the measure's name, {value} {unit} = its median, {files} = files measured, {min} {max} = their range."
 }

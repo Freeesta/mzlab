@@ -46,6 +46,7 @@ fn interp(row: usize, neutral: &str, vs: Option<VsParent>) -> RowInterp {
             ion_formula: ion,
             ppm: 0.4,
             source: "rule",
+            provenance: String::new(),
         }],
         iso: None,
         mz_obs: None,
