@@ -101,7 +101,7 @@ try:
         def card():
             pc = fresh()
             pc.evaluate("([d, m]) => TPSLOTS.fill(document.getElementById('sl-panel'), d, m, null, async () => '<!DOCTYPE html><title>card</title>')", [DOC, MODEL])
-            assert len(cards(pc)) == 7
+            assert len(cards(pc)) == 8
             with pc.expect_download() as got: pc.evaluate("() => document.querySelector('#sl-panel [data-slots=card]').click()")
             d = got.value; assert d.suggested_filename == "feature_7.html", d.suggested_filename
             assert Path(d.path()).read_text(encoding="utf-8") == "<!DOCTYPE html><title>card</title>"
