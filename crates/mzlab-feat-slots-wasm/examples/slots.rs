@@ -1,10 +1,34 @@
 //! Native reference of the bridge: prints the `feature-slots/1` of one row of a table, the same bytes the `.wasm` gives (`tests/test_feat_slots_wasm.py`).
-//! usage: slots <table.mzfeat> <samples.json> <id> <output name> [uv_query | links LINKS.json | row LINKS.json | pillars PILLARS.json | card TRACES.json | card_docs]
+//! usage: slots <table.mzfeat> <samples.json> <id> <output name> [uv_query | links LINKS.json | row LINKS.json | pillars PILLARS.json | card TRACES.json [UV.json] | card_docs]
 //! (`uv_query`: the table's side of the UV-Vis slot, `table_uv_query`; `links`: the slots with an `ms2links/1`; `row`: the `row/2` with it, `table_row`;
-//! `pillars`: the slots with a `pillars/1` of `tp.pillars`; `card`: the `feature-card/1` page with a `row_traces/2` (`-`: none), the app's `feat/table` `card`;
+//! `pillars`: the slots with a `pillars/1` of `tp.pillars`; `card`: the `feature-card/1` page with a `row_traces/2` (`-`: none) and a `feature-uv/1` (absent: none), the app's `feat/table` `card`;
 //! `card_docs`: its `feature-card-docs/1`, `table_card_docs`)
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::core;
+
+/// `card TRACES.json [UV.json]`: the `feature-card/1` page, as the app's `feat/table` `card` writes it.
+fn card(a: &[String], table: &[u8], samples: &str, id: u32) -> String {
+    let traces = match a.get(5).map(String::as_str) {
+        None | Some("-") => String::new(),
+        Some(p) => std::fs::read_to_string(p).expect("traces"),
+    };
+    let uv = a
+        .get(6)
+        .map(|p| std::fs::read_to_string(p).expect("uv"))
+        .unwrap_or_default();
+    core::card_html(
+        &mut Slice(table),
+        table.len() as u64,
+        samples,
+        id,
+        &a[3],
+        "",
+        traces.trim_end(),
+        uv.trim_end(),
+        &mzlab_core::budget::sha256_hex(table),
+    )
+    .expect("card")
+}
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -37,22 +61,7 @@ fn main() {
         return;
     }
     if a.get(4).is_some_and(|k| k == "card") {
-        let traces = match a.get(5).map(String::as_str) {
-            None | Some("-") => String::new(),
-            Some(p) => std::fs::read_to_string(p).expect("traces"),
-        };
-        let sha = mzlab_core::budget::sha256_hex(&table);
-        let out = core::card_html(
-            &mut Slice(&table),
-            table.len() as u64,
-            &samples,
-            id,
-            &a[3],
-            "",
-            traces.trim_end(),
-            &sha,
-        );
-        print!("{}", out.expect("card"));
+        print!("{}", card(&a, &table, &samples, id));
         return;
     }
     let file = a

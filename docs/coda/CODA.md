@@ -22,7 +22,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
 | CURVE-LINK-INTEGRATIONS | `docs/coda/prompt/CURVE-LINK-INTEGRATIONS.md` | - | follow-up of CURVE-EXCLUDE-CLICK: from a row of the integrations table, open the calibration view on the curve of that analyte |
-| FEATURE-CARD-UV | `docs/coda/prompt/FEATURE-CARD-UV.md` | - | follow-up of FEATURE-CARD-EXPORT: the UV-Vis slot of `table card` drawn from `feature-uv/1` (`--pda`, the site's Show answer) |
 | FEATURE-CARD-DECISIONS | `docs/coda/prompt/FEATURE-CARD-DECISIONS.md` | - | follow-up of FEATURE-CARD-EXPORT: the structure drawing, level and note of the row in `table card` |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
 | PILLARS-SLOT-PAGE | `docs/coda/prompt/PILLARS-SLOT-PAGE.md` | - | follow-up of SLOTS-PILLARS: the Flow result `pillars/1` reaches the link slot of the feature view on the site, the app and the phone page (`pillars` of the session) |
@@ -54,4 +53,5 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
 | RAW-LOG-CLI | `docs/coda/prompt/RAW-LOG-CLI.md` | - | S4: parity, the instrument log of a `.raw` (`natregistro`) has no CLI route; follow-up of MASSCAL-CLI |
+| CARD-UV-CLI | `docs/coda/prompt/CARD-UV-CLI.md` | RAW-LOG-CLI | follow-up of FEATURE-CARD-UV: `table card --uv FILE` (the feature-uv/1 of `table uv`) when the agent catalog has room; site and app already draw it |
 | ESTIMATE-PRESET-CURRENT | `docs/coda/prompt/ESTIMATE-PRESET-CURRENT.md` | needs owner decision: `current` of `estimate/1` changes bytes for plans that name a preset | INSTRUMENT-PRESETS follow-up: `estimate` shows the value a named preset writes as `current` with its source (`user` preset, `auto` measure) |

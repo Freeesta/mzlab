@@ -20,14 +20,22 @@ pub fn flow_figure(params_json: &str, graph: &[u8]) -> std::result::Result<Strin
 }
 
 /// The `feature-card/1` page of one feature from the `feature-card-docs/1` of the `.wasm` `slots` (`table_card_docs`), its `row_traces/2` (absent: none), the
+/// `feature-uv/1` answer of Show in the UV-Vis slot (absent: none), the
 /// table's name and the SHA-256 of its bytes: the bytes of `mzlab-cli table card` and of the app's `feat/table` `card`.
 #[wasm_bindgen]
 pub fn card_page(
     docs: &str,
     traces: Option<String>,
+    uv: Option<String>,
     table: &str,
     table_sha256: &str,
 ) -> std::result::Result<String, JsValue> {
-    mzlab_feat::card::page(docs, traces.as_deref().unwrap_or(""), table, table_sha256)
-        .map_err(js_err)
+    mzlab_feat::card::page(
+        docs,
+        traces.as_deref().unwrap_or(""),
+        uv.as_deref().unwrap_or(""),
+        table,
+        table_sha256,
+    )
+    .map_err(js_err)
 }

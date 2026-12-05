@@ -11,6 +11,7 @@ use crate::samples::Sample;
 
 mod section;
 mod svg;
+mod uv;
 mod write;
 
 use write::H;
@@ -58,6 +59,8 @@ struct Ctx<'a> {
     row: &'a Value,
     kin: Option<&'a Value>,
     traces: Option<Value>,
+    /// the `feature-uv/1` of the row (Show in the UV-Vis slot, `mzlab-cli table uv`), drawn in the UV-Vis section
+    uv: Option<Value>,
     samples: &'a [Sample],
 }
 
@@ -171,6 +174,30 @@ pub fn docs(slots: &str, row: &str, kinetics: &str, recipe: &str, files: &[Sampl
     o.0
 }
 
+/// The `feature-uv/1` given with the page (empty: none), refused when it is not one or answers another row (`err.card.uv`).
+fn uv_of(t: &str, id: f64) -> Result<Option<Value>> {
+    let bad = |field: &'static str, detail: &str| {
+        Error::new("err.card.uv")
+            .with("field", field)
+            .with("detail", detail.to_string())
+    };
+    let Some(u) = doc(t).map_err(|_| bad("schema", "not JSON"))? else {
+        return Ok(None);
+    };
+    if text(&u, "schema") != Some("feature-uv/1") {
+        return Err(bad("schema", text(&u, "schema").unwrap_or("none")));
+    }
+    if num(&u, "id") != Some(id) {
+        let mut h = H::default();
+        h.t("id ")
+            .n(num(&u, "id"), 0)
+            .t(", the card is of id ")
+            .n(Some(id), 0);
+        return Err(bad("id", &h.0));
+    }
+    Ok(Some(u))
+}
+
 /// The files of a `feature-card-docs/1`: name, SHA-256, kind and time (the rest of a sample is not drawn).
 fn files_of(d: &Value) -> Vec<Sample> {
     d.get("files")
@@ -192,9 +219,9 @@ fn files_of(d: &Value) -> Vec<Sample> {
         .collect()
 }
 
-/// The page of one row from its `feature-card-docs/1` and, when read, its `row_traces/2` (`traces`, empty: none); `table` names the table (empty: none) and
-/// `table_sha256` is the SHA-256 of its bytes.
-pub fn page(docs: &str, traces: &str, table: &str, table_sha256: &str) -> Result<String> {
+/// The page of one row from its `feature-card-docs/1` and, when read, its `row_traces/2` (`traces`, empty: none) and its `feature-uv/1` (`uv`, empty: none,
+/// and the bytes are those of a page without it); `table` names the table (empty: none) and `table_sha256` is the SHA-256 of its bytes.
+pub fn page(docs: &str, traces: &str, uv: &str, table: &str, table_sha256: &str) -> Result<String> {
     let bad = || Error::new("error.badView");
     let d = doc(docs)?.ok_or_else(bad)?;
     if text(&d, "schema") != Some(DOCS) {
@@ -210,11 +237,14 @@ pub fn page(docs: &str, traces: &str, table: &str, table_sha256: &str) -> Result
     if traces.as_ref().is_some_and(|t| num(t, "id") != Some(id)) {
         return Err(bad());
     }
+    // a UV answer of another row, or not a feature-uv/1, would put another spectrum on this page
+    let uv = uv_of(uv, id)?;
     let files = files_of(&d);
     let c = Ctx {
         row,
         kin: d.get("kinetics").filter(|k| !k.is_null()),
         traces,
+        uv,
         samples: &files,
     };
     let i = Input {
