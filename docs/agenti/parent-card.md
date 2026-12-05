@@ -29,7 +29,14 @@ Schema `docs/schemi/parent-1.json`.
 - A scan the file does not hold is `err.parent.scan` (exit 5; `file`, `scan`, `spectra`, `first`, `last`), never a silent card. Warnings `level` (MS1), `empty`, `sha256`.
 - Faces: CLI `mol parent-ms2 FILE [--scan N] [--card CARD]` (`mol_parent_ms2_cmd_tests.rs`); site: engine `.wasm` `parent_ms2` through the worker op `parentms2` (`MZLAB_RUST.rpc`, `tests/test_parent_ms2_wasm.py`: `.wasm` = CLI); app `feat/grafo` kind `parentms2` with the file as base64 (`crates/mzlab-desktop/tests/parent_ms2.rs`).
 - The Flow card reads the scan before it keeps the link and shows the sticks and the most intense peaks. With the engine off the site falls back to the page hash (up to 256 MB) and says the scan was not read. In the app a file over 256 MB is left to the CLI (the page sends the bytes).
-- `mol parent --ms2` itself still only hashes the file (its bytes are unchanged).
+- `mol parent --ms2` itself still only hashes the file (its bytes are unchanged); a `.D` folder is hashed by its `AcqData/MSScan.bin`.
+- **Vendor files** (`parentms2_set.rs`, `check_set`): a Thermo `.raw`, a SCIEX `.wiff` + `.wiff.scan`, an Agilent `.D` give the same document plus `source` (`format`, `sample`, `sample_name`, `samples`, `hashed`, `members`).
+  An mzML has no `source`: its bytes are unchanged. The scan number follows `spectrum get --scan` on the sample (`--sample ID`, default the first, a stderr note when there are several; `err.sample.unknown` exit 5).
+  The SHA-256 is that of the member the card names (`hashed_member`: the `.wiff`, not the `.wiff.scan`; the `.raw`; the `.D`'s `AcqData/MSScan.bin`).
+- Vendor faces: CLI and app open the set with `mzlab_lettori::open_sample` (app: `feat/grafo` kind `parentms2` with `members: [{name, data}]` base64).
+  The site: engine `.wasm` `parent_ms2_native` (worker op `parentms2` with `members`, `rust-nativo.js` `parentMs2`), a `.raw` through the `thermo` module (`lettore-esterno.js`).
+  The Flow card takes several Files (a `.wiff` needs its `.wiff.scan`) or a `.D` folder and shows "Read from" (format, sample, hashed member). Engine off: a vendor file is not kept (no page hash).
+  Tests: `tests/test_parent_ms2_vendor_wasm.py` (`.wasm` = CLI: wiff samples 1 and 2, `.D`, `.raw`), `crates/mzlab-desktop/tests/parent_ms2_vendor.rs` (app), step `ms2_vendor` of `tests_e2e/e2e_flow_parent_card.py`.
 
 Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
 

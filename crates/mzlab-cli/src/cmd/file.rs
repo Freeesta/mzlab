@@ -40,7 +40,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources", |a| crate::wiff_cmd::run(pre("verify", a))),
-    Entry::new("file items", "mzlab-cli file items FILE [--no-points] [--out PATH]   what the page learns about a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 6]),
+    Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns about a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
     Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
@@ -86,7 +86,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("trace xic", "mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists; --ions adds ions", crate::trace_xic::xic)
         .schema("trace/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("trace background", "mzlab-cli trace background FILE [--set NAME=VALUE...]   a file's background trace as JSON", crate::plain::background_cmd::run),
+    Entry::new("trace background", "mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   a file's background trace as JSON", crate::plain::background_cmd::run),
     Entry::new("dad subtract", "mzlab-cli dad subtract FILE ...   DAD matrix A minus B", |a| crate::dad_cmd::run(pre("subtract", a))),
     Entry::new("dad spectrum", "mzlab-cli dad spectrum FILE ...   UV spectrum at a time", |a| crate::dad_cmd::run(pre("spectrum", a))),
     Entry::new("dad trace", "mzlab-cli dad trace FILE ...   UV trace at a wavelength", |a| crate::dad_cmd::run(pre("trace", a))),

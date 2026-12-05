@@ -1,6 +1,7 @@
-//! `mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD] [--out PATH] [--json]`: the reference MS2 of a parent card read from its mzML
-//! (`parentms2/1`): the scan must be in the file (`err.parent.scan`, exit 5), the SHA-256 of the file is compared with the card's, the peaks are
-//! listed. The bytes of `mzlab_core::parentms2::check`, which the engine `.wasm` (`parent_ms2`, the Flow parent card) and the app call too.
+//! `mzlab-cli mol parent-ms2 FILE [--scan N] [--sample ID] [--card CARD] [--out PATH] [--json]`: the reference MS2 of a parent card read from its
+//! mzML or vendor file (`parentms2/1`): the scan must be in the file (`err.parent.scan`, exit 5), the SHA-256 of the file is compared with the card's,
+//! the peaks are listed. The bytes of `mzlab_core::parentms2::check` (mzML) and `parentms2_set::check_set` (`.raw`, `.wiff`, `.D`), which the engine
+//! `.wasm` (`parent_ms2`, `parent_ms2_native`: the Flow parent card) and the app call too.
 
 use std::path::PathBuf;
 
@@ -11,21 +12,25 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol parent-ms2: check the reference MS2 of a parent card (parentms2/1).
 
-usage: mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD] [--out PATH] [--json]
+usage: mzlab-cli mol parent-ms2 FILE [--scan N] [--sample ID] [--card CARD] [--out PATH] [--json]
 
-  FILE           the mzML of the reference spectrum, read once in blocks (any size): its SHA-256 and the spectrum of the scan
+  FILE           the reference spectrum: an mzML (read once in blocks, any size) or a vendor file: a Thermo .raw, a SCIEX .wiff (its .wiff.scan
+                 beside it), an Agilent .D folder; its SHA-256 and the spectrum of the scan. The SHA-256 is that of the .wiff (not the .wiff.scan),
+                 the .raw, the AcqData/MSScan.bin of a .D, as mol parent --ms2 keeps it; source.hashed names it
   --scan N       the scan number, as spectrum get --scan reads it (the scan=N of the id, else the position + 1); default: the card's
+  --sample ID    the sample of a vendor file with several (.wiff); default the first (source.sample says which, a note on standard error)
   --card CARD    a parent/1 card (mol parent --ms2 FILE --scan N --json): its scan, and its SHA-256 compared with the file's (same_file)
   --out PATH     write there instead of the standard output
   --json         parentms2/1 (without it: a short text; warnings go to standard error)
 
 Warnings (never a refusal): level (the scan is MS1), empty (no peaks), sha256 (the file is not the one the card names).
-Exit codes: 1 the file is not a readable mzML; 2 bad option or card; 4 missing file or card; 5 the file has no such scan (err.parent.scan); 6 --out.";
+Exit codes: 1 the file is not a readable mzML or vendor file; 2 bad option or card; 4 missing file or card; 5 the file has no such scan (err.parent.scan) or sample (err.sample.unknown); 6 --out.";
 
 #[derive(Default)]
 struct Args {
     file: Option<String>,
     scan: Option<i64>,
+    sample: Option<u32>,
     card: Option<String>,
     out: Option<PathBuf>,
     json: bool,
@@ -53,6 +58,14 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
             "--scan" => match it.next().map(|s| s.parse::<i64>()) {
                 Some(Ok(n)) if n >= 0 => r.scan = Some(n),
                 _ => return Err(Outcome::fail("--scan needs a whole number, 0 or more")),
+            },
+            "--sample" => match it.next().map(|s| s.parse::<u32>()) {
+                Some(Ok(n)) => r.sample = Some(n),
+                _ => {
+                    return Err(Outcome::fail(
+                        "--sample needs a sample id (sample list FILE)",
+                    ))
+                }
             },
             o if o.starts_with("--") => return Err(Outcome::fail(&format!("unknown option {o}"))),
             _ if r.file.is_none() => r.file = Some(a),
@@ -90,14 +103,23 @@ pub fn run(args: Vec<String>) -> Outcome {
     let Some(scan) = a.scan.or(card_scan) else {
         return Outcome::fail("mol parent-ms2 needs --scan N (or a --card that names one)");
     };
-    let Ok(f) = std::fs::File::open(file) else {
-        return Outcome::fail_error(&Error::new("err.cli.file").with("path", file));
-    };
-    let name = std::path::Path::new(file)
+    let path = std::path::Path::new(file);
+    let name = path
         .file_name()
         .map_or(file.to_string(), |n| n.to_string_lossy().into_owned());
-    match mzlab_core::parentms2::check(std::io::BufReader::new(f), &name, scan, card_sha.as_deref())
-    {
+    let mzml = crate::extract::is_mzml(path);
+    if mzml && a.sample.is_some() {
+        return Outcome::fail("--sample is for a vendor file with several samples, not an mzML");
+    }
+    let answer = if mzml {
+        let Ok(f) = std::fs::File::open(file) else {
+            return Outcome::fail_error(&Error::new("err.cli.file").with("path", file));
+        };
+        mzlab_core::parentms2::check(std::io::BufReader::new(f), &name, scan, card_sha.as_deref())
+    } else {
+        vendor(path, &name, a.sample, scan, card_sha.as_deref())
+    };
+    match answer {
         Ok(doc) => {
             let mut o = crate::emit(
                 if a.json {
@@ -109,11 +131,50 @@ pub fn run(args: Vec<String>) -> Outcome {
             );
             if o.code == 0 {
                 o.stderr += &warnings(&doc);
+                if a.sample.is_none() {
+                    o.stderr += &several(&doc);
+                }
             }
             o
         }
         Err(e) => Outcome::fail_error(&e),
     }
+}
+
+/// `parentms2/1` of a vendor file (`.raw`, `.wiff`, `.D`), opened as `spectrum get` opens it.
+fn vendor(
+    path: &std::path::Path,
+    name: &str,
+    sample: Option<u32>,
+    scan: i64,
+    card_sha: Option<&str>,
+) -> mzlab_core::Result<String> {
+    if !path.exists() {
+        return Err(Error::new("err.cli.file").with("path", path.display()));
+    }
+    let fs = crate::flow_set::file_set(path)?;
+    let mut open = |fs, id: Option<u32>| {
+        mzlab_lettori::open_sample(fs, &mzlab_core::readers::Limits::desktop(), id)
+    };
+    mzlab_core::parentms2_set::check_set(fs, &mut open, name, sample, scan, card_sha)
+}
+
+/// The note of a vendor file with several samples read without --sample (as `spectrum get`).
+fn several(doc: &str) -> String {
+    let Ok(v) = json::parse(doc.as_bytes()) else {
+        return String::new();
+    };
+    let s = v.get("source");
+    let n = |k: &str| s.and_then(|s| s.get(k)).and_then(Value::f64).unwrap_or(0.0);
+    if n("samples") < 2.0 {
+        return String::new();
+    }
+    format!(
+        "note: {} has {} samples: this is sample {}; --sample ID for another\n",
+        v.get("file").and_then(Value::str).unwrap_or(""),
+        n("samples"),
+        n("sample")
+    )
 }
 
 /// One `warning: key = value` line per warning, for standard error.

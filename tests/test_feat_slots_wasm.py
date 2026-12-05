@@ -1,4 +1,4 @@
-"""`feature-slots/1` and `kin-series/1` of a row in the site: the lazy .wasm `slots` (mzlab-feat-slots-wasm, through Node: `table_slots(read, size, samples, id, output)`, the call
+"""`feature-slots/1` and `kin-series/1` of a row in the site: the lazy .wasm `slots` (mzlab-feat-slots-wasm, through Node: `table_slots(read, size, samples, id, output, links, pillars)`, the call
 TP_Mine/js/36_feature_qc.js makes) gives the same bytes as the native example `slots` (the app function) and as `mzlab-cli table slots`, on the synthetic series of
 tools/feat_mirato.py aligned by the native example `native`. An id the table does not have is exit 5. Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
@@ -134,3 +134,45 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     assert ms2["state"] == "filled" and ms2["evidence"]["links"][0]["sha256"] == "ef" * 32 and ms2["source"]["step"] == "features.ms2_link"
     row = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "-", "row", str(links)).stdout
     assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"
+
+
+def pillars_text(row, rows):
+    """A `pillars/1` of the shape tp.pillars writes, for a table of `rows` rows, with one line on `row` (written by hand: the slot only reads it)."""
+    line = {"id": row["id"], "mz": row["mz"], "rt_min": row["rt"], "delta": "+O", "hidden": None, "n_supports": 1,
+            "ms2": {"sign": "supports", "reason": "cosine", "ref": None, "cos_mod": 0.8, "entropy": 0.6, "equal": 3, "shifted": 2, "losses": 1},
+            "rt": {"sign": "against", "reason": "other_side", "shift_min": 0.9, "observed": "less_polar", "expected": "more_polar", "rules": ["hydroxylation"]},
+            "kinetics": {"sign": "no_data", "reason": "no_time_course"}}
+    return json.dumps({"schema": "pillars/1", "table": {"name": "series.mzfeat", "sha256": "ab" * 32, "rows": rows, "interpreted": 1},
+                       "parent": {"id": 1, "mz": 250.1, "rt_min": 5.5, "ion_formula": "C10H12NO4", "class": "decreasing", "t_half_min": 12}, "params": {}, "choices": [],
+                       "counts": {"by_supports": [0, 1, 0, 0], "by_pillar": {}}, "rows": [line]})
+
+
+def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app_and_the_cli(built, tmp_path):
+    """SLOTS-PILLARS: with a pillars/1 of tp.pillars beside the table (`table_slots(..., links, pillars)`, the example `slots ... pillars F`, `mzlab-cli table slots
+    --pillars F`) the link slot holds the three pillars of the row, the same bytes in the three; without it the slot is empty and names tp.pillars."""
+    root, pkg, table = built
+    s = str(root / "samples.json")
+    plain = json.loads(example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
+    assert plain["slots"][-1]["slot"] == "link" and plain["slots"][-1]["state"] == "empty" and plain["slots"][-1]["fill"]["step"] == "tp.pillars"
+    folder = tmp_path / "t"
+    folder.mkdir()
+    (folder / "series.mzfeat").write_bytes(table.read_bytes())
+    rows = json.loads(cli("flow", "tables", str(folder / "series.mzfeat"), "--json").stdout)["tables"][0]["rows"]
+    pil = root / "pillars.json"
+    pil.write_text(pillars_text(plain, rows))
+    nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat", "pillars", str(pil)).stdout
+    js = NODE.replace("Number(id), output)", "Number(id), output, undefined, fn === 'pillars' ? fs.readFileSync(process.argv[8], 'utf8') : undefined)")
+    (root / "run_pillars.js").write_text(js, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(root / "run_pillars.js"), str(pkg), str(table), s, "3", "table.mzfeat", "pillars", str(pil)], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert got["s"] == nat
+    out = cli("table", "slots", str(table), "--id", "3", "--samples", s, "--pillars", str(pil)).stdout
+    assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
+    link = json.loads(nat)["slots"][-1]
+    assert link["state"] == "filled" and link["source"]["step"] == "tp.pillars" and link["evidence"]["n_supports"] == 1
+    assert [link["evidence"][k]["sign"] for k in ("ms2", "rt", "kinetics")] == ["supports", "against", "no_data"]
+    # another table's pillars: err.pillars.table in the .wasm, exit 3 on the CLI
+    pil.write_text(pillars_text(plain, rows + 1))
+    bad = json.loads(subprocess.run(["node", str(root / "run_pillars.js"), str(pkg), str(table), s, "3", "table.mzfeat", "pillars", str(pil)], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert json.loads(bad["e"])["error_key"] == "err.pillars.table"
+    no = subprocess.run([*cli_argv("table", "slots", str(table), "--id", "3", "--samples", s, "--pillars", str(pil))], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert no.returncode == 3 and json.loads(no.stdout)["error_key"] == "err.pillars.table"

@@ -180,8 +180,16 @@ fn the_catalog_knows_the_command_and_the_slot_names_it() {
     assert!(cat.contains("table uv"), "{cat}");
     let t = std::fs::read(table("slot")).unwrap();
     let samples = core::samples_json("{\"files\":[{\"name\":\"s_t0.mzML\",\"sha256\":\"00\"},{\"name\":\"s_t10.mzML\",\"sha256\":\"00\"}]}").unwrap();
-    let slots =
-        core::slots_json(&mut Slice(&t), t.len() as u64, &samples, 1, "t.mzfeat", "").unwrap();
+    let slots = core::slots_json(
+        &mut Slice(&t),
+        t.len() as u64,
+        &samples,
+        1,
+        "t.mzfeat",
+        "",
+        "",
+    )
+    .unwrap();
     assert!(
         slots.contains("\"command\":\"mzlab-cli table uv\""),
         "{slots}"
