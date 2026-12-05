@@ -18,8 +18,10 @@ usage: mzlab-cli mol parent-ms2 FILE [--scan N] [--sample ID] [--card CARD] [--o
                  beside it), an Agilent .D folder; its SHA-256 and the spectrum of the scan. The SHA-256 is that of the .wiff (not the .wiff.scan),
                  the .raw, the AcqData/MSScan.bin of a .D, as mol parent --ms2 keeps it; source.hashed names it
   --scan N       the scan number, as spectrum get --scan reads it (the scan=N of the id, else the position + 1); default: the card's
-  --sample ID    the sample of a vendor file with several (.wiff); default the first (source.sample says which, a note on standard error)
-  --card CARD    a parent/1 card (mol parent --ms2 FILE --scan N --json): its scan, and its SHA-256 compared with the file's (same_file)
+  --sample ID    the sample of a vendor file with several (.wiff); default the card's ms2.sample, else the first (source.sample says which,
+                 a note on standard error)
+  --card CARD    a parent/1 card (mol parent --ms2 FILE --scan N [--sample ID] --json): its scan and sample, and its SHA-256 compared with
+                 the file's (same_file); --scan and --sample given here win
   --out PATH     write there instead of the standard output
   --json         parentms2/1 (without it: a short text; warnings go to standard error)
 
@@ -75,17 +77,33 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
     Ok(r)
 }
 
-/// The scan and SHA-256 of the `ms2` of a card.
-fn card_of(path: &str) -> Result<(Option<i64>, Option<String>), Outcome> {
+/// The `ms2` of a card: scan, SHA-256 and sample.
+struct CardMs2 {
+    scan: Option<i64>,
+    sha: Option<String>,
+    sample: Option<u32>,
+}
+
+/// The scan, SHA-256 and sample of the `ms2` of a card.
+fn card_of(path: &str) -> Result<CardMs2, Outcome> {
     let bytes = std::fs::read(path)
         .map_err(|_| Outcome::fail_error(&Error::new("err.cli.file").with("path", path)))?;
     let bad = || Outcome::fail(&format!("{path} is not a parent/1 card with an ms2"));
     let v = json::parse(&bytes).map_err(|_| bad())?;
     let m = v.get("ms2").filter(|m| !m.is_null()).ok_or_else(bad)?;
-    Ok((
-        m.get("scan").and_then(Value::f64).map(|x| x as i64),
-        m.get("sha256").and_then(Value::str).map(str::to_string),
-    ))
+    let sample = match m.get("sample").filter(|s| !s.is_null()) {
+        None => None,
+        Some(s) => Some(
+            s.f64()
+                .filter(|x| x.fract() == 0.0 && *x >= 0.0 && *x <= f64::from(u32::MAX))
+                .ok_or_else(bad)? as u32,
+        ),
+    };
+    Ok(CardMs2 {
+        scan: m.get("scan").and_then(Value::f64).map(|x| x as i64),
+        sha: m.get("sha256").and_then(Value::str).map(str::to_string),
+        sample,
+    })
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
@@ -96,11 +114,16 @@ pub fn run(args: Vec<String>) -> Outcome {
     let Some(file) = a.file.as_deref() else {
         return Outcome::fail("mol parent-ms2 needs the FILE of the reference MS2");
     };
-    let (card_scan, card_sha) = match a.card.as_deref().map(card_of).transpose() {
-        Ok(c) => c.unwrap_or((None, None)),
+    let card = match a.card.as_deref().map(card_of).transpose() {
+        Ok(c) => c.unwrap_or(CardMs2 {
+            scan: None,
+            sha: None,
+            sample: None,
+        }),
         Err(o) => return o,
     };
-    let Some(scan) = a.scan.or(card_scan) else {
+    let card_sha = card.sha;
+    let Some(scan) = a.scan.or(card.scan) else {
         return Outcome::fail("mol parent-ms2 needs --scan N (or a --card that names one)");
     };
     let path = std::path::Path::new(file);
@@ -111,13 +134,25 @@ pub fn run(args: Vec<String>) -> Outcome {
     if mzml && a.sample.is_some() {
         return Outcome::fail("--sample is for a vendor file with several samples, not an mzML");
     }
+    // the card's sample is used for a vendor file; an mzML holds one sample, so it is set aside with a note
+    let mut note = String::new();
+    let sample = match (a.sample, card.sample) {
+        (Some(s), _) => Some(s),
+        (None, Some(s)) if mzml => {
+            note = format!(
+                "note: the card names sample {s}; {name} is an mzML of one sample, read as it is\n"
+            );
+            None
+        }
+        (None, s) => s,
+    };
     let answer = if mzml {
         let Ok(f) = std::fs::File::open(file) else {
             return Outcome::fail_error(&Error::new("err.cli.file").with("path", file));
         };
         mzlab_core::parentms2::check(std::io::BufReader::new(f), &name, scan, card_sha.as_deref())
     } else {
-        vendor(path, &name, a.sample, scan, card_sha.as_deref())
+        vendor(path, &name, sample, scan, card_sha.as_deref())
     };
     match answer {
         Ok(doc) => {
@@ -130,8 +165,9 @@ pub fn run(args: Vec<String>) -> Outcome {
                 &a.out,
             );
             if o.code == 0 {
+                o.stderr += &note;
                 o.stderr += &warnings(&doc);
-                if a.sample.is_none() {
+                if sample.is_none() {
                     o.stderr += &several(&doc);
                 }
             }
