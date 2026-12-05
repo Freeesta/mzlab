@@ -125,6 +125,7 @@ const DATA_KEYS: &[&str] = &[
     "err.spectrum.rebin.hr",
     "err.spectrum.compare.empty",
     "err.noise.noBackground",
+    "error.polpair.files",
     "err.flow.review.user_decision",
 ];
 

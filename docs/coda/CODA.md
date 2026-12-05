@@ -29,7 +29,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | MS2-LINK-UI | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
-| POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR-RECORD | `docs/coda/prompt/AUDIT-ACTOR-RECORD.md` | CATALOG-CAP-DRIFT | AUDIT-ACTOR-LOG follow-up: the run record gets its decisions (with `actor`) from the Flow session and `flow record --decisions FILE` (no room in the catalog now) |
 | SLOTS-PILLARS | `docs/coda/prompt/SLOTS-PILLARS.md` | - | mzflow 10b: the link-to-parent line of the feature view (`feature-slots/1`, Slots tab) from `pillars/1` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
