@@ -22,7 +22,7 @@ pub const SLOTS: [(&str, Option<&str>, Option<&str>); 7] = [
     ("kinetics", None, Some("sample table")),
     ("ms2", Some("features.ms2_link"), Some("spectrum list")),
     ("isotopes", Some("features.group"), Some("ion pattern")),
-    ("uv", None, Some("dad spectrum")),
+    ("uv", None, Some("table uv")),
     ("sim", Some("chrom.transitions"), None),
 ];
 

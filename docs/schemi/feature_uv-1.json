@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-uv/1",
+  "title": "feature-uv/1: the UV-Vis slot of one feature",
+  "description": "Printed by `mzlab-cli table uv`; the same bytes as `item_pda_uv` of the site and `lr_pda_uv` of the app. The UV time is the MS time less `delay.min`; `delay.source` is auto (estimated), user (given) or none (no UV peak matched the TIC, 0 used). `diff` is the DAD of the run minus the DAD of the blank or T0 run at the same time, or null. `coeluting` lists the other rows whose MS time less the delay lies inside the UV peak: listed, never decided. Code: crates/mzlab-core/src/uvfeat.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "rt_ms", "rt_uv", "delay", "spectrum", "diff", "lambda_max", "peak", "coeluting", "warnings"],
+  "$defs": {
+    "spectrum": {
+      "type": "object",
+      "required": ["nm", "mau", "rt0", "rt1", "unit"],
+      "properties": {
+        "nm": { "type": "array", "items": { "type": "number" } },
+        "mau": { "type": "array", "items": { "type": "number" } },
+        "rt0": { "type": "number" },
+        "rt1": { "type": "number" },
+        "unit": { "const": "mAU" }
+      }
+    }
+  },
+  "properties": {
+    "schema": { "const": "feature-uv/1" },
+    "id": { "type": "integer" },
+    "rt_ms": { "type": "number" },
+    "rt_uv": { "type": "number" },
+    "delay": {
+      "type": "object",
+      "required": ["min", "source"],
+      "properties": { "min": { "type": "number" }, "source": { "enum": ["auto", "user", "none"] } }
+    },
+    "spectrum": { "$ref": "#/$defs/spectrum" },
+    "diff": {
+      "type": ["object", "null"],
+      "required": ["spectrum", "sub"],
+      "properties": { "spectrum": { "$ref": "#/$defs/spectrum" }, "sub": { "type": "object" } }
+    },
+    "lambda_max": {
+      "type": ["object", "null"],
+      "required": ["nm", "mau", "basis"],
+      "properties": { "nm": { "type": "number" }, "mau": { "type": "number" }, "basis": { "enum": ["difference", "peak_edges", "apex"] } }
+    },
+    "peak": {
+      "type": ["object", "null"],
+      "required": ["rt_uv", "left", "right", "height", "snr"],
+      "properties": {
+        "rt_uv": { "type": "number" }, "left": { "type": "number" }, "right": { "type": "number" },
+        "height": { "type": "number" }, "snr": { "type": "number" }
+      }
+    },
+    "coeluting": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "mz", "rt_ms"], "properties": { "id": { "type": "integer" }, "mz": { "type": "number" }, "rt_ms": { "type": "number" } } }
+    },
+    "warnings": { "type": "array", "items": { "enum": ["no_uv_peak", "delay_unmatched"] } }
+  }
+}

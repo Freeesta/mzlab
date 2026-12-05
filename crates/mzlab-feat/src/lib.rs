@@ -156,6 +156,7 @@ mod slab_cuts;
 pub mod slabs;
 pub mod kin_series;
 pub mod slots;
+pub mod uvquery;
 pub mod spill;
 /// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.
 pub use aligned::{evidence_word, EVIDENCE};
