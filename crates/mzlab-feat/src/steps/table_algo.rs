@@ -12,6 +12,15 @@ pub(super) fn mz_offset_param() -> Param {
         .advanced()
 }
 
+/// `rt_ref` of `features.align` (`rtref_align.rs`).
+pub(super) fn rt_ref_param() -> Param {
+    Param::text("rt_ref", "RT reference")
+        .default_str("off")
+        .doc("MZ@RT[:S]: the tallest peak of this internal reference ion within S min (default 0.6) of RT gives each file's RT shift, subtracted before the grouping; rows hold reference RT, cells their file's RT. Weak, clipped or ambiguous: shift 0")
+        .tip("Shifts each file's RT by the apex of an internal reference ion before grouping; off by default.")
+        .advanced()
+}
+
 /// `dedup` and `dedup_overlap` of `features.gapfill` (`lrscreen_dedup.rs`): the two rules that merge the rows of one ion and the threshold of the second.
 pub(super) fn dedup_params() -> [Param; 2] {
     [

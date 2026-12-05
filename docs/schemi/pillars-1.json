@@ -1,0 +1,436 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pillars/1",
+  "title": "pillars/1: the three pillars of the link of each product row to its parent",
+  "description": "The report of the Flow step `tp.pillars@1` (CLI route `mzlab-cli flow run PLAN`, browser `.wasm` `flowkinclass` `flow_tp_pillars`, same bytes). One row per row that `tp.link` interpreted (`interp/1`), none removed. Each pillar is `supports`, `against` or `no_data` with a `reason` word and its numbers: `ms2` (modified cosine, entropy and the counts of peaks equal to the parent's, shifted by the change and common neutral losses), `rt` (shift from the parent RT, observed side, side the matching rules of `regole_tp/3` expect, the rules), `kinetics` (one condition: class of the row and of the parent as `table.kinetic_class`, tmax, parent t1/2 and their ratio, shown and never judged). `n_supports` counts the pillars that support; no score is made. `params` and `choices` give every threshold and whether the program took its default. Code: crates/mzlab-feat/src/flow_pillars.rs, flow_pillars_judge.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "table",
+    "parent",
+    "params",
+    "choices",
+    "counts",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pillars/1"
+    },
+    "table": {
+      "type": "object",
+      "required": [
+        "name",
+        "sha256",
+        "rows",
+        "interpreted"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "interpreted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "parent": {
+      "type": "object",
+      "required": [
+        "id",
+        "mz",
+        "rt_min",
+        "ion_formula",
+        "class",
+        "t_half_min"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "mz": {
+          "type": "number"
+        },
+        "rt_min": {
+          "type": "number"
+        },
+        "ion_formula": {
+          "type": "string"
+        },
+        "class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "t_half_min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "cos_min",
+        "shared_min",
+        "rt_margin",
+        "condition",
+        "quantity",
+        "factor",
+        "pseudocount",
+        "pseudocount_origin",
+        "floor",
+        "drop",
+        "rules_profile"
+      ],
+      "properties": {
+        "cos_min": {
+          "type": "number"
+        },
+        "shared_min": {
+          "type": "number"
+        },
+        "rt_margin": {
+          "type": "number"
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "enum": [
+            "area",
+            "height"
+          ]
+        },
+        "factor": {
+          "type": "number"
+        },
+        "pseudocount": {
+          "type": "number"
+        },
+        "pseudocount_origin": {
+          "type": "string"
+        },
+        "floor": {
+          "type": "number"
+        },
+        "drop": {
+          "type": "number"
+        },
+        "rules_profile": {
+          "type": "string"
+        }
+      }
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "reason"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "by_supports",
+        "by_pillar"
+      ],
+      "properties": {
+        "by_supports": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "rows with 0, 1, 2 and 3 pillars that support"
+        },
+        "by_pillar": {
+          "type": "object",
+          "required": [
+            "ms2",
+            "rt",
+            "kinetics"
+          ],
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "supports",
+              "against",
+              "no_data"
+            ],
+            "properties": {
+              "supports": {
+                "type": "integer"
+              },
+              "against": {
+                "type": "integer"
+              },
+              "no_data": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "mz",
+          "rt_min",
+          "delta",
+          "hidden",
+          "n_supports",
+          "ms2",
+          "rt",
+          "kinetics"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "mz": {
+            "type": "number"
+          },
+          "rt_min": {
+            "type": "number"
+          },
+          "delta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hidden": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "n_supports": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "ms2": {
+            "type": "object",
+            "required": [
+              "sign",
+              "reason"
+            ],
+            "properties": {
+              "sign": {
+                "enum": [
+                  "supports",
+                  "against",
+                  "no_data"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "cosine",
+                  "shared_peaks",
+                  "little_in_common",
+                  "no_ms2",
+                  "not_compared"
+                ]
+              },
+              "ref": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cos_mod": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "entropy": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "equal": {
+                "type": "integer"
+              },
+              "shifted": {
+                "type": "integer"
+              },
+              "losses": {
+                "type": "integer"
+              }
+            }
+          },
+          "rt": {
+            "type": "object",
+            "required": [
+              "sign",
+              "reason",
+              "shift_min",
+              "observed",
+              "expected",
+              "rules"
+            ],
+            "properties": {
+              "sign": {
+                "enum": [
+                  "supports",
+                  "against",
+                  "no_data"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "same_side",
+                  "other_side",
+                  "no_rule",
+                  "rule_free",
+                  "within_margin"
+                ]
+              },
+              "shift_min": {
+                "type": "number"
+              },
+              "observed": {
+                "enum": [
+                  "more_polar",
+                  "less_polar",
+                  "free"
+                ]
+              },
+              "expected": {
+                "enum": [
+                  "more_polar",
+                  "less_polar",
+                  "free",
+                  null
+                ]
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "kinetics": {
+            "type": "object",
+            "required": [
+              "sign",
+              "reason"
+            ],
+            "properties": {
+              "sign": {
+                "enum": [
+                  "supports",
+                  "against",
+                  "no_data"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "rises_as_parent_decays",
+                  "does_not_rise",
+                  "parent_not_decaying",
+                  "no_time_course"
+                ]
+              },
+              "condition": {
+                "type": "string"
+              },
+              "class": {
+                "type": "string"
+              },
+              "class_reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "parent_class": {
+                "type": "string"
+              },
+              "t_max_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "parent_t_half_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "t_max_over_t_half": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "max_t0": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "times": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "mean": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "parent_mean": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -90,7 +90,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("features.union", "union join series conditions replicates one target list all targets many masses every ion many files campaign align rt map suspects polarity contaminant", &["quant union", "quant.targets", "features.align"]),
     r("table pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables", &["features.pair", "quant union", "features"]),
     r("features.pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables", &["table pair", "features.union", "features.align"]),
-    r("features.align", "align table samples families ions", &["features.group", "features.gapfill"]),
+    r("features.align", "align table samples families ions rt drift retention shift internal reference rt_ref feature table", &["features.group", "features.gapfill"]),
     r("features.detect", "products lost below the height one ion split in two rows nominal resolution triple quadrupole qtrap profile preset floor grid", &["features", "features.align"]).ex("mzlab-cli flow run plan.json --in files/ --out out/ --set detect.preset=nominal"),
     r("features.gapfill", "duplicate rows split peak shoulder broad top parent peak same peak two rows merge dedup near duplicates overlap unit resolution", &["features", "features.align"])
         .ex("mzlab-cli flow run plan.json --in files/ --out out/ --set gapfill1.dedup_overlap=0"),
@@ -99,6 +99,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .bulk("one run digs the whole series: every file in index, one table; other settings: rerun in the same --out with --set (cached)"),
     r("tp.generate", "hypotheses transformation products candidates suspects parent formula filter reachable steps m+2 ratio observed isotopes record raw isotopes generations rule file cap study template recipe saved plan tp-study biotransformer imported list provenance", &["tp.dig_lr", "tp.filter", "tp.network", "mol biot"]),
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
+    r("tp.pillars", "three pillars link parent product evidence ms2 cosine shared fragments neutral losses rt shift direction earlier later polar kinetics rises parent decays tmax half life supports against", &["tp.link", "table.kinetic_class", "tp.network"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
     r("export.table_csv", "export table csv na not measured cell state", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),

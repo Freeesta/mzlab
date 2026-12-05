@@ -57,6 +57,10 @@ pub struct Screen {
     /// The offset of each file as resolved for the run in hand (empty: none), subtracted from the features' m/z and added to the fill windows. Set by
     /// `lrscreen_offset::resolve` at the start of a run; never part of the text.
     pub offsets: Offsets,
+    /// `rt_ref` of `features.align`: the internal reference ion whose apex gives each file's RT shift (`rtref_align`); `None` = off.
+    pub rt_ref: Option<mzlab_core::rtref::Spec>,
+    /// The RT shift of each file for the run in hand (empty: none), set by `rtref_align::resolve`; never part of the text.
+    pub rt_shifts: Offsets,
     /// Whether `centroid_wanted` said yes to each file, decided where the whole index is open (`series_js::series_recipe`; the page's gap fill reads lean
     /// indexes, which hold no scan table to decide on). Empty: each file decides for itself. Never part of the text.
     pub centroid_files: Vec<bool>,
@@ -101,6 +105,9 @@ impl Screen {
         self.dedup = pick("dedup", false, self.dedup);
         if let Some(s) = get("mz_offset").and_then(|t| mzlab_core::mzcal::Spec::parse(t).ok()) {
             self.mz_offset = s;
+        }
+        if let Some(s) = get("rt_ref").and_then(crate::rtref_align::parse) {
+            self.rt_ref = s;
         }
     }
 }
@@ -173,6 +180,8 @@ pub struct Log {
     pub shifts: Vec<Shift>,
     /// The m/z offset of each file (`mz_offset` of `features.align`), in the order of the files.
     pub offsets: Vec<mzlab_core::mzcal::Offset>,
+    /// What the reference ion of `rt_ref` said in each file, in the order of the files.
+    pub rt_refs: Vec<mzlab_core::rtref::Shift>,
     pub merged: Vec<Merge>,
     /// Pairs of rows still within the dedup window after the merges (the hint that `dedup_overlap` exists).
     pub near: Vec<Near>,

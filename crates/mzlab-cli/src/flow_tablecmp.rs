@@ -1,4 +1,4 @@
-//! The native executors of `table.compare@1` and `table.kinetic_class@1`: every feature of a `.mzfeat` against the reference and blank columns (`mzlab_core::statcmp`), written as `compare/1`.
+//! The native executors of `table.compare@1`, `table.kinetic_class@1` and `tp.pillars@1` (`mzlab_feat::flow_pillars`, `pillars/1`): every feature of a `.mzfeat` against the reference and blank columns (`mzlab_core::statcmp`), written as `compare/1`.
 //! The samples file is optional (it gives roles and times; without it the times come from the file names). The text is the one `table compare` prints and the
 //! browser writes (`mzlab_feat::flow_compare`); the class of each feature per condition is `mzlab_feat::flow_kinetic_class` (`kinetic-class/1`). Called by `flow.rs`.
 
@@ -12,7 +12,25 @@ use mzlab_core::step::DataType;
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
     ("table.compare", Exec::File("report", compare_job)),
     ("table.kinetic_class", Exec::Made(kinetic_class_job)),
+    ("tp.pillars", Exec::File("report", pillars_job)),
 ];
+
+/// The transformation table whose RT directions the pillars read (the one `tp.link` and `tp.network` use).
+const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
+
+/// `tp.pillars`: `pillars/1` of the `.mzfeat` of a `tp.link` (port `tp`) with the optional samples file.
+fn pillars_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
+    let tp = read_one(r, job, "tp")?;
+    let samples = optional_samples(r, job)?;
+    let text = mzlab_feat::flow_pillars::pillars_text(
+        &job.resolved.params,
+        &tp.0,
+        &tp.1,
+        samples.as_ref().map(|s| s.1.as_slice()),
+        RULES,
+    )?;
+    write_made(r, job, text, DataType::Report)
+}
 
 fn compare_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     run_text(r, job, mzlab_feat::flow_compare::compare_text)
@@ -65,3 +83,7 @@ fn run_text(r: &FileRunner, job: &Job, engine: TextFn) -> Result<Artifact> {
 #[cfg(test)]
 #[path = "flow_kinclass_tests.rs"]
 mod kinclass_tests;
+
+#[cfg(test)]
+#[path = "flow_pillars_tests.rs"]
+mod pillars_tests;

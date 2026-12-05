@@ -26,14 +26,14 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | MS2-LINK-UI | `docs/coda/prompt/MS2-LINK-UI.md` | - | follow-up of mzflow 9: the `ms2links/1` result as a table in the Flow view, with link and unlink by hand (`ms2_decide`) |
 | MS2-LINK-SLOT | `docs/coda/prompt/MS2-LINK-SLOT.md` | - | follow-up of mzflow 9: the MS2 slot of `feature-slots/1` and `table row` read a linked `ms2links/1` |
-| LINK-PILLARS | `docs/coda/prompt/LINK-PILLARS.md` | - | mzflow 10: step `tp.pillars`, the three pillars of the parent-TP link |
 | FEATURE-CARD-EXPORT | `docs/coda/prompt/FEATURE-CARD-EXPORT.md` | - | mzflow 11: `table card`, one HTML page per feature with SVG charts and provenance |
 | SLOTS-SOURCE-STEP | `docs/coda/prompt/SLOTS-SOURCE-STEP.md` | - | `feature-slots/1` names the exact step and output of each slot, not the step by kind; the page passes the table name |
 | INSTRUMENT-PRESETS | `docs/coda/prompt/INSTRUMENT-PRESETS.md` | - | mzflow 12: detection presets named after the instrument (+-0.5 Da, +-5 ppm) |
 | POLPAIR-CLI | `docs/coda/prompt/POLPAIR-CLI.md` | - | mzflow 13: CLI and app route for the wasm `cross_polarity` (`polpair/1`) |
 | AUDIT-ACTOR-CSV | `docs/coda/prompt/AUDIT-ACTOR-CSV.md` | - | mzflow 14 follow-up: `actor` in `feature_decisions.csv` (Banco save, auto 2b); an agent row never overwrites a user row; CLI route for the Banco save |
 | AUDIT-ACTOR-LOG | `docs/coda/prompt/AUDIT-ACTOR-LOG.md` | - | mzflow 14 follow-up: `actor` in the site op log (`logOp`), the "by assistant" entries and the `decisions` record of `mzrun/2` |
-| TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | LINK-PILLARS | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
+| TP-TEMPLATE-PILLARS | `docs/coda/prompt/TP-TEMPLATE-PILLARS.md` | - | mzflow 15c: the TP study template swaps `table.compare` for `table.kinetic_class` and ends with `tp.pillars` |
+| SLOTS-PILLARS | `docs/coda/prompt/SLOTS-PILLARS.md` | - | mzflow 10b: the link-to-parent line of the feature view (`feature-slots/1`, Slots tab) from `pillars/1` |
 | AI-FEATURE-PROPOSAL | `docs/coda/prompt/AI-FEATURE-PROPOSAL.md` | FEATURE-CARD-EXPORT, AUDIT-ACTOR-CSV | mzflow 16: the assistant proposes 1-3 structures from one feature's text card |
 | BIOTRANSFORMER-SITE | `docs/coda/prompt/BIOTRANSFORMER-SITE.md` | - | mzflow 19 follow-up: the site and the app write the BioTransformer input from the parent card and take its output on the Flow `imported` input |
 | ECOSAR-SITE | `docs/coda/prompt/ECOSAR-SITE.md` | - | mzflow 20 follow-up: the site and the app write the ECOSAR input from a table and take its results as `_pred` columns |
@@ -42,7 +42,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: whether the `.mzfeat` table store gets a per-cell S/N column | AU-3: per-cell `snr` beside the state in the aligned CSV and the store |
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
 | PEAK-TABLE-RT-REF-FOLLOW | `docs/coda/prompt/PEAK-TABLE-RT-REF-FOLLOW.md` | - | follow-up of PEAK-TABLE-RT-REF: a `follow` window applied to another sample starts from that sample's own `--rt-ref` shift, not the source's |
-| ALIGN-RT-REF | `docs/coda/prompt/ALIGN-RT-REF.md` | - | an opt-in internal-reference RT shift per file before the `features` alignment (`mzlab_core::rtref`), evidence per file |
+| ALIGN-RT-REF-FILL | `docs/coda/prompt/ALIGN-RT-REF-FILL.md` | - | with the alignment's `rt_ref` on, the gap filling and `rt_range` follow each file's shift |
+| ALIGN-RT-REF-SLABS | `docs/coda/prompt/ALIGN-RT-REF-SLABS.md` | - | the alignment's `rt_ref` applied in a series aligned in slabs (today reported, not applied) |
 | MZ-OFFSET-POLARITY | `docs/coda/prompt/MZ-OFFSET-POLARITY.md` | - | per-polarity `--mz-offset` spec (`+:AUTO,-:AUTO`) for `trace xic` and `features`, as `quant targets --offset auto` already does per file and polarity |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |
 | ROLE-WORDS-UI | `docs/coda/prompt/ROLE-WORDS-UI.md` | - | Data view editor of the role words of a lab (`roles` of the `model` op, `rolewords` `.wasm`); show each use with its word |

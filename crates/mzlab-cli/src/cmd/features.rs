@@ -26,6 +26,8 @@ struct Args {
     centroid: Option<String>,
     /// `--mz-offset DA|auto:MZ[@RT]`: the instrument's m/z offset, applied per file before the grouping (`mz_offset` of `features.align`)
     mz_offset: Option<String>,
+    /// `--rt-ref MZ@RT[:S]`: the internal reference ion whose apex shifts each file's RT before the grouping (`rt_ref` of `features.align`)
+    rt_ref: Option<String>,
     /// `--report`: where `features-report/1` goes
     report: Option<PathBuf>,
     /// `--dry-run`: print `features-plan/1`, detect nothing, write nothing
@@ -41,6 +43,7 @@ fn parse(mut a: impl Iterator<Item = String>) -> std::result::Result<Option<Args
         sample: None,
         centroid: None,
         mz_offset: None,
+        rt_ref: None,
         report: None,
         dry_run: false,
     };
@@ -63,6 +66,12 @@ fn parse(mut a: impl Iterator<Item = String>) -> std::result::Result<Option<Args
                 let t = value("DA or auto:MZ[@RT]")?;
                 crate::mz_offset::check(&t)?;
                 r.mz_offset = Some(t);
+            }
+            "--rt-ref" => {
+                let t = value("MZ@RT[:S]")?;
+                mzlab_core::rtref::Spec::parse(&t)
+                    .map_err(|e| crate::error_text::human_error(&e))?;
+                r.rt_ref = Some(t);
             }
             "--preset" | "--params" if set => {
                 return Err("use --preset or --params, not both".into())
@@ -179,6 +188,7 @@ fn run(args: Vec<String>) -> Outcome {
             said = notes;
             let params = with_key(&a.params, "centroid", a.centroid.as_deref());
             let params = with_key(&params, "mz_offset", a.mz_offset.as_deref());
+            let params = with_key(&params, "rt_ref", a.rt_ref.as_deref());
             if a.dry_run {
                 return features_plan_of(&files, &labels, &params, &tmp)
                     .map(|p| (p, String::new()));
@@ -243,7 +253,7 @@ fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
-    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV",
+    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV",
     run,
 ), Entry::new(
     "table compare",

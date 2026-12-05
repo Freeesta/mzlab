@@ -103,6 +103,10 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("draw a structure from SMILES as SVG PNG or CDXML", "mol draw"),
     ("card of the parent compound with adducts and logP", "mol parent"),
     ("draw the pathway network of the products", "tp.network"),
+    (
+        "is this product linked to the parent: ms2, rt shift and kinetics side by side",
+        "tp.pillars",
+    ),
     ("centroid profile spectra", "spectra.centroid"),
     ("export the feature table as CSV", "export.table_csv"),
     ("NA for a cell the file did not measure in the table CSV", "export.table_csv"),

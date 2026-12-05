@@ -170,6 +170,9 @@ impl Recipe {
             } else {
                 format!("\nmz_offset={}", self.screen.mz_offset)
             }
+            + &self.screen.rt_ref.map_or(String::new(), |s| {
+                format!("\nrt_ref={}", crate::rtref_align::text(&s))
+            })
     }
 
     /// Fingerprint (16 hex digits) of `file_text`: the name of the per-file cache.
