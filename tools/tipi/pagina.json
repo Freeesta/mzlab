@@ -259,6 +259,7 @@
     "../../flow/lazy/flow-views-pair.js",
     "../../flow/lazy/flow-views-pillars.js",
     "../../flow/lazy/flow-views-kinetics.js",
+    "../../flow/lazy/flow-views-curve.js",
     "../../flow/lazy/flow-views-qc.js",
     "../../flow/lazy/flow-views-msn.js",
     "../../flow/lazy/flow-msn-graph.js",
