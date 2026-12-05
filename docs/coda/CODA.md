@@ -22,7 +22,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CATALOG-PATH-FLAGS | `docs/coda/prompt/CATALOG-PATH-FLAGS.md` | - | S4: `commands --json PATH` omits accepted flags for 54 of 115 commands (`flow run --dry-run`, `--workers`) |
 | MASSCAL-CLI | `docs/coda/prompt/MASSCAL-CLI.md` | - | S4: parity, the background mass check has no CLI route (the catalog has 12 B of room: find room first) |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only, never names or data) | read the fill time of a trap scan and the Q1 scan time, step and range of `raw xic --ions` from `method/1`, once their labels are known |
-| KINETICS-VIEW | `docs/coda/prompt/KINETICS-VIEW.md` | - | the decay plot of `quant.kinetics`: points, fit and k interval per ion and series, the UV factor per file, the flagged points |
+| CURVE-VIEW | `docs/coda/prompt/CURVE-VIEW.md` | - | follow-up of KINETICS-VIEW: the calibration plot of `quant.curve` (standards, line, residuals, LOD/LOQ, excluded standards drawn apart) |
 | PARENT-MS2-SCAN | `docs/coda/prompt/PARENT-MS2-SCAN.md` | - | the reference MS2 of the parent card: check the scan exists in the file and show it |
 | MS2-LINK-UI | `docs/coda/prompt/MS2-LINK-UI.md` | - | follow-up of mzflow 9: the `ms2links/1` result as a table in the Flow view, with link and unlink by hand (`ms2_decide`) |
 | MS2-LINK-SLOT-PAGE | `docs/coda/prompt/MS2-LINK-SLOT-PAGE.md` | MS2-LINK-UI | follow-up of MS2-LINK-SLOT: the Flow result `ms2links/1` reaches the feature view on the site, the app and the phone page (`links` of the session) |

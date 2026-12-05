@@ -26,6 +26,11 @@ A product forms from the parent and then decays, so a first-order fit is the wro
 
 A file whose factor is off by more than `uv_tol` % is flagged and warned, never dropped. Errors: `err.flow.kinetics.{areas,uv,row,param,samples}`, each with its line.
 
+## View
+- `flow/lazy/flow-views-kinetics.js` (texts `flow.kin.*`, `lang/en/flow-kin.js`): the run report view hands a `kinetics-series/1` to `F.openKinetics`; the node offers `<id>.json` kept in OPFS by a web run.
+- One chart per fit: the points, the curve from `A`, `k` (formation-decay: `s`, `k1`, `k2`), the band at the two ends of `k_ci` (`k2_ci`), k, interval and half-life in the caption, the UV factor of each file as a strip.
+- Marks: used, `forced`, no peak taken as zero, UV off, and not used (on the time axis, reason on hover). Each chart has its data table; files and choices are tables. Test `tests_e2e/e2e_flow_kinetics_view.py`.
+
 ## Where it runs
 - CLI/app: `quant.kinetics` in `EXECUTORS` of `flow.rs` (through `flow_curve.rs`), descriptor in `docs/schemi/steps-cli-1.json` (regenerated with `MZLAB_UPDATE_STEPS=1 cargo test -p mzlab-cli --lib flow_ms2`); parameters with `--set INSTANCE.NAME=VALUE`.
 - Site: `flow_kinetics` of the `flowkin` module (bridge `flowkin/1`, `wasm-caps.md`; a module of its own because inside `flowcal` it grew that module +24 %), op `flow_kinetics` of `feat-worker.js`, executor `F.webQuant.kinetics` (`flow-live-jobs.js`).
