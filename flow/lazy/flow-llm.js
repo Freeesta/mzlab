@@ -87,10 +87,13 @@
     const { el, btn } = F, S = ctx.S, { card } = kit;
     const sync = () => { for (const r of reg) r.undo.disabled = !(S.history.length === r.depth && S.snap === r.snap); };
     ctx.root.addEventListener("flow:changed", sync);
-    /** an edit of the plan made by the assistant: one entry of S.undo and a line of the register @param {string} label */
+    // the operation log of the session (workflow.js, oplog/2): the edit is the agent's, its Undo the user's
+    const oplog = (/** @type {string} */ op, /** @type {string} */ label, /** @type {string} */ actor) => { const W = /** @type {any} */ (window).WORKFLOW; if (W && W.logOp) W.logOp(op, { label }, actor); };
+    /** an edit of the plan made by the assistant: one entry of S.undo, a line of the register and of the operation log @param {string} label */
     const edited = label => {
-      const r = /** @type {any} */ ({ label: label + " (by assistant)", depth: S.history.length, snap: S.snap });
-      r.undo = btn("undo", "Undo: " + r.label, () => { S.undo(); r.row.classList.add("flx-llm-done"); r.undo.disabled = true; r.depth = -1; sync(); }, "Undo");
+      const r = /** @type {any} */ ({ label: label + " (by assistant)", actor: "agent", depth: S.history.length, snap: S.snap });
+      oplog("flow_edit", label, "agent");
+      r.undo = btn("undo", "Undo: " + r.label, () => { S.undo(); oplog("flow_undo", label, "user"); r.row.classList.add("flx-llm-done"); r.undo.disabled = true; r.depth = -1; sync(); }, "Undo");
       r.row = el("li", {}, el("span", { text: r.label }), r.undo);
       reg.push(r); regList.append(r.row); sync();
     };
@@ -224,7 +227,7 @@
     const l2max = Math.min(50, Math.max(1, Math.round(+settings.l2max || 5)));
     let width = 360;
     /** @type {any} */ const st = { S, settings, level, l2max, edits: 0, agent: null, price: null, tools: null, money: null };
-    /** @type {{label: string, depth: number, snap: string, undo: HTMLButtonElement, row: HTMLElement}[]} */ const reg = [];
+    /** @type {{label: string, actor: string, depth: number, snap: string, undo: HTMLButtonElement, row: HTMLElement}[]} */ const reg = [];
     const runs = { running: false, states: /** @type {Record<string, string>} */ ({}) };
 
     /** @type {any} */ const act = {};

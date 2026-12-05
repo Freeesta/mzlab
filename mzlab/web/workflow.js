@@ -14,7 +14,7 @@
 // In LR, only spectra with precursor, charge, RT, file name (no candidate annotations or names: principle 1).
 const WORKFLOW = (() => {
   const FORMAT = "mzflow/1";
-  const KNOWN_OPS = ["feature_pipeline", "samples", "export_all_ms2_mgf", "export_all_ms2_msp", "export_massbank_record", "export_sirius_ms", "export_mgf_spectrum", "export_msp_spectrum", "export_report", "export_workflow", "qaqc_measure", "qaqc_ratio", "stat_profile", "stat_blank", "stat_reference", "stat_pca", "attributio", "workflow_applied"];
+  const KNOWN_OPS = ["feature_pipeline", "samples", "export_all_ms2_mgf", "export_all_ms2_msp", "export_massbank_record", "export_sirius_ms", "export_mgf_spectrum", "export_msp_spectrum", "export_report", "export_workflow", "qaqc_measure", "qaqc_ratio", "stat_profile", "stat_blank", "stat_reference", "stat_pca", "attributio", "workflow_applied", "flow_edit", "flow_undo"];
   // the operation «feature_pipeline» (schema docs/schemi/feature_pipeline-3.json, written by TP_Mine/js/35_pipeline_recipe.js): the problems of a record, [] when it can be re-applied
   const FEATURE_KEYS = ["schema", "crate_version", "recipe", "params", "inputs", "table_sha256", "rules", "levels", "suspects", "hypotheses", "runs"];
   function checkFeatureOp(o) {
@@ -40,12 +40,28 @@ const WORKFLOW = (() => {
     return { keep, unknown };
   }
 
-  // Operation log (saved in notebook NB.ops with UTC timestamp)
-  function logOp(op, details = {}) {
+  // Operation log (saved in notebook NB.ops with UTC timestamp). Each entry carries its actor (oplog/2, docs/agenti/actor.md): "user" (a click),
+  // "auto" (the program chose by itself), "agent" (the assistant); the entry is built by the Rust (`api/oplog`, mzlab_core::actor), the same bytes in the
+  // site and the app. Entries of older notebooks have no actor (oplog/1) and are kept as they are.
+  /** @param {string} op @param {Record<string, any>} details @param {string} actor @returns {Promise<any>} the entry as the Rust wrote it */
+  function logOp(op, details = {}, actor = "user") {
+    const t = new Date().toISOString();
+    // the line is in the log at once (the order of the calls, readers that look right after the action); the Rust entry replaces it in place
+    const line = { ...details, op, t, actor };
+    push(line);
+    return fetch("api/oplog", { method: "POST", body: JSON.stringify({ op, t, actor, details }) }).then(r => r.text()).then(x => {
+      const e = JSON.parse(x), ops = typeof NB !== "undefined" && NB.ops, i = ops ? ops.indexOf(line) : -1;
+      if (!e || e.op !== op) throw new Error("oplog");
+      if (i >= 0) { ops[i] = e; if (typeof nbSave === "function") nbSave(); }
+      return e;
+    // the operation log is a convenience: an engine that cannot answer leaves the line as it was pushed, with the same keys
+    }).catch(() => line);
+  }
+  function push(/** @type {any} */ e) {
     try {
       if (typeof NB === "undefined") return;
       NB.ops = NB.ops || [];
-      NB.ops.push({ op, t: new Date().toISOString(), ...details });
+      NB.ops.push(e);
       if (NB.ops.length > 500) NB.ops.shift();
       if (typeof nbSave === "function") nbSave();
     } catch (_) { /* the operation log is a convenience: a notebook that cannot be saved must not break the action being logged */ }
@@ -95,7 +111,7 @@ const WORKFLOW = (() => {
 
     const ops = (typeof NB !== "undefined" && NB.ops && NB.ops.length)
       ? NB.ops.slice()
-      : [{ op: "session_snapshot", t: new Date().toISOString() }];
+      : [{ op: "session_snapshot", t: new Date().toISOString(), actor: "auto" }];
 
     return {
       format: FORMAT,
@@ -117,7 +133,7 @@ const WORKFLOW = (() => {
   // the operation `samples` (schema samples/1, the canonical entries and their SHA-256, both from the Rust of mzlab-core): the roles and times of this moment
   async function samplesOp() {
     if (!window.SAMPLES || !window.SAMPLES_DOC) return null;
-    try { const c = await SAMPLES_DOC.canonical(SAMPLES.docNow()), d = JSON.parse(c.json); return { op: "samples", t: new Date().toISOString(), source: "data", schema: d.schema, samples: d.samples, sha256: c.sha256 }; } catch (_) { return null; }
+    try { const c = await SAMPLES_DOC.canonical(SAMPLES.docNow()), d = JSON.parse(c.json); return { op: "samples", t: new Date().toISOString(), actor: "auto", source: "data", schema: d.schema, samples: d.samples, sha256: c.sha256 }; } catch (_) { return null; }
   }
   async function exportWorkflow() {
     if (typeof E === "undefined" || !E.files || !E.files.filter(f => !f.gone).length) {
