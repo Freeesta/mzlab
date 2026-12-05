@@ -211,10 +211,11 @@ try:
             s1 = stats(); done = [x for x in finals() if x[0].startswith("pre_")]      # the indexes of the samples of the pair, under the names of the list
             assert s1["adopted"] - s0["adopted"] == 4 and s1["atOpen"] == s0["atOpen"] and s1["built"] == s0["built"], (s0, s1)
             assert s1["rebound"] - s0["rebound"] == 4 and s1["openIndex"] == s0["openIndex"], (s0, s1)      # Open renamed four open slots: the opening called no open_index
+            assert s1["checked"] == s0["checked"] and s1["ready"] - s0["ready"] == 8, (s0, s1)      # no copy re-check per member: the 8 members (4 samples x 2) were copied ahead and their fingerprints looked up then
             assert len(done) == 4 and sorted(x[2] for x in done) == sorted(x[2] for x in ahead) and sorted(x[1] for x in done) == sorted(x[1] for x in ahead), ([x[1:] for x in ahead], done)
             assert not aheads(), aheads()
-            print("   Open selected -> 4 rows listed in", round(took), "ms (indexes adopted and open already, none built or opened)")
-        step("Open selected reuses what is loaded: the stores and the indexes are not written, built or opened again (moved, same bytes, slots renamed) and the rows open", prefetch_reuse)
+            print("   Open selected -> 4 rows listed in", round(took), "ms (indexes adopted and open already, none built or opened; no member checked again)")
+        step("Open selected reuses what is loaded: the stores and the indexes are not written, built, checked or opened again (moved, same bytes, slots renamed) and the rows open", prefetch_reuse)
         NZ = """async () => { const out = []; const walk = async (d) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h); else if (n.startsWith('nat~') && n.includes('~pre.wiff.scan')) { const b = new Uint8Array(await (await h.getFile()).arrayBuffer()); let nz = 0; for (const v of b) if (v !== 0) nz++; out.push([n, nz]); } } }; await walk(await navigator.storage.getDirectory()); return out; }"""
         def prefetch_bytes():
             # every sample ticked: the copies made ahead hold the sections once and the head and tail of the .wiff.scan once per sample, nothing else
