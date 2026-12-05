@@ -142,22 +142,44 @@ fn draw_request(spec: &str, db: Option<&str>) -> String {
     req.0
 }
 
-/// The choices and warnings of the drawing, as the first notes of the card (the layout choice is of the picture, not of the card).
-fn source_notes(drawn: &Drawn) -> (Vec<Note>, Vec<Note>) {
+/// How many structures an SDF text holds: the records between `$$$$` lines that end a molfile (`M  END`); a plain molfile is one.
+pub fn records_in(text: &str) -> usize {
+    let (mut n, mut ended) = (0, false);
+    for line in text.lines().map(str::trim_end) {
+        if line.starts_with("M  END") {
+            ended = true;
+        } else if line == "$$$$" {
+            n += usize::from(ended);
+            ended = false;
+        }
+    }
+    (n + usize::from(ended)).max(1)
+}
+
+/// The choices and warnings of the drawing, as the first notes of the card (the layout choice is of the picture, not of the card), and the
+/// warning `records` when the molfile text is an SDF of several records.
+fn source_notes(drawn: &Drawn, spec: &str) -> (Vec<Note>, Vec<Note>) {
+    let mut warnings: Vec<Note> = drawn
+        .warnings
+        .iter()
+        .map(|n| note(n.key, &n.value))
+        .collect();
+    let records = if drawn.kind == "molfile" {
+        records_in(spec)
+    } else {
+        1
+    };
+    if records > 1 {
+        let why = format!("the file holds {records} structures: the card is of the first");
+        warnings.push(note("records", &why));
+    }
     let choices = drawn
         .choices
         .iter()
         .filter(|n| n.key != "layout")
         .map(|n| note(n.key, &n.value))
         .collect();
-    (
-        choices,
-        drawn
-            .warnings
-            .iter()
-            .map(|n| note(n.key, &n.value))
-            .collect(),
-    )
+    (choices, warnings)
 }
 
 /// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required (the forms of `mol draw`;
@@ -185,7 +207,7 @@ pub fn parent_json(request: &str) -> Result<String> {
     let formula = field("formula").and_then(Value::str).unwrap_or("");
     let charge = field("charge").and_then(Value::f64).unwrap_or(0.0) as i64;
     let mass = field("mass").and_then(Value::f64);
-    let (mut choices, mut warnings) = source_notes(&drawn);
+    let (mut choices, mut warnings) = source_notes(&drawn, spec);
     let name = text("name").unwrap_or(drawn.title.trim());
     let smiles = smiles_of(&drawn, spec);
     choices.push(note(

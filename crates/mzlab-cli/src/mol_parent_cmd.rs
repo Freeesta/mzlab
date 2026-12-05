@@ -1,13 +1,14 @@
 //! `mzlab-cli mol parent SPEC [--set NAME=VALUE...] [--ms2 FILE --scan N] [--out PATH] [--json]`: the card of the parent compound (`parent/1`): formula,
 //! masses, adducts per polarity, isotope pattern, logP and pKa as predictions, and the link to a reference MS2. The bytes of
-//! `mzlab_feat::chem::parent_card::parent_json`, which the parentcard `.wasm` and the Flow input of the site call too.
+//! `mzlab_feat::chem::parent_card::parent_json`, which the parentcard `.wasm` and the Flow input of the site call too. A structure file is read
+//! through `open/1`, as the file control of the Flow card reads it.
 
 use std::path::PathBuf;
 
 use mzlab_core::error::Error;
 use mzlab_core::json::{self, Out, Value};
 
-use crate::plain::mol_draw_cmd::{read_db, resolve};
+use crate::plain::mol_draw_cmd::{read_db, resolve, PREFIXES};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol parent: the card of the parent compound (parent/1) from a structure.
@@ -15,6 +16,7 @@ pub const HELP: &str = "mzlab-cli mol parent: the card of the parent compound (p
 usage: mzlab-cli mol parent SPEC [--set NAME=VALUE...] [--ms2 FILE --scan N] [--out PATH] [--json]
 
   SPEC           as in mol draw: smiles:TEXT (or a bare SMILES), a molfile path or - , name:TEXT, inchikey:KEY (a name or key needs --set db)
+                 a .mol/.sdf path is read as mol open reads it (charset); an SDF of several records gives the card of the first (warning records)
   --set db       a molecules/1 CSV for a name or an InChIKey
   --set name     the name written on the card (default: the title of the molfile or the database name)
   --set adduct   the ion the steps use: [M+H]+ (default), [M+NH4]+, [M+Na]+, [M+K]+, [M-H]-, [M+Cl]-, [M+HCOO]-
@@ -123,21 +125,60 @@ pub fn run(args: Vec<String>) -> Outcome {
             "mol parent needs one SPEC (smiles:..., a molfile path, name:..., inchikey:...)",
         );
     };
-    let req = match resolve(spec).and_then(|s| request(&a, &s)) {
+    let (spec, opened) = match opened(spec) {
+        Some((text, notes)) => (Ok(text), notes),
+        None => (resolve(spec), String::new()),
+    };
+    let req = match spec.and_then(|s| request(&a, &s)) {
         Ok(r) => r,
         Err(o) => return o,
     };
     match mzlab_feat::chem::parent_card::parent_json(&req) {
-        Ok(card) if a.json => crate::emit(format!("{card}\n"), &a.out),
         Ok(card) => {
-            let mut o = crate::emit(text(&card), &a.out);
+            let mut o = if a.json {
+                crate::emit(format!("{card}\n"), &a.out)
+            } else {
+                crate::emit(text(&card), &a.out)
+            };
             if o.code == 0 {
-                o.stderr += &lines(&card);
+                o.stderr = opened + &o.stderr;
+                if !a.json {
+                    o.stderr += &lines(&card);
+                }
             }
             o
         }
         Err(e) => Outcome::fail_error(&e),
     }
+}
+
+/// A molfile or SDF path read as the card of the site reads a picked file: through `open/1` (charset by byte-order mark or declaration,
+/// UTF-8 unchanged), with one `file:` line per change for standard error. `None` (any other spec, or a file `open/1` does not make a
+/// molfile of) leaves the spec to `resolve`, so its errors are the ones of `mol draw`.
+fn opened(spec: &str) -> Option<(String, String)> {
+    let path = std::path::Path::new(spec);
+    if spec == "-" || PREFIXES.iter().any(|p| spec.starts_with(p)) || !path.is_file() {
+        return None;
+    }
+    let size = std::fs::metadata(path).ok()?.len();
+    mzlab_feat::chem::structure_file::check_size(size).ok()?;
+    let o = mzlab_feat::chem::structure_file::open_bytes(&std::fs::read(path).ok()?).ok()?;
+    if !o.text.contains("M  END") {
+        return None;
+    }
+    use mzlab_feat::chem::structure_file::Change;
+    let notes = o
+        .changes
+        .iter()
+        .map(|c| match c {
+            Change::Charset(c) => format!("file: decoded as {c}\n"),
+            Change::Replaced(n) => {
+                format!("file: {n} characters not valid in that charset became U+FFFD\n")
+            }
+            Change::Empty(_) => String::new(),
+        })
+        .collect();
+    Some((format!("molfile:{}", o.text), notes))
 }
 
 /// The `key: value` lines of `choices` and `warnings`, for standard error.

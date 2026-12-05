@@ -1,6 +1,6 @@
-"""features.union in the page (flow/lazy/flow-web-union.js) through Node with a mock of the page: each table goes to `flow_series_csv` of flowtab as bytes, the CSV texts and the
+"""features.union in the page (flow/lazy/flow-web-union.js) through Node with a mock of the page: each table goes to `flow_table_polarity` and `flow_series_csv` of flowtab as bytes, the CSV texts and the
 names of the series go to `lr_union` of the rust worker with the parameters of the instance merged over the defaults, the two outputs are the CSV of the document and the document itself,
-and an error of the engine reaches the page as its key. The .wasm halves are checked by tests/test_flowtab_union_wasm.py. Fails in CI without node."""
+the document passes `flow_union_log` (the polarity choices), and an error of the engine reaches the page as its key. The .wasm halves are checked by tests/test_flowtab_union_wasm.py. Fails in CI without node."""
 import json
 import os
 import shutil
@@ -23,7 +23,13 @@ def test_the_page_sends_the_csv_of_each_table_to_the_join_and_keeps_both_outputs
     doc = json.dumps({"schema": "union/1", "csv": "id,mz\nU0001,1\n"})
     got = page({"info": doc})
     assert got["error"] is None
-    assert [(i["mod"], i["op"], i["table"]) for i in got["ident"]] == [("flowtab", "flow_series_csv", [1, 2]), ("flowtab", "flow_series_csv", [3])]
+    # the polarity of each table first, then each CSV with all of them and its place, and the document of the join with the names and polarities
+    calls = [(i["op"], i.get("table"), i.get("pols"), i.get("k")) for i in got["ident"]]
+    assert calls[:2] == [("flow_table_polarity", [1, 2], None, None), ("flow_table_polarity", [3], None, None)]
+    assert calls[2:4] == [("flow_series_csv", [1, 2], "-1,1", 0), ("flow_series_csv", [3], "-1,1", 1)]
+    assert all(i["mod"] == "flowtab" for i in got["ident"]) and got["ident"][2]["aligned"] is False
+    (log,) = got["ident"][4:]
+    assert (log["op"], log["doc"], log["names"], log["pols"]) == ("flow_union_log", doc, ["a.mzfeat", "view-0123456789abcdef.mzfeat"], "-1,1")
     (rpc,) = got["rpc"]
     assert rpc["op"] == "lr_union"
     body = json.loads(rpc["body"])

@@ -64,6 +64,7 @@ fn tp_study_template() {
     block_a_and_b(&run);
     block_c(&run);
     union_and_kinetics(&run);
+    polarity_of_the_suspects(&run);
     stand_alone_routes_give_the_bytes(&d, &mzml, &run);
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -140,6 +141,69 @@ fn union_and_kinetics(run: &Path) {
     let kin = json(&run.join("kin.json"));
     assert_eq!(kin["format"], "kinetics-series/1");
     assert!(!kin["fits"].as_array().unwrap().is_empty(), "{kin}");
+}
+
+/// The polarity of the C suspects reaches the union only when it differs from the A table's (`union::series_signs`): the template is one polarity, so
+/// its union has no polarity of its own; the same suspects from a negative registry beside A stay apart with their sign, and the choice is logged.
+fn polarity_of_the_suspects(run: &Path) {
+    use mzlab_feat::union::{table_polarity, union_text};
+    let (gap, sus) = (
+        bytes(&run.join("gap.mzfeat")),
+        bytes(&run.join("sus.mzfeat")),
+    );
+    // A (detected with no polarity set) says none, C says the registry's: no column, nothing logged
+    assert_eq!(
+        (table_polarity(&gap).unwrap(), table_polarity(&sus).unwrap()),
+        (0, 1)
+    );
+    let doc = String::from_utf8(bytes(&run.join("uni.union.json"))).unwrap();
+    assert!(
+        !doc.contains("polarity_from_table"),
+        "one polarity: nothing logged"
+    );
+    let csv = String::from_utf8(bytes(&run.join("uni.csv"))).unwrap();
+    assert!(
+        csv.lines().skip(1).all(|l| l.split(',').nth(4) == Some("")),
+        "{csv}"
+    );
+    // the suspects of the same registry in negative mode beside A and C: C and its negative twin carry their sign, A stays every scan
+    let registry = String::from_utf8(bytes(&run.join("gen.json"))).unwrap();
+    assert!(
+        registry.contains("\"polarity\":1,"),
+        "the template's registry is positive"
+    );
+    let neg = registry.replacen("\"polarity\":1,", "\"polarity\":-1,", 1);
+    let neg = mzlab_feat::flow_suspects::suspects_table(&[], neg.as_bytes()).unwrap();
+    let origin = vec![("origin".to_string(), Value::Str("on".into()))];
+    let three = [
+        ("gap.mzfeat", gap),
+        ("sus.mzfeat", sus),
+        ("neg.mzfeat", neg),
+    ];
+    let three: Vec<(String, Vec<u8>)> = three.into_iter().map(|(n, b)| (n.into(), b)).collect();
+    let m = union_text(&origin, &three).unwrap();
+    for line in m.csv.lines().skip(1) {
+        let f: Vec<&str> = line.split(',').collect();
+        let want = match *f.last().unwrap() {
+            "gap.mzfeat" => "",
+            "sus.mzfeat" => "+",
+            "neg.mzfeat" => "-",
+            o => panic!("a target of one series only: {o}"),
+        };
+        assert_eq!(f[4], want, "{line}");
+    }
+    let doc: serde_json::Value = serde_json::from_str(&m.doc).unwrap();
+    let logged: Vec<(&str, &str)> = doc["choices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["what"] == "polarity_from_table")
+        .map(|c| (c["series"].as_str().unwrap(), c["value"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        logged,
+        [("gap.mzfeat", ""), ("sus.mzfeat", "+"), ("neg.mzfeat", "-")]
+    );
 }
 
 /// The plan's `cls`, `uni` and `qt` are the bytes of `table compare`, `quant union` and `quant targets` run alone.
