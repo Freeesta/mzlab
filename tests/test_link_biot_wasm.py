@@ -1,5 +1,5 @@
 """tp.generate with BioTransformer lists, then tp.link@2 and tp.filter@2 on its registry, in the browser: the calls of the page (`tp_generate`, `tp_link_evidence`,
-`tp_link_interp`, `tp_refilter` of the hr and interp .wasm of mzlab-feat-wasm through Node, tests/link_biot_wasm_node.js) give the bytes of `mzlab-cli flow run` (the engine of the app's
+`tp_link_interp`, `tp_refilter` of the hr and interp .wasm of mzlab-feat-wasm through Node, tests/link_biot_wasm_node.js) give the bytes (the `.mzfeat` and the `tp-pairing/1` notes) of `mzlab-cli flow run` (the engine of the app's
 `flow/run` route) over the synthetic identity series with `tests/dati/biotransformer_output.csv` and a list that names one of its products. The native half and the
 provenance of the product row: crates/mzlab-cli/src/flow_link_biot_tests.rs. Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
 import json
@@ -55,7 +55,9 @@ def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
     (d / "work").mkdir(parents=True)
     for n in NAMES:
         shutil.copy(tmp_path / "s" / "identita" / (n + ".mzML"), d / (n + ".mzML"))
-    (d / "samples.json").write_text(json.dumps({"samples": [sample(n, i) for i, n in enumerate(NAMES)], "schema": "samples/1"}), encoding="utf-8")
+    # no sample for the dark control (its name proposes the role) and one for a file the series lacks (left out): the pairing output has both notes
+    rows = [sample(n, i) for i, n in enumerate(NAMES) if not n.endswith("dark")] + [{**sample("SIN_t05min", len(NAMES)), "file": "SIN_gone.mzML"}]
+    (d / "samples.json").write_text(json.dumps({"samples": rows, "schema": "samples/1"}), encoding="utf-8")
     (d / "parent.json").write_text(json.dumps({"formula": "C22H31N3O4S", "rt": 1.0}), encoding="utf-8")
     shutil.copy(ROOT / "tests" / "dati" / "biotransformer_output.csv", d / "out.csv")
     (d / "mine.csv").write_text(MINE, encoding="utf-8")
@@ -65,6 +67,9 @@ def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
     site.mkdir()
     recipe = json.dumps({"layers": []})
     run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg / "hr"), str(pkg / "interp"), str(RULES), str(d), str(site), recipe, *NAMES)
-    for name in ["gen.json", "lnk.mzfeat", "flt.json"]:
+    for name in ["gen.json", "lnk.mzfeat", "lnk.pairing.json", "flt.json"]:
         assert (site / name).read_bytes() == (d / "work" / name).read_bytes(), name
+    notes = json.loads((site / "lnk.pairing.json").read_text(encoding="utf-8"))
+    assert notes["schema"] == "tp-pairing/1"
+    assert [(n["action"], n["file"], n["role"]) for n in notes["pairing"]] == [("left_out", "SIN_gone.mzML", "sample"), ("proposed", "SIN_dark.mzML", "dark")]
     assert b"BioTransformer; reaction=Oxidative deamination" in (site / "lnk.mzfeat").read_bytes()

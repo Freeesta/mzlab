@@ -141,6 +141,16 @@ pub fn notes_json(notes: &[PairNote]) -> String {
     o.0
 }
 
+/// The schema of the pairing document of `tp.link`, whose table is a binary `.mzfeat` that cannot carry the notes.
+pub const PAIRING_SCHEMA: &str = "tp-pairing/1";
+
+/// The `tp-pairing/1` document: `{"schema","pairing":[...]}`, written for every run (an empty array when every sample paired), so the output is always there.
+pub fn pairing_doc(notes: &[PairNote]) -> String {
+    let pairing = notes_json(notes);
+    let arr = if pairing.is_empty() { "[]" } else { &pairing };
+    format!("{{\"schema\":\"{PAIRING_SCHEMA}\",\"pairing\":{arr}}}")
+}
+
 /// `json` (an object) with the key `pairing` added at its end; the same text when there is no note, so a result without choices keeps its bytes.
 pub fn with_pairing(json: &str, notes: &[PairNote]) -> String {
     let (pairing, body) = (notes_json(notes), json.trim_end());

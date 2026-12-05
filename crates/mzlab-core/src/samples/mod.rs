@@ -51,7 +51,7 @@ pub use relink::{relink, relink_json, RelinkMatch};
 pub use role_words::{model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
 pub use roles_pair::{
     notes_json, order_for_roles, order_for_roles_with_words, pair_document, pair_route,
-    with_pairing, PairNote, Paired,
+    pairing_doc, with_pairing, PairNote, Paired, PAIRING_SCHEMA,
 };
 pub use short_names::{
     short_tokens, short_tokens_json, short_tokens_lines, short_tokens_of, ShortToken,

@@ -1,5 +1,6 @@
-//! Measures one text export of a synthetic table: `export_mem <rows> <files> <csv_full|quant|csv_semicolon|xlsx_rows|mztab>`.
-//! Prints time, text size, peak RSS growth (VmHWM) and an FNV-1a hash of the bytes, to compare before and after a change.
+//! Measures one text export of a synthetic table: `export_mem <rows> <files> <csv_full|quant|csv_semicolon|xlsx_rows|mztab> [stream]`.
+//! Prints time, text size, peak RSS growth (VmHWM) and an FNV-1a hash of the bytes, to compare before and after a change. `stream` feeds the
+//! pieces of the `_to` writer to a file (`EXPORT_MEM_OUT`, else `/dev/null`) the way the flow exports do, instead of one `String`.
 
 use mzlab_feat::export::{self, Ctx};
 use mzlab_feat::samples::propose;
@@ -53,17 +54,43 @@ fn main() {
         table_sha256: "ab",
         polarity: 1,
     };
+    let stream = a.get(4).is_some_and(|m| m == "stream");
     let (base, t0) = (hwm_mb(), std::time::Instant::now());
-    let out = match a[3].as_str() {
-        "csv_full" => export::csv_full(&c, false),
-        "quant" => export::quant(&c),
-        "csv_semicolon" => export::csv_semicolon(&c),
-        "xlsx_rows" => export::xlsx_rows(&c),
-        _ => mzlab_feat::export_mztab::mztab(&c),
-    };
+    let mut h = 0xcbf29ce484222325u64;
+    let mut n = 0usize;
+    if stream {
+        use std::io::Write;
+        let to = std::env::var("EXPORT_MEM_OUT").unwrap_or_else(|_| "/dev/null".into());
+        let mut f = std::io::BufWriter::new(std::fs::File::create(to).expect("out"));
+        let mut emit = |p: &str| {
+            n += p.len();
+            h = fnv(h, p.as_bytes());
+            f.write_all(p.as_bytes()).expect("write");
+        };
+        match a[3].as_str() {
+            "csv_full" => export::csv_full_to(&c, false, &mut emit),
+            "quant" => export::quant_to(&c, &mut emit),
+            "csv_semicolon" => export::csv_semicolon_to(&c, &mut emit),
+            "xlsx_rows" => export::xlsx_rows_to(&c, &mut emit),
+            _ => mzlab_feat::export_mztab::mztab_to(&c, false, &mut emit),
+        }
+        f.flush().expect("flush");
+    } else {
+        let out = match a[3].as_str() {
+            "csv_full" => export::csv_full(&c, false),
+            "quant" => export::quant(&c),
+            "csv_semicolon" => export::csv_semicolon(&c),
+            "xlsx_rows" => export::xlsx_rows(&c),
+            _ => mzlab_feat::export_mztab::mztab(&c),
+        };
+        (n, h) = (out.len(), fnv(h, out.as_bytes()));
+    }
     let el = t0.elapsed().as_secs_f64();
-    let h = out.bytes().fold(0xcbf29ce484222325u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-    });
-    println!("{} {rows}x{files}: {el:.2} s, text {:.0} MB, table+ {base:.0} MB, peak {:.0} MB (+{:.0}), fnv {h:016x}", a[3], out.len() as f64 / 1e6, hwm_mb(), hwm_mb() - base);
+    let mode = if stream { "stream" } else { "string" };
+    println!("{} {mode} {rows}x{files}: {el:.2} s, text {:.0} MB, table+ {base:.0} MB, peak {:.0} MB (+{:.0}), fnv {h:016x}", a[3], n as f64 / 1e6, hwm_mb(), hwm_mb() - base);
+}
+
+fn fnv(h: u64, b: &[u8]) -> u64 {
+    b.iter()
+        .fold(h, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3))
 }

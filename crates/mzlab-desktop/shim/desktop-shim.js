@@ -18,6 +18,14 @@
     return file;
   }
   window.MZLAB_TOFILE = toFile;                                                       // for the files opened from outside (predefinito.js)
+  // the system dialogs of the Flow parent card's reference MS2: files (an mzML, a .raw, a .wiff with its .wiff.scan) or a dataset folder (a .D),
+  // as stubs the native engine reads from the disk, any size; a folder's files carry their path from the folder's parent in `webkitRelativePath`
+  window.MZLAB_PICK_FILES = async () => (await T.core.invoke("pick_files", { dam: false })).map(toFile);
+  window.MZLAB_PICK_FOLDER = async () => (await T.core.invoke("pick_folder")).map(f => {
+    const file = toFile({ ...f, name: f.name.split("/").pop() });
+    Object.defineProperty(file, "webkitRelativePath", { value: f.name });
+    return file;
+  });
   async function deliver(files, into) {
     if (!files.length || typeof window.upload !== "function") return;
     window.upload(files.map(toFile), into);

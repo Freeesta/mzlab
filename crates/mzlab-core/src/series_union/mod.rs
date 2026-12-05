@@ -13,6 +13,7 @@ use crate::error::{Error, Result};
 use crate::json::{parse, Value};
 
 pub use params::Params;
+pub use warp::{fit, Curve};
 
 pub const SCHEMA: &str = "union/1";
 
