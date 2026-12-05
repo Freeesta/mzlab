@@ -181,7 +181,9 @@ try:
             pg.click("#pipe-run-go")
             pg.wait_for_selector("#pipe-qc .qc #qc-m svg", timeout=600000)
             pg.wait_for_function("(document.querySelector('#ft-n') || {}).textContent && document.querySelector('#ft-n').textContent.includes(' of ')", timeout=120000)
-            pg.click("#px-report")
+            # the report is saved first: its download must not be taken for the CSV's below
+            with pg.expect_download(timeout=60000) as r: pg.click("#px-report")
+            assert Path(r.value.path()).read_bytes().startswith(b"<!doctype html>")
             pg.wait_for_function("!document.querySelector('#pipe-exp .err')", timeout=60000)
             # the CSV with `;`: the app writes it in pieces, the page reads them back and saves them after the BOM
             with pg.expect_download(timeout=60000) as d: pg.click("#px-semi")
