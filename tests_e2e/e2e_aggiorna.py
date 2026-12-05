@@ -72,7 +72,7 @@ try:
             pg.evaluate("window.__reply.update_apply={status:'error',error_key:'update.error.hash',detail:'static/a.js: got 2/aaaa1111, want 3/bbbb2222, tries 2'}")
             pg.click("#updbox [data-a=go]"); pg.wait_for_selector("#updbox [data-a=copy]")
             assert "static/a.js: got 2/aaaa1111" in box(), box()
-            pg.evaluate("window.__clip = ''; navigator.clipboard.writeText = async t => { window.__clip = t; }")
+            pg.evaluate("window.__clip = ''; navigator.clipboard.writeText = async t => { window.__clip = t; }; navigator.clipboard.write = async () => { throw new DOMException('no', 'NotAllowedError'); }; 0")
             pg.click("#updbox [data-a=copy]"); pg.wait_for_function("__clip !== ''")
             c = pg.evaluate("__clip")
             assert "update.error.hash" in c and "static/a.js: got 2/aaaa1111" in c and "abc123" in c and pg.evaluate("MZLAB_COMMIT") in c, c
