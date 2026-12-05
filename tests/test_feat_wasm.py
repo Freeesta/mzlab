@@ -335,13 +335,13 @@ def lr_drift(built):
 OFF = '{"centroid": "off", "recenter": "off", "dedup": "off"}'
 
 
-def plain(root, idx, pkg, name, recipe):
+def plain(root, idx, pkg, name, recipe, *extra):
     """The native example and the .wasm on `idx` with no hypotheses: (native dir, wasm dir), the printed SHA-256 lines already compared."""
     nat_dir, wasm_dir = root / f"{name}_nat", root / f"{name}_wasm"
     nat_dir.mkdir(exist_ok=True)
     wasm_dir.mkdir(exist_ok=True)
-    nat = run("target/release/examples/native", str(nat_dir), *idx, "--recipe", recipe)
-    got = run("node", str(ROOT / "tests" / "feat_wasm_node.js"), str(pkg), str(wasm_dir), *idx, "--recipe", recipe)
+    nat = run("target/release/examples/native", str(nat_dir), *idx, "--recipe", recipe, *extra)
+    got = run("node", str(ROOT / "tests" / "feat_wasm_node.js"), str(pkg), str(wasm_dir), *idx, "--recipe", recipe, *extra)
     assert got == nat
     return nat_dir, wasm_dir
 
@@ -416,16 +416,17 @@ def rt_files(root, name, flag, prefix, span):
     return out, f"{ref['mz']}@{ref['rt']}:{span}"
 
 
-def test_the_rt_reference_gives_the_same_bytes_native_and_in_node(built, rt_series):
-    """`rt_ref` of `features.align` (each file's RT shifted by the apex of an internal reference ion before the grouping) acts in the .wasm as natively:
-    every `.mzfeatf` and the `series.mzfeat` have the same bytes, and the table differs from the one without it (the key reaches the .wasm)."""
-    root, _, pkg = built
-    idx, spec = rt_series
-    nat_dir, wasm_dir = plain(root, idx, pkg, "rt_ref_on", json.dumps({"rt_ref": spec}))
+@pytest.mark.parametrize("budget", [(), ("--budget-mb", "0.01")])
+def test_the_rt_reference_gives_the_same_bytes_native_and_in_node(built, rt_series, budget):
+    """`rt_ref` of `features.align` (each file's RT shifted by the apex of an internal reference ion before the grouping) acts in the .wasm as natively,
+    in memory and in slabs (0.01 MB: `flow_budget_tests_rtref.rs` checks the way): the same bytes, the table of the alignment in memory, not the one without it."""
+    (root, _, pkg), (idx, spec) = built, rt_series
+    nat_dir, wasm_dir = plain(root, idx, pkg, f"rt_ref_on{len(budget)}", json.dumps({"rt_ref": spec}), *budget)
     for f in sorted(p.name for p in nat_dir.iterdir()):
         assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
     base, _ = plain(root, idx, pkg, "rt_ref_off", "")
-    assert (nat_dir / "series.mzfeat").read_bytes() != (base / "series.mzfeat").read_bytes()
+    memory = plain(root, idx, pkg, "rt_ref_on0", json.dumps({"rt_ref": spec}))[0] / "series.mzfeat"
+    assert (base / "series.mzfeat").read_bytes() != (nat_dir / "series.mzfeat").read_bytes() == memory.read_bytes()
 
 
 @pytest.fixture(scope="module")
