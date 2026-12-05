@@ -3,15 +3,13 @@
 // Open data: files for MassBank (record, text format 2.x) and SIRIUS 6 (.ms) from ONE high-resolution MS2 spectrum. Nothing is sent anywhere: the files are downloaded and the user
 // decides if and where to upload them (NORMAN 2023 guidance, FAIR data). Never in low resolution (Principle 1: no record with annotations there).
 // The compound fields (name, SMILES, InChIKey) are typed by the user (SMILES may come from «Disegno»); instrument, ionisation, collision energy, precursor and peaks come from the mzML.
-// The pure functions (record, check, siriusMs, adductMass) are tested with node; the dialog is at the bottom. The menu entries are in fair-azioni.js (start-up); this file loads on their first use. The untargeted tables of mzFinder use `siriusMs` through TP_Mine/js/30_untarget_fair.js.
+// The files are written by the engine (`spectrum-export/1`, WORKFLOW.engineExport: the library .wasm on the site, the app's `specexport` op, `mzlab-cli spectrum export`); this page keeps no format, no exact mass and no adduct shift:
+// it collects the fields, shows the notices of the document through `lang/` keys and downloads the text. The menu entries are in fair-azioni.js (start-up); this file loads on their first use. The untargeted tables of mzFinder use `siriusMs` through TP_Mine/js/30_untarget_fair.js.
 const FAIR = (() => {
   // the licences MassBank accepts for contributed records
   const LICENSES = ["CC BY", "CC0", "CC BY-SA", "CC BY-NC", "CC BY-NC-SA"];
-  // m/z shift of the precursor (M + shift); electron mass included
-  const ADDUCTS = { "[M+H]+": 1.007276, "[M+Na]+": 22.989218, "[M+NH4]+": 18.033823, "[M+K]+": 38.963158, "[M-H2O+H]+": -17.00274, "[M-H]-": -1.007276, "[M+Cl]-": 34.969402, "[M+HCOO]-": 44.998201, "[M+CH3COO]-": 59.013851 };
-  const adductMass = a => (a in ADDUCTS ? ADDUCTS[a] : null);
-  const adductSign = a => (a.endsWith("-") ? -1 : 1);
-  const RX = { ik: /^[A-Z]{14}-[A-Z]{10}-[A-Z]$/, contrib: /^[A-Za-z0-9_]{1,32}$/, id: /^[A-Za-z0-9_]{1,64}$/ };
+  // the adducts a file can name (the engine's table gives their shifts)
+  const ADDUCTS = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M-H2O+H]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-"];
   const one = s => String(s == null ? "" : s).replace(/[\r\n]+/g, " ").trim();
   const num = (v, d) => (Number.isFinite(+v) ? (+v).toFixed(d) : "");
 
@@ -25,77 +23,20 @@ const FAIR = (() => {
     return "LC-ESI-";
   }
 
-  /** What is missing or doubtful before a record can be written: errors block the download, warnings do not. Each entry is {key, params} for I18N (`fair.err.*`). */
-  function check(spec, c, o) {
-    const errors = [], warnings = [], e = (key, params) => errors.push({ key, params: params || {} });
-    if (spec.lr) { e("lr"); return { errors, warnings }; }
-    const n = (spec.mz || []).filter((m, i) => spec.y[i] > 0).length;
-    if (!n) e("peaks");
-    if (!(spec.prec > 0)) e("prec");
-    if (!one(c.name)) e("name");
-    if (!one(c.smiles)) e("smiles");
-    else if (!(c.mass > 0) || !one(c.formula)) e("smilesBad");
-    if (!RX.ik.test(one(c.inchikey))) e("inchikey");
-    if (!one(o.authors)) e("authors");
-    if (!LICENSES.includes(o.license)) e("license");
-    if (!RX.contrib.test(one(o.contributor))) e("contributor");
-    if (!RX.id.test(one(o.id))) e("id");
-    if (!one(o.instrument)) e("instrument");
-    if (!/^LC-ESI-\w+$/.test(one(o.itype))) e("itype");
-    const sh = adductMass(o.precType);
-    if (sh == null) e("precType");
-    else {
-      if (spec.polarity != null && adductSign(o.precType) !== (spec.polarity < 0 ? -1 : 1)) e("polarity");
-      if (c.mass > 0 && spec.prec > 0) { const ppm = (c.mass + sh - spec.prec) / spec.prec * 1e6; if (Math.abs(ppm) > 10) warnings.push({ key: "precMismatch", params: { ppm: ppm.toFixed(1) } }); }
-    }
-    if (spec.ce == null) warnings.push({ key: "noCe", params: {} });
-    return { errors, warnings };
-  }
+  /** The date of a record as the page's user reads it, `YYYY.MM.DD` (local time). */
+  const today = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`; };
 
-  /** Record in the text format of MassBank 2.x. SPLASH is not written (MassBank adds it when the record is curated). Throws if check() finds errors. */
-  function record(spec, c, o) {
-    const ck = check(spec, c, o); if (ck.errors.length) throw Object.assign(new Error("fair: " + ck.errors.map(x => x.key).join(",")), { errors: ck.errors });
-    const pk = []; for (let i = 0; i < spec.mz.length; i++) if (spec.y[i] > 0) pk.push([spec.mz[i], spec.y[i]]);
-    pk.sort((a, b) => a[0] - b[0]);
-    const top = Math.max(...pk.map(p => p[1]));
-    const pos = adductSign(o.precType) > 0, d = o.date instanceof Date ? o.date : new Date();
-    const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
-    const ce = spec.ce == null ? null : (spec.nce ? `${spec.ce} % (nominal)` : `${spec.ce} eV`);
-    const L = [`ACCESSION: MSBNK-${one(o.contributor)}-${one(o.id)}`,
-      `RECORD_TITLE: ${one(c.name)}; ${one(o.itype)}; MS2${ce ? `; CE: ${ce}` : ""}; ${o.precType}`,
-      `DATE: ${date}`, `AUTHORS: ${one(o.authors)}`, `LICENSE: ${o.license}`];
-    L.push(`COMMENT: ${one(o.comment) || `Exported from ${one(spec.file) || "an mzML file"}${spec.sid != null ? `, scan ${spec.sid}` : ""} with mzLab`}`);
-    L.push(`CH$NAME: ${one(c.name)}`, `CH$COMPOUND_CLASS: ${one(c.cls) || "N/A"}`, `CH$FORMULA: ${one(c.formula)}`, `CH$EXACT_MASS: ${num(c.mass, 6)}`, `CH$SMILES: ${one(c.smiles)}`,
-      `CH$IUPAC: ${one(c.inchi) || "N/A"}`, `CH$LINK: INCHIKEY ${one(c.inchikey)}`);
-    L.push(`AC$INSTRUMENT: ${one(o.instrument)}`, `AC$INSTRUMENT_TYPE: ${one(o.itype)}`, "AC$MASS_SPECTROMETRY: MS_TYPE MS2", `AC$MASS_SPECTROMETRY: ION_MODE ${pos ? "POSITIVE" : "NEGATIVE"}`);
-    if (ce) L.push(`AC$MASS_SPECTROMETRY: COLLISION_ENERGY ${ce}`);
-    if (spec.act) L.push(`AC$MASS_SPECTROMETRY: FRAGMENTATION_MODE ${String(spec.act).toUpperCase()}`);
-    L.push("AC$MASS_SPECTROMETRY: IONIZATION ESI");
-    if (spec.rt != null) L.push(`AC$CHROMATOGRAPHY: RETENTION_TIME ${num(spec.rt, 3)} min`);
-    L.push(`MS$FOCUSED_ION: PRECURSOR_M/Z ${num(spec.prec, 4)}`, `MS$FOCUSED_ION: PRECURSOR_TYPE ${o.precType}`, `PK$NUM_PEAK: ${pk.length}`, "PK$PEAK: m/z int. rel.int.");
-    for (const [m, y] of pk) L.push(`  ${num(m, 4)} ${num(y, 1)} ${Math.max(1, Math.round(999 * y / top))}`);
-    L.push("//");
-    return L.join("\n") + "\n";
-  }
+  /** The document of the engine for one spectrum of the panel (`specOf`); `extra` joins the spectrum data (ms1, name, formula, adduct). */
+  const engine = (format, params, spec, extra = {}) => WORKFLOW.engineExport(format, params, { mz: spec.mz, it: spec.y, prec: spec.prec, rt: spec.rt, sid: spec.sid, file: spec.file, polarity: spec.polarity, ce: spec.ce, nce: spec.nce, act: spec.act, ...extra });
 
-  /** SIRIUS 6 .ms: one compound per item {name, mass (parent m/z), ion, formula?, rt (min)?, ms1?:{mz,it}, ms2:[{mz,it,ce?}]}. Formula is optional; items without MS2 are skipped. */
-  function siriusMs(items) {
-    const L = ["# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification."];
-    for (const it of items) {
-      const ms2 = (it.ms2 || []).filter(s => s.mz && s.mz.length); if (!ms2.length || !(it.mass > 0)) continue;
-      L.push("", `>compound ${one(it.name).replace(/\s+/g, "_") || "unknown"}`, `>parentmass ${num(it.mass, 5)}`, `>ionization ${it.ion || (it.pol < 0 ? "[M-H]-" : "[M+H]+")}`);
-      if (one(it.formula)) L.push(`>formula ${one(it.formula)}`);
-      if (it.rt != null) L.push(`>rt ${num(it.rt * 60, 1)}s`);
-      if (it.ms1 && it.ms1.mz && it.ms1.mz.length) { L.push(">ms1"); for (let i = 0; i < it.ms1.mz.length; i++) if (it.ms1.it[i] > 0) L.push(`${num(it.ms1.mz[i], 5)} ${num(it.ms1.it[i], 1)}`); }
-      for (const s of ms2) { L.push(s.ce != null ? `>collision ${s.ce}` : ">ms2"); for (let i = 0; i < s.mz.length; i++) if (s.it[i] > 0) L.push(`${num(s.mz[i], 5)} ${num(s.it[i], 1)}`); }
-    }
-    return L.join("\n") + "\n";
+  /** SIRIUS 6 .ms of compounds {name, mass (parent m/z), ion, formula?, pol?, rt (min)?, ms1?:{mz,it}, ms2:[{mz,it,ce?}]}: the engine writes it (items without MS2 or mass are left out). */
+  async function siriusMs(items) {
+    const spectra = items.map(it => { const s = (it.ms2 || [])[0] || { mz: [], it: [] }; return { mz: s.mz, it: s.it, ce: s.ce, prec: it.mass, rt: it.rt, polarity: it.pol, adduct: it.ion, name: it.name, formula: it.formula, ms1: it.ms1 }; });
+    return (await WORKFLOW.engineExport("sirius", {}, spectra)).text;
   }
 
   // ------------------------------------------------------------------ dialog (browser only)
   const T = (k, p) => I18N.t(k, p);
-  // literal keys, so that tools/controlla_i18n.py sees them
-  const MSG = { lr: "fair.err.lr", peaks: "fair.err.peaks", prec: "fair.err.prec", name: "fair.err.name", smiles: "fair.err.smiles", smilesBad: "fair.err.smilesBad", inchikey: "fair.err.inchikey", authors: "fair.err.authors", license: "fair.err.license", contributor: "fair.err.contributor", id: "fair.err.id", instrument: "fair.err.instrument", itype: "fair.err.itype", precType: "fair.err.precType", polarity: "fair.err.polarity", precMismatch: "fair.warn.precMismatch", noCe: "fair.warn.noCe" };
   const EHt = s => EH(s == null ? "" : s);
   const mem = { get: () => { return lsObj(NOMI.KEY("fair")); }, set: v => { try { localStorage.setItem(NOMI.KEY("fair"), JSON.stringify(v)); } catch (_) { /* storage blocked */ } } };
 
@@ -142,7 +83,7 @@ const FAIR = (() => {
         <label class="fr"><span>SMILES</span><input id="fa-smiles" value="" autocomplete="off"><button type="button" id="fa-draw" ${window.TPDraw && TPDraw.ready && TPDraw.ready() ? "" : "hidden"}>${T("fair.fromDraw")}</button></label>
         ${mb ? f("ik", "fair.inchikey", "", 'placeholder="XXXXXXXXXXXXXX-YYYYYYYYYY-Z" spellcheck="false"') + f("inchi", "fair.inchi", "") : f("formula", "fair.formulaOpt", "")}
         <div class="sm muted" id="fa-calc" role="status"></div></fieldset>
-      <fieldset class="fa"><legend>${T("fair.acq")}</legend>${sel("prec", "fair.precType", Object.keys(ADDUCTS), pol === "+" ? "[M+H]+" : "[M-H]-")}
+      <fieldset class="fa"><legend>${T("fair.acq")}</legend>${sel("prec", "fair.precType", ADDUCTS, pol === "+" ? "[M+H]+" : "[M-H]-")}
         ${mb ? f("instr", "fair.instrument", info.instrument || "") + f("itype", "fair.itype", instrumentType(info.analyzers)) : ""}</fieldset>
       ${mb ? `<fieldset class="fa"><legend>${T("fair.record")}</legend>${f("contrib", "fair.contributor", mem0.contributor || "")}${f("id", "fair.recordId", "MZLAB" + String(spec.sid).replace(/\W+/g, "").padStart(5, "0"))}
         ${f("authors", "fair.authors", mem0.authors || "")}${sel("lic", "fair.license", LICENSES, mem0.license || "CC BY")}</fieldset>` : ""}
@@ -156,18 +97,18 @@ const FAIR = (() => {
     $("go").onclick = async () => {
       const m = $("msg"); calc = await fromSmiles(val("smiles"));
       if (mb) {
-        const c = { name: val("name"), smiles: val("smiles"), inchikey: val("ik").toUpperCase(), inchi: val("inchi"), formula: calc && calc.formula, mass: calc && calc.mass };
-        const o = { contributor: val("contrib"), id: val("id"), authors: val("authors"), license: val("lic"), instrument: val("instr"), itype: val("itype"), precType: val("prec") };
-        const ck = check(spec, c, o);
-        m.innerHTML = ck.errors.concat(ck.warnings.map(w => ({ ...w, warn: true }))).map(x => `<div class="${x.warn ? "muted" : "err"}">${EHt(T(MSG[x.key], x.params))}</div>`).join("");
-        if (ck.errors.length) return;
-        mem.set({ ...mem.get(), contributor: o.contributor, authors: o.authors, license: o.license, lastName: c.name });
-        dl(`${safe(spec.file)}_scan_${spec.sid}_massbank.txt`, record(spec, c, o), "text/plain;charset=utf-8");
+        const params = { name: val("name"), smiles: val("smiles"), inchikey: val("ik").toUpperCase(), inchi: val("inchi"), formula: calc ? calc.formula : "", contributor: val("contrib"), id: val("id"), authors: val("authors"), license: val("lic"), instrument: val("instr"), itype: val("itype"), adduct: val("prec"), date: today() };
+        const doc = await engine("massbank", params, spec);
+        m.innerHTML = doc.errors.map(x => ({ ...x, cls: "err" })).concat(doc.warnings.map(x => ({ ...x, cls: "muted" }))).map(x => `<div class="${x.cls}">${EHt(T(x.key, x.params))}</div>`).join("");
+        if (doc.errors.length) return;
+        mem.set({ ...mem.get(), contributor: params.contributor, authors: params.authors, license: params.license, lastName: params.name });
+        dl(`${safe(spec.file)}_scan_${spec.sid}_massbank.txt`, doc.text, "text/plain;charset=utf-8");
         if (window.WORKFLOW) WORKFLOW.logOp("export_massbank_record", { file: spec.file, sid: spec.sid });
       } else {
         if (!(spec.prec > 0)) { m.textContent = T("fair.err.prec"); return; }
-        const ms1 = await ms1Of(spec), ion = val("prec");
-        dl(`${safe(spec.file)}_scan_${spec.sid}.ms`, siriusMs([{ name: val("name") || `${safe(spec.file)}_${spec.sid}`, mass: spec.prec, ion, formula: val("formula"), rt: spec.rt, ms1, ms2: [{ mz: spec.mz, it: spec.y, ce: spec.ce }] }]), "text/plain;charset=utf-8");
+        const doc = await engine("sirius", {}, spec, { ms1: await ms1Of(spec), adduct: val("prec"), name: val("name") || `${safe(spec.file)}_${spec.sid}`, formula: val("formula") });
+        if (doc.text == null) { m.textContent = T("err.export.peaks"); return; }
+        dl(`${safe(spec.file)}_scan_${spec.sid}.ms`, doc.text, "text/plain;charset=utf-8");
         if (window.WORKFLOW) WORKFLOW.logOp("export_sirius_ms", { file: spec.file, sid: spec.sid });
       }
       d.close();
@@ -176,7 +117,7 @@ const FAIR = (() => {
   }
 
   const massbank = p => openDialog(p, "massbank"), sirius = p => openDialog(p, "sirius");
-  return { LICENSES, ADDUCTS, adductMass, instrumentType, check, record, siriusMs, massbank, sirius, specOf, available };
+  return { LICENSES, ADDUCTS, instrumentType, siriusMs, massbank, sirius, specOf, available };
 })();
 if (typeof window !== "undefined") window.FAIR = FAIR;
 // the actions of the spectrum menu (registry actions/1): a high-resolution MS2 spectrum as a MassBank record or a SIRIUS .ms file

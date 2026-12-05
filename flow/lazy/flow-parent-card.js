@@ -1,8 +1,8 @@
 // @ts-check
 // Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the parentcard .wasm on the site, `feat/grafo` kind
 // `parent` in the app, `mzlab-cli mol parent`: one Rust function, same bytes): formula, masses, adducts per polarity, isotope pattern, logP and pKa marked as predictions, and a reference MS2
-// (file name, SHA-256 of its bytes, scan). The card is a view of the parent that the node holds; taking the drawing, choosing the ion, the retention time or the reference MS2 keeps the card itself
-// as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt). Texts: lang/en/parent.js. Docs: docs/agenti/parent-card.md.
+// (file name, SHA-256 of its bytes, scan). The card is a view of the parent that the node holds; taking the drawing, opening a .mol/.sdf file (through open/1), choosing
+// the ion, the retention time or the reference MS2 keeps the card itself as the content of the input (it is also a valid old parent file: formula, smiles, adduct, rt). Docs: docs/agenti/parent-card.md.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
@@ -10,6 +10,7 @@
   const W = /** @type {Record<string, (p: any) => string>} */ ({
     massValue: p => `${p.mass} Da`, ion: a => `${a.adduct} ${a.mz}`, isotopes: p => `Isotope pattern of ${p.adduct}`, peak: p => `M+${p.off} ${p.mz} (${p.pct} %)`,
     logpValue: p => `${p.value} · prediction (${p.method})`, pkaGroup: p => `${p.pka}, ${p.group} · prediction (typical value of the group)`, pkaCharge: p => `Net charge at pH ${p.ph}: ${p.charge} · prediction`,
+    fileLine: p => `${p.file}${p.changes ? " · " + p.changes : ""}`, charset: p => `decoded as ${p.charset}`, replaced: p => `${p.count} characters not valid in that charset became U+FFFD`,
     ms2Line: p => `${p.file} · scan ${p.scan} · SHA-256 ${p.sha}…`, ms2Big: p => `This file is over ${p.mb} MB: the browser does not hash it. Use mzlab-cli mol parent --ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
   });
   const MAX_MB = 256, el = (/** @type {any[]} */ ...a) => F.el(...a);
@@ -78,6 +79,25 @@
     return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), note];
   };
 
+  /** the file control: the bytes go through open/1 (the Draw route, `mzlab-cli mol open`), then the card is made of the molfile text (the engine
+   * takes the first structure of an SDF and says so in the warnings); `seen` gets the file name and what open/1 changed
+   * @param {any} card @param {(req: any) => Promise<void>} keep @param {(o: { file: string, changes: string }) => void} seen */
+  const fileRow = (card, keep, seen) => {
+    const note = el("span", { class: "fl-note", role: "status" });
+    const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", accept: ".mol,.sdf,.sd,.mdl", "aria-label": "Parent structure file", onchange: async () => {
+      const f = pick.files && pick.files[0]; if (!f) return;
+      try {
+        const dv = await app("disegno-verifica.js");
+        await dv.openSize(f.size);
+        const o = await dv.openFile(new Uint8Array(await f.arrayBuffer()));
+        seen({ file: f.name, changes: o.changes.map((/** @type {any} */ c) => c.fix === "charset" ? W.charset(c) : c.fix === "replaced" ? W.replaced(c) : "").filter(Boolean).join(" · ") });
+        await keep({ spec: "molfile:" + o.text, ...(card && card.adduct ? { adduct: card.adduct } : {}), ...(card && typeof card.rt === "number" ? { rt: card.rt } : {}) });
+      } catch (e) { note.textContent = W.error({ message: reason(e) }); }
+      pick.value = "";
+    } }));
+    return row("Structure file", pick, " ", note);
+  };
+
   /** @param {any} S @param {any} input the parent input of the plan @param {() => void} onStored called after the card was kept as the content of the input */
   F.parentCard = (S, input, onStored) => {
     const body = el("div", { class: "flx-pcard-body" }), box = el("section", { class: "flx-pcard", "aria-label": "Parent card" }, el("h4", {}, "Parent card"), body);
@@ -95,8 +115,10 @@
       try { return JSON.parse(await (await app("disegno-verifica.js")).ask(JSON.stringify(r), "parent")); }
       catch (e) { if (!plain) body.replaceChildren(el("p", { class: "fl-note", role: "alert" }, W.error({ message: reason(e) }))); else none(); return null; }
     };
-    const none = () => body.replaceChildren(el("p", { class: "fl-note", role: "status" }, "No structure yet: pick a molecule, type a SMILES or take the drawing."), drawButton(null));
-
+    const none = () => body.replaceChildren(el("p", { class: "fl-note", role: "status" }, "No structure yet: pick a molecule, type a SMILES, take the drawing or open a .mol or .sdf file."), drawButton(null), fileRow(null, keep, seen));
+    /** @type {{ file: string, changes: string } | null} the structure file the card was last made from */
+    let opened = null;
+    const seen = (/** @type {{ file: string, changes: string }} */ o) => { opened = o; };
     /** the button that takes the structure of the Draw canvas (only when Draw is running) @param {any} card */
     const drawButton = card => {
       const b = el("button", { type: "button", class: "flx-btn", title: "Use the structure on the Draw canvas as the parent", onclick: async () => {
@@ -112,14 +134,18 @@
 
     /** the card of what the node holds now (a view; nothing is kept) */
     box.refresh = async () => {
-      const my = ++run, req = requestOf(F.parentText(S, input.name));
-      if (!req) { none(); return; }
-      const card = await build(req);
+      const my = ++run, text = F.parentText(S, input.name), kept = savedOf(text.trim());
+      // a card made from a molfile keeps only a short form of it: it is shown as it was kept
+      const fromFile = kept && kept.schema === "parent/1" && kept.input && kept.input.kind === "molfile";
+      const req = fromFile ? null : requestOf(text);
+      if (!req && !fromFile) { none(); return; }
+      const card = fromFile ? kept : await build(req);
       if (my !== run || !card) return;
       const names = await (await app("molecules-archive.js")).adducts();
       const notes = (/** @type {string} */ title, /** @type {any[]} */ l) => l.length ? [row(title, l.map(n => `${n.key}: ${n.value}`).join(" · "))] : [];
       if (my !== run) return;
-      body.replaceChildren(...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card));
+      const source = fromFile && opened ? [row("Made from", W.fileLine(opened))] : [];
+      body.replaceChildren(...source, ...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card), fileRow(card, keep, seen));
     };
     return box;
   };

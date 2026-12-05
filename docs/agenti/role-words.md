@@ -1,0 +1,11 @@
+# Role words of a lab (`samples::RoleWords`, `role_words.rs`)
+
+A lab with its own naming gives a word list per role: `mzlab-cli sample table --role dark=dc,dk --role std=ref` (repeatable; also `sample pair`), or the `roles` key of the samples `model` op (`{"roles":{"dark":["dc","dk"]}, "model"?, "files"|"samples"}`).
+
+- A word is letters and digits; it matches a WHOLE token of the name (folders included), any case: `dc` takes `Smp_DC_t30`, never `dcx` or `dc2`. The first role given with a word in the name wins; a word beats the built-in words (`names::DARK_WORDS`, ...), which stay unchanged.
+- Roles: the 9 of `samples/1` and the synonyms `control`, `standard`. Unknown role `error.badRole` (`role`), bad word `error.badRoleWord` (`word`): CLI exit 2.
+- In the proposal (`propose_explained_with_words`) the word applies before the series and replicates; only `sample`, `t0`, `dark` keep a time (a name the built-in rules did not read as a sample gets its time read then); other roles lose it, and the blank kind goes with a role other than `blank`. The `kind` position is the word's span.
+- Log: `sample table` stderr `auto: NAME kind=dark "dc" rule=role-word`; `sample pair` notes `proposed` with the word as `evidence` (`order_for_roles_with_words`); the `model` op adds `"role_words":[{"before","end","file","role","start","word"}]` at the end of its answer. Without `roles` the op is `apply_model` byte for byte, and without words every function keeps its bytes (`|_| None` instance).
+- Where it runs: the app (`rpc_lr.rs`, `lr_samples` → `samples::route_app`: `model` goes to `model_route`), the CLI, the site through the lazy `.wasm` `rolewords` (`mzlab-rolewords-wasm`, `rust-rolewords.js`, loaded by `rust-worker.js` for an `api/samples/model` body with `roles`). `rotte` (`route_all`) does not link it: it is full.
+- Tests: `crates/mzlab-core/tests/samples_role_words.rs`, `crates/mzlab-cli/src/samples_role_tests.rs`, `crates/mzlab-desktop/tests/parity_role_words.rs` and `tests/test_rolewords_wasm.py` on the bytes of `tests/dati/role_words.json` (the CLI table = its `samples` part); `commands --find` task in `catalog/find_tests.rs`.
+- No page edits the words yet (follow-up row ROLE-WORDS-UI).

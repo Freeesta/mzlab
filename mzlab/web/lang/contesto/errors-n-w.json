@@ -97,6 +97,12 @@
   "err.msn.tol": "Engine error message; {tol} = value typed.",
   "err.msngrafo.badNode": "Engine error message; {node} = node.",
   "err.msngrafo.badSmiles": "Engine error message; {detail} = technical detail.",
+  "err.rt.ref.spec": "Usage error of --rt-ref of trace xic and of rtref= on api/xic: not MZ@RT[:SPAN], or asked with a sweep. {text} = what was given.",
+  "err.rt.ref.span": "Usage error of --rt-ref / rtref=: the SPAN part is outside 0.05 to 5 min. {span} = the value given.",
+  "warn.rt.ref.notFound": "Warning on stderr of trace xic --rt-ref: no peak of the reference ion in its search window, shift 0; no placeholders.",
+  "warn.rt.ref.weak": "Warning on stderr of trace xic --rt-ref: the reference peak is under S/N 3 or 3 points, shift 0; no placeholders.",
+  "warn.rt.ref.edge": "Warning on stderr of trace xic --rt-ref: the reference apex is on the first or last scan of the search window, shift 0; no placeholders.",
+  "warn.rt.ref.ambiguous": "Warning on stderr of trace xic --rt-ref: a second peak of at least half the height in the search window, shift 0; no placeholders.",
   "err.request.badNumber": "Engine error message; {name} = name.",
   "err.request.badValue": "Engine error message; {name} = name of the request parameter.",
   "err.search.request": "Engine error message; {field} = field.",
@@ -168,5 +174,8 @@
   "note.spec.sum.noFill": "spectrum get --sum note (stderr and the evidence): the file has no fill time per scan, so ions is null and counts are cps summed over scans; no placeholders.",
   "note.spec.sum.noFillOld": "spectrum get --sum note (stderr and the evidence): the index was built by an older version (format 3) and has no fill time per scan, so ions is null; rebuild the index or use --fill-ms; no placeholders.",
   "note.spec.sum.noQuantum": "spectrum get --sum note: the probed intensities have no ion quantum, so ions_by_quantum is null; no placeholders.",
-  "note.spec.mean.sumHint": "spectrum get hint (stderr) in the mean mode of a window: --sum is the way to add the scans and see their number and ions; no placeholders."
+  "note.spec.mean.sumHint": "spectrum get hint (stderr) in the mean mode of a window: --sum is the way to add the scans and see their number and ions; no placeholders.",
+  "warn.export.precMismatch": "Warning in the MassBank record (dialog and spectrum export); {ppm} = difference in ppm, already formatted, between the exact mass of the formula plus the adduct and the precursor of the spectrum.",
+  "warn.export.adductAssumed": "Warning of spectrum export when no adduct was given: {polarity} = positive or negative, {adduct} = the adduct written in its place.",
+  "warn.export.skipped": "Warning of the SIRIUS export: {n} = number of spectra left out."
 }

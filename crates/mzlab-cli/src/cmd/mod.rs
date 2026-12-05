@@ -15,6 +15,7 @@ use crate::Outcome;
 
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
+    "spectrum export",
     "flow run",
     "flow check",
     "flow verify",
@@ -52,6 +53,7 @@ const JSON_DEFAULT: &[&str] = &[
     "file method",
     "table row",
     "table slots",
+    "table kinetics",
     "flow report",
     "flow record",
     "msn lib add",
@@ -93,6 +95,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum compare",
     "file verify",
     "spectrum dda-window",
+    "spectrum link",
     "ion pattern",
     "ion mz",
     "ion match",

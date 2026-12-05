@@ -1,0 +1,101 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "ms2links/1",
+ "title": "ms2links/1: the MS2 scans linked to the rows of a feature table, with provenance and the manual decisions",
+ "description": "Format «ms2links/1» (crates/mzlab-feat/src/ms2links/), the output of the Flow step features.ms2_link@1 and the decisions file of `mzlab-cli spectrum link` (then only `schema` and `decisions`). One link per row, file and collision energy; `n_parity` is the parity of the nitrogen count by the nitrogen rule on the neutral nominal mass of the assumed ion. Decisions carry actor user, automatic choices actor auto. Native command and browser write the same bytes.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "decisions"],
+ "properties": {
+  "schema": {"const": "ms2links/1"},
+  "params": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["tol_ppm", "tol_da", "rt_window"],
+   "properties": {
+    "tol_ppm": {"type": "number"},
+    "tol_da": {"type": ["number", "null"]},
+    "rt_window": {"type": "number", "description": "minutes on each side of the row RT"}
+   }
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["file", "sha256", "kind", "ms2_scans", "linked_scans", "tol", "tol_unit"],
+    "properties": {
+     "file": {"type": "string"},
+     "sha256": {"type": "string", "description": "SHA-256 of the scan index (.mzidx) of the file"},
+     "kind": {"enum": ["dda", "ms2"]},
+     "ms2_scans": {"type": "integer"},
+     "linked_scans": {"type": "integer"},
+     "tol": {"type": "number"},
+     "tol_unit": {"enum": ["ppm", "Da", "Da unit"]}
+    }
+   }
+  },
+  "links": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["row", "mz", "rt", "file", "precursor", "ce", "polarity", "apex_rt", "n_scans", "scans", "dmz", "drt", "ion", "nominal_mass", "n_parity", "by"],
+    "properties": {
+     "row": {"type": "integer"},
+     "mz": {"type": "number"},
+     "rt": {"type": "number"},
+     "file": {"type": "string"},
+     "precursor": {"type": "number"},
+     "ce": {"type": ["number", "null"]},
+     "polarity": {"type": "integer"},
+     "apex_rt": {"type": "number", "description": "RT of the linked scan with the highest TIC"},
+     "n_scans": {"type": "integer"},
+     "scans": {"type": "array", "items": {"type": "integer"}},
+     "dmz": {"type": "number"},
+     "drt": {"type": "number"},
+     "ion": {"enum": ["[M+H]+", "[M-H]-"]},
+     "nominal_mass": {"type": "integer"},
+     "n_parity": {"enum": ["even", "odd"]},
+     "by": {"enum": ["auto", "user"]}
+    }
+   }
+  },
+  "decisions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["op", "row", "file", "precursor", "ce", "rt", "actor", "note"],
+    "properties": {
+     "op": {"enum": ["link", "unlink"]},
+     "row": {"type": "integer"},
+     "file": {"type": "string"},
+     "precursor": {"type": "number"},
+     "ce": {"type": ["number", "null"]},
+     "rt": {"type": ["number", "null"]},
+     "actor": {"const": "user"},
+     "note": {"type": "string"},
+     "applied": {"type": "boolean"},
+     "why": {"type": "string"}
+    }
+   }
+  },
+  "log": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["actor", "file", "choice", "value", "unit", "why"],
+    "properties": {
+     "actor": {"const": "auto"},
+     "file": {"type": ["string", "null"]},
+     "choice": {"enum": ["tol", "n_parity"]},
+     "value": {"type": ["number", "null"]},
+     "unit": {"type": ["string", "null"]},
+     "why": {"type": "string"}
+    }
+   }
+  }
+ }
+}

@@ -2,8 +2,9 @@
 
 use super::*;
 use crate::aligned::{Aligned, CELL_DETECTED};
+use crate::kin_block::KinBlock;
 use crate::recipe::Recipe;
-use crate::store::{write_table, Origin};
+use crate::store::{write_table, write_table_kin, Origin};
 use crate::store_read::Slice;
 use mzlab_core::json::parse;
 
@@ -102,4 +103,42 @@ fn a_file_that_is_not_a_table_is_an_error_and_the_document_lists_it() {
             .and_then(|x| x.str()),
         Some("error.badMzfeat")
     );
+}
+
+#[test]
+fn a_table_with_kinetic_columns_carries_its_class_counts_and_others_do_not() {
+    let mut t = Aligned::with_capacity(3, 2);
+    for (mz, rt) in [(200.1, 1.5), (250.2, 2.5), (300.3, 3.5)] {
+        t.mz.push(mz);
+        t.rt.push(rt);
+        t.area.push(1e6);
+        t.height.push(1e5);
+        t.apex_rt.push(rt as f32);
+        t.width.push(0.1);
+        t.state.push(CELL_DETECTED);
+    }
+    let nan = vec![f64::NAN; 3];
+    let kin = KinBlock {
+        conditions: vec!["A".into()],
+        class: vec![0, 1, 3],
+        max_t0: nan.clone(),
+        max_blank: nan.clone(),
+        treated_dark: nan.clone(),
+        t_max: nan.clone(),
+        t_half: nan,
+    };
+    let b = write_table_kin(&t, &kin, "", &Origin::default(), &[]);
+    let e = entry_of(&b, None);
+    let v = parse(e.as_bytes()).unwrap();
+    let k = v.get("kinetic").unwrap();
+    let n = |c: &str| k.get(c).and_then(|x| x.f64());
+    assert_eq!(
+        (n("bell"), n("rising"), n("decreasing"), n("background")),
+        (Some(1.0), Some(1.0), Some(0.0), Some(1.0))
+    );
+    assert!(
+        e.contains("\"kinetic\":{\"bell\":1,\"rising\":1,\"decreasing\":0,\"background\":1}}"),
+        "{e}"
+    );
+    assert!(!entry_of(&table(None), None).contains("kinetic"));
 }
