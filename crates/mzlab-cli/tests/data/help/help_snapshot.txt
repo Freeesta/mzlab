@@ -16,8 +16,8 @@ integrity; 4 input missing or unreadable; 5 selector not found (sample, channel,
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV
        mzlab-cli table compare TABLE --ref SEL --blank SEL [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]   each feature vs reference and blank
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
-       mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature's slots
+       mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2
+       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--out PATH]   a feature's slots
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -159,8 +159,8 @@ integrity; 4 input missing or unreadable; 5 selector not found (sample, channel,
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV
        mzlab-cli table compare TABLE --ref SEL --blank SEL [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]   each feature vs reference and blank
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
-       mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature's slots
+       mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2
+       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--out PATH]   a feature's slots
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -302,8 +302,8 @@ integrity; 4 input missing or unreadable; 5 selector not found (sample, channel,
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV
        mzlab-cli table compare TABLE --ref SEL --blank SEL [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]   each feature vs reference and blank
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
-       mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature's slots
+       mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--out PATH]   a feature's row, XICs, MS1, MS2
+       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--out PATH]   a feature's slots
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
