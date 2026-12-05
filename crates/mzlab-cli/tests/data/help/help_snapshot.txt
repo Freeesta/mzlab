@@ -51,9 +51,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background
        mzlab-cli sample vars NAME...   how file names split into variables
        mzlab-cli sample group NAME...   file names' group name
-       mzlab-cli sample table NAME... [--text]   sample table of file names
+       mzlab-cli sample table NAME... [--role R=W,..] [--text]   sample table of file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
-       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
+       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names
@@ -190,9 +190,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background
        mzlab-cli sample vars NAME...   how file names split into variables
        mzlab-cli sample group NAME...   file names' group name
-       mzlab-cli sample table NAME... [--text]   sample table of file names
+       mzlab-cli sample table NAME... [--role R=W,..] [--text]   sample table of file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
-       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
+       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names
@@ -329,9 +329,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus the background
        mzlab-cli sample vars NAME...   how file names split into variables
        mzlab-cli sample group NAME...   file names' group name
-       mzlab-cli sample table NAME... [--text]   sample table of file names
+       mzlab-cli sample table NAME... [--role R=W,..] [--text]   sample table of file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
-       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
+       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names
@@ -863,9 +863,9 @@ exit 0
 --- stdout
 usage: mzlab-cli sample vars NAME...   how file names split into variables
        mzlab-cli sample group NAME...   file names' group name
-       mzlab-cli sample table NAME... [--text]   sample table of file names
+       mzlab-cli sample table NAME... [--role R=W,..] [--text]   sample table of file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
-       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat]   sample-file pairs, roles proposed
+       mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE --sample LIST   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names

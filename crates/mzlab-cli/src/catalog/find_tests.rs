@@ -25,6 +25,10 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ),
     ("which file is which: the dark control, blank, standard", "sample table"),
     (
+        "our lab names its dark controls dc: give file name words a role",
+        "sample table",
+    ),
+    (
         "tp.dig_lr fails when the plan contains a standard: set the roles from a csv",
         "sample import",
     ),
