@@ -362,7 +362,7 @@ fn write_full(dir: &Path, rows: &[String]) -> Result<String> {
         csv += &(line.join(",") + "\n");
     }
     let path = dir.join("raw-scan.csv");
-    std::fs::write(&path, &csv).map_err(io)?;
+    crate::emit::write_whole(&path, csv.as_bytes()).map_err(io)?;
     let mut o = Out::default();
     o.raw("{\"path\":")
         .str(&path.to_string_lossy())

@@ -1,5 +1,5 @@
 //! `--out` never overwrites an input (exit 2, `err.cli.out.input`, nothing written), `--out -` is refused (`err.cli.out.dash`), and a file is
-//! written whole through a rename.
+//! written whole through a rename; `--report`, `--notes` and `--full` get the same refusal (`err.cli.out.flagInput`) and the same whole write.
 
 use crate::extract::tests::{dir, mzml_file, run};
 
@@ -123,5 +123,108 @@ fn a_failed_write_leaves_the_old_file_and_no_part() {
     assert_eq!(o.code, crate::exit::OUTPUT);
     assert_eq!(std::fs::read(&old).unwrap(), b"old");
     assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1);
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// `--report`, `--notes` and `--full` that name an input: exit 2, `err.cli.out.flagInput` naming the flag, the input's SHA-256 unchanged.
+fn refused_flag(args: &[&str], flag: &str, f: &str, before: &str) {
+    let o = run(args);
+    assert_eq!(o.code, crate::exit::USAGE, "{args:?}: {}", o.stderr);
+    assert!(o.stderr.contains(flag), "{}", o.stderr);
+    let e = o.error.as_ref().unwrap();
+    assert_eq!(e.key, "err.cli.out.flagInput", "{args:?}");
+    let sha = mzlab_core::budget::sha256_hex(&std::fs::read(f).unwrap());
+    assert_eq!(sha, before, "{args:?}");
+}
+
+#[test]
+fn report_notes_and_full_never_overwrite_an_input() {
+    let (d, f) = mzml_file("out_guard_flags");
+    let before = mzlab_core::budget::sha256_hex(&std::fs::read(&f).unwrap());
+    for flag in ["--report", "--notes"] {
+        refused_flag(&["features", &f, flag, &f], flag, &f, &before);
+        let eq = format!("{flag}={f}");
+        refused_flag(&["features", &f, &eq], flag, &f, &before);
+    }
+    refused_flag(
+        &["raw", "scan", &f, "--rt", "2.9,3.1", "--full", &f],
+        "--full",
+        &f,
+        &before,
+    );
+    #[cfg(unix)]
+    {
+        let link = d.join("link.json");
+        std::os::unix::fs::symlink(&f, &link).unwrap();
+        let l = link.to_string_lossy().into_owned();
+        refused_flag(&["features", &f, "--report", &l], "--report", &f, &before);
+    }
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_folder_value_is_refused_when_the_file_it_would_write_there_is_an_input() {
+    let d = dir("out_guard_member");
+    let dd = d.to_string_lossy().into_owned();
+    for (name, args) in [
+        (
+            "raw-scan.csv",
+            vec!["raw", "scan", "IN", "--rt", "2.9,3.1", "--full", &dd],
+        ),
+        (
+            "features-report.json",
+            vec!["features", "IN", "--report", &dd],
+        ),
+    ] {
+        let input = d.join(name);
+        std::fs::write(&input, crate::tests::mzml(10.0)).unwrap();
+        let i = input.to_string_lossy().into_owned();
+        let before = mzlab_core::budget::sha256_hex(&std::fs::read(&input).unwrap());
+        let args: Vec<&str> = args
+            .iter()
+            .map(|a| if *a == "IN" { &i } else { *a })
+            .collect();
+        let flag = args[args.len() - 2];
+        refused_flag(&args, flag, &i, &before);
+    }
+    // a member of an input dataset given to `--report`
+    let acq = d.join("run.D");
+    std::fs::create_dir_all(&acq).unwrap();
+    let inside = acq.join("report.json");
+    let (a, o) = (
+        acq.to_string_lossy().into_owned(),
+        inside.to_string_lossy().into_owned(),
+    );
+    let refusal = run(&["features", &a, "--report", &o]);
+    assert_eq!(
+        refusal.error.map(|e| e.key),
+        Some("err.cli.out.flagInput".into())
+    );
+    assert!(!inside.exists());
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn the_report_and_notes_of_features_are_written_whole() {
+    let (d, f) = mzml_file("out_guard_feat_ok");
+    let (rep, notes, csv) = (d.join("r.json"), d.join("n.json"), d.join("t.csv"));
+    for p in [&rep, &notes] {
+        std::fs::write(p, b"old").unwrap();
+    }
+    let s = |p: &std::path::Path| p.to_string_lossy().into_owned();
+    let (r, n, c) = (s(&rep), s(&notes), s(&csv));
+    let o = run(&["features", &f, "--out", &c, "--report", &r, "--notes", &n]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(std::fs::read_to_string(&rep)
+        .unwrap()
+        .contains("features-report/1"));
+    assert!(std::fs::read_to_string(&notes)
+        .unwrap()
+        .contains("features-notes/1"));
+    let left: Vec<_> = std::fs::read_dir(&d)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(left.iter().all(|n| !n.ends_with(".part")), "{left:?}");
     let _ = std::fs::remove_dir_all(d);
 }
