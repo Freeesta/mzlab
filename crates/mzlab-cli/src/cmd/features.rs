@@ -167,8 +167,8 @@ fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String
         return Ok(());
     };
     // written by `features_note::report` next to `0.mzidx`; a run that failed has none and reports its own error
-    match std::fs::copy(tmp.join("0.notes.json"), &to) {
-        Ok(_) => Ok(()),
+    match std::fs::read(tmp.join("0.notes.json")).and_then(|b| crate::emit::write_whole(&to, &b)) {
+        Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(format!("{}: {e}", to.display())),
     }
@@ -225,7 +225,7 @@ fn run(args: Vec<String>) -> Outcome {
             } else {
                 p.clone()
             };
-            if let Err(e) = std::fs::write(&to, csv) {
+            if let Err(e) = crate::emit::write_whole(&to, csv.as_bytes()) {
                 return out_failure(&to, &e);
             }
             Outcome::ok(Vec::new())
@@ -238,7 +238,7 @@ fn run(args: Vec<String>) -> Outcome {
         } else {
             p.clone()
         };
-        if let Err(e) = std::fs::write(&to, report) {
+        if let Err(e) = crate::emit::write_whole(&to, report.as_bytes()) {
             let mut failed = out_failure(&to, &e);
             failed.stdout = std::mem::take(&mut done.stdout);
             return failed;
@@ -282,7 +282,7 @@ Entry::new(
 .exits(&[0, 2, 3, 4, 5, 6]),
 Entry::new(
     "table slots",
-    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--out PATH]   a feature's slots",
+    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]   a feature's slots",
     table_slots_cmd::run,
 )
 .schema("feature-slots/1")

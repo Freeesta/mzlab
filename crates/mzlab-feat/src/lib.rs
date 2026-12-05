@@ -162,6 +162,7 @@ mod slab_route;
 pub mod slabs;
 pub mod kin_series;
 pub mod slots;
+pub mod slots_link;
 pub mod uvquery;
 pub mod spill;
 /// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.

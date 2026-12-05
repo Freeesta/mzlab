@@ -7,8 +7,8 @@ use mzlab_ops::run::table::core as t;
 use serde_json::Value;
 
 /// `kind` is `row`, `slots`, `kinetics`, `uv_query` (the table's side of the UV-Vis slot) or `card` (the `feature-card/1` page); `p` carries `samples`, `id`,
-/// for `slots`, `kinetics` and `card` the `output` name of the table, for `row`, `slots` and `card` `links` (the `ms2links/1` text) and for `card` `traces`
-/// (the `row_traces/2` of the row, empty: none) and `table_sha256` (of the table's file).
+/// for `slots`, `kinetics` and `card` the `output` name of the table, for `row`, `slots` and `card` `links` (the `ms2links/1` text), for `slots` `pillars`
+/// (the `pillars/1` text of `tp.pillars`) and for `card` `traces` (the `row_traces/2` of the row, empty: none) and `table_sha256` (of the table's file).
 pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> Result<String> {
     let samples = p["samples"].as_str().unwrap_or("");
     let id = p["id"].as_u64().unwrap_or(0) as u32;
@@ -34,6 +34,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             id,
             p["output"].as_str().unwrap_or(""),
             links,
+            p["pillars"].as_str().unwrap_or(""),
         )
     } else if kind == "kinetics" {
         t::kinetics_json(at, size, samples, id, p["output"].as_str().unwrap_or(""))

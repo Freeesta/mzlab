@@ -286,7 +286,7 @@ fn the_ms2_slot_lists_the_links_of_the_row_with_their_provenance() {
     let t = table();
     let l = links(250.0);
     let v = parse(
-        slots_with(&t, &samples(), 5, "t.mzfeat", RUN, &l)
+        slots_with(&t, &samples(), 5, "t.mzfeat", RUN, &l, "")
             .unwrap()
             .as_bytes(),
     )
@@ -321,7 +321,7 @@ fn the_ms2_slot_lists_the_links_of_the_row_with_their_provenance() {
     );
     // row 2: the table's MS2 file and the user's link side by side
     let v = parse(
-        slots_with(&t, &samples(), 2, "", RUN, &l)
+        slots_with(&t, &samples(), 2, "", RUN, &l, "")
             .unwrap()
             .as_bytes(),
     )
@@ -334,7 +334,7 @@ fn the_ms2_slot_lists_the_links_of_the_row_with_their_provenance() {
     );
     // row 1 has its own MS2 file and no link: an empty list, the file kept
     let v = parse(
-        slots_with(&t, &samples(), 1, "", RUN, &l)
+        slots_with(&t, &samples(), 1, "", RUN, &l, "")
             .unwrap()
             .as_bytes(),
     )
@@ -353,7 +353,7 @@ fn without_links_the_bytes_are_those_of_before_and_another_tables_links_are_refu
     let t = table();
     for id in 1..=5 {
         assert_eq!(
-            slots_with(&t, &samples(), id, "t.mzfeat", RUN, "").unwrap(),
+            slots_with(&t, &samples(), id, "t.mzfeat", RUN, "", "").unwrap(),
             slots(&t, &samples(), id, "t.mzfeat", RUN).unwrap()
         );
         assert_eq!(
@@ -376,14 +376,14 @@ fn without_links_the_bytes_are_those_of_before_and_another_tables_links_are_refu
         Some(2.0)
     );
     let field = |text: &str| {
-        slots_with(&t, &samples(), 1, "", RUN, text)
+        slots_with(&t, &samples(), 1, "", RUN, text, "")
             .unwrap_err()
             .params
             .iter()
             .find(|(k, _)| *k == "field")
             .map(|(_, v)| v.clone())
     };
-    let e = slots_with(&t, &samples(), 1, "", RUN, &links(251.0)).unwrap_err();
+    let e = slots_with(&t, &samples(), 1, "", RUN, &links(251.0), "").unwrap_err();
     assert_eq!(e.key, "err.ms2links.table");
     assert_eq!(field(&links(251.0)).as_deref(), Some("mz"));
     assert_eq!(

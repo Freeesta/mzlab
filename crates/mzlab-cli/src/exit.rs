@@ -105,6 +105,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.suspects.registry",
     "err.suspects.empty",
     "err.ms2links.table",
+    "err.pillars.table",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",

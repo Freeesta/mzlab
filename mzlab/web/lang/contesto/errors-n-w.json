@@ -43,6 +43,7 @@
   "err.pda.window": "DAD command error; {need} = the missing option (--rt or --nm).",
   "err.pfas.input": "Engine error message of the PFAS evidence; {detail} = the file and why it cannot be read.",
   "err.pfas.empty": "Engine error message of the PFAS evidence: the feature table has no row.",
+  "err.pillars.table": "Error of the link slot of the feature view (table slots --pillars): the pillars/1 given is not this table's; {field} = what differs (text, schema, rows, row, mz), {detail} = the value found.",
   "err.parent.adduct": "Parent card error; {adduct} = the adduct text that is not in the adduct table.",
   "err.parent.formula": "Parent card error; {formula} = the molecular formula the adduct table cannot read.",
   "err.parent.ms2": "Parent card error; {why} = what is wrong with the reference MS2 link (file, sha256, scan).",

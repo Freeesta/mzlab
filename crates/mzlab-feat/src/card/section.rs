@@ -4,7 +4,7 @@ use mzlab_core::json::Value;
 
 use super::{num, svg, text, Ctx, H};
 
-const TITLE: [(&str, &str); 7] = [
+const TITLE: [(&str, &str); 8] = [
     ("structure", "Structure"),
     ("xic", "Peak / XIC"),
     ("kinetics", "Kinetics"),
@@ -12,6 +12,7 @@ const TITLE: [(&str, &str); 7] = [
     ("isotopes", "Isotopes / adducts"),
     ("uv", "UV-Vis"),
     ("sim", "SIM / MRM"),
+    ("link", "Link to parent"),
 ];
 
 const WHY: [(&str, &str); 4] = [

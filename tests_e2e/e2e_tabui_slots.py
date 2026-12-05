@@ -1,4 +1,4 @@
-"""Tabui, the «Slots» tab of an open row (TP_Mine/js/48_tp_slots.js, `TPSLOTS`): fed with a synthetic `feature-slots/1` (no wasm needed), it lays the seven slots out in a fixed order
+"""Tabui, the «Slots» tab of an open row (TP_Mine/js/48_tp_slots.js, `TPSLOTS`): fed with a synthetic `feature-slots/1` (no wasm needed), it lays the eight slots out in a fixed order
 (three columns, one under 600 px), says filled / empty / not applicable in words, names the step and the command that fill an empty slot, lists the source files with their SHA-256 for a filled one,
 and reuses the charts of TPRIGA; the «Card» button downloads the feature-card/1 page of the session. Checked at 390 px without horizontal scroll, in the dark theme, with reduced motion and with axe. Run from the repo root: python3 tests_e2e/e2e_tabui_slots.py"""
 import os, subprocess, sys, tempfile, urllib.request
@@ -32,7 +32,11 @@ DOC = {"schema": "feature-slots/1", "id": 7, "mz": 268.1, "rt": 5.42, "output": 
     slot("ms2", "empty", fill={"step": "features.ms2_link", "command": "mzlab-cli spectrum list"}),
     slot("isotopes", "filled", {"iso_m1": 0.139, "adduct": "[M+H]+", "family_size": None}, src=SRC("features.group", 0)),
     slot("uv", "empty", fill={"step": None, "command": "mzlab-cli dad spectrum"}),
-    slot("sim", "na", reason="not_a_transition_table", fill={"step": "chrom.transitions", "command": None})]}
+    slot("sim", "na", reason="not_a_transition_table", fill={"step": "chrom.transitions", "command": None}),
+    slot("link", "filled", {"parent": {"id": 1, "mz": 252.1, "rt_min": 6.1}, "delta": "+O", "n_supports": 1,
+                            "ms2": {"sign": "supports", "reason": "cosine", "ref": None, "cos_mod": 0.81, "entropy": 0.6, "equal": 3, "shifted": 2, "losses": 1},
+                            "rt": {"sign": "against", "reason": "other_side", "shift_min": 0.9, "observed": "less_polar", "expected": "more_polar", "rules": ["hydroxylation"]},
+                            "kinetics": {"sign": "no_data", "reason": "no_time_course"}}, src={"output": "table.mzfeat", "step": "tp.pillars", "files": []})]}
 MODEL = {"missing": {}, "apexRt": 5.42, "lo": 5.3, "hi": 5.6, "xic": [{"file": "S01", "group": "treated", "time": 0, "rt": [5.0 + i * 0.05 for i in range(20)], "y": [100 * (1 - ((i - 9) / 9) ** 2) if 2 < i < 17 else 0 for i in range(20)]}],
          "spectrum": {"kind": "ms1", "mz": [268.1, 269.1], "y": [100, 14]}}
 try:
@@ -50,8 +54,15 @@ try:
         def cards(pg): return pg.evaluate("() => [...document.querySelectorAll('#sl-panel .tpsl-card')].map(c => c.dataset.slot + ':' + c.dataset.state)")
         pg = fresh(); show(pg)
         def order():
-            got = cards(pg); assert got == ["structure:empty", "xic:filled", "kinetics:na", "ms2:empty", "isotopes:filled", "uv:empty", "sim:na"], got
-        step("the seven slots in the fixed order, each with its state", order)
+            got = cards(pg); assert got == ["structure:empty", "xic:filled", "kinetics:na", "ms2:empty", "isotopes:filled", "uv:empty", "sim:na", "link:filled"], got
+        step("the eight slots in the fixed order, each with its state", order)
+        def pillars():
+            t = pg.inner_text("#sl-panel [data-slot=link]")
+            assert "Link to parent #1" in t and "+O" in t and "1 of 3 pillars support" in t, t
+            got = pg.evaluate("() => [...document.querySelectorAll('#sl-panel [data-slot=link] [data-pillar]')].map(s => s.textContent)")
+            assert len(got) == 3 and got[0].startswith("MS2 ✓ supports: cosine 0.81") and got[1].startswith("RT shift ✗ against: 0.90 min") and "less polar" in got[1] and got[2] == "Kinetics – no data (no time course)", got
+            assert pg.evaluate("() => getComputedStyle(document.querySelector('#sl-panel [data-slot=link]')).gridColumnStart") == "1"
+        step("the link slot shows the three pillars as marks with words and numbers, never colour alone", pillars)
         def words():
             t = pg.inner_text("#sl-panel"); assert "✓ filled" in t and "○ empty" in t and "– not applicable" in t, t
             t = t.lower(); assert "the files have no time axis" in t and "this is not a transition table" in t, t
@@ -97,7 +108,7 @@ try:
             assert pg.evaluate("() => document.querySelectorAll('#sl-panel [data-slots=card]').length") == 0, "no card button without a session that writes one"
         step("FEATURE-CARD-EXPORT: the Card button downloads the page the engine wrote as feature_<id>.html", card)
         def dark():
-            pd = fresh("dark"); show(pd); assert len(cards(pd)) == 7
+            pd = fresh("dark"); show(pd); assert len(cards(pd)) == 8
             assert pd.evaluate("() => getComputedStyle(document.querySelector('#sl-panel .tpsl-card h4')).color") != "rgb(0, 0, 0)"
         step("dark theme draws the same tab", dark)
         AXE = lib.axe_path()

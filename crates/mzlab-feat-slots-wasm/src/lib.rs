@@ -59,7 +59,8 @@ pub fn table_kinetics(
     .map_err(|e| JsValue::from_str(&e.to_json()))
 }
 
-/// The `feature-slots/1` of the row with `id`; `output` names the table (empty: none); `links` is the `ms2links/1` of `features.ms2_link` (absent: none).
+/// The `feature-slots/1` of the row with `id`; `output` names the table (empty: none); `links` is the `ms2links/1` of `features.ms2_link` and `pillars` the
+/// `pillars/1` of `tp.pillars` (absent: none).
 #[wasm_bindgen]
 pub fn table_slots(
     table_read: Function,
@@ -68,6 +69,7 @@ pub fn table_slots(
     id: u32,
     output: &str,
     links: Option<String>,
+    pillars: Option<String>,
 ) -> std::result::Result<String, JsValue> {
     core::slots_json(
         &mut JsReader(table_read),
@@ -76,6 +78,7 @@ pub fn table_slots(
         id,
         output,
         links.as_deref().unwrap_or(""),
+        pillars.as_deref().unwrap_or(""),
     )
     .map_err(|e| JsValue::from_str(&e.to_json()))
 }

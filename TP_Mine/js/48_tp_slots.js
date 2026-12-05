@@ -1,6 +1,6 @@
 // @ts-check
 // TPMINE-PRIVATE  TPSLOTS: the «Slots» tab of an open row of a Tabui table. The slots and their states come from `feature-slots/1` (Rust, `table slots`); this file only lays them out
-// in a fixed grid (structure, XIC, kinetics, MS2, isotopes, UV-Vis, SIM; three columns, one under 600 px) and reuses the parts of TPRIGA for the charts. A slot without evidence says which
+// in a fixed grid (structure, XIC, kinetics, MS2, isotopes, UV-Vis, SIM; three columns, one under 600 px), then the line of the link to the parent (the pillars of tp.pillars) and reuses the parts of TPRIGA for the charts. A slot without evidence says which
 // step or command fills it; it never shows a made-up value. State is a word and a mark, never colour alone. Texts in English; colours only from CSS variables.
 (() => {
   "use strict";
@@ -19,17 +19,18 @@
 .tp .tpsl-p{margin:2px 0;font-size:12px;overflow-wrap:anywhere}.tp .tpsl-p.m{color:var(--muted)}.tp .tpsl-p code{font-size:11px}
 .tp .tpsl-card details{margin:4px 0 0;font-size:11px;color:var(--muted)}.tp .tpsl-card summary{cursor:pointer;min-height:24px;display:flex;align-items:center}
 .tp .tpsl-card ul{margin:2px 0;padding:0 0 0 16px}.tp .tpsl-bar{display:flex;gap:8px;align-items:center;margin:0 0 6px}
+.tp .tpsl-card[data-slot=link]{grid-column:1/-1}.tp .tpsl-pil{display:flex;flex-wrap:wrap;gap:4px 8px;margin:2px 0;font-size:12px}.tp .tpsl-pil>span{border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .tp .tpsl-card .tpr-ch svg{max-height:150px}
 @media(pointer:coarse){.tp .tpsl-card summary{min-height:40px}}
 .tp .tpsl-uv{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:4px 0;font-size:12px}.tp .tpsl-uv select,.tp .tpsl-uv input{min-height:24px;max-width:100%;font-size:12px}.tp .tpsl-uv input{width:7em}.tp [data-uv=panel]{min-height:24px;margin:4px 0 0}
 .tp .tpsl-uvc svg{width:100%;max-height:150px}.tp .tpsl-uvc .ax{stroke:var(--muted);fill:none}.tp .tpsl-uvc .a{stroke:var(--fg);fill:none;stroke-width:1.2}.tp .tpsl-uvc .d{stroke:var(--muted);fill:none;stroke-dasharray:4 3}
 .tp .tpsl-uvc .lm{stroke:var(--ok);stroke-dasharray:2 2}.tp .tpsl-uvc text{fill:var(--muted);font-size:9px}`;
 
-  const TITLE = /** @type {Record<string, string>} */ ({ structure: "Structure", xic: "Peak / XIC", kinetics: "Kinetics", ms2: "MS2", isotopes: "Isotopes / adducts", uv: "UV-Vis", sim: "SIM / MRM" });
+  const TITLE = /** @type {Record<string, string>} */ ({ structure: "Structure", xic: "Peak / XIC", kinetics: "Kinetics", ms2: "MS2", isotopes: "Isotopes / adducts", uv: "UV-Vis", sim: "SIM / MRM", link: "Link to parent" });
   const STATE = /** @type {Record<string, string>} */ ({ filled: "✓ filled", empty: "○ empty", na: "– not applicable" });
   const WHY = /** @type {Record<string, string>} */ ({
     no_identity: "this table holds no identity", files_do_not_cover: "no file covers this feature", no_time_axis: "the files have no time axis (two or more times are needed)",
-    not_a_transition_table: "this is not a transition table",
+    not_a_transition_table: "this is not a transition table", not_linked: "tp.link did not interpret this row (the parent itself, or a row it left out)",
   });
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const num = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "–");
@@ -44,7 +45,30 @@
     if (s.slot === "ms2") return (e.file ? p(`File ${esc(e.file)}${typeof e.purity === "number" ? ` · precursor purity ${num(e.purity, 2)}` : ""}`) : "") + links(e.links);
     if (s.slot === "isotopes") return p(`M+1/M ${num(e.iso_m1, 3)}${e.adduct ? ` · ${esc(e.adduct)}` : ""}${e.family_size ? ` · ${e.family_size} ions in the family` : ""}`);
     if (s.slot === "sim") return p(`Q1 ${num(e.q1, 3)} → Q3 ${num(e.q3, 3)}`);
+    if (s.slot === "link") return pillars(e);
     return "";
+  }
+
+  // the words of the pillars/1 that tp.pillars writes: a mark and a word for each sign, never colour alone
+  const MARK = /** @type {Record<string, string>} */ ({ supports: "✓ supports", against: "✗ against", no_data: "– no data" });
+  const SIDE = /** @type {Record<string, string>} */ ({ more_polar: "more polar", less_polar: "less polar", free: "free" });
+  const PWHY = /** @type {Record<string, string>} */ ({ no_ms2: "no MS2", not_compared: "not compared", no_rule: "no rule", rule_free: "the rules give no side",
+    within_margin: "shift within the margin", parent_not_decaying: "the parent does not decay", no_time_course: "no time course" });
+  /** one pillar: its name, mark and word, then the numbers tp.pillars wrote (or why there are none) @param {string} name @param {string} kind @param {any} q */
+  function pillar(name, kind, q) {
+    const head = `${name} ${MARK[q.sign] || esc(q.sign)}`;
+    if (q.sign === "no_data") return `<span data-pillar="${kind}">${head} (${esc(PWHY[q.reason] || q.reason)})</span>`;
+    const n = kind === "ms2" ? `cosine ${num(q.cos_mod, 2)} · ${q.equal} equal, ${q.shifted} shifted, ${q.losses} common losses`
+      : kind === "rt" ? `${num(q.shift_min, 2)} min · ${esc(SIDE[q.observed] || q.observed)}, rules expect ${esc(SIDE[q.expected] || q.expected || "none")}`
+        : `${esc(q.class)} (parent ${esc(q.parent_class)}) · t max ${num(q.t_max_min, 1)} min · parent t½ ${num(q.parent_t_half_min, 1)} min`;
+    return `<span data-pillar="${kind}">${head}: ${n}</span>`;
+  }
+
+  /** the line of screen D: «Link to parent: [MS2] [RT shift] [kinetics]», with the parent and how many pillars support (counted by tp.pillars, never here) */
+  function pillars(/** @type {any} */ e) {
+    const par = e.parent ? `parent #${e.parent.id} m/z ${num(e.parent.mz, 4)} at ${num(e.parent.rt_min, 2)} min` : "parent";
+    return p(`Link to ${par}${e.delta ? ` · change ${esc(e.delta)}` : ""} · ${e.n_supports} of 3 pillars support`)
+      + `<div class="tpsl-pil" role="list" aria-label="Pillars of the link to the parent">${[pillar("MS2", "ms2", e.ms2 || {}), pillar("RT shift", "rt", e.rt || {}), pillar("Kinetics", "kinetics", e.kinetics || {})].map(x => x.replace("<span", '<span role="listitem"')).join("")}</div>`;
   }
 
   /** the MS2 links of the row (features.ms2_link), one line each with its provenance; nothing when no ms2links/1 was given */
