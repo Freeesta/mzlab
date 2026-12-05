@@ -71,6 +71,7 @@
           "tp.generate",
           "tp.link",
           "tp.network",
+          "tp.pillars",
           "tp.position",
           "tp.review",
           "tp.suspects"
@@ -149,6 +150,7 @@
               "tp.generate@1",
               "tp.link@2",
               "tp.network@1",
+              "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
               "tp.suspects@1"
@@ -629,6 +631,7 @@
                   "weak_files",
                   "recenter",
                   "mz_offset",
+                  "rt_ref",
                   "link_rt",
                   "max_span",
                   "min_dependent",
@@ -717,6 +720,11 @@
                     "type":"string",
                     "default":"0",
                     "description":"The instrument's m/z offset, observed minus true, in Da (|DA| up to 0.6): a number, or auto:MZ[@RT] to measure it per file on the known ion at m/z MZ (near RT min). It is subtracted from each file's m/z before the grouping, so rows hold corrected m/z; the gap filling reads the raw scans at m/z plus the offset; recenter then works on the corrected m/z"
+                  },
+                  {
+                    "type":"string",
+                    "default":"off",
+                    "description":"MZ@RT[:S]: the tallest peak of this internal reference ion within S min (default 0.6) of RT gives each file's RT shift, subtracted before the grouping; rows hold reference RT, cells their file's RT. Weak, clipped or ambiguous: shift 0"
                   },
                   {
                     "type":"number",
@@ -3609,6 +3617,59 @@
           },
           {
             "properties":{
+              "step":{"const":"tp.pillars@1"},
+              "name":{"enum":["cos_min","shared_min","rt_margin","condition","factor","pseudocount","floor","drop"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"The MS2 pillar supports the link when the modified cosine with the parent reaches this"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":2,
+                    "description":"Or when the row shares this many peaks with the parent: equal, shifted by the change, or a common loss"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.2,
+                    "description":"A shift from the parent RT within this margin gives no side, so the RT pillar has no data"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The series of the samples file read by the kinetic pillar; empty takes the first one injected"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"Ratio a row must reach against T0, the blank and the dark control (table.kinetic_class)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"A course that peaks inside the series and ends at or below this fraction of its peak is a bell"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.position@1"},
               "name":{"enum":["algorithm","match_ppm","min_rel","min_informative","margin","ll_support","ll_against"]},
               "value":{
@@ -3789,6 +3850,7 @@
                 "tp.generate@1",
                 "tp.link@2",
                 "tp.network@1",
+                "tp.pillars@1",
                 "tp.position@1",
                 "tp.review@1",
                 "tp.suspects@1"

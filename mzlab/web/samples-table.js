@@ -1,12 +1,23 @@
 // @ts-strict
 "use strict";
-// The «Sample metadata» section of the «Statistica» panel (first section): the table of SAMPLES (samples.js), one row per file, with the TSV export and import.
+// The «Sample metadata» section of the «Statistica» panel (first section): the table of SAMPLES (samples.js), one row per file, with the TSV export and import
+// and the role words of the lab (docs/agenti/role-words.md).
 // Every edit goes through SAMPLES.apply, the only writer of roles, subtypes, times and their confirmation.
 // the metadata of the files (type, time, concentration, replicate) are one undoable action (commands.js): the snapshot is the table of all the open files
 COMMANDS.handler("samples.meta", {
   read: () => JSON.stringify(SAMPLES.files().map(f => [f.file, SAMPLES.kindOf(f), f.time ?? null, f.tconf !== false, f.conc ?? null, f.cunit ?? null, f.rep ?? null])),
   apply: (_p, snap) => { SAMPLES.apply(JSON.parse(snap).map(([file, role, time, tconf, conc, cunit, rep]) => ({ file, role, time, tconf, conc, cunit, rep }))); },
 });
+// the fold of the role words of the lab: samples-words.js (lazy, `SWORDS`) fills it when it opens and handles its fields; the open state survives the repaints
+let samplesWordsOpen = false;
+function samplesWords() {
+  return `<details class="cmp-words" id="cmp-words"${samplesWordsOpen ? " open" : ""}><summary>${I18N.t("meta.words.title")}</summary><div id="cmp-w-body">${samplesWordsOpen && window.SWORDS ? SWORDS.html() : ""}</div></details>`;
+}
+document.addEventListener("toggle", e => {
+  const d = /** @type {HTMLDetailsElement} */ (e.target); if (d.id !== "cmp-words") return;
+  samplesWordsOpen = d.open;
+  if (d.open) (window.SWORDS ? Promise.resolve() : loadScript("m:samples-words.js")).then(() => { const b = d.querySelector("#cmp-w-body"); if (b && !b.firstChild) b.innerHTML = SWORDS.html(); });
+}, true);
 /** Edits the metadata of the files (SAMPLES.apply) as one undo step. @param {any[]} entries */
 function samplesEdit(entries) { return COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => SAMPLES.apply(entries)); }
 (() => {
@@ -36,7 +47,7 @@ function samplesEdit(entries) { return COMMANDS.run("samples.meta", COMMANDS.GLO
 <th scope="col">${t("meta.time")} <select id="cmp-tu" aria-label="${eh(t("load.table.tunit.title"))}">${T_UNITS.map(x => `<option value="${x}"${x === u ? " selected" : ""}>${eh(tunitLabel(x))}</option>`).join("")}</select></th>
 <th scope="col">${t("meta.conc")}</th><th scope="col">${t("meta.rep")}</th></tr></thead><tbody>${body}</tbody></table></div>
 <div class="qq-form"><button type="button" id="cmp-exp">${t("meta.export")}</button><button type="button" id="cmp-copy">${t("meta.copy")}</button><label class="cmp-imp"><span>${t("meta.import")}</span><input type="file" id="cmp-imp" accept=".tsv,.csv,.txt"></label></div>
-<div id="cmp-msg" class="sm" role="status"></div>${gradientLegend(fs)}`;
+<div id="cmp-msg" class="sm" role="status"></div>${gradientLegend(fs)}${samplesWords()}`;
     box.innerHTML = html;
   }
   function msg(box, text, bad) { const m = box.querySelector("#cmp-msg"); if (m) { m.textContent = text; m.classList.toggle("bad", !!bad); } }

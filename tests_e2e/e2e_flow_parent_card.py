@@ -1,7 +1,7 @@
 """Flow, the parent card (flow/lazy/flow-parent-card.js): under the parent box, the parent/1 card of the structure (molkit .wasm route `parent`): formula, adducts, isotopes, logP and pKa
 marked as predictions; the ion and the retention time are kept in the stored text, which still holds the keys of an old parent file; a reference MS2 is read by the engine worker (parentms2/1: a missing scan is refused,
 the peaks are shown) and keeps its file name, SHA-256 and scan (the file itself is not kept); the Draw button takes the structure of the canvas; a .sdf file goes through open/1 and gives the card of its first
-structure, with a warning. Synthetic molecules only. Builds the site and the engine .wasm.
+structure, with a warning, which an ion change keeps. Synthetic molecules only. Builds the site and the engine .wasm.
 Run from the repo root: python3 tests_e2e/e2e_flow_parent_card.py"""
 import json, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -118,6 +118,16 @@ try:
             t = pg.inner_text(CARD)
             assert "C2H6O" in t and "the card is of the first" in t, t
         step("a .sdf file goes through open/1 and the card is of its first structure, which it says", structure_file)
+
+        def file_card_ion():
+            pg.select_option(CARD + " select", "[M+Na]+")
+            wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('[M+Na]+ (given)')")
+            j = stored()
+            assert j["adduct"] == "[M+Na]+" and j["input"] == {"kind": "molfile", "spec": "molfile"} and j["name"] == "parent P", j
+            assert [w["key"] for w in j["warnings"]] == ["records"], j["warnings"]
+            assert any(c["key"] == "molfile_version" for c in j["choices"]), j["choices"]
+            assert "the card is of the first" in pg.inner_text(CARD)
+        step("an ion change on a card made from a file keeps its source notes (the records warning)", file_card_ion)
 
         def bad():
             pg.fill(BOX, "C(("); pg.press(BOX, "Enter")

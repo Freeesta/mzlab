@@ -22,7 +22,25 @@
           "profile_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
           "centroid": { "type": "boolean", "description": "its profile scans would be centroided before detection" },
           "mz_offset_da": { "type": "number", "description": "the m/z offset of the member (--mz-offset), Da; auto is measured on the index; present only with --mz-offset" },
-          "mz_offset": { "type": "object", "description": "mode fixed, or auto with the evidence of trace/1" }
+          "mz_offset": { "type": "object", "description": "mode fixed, or auto with the evidence of trace/1" },
+          "rt_shift_min": { "type": "number", "description": "the RT shift of the file from the internal reference (--rt-ref), minutes, subtracted from its features' RT before the grouping; 0 when the reference moved nothing; present only with --rt-ref" },
+          "rt_ref": {
+            "type": "object",
+            "description": "what the reference ion showed in the file (as /api/rtref and trace xic --rt-ref); present only with --rt-ref",
+            "required": ["ion_mz", "expected_rt", "span_min", "search", "apex_rt", "sn", "peaks_in_search", "runner_up", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "ion_mz": { "type": "number" },
+              "expected_rt": { "type": "number" },
+              "span_min": { "type": "number" },
+              "search": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+              "apex_rt": { "type": ["number", "null"] },
+              "sn": { "type": ["number", "null"] },
+              "peaks_in_search": { "type": "integer", "minimum": 0 },
+              "runner_up": { "type": ["object", "null"], "properties": { "apex_rt": { "type": "number" }, "height_ratio": { "type": "number" } } },
+              "status": { "enum": ["ok", "edge", "ambiguous", "weak", "not_found"] }
+            }
+          }
         }
       }
     }

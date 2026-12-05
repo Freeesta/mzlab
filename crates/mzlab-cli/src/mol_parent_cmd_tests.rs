@@ -194,3 +194,42 @@ fn a_structure_file_is_read_as_the_card_of_the_site_reads_it() {
     }
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn card_gives_the_bytes_of_the_kept_fixture_and_its_errors_have_codes() {
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/parent_kept.json")).unwrap();
+    let p = std::env::temp_dir().join(format!("mol_parent_card_{}.json", std::process::id()));
+    for c in fx["cases"].as_array().unwrap() {
+        std::fs::write(&p, c["card"].as_str().unwrap()).unwrap();
+        let mut args: Vec<String> = ["mol", "parent", "--card", p.to_str().unwrap()]
+            .map(String::from)
+            .into();
+        args.extend(
+            c["cli"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|a| a.as_str().unwrap().to_string()),
+        );
+        args.push("--json".into());
+        let o = execute(&args);
+        assert_eq!(o.code, 0, "{}: {}", c["name"], o.stderr);
+        assert_eq!(
+            String::from_utf8(o.stdout).unwrap(),
+            format!("{}\n", c["parent"].as_str().unwrap()),
+            "{}",
+            c["name"]
+        );
+    }
+    // a missing file 4, a file that is no card 2, a SPEC and a card together 2
+    let path = p.to_str().unwrap();
+    std::fs::write(&p, "not json").unwrap();
+    assert_eq!(run(&["mol", "parent", "--card", path]).code, 2);
+    std::fs::remove_file(&p).ok();
+    assert_eq!(run(&["mol", "parent", "--card", path]).code, 4);
+    assert_eq!(
+        run(&["mol", "parent", "smiles:CCO", "--card", path]).code,
+        2
+    );
+}

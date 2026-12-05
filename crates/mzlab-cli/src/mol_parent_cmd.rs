@@ -13,10 +13,12 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol parent: the card of the parent compound (parent/1) from a structure.
 
-usage: mzlab-cli mol parent SPEC [--set NAME=VALUE...] [--ms2 FILE --scan N] [--out PATH] [--json]
+usage: mzlab-cli mol parent (SPEC | --card FILE) [--set NAME=VALUE...] [--ms2 FILE --scan N] [--out PATH] [--json]
 
   SPEC           as in mol draw: smiles:TEXT (or a bare SMILES), a molfile path or - , name:TEXT, inchikey:KEY (a name or key needs --set db)
                  a .mol/.sdf path is read as mol open reads it (charset); an SDF of several records gives the card of the first (warning records)
+  --card FILE    a stored card (parent/1) instead of SPEC: its structure (from its SMILES), name and source notes are kept, the settings
+                 are the ones given here (a card made from a .mol/.sdf keeps input molfile, molfile_version and the warning records)
   --set db       a molecules/1 CSV for a name or an InChIKey
   --set name     the name written on the card (default: the title of the molfile or the database name)
   --set adduct   the ion the steps use: [M+H]+ (default), [M+NH4]+, [M+Na]+, [M+K]+, [M-H]-, [M+Cl]-, [M+HCOO]-
@@ -36,6 +38,7 @@ struct Args {
     out: Option<PathBuf>,
     json: bool,
     ms2: Option<String>,
+    card: Option<String>,
     scan: Option<u64>,
     db: Option<String>,
     set: Vec<(String, String)>,
@@ -52,6 +55,10 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
             "--out" => match it.next() {
                 Some(p) => r.out = Some(PathBuf::from(p)),
                 None => return Err(Outcome::fail("--out needs a path")),
+            },
+            "--card" => match it.next() {
+                Some(p) => r.card = Some(p),
+                None => return Err(Outcome::fail("--card needs a file")),
             },
             "--ms2" => match it.next() {
                 Some(p) => r.ms2 = Some(p),
@@ -84,9 +91,16 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
 }
 
 /// The request of `parent_json`: the spec, the database, the settings and the reference MS2 (file name, SHA-256 of its bytes, scan).
-fn request(a: &Args, spec: &str) -> Result<String, Outcome> {
+fn request(a: &Args, spec: &Source) -> Result<String, Outcome> {
     let mut req = Out::default();
-    req.raw("{\"spec\":").str(spec);
+    match spec {
+        Source::Spec(s) => req.raw("{\"spec\":").str(s),
+        Source::Card(c) => {
+            req.raw("{\"card\":");
+            json::write_value(&mut req, c);
+            &mut req
+        }
+    };
     if let Some(d) = a.db.as_deref().map(read_db).transpose()? {
         req.raw(",\"db\":").str(&d);
     }
@@ -116,19 +130,44 @@ fn request(a: &Args, spec: &str) -> Result<String, Outcome> {
     Ok(req.0)
 }
 
+/// What the card is made of: a spec as in `mol draw`, or a stored card.
+enum Source {
+    Spec(String),
+    Card(Value),
+}
+
+/// A stored card read from its path (`-`: standard input); a file that is no JSON is a request error of the engine.
+fn card_of(path: &str) -> Result<Source, Outcome> {
+    let bytes = if path == "-" {
+        let mut b = Vec::new();
+        std::io::Read::read_to_end(&mut std::io::stdin(), &mut b).map(|_| b)
+    } else {
+        std::fs::read(path)
+    }
+    .map_err(|_| Outcome::fail_error(&Error::new("err.cli.file").with("path", path)))?;
+    json::parse(&bytes).map(Source::Card).map_err(|_| {
+        Outcome::fail_error(
+            &Error::new("err.parent.request").with("why", "card: the file is not JSON"),
+        )
+    })
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let a = match parse(args) {
         Ok(a) => a,
         Err(o) => return o,
     };
-    let [spec] = a.pos.as_slice() else {
-        return Outcome::fail(
-            "mol parent needs one SPEC (smiles:..., a molfile path, name:..., inchikey:...)",
-        );
-    };
-    let (spec, opened) = match opened(spec) {
-        Some((text, notes)) => (Ok(text), notes),
-        None => (resolve(spec), String::new()),
+    let (spec, opened) = match (a.pos.as_slice(), &a.card) {
+        ([], Some(c)) => (card_of(c), String::new()),
+        ([spec], None) => match opened(spec) {
+            Some((text, notes)) => (Ok(Source::Spec(text)), notes),
+            None => (resolve(spec).map(Source::Spec), String::new()),
+        },
+        _ => {
+            return Outcome::fail(
+                "mol parent needs one SPEC (smiles:..., a molfile path, name:..., inchikey:...) or --card FILE",
+            )
+        }
     };
     let req = match spec.and_then(|s| request(&a, &s)) {
         Ok(r) => r,

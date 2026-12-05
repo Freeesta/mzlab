@@ -157,6 +157,7 @@ pub fn align_and_fill<R: ReadAt>(
     mut open: impl FnMut(usize) -> Result<Index<R>>,
 ) -> Result<(Aligned, usize)> {
     let offsets = crate::lrscreen_offset::resolve(files.len(), r, &mut open)?;
+    crate::rtref_align::resolve(files.len(), r, &mut open)?;
     let moved;
     let files = if offsets.is_empty() {
         files
@@ -218,6 +219,16 @@ pub fn align_and_fill<R: ReadAt>(
 
 /// The rows of the aligned table of `files`: the join of mzmine when the recipe chooses it (one row per ion whatever the mode), else the groups of the mode.
 pub(crate) fn align_rows(files: &[&FileFeatures], r: &Recipe) -> Result<Aligned> {
+    // `rt_ref`: grouped in the reference frame, the cells then back in their file's RT
+    let Some(moved) = crate::rtref_align::shifted(files, r) else {
+        return align_plain(files, r);
+    };
+    let mut t = align_plain(&moved.iter().collect::<Vec<_>>(), r)?;
+    crate::rtref_align::restore(&mut t, r);
+    Ok(t)
+}
+
+fn align_plain(files: &[&FileFeatures], r: &Recipe) -> Result<Aligned> {
     let shifted = crate::lrscreen_recenter::recentred(files, r)?;
     let files: Vec<&FileFeatures> = match &shifted {
         Some(v) => v.iter().collect(),

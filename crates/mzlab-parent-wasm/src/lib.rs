@@ -1,5 +1,5 @@
 //! wasm-bindgen bridge of the parent card of the Flow input `parent`: `parent` gives `parent/1` (formula, masses, adducts per polarity, isotope pattern,
-//! logP and pKa as predictions, the link to a reference MS2) of a request `{"spec", "db", "name", "adduct", "rt", "ms2"}`. The CLI (`mol parent`) and the
+//! logP and pKa as predictions, the link to a reference MS2) of a request `{"spec", "db", "name", "adduct", "rt", "ms2"}` or of a stored card (`{"card", ...}`). The CLI (`mol parent`) and the
 //! app (`feat/grafo`, kind `parent`) run the same `mzlab_feat::chem::parent_card::parent_json`. Errors are JSON `{"error_key", "params"}` strings.
 use mzlab_core::error::Error;
 use wasm_bindgen::prelude::*;

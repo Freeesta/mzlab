@@ -4,7 +4,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["tp.generate", "tp.link", "tp.filter", "tp.position", "tp.network", "tp.review", "tp.dig_lr"];
+  const STEPS = ["tp.generate", "tp.link", "tp.filter", "tp.position", "tp.network", "tp.review", "tp.pillars", "tp.dig_lr"];
   /** @type {Promise<any> | null} */ let loaded = null;
   const fail = (/** @type {string} */ key, /** @type {any} */ params = {}) => Object.assign(new Error(key), { key, params });
 
@@ -89,7 +89,7 @@
     try { return { ...await parentOf(S, inst), samples }; } catch (e) { throw asError(e); }
   };
 
-  const NAMES = /** @type {Record<string, string>} */ ({ "tp.filter": ".filtri.json", "tp.position": ".sites.json", "tp.network": ".rete.json", "tp.review": ".review.json" });
+  const NAMES = /** @type {Record<string, string>} */ ({ "tp.filter": ".filtri.json", "tp.position": ".sites.json", "tp.network": ".rete.json", "tp.review": ".review.json", "tp.pillars": ".json" });
   const step = (/** @type {any} */ i) => String(i && i.step).split("@")[0];
 
   /** the `.tp.mzfeat` of the tp.link job an input points to (null when it is not a tp.link of this plan or not made yet) @param {any} c the context of the executor @param {any} inst @param {string} port */
@@ -99,7 +99,7 @@
     return key && await c.p.fs.exists(c.dir + key + ".tp.mzfeat") ? (await F.liveJobs.wholeRead(c.x, F.liveJobs.job({ instance: inst.id }), c.p, [c.dir + key + ".tp.mzfeat"], false))[0] : null;
   };
 
-  /** the text a tp.filter, tp.position, tp.network or tp.review job asks of the pool (the same Rust as `flow run`): its name and text, or null when an input stays with the computer
+  /** the text a tp.filter, tp.position, tp.network, tp.review or tp.pillars job asks of the pool (the same Rust as `flow run`): its name and text, or null when an input stays with the computer
    * @param {{ x: any, p: any, dir: string }} c @param {any} inst */
   const post = async (c, inst) => {
     const S = c.x.S, kind = step(inst), tp = await tpFile(c, inst, "tp");
@@ -117,6 +117,13 @@
       } else if (kind === "tp.position") {
         const { hr, text, structure } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text));
         m.smiles = pf.smiles; m.formula = pf.formula || (structure && JSON.parse(structure).formula) || "";
+      } else if (kind === "tp.pillars") {
+        // `flow_tp_pillars` of the `flowpillars` .wasm; the name is the one `flow run` reads: the file tp.link wrote
+        const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = sref ? S.samplesJson && S.samplesJson[sref] : "";
+        if (samples === undefined || samples === null) return null;
+        const rules = G.QTOOLS.ctx.files["regole_tp_3.json"], up = String(F.refs(inst, "tp")[0] || "").split(".")[0];
+        const enc = (/** @type {any} */ t) => typeof t === "string" ? new TextEncoder().encode(t) : t;
+        return { name: inst.id + NAMES[kind], text: await c.p.ident("flowpillars", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
       } else {
         const same = F.refs(inst, "table")[0] === F.refs(inst, "tp")[0], sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
         m.table = same ? tp : await tpFile(c, inst, "table");
