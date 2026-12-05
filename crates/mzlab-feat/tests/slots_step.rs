@@ -86,7 +86,7 @@ fn a_one_step_table_names_its_own_step_but_the_links_name_theirs() {
     let t = table();
     let d = slots(&t, &samples(), 1, "s.mzfeat", SUSPECTS).unwrap();
     for (slot, got) in steps(&d) {
-        if slot != "uv" && slot != "sim" {
+        if slot != "uv" && slot != "sim" && slot != "link" {
             assert_eq!(got.as_deref(), Some("tp.suspects"), "{slot}");
         }
     }
@@ -97,7 +97,7 @@ fn a_one_step_table_names_its_own_step_but_the_links_name_theirs() {
         "\"links\":[{\"row\":1,\"mz\":212.5,\"rt\":4,\"file\":\"dda.mzML\",\"precursor\":212.50001,\"ce\":null,\"polarity\":1,\"apex_rt\":4.01,\"n_scans\":1,",
         "\"scans\":[7],\"dmz\":1e-05,\"drt\":0.01,\"ion\":\"[M+H]+\",\"nominal_mass\":211,\"n_parity\":\"odd\",\"by\":\"auto\"}],\"decisions\":[],\"log\":[]}\n"
     );
-    let d = slots_with(&t, &samples(), 1, "s.mzfeat", SUSPECTS, links).unwrap();
+    let d = slots_with(&t, &samples(), 1, "s.mzfeat", SUSPECTS, links, "").unwrap();
     assert_eq!(step(&d, "ms2").as_deref(), Some("features.ms2_link"));
     assert_eq!(step(&d, "xic").as_deref(), Some("tp.suspects"));
 }
