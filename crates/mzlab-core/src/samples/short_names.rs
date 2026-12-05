@@ -59,17 +59,18 @@ pub fn short_tokens_of(proposals: &[Proposal]) -> Vec<ShortToken> {
                 .count();
             let tok: String = chars[i..e].iter().collect();
             let low = tok.to_ascii_lowercase();
-            if let Some((_, could)) = SHORT.iter().find(|(t, _)| *t == low) {
-                if *could != role && !decided(i, e) {
-                    out.push(ShortToken {
-                        file: name.clone(),
-                        token: tok,
-                        start: i,
-                        end: e,
-                        could_be: could,
-                        role: role.to_string(),
-                    });
-                }
+            if let Some((_, could)) = SHORT.iter().find(|(t, _)| *t == low)
+                && *could != role
+                && !decided(i, e)
+            {
+                out.push(ShortToken {
+                    file: name.clone(),
+                    token: tok,
+                    start: i,
+                    end: e,
+                    could_be: could,
+                    role: role.to_string(),
+                });
             }
             i = e;
         }
