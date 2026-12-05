@@ -15,7 +15,8 @@ import pytest  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
 _IMPORT_TESTS = {"test_untarget": None, "test_untarget_match": None, "test_untarget_export": None, "test_untarget_veri": None,
-                 "test_fair": {"test_gnps_package_is_read_back_by_the_untargeted_readers", "test_quant_header_and_rows_follow_the_mzmine_format", "test_subset_edges_and_no_ms2"}}
+                 "test_fair": {"test_gnps_package_is_read_back_by_the_untargeted_readers", "test_quant_header_and_rows_follow_the_mzmine_format", "test_subset_edges_and_no_ms2",
+                              "test_the_mzfinder_table_is_written_by_the_engine"}}
 
 
 @pytest.fixture(scope="session")

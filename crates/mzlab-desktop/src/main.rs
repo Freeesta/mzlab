@@ -10,6 +10,7 @@
 
 mod blocking;
 mod open;
+mod pick;
 mod startup;
 
 use std::path::PathBuf;
@@ -18,62 +19,16 @@ use std::sync::Arc;
 
 use mzlab_desktop::download::{self, Policy};
 use mzlab_desktop::libraries::{self, Config};
-use mzlab_desktop::opening::{self, Pending};
+use mzlab_desktop::opening::Pending;
 use mzlab_desktop::release;
 use mzlab_desktop::update::{self, Http, Source, UpdateError};
 use mzlab_desktop::{dialog, folder};
 use mzlab_desktop::{handle_body, State};
+use pick::{register, PickedFile};
 use serde::Serialize;
 use tauri::http::{header, Response};
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use tauri_plugin_dialog::DialogExt;
-
-#[derive(Serialize)]
-struct PickedFile {
-    id: u32,
-    name: String,
-    size: u64,
-}
-
-fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
-    paths
-        .into_iter()
-        .filter_map(|p| {
-            let (id, f) = state.pick(p).ok()?;
-            Some(PickedFile {
-                id,
-                name: f.name,
-                size: f.size,
-            })
-        })
-        .collect()
-}
-
-/// System file dialog (`dam`: only `.dam` files; otherwise every single-file format of the readers' registry).
-#[tauri::command]
-async fn pick_files(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, Arc<State>>,
-    dam: bool,
-) -> Result<Vec<PickedFile>, String> {
-    let dlg = dialog::at_desktop(&app);
-    let dlg = if dam {
-        dlg.add_filter("DAM", &["dam", "DAM"])
-    } else {
-        let exts = opening::dialog_extensions();
-        let refs: Vec<&str> = exts.iter().map(String::as_str).collect();
-        dlg.add_filter("Data files", &refs)
-    };
-    let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_pick_files())
-        .await
-        .map_err(|e| e.to_string())?;
-    let paths = picked
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|f| f.into_path().ok())
-        .collect();
-    Ok(register(&state, paths))
-}
 
 /// «Scarica mzML»: system save dialog for a converted mzML (by its number); None if the user cancels, otherwise the chosen path.
 #[tauri::command]
@@ -115,12 +70,6 @@ async fn save_mzml_folder(
     };
     let (st, names) = (state.inner().clone(), names.unwrap_or_default());
     blocking::blocking(move || st.conv_save(&path, &names)).await?.map(Some).map_err(|e| e.to_string())
-}
-
-/// Files dropped on the window (the webview gives paths, not `File` objects).
-#[tauri::command]
-fn register_paths(state: tauri::State<'_, Arc<State>>, paths: Vec<String>) -> Vec<PickedFile> {
-    register(&state, paths.into_iter().map(PathBuf::from).collect())
 }
 
 /// The folder of the data pointed at by the user (kept in `config.json`), if it still exists.
@@ -441,8 +390,9 @@ fn main() {
         .manage(Pending::default())
         .manage(Cancel(Arc::new(AtomicBool::new(false))))
         .invoke_handler(tauri::generate_handler![
-            pick_files,
-            register_paths,
+            pick::pick_files,
+            pick::pick_folder,
+            pick::register_paths,
             save_mzml,
             save_mzml_folder,
             update_check,

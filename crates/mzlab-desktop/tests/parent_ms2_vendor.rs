@@ -1,7 +1,8 @@
 //! The route `feat/grafo` with `kind: "parentms2"` and a vendor file sent as its members (base64) gives the `parentms2/1` bytes of
 //! `mzlab_core::parentms2_set::check_set` opened as `mzlab-cli mol parent-ms2` opens it (`mzlab_lettori::open_sample`): each sample of the two-sample
 //! `prodotto.wiff` (`tools/wiff_riferimento.py`) and the Agilent `synt.D` (`tools/agilent_sintetico.py`). The site leg is
-//! `tests/test_parent_ms2_vendor_wasm.py` (`.wasm` = CLI). Needs python3: skipped locally without it, fails in CI.
+//! `tests/test_parent_ms2_vendor_wasm.py` (`.wasm` = CLI). The same members given as files of the disk by number (`fid`: the `.wiff` pair registered as
+//! the file dialog does, the `.D` as the folder dialog does, `State::pick_folder`) give the same bytes. Needs python3: skipped locally without it, fails in CI.
 use mzlab_core::readers::{FileSet, Limits, Member};
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
@@ -93,6 +94,38 @@ fn want(ds: &Path, sample: Option<u32>, scan: i64, card: Option<&str>) -> String
     mzlab_core::parentms2_set::check_set(fs, &mut open, &name, sample, scan, card).unwrap()
 }
 
+/// The members of `ds` as files of the disk: a folder through `State::pick_folder` (whose names must be those of `members`), else each file picked.
+fn disk(st: &State, ds: &Path) -> Vec<serde_json::Value> {
+    let named = members(ds);
+    if ds.is_dir() {
+        let got = st.pick_folder(ds).unwrap();
+        let names: Vec<_> = got.iter().map(|(_, n, _)| n.clone()).collect();
+        assert_eq!(
+            names,
+            named.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>()
+        );
+        return got
+            .into_iter()
+            .map(|(id, name, _)| json!({"name": name, "fid": id}))
+            .collect();
+    }
+    named
+        .into_iter()
+        .map(|(name, p)| json!({"name": name, "fid": st.pick(p).unwrap().0}))
+        .collect()
+}
+
+fn ask(st: &State, req: serde_json::Value) -> mzlab_core::Result<String> {
+    match st.rpc(
+        "feat/grafo",
+        &json!({"kind": "parentms2", "request": req}),
+        &[],
+    )? {
+        Answer::Text(t) => Ok(t),
+        Answer::Bytes(_) => panic!("bytes"),
+    }
+}
+
 fn app(
     st: &State,
     ds: &Path,
@@ -134,6 +167,17 @@ fn a_vendor_reference_ms2_answers_in_the_app_as_in_the_cli() {
         seen.push(w);
     }
     assert_ne!(seen[0], seen[1], "the two samples differ");
+    // the same datasets read from the disk by number
+    for (k, (ds, sample, scan)) in [(&wiff, None, 2), (&wiff, Some(2), 2), (&agilent, None, 3)]
+        .into_iter()
+        .enumerate()
+    {
+        let name = ds.file_name().unwrap().to_string_lossy().into_owned();
+        let req = json!({"members": disk(&st, ds), "file": name, "scan": scan, "sample": sample});
+        assert_eq!(ask(&st, req).unwrap(), seen[k]);
+    }
+    let req = json!({"members": disk(&st, &wiff), "file": "prodotto.wiff", "scan": 99_999});
+    assert_eq!(ask(&st, req).err().map(|e| e.key), Some("err.parent.scan"));
     let v: serde_json::Value = serde_json::from_str(&seen[0]).unwrap();
     assert_eq!(
         (

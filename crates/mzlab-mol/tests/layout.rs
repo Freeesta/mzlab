@@ -127,3 +127,37 @@ fn large_molecules_finish_within_the_work_budget() {
         assert_eq!(c.xy, m.layout_2d_checked().0.xy, "{name}");
     }
 }
+
+/// The fixed-atom layout reports a cut the way `layout_2d_checked` does: same coordinates and flag as the plain one with no atom fixed,
+/// and a cut for a molecule past the budget.
+#[test]
+fn the_fixed_layout_reports_the_budget_cut_too() {
+    // a 451-atom chain of quaternary carbons crowds itself until the cleanup budget runs out
+    let big = Mol::from_smiles(&format!("C{}", "C(C)(C)".repeat(150))).unwrap();
+    let small = Mol::from_smiles("CCO").unwrap();
+    for (m, want_cut) in [(&big, true), (&small, false)] {
+        let none = vec![None; m.atoms.len()];
+        let (c, cut) = m.layout_2d_fixed_checked(&none);
+        assert_eq!(cut, want_cut);
+        assert_eq!((c.xy.clone(), cut), {
+            let (p, k) = m.layout_2d_checked();
+            (p.xy, k)
+        });
+        assert_eq!(c.xy, m.layout_2d_fixed(&none).xy);
+    }
+}
+
+/// Bicyclo[2.2.2]octane: three bridges between the same two bridgeheads; the third used to land on top of the second, now it crosses
+/// the hexagon, so no two atoms share a place and the same bytes come back twice.
+#[test]
+fn bicyclo_octane_has_no_coincident_atoms() {
+    let m = drawn("C1CC2CCC1CC2");
+    let xy = &m.coords.as_ref().unwrap().xy;
+    assert_eq!(xy, &drawn("C1CC2CCC1CC2").coords.unwrap().xy);
+    for i in 0..xy.len() {
+        for j in i + 1..xy.len() {
+            let d = ((xy[i][0] - xy[j][0]).powi(2) + (xy[i][1] - xy[j][1]).powi(2)).sqrt();
+            assert!(d > 0.5, "atoms {i} and {j} are {d:.3} A apart: {xy:?}");
+        }
+    }
+}

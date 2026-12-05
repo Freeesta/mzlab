@@ -14,10 +14,13 @@ pub const HELP: &str = "mzlab-cli spectrum export: the file of one spectrum as M
 
 usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius (--rt MIN | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
        mzlab-cli spectrum export --spectrum SPECTRUM.json --format FORMAT [...]
+       mzlab-cli spectrum export [FILE] --options [--out PATH]
 
   --format FORMAT   the file to write (mgf, msp, massbank, sirius)
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
-  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]}
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]};
+                for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export
+  --options     the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest
   --adduct A    the adduct of the precursor ([M+H]+, [M+Na]+, [M+NH4]+, [M+K]+, [M-H2O+H]+, [M-H]-, [M+Cl]-, [M+HCOO]-, [M+CH3COO]-); without it
                 MSP and SIRIUS take the polarity's [M+H]+ or [M-H]- and say so (warning on stderr, `warnings` and `adduct.source` in the document)
   --set N=V     lr=true (no names in the file), name, formula, smiles, inchikey, inchi, cls, contributor, id, authors, license, instrument, itype,
@@ -180,6 +183,31 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
     })
 }
 
+/// `--options [FILE]`: the spectrum-export-options/1 document (formats, adducts, the instrument type the analyzers of FILE suggest); always JSON.
+fn options(p: &Parsed) -> Outcome {
+    let analyzers = match p.pos.as_slice() {
+        [] => Ok(Vec::new()),
+        [file] => {
+            let file = PathBuf::from(file);
+            let sample = match p.sample_of("--sample", &file) {
+                Ok(s) => s,
+                Err(e) => return Outcome::fail(&e),
+            };
+            extract::with_tmp("spectrum-export", |tmp| {
+                Ok(extract::open_sample(&file, sample, tmp)?
+                    .mzml
+                    .metadata()?
+                    .analyzers)
+            })
+        }
+        _ => return Outcome::fail("--options takes at most one FILE"),
+    };
+    match analyzers {
+        Ok(a) => crate::emit(mzlab_lib::specexport::options_for(&a), &p.out()),
+        Err(e) => crate::sample_select::fail(&e),
+    }
+}
+
 pub fn export(args: Vec<String>) -> Outcome {
     let valued = [
         "--format",
@@ -194,9 +222,12 @@ pub fn export(args: Vec<String>) -> Outcome {
     ];
     let json = args.iter().any(|a| a == "--json");
     let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(args, &valued, &[])? else {
+        let Some(p) = extract::parse(args, &valued, &["--options"])? else {
             return Ok(Err(HELP));
         };
+        if p.flag("--options") {
+            return Ok(Ok((String::new(), String::new(), p)));
+        }
         let to = p
             .get("--format")
             .ok_or("spectrum export needs --format FORMAT")?;
@@ -214,6 +245,9 @@ pub fn export(args: Vec<String>) -> Outcome {
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
+    if p.flag("--options") {
+        return options(&p);
+    }
     let spectrum = match spectrum_doc(&p) {
         Ok(s) => s,
         Err(o) => return o,

@@ -4,7 +4,8 @@
     "atoms": "42",
     "elements": "1",
     "limit": "40000",
-    "nodes": "40001"
+    "nodes": "40001",
+    "stage": "digraph"
   },
   "partial": {
     "cip": "{\"schema\":\"cip/1\",\"atoms\":[{\"atom\":1,\"label\":\"R\"}],\"bonds\":[],\"capped\":[4]}",

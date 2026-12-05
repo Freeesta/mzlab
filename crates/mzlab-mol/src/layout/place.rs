@@ -141,6 +141,35 @@ fn ring_placed(r: &[usize], pos: &Pos) -> usize {
     r.iter().filter(|&&a| pos[a].is_some()).count()
 }
 
+/// How far the run of a coincident bridge is pulled toward its chord, tried in this order (1 is the plain arc, 0 the chord itself).
+const FLAT: [f64; 3] = [0.5, 0.35, 0.2];
+
+/// Whether a point of `cand` lies on an atom already placed (closer than a tenth of a bond): the arc was drawn over the ring.
+fn on_top(cand: &[V], pos: &Pos, r: &[usize]) -> bool {
+    cand.iter().any(|&p| {
+        pos.iter()
+            .enumerate()
+            .any(|(x, q)| q.is_some_and(|q| dist(p, q) < 0.1) && r.contains(&x))
+    })
+}
+
+/// The points of `cand` pulled toward the chord `a`-`b` to the fraction `f` of their distance from it.
+fn flatten(cand: &[V], a: V, b: V, f: f64) -> Vec<V> {
+    let ab = sub(b, a);
+    let l2 = ab[0] * ab[0] + ab[1] * ab[1];
+    cand.iter()
+        .map(|&p| {
+            let t = if l2 > 0.0 {
+                (sub(p, a)[0] * ab[0] + sub(p, a)[1] * ab[1]) / l2
+            } else {
+                0.0
+            };
+            let foot = add(a, scale(ab, t));
+            add(foot, scale(sub(p, foot), f))
+        })
+        .collect()
+}
+
 /// Fills the unplaced runs of a ring that has two or more placed atoms.
 fn fuse_ring(g: &G, r: &[usize], sys_atoms: &[usize], pos: &mut Pos) {
     let n = r.len();
@@ -185,6 +214,28 @@ fn fuse_ring(g: &G, r: &[usize], sys_atoms: &[usize], pos: &mut Pos) {
             }
             if pen < 1e-9 {
                 break;
+            }
+        }
+        // a third bridge between the same two bridgeheads (bicyclo[2.2.2]octane) gets both arcs on top of the ring already drawn:
+        // only then the run is tried flattened toward its chord, inside the ring, so no two atoms share a place
+        if best
+            .as_ref()
+            .is_some_and(|b| b.0 > 1e-9 && on_top(&b.1, pos, r))
+        {
+            for f in FLAT {
+                for side in [left, !left] {
+                    let flat = flatten(&arc(a, b, j - i, side), a, b, f);
+                    let mut trial = pos.clone();
+                    let mut mv = vec![false; g.n];
+                    for (k, p) in flat.iter().enumerate() {
+                        trial[at(i + k)] = Some(*p);
+                        mv[at(i + k)] = true;
+                    }
+                    let pen = penalty(g, &trial, &mv);
+                    if best.as_ref().is_none_or(|b| pen < b.0 - 1e-9) {
+                        best = Some((pen, flat));
+                    }
+                }
             }
         }
         if let Some((_, cand)) = best {

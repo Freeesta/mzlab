@@ -11,6 +11,9 @@ use mzlab_core::{analysis, mzml, raw, Error};
 
 use crate::mapped::Mapped;
 
+/// Files a picked folder may hold (an Agilent `.D` holds a few dozen).
+const FOLDER_FILES: usize = 10_000;
+
 fn r1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
@@ -172,6 +175,49 @@ impl State {
         };
         g.picked.insert(id, p.clone());
         Ok((id, p))
+    }
+
+    /// Registers every file under the folder `dir` (a dataset folder such as an Agilent `.D`), in name order, each named by its path from the
+    /// folder's parent with `/` (`x.D/AcqData/MSScan.bin`, the names `flow_set` and the site's `webkitRelativePath` give). Returns `(number, name, size)`.
+    /// More than `FOLDER_FILES` files is `err.file.folder` (a folder picked by mistake is not walked to the end).
+    pub fn pick_folder(&self, dir: &std::path::Path) -> Result<Vec<(u32, String, u64)>> {
+        fn walk(d: &std::path::Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()> {
+            let mut e: Vec<PathBuf> = std::fs::read_dir(d)
+                .map_err(|e| io_error(&e))?
+                .flatten()
+                .map(|e| e.path())
+                .collect();
+            e.sort();
+            for p in e {
+                let n = format!(
+                    "{prefix}/{}",
+                    p.file_name().unwrap_or_default().to_string_lossy()
+                );
+                if p.is_dir() {
+                    walk(&p, &n, out)?;
+                } else {
+                    out.push((n, p));
+                }
+                if out.len() > FOLDER_FILES {
+                    return Err(Error::new("err.file.folder").with("max", FOLDER_FILES));
+                }
+            }
+            Ok(())
+        }
+        let top = dir
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let mut found = Vec::new();
+        walk(dir, &top, &mut found)?;
+        found
+            .into_iter()
+            .map(|(name, path)| {
+                let (id, p) = self.pick(path)?;
+                Ok((id, name, p.size))
+            })
+            .collect()
     }
 
     pub(crate) fn picked(&self, id: u32) -> Result<Picked> {

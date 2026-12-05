@@ -154,6 +154,18 @@ fn out_list(ix: &Index, n: usize, ids: &[u32]) -> String {
     t.join(",")
 }
 
+/// Places the atoms without a position around the kept ones; a cleanup that stopped at its budget is said once, as for a fresh layout.
+fn place_new(d: &mut Drawn, m: &Mol, xy: &mut [Option<[f64; 2]>]) {
+    let (lay, cut) = m.layout_2d_fixed_checked(xy);
+    for (p, r) in xy.iter_mut().zip(&lay.xy) {
+        p.get_or_insert([r[0], r[1]]);
+    }
+    if cut && !d.choices.iter().any(|c| c.key == "layout_budget") {
+        d.choices
+            .push(note("layout_budget", "cleaning stopped at the work limit"));
+    }
+}
+
 pub(super) fn finish(d: &mut Drawn, mut ed: Ed, n_ops: usize) -> Result<()> {
     let (recounted, over) = count_h(&mut ed);
     let ix = Index::of(&ed.slots);
@@ -169,10 +181,7 @@ pub(super) fn finish(d: &mut Drawn, mut ed: Ed, n_ops: usize) -> Result<()> {
         .map(|(s, _)| s.id)
         .collect();
     if !placed.is_empty() {
-        let lay = m.layout_2d_fixed(&xy);
-        for (p, r) in xy.iter_mut().zip(&lay.xy) {
-            p.get_or_insert([r[0], r[1]]);
-        }
+        place_new(d, &m, &mut xy);
     }
     let from = d
         .mol
