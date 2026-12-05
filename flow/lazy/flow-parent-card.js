@@ -13,7 +13,7 @@
     massValue: p => `${p.mass} Da`, ion: a => `${a.adduct} ${a.mz}`, isotopes: p => `Isotope pattern of ${p.adduct}`, peak: p => `M+${p.off} ${p.mz} (${p.pct} %)`,
     logpValue: p => `${p.value} · prediction (${p.method})`, pkaGroup: p => `${p.pka}, ${p.group} · prediction (typical value of the group)`, pkaCharge: p => `Net charge at pH ${p.ph}: ${p.charge} · prediction`,
     fileLine: p => `${p.file}${p.changes ? " · " + p.changes : ""}`, charset: p => `decoded as ${p.charset}`, replaced: p => `${p.count} characters not valid in that charset became U+FFFD`,
-    ms2Line: p => `${p.file} · scan ${p.scan} · SHA-256 ${p.sha}…`, ms2Big: p => `This file is over ${p.mb} MB: this version of the app does not take it from the page. Update the app, or use mzlab-cli mol parent-ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
+    ms2Line: p => `${p.file} · scan ${p.scan}${p.sample != null ? " · sample " + p.sample : ""} · SHA-256 ${p.sha}…`, ms2SampleOpt: p => `${p.id}${p.name ? " (" + p.name + ")" : ""}`, ms2Big: p => `This file is over ${p.mb} MB: this version of the app does not take it from the page. Update the app, or use mzlab-cli mol parent-ms2 on the computer.`, error: p => `The card could not be made: ${p.message}`,
     ms2Error: p => `The reference MS2 was not kept: ${p.message}`, ms2Spec: p => `MS${p.level} · precursor m/z ${p.prec} · RT ${p.rt} min · ${p.n} peaks${p.warn ? " · " + p.warn : ""}`, ms2Top: p => `Most intense: ${p.list}`,
     ms2Unchecked: () => "The engine is not running: the file was hashed but its scan was not read. mzlab-cli mol parent-ms2 checks it.", reading: () => "Reading the file…",
     ms2Pair: () => "Pick the .wiff and its .wiff.scan together.", ms2NoEngine: () => "The engine is not running: a vendor file is read by the engine only. mzlab-cli mol parent-ms2 reads it.",
@@ -22,6 +22,10 @@
   const MAX_MB = 256, el = (/** @type {any[]} */ ...a) => F.el(...a);
   /** the parentms2/1 read when a reference MS2 was picked, by `sha256:scan` (`{unchecked: true}` when the engine could not read it) @type {Map<string, any>} */
   const seenMs2 = new Map();
+  /** the vendor files picked in this page, by SHA-256: the name the card keeps, the members and the samples of the engine (`native_samples`) @type {Map<string, { file: string, members: { name: string, blob: File }[], samples: { id: number, name: string }[] }>} */
+  const picks = new Map();
+  /** the key of a read: SHA-256, scan and sample (none: the first) @param {any} m */
+  const seenKey = m => `${m.sha256}:${m.scan}:${m.sample ?? ""}`;
   const NS = "http://www.w3.org/2000/svg", svgEl = (/** @type {string} */ t, /** @type {Record<string, any>} */ a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, String(a[k])); return e; };
   /** the spectrum of a parentms2/1 as sticks, its facts and its most intense peaks @param {any} d */
   const ms2View = d => {
@@ -107,10 +111,16 @@
         const mod = await app("disegno-verifica.js");
         const members = folder ? all.map(x => ({ name: path(x), blob: x })) : [lead || f, ...all.filter(x => x !== (lead || f))].map(x => ({ name: x.name, blob: x }));
         const d = vendor ? await mod.parentMs2Set({ file: name, members }, n) : await mod.parentMs2(f, n);
-        if (d) { seenMs2.set(`${d.sha256}:${n}`, d); await again({ ms2: { file: name, sha256: d.sha256, scan: n } }); }
+        if (d && vendor && d.source && d.source.samples > 1) {
+          // a file of several samples: the card offers them (the engine's list, as the file loader shows it); the first is read until one is chosen
+          const rb = G.MZLAB_RUST_READY ? await G.MZLAB_RUST_READY : null;
+          const list = rb && rb.nativeSamples ? await rb.nativeSamples(members, true).then((/** @type {any} */ j) => j.samples || [], () => []) : [];
+          picks.set(d.sha256, { file: name, members, samples: list.map((/** @type {any} */ x) => ({ id: x.id, name: x.name || "" })) });
+        }
+        if (d) { seenMs2.set(seenKey({ sha256: d.sha256, scan: n }), d); await again({ ms2: { file: name, sha256: d.sha256, scan: n } }); }
         else if (big) note.textContent = W.ms2Big({ mb: MAX_MB });
         else if (vendor) note.textContent = W.ms2NoEngine();
-        else { const sha = await sha256(f); seenMs2.set(`${sha}:${n}`, { unchecked: true }); await again({ ms2: { file: f.name, sha256: sha, scan: n } }); }
+        else { const sha = await sha256(f); seenMs2.set(seenKey({ sha256: sha, scan: n }), { unchecked: true }); await again({ ms2: { file: f.name, sha256: sha, scan: n } }); }
       } catch (e) { note.textContent = W.ms2Error({ message: reason(e) }); }
     };
     const fromInput = async (/** @type {HTMLInputElement} */ input) => { await picked(Array.from(input.files || [])); input.value = ""; };
@@ -123,10 +133,26 @@
     const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", multiple: true, "aria-label": "Reference MS2 file", title: "An mzML, a .raw, or a .wiff with its .wiff.scan", onclick: native("MZLAB_PICK_FILES"), onchange: () => fromInput(file) }));
     const dir = /** @type {HTMLInputElement} */ (el("input", { type: "file", webkitdirectory: true, "aria-label": "Reference MS2 folder (.D)", onclick: native("MZLAB_PICK_FOLDER"), onchange: () => fromInput(dir) }));
     const clear = el("button", { type: "button", class: "flx-btn", onclick: () => { c.ms2 = null; again({}); } }, "Remove");
-    const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
-    const seen = c.ms2 ? seenMs2.get(`${c.ms2.sha256}:${c.ms2.scan}`) : null;
+    const ms2 = row("Reference MS2", c.ms2 ? W.ms2Line({ file: c.ms2.file, scan: c.ms2.scan, sample: c.ms2.sample, sha: c.ms2.sha256.slice(0, 12) }) : "None. Pick the file of a reference spectrum and the scan.");
+    const seen = c.ms2 ? seenMs2.get(seenKey(c.ms2)) : null;
+    const set = c.ms2 ? picks.get(c.ms2.sha256) : null, pickRow = [];
+    if (set && set.samples.length > 1) {
+      // choosing a sample reads its scan first (an error with its key when the sample has none), then keeps it as ms2.sample on the card
+      const ss = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "Sample of the reference MS2", class: "flx-pcard-sample" }, ...set.samples.map(x => el("option", { value: String(x.id) }, W.ms2SampleOpt(x)))));
+      ss.value = String(c.ms2.sample ?? set.samples[0].id);
+      ss.addEventListener("change", async () => {
+        const m = { ...c.ms2, sample: Number(ss.value) };
+        note.textContent = W.reading();
+        try {
+          const d = await (await app("disegno-verifica.js")).parentMs2Set({ file: set.file, sample: m.sample, members: set.members }, m.scan);
+          if (!d) { note.textContent = W.ms2NoEngine(); return; }
+          seenMs2.set(seenKey(m), d); await again({ ms2: m });
+        } catch (e) { note.textContent = W.ms2Error({ message: reason(e) }); ss.value = String(c.ms2.sample ?? set.samples[0].id); }
+      });
+      pickRow.push(row("Sample", ss));
+    }
     const view = !seen ? [] : seen.unchecked ? [row("Reference spectrum", W.ms2Unchecked())] : ms2View(seen);
-    return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, ...view, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), row("Or a .D folder", dir), note];
+    return [row("Ion the steps use", sel), row("Retention time, min", rt), ms2, ...pickRow, ...view, row("Reference MS2 file", file, " ", scan, " ", ...(c.ms2 ? [clear] : [])), row("Or a .D folder", dir), note];
   };
 
   /** the file control: the bytes go through open/1 (the Draw route, `mzlab-cli mol open`), then the card is made of the molfile text (the engine

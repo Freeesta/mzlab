@@ -22,11 +22,12 @@ mod keep;
 const DEFAULT_ADDUCT: &str = "[M+H]+";
 const KEYS: [&str; 7] = ["spec", "db", "name", "adduct", "rt", "ms2", "card"];
 
-/// The link to a reference MS2: where it is, its SHA-256 and the scan.
+/// The link to a reference MS2: where it is, its SHA-256, the scan and, for a vendor file of several samples, the sample id (written only when given).
 struct Ms2<'a> {
     file: &'a str,
     sha256: &'a str,
     scan: u64,
+    sample: Option<u32>,
 }
 
 fn request_err(why: &str) -> Error {
@@ -45,6 +46,14 @@ fn ms2_of(v: &Value) -> Result<Ms2<'_>> {
         .get("scan")
         .and_then(Value::f64)
         .filter(|s| s.fract() == 0.0 && *s >= 0.0 && *s < 9e15);
+    let sample = match v.get("sample").filter(|s| !s.is_null()) {
+        None => None,
+        Some(s) => Some(
+            s.f64()
+                .filter(|s| s.fract() == 0.0 && *s >= 0.0 && *s <= f64::from(u32::MAX))
+                .ok_or_else(|| bad("sample is a sample id, a whole number"))? as u32,
+        ),
+    };
     match (file, scan) {
         (Some(file), Some(scan))
             if sha.len() == 64 && sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) =>
@@ -53,6 +62,7 @@ fn ms2_of(v: &Value) -> Result<Ms2<'_>> {
                 file,
                 sha256: sha,
                 scan: scan as u64,
+                sample,
             })
         }
         (None, _) => Err(bad("file is the name of the file")),
@@ -116,7 +126,11 @@ fn ms2_out(o: &mut Out, ms2: Option<&Ms2>) {
                 .str(m.file)
                 .raw(",\"sha256\":")
                 .str(m.sha256);
-            o.raw(",\"scan\":").int(m.scan as i64).raw("}");
+            o.raw(",\"scan\":").int(m.scan as i64);
+            if let Some(id) = m.sample {
+                o.raw(",\"sample\":").int(i64::from(id));
+            }
+            o.raw("}");
         }
         None => {
             o.raw("null");
@@ -200,7 +214,7 @@ fn input_out(o: &mut Out, drawn: &Drawn, spec: &str, kept: Option<&keep::Kept>) 
     o.str(short).raw("}");
 }
 
-/// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan"}}`, only `spec` required (the forms of `mol draw`;
+/// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan", "sample"}}`, only `spec` required (the forms of `mol draw`;
 /// an InChI string alone is read from its main layer as there). `adduct` is the ion the steps use (default `[M+H]+`, one of the seven of `ion mz`); `rt` in minutes.
 /// Every automatic choice is listed in `choices`, every doubt in `warnings`. `card`, a stored `parent/1`, takes the place of `spec` and `db`: the
 /// structure is read from its SMILES and what it says of its source (`input`, name, notes of the drawing) is kept (`parent_card_keep.rs`).

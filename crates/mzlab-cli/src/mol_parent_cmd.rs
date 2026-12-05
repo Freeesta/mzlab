@@ -1,4 +1,4 @@
-//! `mzlab-cli mol parent SPEC [--set NAME=VALUE...] [--ms2 FILE --scan N] [--out PATH] [--json]`: the card of the parent compound (`parent/1`): formula,
+//! `mzlab-cli mol parent SPEC [--set NAME=VALUE...] [--ms2 FILE --scan N [--sample ID]] [--out PATH] [--json]`: the card of the parent compound (`parent/1`): formula,
 //! masses, adducts per polarity, isotope pattern, logP and pKa as predictions, and the link to a reference MS2. The bytes of
 //! `mzlab_feat::chem::parent_card::parent_json`, which the parentcard `.wasm` and the Flow input of the site call too. A structure file is read
 //! through `open/1`, as the file control of the Flow card reads it.
@@ -13,7 +13,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol parent: the card of the parent compound (parent/1) from a structure.
 
-usage: mzlab-cli mol parent (SPEC | --card FILE) [--set NAME=VALUE...] [--ms2 FILE --scan N] [--out PATH] [--json]
+usage: mzlab-cli mol parent (SPEC | --card FILE) [--set NAME=VALUE...] [--ms2 FILE --scan N [--sample ID]] [--out PATH] [--json]
 
   SPEC           as in mol draw: smiles:TEXT (or a bare SMILES), a molfile path or - , name:TEXT, inchikey:KEY (a name or key needs --set db)
                  a .mol/.sdf path is read as mol open reads it (charset); an SDF of several records gives the card of the first (warning records)
@@ -25,12 +25,14 @@ usage: mzlab-cli mol parent (SPEC | --card FILE) [--set NAME=VALUE...] [--ms2 FI
   --set rt       retention time of the parent, min
   --ms2 FILE     a reference MS2 of the parent: its file name and SHA-256 are kept (of a .D folder: its AcqData/MSScan.bin); --scan N names the scan (both or none)
                  the file is not read otherwise: mol parent-ms2 FILE --card CARD checks that the scan is in it and lists its peaks
+  --sample ID    the sample of a vendor file with several samples (sample list FILE), kept as ms2.sample and read by mol parent-ms2 --card
+                 (without it the card names no sample: the first is read); not for an mzML
   --out PATH     write there instead of the standard output
   --json         the card as parent/1 (without it: a short text; choices and warnings go to standard error)
 
 The card is also a valid parent file for the steps that take one (formula, smiles, adduct, rt). logP (Wildman-Crippen) and pKa (typical value of
 each ionisable group, from a table) are predictions and are marked so; every automatic choice is listed in `choices`.
-Exit codes: 1 a formula the adduct table cannot read (isotopes), over 2000 atoms; 2 bad SMILES, option, adduct or ms2; 4 missing file or db; 5 not in the db; 6 --out.";
+Exit codes: 1 a formula the adduct table cannot read (isotopes), over 2000 atoms; 2 bad SMILES, option, adduct, ms2 or sample; 4 missing file or db; 5 not in the db; 6 --out.";
 
 #[derive(Default)]
 struct Args {
@@ -40,6 +42,7 @@ struct Args {
     ms2: Option<String>,
     card: Option<String>,
     scan: Option<u64>,
+    sample: Option<u32>,
     db: Option<String>,
     set: Vec<(String, String)>,
 }
@@ -68,6 +71,14 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
                 Some(Ok(n)) => r.scan = Some(n),
                 _ => return Err(Outcome::fail("--scan needs a whole number, 0 or more")),
             },
+            "--sample" => match it.next().map(|s| s.parse::<u32>()) {
+                Some(Ok(n)) => r.sample = Some(n),
+                _ => {
+                    return Err(Outcome::fail(
+                        "--sample needs a sample id (sample list FILE)",
+                    ))
+                }
+            },
             "--set" => match it.next().as_deref().and_then(|kv| kv.split_once('=')) {
                 Some(("db", v)) => r.db = Some(v.to_string()),
                 Some((k @ ("name" | "adduct" | "rt"), v)) => {
@@ -87,10 +98,22 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
     if r.ms2.is_some() != r.scan.is_some() {
         return Err(Outcome::fail("--ms2 and --scan go together"));
     }
+    if r.sample.is_some() && r.ms2.is_none() {
+        return Err(Outcome::fail("--sample names the sample of --ms2 FILE"));
+    }
+    if r.sample.is_some()
+        && r.ms2
+            .as_deref()
+            .is_some_and(|f| crate::extract::is_mzml(std::path::Path::new(f)))
+    {
+        return Err(Outcome::fail(
+            "--sample is for a vendor file with several samples, not an mzML",
+        ));
+    }
     Ok(r)
 }
 
-/// The request of `parent_json`: the spec, the database, the settings and the reference MS2 (file name, SHA-256 of its bytes, scan).
+/// The request of `parent_json`: the spec, the database, the settings and the reference MS2 (file name, SHA-256 of its bytes, scan, sample if given).
 fn request(a: &Args, spec: &Source) -> Result<String, Outcome> {
     let mut req = Out::default();
     match spec {
@@ -135,7 +158,11 @@ fn request(a: &Args, spec: &Source) -> Result<String, Outcome> {
             .str(&name)
             .raw(",\"sha256\":")
             .str(&sha);
-        req.raw(",\"scan\":").int(scan as i64).raw("}");
+        req.raw(",\"scan\":").int(scan as i64);
+        if let Some(id) = a.sample {
+            req.raw(",\"sample\":").int(i64::from(id));
+        }
+        req.raw("}");
     }
     req.raw("}");
     Ok(req.0)
@@ -303,8 +330,12 @@ fn text(card: &str) -> String {
     }
     if let Some(m) = g("ms2").filter(|m| !m.is_null()) {
         let f = |k: &str| m.get(k).and_then(Value::str).unwrap_or("");
+        let sample = m
+            .get("sample")
+            .and_then(Value::f64)
+            .map_or(String::new(), |s| format!(" sample {s}"));
         t += &format!(
-            "MS2 {} scan {} sha256 {}\n",
+            "MS2 {} scan {}{sample} sha256 {}\n",
             f("file"),
             m.get("scan").and_then(Value::f64).unwrap_or(0.0),
             f("sha256")

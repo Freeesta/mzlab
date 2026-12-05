@@ -350,3 +350,66 @@ fn the_plan_lists_the_roles_and_computes_nothing() {
         Some("auto")
     );
 }
+
+/// `kind:` and `type:` (the words of the samples document and of the tables) pick what `role:` picks; a role selector that matches nothing names the roles present.
+#[test]
+fn kind_and_type_are_aliases_of_role_and_a_miss_names_the_roles() {
+    let (ids, names) = (vec!["a".to_string()], names());
+    let m = vec![vec![1.0; 8]];
+    let roles = [
+        "t0", "sample", "sample", "sample", "sample", "sample", "blank", "blank",
+    ];
+    let meta: Vec<Option<CmpCol>> = roles
+        .iter()
+        .map(|r| {
+            Some(CmpCol {
+                name: String::new(),
+                role: Some(r.to_string()),
+                time: None,
+            })
+        })
+        .collect();
+    let inp = CmpIn {
+        path: "t.csv",
+        sha256: "00",
+        ids: &ids,
+        mz: &[1.0],
+        rt: &[1.0],
+        matrix: &m,
+        names: &names,
+        meta: Some(&meta),
+    };
+    let roles_of = |r: &str, b: &str| {
+        let o = CmpOpts {
+            ref_sel: r.into(),
+            blank_sel: b.into(),
+            ..CmpOpts::default()
+        };
+        let doc = plan(&inp, &o).ok().unwrap();
+        ["reference", "blank", "treated"].map(|k| {
+            doc.get("roles")
+                .unwrap()
+                .get(k)
+                .unwrap()
+                .get("columns")
+                .unwrap()
+                .clone()
+        })
+    };
+    let want = roles_of("role:reference", "role:blank");
+    assert_eq!(roles_of("kind:t0", "type:blank"), want);
+    assert_eq!(roles_of("Type: Reference", "KIND:blank"), want);
+    let o = CmpOpts {
+        ref_sel: "kind:qc".into(),
+        blank_sel: "role:blank".into(),
+        ..CmpOpts::default()
+    };
+    let e = plan(&inp, &o).expect_err("no qc column");
+    assert_eq!(e.key, Some("err.compare.selector"));
+    assert!(
+        e.text
+            .contains("the roles in --samples are: blank, sample, t0"),
+        "{}",
+        e.text
+    );
+}
