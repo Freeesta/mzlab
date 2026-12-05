@@ -236,18 +236,19 @@ impl Conversion<'_> {
     }
 
     /// The detector delay of sample `c` (`dad_delay::decide`): `None` when `opz.dad_delay` is off, so the file keeps its bytes. In the site only the
-    /// module that writes the optical matrix (`sciex`, as `dad_di`) carries it; another module refuses a delay rather than ignore it.
+    /// module that writes the optical matrix (`sciex`, as `dad_di`) carries it: the others refuse a delay at their entry (`to_mzml_with`), and here
+    /// answer none, so none of its code is in them.
+    #[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
     pub fn delay_choice(&self, l: &mut dyn Reader, c: usize) -> Result<Option<Applied>> {
         match self.delay {
             Some(a) => Ok(Some(a)),
-            #[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
             None => dad_delay::decide(self.opz.dad_delay, l, c),
-            #[cfg(all(target_family = "wasm", not(feature = "sciex")))]
-            None => match (self.opz.dad_delay, l, c) {
-                (dad_delay::DadDelay::Off, ..) => Ok(None),
-                _ => Err(Error::new("err.route.unavailable")),
-            },
         }
+    }
+
+    #[cfg(all(target_family = "wasm", not(feature = "sciex")))]
+    pub fn delay_choice(&self, _: &mut dyn Reader, _: usize) -> Result<Option<Applied>> {
+        Ok(None)
     }
 
     /// Writes sample `c` of `l` to `out`; `progress(done, total)` counts the spectra.

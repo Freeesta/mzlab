@@ -330,7 +330,7 @@ pub fn to_mzml(
 
 /// `to_mzml` with the optical matrix only when `dad` and the compression of «Download .mzML» (`mzmlwrite::compression_options`): with `dad` false the file of
 /// `mzlab-cli file convert` with the same `conv.numpress`, byte for byte (the download of a `.wiff` sample, also one the engine reads: the engine leaves out what `estesi` writes).
-/// `dad_delay`: empty or `off` (times as acquired), `auto` or minutes, the `--dad-delay` of `file convert` (`dad_delay.rs`); a bad value is `err.conv.dadDelay`.
+/// `dad_delay`: empty or `off` (times as acquired), `auto` or minutes, the `--dad-delay` of `file convert` (`dad_delay.rs`); a bad value is `err.conv.dadDelay`. Only the `sciex` module carries it, the others refuse it unparsed (`err.route.unavailable`) so they do not grow.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn to_mzml_with(
@@ -348,7 +348,10 @@ pub fn to_mzml_with(
         .ok_or_else(|| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?;
     let dad_delay = match dad_delay {
         "" => mzlab_core::dad_delay::DadDelay::Off,
+        #[cfg(feature = "sciex")]
         v => mzlab_core::dad_delay::parse_param(v).map_err(|e| error_json(&e))?,
+        #[cfg(not(feature = "sciex"))]
+        _ => return Err(error_json(&mzlab_core::Error::new("err.route.unavailable"))),
     };
     let m = Members::new(names, sizes, read)?;
     let mut l = open_sample(m.fileset(), c as usize).map_err(|e| error_json(&e))?;
