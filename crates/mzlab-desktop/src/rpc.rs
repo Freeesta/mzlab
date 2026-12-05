@@ -278,7 +278,7 @@ impl State {
             },
             "filemethod" => text(mzlab_core::filemethod::document(p["sample"].as_u64().map(|x| x as u32), Some(s("method")).filter(|m| !m.is_empty()), s("items"))?), "rawprofile" => text(mzlab_core::rawprofile::route_json(s("answers"), s("samples"), s("query"))?),
             "ionfacts" => text(mzlab_core::ionfacts::read_json(s("method"), s("scan_type"))?), "ms2decide" => text(mzlab_feat::ms2links::decide_text(s("before").as_bytes(), s("decision").as_bytes())?),
-            "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?),
+            "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?), "specexportoptions" => text(mzlab_lib::specexport::options_text(s("analyzers"))?),
             "ticbg" => opt(mzlab_core::ticbg_route::route_files(&mut eng.idx, u("slot"), p["blank"].as_i64().unwrap_or(-1), &q())?),
             "map" => {
                 let metas = session_items(s("items"))?;

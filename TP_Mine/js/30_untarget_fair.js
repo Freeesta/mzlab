@@ -35,9 +35,10 @@
     return ["ID1,ID2,EdgeType,Score,Annotation"].concat(E.map(e => [e.a, e.b, e.type || "", e.score == null ? "" : e.score, e.annotation || ""].map(q).join(","))).join("\n") + "\n";
   }
 
-  /** the SIRIUS compounds of the features that have an MS2: name = feature key, no formula (SIRIUS finds it), the isotope pattern of the MS1 when the table has it */
-  async function sirius(table, feats) {
-    return G.FAIR.siriusMs(feats.map(f => ({ name: `feature_${f.key || f.id}`.replace(/:/g, "_"), mass: f.ms2 && f.ms2.prec > 0 ? f.ms2.prec : f.mz, pol: f.pol, rt: f.rt, ms1: f.ms1 || null, ms2: f.ms2 ? [{ mz: f.ms2.mz, it: f.ms2.it, ce: null }] : [] })));
+  /** the SIRIUS .ms of the features that have an MS2: the engine writes it with the block of the feature-table writer (spectrum-export/1 `{features}`: name `feature_<key>`, no formula,
+   * the ion of the polarity, the MS1 isotope pattern when the table has it); the page only hands the features over. Resolves to the document (text, warnings). */
+  function sirius(table, feats) {
+    return G.WORKFLOW.engineExport("sirius", {}, { features: feats.map(f => ({ id: String(f.key || f.id), mz: f.mz, rt: f.rt, polarity: f.pol, ms1: f.ms1 || null, ms2: f.ms2 ? { prec: f.ms2.prec, mz: f.ms2.mz, it: f.ms2.it } : null })) });
   }
 
   /** the files of the GNPS2 package: quant + MGF (+ edges when the table has them) */
@@ -55,7 +56,12 @@
       if (G.loadScript) await G.loadScript("xlsx.js");
       G.dl("gnps2_" + stem(s) + ".zip", G.zipStore(gnps(s.table, feats).map(([n, t]) => [n, enc.encode(t)])), "application/zip");
     };
-    dlg.querySelector("#unt-x-sirius").onclick = async () => { const { s, feats } = pick(); if (!G.FAIR && G.loadScript) await G.loadScript("m:fair.js"); G.dl("sirius_" + stem(s) + ".ms", await sirius(s.table, feats), "text/plain;charset=utf-8"); };
+    dlg.querySelector("#unt-x-sirius").onclick = async () => {
+      const { s, feats } = pick(), doc = await sirius(s.table, feats);
+      // the ion assumed from the polarity and the features left out are said, not silent (English texts of Tabui, `TE`)
+      if (typeof G.toast === "function" && G.TE) doc.warnings.forEach(w => G.toast(G.TE(w.key, w.params)));
+      G.dl("sirius_" + stem(s) + ".ms", doc.text, "text/plain;charset=utf-8");
+    };
   }
 
   G.UNTF = { quant, mgf, edges, sirius, gnps, buttons, bind };

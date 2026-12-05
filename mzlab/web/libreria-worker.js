@@ -367,6 +367,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     search: m => runSearch(m),
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     export: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export(m.format, m.params, m.spectra) }; },   // spectrum-export/1, no JavaScript twin
+    exportOptions: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export_options(m.analyzers) }; },   // spectrum-export-options/1
     searchAll: (m, reqId) => runAll(m, reqId),
     analogs: m => runAnalogs(m),
   });

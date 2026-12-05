@@ -153,9 +153,13 @@ def test_an_incomplete_record_is_refused_and_says_what_is_missing(tmp_path):
     assert code == 0 and "differ by" in err and txt
 
 
-def test_instrument_type():
-    r = js("return [F.instrumentType(['orbitrap']), F.instrumentType(['quadrupole','orbitrap']), F.instrumentType(['quadrupole','time-of-flight']), F.instrumentType([])]")
-    assert r == ["LC-ESI-ITFT", "LC-ESI-QFT", "LC-ESI-QTOF", "LC-ESI-"]
+def test_instrument_type_and_adducts_are_the_engines():
+    # spectrum-export-options/1: the dialog offers what the engine's tables say (the parity of site, app and CLI is in parity_spectrum_export.rs)
+    build("-p", "mzlab-cli")
+    o = json.loads(subprocess.run(cli_argv("spectrum", "export", "--options"), check=True, capture_output=True, encoding="utf-8").stdout)
+    assert o["instrument_type"] == "LC-ESI-" and "[M+H]+" in o["adducts"] and "[M-H]-" in o["adducts"] and o["formats"] == ["mgf", "msp", "massbank", "sirius"]
+    src = (WEB / "fair.js").read_text()
+    assert "ADDUCTS" not in src and "instrumentType" not in src and "siriusMs" not in src and "engineExportOptions" in src
 
 
 # ---------------------------------------------------------------- SIRIUS .ms
@@ -232,9 +236,26 @@ def test_quant_header_and_rows_follow_the_mzmine_format():
 
 
 def test_subset_edges_and_no_ms2():
-    # the SIRIUS text is the engine's (spectrum-export/1, tested with the CLI above and in Rust): here the page only hands the features over as spectra
-    r = js2("""const seen = []; globalThis.WORKFLOW = { engineExport: async (fmt, params, spectra) => { seen.push([fmt, spectra]); return { text: 'engine' }; } };
+    # the SIRIUS text is the engine's (spectrum-export/1 `{features}`, the block of the feature-table writer; tested with the CLI below and in Rust): the page only hands the features over
+    r = js2("""const seen = []; globalThis.WORKFLOW = { engineExport: async (fmt, params, doc) => { seen.push([fmt, doc]); return { text: 'engine', warnings: [] }; } };
       const t = T(); const sub = t.features.filter(f => f.id === '1'); return N.sirius(t, sub).then(s => ({ e: N.edges(t, sub), m: N.mgf(t, t.features.filter(f => !f.ms2)), s, seen }));""")
     assert r["e"] == "" and r["m"] == ""                                   # an edge needs both ends; no MS2 = no block
-    fmt, spectra = r["seen"][0]
-    assert r["s"] == "engine" and fmt == "sirius" and spectra[0]["name"].startswith("feature_") and spectra[0]["prec"] == 184.1332 and spectra[0].get("adduct") is None
+    fmt, doc = r["seen"][0]
+    f = doc["features"][0]
+    assert r["s"]["text"] == "engine" and fmt == "sirius" and f["ms2"]["prec"] == 184.1332 and f["polarity"] == 1 and "adduct" not in f and "name" not in f
+
+
+def test_the_mzfinder_table_is_written_by_the_engine(tmp_path):
+    # the features mzFinder hands over, through the CLI: feature_<key>, the ion of the polarity (said), the MS1 when there, features without MS2 left out (said)
+    doc = js2("""let doc; globalThis.WORKFLOW = { engineExport: async (fmt, params, d) => { doc = d; return { text: '', warnings: [] }; } };
+      const t = T(); return N.sirius(t, t.features).then(() => doc);""")
+    build("-p", "mzlab-cli")
+    p = tmp_path / "features.json"
+    p.write_text(json.dumps(doc))
+    r = subprocess.run(cli_argv("spectrum", "export", "--format", "sirius", "--spectrum", str(p)), capture_output=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    got = parse_ms(r.stdout)
+    with_ms2 = [f for f in doc["features"] if f["ms2"] and f["ms2"]["mz"]]
+    assert len(got) == len(with_ms2) > 0 and all(g["name"].startswith("feature_") and ":" not in g["name"] for g in got)
+    assert all(g["ionization"] == "[M+H]+" and "formula" not in g and g["ce"] == [""] for g in got)
+    assert "[M+H]+" in r.stderr
