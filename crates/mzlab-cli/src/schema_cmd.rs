@@ -105,6 +105,7 @@ embed!(
     "msn-rules-sum-1.json",
     "msn-search-1.json",
     "msn-summary-1.json",
+    "ms2links-1.json",
     "mz-match-1.json",
     "mzflow-2.json",
     "mzml-validation-1.json",
