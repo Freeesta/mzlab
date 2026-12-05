@@ -166,6 +166,7 @@ fn standards_library_and_decision_columns_match_the_golden_data() {
             _ => c,
         })
         .collect();
+    want_cols.push("actor".into());
     want_cols.push("evidence_checklist".into());
     assert_eq!(s.decisions.columns, want_cols);
 }

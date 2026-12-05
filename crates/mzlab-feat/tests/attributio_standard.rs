@@ -5,8 +5,8 @@
 mod attributio_common;
 use attributio_common::*;
 use mzlab_feat::attributio::readers::feature_decisions::{
-    all_columns, load_feature_decisions, match_decisions, merge_decisions, write_feature_decisions,
-    DecisionTable, FeatureKey, OPTIONAL_COLUMNS,
+    actor_of, all_columns, load_feature_decisions, match_decisions, merge_decisions,
+    write_feature_decisions, DecisionTable, FeatureKey, OPTIONAL_COLUMNS,
 };
 use mzlab_feat::attributio::readers::ms2::Spectrum;
 use mzlab_feat::attributio::readers::standards::{
@@ -255,6 +255,53 @@ fn table(rows: &[&[(&str, &str)]]) -> DecisionTable {
         );
     }
     t
+}
+
+/// `actor`: a row without it is the user's (or `auto` for `decided_by = auto`); an agent or auto row never supersedes the user's last row, a user row
+/// always supersedes theirs; an unknown actor is refused when the file is read.
+#[test]
+fn only_the_user_changes_a_user_decision() {
+    let row = |level: &'static str,
+               by: &'static str,
+               actor: &'static str|
+     -> Vec<(&'static str, &'static str)> {
+        vec![
+            ("pol", "POS"),
+            ("feature_id", "5"),
+            ("mz", "250.1234"),
+            ("rt", "6.00"),
+            ("level", level),
+            ("decided_on", "2026-09-24"),
+            ("decided_by", by),
+            ("justification", "x"),
+            ("actor", actor),
+        ]
+    };
+    let old = table(&[&row("2b", "ann", ""), &row("3", "auto", "")]);
+    assert_eq!((actor_of(&old, 0), actor_of(&old, 1)), ("user", "auto"));
+    let user = table(&[&row("2b", "ann", "user")]);
+    for actor in ["agent", "auto"] {
+        let (merged, stats) = merge_decisions(&user, &table(&[&row("3", "ann", actor)]));
+        assert_eq!(
+            (stats.refused, stats.added, stats.replaced),
+            (1, 0, 0),
+            "{actor}"
+        );
+        assert_eq!(merged.rows, user.rows, "{actor}: nothing written");
+    }
+    let agent = table(&[&row("3", "bot", "agent")]);
+    let (merged, stats) = merge_decisions(&agent, &table(&[&row("2b", "ann", "user")]));
+    assert_eq!(
+        (stats.added, merged.len(), actor_of(&merged, 1)),
+        (1, 2, "user")
+    );
+    let (_, stats) = merge_decisions(&agent, &table(&[&row("2b", "bot", "agent")]));
+    assert_eq!(
+        stats.replaced, 1,
+        "an agent revises its own decision of the day"
+    );
+    let bad = write_feature_decisions(&table(&[&row("3", "x", "robot")]));
+    assert!(load_feature_decisions(Some(&bad), "f.csv").is_err());
 }
 
 #[test]

@@ -13,7 +13,8 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
   --rt A,B    keep the points with A <= rt <= B (minutes)
   --ms-level N the level of the scans summed (default 1)
   --polarity  the + or - part of a mixed-polarity file (a file with no such part gives an empty trace, counted in the evidence)
-  --mz-offset the instrument's m/z offset (observed - true, |DA| <= 0.6): windows centre on M + offset and the trace reports M; auto:MZ[@RT] measures it per file on that ion
+  --mz-offset the instrument's m/z offset (observed - true, |DA| <= 0.6): windows centre on M + offset and the trace reports M; auto:MZ[@RT] measures it per file on that ion;
+              +:SPEC,-:SPEC gives one per polarity (that of --polarity, else of the file's scans: a file with both needs --polarity, exit 2)
   --rt-ref    an internal RT reference: the tallest peak of ion MZ within RT +- S min (default 0.6) gives the shift of the file (apex - RT) and every RT is
               written in its frame (rt - shift, --rt cuts that frame); a weak, clipped (edge) or ambiguous (second peak >= half) reference moves nothing;
               evidence.rt_shift_min and evidence.rt_ref (apex, S/N, runner_up, status) and stderr say what it found; the route is api/xic?..&rtref=

@@ -110,8 +110,8 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
-`table row|slots|kinetics|uv|polpair`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`
-`msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`
+`table row|slots|kinetics|uv|polpair`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`
+`msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`
 - text or CSV, `--json` gives the document:
 `table compare|pfas|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|verify|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
@@ -156,7 +156,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 - At unit resolution an m/z is a candidate, not an identification.
 - Keep the evidence (scores, parameters, versions) in the answer; the `prov.json` has them.
 - `mzlab-cli file list DIR --json` (`folder/1`): what «Open folder» lists, one row per file and per .D / .d / Waters .raw folder (`bundle`, `members`); exit 4 if DIR is missing.
-- Policy for new functions (`CLAUDE.md`): every function is also reachable from the CLI and made for agents: `--json` with stable keys, distinct exit codes, data on stdout and progress/errors on stderr, a check or `--dry-run` mode where it makes sense, and a row in the agent catalogs (`flow steps --json`, `llm tools`). A function with no CLI route is incomplete, like a parity gap.
+- Policy for new functions (`CLAUDE.md`): every function is also reachable from the CLI and made for agents: `--json` with stable keys, distinct exit codes, data on stdout and progress/errors on stderr, a check or `--dry-run` where sensible, a row in the agent catalogs (`flow steps --json`, `llm tools`). A function with no CLI route is incomplete, like a parity gap.
 
 ## Index cache (`--cache DIR`, `MZLAB_CACHE`)
 Every file command (`file info|items|channels`, `trace`, `spectrum`, `dad`, `msn graph`, `trace background`, `features`) builds a `.mzidx` per call. Opt-in, nothing is written where it was not asked: the global flag `--cache DIR` (declared once in the catalog `global_flags`, wins) or `MZLAB_CACHE` keeps each index in DIR and hands it to the next call.

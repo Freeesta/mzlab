@@ -1,6 +1,7 @@
 //! The table of commands: each family file lists its commands as `Entry` values; `find` looks a command up and `help` prints `--help` from the same rows.
 //! A command with an empty `help` is listed on the line of another one.
 
+mod campaign;
 mod completions;
 mod db;
 mod docs;
@@ -53,6 +54,7 @@ const JSON_FLAG: &[&str] = &[
 const JSON_DEFAULT: &[&str] = &[
     "file method",
     "table polpair",
+    "campaign decide",
     "table row",
     "table slots",
     "table kinetics",
@@ -175,8 +177,9 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 9] = [
+static FAMILIES: [&[Entry]; 10] = [
     features::TABLE,
+    campaign::TABLE,
     flow::TABLE,
     file::TABLE,
     peak::TABLE,
@@ -321,7 +324,8 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
   --centroid MODE    unit resolution: auto (default) centroids a file that is mostly profile scans before detecting, on does it for every such file, off
                      detects the profile points as they are; high-resolution files are never centroided here
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the
-                     grouping (the report names each file's offset); default 0, nothing changes
+                     grouping (the report names each file's offset); default 0, nothing changes. +:SPEC,-:SPEC: one per polarity, the side
+                     of --preset pos|neg or of each file's own scans (both polarities and no preset: exit 2)
   --rt-ref MZ@RT[:S] an internal reference ion: the apex of its tallest peak within S min (default 0.6) of RT gives each file's RT shift, taken off
                      before the grouping (rows in the reference frame, cells in their file's RT); weak, clipped or ambiguous: shift 0. The report and
                      stderr give each file's shift and evidence; off by default. Flow step features.align: rt_ref

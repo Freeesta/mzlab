@@ -25,7 +25,7 @@ pub(crate) fn check(t: &str) -> std::result::Result<(), String> {
 
 /// The stderr lines for `name`: what was applied, and the warning when the estimate found no ion or a wide one. Nothing for an offset of 0.
 pub(crate) fn lines(name: &str, o: &Offset) -> String {
-    if o.da == 0.0 && o.auto.is_none() {
+    if o.is_silent() {
         return String::new();
     }
     let mut s = format!("{}\n", o.line(name));
@@ -47,3 +47,7 @@ pub(crate) fn nothing_hint(given: bool, rows: &[String]) -> String {
     }
     format!("hint: nothing found at any mass; {SHIFT_HINT}\n")
 }
+
+#[cfg(test)]
+#[path = "mz_offset_polar_tests.rs"]
+mod polar_tests;

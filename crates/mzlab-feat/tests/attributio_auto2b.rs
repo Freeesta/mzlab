@@ -50,9 +50,10 @@ fn only_a_strong_level_3_proposal_earns_an_automatic_2b() {
         (
             t.get(0, "feature_id"),
             t.get(0, "level"),
-            t.get(0, "decided_by")
+            t.get(0, "decided_by"),
+            t.get(0, "actor")
         ),
-        ("1", "2b", "auto")
+        ("1", "2b", "auto", "auto")
     );
     assert!(t.get(0, "justification").starts_with("auto 2b (2b-strong)"));
 }
