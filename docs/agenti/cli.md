@@ -4,7 +4,7 @@ Rust engine (`rust.md`). Native binary `mzlab-cli` (never in the site; `mzlab` i
 ## Commands
 Generated list (`python3 tools/cli_doc.py`):
 <!--cli-->
-`features`, `table compare|pfas|row|slots|kinetics|uv|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|report|record|verify|command`, `file list|info|index|inventory|verify|items|method|channels|pair|validate|pack|unpack|check-pack|convert`, `raw info|cache|xic|scan`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`
+`features`, `table compare|pfas|row|slots|kinetics|uv|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|report|record|verify|command`, `file list|info|index|inventory|verify|items|method|channels|pair|validate|pack|unpack|check-pack|convert`, `raw info|cache|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`
 `spectrum get|compare|export|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window|split|table`, `msn graph|complete|compare|figure`, `msn lib add|build|export|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|formula|match|elements`, `mol label|anal|check|cip|measure|parent|hilite|biot|sel|ecosar|link|draw|export|open|cut|mech|find|search`, `db normative build|pack|listings|import-official`, `db insilico pack`
 `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `completions bash|zsh|fish`, `commands`, `schema`
 <!--/cli-->

@@ -176,6 +176,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
     match key {
         "err.cli.file" => "check that the path exists and can be read; a relative path starts at the current folder",
         "err.canali.unknown" => "list the channel ids of the file with `mzlab-cli file channels FILE --json`",
+        "err.raw.ms2.precursor" => "list the precursors of the file with `mzlab-cli raw ms2 list FILE`",
         "err.flow.screen.csv" => "add the missing column to the header: name, InChIKey or SMILES, formula or mass (optional rt, fragments)",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
         "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --json`)",
