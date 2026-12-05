@@ -119,6 +119,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "raw scan",
     ),
     ("does M+1 and M+2 fit this formula within counting error", "raw isotopes"),
+    ("which other masses rise and fall with this one in the raw file", "raw companions"),
+    ("is this ion a sodium adduct or an in-source loss of my peak", "raw companions"),
     ("is the plus one bin spill over of the instrument or an isotope", "raw isotopes"),
     (
         "weak noise peaks forced into blanks and matrix: S/N and peak shape gates of a target list",
