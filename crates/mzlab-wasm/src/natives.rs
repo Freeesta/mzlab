@@ -106,7 +106,11 @@ pub(crate) struct Dataset {
 
 impl Members {
     /// The reader of `fs` (this dataset's members): the engine's own, and when none recognises it the one of the readers module the page registered with `native_external`.
-    fn open_fs(&self, fs: FileSet, listing: bool) -> mzlab_core::Result<Box<dyn Reader>> {
+    pub(crate) fn open_fs(
+        &self,
+        fs: FileSet,
+        listing: bool,
+    ) -> mzlab_core::Result<Box<dyn Reader>> {
         let sha1: Vec<String> = fs
             .members
             .iter()

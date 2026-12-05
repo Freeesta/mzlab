@@ -74,7 +74,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles inchi 2d", &["structure.render", "tp.network", "mol export"])
         .ex("mzlab-cli mol draw 'smiles:CCO' --format svg --out ethanol.svg"),
     r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile inchi", &["mol draw", "ion mz", "mol measure"]),
-    r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion", &["mol parent", "spectrum get"]),
+    r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion vendor raw wiff agilent", &["mol parent", "spectrum get"]),
     r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
         .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
     r("mol ecosar", "ecosar ecotoxicity toxicity aquatic fish daphnid algae lc50 ec50 chv predicted prediction qsar column table input list result file csv import export hazard", &["mol parent", "table row", "mol biot"])

@@ -161,6 +161,7 @@ pub mod mzmlwrite;
 pub mod mzml_validate;
 pub mod pace;
 pub mod parentms2;
+pub mod parentms2_set;
 pub mod peak1d;
 pub mod baseline;
 pub mod intwin;

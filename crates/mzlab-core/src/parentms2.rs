@@ -62,24 +62,35 @@ pub fn check<R: Read>(reader: R, file: &str, scan: i64, card_sha: Option<&str>) 
         .map(|b| format!("{b:02x}"))
         .collect();
     let Some(s) = found else {
-        let no = |v: Option<i64>| v.map_or("none".to_string(), |x| x.to_string());
-        return Err(Error::new("err.parent.scan")
-            .with("file", file)
-            .with("scan", scan)
-            .with("spectra", n)
-            .with("first", no(first))
-            .with("last", no(last)));
+        return Err(no_scan(file, scan, n, first, last));
     };
-    Ok(document(file, &sha, h.bytes, scan, card_sha, n, &s))
+    Ok(document(file, (&sha, h.bytes), scan, card_sha, (n, ""), &s))
 }
 
-fn document(
+/// The scan's `err.parent.scan`: `spectra` read, the first and last scan numbers.
+pub(crate) fn no_scan(
     file: &str,
-    sha: &str,
-    bytes: u64,
+    scan: i64,
+    n: usize,
+    first: Option<i64>,
+    last: Option<i64>,
+) -> Error {
+    let no = |v: Option<i64>| v.map_or("none".to_string(), |x| x.to_string());
+    Error::new("err.parent.scan")
+        .with("file", file)
+        .with("scan", scan)
+        .with("spectra", n)
+        .with("first", no(first))
+        .with("last", no(last))
+}
+
+/// The document; `extra` is a member written after `spectra` (`,"source":{..}` of a vendor file, empty for an mzML, whose bytes stay as they were).
+pub(crate) fn document(
+    file: &str,
+    (sha, bytes): (&str, u64),
     scan: i64,
     card_sha: Option<&str>,
-    n: usize,
+    (n, extra): (usize, &str),
     s: &Spectrum,
 ) -> String {
     let y: Vec<f64> = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
@@ -116,7 +127,7 @@ fn document(
         Some(false) => "false",
         None => "null",
     });
-    o.raw(",\"spectra\":").int(n as i64);
+    o.raw(",\"spectra\":").int(n as i64).raw(extra);
     o.raw(",\"spectrum\":");
     spectrum_json(&mut o, s, &y);
     o.raw(",\"warnings\":[");
