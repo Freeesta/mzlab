@@ -386,7 +386,8 @@ def lr_offsets(built):
     return out
 
 
-@pytest.mark.parametrize("recipe,tag", [('{"mz_offset": "auto:130.2"}', "auto"), ('{"mz_offset": "0.24"}', "fixed")])
+@pytest.mark.parametrize("recipe,tag", [('{"mz_offset": "auto:130.2"}', "auto"), ('{"mz_offset": "0.24"}', "fixed"),
+                                        ('{"mz_offset": "+:auto:130.2,-:0.1"}', "polar")])
 def test_the_mz_offset_gives_the_same_bytes_native_and_in_node(built, lr_offsets, recipe, tag):
     """`mz_offset` of `features.align` (a number, or measured per file on a known ion from its index) is applied by the .wasm as natively: every `.mzfeatf`
     and the `series.mzfeat` have the same bytes, and the table differs from the one without it."""

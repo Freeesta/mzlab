@@ -43,7 +43,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ITEMS-BACKGROUND-SAMPLE | `docs/coda/prompt/ITEMS-BACKGROUND-SAMPLE.md` | - | follow-up of FIRST-SAMPLE-HINTS: `file items` and `trace background` take `--sample ID` like `dad`, so their hint names the flag and not `file convert` |
 | PEAK-TABLE-RT-REF-FOLLOW | `docs/coda/prompt/PEAK-TABLE-RT-REF-FOLLOW.md` | - | follow-up of PEAK-TABLE-RT-REF: a `follow` window applied to another sample starts from that sample's own `--rt-ref` shift, not the source's |
 | ALIGN-RT-REF-SLABS | `docs/coda/prompt/ALIGN-RT-REF-SLABS.md` | - | the alignment's `rt_ref` applied in a series aligned in slabs (today reported, not applied) |
-| MZ-OFFSET-POLARITY | `docs/coda/prompt/MZ-OFFSET-POLARITY.md` | - | per-polarity `--mz-offset` spec (`+:AUTO,-:AUTO`) for `trace xic` and `features`, as `quant targets --offset auto` already does per file and polarity |
 | DAD-DELAY-APPLY | `docs/coda/prompt/DAD-DELAY-APPLY.md` | - | opt-in PDA/UV detector delay applied at conversion from the `dad delay` estimate; `file convert` hints the command when UV and MS traces disagree |
 | SAMPLE-PAIR-SITE | `docs/coda/prompt/SAMPLE-PAIR-SITE.md` | - | `sample pair` as a site op: the pairing notes before the run, same bytes as the CLI route |
 | TP-LINK-NOTES | `docs/coda/prompt/TP-LINK-NOTES.md` | - | `tp.link` pairing notes in a result document (its output is a binary `.mzfeat`; no byte may change) |

@@ -45,7 +45,7 @@ pub(super) fn offsets<R: ReadAt>(
     let mut out = Vec::new();
     for pol in groups(targets) {
         let (offset, reference) = match p.offset {
-            OffsetMode::Fixed(da) => (Offset { da, auto: None }, None),
+            OffsetMode::Fixed(da) => (Offset::fixed(da), None),
             OffsetMode::Ion(s) => (s.resolve(idx, pol)?, None),
             OffsetMode::Auto => match reference(targets, pol) {
                 None => (Offset::default(), None),

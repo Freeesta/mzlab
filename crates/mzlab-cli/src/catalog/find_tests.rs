@@ -142,6 +142,11 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "mass offset differs by polarity, measure it on the parent",
         "quant targets",
     ),
+    (
+        "one m/z offset for the positive scans and one for the negative",
+        "trace xic",
+    ),
+    ("feature table with an m/z offset per polarity", "features"),
     ("delay of the uv detector against the ms", "dad delay"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),
