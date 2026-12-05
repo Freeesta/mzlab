@@ -26,6 +26,7 @@ mod relink;
 mod role_words;
 mod roles_pair;
 mod sample_id;
+mod short_names;
 mod time_token;
 mod validate;
 mod validate3;
@@ -50,6 +51,9 @@ pub use relink::{relink, relink_json, RelinkMatch};
 pub use role_words::{model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
 pub use roles_pair::{
     notes_json, order_for_roles, order_for_roles_with_words, with_pairing, PairNote, Paired,
+};
+pub use short_names::{
+    short_tokens, short_tokens_json, short_tokens_lines, short_tokens_of, ShortToken,
 };
 pub use validate::{per_tp, per_tp_json, validate, validate_json, PerTp, Warning};
 pub use validate3::validate3;
