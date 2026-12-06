@@ -21,6 +21,7 @@ mod inspect_facts;
 mod inspect_qc;
 pub mod log;
 mod moves;
+pub mod one_call;
 mod params_quote;
 pub mod params_rules;
 mod params_rules_det;

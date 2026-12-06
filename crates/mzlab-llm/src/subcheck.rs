@@ -17,6 +17,8 @@ pub const MAX_SUMMARY_TOKENS: usize = 1500;
 
 const ACTION: &str = r#"{"type":"object","additionalProperties":false,"required":["type"],"properties":{"type":{"enum":["none","ask","set_param","add_step","split_series","chart"]},"ref":{"type":"string"},"step":{"type":"string"},"algorithm":{"type":"string"},"name":{"type":"string"},"value":{"anyOf":[{"type":"number"},{"type":"string"},{"type":"boolean"},{"type":"array","items":{"type":"number"}}]}}}"#;
 const QUESTIONS: &str = r#"{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","text","options"],"properties":{"id":{"type":"string"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}}}}}"#;
+/// The structure proposals of one feature card (`structure-task/1`): the shape only; the counts and lengths are cut and logged by `chem::proposal`.
+const STRUCTURES: &str = r#"{"type":"object","additionalProperties":false,"required":["proposals"],"properties":{"proposals":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["smiles","name","pros","cons"],"properties":{"smiles":{"type":"string"},"name":{"type":"string"},"pros":{"type":"array","items":{"type":"string"}},"cons":{"type":"array","items":{"type":"string"}}}}}}}"#;
 const NUMBERS: &str = r#"{"type":"array","items":{"anyOf":[{"type":"string"},{"type":"number"}]}}"#;
 
 /// The structure `output_config.format` forces; the limits and the cross-checks are `reading::validate`'s.
@@ -35,6 +37,7 @@ fn format(schema: &str) -> Option<String> {
         "param-choices/1" => Some(format!(
             r#"{{"type":"object","additionalProperties":false,"required":["schema","choices"],"properties":{{"schema":{{"enum":["param-choices/1"]}},"choices":{{"type":"array","items":{choice}}},"questions":{QUESTIONS},"numbers":{NUMBERS}}}}}"#
         )),
+        "structure-answer/1" => Some(STRUCTURES.to_string()),
         _ => None,
     }
 }
@@ -43,7 +46,7 @@ fn format(schema: &str) -> Option<String> {
 /// (`proxy/build-allowlist.mjs`) hashes them, so no other schema passes the proxy.
 pub fn closed_schemas() -> Vec<(&'static str, String)> {
     let mut v = vec![("router/1", crate::router::SCHEMA.to_string())];
-    for name in ["reading/1", "param-choices/1"] {
+    for name in ["reading/1", "param-choices/1", "structure-answer/1"] {
         v.extend(format(name).map(|s| (name, s)));
     }
     v

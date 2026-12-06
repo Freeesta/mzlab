@@ -108,6 +108,7 @@ fn the_demo_limits_are_those_of_the_proxy_and_never_above_the_full_ones() {
         ("parametri", 2000),
         ("interprete", 2000),
         ("grafici", 800),
+        ("structures", 2000),
     ];
     let full = roles(ROLES).unwrap();
     let demo = roles_for(ROLES, DEMO_PROVIDER).unwrap();

@@ -192,10 +192,14 @@
     bar.append(b, say); panel.appendChild(bar);
   }
 
+  /** whether the assistant is switched on (the panel checks the profile and the consent again before it shows anything) */
+  const llmOn = () => { try { return JSON.parse(localStorage.getItem("mzlab.llm") || "{}").on === true; } catch (_) { return false; } };
+
   /** draws the slots of `doc` (`feature-slots/1`) into `panel`, with the model `m` of the row (TPRIGA) for the charts and the drawing
    * @param {HTMLElement} panel @param {Slots} doc @param {any} m @param {{ query: () => Promise<string>, files: string[] } | null} [uv] the table's side of the UV-Vis slot (`uvQuery` of the session) and its files
-   * @param {((uv: string, dec: string) => Promise<string>) | null} [card] the `feature-card/1` page of the row (`card` of the session) with the `feature-uv/1` of Show ('' before it) and the `feature-decisions/1` ('' none), downloaded by the «Card» button */
-  function fill(panel, doc, m, uv = /** @type {any} */ (null), card = /** @type {any} */ (null)) {
+   * @param {((uv: string, dec: string) => Promise<string>) | null} [card] the `feature-card/1` page of the row (`card` of the session) with the `feature-uv/1` of Show ('' before it) and the `feature-decisions/1` ('' none), downloaded by the «Card» button
+   * @param {{ docs: () => Promise<string>, structure: (kind: string, req: string) => Promise<string> } | null} [ai] the card's docs and the structure task of the session, for «Propose structures» (TP_Mine/lazy/struct-ai.js, only with the assistant on) */
+  function fill(panel, doc, m, uv = /** @type {any} */ (null), card = /** @type {any} */ (null), ai = /** @type {any} */ (null)) {
     panel.innerHTML = "";
     const held = { uv: "" };
     if (card) cardButton(panel, doc.id, card, held, m);
@@ -215,6 +219,10 @@
         body.insertAdjacentHTML("beforeend", source(s));
       } else body.insertAdjacentHTML("beforeend", missing(s));
       if (s.slot === "uv" && uv) uvCard(body, uv, doc.id, held);
+      if (s.slot === "structure" && ai && llmOn() && G.TPLAZY) {
+        const it = m && m.interp, c = { id: doc.id, parent: it && it.parent && it.parent.smiles || null, docs: ai.docs, structure: ai.structure, series: m && m.decide ? m.decide.series : null, rk: m && m.decide ? m.decide.key : "" };
+        G.TPLAZY.load("struct-ai.js").then(() => G.TPSTRUCTAI.mount(body, c)).catch(() => undefined);
+      }
       grid.appendChild(card);
     }
   }
