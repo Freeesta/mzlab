@@ -1,4 +1,4 @@
-"""Desktop update notice (mzlab/web/aggiorna.js) with a simulated Tauri: silent check, manual check, download with progress, restart, new app, errors, once a day."""
+"""Desktop update notice (mzlab/web/aggiorna.js) with a simulated Tauri: silent check, manual check, download with progress, restart, new app, errors, once a day; release and opt-in build notices."""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -72,7 +72,7 @@ try:
             pg.evaluate("window.__reply.update_apply={status:'error',error_key:'update.error.hash',detail:'static/a.js: got 2/aaaa1111, want 3/bbbb2222, tries 2'}")
             pg.click("#updbox [data-a=go]"); pg.wait_for_selector("#updbox [data-a=copy]")
             assert "static/a.js: got 2/aaaa1111" in box(), box()
-            pg.evaluate("window.__clip = ''; navigator.clipboard.writeText = async t => { window.__clip = t; }")
+            pg.evaluate("window.__clip = ''; navigator.clipboard.writeText = async t => { window.__clip = t; }; navigator.clipboard.write = async () => { throw new DOMException('no', 'NotAllowedError'); }; 0")
             pg.click("#updbox [data-a=copy]"); pg.wait_for_function("__clip !== ''")
             c = pg.evaluate("__clip")
             assert "update.error.hash" in c and "static/a.js: got 2/aaaa1111" in c and "abc123" in c and pg.evaluate("MZLAB_COMMIT") in c, c
@@ -124,6 +124,46 @@ try:
         def row():
             assert 'id="uip-upd"' in pg.evaluate("DESKUPD.row()")
         step("the settings row exists in the desktop app", row)
+        C1 = "0123456789ab"
+        def bld(reply, force=True):
+            pg.evaluate("document.getElementById('buildbox')?.remove()")
+            pg.evaluate("r=>{window.__calls=[];window.__reply={build_check:r}}", reply)
+            pg.evaluate(f"DESKUPD.build({str(force).lower()})")
+        def bld_calls(): return pg.evaluate("__calls.filter(c => c === 'build_check')")
+        def build_off_by_default():
+            pg.evaluate("localStorage.removeItem('mzlab.build.on'); localStorage.removeItem('mzlab.build.seen')")
+            bld({"status": "newer", "commit": C1, "date": "2026-12-05"})
+            assert bld_calls() == [] and pg.query_selector("#buildbox") is None, "the build notice is opt-in"
+            assert 'id="uip-build"' in pg.evaluate("DESKUPD.row()") and " checked" not in pg.evaluate("DESKUPD.row()").split('id="uip-build"')[1][:20]
+        step("the build notice is off until the user turns it on; the switch is in Settings", build_off_by_default)
+        def build_switch_on():
+            pg.evaluate("window.__calls=[];window.__reply={build_check:{status:'newer',commit:'%s',date:'2026-12-05'}}" % C1)
+            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
+            pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox")
+            assert pg.evaluate("localStorage.getItem('mzlab.build.on')") == "1"
+            t = pg.inner_text("#buildbox"); assert C1 in t and "2026-12-05" in t, t
+            a = pg.query_selector("#buildbox a"); assert a.get_attribute("href") == "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" and a.get_attribute("rel") == "noopener noreferrer"
+            pg.click("#fake-set #uip-build")
+            assert pg.evaluate("localStorage.getItem('mzlab.build.on')") is None and pg.query_selector("#buildbox") is None
+            pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox"); pg.evaluate("document.getElementById('fake-set').remove()")
+        step("turning the switch on asks at once and shows the notice with the pre-release link; off hides it", build_switch_on)
+        def build_none_seen_daily():
+            bld({"status": "none"}); pg.wait_for_function("__calls.includes('build_check')"); assert pg.query_selector("#buildbox") is None
+            bld("throw"); pg.wait_for_function("__calls.includes('build_check')"); assert pg.query_selector("#buildbox") is None
+            bld({"status": "newer", "commit": "<b>x</b>", "date": "2026-12-05"}); pg.wait_for_function("__calls.includes('build_check')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
+            assert pg.query_selector("#buildbox") is None, "a malformed commit is ignored"
+            bld({"status": "newer", "commit": C1, "date": "2026-12-05"}); pg.wait_for_selector("#buildbox"); pg.click("#buildbox button")
+            assert pg.evaluate("localStorage.getItem('mzlab.build.seen')") == C1
+            bld({"status": "newer", "commit": C1, "date": "2026-12-05"}); pg.wait_for_function("__calls.includes('build_check')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
+            assert pg.query_selector("#buildbox") is None, "closed for that build: not shown again"
+            pg.evaluate("localStorage.setItem('mzlab.build.last',String(Date.now()))")
+            bld({"status": "newer", "commit": "ba9876543210", "date": "2026-12-06"}, False)
+            assert bld_calls() == [], "asked twice in a day"
+            pg.evaluate("localStorage.setItem('mzlab.build.last','1')")
+            bld({"status": "newer", "commit": "ba9876543210", "date": "2026-12-06"}, False); pg.wait_for_selector("#buildbox")
+            assert bld_calls() == ["build_check"]
+            pg.evaluate("localStorage.removeItem('mzlab.build.on')")
+        step("build notice: none or an error shows nothing, closed stays closed for that commit, at most once a day", build_none_seen_daily)
 finally:
     r.close()
 for s in steps: print(s)

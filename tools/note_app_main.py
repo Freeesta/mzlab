@@ -4,10 +4,12 @@ The one place that names the files, so the workflow and the notes cannot drift a
 
     python3 tools/note_app_main.py --repo Freeesta/mzlab --sha <40 hex> --commit-date 2026-11-26 --built 2026-11-26T10:00Z > NOTES.md
     python3 tools/note_app_main.py --names     # one "<artifact>|<glob>|<final name>" per line, for the workflow
+    python3 tools/note_app_main.py --build-json --sha <40 hex> --commit-date 2026-11-26   # the tiny asset BUILD_ASSET (the app's opt-in build notice)
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -23,6 +25,18 @@ FILES = [
     ("mzlab-desktop-Linux", "*.AppImage", "mzLab-latest-Linux.AppImage"),
     ("mzlab-desktop-Linux", "*.deb", "mzLab-latest-Linux.deb"),
 ]
+
+# Tiny asset with the commit of the build, read by the installed app's opt-in notice (crates/mzlab-desktop/src/release.rs, BUILD_API)
+BUILD_ASSET = "mzLab-latest-build.json"
+
+
+def build_json(sha: str, commit_date: str) -> str:
+    """`{"commit": 40 hex, "date": YYYY-MM-DD}`; nothing else, so the app never reads more than it needs."""
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError(f"not a full commit: {sha!r}")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", commit_date):
+        raise ValueError(f"not a date: {commit_date!r}")
+    return json.dumps({"commit": sha, "date": commit_date}) + "\n"
 
 
 def steps() -> str:
@@ -53,6 +67,8 @@ def notes(repo: str, sha: str, commit_date: str, built: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--names", action="store_true")
+    p.add_argument("--build-asset", action="store_true", help="print the fixed name of the build asset")
+    p.add_argument("--build-json", action="store_true", help="print the build asset for --sha and --commit-date")
     p.add_argument("--repo")
     p.add_argument("--sha")
     p.add_argument("--commit-date", default="unknown")
@@ -60,6 +76,16 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     if a.names:
         print("\n".join("|".join(f) for f in FILES))
+        return 0
+    if a.build_asset:
+        print(BUILD_ASSET)
+        return 0
+    if a.build_json:
+        try:
+            sys.stdout.write(build_json(a.sha or "", a.commit_date))
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
         return 0
     if not (a.repo and a.sha):
         p.error("--repo and --sha are required")

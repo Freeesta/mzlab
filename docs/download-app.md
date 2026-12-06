@@ -3,7 +3,7 @@
 The desktop app built from the newest `main`, for Mac, Windows and Linux, is on one page that is replaced on every change:
 <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>
 
-It is a pre-release called `app-prebuilt`: **not a release of mzLab** and never "latest" (version 1.0 is not published). Its notes say which commit and which date the files come from. The web part of an installed app also refreshes itself from the site; only the native part needs a new download.
+It is a pre-release called `app-prebuilt`: **not a release of mzLab** and never "latest" (version 1.0 is not published). Its notes say which commit and which date the files come from. The web part of an installed app also refreshes itself from the site; only the native part needs a new download. To hear when a newer build exists, turn on "Tell me about newer builds" in the app's Settings (once a day, nothing is downloaded by itself).
 
 Choose your file:
 - **Mac** (Apple silicon and Intel): `mzLab-latest-Mac.dmg`

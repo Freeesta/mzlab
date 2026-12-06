@@ -1,5 +1,6 @@
 """tools/note_app_main.py (notes and file names of the rolling pre-release) and the shape of .github/workflows/app-main.yml:
 a pre-release that cannot pass for a release, one write-access job, no secret, no version tag."""
+import json
 import re
 import subprocess
 import sys
@@ -69,3 +70,17 @@ def test_desktop_yml_has_no_push_trigger_that_would_cancel_the_call():
     on = DESKTOP.split("jobs:")[0]
     assert not re.search(r"^  push:", on, re.M) and "workflow_call" in on
 
+
+
+def test_build_asset_is_what_the_app_reads():
+    # the app's opt-in notice reads exactly this asset of app-prebuilt; the workflow writes it before SHA256SUMS so it is kept and summed
+    rel = (ROOT / "crates/mzlab-desktop/src/release.rs").read_text(encoding="utf-8")
+    assert f'releases/download/app-prebuilt/{n.BUILD_ASSET}"' in rel
+    assert n.BUILD_ASSET not in {f[2] for f in n.FILES}
+    assert WF.index("--build-asset") < WF.index("sha256sum")
+    run = lambda *a: subprocess.run([sys.executable, str(ROOT / "tools/note_app_main.py"), *a], capture_output=True, text=True)  # noqa: E731
+    assert run("--build-asset").stdout.strip() == n.BUILD_ASSET
+    out = run("--build-json", "--sha", SHA, "--commit-date", "2026-11-26")
+    assert out.returncode == 0 and json.loads(out.stdout) == {"commit": SHA, "date": "2026-11-26"}
+    assert run("--build-json", "--sha", "abc123", "--commit-date", "2026-11-26").returncode == 2
+    assert run("--build-json", "--sha", SHA, "--commit-date", "unknown").returncode == 2
