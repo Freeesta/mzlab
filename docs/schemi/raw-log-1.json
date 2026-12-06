@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raw-log/1",
+  "title": "raw-log/1: one series of the instrument log of a Thermo .raw, `mzlab-cli raw log`",
+  "description": "One status log channel or scan trailer field that changes during the run, as the readers module of the site (`registroDi` of rust-nativo.js) and the app (`natregistro`) write it: `mzlab_lettori::json::chromatogram_json`, with no format key (the bytes are theirs). time in minutes; the values are in `intensity`, in `unit`. The ids are those of method/1 `log_series`. Code: crates/mzlab-cli/src/raw_log_cmd.rs.",
+  "type": "object",
+  "required": ["id", "kind", "q1", "q3", "unit", "time", "intensity"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "description": "status:<section>/<label>, trailer:<label> (split by MS level when it changes at several), TIC or an analog channel."},
+    "kind": {"type": "string", "description": "The reader's chromatogram kind (Analog for a log series; Tic, Pressure, ...)."},
+    "q1": {"type": ["number", "null"]},
+    "q3": {"type": ["number", "null"]},
+    "unit": {"type": "string", "description": "Unit of the values, as the file names it (may be empty)."},
+    "time": {"type": "array", "items": {"type": ["number", "null"]}, "description": "Minutes."},
+    "intensity": {"type": "array", "items": {"type": ["number", "null"]}, "description": "The values, one per time; null where not finite."}
+  },
+  "examples": [
+    {"id": "status:Ion Source/Spray Voltage (kV)", "kind": "Analog", "q1": null, "q3": null, "unit": "kV", "time": [0.01, 0.52, 1.03], "intensity": [3.5, 3.49, 3.5]}
+  ]
+}
