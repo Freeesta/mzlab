@@ -97,10 +97,10 @@ impl ShapeGates {
     }
 
     /// The checks of the peak between the scans `lo` and `hi` of a trace, for an integrator that gives edges and no `Hit` (`chrom.transitions`):
-    /// measured as `raw xic` measures them (`peakq::half_width`, `peakq::quality`; `rt` in minutes, the width in seconds).
+    /// measured as `raw xic` measures them (`peakq::half_width`, `peakq::asymmetry`; `rt` in minutes, the width in seconds).
     pub fn span_checks(&self, rt: &[f64], y: &[f64], lo: usize, hi: usize) -> Vec<Check> {
         let (half_pts, fwhm) = crate::peakq::half_width(rt, y, lo, hi);
-        let asym = crate::peakq::quality(rt, y, lo, hi, 0.0).asymmetry;
+        let asym = crate::peakq::asymmetry(rt, y, lo, hi);
         let round = crate::json::round;
         self.checks(&Hit {
             area: 0.0,
