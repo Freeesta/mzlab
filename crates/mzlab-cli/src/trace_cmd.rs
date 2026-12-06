@@ -52,19 +52,8 @@ pub(crate) type Thinning = (usize, usize, usize);
 const BIG_TRACE: usize = 5000;
 
 /// The document or CSV of `a` inside `win`, with the ion-scale tokens of the trace (`trace xic --ions`, the `ions` of `/api/xicions`, one per point of the answer): they are cut by the
-/// same window as the points and written as the `ions` member after `points`, or as a third CSV column.
-pub(crate) fn render_with(
-    a: Answer,
-    s: &Sample,
-    win: Option<(f64, f64)>,
-    csv: bool,
-    id: &str,
-    ions: Option<&[&str]>,
-) -> Result<String> {
-    Ok(render_thin(a, s, win, csv, id, ions, None)?.0)
-}
-
-/// `render_with` that, with `thin`, keeps the points `reduce_minmax` keeps (the route's tokens, unchanged) and logs it in the evidence.
+/// same window as the points and written as the `ions` member after `points`, or as a third CSV column. With `thin` it keeps the points `reduce_minmax` keeps
+/// (the route's tokens, unchanged) and logs it in the evidence.
 pub(crate) fn render_thin(
     a: Answer,
     s: &Sample,
@@ -305,12 +294,12 @@ fn csv_text(pts: &[(&str, &str)], ions: Option<&[&str]>) -> String {
     t
 }
 
-/// The stderr line of `--n` (what was kept and dropped), or the hint a big whole trace gets.
-fn thinning_note(done: Option<Thinning>, before: usize) -> String {
+/// The stderr line of `--n` (what was kept and dropped), or the hint a big whole trace gets; `what` names the command.
+pub(crate) fn thinning_note(what: &str, done: Option<Thinning>, before: usize) -> String {
     match done {
-        Some((n, b, k)) => format!("trace chrom: --n {n} kept {k} of {b} points ({} dropped)\n", b - k),
+        Some((n, b, k)) => format!("{what}: --n {n} kept {k} of {b} points ({} dropped)\n", b - k),
         None if before > BIG_TRACE => format!(
-            "trace chrom: {before} points; --n N keeps at most about 2N (lowest and highest of N intervals), --rt A,B a window\n"
+            "{what}: {before} points; --n N keeps at most about 2N (lowest and highest of N intervals), --rt A,B a window\n"
         ),
         None => String::new(),
     }
@@ -326,6 +315,14 @@ pub(crate) fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outc
             }
             o
         }
+    }
+}
+
+/// `--n N`: a whole number of 1 or more, or absent.
+pub(crate) fn n_flag(p: &Parsed) -> std::result::Result<Option<usize>, String> {
+    match p.num("--n")? {
+        Some(v) if v < 1.0 => Err("--n needs a whole number of 1 or more".into()),
+        v => Ok(v.map(|v| v as usize)),
     }
 }
 
@@ -358,10 +355,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
         let file = one_file(&p, "trace chrom")?;
         let id = p.get("--id").ok_or("trace chrom needs --id")?.to_string();
         // an explicit --n thins every trace; without it only the analog route reduces (its default 2000), so other answers keep their bytes
-        let thin = p.num("--n")?.map(|v| v as i64);
-        if thin.is_some_and(|v| v < 1) {
-            return Err("--n needs a whole number of 1 or more".into());
-        }
+        let thin = n_flag(&p)?.map(|v| v as i64);
         let bg = p
             .get("--background")
             .map(mzlab_core::trace_fondo_spec::parse_spec)
@@ -389,7 +383,10 @@ pub fn chrom(args: Vec<String>) -> Outcome {
             let a = crate::plain::background_flag::answer(a, bg.as_ref(), &id, &mut s.note)?;
             let t = thin.map(|v| v as usize);
             let (doc, done, before) = render_thin(a, &s, win, csv, &id, None, t)?;
-            Ok((doc, s.note.clone() + &thinning_note(done, before)))
+            Ok((
+                doc,
+                s.note.clone() + &thinning_note("trace chrom", done, before),
+            ))
         }),
         &out,
     )

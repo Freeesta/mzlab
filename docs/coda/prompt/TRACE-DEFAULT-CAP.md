@@ -2,7 +2,7 @@ Read docs/coda/BRIEF.md.
 
 # TRACE-DEFAULT-CAP: a default point cap for every trace
 
-**Goal.** If the owner agrees: `trace chrom` (and `trace xic` once TRACE-XIC-N is in) thins a trace above a default number of points even without `--n`, logged in `evidence.thinning`, with a way to ask for the whole trace.
+**Goal.** If the owner agrees: `trace chrom` (and `trace xic`) thins a trace above a default number of points even without `--n`, logged in `evidence.thinning`, with a way to ask for the whole trace.
 
 **Why.** Follow-up of BIG-ANSWERS: an SRM channel of 20,000 points is about 250 KB. BIG-ANSWERS made `--n` thin every trace and added a stderr hint above 5,000 points, but kept the default answer whole, because a default cap changes the bytes of `trace chrom` without an opt-in (scripts and `peak` pipes read every point).
 
