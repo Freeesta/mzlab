@@ -65,6 +65,10 @@ pub fn dig_lr_step() -> Step {
             Param::number("min_snr", "Min. S/N of a peak").min(0.0).default_num(d.min_snr),
             Param::number("max_fwhm_s", "Max. FWHM of a peak").min(0.0).default_num(d.max_fwhm_s).unit("s"),
             Param::integer("min_points", "Min. scans of a peak").min(1.0).default_num(d.min_points as f64),
+            Param::integer("min_half", "Min. scans over half height").min(0.0).default_num(0.0).advanced()
+                .doc("Shape gate, 0 = off: a peak with fewer scans at or over half its height is rejected (forced, shape_checks)"),
+            Param::number("max_fwhm", "Max. width (FWHM)").min(0.0).default_num(0.0).unit("s").advanced().doc("Shape gate, 0 = off"),
+            Param::number("max_asym", "Max. asymmetry").min(0.0).default_num(0.0).advanced().doc("Shape gate at 10 % height: 0 = off or at least 1"),
             Param::number("dead_factor", "Dead-volume factor").min(0.0).default_num(d.dead_factor),
             Param::boolean("parent_decay", "Parent must fall over time").default_bool(d.parent_decay),
             Param::number("merge_da", "Merge split rows within").min(0.0).default_num(d.merge_da).unit("Da"),
@@ -104,6 +108,12 @@ fn settings_json(job: &Job) -> String {
 }
 
 pub(crate) fn dig_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
+    // a shape gate out of range is refused before a file is read (exit 2, the key of `peak auto-lr`)
+    if let Err((name, value)) = lr::plan::gates(&settings_json(job)) {
+        return Err(Error::new("err.peak.shapeGate")
+            .with("name", name)
+            .with("value", value));
+    }
     let table_in = job
         .inputs
         .iter()

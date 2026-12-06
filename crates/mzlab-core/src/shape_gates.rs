@@ -54,8 +54,24 @@ impl ShapeGates {
 
     /// The three checks of `h`, in a fixed order, the shape ones judged only when set.
     pub fn checks(&self, h: &Hit) -> Vec<Check> {
+        self.measured(h.half_pts, h.fwhm_s, h.asym)
+    }
+
+    /// The three checks of the peak between scans `lo` and `hi` of the raw trace `(rt, y)` (minutes), measured and rounded as `rawxic::hit_of`
+    /// does: the Dig (`tp.dig_lr`), whose peaks come from `peak1d`, not from the `LrAuto` integrator.
+    pub fn window_checks(&self, rt: &[f64], y: &[f64], lo: usize, hi: usize) -> Vec<Check> {
+        let (half_pts, fwhm) = crate::peakq::half_width(rt, y, lo, hi);
+        let asym = crate::peakq::quality(rt, y, lo, hi, 0.0).asymmetry;
+        self.measured(
+            half_pts,
+            crate::json::round(fwhm * 60.0, 2),
+            asym.map(|a| crate::json::round(a, 2)),
+        )
+    }
+
+    fn measured(&self, half_pts: usize, fwhm_s: f64, asym: Option<f64>) -> Vec<Check> {
         // the larger of right/left and left/right, so a front and a tail of the same weight both count
-        let asym = h.asym.map(|a| {
+        let asym = asym.map(|a| {
             let a = if a > 0.0 {
                 a.max(1.0 / a).min(9999.0)
             } else {
@@ -74,12 +90,12 @@ impl ShapeGates {
         vec![
             Check {
                 name: "half_pts",
-                value: Some(h.half_pts as f64),
+                value: Some(half_pts as f64),
                 limit: on.then_some(self.min_half as f64),
                 min: true,
-                pass: !on || h.half_pts >= self.min_half,
+                pass: !on || half_pts >= self.min_half,
             },
-            max("fwhm_s", Some(h.fwhm_s), self.max_fwhm),
+            max("fwhm_s", Some(fwhm_s), self.max_fwhm),
             max("asym", asym, self.max_asym),
         ]
     }

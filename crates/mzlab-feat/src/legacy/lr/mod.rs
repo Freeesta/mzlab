@@ -332,6 +332,9 @@ pub fn dig<R: ReadAt>(
     let pairing = plan::pairing(files_json);
     let parent = plan::parent(parent_json)?;
     let s = plan::settings(settings_json);
+    if let Err((name, value)) = plan::gates(settings_json) {
+        return Err(format!("err.peak.shapeGate name={name} value={value}"));
+    }
     let (mut t, _) = crate::store_read::read_table(table).map_err(|e| e.to_string())?;
     let lc = plan::columns_for(&files, t.n_files)?;
     let merged = merge::merge_split(&mut t, s.merge_da, s.merge_rt_min);
