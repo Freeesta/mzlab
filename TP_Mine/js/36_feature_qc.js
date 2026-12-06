@@ -118,6 +118,9 @@
       // `dec` the feature-decisions/1 ('' none), whose structure `molkit` draws (loaded only then)
       card: async (/** @type {number} */ id, uv = "", dec = "") => { const tr = await cardTraces(a, bytes, samples, id), sl = await engine(a.base, "slots"), fig = await engine(a.base, "msnfigura"), mk = dec ? await engine(a.base, "molkit") : null;
         return run(() => fig.card_page(sl.table_card_docs(read, size, samples, id, a.output || "", a.links || ""), tr, uv || undefined, mk ? mk.card_decisions(dec) : undefined, a.output || "", sha)); },
+      // the assistant's structure proposals (TP_Mine/lazy/struct-ai.js): the card's docs (`slots`), the task and the checked answer (`molkit`, the bytes of the app and of `llm context`)
+      cardDocs: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_card_docs(read, size, samples, id, a.output || "", a.links || "")); },
+      structure: async (/** @type {"structure_task" | "structure_proposals"} */ kind, /** @type {string} */ req) => { const mk = await engine(a.base, "molkit"); return run(() => mk[kind](req)); },
       tpTable: () => JSON.parse(run(() => m.tp_table(read, size, samples, ""))),
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
@@ -127,6 +130,13 @@
     };
     return Object.assign(s, { useLinks: linksSetter(a, s.row), usePillars: pillarsSetter(a, s) });
   }
+
+  /** a `feat/grafo` kind of the app (the `chem` functions of molkit, natively), its error as {key, params} @param {string} kind @param {string} request */
+  const grafo = async (kind, request) => {
+    const r = await fetch((/Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/") + "rpc", { method: "POST", body: JSON.stringify({ op: "feat/grafo", kind, request }) }), t = await r.text();
+    if (r.status !== 200) { let e = /** @type {any} */ ({}); try { e = JSON.parse(t); } catch (_) { /* not JSON */ } throw fail(JSON.stringify({ error_key: e.error_key || "err.llm.module", params: e.params || {} })); }
+    return t;
+  };
 
   /** the same session in the app: every call is the native route `feat/table` (the table the last step of the Pipeline holds in the app, named by its SHA-256), so the methods answer with a Promise */
   async function openNative(/** @type {any} */ a) {
@@ -152,6 +162,8 @@
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       uvQuery: async (/** @type {number} */ id) => V("uv_query", "", { id }),
       card: async (/** @type {number} */ id, uv = "", dec = "") => V("card", "", { id, output: a.output || "", links: a.links || "", traces: await cardTraces(a, bytes, samples, id), uv, decisions: dec, table_sha256: sha0 }),
+      cardDocs: async (/** @type {number} */ id) => V("card_docs", "", { id, output: a.output || "", links: a.links || "" }),
+      structure: (/** @type {string} */ kind, /** @type {string} */ request) => grafo(kind, request),
       tpTable: async () => JSON.parse(await V("tp_table", "")),
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),

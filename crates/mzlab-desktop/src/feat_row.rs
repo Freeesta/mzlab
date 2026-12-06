@@ -1,4 +1,4 @@
-//! `feat/table` `row`, `slots`, `card`, `row_traces` and `row_traces_set`: the `row/2`, the `feature-slots/1` and the traces of the held table, the bytes of the site (`table_row`,
+//! `feat/table` `row`, `slots`, `card`, `card_docs`, `row_traces` and `row_traces_set`: the `row/2`, the `feature-slots/1` and the traces of the held table, the bytes of the site (`table_row`,
 //! `table_slots`, `table_row_traces`, `table_row_traces_set`) and of the CLI.
 
 use mzlab_core::error::Result;
@@ -6,7 +6,8 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_ops::run::table::core as t;
 use serde_json::Value;
 
-/// `kind` is `row`, `slots`, `kinetics`, `uv_query` (the table's side of the UV-Vis slot) or `card` (the `feature-card/1` page); `p` carries `samples`, `id`,
+/// `kind` is `row`, `slots`, `kinetics`, `uv_query` (the table's side of the UV-Vis slot), `card` (the `feature-card/1` page) or `card_docs` (its
+/// `feature-card-docs/1`, the `table_card_docs` of the site, which the assistant's structure task reads); `p` carries `samples`, `id`,
 /// for `slots`, `kinetics` and `card` the `output` name of the table, for `row`, `slots` and `card` `links` (the `ms2links/1` text), for `slots` `pillars`
 /// (the `pillars/1` text of `tp.pillars`) and for `card` `traces` (the `row_traces/2` of the row, empty: none), `uv` (its `feature-uv/1`, empty: none), `decisions` (the user's `feature-decisions/1`, drawn here; empty: none) and `table_sha256` (of the table's file).
 pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> Result<String> {
@@ -26,6 +27,16 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             p["uv"].as_str().unwrap_or(""),
             &mzlab_feat::chem::card_draw::drawn(p["decisions"].as_str().unwrap_or(""))?,
             p["table_sha256"].as_str().unwrap_or(""),
+        );
+    }
+    if kind == "card_docs" {
+        return t::card_docs(
+            at,
+            size,
+            samples,
+            id,
+            p["output"].as_str().unwrap_or(""),
+            links,
         );
     }
     if kind == "slots" {
