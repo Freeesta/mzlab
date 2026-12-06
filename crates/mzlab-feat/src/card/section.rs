@@ -2,7 +2,7 @@
 
 use mzlab_core::json::Value;
 
-use super::{num, svg, text, Ctx, H};
+use super::{num, svg, text, uv, Ctx, H};
 
 const TITLE: [(&str, &str); 8] = [
     ("structure", "Structure"),
@@ -196,7 +196,13 @@ fn chart(o: &mut H, slot: &str, c: &Ctx) {
 
 pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
     let slot = text(s, "slot").unwrap_or("");
-    let state = text(s, "state").unwrap_or("empty");
+    // a feature-uv/1 given with the page fills the UV-Vis slot, which the table alone never fills
+    let uv = c.uv.as_ref().filter(|_| slot == "uv");
+    let state = if uv.is_some() {
+        "filled"
+    } else {
+        text(s, "state").unwrap_or("empty")
+    };
     let title = TITLE.iter().find(|x| x.0 == slot).map_or(slot, |x| x.1);
     o.t("<section data-slot=\"")
         .e(slot)
@@ -207,7 +213,9 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
         "na" => "<span>– not applicable</span></h2>",
         _ => "<span>○ empty</span></h2>",
     });
-    if state == "filled" {
+    if let Some(u) = uv {
+        uv::body(o, u);
+    } else if state == "filled" {
         if let Some(e) = s.get("evidence") {
             facts(o, slot, e, c.row);
         }
