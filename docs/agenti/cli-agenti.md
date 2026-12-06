@@ -105,6 +105,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 4. `mzlab-cli flow run PLAN.json --in DIR --dry-run [--json]`: the same checks plus `--set` and the inputs, then what WOULD run (`flowdry/1`: inputs found, instances in order with canonical parameters); writes nothing, exit 3 for a wrong plan, 4 for a missing input.
 5. `mzlab-cli flow run PLAN.json --in DIR --out RUN [--json]`: the run; `--json` ends with `flowrun/1`; `RUN` is reused; a second run: exit 6, `err.cli.run.busy`.
 6. Read `RUN/prov.json`, `RUN/report.json` (`mzlab-cli flow report RUN`), the output files. `mzlab-cli flow record RUN --roles ROLES.json` writes the `mzrun/2` (roles from `mzlab-cli sample table FILE...`, or any `samples/1` whose empty `sha256` is taken from the run); `mzlab-cli flow verify RECORD [OTHER] --json` checks it; OTHER: same outputs (`digest`; `verify/1`, `docs/schemi/verify-1.json`; exit 0 ok, 3 mismatch or refusal; `err.mzrun.commit`: built without a commit, set `MZLAB_COMMIT`).
+7. `mzlab-cli flow archive RUN --in DIR --out RUN.zip --json`: one ZIP to keep with a thesis or paper, read without mzLab (inputs as indexed mzML, tables as CSV and mzTab-M, `prov.json`, schemas, `MANIFEST.sha256`, `README.txt`; `archive/1`, `archive.md`); `--dry-run` lists it, exit 1 names what it left out.
 
 ## Commands with and without `--json`
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
@@ -113,7 +114,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 `table row|slots|kinetics|uv|polpair`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`
 `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`
 - text or CSV, `--json` gives the document:
-`table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
+`table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
 `features`, `peak split`, `ion formula`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->

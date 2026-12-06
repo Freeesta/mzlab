@@ -34,7 +34,7 @@ impl Index {
 }
 
 /// The text after `</mzML>`: index list, its offset and the checksum of every byte up to and including the opening `<fileChecksum>` tag.
-fn tail(mut i: Index) -> String {
+pub(super) fn tail(mut i: Index) -> String {
     let mut lists = String::new();
     let mut n = 0;
     for (name, v) in [("spectrum", &i.spectra), ("chromatogram", &i.chroms)] {
