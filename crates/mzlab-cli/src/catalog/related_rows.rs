@@ -90,7 +90,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow steps", "plan template step parameters", &["flow defaults", "flow check", "flow run"]),
     r("flow defaults", "default parameter value limit unit set key off when empty what can i change", &["flow steps", "flow check", "estimate"]),
     r("commands", "find search help catalog task", &["schema", "flow steps"]),
-    r("chrom.transitions", "sim srm mrm target list targeted integrate quantify snr state detected absent channels triple quadrupole many files batch", &["peak table", "quant.curve", "trace xic"]),
+    r("chrom.transitions", "sim srm mrm target list targeted integrate quantify snr state detected absent channels triple quadrupole many files batch shape bad_shape blip min_half max_fwhm max_asym", &["peak table", "quant.curve", "trace xic"]),
     r("table.filter", "blank subtraction subtract threshold background ions remove drop ions also in the blank sample carryover contaminant matrix blank ratio filter qc cv replicate", &["table compare", "features.align"]),
     r("features.group", "correlated correlation ions isotopes adducts in-source fragments group compound neutral mass", &["ion pattern", "ion match", "features.align"]),
     r("features.companions", "companions companion co-eluting coeluting adducts in-source fragments isotopes m+1 m+2 group isotope group spill-over spillover q1 unit mass nominal low resolution edges", &["features.group", "ion match", "features.align"]),

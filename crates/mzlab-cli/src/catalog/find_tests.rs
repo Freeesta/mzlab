@@ -75,6 +75,10 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "chrom.transitions",
     ),
     (
+        "noise blips of SRM transitions in blanks: shape gate, keep them forced",
+        "chrom.transitions",
+    ),
+    (
         "integrate all peaks of all traces of many files at once",
         "peak table",
     ),

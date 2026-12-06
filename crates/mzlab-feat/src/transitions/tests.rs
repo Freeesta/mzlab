@@ -382,3 +382,118 @@ fn snr_basis_is_raw_by_default_and_smoothed_on_request() {
     assert_eq!(Settings::of(&p("raw")).snr_basis, SnrBasis::Raw);
     assert_eq!(Settings::of(&p("bogus")).snr_basis, SnrBasis::Raw);
 }
+
+/// `samples()` with one more ion, 300.1, whose only peak is a blip three scans wide (+20, +60, +20 counts) at 3.0 min: well over the S/N floor,
+/// one scan over half its height.
+fn with_blip() -> Vec<(String, Vec<Channel>)> {
+    let mut s = samples();
+    for (_, ch) in s.iter_mut() {
+        let t: Vec<f64> = (0..300).map(|k| k as f64 * 1.2 / 60.0).collect();
+        let mut y: Vec<f64> = (0..300).map(|k| 50.0 + (k * 3 % 7) as f64).collect();
+        for (k, add) in [(149, 20.0), (150, 60.0), (151, 20.0)] {
+            y[k] += add;
+        }
+        ch.push(Channel {
+            q1: 300.1,
+            q3: None,
+            polarity: Some(1),
+            t,
+            y,
+        });
+    }
+    s
+}
+
+const GATED: &str = "name;q1;q3;polarity;rt;rt_window;isomer_group\n\
+isoA;237.1;;+;2.5;0.3;237\n\
+blip;300.1;;+;3.0;;\n";
+
+fn gated(output: &str, gates: &[(&str, f64)]) -> mzlab_core::error::Result<String> {
+    let mut p = params(output);
+    p.extend(gates.iter().map(|(k, v)| (k.to_string(), Value::Num(*v))));
+    channels_text(&p, GATED, &with_blip())
+}
+
+#[test]
+fn shape_gates_off_keep_the_bytes_and_a_blip_is_detected() {
+    let plain = gated("peaks", &[]).unwrap();
+    let zero = gated(
+        "peaks",
+        &[("min_half", 0.0), ("max_fwhm", 0.0), ("max_asym", 0.0)],
+    )
+    .unwrap();
+    assert_eq!(plain, zero);
+    assert!(
+        plain.lines().next().unwrap().ends_with(",below,state"),
+        "{plain}"
+    );
+    let b = line(&plain, "s1.mzML", "blip");
+    assert_eq!(
+        (get(&b, "peak"), get(&b, "state")),
+        ("ok", "detected"),
+        "{plain}"
+    );
+    assert_eq!(
+        gated("table", &[]).unwrap(),
+        gated("table", &[("min_half", 0.0)]).unwrap()
+    );
+}
+
+#[test]
+fn a_blip_that_misses_a_shape_gate_is_forced_with_its_numbers_and_the_failed_check() {
+    let off = gated("peaks", &[]).unwrap();
+    let on = gated("peaks", &[("min_half", 3.0)]).unwrap();
+    assert!(
+        on.lines()
+            .next()
+            .unwrap()
+            .ends_with(",state,gate_half_pts,gate_fwhm_s,gate_asym,shape_check"),
+        "{on}"
+    );
+    let (b, b0) = (line(&on, "s1.mzML", "blip"), line(&off, "s1.mzML", "blip"));
+    assert_eq!(
+        (get(&b, "peak"), get(&b, "state")),
+        ("bad_shape", "forced"),
+        "{on}"
+    );
+    for col in ["apex_rt", "area", "height", "snr"] {
+        assert_eq!(get(&b, col), get(&b0, col), "{col}: the numbers are kept");
+    }
+    assert_eq!(get(&b, "gate_half_pts"), "1");
+    assert_eq!(get(&b, "shape_check"), "half_pts 1 < 3");
+    // the real peak is many scans wide: it passes and keeps its flag, with the numbers the gates read
+    let a = line(&on, "s1.mzML", "isoA");
+    assert_eq!(
+        (get(&a, "peak"), get(&a, "state"), get(&a, "shape_check")),
+        ("ok", "detected", "")
+    );
+    assert!(
+        get(&a, "gate_half_pts").parse::<usize>().unwrap() >= 3,
+        "{on}"
+    );
+    // a limit that the real peak misses too: every gate is named with its value and limit
+    let tight = gated("peaks", &[("max_fwhm", 1.0), ("max_asym", 1.0)]).unwrap();
+    let a = line(&tight, "s1.mzML", "isoA");
+    assert_eq!(get(&a, "peak"), "bad_shape", "{tight}");
+    assert!(get(&a, "shape_check").starts_with("fwhm_s "), "{tight}");
+    // the table counts detected peaks only, as for no_peak: the forced blip leaves its cells empty
+    let table = gated("table", &[("min_half", 3.0)]).unwrap();
+    let t = line(&table, "", "blip");
+    assert_eq!((get(&t, "area s1.mzML"), get(&t, "n_peaks")), ("", "0"));
+}
+
+#[test]
+fn a_shape_gate_out_of_its_range_refuses_the_step_in_every_output() {
+    for output in ["peaks", "table", "candidates"] {
+        for (k, v) in [
+            ("max_asym", 0.5),
+            ("min_half", 1.5),
+            ("min_half", -1.0),
+            ("max_fwhm", -3.0),
+        ] {
+            let e = gated(output, &[(k, v)]).unwrap_err();
+            assert_eq!(e.key, "err.transitions.param", "{output} {k}={v}");
+        }
+    }
+    assert!(gated("peaks", &[("max_asym", 1.0)]).is_ok());
+}

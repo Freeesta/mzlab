@@ -50,10 +50,12 @@ pub fn counts(mask: Option<u8>, state: u8) -> bool {
 }
 
 /// The state of a `chrom.transitions` cell from its `peak` flag: `ok`/`edge` are a peak found and checked (`detected`), `no_peak` is a covered window
-/// without one (`absent`), `no_trace` (no channel) and `no_rt` (a row without a window) measured nothing (`na`). An unknown flag is `na`, never a number's word.
+/// without one (`absent`), `bad_shape` a peak that missed a shape gate, kept with its numbers (`forced`), `no_trace` (no channel) and `no_rt` (a row
+/// without a window) measured nothing (`na`). An unknown flag is `na`, never a number's word.
 pub fn flag_state(flag: &str) -> &'static str {
     match flag {
         "ok" | "edge" => VALUE_STATES[0],
+        "bad_shape" => VALUE_STATES[1],
         "no_peak" => VALUE_STATES[4],
         _ => VALUE_STATES[5],
     }
@@ -92,11 +94,22 @@ mod tests {
 
     #[test]
     fn flags_and_origins_map_to_states() {
-        let f: Vec<&str> = ["ok", "edge", "no_peak", "no_trace", "no_rt", "x"]
-            .iter()
-            .map(|f| flag_state(f))
-            .collect();
-        assert_eq!(f, ["detected", "detected", "absent", "na", "na", "na"]);
+        let f: Vec<&str> = [
+            "ok",
+            "edge",
+            "bad_shape",
+            "no_peak",
+            "no_trace",
+            "no_rt",
+            "x",
+        ]
+        .iter()
+        .map(|f| flag_state(f))
+        .collect();
+        assert_eq!(
+            f,
+            ["detected", "detected", "forced", "absent", "na", "na", "na"]
+        );
         for w in mzlab_core::value_word::WORDS {
             assert!(VALUE_STATES.contains(&w), "{w}");
         }

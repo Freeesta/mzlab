@@ -359,7 +359,10 @@
                   "snr_basis",
                   "min_points",
                   "max_candidates",
-                  "group_rt"
+                  "group_rt",
+                  "min_half",
+                  "max_fwhm",
+                  "max_asym"
                 ]
               },
               "value":{
@@ -424,6 +427,24 @@
                     "minimum":0,
                     "default":0.1,
                     "description":"Candidate apexes of different files closer than this are one candidate (candidates output)"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "default":0,
+                    "description":"A peak with fewer scans in an unbroken run at or over half its height is flagged bad_shape (state forced, numbers kept); 0 = off. Noise blips are one or two scans wide (peaks and table outputs)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"A peak wider than this at half height is flagged bad_shape; 0 = off"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"A peak whose right/left (or left/right) width at 10 % of the height is over this is flagged bad_shape; 1 or more, 0 = off"
                   }
                 ]
               }

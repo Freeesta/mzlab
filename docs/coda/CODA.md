@@ -48,7 +48,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | needs owner decision: saved keys change bytes | S4, rule: Italian keys `origine`, `tabella` in `flt.json`, `err.canali.unknown`, `error.grafo.smiles` |
 | TRACE-XIC-N | `docs/coda/prompt/TRACE-XIC-N.md` | - | BIG-ANSWERS follow-up: `trace xic` (and `trace-set/1`) has no `--n`; one XIC of a long run is as big as an SRM trace was (new flag: catalog bytes) |
 | TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | needs owner decision: a default `--n` for every trace changes the bytes of `trace chrom` without an opt-in | BIG-ANSWERS follow-up: `trace chrom` stays whole without `--n` (stderr hint only above 5,000 points) |
-| SHAPE-GATES-TRANSITIONS | `docs/coda/prompt/SHAPE-GATES-TRANSITIONS.md` | - | `chrom.transitions`: the same shape gates, a failing peak kept as forced with its checks |
 | SHAPE-GATES-DIG | `docs/coda/prompt/SHAPE-GATES-DIG.md` | - | Dig detail (`tp.dig_lr`): the same shape gates beside `min_snr`, `max_fwhm_s`, `min_points` |
 | SHAPE-GATES-PAGE | `docs/coda/prompt/SHAPE-GATES-PAGE.md` | - | «Integrate all peaks» dialog and the all-files auto mode: fields for `min_half`, `max_fwhm`, `max_asym` (the engine already takes them) |
 | CARD-UV-CLI | `docs/coda/prompt/CARD-UV-CLI.md` | - | follow-up of FEATURE-CARD-UV: `table card --uv FILE` (the feature-uv/1 of `table uv`) when the agent catalog has room; site and app already draw it |

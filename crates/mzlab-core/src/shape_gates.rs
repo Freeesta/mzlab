@@ -96,6 +96,27 @@ impl ShapeGates {
             .collect()
     }
 
+    /// The checks of the peak between the scans `lo` and `hi` of a trace, for an integrator that gives edges and no `Hit` (`chrom.transitions`):
+    /// measured as `raw xic` measures them (`peakq::half_width`, `peakq::quality`; `rt` in minutes, the width in seconds).
+    pub fn span_checks(&self, rt: &[f64], y: &[f64], lo: usize, hi: usize) -> Vec<Check> {
+        let (half_pts, fwhm) = crate::peakq::half_width(rt, y, lo, hi);
+        let asym = crate::peakq::quality(rt, y, lo, hi, 0.0).asymmetry;
+        let round = crate::json::round;
+        self.checks(&Hit {
+            area: 0.0,
+            height: 0.0,
+            sn: 0.0,
+            rt: 0.0,
+            points: hi.saturating_sub(lo) + 1,
+            shape: 0.0,
+            start_rt: 0.0,
+            end_rt: 0.0,
+            half_pts,
+            fwhm_s: round(fwhm * 60.0, 2),
+            asym: asym.map(|a| round(a, 2)),
+        })
+    }
+
     /// The three limits as keys to append to a JSON object, `,"min_half":..,"max_fwhm":..,"max_asym":..` (empty while every gate is off, so the
     /// bytes of the defaults stay).
     pub fn params_json(&self) -> String {

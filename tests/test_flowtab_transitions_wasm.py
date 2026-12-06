@@ -1,19 +1,20 @@
 """chrom.transitions@2 on a trace with a one-point spike: `flow_transitions` of the flowtab .wasm (through Node, as the page calls it) gives the bytes of `mzlab-cli flow run`,
-and both list the two real peaks of the channel (2.0 and 4.0 min) that the spike at 5.0 min used to hide from the candidates. Synthetic mzML from tools/dati_sintetici.
+and both list the two real peaks of the channel (2.0 and 4.0 min) that the spike at 5.0 min used to hide from the candidates. With the shape gates on, both write the same
+`bad_shape`/`forced` rows and refuse a gate out of its range with the same key (`flow run` exit 1). Synthetic mzML from tools/dati_sintetici.
 Skipped without cargo, wasm-bindgen, node or numpy on a local machine; in CI it fails instead."""
 import json
 import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import CI, cli, run, wasm_leg, wasm_module
+from cargo_util import CI, CommandError, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
-TABLE = "name;q1;q3;polarity;rt;rt_window;isomer_group\nparent;237.1;194.1;+;;;\n"
+TABLE = "name;q1;q3;polarity;rt;rt_window;isomer_group\nparent;237.1;194.1;+;;;\nearly;237.1;194.1;+;2.0;;\n"
 SAMPLES = {"a.mzML": 1.0, "b.mzML": 0.5}
 
 
@@ -65,3 +66,30 @@ def test_wasm_and_cli_list_both_peaks_beside_the_spike(pkg, files, tmp_path):
     # the candidate column is 8th (after the seven row columns); its apex_rt follows
     apex = sorted(float(r[8]) for r in rows)
     assert len(apex) == 2 and abs(apex[0] - 2.0) < 0.05 and abs(apex[1] - 4.0) < 0.05, got
+
+
+def test_shape_gates_give_the_same_forced_rows_and_the_same_refusal(pkg, files, tmp_path):
+    for output in ("peaks", "table"):
+        params = {"output": output, "min_half": 40, "max_fwhm": 0, "max_asym": 1.5}
+        (tmp_path / output).mkdir()
+        assert wasm(pkg, files, params) == native(files, tmp_path / output, params)
+    head, *rows = [line.split(",") for line in wasm(pkg, files, {"output": "peaks", "min_half": 40}).splitlines()]
+    assert head[-5:] == ["state", "gate_half_pts", "gate_fwhm_s", "gate_asym", "shape_check"]
+    early = [dict(zip(head, r)) for r in rows if r[1] == "early"]
+    assert len(early) == 2 and all(r["peak"] == "bad_shape" and r["state"] == "forced" and r["area"] for r in early), early
+    assert all(r["shape_check"] == f"half_pts {r['gate_half_pts']} < 40" for r in early), early
+    # off: the bytes of a plan that never wrote the gates
+    assert wasm(pkg, files, {"output": "peaks", "min_half": 0}) == wasm(pkg, files, {"output": "peaks"})
+    # max_asym 0.5 is neither off (0) nor a ratio (1 or more): the browser and flow run refuse it with one key
+    bad = {"output": "peaks", "max_asym": 0.5}
+    with pytest.raises(CommandError) as w:
+        wasm(pkg, files, bad)
+    assert json.loads(w.value.stderr)["error_key"] == "err.transitions.param"
+    plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "mzml"} for n in SAMPLES],
+            "steps": [{"id": "tr", "step": "chrom.transitions@2", "in": {"source": ["file:" + n for n in SAMPLES]}, "params": {**bad, "transitions": TABLE}}]}
+    (tmp_path / "bad.json").write_text(json.dumps(plan), encoding="utf-8")
+    with pytest.raises(CommandError) as c:
+        cli("flow", "run", str(tmp_path / "bad.json"), "--in", str(files), "--out", str(tmp_path / "bad"), "--json")
+    assert c.value.returncode == 1
+    step = json.loads(c.value.stdout)["report"]["steps"][0]
+    assert (step["status"], step["error"]["error_key"], step["error"]["params"]) == ("error", "err.transitions.param", {"param": "max_asym", "value": "0.5"})
