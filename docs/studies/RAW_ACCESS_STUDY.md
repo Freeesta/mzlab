@@ -93,7 +93,7 @@ The `rule` field names the numbers: `"N 7.4 >= L_D 6.5; sn_floor 2.0 < 3 -> trac
 ## 5. Cache design
 **Decision proposed: no new file format in the first chats.** The `.mzidx` is already the cache the agent asked for: peaks sorted by m/z per level x polarity section with a fence every 16 384 peaks, so a mass window across all scans is a binary search and one slice read; the scan table (RT, TIC, polarity, kind) is in the header.
 
-The `--cache` entry is keyed by the SHA-256 of the file, the sample, the index version and the engine version, verified before use, and stdout is identical with and without it (`cli-agenti.md`, `idx_cache_tests.rs`). `raw cache FILE...` is therefore `file index --cache` with a `raw-cache/1` answer (per file: status built | reused, key, size, scans, sections, quantum).
+The `--cache` entry is keyed by the SHA-256 of the file, the sample, the index version and the engine version, verified before use, and stdout is identical with and without it (`docs/agenti/cli-index-cache.md`, `idx_cache_tests.rs`). `raw cache FILE...` is therefore `file index --cache` with a `raw-cache/1` answer (per file: status built | reused, key, size, scans, sections, quantum).
 
 **Binned view** (in memory, from the `.mzidx`): for one section, a sparse bin-major table (per bin: scan positions and summed intensity) built in one walk over the m/z-sorted peaks.
 - Bins: `nominal` (width 1 Da, [n - 0.2, n + 0.8) as the unit cells of the session map, `mapgrid.rs`/`mapscan.rs`, shifted by the file's mass offset when one is given) or `0.1` Da; half-open; the edges are printed in every answer (`bin_edges`).

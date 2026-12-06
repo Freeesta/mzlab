@@ -1,6 +1,6 @@
 //! `mzlab-cli flow run PLAN.json`: a whole `mzflow/2` plan on files, with every parameter of the descriptors reachable by `--set`, the inputs found by
 //! name with `--in`, one progress line per step on stderr and the run folder (`plan.json`, the files of each step, `prov.json`, `report.json`).
-//! Exit codes: 0 done, 1 some step failed, 2 usage, 3 plan not valid, 4 input files. Rules: `docs/agenti/cli.md`.
+//! Exit codes: 0 done, 1 some step failed, 2 usage, 3 plan not valid, 4 input files. Rules: `docs/agenti/cli-flow.md`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
