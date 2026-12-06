@@ -10,7 +10,7 @@ I18N.add("en", {
   "phone.tables.readonly": "Read only: nothing runs on this device.",
   "phone.tables.back": "Back",
   "phone.tables.open": "Open .mzfeat…",
-  "phone.tables.pick": "Choose a .mzfeat file and, if you have them, its .mztraces file and its MS2 links file (.json)",
+  "phone.tables.pick": "Choose a .mzfeat file and, if you have them, its .mztraces file, its MS2 links file and its pillars file (.json)",
   "phone.tables.needTable": "Choose the .mzfeat table too: the traces file alone shows nothing.",
   "phone.tables.reading": "Reading…",
   "phone.tables.empty": "No feature table in this browser. Open a .mzfeat file.",
@@ -33,5 +33,7 @@ I18N.add("en", {
   "phone.feature.notIn": "this feature is not in the traces file",
   "phone.feature.noSpec": "no spectrum for this feature in the traces file",
   "phone.feature.links": "MS2 links from {name}: {n, plural, one {# link} other {# links}} in the MS2 slot.",
-  "phone.feature.linksOther": "The MS2 links in {name} were not shown."
+  "phone.feature.linksOther": "The MS2 links in {name} were not shown.",
+  "phone.feature.pillars": "Pillars from {name}: {n, plural, one {# row} other {# rows}} in the link slot.",
+  "phone.feature.pillarsOther": "The pillars in {name} were not shown."
 });

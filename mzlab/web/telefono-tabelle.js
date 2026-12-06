@@ -76,20 +76,6 @@ function mount(root) {
     return null;
   }
 
-  /** the ms2links/1 of features.ms2_link chosen beside the tables: the first the engine accepts for this table (its row ids and m/z) goes to the MS2 slot.
-   * A chosen file of another table says so (err.ms2links.table), never a silent mismatch. The line to show, empty without a links file @param {any} session @param {number} id */
-  async function linksFor(session, id) {
-    let why = "";
-    for (const f of linkFiles) {
-      try {
-        const text = await f.text();
-        await session.useLinks(text, id);
-        return t("phone.feature.links", { name: f.name, n: (JSON.parse(text).links || []).length });
-      } catch (e) { why = why || t("phone.feature.linksOther", { name: f.name }) + " " + (/** @type {any} */ (e).key ? t(/** @type {any} */ (e).key, /** @type {any} */ (e).params) : String(/** @type {any} */ (e).message || e)); }
-    }
-    return why;
-  }
-
   /** @param {File} f */
   async function openTable(f) {
     note.textContent = t("phone.tables.reading");
@@ -100,7 +86,7 @@ function mount(root) {
       // no pool: the traces need the .mzidx of the series, which this phone does not hold, and the Slots grid says so
       const session = await G.PIPEQC.open({ base, bytes, names, inputs, pol: data.meta && data.meta.polarity < 0 ? -1 : 1, output: f.name, pool: async () => { throw new Error("traces"); } });
       const ids = Array.from({ length: data.rows }, (_, i) => (data.id ? data.id[i] : i));
-      const links = ids.length ? await linksFor(session, ids[0]) : "";
+      const links = ids.length ? [await linksFor(linkFiles, session, ids[0]), await pillarsFor(linkFiles, session, ids[0])].filter(Boolean).join(" ") : "";
       note.textContent = "";
       home.hidden = true; view.hidden = false;
       feature(view, session, ids, f.name, await tracesFor(session.sha), links, () => { view.hidden = true; home.hidden = false; });
@@ -132,8 +118,43 @@ function mount(root) {
 /** an error of the engine or the page as one sentence with its context @param {any} e */
 const fail = e => t("phone.tables.fail") + " " + (e && e.key ? t(e.key, e.params) : String((e && e.message) || e));
 
+/** the `schema` of a chosen .json, "" when it is not JSON @param {string} text */
+const schemaOf = text => { try { return String((JSON.parse(text) || {}).schema || ""); } catch (_) { return ""; } };
+
+/** the ms2links/1 of features.ms2_link chosen beside the tables: the first the engine accepts for this table (its row ids and m/z) goes to the MS2 slot.
+ * A chosen file of another table says so (err.ms2links.table), never a silent mismatch. The line to show, empty without a links file @param {File[]} files the chosen .json @param {any} session @param {number} id */
+async function linksFor(files, session, id) {
+  let why = "";
+  for (const f of files) {
+    try {
+      const text = await f.text();
+      if (schemaOf(text) === "pillars/1") continue;               // a pillars file goes to the link slot (pillarsFor)
+      await session.useLinks(text, id);
+      return t("phone.feature.links", { name: f.name, n: (JSON.parse(text).links || []).length });
+    } catch (e) { why = why || t("phone.feature.linksOther", { name: f.name }) + " " + (/** @type {any} */ (e).key ? t(/** @type {any} */ (e).key, /** @type {any} */ (e).params) : String(/** @type {any} */ (e).message || e)); }
+  }
+  return why;
+}
+
+/** the pillars/1 of tp.pillars chosen beside the tables: the one made for this table (its `table.sha256`, never its name) goes to the link slot, checked by the engine.
+ * A pillars file of another table says so (err.pillars.table). The line to show, empty without a pillars file @param {File[]} files the chosen .json @param {any} session @param {number} id */
+async function pillarsFor(files, session, id) {
+  const all = [];
+  for (const f of files) { const text = await f.text(); if (schemaOf(text) === "pillars/1") all.push({ f, text }); }
+  const mine = (/** @type {{ text: string }} */ x) => ((JSON.parse(x.text) || {}).table || {}).sha256 === session.sha;
+  all.sort((x, y) => Number(mine(y)) - Number(mine(x)));
+  let why = "";
+  for (const { f, text } of all) {
+    try {
+      await session.usePillars(text, id);
+      return t("phone.feature.pillars", { name: f.name, n: (JSON.parse(text).rows || []).length });
+    } catch (e) { why = why || t("phone.feature.pillarsOther", { name: f.name }) + " " + (/** @type {any} */ (e).key ? t(/** @type {any} */ (e).key, /** @type {any} */ (e).params) : String(/** @type {any} */ (e).message || e)); }
+  }
+  return why;
+}
+
 /** one feature at a time: the header, the tabs of the slots (one shown), previous and next; `traces` is the `.mztraces` of the table, if there is one
- * @param {HTMLElement} host @param {any} session @param {number[]} ids @param {string} name @param {{ get: (id: number) => Promise<any> } | null} traces @param {string} links the line of the MS2 links file (linksFor) @param {() => void} close */
+ * @param {HTMLElement} host @param {any} session @param {number[]} ids @param {string} name @param {{ get: (id: number) => Promise<any> } | null} traces @param {string} links the line of the MS2 links and pillars files (linksFor, pillarsFor) @param {() => void} close */
 function feature(host, session, ids, name, traces, links, close) {
   host.replaceChildren();
   let at = 0, slot = "xic", seq = 0;

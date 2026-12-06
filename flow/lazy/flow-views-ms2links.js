@@ -129,7 +129,7 @@
       return { type: "report", label: id + ".json", text: async () => (await h.getFile()).text() };
     } catch (_) { return null; }
   };
-  F.ms2LinksKept = kept;    // the feature table view reads the links of its run with it
+  F.ms2LinksKept = kept;    // the kept text of a step, for the pages that look for it
   // the block of a «Link MS2 scans» node: the links of the last run in this browser, one button
   F.extraResults.push((/** @type {any} */ S, /** @type {any} */ node) => {
     const id = (node.ids || []).find((/** @type {string} */ i) => { const inst = F.instanceOf(S.plan, i); return inst && base(inst) === "features.ms2_link"; });
