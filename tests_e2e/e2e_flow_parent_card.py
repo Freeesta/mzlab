@@ -151,7 +151,8 @@ try:
             assert j["adduct"] == "[M+Na]+" and j["input"] == {"kind": "molfile", "spec": "molfile"} and j["name"] == "parent P", j
             assert [w["key"] for w in j["warnings"]] == ["records"], j["warnings"]
             assert any(c["key"] == "molfile_version" for c in j["choices"]), j["choices"]
-            assert "the card is of the first" in pg.inner_text(CARD)
+            t = pg.inner_text(CARD)
+            assert "the card is of the first" in t and "two.sdf" in t, "the card made again still names its file: " + t
         step("an ion change on a card made from a file keeps its source notes (the records warning)", file_card_ion)
 
         def bad():

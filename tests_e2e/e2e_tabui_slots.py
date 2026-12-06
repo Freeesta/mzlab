@@ -154,7 +154,7 @@ try:
             assert st() == {"a": {"smiles": eth, "name": "", "by": "user", "from": "user"}, "d": LEVEL}, st()
             assert "now your structure" in say() and "Accepted by the user · origin user" in pa.inner_text(S), pa.inner_text(S)
             assert ops()[1:] == [{"id": 7, "smiles": eth, "name": "", "from": "user", "op": "structure_accept", "actor": "user"}], ops()
-            pa.evaluate("() => document.querySelector('#kframe').contentWindow.ketcher.setMolecule('Oc1ccccc1')"); phe = pa.evaluate("() => TPDraw.smiles()"); assert phe and phe != eth, phe
+            assert pa.evaluate("() => Promise.race([TPDraw.load('Oc1ccccc1'), new Promise(r => setTimeout(() => r('pending'), 15000))])") is True, "a load over a loaded drawing asks nothing (DRAW-LOAD-UNSAVED)"; phe = pa.evaluate("() => TPDraw.smiles()"); assert phe and phe != eth, phe
             key("[data-slots=keep-draw]"); wait("document.querySelector('%s [data-slots=keep-draw]').textContent === 'Replace with the drawing'" % S)
             assert "already accepted" in say() and st()["a"]["smiles"] == eth and len(ops()) == 2, (say(), st())
             pa.keyboard.press("Enter"); wait("TPDEC.structure(s, k).smiles === %s" % json.dumps(phe))
