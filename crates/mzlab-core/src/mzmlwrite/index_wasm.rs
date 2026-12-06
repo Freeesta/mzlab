@@ -1,5 +1,5 @@
-//! The `.wasm` build of `mzmlwrite::indice`: no index. The indexed mzML is written by the native `convert.mzml` step only (`RunsIn::native`), and the
-//! SHA-1 and the index text would push the reader modules over their size ceilings (`tools/build_lettori_wasm.sh`).
+//! A `.wasm` build without the feature `indice`: no index (the SHA-1 and the index text stay out of the modules that never write an indexed mzML).
+//! The readers modules and the engine turn the feature on: their «Download .mzML» is the indexed file of `mzlab-cli file convert`.
 use std::io::Write;
 
 use super::{Header, MzmlWriter, Options, Result};
