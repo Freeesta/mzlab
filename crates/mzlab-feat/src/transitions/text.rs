@@ -13,6 +13,7 @@ use super::table::{parse, Row};
 use super::traces::{channels_of, Channel};
 use crate::sortc::SortC;
 use mzlab_core::peak1d::{find_peak_basis, Found, SnrBasis};
+use mzlab_core::shape_gates::{Check, ShapeGates};
 
 /// What the step writes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,6 +38,8 @@ pub struct Settings {
     pub baseline: Baseline,
     /// The trace the noise of the S/N is read on: `Raw` (the default) or `Smoothed` (the former reading).
     pub snr_basis: SnrBasis,
+    /// The optional shape gates (`gates.rs`), all off by default: a peak that misses one is `bad_shape` (`forced`).
+    pub gates: ShapeGates,
 }
 
 impl Default for Settings {
@@ -52,6 +55,7 @@ impl Default for Settings {
             group_rt: 0.1,
             baseline: mzlab_core::baseline::DEFAULT,
             snr_basis: SnrBasis::Raw,
+            gates: ShapeGates::default(),
         }
     }
 }
@@ -85,6 +89,7 @@ impl Settings {
                 .and_then(Value::str)
                 .and_then(SnrBasis::parse)
                 .unwrap_or(d.snr_basis),
+            gates: super::gates::of(params).unwrap_or_default(),
         }
     }
 }
@@ -112,12 +117,14 @@ fn channel_of<'a>(row: &Row, ch: &'a [Channel], tol: f64) -> Option<&'a Channel>
 }
 
 /// The peak of one row in one sample and what it is: `ok`, `edge` (the apex is the first or last point of the window), `no_peak` (none, or under the S/N or
-/// the points asked), `no_trace` (no channel), `no_rt` (the row has no RT: see the candidates).
+/// the points asked), `no_trace` (no channel), `no_rt` (the row has no RT: see the candidates), `bad_shape` (a peak that missed a shape gate).
 struct Cell {
     found: Option<Found>,
     flag: &'static str,
     /// The part of the trace under the baseline (counts x s) when it is not `Edges`.
     below: Option<f64>,
+    /// The shape gates of the peak (empty while they are off).
+    checks: Vec<Check>,
 }
 
 impl Cell {
@@ -135,11 +142,15 @@ fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
             found: None,
             flag,
             below: None,
+            checks: Vec::new(),
         };
     };
     let w = row.rt_window.unwrap_or(s.rt_window);
     let mut found = find_peak_basis(&c.t, &c.y, Some(rt), w, s.smooth, s.min_points, s.snr_basis);
     let below = found.as_mut().and_then(|f| measured(c, f, s.baseline));
+    let checks = found
+        .as_ref()
+        .map_or(Vec::new(), |f| super::gates::checks(&s.gates, c, f));
     let flag = match &found {
         None => "no_peak",
         Some(f) if !f.ok || f.snr < s.snr_min => "no_peak",
@@ -151,14 +162,21 @@ fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
                     .collect();
             let edge = inside.len() > 2
                 && (inside.first() == Some(&f.apex_rt) || inside.last() == Some(&f.apex_rt));
-            if edge {
+            if checks.iter().any(|c| !c.pass) {
+                "bad_shape"
+            } else if edge {
                 "edge"
             } else {
                 "ok"
             }
         }
     };
-    Cell { found, flag, below }
+    Cell {
+        found,
+        flag,
+        below,
+        checks,
+    }
 }
 
 /// A peak's area measured against `base` in place of the one `find_peak` gives; the part under the line, `None` for `Edges`.
@@ -222,8 +240,10 @@ fn row_cells(r: &Row) -> String {
 const ROW_HEAD: &str = "name,isomer_group,q1,q3,polarity,rt,rt_window";
 
 fn peaks_text(rows: &[Row], cells: &[(String, Vec<Cell>)], s: &Settings) -> String {
-    let mut out =
-        format!("sample,{ROW_HEAD},apex_rt,area,height,snr,fwhm_s,peak{BASE_HEAD},below,state\n");
+    let gates = if s.gates.on() { super::gates::HEAD } else { "" };
+    let mut out = format!(
+        "sample,{ROW_HEAD},apex_rt,area,height,snr,fwhm_s,peak{BASE_HEAD},below,state{gates}\n"
+    );
     for (sample, v) in cells {
         for (r, c) in rows.iter().zip(v) {
             let f = c.found.as_ref();
@@ -242,6 +262,9 @@ fn peaks_text(rows: &[Row], cells: &[(String, Vec<Cell>)], s: &Settings) -> Stri
             out += &format!("{},{}", base_cell(s), opt(c.below, 1));
             // the value-state word beside the `peak` flag, appended after the older columns
             out += &format!(",{}", crate::value_state::flag_state(c.flag));
+            if s.gates.on() {
+                out += &super::gates::cells(&c.checks);
+            }
             out.push('\n');
         }
     }
@@ -385,7 +408,10 @@ pub fn channels_text(
     if rows.is_empty() {
         return Err(Error::new("err.transitions.empty"));
     }
-    let s = Settings::of(params);
+    let s = Settings {
+        gates: super::gates::of(params)?,
+        ..Settings::of(params)
+    };
     if samples.iter().all(|(_, c)| c.is_empty()) {
         return Err(Error::new("err.transitions.noChannel"));
     }

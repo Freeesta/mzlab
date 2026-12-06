@@ -16,6 +16,7 @@ I18N.add("en", {
   "err.transitions.empty": "The transition table has no rows.",
   "err.transitions.manifest": "The list of mzML files of the step is not valid.",
   "err.transitions.noChannel": "No file of the step has a SIM or SRM chromatogram.",
+  "err.transitions.param": "The shape gate {param} cannot be {value}: min_half is a whole count, max_fwhm 0 or more, max_asym 0 (off) or 1 or more.",
   "err.transitions.table": "The transition table has a wrong row ({row}).",
   "err.suspects.registry": "The hypotheses are not a hypotheses/3 registry: connect the hypotheses output of tp.generate.",
   "err.suspects.empty": "The registry has no hypothesis with an m/z: nothing to write as a suspect table.",

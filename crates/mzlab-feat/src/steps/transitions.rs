@@ -19,12 +19,36 @@ fn example_1() -> Preset {
     }
 }
 
+/// The optional shape gates (`transitions/gates.rs`), all off by default so the outputs keep their bytes.
+fn gate_params() -> Vec<Param> {
+    vec![
+        Param::integer("min_half", "Min. scans over half height")
+            .min(0.0)
+            .default_num(0.0)
+            .doc("A peak with fewer scans in an unbroken run at or over half its height is flagged bad_shape (state forced, numbers kept); 0 = off. Noise blips are one or two scans wide (peaks and table outputs)")
+            .tip("Shape gate: needs this many scans over half the peak height (0 = off).")
+            .advanced(),
+        Param::number("max_fwhm", "Max. width (FWHM)")
+            .min(0.0)
+            .default_num(0.0)
+            .unit("s")
+            .doc("A peak wider than this at half height is flagged bad_shape; 0 = off")
+            .advanced(),
+        Param::number("max_asym", "Max. asymmetry")
+            .min(0.0)
+            .default_num(0.0)
+            .doc("A peak whose right/left (or left/right) width at 10 % of the height is over this is flagged bad_shape; 1 or more, 0 = off")
+            .tip("Shape gate: widest left/right ratio at 10 % height (1 or more, 0 = off).")
+            .advanced(),
+    ]
+}
+
 /// `chrom.transitions`: the table of SIM ions / SRM transitions integrated in each file, or the candidate peaks of the rows without an RT.
 pub fn transitions() -> Step {
     Step {
         ins: vec![Port::new("source", DataType::Mzml, "mzML files of a triple quadrupole (SIM or SRM chromatograms)").many()],
         outs: vec![Port::new("peaks", DataType::Report, "Areas, heights and apex RT of each row in each file, or candidate peaks (CSV)")],
-        params: vec![
+        params: [vec![
             Param {
                 list: Some("transitions"),
                 ..Param::text("transitions", "Transition table")
@@ -78,14 +102,15 @@ pub fn transitions() -> Step {
                 .default_num(0.1)
                 .unit("min")
                 .doc("Candidate apexes of different files closer than this are one candidate (candidates output)"),
-        ],
+        ], gate_params()]
+        .concat(),
         presets: vec![example_1()],
         runs_in: RunsIn {
             wasm: Some("flowtab"),
             wasm_ceiling_bytes: Some(FEAT_CEILING),
             native: true,
         },
-        errors: vec!["err.transitions.table", "err.transitions.empty", "err.transitions.noChannel", "err.transitions.manifest"],
+        errors: vec!["err.transitions.table", "err.transitions.empty", "err.transitions.noChannel", "err.transitions.manifest", "err.transitions.param"],
         version: 2,
         ..Step::core(
             "chrom.transitions",

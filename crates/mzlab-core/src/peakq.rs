@@ -45,6 +45,27 @@ fn crossing(rt: &[f64], c: &[f64], level: f64, from: usize, to: usize) -> Option
     None
 }
 
+/// Right half over left half of the baseline-corrected peak `c` (apex `k`, height `h`) at 10 % of the height; `None` when a side does not come
+/// down to it inside the limits.
+fn asym_at(t: &[f64], c: &[f64], k: usize, h: f64) -> Option<f64> {
+    match (crossing(t, c, 0.1 * h, k, 0), crossing(t, c, 0.1 * h, k, c.len() - 1)) {
+        (Some(a), Some(b)) if t[k] - a > 0.0 => Some((b - t[k]) / (t[k] - a)),
+        _ => None,
+    }
+}
+
+/// `quality(..).asymmetry` alone, for a caller that needs no Gaussian fit (`shape_gates::span_checks`: it keeps the `.wasm` of `chrom.transitions`
+/// small).
+pub fn asymmetry(rt: &[f64], y: &[f64], lo: usize, hi: usize) -> Option<f64> {
+    let n = y.len().min(rt.len());
+    if n < 3 || lo >= hi || hi >= n {
+        return None;
+    }
+    let c: Vec<f64> = (lo..=hi).map(|i| y[i] - base_at(rt, y, lo, hi, i)).collect();
+    let k = (0..c.len()).fold(0, |k, j| if c[j] > c[k] { j } else { k });
+    (c[k] > 0.0).then(|| asym_at(&rt[lo..=hi], &c, k, c[k])).flatten()
+}
+
 /// Quality measures of the peak between `lo` and `hi` (inclusive) of the raw trace `y` at times `rt`.
 /// `noise` is the noise of the whole trace (`peaks::noise_level`); 0 = take it from the points of the peak.
 pub fn quality(rt: &[f64], y: &[f64], lo: usize, hi: usize, noise: f64) -> Quality {
@@ -84,10 +105,7 @@ pub fn quality(rt: &[f64], y: &[f64], lo: usize, hi: usize, noise: f64) -> Quali
         syy += b * b;
     }
     let gaussian = if sxx > 0.0 && syy > 0.0 { (sxy / (sxx * syy).sqrt()).clamp(-1.0, 1.0) } else { 0.0 };
-    let asymmetry = match (crossing(t, &c, 0.1 * h, k, 0), crossing(t, &c, 0.1 * h, k, m - 1)) {
-        (Some(a), Some(b)) if t[k] - a > 0.0 => Some((b - t[k]) / (t[k] - a)),
-        _ => None,
-    };
+    let asymmetry = asym_at(t, &c, k, h);
     // turning points: steps smaller than the noise do not change the direction
     let sigma_n = if noise > 0.0 { noise } else { noise_level(&y[lo..=hi]) };
     let (mut dir, mut turns) = (0i8, 0usize);
