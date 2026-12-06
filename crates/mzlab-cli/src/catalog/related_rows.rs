@@ -103,7 +103,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("features.gapfill", "duplicate rows split peak shoulder broad top parent peak same peak two rows merge dedup near duplicates overlap unit resolution", &["features", "features.align"])
         .ex("mzlab-cli flow run plan.json --in files/ --out out/ --set gapfill1.dedup_overlap=0"),
     r("spectra.centroid", "centroid profile peak picking spectra", &["convert.mzml", "spectrum get"]),
-    r("tp.dig_lr", "kinetics kinetic series time course dig degradation transformation products parent unit low resolution one ion noise floor roles dark control standard samples.json", &["sample table", "sample pair", "sample import", "tp.generate", "table compare"])
+    r("tp.dig_lr", "kinetics kinetic series time course dig degradation transformation products parent unit low resolution one ion noise floor roles dark control standard samples.json shape gates min_half max_fwhm max_asym", &["sample table", "sample pair", "sample import", "tp.generate", "table compare"])
         .bulk("one run digs the whole series: every file in index, one table; other settings: rerun in the same --out with --set (cached)"),
     r("tp.generate", "hypotheses transformation products candidates suspects parent formula filter reachable steps m+2 ratio observed isotopes record raw isotopes generations rule file cap study template recipe saved plan tp-study biotransformer imported list provenance", &["tp.dig_lr", "tp.filter", "tp.network", "mol biot"]),
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),

@@ -5,6 +5,7 @@
 
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::ionstat::{measure, FloorAsk, FloorResult};
+use mzlab_core::shape_gates::Check;
 
 use super::detail::xic;
 use super::labels::{crit, Crit};
@@ -33,16 +34,26 @@ impl PeakQ {
     }
 }
 
+/// Why a peak that passed the other limits is rejected by a shape gate (`Settings::gates`).
+pub const SHAPE: &str = "fails a shape gate";
+
 /// The limits of `s` (`min_snr`, `max_fwhm_s`, `min_points`, `dead_factor`, `rt_min`) on the peak of the trace `(rt, y)` nearest to `apex`.
 pub fn judge(rt: &[f64], y: &[f64], apex: f64, s: &Settings) -> PeakQ {
+    judge_gated(rt, y, apex, s).0
+}
+
+/// `judge` with the shape gates of `s`: the three checks of the peak (empty while every gate is off or there is no peak); a peak that passes the
+/// other limits and misses a gate is rejected with `SHAPE`, its numbers kept.
+pub fn judge_gated(rt: &[f64], y: &[f64], apex: f64, s: &Settings) -> (PeakQ, Vec<Check>) {
     let Some(f) = find_peak(rt, y, Some(apex), s.rt_tol_min.max(0.1), 3, s.min_points) else {
-        return PeakQ {
+        let q = PeakQ {
             snr: 0.0,
             fwhm_s: 0.0,
             points: 0,
             apex_rt: apex,
             why: Some("no signal in the XIC"),
         };
+        return (q, Vec::new());
     };
     // S/N, width and edges on the smoothed trace with a noise of its own: the one of `find_peak` counts another peak of the XIC as noise
     let ys = smooth(y, 3);
@@ -70,13 +81,23 @@ pub fn judge(rt: &[f64], y: &[f64], apex: f64, s: &Settings) -> PeakQ {
     } else {
         None
     };
-    PeakQ {
+    // the gates measure the raw trace between the edges of the peak, as `raw xic` and `quant targets` do
+    let checks = if s.gates.on() {
+        let lo = rt.iter().position(|&t| t >= f.left).unwrap_or(0);
+        let hi = rt.iter().rposition(|&t| t <= f.right).unwrap_or(lo);
+        s.gates.window_checks(rt, y, lo, hi)
+    } else {
+        Vec::new()
+    };
+    let why = why.or_else(|| checks.iter().any(|c| !c.pass).then_some(SHAPE));
+    let q = PeakQ {
         snr,
         fwhm_s,
         points: f.points,
         apex_rt: f.apex_rt,
         why,
-    }
+    };
+    (q, checks)
 }
 
 /// Noise of the smoothed trace `ys` away from `apex` (farther than `far` min): 1.4826 MAD, or, where most points are at the baseline (a sparse trace
@@ -127,6 +148,8 @@ pub struct Checks {
     pub forced: Vec<Option<f64>>,
     /// The one-ion noise floor (R1, `floor_of`) of every cell with a peak check or a forced S/N: evidence only, it never changes a state.
     pub floor: Vec<Option<FloorResult>>,
+    /// The shape-gate checks of every checked cell (`judge_gated`), empty while the gates are off.
+    pub shape: Vec<Vec<Check>>,
     done: Vec<bool>,
 }
 
@@ -136,6 +159,7 @@ impl Checks {
             q: vec![None; t.len() * t.n_files],
             forced: vec![None; t.len() * t.n_files],
             floor: vec![None; t.len() * t.n_files],
+            shape: vec![Vec::new(); t.len() * t.n_files],
             done: vec![false; t.len()],
         }
     }
@@ -169,10 +193,11 @@ pub fn gate<R: ReadAt>(
             }
             let Some(i) = slot.as_mut() else { continue };
             let (rt, y) = xic(i, t.mz[r] - s.tol_da, t.mz[r] + s.tol_da, 0.0)?;
-            let q = judge(&rt, &y, f64::from(t.apex_rt[cell]), s);
+            let (q, checks) = judge_gated(&rt, &y, f64::from(t.apex_rt[cell]), s);
             if !q.ok() {
                 t.state[cell] = CELL_FILLED;
             }
+            c.shape[cell] = checks;
             c.floor[cell] = floor_of(&rt, &y, q.apex_rt, s);
             c.q[cell] = Some(q);
         }
@@ -224,10 +249,21 @@ pub fn snr(t: &Aligned, c: &Checks, r: usize, k: usize) -> Option<f64> {
         .or_else(|| c.forced.get(i).copied().flatten())
 }
 
-/// The limits in words.
+/// The limits in words (the shape gates only when set, so the words of the defaults stay).
 pub fn limits(s: &Settings) -> String {
+    let g = &s.gates;
+    let mut gates = String::new();
+    if g.min_half > 0 {
+        gates += &format!(", ≥ {} scans over half height", g.min_half);
+    }
+    if g.max_fwhm > 0.0 {
+        gates += &format!(", half-height width ≤ {} s", super::labels::g(g.max_fwhm));
+    }
+    if g.max_asym > 0.0 {
+        gates += &format!(", asymmetry ≤ {}", super::labels::g(g.max_asym));
+    }
     format!(
-        "S/N ≥ {}, FWHM ≤ {} s, ≥ {} scans, apex after {:.2} min",
+        "S/N ≥ {}, FWHM ≤ {} s, ≥ {} scans, apex after {:.2} min{gates}",
         super::labels::g(s.min_snr),
         super::labels::g(s.max_fwhm_s),
         s.min_points,
@@ -267,11 +303,20 @@ pub fn criterion(
             limits(s)
         )
     } else {
+        // a gate names the checks it failed, with their numbers
+        let failed: Vec<String> = c.shape[t.cell(r, best.0)]
+            .iter()
+            .filter(|x| !x.pass && q.why == Some(SHAPE))
+            .map(|x| x.phrase())
+            .collect();
+        let why = match failed.is_empty() {
+            true => q.why.unwrap_or("").to_string(),
+            false => format!("{} ({})", SHAPE, failed.join(", ")),
+        };
         format!(
-            "none of the {} cells the pipeline found is a chromatographic peak ({}): {} ({what})",
+            "none of the {} cells the pipeline found is a chromatographic peak ({}): {why} ({what})",
             qs.len(),
             limits(s),
-            q.why.unwrap_or("")
         )
     };
     Some(crit(PEAK, if good > 0 { "pass" } else { "fail" }, text))

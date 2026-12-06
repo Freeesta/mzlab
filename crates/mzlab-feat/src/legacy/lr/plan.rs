@@ -3,6 +3,7 @@
 use mzlab_core::elements::{fmt, ion_mz, mass};
 use mzlab_core::ionstat::OneIon;
 use mzlab_core::json::{self, Out, Value};
+use mzlab_core::shape_gates::ShapeGates;
 
 use super::super::sample::guess;
 use super::super::series::{self, FileIn};
@@ -44,6 +45,8 @@ pub struct Settings {
     pub min_points: usize,
     /// ... and its apex after `dead_factor · rt_min` (`rt_min` = end of the dead volume).
     pub dead_factor: f64,
+    /// ... and, when set, the shape gates (`min_half`, `max_fwhm`, `max_asym`; all off by default): a peak that misses one is rejected (forced).
+    pub gates: ShapeGates,
     /// Products are proposed only when the parent is a chromatographic peak whose area falls over time (`parent_check`).
     pub parent_decay: bool,
     /// Rows of one ion split by the alignment are merged before the kinetics (`merge`): m/z within `merge_da` Da and RT within `merge_rt_min` min; 0 = off.
@@ -93,6 +96,7 @@ impl Default for Settings {
             max_fwhm_s: 60.0,
             min_points: 5,
             dead_factor: 1.5,
+            gates: ShapeGates::default(),
             parent_decay: true,
             merge_da: 0.3,
             merge_rt_min: 0.3,
@@ -335,6 +339,7 @@ pub fn settings(settings_json: &str) -> Settings {
         .unwrap_or(s.max_fwhm_s);
     s.min_points = num("min_points").map_or(s.min_points, |x| x.max(1.0) as usize);
     s.dead_factor = num("dead_factor").map_or(s.dead_factor, |x| x.max(0.0));
+    s.gates = gates_of(&v).unwrap_or_default();
     s.parent_decay = flag("parent_decay").unwrap_or(s.parent_decay);
     s.merge_da = num("merge_da").map_or(s.merge_da, |x| x.max(0.0));
     s.merge_rt_min = num("merge_rt_min").map_or(s.merge_rt_min, |x| x.max(0.0));
@@ -353,6 +358,28 @@ pub fn settings(settings_json: &str) -> Settings {
         s.groups = o;
     }
     s
+}
+
+/// The shape gates of the settings, `Err((name, value))` for the first one out of range (`err.peak.shapeGate`): the Dig and `tp.dig_lr` refuse it
+/// before reading a file.
+pub fn gates(settings_json: &str) -> Result<ShapeGates, (String, String)> {
+    json::parse(settings_json.as_bytes()).map_or(Ok(ShapeGates::default()), |v| gates_of(&v))
+}
+
+fn gates_of(v: &Value) -> Result<ShapeGates, (String, String)> {
+    let mut g = ShapeGates::default();
+    for k in ["min_half", "max_fwhm", "max_asym"] {
+        let Some(x) = v.get(k) else { continue };
+        let text = match (x.f64(), x.str()) {
+            (Some(n), _) => n.to_string(),
+            (_, Some(t)) => t.to_string(),
+            _ => "not a number".to_string(),
+        };
+        if g.set(k, &text) != Some(true) {
+            return Err((k.to_string(), text));
+        }
+    }
+    Ok(g)
 }
 
 pub fn settings_json(o: &mut Out, s: &Settings) {
@@ -391,6 +418,7 @@ pub fn settings_json(o: &mut Out, s: &Settings) {
         OneIon::Cps(c) => o.num(c),
     };
     o.raw(",\"noise_sd_weight\":").num(s.noise_sd_weight);
+    o.raw(&s.gates.params_json());
     if s.na_state {
         o.raw(",\"na_state\":true");
     }

@@ -3479,6 +3479,9 @@
                   "min_snr",
                   "max_fwhm_s",
                   "min_points",
+                  "min_half",
+                  "max_fwhm",
+                  "max_asym",
                   "dead_factor",
                   "parent_decay",
                   "merge_da",
@@ -3502,6 +3505,19 @@
                   {"type":"number","minimum":0,"default":5,"description":"Min. S/N of a peak"},
                   {"type":"number","minimum":0,"default":60,"description":"Max. FWHM of a peak"},
                   {"type":"integer","minimum":1,"default":5,"description":"Min. scans of a peak"},
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Shape gate, 0 = off: a peak with fewer scans at or over half its height is rejected (forced, shape_checks)"
+                  },
+                  {"type":"number","minimum":0,"default":0,"description":"Shape gate, 0 = off"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Shape gate at 10 % height: 0 = off or at least 1"
+                  },
                   {"type":"number","minimum":0,"default":1.5,"description":"Dead-volume factor"},
                   {"type":"boolean","default":true,"description":"Parent must fall over time"},
                   {"type":"number","minimum":0,"default":0.3,"description":"Merge split rows within"},

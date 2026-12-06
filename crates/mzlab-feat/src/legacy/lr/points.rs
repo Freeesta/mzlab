@@ -80,6 +80,20 @@ fn state_word(d: &LrDig, c: usize) -> &'static str {
     }
 }
 
+/// `,"shape_checks":[...]` of column `k` of table row `row` while a shape gate is on (`Settings::gates`; empty for a cell that was not checked),
+/// nothing otherwise, so the bytes of the defaults stay.
+pub fn shape_json(o: &mut Out, d: &LrDig, row: Option<usize>, k: usize) {
+    if !d.settings.gates.on() {
+        return;
+    }
+    let cs = row
+        .filter(|&r| r < d.table.len())
+        .and_then(|r| d.checks.shape.get(d.table.cell(r, k)))
+        .map_or(&[][..], Vec::as_slice);
+    o.raw(",\"shape_checks\":")
+        .raw(&mzlab_core::shape_gates::checks_json(cs));
+}
+
 /// The keys of the evidence of row `e`, appended to its object.
 pub fn json(o: &mut Out, d: &LrDig, e: &Entry) {
     let Some(r) = e.row.filter(|&r| r < d.table.len()) else {
@@ -113,8 +127,9 @@ pub fn json(o: &mut Out, d: &LrDig, e: &Entry) {
             .raw(",\"sn_floor\":")
             .opt(super::floorchk::sn_floor(d, r, k).map(|x| round(x, 1)))
             .raw(",\"state\":")
-            .str(state_word(d, c))
-            .raw("}");
+            .str(state_word(d, c));
+        shape_json(o, d, Some(r), k);
+        o.raw("}");
     }
     let all: Vec<usize> = (0..d.lc.len()).collect();
     o.raw("],\"k_points\":").int(k_in(d, r, &all) as i64);

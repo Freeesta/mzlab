@@ -115,8 +115,9 @@ fn files_json<R: ReadAt>(
             .raw(",\"apex_rt\":")
             .opt(c.apex_rt);
         rows.raw(",\"detected\":")
-            .raw(if c.detected { "true" } else { "false" })
-            .raw("}");
+            .raw(if c.detected { "true" } else { "false" });
+        super::points::shape_json(&mut rows, d, e.row, k);
+        rows.raw("}");
         let step = (rt.len() / MAX_POINTS).max(1);
         let rs: Vec<f64> = rt.iter().step_by(step).copied().collect();
         let ys: Vec<f64> = y.iter().step_by(step).map(|v| v.round()).collect();
