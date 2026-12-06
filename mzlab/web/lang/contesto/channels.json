@@ -27,7 +27,7 @@
   "canali.manint.log.none": "One line of that log for a channel with no peak; {f} = sample, {c} = channel.",
   "int.gate.list": "Tail of the notices of «Integrate every peak shown» and «Integrate peaks in all selected files» when a shape gate of the dialog is on; {n} = peaks that missed a gate (integrated and labelled «forced»), {list} = int.gate.peak entries joined by «; ».",
   "int.gate.peak": "One forced peak in int.gate.list; {rt} = apex time (min, or file · channel at time), {why} = the failed int.gate.* checks joined by «, ».",
-  "int.gate.min_half": "A failed shape check; {v} = scans in an unbroken run at or over half the height, {lim} = the dialog's least value.",
-  "int.gate.max_fwhm": "A failed shape check; {v} = width at half height (s), {lim} = the dialog's largest value.",
-  "int.gate.max_asym": "A failed shape check; {v} = asymmetry at 10 % of the height, {lim} = the dialog's largest value."
+  "int.gate.half_pts": "A failed shape check; {v} = scans in an unbroken run at or over half the height, {lim} = the dialog's least value.",
+  "int.gate.fwhm_s": "A failed shape check; {v} = width at half height (s), {lim} = the dialog's largest value.",
+  "int.gate.asym": "A failed shape check; {v} = asymmetry at 10 % of the height, {lim} = the dialog's largest value."
 }

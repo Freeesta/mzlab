@@ -106,7 +106,7 @@ try:
             assert pg.evaluate("INTTUTTI.engineParams(PK).gates") == {"min_half": 0, "max_fwhm": 0.01, "max_asym": 0}
             pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M})"); wait_for_js(pg, f"{M}.ints.length>0")
             its = pg.evaluate(f"{M}.ints.map(i=>i.gate)")
-            assert len(its) == 3 and all(g and g["state"] == "forced" and "max_fwhm" in [c["name"] for c in g["checks"] if not c["pass"]] for g in its), its
+            assert len(its) == 3 and all(g and g["state"] == "forced" and "fwhm_s" in [c["name"] for c in g["checks"] if not c["pass"]] for g in its), its
             note, tag = pg.evaluate("document.querySelector('#qnote').textContent"), pg.evaluate("I18N.t('int.gate.tag')")
             assert pg.evaluate("I18N.t('int.gate.list',{n:3,list:''})").split(":")[0] in note and "0.01" in note, note
             lb = pg.evaluate(f"(async()=>{{const p={M},o=[];for(const i of p.ints){{p.isel=i.id;await draw(p);o.push(...p._a.lbls.filter(l=>l.int&&l.int.id===i.id).map(l=>l.text))}}p.isel=null;await draw(p);return o}})()")

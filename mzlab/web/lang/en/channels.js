@@ -146,7 +146,7 @@ I18N.add("en", {
   "int.gate.tag": "forced",
   "int.gate.list": "{n} forced by the shape gates, area kept: {list}",
   "int.gate.peak": "{rt} min, {why}",
-  "int.gate.min_half": "{v} scans at half height (least {lim})",
-  "int.gate.max_fwhm": "width {v} s (most {lim})",
-  "int.gate.max_asym": "asymmetry {v} (most {lim})"
+  "int.gate.half_pts": "{v} scans at half height (least {lim})",
+  "int.gate.fwhm_s": "width {v} s (most {lim})",
+  "int.gate.asym": "asymmetry {v} (most {lim})"
 });
