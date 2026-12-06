@@ -116,9 +116,42 @@ function arrLiveEnd(/** @type {boolean} */ settle) {
   const off = () => host.classList.remove("arrange-live", "arrange-settle");
   if (settle) FRAME.next(() => FRAME.next(off)); else setTimeout(off, 260);
 }
+/**
+ * Edge scroll while a panel is held: a pointer within ARR_EDGE px of the top / bottom of the scroller scrolls it, faster toward the edge, one step per frame (FRAME, no timers).
+ * Reduced motion: a fixed step per frame, never smooth. The limit is the scroll range at pick-up (the floating panel would otherwise grow the page without end).
+ * `moved(dy)` runs after each step so the held panel and the drop place follow. Returns { at(ev), stop() }.
+ */
+const ARR_EDGE = 48, ARR_EDGE_MAX = 22, ARR_EDGE_CALM = 16;
+function arrEdgeScroll(/** @type {HTMLElement} */ host, /** @type {(dy: number) => void} */ moved) {
+  /** @type {any} */ let sc = host.parentElement;
+  while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
+  const win = !sc || sc === document.body, el = win ? /** @type {HTMLElement} */ (document.scrollingElement || document.documentElement) : sc;
+  const max = el.scrollHeight - (win ? innerHeight : el.clientHeight);
+  let y = -1, id = 0;
+  const step = () => {
+    const r = win ? { top: 0, bottom: innerHeight } : el.getBoundingClientRect(), dt = y - r.top, db = r.bottom - y;
+    const near = Math.min(dt, db), dir = dt <= db ? -1 : 1;
+    if (y < 0 || near >= ARR_EDGE) return 0;
+    const v = FRAME.calm() ? ARR_EDGE_CALM : Math.ceil(ARR_EDGE_MAX * (ARR_EDGE - Math.max(0, near)) / ARR_EDGE);
+    return Math.max(0, Math.min(max, el.scrollTop + dir * v)) - el.scrollTop;
+  };
+  const tick = () => {
+    id = 0; const dy = step(); if (!dy) return;
+    if (win) scrollTo({ top: el.scrollTop + dy, behavior: "instant" }); else el.scrollTo({ top: el.scrollTop + dy, behavior: "instant" });
+    moved(dy); id = FRAME.next(tick);
+  };
+  return {
+    at(/** @type {PointerEvent} */ ev) { y = ev.clientY; if (!id && step()) id = FRAME.next(tick); },
+    stop() { y = -1; FRAME.cancel(id); id = 0; },
+    top: () => el.scrollTop
+  };
+}
 function arrDragGrip(/** @type {any} */ p, /** @type {PointerEvent} */ e0, /** @type {any} */ g) {
   const coarse = e0.pointerType !== "mouse", sx = e0.clientX, sy = e0.clientY;
-  let on = false, key = "", d = /** @type {any} */ (null); const z0 = p.el.style.zIndex;
+  let on = false, key = "", d = /** @type {any} */ (null), last = e0; const z0 = p.el.style.zIndex;
+  // the held panel follows the pointer plus what the page scrolled since pick-up; the drop place is found again after every scroll step
+  const follow = () => { p.el.style.transform = `translate(${last.clientX - sx}px,${last.clientY - sy + edge.top() - t0}px)`; };
+  const edge = arrEdgeScroll(Q("#dpanels"), () => { if (on) { follow(); upd(last); } }), t0 = edge.top();
   const grpOf = (/** @type {any} */ d0) => (d0 && (d0.k === "sx" || d0.k === "dx" || d0.solo) ? [p.id] : blockOf(p).grp.map((/** @type {any} */ q) => q.id));
   const upd = (/** @type {PointerEvent} */ ev) => {
     const h = Q("#dpanels").getBoundingClientRect(), px = ev.clientX - h.left, py = ev.clientY - h.top, order = arrStack();
@@ -131,7 +164,7 @@ function arrDragGrip(/** @type {any} */ p, /** @type {PointerEvent} */ e0, /** @
     arrShowPrev(arrSlide(order, res, p, false), arrLabel(z));
   };
   const stop = (/** @type {boolean} */ commit) => {
-    g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", cancel); document.removeEventListener("keydown", esc, true);
+    edge.stop(); g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", cancel); document.removeEventListener("keydown", esc, true);
     try { g.releasePointerCapture(e0.pointerId); } catch (_) { /* already released */ }
     p.el.classList.remove("arrange-drag"); arrShowPrev(null, "");
     if (on) { g._drag = true; setTimeout(() => { g._drag = false; }, 0); }
@@ -142,7 +175,7 @@ function arrDragGrip(/** @type {any} */ p, /** @type {PointerEvent} */ e0, /** @
   };
   const mv = (/** @type {PointerEvent} */ ev) => {
     if (!on && (coarse || Math.hypot(ev.clientX - sx, ev.clientY - sy) >= 6)) { on = true; p.el.classList.add("arrange-drag"); p.el.style.zIndex = "5000"; Q("#dpanels").classList.add("arrange-live"); }
-    if (on) { p.el.style.transform = `translate(${ev.clientX - sx}px,${ev.clientY - sy}px)`; upd(ev); }
+    last = ev; if (on) { follow(); upd(ev); edge.at(ev); }
   };
   const up = () => stop(true), cancel = () => stop(false);
   const esc = (/** @type {KeyboardEvent} */ ev) => { if (ev.key === "Escape") { ev.stopPropagation(); stop(false); } };

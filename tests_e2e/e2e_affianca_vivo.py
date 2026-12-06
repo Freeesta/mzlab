@@ -1,5 +1,5 @@
 # e2e_affianca_vivo: live reorder preview of the panel grip: the other panels slide aside while a panel is dragged (mouse, touch, keyboard), a dashed box marks
-# the drop, Esc cancels and everything returns; at 1400 and 390 px. MZLAB_SHOT_DIR=dir also writes the mid-drag screenshots (deviceScaleFactor 2) there.
+# the drop, Esc cancels and everything returns; at 1400 and 390 px; near the window edge the page scrolls while a panel is held (390 px, short window). MZLAB_SHOT_DIR=dir also writes the mid-drag screenshots (deviceScaleFactor 2) there.
 # covers: mzlab/web/arrange.js, mzlab/web/arrange-tasti.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -86,6 +86,49 @@ try:
                 pg.keyboard.press("Escape"); wait_for_js(pg, settled); pg.mouse.up()
                 assert set(dur.split(", ")) == {"0s"}, dur
             step(tag + "reduced motion: no animation, only the jump", calm)
+        def edge():
+            # 390 px and a window shorter than the stack: hold the TIC near the bottom edge and keep still; the page scrolls by itself
+            pg.set_viewport_size({"width": 390, "height": 560}); pg.evaluate("scrollTo(0, 0)"); wait_for_js(pg, settled)
+            assert pg.evaluate("document.documentElement.scrollHeight > innerHeight + 200"), "the stack is not taller than the window"
+            sc = lambda: pg.evaluate("document.scrollingElement.scrollTop")
+            # scroll made over n frames (the edge scroll runs on FRAME: frames, not milliseconds)
+            during = lambda n: pg.evaluate("(n) => new Promise(r => { const a = document.scrollingElement.scrollTop; let k = 0; const f = () => ++k < n ? FRAME.next(f) : r(document.scrollingElement.scrollTop - a); FRAME.next(f); })", n)
+            g = grip(0); off = g[1] - rect(0)[1]; y = 560 - 8
+            pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0] + 10, g[1] + 20, steps=3); pg.mouse.move(g[0] + 10, y, steps=6)
+            wait_for_js(pg, "document.scrollingElement.scrollTop > 150")
+            s1 = sc(); wait_for_js(pg, f"document.scrollingElement.scrollTop > {s1 + 40}")    # still scrolling with the pointer at rest
+            assert abs(rect(0)[1] + off - y) < 30, ("the held panel does not stay under the pointer while the page scrolls", rect(0), y)
+            wait_for_js(pg, "document.querySelector('.arrange-prev') !== null")
+            pg.keyboard.press("Escape"); wait_for_js(pg, settled); moved = during(8)
+            assert moved == 0, ("Esc did not stop the scroll", moved)
+            assert order() == [top, bot], order()
+            pg.mouse.up(); pg.evaluate("scrollTo(0, 0)"); wait_for_js(pg, settled)
+            # reduced motion (the test browser): the same fixed step every frame; with motion the step grows toward the edge
+            # 30 px from the edge (inside the zone) the pointer ends on the bottom band of the spectrum; the scroll stops at the range of the pick-up (the floating panel does not grow the page)
+            top_max = pg.evaluate("document.scrollingElement.scrollHeight - innerHeight")
+            g = grip(0); pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0] + 10, g[1] + 20, steps=3); pg.mouse.move(g[0] + 10, 560 - 30, steps=6)
+            wait_for_js(pg, f"document.scrollingElement.scrollTop >= {top_max} - 1"); during(8)
+            assert sc() <= top_max + 1, ("scrolled past the range of the pick-up", sc(), top_max)
+            prev = pg.evaluate("(() => { const r = document.querySelector('.arrange-prev').getBoundingClientRect(); return [r.y, r.height] })()")
+            b = rect(1); assert prev[0] >= b[1] + b[3] - 1, ("the drop place is not below the last panel after the scroll", prev, b)
+            pg.mouse.up(); wait_for_js(pg, settled)
+            assert order() == [bot, top], ("the drop past the visible part did not land", order())
+            # back, and a step with motion: faster at the very edge than at the inner border of the zone
+            pg.evaluate("scrollTo(0, 0)"); wait_for_js(pg, settled); g = grip(1); pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0] + 10, g[1] - 20, steps=3)
+            pg.mouse.move(g[0] + 10, 100, steps=6); pg.mouse.up(); wait_for_js(pg, settled); assert order() == [top, bot], order()
+            pg.emulate_media(reduced_motion="no-preference"); a11y = pg.evaluate("(() => { const v = document.documentElement.getAttribute('data-a11y-reduce'); document.documentElement.removeAttribute('data-a11y-reduce'); return v; })()")
+            assert not pg.evaluate("FRAME.calm()"), "reduced motion still on"
+            speed = []
+            for yy in (560 - 44, 560 - 2):
+                pg.evaluate("scrollTo(0, 0)"); wait_for_js(pg, settled); g = grip(0)
+                pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0] + 10, g[1] + 20, steps=3); pg.mouse.move(g[0] + 10, yy, steps=4)
+                speed.append(during(6))
+                pg.keyboard.press("Escape"); pg.mouse.up(); wait_for_js(pg, settled)
+            pg.emulate_media(reduced_motion="reduce")
+            if a11y is not None: pg.evaluate("(v) => document.documentElement.setAttribute('data-a11y-reduce', v)", a11y)
+            assert 0 < speed[0] < speed[1], ("the scroll does not grow toward the edge", speed)
+            assert order() == [top, bot], order()
+        step("390px, short window: the page scrolls near the edge while a panel is held, the panel and the drop place follow, Esc stops it", edge)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
