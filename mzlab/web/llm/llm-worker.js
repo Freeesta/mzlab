@@ -2,7 +2,7 @@
 // @ts-strict
 // Worker of the assistant (module worker): loads the Rust module `wasm-feat/llm/` (manifest, SHA-256 checked) on the first message and only then. Builds each request and decodes
 // each answer with it; the bytes travel over a MessagePort to/from the iframe `llm/trasporto.html`, which owns the key. The transport `replay` answers from a recording and never uses the iframe.
-// Page -> worker: init, port, request, send (a conversation, or a ready `request` of a subagent), abort, assist.files, assist.on, assist.request, assist.check, assist.readers, assist.state, assist.reading, sub.replay, replay.load, replay.reset, chart.views, chart.make, chart.presets (charts: grafico/1, docs/agenti/llm.md), inspect.build, params.propose (the facts without a model: inspection/1, param-proposal/1), agent.new, agent.in (the loop of the assistant: llm-agente.js). Worker -> page: {id, ok, ...} per call and {id, event} per normalized event.
+// Page -> worker: init, port, request, send (a conversation, or a ready `request` of a subagent), abort, assist.files, assist.on, assist.request, assist.check, assist.readers, assist.state, assist.reading, one.new, one.request, one.replayed, one.event, one.log (one call of a role outside a conversation: llm-una.js), sub.replay, replay.load, replay.reset, chart.views, chart.make, chart.presets (charts: grafico/1, docs/agenti/llm.md), inspect.build, params.propose (the facts without a model: inspection/1, param-proposal/1), agent.new, agent.in (the loop of the assistant: llm-agente.js). Worker -> page: {id, ok, ...} per call and {id, event} per normalized event.
 // The provider of the public demo (`mzlab-demo`): its conversations use the demo catalog `tools-demo-1.json`, and each of its requests leaves through `demo_send` of Rust (the host of
 // proxy-host.js in place of the placeholder, the session header); with an empty host nothing leaves. The spend headers of the proxy reach the page as {id, spend}.
 import { PROXY_HOST } from "./proxy-host.js";
@@ -121,6 +121,14 @@ const assistOn = async m => {
   agent.enable_assist(f.roles, prompts, JSON.parse(f.roles).orchestrator.phase_prompt || "");
   assist = new mod.Assist(m.provider, f.roles, prompts, m.steps);
 };
+/** one call of a role the user makes outside a conversation (`OneCall` of the module: the structure proposals of a feature card) @type {any} */ let one = null;
+/** @param {any} m */
+const oneNew = async m => {
+  const f = await loadAssist();
+  one = new mod.OneCall(m.provider, f.roles, JSON.stringify(f.files), m.role);
+  if (m.replay) one.replay_load(m.replay, !!m.strict);
+};
+const needOne = () => { if (!one) throw { key: "err.llm.module", params: { reason: "one" } }; return one; };
 const needAssist = () => { if (!assist) throw { key: "err.llm.module", params: { reason: "assist" } }; return assist; };
 
 const agentIn = m => {
@@ -167,6 +175,11 @@ onmessage = async ev => {
     else if (m.op === "assist.digest") postMessage({ id: m.id, ok: true, digest: needAssist().digest(m.role) });
     else if (m.op === "assist.state") { if (!agent) throw { key: "err.llm.module", params: { reason: "agent" } }; agent.set_assist_state(m.state); postMessage({ id: m.id, ok: true }); }
     else if (m.op === "assist.reading") { if (!agent) throw { key: "err.llm.module", params: { reason: "agent" } }; agent.reading(m.role, m.summary); postMessage({ id: m.id, ok: true }); }
+    else if (m.op === "one.new") { await oneNew(m); postMessage({ id: m.id, ok: true }); }
+    else if (m.op === "one.request") postMessage({ id: m.id, ok: true, request: needOne().request(m.input) });
+    else if (m.op === "one.replayed") postMessage({ id: m.id, ok: true, replaying: needOne().replaying(), lines: needOne().replaying() ? needOne().replayed() : "" });
+    else if (m.op === "one.event") { needOne().event(m.line); postMessage({ id: m.id, ok: true }); }
+    else if (m.op === "one.log") postMessage({ id: m.id, ok: true, log: needOne().log() });
     else if (m.op === "sub.replay") { if (!agent) throw { key: "err.llm.module", params: { reason: "agent" } }; postMessage({ id: m.id, ok: true, replaying: agent.replaying(), lines: agent.replaying() ? agent.replay_sub(m.request) : "" }); }
     else if (m.op === "abort") { live.delete(m.id); if (port) port.postMessage({ t: "abort", id: m.id }); postMessage({ id: m.id, done: true }); }
   } catch (e) {

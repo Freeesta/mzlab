@@ -8,7 +8,8 @@
   const STORE = NOMI.KEY("tabui.decisions"), MAX_SERIES = 50, NOT_TP = "nottp", EVENT = "tpdec";
 
   /** @typedef {{ files?: (string | { name?: string, size?: number })[], formula?: string }} Series the files of the series (names, sizes when known) and the formula of the parent */
-  /** @typedef {{ l: string, n: string }} Dec one decision: level ("" for none, "nottp", or a level of LIVELLI) and note */
+  /** @typedef {{ smiles: string, name: string, by: "user", from: string }} Struct a structure the chemist accepted (from the assistant's proposals or Draw); never a level
+   * @typedef {{ l: string, n: string, s?: Struct }} Dec one decision: level ("" for none, "nottp", or a level of LIVELLI), note and the accepted structure */
   /** @typedef {{ t: number, rows: Record<string, Dec> }} Entry */
 
   /** @returns {Record<string, Entry>} */
@@ -52,7 +53,27 @@
     if (!known(level)) return false;
     const o = read(), k = key(series), e = o[k] || { t: 0, rows: {} };
     e.t = Date.now(); e.rows = e.rows || {};
-    if (!level && !(note || "").trim()) delete e.rows[rk]; else e.rows[rk] = { l: level, n: (note || "").trim().slice(0, 200) };
+    const st = e.rows[rk] && e.rows[rk].s;                                               // the accepted structure stays: a level never removes it
+    if (!level && !(note || "").trim() && !st) delete e.rows[rk]; else e.rows[rk] = { l: level, n: (note || "").trim().slice(0, 200), ...(st ? { s: st } : {}) };
+    o[k] = e; write(o);
+    window.dispatchEvent(new CustomEvent(EVENT, { detail: { fp: k, rowKey: rk } }));
+    return true;
+  }
+
+  /** the structure the chemist accepted for a row, or null @param {Series} series @param {string} rk @returns {Struct | null} */
+  function structure(series, rk) {
+    const e = read()[key(series)], d = e && e.rows && e.rows[rk];
+    return d && d.s && d.s.smiles ? d.s : null;
+  }
+  /** stores the structure the chemist accepted (null removes it); the level and the note are not touched. `replace` must be true to change one already there,
+   * so a proposal never overwrites the chemist's structure by itself @param {Series} series @param {string} rk @param {{ smiles: string, name?: string, from?: string } | null} st @param {boolean} [replace] */
+  function setStructure(series, rk, st, replace = false) {
+    const o = read(), k = key(series), e = o[k] || { t: 0, rows: {} };
+    e.t = Date.now(); e.rows = e.rows || {};
+    const d = e.rows[rk] || { l: "", n: "" };
+    if (st && d.s && d.s.smiles && !replace) return false;
+    if (st) d.s = { smiles: String(st.smiles).slice(0, 500), name: String(st.name || "").slice(0, 100), by: "user", from: String(st.from || "user") }; else delete d.s;
+    if (!d.l && !d.n && !d.s) delete e.rows[rk]; else e.rows[rk] = d;
     o[k] = e; write(o);
     window.dispatchEvent(new CustomEvent(EVENT, { detail: { fp: k, rowKey: rk } }));
     return true;
@@ -101,5 +122,5 @@
 .tp .lvb.tpt-nottp{border-style:double;border-width:4px;padding:0 4px;background:var(--panel);color:var(--ink)}.tp .lvb.tpt-nottp s{opacity:.8}`;
   if (!document.getElementById("tpd-css")) { const s = document.createElement("style"); s.id = "tpd-css"; s.textContent = CSS; document.head.appendChild(s); }
 
-  G.TPDEC = { key, rowKey, get, set, all, control, check, text, NOT_TP, EVENT };
+  G.TPDEC = { key, rowKey, get, set, all, structure, setStructure, control, check, text, NOT_TP, EVENT };
 })();

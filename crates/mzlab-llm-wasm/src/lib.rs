@@ -4,6 +4,7 @@
 mod agent;
 mod assist;
 mod ledger;
+mod one;
 
 use mzlab_core::error::Error;
 use mzlab_llm::conv::Conversation;

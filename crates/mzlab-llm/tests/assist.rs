@@ -51,7 +51,8 @@ fn every_role_has_a_prompt_a_priced_model_and_a_known_schema() {
             "cromatografia",
             "parametri",
             "interprete",
-            "grafici"
+            "grafici",
+            "structures"
         ]
     );
     let prices =
@@ -67,8 +68,14 @@ fn every_role_has_a_prompt_a_priced_model_and_a_known_schema() {
                 && r.max_tokens > 0
                 && r.max_tokens <= 8192
         );
-        assert!(["router/1", "reading/1", "param-choices/1", "grafico/1"]
-            .contains(&r.output_schema.as_str()));
+        assert!([
+            "router/1",
+            "reading/1",
+            "param-choices/1",
+            "grafico/1",
+            "structure-answer/1"
+        ]
+        .contains(&r.output_schema.as_str()));
         assert!(book.digest(&r.prompt_file).is_some_and(|d| d.len() == 64));
     }
     // a repeated role or an unknown prompt is refused

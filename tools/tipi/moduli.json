@@ -25,6 +25,7 @@
     "../../mzlab/web/llm/proxy-host.js",
     "../../mzlab/web/llm/llm-clienti.js",
     "../../mzlab/web/llm/llm-agente.js",
+    "../../mzlab/web/llm/llm-one.js",
     "../../mzlab/web/llm/llm-impostazioni.js",
     "../../mzlab/web/llm/llm-sezione.js",
     "../../mzlab/web/llm/trasporto.js",
