@@ -57,8 +57,8 @@ try:
             col = pg.locator(".flx-right .flx-tabs")
             assert col.count() == 1 and col.locator("h3").inner_text() == "Feature tables"
             assert "No feature table yet" in col.inner_text() and col.locator(".flx-tab").count() == 0
-            btn = col.get_by_role("button", name="Choose .mzfeat file")
-            assert btn.count() == 1 and btn.inner_text() == "Open .mzfeat…"
+            btn = col.get_by_role("button", name="Open .mzfeat…", exact=True)
+            assert btn.count() == 1 and btn.get_attribute("title") == "Choose .mzfeat file"
             btn.focus(); assert pg.evaluate("document.activeElement.textContent") == "Open .mzfeat…", "the button takes the focus"
         step("before a run: the column, its empty line and the button to open a .mzfeat", empty)
         def listed():

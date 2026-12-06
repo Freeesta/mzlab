@@ -101,7 +101,7 @@ try:
             }""")
             assert got == 1, got
             wait_for_js(pg, "window.__blk.querySelectorAll('button').length === 2")
-            names = pg.evaluate("[...window.__blk.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))"); assert names == ["Open pr.pair.json", "Open pr.csv"], names
+            names = pg.evaluate("[...window.__blk.querySelectorAll('button')].map(b => b.title)"); assert names == ["Open pr.pair.json", "Open pr.csv"], names
             pg.evaluate("window.__blk.querySelector('button').click()"); pg.wait_for_selector(".flx-res [data-pair=pairs] table")
             assert pg.evaluate(ROWS) == ["1/1", "2/2"] and pg.locator(".flx-res h3").inner_text() == "Polarity pairs: pr.pair.json"
             pg.evaluate("window.__blk.querySelectorAll('button')[1].click()")

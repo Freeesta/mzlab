@@ -57,7 +57,7 @@ try:
         # every control is reachable by keyboard and at least 24 px
         small = pg.evaluate("[...document.querySelectorAll('.fl-term button, .fl-term input')].filter(e => !e.hidden && (e.getBoundingClientRect().height < 24 || e.getBoundingClientRect().width < 24)).map(e => e.outerHTML.slice(0, 60))")
         check("targets", not small, str(small))
-        check("labels", pg.evaluate("[...document.querySelectorAll('.fl-term button')].every(b => b.getAttribute('aria-label'))"))
+        check("labels", pg.evaluate("[...document.querySelectorAll('.fl-term button')].every(b => b.getAttribute('aria-label') || b.textContent.trim())"))      # the name is the aria-label or, when that went (Label in Name), the text
         pg.click('#flx-cli-show'); check("closes", pg.locator(".fl-term").count() == 0)
         b.close()
 finally:
