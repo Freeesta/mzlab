@@ -1,6 +1,6 @@
 //! wasm-bindgen bridge of the molecule kit of Draw on the mol/1 record (`mzlab-mol` linked once): `check` gives `check/1`, what is wrong in the
 //! drawing; `substructure` gives `substructure/1` (`substructure_db/1` over a structure list), where a drawn moiety occurs; `cip` gives `cip/1`, its R/S and E/Z; `descriptors` gives `descriptors/1`, its logP, TPSA and formula analysis;
-//! `sdf` gives the `sdf/1` file (molfile or SDF with data items); `draw` the 2D layout of a spec (`draw/1` scene, molfile or SVG; `draw_png` the PNG file); `open_file` gives `open/1`, the text the editor reads for a structure file (charset, empty CDXML attributes, binary CDX as base64). A `.wasm` of its own (`molkit`), so the grafo one does not carry the record;
+//! `card_decisions` the `feature-decisions/1` of a feature card with its structure drawn; `sdf` gives the `sdf/1` file (molfile or SDF with data items); `draw` the 2D layout of a spec (`draw/1` scene, molfile or SVG; `draw_png` the PNG file); `open_file` gives `open/1`, the text the editor reads for a structure file (charset, empty CDXML attributes, binary CDX as base64). A `.wasm` of its own (`molkit`), so the grafo one does not carry the record;
 //! the CLI (`mol check`, `mol search`, `mol cip`, `mol measure`, `mol export`, `mol draw`, `mol open`, `mol ecosar`) and the app (`feat/grafo`, kinds `check`, `sub`, `cip`, `descriptors`, `sdf`, `draw`, `open`) run the same
 //! `mzlab_feat::chem` functions. `flow_moiety` is the Flow step `structure.moiety` (`moiety::moiety_text`, the function `flow run` calls).
 //! Errors are JSON `{"error_key", "params"}` strings.
@@ -94,4 +94,11 @@ pub fn flow_moiety(params_json: &str, table: &[u8]) -> std::result::Result<Strin
     let params = mzlab_core::json::parse(params_json.as_bytes())
         .map_err(|_| js_err(Error::new("error.sub.request")))?;
     mzlab_feat::chem::moiety::moiety_text(&params, table).map_err(js_err)
+}
+
+/// The user's `feature-decisions/1` of a feature card with the picture of its structure drawn (`chem::card_draw::drawn`), the text `card_page` of
+/// `msnfigura` reads; the app's `feat/table` `card` and `mzlab-cli table card --decisions` draw the same bytes.
+#[wasm_bindgen]
+pub fn card_decisions(decisions: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::chem::card_draw::drawn(decisions).map_err(js_err)
 }

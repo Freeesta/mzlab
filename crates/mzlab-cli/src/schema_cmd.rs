@@ -47,6 +47,7 @@ embed!(
     "evalrun-1.json",
     "evid-1.json",
     "feature_card-1.json",
+    "feature_decisions-1.json",
     "feature_pipeline-3.json",
     "feature_slots-1.json",
     "feature_uv-1.json",

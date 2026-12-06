@@ -136,11 +136,13 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"
 
 
-NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv] = process.argv.slice(2);
+NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv, dec, mol] = process.argv.slice(2);
 const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msnfigura_wasm.js'), fs = require('fs');
+// the user's feature-decisions/1, its structure drawn by molkit as 36_feature_qc.js does
+const drawn = dec && dec !== '-' ? require(mol + '/mzlab_mol_wasm.js').card_decisions(fs.readFileSync(dec, 'utf8')) : undefined;
 const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
 let out; try { const docs = table_card_docs((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output);
-  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), uv ? fs.readFileSync(uv, 'utf8') : undefined, output, sha) }; } catch (x) { out = { e: String(x) }; }
+  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), uv && uv !== '-' ? fs.readFileSync(uv, 'utf8') : undefined, drawn, output, sha) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
 
 
@@ -231,3 +233,31 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
     assert json.loads(bad["e"])["error_key"] == "err.pillars.table"
     no = subprocess.run([*cli_argv("table", "slots", str(table), "--id", "3", "--samples", s, "--pillars", str(pil))], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert no.returncode == 3 and json.loads(no.stdout)["error_key"] == "err.pillars.table"
+
+
+DECISIONS = ('{"schema":"feature-decisions/1","id":3,"level":"2b","note":"MS3 agrees","structure":{"smiles":"Oc1ccc(Cl)cc1",'
+             '"drawing":{"mode":"multicenter","atoms":[1,2,3,4,6,7],"ends":[2,3],"lost":[],"label":"+O","uncertainty":"zone"}}}')
+
+
+def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(built):
+    """FEATURE-CARD-DECISIONS: the user's feature-decisions/1 (level, note, the drawing of interp/1) drawn by `card_decisions` of the .wasm molkit and put on the page by
+    `card_page` of the .wasm msnfigura gives the bytes of `mzlab-cli table card --decisions` (the app runs the same native functions); another row's document is the same error."""
+    root, pkg, table = built
+    s = str(root / "samples.json")
+    fig, mol = root / "fig2", root / "mol"
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msnfigura-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(mol), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-mol-wasm")))
+    (root / "run_card.js").write_text(NODE_CARD, encoding="utf-8")
+    dec = root / "dec.json"
+    dec.write_text(DECISIONS, encoding="utf-8")
+    node = lambda: json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, "-", "-", str(dec), str(mol)],
+                                             capture_output=True, encoding="utf-8", check=True).stdout)
+    got = node()
+    page = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(dec)).stdout
+    assert got["s"] == page
+    assert "Decided level: <b>L2b</b>" in page and "Note: MS3 agrees · written by the user" in page and "position: one atom of the marked ring" in page
+    assert '<section data-slot="structure" data-state="filled">' in page and "#f9c98f" in page
+    dec.write_text(DECISIONS.replace('"id":3', '"id":4'), encoding="utf-8")
+    assert json.loads(node()["e"])["error_key"] == "err.card.decisions"
+    bad = subprocess.run([*cli_argv("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(dec))], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert bad.returncode == 3

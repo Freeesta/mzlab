@@ -41,7 +41,7 @@ fn docs_text() -> String {
 }
 
 fn page_of(traces: &str) -> String {
-    page(&docs_text(), traces, "", "t.mzfeat", "cd").unwrap()
+    page(&docs_text(), traces, "", "", "t.mzfeat", "cd").unwrap()
 }
 
 #[test]
@@ -84,8 +84,8 @@ fn traces_draw_the_xic_on_one_scale_and_the_blank_dashed() {
 #[test]
 fn traces_of_another_row_and_other_documents_are_refused() {
     let other = TRACES.replace("\"id\":7", "\"id\":8");
-    assert!(page(&docs_text(), &other, "", "", "").is_err());
-    assert!(page(SLOTS, "", "", "", "").is_err());
+    assert!(page(&docs_text(), &other, "", "", "", "").is_err());
+    assert!(page(SLOTS, "", "", "", "", "").is_err());
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn without_uv(h: &str) -> String {
 
 #[test]
 fn a_uv_answer_fills_the_uv_slot_and_changes_nothing_else() {
-    let h = page(&docs_text(), TRACES, UV, "t.mzfeat", "cd").unwrap();
+    let h = page(&docs_text(), TRACES, UV, "", "t.mzfeat", "cd").unwrap();
     assert_eq!(without_uv(&h), without_uv(&page_of(TRACES)));
     assert!(h.contains(
         "<section data-slot=\"uv\" data-state=\"filled\"><h2>UV-Vis<span>✓ filled</span>"
@@ -130,8 +130,79 @@ fn a_uv_answer_fills_the_uv_slot_and_changes_nothing_else() {
 
 #[test]
 fn a_uv_answer_of_another_row_or_another_document_is_refused() {
-    let key = |uv: &str| page(&docs_text(), "", uv, "", "").unwrap_err().key;
+    let key = |uv: &str| page(&docs_text(), "", uv, "", "", "").unwrap_err().key;
     assert_eq!(key(&UV.replace("\"id\":7", "\"id\":8")), "err.card.uv");
     assert_eq!(key(TRACES), "err.card.uv");
     assert_eq!(key("not json"), "err.card.uv");
+}
+
+/// A drawn `feature-decisions/1` of row 7 (as `chem::card_draw::drawn` writes it), with a stand-in picture.
+const DEC: &str = r#"{"schema":"feature-decisions/1","id":7,"level":"2b","note":"seen <in> MS3","by":"user","structure":{"smiles":"Oc1ccccc1","drawing":{"mode":"multicenter","atoms":[1,2,3,4,5,6],"label":"+O","uncertainty":"zone"},"by":"structure.render","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><line x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"/></svg>\n"}}"#;
+
+#[test]
+fn decisions_put_the_level_the_note_and_the_structure_with_their_actors() {
+    let h = page(&docs_text(), TRACES, "", DEC, "t.mzfeat", "cd").unwrap();
+    assert!(h.contains(
+        "<p>Decided level: <b>L2b</b> · Probable (diagnostic) · decided by the user</p>"
+    ));
+    assert!(h.contains("<p>Note: seen &lt;in&gt; MS3 · written by the user</p>"));
+    assert!(h.contains("<section data-slot=\"structure\" data-state=\"filled\">"));
+    assert!(h.contains("<div style=\"max-width:360px\"><svg "));
+    assert!(h.contains("+O · position: one atom of the marked ring"));
+    assert!(h.contains(
+        "Proposed by <code>structure.render</code> (interp/1) on the parent <code>Oc1ccccc1</code>"
+    ));
+    // without the document, or with an empty one: the bytes of before
+    assert_eq!(
+        page(&docs_text(), TRACES, "", "", "t.mzfeat", "cd").unwrap(),
+        page_of(TRACES)
+    );
+    // level and note only: the Structure slot stays as the table says
+    let plain = page(
+        &docs_text(),
+        "",
+        "",
+        r#"{"schema":"feature-decisions/1","id":7,"level":"nottp","by":"agent-x"}"#,
+        "",
+        "",
+    )
+    .unwrap();
+    assert!(plain.contains("Decided level: <b>not a TP</b> · Not a transformation product · decided by <code>agent-x</code>"));
+    assert!(
+        plain.contains("<section data-slot=\"structure\" data-state=\"na\">")
+            && !plain.contains("Note:")
+    );
+}
+
+#[test]
+fn decisions_of_another_row_or_unsafe_or_unknown_are_refused() {
+    let key = |d: &str| {
+        let e = page(&docs_text(), "", "", d, "", "").unwrap_err();
+        (e.key, e.params[0].1.clone())
+    };
+    assert_eq!(
+        key(&DEC.replace("\"id\":7", "\"id\":8")),
+        ("err.card.decisions", "id".into())
+    );
+    assert_eq!(
+        key(&DEC.replace("2b", "9z")),
+        ("err.card.decisions", "level".into())
+    );
+    assert_eq!(
+        key(&DEC.replace("<line", "<script")),
+        ("err.card.decisions", "structure.svg".into())
+    );
+    assert_eq!(
+        key(&DEC.replace("<line ", "<line onload=")),
+        ("err.card.decisions", "structure.svg".into())
+    );
+    assert_eq!(
+        key(&DEC.replace("multicenter", "star")),
+        ("err.card.decisions", "structure.drawing".into())
+    );
+    assert_eq!(key(UV), ("err.card.decisions", "schema".into()));
+    assert_eq!(
+        key(&DEC.replace("seen <in> MS3", &"x".repeat(201))),
+        ("err.card.decisions", "note".into())
+    );
 }
