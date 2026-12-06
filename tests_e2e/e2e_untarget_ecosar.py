@@ -3,7 +3,7 @@
 the IDs of the table) and shows the predictions marked as QSAR predictions, the rows left out of the file and the IDs no row has; the joined table downloads with the `_pred` columns.
 Run from the repo root after tools/build_site.py and tools/build_feat_wasm.sh site/static (molkit); SKIP without molkit there."""
 # covers: TP_Mine/js/31_untarget_ecosar.js, TP_Mine/js/28_untarget_export.js
-import json, os, shutil, subprocess, sys, tempfile, time
+import json, os, shutil, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import ROOT
@@ -11,9 +11,8 @@ MF = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
 if not MF.exists() or "molkit" not in json.loads(MF.read_text(encoding="utf-8")):
     print("SKIP no molkit in site/static/wasm-feat (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
 from playwright.sync_api import sync_playwright
-from lib import open_mzfinder, free_port, copy_file as lib_copy_file, write_file as lib_write_file
+from lib import Run, open_mzfinder, free_port, copy_file as lib_copy_file, write_file as lib_write_file
 
-PORT = free_port()
 errs, steps = [], []
 def step(name, fn):
     try: fn(); print("  ", (name, "ok")); steps.append(1)
@@ -35,8 +34,7 @@ out = (ROOT / "tests" / "dati" / "ecosar_output.csv").read_text(encoding="utf-8"
 (tmp / "ecosar_result.csv").write_text(out, encoding="utf-8")
 ADD = """async ([name, text]) => { const r = await LIB.call("add", { file: new File([text], name, { type: "text/plain" }) }); return r.info; }"""
 
-srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-time.sleep(1)
+run = Run(port=free_port(), wd="/tmp/wd_untarget_ecosar"); srv, PORT = run.srv, run.port          # lib.Run serves site/ and returns once the server answers
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None); pg = b.new_context(viewport={"width": 1500, "height": 1200}).new_page()
