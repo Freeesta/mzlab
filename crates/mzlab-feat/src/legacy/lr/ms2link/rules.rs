@@ -109,7 +109,7 @@ pub(super) fn register(e: &mut Exp, h: &Hit) -> usize {
     e.peaks.len() - 1
 }
 
-pub(super) use super::feature::{bounds, compatible, dmz, expected, feature_mz};
+pub(super) use super::feature::{bounds, compatible, dmz, dmz_any, expected, feature_mz};
 
 /// Rule 5: the drift of every MS2 file, median of (apex of the trace - expected time) over the rows alone at their precursor with S/N >= `SN_DRIFT`;
 /// from two matches, at most `rt_tol_min`.
@@ -232,8 +232,9 @@ pub(super) fn height<R: ReadAt>(
         .fold(0.0, f64::max))
 }
 
-/// Rule 3: the row of which the precursor is the isotope peak, when no compatible row is closer, the row has its peak in the trace and the ion at
-/// the isotope mass is at most `ISO_MAX` times the row in its strongest file (a stronger one is an ion of its own).
+/// Rule 3: the row of which the precursor is the isotope peak (its read, calculated or extracted m/z plus the step), when no compatible row is
+/// closer, the row has its peak in the trace and the ion at the isotope mass is at most `ISO_MAX` times the row in its strongest file (a stronger
+/// one is an ion of its own).
 pub(super) fn isotope<'a, R: ReadAt>(
     d: &'a LrDig,
     e: &Exp,
@@ -251,7 +252,7 @@ pub(super) fn isotope<'a, R: ReadAt>(
         .filter(|r| r.ref_rt.is_some() && r.isotope_of.is_none())
     {
         for iso in ISO {
-            let x = dmz(r, e.precursor - iso);
+            let x = dmz_any(r, e.precursor - iso);
             if x <= e.tol().da && x < near {
                 cand.push((x, iso, r));
             }
