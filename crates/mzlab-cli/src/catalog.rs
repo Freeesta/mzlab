@@ -112,6 +112,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--top", "bins kept by net, 0 = all"),
     ("--mz-range", "m/z range kept: LO,HI"),
     ("--channel", "channel id, e.g. ms:ms1"),
+    ("--series", "log series: status:..., trailer:..."),
     ("--tol", "10ppm or 0.2da"),
     ("--smooth", "3 or 5 points"),
     ("--n", "points per extreme"),

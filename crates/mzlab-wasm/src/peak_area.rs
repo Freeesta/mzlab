@@ -5,7 +5,7 @@
 //! (`mzlab_core::ionstat`, the bytes of `mzlab-cli peak noise`, `QUALITA.noiseFloor`). `lr_click`: one click on a trace, the nearest apex with its
 //! evidence and the junk guard (`mzlab_core::peakq_click`, the bytes of `mzlab-cli peak edges --set click=1`, `QUALITA.click`).
 
-use mzlab_core::area_unit::{lr_auto_json_in, AreaUnit};
+use mzlab_core::area_unit::{lr_auto_json_gated_in, AreaUnit};
 use mzlab_core::baseline::{peak_area_json, Baseline};
 use mzlab_core::intwin::move_end_json;
 use mzlab_core::ionstat::{FloorAsk, FloorParams};
@@ -14,6 +14,7 @@ use mzlab_core::manint::edges_json;
 use mzlab_core::peakq_click::{lr_click as click, ClickGuard};
 use mzlab_core::peakq_lr::LrParams;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate as lr_auto, LrAutoParams};
+use mzlab_core::shape_gates::ShapeGates;
 use wasm_bindgen::prelude::*;
 
 /// The area of the Data view between the times `a` and `b` against zero (`mode` 1), the line `line` = `[t0, y0, t1, y1]` (`mode` 2) or the line between
@@ -47,12 +48,28 @@ pub fn window_end(
 }
 
 /// Every peak of a low-resolution trace with its apex between `x0` and `x1` (min): the JSON of `peakq_lrauto::lr_auto_json`, the bytes
-/// `mzlab-cli peak auto-lr` prints; `params` = the numbers of the dialog (`LrAutoParams::from_slice`).
+/// `mzlab-cli peak auto-lr` prints; `params` = the numbers of the dialog (`LrAutoParams::from_slice`), [6] the area unit, then the shape gates
+/// [7] `min_half`, [8] `max_fwhm`, [9] `max_asym` (missing or NaN = off); "E" + `{"error_key","params"}` for a gate out of range (`err.peak.shapeGate`).
 #[wasm_bindgen]
 pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, params: &[f64]) -> String {
     let n = rt.len().min(y.len());
-    let r = lr_auto(&rt[..n], &y[..n], x0, x1, LrAutoParams::from_slice(params));
-    lr_auto_json_in(&rt[..n], &r, AreaUnit::from_number(params.get(6).copied()))
+    let mut gates = ShapeGates::default();
+    for (i, k) in ["min_half", "max_fwhm", "max_asym"].into_iter().enumerate() {
+        match params.get(7 + i).filter(|v| !v.is_nan()) {
+            Some(v) if gates.set(k, &v.to_string()) != Some(true) => {
+                let e = mzlab_core::error::Error::new("err.peak.shapeGate")
+                    .with("name", k)
+                    .with("value", v);
+                return format!("E{}", e.to_json());
+            }
+            _ => {}
+        }
+    }
+    let (rt, y) = (&rt[..n], &y[..n]);
+    let r = lr_auto(rt, y, x0, x1, LrAutoParams::from_slice(params));
+    let checks = gates.lr_checks(rt, y, &r);
+    let unit = AreaUnit::from_number(params.get(6).copied());
+    lr_auto_json_gated_in(rt, &r, unit, Some((&gates, &checks)))
 }
 
 /// The noise of the trace with a floor of one ion and the S/N of a peak (`ionstat::floor_json`, the bytes `mzlab-cli peak noise` prints):

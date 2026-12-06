@@ -27,6 +27,8 @@ pub const STATE_HEAD: &str = ",state,flag";
 pub const ENGINE_HEAD: &str = ",area_pos,sn_engine";
 /// The `flag` of a window whose signed area is negative: it was found or placed but holds less above its line than under it.
 pub const NEGATIVE_AREA: &str = "negative_area";
+/// The flag of an engine window (`peak table --auto`) that missed a shape gate: its state is `forced`.
+pub const BAD_SHAPE: &str = "bad_shape";
 /// Which quantity each name of the table is, as `--json` prints it (`definitions`).
 pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr)\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced\"}";
 
@@ -127,24 +129,38 @@ impl Cols {
         }
         if self.state {
             // an area under its line is no detected peak: forced with the flag, never a silent `detected`
-            let neg = r.area < 0.0;
+            // and so is an engine peak that missed a shape gate of `--auto` (`bad_shape`)
+            let (neg, gate) = (r.area < 0.0, r.eng.1);
             let w = crate::value_word::origin_state(r.origin);
-            let w = if neg && w == crate::value_word::DETECTED {
+            let w = if (neg || gate) && w == crate::value_word::DETECTED {
                 crate::value_word::FORCED
             } else {
                 w
             };
-            s += &format!(",{w},{}", if neg { NEGATIVE_AREA } else { "" });
+            let flags: Vec<&str> = [(neg, NEGATIVE_AREA), (gate, BAD_SHAPE)]
+                .iter()
+                .filter_map(|&(on, f)| on.then_some(f))
+                .collect();
+            s += &format!(",{w},{}", flags.join(";"));
         }
         if self.engine {
             s += &format!(
                 ",{},{}",
                 sci(r.area + r.below.unwrap_or(0.0), 5),
-                num(r.eng_sn, 2)
+                num(r.eng.0, 2)
             );
         }
         s
     }
+}
+
+/// What an `--auto` window says of the engine: its `sn`, and whether a shape gate forced it (`"state": "forced"` on an `auto`/`unmatched` window).
+pub(super) fn engine_of(w: &Value) -> (Option<f64>, bool) {
+    let forced = w.get("state").and_then(Value::str) == Some(crate::value_word::FORCED);
+    (
+        w.get("sn").and_then(Value::f64).filter(|v| v.is_finite()),
+        forced,
+    )
 }
 
 /// What the figure columns need of a window: its baseline as `[t0, y0, t1, y1]` (`None`: `edges`) and the noise stretch it names.

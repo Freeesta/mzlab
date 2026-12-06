@@ -1,4 +1,6 @@
 {
+  "conv.dad.done": "Note after «Download .mzML» with a UV detector delay: {name} = file, {min} = minutes added to the UV times, {source} = given/estimated/no estimate, {peaks} = UV peaks matched to the TIC, {corr} = their correlation.",
+  "conv.dad.none": "Note after «Download .mzML» when a UV detector delay was asked but the browser writer of that file does not apply it: {name} = file.",
   "conv.nameby.load": "Note under the «Name files by» choice when the lazy module conv-names.js could not be loaded (network or cache error): the files are saved under their file names.",
   "conv.file": "Row of the .raw conversion panel: {i} = number of the file being converted, {n} = how many .raw files in all, {name} = file name.",
   "conv.detail.scans": "Numbers below the conversion bar: {done} = scans converted, {total} = scans in the file.",

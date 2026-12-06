@@ -16,7 +16,7 @@ const CONV = {
   busy: /** @type {Promise<void> | null} */ (null),
   // rough size of the mzML as a fraction of the maker's file, by kind of compression (shown as an estimate before the conversion; the real size is shown after)
   RATIO: /** @type {Record<string, number>} */ ({ standard: 1, smallest: 0.55, none: 1.6 }),
-  key(/** @type {string} */ name) { return this.compression + ":" + name; },
+  key(/** @type {string} */ name) { const d = this.delayOf(name); return this.compression + (d ? "@" + d : "") + ":" + name; }, dad: "", delayOf(/** @type {string} */ n) { return this.dad ? /** @type {any} */ (window).CONVDAD.delayOf(this, n) : ""; }, told(/** @type {string} */ n, /** @type {Blob} */ b) { if (this.delayOf(n)) /** @type {any} */ (window).CONVDAD.note(n, b); },      // conv-dad.js
   // the estimate of the mzML files still to be written, "" when there is nothing to write
   estimate() {
     const todo = (typeof ST !== "undefined" && ST.files || []).filter((/** @type {Bag} */ x) => this.writes(x.name) && !this.made.has(this.key(x.name)));
@@ -64,7 +64,7 @@ const CONV = {
     const rb = window.MZLAB_RUST, box = document.getElementById("up");
     if (!rb || !rb.nativeToMzml || !rb.isNative(name) || !box) return null;
     const f = (typeof ST !== "undefined" && ST.files || []).find((/** @type {Bag} */ x) => x.name === name), g = await ConvUI.card(box, [1]), ui = g.start(1, name);
-    try { const blob = await rb.nativeToMzml(name, f ? f.size : 0, (/** @type {Bag} */ p) => ui.update(p), g.signal, this.compression); ui.done(); g.end(); this.made.set(this.key(name), blob); this.paintSizes(); return blob; }
+    try { const blob = await rb.nativeToMzml(name, f ? f.size : 0, (/** @type {Bag} */ p) => ui.update(p), g.signal, this.compression, this.delayOf(name)); ui.done(); g.end(); this.made.set(this.key(name), blob); this.told(name, blob); this.paintSizes(); return blob; }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }
   },
   // a sample the readers module converted at the loading, written again in the chosen compression without the optical matrix: the file of
@@ -77,8 +77,8 @@ const CONV = {
     try {
       let mem = src.mem;
       if (src.gz) { const x = await window.GZFLUSSO.mzxml(src.gz, () => {}, g.signal); temp = x.mzlabTemp; mem = [{ name: x.name, blob: x }]; }
-      const blob = await M.toMzml(src.fam, mem, src.c, dest, (/** @type {Bag} */ p) => ui.update(p), g.signal, { dad: false, compression: this.compression });
-      ui.done(); g.end(); this.made.set(this.key(name), blob); this.paintSizes(); return blob;
+      const blob = await M.toMzml(src.fam, mem, src.c, dest, (/** @type {Bag} */ p) => ui.update(p), g.signal, { dad: false, compression: this.compression, ...src.fam === "sciex" && this.delayOf(name) && { dadDelay: this.delayOf(name) } });
+      ui.done(); g.end(); this.made.set(this.key(name), blob); this.told(name, blob); this.paintSizes(); return blob;
     }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }
     finally { if (temp) window.GZFLUSSO.drop(temp); }
@@ -357,7 +357,7 @@ const CONVROWS = {
     /** @param {string} k @param {Bag} [p] */ const T = (k, p) => I18N.t(k, p);
     const st = this.toolState(), off = (/** @type {boolean} */ on) => (on ? "" : " data-off inert");
     return `<div class="cvtool"><div class="cvr2"><details class="muted sm" id="advconv" data-cvtool="adv"${off(st.adv)}><summary>${T("conv.adv")}</summary><label>${T("conv.comp")} <select id="cvcomp">${[["standard", T("conv.comp.standard")], ["smallest", T("conv.comp.smallest")], ["none", T("conv.comp.none")]].map(([k, t]) => `<option value="${k}"${CONV.compression === k ? " selected" : ""}>${t}</option>`).join("")}</select></label> <button type="button" class="hq" data-help="compressione" title="${I18N.t("common.help")}" aria-label="${I18N.t("common.help")}">?</button> <span id="cvest" class="muted" aria-live="polite">${CONV.estimate()}</span>` +
-      `<br><label>${T("conv.nameby")} <select id="cvnameby" title="${T("conv.nameby.title")}">${[["file", T("conv.nameby.file")], ["sample", T("conv.nameby.sample")]].map(([k, t]) => `<option value="${k}"${CONV.nameBy === k ? " selected" : ""}>${t}</option>`).join("")}</select></label></details>` +
+      `<br><label>${T("conv.nameby")} <select id="cvnameby" title="${T("conv.nameby.title")}">${[["file", T("conv.nameby.file")], ["sample", T("conv.nameby.sample")]].map(([k, t]) => `<option value="${k}"${CONV.nameBy === k ? " selected" : ""}>${t}</option>`).join("")}</select></label><span id="cvdad" hidden></span></details>` +
       `<button type="button" class="sec sm" id="saveall" data-cvtool="save"${off(st.save)} title="${T("conv.q.saveTitle")}">${T("conv.q.save")}</button><button type="button" class="sec sm dlic" id="dlall" data-cvtool="dl"${off(st.dl)} aria-haspopup="menu" aria-label="${T("conv.dlall")}" title="${T("conv.dlall")}">${CONV.ICON}</button><button type="button" class="sec sm" id="rmall">${T("load.table.removeAll")}</button></div><div role="status" aria-live="polite"><ul class="muted sm" id="cvnotes" hidden></ul></div></div>`;
   },
   // the table of the loading: the columns have a fixed width from the first row, so no phase moves them; `head` = the row of headings, `body` = the rows, `conc` = the concentration column is there

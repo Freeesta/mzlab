@@ -1,8 +1,9 @@
 //! `mzlab-cli peak auto-lr TRACE.csv`: every peak of a jagged low-resolution SIM/MRM trace, from `mzlab_core::peakq_lrauto`, the function behind
 //! «Integrate all peaks» of the page (`QUALITA.lrAuto`). The JSON is `lr_auto_json`, the bytes the page gets; `--set` names are those of the dialog.
 
-use mzlab_core::area_unit::{lr_auto_json_in, AreaUnit};
+use mzlab_core::area_unit::{lr_auto_json_gated_in, AreaUnit};
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, Split};
+use mzlab_core::shape_gates::ShapeGates;
 
 use crate::peaks_edges_cmd::trace;
 use crate::Outcome;
@@ -16,7 +17,9 @@ usage: mzlab-cli peak auto-lr TRACE.csv|- [--from MIN] [--to MIN] [--split drop|
   --set        the names of the \"params\" of the output: half (Savitzky-Golay half window of the detection copy, points; 0 = 40 % of the FWHM of the
                tallest peak), valley (fraction 0-1 of the smaller peak the valley must go down to keep two peaks, as printed), sn (smallest height over
                the noise), min_pts, despike (1/0: median of 3 against spikes); numbers only. The old names lr_half, lr_valley (in %), lr_sn,
-               lr_min_pts, lr_despike still work and log a note on stderr
+               lr_min_pts, lr_despike still work and log a note on stderr; the shape gates min_half (scans at or over half height, at least),
+               max_fwhm (s, at most), max_asym (at 10 %, 0 or >= 1, at most), all 0 = off: a peak that misses one stays, its numbers kept,
+               with state forced and every peak gets shape_checks [{name, value, limit, op, pass}] (exit 2 for a value out of range)
   --split MODE drop (default) = one baseline under touching peaks, valley = each baseline ends at the valley
   --area-unit  s = counts x s (default, as peak area), min = counts x min
   output       {\"params\":{half, half_auto, valley, sn, min_pts, despike, split, noise, baseline (always \"engine\")}, \"peaks\":[{lo, hi, t0, t1, rt, b0, b1, area, below,
@@ -27,9 +30,19 @@ Many targets (an m/z + RT window per row) or many files: `quant targets FILE... 
 many traces: `peak table FILE... --auto` (every channel of every file, one call), `peak table --traces A.json --traces B.json --auto`
 (the trace xic answers of many files) or the Flow step chrom.transitions (a target list of SIM ions / SRM transitions with S/N); never one call per trace.";
 
-/// Sets one parameter by the name the output prints (`valley` is a fraction there); the old dialog names (`lr_*`, valley in %) are aliases and
-/// return a note for stderr.
-fn set(p: &mut LrAutoParams, name: &str, v: &str) -> Result<Option<String>, String> {
+/// Sets one parameter by the name the output prints (`valley` is a fraction there) or one shape gate (`shape_gates`, `err.peak.shapeGate` out of range);
+/// the old dialog names (`lr_*`, valley in %) are aliases and return a note for stderr.
+fn set(
+    p: &mut LrAutoParams,
+    g: &mut ShapeGates,
+    name: &str,
+    v: &str,
+) -> Result<Option<String>, String> {
+    match g.set(name, v) {
+        Some(true) => return Ok(None),
+        Some(false) => return Err(format!("err.peak.shapeGate name={name} value={v}")),
+        None => {}
+    }
     let n: f64 = v.parse().map_err(|_| format!("{name} needs a number"))?;
     if n.is_nan() || n < 0.0 {
         return Err(format!("{name} must not be negative"));
@@ -68,6 +81,7 @@ fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
 pub fn run(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
     let (mut src, mut from, mut to, mut p) = (None, None, None, LrAutoParams::default());
+    let mut gates = ShapeGates::default();
     let mut unit = AreaUnit::default();
     let mut notes = String::new();
     let res = (|| -> Result<(), String> {
@@ -88,7 +102,7 @@ pub fn run(args: Vec<String>) -> Outcome {
                 "--set" => {
                     let kv = it.next().ok_or("--set needs NAME=VALUE")?;
                     let (k, v) = kv.split_once('=').ok_or("--set needs NAME=VALUE")?;
-                    if let Some(n) = set(&mut p, k, v)? {
+                    if let Some(n) = set(&mut p, &mut gates, k, v)? {
                         notes.push_str(&n);
                         notes.push('\n');
                     }
@@ -113,7 +127,9 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok((x, y)) => {
             let (x0, x1) = (from.unwrap_or(x[0]), to.unwrap_or(x[x.len() - 1]));
             let r = lr_auto_integrate(&x, &y, x0, x1, p);
-            let mut o = Outcome::ok(format!("{}\n", lr_auto_json_in(&x, &r, unit)).into_bytes());
+            let checks = gates.lr_checks(&x, &y, &r);
+            let json = lr_auto_json_gated_in(&x, &r, unit, Some((&gates, &checks)));
+            let mut o = Outcome::ok(format!("{json}\n").into_bytes());
             o.stderr = notes;
             o
         }

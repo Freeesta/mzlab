@@ -10,6 +10,7 @@ use mzlab_core::routes::Query;
 pub(crate) const MISSING: &[&[&str]] = &[
     &["raw", "info", "/nonexistent/x.mzML"],
     &["raw", "masscal", "/nonexistent/x.mzML"],
+    &["raw", "log", "/nonexistent/x.raw", "--series", "TIC"],
     &[
         "raw",
         "cache",

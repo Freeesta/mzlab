@@ -4,7 +4,7 @@ crates/mzlab-desktop/tests/labels.rs too), and a bad molfile as a keyed JSON err
 step `structure.moiety` (`flow_moiety`) like `mzlab-cli flow run --set` (tests/dati/moiety.json); the `highlight/1` of the evidence colours like
 `mzlab-cli mol hilite` and the app (tests/dati/hilite_disegno.json); the 2D layout of a spec (`draw`, `draw/1` scene and molfile) like `mzlab-cli mol draw`
 and the app, also as KET and CDXML (tests/dati/draw_d1.json, 30 specs; tests/dati/draw_d3.json, the edit patches of `--set edit=`); the `descriptors/1` of a drawing
-(`descriptors`, the function mzDraw calls) like `mzlab-cli mol measure` and the app for V2000 and V3000 files (tests/dati/descriptors_disegno.json). Skipped without cargo,
+(`descriptors`, the function mzDraw calls) like `mzlab-cli mol measure` and the app for V2000 and V3000 files (tests/dati/descriptors_disegno.json); the assistant's structure task and proposals of a feature card like `mzlab-cli llm context` and the app (tests/dati/structure_proposal.json). Skipped without cargo,
 wasm-bindgen or node."""
 import json
 import zlib
@@ -307,3 +307,19 @@ def test_open_refuses_a_file_over_the_limit_the_same_way_in_the_wasm_and_the_cli
     e = json.loads(c.stdout)
     assert c.returncode == 1 and e["schema"] == "error/1" and e["error_key"] == "error.open.tooBig", c.stdout
     assert e["params"] == refusal["params"], c.stdout
+
+
+def test_structure_task_and_proposals_through_wasm_equal_the_cli_and_the_app_fixture(pkg, tmp_path):
+    # the assistant's structure task of one synthetic feature card and the checked answer (actor agent, never a level); the app side is
+    # crates/mzlab-desktop/tests/structure_proposal.rs on the same fixture
+    fx = json.loads((ROOT / "tests" / "dati" / "structure_proposal.json").read_text(encoding="utf-8"))
+    for mode, key, want in (("stask", "task_request", "task"), ("sprop", "answer_request", "proposals")):
+        req = tmp_path / f"{mode}.json"
+        req.write_text(json.dumps(fx[key]), encoding="utf-8")
+        site = run("node", "tests/molkit_wasm_node.js", str(pkg), req.read_text(encoding="utf-8"), mode)
+        assert site == cli("llm", "context", str(req), runner=run), mode
+        assert site.strip() == fx[want], mode
+    out = json.loads(fx["proposals"])
+    assert out["actor"] == "agent" and all("level" not in p for p in out["proposals"])
+    r = subprocess.run(["node", "tests/molkit_wasm_node.js", str(pkg), json.dumps({"docs": {"schema": "row/2"}}), "stask"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == "err.llm.structure.task"

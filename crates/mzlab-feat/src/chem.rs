@@ -77,6 +77,8 @@ mod molfile_read;
 #[cfg(feature = "check")]
 pub mod parent_card;
 pub mod positions;
+#[cfg(feature = "check")]
+pub mod proposal;
 pub mod protomer;
 pub mod rules;
 mod rules_site;

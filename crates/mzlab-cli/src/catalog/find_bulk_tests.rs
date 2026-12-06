@@ -163,3 +163,26 @@ fn the_shape_gates_of_raw_xic_are_found_from_the_task_and_the_help() {
         assert!(h.contains(w), "{w} not in the help");
     }
 }
+
+#[test]
+fn the_shape_gates_of_one_trace_are_found_from_the_task_and_the_help() {
+    let o = crate::execute(
+        &[
+            "commands", "--find", "shape", "gate", "one", "trace", "--json",
+        ]
+        .map(String::from),
+    );
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(v["matches"][0]["name"], "peak auto-lr", "{v}");
+    let help = crate::execute(&["peak", "auto-lr", "--help"].map(String::from));
+    let h = String::from_utf8_lossy(&help.stdout).into_owned();
+    for w in ["forced", "min_half", "max_fwhm", "max_asym", "shape_checks"] {
+        assert!(h.contains(w), "{w} not in the auto-lr help");
+    }
+    let help = crate::execute(&["peak", "table", "--help"].map(String::from));
+    let h = String::from_utf8_lossy(&help.stdout).into_owned();
+    for w in ["min_half", "max_fwhm", "max_asym", "bad_shape"] {
+        assert!(h.contains(w), "{w} not in the peak table help");
+    }
+}

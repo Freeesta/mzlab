@@ -6,6 +6,7 @@ mod completions;
 mod db;
 mod docs;
 mod features;
+pub(crate) use features::card_docs_of;
 mod file;
 mod flow;
 mod ion;
@@ -91,6 +92,7 @@ const JSON_DEFAULT: &[&str] = &[
     "raw info",
     "raw cache",
     "raw masscal",
+    "raw log",
     "raw xic",
     "raw scan",
     "raw ms2",

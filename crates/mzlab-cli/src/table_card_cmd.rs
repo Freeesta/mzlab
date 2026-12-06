@@ -138,6 +138,29 @@ fn answer(j: &Job) -> Result<(String, bool)> {
     Ok((page, proposed))
 }
 
+/// The `feature-card-docs/1` of row `id` (the table's side of its card), for the assistant's structure task (`llm context REQUEST.json`).
+pub(crate) fn card_docs_of(
+    table: &std::path::Path,
+    id: u32,
+    samples: Option<&std::path::Path>,
+    links: Option<&std::path::Path>,
+) -> Result<String> {
+    let bytes = read(table)?;
+    let (samples, _) = samples_of(samples, &bytes)?;
+    let name = table
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let links = links_of(links)?;
+    core::card_docs(
+        &mut bytes.clone(),
+        bytes.len() as u64,
+        &samples,
+        id,
+        &name,
+        &links,
+    )
+}
+
 /// `feature-card/1`, the answer of `--json`: the file written (`--out`), or `null` and the page itself in `html`.
 fn summary(j: &Job, page: &str) -> String {
     let mut o = mzlab_core::json::Out::default();
