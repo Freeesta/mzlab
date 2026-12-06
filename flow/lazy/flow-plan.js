@@ -31,7 +31,7 @@
    * @param {any} plan @param {any} reg @param {string} id the instance @param {FlowPort} port @returns {{ref: string, label: string, type: string, many: boolean, fit: string}[]} */
   F.candidates = (plan, reg, id, port) => {
     const out = [], after = downstream(plan, id);
-    for (const f of plan.inputs) if (f.type && F.TYPES[f.type]) out.push({ ref: "file:" + f.name, label: f.name, type: f.type, many: false, fit: F.fit(reg, f.type, port) });
+    for (const f of plan.inputs) if (f.type && F.TYPES[f.type] && (port.name === "imported" || !F.importedList(plan, f.name))) out.push({ ref: "file:" + f.name, label: f.name, type: f.type, many: false, fit: F.fit(reg, f.type, port) });
     for (const s of plan.steps) {
       const step = reg.byId.get(s.step.split("@")[0]);
       if (!step || after.has(s.id)) continue;

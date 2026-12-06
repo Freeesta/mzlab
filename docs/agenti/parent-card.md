@@ -45,6 +45,8 @@ Schema `docs/schemi/parent-1.json`.
 
 Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan", "sample"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
 
+- **BioTransformer input**: the card's row "BioTransformer" downloads the input file of `mol biot` (`biotransformer.md`).
+
 ## Rules
 - Every predicted value says so: `predicted.logp` and `predicted.pka` carry `basis: "prediction"` and the method; pKa is the typical value of each group from the table, never computed. Every automatic choice (default adduct `[M+H]+`, which adducts, SMILES as typed or written) is in `choices`; doubts (charged structure: no adduct) in `warnings`.
 - The card keeps the keys of the old parent file (`formula`, `smiles`, `adduct`, `rt`), so the steps that read `parent.json` take a card unchanged (`parent_card.rs` test `the_old_parent_reader_takes_the_card_as_a_parent_file`).
