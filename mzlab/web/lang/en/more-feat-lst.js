@@ -107,6 +107,8 @@ I18N.add("en", {
   "int.clash": "There is already an integrated peak here: remove it first (right-click → Delete)",
   "int.refused": "Not integrated: {why}. Alt+click or «Integrate anyway» in the menu keeps it",
   "int.forced": "Integrated anyway: {why}",
+  "int.hr.refused": "{n} of {m} peaks not integrated: {why}. Alt+click keeps them. {def}",
+  "int.hr.snDef": "S/N = height over the peak's baseline / noise of the whole trace; the S/N column of the table uses the noise zone you pick",
   "int.why.noPeak": "no peak within {reach} min of the click",
   "int.why.noEdges": "no window could be found at the click",
   "int.noWin": "Nothing to integrate: {why}",

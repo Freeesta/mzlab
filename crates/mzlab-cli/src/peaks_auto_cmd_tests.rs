@@ -243,3 +243,48 @@ fn the_output_keys_are_the_schemas() {
     }
     let _ = std::fs::remove_file(f);
 }
+
+/// `--set click=1` prints the golden of `mzlab-core` (tests/data/hr_click_golden.*), the bytes of the page's `hr_click`: exit 0 when a peak is kept
+/// (forced included), 1 when every peak is refused; `--baseline` with the click is an error (exit 2).
+#[test]
+fn click_mode_matches_the_golden_bytes_and_exit_codes() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../mzlab-core/tests/data");
+    let golden = std::fs::read_to_string(format!("{dir}/hr_click_golden.txt")).unwrap();
+    let file = format!("{dir}/hr_click_golden.csv");
+    let sets: [&[&str]; 3] = [
+        &[],
+        &["--set", "min_points=200", "--set", "min_sn=1e9"],
+        &[
+            "--set",
+            "min_points=200",
+            "--set",
+            "min_sn=1e9",
+            "--set",
+            "force=1",
+        ],
+    ];
+    let lines: Vec<&str> = golden.lines().collect();
+    assert_eq!(lines.len(), sets.len());
+    for ((extra, want), code) in sets.iter().zip(lines).zip([0, 1, 0]) {
+        let mut a = vec![
+            file.as_str(),
+            "--from",
+            "0",
+            "--to",
+            "6",
+            "--set",
+            "click=1",
+        ];
+        a.extend_from_slice(extra);
+        let o = run(args(&a));
+        assert_eq!(
+            String::from_utf8(o.stdout).unwrap(),
+            format!("{want}\n"),
+            "{extra:?}"
+        );
+        assert_eq!(o.code, code, "{extra:?}: {}", o.stderr);
+        assert!(o.stderr.contains("guard min_points="), "{}", o.stderr);
+    }
+    let o = run(args(&[&file, "--set", "click=1", "--baseline", "edges"]));
+    assert_eq!(o.code, 2, "{}", o.stderr);
+}
