@@ -149,7 +149,7 @@ function uipOpen(btn) {
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
   const tourOn = !(window.BANCO && BANCO.on());
   const prof = uipProfile();
-  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : ""];
+  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.LEGGERA ? LEGGERA.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : ""];
   const tour = tourOn ? `<div class="imp-fld imp-solo"><button id="uip-tour" type="button" title="${esc(T("settings.tour.tip"))}"><span class="ic">${C.GICON.play}</span>${T(window.MZLAB_LAB ? "tour.settings.do" : files.length ? "tour.settings.redo" : "tour.settings.example")}</button></div>` : "";
   const flat = (id, icon, title, items) => C.flatOrRow(id, icon, T(title), items);          // a fold or a title only for a real group of several controls
   const grp = (id, icon, title, body, dflt, tip) => body ? C.group(id, icon, T(title), body, uipGroupOpen(id, dflt), T(tip)) : "";
@@ -163,6 +163,7 @@ function uipOpen(btn) {
   C.bugBind(d, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
   if (window.DESKUPD) DESKUPD.bind(d);
   if (window.DESKDEF) DESKDEF.bind(d);
+  if (window.LEGGERA) LEGGERA.bind(d);
   if (mem) mem.bind(d);
   const on = (/** @type {string} */ sel, /** @type {string} */ ev, /** @type {(e: any) => void} */ fn) => { const el = d.querySelector(sel); if (el) el.addEventListener(ev, fn); };
   const radio = (/** @type {string} */ name, /** @type {(v: string) => void} */ fn) => d.querySelectorAll(`input[name="${name}"]`).forEach(r => r.addEventListener("change", e => { if (/** @type {HTMLInputElement} */ (e.target).checked) fn(/** @type {HTMLInputElement} */ (e.target).value); }));

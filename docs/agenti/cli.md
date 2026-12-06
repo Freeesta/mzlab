@@ -1,5 +1,5 @@
 # Command line (`crates/mzlab-cli`)
-Rust engine (`rust.md`). Native binary `mzlab-cli` (not in the site; app binary: `mzlab`). Plans and `prov/1`: `rust-flow.md`; `step/1` descriptors: `rust-step.md`; canvas: `flow-graphics.md`.
+Rust engine (`rust.md`). Native binary `mzlab-cli` (not in the site; app binary: `mzlab`). It never works in the background: Light mode (`light-mode.md`) needs no flag. Plans and `prov/1`: `rust-flow.md`; `step/1` descriptors: `rust-step.md`; canvas: `flow-graphics.md`.
 
 ## Commands
 Generated list (`python3 tools/cli_doc.py`):

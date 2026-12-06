@@ -32,7 +32,7 @@ window.MAPPA = (() => {
   function preload3d() {
     if (pre3d) return; pre3d = true;
     const c = /** @type {any} */ (navigator).connection || {};
-    if (c.saveData || /2g|3g/.test(c.effectiveType || "")) return;
+    if (c.saveData || /2g|3g/.test(c.effectiveType || "") || window.LEGGERA?.on()) return;      // Light mode: fetched when 3D is chosen
     const go = () => { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = "static/mappa3d.js"; document.head.appendChild(l); };
     /** @type {any} */ (window).requestIdleCallback ? /** @type {any} */ (window).requestIdleCallback(go, { timeout: 8000 }) : setTimeout(go, 2000);
   }
@@ -311,7 +311,7 @@ window.MAPPA = (() => {
   }
   // after the exact answer, the scans next to it in the direction of the movement are asked in the background (one request, only when nothing else is waiting)
   function prefetch(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
-    const s = st(p), a = p._a, f = a && a.f, ax = f && axisOf(f); if (!ax || !pt || ask.pending()) return;
+    const s = st(p), a = p._a, f = a && a.f, ax = f && axisOf(f); if (!ax || !pt || ask.pending() || window.LEGGERA?.on()) return;      // Light mode: no scans ahead
     const i = MIRINO.nearest(ax.rt, pt.rt), dir = s.dir || 1, want = [i + dir, i + 2 * dir].filter(j => j >= 0 && j < ax.rt.length && !SIGHT.get(specKey(f, ax, j)));
     if (!want.length) return;
     const lo = Math.min(...want), hi = Math.max(...want), lv = f.lv || 1;
