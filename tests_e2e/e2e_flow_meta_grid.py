@@ -73,16 +73,16 @@ try:
         check("filter", pg.locator(".mg-chip").count() == 1)
         pg.click(".mg-chip button"); wait_for_js(pg, f"document.querySelector('.flx-imp [role=grid]').getAttribute('aria-rowcount') === '{N + 1}'")
         # a free column
-        pg.click(".flx-imp button:text-is('Columns…')"); pg.fill(".flx-imp input[aria-label='Name of the new column']", "Operator"); pg.click(".flx-imp button[aria-label='Add column']")
+        pg.click(".flx-imp button:has(> span:text-is('Columns…'))"); pg.fill(".flx-imp input[aria-label='Name of the new column']", "Operator"); pg.click(".flx-imp button[aria-label='Add column']")
         wait_for_js(pg, "document.querySelectorAll('.flx-imp [role=columnheader]').length === 22")
-        check("free column", pg.locator(f"{g} [role=columnheader] button:text-is('Operator')").count() == 1)
+        check("free column", pg.locator(f"{g} [role=columnheader] button:has(> span:text-is('Operator'))").count() == 1)
         # a name pattern over the file names (run000 -> no ID in it: the parts stay empty, the preview says so)
-        pg.click(".flx-imp button:text-is('Fill from name pattern…')"); pg.fill(".flx-imp input[aria-label='Name pattern']", "run{replica}"); pg.click(".flx-imp button[aria-label^='Preview']")
+        pg.click(".flx-imp button:has(> span:text-is('Fill from name pattern…'))"); pg.fill(".flx-imp input[aria-label='Name pattern']", "run{replica}"); pg.click(".flx-imp button[aria-label^='Preview']")
         wait_for_js(pg, "!!document.querySelector('.flx-imp .mg-panel mark')")
         check("pattern preview", "names match" in pg.inner_text(".flx-imp .mg-panel") and pg.locator(".mg-panel sub").first.inner_text().strip() == "replica", pg.inner_text(".flx-imp .mg-panel")[:200])
-        pg.click(".flx-imp .mg-panel button:text-is('Apply')"); wait_for_js(pg, "/Pattern applied/.test(document.querySelector('.flx-imp').textContent)")
+        pg.click(".flx-imp .mg-panel button:has(> span:text-is('Apply'))"); wait_for_js(pg, "/Pattern applied/.test(document.querySelector('.flx-imp').textContent)")
         # CSV out
-        with pg.expect_download() as dl: pg.click(".flx-imp button:text-is('Export CSV')")
+        with pg.expect_download() as dl: pg.click(".flx-imp button:has(> span:text-is('Export CSV'))")
         txt = Path(dl.value.path()).read_text()
         check("csv export", txt.splitlines()[0].startswith("file") or "file" in txt.splitlines()[0], txt[:120]); check("csv rows", len(txt.strip().splitlines()) == N + 1, len(txt.splitlines()))
         # warnings of valida: a status line for the active cell, a mark on the cell
@@ -97,10 +97,10 @@ try:
         n = pg.evaluate(LABEL_IN_NAME, ".flx-imp"); check("label in name", not n, n)       # by hand too: the rule outlives the axe version
         # times read from file names: said in plain words, one click confirms them all and the check runs again
         pg.evaluate("names => { E.files.length = 0; for (const n of names) E.files.push({file: n + '.mzML', name: n}); }", ["X_T00", "X_T01", "X_T02", "X_T05", "X_T2p5", "X_T10", "X_T24"])
-        pg.click(".flx-imp button:text-is('Generate metadata')")
+        pg.click(".flx-imp button:has(> span:text-is('Generate metadata'))")
         wait_for_js(pg, "/\\d+ times? guessed from file names: check/.test(document.querySelector('.flx-imp').textContent)")
         says = pg.inner_text(".flx-imp [role=status]"); check("plain summary", "errors" not in says and "warnings" not in says, says)
-        btn = ".flx-imp button:text-is('Confirm guesses')"
+        btn = ".flx-imp button:has(> span:text-is('Confirm guesses'))"
         check("confirm visible", pg.is_visible(btn)); pg.screenshot(path=str(HERE / "shots" / "flow_meta_grid_guessed.png")) if (HERE / "shots").is_dir() else None
         pg.click(btn)
         try: wait_for_js(pg, "!/guessed from file names/.test(document.querySelector('.flx-imp').textContent) && /No problems|other problem|warning/.test(document.querySelector('.flx-imp').textContent)")

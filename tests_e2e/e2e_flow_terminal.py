@@ -46,7 +46,7 @@ try:
         # a valid line runs the plan here: the page says which files it uses, and the plan of the page is the same afterwards
         before = pg.evaluate("JSON.stringify(FLOW.current.plan)")
         pg.click('.fl-term button:has-text("Reset")'); wait_for_js(pg, "document.querySelector('.fl-term .fl-line').value.startsWith('mzlab-cli flow run plan.json')")
-        pg.click('.fl-term button:has-text("Run here")'); wait_for_js(pg, "document.querySelector('.fl-term pre').textContent.length > 0 && !document.querySelector('.fl-term button[aria-label^=\"Run plan here\"]').disabled", 60000)
+        pg.click('.fl-term button:has-text("Run here")'); wait_for_js(pg, "document.querySelector('.fl-term pre').textContent.length > 0 && !document.querySelector('.fl-term button:is([title^=\"Run plan here\"],[data-tip^=\"Run plan here\"])').disabled", 60000)
         out = pg.inner_text(".fl-term pre")
         check("run here", "Files: the ones open in Data." in out or "No runner" in out, out)
         check("plan restored", pg.evaluate("JSON.stringify(FLOW.current.plan)") == before)

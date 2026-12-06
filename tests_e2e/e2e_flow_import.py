@@ -54,10 +54,10 @@ try:
         check("warn", pg.locator(".fln:has-text('Import data') .fln-chip.warn").count() == 1 and "No data" in pg.inner_text(".fln:has-text('Import data')"))
         check("views", pg.locator(".flx-views button").count() == 2 and pg.locator(".flx-views [aria-pressed=true]").count() == 1)
         wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")      # shown on the first screen: the button hides it, then shows it again
-        pg.click('button[aria-label="Start from template"]'); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
-        pg.click('button[aria-label="Start from template"]'); wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")
+        pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
+        pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")
         pg.focus('.flx-tpl button:has-text("Start from scratch")'); pg.keyboard.press("Enter"); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
-        check("focus kept", pg.evaluate("document.activeElement.getAttribute('aria-label')") == "Start from template", pg.evaluate("document.activeElement.tagName"))     # the card hides its own button
+        check("focus kept", pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", pg.evaluate("document.activeElement.tagName"))     # the card hides its own button
         w0 = pg.evaluate("document.querySelector('.flx-insp').getBoundingClientRect().width")
         pg.focus(".flx-split"); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
         check("split", pg.evaluate("document.querySelector('.flx-insp').getBoundingClientRect().width") > w0 + 50, str(w0))

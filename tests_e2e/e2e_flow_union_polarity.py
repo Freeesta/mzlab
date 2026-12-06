@@ -28,7 +28,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(TAB, timeout=120000); pg.evaluate(FAKE)
         pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000)
-        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
+        pg.click('[data-tab="list"]'); pg.click('button:is([title="Start new plan"],[data-tip="Start new plan"])'); pg.evaluate("document.querySelector('.flx-pal').remove()")
         pg.click('.fl-it[data-step="features.union"]')
         plan = lambda: pg.evaluate(f"JSON.parse(JSON.stringify({PLAN}.steps))")
         def split():
