@@ -1,10 +1,15 @@
 """One click of the automatic integration tool on a high-resolution XIC integrates every peak of the stretch shown (Rust auto_integrate, peakq_auto.rs),
-in one undoable step; on a low-resolution XIC the same click still integrates only the peak under the cursor, with the edges of autoEdges."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+in one undoable step; on a low-resolution XIC the same click still integrates only the peak under the cursor, with the edges of autoEdges. The HR click carries
+the guard of the low-resolution click (peakq_auto_click.rs): evidence on each record, refused peaks named with the S/N definition, Alt+click keeps them, and the
+page engine (QUALITA.hrClick) gives the bytes of `mzlab-cli peak auto --set click=1` with exit 0 / 1."""
+# covers: mzlab/web/integra-clic.js, mzlab/web/qualita.js, mzlab/web/peaks-worker.js, crates/mzlab-core/src/peakq_auto_click.rs
+import sys, os, json, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load
 import numpy as np
 import dati_sintetici as ds
+sys.path.insert(0, str(ROOT / "tests"))
+from cargo_util import cli_argv
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -63,8 +68,39 @@ for kind in ("hr", "lr"):
                     click_at(pg, 9.5); wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length>=1")
                     w = pg.evaluate(WINS); assert len(w) == 1 and w[0][0] < 9.0 < w[0][1], w
                 step("zoomed in, only the peaks of the stretch shown", zoomed)
+                NOTE = "(()=>{const n=document.querySelector('#qnote');return n&&!n.hidden?n.textContent:''})()"
+                def guard():
+                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');p.ints=[];zoomTo(p,0,20)})()"); wait_for_js(pg, "E.panels.find(q=>q.type==='xic')._a.x1>15")
+                    click_at(pg, 10.2); wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length===2")
+                    ev = pg.evaluate("E.panels.find(q=>q.type==='xic').ints.map(i=>i.click)")
+                    assert all(c and c["points"] >= 5 and c["sn"] >= 3 and c["noise"] > 0 and c["area"] > 0 and c["refused"] == [] and not c["forced"] for c in ev), ev
+                    assert all(c["params"]["min_points"] == 5 and c["params"]["min_sn"] == 3 for c in ev), ev
+                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');p.ints=[];PK.minPts=400;draw(p)})()")
+                    click_at(pg, 10.2); wait_for_js(pg, NOTE + ".includes('not integrated')")
+                    t = pg.evaluate(NOTE)
+                    assert pg.evaluate("E.panels.find(q=>q.type==='xic').ints.length") == 0 and "least 400" in t and "noise of the whole trace" in t, t
+                    pg.keyboard.down("Alt"); click_at(pg, 10.2); pg.keyboard.up("Alt")
+                    wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length===2")
+                    ev = pg.evaluate("E.panels.find(q=>q.type==='xic').ints.map(i=>i.click)")
+                    assert all(c["forced"] and "points" in c["refused"] for c in ev), ev
+                    pg.evaluate("Object.assign(PK, PK_DEF)")
+                step("HR guard: evidence on each record, a refusal names its reasons and the S/N basis, Alt+click keeps them", guard)
+                def cli_parity():
+                    for pts in (5, 400):
+                        pg.evaluate(f"""(async()=>{{const p=E.panels.find(q=>q.type==='xic'),s=p._a.sr[0],a=p._a;window.__w=[a.x0,a.x1];
+                          window.__csv='rt,y\\n'+s.x.map((t,k)=>t+','+s.y[k]).join('\\n');window.__c=await QUALITA.hrClick(s.x,s.y,a.x0,a.x1,{{...PK,minPts:{pts}}},false)}})()""")
+                        wait_for_js(pg, "typeof window.__c==='string'")
+                        site, csv, (x0, x1) = pg.evaluate("window.__c"), pg.evaluate("window.__csv"), pg.evaluate("window.__w")
+                        argv = cli_argv("peak", "auto", "-", "--from", repr(x0), "--to", repr(x1), "--set", "click=1", "--set", f"min_points={pts}")
+                        out = subprocess.run(argv, input=csv, capture_output=True, text=True, cwd=ROOT)
+                        ok = json.loads(site)["ok"]
+                        assert ok == (pts == 5), site[:300]
+                        assert out.stdout == site + "\n" if ok else (json.loads(out.stdout)["code"] == 1 and site in out.stdout), (out.stdout[:300], site[:300])
+                        assert out.returncode == (0 if ok else 1), (out.returncode, out.stderr[:200])
+                        pg.evaluate("window.__c=null")
+                step("the page engine and mzlab-cli peak auto --set click=1 give the same bytes and the exit codes 0 / 1", cli_parity)
                 def params():
-                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');p.ints=[];zoomTo(p,0,20);PK.hrSmooth=7;PK.hrSn=9;const f=QUALITA.autoIntegrate;window.__ai=null;QUALITA.autoIntegrate=(...a)=>{window.__ai=a[4];QUALITA.autoIntegrate=f;return f(...a)}})()")
+                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');p.ints=[];zoomTo(p,0,20);PK.hrSmooth=7;PK.hrSn=9;const f=QUALITA.hrClick;window.__ai=null;QUALITA.hrClick=(...a)=>{window.__ai={smooth:a[4].hrSmooth,snr:a[4].hrSn};QUALITA.hrClick=f;return f(...a)}})()")
                     wait_for_js(pg, "E.panels.find(q=>q.type==='xic')._a.x1>15")
                     click_at(pg, 10.2); wait_for_js(pg, "window.__ai!==null")
                     assert pg.evaluate("window.__ai") == {"smooth": 7, "snr": 9}, pg.evaluate("window.__ai")   # the two settings of the dialog, nothing else

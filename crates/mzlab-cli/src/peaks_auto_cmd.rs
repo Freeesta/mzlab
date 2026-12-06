@@ -4,6 +4,8 @@
 use mzlab_core::area_unit::AreaUnit;
 use mzlab_core::baseline::{integrate, Baseline};
 use mzlab_core::peakq_auto::{auto_integrate, AutoParams, AutoPeak};
+use mzlab_core::peakq_auto_click::hr_click;
+use mzlab_core::peakq_click::ClickGuard;
 
 use crate::peaks_edges_cmd::trace;
 use crate::plain::peak_area_cmd::{baseline_of, is_base};
@@ -24,16 +26,22 @@ usage: mzlab-cli peak auto TRACE.csv|- [--from MIN] [--to MIN] [--baseline zero|
                ends, with line the line at t0 and t1; with zero or line each peak also has \"below\" (COUNTS_S, the part under the line) and its area is the
                signed one against that line. With zero (the default) b0/b1 are not written (the area is measured from 0) and \"choices\" says so; base_*
                numbers with a baseline other than line are an error (exit 2)
+  --set click=1  the page click: every peak with evidence and the guard of peak edges {ok,peaks:[{ok,t0,t1,b0,b1,apex,points,area,height,noise,sn,
+                 refused,forced}],params,definitions}; exit 1 when no peak is kept; min_points=5 min_sn=3, force=1 keeps refused peaks
 
 Many traces or files: `features FILE...` (or the Flow step features.detect) finds every high-resolution peak of many files in one call;
 `peak table --auto` is the low-resolution engine (peak auto-lr), not this one; never one call per trace.";
 
-fn set(p: &mut AutoParams, name: &str, v: &str) -> Result<(), String> {
+fn set(p: &mut AutoParams, c: &mut (bool, ClickGuard), name: &str, v: &str) -> Result<(), String> {
     let n: f64 = v.parse().map_err(|_| format!("{name} needs a number"))?;
     if n < 0.0 {
         return Err(format!("{name} must not be negative"));
     }
     match name {
+        "click" => c.0 = n != 0.0,
+        "min_points" => c.1.min_points = n as usize,
+        "min_sn" => c.1.min_sn = n,
+        "force" => c.1.force = n != 0.0,
         "hr_smooth" => p.pick.smooth = n as usize,
         "hr_sn" => p.pick.snr = n,
         "hr_prom" => p.pick.rel_prominence = n / 100.0,
@@ -79,6 +87,47 @@ fn peak_json(x: &[f64], y: &[f64], k: &AutoPeak, base: &Baseline, f: f64) -> Str
     )
 }
 
+/// The click of the page: JSON on stdout, the evidence of each peak on stderr; no kept peak exits 1 and says how to keep them.
+fn click_outcome(x: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams, g: &ClickGuard) -> Outcome {
+    let c = hr_click(x, y, x0, x1, p, g);
+    let mut o = Outcome::ok(format!("{}\n", c.to_json()).into_bytes());
+    let mut note = format!(
+        "note: click on {x0}-{x1} min: {} peaks; guard min_points={} min_sn={} force={}\n",
+        c.peaks.len(),
+        g.min_points,
+        g.min_sn,
+        g.force
+    );
+    for k in &c.peaks {
+        note += &format!(
+            "  {}-{} min: {} points, S/N {:.1}{}\n",
+            k.t0,
+            k.t1,
+            k.points,
+            k.sn,
+            if k.refused.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    ", refused {:?}{}",
+                    k.refused,
+                    if k.forced { " (forced)" } else { "" }
+                )
+            }
+        );
+    }
+    if !c.ok() {
+        o.code = crate::exit::DATA;
+        note += if c.peaks.is_empty() {
+            "no peak in the stretch\n"
+        } else {
+            "every peak refused; --set force=1 keeps them\n"
+        };
+    }
+    o.stderr = note;
+    o
+}
+
 // The one automatic choice, in the JSON and (for people) on stderr.
 fn choices_of(zero: bool) -> (&'static str, String) {
     if zero {
@@ -96,6 +145,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     let (mut src, mut from, mut to, mut p) = (None, None, None, AutoParams::default());
     let mut bases = Vec::new();
     let mut unit = AreaUnit::default();
+    let mut click = (false, ClickGuard::default());
     let res = (|| -> Result<(), String> {
         while let Some(a) = it.next() {
             match a.as_str() {
@@ -114,7 +164,7 @@ pub fn run(args: Vec<String>) -> Outcome {
                     if is_base(k) && k != "baseline" {
                         bases.push((k.to_string(), v.to_string()));
                     } else {
-                        set(&mut p, k, v)?;
+                        set(&mut p, &mut click, k, v)?;
                     }
                 }
                 "--help" | "-h" => return Err(String::new()),
@@ -132,12 +182,19 @@ pub fn run(args: Vec<String>) -> Outcome {
     let Some(src) = src else {
         return Outcome::fail("peak auto needs a trace (see --help)");
     };
+    if click.0 && (!bases.is_empty() || unit != AreaUnit::default()) {
+        return Outcome::fail("--set click=1 measures against the engine's own baseline in counts x s: drop --baseline, base_* and --area-unit");
+    }
     let base = match baseline_of(&bases) {
         Ok(b) => b,
         Err(e) => return Outcome::fail(&e),
     };
     match trace(&src) {
         Err(e) => Outcome::fail(&e),
+        Ok((x, y)) if click.0 => {
+            let (x0, x1) = (from.unwrap_or(x[0]), to.unwrap_or(x[x.len() - 1]));
+            click_outcome(&x, &y, x0, x1, p, &click.1)
+        }
         Ok((x, y)) => {
             let (x0, x1) = (from.unwrap_or(x[0]), to.unwrap_or(x[x.len() - 1]));
             let f = unit.factor();

@@ -145,3 +145,15 @@ pub fn lr_click(
     let n = rt.len().min(y.len());
     click(&rt[..n], &y[..n], at, mrm, &pk, &g).to_json()
 }
+
+/// The click on the stretch [x0, x1] (min) of a high-resolution trace: the JSON of `peakq_auto_click::HrClick::to_json`, the bytes
+/// `mzlab-cli peak auto --set click=1` prints. `params` = [hr_smooth, hr_sn] of the page dialog (`AutoParams::from_dialog`), `guard` = the four
+/// numbers of `lr_click` (reach unused); empty when either slice is short.
+#[wasm_bindgen]
+pub fn hr_click(rt: &[f64], y: &[f64], x0: f64, x1: f64, params: &[f64], guard: &[f64]) -> String {
+    let (Some(&[smooth, snr]), Some(g)) = (params.get(..2), ClickGuard::from_slice(guard)) else {
+        return String::new();
+    };
+    let p = mzlab_core::peakq_auto::AutoParams::from_dialog(smooth.max(0.0) as usize, snr);
+    mzlab_core::peakq_auto_click::hr_click(rt, y, x0, x1, p, &g).to_json()
+}

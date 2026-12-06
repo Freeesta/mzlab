@@ -1,7 +1,8 @@
 // @ts-nocheck
 // The click of the automatic tool: ONE trace (the one nearest the pointer on the plot, or the file chosen in the panel) and the peak whose apex is nearest the
 // click, by the Rust engine (QUALITA.click = peakq_click.rs, the bytes of `mzlab-cli peak edges --set click=1`). A junk window (too few points, area under the noise,
-// S/N too low) is refused with its evidence; Alt+click or the menu keeps it, and the record logs the numbers and the override. "All channels at this time"
+// S/N too low) is refused with its evidence; Alt+click or the menu keeps it, and the record logs the numbers and the override. A high-resolution trace
+// gets every peak of the stretch shown under the same guard (`hrAll`, peakq_auto_click.rs). "All channels at this time"
 // (`atRt`) is a separate command that leaves the channels without a peak out. Loaded by picchi.js (intClick, autoInt) on first use.
 const G = window;
 const T = (k, v = {}) => I18N.t(k, v);
@@ -65,8 +66,35 @@ export async function go(p, x, py, force, mouse) {
   const t = targets(p, x, py); if (!t.length) return;
   if (t.length > 1) return atRt(p, x, t);
   const s = t[0]; mark(p, s);
-  if (mouse && hrTrace(s)) return autoAll(p, s);              // a high-resolution trace: the click integrates every peak of the stretch shown
+  if (mouse && hrTrace(s)) return hrAll(p, s, force);         // a high-resolution trace: the click integrates every peak of the stretch shown, guarded
   return autoInt(p, s, x, force);
+}
+
+// the reasons of one HR peak, at its apex time (the same words as the low-resolution click)
+const whyHr = (r, k) => `${k.apex.toFixed(2)} min: ${why({ ...k, params: r.params })}`;
+
+/** The click on a high-resolution trace (peakq_auto_click.rs, the bytes of `mzlab-cli peak auto --set click=1`): every peak of the stretch shown, each with
+ * its evidence; the guard's refusals are named with the S/N definition and left out unless forced (Alt+click). One undo step; the record keeps `it.click`. */
+export async function hrAll(p, s, force) {
+  const a = p._a; if (!a) return;
+  const t = window.QUALITA ? await QUALITA.hrClick(s.x, s.y, a.x0, a.x1, PK, force) : null;
+  let r = null; try { r = t ? JSON.parse(t) : null; } catch (_) { r = null; }
+  if (!r) { nearMsg(T("int.autoOff")); return; }
+  if (!r.peaks.length) { nearMsg(T("int.autoNone")); return; }
+  const add = r.peaks.filter(k => k.ok && k.t1 - k.t0 > INT_EPS && !intClash(p, s.key, k.t0, k.t1));
+  if (add.length) {
+    pushIh(p);
+    for (const k of add) {
+      const it = intRec(p, s, k.t0, k.t1, [k.t0, k.b0, k.t1, k.b1]);
+      it.click = { apex: k.apex, points: k.points, area: k.area, noise: k.noise, sn: k.sn, forced: k.forced, refused: k.refused, params: r.params };
+      p.ints.push(it);
+    }
+    draw(p);
+  }
+  const out = r.peaks.filter(k => !k.ok), forced = add.filter(k => k.forced), def = T("int.hr.snDef");
+  if (out.length) nearMsg(T("int.hr.refused", { n: out.length, m: r.peaks.length, why: out.map(k => whyHr(r, k)).join("; "), def }));
+  else if (forced.length) nearMsg(T("int.forced", { why: forced.map(k => whyHr(r, k)).join("; ") }) + ". " + def);
+  else if (!add.length) nearMsg(T("int.clash"));
 }
 
 /** "Integrate all channels at RT": every visible trace (or `list`) that has a peak at x, in one undoable step; the others are named in the notice, never integrated. */
@@ -99,4 +127,4 @@ export function sameAll(p, x) {
   nearMsg(T("int.sameall.note", { n: all.length - skipped.length, m: all.length, names: skipped.join(", ") }));
 }
 
-G.INTCLICK = { go, ask, refuse, done, atRt, targets, dragOne, sameAll };
+G.INTCLICK = { go, ask, refuse, done, atRt, targets, dragOne, sameAll, hrAll };

@@ -61,6 +61,11 @@ window.QUALITA = {
     const params = [pk.win, pk.edgeFrac, pk.snMin, pk.multi, pk.tail];
     return call({ op: "click", rt: f64(x), y: f64(y), at, mrm: !!mrm, params: f64(params), guard: f64([pk.minPts, pk.minSn, 0.25, force ? 1 : 0]) });
   },
+  /** One click on a high-resolution trace (peakq_auto_click.rs, the bytes of `mzlab-cli peak auto --set click=1`): the JSON text of { ok, peaks: [{ ok, t0, t1, b0, b1,
+   * apex, points, area, height, noise, sn, refused, forced }], params, definitions } for the peaks with their apex in [x0, x1]; pk = PK (hrSmooth, hrSn, minPts, minSn). */
+  hrClick(x, y, x0, x1, pk, force) {
+    return call({ op: "hrclick", rt: f64(x), y: f64(y), x0, x1, params: f64([pk.hrSmooth, pk.hrSn]), guard: f64([pk.minPts, pk.minSn, 0.25, force ? 1 : 0]) });
+  },
   /** Every low-resolution peak with its apex between x0 and x1 (min) by the engine (peakq_lrauto.rs): detection on a smoothed copy, valleys by depth, areas on the raw
    * trace. pk = PK of picchi.js (lrHalf, lrValley, lrSn, lrSplit). The JSON text of `mzlab-cli peak auto-lr` ({ params, peaks }); null without the engine. */
   lrAuto(x, y, x0, x1, pk) {

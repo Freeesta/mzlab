@@ -105,6 +105,8 @@
   "files.up.close": "× of a failed progress row: removes the row; {name} = file name.",
   "int.refused": "Notice next to the pointer when a click integration is refused; {why} = the reasons (keys int.why.*), joined by semicolons.",
   "int.forced": "Notice next to the pointer when a refused click was kept anyway; {why} = the reasons that were overridden.",
+  "int.hr.refused": "Notice after a click on a high-resolution trace when the guard refused peaks; {n} refused of {m} found, {why} = each refused peak's apex time and reasons (int.why.*), {def} = int.hr.snDef.",
+  "int.hr.snDef": "Sentence added to the click notices of a high-resolution trace: how the guard S/N is measured and why it can differ from the table's S/N column.",
   "int.why.noEdges": "Reason of a refused click when the engine found no window at all (nothing to keep, so it cannot be forced).",
   "int.noWin": "Notice next to the pointer when a click gives no window to integrate; {why} = the reasons (keys int.why.*).",
   "int.why.noPeak": "Reason of a refused click; {reach} = how far from the click (min) an apex was looked for.",
