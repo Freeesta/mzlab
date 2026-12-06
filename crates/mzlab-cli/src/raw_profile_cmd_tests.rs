@@ -228,12 +228,9 @@ fn figure_writes_the_svg_of_the_route_and_names_it() {
         f.get("sha256").unwrap().str(),
         Some(mzlab_core::budget::sha256_hex(svg.as_bytes()).as_str())
     );
-    // the drawing of the document's own body: the bytes the route answers with figure=1
+    // the drawing of the document itself: the bytes the app (figure=1) and the site (`raw_profile_figure`) write
     let text = String::from_utf8(o.stdout).unwrap();
-    let s = text.find(",\"shape_set\":").unwrap();
-    let body =
-        &text[text[..s].rfind("\"quantity\":").unwrap()..text.find(",\"warnings\":").unwrap()];
-    assert_eq!(mzlab_core::rawprofile::figure(body), svg);
+    assert_eq!(mzlab_core::rawprofile_fig::figure_text(&text).unwrap(), svg);
     assert!(svg.contains("Series A (sample): rise</text>"), "{svg}");
     assert!(svg.contains("wash: decay</text>"), "{svg}");
     // without the flag there is no member; a path that cannot be written is exit 6

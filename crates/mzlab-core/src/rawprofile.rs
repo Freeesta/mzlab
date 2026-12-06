@@ -434,7 +434,8 @@ pub fn profile(ins: &[In], samples: &[Sample], ask: &Ask) -> Done {
 }
 
 /// The site and app entry: `answers` = `[{"file", "answer"}]` with each `answer` the `/api/rawxic` text of one sample (one mass), `samples` a
-/// `samples/1` text, `query` the `Ask` keys; the `raw-profile/1` document without the CLI's `query`, `files` and `provenance` (`figure=1`: its SVG).
+/// `samples/1` text, `query` the `Ask` keys; the `raw-profile/1` document without the CLI's `query`, `files` and `provenance`. `figure=1` is checked
+/// here and drawn by `route_text` (app) or by `figure_text` in the `.wasm` `rawiso` (site), so the `.wasm` `rawprofile` links no drawing code.
 pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
     let ask = Ask::of(&Query::parse(query))?;
     let cs = crate::samples::from_json(samples.as_bytes())?;
@@ -456,9 +457,6 @@ pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
         }
     }
     let d = profile(&ins, &cs, &ask);
-    if ask.figure {
-        return Ok(figure(&d.body));
-    }
     Ok(format!(
         "{{\"schema\":\"{SCHEMA}\",{},\"warnings\":[{}]}}",
         d.body,
@@ -466,10 +464,13 @@ pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
     ))
 }
 
-/// The SVG of a profile body (`quantity`, `shape_set`, `rows`, `series`): the one drawing the CLI, the app and the `.wasm` write.
-pub fn figure(body: &str) -> String {
-    let doc = parse(format!("{{{body}}}").as_bytes()).unwrap_or(Value::Null);
-    crate::rawprofile_fig::svg(&doc)
+/// The app entry (op `rawprofile`): `route_json`, and with `figure=1` the SVG of its document instead.
+pub fn route_text(answers: &str, samples: &str, query: &str) -> Result<String> {
+    let doc = route_json(answers, samples, query)?;
+    if Ask::of(&Query::parse(query))?.figure {
+        return crate::rawprofile_fig::figure_text(&doc);
+    }
+    Ok(doc)
 }
 
 #[cfg(test)]

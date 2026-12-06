@@ -33,11 +33,13 @@ export async function rawInfo(m, { nameOf, polOf, readerFor, methodOf, channelOf
 
 /**
  * `raw profile` (`raw_profile` of the lazy .wasm `rawprofile`, crates/mzlab-rawprofile-wasm): the `/api/rawxic` answers of the files of a series (one mass) ordered by
- * the times of `samples/1`, with the shape class of each series; the bytes `mzlab-cli raw profile` prints. A failure is thrown as the JSON string `{error_key, params}`.
+ * the times of `samples/1`, with the shape class of each series; the bytes `mzlab-cli raw profile` prints (`figure=1`: the SVG of `--figure`). A failure is thrown as the JSON string `{error_key, params}`.
  * @param {{answers: string, samples: string, query?: string}} m  `[{file, answer}]` with each answer the `/api/rawxic` text of one sample, the `samples/1` text, the shape keys
  */
 export async function rawProfile(m) {
-  return (await load("rawprofile")).raw_profile(m.answers, m.samples, m.query || "");
+  const doc = (await load("rawprofile")).raw_profile(m.answers, m.samples, m.query || "");
+  // `figure=1`: the SVG is drawn by the .wasm `rawiso`, which holds the drawing primitives (the `rawprofile` module stays small)
+  return new URLSearchParams(m.query || "").get("figure") === "1" ? (await load("rawiso")).raw_profile_figure(doc) : doc;
 }
 
 /** The query with the method values from `methodOf` (the `lr_metodo` answer `{info: {source, method}}`, asked only with `ions=1`) for every ion-scale value it leaves out (a value in the query wins); unchanged without `ions=1`. */

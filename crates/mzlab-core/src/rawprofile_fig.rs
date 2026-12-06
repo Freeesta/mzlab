@@ -3,7 +3,8 @@
 //! `shape_rule` as the panel title. It reads only the document's `quantity`, `rows` and `series`, so it draws the numbers of the answer and adds none;
 //! texts are `note.rawprofile.fig.*` keys of `lang/en/figure-raw.js`, so the site, the app and the CLI write the same bytes.
 
-use crate::json::Value;
+use crate::error::{Error, Result};
+use crate::json::{parse, Value};
 use crate::rawiso_fig_draw::{
     block, decimals, el, esc, fx, seg, text, tx, GRID, INK, MAYBE, MUTED, TRACE,
 };
@@ -129,8 +130,8 @@ fn circle(o: &mut String, (x, y): (f64, f64), fill: &str, stroke: &str) {
     );
 }
 
-/// One series: its title (`series`, role, shape), the wrapped rule, the plot of its rows; returns the height it took.
-fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -> f64 {
+/// The title of a series (`series`, role, shape) and its wrapped rule; returns the number of rule lines.
+fn heading(o: &mut String, top: f64, s: &Value) -> usize {
     let (name, role) = (word(s, "series"), word(s, "role"));
     let shape = word(s, "shape");
     let head = if name.is_empty() {
@@ -161,20 +162,11 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
             l,
         );
     }
-    let (y0, y1) = (
-        top + 36.0 + 14.0 * rule.len() as f64,
-        top + 36.0 + 14.0 * rule.len() as f64 + PLOT_H,
-    );
-    let xs: Vec<f64> = s.get("x_values").map_or(Vec::new(), |v| {
-        v.arr().iter().filter_map(Value::f64).collect()
-    });
-    let marks: Vec<Mark> = rows.iter().map(|r| mark_of(r)).collect();
-    let high = marks.iter().fold(0.0_f64, |m, k| match k {
-        Mark::Value(v, sg, _) => m.max(v + sg.unwrap_or(0.0)),
-        Mark::Limit(u) => m.max(*u),
-        Mark::None => m,
-    });
-    let top_v = if high > 0.0 { high * 1.08 } else { 1.0 };
+    rule.len()
+}
+
+/// The x span of the points with its padding: (lo, hi, pad).
+fn x_span(xs: &[f64]) -> (f64, f64, f64) {
     let lo = xs.iter().copied().fold(f64::INFINITY, f64::min);
     let hi = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let (lo, hi) = if lo.is_finite() && hi > lo {
@@ -185,20 +177,21 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
         (0.0, 1.0)
     };
     let pad = (hi - lo) * 0.04;
-    let x_of =
-        |t: f64| LEFT + 10.0 + (t - lo + pad) / (hi - lo + 2.0 * pad) * (RIGHT - LEFT - 20.0);
-    let y_of = |v: f64| y1 - v.max(0.0) / top_v * (y1 - y0);
-    block(
-        o,
-        [LEFT, y0, RIGHT - LEFT, y1 - y0],
-        "none",
-        &[("stroke", GRID)],
-    );
-    y_axis(o, top_v, (y0, y1));
-    // the values the class was decided on: a peak's value, 0 for any other point
+    (lo, hi, pad)
+}
+
+/// The dashed line of the values the class was decided on and one mark per row.
+fn draw_marks(
+    o: &mut String,
+    xs: &[f64],
+    marks: &[Mark],
+    x_of: &dyn Fn(f64) -> f64,
+    y_of: &dyn Fn(f64) -> f64,
+    y1: f64,
+) {
     let line: Vec<String> = xs
         .iter()
-        .zip(&marks)
+        .zip(marks)
         .map(|(x, k)| {
             let v = match k {
                 Mark::Value(v, _, true) => *v,
@@ -221,7 +214,7 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
             ],
         );
     }
-    for (x, k) in xs.iter().zip(&marks) {
+    for (x, k) in xs.iter().zip(marks) {
         let px = x_of(*x);
         match k {
             Mark::Value(v, sg, peak) => {
@@ -262,6 +255,35 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
             }
         }
     }
+}
+
+/// One series: its title (`series`, role, shape), the wrapped rule, the plot of its rows; returns the height it took.
+fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -> f64 {
+    let n = heading(o, top, s) as f64;
+    let (y0, y1) = (top + 36.0 + 14.0 * n, top + 36.0 + 14.0 * n + PLOT_H);
+    let xs: Vec<f64> = s.get("x_values").map_or(Vec::new(), |v| {
+        v.arr().iter().filter_map(Value::f64).collect()
+    });
+    let marks: Vec<Mark> = rows.iter().map(|r| mark_of(r)).collect();
+    let high = marks.iter().fold(0.0_f64, |m, k| match k {
+        Mark::Value(v, sg, _) => m.max(v + sg.unwrap_or(0.0)),
+        Mark::Limit(u) => m.max(*u),
+        Mark::None => m,
+    });
+    let top_v = if high > 0.0 { high * 1.08 } else { 1.0 };
+    let (lo, hi, pad) = x_span(&xs);
+    let x_of =
+        |t: f64| LEFT + 10.0 + (t - lo + pad) / (hi - lo + 2.0 * pad) * (RIGHT - LEFT - 20.0);
+    let y_of = |v: f64| y1 - v.max(0.0) / top_v * (y1 - y0);
+    block(
+        o,
+        [LEFT, y0, RIGHT - LEFT, y1 - y0],
+        "none",
+        &[("stroke", GRID)],
+    );
+    y_axis(o, top_v, (y0, y1));
+    // the values the class was decided on: a peak's value, 0 for any other point
+    draw_marks(o, &xs, &marks, &x_of, &y_of, y1);
     let axis = if word(s, "x") == "time_min" {
         tx("note.rawprofile.fig.axis.time", &[])
     } else {
@@ -281,6 +303,17 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
         ),
     );
     y1 - top + 52.0
+}
+
+/// The SVG of a `raw-profile/1` text (the CLI's document or the route's): the one drawing of the CLI (`--figure`), the app (`figure=1`) and the
+/// site (`raw_profile_figure` of the `.wasm` `rawiso`, which already holds the drawing primitives). A text that is not JSON is `err.raw.profile.param`.
+pub fn figure_text(doc: &str) -> Result<String> {
+    let v = parse(doc.as_bytes()).map_err(|_| {
+        Error::new("err.raw.profile.param")
+            .with("name", "doc")
+            .with("value", "not JSON")
+    })?;
+    Ok(svg(&v))
 }
 
 /// The figure of a `raw-profile/1` document (the CLI's or the route's): one panel per entry of `series`, each with the rows of its series.

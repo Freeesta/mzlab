@@ -66,3 +66,11 @@ pub fn raw_isotopes(size: f64, read: Function, pol: i32, query: &str) -> Result<
         .map_err(|e| error_json(&e))?;
     Ok(out.unwrap_or_default())
 }
+
+/// The figure of `raw profile` (`rawprofile_fig::figure_text`): the SVG of a `raw-profile/1` text (the answer of `raw_profile` of the `.wasm`
+/// `rawprofile`), the bytes `mzlab-cli raw profile --figure` writes. Here because this module already holds the drawing primitives of the
+/// figures of `raw` (`rust-raw.js` calls it when the profile query has `figure=1`).
+#[wasm_bindgen]
+pub fn raw_profile_figure(doc: &str) -> Result<String, JsValue> {
+    mzlab_core::rawprofile_fig::figure_text(doc).map_err(|e| error_json(&e))
+}

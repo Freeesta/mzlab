@@ -4,7 +4,8 @@
 
 use crate::json::parse;
 use crate::rawiso_fig_draw::{esc, tx};
-use crate::rawprofile::route_json;
+use crate::rawprofile::{route_json, route_text};
+use crate::rawprofile_fig::figure_text;
 use crate::samples::Sample;
 
 /// One series per class, five points each at 0, 1, 2, 3 and 4 h: the area of a `peak`, 0 for a `nothing`.
@@ -50,7 +51,7 @@ fn campaign() -> (String, String) {
 fn each_shape_class_has_its_panel_with_its_rule() {
     let (a, s) = campaign();
     let doc = route_json(&a, &s, "").unwrap();
-    let svg = route_json(&a, &s, "figure=1").unwrap();
+    let svg = route_text(&a, &s, "figure=1").unwrap();
     assert!(svg.starts_with("<svg xmlns=") && svg.ends_with("</svg>\n"));
     let v = parse(doc.as_bytes()).unwrap();
     let series = v.get("series").unwrap().arr();
@@ -89,22 +90,26 @@ fn each_shape_class_has_its_panel_with_its_rule() {
 #[test]
 fn the_figure_is_deterministic_and_the_route_and_the_body_draw_the_same() {
     let (a, s) = campaign();
-    let one = route_json(&a, &s, "figure=1&quantity=height").unwrap();
-    assert_eq!(one, route_json(&a, &s, "quantity=height&figure=1").unwrap());
-    // the CLI draws from the body of its own document: the same text
-    let doc = route_json(&a, &s, "quantity=height").unwrap();
-    let body = &doc[doc.find("\"quantity\"").unwrap()..doc.find(",\"warnings\"").unwrap()];
-    assert_eq!(crate::rawprofile::figure(body), one);
+    let one = route_text(&a, &s, "figure=1&quantity=height").unwrap();
+    assert_eq!(one, route_text(&a, &s, "quantity=height&figure=1").unwrap());
+    // the site draws the route's JSON (`figure=1` is checked, not drawn, by `route_json`): the same text
+    let doc = route_json(&a, &s, "quantity=height&figure=1").unwrap();
+    assert!(doc.starts_with("{\"schema\""));
+    assert_eq!(figure_text(&doc).unwrap(), one);
+    assert_eq!(
+        figure_text("not json").unwrap_err().key,
+        "err.raw.profile.param"
+    );
     assert!(one.contains("Time course of the height in each series"));
 }
 
 #[test]
 fn no_series_is_a_figure_that_says_so_and_figure_takes_only_one() {
     let (_, s) = campaign();
-    let svg = route_json("[]", &s, "figure=1").unwrap();
+    let svg = route_text("[]", &s, "figure=1").unwrap();
     assert!(svg.contains(&esc(&tx("note.rawprofile.fig.empty", &[]))));
     assert_eq!(
-        route_json("[]", &s, "figure=yes").unwrap_err().key,
+        route_text("[]", &s, "figure=yes").unwrap_err().key,
         "err.raw.profile.param"
     );
     let src = include_str!("rawprofile_fig.rs");
