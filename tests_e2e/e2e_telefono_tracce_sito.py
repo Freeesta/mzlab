@@ -1,4 +1,4 @@
-"""The page writes the traces file of a table (PHONE-TRACES-SITE): in the Flow, a `.mzfeat` of the synthetic series opened in the Feature table view gets «Traces for a phone»;
+"""The page writes the traces file of a table (PHONE-TRACES-SITE): in the Flow, a `.mzfeat` of the synthetic series opened in the Feature table view gets «Traces for phone»;
 it reads every row's traces from the .mzidx of the series in OPFS through the table .wasm (`table_row_traces_set`), keeps `<table>.mztraces` in OPFS beside the Flow's tables and downloads it,
 with the same bytes as `mzlab-cli table row --id all --traces --samples` (the samples/1 the page holds) (wasm = CLI; the app route `feat/table` `row_traces_set` = CLI is tests/test_feat_table_wasm.py). «Stop» drops a run.
 At 390 px the control fits the width. Then the phone viewer (`?telefono=1`, same browser storage) draws the XIC slot of the table chosen alone: the traces come from OPFS, without the picker.
@@ -78,11 +78,11 @@ try:
         def control():
             pg.set_input_files(".flx-tabs input[type=file]", str(TABLE))
             pg.wait_for_selector(".flx-res .flw-feat table", timeout=120000); pg.wait_for_selector(SAVE, timeout=30000)
-            assert pg.inner_text(SAVE).strip() == "Traces for a phone", pg.inner_text(SAVE)
+            assert pg.inner_text(SAVE).strip() == "Traces for phone", pg.inner_text(SAVE)
             assert "phone viewer" in pg.get_attribute(SAVE, "title"), pg.get_attribute(SAVE, "title")
             assert pg.is_hidden(".flx-res [data-traces=stop]")
             cli_traces(pg.evaluate(SAMPLES))
-        step("the Feature table view of a .mzfeat has «Traces for a phone», its tooltip one sentence", control)
+        step("the Feature table view of a .mzfeat has «Traces for phone», its tooltip one sentence", control)
 
         def same_bytes():
             with pg.expect_download(timeout=180000) as dl: pg.click(SAVE)

@@ -94,7 +94,7 @@
     } catch (e) { return T("flow.card.pil.slotFailed", { name: got.label }) + " " + why(e); }
   };
 
-  /** «Traces for a phone»: the `row_traces_set/1` of every row from the .mzidx of the series (Rust: `table_row_traces_set` in this browser, `feat/table` `row_traces_set` in the app, the bytes of
+  /** «Traces for phone»: the `row_traces_set/1` of every row from the .mzidx of the series (Rust: `table_row_traces_set` in this browser, `feat/table` `row_traces_set` in the app, the bytes of
    * `mzlab-cli table row --id all --traces`). In this browser it is kept in OPFS beside the Flow's tables, where the phone viewer finds it without the picker; it is also downloaded
    * @param {any} session @param {string[]} names @param {string} label the table's file name */
   const tracesControl = (session, names, label) => {
