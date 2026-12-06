@@ -221,7 +221,7 @@
       const notes = (/** @type {string} */ title, /** @type {any[]} */ l) => l.length ? [row(title, l.map(n => `${n.key}: ${n.value}`).join(" · "))] : [];
       if (my !== run) return;
       const source = fromFile && opened ? [row("Made from", W.fileLine(opened))] : [];
-      body.replaceChildren(...source, ...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card), fileRow(card, keep, seen));
+      body.replaceChildren(...source, ...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), ...(F.biotRow ? [F.biotRow(card)] : []), drawButton(card), fileRow(card, keep, seen));
     };
     return box;
   };

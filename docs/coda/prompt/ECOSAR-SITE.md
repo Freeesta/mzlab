@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Why.** The engine side exists: molkit `.wasm` `ecosar`, app kind `ecosar` of `feat/grafo`, `mzlab-cli mol ecosar`. Only the CLI reaches it from a person's hands today.
 
-**Read first.** `docs/agenti/ecosar.md`, `docs/agenti/biotransformer.md` and `BIOTRANSFORMER-SITE` for the same pattern, the table view area (`grep -n 'table' docs/agenti/INDICE.md`), `docs/agenti/languages.md` for the `lang/` keys.
+**Read first.** `docs/agenti/ecosar.md`, `docs/agenti/biotransformer.md` and `flow/lazy/flow-biot.js` (from BIOTRANSFORMER-SITE) for the same pattern, the table view area (`grep -n 'table' docs/agenti/INDICE.md`), `docs/agenti/languages.md` for the `lang/` keys.
 
 **Already on main (re-check before coding).** The three engine halves and their parity test `tests/test_ecosar_wasm.py`.
 

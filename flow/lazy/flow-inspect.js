@@ -35,7 +35,7 @@
       box.append(ul);
     }
     if (node.key === "import") box.append(dataState(el), ...(F.importBox ? [F.importBox(S)] : []));
-    if (node.kind === "input") { box.append(node.file && node.file.type === "samples" && F.samplesEditor ? F.samplesEditor(S, node.file) : node.file && node.file.type === "structure" && F.parentEditor ? F.parentEditor(S, node.file) : node.file && node.file.type === "transform" && F.decisionsEditor ? F.decisionsEditor(S, node.file) : F.addFilesBox ? el("div", {}, dataState(el, node.file && node.file.type), F.addFilesBox(S)) : dataState(el));
+    if (node.kind === "input") { box.append(node.file && F.biotListBox && F.importedList(S.plan, node.file.name) ? F.biotListBox(S, node.file) : node.file && node.file.type === "samples" && F.samplesEditor ? F.samplesEditor(S, node.file) : node.file && node.file.type === "structure" && F.parentEditor ? F.parentEditor(S, node.file) : node.file && node.file.type === "transform" && F.decisionsEditor ? F.decisionsEditor(S, node.file) : F.addFilesBox ? el("div", {}, dataState(el, node.file && node.file.type), F.addFilesBox(S)) : dataState(el));
       if (!c.simple) box.append(F.btn("x", `Remove ${node.title}`, () => c.remove(node), "Remove")); return box; }
     for (const id of node.ids) {
       const inst = F.instanceOf(S.plan, id), step = inst && (F.stepOf ? F.stepOf(S.reg, inst) : S.reg.byId.get(inst.step.split("@")[0]));
@@ -43,6 +43,7 @@
       if (node.ids.length > 1) box.append(el("h4", { text: F.nameOf(step.id)[0] }), el("p", { class: "fl-note", text: F.nameOf(step.id)[2] }));
       if (!c.simple) { const src = sources(S, inst, c.done); if (src) box.append(src); }
       box.append(F.compareBody && inst.step.startsWith("meta.compare@") ? F.compareBody(S, inst, c.done) : F.form(inst, step, c.done));
+      if (F.biotLists && /^tp\.generate@/.test(inst.step)) box.append(F.biotLists(S, inst, step, c.done));
       if (F.importedLists && /^(screen\.suspects|annot\.regulatory)@/.test(inst.step)) box.append(F.importedLists(S, inst, step, c.done));
       if (!c.simple && F.compareButton) box.append(F.compareButton(S, inst, step, c.done));
     }
