@@ -72,8 +72,8 @@ try:
         step("«ECOSAR results...»: predictions marked, rows left out, unmatched IDs, joined table with the _pred columns", read)
         def bad():
             (tmp / "bad.csv").write_text("a,b\n1,2\n"); pg.set_input_files("#unt-x-ecosar-file", str(tmp / "bad.csv"))
-            want = pg.evaluate("I18N.t('error.ecosar.columns')")
-            pg.wait_for_function(f"document.querySelector('#unt-ecosar').textContent === {json.dumps(want)}", timeout=20000)
+            pg.wait_for_function("document.querySelector('#unt-ecosar').textContent.endsWith('(error.ecosar.columns)')", timeout=20000)
+            assert pg.inner_text("#unt-ecosar").startswith("The file lacks a needed column"), pg.inner_text("#unt-ecosar")
         step("a file that is not an ECOSAR result gives the engine's keyed error", bad)
         b.close()
 finally:
