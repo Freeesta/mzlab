@@ -8,8 +8,19 @@
   const G = /** @type {any} */ (window);
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const num = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "–");
-  /** the words of an error {key, params}: the catalogue when the page has it, else the key */
-  const words = (/** @type {any} */ e) => { const k = e && (e.key || e.message) || String(e); return typeof I18N !== "undefined" && I18N.t ? I18N.t(k, e && e.params || {}) : k; };
+  /** the words of the errors this panel can meet (mzFinder has no language catalogue); any other key is shown as it is */
+  const ERR = /** @type {Record<string, string>} */ ({
+    "err.llm.consent": "The consent for this provider is gone or the assistant is switched off: nothing was sent.",
+    "err.llm.key.missing": "The provider needs a key that this page does not hold: nothing was sent.",
+    "err.llm.limit.spend": "The spending limit of the assistant is reached: nothing more is sent.",
+    "err.llm.network": "The assistant could not be reached.",
+    "err.llm.replay.exhausted": "The recording has no more turns.",
+    "err.llm.replay.mismatch": "The recorded answer does not match this request.",
+    "err.llm.structure.task": "The request is not a feature card or a structure task of the assistant.",
+    "err.llm.structure.answer": "The assistant's answer holds no structure proposal.",
+    "err.llm.structure.smiles": "The proposed SMILES could not be read.",
+  });
+  const words = (/** @type {any} */ e) => { const k = e && (e.key || e.message) || String(e); return ERR[k] || k; };
   // served from static/mzfinder/lazy/, the module from static/llm/ (a variable: the source tree has another layout)
   const ONE = "../../llm/llm-one.js";
 
