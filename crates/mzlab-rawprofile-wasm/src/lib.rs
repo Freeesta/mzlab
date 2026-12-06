@@ -1,4 +1,4 @@
-//! wasm-bindgen bridge of `raw profile` (`mzlab_core::rawprofile`, `docs/agenti/raw-access.md`): the `/api/rawxic` answers of the files of a series
+//! wasm-bindgen bridge of `raw profile` (`mzlab_core::rawprofile`, `docs/agenti/raw-profile.md`): the `/api/rawxic` answers of the files of a series
 //! (one mass), ordered by the times of a `samples/1` document, with the shape class of each series. A `.wasm` of its own, so that `rawxic` keeps
 //! its size; fetched by the worker of the engine on the first request (`rawProfile` of `mzlab/web/rust-raw.js`). Errors are JSON `{"error_key", "params"}` strings.
 #![forbid(unsafe_code)]

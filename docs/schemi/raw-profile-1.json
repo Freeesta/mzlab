@@ -244,6 +244,29 @@
         ]
       }
     },
+    "figure": {
+      "type": "object",
+      "description": "only with --figure: the written SVG (one panel per series; the bytes of the route with figure=1)",
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
     "provenance": {
       "type": "object"
     }

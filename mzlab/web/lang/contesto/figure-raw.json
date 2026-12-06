@@ -10,5 +10,9 @@
   "note.rawiso.fig.observedOnly": "Observed ratio when it has no sigma ({r}).",
   "note.rawiso.fig.expected": "Ratio expected from the formula ({e}).",
   "note.rawiso.fig.z": "Distance of the observed ratio from the expected one, in sigma ({z}).",
-  "note.rawiso.fig.band": "Legend of the band around the expected ratio; {k} = the z limit under which a ratio is consistent."
+  "note.rawiso.fig.band": "Legend of the band around the expected ratio; {k} = the z limit under which a ratio is consistent.",
+  "note.rawprofile.fig.title": "Title of the time-course figure of `raw profile`; {q} = the quantity profiled (area or height).",
+  "note.rawprofile.fig.series": "Panel title of one series of `raw profile`; {series} = the series name of samples/1, {role} = its role, {shape} = its shape class (absent, sporadic, flat, rise, decay, rise_fall, irregular).",
+  "note.rawprofile.fig.role": "Panel title of a series without a name (washes, blanks, darks); {role} = its role, {shape} = its shape class.",
+  "note.rawprofile.fig.quantity": "Small label inside a panel of `raw profile`: the quantity on the value axis ({q} = area or height)."
 }

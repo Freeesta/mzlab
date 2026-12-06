@@ -1,6 +1,6 @@
 """`raw profile` in the site: the lazy .wasm `rawprofile` (mzlab-rawprofile-wasm, through Node: `raw_profile(answers, samples, query)`, the call rust-raw.js makes
 with the `/api/rawxic` answers of the files, here those of the lazy .wasm `rawxic` over each .mzidx) gives `quantity`, `shape_set`, `rows` and `series` byte for
-byte as `mzlab-cli raw profile` on a synthetic series of `tools/dati_sintetici.py` (a product that rises, the parent that decays) with the `samples/1` of
+byte as `mzlab-cli raw profile` (and with `figure=1` the SVG that `--figure` writes) on a synthetic series of `tools/dati_sintetici.py` (a product that rises, the parent that decays) with the `samples/1` of
 `mzlab-cli sample table`; a value both refuse has the same `error_key`. The app leg is `crates/mzlab-desktop/tests/parity_rawprofile.rs`. Skipped on a machine
 without cargo, wasm-bindgen, node or numpy; in CI (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import json
@@ -86,3 +86,13 @@ def test_a_refused_value_has_the_same_error_key(work):
             runner=lambda *a: subprocess.run(a, capture_output=True, encoding="utf-8"))
     doc = json.loads(r.stdout)
     assert r.returncode == 2 and doc["error_key"] == "err.raw.profile.param", r.stdout[:300]
+
+
+def test_the_wasm_figure_is_the_file_the_cli_writes(work):
+    for i, (flags, xq, pq) in enumerate(ASKS):
+        got = wasm(work, xq, pq + "&figure=1")
+        assert "s" in got, got
+        path = work / f"profile-{i}.svg"
+        cli("raw", "profile", *[str(work / n) for n in NAMES], *flags, "--samples", str(work / "samples.json"), "--figure", str(path))
+        assert got["s"] == path.read_text(encoding="utf-8"), flags
+        assert got["s"].startswith("<svg ")

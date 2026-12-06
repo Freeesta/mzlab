@@ -1,4 +1,4 @@
-//! `mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height]` (`raw-profile/1`, `docs/agenti/raw-access.md`): how a mass
+//! `mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height]` (`raw-profile/1`, `docs/agenti/raw-profile.md`): how a mass
 //! changes with time in each series. The rows are those of `raw xic` (its `gather`, never measured again); the order, the series and the shape
 //! class come from `mzlab_core::rawprofile::profile`, the function the app (op `rawprofile`) and the lazy `.wasm` `rawprofile` call.
 
@@ -18,7 +18,7 @@ pub const PROFILE_HELP: &str = "mzlab-cli raw profile: how does this mass change
 (verdict, value, sigma, upper limit of a `nothing`) ordered by the time of `samples/1`, and per series its `shape` (absent, sporadic, flat, rise,
 decay, rise_fall, irregular) with the numbers and thresholds that decided it (`shape_rule`). Blanks, washes and darks are series of their own.
 
-usage: mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--da D] [--ms-level N] [--polarity +|-] [--mz-offset DA|auto:MZ[@RT]] [--set NAME=VALUE,...] [--sample ID] [--dry-run] [--out PATH]
+usage: mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--da D] [--ms-level N] [--polarity +|-] [--mz-offset DA|auto:MZ[@RT]] [--set NAME=VALUE,...] [--sample ID] [--figure PATH] [--dry-run] [--out PATH]
 
   --mz M         one mass (the window of raw xic: +-D Da, default 0.5)
   --samples PATH a samples/1 document (sample table, sample import): role, series and time of each file; a file not in it is left out (warning)
@@ -26,8 +26,10 @@ usage: mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity 
   --set          the raw xic keys (min_sn, min_points, alpha, side_min, gap_min, min_half, max_fwhm, max_asym) and the shape thresholds:
                  rho_min=0.8 (|Spearman rho| of a rise or decay), end_frac=0.2 (the last value of a rise, the first of a decay, within this share of
                  the maximum), inner_frac=0.5 (both ends of a rise_fall under this share), flat_ratio=1.5 (max/min of a flat series, a peak at every point)
+  --figure PATH  also write an SVG: one panel per series, the value against time with its sigma bar, the upper limit of a `nothing` as an open
+                 mark, and the shape with its shape_rule as the panel title (`figure` in the answer: path, bytes, sha256)
   --dry-run      the resolved question and each file with its cache status (raw-plan/1); reads no peak
-exit 0 answered, 1 a file could not be read (its entry has `error`), 2 usage, 4 a file or the samples document is missing, 5 unknown sample, 6 --out not writable";
+exit 0 answered, 1 a file could not be read (its entry has `error`), 2 usage, 4 a file or the samples document is missing, 5 unknown sample, 6 --out or --figure not writable";
 
 /// The keys of `--set` that belong to the shape, not to `raw xic`.
 const SHAPE_KEYS: &[&str] = &["rho_min", "end_frac", "inner_frac", "flat_ratio"];
@@ -81,6 +83,7 @@ const VALUED: &[&str] = &[
     "--mz-offset",
     "--set",
     "--sample",
+    "--figure",
     "--out",
 ];
 
@@ -139,8 +142,32 @@ fn question(p: &extract::Parsed) -> std::result::Result<Question, Outcome> {
     })
 }
 
+/// `--figure PATH`: writes the SVG of the profile (the bytes of the route with `figure=1`) and gives the `"figure":{path, bytes, sha256},` member;
+/// nothing without the flag. A path that cannot be written is `err.cli.out`, exit 6.
+fn figure_member(fig: Option<&str>, body: &str) -> std::result::Result<String, Outcome> {
+    let Some(path) = fig else {
+        return Ok(String::new());
+    };
+    let svg = mzlab_core::rawprofile::figure(body);
+    std::fs::write(path, &svg).map_err(|e| {
+        Outcome::fail_error(&Error::new("err.cli.out").with("path", format!("{path}: {e}")))
+    })?;
+    let mut o = Out::default();
+    o.raw("\"figure\":{\"path\":").str(path);
+    o.raw(",\"bytes\":").int(svg.len() as i64);
+    o.raw(",\"sha256\":")
+        .str(&mzlab_core::budget::sha256_hex(svg.as_bytes()))
+        .raw("},");
+    Ok(o.0)
+}
+
 /// The `raw-profile/1` document: the `raw xic` entries, the profile of their rows, the warnings of both and the provenance.
-fn answer(q: &Question, command: &[String], out: Option<std::path::PathBuf>) -> Outcome {
+fn answer(
+    q: &Question,
+    command: &[String],
+    out: Option<std::path::PathBuf>,
+    fig: Option<&str>,
+) -> Outcome {
     let g = match gather(&q.xp, &q.a) {
         Ok(g) => g,
         Err(o) => return o,
@@ -164,14 +191,19 @@ fn answer(q: &Question, command: &[String], out: Option<std::path::PathBuf>) -> 
         })
         .collect();
     let d = profile(&ins, &q.samples, &q.ask);
+    let figure = match figure_member(fig, &d.body) {
+        Ok(f) => f,
+        Err(o) => return o,
+    };
     let warnings: Vec<String> = g.warnings.iter().cloned().chain(d.warnings).collect();
     let text = format!(
-        "{{\"schema\":{},\"query\":{},\"files\":[{}],{},\"warnings\":[{}],{}}}\n",
+        "{{\"schema\":{},\"query\":{},\"files\":[{}],{},\"warnings\":[{}],{}{}}}\n",
         jstr(SCHEMA),
         q.params,
         g.entries.join(","),
         d.body,
         warnings.join(","),
+        figure,
         provenance(command, &g.provs, &q.params, &g.choices)
     );
     let mut o = crate::emit(text, &out);
@@ -202,7 +234,7 @@ pub fn profile_run(args: Vec<String>) -> Outcome {
     if p.flag("--dry-run") {
         return plan_of(&q.xp, &q.a.files, "raw profile", &q.params);
     }
-    answer(&q, &command, p.out())
+    answer(&q, &command, p.out(), p.get("--figure"))
 }
 
 #[cfg(test)]

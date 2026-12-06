@@ -181,6 +181,7 @@ pub mod ionstat_ions;
 pub mod rawinfo;
 pub mod rawxic;
 pub mod rawprofile;
+mod rawprofile_fig;
 pub mod shape_gates;
 mod rawxic_judge;
 pub mod rawxic_trace;
