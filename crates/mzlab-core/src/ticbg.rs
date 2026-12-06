@@ -154,8 +154,9 @@ pub fn presence(n: usize, p: &Params, peaks: &mut Peaks) -> Vec<(i64, u32)> {
 }
 
 /// The peaks grouped by bin, one bin at a time in m/z order; peaks in the manual windows are left out. Returns (raw total, windows total).
+/// One `Bin` serves every bin (a high-resolution run has about a bin per ion).
 #[inline(never)]
-fn bins(n: usize, p: &Params, peaks: &mut Peaks, f: &mut dyn FnMut(Bin)) -> (f64, f64) {
+fn bins(n: usize, p: &Params, peaks: &mut Peaks, f: &mut dyn FnMut(&Bin)) -> (f64, f64) {
     let mut cur = Bin {
         id: i64::MIN,
         pts: Vec::new(),
@@ -172,21 +173,16 @@ fn bins(n: usize, p: &Params, peaks: &mut Peaks, f: &mut dyn FnMut(Bin)) -> (f64
         }
         let b = p.bin(mz);
         if cur.id != b {
-            let done = std::mem::replace(
-                &mut cur,
-                Bin {
-                    id: b,
-                    pts: Vec::new(),
-                },
-            );
-            if !done.pts.is_empty() {
-                f(done);
+            if !cur.pts.is_empty() {
+                f(&cur);
             }
+            cur.id = b;
+            cur.pts.clear();
         }
         cur.pts.push((s, mz, y));
     });
     if !cur.pts.is_empty() {
-        f(cur);
+        f(&cur);
     }
     (raw, win)
 }
@@ -299,8 +295,10 @@ pub fn clean(
         ..Default::default()
     };
     let mut parts: Vec<(i64, Ion, f64)> = Vec::new();
+    // the trace of the bin in hand, zero again after each one
+    let mut x = vec![0.0; n];
     let (raw_total, win) = bins(n, p, peaks, &mut |b| {
-        finish(b, rt, p, flags, blank, &mut out, &mut parts)
+        finish(b, rt, p, flags, blank, &mut x, &mut out, &mut parts)
     });
     let share = |v: f64| if raw_total > 0.0 { v / raw_total } else { 0.0 };
     out.ions = merge(parts, raw_total);
@@ -318,20 +316,17 @@ pub fn clean(
     out
 }
 
-/// The baseline of one bin's trace: none for a bin that is not background, the whole trace under `exclude`, else the one of the mode.
+/// The baseline of a background bin's trace: the whole trace under `exclude`, else the one of the mode.
 #[inline(never)]
 fn baseline_of(
     x: &[f64],
     rt: &[f64],
     p: &Params,
-    bg: bool,
     id: i64,
     blank: Option<&BlankProfile>,
 ) -> Vec<f64> {
     let n = x.len();
-    if !bg {
-        vec![0.0; n]
-    } else if p.action == Action::Exclude {
+    if p.action == Action::Exclude {
         x.to_vec()
     } else {
         match p.mode {
@@ -356,19 +351,22 @@ fn baseline_of(
     }
 }
 
-/// One bin done: its trace, its baseline, its part of the cleaned TIC and BPC, and its measures when it is background.
+/// One bin done: its trace, its baseline, its part of the cleaned TIC and BPC, and its measures when it is background. `x` comes and
+/// leaves all zero: the bin's trace is built in it. A bin that is not background has no baseline, so only its own scans change the TIC
+/// and the BPC (the other scans would add a zero): most bins of a high-resolution run hold a few peaks of thousands of scans.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn finish(
-    b: Bin,
+    b: &Bin,
     rt: &[f64],
     p: &Params,
     flags: &[i64],
     blank: Option<&BlankProfile>,
+    x: &mut [f64],
     out: &mut Cleaned,
     parts: &mut Vec<(i64, Ion, f64)>,
 ) {
     let n = rt.len();
-    let mut x = vec![0.0; n];
     let (mut sw, mut swm, mut lo, mut hi) = (0.0, 0.0, f64::INFINITY, f64::NEG_INFINITY);
     for &(s, mz, y) in &b.pts {
         x[s] += y;
@@ -378,7 +376,18 @@ fn finish(
         hi = hi.max(mz);
     }
     let bg = flags.binary_search(&b.id).is_ok() && !p.kept(lo, hi);
-    let base = baseline_of(&x, rt, p, bg, b.id, blank);
+    if !bg {
+        for &(s, ..) in &b.pts {
+            // a scan with several peaks of the bin gives its sum at the first and zero after
+            let v = std::mem::take(&mut x[s]);
+            out.tic[s] += v;
+            if v > out.bpc[s] {
+                out.bpc[s] = v;
+            }
+        }
+        return;
+    }
+    let base = baseline_of(x, rt, p, b.id, blank);
     let mut removed = 0.0;
     for j in 0..n {
         let v = x[j] - base[j];
@@ -388,32 +397,31 @@ fn finish(
             out.bpc[j] = v;
         }
     }
-    if bg {
-        let present: Vec<f64> = x.iter().copied().filter(|v| *v > 0.0).collect();
-        let med = if present.is_empty() {
-            0.0
-        } else {
-            median_of(&present)
-        };
-        let mad = if present.is_empty() {
-            0.0
-        } else {
-            median_of(&present.iter().map(|v| (v - med).abs()).collect::<Vec<_>>())
-        };
-        let cv = if med > 0.0 { 1.4826 * mad / med } else { 0.0 };
-        let persistence = present.len() as f64 / n.max(1) as f64;
-        let ion = Ion {
-            mz: if sw > 0.0 { swm / sw } else { (lo + hi) / 2.0 },
-            lo,
-            hi,
-            persistence,
-            cv,
-            level: median_of(&base),
-            share: 0.0,
-            confidence: persistence / (1.0 + cv),
-        };
-        parts.push((b.id, ion, removed));
-    }
+    let present: Vec<f64> = x.iter().copied().filter(|v| *v > 0.0).collect();
+    let med = if present.is_empty() {
+        0.0
+    } else {
+        median_of(&present)
+    };
+    let mad = if present.is_empty() {
+        0.0
+    } else {
+        median_of(&present.iter().map(|v| (v - med).abs()).collect::<Vec<_>>())
+    };
+    let cv = if med > 0.0 { 1.4826 * mad / med } else { 0.0 };
+    let persistence = present.len() as f64 / n.max(1) as f64;
+    let ion = Ion {
+        mz: if sw > 0.0 { swm / sw } else { (lo + hi) / 2.0 },
+        lo,
+        hi,
+        persistence,
+        cv,
+        level: median_of(&base),
+        share: 0.0,
+        confidence: persistence / (1.0 + cv),
+    };
+    parts.push((b.id, ion, removed));
+    b.pts.iter().for_each(|q| x[q.0] = 0.0);
 }
 
 /// Adjacent bins become one ion (a high-resolution line split by a bin edge): weighted m/z, widest span, highest persistence, summed share.

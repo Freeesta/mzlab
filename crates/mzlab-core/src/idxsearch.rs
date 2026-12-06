@@ -12,11 +12,11 @@ fn widen(c: &[u8]) -> f64 {
 }
 
 impl<R: ReadAt> Index<R> {
-    /// Element `i` of the m/z array (as `f64`; the `f32` of a high-resolution survey is widened exactly), through the block cache.
-    pub(crate) fn mz_at(&mut self, si: usize, i: u64) -> Result<f64> {
+    /// The bytes of block `blk` of the m/z array, read into the block cache when they are not there, marked as just used; with the width
+    /// of an element. A run asks once per block, not once per element.
+    fn mz_block(&mut self, si: usize, blk: u64) -> Result<(&[u8], usize)> {
         let s = &self.sections[si];
         let (w, off) = (if s.f4 { 4 } else { 8 }, s.off[7]);
-        let blk = i / BLOCK;
         let n = s.n_peaks;
         let at = self
             .cache
@@ -39,8 +39,13 @@ impl<R: ReadAt> Index<R> {
                 self.cache.len() - 1
             }
         };
-        let b = self.touch_block(at);
-        let k = (i - blk * BLOCK) as usize * w;
+        Ok((self.touch_block(at), w))
+    }
+
+    /// Element `i` of the m/z array (as `f64`; the `f32` of a high-resolution survey is widened exactly), through the block cache.
+    pub(crate) fn mz_at(&mut self, si: usize, i: u64) -> Result<f64> {
+        let (b, w) = self.mz_block(si, i / BLOCK)?;
+        let k = (i % BLOCK) as usize * w;
         Ok(widen(&b[k..k + w]))
     }
 
@@ -51,8 +56,14 @@ impl<R: ReadAt> Index<R> {
         let need = (b.saturating_sub(a) as usize).max(out.len() / 8);
         out.try_reserve_exact(need)
             .map_err(|_| crate::error::Error::memory_budget())?;
-        for i in a..b {
-            out.push(self.mz_at(si, i)?);
+        let mut i = a;
+        while i < b {
+            let blk = i / BLOCK;
+            let end = b.min((blk + 1) * BLOCK);
+            let (bytes, w) = self.mz_block(si, blk)?;
+            let part = &bytes[(i % BLOCK) as usize * w..(end - blk * BLOCK) as usize * w];
+            out.extend(part.chunks_exact(w).map(widen));
+            i = end;
         }
         Ok(())
     }
