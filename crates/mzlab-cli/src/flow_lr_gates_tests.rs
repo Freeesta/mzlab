@@ -40,3 +40,27 @@ fn a_gate_out_of_range_is_refused_with_its_key_and_exit_2() {
     assert_eq!(crate::exit::code_of_key("err.peak.shapeGate"), 2);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The Dig with the gates on, cut to its first 12 rows and without `merged` (the view reads neither the rest nor that list), is the golden file
+/// the page's Dig view opens (`tests_e2e/e2e_flow_dig_view.py`); `MZLAB_UPDATE_GOLDEN=1` rewrites it.
+#[test]
+fn the_dig_with_gates_is_the_golden_file_of_the_page_view() {
+    let d = fixture_with("dig_gates_golden", None, &[]);
+    run_flow(&d, DIG);
+    let mut v: Value =
+        serde_json::from_str(&std::fs::read_to_string(d.join("work/dig.json")).unwrap()).unwrap();
+    v["rows"].as_array_mut().unwrap().truncate(12);
+    v["merged"] = Value::Array(vec![]);
+    let got = serde_json::to_string(&v).unwrap() + "\n";
+    let gold =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/dig/dig_gates.json");
+    if std::env::var_os("MZLAB_UPDATE_GOLDEN").is_some() {
+        std::fs::create_dir_all(gold.parent().unwrap()).unwrap();
+        std::fs::write(&gold, &got).unwrap();
+    }
+    assert!(
+        got == std::fs::read_to_string(&gold).unwrap(),
+        "MZLAB_UPDATE_GOLDEN=1 rewrites it"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
