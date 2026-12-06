@@ -17,6 +17,8 @@ use crate::{emit, Outcome};
 // `llm inspect` and `llm params` (the crate root is at its line limit)
 #[path = "llm_facts.rs"]
 pub(crate) mod facts;
+#[path = "llm_params_set.rs"]
+pub(crate) mod params_set;
 
 const HELP: &str = "mzlab-cli llm tools [--demo] [--compact] [--out FILE]   the catalog tools/1 of the assistant tools (stdout, or FILE); --demo: the subset of the public demo;
   --compact: tools-compact/1, per tool the name, class and the names of its inputs, no prose
@@ -30,7 +32,8 @@ mzlab-cli llm context REQUEST.json   structures for one feature: {\"table\": FIL
 mzlab-cli llm eval CASES_DIR --replay DIR   evalrun/1: score the evaluation cases against their recordings DIR/<id>.jsonl (exit 1 if one fails)
 mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   the inspection/1 of mzML files (a folder gives its files by name), indexed in parallel, without a model
 mzlab-cli llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names]   the param-proposal/1 of the rules for the same files; or
-  --inspection FILE|- [--answers FILE]: the rules on an inspection you already have (no indexing; `llm inspect A B | llm params --inspection -`)";
+  --inspection FILE|- [--answers FILE]: the rules on an inspection you already have (no indexing; `llm inspect A B | llm params --inspection -`);
+  --emit-set PLAN.json: one `--set INSTANCE.NAME=VALUE` line per proposal for the plan's instances, rule and confidence as a comment; the plan is not written";
 
 /// The help of `llm tools` or `llm replay` alone, cut from the shared text.
 fn verb_help(verb: &str) -> Outcome {

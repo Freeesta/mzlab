@@ -1,6 +1,8 @@
 # Recipes for whole campaigns (`mzlab-cli`, tested chains)
 Each recipe is a tested chain: every call exits 0, the call count is asserted and every command, step and `--set` named here is checked against the binary (`crates/mzlab-cli/src/workflow_kinetic_tests.rs`). Before writing any script: `mzlab-cli commands --find TASK WORDS --json`, the task table of `for-agents.md`, `mzlab-cli flow steps --compact`. Never call one command once per file, ion or target when a row of that table does it in one call.
 
+The binary carries these files: `mzlab-cli flow recipe` lists them (`recipes/1` with `--json`), `flow recipe tp-study` prints a plan as it is here (`recipe_cmd.rs`); edit its inputs, then `flow check` and `flow run`. `llm params FILES --emit-set PLAN.json` turns the rule proposals into `--set` lines for that plan's instances (rule and confidence as a comment, a step the plan lacks as a `# not in the plan` line; nothing applied; `llm_params_set.rs`).
+
 ## Kinetic LR campaign (unit resolution, ESI+, one or more conditions)
 Template: `docs/recipes/kinetic-lr.mzflow.json` (plan), `kinetic-lr.targets.csv` (targets), `kinetic-lr.parent.json` (parent). It names the files of the synthetic test series (`Blank_01`, a shared `t0`, `Fe_t5|15|30`, `Cu_t5|15|30`); for your series replace `inputs` and `idx.in.source` with your mzML names, the targets with yours and the parent formula or SMILES. Plan: `index.mzidx@1` → `features.detect@2` → `features.align@1` → `features.gapfill@1` → `tp.dig_lr@1`, `quant.targets@1` on the same indexes, `export.table_csv@1` of the LR table.
 

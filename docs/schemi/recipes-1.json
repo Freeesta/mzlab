@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recipes/1",
+  "title": "recipes/1: the answer of `mzlab-cli flow recipe --json`",
+  "description": "The worked plans of docs/recipes/ and their input files, embedded in the binary; `flow recipe FILE` prints one. Code: crates/mzlab-cli/src/recipe_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "recipes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "recipes/1"
+    },
+    "recipes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "kind",
+          "summary",
+          "bytes"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "plan",
+              "input"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

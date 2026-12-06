@@ -270,6 +270,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 const NO_FILE: &[&str] = &[
     "spectrum link",
     "ion elements",
+    "flow recipe",
     "sample vars",
     "sample group",
     "sample table",
