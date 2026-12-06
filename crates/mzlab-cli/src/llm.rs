@@ -32,6 +32,12 @@ mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   the inspection/1
 mzlab-cli llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names]   the param-proposal/1 of the rules for the same files; or
   --inspection FILE|- [--answers FILE]: the rules on an inspection you already have (no indexing; `llm inspect A B | llm params --inspection -`)";
 
+/// The help of `llm tools` or `llm replay` alone, cut from the shared text.
+fn verb_help(verb: &str) -> Outcome {
+    let text = crate::cmd::verb_help::of(HELP, &format!("llm {verb}"));
+    Outcome::ok(format!("{text}\n").into_bytes())
+}
+
 /// The catalog text, the one `docs/schemi/tools-1.json` holds.
 pub fn tools_json() -> String {
     catalog_json(&steps(), UI_TOOLS, &executable)
@@ -58,7 +64,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut compact = false;
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
+            "--help" | "-h" => return verb_help("tools"),
             "--demo" => demo = true,
             "--compact" => compact = true,
             "--out" => match it.next() {
@@ -134,7 +140,7 @@ fn replay(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
+            "--help" | "-h" => return verb_help("replay"),
             "--strict" => strict = true,
             "--conv" => conv = it.next(),
             "--turn" => match it.next().and_then(|t| t.parse::<usize>().ok()) {

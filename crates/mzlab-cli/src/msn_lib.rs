@@ -308,8 +308,12 @@ pub fn run(args: Vec<String>, tmp: &Path) -> Result<(Vec<u8>, String)> {
     let mut a = args.into_iter();
     let sub = a.next().unwrap_or_default();
     let rest: Vec<String> = a.collect();
-    if rest.iter().any(|x| x == "--help" || x == "-h") || sub == "--help" || sub.is_empty() {
+    if sub == "--help" || sub == "-h" || sub.is_empty() {
         return Ok((format!("{HELP}\n").into_bytes(), String::new()));
+    }
+    if rest.iter().any(|x| x == "--help" || x == "-h") {
+        let text = crate::cmd::verb_help::of(HELP, &format!("msn lib {sub}"));
+        return Ok((format!("{text}\n").into_bytes(), String::new()));
     }
     match sub.as_str() {
         "add" => {

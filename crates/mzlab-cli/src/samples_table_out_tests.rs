@@ -1,0 +1,75 @@
+//! `sample table --json` and `--out`: the JSON answer is accepted as `--json`, written to a file with `--out`, and `--text` with `--json` is a usage error.
+
+use crate::execute;
+
+fn run(args: &[&str]) -> (u8, Vec<u8>, String) {
+    let o = execute(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    (o.code, o.stdout, o.stderr)
+}
+
+fn names(tag: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("mzlab_table_out_{tag}_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let p = d.join("names.txt");
+    std::fs::write(&p, "A_T00\nA_T05\nBLK\n").unwrap();
+    p
+}
+
+#[test]
+fn json_is_accepted_and_out_writes_the_same_bytes() {
+    let n = names("json");
+    let n = n.to_str().unwrap();
+    let (code, plain, _) = run(&["sample", "table", "--names", n]);
+    assert_eq!(code, 0);
+    let (code, json, err) = run(&["sample", "table", "--names", n, "--json"]);
+    assert_eq!((code, &json), (0, &plain), "{err}");
+    let out = std::path::Path::new(n).with_file_name("samples.json");
+    let (code, stdout, err) = run(&[
+        "sample",
+        "table",
+        "--names",
+        n,
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{err}");
+    assert!(stdout.is_empty());
+    assert!(err.contains("auto:"), "the decisions stay on stderr: {err}");
+    assert_eq!(std::fs::read(&out).unwrap(), plain);
+}
+
+#[test]
+fn bad_out_and_text_with_json_have_their_exit_codes() {
+    let n = names("bad");
+    let n = n.to_str().unwrap();
+    let (code, _, _) = run(&["sample", "table", "--names", n, "--text", "--json"]);
+    assert_eq!(code, 2);
+    let (code, _, _) = run(&["sample", "table", "--names", n, "--out"]);
+    assert_eq!(code, 2);
+    let (code, _, _) = run(&[
+        "sample",
+        "table",
+        "--names",
+        n,
+        "--out",
+        "/nonexistent/dir/s.json",
+    ]);
+    assert_eq!(code, 6);
+}
+
+#[test]
+fn the_help_of_sample_table_is_its_own() {
+    let (code, out, _) = run(&["sample", "table", "--help"]);
+    let t = String::from_utf8(out).unwrap();
+    assert_eq!(code, 0);
+    assert!(
+        t.contains("usage: mzlab-cli sample table ")
+            && t.contains("--out PATH")
+            && t.contains("tp.dig_lr"),
+        "{t}"
+    );
+    assert!(
+        !t.contains("sample vars") && !t.contains("--has a,b"),
+        "{t}"
+    );
+}

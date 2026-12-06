@@ -326,8 +326,11 @@ fn the_italian_flags_are_refused() {
     }
     let ok = run(&["msn", "lib", "search", l, gp, "--min-evidence", "2"]);
     assert_eq!(ok.code, 0, "{}", ok.stderr);
-    let h = String::from_utf8(run(&["msn", "lib", "add", "--help"]).stdout).unwrap();
+    // `--min-evidence` is a flag of `search`: each subcommand prints its own help
+    let h = String::from_utf8(run(&["msn", "lib", "search", "--help"]).stdout).unwrap();
     assert!(h.contains("--min-evidence N"));
+    assert!(!h.contains("old names still accepted"));
+    let h = String::from_utf8(run(&["msn", "lib", "add", "--help"]).stdout).unwrap();
     assert!(!h.contains("old names still accepted"));
     let _ = std::fs::remove_dir_all(&d);
 }
