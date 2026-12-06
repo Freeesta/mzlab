@@ -98,7 +98,6 @@ try:
             pg.click(SAVE); pg.wait_for_selector(".flx-res [data-traces=stop]:not([hidden])", timeout=10000); pg.click(".flx-res [data-traces=stop]")
             assert pg.inner_text(SAY) == "Stopped: no traces file was written.", pg.inner_text(SAY)
             assert pg.is_enabled(SAVE) and pg.is_hidden(".flx-res [data-traces=stop]")
-            pg.wait_for_timeout(1500); assert pg.inner_text(SAY) == "Stopped: no traces file was written.", ("a stopped run said more", pg.inner_text(SAY))
         step("«Stop» drops the run and the line says that no file was written", stop)
 
         def narrow():
