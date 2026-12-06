@@ -16,7 +16,7 @@
     const { el, btn } = F;
     const live = el("button", { type: "button", class: "fl-b", title: "Run again when an input or setting changes", "aria-pressed": "true", onclick: () => { const c = client(); c.setLive(!c.following()).catch(() => {}); } }, el("span", { text: "Auto-run" }));
     const pause = btn("stop", "Pause: stop starting new jobs", () => { const c = client(); c.setHeld(!c.held()).catch(() => {}); }, "Pause");
-    const now = btn("ok", "Run now: use more memory for the steps that wait for your OK", () => { const c = client(); if (c.runNow) c.runNow().catch(() => {}); }, "Run now");
+    const now = btn("ok", "Run now: use more memory for steps waiting for your OK", () => { const c = client(); if (c.runNow) c.runNow().catch(() => {}); }, "Run now");
     const group = el("span", { class: "flx-live-ctl", role: "group", "aria-label": "Auto-run" }, live, pause, now);
     live.id = "flx-live-on"; pause.id = "flx-live-pause"; now.id = "flx-live-now";
     const sync = () => {
@@ -24,7 +24,7 @@
       live.setAttribute("aria-pressed", String(on));
       pause.hidden = !on || !(c.active() || held);
       pause.setAttribute("aria-pressed", String(held));
-      pause.setAttribute("aria-label", held ? "Resume: start the waiting jobs" : "Pause: stop starting new jobs");
+      pause.setAttribute("aria-label", held ? "Resume: start waiting jobs" : "Pause: stop starting new jobs");
       const word = pause.querySelector("span"); if (word) word.textContent = held ? "Resume" : "Pause";
       now.hidden = !F.liveView.askingMemory();
     };

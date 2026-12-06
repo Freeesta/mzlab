@@ -145,11 +145,11 @@ try:
         step("axe: no serious violation in the table and the open row, dark theme", axe("dark"))
 
         def exports():
-            with pg.expect_download() as d: pg.click('.flx-res button[aria-label="Export the table as CSV"]')
+            with pg.expect_download() as d: pg.click('.flx-res button[aria-label="Export table as CSV"]')
             text = Path(d.value.path()).read_text(encoding="utf-8")
             rows = list(csv.reader(io.StringIO(text), delimiter=";"))
             assert rows[0][:5] == ["pol", "id", "mz", "rt", "level"] and len(rows) == 16, (rows[0], len(rows))
-            with pg.expect_download() as d: pg.click('.flx-res button[aria-label="Export the table as XLSX"]')
+            with pg.expect_download() as d: pg.click('.flx-res button[aria-label="Export table as XLSX"]')
             assert d.value.suggested_filename.endswith(".xlsx") and Path(d.value.path()).read_bytes()[:2] == b"PK"
         step("Export CSV and Export XLSX download the table", exports)
 

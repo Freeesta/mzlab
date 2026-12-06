@@ -168,20 +168,20 @@ try:
             assert not asked, asked
         step("without the package the step is blocked and tells so", blocked)
         def size():
-            pg.get_by_role("button", name="Show the size of the in-silico candidate package").click()
-            pg.get_by_role("button", name="Download the in-silico candidate package").wait_for(timeout=20000)
+            pg.get_by_role("button", name="Show size of in-silico candidate package").click()
+            pg.get_by_role("button", name="Download in-silico candidate package").wait_for(timeout=20000)
             assert list(asked) == ["catalogo.json"], asked
-            assert str(max(1, round(CAT["size_compressed"] / 1048576))) + " MB" in pg.get_by_role("button", name="Download the in-silico candidate package").get_attribute("aria-label")
+            assert str(max(1, round(CAT["size_compressed"] / 1048576))) + " MB" in pg.get_by_role("button", name="Download in-silico candidate package").get_attribute("aria-label")
         step("the first click fetches the catalogue only and shows the size", size)
         def axe():
             if not pg.evaluate("typeof axe !== 'undefined'"): pg.add_script_tag(path=AXE)
             v = pg.evaluate("""() => axe.run(document.getElementById('insx'), {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
               .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.nodes.length]))""")
             assert not v, v
-            box = pg.get_by_role("button", name="Download the in-silico candidate package").bounding_box(); assert box["width"] >= 24 and box["height"] >= 24, box
+            box = pg.get_by_role("button", name="Download in-silico candidate package").bounding_box(); assert box["width"] >= 24 and box["height"] >= 24, box
         step("axe finds nothing serious on the button and it is at least 24 px", axe)
         def install():
-            pg.get_by_role("button", name="Download the in-silico candidate package").click()
+            pg.get_by_role("button", name="Download in-silico candidate package").click()
             pg.wait_for_function("(n) => { const S = document.querySelector('.flx-list').__flow; return !!(S.samplesJson && S.samplesJson['catalogo.json']) }", timeout=60000)
             assert all(asked.get(x["file"]) == 1 for x in CAT["pieces"]), asked
             keys = pg.evaluate("async () => (await (await caches.open('mzlab-libs')).keys()).map(r => new URL(r.url).pathname).sort()")
@@ -204,7 +204,7 @@ try:
             open_flow(); asked.clear()
             try:
                 pg.evaluate(MOUNT, [WEB, SAMPLES])
-                pg.get_by_role("button", name="Use the package stored in this browser").click(timeout=20000)
+                pg.get_by_role("button", name="Use package stored in this browser").click(timeout=20000)
                 pg.wait_for_function("() => { const S = document.querySelector('.flx-list').__flow; return !!(S.samplesJson && S.samplesJson['catalogo.json']) }", timeout=20000)
                 def variant(top):
                     v = json.loads(json.dumps(WEB))

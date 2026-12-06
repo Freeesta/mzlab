@@ -26,7 +26,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
         pg.click('#nav button[data-v="flow"]'); pg.wait_for_selector("#flx-root", timeout=30000)
-        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start a new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
+        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
         for s in ["convert.mzml", "index.mzidx", "features.detect", "features.align"]: pg.click(f'.fl-it[data-step="{s}"]')
         wait_for_js(pg, "document.querySelectorAll('.fl-card').length === 4")
         def undo_on_a_select():
