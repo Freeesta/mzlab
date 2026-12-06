@@ -167,28 +167,38 @@
     };
   }
 
+  /** the user's side of the card (`feature-decisions/1`): the level and the note of TPDEC (by the user) and the drawing of `interp/1` on the parent; '' when there is none.
+   * Only gathered here: the engine checks it and draws the structure (`card_decisions` of molkit, natively in the app)
+   * @param {number} id @param {any} m the model of the row (TPRIGA) */
+  function decisionsOf(id, m) {
+    const d = G.TPDEC && m && m.decide ? G.TPDEC.get(m.decide.series, m.decide.key) : null, it = m && m.interp;
+    const structure = it && it.drawing && it.parent && it.parent.smiles ? { smiles: it.parent.smiles, drawing: it.drawing, by: "structure.render" } : null;
+    if (!d && !structure) return "";
+    return JSON.stringify({ schema: "feature-decisions/1", id, level: d ? d.level : "", note: d ? d.note : "", by: "user", structure });
+  }
+
   /** the «Card» button: one HTML page of the row (slots, SVG charts, provenance, citation), written by the engine and downloaded as feature_<id>.html; after
-   * Show in the UV-Vis slot the page holds that answer too
-   * @param {HTMLElement} panel @param {number} id @param {(uv: string) => Promise<string>} card @param {{ uv: string }} held */
-  function cardButton(panel, id, card, held) {
+   * Show in the UV-Vis slot the page holds that answer too, and the level, note and structure of `decisionsOf`
+   * @param {HTMLElement} panel @param {number} id @param {(uv: string, dec: string) => Promise<string>} card @param {{ uv: string }} held @param {any} m */
+  function cardButton(panel, id, card, held, m) {
     const bar = document.createElement("div"); bar.className = "tpsl-bar";
     const b = document.createElement("button"); b.type = "button"; b.dataset.slots = "card"; b.textContent = "Card";
     b.title = "Download one HTML page of this feature: its slots with charts and the source files with SHA-256 (print it to PDF from the browser)";
     const say = document.createElement("span"); say.className = "tpsl-p m"; say.setAttribute("aria-live", "polite");
     b.onclick = async () => {
       say.textContent = "Writing the card…";
-      try { await G.dl(`feature_${id}.html`, await card(held.uv), "text/html;charset=utf-8"); say.textContent = ""; } catch (e) { say.textContent = String(e && /** @type {any} */ (e).message || e); }
+      try { await G.dl(`feature_${id}.html`, await card(held.uv, decisionsOf(id, m)), "text/html;charset=utf-8"); say.textContent = ""; } catch (e) { say.textContent = String(e && /** @type {any} */ (e).message || e); }
     };
     bar.append(b, say); panel.appendChild(bar);
   }
 
   /** draws the slots of `doc` (`feature-slots/1`) into `panel`, with the model `m` of the row (TPRIGA) for the charts and the drawing
    * @param {HTMLElement} panel @param {Slots} doc @param {any} m @param {{ query: () => Promise<string>, files: string[] } | null} [uv] the table's side of the UV-Vis slot (`uvQuery` of the session) and its files
-   * @param {((uv: string) => Promise<string>) | null} [card] the `feature-card/1` page of the row (`card` of the session) with the `feature-uv/1` of Show ('' before it), downloaded by the «Card» button */
+   * @param {((uv: string, dec: string) => Promise<string>) | null} [card] the `feature-card/1` page of the row (`card` of the session) with the `feature-uv/1` of Show ('' before it) and the `feature-decisions/1` ('' none), downloaded by the «Card» button */
   function fill(panel, doc, m, uv = /** @type {any} */ (null), card = /** @type {any} */ (null)) {
     panel.innerHTML = "";
     const held = { uv: "" };
-    if (card) cardButton(panel, doc.id, card, held);
+    if (card) cardButton(panel, doc.id, card, held, m);
     const grid = document.createElement("div"); grid.className = "tpsl"; grid.setAttribute("role", "list"); panel.appendChild(grid);
     const parts = G.TPRIGA && G.TPRIGA.parts;
     for (const s of doc.slots) {

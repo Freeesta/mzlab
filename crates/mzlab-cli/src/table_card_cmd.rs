@@ -12,7 +12,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table card: one HTML page for one feature, with SVG charts and a provenance footer (feature-card/1).
 
-usage: mzlab-cli table card TABLE.mzfeat --id N [--samples FILE.json] [--links MS2LINKS.json] [--index DIR [--ppm P]] [--json] [--out PATH]
+usage: mzlab-cli table card TABLE.mzfeat --id N [--samples FILE.json] [--links MS2LINKS.json] [--index DIR [--ppm P]] [--decisions F] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5
@@ -20,18 +20,20 @@ usage: mzlab-cli table card TABLE.mzfeat --id N [--samples FILE.json] [--links M
   --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the MS2 slot lists the links of the row
   --index DIR   the folder with the `.mzidx` of each file (`file index`): draws the XIC of every file on one scale, the MS1 at the apex and the MS2 (row_traces/2 of `table row --traces`); without it the page holds the table's facts and says so
   --ppm P       with --index: the XIC window, as in `table row` (default: the window of the table)
+  --decisions F the user's feature-decisions/1 of this row {schema, id, level, note, by, structure: {smiles, drawing, by}}: the decided level and the
+                note in the header, each with its actor, and the drawing of interp/1 on the parent (drawn as by `mol draw`) in the Structure slot
   --json        print feature-card/1 {schema, id, file, bytes, sha256, traces, html}: with --out the file written and html null, without it file null and the page in html
   --out PATH    write the page there (name it .html); without it the page goes to the standard output
 
 The page: the slots of `table slots` in their fixed order (structure, xic, kinetics, ms2, isotopes, uv, sim), each filled with its facts and chart, or empty with the step and
 command that fill it, or na with the reason; then the table and every input file with SHA-256, the step versions and the recipe of the table, and the mzLab citation.
 No date or time is written, so the site, the app and the CLI give the same bytes. Print it to PDF from a browser.
-Exit codes: 0 ok; 2 usage (no --id, --ppm without --index); 3 --links is not the ms2links/1 of this table; 4 table, samples, links or an index missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage (no --id, --ppm without --index); 3 --links is not the ms2links/1 of this table, or --decisions not a feature-decisions/1 of this row; 4 table, samples, links, decisions or an index missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
 
 /// The catalog entry (in `features::TABLE`, after `table slots`).
 pub(super) const ENTRY: Entry = Entry::new(
     "table card",
-    "mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--json] [--out PATH]   a feature's HTML card",
+    "mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--json] [--out PATH]   a feature's HTML card",
     run,
 )
 .schema("feature-card/1")
@@ -43,13 +45,22 @@ struct Job {
     samples: Option<std::path::PathBuf>,
     links: Option<std::path::PathBuf>,
     index: Option<std::path::PathBuf>,
+    decisions: Option<std::path::PathBuf>,
     ppm: f64,
     json: bool,
     out: Option<std::path::PathBuf>,
 }
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
-    let valued = ["--id", "--samples", "--links", "--index", "--ppm", "--out"];
+    let valued = [
+        "--id",
+        "--samples",
+        "--links",
+        "--index",
+        "--ppm",
+        "--decisions",
+        "--out",
+    ];
     // `extract::parse` accepts `--json` everywhere without recording it
     let json = args.iter().any(|a| a == "--json");
     let Some(p) = extract::parse(args, &valued, &[])? else {
@@ -74,6 +85,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         samples: p.get("--samples").map(Into::into),
         links: p.get("--links").map(Into::into),
         index: p.get("--index").map(Into::into),
+        decisions: p.get("--decisions").map(Into::into),
         // 0 asks for the window of the table, as `table row --traces`
         ppm: p.num("--ppm")?.unwrap_or(0.0),
         json,
@@ -103,6 +115,14 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         }
         None => String::new(),
     };
+    // the user's side, drawn natively as `molkit` draws it on the site
+    let decisions = match &j.decisions {
+        Some(f) => mzlab_feat::chem::card_draw::drawn(
+            &String::from_utf8(read(f)?)
+                .map_err(|_| mzlab_feat::card::decide::bad("schema", "not UTF-8 text"))?,
+        )?,
+        None => String::new(),
+    };
     let page = core::card_html(
         &mut table.clone(),
         size,
@@ -112,6 +132,7 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         &links_of(j.links.as_deref())?,
         &traces,
         "",
+        &decisions,
         &mzlab_core::budget::sha256_hex(&table),
     )?;
     Ok((page, proposed))

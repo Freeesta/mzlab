@@ -9,6 +9,7 @@ use mzlab_core::json::{parse, Value};
 
 use crate::samples::Sample;
 
+pub mod decide;
 mod section;
 mod svg;
 mod uv;
@@ -61,6 +62,8 @@ struct Ctx<'a> {
     traces: Option<Value>,
     /// the `feature-uv/1` of the row (Show in the UV-Vis slot, `mzlab-cli table uv`), drawn in the UV-Vis section
     uv: Option<Value>,
+    /// the structure of the `feature-decisions/1` given with the page, drawn in the Structure section
+    structure: Option<Value>,
     samples: &'a [Sample],
 }
 
@@ -219,9 +222,31 @@ fn files_of(d: &Value) -> Vec<Sample> {
         .collect()
 }
 
-/// The page of one row from its `feature-card-docs/1` and, when read, its `row_traces/2` (`traces`, empty: none) and its `feature-uv/1` (`uv`, empty: none,
-/// and the bytes are those of a page without it); `table` names the table (empty: none) and `table_sha256` is the SHA-256 of its bytes.
-pub fn page(docs: &str, traces: &str, uv: &str, table: &str, table_sha256: &str) -> Result<String> {
+/// The `<head>` of the page: generator, schema, title and style.
+fn html_head(o: &mut H, id: f64, mz: Option<f64>) {
+    o.t("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"generator\" content=\"mzLab ");
+    o.t(mzlab_core::cite::VERSION)
+        .t("\"><meta name=\"mzlab-schema\" content=\"")
+        .t(SCHEMA);
+    o.t("\"><title>Feature ")
+        .n(Some(id), 0)
+        .t(" · m/z ")
+        .n(mz, 4)
+        .t("</title><style>")
+        .t(CSS);
+}
+
+/// The page of one row from its `feature-card-docs/1` and, when read, its `row_traces/2` (`traces`, empty: none), its `feature-uv/1` (`uv`, empty: none,
+/// and the bytes are those of a page without it) and the user's `feature-decisions/1` with its picture drawn (`decisions`, `chem::card_draw::drawn`;
+/// empty: none, same bytes); `table` names the table (empty: none) and `table_sha256` is the SHA-256 of its bytes.
+pub fn page(
+    docs: &str,
+    traces: &str,
+    uv: &str,
+    decisions: &str,
+    table: &str,
+    table_sha256: &str,
+) -> Result<String> {
     let bad = || Error::new("error.badView");
     let d = doc(docs)?.ok_or_else(bad)?;
     if text(&d, "schema") != Some(DOCS) {
@@ -239,12 +264,18 @@ pub fn page(docs: &str, traces: &str, uv: &str, table: &str, table_sha256: &str)
     }
     // a UV answer of another row, or not a feature-uv/1, would put another spectrum on this page
     let uv = uv_of(uv, id)?;
+    let dec = decide::of(decisions, id)?;
     let files = files_of(&d);
     let c = Ctx {
         row,
         kin: d.get("kinetics").filter(|k| !k.is_null()),
         traces,
         uv,
+        structure: dec
+            .as_ref()
+            .and_then(|d| d.get("structure"))
+            .filter(|s| !s.is_null())
+            .cloned(),
         samples: &files,
     };
     let i = Input {
@@ -254,16 +285,7 @@ pub fn page(docs: &str, traces: &str, uv: &str, table: &str, table_sha256: &str)
     };
     let (mz, rt) = (num(slots, "mz"), num(slots, "rt"));
     let mut o = H::default();
-    o.t("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"generator\" content=\"mzLab ");
-    o.t(mzlab_core::cite::VERSION)
-        .t("\"><meta name=\"mzlab-schema\" content=\"")
-        .t(SCHEMA);
-    o.t("\"><title>Feature ")
-        .n(Some(id), 0)
-        .t(" · m/z ")
-        .n(mz, 4)
-        .t("</title><style>")
-        .t(CSS);
+    html_head(&mut o, id, mz);
     o.t("</style></head><body><header><h1>Feature ")
         .n(Some(id), 0)
         .t(" · m/z ")
@@ -275,8 +297,11 @@ pub fn page(docs: &str, traces: &str, uv: &str, table: &str, table_sha256: &str)
         .t("Table ")
         .e(table_name(&i))
         .t(" · ");
-    o.i(files.len() as u64)
-        .t(" files</p></header><main class=\"g\">");
+    o.i(files.len() as u64).t(" files</p>");
+    if let Some(d) = &dec {
+        decide::head(&mut o, d);
+    }
+    o.t("</header><main class=\"g\">");
     for s in slots.get("slots").map_or(&[][..], Value::arr) {
         section::section(&mut o, s, &c);
     }

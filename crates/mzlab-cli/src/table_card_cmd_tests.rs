@@ -1,5 +1,5 @@
 //! `mzlab-cli table card` on a table of two synthetic mzML files (indexes on disk): the page is the bytes of the engine function the app and the site call, with and
-//! without traces, `--out --json` reports what it wrote, and the exit codes (2, 4, 5, 6) are pinned. Synthetic data only.
+//! without traces, `--out --json` reports what it wrote, `--decisions` is drawn as the site draws it, and the exit codes (2, 3, 4, 5, 6) are pinned. Synthetic data only.
 
 use std::path::PathBuf;
 
@@ -90,6 +90,7 @@ fn the_page_is_the_bytes_of_the_engine_with_and_without_traces() {
         "",
         "",
         "",
+        "",
         &sha,
     )
     .unwrap();
@@ -111,6 +112,7 @@ fn the_page_is_the_bytes_of_the_engine_with_and_without_traces() {
         "t.mzfeat",
         "",
         &traces,
+        "",
         "",
         &sha,
     )
@@ -202,11 +204,61 @@ fn the_exit_codes_are_pinned() {
 }
 
 #[test]
+fn decisions_are_drawn_natively_and_checked() {
+    let c = case("decisions");
+    let (t, id) = (p(&c, "t.mzfeat"), first_id(&c));
+    let doc = format!(
+        r#"{{"schema":"feature-decisions/1","id":{id},"level":"3a","note":"isomer open","structure":{{"smiles":"Oc1ccccc1","drawing":{{"mode":"structure","atoms":[0],"lost":[],"label":"+O","uncertainty":"none"}}}}}}"#
+    );
+    let f = p(&c, "dec.json");
+    std::fs::write(&f, &doc).unwrap();
+    let ids = id.to_string();
+    let (code, page, err) = run(&[
+        &t,
+        "--id",
+        &ids,
+        "--samples",
+        &p(&c, "samples.json"),
+        "--decisions",
+        &f,
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let want = core::card_html(
+        &mut Slice(&c.table),
+        c.table.len() as u64,
+        &c.samples,
+        id,
+        "t.mzfeat",
+        "",
+        "",
+        "",
+        &mzlab_feat::chem::card_draw::drawn(&doc).unwrap(),
+        &mzlab_core::budget::sha256_hex(&c.table),
+    )
+    .unwrap();
+    assert_eq!(page, want);
+    assert!(
+        page.contains("Decided level: <b>L3a</b>") && page.contains("position: the marked atom")
+    );
+    // another row's document is exit 3, a missing file exit 4
+    std::fs::write(&f, doc.replace(&format!("\"id\":{id}"), "\"id\":4000000")).unwrap();
+    let (code, _, err) = run(&[&t, "--id", &ids, "--decisions", &f]);
+    assert_eq!(code, 3, "{err}");
+    assert!(err.contains("err.card.decisions"), "{err}");
+    assert_eq!(
+        run(&[&t, "--id", &ids, "--decisions", &p(&c, "none.json")]).0,
+        4
+    );
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+#[test]
 fn the_task_words_find_the_command() {
     for q in [
         "export a feature card",
         "one html page per feature with charts",
         "print one feature to pdf with provenance",
+        "put my decided level and note on the feature card",
     ] {
         let o = execute(&["commands", "--find", q, "--json"].map(String::from));
         let v = mzlab_core::json::parse(&o.stdout).unwrap();
