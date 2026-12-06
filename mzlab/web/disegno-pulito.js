@@ -14,8 +14,25 @@ function sorted(v) {
 /** @param {string} ket @returns {string} a stable text of the canvas: key order and white space do not matter */
 export function canon(ket) { try { return JSON.stringify(sorted(JSON.parse(ket))); } catch (_) { return ket; } }
 
+/** @param {unknown} a @param {unknown} b @returns {boolean} the same tree, numbers equal within 1e-3 (a bond is ~1): rounding alone splits noise that straddles a rounding edge */
+function near(a, b) {
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-3;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => near(v, b[i]));
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const o = /** @type {Record<string, unknown>} */ (a), p = /** @type {Record<string, unknown>} */ (b), ka = Object.keys(o);
+    return ka.length === Object.keys(p).length && ka.every(k => k in p && near(o[k], p[k]));
+  }
+  return a === b;
+}
+
 /** @param {string} ket the canvas now @param {string | null} saved `canon` of the last saved state, null = nothing saved yet @param {boolean} blank nothing drawn @returns {boolean} true = there is something to lose */
-export function isDirty(ket, saved, blank) { return !blank && (saved === null || canon(ket) !== saved); }
+export function isDirty(ket, saved, blank) {
+  if (blank) return false;
+  if (saved === null) return true;
+  const now = canon(ket);
+  if (now === saved) return false;
+  try { return !near(JSON.parse(now), JSON.parse(saved)); } catch (_) { return true; }
+}
 
 /** @typedef {{ K: () => any, save: (kind: string) => Promise<boolean> }} Hooks */
 /** the texts by reason and format, written out so that the catalog check sees every key */
