@@ -16,5 +16,5 @@ I18N.add("en", {
   "cap.browser.get.chrome": "Download Chrome",
   "cap.browser.get.firefox": "Download Firefox",
   "cap.browser.get.edge": "Download Edge",
-  "cap.browser.close": "Close this notice"
+  "cap.browser.close": "Close notice"
 });

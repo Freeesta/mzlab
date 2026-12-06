@@ -22,7 +22,7 @@ I18N.add("en", {
   "masscal.plot.rt": "Mass error against RT",
   "masscal.ax.err": "Error (ppm)",
   "masscal.plot.desc": "{title}: {n} ions, error from {a} to {b} ppm.",
-  "masscal.csv": "Download the table (CSV)",
+  "masscal.csv": "Download table (CSV)",
   "masscal.close": "Close",
   "masscal.limits": "Positive or negative ions are taken from the polarity of the file. Only centroided peaks of MS1 scans are read; on a file with unit resolution the check does not apply."
 });

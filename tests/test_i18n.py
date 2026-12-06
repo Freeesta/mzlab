@@ -132,7 +132,8 @@ def test_menu_labels_have_no_articles():
     errs: list = []
     c.check_menu_labels(cat, errs)
     flagged = {e.split(": ")[1] for e in errs}
-    assert flagged == {"ctx.resetZoom", "ctx.annotate.point", "int.menu.del"}, errs      # aria is a sentence; cmd.hdr.name is allow-listed
+    # the aria name of a menu entry follows the label style too; cmd.hdr.name is allow-listed
+    assert flagged == {"ctx.resetZoom", "ctx.annotate.point", "int.menu.del", "ctx.spec.xic.aria"}, errs
     assert all(k in c.MENU_ARTICLE_OK and c.MENU_ARTICLE_OK[k] for k in c.MENU_ARTICLE_OK)   # every exception has a reason
 
 
@@ -144,5 +145,7 @@ def test_menu_label_key_families_are_recognised():
     keys = c.menu_keys(cat)
     for k in ("ctx.resetZoom", "ctx.chrom.xic", "int.menu.zoomSel", "ibk.menu.sub", "files.ctx.remove", "cmd.xic.name"):
         assert k in keys, k
-    assert not any(k.endswith((".aria", ".prompt")) for k in keys)
+    assert not any(k.endswith(".prompt") for k in keys)
+    assert all(k.startswith("ctx.") or k in c.BUTTON_KEYS for k in keys if k.endswith(".aria"))     # menu-entry and button names only
+    assert {"settings.close", "tour.invite.yes", "ctx.spec.copy.aria"} <= keys
     assert cat["ctx.resetZoom"] == "Reset zoom" and cat["int.menu.zoomSel"] == "Zoom to interval"      # the owner's examples
