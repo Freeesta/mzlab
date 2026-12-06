@@ -8,7 +8,7 @@ Open **https://freeesta.github.io/mzlab/** in a recent browser (Chrome, Edge, Fi
 
 - **Desktop app, newest build of `main`** (Mac, Windows, Linux; unsigned, not a release): <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>; how to open it on a Mac: [`docs/download-app.md`](docs/download-app.md).
 - **Your files never leave your computer**: the page sends them to no server and collects no visitor data. Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
-- Drag the `.mzML` files (and, if you like, the method `.dam`) onto the page, or use «Load more files»; check times and types in the file table. With no files: **«Try the example files»**.
+- Drag the `.mzML` files (and, if you like, the method `.dam`) onto the page, or use «Load more files»; check times and types in the file table. With no files: **«Try example files»**.
 - Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are supported through dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app.
 - **On a smartphone** use a computer or tablet for Data and Draw. The interface is English only.
 
