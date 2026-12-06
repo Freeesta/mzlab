@@ -138,3 +138,45 @@ fn decode_array_is_unchanged() {
         }
     }
 }
+
+/// `run` on a fresh buffer (which now grows with the stream) against a buffer already as long as the single allocation it made before
+/// (`limit` or 1032 times the compressed bytes, plus one): the same bytes or the same error, and no room for a limit the stream never reaches.
+#[test]
+fn inflate_grows_with_the_stream() {
+    let noise: Vec<u8> = (0..200_000u32)
+        .map(|i| (i.wrapping_mul(2654435761) >> 11) as u8)
+        .collect();
+    let ramp: Vec<u8> = (0..60_000u32)
+        .flat_map(|i| (i as f64 * 0.01).to_le_bytes())
+        .collect();
+    let cases: Vec<Vec<u8>> = vec![vec![0u8; 3 << 20], noise, ramp, vec![7u8; 5], Vec::new()];
+    for bytes in &cases {
+        let packed = zlib(bytes);
+        let cut = &packed[..packed.len() - packed.len().min(9)];
+        for raw in [&packed[..], cut] {
+            for limit in [
+                bytes.len(),
+                bytes.len().saturating_sub(1),
+                bytes.len() / 2,
+                bytes.len() + 1,
+                64 << 20,
+            ] {
+                let (mut at_once, mut fresh) = (Inflate::new(), Inflate::new());
+                at_once.grow(limit.min(raw.len() * 1032) + 1).expect("room");
+                let (a, b) = (at_once.run(raw, limit), fresh.run(raw, limit));
+                let what = format!("{} bytes, {} packed, limit {limit}", bytes.len(), raw.len());
+                match (a, b) {
+                    (Ok(()), Ok(())) => assert!(at_once.out() == fresh.out(), "{what}"),
+                    (Err(e), Err(f)) => assert_eq!(format!("{e:?}"), format!("{f:?}"), "{what}"),
+                    (a, b) => panic!("{what}: {:?} / {:?}", a.is_ok(), b.is_ok()),
+                }
+                // at most the first try or one doubling past what the stream held, never the limit for its own sake
+                let most = (raw.len() * FIRST_RATIO).max(1 << 12) + 1;
+                assert!(
+                    fresh.buf.len() <= most.max(2 * fresh.n.max(1 << 16)),
+                    "{what}"
+                );
+            }
+        }
+    }
+}
