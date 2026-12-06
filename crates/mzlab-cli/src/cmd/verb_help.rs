@@ -37,6 +37,37 @@ fn forms(lines: &[&str]) -> (Vec<Vec<String>>, usize, bool) {
     (out, i, start.is_some())
 }
 
+/// The title line, renamed to `path`, and the usage forms of `path` (`mine`).
+fn top(lines: &[&str], mine: &[&Vec<String>], has_usage: bool, path: &str) -> String {
+    let mut out = String::new();
+    if has_usage {
+        let header = &lines[..lines
+            .iter()
+            .position(|l| l.starts_with("usage:"))
+            .unwrap_or(0)];
+        // the first line names the command: `mzlab-cli dad: ...` becomes `mzlab-cli dad ms-at: ...`
+        for (n, l) in header.iter().enumerate() {
+            match l.split_once(':') {
+                Some((cmd, rest)) if n == 0 && cmd.starts_with("mzlab-cli ") => {
+                    out += &format!("mzlab-cli {path}:{rest}\n");
+                }
+                _ => out += &format!("{l}\n"),
+            }
+        }
+        for (n, f) in mine.iter().enumerate() {
+            out += if n == 0 { "usage: " } else { "       " };
+            out += &f.join("\n");
+            out.push('\n');
+        }
+    } else {
+        for f in mine {
+            out += &f.join("\n");
+            out.push('\n');
+        }
+    }
+    out
+}
+
 /// The help of `path` (`dad ms-at`) cut from `text`, the help of its group; `text` itself when no usage form of it names `path`.
 pub(crate) fn of(text: &str, path: &str) -> String {
     let Some((group, verb)) = path.rsplit_once(' ') else {
@@ -74,32 +105,7 @@ pub(crate) fn of(text: &str, path: &str) -> String {
         form_flags(&mine),
         form_flags(&all.iter().collect::<Vec<_>>()),
     );
-    let mut out = String::new();
-    if has_usage {
-        let header = &lines[..lines
-            .iter()
-            .position(|l| l.starts_with("usage:"))
-            .unwrap_or(0)];
-        // the first line names the command: `mzlab-cli dad: ...` becomes `mzlab-cli dad ms-at: ...`
-        for (n, l) in header.iter().enumerate() {
-            match l.split_once(':') {
-                Some((cmd, rest)) if n == 0 && cmd.starts_with("mzlab-cli ") => {
-                    out += &format!("mzlab-cli {path}:{rest}\n");
-                }
-                _ => out += &format!("{l}\n"),
-            }
-        }
-        for (n, f) in mine.iter().enumerate() {
-            out += if n == 0 { "usage: " } else { "       " };
-            out += &f.join("\n");
-            out.push('\n');
-        }
-    } else {
-        for f in &mine {
-            out += &f.join("\n");
-            out.push('\n');
-        }
-    }
+    let mut out = top(&lines, &mine, has_usage, path);
     // the items after the forms: a sibling's paragraph, or a flag only the siblings' forms name, is left out with its deeper lines
     let mut keep = true;
     for l in &lines[end..] {

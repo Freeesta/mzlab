@@ -94,16 +94,16 @@ fn run_req(r: &Req) -> mzlab_core::error::Result<(String, u8)> {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    if let [verb, rest @ ..] = args.as_slice() {
-        if crate::cmd::wants_help(rest) {
-            let path = if verb == "list" {
-                "file inventory"
-            } else {
-                "file verify"
-            };
-            let text = crate::cmd::verb_help::of(HELP, path);
-            return Outcome::ok(format!("{text}\n").into_bytes());
-        }
+    if let [verb, rest @ ..] = args.as_slice()
+        && crate::cmd::wants_help(rest)
+    {
+        let path = if verb == "list" {
+            "file inventory"
+        } else {
+            "file verify"
+        };
+        let text = crate::cmd::verb_help::of(HELP, path);
+        return Outcome::ok(format!("{text}\n").into_bytes());
     }
     let r = match parse(args) {
         Ok(Some(r)) => r,
