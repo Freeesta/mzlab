@@ -13,6 +13,17 @@ WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 # without articles or demonstratives («Reset zoom», not «Reset the zoom»). Menu keys: these families, plus every key a script
 # passes as `label:` / `name:` / `menuLabel:` of an entry.
 MENU_KEY_RE = re.compile(r"^(ctx\.(?!.*\.(aria|prompt|tip|where|fail|number)$)|cmd\..*\.name$|files\.ctx\.|draw\.(sub\.)?ctx\.|draw\.(part|multi)\.remove$|.*\.menu(\.|$)|.*\.menu[A-Z])")
+# Button labels of dialogs and side panels (and icon-only button names) that follow the same style; extend, never shrink.
+BUTTON_KEYS = frozenset("""
+avviso.close bn.bar.addcell bn.idn.search bn.idn.site bn.sub.add calc.back canali.manint.del.aria canali.manint.show.aria cap.browser.close conv.cancel.title
+conv.q.save disp.menu.aria draw.anal.copy draw.check.run draw.props.neutral.label feat.clear feat.mzf files.up.close header.newRun.title help.header.app
+hint.chiudi ibk.leg.off inf.toMean inf.toSum lib.all.max lib.all.restore lib.avail.go lib.avail.load lib.copy lib.folder.browser
+lib.folder.choose lib.folder.scan lib.pick lib.pickDir load.demo.button load.quota.first load.quota.retry load.space.restGo lst.add.importValid lst.userDelete masscal.csv
+method.loadDam methwarn.hide msngrafo.file.close msngrafo.file.open m3d.sync normative.lib.download normative.lib.import panel.dl.title
+settings.close side.close sub.off.aria tour.invite.yes tour.settings.do tour.settings.example unopen.names xic.remove.title
+""".split())
+# accessible names of menu entries (ctx.*.aria): as short as the visible label they stand for
+MENU_ARIA_RE = re.compile(r"^ctx\..*\.aria$")
 MENU_LABEL_RE = re.compile(r"""\b(?:label|name|menuLabel)\s*[:=(]\s*[^"'`\n]{0,50}?(?:I18N\.t|\bT|\bt)\(\s*["']([A-Za-z0-9_.]+)["']""")
 MENU_ARTICLE_RE = re.compile(r"(?<![\w'’-])(the|this|that|these|those|a|an)(?![\w'’-])", re.I)
 # key -> why a determiner is right there (the text is not a menu label, or a fixed section name shared with tabs)
@@ -36,7 +47,8 @@ def menu_keys(cat: dict) -> set[str]:
     for p in WEB.glob("*.js"):
         if p.name != "elements.js":
             keys |= set(MENU_LABEL_RE.findall(p.read_text(encoding="utf-8", errors="replace")))
-    return {k for k in keys & set(cat) if not k.endswith((".aria", ".tip", ".title", ".prompt"))}   # sentences, not labels
+    keys = {k for k in keys if not k.endswith((".aria", ".tip", ".title", ".prompt"))}   # sentences, not labels
+    return (keys | BUTTON_KEYS | {k for k in cat if MENU_ARIA_RE.match(k)}) & set(cat)
 
 
 def check_menu_labels(cat: dict, errs: list) -> None:

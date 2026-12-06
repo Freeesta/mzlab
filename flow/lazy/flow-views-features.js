@@ -94,6 +94,40 @@
     } catch (e) { return T("flow.card.pil.slotFailed", { name: got.label }) + " " + why(e); }
   };
 
+  /** «Traces for a phone»: the `row_traces_set/1` of every row from the .mzidx of the series (Rust: `table_row_traces_set` in this browser, `feat/table` `row_traces_set` in the app, the bytes of
+   * `mzlab-cli table row --id all --traces`). In this browser it is kept in OPFS beside the Flow's tables, where the phone viewer finds it without the picker; it is also downloaded
+   * @param {any} session @param {string[]} names @param {string} label the table's file name */
+  const tracesControl = (session, names, label) => {
+    const { el } = F, T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), name = label.replace(/\.mzfeat$/i, "") + ".mztraces";
+    const say = el("p", { class: "fl-note", role: "status", "data-traces": "say" });
+    let job = "", tick = 0;
+    const end = (/** @type {string} */ text) => { clearInterval(tick); job = ""; go.disabled = false; stop.hidden = true; say.textContent = text; };
+    const run = async () => {
+      const app = !!G.MZLAB_DESKTOP, pool = app ? await G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? await F.runners.web.kit.getPool() : null;
+      if (!pool) { say.textContent = T("phone.traces.noEngine"); return; }
+      const me = job = "traces:" + Date.now(), t0 = performance.now();
+      go.disabled = true; stop.hidden = false;
+      // the engine answers once, at the end: the line counts the seconds so that a long series shows it is still working
+      const tell = () => { say.textContent = T("phone.traces.working", { s: Math.round((performance.now() - t0) / 1000) }); };
+      tell(); tick = window.setInterval(tell, 1000);
+      try {
+        const text = await pool.rowTracesSet({ table: session.bytes, samples: session.samples, sha: session.sha, ids: [], ppm: 0, paths: names.map(n => "mzlab/idx/" + n + ".mzidx"), job: me });
+        if (job !== me) return;
+        const bytes = new TextEncoder().encode(text);
+        if (!app) await pool.fs.write("mzlab/flow/live/" + name, bytes.slice());
+        G.ATTRIBUTIO_CORE.download(name, bytes, "application/x-ndjson");
+        end(T(app ? "phone.traces.savedApp" : "phone.traces.saved", { name, n: JSON.parse(text.slice(0, text.indexOf("\n"))).rows }));
+      } catch (e) { if (job === me) end(T("phone.traces.fail") + " " + why(e)); }
+    };
+    const go = F.btn("export", T("phone.traces.tip"), run, T("phone.traces.save")), stop = el("button", { type: "button", class: "fl-b", hidden: true, text: T("phone.traces.stop"), onclick: async () => {
+      const me = job; if (!me) return;
+      end(T("phone.traces.stopped"));
+      if (!G.MZLAB_DESKTOP) (await F.runners.web.kit.getPool()).cancelJob(me);
+    } });
+    go.dataset.traces = "save"; stop.dataset.traces = "stop";
+    return el("div", { class: "flw-traces" }, go, stop, say);
+  };
+
   F.registerView({ id: "feattable", title: "Feature table", types: ["table"], accepts: (/** @type {any} */ item) => !!item.file && /\.mzfeat$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {
     const { el } = F, say = el("p", { class: "fl-note", role: "status" }), box = el("div", { class: "tp flw-feat" });
     host.append(say, box);
@@ -123,7 +157,7 @@
         const f = e.target.files && e.target.files[0]; if (!f) return;
         item.pillars = { label: f.name, text: await f.text() }; F.openResult(item);
       } });
-      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), F.legend({ levels: true })); F.watchRows(box, "feattable");
+      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), tracesControl(session, names, item.label), F.legend({ levels: true })); F.watchRows(box, "feattable");
     } catch (e) { say.textContent = "Feature table: " + ((/** @type {any} */ (e)).message || e); }
   } });
 })();

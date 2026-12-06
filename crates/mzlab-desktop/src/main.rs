@@ -54,7 +54,7 @@ async fn save_mzml(
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-/// «Save the mzML files…»: folder dialog, then the ready mzML files go there (None if cancelled, else `{saved, kept, own}`), each under its entry of `names` (route `mzml_names`).
+/// «Save mzML files…»: folder dialog, then the ready mzML files go there (None if cancelled, else `{saved, kept, own}`), each under its entry of `names` (route `mzml_names`).
 #[tauri::command]
 async fn save_mzml_folder(
     app: tauri::AppHandle,

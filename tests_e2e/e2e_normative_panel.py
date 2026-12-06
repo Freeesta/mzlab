@@ -56,7 +56,7 @@ try:
         def download():
             pg.click("#lib-reg-get"); pg.wait_for_function("document.querySelectorAll('#lib-reg input[data-reg]').length === 4")
             assert not pg.is_visible("#lib-reg-get")
-        step("«Download the lists» installs the package and shows one row per list", download)
+        step("«Download lists» installs the package and shows one row per list", download)
         def rows():
             t = pg.inner_text("#lib-reg table")
             assert "Invented T_LIST_A" in t and "EU" in t and "in force" in t and "2000-01-01" in t, t
