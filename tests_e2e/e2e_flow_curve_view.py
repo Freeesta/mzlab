@@ -3,9 +3,10 @@ browser runs write) open as one chart per analyte with the standards, the line d
 s(y/x), range and the limits with their method; the standard the user excluded is drawn apart at its response with the user's reason on hover; a standard without a response is drawn on the axis
 (never dropped); a curve that could not be fitted keeps its standards; each curve has its standards table with accuracy; the curves and the log are tables; a file that is no calibration/1 is
 named; the document a web run kept in OPFS is a button on the node; clicking a standard (or its row) writes `analyte|sample|reason` into the `exclude` parameter of the step on the page
-(reason required) and restoring removes exactly that entry; without the step the view says it is read only; no axe violation, targets of 24 px.
+(reason required) and restoring removes exactly that entry; without the step the view says it is read only; a row of the table a quant.curve step reads as its responses links
+to the curve of its analyte (focused), and only then; no axe violation, targets of 24 px.
 Builds the site (no .wasm: the view is JS only). Run from the repo root: python3 tests_e2e/e2e_flow_curve_view.py"""
-# covers: flow/lazy/flow-views-curve.js, flow/lazy/flow-report.js, mzlab/web/lang/en/flow-cal.js
+# covers: flow/lazy/flow-views-curve.js, flow/lazy/flow-report.js, flow/lazy/flow-results.js, mzlab/web/lang/en/flow-cal.js
 import copy, json, shutil, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -18,6 +19,7 @@ def step(name, fn):
     except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
 
 DOC = (ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "calibration" / "golden.json").read_text(encoding="utf-8")
+RESP = (ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "calibration" / "responses.csv").read_text(encoding="utf-8")
 GOLD = json.loads(DOC)
 tmp = Path(tempfile.mkdtemp(prefix="flow_cal_view_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(tmp / "site")], check=True)
@@ -195,6 +197,59 @@ try:
             pg.locator(ACT.format(a="A")).locator("[data-cal=cancel]").click()
             assert pg.locator(ACT.format(a="A") + " *").count() == 0 and pg.evaluate(PARAMS) == {"exclude": "*|std1|blank carry-over"}
         step("restoring removes exactly that entry; a * entry is named, not edited; marks work from the keyboard", restore)
+
+        # the integrations table as the result of step `it`; `wire` = the ref of the responses port of `cu` (None: no quant.curve step); `made` = a calibration/1 among the results of `cu`
+        TABLE = """async ([text, wire, made, mine]) => { const S = document.querySelector('.flx-list').__flow;
+          S.plan.inputs = [{ name: 's.csv', sha256: '', type: 'report' }];
+          S.plan.steps = wire ? [{ id: 'cu', step: 'quant.curve@1', in: { responses: wire, standards: 'file:s.csv' } }] : [];
+          const it = { type: 'table', label: 'responses.csv', text: async () => text };
+          S.results = { it: mine ? [it] : [], cu: made ? [{ type: 'report', label: 'cu.json', text: async () => made }] : [] };
+          await FLOW.openResult(it); }"""
+        ROWS = ".flx-res [aria-label='Table responses.csv'] tbody tr"
+        LINKS = "() => [...document.querySelectorAll(\"" + ROWS + "\")].map(r => { const b = r.querySelector('[data-cal=link]'); return b ? [r.cells[1].textContent, b.dataset.analyte, b.getAttribute('aria-label')] : null; })"
+        HEADS = "() => [...document.querySelectorAll(\".flx-res [aria-label='Table responses.csv'] thead th\")].map(t => t.textContent).slice(-1)[0]"
+        KEEP = """async ([doc]) => { let d = await navigator.storage.getDirectory(); for (const p of ['mzlab', 'flow']) d = await d.getDirectoryHandle(p, { create: true });
+          if (doc === null) { await d.removeEntry('cu.json').catch(() => {}); return; } const w = await (await d.getFileHandle('cu.json', { create: true })).createWritable(); await w.write(doc); await w.close(); }"""
+
+        def link():
+            pg.evaluate(KEEP, [DOC])
+            pg.evaluate(TABLE, [RESP, "it.table", None, True]); pg.wait_for_selector(".flx-res [data-cal=link]", timeout=20000)
+            got = pg.evaluate(LINKS)
+            assert len(got) == 42 and pg.evaluate(HEADS) == "Calibration line", (len(got), pg.evaluate(HEADS))
+            assert [g for g in got if g] == [[n, n, f"Curve of {n} in cu.json"] for _ in range(14) for n in ("A", "B")], got
+            assert all(g is None for g in got[2::3]), "the internal standard has no curve, so no link"
+            small = pg.evaluate("[...document.querySelectorAll('.flx-res [data-cal=link]')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 24 || r.height < 24; }).length")
+            assert small == 0, small
+            if AXE:
+                pg.add_script_tag(path=AXE)
+                v = pg.evaluate("axe.run('.flx-res', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact]))")
+                assert not v, v
+            pg.locator(ROWS).nth(4).locator("[data-cal=link]").click()
+            wait_for_js(pg, "document.activeElement && document.activeElement.matches('.flx-res [data-cal=panel]')")
+            assert pg.evaluate("document.activeElement.dataset.analyte") == "B" and len(pg.evaluate(PANELS)) == 2
+            assert pg.evaluate("document.activeElement.getBoundingClientRect().top") < 1000, "the panel is scrolled into view"
+            # the document among the results of the step wins over the copy kept in this browser
+            one = json.loads(DOC); one["curves"] = one["curves"][:1]
+            pg.evaluate(TABLE, [RESP, "it.table", json.dumps(one), True]); pg.wait_for_selector(".flx-res [data-cal=link]")
+            assert {g[1] for g in pg.evaluate(LINKS) if g} == {"A"}
+            pg.locator(".flx-res [data-cal=link]").first.click()
+            wait_for_js(pg, "document.activeElement && document.activeElement.dataset.analyte === 'A'")
+            assert len(pg.evaluate(PANELS)) == 1
+        step("a row of the table a quant.curve step reads as its responses opens the curve of its analyte, focused", link)
+
+        def no_link():
+            pg.evaluate(KEEP, [DOC])
+            # a table of another step, a table opened from disk (not a result of the run) and a plan without quant.curve: the table only, no column, no error
+            for wire, mine in (("other.table", True), ("it.table", False), (None, True)):
+                pg.evaluate(TABLE, [RESP, wire, None, mine]); pg.wait_for_selector(ROWS)
+                assert pg.locator(".flx-res [data-cal=link]").count() == 0 and pg.evaluate(HEADS) == "snr", (wire, mine, pg.evaluate(HEADS))
+            # the step without its document (no result, nothing kept), and a table without an analyte column
+            pg.evaluate(KEEP, [None])
+            pg.evaluate(TABLE, [RESP, "it.table", None, True]); pg.wait_for_selector(ROWS)
+            assert pg.locator(".flx-res [data-cal=link]").count() == 0 and pg.evaluate(HEADS) == "snr"
+            pg.evaluate(TABLE, [RESP.replace("name,", "compound,", 1), "it.table", DOC, True]); pg.wait_for_selector(ROWS)
+            assert pg.locator(".flx-res [data-cal=link]").count() == 0 and pg.evaluate(HEADS) == "snr"
+        step("without the step, its document or an analyte column there is no link and no error", no_link)
 
         def access():
             pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)

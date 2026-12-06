@@ -42,9 +42,7 @@ Files: `crates/mzlab-core/src/calib.rs` (pure math: weights, QR, R², inverse), 
 - One chart per curve: the standards against concentration, the line drawn from `a`, `b`, `c` only, the residuals below, LOD/LOQ as dashed marks (S/N ones dotted) with the method on hover; equation, R², n, `s_yx`, range and limits in the caption.
 - Marks: used, excluded (drawn at its response, reason and the user's note from `log` on hover) and no response (on the concentration axis). Each curve has its standards table with accuracy; curves and log are tables. Test `tests_e2e/e2e_flow_curve_view.py`.
 - Click exclusion: when the plan on the page holds the `quant.curve` step (the one named by the file `<id>.json`, else the only one), clicking a standard, its mark or its table row asks for a reason (required, no `;`) and appends `analyte|sample|reason` to `exclude` (entries joined by `; `); on a standard the plan already excludes it offers Restore, which removes exactly the entries of that analyte and sample. A `*` entry is named, never edited. Only `exclude` changes, the view never refits: the curve changes at the next run. Without the step the view is read only and says so.
-
-## Not yet
-- The direct link from the integrations table to the curve of an analyte (queue row CURVE-LINK-INTEGRATIONS).
+- Link from the integrations table: a CSV result of a step whose output feeds the `responses` port of a `quant.curve` step of the run (matched by the run, never by name) gets a «Calibration line» column; a row whose analyte (first non-empty of `analyte`, `label`, `name`, `channel`, as `curve_read.rs`) has a curve in that step's document (its result, else the OPFS copy) has a «Curve» button that opens the view on that panel, focused (`F.curveLink`, used by the table view of `flow-results.js`). Otherwise no column.
 
 ## Literature
 - ICH Q2(R2), Validation of analytical procedures (2023): LOD = 3.3σ/S, LOQ = 10σ/S, σ from the residuals of the line; S/N 3 and 10.
