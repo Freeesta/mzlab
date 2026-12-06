@@ -47,9 +47,9 @@
         try { await save(parse(await f.text())); } catch (err) { say.textContent = String((/** @type {any} */ (err)).message || err); }
       } }));
       box.append(el("div", { class: "fl-meta" },
-        F.btn("plus", "Add a decision for a row", () => { let n = 1; while (rows["0.0000@" + n.toFixed(2)]) n++; void save({ ...rows, ["0.0000@" + n.toFixed(2)]: [{ l: "", n: "", a: "user" }] }); }, "Add a decision"),
-        F.btn("import", "Read the decisions from a tpdec/2 or tpdec/1 file", () => file.click(), "Import"),
-        F.btn("export", "Download the decisions as JSON", () => { const j = S.samplesJson && S.samplesJson[input.name]; if (j) G.ATTRIBUTIO_CORE.download(input.name, j, "application/json"); }, "Download"),
+        F.btn("plus", "Add decision for row", () => { let n = 1; while (rows["0.0000@" + n.toFixed(2)]) n++; void save({ ...rows, ["0.0000@" + n.toFixed(2)]: [{ l: "", n: "", a: "user" }] }); }, "Add decision"),
+        F.btn("import", "Read decisions from tpdec/2 or tpdec/1 file", () => file.click(), "Import"),
+        F.btn("export", "Download decisions as JSON", () => { const j = S.samplesJson && S.samplesJson[input.name]; if (j) G.ATTRIBUTIO_CORE.download(input.name, j, "application/json"); }, "Download"),
         el("span", { class: "fl-note", text: "SHA-256 " }), el("code", { class: "flx-smp-sha", title: input.sha256 || "", text: input.sha256 ? input.sha256.slice(0, 12) + "…" : "not saved yet" }), file), say);
       if (!keys.length) { box.append(el("p", { class: "fl-note", text: "No decisions yet. A row is named by its m/z (4 decimals) and RT in minutes, like 100.0000@1.00; the programme proposes the level and you decide. An agent may add a proposal; it never replaces your decision." })); return; }
       const upd = (/** @type {string} */ k, /** @type {any} */ patch) => void save({ ...rows, [k]: byUser(rows[k], patch) });
@@ -61,7 +61,7 @@
             ...[["", "No decision"], ...LEVELS.map(l => [l, "L" + l]), ["nottp", "Not a TP"]].map(([v, t]) => el("option", { value: v, text: t, selected: v === last(rows[k]).l })))),
           el("td", {}, el("input", { type: "text", maxlength: String(NOTE_MAX), value: last(rows[k]).n || "", "aria-label": `Note for ${k}`, onchange: (/** @type {any} */ e) => upd(k, { n: e.target.value }) })),
           el("td", { text: BY[last(rows[k]).a] || last(rows[k]).a }),
-          el("td", {}, F.btn("x", `Remove the decision of ${k}`, () => { const { [k]: _gone, ...rest } = rows; void save(rest); }, "Remove"))))))));
+          el("td", {}, F.btn("x", `Remove decision of ${k}`, () => { const { [k]: _gone, ...rest } = rows; void save(rest); }, "Remove"))))))));
     };
     draw();
     return box;

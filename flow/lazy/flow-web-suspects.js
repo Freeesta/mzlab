@@ -100,7 +100,7 @@
         say.textContent = `${f.name}: ${raw.length} bytes kept as ${input.name}.`;
         if (S.redraw) S.redraw();
       } }));
-      return [pick, F.btn("import", "Choose a suspect list", () => pick.click(), "Suspect list…")];
+      return [pick, F.btn("import", "Choose suspect list", () => pick.click(), "Suspect list…")];
     }).flat();
     return el("div", { class: "fl-results" }, ...row, say);
   });

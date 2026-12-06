@@ -59,11 +59,11 @@
       } catch (_) { if (n === asked) reuse.textContent = ""; }
     };
     const soon = () => { clearTimeout(due); due = window.setTimeout(preview, 600); };
-    const rep = btn("file", "Open the report of the last run", async () => {
+    const rep = btn("file", "Open report of last run", async () => {
       try { F.openResult(await F.lastRunReport()); } catch (e) { note.textContent = F.message(/** @type {any} */ (e)); }
     }, "Report");
     rep.disabled = true;
-    const go = btn("run", "Run the plan on this computer", async () => {
+    const go = btn("run", "Run plan on this computer", async () => {
       go.dataset.busy = "1"; go.disabled = true; note.textContent = "Running…"; waiting();
       document.addEventListener("flow:live-view", live);
       try {
@@ -81,6 +81,7 @@
       go.dataset.busy = ""; go.disabled = S.problems.length > 0;
       soon();
     }, "Run on this computer");
+    go.dataset.go = "run";      // F.runActions finds the button by this mark, not by its text
     waiting();
     const box = el("div", { class: "fl-meta" }, go, rep, note, reuse, list);
     // a plan with problems does not run: the reason stays next to the button and follows the plan

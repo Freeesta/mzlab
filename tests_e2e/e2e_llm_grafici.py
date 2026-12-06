@@ -61,7 +61,7 @@ try:
             return pg
         def ask(pg, msg):
             if pg.locator("#flx-llm").is_hidden(): pg.click("#flx-assistant")
-            pg.fill("#flx-llm-input", msg); pg.click('#flx-llm button[aria-label="Send the message"]')
+            pg.fill("#flx-llm-input", msg); pg.click('#flx-llm button[aria-label="Send message"]')
         def rows_of(pg, sel):
             return pg.evaluate("s => [...document.querySelectorAll(s + ' tbody tr')].map(r => [...r.children].map(c => c.textContent))", sel)
 

@@ -148,7 +148,7 @@
     const idx = F.findStep(S.plan, "index.mzidx"), names = profileNames();
     if (!idx || F.findStep(S.plan, "spectra.centroid") || S.plan.profile === "as_is" || !names.length) return [];
     return [{ instance: idx.id, text: `${names.length} profile file${names.length > 1 ? "s" : ""} (${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}): peaks are found on centroids, so their detection waits for your choice.`, fixes: [
-      { label: "Centroid the profile files", run: () => { F.addCentroid(S); } },
+      { label: "Centroid profile files", run: () => { F.addCentroid(S); } },
       { label: "Run on profile anyway", run: () => { S.plan.profile = "as_is"; } },
     ] }];
   };

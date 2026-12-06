@@ -110,7 +110,7 @@ function uipReset(d) {
 function uipAdminOn() { try { return localStorage.getItem(NOMI.KEY("admin")) === "1"; } catch (_) { return false; } }
 
 // Profile of the program, never a setting: «research» (the assistant can be turned on) when the administrator mode is on or in the desktop app; else «demo» while UIP_DEMO is true (only the
-// Flow page offers «Try the assistant» of the public demo, fixed settings in llm/llm-demo.js; Theory, Practice and Data have no element of it), else «course» (no element, nothing downloaded).
+// Flow page offers «Try assistant» of the public demo, fixed settings in llm/llm-demo.js; Theory, Practice and Data have no element of it), else «course» (no element, nothing downloaded).
 // A plain string left under `mzlab.profile` by an old explicit profile choice is dropped; the key holds the JSON state of the time profile (profilo.js), which is left alone.
 const UIP_DEMO = true;      // D2: false switches the public demo of the assistant off for every visitor
 function uipProfile() { return uipAdminOn() || window.MZLAB_DESKTOP ? "research" : UIP_DEMO ? "demo" : "course"; }

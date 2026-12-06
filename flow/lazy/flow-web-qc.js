@@ -82,7 +82,7 @@
       say.textContent = `${f.name}: ${text.length} characters kept as ${input.name}.`;
       if (S.redraw) S.redraw();
     } }));
-    return el("div", { class: "fl-results" }, pick, F.btn("import", "Choose the reference ions", () => pick.click(), "Reference ions…"), say);
+    return el("div", { class: "fl-results" }, pick, F.btn("import", "Choose reference ions", () => pick.click(), "Reference ions…"), say);
   });
 
   F.webQc = { run, STEPS, tablePath, hex };

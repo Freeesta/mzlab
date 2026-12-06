@@ -78,7 +78,7 @@ try:
             return pg
         def ask(pg, msg):
             if pg.locator("#flx-llm").is_hidden(): pg.click("#flx-assistant")
-            pg.fill("#flx-llm-input", msg); pg.click('#flx-llm button[aria-label="Send the message"]')
+            pg.fill("#flx-llm-input", msg); pg.click('#flx-llm button[aria-label="Send message"]')
         def nsteps(pg): return pg.evaluate("(() => { const s = document.querySelector('#flx-root'); let n = s; while (n && !n.__flow) n = n.parentElement; return n.__flow.plan.steps.length; })()")
         def undo_key(pg):
             pg.evaluate("document.activeElement && document.activeElement.blur()")
@@ -101,8 +101,8 @@ try:
             pg.wait_for_selector('#flx-llm [aria-label^="Proposed plan"]', timeout=30000)
             t = pg.inner_text('#flx-llm [aria-label^="Proposed plan"]')
             assert "Add" in t and "Apply" in t and "Discard" in t, t
-            assert pg.locator('#flx-llm button[aria-label="Stop the assistant"]').is_visible()
-            pg.click('#flx-llm button[aria-label="Apply the plan to the canvas"]')
+            assert pg.locator('#flx-llm button[aria-label="Stop assistant"]').is_visible()
+            pg.click('#flx-llm button[aria-label="Apply plan to canvas"]')
             wait_for_js(pg, "!document.querySelector('#flx-llm-stop') || document.querySelector('#flx-llm-stop').hidden")
             assert nsteps(pg) != before, (before, nsteps(pg))
             n = pg.evaluate("window.__n"); total = n["click"] + n["key"]
@@ -121,7 +121,7 @@ try:
             pg = fresh("L0", recording=rec(json.dumps(bad), text(1, "ok"), text(2, "ok"), text(3, "ok")))
             ask(pg, "Plan please.")
             pg.wait_for_selector('#flx-llm [aria-label="The proposed plan has problems"]', timeout=30000)
-            assert pg.locator('#flx-llm button[aria-label="Apply the plan to the canvas"]').count() == 0
+            assert pg.locator('#flx-llm button[aria-label="Apply plan to canvas"]').count() == 0
             pg.context.close()
         step("L0: a plan with problems has no Apply and says what is wrong", l0_invalid)
 
@@ -130,7 +130,7 @@ try:
             ask(pg, "Add detection.")
             pg.wait_for_selector('#flx-llm [aria-label^="The assistant asks"]', timeout=30000)
             assert "Allow" in pg.inner_text("#flx-llm") and nsteps(pg) == before
-            pg.click('#flx-llm button[aria-label="Deny this action"]')
+            pg.click('#flx-llm button[aria-label="Deny action"]')
             wait_for_js(pg, "document.querySelector('#flx-llm-log').textContent.includes('will not add it')")
             assert nsteps(pg) == before, "a refusal leaves the plan as it was"
             pg.context.close()
@@ -154,7 +154,7 @@ try:
             pg = fresh("L2", recording=STOP_REC); pg.evaluate(PRELOAD, E1_PLAN); pg.evaluate("window.__hold = true")
             ask(pg, "Run it.")
             wait_for_js(pg, "!!window.__release")      # the run is under way
-            pg.click('#flx-llm button[aria-label="Stop the assistant"]')
+            pg.click('#flx-llm button[aria-label="Stop assistant"]')
             pg.evaluate("window.__release && window.__release()")      # the tool already running ends, then the turn closes: the next request is never made
             wait_for_js(pg, "document.querySelector('#flx-llm-stop').hidden")
             assert "never reached" not in pg.inner_text("#flx-llm-log")

@@ -28,18 +28,18 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(TAB, timeout=120000); pg.evaluate(FAKE)
         pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000)
-        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start a new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
+        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
         pg.click('.fl-it[data-step="features.union"]')
         plan = lambda: pg.evaluate(f"JSON.parse(JSON.stringify({PLAN}.steps))")
         def split():
-            wait_for_js(pg, "!!document.querySelector('.fl-card button[aria-label^=\"Add a node of\"]')")
-            pg.click('.fl-card button[aria-label^="Add a node of"]')
+            wait_for_js(pg, "!!document.querySelector('.fl-card button[aria-label^=\"Add node of\"]')")
+            pg.click('.fl-card button[aria-label^="Add node of"]')
             wait_for_js(pg, f"{PLAN}.steps.filter(s => s.step.startsWith('features.union@')).length === 2")
             u = [s for s in plan() if s["step"].startswith("features.union@")]
             assert [s["params"]["polarity"] for s in u] == ["+", "-"] and u[0]["id"] != u[1]["id"] and u[0].get("in") == u[1].get("in"), u
         step("the button adds a union node for the other polarity over the same tables", split)
         def again():
-            pg.click('.fl-card:nth-child(2) button[aria-label^="Add a node of"]')
+            pg.click('.fl-card:nth-child(2) button[aria-label^="Add node of"]')
             wait_for_js(pg, f"{PLAN}.steps.filter(s => s.step.startsWith('features.union@')).length === 3")
             u = [s for s in plan() if s["step"].startswith("features.union@")]
             assert [s["params"]["polarity"] for s in u[1:]] == ["-", "+"], u

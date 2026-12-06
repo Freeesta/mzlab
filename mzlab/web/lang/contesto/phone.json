@@ -11,7 +11,7 @@
   "phone.tables.facts": "Facts of a feature table in the phone list; {rows} = features, {files} = file columns.",
   "phone.tables.openOne": "Accessible name of the button that opens one table in the phone list; {name} = the table's file name.",
   "phone.tables.skipped": "Note under the phone table list; {n} = files that could not be read as feature tables.",
-  "phone.traces.saved": "Status line after «Traces for a phone» in the Flow's Feature table, in the browser; {name} = the .mztraces file name, {n} = rows in it.",
-  "phone.traces.savedApp": "Status line after «Traces for a phone» in the Flow's Feature table, in the desktop app; {name} = the .mztraces file name, {n} = rows in it.",
-  "phone.traces.working": "Status line while «Traces for a phone» reads the index files; {s} = seconds elapsed."
+  "phone.traces.saved": "Status line after «Traces for phone» in the Flow's Feature table, in the browser; {name} = the .mztraces file name, {n} = rows in it.",
+  "phone.traces.savedApp": "Status line after «Traces for phone» in the Flow's Feature table, in the desktop app; {name} = the .mztraces file name, {n} = rows in it.",
+  "phone.traces.working": "Status line while «Traces for phone» reads the index files; {s} = seconds elapsed."
 }

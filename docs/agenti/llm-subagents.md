@@ -51,7 +51,7 @@ Red-team run: ≈ 30 000 tokens in (prefix cached) + ≈ 800 out per case, ≈ $
 - Proposal not implemented: `mzlab-cli assist` for evaluations with a dedicated key (key from a 0600 file or from stdin, never in arguments) and a `refusal` that closes the turn with `err.llm.refusal` and the category, without retrying with another model.
 
 ## Public demo
-- Profile `corso` downloads nothing of the assistant; the demo lives only in the Flow, behind "Try the assistant", never in the course pages (Theory, Practice, Data).
+- Profile `corso` downloads nothing of the assistant; the demo lives only in the Flow, behind "Try assistant", never in the course pages (Theory, Practice, Data).
 - Script: HRMS example (4 Orbitrap DDA files) for reading, 2-3 closed questions and plan; Full Scan LR example only to show that at unit resolution a candidate is proposed and no TP.
 - Steps: consent with "What will be sent", Rust "Files" card before every call, chip "Explain these files", reading with evidence and confidence, `ask_user` (goal, matrix, blanks and QC), chip "Set up mzFlow for me", "Parameter" cards with `rule:R-*`, plan with "Apply" = one "Undo" entry, normal run without a model, network off leaving the Rust parts.
 - Expected cost of one run of the script ≈ $0.28 with the demo catalogue (prefix ≈ 8 000 tokens), worst case ≈ $0.50 = session cap; without the reduced catalogue ≈ $0.40. Check: from the second turn `cache_read` > 0 in `llmlog/1`.

@@ -18,7 +18,7 @@ I18N.add("en", {
   "flow.card.kc.params": "parameters: {list}",
   "flow.card.kc.unread": "The class counts could not be read.",
   "flow.union.split": "One list per polarity",
-  "flow.union.split.aria": "Add a node of {id} for the other polarity, reading the same tables",
+  "flow.union.split.aria": "Add node of {id} for other polarity, reading same tables",
   "flow.card.pil.counts": "Rows by pillars that support the parent link: 0 → {n0}, 1 → {n1}, 2 → {n2}, 3 → {n3}.",
   "flow.card.pil.none": "{label} has no interpreted rows to show.",
   "flow.card.pil.table": "Three pillars of {label}",
@@ -47,6 +47,6 @@ I18N.add("en", {
   "flow.card.pil.slotUsed": "Pillars from {name}: {n, plural, one {# row} other {# rows}} in the link slot.",
   "flow.card.pil.slotFailed": "The pillars in {name} were not shown.",
   "flow.card.pil.slotPick": "Pillars…",
-  "flow.card.pil.slotChoose": "Choose the pillars file (pillars/1 of Three pillars of the link) of this table",
+  "flow.card.pil.slotChoose": "Choose pillars file (pillars/1 of Three pillars of the link) for table",
   "flow.facts.estimate": "Measured on the files ({from}): {value} {unit}, median over {files, plural, one {# file} other {# files}}, from {min} to {max}. Not applied."
 });

@@ -130,7 +130,7 @@
     Object.assign(mg, { doc: emptyDoc(), ver: 0, timer: 0, warns: new Map(), pairRows: new Set(), view: [], gidx: [], sort: null, group: "", filters: [], act: { r: 0, c: 0 }, anc: { r: 0, c: 0 }, editing: null, hasFocus: false, summary: "", guessed: new Set() });
     mg.say = el("p", { class: "fl-note", role: "status" });
     // one click: every time read from a file name counts as confirmed (the check runs again and the count goes away)
-    mg.confirm = F.btn("ok", "Mark every time guessed from the file names as confirmed", () => {
+    mg.confirm = F.btn("ok", "Mark every time guessed from file names as confirmed", () => {
       const rows = [...mg.guessed]; if (!rows.length) return;
       mg.commit(mg.patch(mg.doc, rows.map((/** @type {number} */ i) => [i, { ...mg.doc.samples[i], time_confirmed: true }])));
       mg.say.textContent = `${rows.length} guessed time${rows.length === 1 ? "" : "s"} confirmed.`;
@@ -396,7 +396,7 @@
       };
       mg.panel.replaceChildren(el("div", { class: "mg-panel" }, el("label", {}, "Fill from name pattern: ", m),
         el("p", { class: "fl-note", text: "Use {sample_id}, {polarity}, {time}, {replicate}… or a regular expression with named groups. Only the parts the pattern captures are written." }),
-        el("div", { class: "mg-bar" }, F.btn("search", "Preview the captured parts", preview, "Preview"), F.btn("ok", "Write the captured parts into the grid", async () => { if (!res) await preview(); if (res) { mg.commit(res.samples); mg.panel.replaceChildren(); mg.say.textContent = "Pattern applied."; } }, "Apply"), F.btn("x", "Close the pattern panel", () => mg.panel.replaceChildren(), "Close")), out));
+        el("div", { class: "mg-bar" }, F.btn("search", "Preview captured parts", preview, "Preview"), F.btn("ok", "Write captured parts into grid", async () => { if (!res) await preview(); if (res) { mg.commit(res.samples); mg.panel.replaceChildren(); mg.say.textContent = "Pattern applied."; } }, "Apply"), F.btn("x", "Close pattern panel", () => mg.panel.replaceChildren(), "Close")), out));
       m.focus();
     };
     /** the panel of the free columns: name, type, values, required */
@@ -411,8 +411,8 @@
       const nn = el("input", { type: "text", "aria-label": "Name of the new column", placeholder: "New column" }), nt = el("select", { "aria-label": "Type of the new column" }, el("option", { value: "text", text: "Text" }), el("option", { value: "number", text: "Number" }), el("option", { value: "category", text: "Category" }));
       mg.panel.replaceChildren(el("div", { class: "mg-panel" }, el("h5", { text: "Free columns" }),
         rows.length ? el("table", {}, el("thead", {}, el("tr", {}, ...["Name", "Type", "Allowed values", "Required", ""].map(h => el("th", { scope: "col", text: h })))), el("tbody", {}, ...rows)) : el("p", { class: "fl-note", text: "No free column yet." }),
-        el("div", { class: "mg-bar" }, nn, nt, F.btn("plus", "Add the column", () => { const name = nn.value.trim(); if (!name || mg.doc.columns.some((/** @type {any} */ c) => c.name === name)) { mg.say.textContent = name ? `A column named ${name} exists.` : "Type a name."; return; }
-          mg.commit({ ...mg.doc, columns: [...mg.doc.columns, { name, kind: nt.value }] }); mg.fillSelects(); mg.columnsPanel(); }, "Add column"), F.btn("x", "Close the columns panel", () => mg.panel.replaceChildren(), "Close"))));
+        el("div", { class: "mg-bar" }, nn, nt, F.btn("plus", "Add column", () => { const name = nn.value.trim(); if (!name || mg.doc.columns.some((/** @type {any} */ c) => c.name === name)) { mg.say.textContent = name ? `A column named ${name} exists.` : "Type a name."; return; }
+          mg.commit({ ...mg.doc, columns: [...mg.doc.columns, { name, kind: nt.value }] }); mg.fillSelects(); mg.columnsPanel(); }, "Add column"), F.btn("x", "Close columns panel", () => mg.panel.replaceChildren(), "Close"))));
     };
     mg.setCol = (/** @type {number} */ k, /** @type {any} */ p) => { mg.commit({ ...mg.doc, columns: mg.doc.columns.map((/** @type {any} */ c, /** @type {number} */ q) => (q === k ? { ...c, ...p } : c)) }); mg.columnsPanel(); };
     mg.rename = (/** @type {number} */ k, /** @type {string} */ to) => {
@@ -460,15 +460,15 @@
   const installFinish = mg => {
     const { el } = F;
     mg.sha = el("code", { title: "", text: "not saved yet" });
-    mg.gen = F.btn("import", "Take the roles, times and data of the files open in Data", mg.takeFromData, "Generate metadata");
+    mg.gen = F.btn("import", "Take roles, times and data of files open in Data", mg.takeFromData, "Generate metadata");
     if (!F.dataFiles().length) { /** @type {HTMLButtonElement} */ (mg.gen).disabled = true; mg.gen.title = "No file is open in the Data tab"; }
-    mg.bar.append(mg.gen, F.btn("file", "Read polarity, ranges and scans from the files open in Data", mg.readFiles, "Read file data"),
-      F.btn("plus", "Add an empty row", () => { mg.commit({ ...mg.doc, samples: [...mg.doc.samples, blankRow(mg.doc.samples.length + 1)] }); mg.act = { r: mg.view.length - 1, c: 0 }; mg.anc = { ...mg.act }; mg.move(0, 0, false); }, "Add row"),
-      F.btn("minus", "Remove the selected rows", () => { const r0 = Math.min(mg.act.r, mg.anc.r), r1 = Math.max(mg.act.r, mg.anc.r), gone = new Set(mg.view.slice(r0, r1 + 1)); mg.commit({ ...mg.doc, samples: mg.doc.samples.filter((/** @type {any} */ _, /** @type {number} */ i) => !gone.has(i)) }); }, "Remove rows"),
-      F.btn("search", "Fill the grid from the file names with a pattern", mg.patternPanel, "Fill from name pattern…"), F.btn("search", G.I18N.t("flow.samplepair.do"), async () => mg.panel.replaceChildren(await F.samplesPair(mg.S, mg.doc)), G.I18N.t("flow.samplepair.label")), F.btn("flow", "Add, rename, retype or delete free columns", mg.columnsPanel, "Columns…"),
-      F.btn("import", "Read a CSV or TSV table", () => mg.fileIn.click(), "Import CSV"), mg.fileIn, mg.sepSel, F.btn("export", "Download the grid as CSV", mg.exportCsv, "Export CSV"),
-      F.btn("export", "Download the sample list as JSON", () => { const j = mg.S.samplesJson && mg.S.samplesJson[mg.input.name]; if (j) G.ATTRIBUTIO_CORE.download(mg.input.name, j, "application/json"); }, "Download JSON"), el("span", { class: "fl-note", text: "SHA-256 " }), mg.sha);
-    mg.root.append(mg.bar, el("div", { class: "mg-bar" }, mg.groupSel, el("label", { class: "fl-note" }, "Filter: ", mg.fcol), mg.ftext, F.btn("plus", "Add the filter", mg.addFilter, "Filter")), mg.chips, mg.panel, mg.say, mg.confirm,
+    mg.bar.append(mg.gen, F.btn("file", "Read polarity, ranges and scans from files open in Data", mg.readFiles, "Read file data"),
+      F.btn("plus", "Add empty row", () => { mg.commit({ ...mg.doc, samples: [...mg.doc.samples, blankRow(mg.doc.samples.length + 1)] }); mg.act = { r: mg.view.length - 1, c: 0 }; mg.anc = { ...mg.act }; mg.move(0, 0, false); }, "Add row"),
+      F.btn("minus", "Remove selected rows", () => { const r0 = Math.min(mg.act.r, mg.anc.r), r1 = Math.max(mg.act.r, mg.anc.r), gone = new Set(mg.view.slice(r0, r1 + 1)); mg.commit({ ...mg.doc, samples: mg.doc.samples.filter((/** @type {any} */ _, /** @type {number} */ i) => !gone.has(i)) }); }, "Remove rows"),
+      F.btn("search", "Fill grid from file names with pattern", mg.patternPanel, "Fill from name pattern…"), F.btn("search", G.I18N.t("flow.samplepair.do"), async () => mg.panel.replaceChildren(await F.samplesPair(mg.S, mg.doc)), G.I18N.t("flow.samplepair.label")), F.btn("flow", "Add, rename, retype or delete free columns", mg.columnsPanel, "Columns…"),
+      F.btn("import", "Read CSV or TSV table", () => mg.fileIn.click(), "Import CSV"), mg.fileIn, mg.sepSel, F.btn("export", "Download grid as CSV", mg.exportCsv, "Export CSV"),
+      F.btn("export", "Download sample list as JSON", () => { const j = mg.S.samplesJson && mg.S.samplesJson[mg.input.name]; if (j) G.ATTRIBUTIO_CORE.download(mg.input.name, j, "application/json"); }, "Download JSON"), el("span", { class: "fl-note", text: "SHA-256 " }), mg.sha);
+    mg.root.append(mg.bar, el("div", { class: "mg-bar" }, mg.groupSel, el("label", { class: "fl-note" }, "Filter: ", mg.fcol), mg.ftext, F.btn("plus", "Add filter", mg.addFilter, "Filter")), mg.chips, mg.panel, mg.say, mg.confirm,
       el("p", { class: "fl-note", text: "Arrows move, Enter or typing edits, Tab moves right while editing, Ctrl+D fills down, Ctrl+V pastes a block from a spreadsheet." }), mg.sc, mg.note);
 
     // start: the document of the plan, else the files open in Data (the grid opens by itself)
