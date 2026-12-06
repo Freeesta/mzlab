@@ -136,5 +136,19 @@ I18N.add("en", {
   "canali.manint.h.pv": "p/v",
   "canali.manint.h.pv.tip": "Height of the part over the higher valley next to it (Ph. Eur. 2.2.46)",
   "canali.manint.drop": "yes",
-  "canali.manint.h.act": "Actions"
+  "canali.manint.h.act": "Actions",
+  "pk.sec.gates": "Shape gates: every peak",
+  "pk.gates": "Shape gates",
+  "pk.lrMinHalf": "Scans at half height",
+  "pk.lrMinHalf.h": "at least; fewer is a blip, kept as forced; 0 = off",
+  "pk.lrMaxFwhm": "Width at half height (s)",
+  "pk.lrMaxFwhm.h": "at most; wider is kept as forced; 0 = off",
+  "pk.lrMaxAsym": "Asymmetry",
+  "pk.lrMaxAsym.h": "at most, at 10 % of the height (1 = symmetric); 0 = off",
+  "int.gate.tag": "forced",
+  "int.gate.list": "{n} forced by the shape gates, area kept: {list}",
+  "int.gate.peak": "{rt} min, {why}",
+  "int.gate.half_pts": "{v} scans at half height (least {lim})",
+  "int.gate.fwhm_s": "width {v} s (most {lim})",
+  "int.gate.asym": "asymmetry {v} (most {lim})"
 });
