@@ -74,7 +74,7 @@ try:
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
 
         def card():
-            (None if pg.locator('.flx-tpl.show').count() else pg.click('button[aria-label="Start from template"]'))
+            (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'))
             c = pg.locator('.flx-tc[data-tpl="lrtable"]'); assert c.count() == 1
             assert "Unit resolution: m/z values are nominal" in c.inner_text() and c.inner_text().count("Good for:") == 1, c.inner_text()
             c.click()

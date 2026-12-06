@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js, frames, axe_path; PORT = free_port(); AXE = axe_path()
+from lib_nomi import LABEL_IN_NAME
 subprocess.run([sys.executable, str(ROOT / "tools" / "prepara_sito.py")], check=True)      # the site with the Rust engine (the grid asks it for the CSV and the checks)
 site = ROOT / "site"
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -64,24 +65,24 @@ try:
         pg.keyboard.press("ArrowDown"); pg.keyboard.type("blank"); pg.keyboard.press("Enter")
         check("typing starts an edit", pg.locator(f"{g} [data-r='3'][data-c='3']").inner_text() == "blank", pg.locator(f"{g} [data-r='3'][data-c='3']").inner_text())
         # sort and filter
-        pg.click(f"{g} button[aria-label='Sort by Time']"); check("sort", pg.get_attribute(f"{g} [role=columnheader]:has(button[aria-label='Sort by Time'])", "aria-sort") == "ascending")
-        pg.click(f"{g} button[aria-label='Sort by Time']"); check("sort desc", pg.get_attribute(f"{g} [role=columnheader]:has(button[aria-label='Sort by Time'])", "aria-sort") == "descending")
+        pg.click(f"{g} button[data-sort='time']"); check("sort", pg.get_attribute(f"{g} [role=columnheader]:has(button[data-sort='time'])", "aria-sort") == "ascending")
+        pg.click(f"{g} button[data-sort='time']"); check("sort desc", pg.get_attribute(f"{g} [role=columnheader]:has(button[data-sort='time'])", "aria-sort") == "descending")
         pg.select_option(".flx-imp select[aria-label='Filter column']", label="Condition"); pg.fill(".flx-imp input[aria-label='Filter text']", "PMS"); pg.keyboard.press("Enter")
         try: wait_for_js(pg, f"document.querySelector('.flx-imp [role=grid]').getAttribute('aria-rowcount') === '{N // 6 + 1}'")
         except TimeoutError: raise AssertionError("filter never reached %d rows: %s" % (N // 6, pg.evaluate("(() => { const g = document.querySelector('.flx-imp [role=grid]'); return JSON.stringify({rows: g.getAttribute('aria-rowcount'), chips: document.querySelectorAll('.mg-chip').length, col: document.querySelector('.flx-imp select[aria-label=\"Filter column\"]').value, text: document.querySelector('.flx-imp input[aria-label=\"Filter text\"]').value, bad: %s}) })()" % json.dumps(bad))))
         check("filter", pg.locator(".mg-chip").count() == 1)
         pg.click(".mg-chip button"); wait_for_js(pg, f"document.querySelector('.flx-imp [role=grid]').getAttribute('aria-rowcount') === '{N + 1}'")
         # a free column
-        pg.click(".flx-imp button[aria-label^='Add, rename']"); pg.fill(".flx-imp input[aria-label='Name of the new column']", "Operator"); pg.click(".flx-imp button[aria-label='Add column']")
+        pg.click(".flx-imp button:has(> span:text-is('Columns…'))"); pg.fill(".flx-imp input[aria-label='Name of the new column']", "Operator"); pg.click(".flx-imp button[aria-label='Add column']")
         wait_for_js(pg, "document.querySelectorAll('.flx-imp [role=columnheader]').length === 22")
-        check("free column", pg.locator(f"{g} button[aria-label='Sort by Operator']").count() == 1)
+        check("free column", pg.locator(f"{g} [role=columnheader] button:has(> span:text-is('Operator'))").count() == 1)
         # a name pattern over the file names (run000 -> no ID in it: the parts stay empty, the preview says so)
-        pg.click(".flx-imp button[aria-label^='Fill grid']"); pg.fill(".flx-imp input[aria-label='Name pattern']", "run{replica}"); pg.click(".flx-imp button[aria-label^='Preview']")
+        pg.click(".flx-imp button:has(> span:text-is('Fill from name pattern…'))"); pg.fill(".flx-imp input[aria-label='Name pattern']", "run{replica}"); pg.click(".flx-imp button[aria-label^='Preview']")
         wait_for_js(pg, "!!document.querySelector('.flx-imp .mg-panel mark')")
         check("pattern preview", "names match" in pg.inner_text(".flx-imp .mg-panel") and pg.locator(".mg-panel sub").first.inner_text().strip() == "replica", pg.inner_text(".flx-imp .mg-panel")[:200])
-        pg.click(".flx-imp button[aria-label^='Write captured']"); wait_for_js(pg, "/Pattern applied/.test(document.querySelector('.flx-imp').textContent)")
+        pg.click(".flx-imp .mg-panel button:has(> span:text-is('Apply'))"); wait_for_js(pg, "/Pattern applied/.test(document.querySelector('.flx-imp').textContent)")
         # CSV out
-        with pg.expect_download() as dl: pg.click(".flx-imp button[aria-label='Download grid as CSV']")
+        with pg.expect_download() as dl: pg.click(".flx-imp button:has(> span:text-is('Export CSV'))")
         txt = Path(dl.value.path()).read_text()
         check("csv export", txt.splitlines()[0].startswith("file") or "file" in txt.splitlines()[0], txt[:120]); check("csv rows", len(txt.strip().splitlines()) == N + 1, len(txt.splitlines()))
         # warnings of valida: a status line for the active cell, a mark on the cell
@@ -93,12 +94,13 @@ try:
             pg.add_script_tag(path=AXE)
             v = pg.evaluate("axe.run('.flx-imp', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.nodes.length, v.nodes.slice(0,2).map(n => n.target.join(' '))]))")
             check("axe", not v, v)
+        n = pg.evaluate(LABEL_IN_NAME, ".flx-imp"); check("label in name", not n, n)       # by hand too: the rule outlives the axe version
         # times read from file names: said in plain words, one click confirms them all and the check runs again
         pg.evaluate("names => { E.files.length = 0; for (const n of names) E.files.push({file: n + '.mzML', name: n}); }", ["X_T00", "X_T01", "X_T02", "X_T05", "X_T2p5", "X_T10", "X_T24"])
-        pg.click(".flx-imp button[aria-label='Take roles, times and data of files open in Data']")
+        pg.click(".flx-imp button:has(> span:text-is('Generate metadata'))")
         wait_for_js(pg, "/\\d+ times? guessed from file names: check/.test(document.querySelector('.flx-imp').textContent)")
         says = pg.inner_text(".flx-imp [role=status]"); check("plain summary", "errors" not in says and "warnings" not in says, says)
-        btn = ".flx-imp button[aria-label='Mark every time guessed from file names as confirmed']"
+        btn = ".flx-imp button:has(> span:text-is('Confirm guesses'))"
         check("confirm visible", pg.is_visible(btn)); pg.screenshot(path=str(HERE / "shots" / "flow_meta_grid_guessed.png")) if (HERE / "shots").is_dir() else None
         pg.click(btn)
         try: wait_for_js(pg, "!/guessed from file names/.test(document.querySelector('.flx-imp').textContent) && /No problems|other problem|warning/.test(document.querySelector('.flx-imp').textContent)")

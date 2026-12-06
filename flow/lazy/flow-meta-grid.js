@@ -217,7 +217,7 @@
     mg.drawHead = () => {
       const cs = mg.cols(), tr = el("div", { class: "mg-r", role: "row", "aria-rowindex": 1 });
       cs.forEach((c, i) => {
-        const on = mg.sort && mg.sort.id === c.id, b = el("button", { type: "button", "aria-label": `Sort by ${c.label}`, onclick: () => { mg.sort = on && mg.sort && mg.sort.dir === -1 ? null : { id: c.id, dir: on ? -1 : 1 }; mg.refresh(); } },
+        const on = mg.sort && mg.sort.id === c.id, b = el("button", { type: "button", "data-sort": c.id, title: `Sort by ${c.label}`, "aria-label": F.ariaName(`Sort by ${c.label}`, c.label), onclick: () => { mg.sort = on && mg.sort && mg.sort.dir === -1 ? null : { id: c.id, dir: on ? -1 : 1 }; mg.refresh(); } },
           el("span", { text: c.label }), on ? el("span", { "aria-hidden": "true", text: mg.sort && mg.sort.dir === 1 ? "▲" : "▼" }) : null);
         tr.append(el("div", { class: "mg-c mg-h", role: "columnheader", "aria-colindex": i + 1, "aria-sort": on && mg.sort ? (mg.sort.dir === 1 ? "ascending" : "descending") : "none", style: `width:${c.w}px` }, b));
       });

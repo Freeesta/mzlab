@@ -60,7 +60,7 @@
   const fragRows = rev => ((rev.proposal.evidence.view && rev.proposal.evidence.view.peaks) || []).filter((/** @type {any} */ x) => x.frag).map((/** @type {any} */ x) => [num(x.mz, 4), num(x.rel, 1), x.frag.formula, num(x.frag.ppm, 2), x.frag.loss]);
 
   /** an action button with its key shown @param {any} icon @param {string} name @param {string} k @param {() => void} fn @param {string} text */
-  const act = (icon, name, k, fn, text) => { const b = F.btn(icon, `${name} (${k})`, fn, text); b.append(F.el("kbd", { text: k })); return b; };
+  const act = (icon, name, k, fn, text) => { const b = F.btn(icon, `${name} (${k})`, fn, text); b.setAttribute("aria-keyshortcuts", k); b.append(F.el("kbd", { "aria-hidden": "true", text: k })); return b; };
 
   /** the review screen in `host` for the campaign `c`; `hooks.onSaved(text, path)` takes the new decisions file, `hooks.expert(list, index)` opens the Bench 2b, `hooks.close(changed)` goes back @param {HTMLElement} host @param {any} c @param {any} hooks */
   F.reviewMount = (host, c, hooks) => {

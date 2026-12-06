@@ -50,7 +50,7 @@ try:
         pg.wait_for_selector(TAB, timeout=60000); pg.evaluate(COUNT)
         pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000)
         # the list view is the editor under the canvas: the same plan, started empty here; the setup clicks are not part of the budget below
-        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
+        pg.click('[data-tab="list"]'); pg.click('button:is([title="Start new plan"],[data-tip="Start new plan"])'); pg.evaluate("document.querySelector('.flx-pal').remove()")
         def palette():
             n = pg.evaluate("document.querySelector('.flx-list').__flow.reg.steps.length")      # every step of the registry is offered once; the registry grows with the steps
             assert n >= 52 and pg.locator(".fl-it").count() == n and pg.locator(".fl-pal details").count() == 3, (n, pg.locator(".fl-it").count())
@@ -89,7 +89,7 @@ try:
             wait_for_js(pg, "document.querySelector('#fl-msg').textContent.includes('not valid JSON')")
         step("the exported plan opens again; a broken file says why", roundtrip)
         def copy_command():
-            pg.click('button[aria-label="Export and run with command line"]')
+            pg.click('button:is([title="Export and run with command line"],[data-tip="Export and run with command line"])')
             wait_for_js(pg, "(document.querySelector('.fl-cli code') || {textContent: ''}).textContent.includes('mzlab-cli flow run')")
             text = pg.inner_text(".fl-cli code")
             assert "<<'MZFLOW'" in text and '--in "$MZLAB_IN"' in text, text[:300]
@@ -121,7 +121,7 @@ try:
             pg.click('button[aria-label="Move filter up"]')
             wait_for_js(pg, "document.querySelectorAll('.fl-card')[3].dataset.id === 'filter'")
             assert pg.evaluate("getComputedStyle(document.querySelector('.fl-card')).animationName") == "none"
-            pg.click('button[aria-label="Remove filter"]'); wait_for_js(pg, "document.querySelectorAll('.fl-card').length === 4")
+            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fl-card').length === 4")
         step("keyboard adds a step, buttons reorder and remove it, reduced motion stops the animation", keyboard_and_motion)
         def compare():
             pg.evaluate("document.querySelector('details[data-pkg=attributio]').open = true")
@@ -167,7 +167,7 @@ try:
             assert ids == ["tp", "table", "lrtable", "identify", "msn", "bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"], ids; pg.click(".flx-more summary"); assert pg.locator(".flx-more .flx-tc").first.is_visible()
             assert pg.evaluate("[...document.querySelectorAll('.flx-tc small:not(.flx-help)')].every(s => s.textContent.startsWith('Good for:'))")
             pg.click('.flx-tc[data-tpl="identify"]')
-            wait_for_js(pg, "document.querySelectorAll('.fln').length === 7"); assert pg.evaluate("document.activeElement.getAttribute('aria-label')") == "Start from template", "the focus fell with the card"
+            wait_for_js(pg, "document.querySelectorAll('.fln').length === 7"); assert pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", "the focus fell with the card"
             assert "Ready" in pg.inner_text("#flx-status"), pg.inner_text("#flx-status")
             n = pg.evaluate("window.__n"); total = n["click"] + n["key"]
             print(f"MISURA clic_canvas: tab 1 + template 1 = {total} clicks to a complete valid chain; with the {ADMIN} clicks of the logo {total + ADMIN}")
@@ -194,7 +194,7 @@ try:
             pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
             pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
             pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
-            pg.click('button[aria-label="Start from template"]'); pg.click('.flx-tc[data-tpl="table"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
+            pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); pg.click('.flx-tc[data-tpl="table"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
             pg.click('.fln:has-text("Confidence level")')
             assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 2, pg.inner_text(".fl-insp")
@@ -336,13 +336,13 @@ try:
         def samples_in_place():   # the sample list is filled in place: «From Data» takes the open files, «Edit» changes a row, the input keeps the SHA-256 of the canonical document
             pg.evaluate("""() => { const S = FLOW.current; S.samples = {}; S.plan.inputs = S.plan.inputs.filter(i => i.type !== 'samples'); FLOW.addInput(S.plan, 'samples'); S.redraw(); }""")
             pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc')")
-            assert pg.locator('.fl-insp button[aria-label^="Take"]').is_disabled(), "From Data needs open files"
+            assert pg.locator('.fl-insp button:has(> span:text-is("Generate metadata"))').is_disabled(), "From Data needs open files"
             pg.evaluate("""() => { window.__e = E.files; E.files = [{ file: 'blank.mzML', role: 'blank', type: 'blank' }, { file: 'x_t5.mzML', role: 'sample', time: 5, type: 'sample' }]; FLOW.current.redraw(); }""")
-            pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc') && !document.querySelector('.fl-insp button[aria-label^=Take]').disabled")
-            pg.click('.fl-insp button[aria-label^="Take"]')
+            pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc') && ![...document.querySelectorAll('.fl-insp button')].find(b => b.textContent === 'Generate metadata').disabled")
+            pg.click('.fl-insp button:has(> span:text-is("Generate metadata"))')
             wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc').getAttribute('aria-rowcount') === '3' && /^[0-9a-f]{12}/.test(document.querySelector('.fl-insp code').textContent)")
             sha = pg.evaluate("FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256"); assert len(sha) == 64, sha
-            c = pg.evaluate("+document.querySelector('.fl-insp [role=columnheader]:has(button[aria-label=\\'Sort by Time\\'])').getAttribute('aria-colindex') - 1")
+            c = pg.evaluate("+document.querySelector('.fl-insp [role=columnheader]:has(button[data-sort=\\'time\\'])').getAttribute('aria-colindex') - 1")
             pg.click(f".fl-insp .mg-sc [data-r='1'][data-c='{c}']"); pg.keyboard.press("Enter"); pg.keyboard.press("Control+a"); pg.keyboard.type("10"); pg.keyboard.press("Tab")
             wait_for_js(pg, "FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256 !== '%s'" % sha)
             assert pg.evaluate("Object.values(FLOW.current.samples)[0].samples[1].time_min") == 10
@@ -459,7 +459,7 @@ try:
             # the page asks the native routes flow/live/*, says on each step what its events say, and lists what each step did from the prov/1 `finish` answers
             pg.evaluate(FAKE); pg.evaluate("window.__missing = '*'")
             pg.click('#flx-run'); slots = ".fl-slots li"
-            go = 'button[aria-label="Run plan on this computer"]'
+            go = 'button:is([title="Run plan on this computer"],[data-tip="Run plan on this computer"])'
             wait_for_js(pg, "document.querySelector('.fl-cli .fl-note').textContent.includes('Data tab')")      # Run started the first run by itself
             pg.evaluate("window.__missing = ''"); wait_for_js(pg, "/^0 steps reused, \\d+ to compute$/.test(document.querySelector('.fl-cli [data-reuse]').textContent)")
             assert "flow/reuse" in pg.evaluate("window.__ops"); n = pg.evaluate("document.querySelector('.flx-list').__flow.plan.steps.length"); pg.evaluate("window.__reused = %d" % n)
@@ -484,7 +484,7 @@ try:
             # the files open in Data become the scan inputs; the app holds a.mzML only, so b.mzML is left out and said so, the run goes on
             pg.evaluate("async () => { await FLOW.desktopLive.drop(); }")
             pg.evaluate(FAKE); pg.evaluate("() => { if (typeof E === 'undefined') window.E = { files: [] }; E.files = [{ file: 'a.mzML' }, { file: 'b.mzML' }]; window.__missing = 'b.mzML'; window.__quick = true; }")
-            pg.click('button[aria-label="Run plan on this computer"]'); wait_for_js(pg, "document.querySelector('.fl-cli .fl-note').textContent.startsWith('Finished')")
+            pg.click('button:is([title="Run plan on this computer"],[data-tip="Run plan on this computer"])'); wait_for_js(pg, "document.querySelector('.fl-cli .fl-note').textContent.startsWith('Finished')")
             note = pg.inner_text(".fl-cli .fl-note"); sent = pg.evaluate("window.__sent")
             assert "1 file excluded" in note and "b.mzML" in note, note
             assert len(sent) == 2 and "a.mzML" in sent[0] and "b.mzML" in sent[0] and "b.mzML" not in sent[1] and "a.mzML" in sent[1], sent

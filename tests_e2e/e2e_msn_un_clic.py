@@ -27,7 +27,7 @@ try:
         wait_for_js(pg, "E.panels.some(p=>p.type==='spec' && p._a && p._a.data && p.filt && p.filt.startsWith('msn:'))", 60000)
         pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
-        (None if pg.locator('.flx-tpl.show').count() else pg.click('button[aria-label="Start from template"]')); pg.click('.flx-tc[data-tpl="msn"]')   # the button toggles the cards: open on the first screen
+        (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])')); pg.click('.flx-tc[data-tpl="msn"]')   # the button toggles the cards: open on the first screen
         wait_for_js(pg, f"document.querySelector('.flx-list') && {FLOWS} && {FLOWS}.plan.steps.length === 3")
         def prepare():
             pg.evaluate(f"""() => {{ const S = {FLOWS}, inst = S.plan.steps[0];
@@ -67,7 +67,7 @@ try:
             pg.evaluate(PUT, added)
             # the scheduler runs only a plan that checks: a query file of the plan and the library of the tree
             pg.evaluate(f"""(() => {{ const S = {FLOWS}, l = S.plan.steps.find(s => s.step.startsWith('msn.library_export')); S.plan.inputs.push({{ name: 'q.mgf', type: 'spectra', sha256: '' }}); S.plan.steps.push({{ id: 'srch', step: 'spectra.match@1', algorithm: 'tree', in: {{ query: 'file:q.mgf', library: l.id + '.library' }}, params: {{}} }}) }})()""")
-            pg.click('button[aria-label="Run plan in this browser"]')
+            pg.click('button:is([title="Run plan in this browser"],[data-tip="Run plan in this browser"])')
             try: pg.wait_for_function("document.querySelectorAll('.fl-slots a[download]').length === 1", timeout=60000)
             except Exception: raise AssertionError("note: " + pg.inner_text(".fl-note[role=status]") + " | " + pg.inner_text(".fl-slots"))
             hit = pg.evaluate("fetch(document.querySelectorAll('.fl-slots a[download]')[0].href).then(r => r.text())")

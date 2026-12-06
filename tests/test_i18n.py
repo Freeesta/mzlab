@@ -178,6 +178,31 @@ def test_flow_buttons_of_the_repository_are_read():
     assert not errs, errs
 
 
+def test_flow_button_names_start_with_their_text():
+    """WCAG 2.5.3 Label in Name (docs/agenti/accessibility.md): a Flow button that shows a text and has an aria-label starts the name with it."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import controlla_menu as c
+    src = r"""
+      F.btn = (icon, name, fn, text) => F.el("button", { title: name, "aria-label": name, onclick: fn }, F.icon(icon), text ? F.el("span", { text }) : null);
+      const tb = (name, text, fn) => F.el("button", { title: name, "aria-label": F.ariaName(name, text), onclick: fn, text });
+      el("button", { type: "button", "aria-label": "Add data files from computer" }, F.icon("plus"), el("span", { text: "Add files" }));
+      el("button", { type: "button", "aria-label": "Mark as final table: x" }, el("span", { text: "Mark as final" }));
+      el("button", { type: "button", "aria-label": T("flow.x.tip"), text: T("flow.x.short") });
+      el("button", { type: "button", "aria-label": "More", text: "⋯" }); el("button", { type: "button", "aria-label": `Remove ${f}` }, F.icon("x", 12));
+      el("button", { type: "button", "aria-label": "Download in-silico package (3 MB)", text: "Download (3 MB)" });
+    """
+    errs: list = []
+    c.check_flow_label_in_name({"flow.x.tip": "Save traces of every row", "flow.x.short": "Phone traces"}, errs, {"flow/lazy/x.js": src})
+    assert len(errs) == 3 and all("flow/lazy/x.js:" in e for e in errs), errs
+    assert "x.js:2:" in errs[0] and "F.ariaName" in errs[0], errs                     # a name known at run time: the helper decides
+    assert "«Add data files from computer» does not start with «Add files»" in errs[1] and "«Save traces of every row»" in errs[2], errs
+    assert c.label_words("Download (3 MB) now") == ["download", "now"]
+    errs = []
+    import controlla_i18n
+    c.check_flow_label_in_name(controlla_i18n.load_catalog("en"), errs)
+    assert not errs, errs
+
+
 def test_menu_label_key_families_are_recognised():
     sys.path.insert(0, str(ROOT / "tools"))
     import controlla_i18n

@@ -57,8 +57,8 @@ try:
             col = pg.locator(".flx-right .flx-tabs")
             assert col.count() == 1 and col.locator("h3").inner_text() == "Feature tables"
             assert "No feature table yet" in col.inner_text() and col.locator(".flx-tab").count() == 0
-            btn = col.get_by_role("button", name="Choose .mzfeat file")
-            assert btn.count() == 1 and btn.inner_text() == "Open .mzfeat…"
+            btn = col.get_by_role("button", name="Open .mzfeat…", exact=True)
+            assert btn.count() == 1 and btn.get_attribute("title") == "Choose .mzfeat file"
             btn.focus(); assert pg.evaluate("document.activeElement.textContent") == "Open .mzfeat…", "the button takes the focus"
         step("before a run: the column, its empty line and the button to open a .mzfeat", empty)
         def listed():
@@ -69,10 +69,10 @@ try:
             assert "neg ESI−" in t2 and "1 row · 1 file" in t2 and "up to date" in t2, t2
             # the class counts of a table with kinetic columns are those of the entry (Rust), as the Flow card words them; a table without them has no line
             assert "bell 100 · rising 50 · decreasing 12 · background 250" in t1 and "bell" not in t2, (t1, t2)
-            assert "Open series.mzfeat: 412 rows · 24 files · bell 100" in first.get_attribute("aria-label")
+            assert "Open series.mzfeat: 412 rows · 24 files · bell 100" in first.get_attribute("title")
             assert pg.evaluate("window.__asked[0]") == "flow/live/tables"
             assert "broken.mzfeat could not be read as a feature table" in pg.inner_text(".flx-tabs"), pg.inner_text(".flx-tabs")
-            assert "Open series.mzfeat: 412 rows · 24 files" in first.get_attribute("aria-label")
+            assert "Open series.mzfeat: 412 rows · 24 files" in first.get_attribute("title")
         step("the answer of the native route becomes one button per table: rows · files, polarity, state, time; a file that is no table is named", listed)
         def keyboard():
             pg.locator(".flx-tab").nth(1).focus(); pg.keyboard.press("Shift+Tab"); pg.keyboard.press("Shift+Tab")   # the mark button of the first table is in between
@@ -91,7 +91,7 @@ try:
             assert pg.evaluate(f"{S}.plan.final_table") == "series", "the mark is kept in the plan"
             assert pg.evaluate("window.__tbody") == {"final": "series"}, "the page tells the route which table the plan marks"
             t = pg.locator(".flx-tab").nth(0)
-            assert t.inner_text().startswith("* series") and "Final table" in t.get_attribute("aria-label"), t.inner_text()
+            assert t.inner_text().startswith("* series") and "Final table" in t.get_attribute("title"), t.inner_text()
             assert "Final table set by you: series.mzfeat" in pg.inner_text(".flx-tabs"), pg.inner_text(".flx-tabs")
             assert pg.locator(".flx-tab-final[aria-pressed=true]").count() == 1, "one final table"
             pg.locator(".flx-tab-final[aria-pressed=true]").focus(); pg.keyboard.press("Space")   # a second press clears the mark
@@ -108,7 +108,7 @@ try:
             assert "mine ESI−" in t and "7 rows · 3 files" in t and "from disk" in t, t
             e = pg.evaluate("window.__entry"); assert e["name"] == "mine.mzfeat" and e["size"] == 32, e
             assert base64.b64decode(e["head"]) == b"MZFEAT01" + bytes(24), "the head of the file goes to Rust, whole here since the file is small"
-            assert "Open mine.mzfeat: 7 rows · 3 files · from disk" in pg.locator(".flx-tab").nth(2).get_attribute("aria-label")
+            assert "Open mine.mzfeat: 7 rows · 3 files · from disk" in pg.locator(".flx-tab").nth(2).get_attribute("title")
         step("a .mzfeat chosen from disk joins the list with the facts of Rust (route table_entry) and opens", disk)
         def disk_bad():
             pg.set_input_files(".flx-tabs input[type=file]", {"name": "bad.mzfeat", "mimeType": "application/octet-stream", "buffer": b"no"})
