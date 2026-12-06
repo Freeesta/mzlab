@@ -63,7 +63,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
-       mzlab-cli sample select FILE --sample LIST   which samples LIST picks
+       mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
@@ -78,7 +78,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad peaks FILE ...   UV peaks, lambda-max, MS ions
        mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
-       mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius   export
+       mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
@@ -213,7 +213,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
-       mzlab-cli sample select FILE --sample LIST   which samples LIST picks
+       mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
@@ -228,7 +228,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad peaks FILE ...   UV peaks, lambda-max, MS ions
        mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
-       mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius   export
+       mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
@@ -363,7 +363,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
-       mzlab-cli sample select FILE --sample LIST   which samples LIST picks
+       mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
@@ -378,7 +378,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad peaks FILE ...   UV peaks, lambda-max, MS ions
        mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
-       mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius   export
+       mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
@@ -906,7 +906,7 @@ usage: mzlab-cli sample vars NAME...   how file names split into variables
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
-       mzlab-cli sample select FILE --sample LIST   which samples LIST picks
+       mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
@@ -1233,12 +1233,12 @@ exit 0
 --- stdout
 mzlab-cli flow run: runs a whole mzflow/2 plan (the plan of the Flow page) on files.
 
-usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] [--out FOLDER] [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--dry-run] [--fresh]
+usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--dry-run] [--fresh]
                           [--json] [--progress text|jsonl] [--events]
 
   PLAN.json                the plan; its inputs are files named in it
   --in FILE|FOLDER...      where the inputs are: a file is matched by its name, a folder holds files with those names (default: the folder of the plan)
-  --out FOLDER             the run folder: plan.json (the plan as run), one file per step, prov.json and report.json
+  --out FOLDER             the run folder: plan.json (the plan as run), one file per step, prov.json and report.json (not needed with --dry-run)
   --set INSTANCE.NAME=V    a parameter of a step instance (INSTANCE is its id, or the step id when the plan has one instance of it);
                            NAME may also be `algorithm` or `preset`; repeat for more
   --workers N              threads for the steps of a level and the files of a per-file step (default: the cores but one, 1 to 4, as the

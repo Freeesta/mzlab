@@ -87,7 +87,10 @@ fn flag_json(f: &Flag, show: Show) -> Value {
         let h = if show.global {
             global_help(&f.name)
         } else {
-            help_of(&f.name)
+            match (help_of(&f.name), &f.help) {
+                ("", Some(own)) => own.as_str(),
+                (h, _) => h,
+            }
         };
         o = o.put("help", text(h));
     }
@@ -223,6 +226,45 @@ pub(super) fn path_in_synopsis(synopsis: &str) -> String {
     words.join(" ")
 }
 
+/// The flag objects of `e` (`command_json`).
+fn flags_json(
+    e: &Entry,
+    u: &Usage,
+    compact: bool,
+    uses: &BTreeMap<String, usize>,
+    types: &BTreeMap<String, &'static str>,
+) -> Vec<Value> {
+    // the detail form adds the flags the command's own `--help` names beyond its table line (`full.rs`); the exit codes stay those of the table line
+    let all = if compact {
+        u.flags.clone()
+    } else {
+        super::full::flags(e, u)
+    };
+    all.iter()
+        .filter(|f| !(compact && implied(f)))
+        .map(|f| {
+            let shared = compact && uses.get(&f.name) > Some(&1);
+            // the type is the flag's own, else its `flag_type`, else string
+            let typed = compact
+                && match types.get(&f.name) {
+                    Some(k) => *k == f.kind,
+                    None => f.kind == "string",
+                };
+            flag_json(
+                f,
+                Show {
+                    help: !shared,
+                    kind: !typed,
+                    derived: !compact,
+                    global: false,
+                },
+            )
+        })
+        // a flag that is only its name is left out of the compact listing too: the synopsis names it (`flag_help_note`)
+        .filter(|v| !compact || !matches!(v, Value::Obj(m) if m.len() == 1))
+        .collect()
+}
+
 /// `compact`: leave out what the top of the listing or the usage line already says (`flag_help`, `flag_type`, an argument of kind `path`,
 /// the derived exit codes, a skeleton example, a stdout of JSON without a schema).
 fn command_json(
@@ -246,31 +288,7 @@ fn command_json(
         .put("synopsis", text(&u.synopsis))
         .put("summary", text(&u.summary));
     let args = args_json(&u, compact);
-    let flags: Vec<Value> = u
-        .flags
-        .iter()
-        .filter(|f| !(compact && implied(f)))
-        .map(|f| {
-            let shared = compact && uses.get(&f.name) > Some(&1);
-            // the type is the flag's own, else its `flag_type`, else string
-            let typed = compact
-                && match types.get(&f.name) {
-                    Some(k) => *k == f.kind,
-                    None => f.kind == "string",
-                };
-            flag_json(
-                f,
-                Show {
-                    help: !shared,
-                    kind: !typed,
-                    derived: !compact,
-                    global: false,
-                },
-            )
-        })
-        // a flag that is only its name is left out of the compact listing too: the synopsis names it (`flag_help_note`)
-        .filter(|v| !compact || !matches!(v, Value::Obj(m) if m.len() == 1))
-        .collect();
+    let flags = flags_json(e, &u, compact, uses, types);
     // the whole listing leaves out an empty list (`flag_help_note` says so)
     if !(compact && (args.is_empty() || args_derivable(&u))) {
         o = o.put("args", Value::Arr(args));

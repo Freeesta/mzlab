@@ -412,13 +412,8 @@ pub(crate) fn wants_help(rest: &[String]) -> bool {
 /// The help of `e` for `--help`/`-h` anywhere in its arguments: nothing but `--help` is given to the command, so no file named before the flag is ever
 /// read; a command that has no text of its own for it prints its usage line from the table. Always exit 0, on stdout.
 pub(crate) fn help_of(e: &Entry, _rest: &[String]) -> Outcome {
-    let own = (e.run)(vec!["--help".to_string()]);
-    if own.code == 0
-        && !own.stdout.is_empty()
-        && own.stderr.is_empty()
-        && !own.stdout.starts_with(b"{")
-    {
-        return own;
+    if let Some(own) = own_help(e) {
+        return Outcome::ok(own.into_bytes());
     }
     let text = if e.help.is_empty() {
         format!("usage: mzlab-cli {} ...\n", e.name)
@@ -426,6 +421,16 @@ pub(crate) fn help_of(e: &Entry, _rest: &[String]) -> Outcome {
         format!("usage: {}\n", e.help)
     };
     Outcome::ok(format!("{text}\n{}\n", crate::citation::reminder()).into_bytes())
+}
+
+/// The text a command prints for `--help` itself, when it has one (else `help_of` prints its usage line from the table).
+pub(crate) fn own_help(e: &Entry) -> Option<String> {
+    let own = (e.run)(vec!["--help".to_string()]);
+    (own.code == 0
+        && !own.stdout.is_empty()
+        && own.stderr.is_empty()
+        && !own.stdout.starts_with(b"{"))
+    .then(|| String::from_utf8_lossy(&own.stdout).into_owned())
 }
 
 /// `mzlab-cli GROUP --help`, or a group word with no subcommand: the usage lines of the group.

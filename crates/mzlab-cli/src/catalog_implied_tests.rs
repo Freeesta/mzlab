@@ -52,7 +52,18 @@ fn the_flags_put_back_from_the_synopsis_are_the_full_ones() {
             .cloned()
             .unwrap_or_default();
         let back = flags_of(c);
-        assert_eq!(names(&back), names(&full), "{name}");
+        // the full listing goes on with the flags only the command's own `--help` names (`catalog/full.rs`), never one of the synopsis
+        assert_eq!(
+            names(&back),
+            names(&full[..back.len().min(full.len())]),
+            "{name}"
+        );
+        assert!(
+            full[back.len()..]
+                .iter()
+                .all(|f| !names(&back).contains(&f["name"])),
+            "{name}"
+        );
         put_back += back.len() - c["flags"].as_array().map_or(0, Vec::len);
     }
     assert!(put_back > 30, "only {put_back} flags left out");

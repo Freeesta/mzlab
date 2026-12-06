@@ -4,6 +4,9 @@
 use crate::cmd::{entries, Entry};
 mod doc;
 mod find;
+pub(crate) mod full;
+#[cfg(test)]
+mod help_flags_tests;
 pub(crate) mod related;
 mod related_rows;
 pub(crate) use doc::catalog_json;
@@ -170,6 +173,26 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--pad", "widen every window, min"),
     ("--axis", "m/z axis: da or ppm"),
     ("--emit-set", "plan to name the instances"),
+    ("--level", "MS level of the scans"),
+    ("--nm", "wavelength(s), nm"),
+    ("--scale", "blank scale"),
+    ("--view", "what to show"),
+    ("--numpress", "MS-Numpress coding"),
+    ("--zlib", "zlib level, 0-9"),
+    ("--dir", "folder of the files"),
+    ("--all", "every MS level"),
+    ("--annotate", "annotate the peaks"),
+    ("--clean", "explained peaks only"),
+    ("--delta", "analogues up to N Da"),
+    ("--min-evidence", "least evidence"),
+    ("--line", "baseline T0,Y0,T1,Y1"),
+    ("--min", "left border, min"),
+    ("--max", "right border, min"),
+    ("--a-sample", "A: sample id"),
+    ("--b-sample", "B: sample id"),
+    ("--peak", "auto: apex of the window"),
+    ("--note", "note text"),
+    ("--blank-sample", "blank's sample"),
 ];
 
 /// A value placeholder that gives its flag a type the placeholder alone cannot (`N` is a number or a name).
@@ -216,6 +239,8 @@ pub(crate) struct Flag {
     pub values: Vec<String>,
     pub repeat: bool,
     pub required: bool,
+    /// What the command's own `--help` says of a flag its table line does not name (`full.rs`); `None`: `FLAG_HELP`.
+    pub help: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -331,7 +356,7 @@ fn read(toks: &[String], optional: bool, u: &mut Usage) {
             let mut value = None;
             if toks
                 .get(i)
-                .is_some_and(|n| !n.starts_with('-') && n != "|" && n != "...")
+                .is_some_and(|n| !n.starts_with(['-', '[']) && n != "|" && n != "...")
             {
                 value = Some(toks[i].as_str());
                 if let Some(v) = value.and_then(|v| v.strip_suffix("|-")) {
