@@ -7,6 +7,7 @@ use std::path::PathBuf;
 // declared here, not in lib.rs, which is at its line limit
 #[path = "../table_card_cmd.rs"]
 mod table_card_cmd;
+pub(crate) use table_card_cmd::card_docs_of;
 #[path = "../table_kinetics_cmd.rs"]
 mod table_kinetics_cmd;
 #[path = "../table_polpair_cmd.rs"]
