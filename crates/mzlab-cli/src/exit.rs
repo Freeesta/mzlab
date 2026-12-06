@@ -109,6 +109,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.ms2links.table",
     "err.pillars.table",
     "err.card.decisions",
+    "err.card.uv",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
