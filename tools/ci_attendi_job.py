@@ -1,6 +1,5 @@
 """Waits, inside a CI job, until other jobs of the same workflow run have finished: exit 0 when all of them succeeded, 1 as soon as one did not.
-sito-rust.yml's `sito-e2e` starts with `sito-changes` instead of after the three `sito-wasm-*` jobs, so it installs, builds the site and the native
-release binaries of its slow e2e while the .wasm build; it calls this just before downloading their artifacts (a job is completed after its upload).
+No workflow step calls it now (sito-e2e uses `needs`, an idle poll held a runner): tools/ci_cancello.py imports its `verdict`. A job is completed after its upload.
 It reads the latest execution of each job across attempts (`filter=latest`): after «Re-run failed jobs» of sito-e2e alone, the .wasm jobs of attempt 1 count.
 Usage: ci_attendi_job.py NAME [NAME ...]; reads GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_API_URL (job needs `actions: read`)."""
 import json
