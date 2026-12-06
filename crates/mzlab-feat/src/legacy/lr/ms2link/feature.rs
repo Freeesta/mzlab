@@ -17,6 +17,14 @@ pub(super) fn dmz(r: &Entry, p: f64) -> f64 {
     ms2assoc::delta(p, feature_mz(r)).0
 }
 
+/// The distance of `p` to the closest m/z of the row: the read one, the calculated one or the one corrected by the offset. Only the isotope rule
+/// uses it: a student who isolates the M+1 of a product writes its calculated m/z plus one, which may be farther from the read m/z than the window.
+pub(super) fn dmz_any(r: &Entry, p: f64) -> f64 {
+    [r.mz, r.mz_x]
+        .into_iter()
+        .fold(dmz(r, p), |a, m| a.min(ms2assoc::delta(p, m).0))
+}
+
 /// Rule 2: the rows whose feature m/z is within the tolerance of the precursor of `e` (`ms2assoc::tolerance`: the isolation window of the file, else
 /// `PREC_TOL`). A row that is the isotope peak of another is not one.
 pub(super) fn compatible<'a>(d: &'a LrDig, e: &Exp) -> Vec<&'a Entry> {
