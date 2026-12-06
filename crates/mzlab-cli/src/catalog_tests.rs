@@ -214,7 +214,7 @@ fn full(e: &crate::cmd::Entry) -> serde_json::Value {
 fn flags_are_described_and_typed_like_the_usage_line() {
     for e in entries() {
         let c = &full(e);
-        let usage = e.help.split("   ").next().unwrap();
+        let usage = &crate::catalog::full::usage_text(e);
         for f in members(c, "flags") {
             let name = f["name"].as_str().unwrap();
             assert!(

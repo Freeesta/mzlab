@@ -263,7 +263,15 @@ fn the_args_and_flags_put_back_from_the_synopsis_are_the_full_ones() {
             flags_back += usize::from(f.get("required").is_some() || f.get("repeat").is_some());
             enums_back += usize::from(f.get("enum").is_some());
         }
-        assert_eq!(got.len(), want.len(), "{}: flags", e.name);
+        // after them the full listing has only the flags the command's own `--help` adds (`catalog/full.rs`), none written in the synopsis
+        assert!(got.len() <= want.len(), "{}: flags", e.name);
+        assert!(
+            want[got.len()..]
+                .iter()
+                .all(|w| got.iter().all(|g| g["name"] != w["name"])),
+            "{}: flags",
+            e.name
+        );
     }
     assert!(
         left_out > 50,

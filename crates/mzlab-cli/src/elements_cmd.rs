@@ -7,7 +7,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli ion elements: the periodic table for mass spectrometry as JSON (elements/1).
 
-usage: mzlab-cli ion elements --json [--out PATH]
+usage: mzlab-cli ion elements [--json] [--out PATH]
 
   --json         the only format (accepted so that the command reads like the others)
   --out PATH     write there instead of the standard output
