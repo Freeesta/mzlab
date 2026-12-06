@@ -1,6 +1,10 @@
 //! The `flow` commands and the list of Flow steps.
 
 use super::Entry;
+
+// `flow recipe` (the crate root is at its line limit)
+#[path = "../recipe_cmd.rs"]
+mod recipe_cmd;
 use crate::Outcome;
 
 /// `mzlab-cli flow command PLAN.json [--json]`: the script that reruns the plan, on stdout (or `flowcommand/1` with the script as `script`).
@@ -44,5 +48,6 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow report", "mzlab-cli flow report RUNDIR [--out FILE]   a run's report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
     Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run", crate::flow_mzrun::record).schema("mzrun/2"),
     Entry::new("flow verify", "mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match", crate::flow_mzrun::check).schema("verify/1"),
+    Entry::new("flow recipe", "mzlab-cli flow recipe [FILE] [--json]   worked plans: list, or print one", recipe_cmd::run).schema("recipes/1").exits(&[0, 2, 5]),
     Entry::new("flow command", "mzlab-cli flow command PLAN.json [--json]   rerun script", command).schema("flowcommand/1").exits(&[0, 2, 3, 4]),
 ];

@@ -205,6 +205,7 @@ struct Opts {
     answers: Option<String>,
     inspection: Option<String>,
     estimate: bool,
+    emit: Option<String>,
 }
 
 fn opts(args: Vec<String>, usage: &str, allow_estimate: bool) -> Result<Opts, Outcome> {
@@ -215,6 +216,7 @@ fn opts(args: Vec<String>, usage: &str, allow_estimate: bool) -> Result<Opts, Ou
         answers: None,
         inspection: None,
         estimate: false,
+        emit: None,
     };
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -228,6 +230,10 @@ fn opts(args: Vec<String>, usage: &str, allow_estimate: bool) -> Result<Opts, Ou
             "--answers" => match it.next() {
                 Some(p) => o.answers = Some(p),
                 None => return Err(Outcome::fail("--answers needs a file")),
+            },
+            "--emit-set" if allow_estimate => match it.next() {
+                Some(p) => o.emit = Some(p),
+                None => return Err(Outcome::fail("--emit-set needs a plan file")),
             },
             "--inspection" => match it.next() {
                 Some(p) => o.inspection = Some(p),
@@ -341,7 +347,7 @@ pub(crate) fn params(args: Vec<String>) -> Outcome {
 
 /// `params` with the reader that stands for standard input given (`--inspection -`).
 pub(crate) fn params_with(args: Vec<String>, stdin: &mut dyn std::io::Read) -> Outcome {
-    const USAGE: &str = "usage: mzlab-cli llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names] [--estimate] | --inspection FILE|- [--answers FILE]";
+    const USAGE: &str = "usage: mzlab-cli llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names] [--estimate] | --inspection FILE|- [--answers FILE]; [--emit-set PLAN.json]";
     let o = match opts(args, USAGE, true) {
         Ok(o) => o,
         Err(e) => return e,
@@ -349,6 +355,15 @@ pub(crate) fn params_with(args: Vec<String>, stdin: &mut dyn std::io::Read) -> O
     if o.inspection.is_some() && (o.budget.is_some() || o.hide.is_some() || o.estimate) {
         return Outcome::fail_error(&mzlab_core::error::Error::new("err.llm.inspection.settled"));
     }
+    let plan = match o
+        .emit
+        .as_deref()
+        .map(crate::llm::params_set::plan_of)
+        .transpose()
+    {
+        Ok(p) => p,
+        Err(e) => return e,
+    };
     let mut go = || -> Result<String, Outcome> {
         // `--estimate`: the estimate/1 of the same files is quoted on each proposal that is also an estimate parameter (an inspection given has no files to measure)
         let mut estimate = Value::Null;
@@ -372,5 +387,9 @@ pub(crate) fn params_with(args: Vec<String>, stdin: &mut dyn std::io::Read) -> O
         propose_with(&insp, &answers, &estimate, &steps())
             .map_err(|e| Outcome::fail(&e.to_string()))
     };
-    go().map_or_else(|e| e, |t| Outcome::ok((t + "\n").into_bytes()))
+    match (go(), plan) {
+        (Err(e), _) => e,
+        (Ok(t), None) => Outcome::ok((t + "\n").into_bytes()),
+        (Ok(t), Some(plan)) => crate::llm::params_set::lines(&t, &plan),
+    }
 }

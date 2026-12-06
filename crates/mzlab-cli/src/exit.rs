@@ -70,6 +70,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.flow.step.unknown",
     "err.cli.command.unknown",
     "err.cli.find.none",
+    "err.cli.recipe.unknown",
     "err.cli.schema.unknown",
     "err.flow.instance",
     "err.llm.tool.unknown",
