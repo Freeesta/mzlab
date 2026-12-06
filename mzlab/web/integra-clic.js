@@ -77,7 +77,7 @@ const whyHr = (r, k) => `${k.apex.toFixed(2)} min: ${why({ ...k, sn: k.sn ?? NaN
  * its evidence; the guard's refusals are named with the S/N definition and left out unless forced (Alt+click). One undo step; the record keeps `it.click`. */
 export async function hrAll(p, s, force) {
   const a = p._a; if (!a) return;
-  const t = window.QUALITA ? await QUALITA.hrClick(s.x, s.y, a.x0, a.x1, PK, force) : null;
+  const t = window.QUALITA ? await QUALITA.click(s.x, s.y, 0, false, PK, force, [a.x0, a.x1]) : null;
   let r = null; try { r = t ? JSON.parse(t) : null; } catch (_) { r = null; }
   if (!r) { nearMsg(T("int.autoOff")); return; }
   if (!r.peaks.length) { nearMsg(T("int.autoNone")); return; }

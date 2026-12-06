@@ -37,7 +37,7 @@ onmessage = async ev => {
     } else if (m.op === "click") {
       postMessage({ id: m.id, v: lr_click(m.rt, m.y, m.at, !!m.mrm, m.params, m.guard) || null });
     } else if (m.op === "hrclick") {
-      postMessage({ id: m.id, v: hr_click(m.rt, m.y, m.x0, m.x1, m.params, m.guard) || null });
+      postMessage({ id: m.id, v: hr_click(m.rt, m.y, m.hr[0], m.hr[1], m.params, m.guard) || null });
     } else if (m.op === "lrauto") {
       postMessage({ id: m.id, v: lr_auto_integrate(m.rt, m.y, m.x0, m.x1, m.params) });
     } else if (m.op === "noise") {

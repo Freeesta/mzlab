@@ -1,7 +1,7 @@
 """One click of the automatic integration tool on a high-resolution XIC integrates every peak of the stretch shown (Rust auto_integrate, peakq_auto.rs),
 in one undoable step; on a low-resolution XIC the same click still integrates only the peak under the cursor, with the edges of autoEdges. The HR click carries
 the guard of the low-resolution click (peakq_auto_click.rs): evidence on each record, refused peaks named with the S/N definition, Alt+click keeps them, and the
-page engine (QUALITA.hrClick) gives the bytes of `mzlab-cli peak auto --set click=1` with exit 0 / 1."""
+page engine (QUALITA.click with hr = [x0, x1]) gives the bytes of `mzlab-cli peak auto --set click=1` with exit 0 / 1."""
 # covers: mzlab/web/integra-clic.js, mzlab/web/qualita.js, mzlab/web/peaks-worker.js, crates/mzlab-core/src/peakq_auto_click.rs
 import sys, os, json, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -89,7 +89,7 @@ for kind in ("hr", "lr"):
                 def cli_parity():
                     for pts in (5, 400):
                         pg.evaluate(f"""(async()=>{{const p=E.panels.find(q=>q.type==='xic'),s=p._a.sr[0],a=p._a;window.__w=[a.x0,a.x1];
-                          window.__csv='rt,y\\n'+s.x.map((t,k)=>t+','+s.y[k]).join('\\n');window.__c=await QUALITA.hrClick(s.x,s.y,a.x0,a.x1,{{...PK,minPts:{pts}}},false)}})()""")
+                          window.__csv='rt,y\\n'+s.x.map((t,k)=>t+','+s.y[k]).join('\\n');window.__c=await QUALITA.click(s.x,s.y,0,false,{{...PK,minPts:{pts}}},false,[a.x0,a.x1])}})()""")
                         wait_for_js(pg, "typeof window.__c==='string'")
                         site, csv, (x0, x1) = pg.evaluate("window.__c"), pg.evaluate("window.__csv"), pg.evaluate("window.__w")
                         argv = cli_argv("peak", "auto", "-", "--from", repr(x0), "--to", repr(x1), "--set", "click=1", "--set", f"min_points={pts}")
@@ -101,7 +101,7 @@ for kind in ("hr", "lr"):
                         pg.evaluate("window.__c=null")
                 step("the page engine and mzlab-cli peak auto --set click=1 give the same bytes and the exit codes 0 / 1", cli_parity)
                 def params():
-                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');p.ints=[];zoomTo(p,0,20);PK.hrSmooth=7;PK.hrSn=9;const f=QUALITA.hrClick;window.__ai=null;QUALITA.hrClick=(...a)=>{window.__ai={smooth:a[4].hrSmooth,snr:a[4].hrSn};QUALITA.hrClick=f;return f(...a)}})()")
+                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');p.ints=[];zoomTo(p,0,20);PK.hrSmooth=7;PK.hrSn=9;const f=QUALITA.click;window.__ai=null;QUALITA.click=(...a)=>{if(a[6]){window.__ai={smooth:a[4].hrSmooth,snr:a[4].hrSn};QUALITA.click=f}return f.apply(QUALITA,a)}})()")
                     wait_for_js(pg, "E.panels.find(q=>q.type==='xic')._a.x1>15")
                     click_at(pg, 10.2); wait_for_js(pg, "window.__ai!==null")
                     assert pg.evaluate("window.__ai") == {"smooth": 7, "snr": 9}, pg.evaluate("window.__ai")   # the two settings of the dialog, nothing else
