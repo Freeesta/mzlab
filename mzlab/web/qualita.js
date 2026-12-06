@@ -62,9 +62,10 @@ window.QUALITA = {
     return call({ op: hr ? "hrclick" : "click", rt: f64(x), y: f64(y), at, mrm: !!mrm, hr, params: f64(params), guard: f64([pk.minPts, pk.minSn, 0.25, force ? 1 : 0]) });
   },
   /** Every low-resolution peak with its apex between x0 and x1 (min) by the engine (peakq_lrauto.rs): detection on a smoothed copy, valleys by depth, areas on the raw
-   * trace. pk = PK of picchi.js (lrHalf, lrValley, lrSn, lrSplit). The JSON text of `mzlab-cli peak auto-lr` ({ params, peaks }); null without the engine. */
+   * trace. pk = engineParams of integra-tutti.js (lrHalf, lrValley, lrSn, lrSplit, gates: slots 7-9, sent only when one is on, slot 6 the default unit).
+   * The JSON text of `mzlab-cli peak auto-lr` ({ params, peaks }); "E" + the refusal of a gate out of range; null without the engine. */
   lrAuto(x, y, x0, x1, pk) {
-    const params = [pk.lrHalf, pk.lrValley, pk.lrSn, NaN, NaN, pk.lrSplit];
+    const g = pk.gates, params = [pk.lrHalf, pk.lrValley, pk.lrSn, NaN, NaN, pk.lrSplit, ...(g ? [NaN, g.min_half, g.max_fwhm, g.max_asym] : [])];
     return call({ op: "lrauto", rt: f64(x), y: f64(y), x0, x1, params: f64(params) });
   },
   /** The noise of an ion-counting trace with a floor of one ion and the S/N of the peak in [a, b] (min; null: noise only), by the engine (ionstat.rs): the JSON text

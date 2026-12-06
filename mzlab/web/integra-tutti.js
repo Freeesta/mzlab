@@ -8,8 +8,16 @@
 const G = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ v = {}) => I18N.t(k, v);
 
-/** The engine numbers of the dialog: lr_half is half the window (0 = from the peaks). @param {Bag} pk */
-export const engineParams = pk => ({ lrHalf: pk.lrSmooth ? (pk.lrSmooth - 1) / 2 : 0, lrValley: pk.lrValley, lrSn: pk.lrSn, lrSplit: pk.lrSplit });
+/** The shape gates of the dialog (ShapeGates: 0 = off); null while all three are off, so the engine gets the bytes it got before. @param {Bag} pk */
+const gatesOf = pk => (pk.lrMinHalf || pk.lrMaxFwhm || pk.lrMaxAsym ? { min_half: pk.lrMinHalf || 0, max_fwhm: pk.lrMaxFwhm || 0, max_asym: pk.lrMaxAsym || 0 } : null);
+/** The engine numbers of the dialog: lr_half is half the window (0 = from the peaks), the shape gates only when one is on. @param {Bag} pk */
+export const engineParams = pk => ({ lrHalf: pk.lrSmooth ? (pk.lrSmooth - 1) / 2 : 0, lrValley: pk.lrValley, lrSn: pk.lrSn, lrSplit: pk.lrSplit, ...(gatesOf(pk) ? { gates: gatesOf(pk) } : {}) });
+/** The words of an engine refusal (`{ error_key, params }`, "E" first or not), e.g. a gate out of range. @param {string} txt */
+const engErr = txt => { try { const e = JSON.parse(txt.replace(/^E/, "")); if (e.error_key) return T(e.error_key, e.params || {}); } catch (_) { /* not an engine error */ } return T("int.autoOff"); };
+/** A peak that missed a shape gate (`state` forced): its failed checks in words, else "". @param {Bag} k the engine's peak or window */
+const missed = k => (k.state === "forced" && k.shape_checks ? /** @type {Bag[]} */ (k.shape_checks).filter(c => !c.pass).map(c => I18N.t(`int.gate.${c.name}`, { v: c.value, lim: c.limit })).join(", ") : "");
+/** The tail of a notice that names every forced peak with its failed checks ("" when none). @param {string[]} lines */
+const forcedTail = lines => (lines.length ? ". " + T("int.gate.list", { n: lines.length, list: lines.join("; ") }) : "");
 
 /** One record per peak of the engine's answer `r` ({ params, peaks }) on the trace s; the baseline is the engine's line (on SIM/MRM panels two manual anchors on it).
  * @param {Bag} p @param {Bag} s @param {Bag} r */
@@ -19,6 +27,7 @@ function records(p, s, r) {
     const it = intRec(p, s, k.t0, k.t1);
     if (mrm) { it.snap = { a: "man", b: "man" }; it.my = { a: k.b0, b: k.b1 }; snapBase(s, it); }
     else { delete it.zero; delete it.base; it.bm = "line"; it.bl = [k.t0, k.b0, k.t1, k.b1]; }
+    const why = missed(k); if (why) it.gate = { state: k.state, checks: k.shape_checks, why, rt: I18N.num(k.rt, 2) };     // forced by a shape gate: drawn as forced (area-etichette.js), named in the notice
     it.auto = { half: q.half, half_auto: q.half_auto, valley: q.valley, sn_min: q.sn, split: q.split, baseline: q.baseline, noise: q.noise, sn: k.sn, end0: k.end0, end1: k.end1,
       b0: k.b0, b1: k.b1, clamp0: k.clamp0, clamp1: k.clamp1, area: k.area, below: k.below, area_zero: k.area_zero };       // the engine's areas, already counts x s (area_unit default)
     return it;
@@ -38,7 +47,7 @@ export async function run(p) {
   let skip = 0, last = null;
   for (const s of lr) {
     const txt = await QUALITA.lrAuto(s.x, s.y, x0, x1, ep);
-    if (txt == null) { nearMsg(T("int.autoOff")); return; }
+    if (txt == null || txt[0] === "E") { nearMsg(txt ? engErr(txt) : T("int.autoOff")); return; }
     const r = JSON.parse(txt); last = r.params;
     records(p, s, r).forEach(it => { if (intClash(p, it.key, iLo(it), iHi(it))) skip++; else add.push(it); });
   }
@@ -49,7 +58,8 @@ export async function run(p) {
   const n = (/** @type {number} */ v) => I18N.sciE(v), au = add.map(it => it.auto);
   const clamped = au.reduce((c, q) => c + (q.clamp0 !== "none" ? 1 : 0) + (q.clamp1 !== "none" ? 1 : 0), 0), below = au.reduce((c, q) => c + q.below, 0);
   nearMsg(T("int.lrAll.done", { n: add.length, w: 2 * last.half + 1, a: last.half_auto ? T("int.lrAll.auto") : "", v: Math.round(last.valley * 100), sn: last.sn, noise: n(last.noise),
-    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : ""));
+    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : "")
+    + forcedTail(add.filter(it => it.gate).map(it => T("int.gate.peak", { rt: it.gate.rt, why: it.gate.why }))));
 }
 
 /** «Integrate peaks in all selected files»: the engine (api/manauto, manint_auto.rs, the bytes of `mzlab-cli peak table --auto`) finds every peak of the SIM/MRM
@@ -63,9 +73,9 @@ export async function runFiles(p, extra = {}) {
   const shown = a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s) && !hrTrace(s));
   const ks = /** @type {number[]} */ ([...new Set(shown.map((/** @type {Bag} */ s) => s.k))]).sort((x, y) => x - y);
   if (ks.length < 2) { nearMsg(T("canali.manint.auto.few")); return; }
-  const pk = engineParams(PK), q = { half: pk.lrHalf, valley: pk.lrValley, sn: pk.lrSn, split: pk.lrSplit ? "valley" : "drop", ...extra };
-  let r; try { const res = await fetch(`api/manauto?k=${ks.join(",")}&p=${encodeURIComponent(JSON.stringify(q))}`); r = res.ok ? JSON.parse(await res.text()) : null; } catch (_) { r = null; }
-  if (!r) { nearMsg(T("int.autoOff")); return; }
+  const pk = engineParams(PK), q = { half: pk.lrHalf, valley: pk.lrValley, sn: pk.lrSn, split: pk.lrSplit ? "valley" : "drop", ...(pk.gates || {}), ...extra };
+  let r, bad = ""; try { const res = await fetch(`api/manauto?k=${ks.join(",")}&p=${encodeURIComponent(JSON.stringify(q))}`), txt = await res.text(); if (res.ok) r = JSON.parse(txt); else bad = engErr(txt); } catch (_) { r = null; }
+  if (!r) { nearMsg(bad || T("int.autoOff")); return; }
   const lists = await Promise.all(ks.map(k => getMrm(k)));
   const trace = (/** @type {number} */ file, /** @type {number} */ tr) => { const k = ks[file], id = lists[file][tr] && lists[file][tr].id; return shown.find((/** @type {Bag} */ s) => s.k === k && s.key === `m|${k}|${id}`); };
   /** @type {Bag[]} */ const add = []; let skip = 0;
@@ -73,6 +83,7 @@ export async function runFiles(p, extra = {}) {
     const s = trace(w.file, w.tr); if (!s) continue;
     const it = intRec(p, s, w.a, w.b); it.snap = { a: "man", b: "man" }; it.my = { a: w.line[1], b: w.line[3] }; snapBase(s, it);
     it.grp = w.grp; it.org = w.origin; it.sn = w.sn;
+    const why = missed(w); if (why) it.gate = { state: w.state, checks: w.shape_checks, why, rt: `${I18N.num(w.a, 2)}–${I18N.num(w.b, 2)}` };
     if (intClash(p, it.key, iLo(it), iHi(it))) skip++; else add.push(it);
   }
   if (!add.length) { nearMsg(T(skip ? "int.clash" : "int.autoNone")); return; }
@@ -82,7 +93,8 @@ export async function runFiles(p, extra = {}) {
     return l.peaks.length ? T("canali.manint.log.line", { f: f.label, c, n: l.peaks.length, rt: l.peaks.map((/** @type {number} */ v) => +v.toFixed(2)).join(", ") }) : T("canali.manint.log.none", { f: f.label, c }); });
   const grp = new Set(add.map(it => it.key.replace(/^m\|\d+\|/, "") + "|" + it.grp)).size, un = add.filter(it => it.org === "unmatched").length;
   const msg = T("canali.manint.auto.done", { n: add.length, f: ks.length, g: grp, u: un, tol: I18N.num(r.tol, 2), v: pk.lrValley, sn: pk.lrSn,
-    sm: pk.lrHalf ? T("canali.manint.auto.sm", { w: 2 * pk.lrHalf + 1 }) : T("int.lrAll.auto").replace(/^ \(|\)$/g, ""), split: T(pk.lrSplit ? "pk.split.1" : "pk.split.0") }) + (skip ? ". " + T("canali.manint.auto.skip", { n: skip }) : "");
+    sm: pk.lrHalf ? T("canali.manint.auto.sm", { w: 2 * pk.lrHalf + 1 }) : T("int.lrAll.auto").replace(/^ \(|\)$/g, ""), split: T(pk.lrSplit ? "pk.split.1" : "pk.split.0") }) + (skip ? ". " + T("canali.manint.auto.skip", { n: skip }) : "")
+    + forcedTail(add.filter(it => it.gate).map(it => { const s = shown.find((/** @type {Bag} */ q) => q.key === it.key); return T("int.gate.peak", { rt: `${s ? E.files[s.k].label + " · " + s.name + " · " : ""}${it.gate.rt}`, why: it.gate.why }); }));
   draw(p); uiSave();
   if (!G.MANINT) await loadScript("m:integrazioni-manuali.js");
   G.MANINT.report(msg, log); await G.MANINT.now();

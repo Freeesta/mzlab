@@ -1,6 +1,6 @@
 """«Integrate every peak shown» (the ▾ next to the automatic tool, integra-tutti.js) on a jagged 3200 QTRAP-like MRM file (tools/synthetic_data_jagged.py):
 every peak of the transition shown (three touching peaks, two valleys) in one undoable step, split at the valleys, the page area equal to the engine's, the JSON of the page
-engine (QUALITA.lrAuto, the .wasm) byte for byte the one of `mzlab-cli peak auto-lr` on the same trace, the settings of the dialog reach the engine."""
+engine (QUALITA.lrAuto, the .wasm) byte for byte the one of `mzlab-cli peak auto-lr` on the same trace, the settings of the dialog reach the engine, and the shape gates of the dialog keep a peak that misses one as forced, with its failed check."""
 import sys, os, json, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load
@@ -95,6 +95,32 @@ try:
             wait_for_js(pg, f"{M}.ints.length>0"); assert pg.evaluate(f"{M}.ints.every(i=>i.auto.half===4&&!i.auto.half_auto&&i.auto.split==='valley')")
             pg.evaluate("Object.assign(PK, PK_DEF)")
         step("the settings of the dialog reach the engine and are kept on each record", dialog)
+        def gates():
+            # the three shape gates of the dialog: off (0) by default and then not sent; on, a peak that misses one stays, forced, with its failed check
+            assert pg.evaluate("[PK_DEF.lrMinHalf,PK_DEF.lrMaxFwhm,PK_DEF.lrMaxAsym]") == [0, 0, 0] and "gates" not in pg.evaluate("INTTUTTI.engineParams(PK)")
+            bar(pg, ".pnl.mrm", "iall", keep=True)
+            pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.params')")).first.click()
+            pg.wait_for_selector("#bigdlg [data-pk=lrMaxFwhm]")
+            assert pg.evaluate("[...document.querySelectorAll('#bigdlg [data-pk^=lrM]')].map(i=>i.value)") == ["0", "0", "0"]
+            pg.fill("#bigdlg [data-pk=lrMaxFwhm]", "0.01"); pg.click("#pk-ok")
+            assert pg.evaluate("INTTUTTI.engineParams(PK).gates") == {"min_half": 0, "max_fwhm": 0.01, "max_asym": 0}
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M})"); wait_for_js(pg, f"{M}.ints.length>0")
+            its = pg.evaluate(f"{M}.ints.map(i=>i.gate)")
+            assert len(its) == 3 and all(g and g["state"] == "forced" and "max_fwhm" in [c["name"] for c in g["checks"] if not c["pass"]] for g in its), its
+            note, tag = pg.evaluate("document.querySelector('#qnote').textContent"), pg.evaluate("I18N.t('int.gate.tag')")
+            assert pg.evaluate("I18N.t('int.gate.list',{n:3,list:''})").split(":")[0] in note and "0.01" in note, note
+            lb = pg.evaluate(f"(async()=>{{const p={M},o=[];for(const i of p.ints){{p.isel=i.id;await draw(p);o.push(...p._a.lbls.filter(l=>l.int&&l.int.id===i.id).map(l=>l.text))}}p.isel=null;await draw(p);return o}})()")
+            assert lb and all(l.endswith(" · " + tag) for l in lb), lb
+            # the page bytes with a gate on are the bytes of mzlab-cli peak auto-lr --set max_fwhm=0.01
+            pg.evaluate(f"(async()=>{{const s={M}._a.sr[0];window.__csv=s.x.map((t,i)=>t+','+s.y[i]).join('\\n');window.__lr=await QUALITA.lrAuto(s.x,s.y,0,1e9,INTTUTTI.engineParams(PK))}})()")
+            wait_for_js(pg, "typeof window.__lr==='string'")
+            out = subprocess.run(cli_argv("peak", "auto-lr", "-", "--set", "max_fwhm=0.01"), input=pg.evaluate("window.__csv"), capture_output=True, text=True, cwd=ROOT, check=True).stdout
+            assert out == pg.evaluate("window.__lr") + "\n" and '"state":"forced"' in out, out[:300]
+            # a value the engine refuses (asymmetry under 1) is said in words, nothing is added
+            pg.evaluate(f"(()=>{{{M}.ints=[];PK.lrMaxAsym=0.5}})()"); pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)")
+            assert pg.evaluate(f"{M}.ints.length") == 0 and "max_asym" in pg.evaluate("document.querySelector('#qnote').textContent")
+            pg.evaluate("Object.assign(PK, PK_DEF);pkSave()")
+        step("the shape gates of the dialog: off by default, on a missed gate keeps the peak as forced with its check, the CLI's bytes", gates)
         errs = [e for e in r.errs if "allow-same-origin" not in e[1]]          # the sandboxed iframe of the drawing editor, not this tool
         steps.append(("no page errors", "ok" if not errs else "FAIL " + str(errs)[:240]))
 finally:

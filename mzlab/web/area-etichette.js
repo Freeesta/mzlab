@@ -3,7 +3,7 @@
 // per part, from the engine's table rows (MANINT.parts). Labels never overlap: they are placed once the integrations are drawn (`flush`), the selected one first,
 // each on the first free row above or below its apex; one that finds no free row is left out (its value is in the table) unless it is the selected one. With several traces
 // overlaid, only the selected integration is labelled, in the colour of its trace; on one trace the others are drawn where a row is free (every value is in the table).
-// Classic script, loaded by grafici.js with the first integration.
+// A peak the shape gates of «Integrate every peak» forced (`it.gate`, integra-tutti.js) says so after its area: «A = … · forced». Classic script, loaded by grafici.js with the first integration.
 const AREALBL = (() => {
   /** @param {any} p @param {CanvasRenderingContext2D} g @param {(t: number) => number} X @param {(v: number) => number} Y @param {(s: any, v: number) => number} U @param {any} s @param {any} it @param {any} r the window as measured by the page @param {any[]} sr */
   function draw(p, g, X, Y, U, s, it, r, sr) { (p._a.pend = p._a.pend || []).push([p, g, X, Y, U, s, it, r, sr]); }
@@ -16,7 +16,7 @@ const AREALBL = (() => {
     if (many && it.id !== p.isel) return;                                      // overlaid traces: only the selected integration is labelled (owner decision)
     for (const q of parts || [{ rt: r.rt, area: r.area, height: r.height, wait: r.wait }]) {
       const top = Y(U(s, s.ys[nearIdx(s.x, q.rt)])), y0 = Math.max(M.t + 28, top - 20);                   // clearly above the apex, never on the peak
-      const lab = "A = " + (it.none ? "—" : q.wait && !Number.isFinite(q.area) ? "…" : I18N.sciE(q.area));   // overlaid files: the colour of the text is the file's, its name is in the hover text
+      const lab = "A = " + (it.none ? "—" : q.wait && !Number.isFinite(q.area) ? "…" : I18N.sciE(q.area)) + (it.gate ? " · " + I18N.t("int.gate.tag") : "");   // a shape gate missed: forced   // overlaid files: the colour of the text is the file's, its name is in the hover text
       g.font = fpx(13, "bold "); g.textAlign = "center"; g.lineJoin = "round";
       const lw = g.measureText(lab).width, bw = lw + 6, bh = 5 + 13 * fz(), step = bh + 1, ax = X(q.rt);
       const cx = Math.max(M.l + bw / 2, Math.min(A.W - M.r - bw / 2, ax)), bx = cx - bw / 2;                // inside the plot at any zoom
