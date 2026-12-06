@@ -24,7 +24,7 @@ route `/api/rawinfo`), `rawxic.rs`, `rawxic_judge.rs`, `rawxic_json.rs` (route `
   2 usage; 4 a file is missing (one `error/1`); 5 unknown sample; 6 `--out` not writable.
 
 ## `raw cache FILE... [--sample ID] [--check] [--out PATH]`
-- The entry `file index --cache` writes (`cli-agenti.md`, index cache), with what it holds: per file `status` built|reused, `key`, `sha256`, `bytes`, `n_scans`,
+- The entry `file index --cache` writes (`cli-index-cache.md`), with what it holds: per file `status` built|reused, `key`, `sha256`, `bytes`, `n_scans`,
   `sections` [{`level`, `polarity`, `n_scans`, `n_peaks`}] in index order and `ion_quantum` (probe of the lowest MS level, as `raw info`).
 - `--check` builds nothing: `reused` (a sound entry the next call reuses), `stale` (it would be rebuilt), `missing`; exit 1 unless all are reused (the document stays).
 - Needs `--cache DIR` or `MZLAB_CACHE` (exit 2 with the hint otherwise: nothing is written where it was not asked); a cache it cannot write: exit 6.

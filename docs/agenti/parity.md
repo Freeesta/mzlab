@@ -7,7 +7,7 @@ Rule (`CLAUDE.md`): every function exists in the site (`.wasm` + OPFS) and in th
 - **Copyable command, common routes, conversion, validation, channels**: tests below, one per row.
 - **Determinism**: std `HashMap`/`HashSet` have a random per-process seed in native and fixed keys in `wasm32-unknown-unknown`: an iteration order reaching an output would give different bytes between two app runs and between app and site. No engine map does so (checked on all crates outside `mzlab-lib`: only lookups, counts, min/max; `serde_json` without `preserve_order`, so `Value` is sorted).
 - **Math functions**: std `exp`, `ln`, `powf`, `sin` come from the `libm` port in the `.wasm` and from the system library in native, different in the last bit: `mzlab-core`, `mzlab-picchi`, `mzlab-feat`, `mzlab-lib` and `mzlab-target` call `libm::` everywhere; `mzlab-chem` (`fm.rs`) calls `libm` in native and std in the `.wasm`, which there gives the same bits (2·10⁶ tests each). `powi` and `sqrt` stay std. Guard: `test_guard_engine_math_from_libm`; tests: `the_gaussian_apex_`, `slof_gives_the_bits_of_libm_on_every_face`, `the_origin_route_gives_the_same_report_in_the_app_and_in_the_wasm`.
-- **Threads and clocks**: no f64 sum depends on thread order (parallel jobs write by index), no clock enters an output except `ms`/`heap_peak_bytes` of `prov/1` (`cli.md`, "Reproducibility").
+- **Threads and clocks**: no f64 sum depends on thread order (parallel jobs write by index), no clock enters an output except `ms`/`heap_peak_bytes` of `prov/1` (`cli-flow.md`, "Reproducibility").
 
 ## Page engine (ops of `rust-worker.js`)
 | Function | Site | App | CLI | Test |

@@ -32,6 +32,8 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | compact `commands --json` (cap 33,000 B): what is shared or derived from the usage line (`flag_help`, `flag_type`, exit codes, examples, stdout, `args`, a flag's `required`/`repeat`/`enum`), restore tests, adding a command | `docs/agenti/cli-catalog.md` |
 | `mzlab-cli file convert`: vendor files and folders to mzML, `--peaks`, `--spectrum` (centroid/profile term, sparse data), `--report`, exit codes | `docs/agenti/cli-convert.md` |
 | CLI coverage: registries, steps `FileRunner` runs natively (`EXECUTORS`), `--set` parameters, steps without an executor (`err.flow.step.native`) | `docs/agenti/cli-coverage.md` |
+| `mzlab-cli flow *` (run, check, steps, defaults, report, record, verify): `--json` documents, exit codes, inputs, outputs, folder cache and resume, reproducibility, build identity, copyable command, `--set` line | `docs/agenti/cli-flow.md` |
+| index cache of `mzlab-cli` (`--cache DIR`, `MZLAB_CACHE`): flag placement, entry key and checksum, stale or unusable entries, `file index`, stderr lines, same stdout with and without | `docs/agenti/cli-index-cache.md` |
 | `spectra.centroid` in detail: file record (`merged`, `saturated`, `fwhm_model`), grid jumps, saturated apex, doublets, FWHM model windows, shoulders | `docs/agenti/cli-passi-centroid.md` |
 | step by step (area: command line `mzlab-cli features` (`crates/mzlab-cli`: feature…) | `docs/agenti/cli-passi.md` |
 | command line `mzlab-cli features` (`crates/mzlab-cli`: feature table as CSV, same engine and recipe as the page; `features-notes/1` at `--notes` or beside `--out`) | `docs/agenti/cli.md` |
