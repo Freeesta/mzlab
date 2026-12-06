@@ -100,7 +100,10 @@ try:
             assert pg.evaluate("[PK_DEF.lrMinHalf,PK_DEF.lrMaxFwhm,PK_DEF.lrMaxAsym]") == [0, 0, 0] and "gates" not in pg.evaluate("INTTUTTI.engineParams(PK)")
             bar(pg, ".pnl.mrm", "iall", keep=True)
             pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.params')")).first.click()
-            pg.wait_for_selector("#bigdlg [data-pk=lrMaxFwhm]")
+            pg.wait_for_selector("#pk-gates-btn")
+            assert pg.evaluate("document.querySelector('#pk-gates').hidden") and pg.get_attribute("#pk-gates-btn", "aria-expanded") == "false"   # off: behind its button
+            pg.click("#pk-gates-btn"); pg.wait_for_selector("#bigdlg [data-pk=lrMaxFwhm]")
+            assert pg.get_attribute("#pk-gates-btn", "aria-expanded") == "true"
             assert pg.evaluate("[...document.querySelectorAll('#bigdlg [data-pk^=lrM]')].map(i=>i.value)") == ["0", "0", "0"]
             pg.fill("#bigdlg [data-pk=lrMaxFwhm]", "0.01"); pg.click("#pk-ok")
             assert pg.evaluate("INTTUTTI.engineParams(PK).gates") == {"min_half": 0, "max_fwhm": 0.01, "max_asym": 0}

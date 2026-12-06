@@ -137,6 +137,8 @@ I18N.add("en", {
   "canali.manint.h.pv.tip": "Height of the part over the higher valley next to it (Ph. Eur. 2.2.46)",
   "canali.manint.drop": "yes",
   "canali.manint.h.act": "Actions",
+  "pk.sec.gates": "Shape gates: every peak",
+  "pk.gates": "Shape gates",
   "pk.lrMinHalf": "Scans at half height",
   "pk.lrMinHalf.h": "at least; fewer is a blip, kept as forced; 0 = off",
   "pk.lrMaxFwhm": "Width at half height (s)",
