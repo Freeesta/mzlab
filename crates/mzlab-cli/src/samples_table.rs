@@ -109,10 +109,41 @@ fn text_table(json: &str) -> String {
     t
 }
 
+/// `--out PATH` taken out of `args`: where the answer goes (none: stdout), and the other arguments.
+fn out_flag(args: Vec<String>) -> Result<(Option<std::path::PathBuf>, Vec<String>), Outcome> {
+    let (mut out, mut rest, mut it) = (None, Vec::new(), args.into_iter());
+    while let Some(a) = it.next() {
+        if a == "--out" {
+            out = Some(
+                it.next()
+                    .ok_or_else(|| Outcome::fail("--out needs a path"))?
+                    .into(),
+            );
+        } else {
+            rest.push(a);
+        }
+    }
+    Ok((out, rest))
+}
+
 /// `sample table`: the samples/1 the names propose (or `--text`, a plain table), with the roles and times it chose logged on stderr.
 pub(crate) fn run(args: Vec<String>) -> Outcome {
+    if crate::cmd::wants_help(&args) {
+        let help = crate::cmd::verb_help::of(crate::samples_cmd::HELP, "sample table");
+        return Outcome::ok(format!("{help}\n").into_bytes());
+    }
     let text = args.iter().any(|a| a == "--text");
-    let rest: Vec<String> = args.into_iter().filter(|a| a != "--text").collect();
+    if text && args.iter().any(|a| a == "--json") {
+        return Outcome::fail("--text and --json do not go together: --text is a plain table, the default answer is JSON");
+    }
+    let (out, args) = match out_flag(args) {
+        Ok(x) => x,
+        Err(o) => return o,
+    };
+    let rest: Vec<String> = args
+        .into_iter()
+        .filter(|a| a != "--text" && a != "--json")
+        .collect();
     let (words, rest) = match role_flags(rest) {
         Ok(x) => x,
         Err(o) => return o,
@@ -129,7 +160,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let (props, uses) = samples::propose_explained_with_words(&files, &words);
     let cs: Vec<_> = props.iter().map(|p| p.sample.clone()).collect();
     let t = samples::to_json(&cs);
-    let mut o = Outcome::ok(if text { text_table(&t) } else { t + "\n" }.into_bytes());
+    let mut o = crate::emit(if text { text_table(&t) } else { t + "\n" }, &out);
+    if o.code != 0 {
+        return o;
+    }
     // the short marks that could be a role (`dk`, a lone `d`) are listed as evidence, never applied
     o.stderr = decisions(&samples::proposals_json(&props), &uses)
         + &samples::short_tokens_lines(&samples::short_tokens_of(&props));
@@ -139,3 +173,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
 #[cfg(test)]
 #[path = "samples_role_tests.rs"]
 mod role_tests;
+
+#[cfg(test)]
+#[path = "samples_table_out_tests.rs"]
+mod out_tests;

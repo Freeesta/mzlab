@@ -12,6 +12,7 @@ mod flow;
 mod ion;
 mod msn;
 mod peak;
+pub(crate) mod verb_help;
 
 use crate::Outcome;
 

@@ -66,7 +66,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic FILE [--precursor P] [--product LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor: list, spectrum, product XIC", crate::raw_cmd::ms2::ms2_run) .schema("raw-ms2/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("sample vars", "mzlab-cli sample vars NAME...   how file names split into variables", |a| crate::samples_cmd::run(pre("vars", a))),
     Entry::new("sample group", "mzlab-cli sample group NAME...   file names' group name", |a| crate::samples_cmd::run(pre("group", a))),
-    Entry::new("sample table", "mzlab-cli sample table NAME... [--role R=W,..] [--text]   sample table of file names", |a| crate::samples_cmd::run(pre("table", a))),
+    Entry::new("sample table", "mzlab-cli sample table NAME... [--role R=W,..] [--text] [--out PATH]   sample table of file names", |a| crate::samples_cmd::run(pre("table", a))),
     Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from a CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   what a file holds per sample", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),

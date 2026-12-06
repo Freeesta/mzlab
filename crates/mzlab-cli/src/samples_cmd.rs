@@ -11,11 +11,11 @@ use mzlab_core::readers::Limits;
 use crate::samples_check::{attach, completeness, consistency_warning, probe_json};
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli sample: how the names of a set of files split them (sample-vars/1), as JSON.
+pub const HELP: &str = "mzlab-cli sample: the samples of a set of files from their names (variables sample-vars/1, the sample table samples/1, roles, pairs, the design), as JSON.
 
 usage: mzlab-cli sample vars [--names FILE|-] [--pos N [--sep CHARS]] [--has a,b [--substring]]
        mzlab-cli sample group NAME...
-       mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text]
+       mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text] [--out PATH] [--json]
        mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)
@@ -31,7 +31,7 @@ usage: mzlab-cli sample vars [--names FILE|-] [--pos N [--sep CHARS]] [--has a,b
   table           the sample table the names propose (samples/1): role (`kind`, and `blank_kind` for a wash), time point (`time`, `time_unit`, `time_min`), series, replicate, concentration
   --role R=W,..   with table: the role words of a lab (`--role dark=dc,dk --role std=ref`): a whole token of the name equal to a word (any case) gives
                   role R before the built-in words; repeatable, the first role given wins; logged `rule=role-word`; an unknown role is exit 2 (error.badRole)
-  --text          with table: a plain table (file, role, time_min, series, replicate) in place of the JSON
+  --text          with table: a plain table (file, role, time_min, series, replicate) in place of the JSON (not with --json); --out PATH: write there (exit 6 if not)
   Every role and time the names decide is logged on stderr (`auto: NAME kind=dark \"BLKD\" ...`: the field, its value and the part of the name that decided it);
   the user overrides one by editing `kind` (or `time`) of the samples/1 before the next step. A dark control (`COND-D`, `H2O2D`) and a dark matrix blank
   (`BLKD`) are role `dark`, never `t0`; `Wash` is a `blank` of `blank_kind` `wash`; `std`, `blk`/`blank`, `QC` are read by name.

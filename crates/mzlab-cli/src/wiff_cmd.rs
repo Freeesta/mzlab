@@ -1,6 +1,6 @@
 //! `mzlab-cli file inventory|verify`: what a SCIEX `.wiff` + `.wiff.scan` pair holds (every sample with its section of the `.scan`, its streams, a status and SHA-256) and whether
 //! an output pair equals the sources it was assembled from. Read only; the same engine code (`wiff::inventory`) as the site's `wiffwrite` module, so the JSON is byte-identical.
-//! Exit codes: 0 done, 1 verify found a difference, 2 usage or read error, 3 list found a sample that is not `ok`.
+//! Exit codes: 0 done, 1 verify found a difference, 2 usage or read error, 3 inventory found a sample that is not `ok`.
 
 use std::path::PathBuf;
 
@@ -14,7 +14,7 @@ pub const HELP: &str = "mzlab-cli file inventory: inspect and compare SCIEX .wif
 usage: mzlab-cli file inventory FILE.wiff... [--full] [--out PATH]
        mzlab-cli file verify OUT.wiff --against SRC.wiff... [--out PATH]
 
-  list        wiff.list/1: per file the SHA-256, the container (version, sector sizes), the .scan size and the streams shared by all samples; per sample its number,
+  inventory   wiff.list/1: per file the SHA-256, the container (version, sector sizes), the .scan size and the streams shared by all samples; per sample its number,
               name, method, scans, status (ok, refused, truncated, damaged, unindexed) with the reason, its section of the .scan (start, bytes, slack, SHA-256, first
               44 bytes) and every stream with bytes and SHA-256. A refused or damaged sample is listed, never hidden
   --full also the whole .wiff.scan SHA-256 and the directory metadata of every entry (CLSID, state bits, creation and modification times)
@@ -22,7 +22,7 @@ usage: mzlab-cli file inventory FILE.wiff... [--full] [--out PATH]
               metadata; the streams shared by all samples must equal those of the first source; `equal` is the answer, `differences` the evidence
   --json      accepted (the output is always JSON)
   --out PATH  write there instead of the standard output
-exit codes: 0 done (verify: everything equal), 1 verify found a difference, 2 usage or read error, 3 list found a sample that is not ok";
+exit codes: 0 done (verify: everything equal), 1 verify found a difference, 2 usage or read error, 3 inventory found a sample that is not ok";
 
 struct Req {
     verb: String,
@@ -94,6 +94,17 @@ fn run_req(r: &Req) -> mzlab_core::error::Result<(String, u8)> {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
+    if let [verb, rest @ ..] = args.as_slice() {
+        if crate::cmd::wants_help(rest) {
+            let path = if verb == "list" {
+                "file inventory"
+            } else {
+                "file verify"
+            };
+            let text = crate::cmd::verb_help::of(HELP, path);
+            return Outcome::ok(format!("{text}\n").into_bytes());
+        }
+    }
     let r = match parse(args) {
         Ok(Some(r)) => r,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),

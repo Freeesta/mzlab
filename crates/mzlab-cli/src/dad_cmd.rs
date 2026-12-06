@@ -392,6 +392,12 @@ fn trace_csv(text: &str) -> Result<String> {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
+    if let [verb, rest @ ..] = args.as_slice() {
+        if crate::cmd::wants_help(rest) {
+            let text = crate::cmd::verb_help::of(HELP, &format!("dad {verb}"));
+            return Outcome::ok(format!("{text}\n").into_bytes());
+        }
+    }
     let c = match parse(args) {
         Ok(Some(c)) => c,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),

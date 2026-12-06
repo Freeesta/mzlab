@@ -310,7 +310,7 @@ pub(super) fn proposal(cs: &[Sample], design: &str) -> Result<String, Outcome> {
 
 fn propose(args: Vec<String>) -> Result<String, Outcome> {
     let Some(a) = args_of(args).map_err(|e| Outcome::fail(&e))? else {
-        return Err(Outcome::ok(format!("{HELP}\n").into_bytes()));
+        return Err(verb_help("propose"));
     };
     let text = samples_text(&a)?;
     let cs = samples::from_json(text.as_bytes()).map_err(|e| engine(&e))?;
@@ -325,7 +325,7 @@ fn propose(args: Vec<String>) -> Result<String, Outcome> {
 
 fn validate(args: Vec<String>) -> Result<String, Outcome> {
     let Some(a) = args_of(args).map_err(|e| Outcome::fail(&e))? else {
-        return Err(Outcome::ok(format!("{HELP}\n").into_bytes()));
+        return Err(verb_help("validate"));
     };
     let [file] = a.pos.as_slice() else {
         return Err(usage("err.cli.design.oneFile", "validate"));
@@ -385,7 +385,7 @@ fn validate(args: Vec<String>) -> Result<String, Outcome> {
 
 fn canonical(args: Vec<String>) -> Result<String, Outcome> {
     let Some(a) = args_of(args).map_err(|e| Outcome::fail(&e))? else {
-        return Err(Outcome::ok(format!("{HELP}\n").into_bytes()));
+        return Err(verb_help("canonical"));
     };
     let [file] = a.pos.as_slice() else {
         return Err(usage("err.cli.design.oneFile", "canonical"));
@@ -401,6 +401,12 @@ fn canonical(args: Vec<String>) -> Result<String, Outcome> {
         jstr(&sha),
         canon.len()
     ))
+}
+
+/// The help of one verb, without its siblings' paragraphs.
+fn verb_help(verb: &str) -> Outcome {
+    let text = crate::cmd::verb_help::of(HELP, &format!("sample design {verb}"));
+    Outcome::ok(format!("{text}\n").into_bytes())
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
