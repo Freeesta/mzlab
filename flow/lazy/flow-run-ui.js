@@ -33,7 +33,7 @@
         shut();
         const box = el("div", { class: "fl-cli fl-runbox" }, make(S), btn("x", "Close", shut, "Close"));
         c.place(box); shown = box;
-        const go = /** @type {HTMLButtonElement | null} */ (box.querySelector('button[aria-label^="Run the plan"]'));
+        const go = /** @type {HTMLButtonElement | null} */ (box.querySelector('button[data-go="run"]'));
         if (go && !go.disabled) go.click();
       },
       /** the Terminal button: show or hide the panel @param {HTMLElement} a */

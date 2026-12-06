@@ -47,6 +47,7 @@
       document.removeEventListener("flow:web-step", onStep);
       go.dataset.busy = ""; gate();
     }, "Run in this browser");
+    go.dataset.go = "run";      // F.runActions finds the button by this mark, not by its text
     // Run waits for a valid plan and stays off while the series needs more memory than the high level; the reason is written beside the button
     let est = /** @type {any} */ (null);
     function gate() {

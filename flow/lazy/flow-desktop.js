@@ -81,6 +81,7 @@
       go.dataset.busy = ""; go.disabled = S.problems.length > 0;
       soon();
     }, "Run on this computer");
+    go.dataset.go = "run";      // F.runActions finds the button by this mark, not by its text
     waiting();
     const box = el("div", { class: "fl-meta" }, go, rep, note, reuse, list);
     // a plan with problems does not run: the reason stays next to the button and follows the plan
