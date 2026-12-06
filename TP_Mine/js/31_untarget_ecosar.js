@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const G = /** @type {any} */ (window);
-  // the words of the window (mzFinder is English only, outside the lang/ catalog); the engine's error keys get a short text here and keep the key
+  // the words of the window (mzFinder is English only, outside the lang/ catalog); an engine error shows its text from TABUI_E (40_tabui_testi.js) and its key
   const WHY = /** @type {Record<string, string>} */ ({ no_smiles: "no SMILES", bad_smiles: "SMILES with a comma, quote or line break", duplicate_id: "ID already used", no_id: "no ID", no_value: "no number (NES or text)" });
   const COLS = ["Feature", "Acute (mg/L, predicted)", "Chronic ChV (mg/L, predicted)", "Basis"];
   const TIP = { input: "Download the ID,SMILES list of the features with a candidate structure.", read: "Read the file exported from ECOSAR and join its predictions to the table.", save: "Download the table with the ECOSAR prediction columns." };
@@ -27,11 +27,9 @@
     const m = await import(new URL("disegno-verifica.js", G.QTOOLS.ctx.base).href);
     return JSON.parse((await m.loadWasm()).ecosar(request));
   }
-  const ERR = /** @type {Record<string, string>} */ ({ "error.ecosar.columns": "The file lacks a needed column (a result file needs ID, Organism, End Point and Concentration (mg/L))",
-    "error.ecosar.empty": "The file is empty", "error.ecosar.none": "No feature has a SMILES that can go to ECOSAR", "error.ecosar.exists": "The table already has ECOSAR columns", "error.ecosar.table_id": "The table has no matching ID column" });
   /** the text of an engine error (`{error_key, params}`) with its key, or of anything else */
   function message(/** @type {any} */ e) {
-    try { const j = JSON.parse(String(e)); if (j.error_key) return `${ERR[j.error_key] || "Engine error"} (${j.error_key})`; } catch (_) { /* not JSON */ }
+    try { const j = JSON.parse(String(e)); if (j.error_key) return `${G.TE(j.error_key, j.params)} (${j.error_key})`; } catch (_) { /* not JSON */ }
     return e && e.message ? e.message : String(e);
   }
 

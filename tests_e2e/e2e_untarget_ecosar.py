@@ -73,7 +73,7 @@ try:
         def bad():
             (tmp / "bad.csv").write_text("a,b\n1,2\n"); pg.set_input_files("#unt-x-ecosar-file", str(tmp / "bad.csv"))
             pg.wait_for_function("document.querySelector('#unt-ecosar').textContent.endsWith('(error.ecosar.columns)')", timeout=20000)
-            assert pg.inner_text("#unt-ecosar").startswith("The file lacks a needed column"), pg.inner_text("#unt-ecosar")
+            assert pg.inner_text("#unt-ecosar").startswith("The ECOSAR file lacks a needed column"), pg.inner_text("#unt-ecosar")
         step("a file that is not an ECOSAR result gives the engine's keyed error", bad)
         b.close()
 finally:
