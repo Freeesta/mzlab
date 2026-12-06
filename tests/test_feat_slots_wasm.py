@@ -160,7 +160,7 @@ def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built
     """FEATURE-CARD-EXPORT: the site's card (`table_card_docs` of the .wasm slots, drawn by `card_page` of the .wasm msnfigura with the row_traces/2 the pool reads),
     the app function (example `slots ... card`) and `mzlab-cli table card` (`--index` reads the same traces) are the same HTML page, with and without traces;
     the table's side is the same document in the .wasm and natively; an id the table does not have is the same error. With the feature-uv/1 of Show
-    (FEATURE-CARD-UV) the .wasm and the app give the same page; the CLI has no route for it yet (the agent catalog has no room, docs/coda CARD-UV-CLI)."""
+    (FEATURE-CARD-UV) the .wasm, the app and `mzlab-cli table card --uv` give the same page (CARD-UV-CLI)."""
     root, pkg, table = built
     s, ser = str(root / "samples.json"), str(root / "ser")
     fig = root / "fig"
@@ -184,11 +184,15 @@ def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built
         nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr, str(uv)).stdout
         got = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, tr, str(uv)], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["s"] == nat and 'data-slot="uv" data-state="filled"' in nat and "λ max 254.0 nm" in nat
+        index = [] if tr == "-" else ["--index", ser]
+        assert cli("table", "card", str(table), "--id", "3", "--samples", s, *index, "--uv", str(uv)).stdout == nat
         plain = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr).stdout
         assert without_uv(nat) == without_uv(plain)
     uv.write_text(UV_ANSWER.replace('"id":3', '"id":4'), encoding="utf-8")
     bad = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, "-", str(uv)], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(bad["e"])["error_key"] == "err.card.uv"
+    cbad = subprocess.run([*cli_argv("table", "card", str(table), "--id", "3", "--samples", s, "--uv", str(uv))], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert cbad.returncode == 3 and "err.card.uv" in cbad.stderr
     w = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "99999999", table.name, "-"], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
 

@@ -181,6 +181,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.ms2links.table" => "give the ms2links/1 that `flow run` wrote with features.ms2_link for this same table",
         "err.pillars.table" => "give the pillars/1 that `flow run` wrote with tp.pillars for this same table",
         "err.card.decisions" => "give the feature-decisions/1 of this row: `mzlab-cli schema feature-decisions/1` shows its keys",
+        "err.card.uv" => "give the feature-uv/1 that `mzlab-cli table uv --id N --out uv.json` wrote for this same row",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
         "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --json`)",
         _ => "",

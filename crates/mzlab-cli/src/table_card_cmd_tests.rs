@@ -1,5 +1,5 @@
 //! `mzlab-cli table card` on a table of two synthetic mzML files (indexes on disk): the page is the bytes of the engine function the app and the site call, with and
-//! without traces, `--out --json` reports what it wrote, `--decisions` is drawn as the site draws it, and the exit codes (2, 3, 4, 5, 6) are pinned. Synthetic data only.
+//! without traces, `--out --json` reports what it wrote, `--decisions` is drawn as the site draws it, `--uv` fills the UV-Vis slot, and the exit codes (2, 3, 4, 5, 6) are pinned. Synthetic data only.
 
 use std::path::PathBuf;
 
@@ -253,12 +253,66 @@ fn decisions_are_drawn_natively_and_checked() {
 }
 
 #[test]
+fn uv_fills_the_uv_slot_and_is_checked() {
+    let c = case("uv");
+    let (t, id) = (p(&c, "t.mzfeat"), first_id(&c));
+    let doc = format!(
+        r#"{{"schema":"feature-uv/1","id":{id},"rt_ms":5.4,"rt_uv":5.3,"delay":{{"min":0.1,"source":"auto"}},"spectrum":{{"nm":[220,254,280],"mau":[2,9,3],"rt0":5.3,"rt1":5.3,"unit":"mAU"}},"diff":null,"lambda_max":{{"nm":254,"mau":9,"basis":"peak_edges"}},"peak":{{"rt_uv":5.3,"left":5.2,"right":5.4,"height":9,"snr":30}},"coeluting":[],"warnings":[]}}"#
+    );
+    let f = p(&c, "uv.json");
+    std::fs::write(&f, &doc).unwrap();
+    let ids = id.to_string();
+    let (code, page, err) = run(&[
+        &t,
+        "--id",
+        &ids,
+        "--samples",
+        &p(&c, "samples.json"),
+        "--uv",
+        &f,
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let want = core::card_html(
+        &mut Slice(&c.table),
+        c.table.len() as u64,
+        &c.samples,
+        id,
+        "t.mzfeat",
+        "",
+        "",
+        &doc,
+        "",
+        &mzlab_core::budget::sha256_hex(&c.table),
+    )
+    .unwrap();
+    assert_eq!(page, want);
+    assert!(
+        page.contains(r#"data-slot="uv" data-state="filled""#),
+        "{page}"
+    );
+    // another row's answer or another document is exit 3, a missing file exit 4
+    for bad in [
+        doc.replace(&format!("\"id\":{id},"), "\"id\":4000000,"),
+        "{\"schema\":\"row/2\"}".to_string(),
+    ] {
+        std::fs::write(&f, bad).unwrap();
+        let (code, _, err) = run(&[&t, "--id", &ids, "--uv", &f]);
+        assert_eq!(code, 3, "{err}");
+        assert!(err.contains("err.card.uv"), "{err}");
+    }
+    assert_eq!(run(&[&t, "--id", &ids, "--uv", &p(&c, "none.json")]).0, 4);
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+#[test]
 fn the_task_words_find_the_command() {
     for q in [
         "export a feature card",
         "one html page per feature with charts",
         "print one feature to pdf with provenance",
         "put my decided level and note on the feature card",
+        "uv card",
+        "put the uv-vis spectrum on the feature card",
     ] {
         let o = execute(&["commands", "--find", q, "--json"].map(String::from));
         let v = mzlab_core::json::parse(&o.stdout).unwrap();
