@@ -3,8 +3,16 @@
 use super::Entry;
 
 // `flow recipe` and `flow archive` (the crate root is at its line limit)
+#[cfg(not(target_family = "wasm"))]
 #[path = "../archive_cmd.rs"]
 pub(crate) mod archive_cmd;
+// In the wasm build the command exists in the help but runs nowhere (it writes through `pack_cmd`, native only).
+#[cfg(target_family = "wasm")]
+mod archive_cmd {
+    pub fn run(_: Vec<String>) -> crate::Outcome {
+        crate::Outcome::fail("unknown command flow archive")
+    }
+}
 #[path = "../recipe_cmd.rs"]
 mod recipe_cmd;
 use crate::Outcome;
