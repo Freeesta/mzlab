@@ -87,7 +87,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 | 8 | input still being written |
 <!--/exits-->
   A bug never ends as signal 134 (the release profile aborts on a panic): `main` answers first with its own exit 7 (in no `exit_codes`: any command can end so), `err.run.internal` (the panic message and position in `params.detail`) and, under `--json`, one `error/1`; the test `no_command_panics_on_an_empty_or_garbage_input` runs every command on empty and garbage files. Bad or empty input is still exit 2 or 4 with its own key.
-  Codes a command can end with: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`). Every non-zero code is one `error/1` on stdout under `--json`.
+  Codes a command can end with: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`).
 
 ## Learn the CLI in one call
 - `mzlab-cli commands [--json] [PATH...]`: the `commands/1` catalog: per command its `synopsis` (the usage line of `--help`, from which `args` and `flags` are read, so help and catalog cannot differ), flags with type, unit, default and enum (null and false members left out), `stdout` (`format` json|csv|text, `schema` when there is one), `exit_codes` (meanings once at the top) and examples. `PATH...` narrows it (`commands --json flow`); unknown path: exit 5; `--find`: `commands-find/1`.
