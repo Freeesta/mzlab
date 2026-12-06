@@ -22,7 +22,7 @@
   });
   let count = 0;
   /** a button that shows a text (no icon in the set): its accessible name is `name` @param {string} name @param {string} text @param {(e: Event) => void} fn */
-  const tb = (name, text, fn) => F.el("button", { type: "button", class: "fl-b", title: name, "aria-label": name, onclick: fn, text });
+  const tb = (name, text, fn) => F.el("button", { type: "button", class: "fl-b", title: name, "aria-label": F.ariaName(name, text), onclick: fn, text });
   const style = () => {
     if (document.querySelector("style[data-flx-chart-ui]")) return;
     const s = document.createElement("style"); s.dataset.flxChartUi = "1"; s.textContent = CSS; document.head.append(s);

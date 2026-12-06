@@ -51,7 +51,7 @@
     const zoom = f => { const c = (win[0] + win[1]) / 2, h = (win[1] - win[0]) / 2 * f; win = [c - h, c + h]; draw(); };
     /** @param {number} f share of the window to move by */
     const move = f => { const d = (win[1] - win[0]) * f; win = [win[0] + d, win[1] + d]; draw(); };
-    const btn = (/** @type {string} */ text, /** @type {string} */ name, /** @type {() => void} */ fn) => el("button", { type: "button", class: "fl-b", style: "min-width:32px;min-height:32px", "aria-label": name, title: name, onclick: fn, text });
+    const btn = (/** @type {string} */ text, /** @type {string} */ name, /** @type {() => void} */ fn) => el("button", { type: "button", class: "fl-b", style: "min-width:32px;min-height:32px", "aria-label": F.ariaName(name, text), title: name, onclick: fn, text });
     const legend = el("ul", { class: "fl-note", "aria-label": "Files of the chart", style: "list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;padding:0;margin:4px 0" },
       ...o.series.map(s => { const m = sv("svg", { width: 14, height: 14, viewBox: "-7 -7 14 14", "aria-hidden": "true" }); const c = `var(--gv${(s.k % 8) + 1})`; m.append(sv("path", { d: SHAPES[s.k % 8], fill: s.k % 8 >= 4 ? "none" : c, stroke: c, "stroke-width": 1.6 })); return el("li", {}, m, ` ${s.name}`); }));
     box.append(el("figcaption", { class: "fl-note", text: o.title }), svg, el("div", { class: "flx-live-ctl", role: "group", "aria-label": `Zoom and move: ${o.title}` },

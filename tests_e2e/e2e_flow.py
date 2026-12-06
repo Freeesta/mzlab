@@ -121,7 +121,7 @@ try:
             pg.click('button[aria-label="Move filter up"]')
             wait_for_js(pg, "document.querySelectorAll('.fl-card')[3].dataset.id === 'filter'")
             assert pg.evaluate("getComputedStyle(document.querySelector('.fl-card')).animationName") == "none"
-            pg.click('button[aria-label="Remove filter"]'); wait_for_js(pg, "document.querySelectorAll('.fl-card').length === 4")
+            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fl-card').length === 4")
         step("keyboard adds a step, buttons reorder and remove it, reduced motion stops the animation", keyboard_and_motion)
         def compare():
             pg.evaluate("document.querySelector('details[data-pkg=attributio]').open = true")
@@ -336,13 +336,13 @@ try:
         def samples_in_place():   # the sample list is filled in place: «From Data» takes the open files, «Edit» changes a row, the input keeps the SHA-256 of the canonical document
             pg.evaluate("""() => { const S = FLOW.current; S.samples = {}; S.plan.inputs = S.plan.inputs.filter(i => i.type !== 'samples'); FLOW.addInput(S.plan, 'samples'); S.redraw(); }""")
             pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc')")
-            assert pg.locator('.fl-insp button[aria-label^="Take"]').is_disabled(), "From Data needs open files"
+            assert pg.locator('.fl-insp button:text-is("Generate metadata")').is_disabled(), "From Data needs open files"
             pg.evaluate("""() => { window.__e = E.files; E.files = [{ file: 'blank.mzML', role: 'blank', type: 'blank' }, { file: 'x_t5.mzML', role: 'sample', time: 5, type: 'sample' }]; FLOW.current.redraw(); }""")
-            pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc') && !document.querySelector('.fl-insp button[aria-label^=Take]').disabled")
-            pg.click('.fl-insp button[aria-label^="Take"]')
+            pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc') && ![...document.querySelectorAll('.fl-insp button')].find(b => b.textContent === 'Generate metadata').disabled")
+            pg.click('.fl-insp button:text-is("Generate metadata")')
             wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc').getAttribute('aria-rowcount') === '3' && /^[0-9a-f]{12}/.test(document.querySelector('.fl-insp code').textContent)")
             sha = pg.evaluate("FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256"); assert len(sha) == 64, sha
-            c = pg.evaluate("+document.querySelector('.fl-insp [role=columnheader]:has(button[aria-label=\\'Sort by Time\\'])').getAttribute('aria-colindex') - 1")
+            c = pg.evaluate("+document.querySelector('.fl-insp [role=columnheader]:has(button[data-sort=\\'time\\'])').getAttribute('aria-colindex') - 1")
             pg.click(f".fl-insp .mg-sc [data-r='1'][data-c='{c}']"); pg.keyboard.press("Enter"); pg.keyboard.press("Control+a"); pg.keyboard.type("10"); pg.keyboard.press("Tab")
             wait_for_js(pg, "FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256 !== '%s'" % sha)
             assert pg.evaluate("Object.values(FLOW.current.samples)[0].samples[1].time_min") == 10

@@ -109,10 +109,10 @@ try:
 
         def presets():
             pg = fresh(None); pg.click("#flx-assistant"); pg.click("#flx-llm-charts summary")
-            pg.wait_for_selector('#flx-llm-charts button[aria-label="Draw: TIC of all files"]', timeout=30000)
+            pg.wait_for_selector('#flx-llm-charts button:text-is("TIC of all files")', timeout=30000)
             names = pg.evaluate("[...document.querySelectorAll('#flx-llm-charts button')].map(b => b.getAttribute('aria-label'))")
             assert "Draw: Peak widths" in names and not any("QC" in n for n in names), names
-            pg.click('#flx-llm-charts button[aria-label="Draw: TIC of all files"]')
+            pg.click('#flx-llm-charts button:text-is("TIC of all files")')
             pg.wait_for_selector("#flx-llm figure.flx-chart[data-ref='tic:*']"); assert len(rows_of(pg, "#flx-llm figure.flx-chart")) == N_FILES * N_POINTS
             pg.context.close()
         step("charts without a model: the menu offers what the open files can draw", presets)

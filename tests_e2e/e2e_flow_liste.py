@@ -59,7 +59,7 @@ try:
             assert pg.input_value('.fl-list tbody tr:nth-child(1) input[data-col=name]') == "[M+K]+" and sha() != plan and "potassium" in text()
         step("importing a CSV replaces the rows and the plan follows", imp)
         def export():
-            with pg.expect_download() as d: pg.click('.fl-list button[aria-label^="Export"]')
+            with pg.expect_download() as d: pg.click('.fl-list button:text-is("Export JSON")')
             doc = json.loads(Path(d.value.path()).read_text()); assert doc["schema"] == "liste/1" and len(doc["elementi"]) == 2, doc
         step("export gives the list as JSON", export)
         def small():

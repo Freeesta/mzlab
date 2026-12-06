@@ -174,7 +174,72 @@ def check_flow_buttons(cat: dict, errs: list, scripts: dict[str, str] | None = N
                             "or list the key in MENU_ARTICLE_OK, the literal in FLOW_ARTICLE_OK, with the reason)")
 
 
+FLOW_EL_BUTTON_RE = re.compile(r"""(?<![\w.$])(?:F\.)?el\((?=\s*["']button["'])""")
+FLOW_ICON_RE = re.compile(r"(?:F\.)?icon\(|null$")                        # an icon is aria-hidden: no visible text
+
+
+def label_words(text: str) -> list[str]:
+    """The words axe compares for Label in Name: lower case, text in (parentheses) dropped, letters and digits only."""
+    t = text.lower()
+    while (u := re.sub(r"\([^()]*\)", "", t)) != t:
+        t = u
+    return re.findall(r"[^\W_]+", t)
+
+
+def check_flow_label_in_name(cat: dict, errs: list, scripts: dict[str, str] | None = None) -> None:
+    """WCAG 2.5.3 Label in Name: a Flow `el("button", …)` that shows a text and has an aria-label must start the name with that text.
+
+    A literal name and text are compared word by word; a text or name only known at run time goes through `F.ariaName` (flow-ui.js), which
+    drops the aria-label when the name does not start with the text. F.btn and the helpers like it are such buttons, so they are checked too.
+    """
+    if scripts is None:
+        scripts = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in sorted((ROOT / "flow").rglob("*.js"))}
+
+    def literal(expr: str) -> str | None:
+        texts = _js_texts(expr)
+        if len(texts) != 1 or not re.fullmatch(r"""\s*(["'`]).*\1\s*|\s*(?:\bT|\bt)\(\s*["'][\w.]+["']\s*\)\s*""", expr, re.S):
+            return None
+        t = texts[0]
+        return cat.get(t[4:], "") if t.startswith("key:") else t
+
+    def shown_text(expr: str) -> str | None:
+        """The text a child shows: a literal, a key, or a `el("span", …)` made of them; None when only known at run time."""
+        if not re.match(r"""(?:F\.)?el\(\s*["']span["']""", expr):
+            return literal(expr)
+        args = _js_args(expr, expr.index("("))
+        props = _js_args(args[1], 0) if len(args) > 1 and args[1].startswith("{") else []
+        if any(re.match(r"""["']aria-hidden["']\s*:\s*["']true""", p) for p in props):
+            return ""
+        parts = [shown_text(p.split(":", 1)[-1].strip()) for p in props if re.match(r"text\b\s*(:|$)", p)] + [shown_text(k) for k in args[2:]]
+        return None if None in parts else " ".join(parts)
+
+    for name, src in scripts.items():
+        spans = _js_spans(src)
+        for m in FLOW_EL_BUTTON_RE.finditer(src):
+            if any(a < m.start() < b for a, b, _ in spans):
+                continue
+            args = _js_args(src, m.end() - 1)
+            props = _js_args(args[1], 0) if len(args) > 1 and args[1].startswith("{") else []
+            aria = next((p.split(":", 1)[1].strip() for p in props if re.match(r"""["']aria-label["']\s*:""", p)), None)
+            shown = [p.split(":", 1)[-1].strip() for p in props if re.match(r"text\b\s*(:|$)", p)]             # `text: x` or the shorthand `text`
+            shown += [k for k in args[2:] if not FLOW_ICON_RE.match(k)]
+            if aria is None or not shown or aria.startswith("F.ariaName("):
+                continue
+            line = src.count("\n", 0, m.start()) + 1
+            texts = [shown_text(k) for k in shown]
+            if aria and literal(aria) is not None and None not in texts:
+                vis, nm = label_words(" ".join(t or "" for t in texts)), label_words(literal(aria) or "")
+                if nm[:len(vis)] == vis:
+                    continue
+                errs.append(f"Flow button name without its text: {name}:{line}: «{literal(aria)}» does not start with «{' '.join(texts)}» "
+                            "(WCAG 2.5.3: start the aria-label with the visible text, or drop it and keep the description in title)")
+            else:
+                errs.append(f"Flow button name without its text: {name}:{line}: the aria-label «{aria[:50]}» of a button with a visible text "
+                            "is only known at run time: pass it through F.ariaName(name, text) (WCAG 2.5.3, docs/agenti/accessibility.md)")
+
+
 def check(cat: dict, errs: list) -> None:
     """Every style check of this module, for tools/controlla_i18n.py."""
     check_menu_labels(cat, errs)
     check_flow_buttons(cat, errs)
+    check_flow_label_in_name(cat, errs)

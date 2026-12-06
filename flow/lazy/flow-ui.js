@@ -33,8 +33,16 @@
     p.setAttribute("d", PATHS[name]); s.append(p);
     return s;
   };
+  /** WCAG 2.5.3 Label in Name (docs/agenti/accessibility.md): the aria-label of a control that shows `text` is kept only when it starts with
+   * that text (words, text in parentheses ignored, as axe does); else null, so the text is the name and the longer `name` stays in the title
+   * @param {string} name @param {any} [text] @returns {string | null} */
+  F.ariaName = (name, text) => {
+    const words = (/** @type {any} */ s) => { let t = String(s == null ? "" : s).normalize("NFKD").toLowerCase(), u; while ((u = t.replace(/\([^()]*\)/g, "")) !== t) t = u; return t.match(/[\p{L}\p{N}]+/gu) || []; };
+    const n = words(name);
+    return words(text).every((w, i) => n[i] === w) ? name : null;
+  };
   /** an icon button with an accessible name and a tooltip; the click handler is `fn` @param {keyof typeof PATHS} icon @param {string} name @param {(e: Event) => void} fn @param {string} [text] */
-  F.btn = (icon, name, fn, text) => F.el("button", { type: "button", class: "fl-b", title: name, "aria-label": name, onclick: fn }, F.icon(icon), text ? F.el("span", { text }) : null);
+  F.btn = (icon, name, fn, text) => F.el("button", { type: "button", class: "fl-b", title: name, "aria-label": F.ariaName(name, text), onclick: fn }, F.icon(icon), text ? F.el("span", { text }) : null);
 
   /** the mark of a data type: colour, shape (by family) and the letter; the name is in the title and the accessible text @param {string} type */
   F.mark = type => {
