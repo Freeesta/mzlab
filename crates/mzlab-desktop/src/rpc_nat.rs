@@ -95,7 +95,8 @@ impl State {
         text(json!({ "names": out }).to_string())
     }
 
-    /// `nat2mzml {name, pid}`: the mzML of the sample `name` in the temporary folder; `{"id", "size"}` of the new file (read with `file`, saved with `save_mzml`).
+    /// `nat2mzml {name, pid, compression?, dad_delay?}`: the mzML of the sample `name` in the temporary folder; `{"id", "size"}` of the new file (read with `file`, saved with `save_mzml`),
+    /// with `dad_delay` (the evidence of `mzLab dad delay`) when a delay was asked (`auto` or minutes; a bad value is `err.conv.dadDelay`).
     /// `pid` is the number the page polls `rawprogress` with.
     pub(crate) fn nat_to_mzml(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
@@ -123,11 +124,21 @@ impl State {
             pr.scans.store(done as u64, Ordering::Relaxed);
             pr.scans_total.store(total as u64, Ordering::Relaxed);
         };
-        let opz = mzlab_core::mzmlwrite::compression_options(
+        let mut opz = mzlab_core::mzmlwrite::compression_options(
             p["compression"].as_str().unwrap_or("standard"),
         )
         .ok_or_else(|| Error::new("err.file.mzmlWrite"))?;
-        readers_mzml::write_with(&mut *l, nat.c, &mut out, &mut tell, opz)?;
+        // the detector delay of «Download .mzML» (`file convert --dad-delay`): absent or empty, the file of before, byte for byte
+        let asked = p["dad_delay"].as_str().filter(|v| !v.is_empty());
+        if let Some(v) = asked {
+            opz.dad_delay = mzlab_core::dad_delay::parse_param(v)?;
+        }
+        let mut conv = readers_mzml::Conversion {
+            opz,
+            ..readers_mzml::Conversion::default()
+        };
+        conv.delay = conv.delay_choice(&mut *l, nat.c)?;
+        conv.write(&mut *l, nat.c, &mut out, &mut tell)?;
         std::io::Write::flush(&mut out).map_err(|e| io_error(&e))?;
         drop(out);
         // the same check as `mzlab-cli file convert`: an mzML the validator calls INVALID is not handed out
@@ -150,7 +161,11 @@ impl State {
         );
         g.temps.push(tmp);
         guard.keep();
-        text(json!({ "id": id, "size": size }).to_string())
+        let mut a = json!({ "id": id, "size": size });
+        if let Some(d) = conv.delay {
+            a["dad_delay"] = serde_json::from_str(&d.json()).unwrap_or(Value::Null);
+        }
+        text(a.to_string())
     }
 
     /// `natregistro {name, serie}`: one series of the instrument log (`status:…`, `trailer:…`) of the sample `name`, as the readers module of the site

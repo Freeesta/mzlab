@@ -87,6 +87,7 @@
     "../../mzlab/web/quota-lotto.js",
     "../../mzlab/web/conversione-carta.js",
     "../../mzlab/web/conv-names.js",
+    "../../mzlab/web/conv-dad.js",
     "../../mzlab/web/libreria-finestra.js",
     "../../mzlab/web/spettro-confronto.js",
     "../../mzlab/web/mol-svg.js",
