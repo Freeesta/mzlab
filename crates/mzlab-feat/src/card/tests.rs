@@ -174,6 +174,65 @@ fn decisions_put_the_level_the_note_and_the_structure_with_their_actors() {
     );
 }
 
+/// The accepted structure of row 7 as `chem::card_draw::drawn` writes it, with a stand-in picture.
+const ACC: &str = r#""accepted":{"smiles":"Oc1ccc(O)cc1","name":"a <diol>","by":"user","from":"assistant","formula":"C6H6O2","mono_mass":110.036779,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"9\" height=\"9\"><circle r=\"1\"/></svg>\n"}"#;
+
+#[test]
+fn the_accepted_structure_is_on_the_page_with_its_actor_and_never_a_level() {
+    // alone: no level line, the Structure slot filled by it
+    let alone = format!(r#"{{"schema":"feature-decisions/1","id":7,{ACC}}}"#);
+    let h = page(&docs_text(), "", "", &alone, "", "").unwrap();
+    assert!(h.contains("<p>Accepted structure: <b>a &lt;diol&gt;</b> · <code>Oc1ccc(O)cc1</code> · accepted by the user · origin <code>assistant</code></p></header>"));
+    assert!(!h.contains("Decided level") && !h.contains("Proposed by"));
+    assert!(h.contains("<section data-slot=\"structure\" data-state=\"filled\">"));
+    assert!(h.contains("<circle r=\"1\"/></svg>\n</div><p><b>a &lt;diol&gt;</b> · C6H6O2 · monoisotopic mass 110.0368</p><p class=\"m\">Structure accepted by the user · origin <code>assistant</code>: <code>Oc1ccc(O)cc1</code></p></section>"));
+    // with the level and the drawing of interp/1: the level keeps its own line and actor, the accepted structure comes first in the slot
+    let both = format!("{},{ACC}}}", &DEC[..DEC.len() - 1]);
+    let h = page(&docs_text(), TRACES, "", &both, "t.mzfeat", "cd").unwrap();
+    assert!(h.contains("<b>L2b</b> · Probable (diagnostic) · decided by the user</p>"));
+    let (a, b) = (
+        h.find("Structure accepted by").unwrap(),
+        h.find("Proposed by <code>structure.render</code>").unwrap(),
+    );
+    assert!(a < b);
+    // the page without `accepted` is the page of before, byte for byte
+    let without = page(&docs_text(), TRACES, "", DEC, "t.mzfeat", "cd").unwrap();
+    assert!(!without.contains("ccepted"));
+    let head = h.find("<p>Accepted structure:").unwrap();
+    let end = head + h[head..].find("</p>").unwrap() + 4;
+    let sec = h
+        .find(
+            "<div style=\"max-width:360px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"9\"",
+        )
+        .unwrap();
+    let stop = a + h[a..].find("</p>").unwrap() + 4;
+    assert_eq!(
+        [&h[..head], &h[end..sec], &h[stop..]].concat(),
+        without,
+        "its two pieces taken out leave the page of before"
+    );
+    // not drawn: the page says why and keeps the SMILES; other actors and origins are written as given
+    let undrawn = r#"{"schema":"feature-decisions/1","id":7,"accepted":{"smiles":"C1CC(","name":"","by":"agent-x","from":"","formula":null,"mono_mass":null,"svg":null,"error":"err.mol.smiles"}}"#;
+    let h = page(&docs_text(), "", "", undrawn, "", "").unwrap();
+    assert!(h.contains("<p class=\"m\">The picture was not drawn: <code>err.mol.smiles</code>.</p><p class=\"m\">Structure accepted by <code>agent-x</code> · origin <code>user</code>: <code>C1CC(</code></p>"));
+    let key = |d: String| {
+        let e = page(&docs_text(), "", "", &d, "", "").unwrap_err();
+        (e.key, e.params[0].1.clone())
+    };
+    assert_eq!(
+        key(alone.replace("<circle", "<script")),
+        ("err.card.decisions", "accepted.svg".into())
+    );
+    assert_eq!(
+        key(alone.replace("a <diol>", &"n".repeat(101))),
+        ("err.card.decisions", "accepted.name".into())
+    );
+    assert_eq!(
+        key(alone.replace("Oc1ccc(O)cc1", " ")),
+        ("err.card.decisions", "accepted.smiles".into())
+    );
+}
+
 #[test]
 fn decisions_of_another_row_or_unsafe_or_unknown_are_refused() {
     let key = |d: &str| {

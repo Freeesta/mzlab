@@ -167,18 +167,19 @@
     };
   }
 
-  /** the user's side of the card (`feature-decisions/1`): the level and the note of TPDEC (by the user) and the drawing of `interp/1` on the parent; '' when there is none.
-   * Only gathered here: the engine checks it and draws the structure (`card_decisions` of molkit, natively in the app)
+  /** the user's side of the card (`feature-decisions/1`): the level and the note of TPDEC (by the user), the drawing of `interp/1` on the parent and the structure the
+   * chemist accepted (`accepted`, only when there is one: without it the text is the one of before); '' when there is none.
+   * Only gathered here: the engine checks it and draws the structures (`card_decisions` of molkit, natively in the app)
    * @param {number} id @param {any} m the model of the row (TPRIGA) */
   function decisionsOf(id, m) {
-    const d = G.TPDEC && m && m.decide ? G.TPDEC.get(m.decide.series, m.decide.key) : null, it = m && m.interp;
+    const at = G.TPDEC && m && m.decide ? m.decide : null, d = at ? G.TPDEC.get(at.series, at.key) : null, a = at ? G.TPDEC.structure(at.series, at.key) : null, it = m && m.interp;
     const structure = it && it.drawing && it.parent && it.parent.smiles ? { smiles: it.parent.smiles, drawing: it.drawing, by: "structure.render" } : null;
-    if (!d && !structure) return "";
-    return JSON.stringify({ schema: "feature-decisions/1", id, level: d ? d.level : "", note: d ? d.note : "", by: "user", structure });
+    if (!d && !structure && !a) return "";
+    return JSON.stringify({ schema: "feature-decisions/1", id, level: d ? d.level : "", note: d ? d.note : "", by: "user", structure, ...(a ? { accepted: { smiles: a.smiles, name: a.name, by: a.by, from: a.from } } : {}) });
   }
 
   /** the «Card» button: one HTML page of the row (slots, SVG charts, provenance, citation), written by the engine and downloaded as feature_<id>.html; after
-   * Show in the UV-Vis slot the page holds that answer too, and the level, note and structure of `decisionsOf`
+   * Show in the UV-Vis slot the page holds that answer too, and the level, note and structures of `decisionsOf`
    * @param {HTMLElement} panel @param {number} id @param {(uv: string, dec: string) => Promise<string>} card @param {{ uv: string }} held @param {any} m */
   function cardButton(panel, id, card, held, m) {
     const bar = document.createElement("div"); bar.className = "tpsl-bar";
