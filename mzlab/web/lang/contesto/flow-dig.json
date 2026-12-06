@@ -1,0 +1,16 @@
+{
+  "flow.dig.wrong": "Note in the low-resolution Dig view; {label} = file name.",
+  "flow.dig.counts": "Summary line of the Dig view; {rows} = rows, {candidates} and {unexpected} = rows of each kind, {mz} = m/z of the parent ion.",
+  "flow.dig.checks": "Peak check line of the Dig view; the three limits of the settings the run used.",
+  "flow.dig.gates": "Shape gate line of the Dig view; each limit, or the word for off.",
+  "flow.dig.rows": "Caption of the rows table; {shown} = rows drawn, {total} = rows of the document.",
+  "flow.dig.rowsLabel": "Accessible name of the rows table; {label} = file name.",
+  "flow.dig.showAll": "Button that draws the rows left out of the table; {total} = number of rows.",
+  "flow.dig.showPoints": "Tooltip of a row's button; {name} = product name.",
+  "flow.dig.points": "Caption of the points table; {name} = product name, {n} = number of points.",
+  "flow.dig.noPoints": "Note when a row has no point; {name} = product name.",
+  "flow.dig.check": "One shape check of a point; {name} = gate, {value} = measured value, {limit} = the limit in words, {verdict} = passed or missed.",
+  "flow.dig.atLeast": "Limit of a minimum gate; {limit} = value.",
+  "flow.dig.atMost": "Limit of a maximum gate; {limit} = value.",
+  "flow.dig.seconds": "A width in seconds; {v} = value."
+}
