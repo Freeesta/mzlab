@@ -202,6 +202,13 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("compare ms2 spectra from different calibrations", "spectrum compare"),
     ("link the ms2 of a separate injection file to the feature rows", "features.ms2_link"),
     ("this ms2 belongs to another row: unlink it by hand", "spectrum link"),
+    ("replay a run", "flow record"),
+    ("replay a run", "flow verify"),
+    ("replay a run", "flow command"),
+    ("excel", "export.table_csv"),
+    ("xlsx", "export.table_csv"),
+    ("make a plan", "flow recipe"),
+    ("turn the parameter proposals into set lines for my plan", "llm params"),
 ];
 
 /// Short queries where a one-at-a-time command scores the same as the one call for many: the one call comes first.
