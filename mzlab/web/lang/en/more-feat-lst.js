@@ -217,6 +217,8 @@ I18N.add("en", {
   "help.losses.body": "In the collision cell (q2), a fragment is almost always formed by <b>loss of a neutral species</b> (without charge) from the precursor:<br><code>Δm = m/z precursor − m/z fragment</code><br>This table lists the most common losses in mass spectrometry. A neutral loss is only a hypothesis that must always be verified against the chemical structure.",
   "help.header.build": "Version {version} · commit {commit} · commit date {date}",
   "help.header.app": "Download latest app (Mac, Windows, Linux)",
+  "help.header.minimum": "<b>Minimum computer.</b> Chrome or Edge 111, Firefox 121, Safari 16.4 or later; 2 cores and 4 GB of memory.",
+  "help.header.minimum.app": "Desktop app: 64-bit Windows 10 or 11, macOS 11 Big Sur or later, Linux like Ubuntu 22.04 or Debian 12; 1 GB of free disk plus about 1.5 times the size of the files you open.",
   "help.header.body": "<p style=\"margin:0 0 8px\">{app} is a free, open-source tool. It never uploads your personal data or files.</p><p style=\"margin:0 0 8px\">This version is still a work in progress.</p><p style=\"margin:0\">Suggestions and corrections: <a href=\"mailto:fedecrista@gmail.com\">fedecrista@gmail.com</a>.</p>",
   "header.fullscreen": "Full screen",
   "header.fullscreen.exit": "Exit full screen (Esc)",
