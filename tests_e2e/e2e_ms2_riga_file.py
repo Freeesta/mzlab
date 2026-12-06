@@ -14,7 +14,7 @@ try:
         pg = r.page(p)
         # two files that really hold the same precursors: one example file under two names
         twin = Path(tempfile.mkdtemp(prefix="ms2twin_"))
-        for n in ("a", "b"): shutil.copy(ES / "MS2_t15.mzML", twin / f"MS2_{n}.mzML")
+        for n in ("a", "b"): shutil.copy(ES / "MS2-15min.mzML", twin / f"MS2_{n}.mzML")
         stage(pg, [str(twin / f"MS2_{n}.mzML") for n in ("a", "b")])
         pg.click("text=Load data"); ready(pg)
         def rows():

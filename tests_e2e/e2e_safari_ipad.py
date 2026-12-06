@@ -59,7 +59,7 @@ try:
             with pg.expect_file_chooser() as fc: pg.evaluate("document.getElementById('pick').click()")
             assert pg.get_attribute("#pick", "accept") is None, "the accept list is still on the input"
             assert ".wiff" in (pg.get_attribute("#pick", "data-accept") or ""), "the list is not kept in data-accept"
-            fc.value.set_files([str(EX / "FullScan_t0.mzML")])
+            fc.value.set_files([str(EX / "FullScan-0min.mzML")])
             wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1", 60000)
             pg.click("#opbtn"); ready(pg)
             wait_for_js(pg, "E.panels.length > 0 && E.panels.some(q => q.el.querySelector('canvas') && q.el.querySelector('canvas').width > 0)", 60000)
@@ -133,7 +133,7 @@ try:
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
                 if ms: hold(pg, ms)
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); hold(pg, 300)
-            pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t5.mzML")])
+            pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-5min.mzML")])
             pg.click("#opbtn"); ready(pg); wait_for_js(pg, "E.panels.some(q => q.type === 'chrom' && q._a)", 60000); ready(pg)
             pg.evaluate("BARRA.close()"); ready(pg)
             cv = pg.locator(".pnl.chrom canvas").first; cv.scroll_into_view_if_needed(); bb = cv.bounding_box()
@@ -220,7 +220,7 @@ try:
         def keyboard():
             # Chromium has no soft keyboard: the visual viewport of iOS is stood in for, and __kb(height, top) is the keyboard coming up (top: iOS scrolled to the field)
             pg = ipad(b, 1024, 768, extra=FAKE_VV)
-            pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML")])
+            pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
             pg.click("#opbtn"); ready(pg); wait_for_js(pg, "E.panels.some(q => q.type === 'chrom' && q._a)", 60000); ready(pg)
             pg.touchscreen.tap(8, innerh := pg.evaluate("innerHeight") - 8); wait_for_js(pg, "!!window.TOCCO_CONTROLLI", 20000)      # the first touch loads tocco-controlli.js
             box = lambda sel: pg.evaluate(f"(r => [r.top, r.bottom])(document.querySelector({sel!r}).getBoundingClientRect())")

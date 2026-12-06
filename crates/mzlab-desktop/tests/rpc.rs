@@ -14,13 +14,13 @@ fn text(a: Answer) -> String {
 
 #[test]
 fn register_index_open_and_route() {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(data.path().join("idx")).unwrap();
     let (id, _) = st.pick(ex.clone()).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     let r = |op: &str, p: serde_json::Value| st.rpc(op, &p, &[]);
     assert_eq!(text(r("lr_boot", json!({})).unwrap()), "[]");
     let put: serde_json::Value = serde_json::from_str(&text(r("lr_put", json!({"name": name, "fid": id})).unwrap())).unwrap();
@@ -61,30 +61,30 @@ fn register_index_open_and_route() {
 
 #[test]
 fn validate_mzml_gives_the_bytes_of_the_command_line_report() {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(data.path().join("idx")).unwrap();
     let (id, _) = st.pick(ex.clone()).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     st.rpc("lr_put", &json!({"name": name, "fid": id}), &[]).unwrap();
     let got = text(st.rpc("lr_valida", &json!({"name": name}), &[]).unwrap());
     let report = mzlab_core::mzml_validate::validate(std::fs::File::open(&ex).unwrap()).unwrap();
     assert_eq!(got, mzlab_core::mzml_validate::json_un_file(name, &report));
-    assert!(got.starts_with("{\"schema\":\"mzml-validation/1\",\"files\":[{\"file\":\"FullScan_t10.mzML\",\"valid\":"), "{got}");
+    assert!(got.starts_with("{\"schema\":\"mzml-validation/1\",\"files\":[{\"file\":\"FullScan-10min.mzML\",\"valid\":"), "{got}");
     assert!(st.rpc("lr_valida", &json!({"name": "absent.mzML"}), &[]).is_err(), "a file that is not in the list");
 }
 
 #[test]
 fn a_file_warmed_ahead_is_hidden_and_claimed_with_the_same_index() {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(data.path().join("idx")).unwrap();
     let (id, _) = st.pick(ex).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     let r = |op: &str, p: serde_json::Value| st.rpc(op, &p, &[]);
     let w: serde_json::Value = serde_json::from_str(&text(r("lr_warm", json!({"name": name, "fid": id})).unwrap())).unwrap();
     assert!(w["size"].as_u64().unwrap() > 1000, "{w}");
@@ -150,13 +150,13 @@ fn a_file_sent_again_with_its_date_is_not_written_again() {
 
 /// Registers the example, builds its index and opens it in the first slot of the page's list (1_000_001); returns the engine, the name and the keep-alive folders.
 fn indexed_example() -> (State, tempfile::TempDir, &'static str) {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(data.path().join("idx")).unwrap();
     let (id, _) = st.pick(ex).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     st.rpc("lr_put", &json!({"name": name, "fid": id}), &[]).unwrap();
     st.rpc("lr_index", &json!({"name": name}), &[]).unwrap();
     st.rpc("lr_entry", &json!({"name": name}), &[]).unwrap();      // opens the index in the first slot of the page's list
@@ -177,7 +177,7 @@ fn freeing_derived_indexes_closes_them_first() {
 
 #[test]
 fn a_file_changed_on_disk_loses_its_index_at_the_next_boot_even_after_another_listing() {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let f = data.path().join("a.mzML");
     std::fs::copy(&ex, &f).unwrap();
@@ -215,7 +215,7 @@ fn same_size_and_date(f: &Path) {
 
 #[test]
 fn a_file_replaced_with_the_same_size_and_date_loses_its_index() {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let (f, g) = (data.path().join("a.mzML"), data.path().join("w.mzML"));
     std::fs::copy(&ex, &f).unwrap();
@@ -242,16 +242,16 @@ fn a_file_replaced_with_the_same_size_and_date_loses_its_index() {
 #[test]
 fn the_reset_files_backstop_forgets_the_files_and_keeps_the_drawing() {
     // ?riparti=file → lr.reset("files"): the page sends its RESET_FILES (qqq-db.js); the full lr_clear of the cold start stays as it is (above)
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(data.path().join("idx")).unwrap();
     let (id, _) = st.pick(ex.clone()).unwrap();
     let r = |op: &str, p: serde_json::Value| text(st.rpc(op, &p, &[]).unwrap());
-    r("lr_put", json!({"name": "FullScan_t10.mzML", "fid": id}));
-    r("lr_index", json!({"name": "FullScan_t10.mzML"}));
-    r("lr_kv_set", json!({"key": "notebook", "value": "{\"ket\":\"K\",\"session\":[\"FullScan_t10.mzML\"],\"sampleCols\":{}}"}));
+    r("lr_put", json!({"name": "FullScan-10min.mzML", "fid": id}));
+    r("lr_index", json!({"name": "FullScan-10min.mzML"}));
+    r("lr_kv_set", json!({"key": "notebook", "value": "{\"ket\":\"K\",\"session\":[\"FullScan-10min.mzML\"],\"sampleCols\":{}}"}));
     r("lr_kv_set", json!({"key": "cartella.puntata", "value": "x"}));
     let doc = r#"{"schema":"molecules/1","molecules":[{"name":"Exampline","formula":"C10H15NO"}]}"#;
     r("lr_molecules_archive", json!({"mop": "write", "body": doc}));

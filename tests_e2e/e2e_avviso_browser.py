@@ -49,7 +49,7 @@ try:
             assert "Firefox" not in pg.inner_text(N).replace("Everything else", ""), pg.inner_text(N)
             shot(pg, "folder-desktop")
             # the site works behind it
-            pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1")
+            pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1")
             pg.click("#opbtn"); ready(pg); assert pg.evaluate("E.panels.length") > 0, "Data opened no panel behind the notice"
             assert pg.locator(N).count() == 1, "the notice must stay until closed"
         step("folder missing: notice with Chrome and Edge only, links in a new tab, the site works behind it", folder)

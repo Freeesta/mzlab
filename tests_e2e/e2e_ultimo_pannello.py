@@ -14,7 +14,7 @@ r = Run(port=8899, wd="/tmp/wd_ultimo_pannello")
 try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 950})
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")])
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
         npan = lambda: pg.evaluate("E.panels.filter(p => p.el).length")
         ticked = lambda: pg.evaluate("E.files.filter(f => f.vis && !f.gone).length")

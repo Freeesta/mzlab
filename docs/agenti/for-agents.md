@@ -118,7 +118,7 @@ The recipe is tested only on the high-resolution TiO2 series: on the flufenacet 
 3. `mzlab-cli flow check plan.json --json`: exit 3 names every problem with its `path`, e.g. `det.params.min_hight` (unknown parameter), `det.params.min_height` (wrong type), `det.in.index` (missing port), `steps[1].param` (a key the format does not have). `flow run plan.json --in DIR --dry-run` repeats the check with the inputs and prints what WOULD run; it never writes.
 
 ## Several ions from many full-scan files, then their peaks
-`trace xic --mz M1,M2,..` answers every ion of the list in one call per file (one index load, the scans shared; `--sweep LO:HI:STEP` for a regular grid): `--json` (default) is a `trace-set/1`. `peak table --traces` reads those files, one sample per file and one channel per ion, and `--auto` integrates every peak of every ion in every file in ONE call (tested on the demo `FullScan_t*.mzML`, `traces_in_tests.rs`):
+`trace xic --mz M1,M2,..` answers every ion of the list in one call per file (one index load, the scans shared; `--sweep LO:HI:STEP` for a regular grid): `--json` (default) is a `trace-set/1`. `peak table --traces` reads those files, one sample per file and one channel per ion, and `--auto` integrates every peak of every ion in every file in ONE call (tested on the demo `FullScan-*.mzML`, `traces_in_tests.rs`):
 ```sh
 for f in t0 t5 t10; do mzlab-cli trace xic FullScan_$f.mzML --mz 364.4,194.2 --da 0.3 --out xic_$f.json; done
 mzlab-cli peak table --traces xic_t0.json --traces xic_t5.json --traces xic_t10.json --auto > peaks.json   # {"windows","log","groups","unmatched"}

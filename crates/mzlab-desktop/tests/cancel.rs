@@ -19,14 +19,15 @@ fn left(dir: &Path) -> Vec<String> {
 
 #[test]
 fn a_cancelled_load_leaves_no_index_and_a_new_upload_builds_again() {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let idx = data.path().join("idx");
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(idx.clone()).unwrap();
     let (id, _) = st.pick(ex.clone()).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     let r = |op: &str, p: serde_json::Value| st.rpc(op, &p, &[]);
     r("lr_put", json!({"name": name, "fid": id})).unwrap();
     r("lr_cancel", json!({"names": [name]})).expect("the app answers «Cancel» of the loading");
@@ -60,14 +61,15 @@ fn a_cancelled_load_leaves_no_index_and_a_new_upload_builds_again() {
 
 #[test]
 fn removing_a_file_takes_its_index_with_it() {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let idx = data.path().join("idx");
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(idx.clone()).unwrap();
     let (id, _) = st.pick(ex).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     st.rpc("lr_put", &json!({"name": name, "fid": id}), &[])
         .unwrap();
     st.rpc("lr_index", &json!({"name": name}), &[]).unwrap();

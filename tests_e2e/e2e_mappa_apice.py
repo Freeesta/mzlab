@@ -16,7 +16,7 @@ M = "E.panels.find(q=>q.type==='map')"
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        pg.set_input_files("#pick", [str(EX / "FullScan_t30.mzML")])
+        pg.set_input_files("#pick", [str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
         pg.click("#np-map"); ready(pg); wait_for_js(pg, f"{M}&&{M}._a")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")

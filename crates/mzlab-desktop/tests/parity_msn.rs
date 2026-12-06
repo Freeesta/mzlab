@@ -196,10 +196,11 @@ fn a_profile_mzml_becomes_the_centroid_copy_of_the_core() {
     let (_, _, _, scans, total) = st.raw_progress(5).unwrap();
     assert_eq!((scans, total), (40, 40));
     // a file that is already centroid is not copied
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let (fid, _) = st.pick(ex).unwrap();
-    r("lr_put", json!({"name": "FullScan_t10.mzML", "fid": fid})).unwrap();
-    let none = text(r("mzml2cen", json!({"name": "FullScan_t10.mzML", "pid": 6})).unwrap());
+    r("lr_put", json!({"name": "FullScan-10min.mzML", "fid": fid})).unwrap();
+    let none = text(r("mzml2cen", json!({"name": "FullScan-10min.mzML", "pid": 6})).unwrap());
     assert_eq!(none, "{\"none\":true}");
 }
 

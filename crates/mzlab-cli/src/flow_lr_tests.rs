@@ -1,4 +1,4 @@
-//! mzFlow against the Dig of mzFinder on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan_t*.mzML`, unit resolution): the base
+//! mzFlow against the Dig of mzFinder on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan-*.mzML`, unit resolution): the base
 //! chain gives the table of the page byte for byte and `tp.dig_lr` the JSON of `lr::dig` over it. `tp.link@2` reads the same table through the gates of `tp/2` in Da.
 
 #[path = "flow_lr_floor_tests.rs"]
@@ -19,11 +19,11 @@ use mzlab_feat::legacy::lr::{self, summary::summary};
 use mzlab_ops::run::feat::run;
 
 const NAMES: [&str; 5] = [
-    "FullScan_t0.mzML",
-    "FullScan_t5.mzML",
-    "FullScan_t10.mzML",
-    "FullScan_t15.mzML",
-    "FullScan_t30.mzML",
+    "FullScan-0min.mzML",
+    "FullScan-5min.mzML",
+    "FullScan-10min.mzML",
+    "FullScan-15min.mzML",
+    "FullScan-30min.mzML",
 ];
 const FORMULA: &str = "C14H13F4N3O2S";
 
@@ -176,7 +176,7 @@ fn the_base_chain_and_the_lr_dig_give_what_the_page_gives_on_the_demo_files() {
 /// 5 files, the Dig 4") and gives what the page gives on the same files and roles.
 #[test]
 fn a_plan_with_a_standard_digs_as_the_page_does() {
-    let d = fixture_with("dig_std", Some("FullScan_t30.mzML"), &[]);
+    let d = fixture_with("dig_std", Some("FullScan-30min.mzML"), &[]);
     let tail = r#",{"id":"dig","step":"tp.dig_lr@1","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"]}}"#;
     run_flow(&d, tail);
     let (_, dig) = page(&d);
@@ -204,10 +204,10 @@ fn a_plan_with_a_standard_digs_as_the_page_does() {
 #[test]
 fn two_series_in_one_plan_are_dug_on_one_table_as_the_page_does() {
     let series = [
-        ("FullScan_t5.mzML", "A"),
-        ("FullScan_t15.mzML", "A"),
-        ("FullScan_t10.mzML", "B"),
-        ("FullScan_t30.mzML", "B"),
+        ("FullScan-5min.mzML", "A"),
+        ("FullScan-15min.mzML", "A"),
+        ("FullScan-10min.mzML", "B"),
+        ("FullScan-30min.mzML", "B"),
     ];
     let d = fixture_with("dig_two", None, &series);
     let tail = r#",{"id":"dig","step":"tp.dig_lr@1","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"]}}"#;

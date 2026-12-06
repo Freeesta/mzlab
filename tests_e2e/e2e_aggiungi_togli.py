@@ -5,7 +5,7 @@ remove + Undo still shows the file (loading stability, F8)."""
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-FILES = [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")]
+FILES = [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -55,7 +55,7 @@ try:
         step("the upload view keeps the side panel with the files, no leaf, a gap under «Back to work!», no empty bar", upload_view_layout)
         def add_then_upload():
             pg.evaluate("document.querySelector('#addf').click()"); wait_for_js(pg, f"{WORK} === 'add'")
-            pg.set_input_files("#pick", [str(EX / "FullScan_t10.mzML")] if (EX / "FullScan_t10.mzML").exists() else FILES[:1])
+            pg.set_input_files("#pick", [str(EX / "FullScan-10min.mzML")] if (EX / "FullScan-10min.mzML").exists() else FILES[:1])
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0", 60000); wait_for_js(pg, f"{WORK} === 'panels'")
             assert pg.evaluate("S.adding") is False
         step("a file added from the landing leaves it and the panels stay", add_then_upload)

@@ -21,10 +21,10 @@ def wait_hd(pg, txt):
 
 
 # Prepare example files in /tmp with requested names
-TMP_LR = "/tmp/Esempio_FullScan_t15.mzML"
+TMP_LR = "/tmp/Example-FullScan-15min.mzML"
 TMP_HR = "/tmp/Esempio_HRMS_DDA.mzML"
-shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan_t15.mzML"), TMP_LR)
-shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "HRMS_t000.mzML"), TMP_HR)
+shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"), TMP_LR)
+shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "HRMS-0min.mzML"), TMP_HR)
 
 try:
     with sync_playwright() as p:
