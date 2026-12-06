@@ -41,4 +41,3 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | OLD-PC-REQUIREMENTS | `docs/coda/prompt/OLD-PC-REQUIREMENTS.md` | - | owner 6 Dec 2026 (permacomputing): minimum computer for app and CLI declared with sources and measured on 2 cores / 4 GB |
 | ARCHIVE-PACK-CLI | `docs/coda/prompt/ARCHIVE-PACK-CLI.md` | - | owner 6 Dec 2026 (permacomputing), CLI only by owner waiver: one deterministic ZIP per run with indexed mzML, CSV, mzTab-M, provenance, schemas, hashes and a README; catalog nearly full |
 | CI-SOBER | `docs/coda/prompt/CI-SOBER.md` | - | owner 6 Dec 2026 (permacomputing): least total CI work per change (path selection, one site build per run, no double builds), no test or required check loosened |
-| LIGHT-MODE-BATTERY | `docs/coda/prompt/LIGHT-MODE-BATTERY.md` | - | owner 6 Dec 2026 (permacomputing): Light mode (Auto on battery or save-data, On, Off) stops background warm-up and cache fill; site and app alike |

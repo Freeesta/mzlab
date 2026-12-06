@@ -5,7 +5,7 @@
   let started = false;
   const idle = () => new Promise(ok => (/** @type {any} */ (window).requestIdleCallback ? /** @type {any} */ (window).requestIdleCallback(ok, { timeout: 4000 }) : setTimeout(ok, 500)));
   /** @type {any} */ (window).MAPPA_WARM = async function () {
-    if (started) return; started = true;
+    if (started || /** @type {any} */ (window).LEGGERA?.on()) return; started = true;      // Light mode: each map reads its own table when drawn
     await idle();
     for (const f of ((typeof E !== "undefined" && E && E.files) || []).slice()) {
       if (!f || f.lv === "pda") continue;
