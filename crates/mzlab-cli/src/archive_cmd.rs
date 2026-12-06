@@ -147,80 +147,77 @@ fn archive(
     members.sort_by(|a, b| a.path.cmp(&b.path));
     let readme = text::readme(&members, &g.left, &crate::citation::text());
     let code = if g.left.iter().any(partial) { 1 } else { 0 };
-    let mut hashes = Vec::with_capacity(members.len() + 2);
-    if g.dry {
-        // the manifest's size is known from the paths: one line of 64 + 2 + path + 1 bytes each
-        let lines: usize =
-            members.iter().map(|m| m.path.len() + 67).sum::<usize>() + "README.txt".len() + 67;
-        let mut all = vec![
-            mem("README.txt", readme),
-            mem("MANIFEST.sha256", Vec::new()),
-        ];
-        all[1].size = Some(lines as u64);
-        all.extend(members);
-        hashes.resize(all.len(), None);
-        g.log += &format!("dry run: {} files planned, nothing written\n", all.len());
-        let doc = text::doc(true, name, None, &all, &hashes, &g.left);
-        let body = if json {
-            doc
-        } else {
-            format!("would archive {} files into {name}\n", all.len())
-        };
-        return Outcome {
+    let body = if g.dry {
+        Ok(planned(g, readme, members, name, json))
+    } else {
+        written(g, readme, members, (out, name), json)
+    };
+    match body {
+        Ok(b) => Outcome {
             code,
-            ..Outcome::ok(body.into_bytes())
-        };
+            ..Outcome::ok(b.into_bytes())
+        },
+        Err(e) => Outcome::fail_error(&e),
     }
-    let mut rows = vec![("README.txt".to_string(), sha256_hex(&readme))];
-    for m in &members {
-        match hash_of(m) {
-            Ok(h) => rows.push((m.path.clone(), h)),
-            Err(e) => return Outcome::fail_error(&e),
-        }
-    }
+}
+
+/// The answer of a dry run: the members with the sizes known now, no hash.
+fn planned(
+    g: &mut Gather,
+    readme: Vec<u8>,
+    members: Vec<Member>,
+    name: &str,
+    json: bool,
+) -> String {
+    // the manifest's size is known from the paths: one line of 64 + 2 + path + 1 bytes each
+    let lines: usize =
+        members.iter().map(|m| m.path.len() + 67).sum::<usize>() + "README.txt".len() + 67;
     let mut all = vec![
         mem("README.txt", readme),
-        mem("MANIFEST.sha256", text::manifest(&rows)),
+        mem("MANIFEST.sha256", Vec::new()),
     ];
+    all[1].size = Some(lines as u64);
     all.extend(members);
-    hashes.extend(rows.iter().take(1).map(|r| Some(r.1.clone())));
-    hashes.push(Some(sha256_hex(match &all[1].body {
-        Body::Mem(b) => b,
-        Body::File(_) => &[],
-    })));
+    let hashes = vec![None; all.len()];
+    g.log += &format!("dry run: {} files planned, nothing written\n", all.len());
+    if json {
+        text::doc(true, name, None, &all, &hashes, &g.left)
+    } else {
+        format!("would archive {} files into {name}\n", all.len())
+    }
+}
+
+/// Hashes every member, writes the manifest and the archive; the answer of a real run.
+fn written(
+    g: &mut Gather,
+    readme: Vec<u8>,
+    members: Vec<Member>,
+    (out, name): (&Path, &str),
+    json: bool,
+) -> Result<String, Error> {
+    let mut rows = vec![("README.txt".to_string(), sha256_hex(&readme))];
+    for m in &members {
+        rows.push((m.path.clone(), hash_of(m)?));
+    }
+    let manifest = text::manifest(&rows);
+    let mut hashes = vec![Some(rows[0].1.clone()), Some(sha256_hex(&manifest))];
     hashes.extend(rows.iter().skip(1).map(|r| Some(r.1.clone())));
-    let whole = match write(&all, &hashes, out, name) {
-        Ok(w) => w,
-        Err(e) => return Outcome::fail_error(&e),
-    };
+    let mut all = vec![mem("README.txt", readme), mem("MANIFEST.sha256", manifest)];
+    all.extend(members);
+    let (bytes, sha) = write(&all, &hashes, out, name)?;
     g.log += &format!(
-        "wrote {} ({} files, {} bytes)\n",
+        "wrote {} ({} files, {bytes} bytes)\n",
         out.display(),
-        all.len(),
-        whole.0
+        all.len()
     );
-    let doc = text::doc(
-        false,
-        name,
-        Some((whole.0, &whole.1)),
-        &all,
-        &hashes,
-        &g.left,
-    );
-    let body = if json {
-        doc
+    Ok(if json {
+        text::doc(false, name, Some((bytes, &sha)), &all, &hashes, &g.left)
     } else {
         format!(
-            "archived {} files into {name}: {} bytes, SHA-256 {}\n",
-            all.len(),
-            whole.0,
-            whole.1
+            "archived {} files into {name}: {bytes} bytes, SHA-256 {sha}\n",
+            all.len()
         )
-    };
-    Outcome {
-        code,
-        ..Outcome::ok(body.into_bytes())
-    }
+    })
 }
 
 /// The ZIP of `all` at `out` (temporary name, moved into place when whole); each member's bytes must hash as listed. Answers size and SHA-256.
