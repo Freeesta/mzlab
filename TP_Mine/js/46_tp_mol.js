@@ -16,7 +16,7 @@
    * @typedef {{ el: string, x: number, y: number }} MAtom
    * @typedef {{ a: number, b: number, o: number }} MBond
    * @typedef {{ atoms: MAtom[], bonds: MBond[] }} MGraph
-   * @typedef {{ mode: "structure" | "multicenter" | "bracket", delta: string, label?: string, uncertainty?: "none" | "zone" | "whole", atoms?: number[], ends?: number[], sub?: number | null,
+   * @typedef {{ mode: "structure" | "multicenter" | "bracket" | "plain", delta: string, label?: string, uncertainty?: "none" | "zone" | "whole", atoms?: number[], ends?: number[], sub?: number | null,
    *   highlight?: number[], zones?: { atoms: number[], support?: number, class?: number }[], kept?: number[], region?: string }} Drawing
    */
 
@@ -91,6 +91,7 @@
 
   /** the sentence read by assistive technology and shown under the drawing @param {Drawing} d @param {MGraph} g */
   function describe(d, g) {
+    if (d.mode === "plain") return d.label || "Structure";                              // a whole structure of its own (the accepted one): no parent, no change
     const label = d.label || d.delta || "", ids = (d.mode === "multicenter" ? valid(g, d.ends) : valid(g, d.atoms)).map(i => `${g.atoms[i].el}${i + 1}`);
     const where = d.mode === "structure" ? `site ${ids.join(", ")}` : d.uncertainty === "whole" ? "position not determined" : d.mode === "multicenter" ? `position on one of ${ids.join(", ")}` : `position within ${ids.join(", ")}`;
     return `Parent with ${label}: ${where}`;
@@ -176,7 +177,7 @@
       if (mc && wholeRing(g, ends)) mc.querySelectorAll("circle").forEach((/** @type {Element} */ c) => c.remove());
       text(lab.x, lab.y, add); grow(lab.x - 14, lab.y - 14); grow(lab.x + 14, lab.y + 14); drawn = true;
     }
-    if (!drawn) {                                                        // brackets: the zone, or the whole parent, with the change written at the upper right
+    if (!drawn && d.mode !== "plain") {                                  // brackets: the zone, or the whole parent, with the change written at the upper right
       const ids = d.mode === "bracket" ? valid(g, d.atoms) : d.mode === "multicenter" ? valid(g, d.ends) : valid(g, d.atoms), use = ids.length ? ids : all(g), bx = P.bracketBox(use.map(i => pt[i]), 0.6 * L);
       const bg = P.drawBrackets(over, use.map(i => pt[i]), { text: label, pad: 0.6 * L, size: 14 });
       if (bg) bg.querySelectorAll("text").forEach((/** @type {Element} */ t) => { t.setAttribute("stroke", "var(--panel)"); t.setAttribute("stroke-width", "3"); t.setAttribute("paint-order", "stroke"); });   // the change stays readable over a bond

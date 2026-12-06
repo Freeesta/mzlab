@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const G = /** @type {any} */ (window);
-  const STORE = NOMI.KEY("tabui.decisions"), MAX_SERIES = 50, NOT_TP = "nottp", EVENT = "tpdec";
+  const STORE = NOMI.KEY("tabui.decisions"), MAX_SERIES = 50, NOT_TP = "nottp", EVENT = "tpdec", SMILES_MAX = 500;   // SMILES_MAX: as `card/decide.rs` reads it
 
   /** @typedef {{ files?: (string | { name?: string, size?: number })[], formula?: string }} Series the files of the series (names, sizes when known) and the formula of the parent */
   /** @typedef {{ smiles: string, name: string, by: "user", from: string }} Struct a structure the chemist accepted (from the assistant's proposals or Draw); never a level
@@ -72,7 +72,7 @@
     e.t = Date.now(); e.rows = e.rows || {};
     const d = e.rows[rk] || { l: "", n: "" };
     if (st && d.s && d.s.smiles && !replace) return false;
-    if (st) d.s = { smiles: String(st.smiles).slice(0, 500), name: String(st.name || "").slice(0, 100), by: "user", from: String(st.from || "user") }; else delete d.s;
+    if (st) d.s = { smiles: String(st.smiles).slice(0, SMILES_MAX), name: String(st.name || "").slice(0, 100), by: "user", from: String(st.from || "user") }; else delete d.s;
     if (!d.l && !d.n && !d.s) delete e.rows[rk]; else e.rows[rk] = d;
     o[k] = e; write(o);
     window.dispatchEvent(new CustomEvent(EVENT, { detail: { fp: k, rowKey: rk } }));
@@ -122,5 +122,5 @@
 .tp .lvb.tpt-nottp{border-style:double;border-width:4px;padding:0 4px;background:var(--panel);color:var(--ink)}.tp .lvb.tpt-nottp s{opacity:.8}`;
   if (!document.getElementById("tpd-css")) { const s = document.createElement("style"); s.id = "tpd-css"; s.textContent = CSS; document.head.appendChild(s); }
 
-  G.TPDEC = { key, rowKey, get, set, all, structure, setStructure, control, check, text, NOT_TP, EVENT };
+  G.TPDEC = { key, rowKey, get, set, all, structure, setStructure, control, check, text, NOT_TP, EVENT, SMILES_MAX };
 })();
