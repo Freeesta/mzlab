@@ -16,6 +16,8 @@
   const WHY = /** @type {Record<string, () => string>} */ ({ query: () => T("flow.card.biot.why.query"), formula: () => T("flow.card.biot.why.formula"), no_formula_or_mass: () => T("flow.card.biot.why.none") });
 
   F.biotTitle = () => T("flow.card.biot.node");
+  /** what the engine said of the last files picked, by tp.generate instance: the panel is drawn again after each change, the note stays */
+  const said = /** @type {Map<string, string>} */ (new Map());
 
   /** the row of the parent card: the button that writes the BioTransformer input file of the card shown @param {any} card parent/1 */
   F.biotRow = card => {
@@ -42,7 +44,7 @@
   F.biotLists = (S, inst, step, done) => {
     const port = F.ports(step.in).find((/** @type {any} */ p) => p.name === "imported");
     if (!port) return el("span");
-    const note = el("p", { class: "fl-note", role: "status" });
+    const note = el("p", { class: "fl-note", role: "status", "data-biot": "note", text: said.get(inst.id) || "" });
     /** checks the file with the engine (the reader of `mol biot`), then keeps it as an input of the plan wired to `imported` @param {File} f */
     const add = async f => {
       const bytes = new Uint8Array(await f.arrayBuffer()), text = new TextDecoder().decode(bytes);
@@ -58,13 +60,10 @@
       return T("flow.card.biot.read", { name, rows: list.rows ?? (list.compounds || []).length, kept: (list.compounds || []).length, skipped: (list.skipped || []).length });
     };
     const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", multiple: true, hidden: true, accept: ".csv,.tsv,.txt,.json", "aria-label": T("flow.card.biot.pick"), "data-biot": "pick", onchange: async () => {
-      const said = [];
-      for (const f of Array.from(pick.files || [])) { try { said.push(await add(f)); } catch (e) { said.push(T("flow.card.biot.refused", { name: f.name, message: reason(e) })); } }
-      pick.value = ""; done();
-      // the form is drawn again by done(): the note goes to the new box
-      setTimeout(() => { const n = document.querySelector("[data-biot=note]"); if (n) n.textContent = said.join(" "); }, 0);
+      const out = [];
+      for (const f of Array.from(pick.files || [])) { try { out.push(await add(f)); } catch (e) { out.push(T("flow.card.biot.refused", { name: f.name, message: reason(e) })); } }
+      pick.value = ""; said.set(inst.id, out.join(" ")); note.textContent = out.join(" "); done();
     } }));
-    note.dataset.biot = "note";
     const rows = F.refs(inst, "imported").map((/** @type {string} */ r) => {
       const name = r.replace(/^file:/, "");
       return el("li", {}, el("span", { text: name }), " ", F.btn("x", T("flow.card.biot.remove", { name }), () => { unwire(S, inst, port, name); done(); }, T("flow.card.biot.removeShort")));

@@ -79,7 +79,9 @@ try:
             pg.locator(".fln", has_text=re.compile("Transformation products|Predict transformation products")).first.click()
             pg.wait_for_selector("[data-biot=lists]", timeout=30000)
             pg.set_input_files("[data-biot=pick]", str(OUT))
-            wait_for_js(pg, "/6 rows read, 3 kept, 3 left out/.test((document.querySelector('[data-biot=note]') || {}).textContent || '')")
+            wait_for_js(pg, "/rows read|not added/.test((document.querySelector('[data-biot=note]') || {}).textContent || '')")
+            said = pg.inner_text("[data-biot=note]")
+            assert f"{OUT.name}: 6 rows read, 3 kept, 3 left out." in said, said
             plan = pg.evaluate("() => FLOW.current.plan")
             inp = next(i for i in plan["inputs"] if i["name"] == OUT.name)
             assert inp["type"] == "structure" and inp["sha256"] == hashlib.sha256(OUT.read_bytes()).hexdigest(), inp
@@ -97,7 +99,7 @@ try:
 
         def run_and_view():
             r = pg.evaluate("""async () => { const S = FLOW.current; try { const r = await FLOW.runners.web.run(S); FLOW.webMsnAfterRun(S, r.files); return { text: (r.files.find(f => f.id === 'g') || {}).text }; }
-              catch (e) { return { err: { key: e.key, params: e.params, message: String(e && e.message) } }; } }""")
+              catch (e) { return { err: { key: e.key, params: e.params, message: String(e && e.message), stack: String(e && e.stack).slice(0, 600) } }; } }""")
             assert not r.get("err"), r
             assert r["text"] == native(), r["text"][:300]
             assert json.loads(r["text"])["imported"]["skipped"] == [{"list": 0, "line": 2, "reason": "query"}, {"list": 0, "line": 6, "reason": "no_formula_or_mass"}, {"list": 0, "line": 7, "reason": "formula"}]
