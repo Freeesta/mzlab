@@ -186,3 +186,45 @@ fn peak_area_mode_3_is_the_edges_text_of_the_cli_on_a_negative_and_a_positive_tr
     }
     assert_eq!(super::peak_area(&[], &[], 0.0, 1.0, 3, &[]), "");
 }
+
+// the shape gates in slots 7-9 (min_half, max_fwhm, max_asym; NaN or missing = off) are the core's gated bytes, the ones `mzlab-cli peak auto-lr
+// --set min_half=...` prints; a value out of range is "E" + err.peak.shapeGate
+#[test]
+fn lr_auto_integrate_takes_the_shape_gates() {
+    use mzlab_core::area_unit::{lr_auto_json_gated_in, lr_auto_json_in, AreaUnit};
+    use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams};
+    use mzlab_core::shape_gates::ShapeGates;
+    let (rt, y) = trace();
+    let r = lr_auto_integrate(&rt, &y, 0.0, 7.0, LrAutoParams::default());
+    let off = [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        0.0,
+        f64::NAN,
+        0.0,
+        f64::NAN,
+    ];
+    let plain = lr_auto_json_in(&rt, &r, AreaUnit::Seconds);
+    assert_eq!(super::lr_auto_integrate(&rt, &y, 0.0, 7.0, &off), plain);
+    let g = ShapeGates {
+        min_half: 500,
+        max_fwhm: 0.0,
+        max_asym: 1.5,
+    };
+    let cs = g.lr_checks(&rt, &y, &r);
+    let want = lr_auto_json_gated_in(&rt, &r, AreaUnit::Seconds, Some((&g, &cs)));
+    let on = [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, 500.0, 0.0, 1.5];
+    let got = super::lr_auto_integrate(&rt, &y, 0.0, 7.0, &on);
+    assert_eq!(got, want);
+    assert!(
+        got.contains("\"state\":\"forced\"") && got.contains("\"shape_checks\""),
+        "{got}"
+    );
+    let bad = [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, 1.5];
+    let e = super::lr_auto_integrate(&rt, &y, 0.0, 7.0, &bad);
+    assert_eq!(e, "E{\"error_key\":\"err.peak.shapeGate\",\"params\":{\"name\":\"min_half\",\"value\":\"1.5\"}}");
+}

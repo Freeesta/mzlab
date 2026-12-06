@@ -62,7 +62,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
     r("trace chrom", "chromatogram channel tic bpc sim srm trace csv", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
-    r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
+    r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
     r("peak auto", "integrate peaks one trace high resolution", &["features", "features.detect", "peak auto-lr"])
         .bulk("mzlab-cli features FILE... --out table.csv: every high-resolution peak of many files in one call (peak table --auto is the low-resolution engine)"),
     r("peak edges", "click on a trace nearest apex window junk refused guard force points s/n manual", &["peak area", "peak auto-lr", "peak table"]),

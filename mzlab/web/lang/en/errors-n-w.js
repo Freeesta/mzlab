@@ -101,6 +101,7 @@ I18N.add("en", {
   "err.uv.delay": "The DAD to MS delay needs a number of minutes and a source of auto, user or none, not {source}.",
   "err.pda.view": "Unknown view {view}: use map, spectrum or trace.",
   "err.pda.window": "This command needs {need}.",
+  "err.peak.shapeGate": "A peak-shape gate takes min_half as a whole number of scans, max_fwhm in seconds (0 or more) and max_asym as 0 (off) or at least 1; got {name}={value}.",
   "err.pfas.input": "A table or an MS2 file cannot be read: {detail}.",
   "err.pfas.empty": "The table has no feature to look at.",
   "err.pillars.table": "The pillars file does not belong to this table: {field} ({detail}). Give the pillars/1 that tp.pillars wrote for this same table.",

@@ -14,7 +14,7 @@ use crate::peaks::{noise_level, savgol};
 #[path = "peakq_lrauto_json.rs"]
 mod json;
 use json::clamp;
-pub use json::{lr_auto_json, Clamp};
+pub use json::{lr_auto_json, lr_auto_json_gated, Clamp};
 
 /// How two touching peaks share their valley.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

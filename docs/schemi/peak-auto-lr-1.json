@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "peak-auto-lr/1",
   "title": "peak-auto-lr/1: the peaks of `mzlab-cli peak auto-lr`",
-  "description": "Every peak of a low-resolution (SIM/MRM) trace found by the engine, the same bytes as the page's \u00abIntegrate every peak shown\u00bb. The parameters used are named like `--set` (`half`, `valley` as a fraction of the height, `sn`, `min_pts`, `despike`); the old dialog names `lr_*` still work as `--set` aliases and log a note on stderr. Unlike `peak-auto/1` the document has no `schema` field, because the page prints the same bytes. Code: crates/mzlab-cli/src/peaks_auto_lr_cmd.rs, crates/mzlab-core/src/peakq_lrauto_json.rs.",
+  "description": "Every peak of a low-resolution (SIM/MRM) trace found by the engine, the same bytes as the page's \u00abIntegrate every peak shown\u00bb. The parameters used are named like `--set` (`half`, `valley` as a fraction of the height, `sn`, `min_pts`, `despike`); the old dialog names `lr_*` still work as `--set` aliases and log a note on stderr. Unlike `peak-auto/1` the document has no `schema` field, because the page prints the same bytes. Code: crates/mzlab-cli/src/peaks_auto_lr_cmd.rs, crates/mzlab-core/src/peakq_lrauto_json.rs. The optional shape gates (--set min_half, max_fwhm, max_asym; all 0 = off, the bytes unchanged) keep a peak that misses one with its numbers as `forced` and add `shape_checks` to every peak.",
   "type": "object",
   "required": [
     "params",
@@ -65,16 +65,29 @@
         "noise": {
           "type": "number",
           "description": "MAD noise of the raw trace, counts."
+        },
+        "min_half": {
+          "type": "integer",
+          "description": "Shape gate, only written while a gate is on: fewest scans at or over half the height (0 = off)."
+        },
+        "max_fwhm": {
+          "type": "number",
+          "description": "Shape gate, only written while a gate is on: widest FWHM, s (0 = off)."
+        },
+        "max_asym": {
+          "type": "number",
+          "description": "Shape gate, only written while a gate is on: largest asymmetry at 10 % of the height, 0 (off) or at least 1."
         }
       }
     },
     "state": {
       "enum": [
         "detected",
+        "forced",
         "absent",
         "na"
       ],
-      "description": "Value state of the whole trace (docs/agenti/value-states.md): `detected` with at least one peak, `absent` when it was searched and has none, `na` when it has fewer than 7 points (nothing was measured)."
+      "description": "Value state of the whole trace (docs/agenti/value-states.md): `detected` with at least one peak, `absent` when it was searched and has none, `na` when it has fewer than 7 points (nothing was measured). `forced` only when a shape gate is on and every peak missed it."
     },
     "peaks": {
       "type": "array",
@@ -151,8 +164,11 @@
             "description": "Height of the smoothed peak above the background over the noise."
           },
           "state": {
-            "const": "detected",
-            "description": "Value state of the peak: every listed peak was found and passed the S/N floor, so `detected`."
+            "enum": [
+              "detected",
+              "forced"
+            ],
+            "description": "Value state of the peak: a listed peak passed the S/N floor, so `detected`; `forced` when it misses a shape gate that is on (its numbers kept, the failed check in shape_checks)."
           },
           "end0": {
             "enum": [
@@ -189,6 +205,51 @@
           "area_signed": {
             "type": "number",
             "description": "area minus below (signed, same unit as area); the `area` of `peak table`."
+          },
+          "shape_checks": {
+            "type": "array",
+            "description": "Only while a shape gate is on (min_half, max_fwhm, max_asym): the three checks in a fixed order, each with the measured value, the limit (null while that gate is off), op and pass (crates/mzlab-core/src/shape_gates.rs, the shape of quant-targets-log/1 checks[]).",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "limit",
+                "op",
+                "pass"
+              ],
+              "properties": {
+                "name": {
+                  "enum": [
+                    "half_pts",
+                    "fwhm_s",
+                    "asym"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "limit": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "op": {
+                  "enum": [
+                    ">=",
+                    "<="
+                  ]
+                },
+                "pass": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }

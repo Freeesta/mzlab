@@ -144,14 +144,7 @@ pub(crate) fn members_json(
         .num(t.side_min)
         .raw(",\"gap_min\":")
         .num(t.gap_min);
-    if t.gates.on() {
-        o.raw(",\"min_half\":")
-            .int(t.gates.min_half as i64)
-            .raw(",\"max_fwhm\":")
-            .num(t.gates.max_fwhm)
-            .raw(",\"max_asym\":")
-            .num(t.gates.max_asym);
-    }
+    o.raw(&t.gates.params_json());
     o.raw(",\"smooth_half\":")
         .int(SMOOTH_HALF as i64)
         .raw(",\"valley_pct\":")
