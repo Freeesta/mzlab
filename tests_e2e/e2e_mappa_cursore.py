@@ -20,7 +20,7 @@ try:
         pg.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "!!document.querySelector('#pick')")
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML")])
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
         pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, f"!!{M}._mz")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("f"); ready(pg)                      # full screen turns the sight on

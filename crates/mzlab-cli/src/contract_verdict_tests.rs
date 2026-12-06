@@ -56,7 +56,7 @@ fn the_table_of_verdict_commands_names_entries_and_each_keeps_its_document_at_ex
 fn every_failure_code_is_one_error_document_under_json() {
     let (dir, junk) = scratch("codes", "plan.json", b"not json");
     let example =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/HRMS_t000.mzML");
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/HRMS-0min.mzML");
     let example = example.to_string_lossy().into_owned();
     let (wdir, wiff_file) = wiff("codes_wiff");
     for (code, a) in [

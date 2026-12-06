@@ -1,4 +1,4 @@
-"""Synthetic UV (DAD / PDA) matrix 200-400 nm for the Full Scan demos `FullScan_t{0,5,10,15,30}.mzML` and for the synthetic Full Scan files.
+"""Synthetic UV (DAD / PDA) matrix 200-400 nm for the Full Scan demos `FullScan-{0,5,10,15,30}min.mzML` and for the synthetic Full Scan files.
 
 The matrix sits in the PDA `<chromatogram id="TWC">` as one extra `<binaryDataArray>` (`MS:1000786` `dad_matrix`, f32 little-endian, zlib, row-major
 rows x wavelengths, axes in `userParam`s) that `crates/mzlab-core/src/mzml_dad.rs` reads. Spectra and the 1D arrays are not touched; the offsets of the
@@ -132,7 +132,7 @@ def check(path: Path) -> list[str]:
 
 def examples(root: Path) -> None:
     for t in DEMOS:
-        p = root / "mzlab" / "web" / "esempi" / f"FullScan_t{t}.mzML"
+        p = root / "mzlab" / "web" / "esempi" / f"FullScan-{t}min.mzML"
         n = inject_dad(p, t)
         bad = check(p)
         print(f"{p.name}: {n / 1e6:.2f} MB", "OK" if not bad and n <= STEP_MAX else f"PROBLEM {bad} {n}")

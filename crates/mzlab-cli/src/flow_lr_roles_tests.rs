@@ -7,11 +7,11 @@ use crate::execute;
 
 /// The five demo files, copied under the names of a series that has a standard and a dark control (`std`, `darkcontrol`: the last one a compound token).
 const FILES: [(&str, &str); 5] = [
-    ("FullScan_t0.mzML", "Smp_t0.mzML"),
-    ("FullScan_t5.mzML", "Smp_t10.mzML"),
-    ("FullScan_t10.mzML", "Smp_t30.mzML"),
-    ("FullScan_t15.mzML", "Smp_darkcontrol.mzML"),
-    ("FullScan_t30.mzML", "Smp_std_5ppm.mzML"),
+    ("FullScan-0min.mzML", "Smp_t0.mzML"),
+    ("FullScan-5min.mzML", "Smp_t10.mzML"),
+    ("FullScan-10min.mzML", "Smp_t30.mzML"),
+    ("FullScan-15min.mzML", "Smp_darkcontrol.mzML"),
+    ("FullScan-30min.mzML", "Smp_std_5ppm.mzML"),
 ];
 const FORMULA: &str = "C14H13F4N3O2S";
 

@@ -16,7 +16,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "typeof E !== 'undefined'")
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 2")
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 2")
         pg.click("#opbtn"); ready(pg); pg.click("#np-chrom"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, M + "._a && " + C + ".el")
         box = lambda P: pg.evaluate(f"(()=>{{const r={P}.el.getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height].map(Math.round)}})()")
         expand = lambda P: (bar(pg, f".pnl.{P}", "max"), wait_for_js(pg, f"document.querySelector('.pnl.{P}').classList.contains('max')"), ready(pg))

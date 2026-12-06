@@ -13,10 +13,10 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 const NAMES: [&str; 4] = [
-    "HRMS_t000.mzML",
-    "HRMS_t005.mzML",
-    "HRMS_t010.mzML",
-    "HRMS_t030.mzML",
+    "HRMS-0min.mzML",
+    "HRMS-5min.mzML",
+    "HRMS-10min.mzML",
+    "HRMS-30min.mzML",
 ];
 // the examples are small and weak: thresholds well under the defaults of the batch of mzmine
 const PARAMS: &str = r#"{"engine":"untargeted","adap":{"noise":1000,"min_group_intensity":1000,"min_highest":3000},"resolve":{"min_abs_height":3000}}"#;

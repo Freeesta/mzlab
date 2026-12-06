@@ -42,8 +42,8 @@ def pda_overlay(pg):
     pg.evaluate("E.files.forEach(f => { f.vis = true; })"); pick_kind(pg, "pda"); ready(pg)
     t = pg.evaluate(TTL(CH)); assert t == "DAD TWC" and "PDA_t" not in t, t
     assert pg.evaluate("![...document.querySelectorAll('.pnl.chrom .pscan')].length"), "a chromatogram header names a file"
-step("MS2: TIC on top, precursor in the spectrum title", lambda: run(8901, "/tmp/wd_tit1", [str(ES / f"MS2_t{t}.mzML") for t in (15, 60)], ms2))
-step("MS1: TIC / MS¹", lambda: run(8902, "/tmp/wd_tit2", [str(ES / "FullScan_t15.mzML")], ms1))
+step("MS2: TIC on top, precursor in the spectrum title", lambda: run(8901, "/tmp/wd_tit1", [str(ES / f"MS2-{t}min.mzML") for t in (15, 60)], ms2))
+step("MS1: TIC / MS¹", lambda: run(8902, "/tmp/wd_tit2", [str(ES / "FullScan-15min.mzML")], ms1))
 step("MRM", lambda: run(8903, "/tmp/wd_tit3", [str(MRMF)], mrm))
 step("PDA single sample + one wavelength", lambda: run(8904, "/tmp/wd_tit4", [str(PDA[0])], pda_single))
 step("PDA overlay: title does not name a file", lambda: run(8905, "/tmp/wd_tit5", [str(f) for f in PDA], pda_overlay))

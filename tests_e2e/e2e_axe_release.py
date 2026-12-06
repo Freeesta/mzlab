@@ -33,7 +33,7 @@ def axe_minor(pg, view, exclude=None):
         v = [x for x in pg.evaluate(RUN_MINOR % c) if x[0] not in KNOWN_MINOR]; assert not v, (theme, v)
     pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
 D = synth("axe_rel")
-TMP = "/tmp/Esempio_FullScan_t15.mzML"; shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan_t15.mzML"), TMP)
+TMP = "/tmp/Example-FullScan-15min.mzML"; shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"), TMP)
 r = Run(port=8868, wd="/tmp/wd_axe_rel")
 try:
     with sync_playwright() as p:

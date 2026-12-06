@@ -13,7 +13,7 @@ def step(name, fn):
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_strumenti.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 
-EX = ROOT / "mzlab" / "web" / "esempi" / "FullScan_t15.mzML"
+EX = ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"
 D = synth("strumenti")
 r = Run(port=8957, wd="/tmp/wd_strumenti")
 

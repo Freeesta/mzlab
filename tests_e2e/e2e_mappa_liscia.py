@@ -21,7 +21,7 @@ STRIPE = """(() => { const c = %s.cv, d = c.width / c.getBoundingClientRect().wi
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML")])
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
         pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, f"!!{M}._a")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         def zoom(rt, dr, mz, dm):

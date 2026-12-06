@@ -25,7 +25,7 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 1000})
         pg.add_init_script("try{localStorage.setItem('mzlab.pbar','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_selector("#pick", state="attached")
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML")]); pg.wait_for_selector("#opbtn", state="visible"); open_first(pg); ready(pg)
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); pg.wait_for_selector("#opbtn", state="visible"); open_first(pg); ready(pg)
         pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); pg.click("#np-map"); ready(pg)
         wait_for_js(pg, "E.panels.some(q=>q.type==='spec') && E.panels.some(q=>q.type==='map') && E.panels.some(q=>q.type==='xic') && !document.querySelector('#pbar').hidden")
         KIND = pg.evaluate(f"{ORD}.map(q=>q.type)")

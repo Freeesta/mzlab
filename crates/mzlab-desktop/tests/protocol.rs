@@ -55,7 +55,7 @@ fn check(what: &str, body: &[u8], g: &Trace) {
 
 #[test]
 fn tic_xic_chunks_and_errors() {
-    let file = root().join("mzlab/web/esempi/FullScan_t10.mzML");
+    let file = root().join("mzlab/web/esempi/FullScan-10min.mzML");
     if !file.exists() {
         assert!(
             std::env::var("MZLAB_GOLDEN_STRICT").is_err(),
@@ -64,12 +64,12 @@ fn tic_xic_chunks_and_errors() {
         return;
     }
     let g: Golden = serde_json::from_reader(
-        std::fs::File::open(root().join("tests/golden/esempio_FullScan_t10.json")).unwrap(),
+        std::fs::File::open(root().join("tests/golden/esempio_FullScan-10min.json")).unwrap(),
     )
     .unwrap();
     let st = State::new();
     let (id, p) = st.pick(file.clone()).unwrap();
-    assert_eq!(p.name, "FullScan_t10.mzML");
+    assert_eq!(p.name, "FullScan-10min.mzML");
 
     let r = handle(&st, "/open", &format!("slot=0&id={id}"));
     assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
@@ -125,7 +125,7 @@ fn tic_xic_chunks_and_errors() {
     let r = handle(
         &st,
         "/lookup",
-        &format!("name=FullScan_t10.mzML&size={}", whole.len()),
+        &format!("name=FullScan-10min.mzML&size={}", whole.len()),
     );
     assert!(String::from_utf8(r.body)
         .unwrap()

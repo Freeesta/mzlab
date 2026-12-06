@@ -1,4 +1,4 @@
-//! `chrom.uv_peaks` on the example file `FullScan_t10.mzML` (it carries a synthetic UV matrix): the CSV, the same narrow rows with and without the
+//! `chrom.uv_peaks` on the example file `FullScan-10min.mzML` (it carries a synthetic UV matrix): the CSV, the same narrow rows with and without the
 //! broad bands, and `err.pda.none` for a file without a matrix.
 
 use std::path::{Path, PathBuf};
@@ -9,7 +9,8 @@ use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 const HEADER: &str = "file,kind,rt_apex_min,rt_lo_min,rt_hi_min,fwhm_s,height_mau,area_mau_s,snr";
 
 fn example() -> Vec<u8> {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let p =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     std::fs::read(p).expect("example file")
 }
 

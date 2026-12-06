@@ -14,10 +14,10 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 const NAMES: [&str; 4] = [
-    "HRMS_t000.mzML",
-    "HRMS_t005.mzML",
-    "HRMS_t010.mzML",
-    "HRMS_t030.mzML",
+    "HRMS-0min.mzML",
+    "HRMS-5min.mzML",
+    "HRMS-10min.mzML",
+    "HRMS-30min.mzML",
 ];
 const PARENT: &str = "C13H24N4O3S";
 
@@ -255,7 +255,7 @@ fn dig_and_views(e: &Env, proofs: &[u8], registry: &str, files_json: &str, paren
         "feat/table",
         json!({"kind": "samples", "files": json!({"files": list}).to_string()}),
     );
-    assert!(samples.contains("HRMS_t000"), "{samples}");
+    assert!(samples.contains("HRMS-0min"), "{samples}");
     assert!(e
         .r(
             "feat/table",

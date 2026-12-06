@@ -93,7 +93,7 @@ try:
             pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
             pg2.add_init_script(FAKE)
             pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_function("window.DESKDEF && typeof window.upload === 'function' && window.qqReady === true", timeout=60000)
-            pg2.evaluate("""async () => { const b = await (await fetch('static/esempi/FullScan_t15.mzML')).blob();
+            pg2.evaluate("""async () => { const b = await (await fetch('static/esempi/FullScan-15min.mzML')).blob();
                 window.MZLAB_TOFILE = f => new File([b], f.name); window.__rows = 0; window.__hidden = 0;
                 new MutationObserver(() => { if (!document.querySelector('#flst .fl.up')) return; window.__rows++; const d = document.querySelector('#drop');
                     if (d && d.offsetParent !== null && getComputedStyle(d).visibility === 'hidden') window.__hidden++; }).observe(document.body, {subtree: true, attributes: true, childList: true}); }""")
