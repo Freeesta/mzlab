@@ -127,3 +127,42 @@ fn params(c: &Value, f: &Value, id: &str) {
         "{id}: an empty params is left out"
     );
 }
+
+/// The two big catalog answers keep their bytes and point to their compact form on the standard error; the compact forms stay small and quiet.
+#[test]
+fn the_big_answers_point_to_their_compact_form() {
+    let run = |a: &[&str]| execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    for (full, small, cap) in [
+        (
+            &["flow", "steps", "--json"][..],
+            &["flow", "steps", "--compact"][..],
+            20_500,
+        ),
+        (&["llm", "tools"], &["llm", "tools", "--compact"], 5_000),
+    ] {
+        let (f, c) = (run(full), run(small));
+        assert_eq!((f.code, c.code), (0, 0), "{full:?}");
+        assert!(
+            f.stdout.len() > 100_000,
+            "{full:?} is {} bytes",
+            f.stdout.len()
+        );
+        assert!(
+            c.stdout.len() < cap,
+            "{small:?} is {} bytes",
+            c.stdout.len()
+        );
+        assert!(
+            f.stderr.contains(&format!("{} bytes", f.stdout.len()))
+                && f.stderr.contains("--compact gives"),
+            "{full:?}: {}",
+            f.stderr
+        );
+        assert_eq!(c.stderr, "", "{small:?}");
+    }
+    // one step is not a big answer
+    assert_eq!(
+        run(&["flow", "steps", "--json", "--id", "chrom.transitions"]).stderr,
+        ""
+    );
+}
