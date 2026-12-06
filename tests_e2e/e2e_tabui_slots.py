@@ -1,7 +1,7 @@
 """Tabui, the «Slots» tab of an open row (TP_Mine/js/48_tp_slots.js, `TPSLOTS`): fed with a synthetic `feature-slots/1` (no wasm needed), it lays the eight slots out in a fixed order
 (three columns, one under 600 px), says filled / empty / not applicable in words, names the step and the command that fill an empty slot, lists the source files with their SHA-256 for a filled one,
 and reuses the charts of TPRIGA; the «Card» button downloads the feature-card/1 page of the session. Checked at 390 px without horizontal scroll, in the dark theme, with reduced motion and with axe. Run from the repo root: python3 tests_e2e/e2e_tabui_slots.py"""
-import os, subprocess, sys, tempfile, urllib.request
+import json, os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -107,6 +107,21 @@ try:
             assert Path(d.path()).read_text(encoding="utf-8") == "<!DOCTYPE html><title>card</title>"
             assert pg.evaluate("() => document.querySelectorAll('#sl-panel [data-slots=card]').length") == 0, "no card button without a session that writes one"
         step("FEATURE-CARD-EXPORT: the Card button downloads the page the engine wrote as feature_<id>.html", card)
+        def decisions():
+            # what the Card button gives the engine (feature-decisions/1): the text of before without an accepted structure, `accepted` beside the level with one
+            pc = fresh(); series = {"files": ["s1.mzML", "s2.mzML"], "formula": "C6H6"}
+            pc.evaluate("([d, m]) => TPSLOTS.fill(document.getElementById('sl-panel'), d, m, null, async (uv, dec) => dec || 'none')", [DOC, {**MODEL, "decide": {"series": series, "key": "268.10@5.40"}}])
+            def sent():
+                with pc.expect_download() as got: pc.evaluate("() => document.querySelector('#sl-panel [data-slots=card]').click()")
+                return Path(got.value.path()).read_text(encoding="utf-8")
+            assert sent() == "none"
+            pc.evaluate("s => TPDEC.set(s, '268.10@5.40', '3a', 'isomer open')", series)
+            before = sent(); assert before == '{"schema":"feature-decisions/1","id":7,"level":"3a","note":"isomer open","by":"user","structure":null}', before
+            pc.evaluate("s => TPDEC.setStructure(s, '268.10@5.40', { smiles: 'Oc1ccccc1', name: 'phenol', from: 'assistant' })", series)
+            assert sent() == before[:-1] + ',"accepted":{"smiles":"Oc1ccccc1","name":"phenol","by":"user","from":"assistant"}}', sent()
+            pc.evaluate("s => TPDEC.set(s, '268.10@5.40', '', '')", series)
+            assert json.loads(sent()) == {"schema": "feature-decisions/1", "id": 7, "level": "", "note": "", "by": "user", "structure": None, "accepted": {"smiles": "Oc1ccccc1", "name": "phenol", "by": "user", "from": "assistant"}}
+        step("CARD-ACCEPTED-STRUCTURE: the Card button sends the accepted structure beside the level, and never a level of its own", decisions)
         def dark():
             pd = fresh("dark"); show(pd); assert len(cards(pd)) == 8
             assert pd.evaluate("() => getComputedStyle(document.querySelector('#sl-panel .tpsl-card h4')).color") != "rgb(0, 0, 0)"

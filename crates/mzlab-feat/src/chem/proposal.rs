@@ -194,7 +194,7 @@ struct Check {
 }
 
 /// The neutral formula of the record as read (each atom and its hydrogens), `None` when an element has no mass in the table of `elements`.
-fn formula_of(m: &mzlab_mol::Mol) -> Option<Formula> {
+pub(super) fn formula_of(m: &mzlab_mol::Mol) -> Option<Formula> {
     let mut f: Formula = Vec::new();
     let mut add = |el: &str, n: u64| match f.iter_mut().find(|(e, _)| e == el) {
         Some(x) => x.1 += n,

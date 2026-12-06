@@ -64,6 +64,8 @@ struct Ctx<'a> {
     uv: Option<Value>,
     /// the structure of the `feature-decisions/1` given with the page, drawn in the Structure section
     structure: Option<Value>,
+    /// the structure the user accepted (`accepted` of the same document), drawn in the Structure section before it
+    accepted: Option<Value>,
     samples: &'a [Sample],
 }
 
@@ -266,16 +268,19 @@ pub fn page(
     let uv = uv_of(uv, id)?;
     let dec = decide::of(decisions, id)?;
     let files = files_of(&d);
+    let part = |k| {
+        dec.as_ref()
+            .and_then(|d| d.get(k))
+            .filter(|s| !s.is_null())
+            .cloned()
+    };
     let c = Ctx {
         row,
         kin: d.get("kinetics").filter(|k| !k.is_null()),
         traces,
         uv,
-        structure: dec
-            .as_ref()
-            .and_then(|d| d.get("structure"))
-            .filter(|s| !s.is_null())
-            .cloned(),
+        structure: part("structure"),
+        accepted: part("accepted"),
         samples: &files,
     };
     let i = Input {

@@ -428,3 +428,66 @@ fn lr_dig_route_opens_the_columns_of_a_table_with_a_standard() {
     legacy::lr::ms2link::ms2_link(&mut d, &[], &mut |k| Ok(at(&names[k]))).unwrap();
     assert_eq!(got, legacy::lr::summary::summary(&d, "{}"));
 }
+
+/// `feat/table` `card` with a `feature-decisions/1` that carries the structure the user accepted (CARD-ACCEPTED-STRUCTURE): the app draws it natively
+/// and writes the page of `mzlab-cli table card --decisions` (`card_html` on `card_draw::drawn`), which tests/test_feat_slots_wasm.py compares with the
+/// site's `.wasm`; the level is not written by it, and a document without it gives the page of before.
+#[test]
+fn card_route_draws_the_accepted_structure_as_the_cli_does() {
+    use mzlab_ops::run::table::core as t;
+    let e = setup();
+    let (_, table) = detect_and_align(&e);
+    let (size, digest) = (table.len() as u64, sha(&table));
+    let list: Vec<Value> = NAMES
+        .iter()
+        .map(|n| json!({"name": n, "sha256": ""}))
+        .collect();
+    let samples = e.r(
+        "feat/table",
+        json!({"kind": "samples", "files": json!({"files": list}).to_string()}),
+    );
+    let samples = samples.as_str();
+    let view = e.json(
+        "feat/table",
+        json!({"kind": "view", "samples": samples, "spec": ""}),
+    );
+    let id = view["rows"][0].as_u64().unwrap() as u32;
+    let card = |decisions: &str| {
+        e.r(
+            "feat/table",
+            json!({"kind": "card", "samples": samples, "id": id, "output": "t.mzfeat", "decisions": decisions, "table_sha256": digest}),
+        )
+    };
+    let native = |decisions: &str| {
+        let drawn = mzlab_feat::chem::card_draw::drawn(decisions).unwrap();
+        t::card_html(
+            &mut Slice(&table),
+            size,
+            samples,
+            id,
+            "t.mzfeat",
+            "",
+            "",
+            "",
+            &drawn,
+            &digest,
+        )
+        .unwrap()
+    };
+    let level = format!(
+        r#"{{"schema":"feature-decisions/1","id":{id},"level":"3a","note":"","by":"user","structure":null}}"#
+    );
+    let accepted = format!(
+        r#"{},"accepted":{{"smiles":"Oc1ccccc1O","name":"a catechol","by":"user","from":"assistant"}}}}"#,
+        &level[..level.len() - 1]
+    );
+    let (before, with) = (card(&level), card(&accepted));
+    assert_eq!(before, native(&level));
+    assert_eq!(with, native(&accepted));
+    let line = "<p>Accepted structure: <b>a catechol</b> · <code>Oc1ccccc1O</code> · accepted by the user · origin <code>assistant</code></p>";
+    assert!(with.contains(line) && !before.contains("ccepted"));
+    assert!(with.contains("Decided level: <b>L3a</b>"));
+    // alone it writes no level
+    let alone = card(&accepted.replace("\"level\":\"3a\"", "\"level\":\"\""));
+    assert!(alone.contains(line) && !alone.contains("Decided level"));
+}
