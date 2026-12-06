@@ -16,7 +16,7 @@ const CONV = {
   busy: /** @type {Promise<void> | null} */ (null),
   // rough size of the mzML as a fraction of the maker's file, by kind of compression (shown as an estimate before the conversion; the real size is shown after)
   RATIO: /** @type {Record<string, number>} */ ({ standard: 1, smallest: 0.55, none: 1.6 }),
-  key(/** @type {string} */ name) { const d = this.delayOf(name); return this.compression + (d ? "@" + d : "") + ":" + name; }, dad: "", delayOf(/** @type {string} */ n) { return this.dad ? /** @type {any} */ (window).CONVDAD.delayOf(this, n) : ""; }, told(/** @type {string} */ n, /** @type {Blob} */ b) { if (this.delayOf(n)) /** @type {any} */ (window).CONVDAD.note(n, b); },      // UV detector delay (conv-dad.js)
+  key(/** @type {string} */ name) { const d = this.delayOf(name); return this.compression + (d ? "@" + d : "") + ":" + name; }, dad: "", delayOf(/** @type {string} */ n) { return this.dad ? /** @type {any} */ (window).CONVDAD.delayOf(this, n) : ""; }, told(/** @type {string} */ n, /** @type {Blob} */ b) { if (this.delayOf(n)) /** @type {any} */ (window).CONVDAD.note(n, b); },      // conv-dad.js
   // the estimate of the mzML files still to be written, "" when there is nothing to write
   estimate() {
     const todo = (typeof ST !== "undefined" && ST.files || []).filter((/** @type {Bag} */ x) => this.writes(x.name) && !this.made.has(this.key(x.name)));
@@ -77,7 +77,7 @@ const CONV = {
     try {
       let mem = src.mem;
       if (src.gz) { const x = await window.GZFLUSSO.mzxml(src.gz, () => {}, g.signal); temp = x.mzlabTemp; mem = [{ name: x.name, blob: x }]; }
-      const blob = await M.toMzml(src.fam, mem, src.c, dest, (/** @type {Bag} */ p) => ui.update(p), g.signal, { dad: false, compression: this.compression, dadDelay: src.fam === "sciex" ? this.delayOf(name) : "" });
+      const blob = await M.toMzml(src.fam, mem, src.c, dest, (/** @type {Bag} */ p) => ui.update(p), g.signal, { dad: false, compression: this.compression, ...src.fam === "sciex" && this.delayOf(name) && { dadDelay: this.delayOf(name) } });
       ui.done(); g.end(); this.made.set(this.key(name), blob); this.told(name, blob); this.paintSizes(); return blob;
     }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }
