@@ -240,6 +240,28 @@ fn decisions_are_drawn_natively_and_checked() {
     assert!(
         page.contains("Decided level: <b>L3a</b>") && page.contains("position: the marked atom")
     );
+    // the structure the user accepted: drawn natively too, beside the level it never writes; without it the page above
+    let acc = format!(
+        r#"{},"accepted":{{"smiles":"Oc1ccccc1O","name":"a catechol","from":"assistant"}}}}"#,
+        &doc[..doc.len() - 1]
+    );
+    std::fs::write(&f, &acc).unwrap();
+    let (code, with, err) = run(&[
+        &t,
+        "--id",
+        &ids,
+        "--samples",
+        &p(&c, "samples.json"),
+        "--decisions",
+        &f,
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let line = "<p>Accepted structure: <b>a catechol</b> · <code>Oc1ccccc1O</code> · accepted by the user · origin <code>assistant</code></p>";
+    assert!(with.contains(line) && with.contains("C6H6O2 · monoisotopic mass 110.0368"));
+    assert!(with.contains("Decided level: <b>L3a</b>") && !page.contains("ccepted"));
+    assert!(with
+        .replace(line, "")
+        .starts_with(&page[..page.find("</header>").unwrap()]));
     // another row's document is exit 3, a missing file exit 4
     std::fs::write(&f, doc.replace(&format!("\"id\":{id}"), "\"id\":4000000")).unwrap();
     let (code, _, err) = run(&[&t, "--id", &ids, "--decisions", &f]);

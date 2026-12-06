@@ -20,8 +20,9 @@ usage: mzlab-cli table card TABLE.mzfeat --id N [--samples FILE.json] [--links M
   --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the MS2 slot lists the links of the row
   --index DIR   the folder with the `.mzidx` of each file (`file index`): draws the XIC of every file on one scale, the MS1 at the apex and the MS2 (row_traces/2 of `table row --traces`); without it the page holds the table's facts and says so
   --ppm P       with --index: the XIC window, as in `table row` (default: the window of the table)
-  --decisions F the user's feature-decisions/1 of this row {schema, id, level, note, by, structure: {smiles, drawing, by}}: the decided level and the
-                note in the header, each with its actor, and the drawing of interp/1 on the parent (drawn as by `mol draw`) in the Structure slot
+  --decisions F the user's feature-decisions/1 of this row {schema, id, level, note, by, structure: {smiles, drawing, by}, accepted: {smiles, name, by, from}}:
+                the decided level and the note in the header, each with its actor, and the drawing of interp/1 on the parent (drawn as by `mol draw`) in
+                the Structure slot; `accepted` is the structure the user accepted (a SMILES, from: assistant|user), drawn there with its formula and mass
   --uv F        the feature-uv/1 of this row (`table uv --out F`): the UV-Vis slot gets its spectrum, lambda max and delay, as Show does on the site
   --json        print feature-card/1 {schema, id, file, bytes, sha256, traces, html}: with --out the file written and html null, without it file null and the page in html
   --out PATH    write the page there (name it .html); without it the page goes to the standard output

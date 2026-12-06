@@ -7,6 +7,14 @@ use crate::catalog::related::RELATED;
 pub(crate) const TASKS: &[(&str, &str)] = &[
     ("inventory of a folder of raw files", "file list"),
     (
+        "put the structure the chemist accepted on the feature card",
+        "table card",
+    ),
+    (
+        "accepted smiles from the assistant proposals beside the decided level",
+        "table card",
+    ),
+    (
         "save a level 2b decision of the assistant in feature_decisions.csv",
         "campaign decide",
     ),

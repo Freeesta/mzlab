@@ -22,16 +22,15 @@ concurrency:
 
 jobs:
   # Builds once what most tests build in every shard (tools/ci_prebuilt.py): mzlab-cli, the examples and the .wasm of the crates, in three parallel groups. The shards wait for it and set
-  # MZLAB_PREBUILT (tests/cargo_util.py installs the file instead of running cargo). NOT a required check: if it fails the shards build for themselves, as before. Main saves a cache of its own per group (below): the shards install these files and never compile the crates, so their cache never held them.
+  # MZLAB_PREBUILT (tests/cargo_util.py installs the file instead of running cargo). NOT a required check: if it fails the shards build for themselves, as before.
+  # No cache: each group builds its lanes side by side from nothing (a target directory per lane, the four CPUs busy). The `target` cache these jobs had was restored by 4 runs in 10,
+  # gained a median of 11-19 % when it was (mzlab-core changes on main faster than a cache lives) and was two thirds of all the bytes the repository saved against its 10 GB.
   prebuilt:
     name: prebuilt (${{ matrix.parte }})
     strategy:
       fail-fast: false
       matrix:
         parte: [native, wasm-a, wasm-b]
-    permissions:
-      contents: read
-      actions: read   # tools/ci_cache_fresca.py lists the caches of main
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -55,61 +54,16 @@ jobs:
         run: |
           python tools/ci_toolchain.py
           rustup target add wasm32-unknown-unknown
-      # warm start: the cache of this group saved by main (the crates of main already compiled), else the newest cache of a pytest shard; the path list must equal the shard's, it is part of the cache version
-      - id: rcache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.solo.outputs.solo != 'true'
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            target
-          key: pytest-prebuilt-v1-${{ matrix.parte }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('tools/ci_cargo_mtime.py', 'tools/ci_cargo/cargo') }}
-          restore-keys: |
-            pytest-prebuilt-v1-${{ matrix.parte }}-${{ runner.os }}-
-            pytest-wasm-v3-rest-a-${{ runner.os }}-
-      - name: Reuse the compiled crates of the cache
-        if: steps.solo.outputs.solo != 'true'
-        env:
-          MZLAB_CACHE_JOB: pytest-shard   # the tree record is tied to the job that saved it; this job only restores
-        run: python3 tools/ci_cargo_mtime.py restore
-      # tools/ci_cargo/cargo: one target folder per feature family, the files hard-linked to target/ where tools/ci_prebuilt.py reads them
+      # one target directory per lane (target/fam/<group>-<n>), the lanes of the group at the same time
       - name: Build
         if: steps.solo.outputs.solo != 'true'
-        run: |
-          export PATH="$PWD/tools/ci_cargo:$PATH"
-          python3 tools/ci_prebuilt.py build "${{ matrix.parte }}" "$RUNNER_TEMP/prebuilt"
+        run: python3 tools/ci_prebuilt.py build "${{ matrix.parte }}" "$RUNNER_TEMP/prebuilt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.solo.outputs.solo != 'true'
         with:
           name: prebuilt-${{ matrix.parte }}
           path: ${{ runner.temp }}/prebuilt
           retention-days: 1
-      # main saves at most once every 6 h per group (tools/ci_cache_fresca.py); a pull request never saves; the incremental data is dropped as in the shards
-      - name: Drop the incremental data before the cache is saved
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
-        run: find target -maxdepth 4 -type d -name incremental -prune -exec rm -rf {} +
-      - id: fresca
-        name: Skip the save while the cache of main is fresh
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_cache_fresca.py "pytest-prebuilt-v1-${{ matrix.parte }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
-      - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        env:
-          MZLAB_CACHE_JOB: pytest-shard
-        run: python3 tools/ci_cargo_mtime.py record
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            target
-          key: ${{ steps.rcache.outputs.cache-primary-key }}
 
   # Three parallel shards on 3.11: `rest-a` and `rest-b` (the two halves of `rest`) run every test except tools/pytest_solo_311.txt, `solo311` runs exactly those (slow tests where Python only
   # drives the Rust binaries and .wasm). Together they cover the whole suite once. Python 3.14 runs the whole suite in notte.yml; the `pytest` job below is the gate that keeps
