@@ -13,6 +13,9 @@ use crate::Outcome;
 // `raw masscal` (the background mass check of one file) lives in its own file, declared here because the crate root is at its line limit
 #[path = "raw_masscal_cmd.rs"]
 pub(crate) mod masscal;
+// `raw log` (one instrument log series of a .raw), for the same reason
+#[path = "raw_log_cmd.rs"]
+pub(crate) mod log;
 
 pub const INFO_HELP: &str = "mzlab-cli raw info: what kind of data a file holds and whether its ions can be counted, as JSON (raw-info/1), from its index:
 per sample polarity, RT, scans per MS level, scan types, mass range, and on probed scans the m/z grid, the ion quantum and the spectrum-type label

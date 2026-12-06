@@ -61,6 +61,48 @@
     return inst && step ? { S, inst, step } : null;
   };
 
+  /** the copy of `<id>.json` a web run in this browser kept in OPFS (mzlab/flow, flow-web-quant.js) as a result item; rejects when there is none @param {string} name */
+  const kept = async name => {
+    let d = await navigator.storage.getDirectory();
+    for (const p of ["mzlab", "flow"]) d = await d.getDirectoryHandle(p);
+    const h = await d.getFileHandle(name);
+    return { type: "report", label: name, text: async () => (await h.getFile()).text() };
+  };
+  /** keeps a result item under its step, as the node's buttons do, and opens it @param {any} S @param {string} id @param {any} item */
+  const show = (S, id, item) => { S.results = S.results || {}; S.results[id] = [...(S.results[id] || []).filter((/** @type {any} */ r) => r.label !== item.label), item]; return F.openResult(item); };
+
+  /** the calibration/1 of the run that read the table `item` as its responses (matched by the run, never by name): the quant.curve step whose `responses` port the step holding
+   * `item` in its results feeds, and its document there, else the copy this browser kept. null when the run has no such step or document @param {any} item */
+  const curveOf = async item => {
+    const S = /** @type {any} */ (document.querySelector(".flx-list"))?.__flow || F.current, res = (S && S.results) || {}, from = Object.keys(res).find(id => (res[id] || []).includes(item));
+    const inst = from && ((S.plan && S.plan.steps) || []).find((/** @type {any} */ i) => String(i.step).split("@")[0] === "quant.curve" && F.refs(i, "responses").some((/** @type {any} */ r) => String(r).split(".")[0] === from));
+    if (!inst) return null;
+    const doc = (res[inst.id] || []).find((/** @type {any} */ r) => /\.json$/i.test(r.label)) || await kept(inst.id + ".json").catch(() => null);
+    const cal = doc && JSON.parse(await doc.text());
+    return cal && cal.format === "calibration/1" ? { S, id: inst.id, doc, cal } : null;
+  };
+  /** the link from a row of a table to the curve of its analyte, for the table view (flow-results.js): null when the table feeds no quant.curve step with a document; else the column
+   * title and, per row, a button for the analyte named as quant.curve reads it (first non-empty of analyte, label, name, channel; curve_read.rs) when its curve is in the document
+   * @param {any} item @param {string[]} head @returns {Promise<{ head: string, cell: (row: string[]) => HTMLElement | null } | null>} */
+  F.curveLink = async (item, head) => {
+    const cols = ["analyte", "label", "name", "channel"].map(n => head.findIndex(h => String(h).trim().toLowerCase() === n)).filter(i => i >= 0);
+    const got = cols.length ? await curveOf(item).catch(() => null) : null;
+    if (!got) return null;
+    const have = new Set((got.cal.curves || []).map((/** @type {any} */ c) => String(c.analyte)));
+    /** opens the view and moves to the analyte's panel, focused @param {string} a */
+    const go = async a => {
+      await show(got.S, got.id, got.doc);
+      const box = /** @type {HTMLElement | undefined} */ ([...document.querySelectorAll(".flx-res [data-cal=panel]")].find(b => /** @type {HTMLElement} */ (b).dataset.analyte === a));
+      if (box) { box.setAttribute("tabindex", "-1"); box.scrollIntoView({ block: "start" }); box.focus({ preventScroll: true }); }
+    };
+    return { head: T("flow.cal.linkCol"), cell: row => {
+      const a = cols.map(c => String(row[c] || "").trim()).find(Boolean);
+      if (!a || !have.has(a)) return null;
+      const name = T("flow.cal.linkTo", { analyte: a, name: got.doc.label });
+      return F.el("button", { type: "button", class: "fl-b", title: name, "aria-label": name, "data-cal": "link", "data-analyte": a, text: T("flow.cal.link"), onclick: () => { go(a); } });
+    } };
+  };
+
   /** the form of one clicked standard: exclude it with a reason, or restore the plan's entry for it; writes only `exclude` @param {HTMLElement} act @param {any} at @param {any} c @param {any} p */
   const ask = (act, at, c, p) => {
     const { el } = F, now = () => (at.inst.params || {}).exclude, say = el("p", { class: "fl-note", role: "status", "data-cal": "said" });
@@ -228,12 +270,7 @@
     const id = (node.ids || []).find((/** @type {string} */ i) => { const inst = F.instanceOf(S.plan, i); return inst && String(inst.step).split("@")[0] === "quant.curve"; });
     if (!id) return null;
     const slot = F.el("div", { class: "fl-results", "data-cal": "kept" }), name = id + ".json";
-    (async () => {
-      let d = await navigator.storage.getDirectory();
-      for (const p of ["mzlab", "flow"]) d = await d.getDirectoryHandle(p);
-      const h = await d.getFileHandle(name), item = { type: "report", label: name, text: async () => (await h.getFile()).text() };
-      slot.append(F.btn("file", T("flow.cal.open", { name }), () => { S.results = S.results || {}; S.results[id] = [...(S.results[id] || []).filter((/** @type {any} */ r) => r.label !== name), item]; F.openResult(item); }, name));
-    })().catch(() => { /* nothing kept yet */ });
+    kept(name).then(item => { slot.append(F.btn("file", T("flow.cal.open", { name }), () => show(S, id, item), name)); }, () => { /* nothing kept yet */ });
     return slot;
   });
 })();

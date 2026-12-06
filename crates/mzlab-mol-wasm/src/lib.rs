@@ -1,6 +1,6 @@
 //! wasm-bindgen bridge of the molecule kit of Draw on the mol/1 record (`mzlab-mol` linked once): `check` gives `check/1`, what is wrong in the
 //! drawing; `substructure` gives `substructure/1` (`substructure_db/1` over a structure list), where a drawn moiety occurs; `cip` gives `cip/1`, its R/S and E/Z; `descriptors` gives `descriptors/1`, its logP, TPSA and formula analysis;
-//! `sdf` gives the `sdf/1` file (molfile or SDF with data items); `draw` the 2D layout of a spec (`draw/1` scene, molfile or SVG; `draw_png` the PNG file); `open_file` gives `open/1`, the text the editor reads for a structure file (charset, empty CDXML attributes, binary CDX as base64). A `.wasm` of its own (`molkit`), so the grafo one does not carry the record;
+//! `sdf` gives the `sdf/1` file (molfile or SDF with data items); `draw` the 2D layout of a spec (`draw/1` scene, molfile or SVG; `draw_png` the PNG file); `structure_task` and `structure_proposals` give the assistant's structure task of one feature card and its checked answer; `open_file` gives `open/1`, the text the editor reads for a structure file (charset, empty CDXML attributes, binary CDX as base64). A `.wasm` of its own (`molkit`), so the grafo one does not carry the record;
 //! the CLI (`mol check`, `mol search`, `mol cip`, `mol measure`, `mol export`, `mol draw`, `mol open`, `mol ecosar`) and the app (`feat/grafo`, kinds `check`, `sub`, `cip`, `descriptors`, `sdf`, `draw`, `open`) run the same
 //! `mzlab_feat::chem` functions. `flow_moiety` is the Flow step `structure.moiety` (`moiety::moiety_text`, the function `flow run` calls).
 //! Errors are JSON `{"error_key", "params"}` strings.
@@ -78,6 +78,19 @@ pub fn cip(request: &str) -> std::result::Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn descriptors(request: &str) -> std::result::Result<String, JsValue> {
     mzlab_feat::chem::descriptors::descriptors_json(request).map_err(js_err)
+}
+
+/// `structure-task/1` of a request `{"docs": feature-card-docs/1, "parent"?}`: the text card and the closed task the assistant gets for one feature,
+/// the same bytes as `mzlab-cli llm context REQUEST.json`.
+#[wasm_bindgen]
+pub fn structure_task(request: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::chem::proposal::task_json(request).map_err(js_err)
+}
+
+/// `structure-proposals/1` of a request `{"task", "answer"}`: the model's 1-3 structures checked, actor `agent`, never a level; the same bytes as the CLI.
+#[wasm_bindgen]
+pub fn structure_proposals(request: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::chem::proposal::proposals_json(request).map_err(js_err)
 }
 
 /// `highlight/1` of a request `{"molfile", "world", "selected", "layers"}`: the atoms and bonds a piece of evidence colours on the drawing, the same

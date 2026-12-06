@@ -1,5 +1,5 @@
 //! `commands --find` for a mass axis that is off by a fraction of a Da and a UV trace that lags the MS: the flag and the estimate that exist
-//! (`--mz-offset`, `dad delay`) and the lock mass check (`raw masscal`) are among the first three answers.
+//! (`--mz-offset`, `dad delay`), the lock mass check (`raw masscal`) and the instrument log of a `.raw` (`raw log`) are among the first three answers.
 
 use super::{search, words};
 
@@ -19,6 +19,9 @@ const TASKS: &[(&str, &str)] = &[
         "check the mass calibration of a file on the background ions",
         "raw masscal",
     ),
+    ("instrument log", "raw log"),
+    ("pressure trace", "raw log"),
+    ("spray voltage over the run of a raw file", "raw log"),
 ];
 
 #[test]

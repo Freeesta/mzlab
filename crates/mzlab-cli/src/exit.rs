@@ -41,6 +41,8 @@ const INPUT_KEYS: &[&str] = &[
     "err.quant.targets.table",
     "err.quant.targets.empty",
     "err.quant.targets.noFiles",
+    "err.llm.structure.task",
+    "err.llm.structure.answer",
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",
