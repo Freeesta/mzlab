@@ -63,7 +63,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
     r("trace chrom", "chromatogram channel tic bpc sim srm trace csv", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
     r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
-    r("peak auto", "integrate peaks one trace high resolution", &["features", "features.detect", "peak auto-lr"])
+    r("peak auto", "integrate peaks one trace high resolution click guard refused force evidence s/n", &["features", "features.detect", "peak auto-lr"])
         .bulk("mzlab-cli features FILE... --out table.csv: every high-resolution peak of many files in one call (peak table --auto is the low-resolution engine)"),
     r("peak edges", "click on a trace nearest apex window junk refused guard force points s/n manual", &["peak area", "peak auto-lr", "peak table"]),
     r("peak area", "integrate one peak area", &["peak table"])
@@ -90,7 +90,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow steps", "plan template step parameters", &["flow defaults", "flow check", "flow run"]),
     r("flow defaults", "default parameter value limit unit set key off when empty what can i change", &["flow steps", "flow check", "estimate"]),
     r("commands", "find search help catalog task", &["schema", "flow steps"]),
-    r("chrom.transitions", "sim srm mrm target list targeted integrate quantify snr state detected absent channels triple quadrupole many files batch", &["peak table", "quant.curve", "trace xic"]),
+    r("chrom.transitions", "sim srm mrm target list targeted integrate quantify snr state detected absent channels triple quadrupole many files batch shape bad_shape blip min_half max_fwhm max_asym", &["peak table", "quant.curve", "trace xic"]),
     r("table.filter", "blank subtraction subtract threshold background ions remove drop ions also in the blank sample carryover contaminant matrix blank ratio filter qc cv replicate", &["table compare", "features.align"]),
     r("features.group", "correlated correlation ions isotopes adducts in-source fragments group compound neutral mass", &["ion pattern", "ion match", "features.align"]),
     r("features.companions", "companions companion co-eluting coeluting adducts in-source fragments isotopes m+1 m+2 group isotope group spill-over spillover q1 unit mass nominal low resolution edges", &["features.group", "ion match", "features.align"]),

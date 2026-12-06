@@ -100,6 +100,7 @@
   "meta.notDecoded": "Entry of method/1.warnings (Method window, note of the CLI convert): a part of the file that the reader does not decode. {place} = the part, English text from the reader.",
   "meta.truncated": "Entry of method/1.warnings: the file ends before its declared end. {place} = where, text from the reader.",
   "err.transitions.table": "Engine error message; {row} = row, key and text of the first error in the table.",
+  "err.transitions.param": "chrom.transitions shape gate out of range; {param} = min_half, max_fwhm or max_asym, {value} = the value given.",
   "err.msn.cells": "Engine error message; {n} = number.",
   "err.msn.node": "Engine error message; {id} = identifier.",
   "err.msn.tol": "Engine error message; {tol} = value typed.",

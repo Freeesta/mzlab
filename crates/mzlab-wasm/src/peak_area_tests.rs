@@ -228,3 +228,30 @@ fn lr_auto_integrate_takes_the_shape_gates() {
     let e = super::lr_auto_integrate(&rt, &y, 0.0, 7.0, &bad);
     assert_eq!(e, "E{\"error_key\":\"err.peak.shapeGate\",\"params\":{\"name\":\"min_half\",\"value\":\"1.5\"}}");
 }
+
+/// The golden of `mzlab-core` (tests/data/hr_click_golden.*): the page engine gives its exact bytes for the default guard, a refusing one and the same forced.
+#[test]
+fn hr_click_matches_the_golden_bytes() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../mzlab-core/tests/data");
+    let csv = std::fs::read_to_string(format!("{dir}/hr_click_golden.csv")).unwrap();
+    let golden = std::fs::read_to_string(format!("{dir}/hr_click_golden.txt")).unwrap();
+    let (rt, y): (Vec<f64>, Vec<f64>) = csv
+        .lines()
+        .skip(1)
+        .map(|l| {
+            let (a, b) = l.split_once(',').unwrap();
+            (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())
+        })
+        .unzip();
+    let guards = [
+        [5.0, 3.0, 0.25, 0.0],
+        [200.0, 1e9, 0.25, 0.0],
+        [200.0, 1e9, 0.25, 1.0],
+    ];
+    let lines: Vec<&str> = golden.lines().collect();
+    assert_eq!(lines.len(), guards.len());
+    for (g, want) in guards.iter().zip(lines) {
+        assert_eq!(super::hr_click(&rt, &y, 0.0, 6.0, &[5.0, 5.0], g), want);
+    }
+    assert_eq!(super::hr_click(&rt, &y, 0.0, 6.0, &[5.0], &guards[0]), "");
+}

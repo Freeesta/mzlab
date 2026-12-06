@@ -3,6 +3,7 @@
 //! its RT window with `mzlab_core::peak1d::find_peak`, or searched for candidate peaks when it has no RT yet (`text.rs`). Bytes in, text out: `flow run`
 //! (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call `transitions_text`, so they write the same bytes.
 
+mod gates;
 mod route;
 mod table;
 mod text;
