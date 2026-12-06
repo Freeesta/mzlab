@@ -10,6 +10,8 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,41 +19,59 @@ WASM = "wasm32-unknown-unknown"
 DROP = {"-q", "--quiet", "--locked", "--release"}
 BASE = "-p mzlab-lettori-wasm --no-default-features --features"
 
-# GROUP -> the builds, as the tests pass them to cargo (flags in DROP are ignored); three groups run in parallel jobs
-GROUPS = {
+def _wasm(*specs: str) -> list[str]:
+    """One wasm32 build per package (with its flags, when it has some)."""
+    return [f"build --target {WASM} -p {s}" for s in specs]
+
+
+def _finder(*features: str) -> list[str]:
+    """The package and flags of the mzFinder module of each feature."""
+    return [f"mzlab-feat-wasm --no-default-features --features {f}" for f in features]
+
+
+# GROUP -> its lanes -> the builds, as the tests pass them to cargo (flags in DROP are ignored). The three groups run in parallel jobs; the lanes of a group run side by side
+# in that job, each in a target directory of its own (cargo locks a build directory, and a crate at one codegen unit with LTO compiles on one CPU: in one directory the
+# builds queued on a single core of the four). A lane keeps together the builds that share a variant of mzlab-core / mzlab-feat / mzlab-lib (the features cargo resolves for
+# that build): another lane would compile that variant again. A new build goes to the lane that already has its variant, else to the shortest one.
+LANES = {
     "native": [
-        "build -p mzlab-cli",
-        "build -p mzlab-core --example mzidx",
-        "build -p mzlab-feat-wasm --example native",
-        "build -p mzlab-feat-table-wasm --example table",
-        "build -p mzlab-feat-slots-wasm --example slots",
-        "build -p mzlab-feat-slots-wasm --example kinetics",
-        "build -p mzlab-feat-wasm --example estimate_detect",
-        "build -p mzlab-feat-wasm --example read_estimate",
-        "build -p mzlab-lettori --features tutte --example synthetic",
-        "build -p mzlab-lib --example fdr_parity",
-        "build -p mzlab-lib --example validate",
+        ["build -p mzlab-cli"],
+        [
+            "build -p mzlab-feat-wasm --example native",
+            "build -p mzlab-feat-wasm --example estimate_detect",
+            "build -p mzlab-feat-wasm --example read_estimate",
+            "build -p mzlab-feat-table-wasm --example table",
+        ],
+        [
+            "build -p mzlab-feat-slots-wasm --example slots",
+            "build -p mzlab-feat-slots-wasm --example kinetics",
+        ],
+        # mzidx and the library examples share one mzlab-core
+        [
+            "build -p mzlab-lettori --features tutte --example synthetic",
+            "build -p mzlab-core --example mzidx",
+            "build -p mzlab-lib --example fdr_parity",
+            "build -p mzlab-lib --example validate",
+        ],
     ],
-    "wasm-a": [f"build --target {WASM} -p {p}" for p in (
-        "mzlab-wasm", "mzlab-rotte-wasm", "mzlab-feat-wasm", "mzlab-feat-table-wasm", "mzlab-feat-grafo-wasm", "mzlab-feat-import-wasm", "mzlab-lib-wasm", "mzlab-llm-wasm",
-        "mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm", "mzlab-normative-wasm", "mzlab-ticfondo-wasm", "mzlab-pack-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm", "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-parent-wasm", "mzlab-filemethod-wasm", "mzlab-ionfacts-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-feat-slots-wasm", "mzlab-msnfigura-wasm")] + [
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features finder",
-        f"build --target {WASM} -p mzlab-feat-wasm --features untargeted",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_compare",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_kinclass",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_pillars",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features detect",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features interp",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features quant_targets",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_tab",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_stat",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features flow_formula",
-        f"build --target {WASM} -p mzlab-feat-wasm --no-default-features --features interp",
-        f"build --target {WASM} -p mzlab-attributio-wasm --features rev",
-        f"build --target {WASM} -p mzlab-attributio-wasm --features all",
+    "wasm-a": [
+        # the engine and the small route modules (one mzlab-core), the libraries (mzlab-core without features), the MSn figure
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm",
+              "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-filemethod-wasm", "mzlab-ionfacts-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm",
+              "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-lib-wasm", "mzlab-pack-wasm", "mzlab-msnfigura-wasm"),
+        # mzFinder: the default module and the modules on the same mzlab-feat variants
+        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-feat-slots-wasm",
+              "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_pillars", "quant_targets", "flow_tab", "flow_stat", "finder")),
+        # the modules on mzlab-core with every isotope, then the MSn graph
+        _wasm("mzlab-feat-grafo-wasm", "mzlab-mol-wasm", "mzlab-parent-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm"),
+        # Attributio and the regulatory lists
+        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
     ],
-    "wasm-b": [f"build --target {WASM} {BASE} {f}" for f in ("aperti", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi", "valida", "wiffwrite")],
+    # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "thermo"))],
 }
+# GROUP -> its builds, lane after lane
+GROUPS = {g: [line for lane in lanes for line in lane] for g, lanes in LANES.items()}
 
 
 def canon(args: list[str]) -> list[str]:
@@ -108,25 +128,44 @@ def stored(key: str) -> str:
     return f"files/{hashlib.sha1(key.encode()).hexdigest()[:12]}/{Path(outputs(key)[0]).name}"
 
 
-def build(group: str, out: Path) -> int:
-    """Runs every build of the group (cargo is the shim of tools/ci_cargo when it is first in PATH) and stores its file under OUT; non-zero if any build fails."""
-    mapa, rc = {}, 0
-    for line in GROUPS[group]:
+def lane_dir(group: str, i: int) -> Path:
+    """The target directory of lane `i` of a group."""
+    return ROOT / "target" / "fam" / f"{group}-{i}"
+
+
+def build_lane(group: str, i: int, out: Path) -> tuple[dict[str, str], int]:
+    """Runs the builds of one lane one after another in the lane's own target directory and stores each file under OUT right after its build
+    (the next build of the same crate with other features writes the same path)."""
+    target, mapa, rc = lane_dir(group, i), {}, 0
+    # CARGO_TARGET_DIR set: tools/ci_cargo/cargo, when first in PATH, passes the command to the real cargo untouched
+    env = {**os.environ, "CARGO_TARGET_DIR": str(target)}
+    for line in LANES[group][i]:
         args = shlex.split(line)
-        r = subprocess.run(["cargo", args[0], "--release", "--locked", "-q", *args[1:]], cwd=ROOT)
+        t0 = time.monotonic()
+        r = subprocess.run(["cargo", args[0], "--release", "--locked", "-q", *args[1:]], cwd=ROOT, env=env)
         if r.returncode:
-            print(f"prebuilt: FAILED {line}", file=sys.stderr)
+            print(f"prebuilt: FAILED {line}", file=sys.stderr, flush=True)
             rc = 1
             continue
         for key in canon(args):
-            src = ROOT / outputs(key)[0]
+            src = target / Path(outputs(key)[0]).relative_to("target")
             dst = out / stored(key)
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
             mapa[key] = stored(key)
-            print(f"prebuilt: {key} -> {dst.stat().st_size} B")
+            print(f"prebuilt: lane {i} {time.monotonic() - t0:5.0f} s {key} -> {dst.stat().st_size} B", flush=True)
+    return mapa, rc
+
+
+def build(group: str, out: Path) -> int:
+    """Runs the lanes of the group side by side and stores every file under OUT with one manifest; non-zero if any build fails."""
+    lanes = range(len(LANES[group]))
+    out.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
+        done = list(pool.map(lambda i: build_lane(group, i, out), lanes))
+    mapa = {k: v for m, _ in done for k, v in m.items()}
     (out / f"manifest-{group}.json").write_text(json.dumps(mapa, indent=1, sort_keys=True), encoding="utf-8")
-    return rc
+    return max(rc for _, rc in done)
 
 
 def misses(path: Path) -> int:

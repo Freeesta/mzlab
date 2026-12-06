@@ -3,6 +3,7 @@ import ast
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -125,24 +126,48 @@ def test_every_cargo_util_helper_a_test_calls_is_imported_or_defined():
     assert not bad, bad
 
 
-def test_prebuilt_restores_the_cache_the_shards_save():
-    """The path list is part of the cache version: a `prebuilt` restore with other paths than the shard's save never hits (every group rebuilt from zero)."""
+def test_the_prebuilt_jobs_keep_no_cache():
+    """The lanes build from nothing in every run: a `target` cache per group was the largest save of the repository and was seldom restored (test.yml, comment of the job)."""
     lines = (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8").splitlines()
+    job = lines[lines.index("  prebuilt:"):lines.index("  pytest-shard:")]
+    assert not [ln for ln in job if "actions/cache" in ln or "ci_cargo_mtime" in ln]
+    assert any('tools/ci_prebuilt.py build "${{ matrix.parte }}"' in ln for ln in job)
 
-    def blocks(start: str, end: str) -> list[list[str]]:
-        a, b = lines.index(f"  {start}:"), lines.index(f"  {end}:")
-        out = []
-        for k in range(a, b):
-            if lines[k].strip() == "path: |":
-                ind = len(lines[k]) - len(lines[k].lstrip())
-                body = []
-                for ln in lines[k + 1:b]:
-                    if not ln.strip() or len(ln) - len(ln.lstrip()) <= ind:
-                        break
-                    body.append(ln.strip())
-                if "target" in body:
-                    out.append(sorted(body))
-        return out
-    pre, shard = blocks("prebuilt", "pytest-shard"), blocks("pytest-shard", "pytest")
-    # `prebuilt` restores one cache and (main only) saves its own: both with the shard's path list
-    assert len(pre) == 2 and len(shard) == 2 and shard[0] == shard[1] == pre[0] == pre[1]
+
+def test_the_lanes_hold_every_build_once():
+    for group, lanes in cp.LANES.items():
+        ks = [k for lane in lanes for line in lane for k in cp.canon(line.split())]
+        assert len(ks) == len(set(ks)) == len(cp.GROUPS[group]), group
+        assert len({cp.lane_dir(group, i) for i in range(len(lanes))}) == len(lanes)
+    assert set(cp.LANES) == {"native", "wasm-a", "wasm-b"}   # the matrix of the `prebuilt` job of test.yml
+
+
+@pytest.fixture
+def lanes(tmp_path, monkeypatch):
+    """Two lanes of a fake group and a `cargo` that writes the file of each build into CARGO_TARGET_DIR (its text names the directory and the features)."""
+    def cargo(cmd, cwd, env):
+        args = cmd[1:]
+        if "bad" in args:
+            return SimpleNamespace(returncode=101)
+        for key in cp.canon(args):
+            f = Path(env["CARGO_TARGET_DIR"]) / Path(cp.outputs(key)[0]).relative_to("target")
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(f"{Path(env['CARGO_TARGET_DIR']).name} {key}")
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(cp, "ROOT", tmp_path / "repo")
+    monkeypatch.setattr(cp.subprocess, "run", cargo)
+    monkeypatch.setitem(cp.LANES, "g", [[f"build --target {W} -p a --features x", f"build --target {W} -p a --features y"], ["build -p b", "build -p bad", "build -p c --example e"]])
+    return tmp_path / "out"
+
+
+def test_build_stores_the_file_of_every_lane_right_after_its_build(lanes):
+    assert cp.build("g", lanes) == 1   # one build failed: the others are stored all the same
+    m = json.loads((lanes / "manifest-g.json").read_text())
+    assert set(m) == {f"{W}|a||x|", f"{W}|a||y|", "host|b|||", "host|c|||e"}
+    # the two feature sets of crate `a` write one path of the lane: each was copied before the next build
+    assert {k: (lanes / v).read_text() for k, v in m.items()} == {k: f"g-{0 if '|a|' in k else 1} {k}" for k in m}
+
+
+def test_build_is_green_when_every_build_is(lanes):
+    cp.LANES["g"][1].remove("build -p bad")
+    assert cp.build("g", lanes) == 0
