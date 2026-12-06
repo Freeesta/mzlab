@@ -51,8 +51,9 @@ fn every_peak_has_its_evidence_and_the_defaults_keep_them() {
     assert!(c.ok());
     for k in &c.peaks {
         assert!(k.ok() && k.refused.is_empty() && !k.forced);
-        assert!(k.points >= 5 && k.sn > 3.0 && k.area > 0.0 && k.noise > 0.0);
-        assert!((k.sn - k.height / k.noise).abs() < 1e-9);
+        let sn = k.sn.unwrap();
+        assert!(k.points >= 5 && sn > 3.0 && k.area > 0.0 && k.noise > 0.0);
+        assert!((sn - k.height / k.noise).abs() < 1e-9);
         assert!(k.t0 < k.apex && k.apex < k.t1);
     }
     let apex: Vec<f64> = c
@@ -108,6 +109,40 @@ fn a_flat_stretch_has_no_peak_and_is_not_ok() {
     assert!(c
         .to_json()
         .starts_with("{\"ok\":false,\"peaks\":[],\"params\":"));
+}
+
+/// An HR XIC that is exactly zero between its peaks has no noise to measure: `sn` is null and never a reason, the other checks stay.
+#[test]
+fn a_trace_without_noise_has_no_sn_and_is_not_refused_for_it() {
+    let rt: Vec<f64> = (0..400).map(|i| f64::from(i) * 0.015).collect();
+    let y: Vec<f64> = rt
+        .iter()
+        .map(|&t| {
+            let v = 1.0e5 * (-((t - 3.0) / 0.05).powi(2) / 2.0).exp();
+            if v < 50.0 {
+                0.0
+            } else {
+                v.round()
+            }
+        })
+        .collect();
+    let c = hr_click(
+        &rt,
+        &y,
+        0.0,
+        6.0,
+        AutoParams::default(),
+        &ClickGuard::default(),
+    );
+    assert_eq!(c.peaks.len(), 1);
+    let k = &c.peaks[0];
+    assert!(k.noise == 0.0 && k.sn.is_none() && k.refused.is_empty() && c.ok());
+    assert!(
+        c.to_json()
+            .contains("\"noise\":0,\"sn\":null,\"refused\":[]"),
+        "{}",
+        c.to_json()
+    );
 }
 
 /// The trace as CSV (what the CLI reads) and one JSON line per guard: the bytes every route must give.

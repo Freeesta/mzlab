@@ -71,7 +71,7 @@ export async function go(p, x, py, force, mouse) {
 }
 
 // the reasons of one HR peak, at its apex time (the same words as the low-resolution click)
-const whyHr = (r, k) => `${k.apex.toFixed(2)} min: ${why({ ...k, params: r.params })}`;
+const whyHr = (r, k) => `${k.apex.toFixed(2)} min: ${why({ ...k, sn: k.sn ?? NaN, params: r.params })}`;     // sn null: no measurable noise, never a reason
 
 /** The click on a high-resolution trace (peakq_auto_click.rs, the bytes of `mzlab-cli peak auto --set click=1`): every peak of the stretch shown, each with
  * its evidence; the guard's refusals are named with the S/N definition and left out unless forced (Alt+click). One undo step; the record keeps `it.click`. */

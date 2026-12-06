@@ -8,7 +8,7 @@ use crate::peakq_click::ClickGuard;
 use crate::peaks::noise_level;
 
 /// What the guard S/N is, and why it is not the `sn` column of the manual-integration table (written in every answer, stable text).
-pub const SN_DEFINITION: &str = "height over the peak's baseline line / noise sigma of the whole raw trace (MAD of the first differences); the sn column of peak table divides the same height by the noise of a zone the user picks and is empty without one";
+pub const SN_DEFINITION: &str = "height over the peak's baseline line / noise sigma of the whole raw trace (MAD of the first differences); null with no measurable noise (a trace that is zero between peaks), then not checked; the sn column of peak table divides the same height by the noise of a zone the user picks and is empty without one";
 
 /// One peak of the click: the engine's window and baseline ends, its evidence and why the guard refused it.
 #[derive(Clone, Debug)]
@@ -22,7 +22,8 @@ pub struct HrPeak {
     pub area: f64,
     pub height: f64,
     pub noise: f64,
-    pub sn: f64,
+    /// `None` when the trace has no measurable noise (an HR XIC is often exactly zero between its peaks): nothing to divide by, so no `sn` check.
+    pub sn: Option<f64>,
     pub refused: Vec<&'static str>,
     pub forced: bool,
 }
@@ -66,14 +67,10 @@ impl HrClick {
                 o.raw(",\"").raw(key).raw("\":").num(v);
             }
             o.raw(",\"points\":").raw(&k.points.to_string());
-            for (key, v) in [
-                ("area", k.area),
-                ("height", k.height),
-                ("noise", k.noise),
-                ("sn", k.sn),
-            ] {
+            for (key, v) in [("area", k.area), ("height", k.height), ("noise", k.noise)] {
                 o.raw(",\"").raw(key).raw("\":").num(v);
             }
+            o.raw(",\"sn\":").opt(k.sn);
             o.raw(",\"refused\":[");
             for (j, r) in k.refused.iter().enumerate() {
                 if j > 0 {
@@ -125,7 +122,7 @@ pub fn hr_click(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams, g: &Clic
             let (height, apex) = top(rt, y, &k);
             let span = rt[k.hi] - rt[k.lo];
             let area = k.area * 60.0;
-            let sn = if noise > 0.0 { height / noise } else { 0.0 };
+            let sn = (noise > 0.0).then(|| height / noise);
             let mut refused = Vec::new();
             let points = k.hi + 1 - k.lo;
             if points < g.min_points {
@@ -134,7 +131,7 @@ pub fn hr_click(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams, g: &Clic
             if area <= noise * span * 60.0 {
                 refused.push("area");
             }
-            if sn < g.min_sn {
+            if sn.is_some_and(|v| v < g.min_sn) {
                 refused.push("sn");
             }
             HrPeak {

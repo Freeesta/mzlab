@@ -100,11 +100,11 @@ fn click_outcome(x: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams, g: &Clic
     );
     for k in &c.peaks {
         note += &format!(
-            "  {}-{} min: {} points, S/N {:.1}{}\n",
+            "  {}-{} min: {} points, S/N {}{}\n",
             k.t0,
             k.t1,
             k.points,
-            k.sn,
+            k.sn.map_or("none (no noise)".to_string(), |v| format!("{v:.1}")),
             if k.refused.is_empty() {
                 String::new()
             } else {
