@@ -14,6 +14,8 @@ mod ions;
 mod rtref;
 use crate::Outcome;
 
+#[path = "trace_xic_doc.rs"]
+mod doc;
 #[path = "trace_xic_help.rs"]
 mod help;
 pub use help::HELP_XIC;
@@ -41,6 +43,8 @@ struct Job {
     rt_ref: Option<mzlab_core::rtref::Spec>,
     ions: Option<IonAsk>,
     bg: Option<mzlab_core::trace_fondo::Fondo>,
+    /// `--n`: at most about 2N points per trace (absent: every trace whole).
+    thin: Option<usize>,
 }
 
 impl Job {
@@ -146,6 +150,16 @@ fn polarity(p: &extract::Parsed) -> std::result::Result<Option<i8>, String> {
     }
 }
 
+/// `--smooth 3|5`.
+fn smooth(p: &Parsed) -> std::result::Result<Option<usize>, String> {
+    match p.get("--smooth") {
+        None => Ok(None),
+        Some("3") => Ok(Some(3)),
+        Some("5") => Ok(Some(5)),
+        Some(_) => Err("--smooth takes 3 or 5".into()),
+    }
+}
+
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
     let Some(p) = extract::parse(
         args,
@@ -167,6 +181,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
             "--scan-type",
             "--set",
             "--background",
+            "--n",
         ],
         &["--dry-run", "--ions"],
     )?
@@ -196,15 +211,10 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         }
     };
     let pol = polarity(&p)?;
-    let smooth = match p.get("--smooth") {
-        None => None,
-        Some("3") => Some(3),
-        Some("5") => Some(5),
-        Some(_) => return Err("--smooth takes 3 or 5".into()),
-    };
     let ions = ions::parse_flags(&p)?;
     let bg = crate::plain::background_flag::flag(&p, ions.is_some())?;
     Ok(Ok(Job {
+        thin: trace_cmd::n_flag(&p)?,
         bg,
         ions,
         sample: p.sample(&file)?,
@@ -217,7 +227,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         da,
         level: p.level()?,
         pol,
-        smooth,
+        smooth: smooth(&p)?,
         dry: p.flag("--dry-run"),
         sweep,
         off: crate::mz_offset::flag(&p)?,
@@ -280,7 +290,7 @@ fn plan(j: &Job, off: &mzlab_core::mzcal::Offset) -> String {
         o.0
     }) + &rtref::plan_member(j.rt_ref);
     format!(
-        "{{\"schema\":\"xicplan/1\",\"dry_run\":true,\"file\":{},\"sample\":{},\"ms_level\":{},\"polarity\":{},\"smooth\":{},\"rt_window_min\":{win},\"format\":\"{}\",\"output\":{},\"n_traces\":{}{sweep}{}{}{ions},\"traces\":[{list}]}}",
+        "{{\"schema\":\"xicplan/1\",\"dry_run\":true,\"file\":{},\"sample\":{},\"ms_level\":{},\"polarity\":{},\"smooth\":{},\"rt_window_min\":{win},\"format\":\"{}\",\"output\":{},\"n_traces\":{}{}{sweep}{}{}{ions},\"traces\":[{list}]}}",
         extract::jstr(&name),
         j.sample.map_or("null".to_string(), |s| s.to_string()),
         j.level,
@@ -291,89 +301,10 @@ fn plan(j: &Job, off: &mzlab_core::mzcal::Offset) -> String {
             .as_ref()
             .map_or("null".to_string(), |p| extract::jstr(&p.to_string_lossy())),
         j.mz.len(),
+        j.thin.map_or(String::new(), |n| format!(",\"max_points_per_extreme\":{n}")),
         if off.members().is_empty() { "" } else { "," },
         off.members()
     )
-}
-
-/// The wide CSV of several traces that share their scans: `rt_min,xic:<mz>,...`. The cells are the route's number tokens, borrowed and pushed
-/// once each (no per-cell allocation: a list of 275 ions over 2400 scans is 660 000 cells).
-fn wide_csv(docs: &[(String, Vec<(&str, &str)>)]) -> Result<String> {
-    let bad = || Error::new("error.badIndex");
-    let first = &docs.first().ok_or_else(bad)?.1;
-    let mut s = String::from("rt_min");
-    for (id, pts) in docs {
-        if pts.len() != first.len() || pts.iter().zip(first).any(|(a, b)| a.0 != b.0) {
-            return Err(bad());
-        }
-        s.push(',');
-        s.push_str(id);
-    }
-    s.push('\n');
-    let cells: usize = docs
-        .iter()
-        .map(|(_, p)| p.iter().map(|c| c.1.len() + 1).sum::<usize>())
-        .sum();
-    s.reserve(cells + first.iter().map(|c| c.0.len() + 1).sum::<usize>());
-    for (i, row) in first.iter().enumerate() {
-        s.push_str(row.0);
-        for (_, pts) in docs {
-            s.push(',');
-            s.push_str(pts[i].1);
-        }
-        s.push('\n');
-    }
-    Ok(s)
-}
-
-/// The one document of a run: the trace, the set or the wide CSV of the answers, with the ions of the opt-in beside each trace.
-fn assemble(
-    j: &Job,
-    s: &extract::Sample,
-    mut answers: Vec<(f64, Answer)>,
-    split: Option<&ions::Split>,
-) -> Result<String> {
-    let id = |mz: f64| format!("xic:{}", extract::jnum(mz));
-    // the ions of trace k, absent without `--ions` or without a factor
-    let ions_of = |k: usize| split.and_then(|sp| sp.ions[k].as_deref());
-    let text = match (answers.len(), j.csv) {
-        (1, _) => {
-            let (mz, a) = answers.remove(0);
-            trace_cmd::render_with(a, s, j.win, j.csv, &id(mz), ions_of(0))?
-        }
-        (_, false) => {
-            let mut docs = Vec::new();
-            for (k, (mz, a)) in answers.into_iter().enumerate() {
-                let d = trace_cmd::render_with(a, s, j.win, false, &id(mz), ions_of(k))?;
-                docs.push(d);
-            }
-            format!(
-                "{{\"schema\":\"trace-set/1\",{},\"n_traces\":{},\"traces\":[{}]}}",
-                trace_cmd::tail(&s.name, s),
-                docs.len(),
-                docs.join(",")
-            )
-        }
-        (_, true) => {
-            let mut cols = Vec::new();
-            for (k, (mz, a)) in answers.iter().enumerate() {
-                let x = extract::tokens(&a.text, "rt").ok_or(Error::new("error.badIndex"))?;
-                let y = extract::tokens(&a.text, "y").ok_or(Error::new("error.badIndex"))?;
-                cols.push((id(*mz), extract::pairs(&x, &y, j.win)));
-                if let Some(i) = ions_of(k) {
-                    if i.len() != x.len() {
-                        return Err(Error::new("error.badIndex"));
-                    }
-                    cols.push((
-                        format!("ions:{}", extract::jnum(*mz)),
-                        extract::pairs(&x, i, j.win),
-                    ));
-                }
-            }
-            wide_csv(&cols)?
-        }
-    };
-    Ok(text)
 }
 
 /// The documents of a run: one extraction of every ion (one call for a sweep), each with its evidence, then the one document, the set or the wide CSV.
@@ -438,8 +369,8 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
         let a = crate::plain::background_flag::answer(a, j.bg.as_ref(), &id, &mut s.note)?;
         answers.push((mz, a));
     }
-    let text = assemble(j, &s, answers, split.as_ref())?;
-    Ok((text, s.note.clone()))
+    let (text, thinned) = doc::assemble(j, &s, answers, split.as_ref())?;
+    Ok((text, s.note.clone() + &thinned))
 }
 
 pub fn xic(args: Vec<String>) -> Outcome {
@@ -497,3 +428,7 @@ mod sweep_tests;
 #[cfg(test)]
 #[path = "trace_xic_rtref_tests.rs"]
 mod rtref_tests;
+
+#[cfg(test)]
+#[path = "trace_xic_thin_tests.rs"]
+mod thin_tests;

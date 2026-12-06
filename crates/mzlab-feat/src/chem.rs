@@ -6,6 +6,8 @@ mod aromatic_h;
 mod atom_block;
 pub mod breaks;
 #[cfg(feature = "check")]
+pub mod card_draw;
+#[cfg(feature = "check")]
 pub mod check;
 #[cfg(feature = "check")]
 pub mod cip;

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-decisions/1",
+  "title": "feature-decisions/1: the user's side of a feature card",
+  "description": "Given to `mzlab-cli table card --decisions FILE`, to `card_decisions` of the .wasm molkit (then `card_page` of the .wasm msnfigura) and to `card` of the app (`decisions`). The decided level and the note of the row (TPDEC of the Identity tab), each with its actor, and the drawing of interp/1 on the parent. The engine checks it and draws the structure as `mol draw` does (orange: the atoms of the change, grey: the atoms a loss removes) into `structure.svg`; an `svg` given is drawn again. Empty: the page of before, byte for byte. A document of another row, an unknown level or a structure `mol draw` refuses is err.card.decisions (CLI exit 3). Code: crates/mzlab-feat/src/card/decide.rs, crates/mzlab-feat/src/chem/card_draw.rs.",
+  "type": "object",
+  "required": ["schema", "id"],
+  "properties": {
+    "schema": {"const": "feature-decisions/1"},
+    "id": {"type": "integer", "description": "the row; it must be the id of the card"},
+    "level": {"enum": ["", "1", "2a", "2b", "3a", "3b", "4", "5", "0", "nottp"], "description": "the decided level; empty: none; nottp: not a transformation product"},
+    "note": {"type": "string", "maxLength": 200, "description": "the note of the row; empty: none"},
+    "by": {"type": "string", "maxLength": 40, "description": "who decided the level and wrote the note (default user)"},
+    "structure": {
+      "type": ["object", "null"],
+      "required": ["smiles", "drawing"],
+      "properties": {
+        "smiles": {"type": "string", "description": "the parent (parent.smiles of interp/1)"},
+        "drawing": {"type": "object", "required": ["mode"], "description": "the drawing of interp/1 as it is: mode structure|multicenter|bracket, atoms, lost, label, uncertainty", "properties": {"mode": {"enum": ["structure", "multicenter", "bracket"]}}},
+        "by": {"type": "string", "maxLength": 40, "description": "who proposed it (default structure.render)"},
+        "svg": {"type": "string", "description": "written by the engine: the picture of the parent with the change marked"}
+      }
+    }
+  }
+}

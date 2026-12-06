@@ -82,6 +82,11 @@
     "n_traces": {
       "type": "integer"
     },
+    "max_points_per_extreme": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "--n: each trace keeps at most about 2N points; absent without --n."
+    },
     "traces": {
       "type": "array",
       "items": {

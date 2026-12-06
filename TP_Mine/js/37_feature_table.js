@@ -194,7 +194,7 @@
     // the «Slots» tab (after the built-in tabs and the ones of the caller): the fixed slots of `feature-slots/1`, drawn by TPSLOTS with the charts of TPRIGA
     const slotsTab = { key: "slots", label: "Slots", help: "ft.tab.slots", fill: (/** @type {HTMLElement} */ p, /** @type {FtRow} */ r) => {
       const { doc, err } = slotsOf(r.id);
-      if (doc && G.TPSLOTS) G.TPSLOTS.fill(p, doc, model(r), o.session.uvQuery ? { query: () => o.session.uvQuery(r.id), files: o.names.map((/** @type {string} */ n) => n + ".mzML") } : null, o.session.card ? (/** @type {string} */ uv) => o.session.card(r.id, uv) : null); else p.textContent = err || (o.session.slots ? "Reading the slots…" : "The slots are not available for this table.");
+      if (doc && G.TPSLOTS) G.TPSLOTS.fill(p, doc, model(r), o.session.uvQuery ? { query: () => o.session.uvQuery(r.id), files: o.names.map((/** @type {string} */ n) => n + ".mzML") } : null, o.session.card ? (/** @type {string} */ uv, /** @type {string} */ dec) => o.session.card(r.id, uv, dec) : null); else p.textContent = err || (o.session.slots ? "Reading the slots…" : "The slots are not available for this table.");
     } };
     const hook = G.TPRIGA.hook(model, [...(o.extraTabs || []), slotsTab]);
     /** @type {Map<number, any>} */ const cmp = new Map();
