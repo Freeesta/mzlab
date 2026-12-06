@@ -46,8 +46,8 @@
     let el = p._pkhi;
     if (!s) { p._hvQ = null; if (el) el.hidden = true; return; }
     if (!el) { el = p._pkhi = document.createElement("div"); el.className = "pkhi"; el.hidden = true; p.el.appendChild(el); }
-    const t = Math.min(s.y0, s.y1);
-    el.hidden = false; el.style.left = p.cv.offsetLeft + s.px + "px"; el.style.top = p.cv.offsetTop + t + "px"; el.style.height = Math.max(2, Math.abs(s.y0 - s.y1)) + "px";
+    const l = p.cv.offsetLeft + s.px, t = p.cv.offsetTop + Math.min(s.y0, s.y1);      // both read before the writes: one layout
+    el.hidden = false; el.style.left = l + "px"; el.style.top = t + "px"; el.style.height = Math.max(2, Math.abs(s.y0 - s.y1)) + "px";
   }
 
   /** the box of a spectrum peak under the pointer: the first move of a burst is shown at once, the rest of the frame is folded into one step (profile spectra stay smooth) @param {any} p @param {number} px @param {number} py @param {() => boolean} dragging */

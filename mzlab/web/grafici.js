@@ -461,18 +461,15 @@ function showHover(p, px, py) {
   const h = a.hov(px, py); if (!h) return hideHover(p); putHover(p, h, px, py);
 }
 function putHover(p, h, px, py) {
-  const a = p._a, cv = p.cv;
+  const a = p._a, cv = p.cv, at = (v, l, t, H) => { v.style.left = l + "px"; v.style.top = t + M.t + "px"; v.style.height = H - M.t - M.b + "px"; };
+  // every place is read before the first write: a read after a write lays the page out again, once per panel at each pointer move
+  const l = cv.offsetLeft, t = cv.offsetTop, oth = h.rt == null ? [] : E.panels.filter(q => q !== p && q.type !== "spec" && q._a && q.vl).map(q => [q, q.cv.offsetLeft, q.cv.offsetTop]);
   if (window.PEAKINFO) PEAKINFO.stick(p, h.stick ? { px: h.px, ...h.stick } : null);
-  p.vl.hidden = !!h.novl; p.vl.style.left = cv.offsetLeft + h.px + "px"; p.vl.style.top = cv.offsetTop + M.t + "px"; p.vl.style.height = a.H - M.t - M.b + "px";
+  p.vl.hidden = !!h.novl; at(p.vl, l + h.px, t, a.H);
+  for (const [q, ql, qt] of oth) { const b = q._a; if (!(q.vl.hidden = h.rt < b.x0 || h.rt > b.x1)) at(q.vl, ql + b.X(h.rt), qt, b.H); }
   p.tip.hidden = false; p.tip.innerHTML = h.html;
+  window.GUIDA ? GUIDA.put(h.rt, p) : loadScript("guida.js");      // before the box is measured: both measures share one layout
   const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px";
-  if (h.rt != null) E.panels.forEach(q => {
-    if (q === p || q.type === "spec" || !q._a || !q.vl) return;
-    const b = q._a;
-    if (h.rt < b.x0 || h.rt > b.x1) { q.vl.hidden = true; return; }
-    q.vl.hidden = false; q.vl.style.left = q.cv.offsetLeft + b.X(h.rt) + "px"; q.vl.style.top = q.cv.offsetTop + M.t + "px"; q.vl.style.height = b.H - M.t - M.b + "px";
-  });
-  window.GUIDA ? GUIDA.put(h.rt, p) : loadScript("guida.js");
 }
 // ---- zoom: Ctrl/Cmd + wheel (or trackpad pinch) around the cursor; Shift + drag pans
 function clampView(z0, z1, f0, f1) {
