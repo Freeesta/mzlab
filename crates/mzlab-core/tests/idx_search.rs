@@ -75,3 +75,53 @@ fn search_equals_a_count() {
     fresh.search(si, 700.0, false).unwrap();
     assert!(reads.get() - before <= 2, "reads: {}", reads.get() - before);
 }
+
+/// `Index::mz_into` copies a run block by block: the values are those of the table, for runs that start and end inside, on and across the
+/// 16384-peak blocks, after what `out` already held; and a run inside one block reads that block once.
+#[test]
+fn a_run_of_mz_is_the_table() {
+    let b = index_bytes();
+    let reads = Rc::new(Cell::new(0));
+    let mut ix = Index::open(Counting(b.clone(), reads.clone()), b.len() as u64).unwrap();
+    let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    let mut runs = 0;
+    for si in 0..ix.sections.len() {
+        let np = ix.sections[si].n_peaks;
+        let mut mz = Vec::new();
+        ix.each_peak(si, 0, np, |_, m, _| mz.push(m)).unwrap();
+        let edges = [
+            0,
+            1,
+            BLOCK - 1,
+            BLOCK,
+            BLOCK + 1,
+            2 * BLOCK,
+            3 * BLOCK + 7,
+            np.saturating_sub(1),
+            np,
+        ];
+        for &a in &edges {
+            for &e in edges.iter().filter(|&&e| a <= e && e <= np) {
+                let mut out = vec![-1.0];
+                ix.mz_into(si, a, e, &mut out).unwrap();
+                assert_eq!(out[0], -1.0);
+                assert_eq!(
+                    bits(&out[1..]),
+                    bits(&mz[a as usize..e as usize]),
+                    "section {si} run {a}..{e}"
+                );
+                runs += 1;
+            }
+        }
+    }
+    assert!(runs > 40, "the test needs runs over several blocks");
+    let si = (0..ix.sections.len())
+        .max_by_key(|&s| ix.sections[s].n_peaks)
+        .unwrap();
+    let mut fresh = Index::open(Counting(b.clone(), reads.clone()), b.len() as u64).unwrap();
+    let before = reads.get();
+    fresh
+        .mz_into(si, BLOCK + 5, 2 * BLOCK - 5, &mut Vec::new())
+        .unwrap();
+    assert_eq!(reads.get() - before, 1);
+}
