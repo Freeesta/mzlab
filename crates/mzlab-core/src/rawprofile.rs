@@ -1,4 +1,4 @@
-//! `raw profile` (`raw-profile/1`, `docs/agenti/raw-access.md`): how one mass changes with time in each series. It reads the `raw xic` rows of the
+//! `raw profile` (`raw-profile/1`, `docs/agenti/raw-profile.md`): how one mass changes with time in each series. It reads the `raw xic` rows of the
 //! files (never measures again), orders them by the `samples/1` time of each file and names the shape of each series (absent, sporadic, flat,
 //! rise, decay, rise_fall, irregular) with the numbers and thresholds that decided it (`shape_rule`). The CLI, the app (op `rawprofile`) and
 //! the lazy `.wasm` `rawprofile` all call `profile`, so their bytes are one.
@@ -40,6 +40,8 @@ pub struct Ask {
     /// `area` (true) or `height`.
     pub area: bool,
     pub s: Shape,
+    /// `figure=1`: the route answers the SVG of `rawprofile_fig` instead of the JSON.
+    pub figure: bool,
 }
 
 fn bad(name: &str, value: &str) -> Error {
@@ -49,7 +51,7 @@ fn bad(name: &str, value: &str) -> Error {
 }
 
 impl Ask {
-    /// `[quantity=area|height][&rho_min=..&end_frac=..&inner_frac=..&flat_ratio=..]`; a value out of its range is refused.
+    /// `[quantity=area|height][&rho_min=..&end_frac=..&inner_frac=..&flat_ratio=..][&figure=1]`; a value out of its range is refused.
     pub fn of(q: &Query) -> Result<Ask> {
         let d = Shape::default();
         let num = |k: &str, d: f64, ok: fn(f64) -> bool| match q.some(k) {
@@ -66,6 +68,11 @@ impl Ask {
             Some("height") => false,
             Some(v) => return Err(bad("quantity", v)),
         };
+        let figure = match q.some("figure") {
+            None => false,
+            Some("1") => true,
+            Some(v) => return Err(bad("figure", v)),
+        };
         Ok(Ask {
             area,
             s: Shape {
@@ -74,6 +81,7 @@ impl Ask {
                 inner_frac: num("inner_frac", d.inner_frac, |x| x > 0.0 && x < 1.0)?,
                 flat_ratio: num("flat_ratio", d.flat_ratio, |x| x >= 1.0)?,
             },
+            figure,
         })
     }
 
@@ -426,7 +434,8 @@ pub fn profile(ins: &[In], samples: &[Sample], ask: &Ask) -> Done {
 }
 
 /// The site and app entry: `answers` = `[{"file", "answer"}]` with each `answer` the `/api/rawxic` text of one sample (one mass), `samples` a
-/// `samples/1` text, `query` the `Ask` keys; the `raw-profile/1` document without the CLI's `query`, `files` and `provenance`.
+/// `samples/1` text, `query` the `Ask` keys; the `raw-profile/1` document without the CLI's `query`, `files` and `provenance`. `figure=1` is checked
+/// here and drawn by `route_text` (app) or by `figure_text` in the `.wasm` `rawiso` (site), so the `.wasm` `rawprofile` links no drawing code.
 pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
     let ask = Ask::of(&Query::parse(query))?;
     let cs = crate::samples::from_json(samples.as_bytes())?;
@@ -453,6 +462,15 @@ pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
         d.body,
         d.warnings.join(",")
     ))
+}
+
+/// The app entry (op `rawprofile`): `route_json`, and with `figure=1` the SVG of its document instead.
+pub fn route_text(answers: &str, samples: &str, query: &str) -> Result<String> {
+    let doc = route_json(answers, samples, query)?;
+    if Ask::of(&Query::parse(query))?.figure {
+        return crate::rawprofile_fig::figure_text(&doc);
+    }
+    Ok(doc)
 }
 
 #[cfg(test)]

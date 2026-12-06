@@ -21,7 +21,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli raw ms2 spectrum run.mzML --precursor 229.1 --rt 6.5,7.5"),
     r("raw isotopes", "isotope pattern ratio m+1 m+2 carbon count formula check counting error sigma z score chlorine bromine sulfur interference coelution agrees with the formula 13c spill over spillover instrument channel plus one bin large molecule figure picture plot svg draw traces by eye", &["ion pattern", "raw xic", "raw scan"]),
     r("raw companions", "companion ions rise and fall with this mass coelute correlated adduct sodium ammonium potassium dimer in-source loss fragment water neutral loss mass difference table relation which other masses follow", &["features.companions", "raw isotopes", "raw scan"]),
-    r("raw profile", "time course kinetics formation curve rise decay carryover wash rinse intermediate rise fall shape trend series over time spearman sporadic flat absent each series samples.json", &["raw xic", "sample table", "quant.kinetics"]),
+    r("raw profile", "time course kinetics formation curve rise decay carryover wash rinse intermediate rise fall shape trend series over time spearman sporadic flat absent each series samples.json figure picture plot svg by eye", &["raw xic", "sample table", "quant.kinetics"]),
     r("file method", "method acquisition parameters collision energy spread ces declustering potential dp fill time q1 resolution precursor tandem msms ms2 name mismatch wrong label lc gradient dad source", &["file items", "file info", "sample list"])
         .ex("mzlab-cli file method run.wiff --sample 1"),
     r("file channels", "sim srm mrm channel list transitions", &["trace chrom", "peak table"]),

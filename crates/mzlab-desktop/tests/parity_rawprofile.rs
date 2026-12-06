@@ -1,5 +1,6 @@
 //! `raw profile` in the app (`rpc.rs` op `rawprofile`, the `/api/rawxic` answers of the files with a `samples/1` text) gives `quantity`, `shape_set`,
-//! `rows` and `series` byte for byte as `mzlab-cli raw profile` on the same files: a series that rises and three washes that decay, on ion-count data.
+//! `rows` and `series` byte for byte as `mzlab-cli raw profile` on the same files: a series that rises and three washes that decay, on ion-count data;
+//! with `figure=1` it answers the SVG that `--figure` writes.
 //! The wasm leg is `tests/test_raw_profile_wasm.py`.
 use mzlab_core::idxread::Index;
 use mzlab_core::mzidx::build_mzml_to_vec;
@@ -141,6 +142,27 @@ fn the_app_profile_is_the_bytes_of_the_cli() {
         };
         assert_eq!(body(&got), body(&cli), "{query}");
         assert!(got.contains("\"shape\":\"decay\""), "{got}");
+        // the figure: the app's SVG is the file the CLI writes
+        let fig = dir.path().join("profile.svg");
+        args.extend(["--figure".to_string(), fig.to_string_lossy().into_owned()]);
+        assert_eq!(mzlab_cli::execute(&args).code, 0);
+        let q = if query.is_empty() {
+            "figure=1".to_string()
+        } else {
+            format!("{query}&figure=1")
+        };
+        let svg = match st
+            .rpc(
+                "rawprofile",
+                &json!({"answers": format!("[{}]", parts.join(",")), "samples": samples, "query": q}),
+                &[],
+            )
+            .unwrap()
+        {
+            Answer::Text(t) => t,
+            Answer::Bytes(_) => panic!("bytes"),
+        };
+        assert_eq!(svg, std::fs::read_to_string(&fig).unwrap(), "{query}");
     }
     // a refused value is the engine's error
     assert!(st

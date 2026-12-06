@@ -212,3 +212,31 @@ fn the_exit_codes_of_raw_profile() {
     let p = json(&run(&ask(&files, &samples, &["--dry-run"])));
     assert_eq!(p.get("schema").unwrap().str(), Some("raw-plan/1"));
 }
+
+#[test]
+fn figure_writes_the_svg_of_the_route_and_names_it() {
+    let (d, files, samples) = campaign("rawprofile_fig");
+    let path = d.join("profile.svg");
+    let ps = path.to_string_lossy().into_owned();
+    let o = run(&ask(&files, &samples, &["--figure", &ps]));
+    let v = json(&o);
+    let svg = std::fs::read_to_string(&path).unwrap();
+    let f = v.get("figure").unwrap();
+    assert_eq!(f.get("path").unwrap().str(), Some(ps.as_str()));
+    assert_eq!(f.get("bytes").unwrap().f64(), Some(svg.len() as f64));
+    assert_eq!(
+        f.get("sha256").unwrap().str(),
+        Some(mzlab_core::budget::sha256_hex(svg.as_bytes()).as_str())
+    );
+    // the drawing of the document itself: the bytes the app (figure=1) and the site (`raw_profile_figure`) write
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(mzlab_core::rawprofile_fig::figure_text(&text).unwrap(), svg);
+    assert!(svg.contains("Series A (sample): rise</text>"), "{svg}");
+    assert!(svg.contains("wash: decay</text>"), "{svg}");
+    // without the flag there is no member; a path that cannot be written is exit 6
+    let plain = json(&run(&ask(&files, &samples, &[])));
+    assert!(plain.get("figure").is_none());
+    let bad = d.join("no/such/dir/p.svg");
+    let bs = bad.to_string_lossy().into_owned();
+    assert_eq!(run(&ask(&files, &samples, &["--figure", &bs])).code, 6);
+}
