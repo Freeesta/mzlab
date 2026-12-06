@@ -119,7 +119,7 @@ async function ibOpen(p, it) {
   const num = (k, i) => `<label class="pk-row"><span>${I18N.t("int.base." + k)}</span><input data-ib="${i}" value="${+bl[i].toPrecision(6)}" inputmode="decimal"></label>`;
   big(I18N.t("int.base.title"), `<div class="ib-dlg"><div class="muted sm pk-intro">${I18N.t("int.base.intro")}</div>
     <fieldset class="pk-sec"><legend>${I18N.t("int.base.mode")}</legend>${["edges", "zero", "line"].map(opt).join("")}</fieldset>
-    <fieldset class="pk-sec" id="ib-pts"><legend>${I18N.t("int.base.line")}</legend>${num("t0", 0)}${num("y0", 1)}${num("t1", 2)}${num("y1", 3)}
+    <fieldset class="pk-sec pk-rows" id="ib-pts"><legend>${I18N.t("int.base.line")}</legend>${num("t0", 0)}${num("y0", 1)}${num("t1", 2)}${num("y1", 3)}
     <label class="ib-opt"><input type="checkbox" id="ib-lvl"${it.lvl ? " checked" : ""}> ${I18N.t("int.base.level")}</label></fieldset>
     <div id="ib-msg" class="fail sm" role="status" aria-live="polite"></div><div class="pk-act"><button id="ib-ok" type="button" class="go">${I18N.t("int.base.apply")}</button></div></div>`, () => {
     const pts = Q("#ib-pts"), sel = () => Q("#bigbody input[name=ib-m]:checked").value;
