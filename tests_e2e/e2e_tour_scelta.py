@@ -29,9 +29,9 @@ def fresh_start(pg):
 
 
 def example_tour(pg):
-    """Starts «Take the tour with an example file» from the gear on the empty start screen and waits for its first step."""
+    """Starts «Take tour with example file» from the gear on the empty start screen and waits for its first step."""
     pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
-    assert "Take the tour with an example file" in pg.inner_text("#uip-tour")
+    assert "Take tour with example file" in pg.inner_text("#uip-tour")
     pg.click("#uip-tour")
     pg.wait_for_selector("#tour-dialog", timeout=60000)
     wait_for_js(pg, "E.files.filter(f => !f.gone).length === 1")

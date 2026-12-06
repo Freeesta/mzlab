@@ -58,18 +58,18 @@
       busy = false; go.disabled = false;
     };
 
-    const go = /** @type {HTMLButtonElement} */ (btn("run", "Run the plan here with the settings in the line", run, "Run here"));
+    const go = /** @type {HTMLButtonElement} */ (btn("run", "Run plan here with settings in line", run, "Run here"));
     const script = /** @type {HTMLTextAreaElement} */ (el("textarea", { class: "fl-script", readOnly: true, spellcheck: false, hidden: true, "aria-label": "Script" }));
-    const scriptCopy = btn("copy", "Copy the script", () => copy(script.value), "Copy script"); scriptCopy.hidden = true;
-    const show = btn("file", "Show the script that writes the plan and runs it", async () => {
+    const scriptCopy = btn("copy", "Copy script", () => copy(script.value), "Copy script"); scriptCopy.hidden = true;
+    const show = btn("file", "Show script to write and run plan", async () => {
       if (!script.hidden) { script.hidden = true; scriptCopy.hidden = true; show.setAttribute("aria-expanded", "false"); return; }
       script.value = F.cliFill((await F.runners.cli.run(S)).text, folderOf(input.value).replace(/^(['"])(.*)\1$/, "$2"));
       script.hidden = false; scriptCopy.hidden = false; show.setAttribute("aria-expanded", "true");
     }, "Show script");
     show.setAttribute("aria-expanded", "false");
-    const reset = btn("undo", "Back to the line of the plan", async () => { await fresh(); mark.textContent = ""; }, "Reset");
+    const reset = btn("undo", "Back to line of plan", async () => { await fresh(); mark.textContent = ""; }, "Reset");
     const box = el("div", { class: "fl-cli fl-term" }, input,
-      el("div", { class: "fl-meta" }, btn("copy", "Copy the command line", () => copy(input.value), "Copy"), go, reset, show, scriptCopy, mark, btn("x", "Close", () => box.dispatchEvent(new Event("fl-close")), "Close")), out, script);
+      el("div", { class: "fl-meta" }, btn("copy", "Copy command line", () => copy(input.value), "Copy"), go, reset, show, scriptCopy, mark, btn("x", "Close", () => box.dispatchEvent(new Event("fl-close")), "Close")), out, script);
     input.addEventListener("input", () => { dirty = true; });
     input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); run(); } });
     // the line follows the plan until the user types in it

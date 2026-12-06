@@ -181,7 +181,7 @@ def test_a_name_module_that_cannot_load_says_so_and_asks_again_at_the_next_save(
 
 
 def test_save_all_survives_a_names_step_that_throws():
-    """«Save the mzML files…» (CONVSAVEALL of conversione-carta.js): a syncNames that throws is caught with the rest (a note, no unhandled rejection) and the folder is not written."""
+    """«Save mzML files…» (CONVSAVEALL of conversione-carta.js): a syncNames that throws is caught with the rest (a note, no unhandled rejection) and the folder is not written."""
     carta = JS.with_name("conversione-carta.js")
     got = run(f"""
       const added = [];

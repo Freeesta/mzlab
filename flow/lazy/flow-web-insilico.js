@@ -79,18 +79,18 @@
       await release();
       if (F.live && F.live.change) F.live.change();
     };
-    const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", hidden: true, accept: ".csv,.tsv,.txt,.json", "aria-label": "Choose a candidate structures file", onchange: async (/** @type {any} */ e) => {
+    const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", hidden: true, accept: ".csv,.tsv,.txt,.json", "aria-label": "Choose candidate structures file", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files && e.target.files[0]; if (f) await keepText(await f.text(), f.name);
     } }));
     /** @type {AbortController | null} */ let ctl = null;
-    const cancel = /** @type {HTMLElement} */ (F.btn("x", "Cancel the download", () => { if (ctl) ctl.abort(); }, "Cancel"));
+    const cancel = /** @type {HTMLElement} */ (F.btn("x", "Cancel download", () => { if (ctl) ctl.abort(); }, "Cancel"));
     cancel.hidden = true;
     const wrap = el("div", { class: "fl-results" });
     /** @type {HTMLElement} */ let get;
     const draw = (/** @type {HTMLElement} */ b) => { if (get) get.replaceWith(b); else wrap.append(b); get = b; };
     // first click: the catalogue only (a few KB) to tell the size; second click: the pieces
     const stage1 = (/** @type {string} */ label) => {
-      const b = /** @type {HTMLElement} */ (F.btn("export", "Show the size of the in-silico candidate package", async () => {
+      const b = /** @type {HTMLElement} */ (F.btn("export", "Show size of in-silico candidate package", async () => {
         try {
           const m = await dl(); b.setAttribute("aria-busy", "true");
           const fetched = await m.fetchCatalog();
@@ -101,7 +101,7 @@
     };
     const stage2 = (/** @type {any} */ fetched, /** @type {any} */ m) => {
       const mb = m.megabytes(fetched.catalog);
-      const b = /** @type {HTMLElement} */ (F.btn("export", `Download the in-silico candidate package (${mb} MB)`, async () => {
+      const b = /** @type {HTMLElement} */ (F.btn("export", `Download in-silico candidate package (${mb} MB)`, async () => {
         ctl = new AbortController(); b.setAttribute("aria-busy", "true"); cancel.hidden = false;
         try {
           const done = await m.install({ fetched, signal: ctl.signal, onProgress: (/** @type {any} */ q) => { say.textContent = `Downloading ${q.piece} of ${q.pieces} (${Math.round(q.bytes / 1048576)} of ${mb} MB)…`; } });
@@ -115,8 +115,8 @@
       say.textContent = `The package is ${mb} MB (${fetched.catalog.rows} structures). Choose Download to store it in this browser; nothing is sent anywhere.`;
     };
     stage1("In-silico candidates…");
-    dl().then(m => m.installed()).then(got => { if (got) { say.textContent = `The in-silico candidate package is stored in this browser (${got.catalog.rows} structures).`; stage1("Update the package"); wrap.append(F.btn("ok", "Use the package stored in this browser", () => keepText(got.text, "The stored package"), "Use stored package")); } }).catch(() => {});
-    wrap.append(F.btn("import", "Choose a candidate structures file", () => pick.click(), "Own list…"), cancel, pick, say);
+    dl().then(m => m.installed()).then(got => { if (got) { say.textContent = `The in-silico candidate package is stored in this browser (${got.catalog.rows} structures).`; stage1("Update the package"); wrap.append(F.btn("ok", "Use package stored in this browser", () => keepText(got.text, "The stored package"), "Use stored package")); } }).catch(() => {});
+    wrap.append(F.btn("import", "Choose candidate structures file", () => pick.click(), "Own list…"), cancel, pick, say);
     return wrap;
   };
   F.extraResults.push(card);

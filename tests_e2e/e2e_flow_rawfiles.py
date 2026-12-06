@@ -25,7 +25,7 @@ def to_flow(pg):
     pg.evaluate("localStorage.setItem('mzlab.admin','1')"); pg.reload(); pg.wait_for_selector("#drop", timeout=120000)
     pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
     pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
-    (None if pg.locator('.flx-tpl.show').count() else pg.click('button[aria-label="Start from a template"]')); pg.click('.flx-tc[data-tpl="msn"]')
+    (None if pg.locator('.flx-tpl.show').count() else pg.click('button[aria-label="Start from template"]')); pg.click('.flx-tc[data-tpl="msn"]')
     wait_for_js(pg, "document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow && document.querySelector('.flx-list').__flow.plan.steps.length === 3")
     pg.click('.fln[data-key^="file:"]'); wait_for_js(pg, "!!document.querySelector('.fl-insp .fl-data')")
 

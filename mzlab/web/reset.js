@@ -118,7 +118,7 @@ const RESET = (function () {
     return rep;
   }
 
-  // ---- «Start a new session»: the one entry to every reset (header button, reminder): a short question with two ways to clear (the milder one first) and a close X (Esc too)
+  // ---- «Start new session»: the one entry to every reset (header button, reminder): a short question with two ways to clear (the milder one first) and a close X (Esc too)
   function ask() {
     const T = (k, o) => I18N.t(k, o), btn = (m, cls, lab) => `<button type="button" class="rs-big ${cls}" data-reset="${m}"><b>${lab}</b></button>`;
     document.getElementById("resetdlg")?.remove();

@@ -45,7 +45,7 @@
       sha.textContent = `SHA-256 ${a.sha256}`; sha.dataset.sha = a.sha256; box.dataset.json = a.json; return true;
     };
     function commit() { parsed({ rows: rows() }).then((/** @type {any} */ a) => { if (show(a)) set(a.csv); }); }
-    const file = el("input", { type: "file", accept: ".csv,.txt,text/csv,text/plain", hidden: true, "aria-label": `Import a CSV into ${p.title}`, onchange: async () => {
+    const file = el("input", { type: "file", accept: ".csv,.txt,text/csv,text/plain", hidden: true, "aria-label": `Import CSV into ${p.title}`, onchange: async () => {
       const f = file.files && file.files[0]; if (!f) return;
       const a = await parsed({ csv: await f.text() }); file.value = "";
       if (show(a)) { body.replaceChildren(); a.rows.forEach(addRow); set(a.csv); }
@@ -53,7 +53,7 @@
     const save = () => { const a = el("a", { href: URL.createObjectURL(new Blob([box.dataset.json || ""], { type: "application/json" })), download: `${kind}.liste.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
     const head = el("tr", {}, ...cols.map(c => el("th", { scope: "col", text: HEAD[/** @type {keyof typeof HEAD} */ (c)] })), el("th", { scope: "col", text: "" }));
     box.append(el("table", { "aria-label": p.title }, el("thead", {}, head), body), errs,
-      el("div", { class: "fl-meta" }, F.btn("plus", `Add a row to ${p.title}`, () => { addRow(); }, "Add row"), F.btn("import", `Import a CSV into ${p.title}`, () => file.click(), "Import CSV"), file,
+      el("div", { class: "fl-meta" }, F.btn("plus", `Add row to ${p.title}`, () => { addRow(); }, "Add row"), F.btn("import", `Import CSV into ${p.title}`, () => file.click(), "Import CSV"), file,
         F.btn("export", `Export ${p.title} as JSON`, save, "Export JSON")), sha);
     parsed({ csv: text }).then((/** @type {any} */ a) => { if (show(a)) a.rows.forEach(addRow); });
     return box;

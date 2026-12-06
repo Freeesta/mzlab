@@ -111,7 +111,7 @@ try:
             pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
             ready(pg); wait_for_js(pg, "typeof TOUR !== 'undefined' && typeof setView === 'function'", 120000)
             pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=30000)
-            assert pg.inner_text("#uip-tour").strip() == "Take the tour", pg.inner_text("#uip-tour")
+            assert pg.inner_text("#uip-tour").strip() == "Take tour", pg.inner_text("#uip-tour")
             pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=30000)
             assert "Load a file to continue" in pg.inner_text("#tour-dialog"), pg.inner_text("#tour-dialog")
             assert "example file" not in pg.inner_text("body")
@@ -120,7 +120,7 @@ try:
             assert pg.is_visible("#tour-dialog")
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.getElementById('tour-dialog')")
             pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=30000)      # one file loaded: same label, the tour starts on the data at once
-            assert pg.inner_text("#uip-tour").strip() == "Take the tour"
+            assert pg.inner_text("#uip-tour").strip() == "Take tour"
             pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=30000)
             assert "Load a file to continue" not in pg.inner_text("#tour-dialog")
             assert not errs, errs

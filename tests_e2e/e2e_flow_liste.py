@@ -29,7 +29,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(TAB, timeout=120000); pg.evaluate(FAKE)
         pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000)
-        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start a new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
+        pg.click('[data-tab="list"]'); pg.click('button[aria-label="Start new plan"]'); pg.evaluate("document.querySelector('.flx-pal').remove()")
         pg.click('.fl-it[data-step="export.inclusion"]')
         text = lambda: pg.evaluate(f"FLOW.exportText({PLAN})")
         sha = lambda: hashlib.sha256(text().encode()).hexdigest()
@@ -41,7 +41,7 @@ try:
         step("«Use my own list» turns the names into a one-row table and changes the plan", start)
         def edit():
             first = pg.evaluate("document.querySelector('.fl-list-sha').dataset.sha"); plan = sha()
-            pg.click('.fl-list button[aria-label^="Add a row"]')
+            pg.click('.fl-list button[aria-label^="Add row"]')
             pg.fill('.fl-list tbody tr:nth-child(2) input[data-col=name]', "[M+Na]+"); pg.fill('.fl-list tbody tr:nth-child(2) input[data-col=delta]', "+Na")
             pg.locator('.fl-list tbody tr:nth-child(2) input[data-col=delta]').dispatch_event("change")
             wait_for_js(pg, "document.querySelectorAll('.fl-list tbody tr').length === 2 && document.querySelector('.fl-list-sha').dataset.sha !== '%s'" % first)

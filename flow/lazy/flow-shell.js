@@ -102,23 +102,23 @@
       tplBox.replaceChildren(el("h3", { text: "Start from a template" }), el("p", { class: "fl-note", text: "The base is already here. A template adds analyses to it; you can change everything afterwards." }),
         el("div", { class: "flx-tpls" }, ...F.TEMPLATES.filter((/** @type {any} */ t) => !t.more).map(tplCard)),
         el("details", { class: "flx-more" }, el("summary", { text: "More templates" }), el("div", { class: "flx-tpls" }, ...F.TEMPLATES.filter((/** @type {any} */ t) => t.more).map(tplCard))),
-        el("div", { class: "fl-meta" }, btn("x", "Start from the base only", closeTpl, "Start from scratch")));
+        el("div", { class: "fl-meta" }, btn("x", "Start from base only", closeTpl, "Start from scratch")));
     };
     const applyTemplate = (/** @type {any} */ t) => { go(() => { S.plan = F.templatePlan(reg0, t); }); selected = tableKey(); closeTpl(); cv.fit(); };
 
     const modeBtns = ["simple", "advanced"].map(m => el("button", { type: "button", "data-mode": m, "aria-pressed": String((m === "simple") === simple), onclick: () => { simple = m === "simple"; try { localStorage.setItem("mzlab.flow.mode", m); } catch (_) { /* ignore */ } selected = ""; redraw(); cv.fit(); } }, el("span", { text: m === "simple" ? "Simple" : "Advanced" })));
-    const tplBtn = btn("flow", "Start from a template", () => { if (tplBox.classList.contains("show")) { dismissed = true; redraw(); return; } dismissed = false; tplCards(); tplBox.classList.add("show"); const f = tplBox.querySelector("button"); if (f) /** @type {HTMLElement} */ (f).focus(); }, "Templates");
-    const addBtn = btn("plus", "Add a step to the base", (/** @type {Event} */ e) => F.menu(/** @type {HTMLElement} */ (e.currentTarget), F.ADDONS.map((/** @type {any} */ a) => ({ label: a.name, line: a.line, on: a.steps.every((/** @type {string} */ s) => F.findStep(S.plan, s)),
+    const tplBtn = btn("flow", "Start from template", () => { if (tplBox.classList.contains("show")) { dismissed = true; redraw(); return; } dismissed = false; tplCards(); tplBox.classList.add("show"); const f = tplBox.querySelector("button"); if (f) /** @type {HTMLElement} */ (f).focus(); }, "Templates");
+    const addBtn = btn("plus", "Add step to base", (/** @type {Event} */ e) => F.menu(/** @type {HTMLElement} */ (e.currentTarget), F.ADDONS.map((/** @type {any} */ a) => ({ label: a.name, line: a.line, on: a.steps.every((/** @type {string} */ s) => F.findStep(S.plan, s)),
       run: () => { let made = /** @type {any} */ (null); go(() => { made = F.addAddon(S, a); }); if (made) { const n = nodeOfStep(made.id); selected = n ? n.key : ""; redraw(); if (n) cv.reveal(n.key); } } })), root), "Add step");
     addBtn.id = "flx-add";
-    const undoBtn = btn("undo", "Undo the last change", () => S.undo(), "Undo");
-    const redoBtn = btn("redo", "Redo the change you undid", () => S.redo(), "Redo");
+    const undoBtn = btn("undo", "Undo last change", () => S.undo(), "Undo");
+    const redoBtn = btn("redo", "Redo undone change", () => S.redo(), "Redo");
     const fitBtn = btn("fit", "Fit all steps in view", () => cv.fit(), "Fit");
     const check = btn("warn", "Show what needs attention", (/** @type {Event} */ e) => {
       const items = S.problems.map((/** @type {any} */ p) => { const f = F.friendly(S, p), n = nodeOfStep(p.instance); return { label: `${n ? n.title : p.instance}: ${f.text}`, line: "Show me", run: () => { if (n) { selected = n.key; redraw(); cv.reveal(n.key); } } }; });
       F.menu(/** @type {HTMLElement} */ (e.currentTarget), items, root);
     });
-    const run = btn("run", "Start the run", () => start(), "Run");
+    const run = btn("run", "Start run", () => start(), "Run");
     run.classList.add("flx-run"); run.id = "flx-run";
     // the run buttons live in flow-run-ui.js, a late module: wait here, with a small mark on the button that was pressed
     /** @type {any} */ let acts = null;
@@ -190,14 +190,14 @@
     } else if (F.demo()) {
       // the public demo: one button, and nothing of the assistant is downloaded before it is pressed (then the facts, the panel, the consent)
       const L = /** @type {any} */ (window).TPLAZY;
-      const tryIt = F.btn("chat", "Try the assistant (public demo: what you ask leaves this computer only after your consent)", () => {
+      const tryIt = F.btn("chat", "Try assistant (public demo: what you ask leaves this computer only after your consent)", () => {
         tryIt.disabled = true;
         L.load("flow-llm-errors.js", "flow-llm-facts.js").then(() => F.llmFacts.mount({ S, host: factsHost, root, redraw }))
           .then(() => L.load("flow-llm-chart.js", "flow-llm-chart-ui.js", "flow-llm-tools.js", "flow-llm-readers.js", "flow-llm.js"))
           .then(() => F.llmMount({ S, bar, body, root, redraw, select: cvUi.select, setTab, demo: true, opener: tryIt }))
           .then((/** @type {any} */ m) => { if (m) { tryIt.remove(); m.open(); } else tryIt.disabled = false; })
           .catch(() => { tryIt.disabled = false; say("The assistant could not be loaded. Reload the page.", null); });
-      }, "Try the assistant");
+      }, "Try assistant");
       tryIt.id = "flx-assistant-try"; bar.insertBefore(tryIt, bar.querySelector(".flx-run"));
     }
     listHost.addEventListener("flow:changed", () => { undoBtn.disabled = !S.history.length; redoBtn.disabled = !S.future.length; redraw(); });

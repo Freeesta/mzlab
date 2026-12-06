@@ -87,14 +87,14 @@
       F.cliCommand(S.plan).catch((/** @type {Error} */ e) => "The command could not be built: " + e.message).then((/** @type {string} */ t) => { if (mine === cliSeq) code.textContent = t; });
       cli.append(el("div", { class: "fl-cli" }, el("strong", { text: "Run with the command line" }),
         el("p", { text: "Flow does not run the chain. Download the plan, put it in a folder with the input files, and run it with the native runner:" }), code,
-        el("div", { class: "fl-meta" }, btn("export", "Download the plan", download, "Download plan"), btn("copy", "Copy the command", () => navigator.clipboard && navigator.clipboard.writeText(code.textContent || ""), "Copy command")),
+        el("div", { class: "fl-meta" }, btn("export", "Download plan", download, "Download plan"), btn("copy", "Copy command", () => navigator.clipboard && navigator.clipboard.writeText(code.textContent || ""), "Copy command")),
         S.problems.length ? el("p", { class: "fl-note", text: `The plan has ${S.problems.length} problem(s); the runner refuses it until they are solved.` }) : null));
     };
     const note = el("span", { class: "fl-note", role: "status", id: "fl-msg" });
     // the bar is built once: a click is never lost to a redraw caused by the field that just lost focus
-    top.append(el("h2", { text: "Flow" }), undo, btn("import", "Open a plan (mzflow/2)", () => fileInput.click(), "Open"), fileInput, btn("export", "Export the plan as mzflow/2 JSON", download, "Export"),
-      btn("run", "Export and run with the command line", () => { S.cli = !S.cli; refresh(); }, "Run with the CLI"),
-      btn("reset", "Start a new plan", () => { S.plan = F.newPlan(); S.note = ""; refresh(); }, "New"), status, note);
+    top.append(el("h2", { text: "Flow" }), undo, btn("import", "Open plan (mzflow/2)", () => fileInput.click(), "Open"), fileInput, btn("export", "Export plan as mzflow/2 JSON", download, "Export"),
+      btn("run", "Export and run with command line", () => { S.cli = !S.cli; refresh(); }, "Run with CLI"),
+      btn("reset", "Start new plan", () => { S.plan = F.newPlan(); S.note = ""; refresh(); }, "New"), status, note);
     const drawTop = () => {
       const bad = S.problems.length;
       status.className = "fl-st " + (bad ? "bad" : "ok");
