@@ -30,7 +30,7 @@
     const slots = new Map();
     const reset = () => { list.textContent = ""; slots.clear(); for (const inst of S.plan.steps) { const t = el("span", { text: " — waiting" }); slots.set(inst.id, t); list.append(el("li", {}, el("strong", { text: title(inst) }), t)); } };
     const onStep = (/** @type {Event} */ e) => { const ev = /** @type {any} */ (e).detail, t = slots.get(ev.passo); if (t) t.textContent = " — " + F.webStepText(ev); };
-    const go = btn("run", "Run the plan in this browser", async () => {
+    const go = btn("run", "Run plan in this browser", async () => {
       go.dataset.busy = "1"; go.disabled = true; note.textContent = "Running…"; reset();
       document.addEventListener("flow:web-step", onStep);
       try {

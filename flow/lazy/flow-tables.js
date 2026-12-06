@@ -9,7 +9,7 @@
   // the texts are plain English like those of every module of the Flow (`flow/` is outside the catalog `lang/`, as tools/controlla_i18n.py lists it)
   const T = {
     ...F.TABLES_TEXT, fail: "The tables could not be listed",   // title, empty, open: flow-shell.js keeps them, for the twin that holds the place of this column
-    pick: "Choose a .mzfeat file", mark: "Mark as final", marked: "Final table", markLabel: "Mark as the final table:", unmarkLabel: "Final table, press to clear the mark:", marksay: "Final table set by you:", clearsay: "Final table mark cleared.", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
+    pick: "Choose .mzfeat file", mark: "Mark as final", marked: "Final table", markLabel: "Mark as final table:", unmarkLabel: "Final table, press to clear mark:", marksay: "Final table set by you:", clearsay: "Final table mark cleared.", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
     n: (/** @type {number} */ k, /** @type {string} */ w) => `${k} ${w}${k === 1 ? "" : "s"}`,
   };
   const I = /** @type {any} */ (globalThis).I18N, CLASSES = /** @type {const} */ (["bell", "rising", "decreasing", "background"]);

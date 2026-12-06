@@ -71,10 +71,10 @@
     if (!p || !F.webQc) return;
     const path = F.webQc.tablePath(F.webQc.hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))));
     if (!await F.liveJobs.has(p, path)) return;
-    host.append(F.btn("export", "Save the table with the m/z corrected", async () => {
+    host.append(F.btn("export", "Save table with m/z corrected", async () => {
       const a = document.createElement("a"), url = URL.createObjectURL(new Blob([await p.fs.read(path)], { type: "application/octet-stream" }));
       a.href = url; a.download = "corrected.mzfeat"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, "Save the corrected table"));
+    }, "Save corrected table"));
   };
 
   F.registerView({ id: "massacc", title: "Mass accuracy", types: ["qc"], accepts: (/** @type {any} */ item) => /\.json$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {

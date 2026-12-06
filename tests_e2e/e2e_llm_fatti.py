@@ -74,7 +74,7 @@ try:
             if pg.locator("#flx-facts-props button[aria-label^='Apply']").count() == 0:
                 # an empty plan: a step the proposals name, added as the user would
                 pg.evaluate(f"() => {{ const S = {S}; FLOW.addStep(S.plan, S.reg, 'features.detect'); S.refresh(null); }}")
-                pg.click("#flx-facts button[aria-label='Read the open files again']")
+                pg.click("#flx-facts button[aria-label='Read open files again']")
                 pg.wait_for_selector("#flx-facts-props button[aria-label^='Apply']", timeout=30000)
             # a proposal equal to the value of the plan changes nothing («Already set.»): the first one that changes it is one entry of Undo
             tried = []

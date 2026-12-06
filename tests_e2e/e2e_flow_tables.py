@@ -57,7 +57,7 @@ try:
             col = pg.locator(".flx-right .flx-tabs")
             assert col.count() == 1 and col.locator("h3").inner_text() == "Feature tables"
             assert "No feature table yet" in col.inner_text() and col.locator(".flx-tab").count() == 0
-            btn = col.get_by_role("button", name="Choose a .mzfeat file")
+            btn = col.get_by_role("button", name="Choose .mzfeat file")
             assert btn.count() == 1 and btn.inner_text() == "Open .mzfeat…"
             btn.focus(); assert pg.evaluate("document.activeElement.textContent") == "Open .mzfeat…", "the button takes the focus"
         step("before a run: the column, its empty line and the button to open a .mzfeat", empty)
@@ -82,7 +82,7 @@ try:
         step("Enter on a table opens it in the Feature table view (the file is read first)", keyboard)
         def final():
             S = "document.querySelector('.flx-list').__flow"
-            first = pg.locator(".flx-tabs li").nth(0).get_by_role("button", name="Mark as the final table: series.mzfeat")
+            first = pg.locator(".flx-tabs li").nth(0).get_by_role("button", name="Mark as final table: series.mzfeat")
             assert first.get_attribute("aria-pressed") == "false" and pg.evaluate(f"{S}.plan.final_table") is None, "no mark at the start"
             pg.locator(".flx-tab").nth(0).focus(); pg.keyboard.press("Tab")
             assert pg.evaluate("document.activeElement.classList.contains('flx-tab-final')"), "the mark button follows its table in the tab order"

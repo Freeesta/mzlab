@@ -117,10 +117,10 @@ try:
         step("a file without a scan number is refused with a message and the reference is removable", scan_first)
 
         def draw_button():
-            assert pg.locator(CARD + " button:has-text('Take the drawing')").is_hidden(), "Draw is not running: no button"
+            assert pg.locator(CARD + " button:has-text('Take drawing')").is_hidden(), "Draw is not running: no button"
             pg.evaluate("() => { window.TPDraw = { ready: () => true, smiles: async () => 'NCC(=O)O' }; FLOW.current.redraw(); }")
-            open_node(); wait_for_js(pg, "document.querySelector('.flx-pcard button') && [...document.querySelectorAll('.flx-pcard button')].some(b => !b.hidden && /Take the drawing/.test(b.textContent))")
-            pg.click(CARD + " button:has-text('Take the drawing')")
+            open_node(); wait_for_js(pg, "document.querySelector('.flx-pcard button') && [...document.querySelectorAll('.flx-pcard button')].some(b => !b.hidden && /Take drawing/.test(b.textContent))")
+            pg.click(CARD + " button:has-text('Take drawing')")
             wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('NCC(=O)O')")
             j = stored(); assert j["schema"] == "parent/1" and j["formula"] == "C2H5NO2" and j["adduct"] == "[M-H]-", j
         step("the Draw button takes the structure of the canvas and keeps the ion", draw_button)

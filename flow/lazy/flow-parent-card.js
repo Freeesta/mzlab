@@ -203,7 +203,7 @@
           if (!smi) { b.title = "The Draw canvas is empty."; return; }
           await keep({ spec: "smiles:" + smi, ...(card && card.adduct ? { adduct: card.adduct } : {}), ...(card && typeof card.rt === "number" ? { rt: card.rt } : {}) });
         } catch (_) { /* Draw not ready: the button stays */ }
-      } }, "Take the drawing");
+      } }, "Take drawing");
       b.hidden = !(G.TPDraw && G.TPDraw.ready && G.TPDraw.ready());
       return b;
     };
