@@ -257,12 +257,91 @@ jobs:
           [ "$ESITO" = success ]
 
   # The e2e smoke tests (tools/verifica.py --smoke: SMOKE) against the local Python server.
+  # The .wasm of the site of the browser round (tools/prepara_sito.py), built once per run and handed to the two shards and to the e2e of the changed files as the artifact
+  # `site-wasm` (the .wasm folders of site/static only: the rest of the site is a copy of the repository that build_site.py writes in half a second). It saves the `target` cache
+  # of main that those jobs restore, under the record name `browser-shard` (tools/ci_cargo_mtime.py): they run the same cargo builds. 1.9 min when the cache of main matches,
+  # 9-14 min when a crate changed or the cache was evicted (the compile of ~20 .wasm on 2 cores). A pull request of documents only builds nothing (the shards run nothing either).
+  browser-site:
+    name: browser site
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MZLAB_CACHE_JOB: browser-shard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # tools/ci_base.py: a pull request diffs its merge commit with its first parent
+      - id: solo
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          BASE=$(python3 tools/ci_base.py "$BASE")
+          if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
+          python3 tools/ci_solo_doc.py "$BASE"   # documents only: appends solo=true and kind=doc
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.solo.outputs.solo != 'true'
+        with:
+          python-version: "3.12"
+      - name: Toolchain for the site of the e2e tests (rust-toolchain.toml, tools/prepara_sito.py)
+        if: steps.solo.outputs.solo != 'true'
+        run: python tools/ci_toolchain.py
+      - id: rcache
+        if: steps.solo.outputs.solo != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.exe
+            target
+          key: sito-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          restore-keys: sito-e2e-${{ runner.os }}-
+      # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
+      - name: Reuse the compiled crates of the cache
+        if: steps.solo.outputs.solo != 'true'
+        run: python3 tools/ci_cargo_mtime.py restore
+      - id: site
+        name: Build the site
+        if: steps.solo.outputs.solo != 'true'
+        env:
+          RUSTUP_AUTO_INSTALL: "0"
+        run: python3 tools/prepara_sito.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.site.outcome == 'success'
+        with:
+          name: site-wasm
+          path: |
+            site/static/wasm
+            site/static/wasm-lib
+            site/static/wasm-lettori
+            site/static/wasm-feat
+          retention-days: 1
+          if-no-files-found: error
+      # incremental data only bloats the cache; the record vouches for the sources of the crates this run compiled, so the next run reuses them
+      - name: Record the tree of the cache
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        run: |
+          find target -maxdepth 4 -type d -name incremental -prune -exec rm -rf {} + || true
+          python3 tools/ci_cargo_mtime.py record
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.exe
+            target
+          key: ${{ steps.rcache.outputs.cache-primary-key }}
+
   # No Pyodide here: the engine of the site is tried by hand (see docs/agenti/).
   # Two shards: one job did install (up to 5.5 min of apt) + cold site build + the whole round in 20 min, and the round alone took 15-19 min (main run 44482519858 was cut at the cap).
-  # Each shard builds the whole site itself (1.9 min when the cache of main matches, 9-14 min when a crate changed or the cache was evicted: the compile of ~20 .wasm on 2 cores), so the cap is 30 min.
-  # Shard 1 has the slow install (apt, up to 4 min) and saves the cache; the wasm-opt size step (2.5-3 min) runs on shard 2, so the two shards end within a minute or two of each other.
+  # The .wasm of the site are built once, by `browser-site`, and the shards (and the e2e of the changed files) download them: each used to build the same ones itself, up to five builds per run.
+  # Shard 1 has the slow install (apt, up to 4 min) and saves the browser cache; the wasm-opt size step (2.5-3 min) runs on shard 2, so the two shards end within a minute or two of each other.
   browser-shard:
     name: browser shard ${{ matrix.parte }}/2
+    needs: browser-site
     strategy:
       fail-fast: false
       matrix:
@@ -333,30 +412,15 @@ jobs:
             ~/Library/Caches/ms-playwright
             ~\AppData\Local\ms-playwright
           key: ${{ steps.pwcache.outputs.cache-primary-key }}
-      # the site and its .wasm are built here, apart from the tests (verifica.py finds it up to date), so the cache below is saved before a slow test can use up the time limit
-      - id: site
-        name: Build the site
+      # the .wasm of browser-site; build_site.py writes the rest of the site in half a second, as tools/prepara_sito.py does around its cargo builds
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.solo.outputs.solo != 'true'
-        env:
-          RUSTUP_AUTO_INSTALL: "0"
-        run: python3 tools/prepara_sito.py
-      # incremental data only bloats the cache; the record vouches for the sources of the crates this run compiled, so the next run reuses them
-      - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && steps.solo.outputs.solo != 'true' && github.ref == 'refs/heads/main' && matrix.parte == 1 && steps.rcache.outputs.cache-hit != 'true' }}
-        run: |
-          find target -maxdepth 4 -type d -name incremental -prune -exec rm -rf {} + || true
-          python3 tools/ci_cargo_mtime.py record
-      # saved right after the build, before the tests: a shard cut at its time limit is cancelled and used to lose the cache, so every run built cold
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && matrix.parte == 1 && steps.rcache.outputs.cache-hit != 'true' }}
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            ~/.cargo/bin/wasm-bindgen.exe
-            target
-          key: ${{ steps.rcache.outputs.cache-primary-key }}
+          name: site-wasm
+          path: site-wasm
+      - name: The site with the .wasm of browser-site
+        if: steps.solo.outputs.solo != 'true'
+        run: tools/ci_sito_wasm.sh site-wasm
       - name: Smoke tests
         if: steps.solo.outputs.solo != 'true'
         run: python tools/verifica.py --browser chromium --smoke --part ${{ matrix.parte }}/2
@@ -413,6 +477,7 @@ jobs:
   # files) and the safety set, notte.yml runs them all. Three parts split by the nightly seconds (--shard): a short choice is all in part 1. Caches are restored, never saved.
   e2e-cambiati:
     name: e2e changed files (chromium) ${{ matrix.parte }}/3
+    needs: browser-site
     if: github.event_name == 'pull_request'
     strategy:
       fail-fast: false
@@ -460,7 +525,7 @@ jobs:
             target
           key: sito-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
           restore-keys: sito-e2e-${{ runner.os }}-
-      # the checkout gave every source a new mtime, so cargo would compile the whole workspace again before the first CLI call: restore the old mtime of the unchanged files (tools/ci_cargo_mtime.py); the `browser-shard` jobs save this cache and its record (named after the job that wrote them)
+      # the checkout gave every source a new mtime, so cargo would compile the whole workspace again before the first CLI call: restore the old mtime of the unchanged files (tools/ci_cargo_mtime.py); `browser-site` saves this cache and its record (under the name `browser-shard`, the job that reads them)
       - name: Reuse the compiled crates of the cache
         if: steps.scelta.outputs.e2e != ''
         env:
@@ -472,6 +537,17 @@ jobs:
           # axe-playwright-python bundles axe-core (0.1.9 = axe-core 4.14.0): pinned because 0.1.9 (2026-11-23) switched on label-content-name-mismatch and broke every PR at once; bump it on purpose, with the e2e a11y tests green
           python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9
           python -m playwright install --with-deps chromium
+      # the .wasm of browser-site (none for documents only: then verifica.py builds the site itself, as before)
+      - id: wasm
+        if: steps.scelta.outputs.e2e != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-wasm
+          path: site-wasm
+      - name: The site with the .wasm of browser-site
+        if: steps.scelta.outputs.e2e != '' && steps.wasm.outcome == 'success'
+        run: tools/ci_sito_wasm.sh site-wasm
       - name: e2e of the changed files
         if: steps.scelta.outputs.e2e != ''
         env:
