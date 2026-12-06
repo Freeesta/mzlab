@@ -82,7 +82,7 @@ function arrUndo() {
 }
 const arrLast = () => arrHist.length ? arrHist[arrHist.length - 1].n : 0;
 
-// ---- destination under the pointer (host coordinates) -> move: a cross on the target panel, above / below in its top and bottom 30 %, left / right in the middle band
+// ---- pointer (host coordinates) -> move: a cross on the target, above / below in its top / bottom 30 %, left / right in the middle band
 function arrZona(/** @type {any[]} */ order, /** @type {number[]} */ grp, /** @type {number} */ px, /** @type {number} */ py) {
   const rest = order.filter(q => !grp.includes(q.id)), t = rest.find(q => px >= q.x && px < q.x + q.w && py >= q.y && py < q.y + q.h);
   if (t) { const fx = (px - t.x) / t.w, fy = (py - t.y) / t.h; return fy < 0.3 ? { k: "su", t: t.id } : fy > 0.7 ? { k: "giu", t: t.id } : { k: fx < 0.5 ? "sx" : "dx", t: t.id }; }
@@ -118,7 +118,8 @@ function arrLiveEnd(/** @type {boolean} */ settle) {
 }
 function arrDragGrip(/** @type {any} */ p, /** @type {PointerEvent} */ e0, /** @type {any} */ g) {
   const coarse = e0.pointerType !== "mouse", sx = e0.clientX, sy = e0.clientY;
-  let on = false, key = "", d = /** @type {any} */ (null); const z0 = p.el.style.zIndex;
+  let on = false, key = "", d = /** @type {any} */ (null), ed = d; const z0 = p.el.style.zIndex;
+  loadScript("arrange-edge.js").then(() => { ed ??= ARREDGE(p.el, sx, sy, upd); }, () => {});
   const grpOf = (/** @type {any} */ d0) => (d0 && (d0.k === "sx" || d0.k === "dx" || d0.solo) ? [p.id] : blockOf(p).grp.map((/** @type {any} */ q) => q.id));
   const upd = (/** @type {PointerEvent} */ ev) => {
     const h = Q("#dpanels").getBoundingClientRect(), px = ev.clientX - h.left, py = ev.clientY - h.top, order = arrStack();
@@ -131,7 +132,7 @@ function arrDragGrip(/** @type {any} */ p, /** @type {PointerEvent} */ e0, /** @
     arrShowPrev(arrSlide(order, res, p, false), arrLabel(z));
   };
   const stop = (/** @type {boolean} */ commit) => {
-    g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", cancel); document.removeEventListener("keydown", esc, true);
+    ed?.stop(); ed = 0; g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", cancel); document.removeEventListener("keydown", esc, true);
     try { g.releasePointerCapture(e0.pointerId); } catch (_) { /* already released */ }
     p.el.classList.remove("arrange-drag"); arrShowPrev(null, "");
     if (on) { g._drag = true; setTimeout(() => { g._drag = false; }, 0); }
@@ -142,7 +143,7 @@ function arrDragGrip(/** @type {any} */ p, /** @type {PointerEvent} */ e0, /** @
   };
   const mv = (/** @type {PointerEvent} */ ev) => {
     if (!on && (coarse || Math.hypot(ev.clientX - sx, ev.clientY - sy) >= 6)) { on = true; p.el.classList.add("arrange-drag"); p.el.style.zIndex = "5000"; Q("#dpanels").classList.add("arrange-live"); }
-    if (on) { p.el.style.transform = `translate(${ev.clientX - sx}px,${ev.clientY - sy}px)`; upd(ev); }
+    if (on) { if (ed) ed.at(ev); else p.el.style.transform = `translate(${ev.clientX - sx}px,${ev.clientY - sy}px)`; upd(ev); }
   };
   const up = () => stop(true), cancel = () => stop(false);
   const esc = (/** @type {KeyboardEvent} */ ev) => { if (ev.key === "Escape") { ev.stopPropagation(); stop(false); } };
@@ -151,7 +152,7 @@ function arrDragGrip(/** @type {any} */ p, /** @type {PointerEvent} */ e0, /** @
 }
 
 // ---- arrMenu of the arrGrip (the alternative to dragging) and the keyboard
-  function arrVertical(/** @type {any} */ p, /** @type {number} */ dir) {         // one row up / down
+  function arrVertical(/** @type {any} */ p, /** @type {number} */ dir) { // one row up / down
   const grp = blockOf(p).grp, order = arrStack().filter(q => !grp.includes(q)), rows = LAYOUT.righeDi(order), all = arrStack();
   const near = all[all.indexOf(p) + dir];
   // its own spectrum is next to it: swap with it
@@ -203,7 +204,7 @@ function arrOpenMenu(/** @type {any} */ p, /** @type {any} */ g) {
   (btns().find(b => b.getAttribute("aria-disabled") !== "true") || btns()[0]).focus();
 }
 function arrGrip(/** @type {any} */ p) {
-  /** @type {any} */ const g = document.createElement("button"); g.type = "button"; g.className = "arrange-grip";  // no glyph: the header itself is the drag cue; the button stays as the keyboard/menu handle
+  /** @type {any} */ const g = document.createElement("button"); g.type = "button"; g.className = "arrange-grip";  // no glyph: the header is the drag cue; the button is the keyboard/menu handle
   g.title = ARR_T("arrange.grip"); g.setAttribute("aria-label", ARR_T("arrange.grip")); g.setAttribute("aria-haspopup", "menu"); g.setAttribute("aria-expanded", "false");
   g.addEventListener("pointerdown", e => { if (e.button === 0 && arrEligible(p)) { setActive(p); front(p.el); arrDragGrip(p, e, g); } });
   g.addEventListener("click", () => { if (!g._drag && !g._space) arrOpenMenu(p, g); });
@@ -264,7 +265,7 @@ function arrSync() {
   if (fsPanel()) return;
   LAYOUT.righeDi(arrStack()).forEach(r => { if (r.length > 1 && r.every((/** @type {any} */ q) => q.y === r[0].y)) for (let i = 0; i < r.length - 1; i++) { const e = arrSep(r, i); if (was === e._key) e.focus(); } });
 }
-// ---- registry actions/1: the arrangement of the panel the menu was opened on (group disp, the views of the graphs), the same entries as the menu of the grip; also in the palette
+// ---- registry actions/1: the grip menu entries for the panel of the menu (group disp, graph views); also in the palette
 const arrWide = (/** @type {any} */ d) => !!d && d.k !== "sx" && d.k !== "dx" && d.k !== "uguali";
 const arrOkFor = (/** @type {any} */ p, /** @type {any} */ d) => !!d && !!arrRedo(arrKeys(arrStack()), p.id, arrWide(d) && !d.solo ? blockOf(p).grp.map((/** @type {any} */ q) => q.id) : [p.id], d, hostWidth());
 const arrMate = (/** @type {any} */ p) => arrStack().find(q => q !== p && q.riga === p.riga);
@@ -285,7 +286,7 @@ if (typeof AZIONI !== "undefined") {
       if (!o.length) return [{ name: ARR_T("arrange.menu.beside"), dim: true, info: true, run: () => 0 }];
       return o.map(q => { const d = { k: p.y < q.y || p.y === q.y && p.x < q.x ? "sx" : "dx", t: q.id }; return { name: ARR_T("arrange.menu.beside") + " " + arrRowOf(q), dim: !arrOkFor(p, d), run: () => { arrRun(p, d, false); } }; });
     } });
-  // only Move up / Move down are in the context menu (one row); the rest is the grip menu, the palette and dragging
+  // only Move up / down in the context menu; the rest: grip menu, palette, dragging
   const via = (/** @type {string} */ id, /** @type {number} */ order, /** @type {string} */ key, /** @type {(p: any) => any} */ move, /** @type {any} */ extra = { menu: false }) =>
     reg({ id, order, ...extra, name: () => ARR_T(key), available: (/** @type {any} */ c) => arrOkFor(c.p, move(c.p)), run: (/** @type {any} */ c) => { const d = move(c.p); if (d) arrRun(c.p, d, arrWide(d)); } });
   via("disp.su", 2, "arrange.menu.up", p => arrVertical(p, -1), { fila: "mv" });
