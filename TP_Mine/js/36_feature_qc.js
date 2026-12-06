@@ -83,6 +83,14 @@
     const before = a.links; a.links = text;
     try { await row(id); } catch (e) { a.links = before; throw e; }
   };
+  /** `usePillars(text, id)` of a session: the pillars/1 of tp.pillars that the link slot reads from now on. A file made for another table is `err.pillars.table`: its
+   *  `table.sha256` is not this table's (matched by bytes, never by name), or the engine finds another row count, id or m/z at `slots(id)`; the session then keeps what it had */
+  const pillarsSetter = (/** @type {any} */ a, /** @type {any} */ s) => async (/** @type {string} */ text, /** @type {number} */ id) => {
+    const made = text ? ((() => { try { return JSON.parse(text); } catch (_) { return null; } })() || {}).table : null, sha = made && made.sha256;
+    if (sha && sha !== s.sha) throw fail(JSON.stringify({ error_key: "err.pillars.table", params: { field: "sha256", detail: String(sha).slice(0, 12) + "…" } }));
+    const before = a.pillars; a.pillars = text;
+    try { await s.slots(id); } catch (e) { a.pillars = before; throw e; }
+  };
 
   /** a session on one table: `a` = { interp (optional, see interpFeed), base, bytes (.mzfeat), names (stems of the files), inputs ([{name, sha256}] of the table), pol, pool() (for the traces),
    *  links (optional: the ms2links/1 text of features.ms2_link, read by the row and the MS2 slot), pillars (optional: the pillars/1 text of tp.pillars, read by the link slot) } */
@@ -117,7 +125,7 @@
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
       ...interpFeed(a, bytes),
     };
-    return Object.assign(s, { useLinks: linksSetter(a, s.row) });
+    return Object.assign(s, { useLinks: linksSetter(a, s.row), usePillars: pillarsSetter(a, s) });
   }
 
   /** the same session in the app: every call is the native route `feat/table` (the table the last step of the Pipeline holds in the app, named by its SHA-256), so the methods answer with a Promise */
@@ -151,7 +159,7 @@
       file: F,
       ...interpFeed(a, bytes, built => { gate = built.then(async t => { sha = await G.UNT.sha256Hex(t); }, () => undefined); }),
     };
-    return Object.assign(s, { useLinks: linksSetter(a, s.row) });
+    return Object.assign(s, { useLinks: linksSetter(a, s.row), usePillars: pillarsSetter(a, s) });
   }
 
   // ------------------------------------------------------------ step 5: quality control

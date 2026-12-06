@@ -52,24 +52,46 @@
     } }],
   });
 
-  /** the ms2links/1 of the run that made `item` (matched by the run, never by name): the features.ms2_link step whose `table` port the step holding `item` in its
-   * results feeds; its result there, else the text this browser kept for it. null when the run has no such step or result @param {any} item */
-  const runLinks = async (/** @type {any} */ item) => {
+  /** the text `<id>.json` this browser kept for a step of the run (`mzlab/flow/`, where features.ms2_link and tp.pillars write it); null when there is none @param {string} id */
+  const kept = async (/** @type {string} */ id) => {
+    try {
+      let d = await navigator.storage.getDirectory();
+      for (const s of ["mzlab", "flow"]) d = await d.getDirectoryHandle(s);
+      const h = await d.getFileHandle(id + ".json");
+      return { label: id + ".json", text: async () => (await h.getFile()).text() };
+    } catch (_) { return null; }
+  };
+  /** the JSON the run that made `item` wrote beside it (matched by the run, never by name): the `step` whose `port` the step holding `item` in its results feeds
+   * (features.ms2_link on `table`, tp.pillars on `tp`); its result there, else the text this browser kept for it. null when the run has no such step or result
+   * @param {any} item @param {string} step @param {string} port */
+  const runMade = async (item, step, port) => {
     const S = /** @type {any} */ (document.querySelector(".flx-list"))?.__flow || F.current, res = (S && S.results) || {}, from = Object.keys(res).find(id => (res[id] || []).includes(item));
-    const inst = from && (S.plan.steps || []).find((/** @type {any} */ i) => String(i.step).split("@")[0] === "features.ms2_link" && String(F.refs(i, "table")[0] || "").split(".")[0] === from);
+    const inst = from && (S.plan.steps || []).find((/** @type {any} */ i) => String(i.step).split("@")[0] === step && String(F.refs(i, port)[0] || "").split(".")[0] === from);
     if (!inst) return null;
-    const made = (res[inst.id] || []).find((/** @type {any} */ r) => /\.json$/i.test(r.label) && r.text) || (F.ms2LinksKept ? await F.ms2LinksKept(inst.id) : null);
+    const made = (res[inst.id] || []).find((/** @type {any} */ r) => /\.json$/i.test(r.label) && r.text) || await kept(inst.id);
     return made ? { label: made.label, text: await made.text() } : null;
   };
+  /** the error line of a file the session refused @param {any} e */
+  const why = e => { const x = /** @type {any} */ (e), T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k); return x && x.key ? T(x.key, x.params) : String(x && x.message || x); };
   /** hands the links of the run (or the file picked beside the table, `item.links`) to the session; the line says which file and how many links, or why none is shown
    * (a file of another table: err.ms2links.table, and the table opens without links) @param {any} session @param {any} item @param {number} first a row id of the table @returns {Promise<string>} */
   const useLinks = async (session, item, first) => {
-    const T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), got = item.links || await runLinks(item).catch(() => null);
+    const T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), got = item.links || await runMade(item, "features.ms2_link", "table").catch(() => null);
     if (!got) return "";
     try {
       await session.useLinks(got.text, first);
       return T("flow.ms2links.slotUsed", { name: got.label, n: (JSON.parse(got.text).links || []).length });
-    } catch (e) { const x = /** @type {any} */ (e); return T("flow.ms2links.slotFailed", { name: got.label }) + " " + (x && x.key ? T(x.key, x.params) : String(x && x.message || x)); }
+    } catch (e) { return T("flow.ms2links.slotFailed", { name: got.label }) + " " + why(e); }
+  };
+  /** the same for the pillars/1 of tp.pillars (the run's, or `item.pillars` picked beside the table): the link slot shows them; a file of another table says err.pillars.table
+   * @param {any} session @param {any} item @param {number} first @returns {Promise<string>} */
+  const usePillars = async (session, item, first) => {
+    const T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), got = item.pillars || await runMade(item, "tp.pillars", "tp").catch(() => null);
+    if (!got) return "";
+    try {
+      await session.usePillars(got.text, first);
+      return T("flow.card.pil.slotUsed", { name: got.label, n: (JSON.parse(got.text).rows || []).length });
+    } catch (e) { return T("flow.card.pil.slotFailed", { name: got.label }) + " " + why(e); }
   };
 
   F.registerView({ id: "feattable", title: "Feature table", types: ["table"], accepts: (/** @type {any} */ item) => !!item.file && /\.mzfeat$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {
@@ -82,8 +104,8 @@
       // the roles of the files come from the sample list of the plan; without it the table opens as before and the line says why
       const { cs, note } = F.samplesFor(F.current, names);
       const session = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: G.ATTRIBUTIO_CORE.pool });
-      const links = data.rows ? await useLinks(session, item, data.id ? data.id[0] : 1) : "";
-      say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}${links ? " " + links : ""}`;
+      const first = data.id ? data.id[0] : 1, links = data.rows ? await useLinks(session, item, first) : "", pil = data.rows ? await usePillars(session, item, first) : "";
+      say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}${links ? " " + links : ""}${pil ? " " + pil : ""}`;
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
@@ -96,7 +118,12 @@
         const f = e.target.files && e.target.files[0]; if (!f) return;
         item.links = { label: f.name, text: await f.text() }; F.openResult(item);
       } });
-      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), F.legend({ levels: true })); F.watchRows(box, "feattable");
+      // the pillars/1 of tp.pillars for this table, chosen beside it, the same way
+      const pickP = el("input", { type: "file", hidden: true, accept: ".json", "aria-label": T("flow.card.pil.slotChoose"), "data-pillars": "pick", onchange: async (/** @type {any} */ e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        item.pillars = { label: f.name, text: await f.text() }; F.openResult(item);
+      } });
+      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), F.legend({ levels: true })); F.watchRows(box, "feattable");
     } catch (e) { say.textContent = "Feature table: " + ((/** @type {any} */ (e)).message || e); }
   } });
 })();
