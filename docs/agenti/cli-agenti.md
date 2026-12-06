@@ -1,6 +1,6 @@
 # mzlab-cli for AI agents
 
-How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent can rely on.
+How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent relies on.
 
 ## Cite mzLab (rule)
 - mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/Freeesta/mzlab`, `DOI: to be added`). There is no DOI yet and none is invented: when it exists, set `DOI` in that file and in `CITATION.cff` (the comment there says where); nothing else changes.
@@ -59,7 +59,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 <!--/renames-->
 
 ## Look at a file first
-- `file info FILE...` answers in one call what a file holds (container, samples, `items/1`, `channels/1`, proposed kind). Then `trace chrom FILE --id ID --format csv | peak auto-lr -`, `trace xic --mz M1,M2,.. --ppm P [--smooth 3|5] [--dry-run]` (one XIC per ion, `trace-set/1` or a wide CSV), `spectrum get|list`: JSON starts with `"schema"`, CSV is `rt_min,intensity`; unknown channel id or scan: exit 5. Wiff inventory: `file inventory`.
+- `file info FILE...` answers in one call what a file holds (container, samples, `items/1`, `channels/1`, proposed kind). Then `trace chrom FILE --id ID [--n N] --format csv | peak auto-lr -`, `trace xic --mz M1,M2,.. --ppm P [--smooth 3|5] [--dry-run]` (one XIC per ion, `trace-set/1` or a wide CSV), `spectrum get|list`: JSON starts with `"schema"`, CSV is `rt_min,intensity`; unknown channel or scan: exit 5. Wiff inventory: `file inventory`.
 
 ## Prebuilt binaries (no Rust needed)
 - A release carries `mzlab-cli` (profile `cli`) under fixed names, so `releases/latest/download/NAME` works: `mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64` (static musl), `mzlab-cli-macos-aarch64`, all in `SHA256SUMS`. The macOS binary is **unsigned and not notarized**; fetched with `curl` it runs. A draft is not reachable at `releases/latest` (404).
@@ -91,13 +91,13 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 
 ## Learn the CLI in one call
 - `mzlab-cli commands [--json] [PATH...]`: the `commands/1` catalog: per command its `synopsis` (the usage line of `--help`, from which `args` and `flags` are read, so help and catalog cannot differ), flags with type, unit, default and enum (null and false members left out), `stdout` (`format` json|csv|text, `schema` when there is one), `exit_codes` (meanings once at the top) and examples. `PATH...` narrows it (`commands --json flow`); unknown path: exit 5; `--find`: `commands-find/1`.
-  - The whole listing (no PATH) is compact (under 34,000 bytes): what is shared or derivable is said once at the top or left to the usage line; `commands --json PATH...` gives each command in full. Every rule (shared `flag_help`/`flag_type`, derived `exit_codes`, `examples`, `stdout`, `stdin`, `args`, a flag's `required`/`repeat`/`enum`, implied `--json`/`--out`) and how to add a command: `docs/agenti/cli-catalog.md`.
+  - The whole listing (no PATH) is compact (<34,000 B): what is shared or derivable is said once at the top or left to the usage line; `commands --json PATH...` gives each command in full. Every rule (shared `flag_help`/`flag_type`, derived `exit_codes`, `examples`, `stdout`, `stdin`, `args`, a flag's `required`/`repeat`/`enum`, implied `--json`/`--out`) and how to add a command: `docs/agenti/cli-catalog.md`.
 - `mzlab-cli schema [--list | NAME]`: the JSON Schemas of `docs/schemi/` embedded in the binary (`error/1`, `mzflow/2`, `prov/1`, `samples/1`, `design/1`, ...); `--list` is `schemas/1`. `mzflow/2` is the plan the engine reads: `program` and input fingerprints are optional. Unknown name: exit 5.
-- `flow steps --compact` (`steps-compact/1`, under 20 KB: ids, versions, titles, ports, parameter names; defaults left out: `version` 1, port `type` = name, empty `params`/`algorithms`, `executable_native` true) and `llm tools --compact` (`tools-compact/1`) are the small forms; `llm tools` names the catalog in `cli_catalog`.
+- `flow steps --compact` (`steps-compact/1`, <20 KB: ids, versions, titles, ports, parameter names; defaults omitted: `version` 1, port `type` = name, empty `params`/`algorithms`, `executable_native` true) and `llm tools --compact` (`tools-compact/1`) are the small forms; `llm tools` names the catalog in `cli_catalog`.
 
 ## Sequence
 0. A plan with `table.stats@1` or `table.drift@1` needs `samples` and `design` inputs: `sample table FILE... > samples.json`, `sample design propose --samples samples.json --out design.json`, `sample design validate design.json --samples samples.json` (exit 3 names each bad key); `design-cli.md`.
-1. `mzlab-cli flow steps --json [--id ID[@V]]`: the `step/1` descriptors of this binary (`params` is a JSON Schema; `executable_native` says whether `flow run` runs it).
+1. `mzlab-cli flow steps --compact`, then `--json --id ID[@V]`: the `step/1` descriptors of this binary (`params` is a JSON Schema; `executable_native` says whether `flow run` runs it).
 1b. `mzlab-cli flow defaults STEP[@V] [--json]`: every parameter with its default, limits, unit and `--set` key (`step-params/1`); `default: null` with `when_empty` `off` is a rule not applied until set, `estimated` is measured by the step; unknown step: exit 5, closest ids.
 1c. `mzlab-cli estimate FILE... --json [--emit-set PLAN.json]`: parameters the data suggest (`estimate/1`); exit 1 if a file gave none or no value has a median. `estimate.md`.
 2. `mzlab-cli flow steps --id STEP[@V] --template`: a one-step `mzflow/2` plan to start from (file inputs named after the ports, instance named after the step, every parameter at its default); write the plan with the differences from the defaults only. A plan is `{"format":"mzflow/2","inputs":[{"name":"a.mzML"}],"steps":[{"id","step":"id@V","in":{PORT:"file:NAME"|"INSTANCE.PORT"|[...]},"params":{NAME:VALUE}}]}`. No step: `err.flow.empty` (exit 3) on `flow check`/`run`; the page's editor check accepts an empty canvas.

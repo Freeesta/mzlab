@@ -89,6 +89,7 @@ fn the_page_is_the_bytes_of_the_engine_with_and_without_traces() {
         "t.mzfeat",
         "",
         "",
+        "",
         &sha,
     )
     .unwrap();
@@ -110,6 +111,7 @@ fn the_page_is_the_bytes_of_the_engine_with_and_without_traces() {
         "t.mzfeat",
         "",
         &traces,
+        "",
         &sha,
     )
     .unwrap();
