@@ -11,8 +11,7 @@ What is checked:
     (motivated exceptions are in tools/i18n_eccezioni.txt);
  5. the glossary (lang/glossario.json): no text uses a form the glossary says to avoid (`evita_en`, e.g. "parent ion");
  6. lang/contesto/<area>.json (same stem as lang/en/<area>.js) describes every key that has parameters, each in the file of its key's area;
- 7. every `err.*` / `error.*` / `warn.*` / `note.*` key a crate can send (literals in crates/, see CRATE_*) has a text, the app's and the CLI's too
-    (they show the same catalog, else the key appears raw); the allow list CRATES_WITHOUT_TEXT says why a key never reaches a student;
+ 7. every `err.*` / `error.*` / `warn.*` / `note.*` key a crate can send (literals in crates/, see CRATE_*) has a text, app, CLI and assistant too (same catalog, else the key appears raw); the allow list CRATES_WITHOUT_TEXT says why a key never reaches a student;
  8. names of other programs, vendors and people stay out of the texts; 9. menu labels and Flow buttons have no articles (tools/controlla_menu.py).
 The catalog is plain JSON inside `I18N.add("en", { ... });`: the first and the last line are cut off and the rest is parsed as JSON.
 """
@@ -71,10 +70,10 @@ carica caricare scegli apri chiudi annulla salva scarica elimina mostra nascondi
 
 # crates that never serve the page, and the keys a student never sees (one reason per key)
 EXCLUDED_CRATES = ("mzlab-cli", "mzlab-desktop", "mzlab-llm")
-CRATES_WITHOUT_TEXT = {
-    "err.test": "placeholder error of a unit test inside a src file",
-    "err.test.interned": "string used by a unit test of the interner",
-    "error.x": "key of a unit test of the JSON escaping", "error.memory": "prefix tested with starts_with in the CLI's error text, not a key of its own"}
+MODEL_ONLY = "answer to the model's tool call, never shown to a person"
+CRATES_WITHOUT_TEXT = {"err.test": "placeholder error of a unit test inside a src file", "err.test.interned": "string used by a unit test of the interner",
+    "error.x": "key of a unit test of the JSON escaping", "error.memory": "prefix tested with starts_with in the CLI's error text, not a key of its own",
+    "err.llm.tool.declined": MODEL_ONLY, "err.llm.tool.skipped": MODEL_ONLY, "err.llm.tool.args": MODEL_ONLY}
 CRATE_KEY = re.compile(r"""\"((?:err|error|warn|note)\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\"""")
 
 
@@ -84,7 +83,7 @@ def crate_keys(cli: bool = False) -> dict[str, str]:
     for p in sorted((ROOT / "crates").rglob("*.rs")):
         rel = p.relative_to(ROOT).as_posix()
         parts = rel.split("/")
-        if (parts[1] in EXCLUDED_CRATES and not (cli and parts[1] in ("mzlab-cli", "mzlab-desktop"))) or "tests" in parts or "examples" in parts or "benches" in parts or p.stem.endswith("_tests") or p.stem.startswith("tests"):
+        if (parts[1] in EXCLUDED_CRATES and not cli) or "tests" in parts or "examples" in parts or "benches" in parts or p.stem.endswith("_tests") or p.stem.startswith("tests"):
             continue
         for k in CRATE_KEY.findall(p.read_text(encoding="utf-8", errors="replace")):
             out.setdefault(k, rel)
