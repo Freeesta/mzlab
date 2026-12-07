@@ -21,11 +21,15 @@ fn flag_uses() -> BTreeMap<String, usize> {
     n
 }
 
-/// The type of each flag (other than string, the default) that two or more commands carry and all give the same type: said once at the top of the compact listing (`flag_type`).
+/// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) that two or more commands carry and all give the same type: said once at the top of the compact listing (`flag_type`).
 fn shared_types() -> BTreeMap<String, &'static str> {
     let mut seen: BTreeMap<String, (usize, Option<&'static str>)> = BTreeMap::new();
     for e in entries() {
-        for f in usage_of(e).flags {
+        for f in usage_of(e)
+            .flags
+            .into_iter()
+            .filter(|f| f.kind != f.value_kind)
+        {
             let s = seen.entry(f.name).or_insert((0, Some(f.kind)));
             s.0 += 1;
             if s.1 != Some(f.kind) {
@@ -34,7 +38,7 @@ fn shared_types() -> BTreeMap<String, &'static str> {
         }
     }
     seen.into_iter()
-        .filter_map(|(n, (c, k))| k.filter(|k| c > 1 && *k != "string").map(|k| (n, k)))
+        .filter_map(|(n, (c, k))| k.filter(|_| c > 1).map(|k| (n, k)))
         .collect()
 }
 
@@ -244,11 +248,11 @@ fn flags_json(
         .filter(|f| !(compact && implied(f)))
         .map(|f| {
             let shared = compact && uses.get(&f.name) > Some(&1);
-            // the type is the flag's own, else its `flag_type`, else string
+            // the type is the flag's own, else its `flag_type`, else the one its value placeholder gives (`flag_help_note`)
             let typed = compact
                 && match types.get(&f.name) {
                     Some(k) => *k == f.kind,
-                    None => f.kind == "string",
+                    None => f.kind == f.value_kind,
                 };
             flag_json(
                 f,
@@ -391,7 +395,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("detail", text("commands --json PATH... gives each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("left out = derived: path = leading a-z0-9- words of the synopsis; help, type = flag_help, flag_type (else string); required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of the synopsis, listed only with more than a name"))
+            .put("flag_help_note", text("left out = derived: path = leading a-z0-9- words of the synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of the synopsis, listed only with more than a name"))
             .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
             .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
             .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema"));
