@@ -298,7 +298,7 @@ try:
             pg.evaluate("() => { window.__UPD.delay = 1500; DESKUPD.check(true); }"); pg.wait_for_function("window.__UPD.calls.length === 1")
             open_upd()
             pg.wait_for_selector("#updbox button[data-a=go]", timeout=10000)
-            assert pg.evaluate("window.__UPD.calls.length") == 1, pg.evaluate("window.__UPD.calls"); assert t("update.notice") not in pg.inner_text("#updbox"), pg.inner_text("#updbox")
+            assert pg.evaluate("window.__UPD.calls.length") == 1, pg.evaluate("window.__UPD.calls"); assert t("update.notice") in pg.inner_text("#updbox"), pg.inner_text("#updbox")   # one text for the silent and the manual answer: «Update available» + Download
             pg.evaluate("window.__UPD.delay = 0")
         step("settings: a click during the silent check takes it over", upd_click_during_silent)
         step("silent check: nothing when up to date, a small notice when an update exists", upd_silent)
