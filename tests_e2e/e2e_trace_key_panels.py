@@ -196,6 +196,8 @@ try:
 
         def mrm_tip():
             pg3.evaluate("(() => { const p = %s; p.overlay = null; draw(p); })()" % MR); frames(pg3, 4)
+            # one file, one trace on the selected panel: the reading is in the panel bar and the box stays hidden (grafici.js putHover); on a panel that is not the selected one the box stays
+            n = pg3.evaluate("(() => { const o = E.panels.find(q => q !== %s && q.el); if (o) setActive(o); return !!o; })()" % MR); assert n, "a second panel to select"
             top_row(pg3, MR, "MRM")
         step("MRM hover tooltip: the tallest series row is highlighted, no trace changes width, tint and text are readable", mrm_tip)
         step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))

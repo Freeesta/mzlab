@@ -53,7 +53,8 @@ try:
             k = pg.evaluate(f"{CH}.kind"); assert k == "tic", k
         step("going back to a channel of scans", back)
         def keys():
-            pg.keyboard.press("Escape")
+            pg.mouse.move(2, 2); wait_for_js(pg, "document.querySelector('#qtip').hidden")       # the pointer rested on the row it clicked: its tooltip would take this Esc (tooltip.js), not the list
+            pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('.can-pop').hidden")
             pg.focus(".pnl.chrom [data-o=kind]"); pg.keyboard.press("ArrowDown")
             wait_for_js(pg, "document.querySelector('.can-pop:not([hidden]) .can-row:focus')")
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('.can-pop').hidden")
