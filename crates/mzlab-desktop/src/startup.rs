@@ -62,6 +62,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         });
     }
     let win = win.build()?;
+    crate::selfupdate_app::probe(app.handle(), &win);
     smoke::start(&win);
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
