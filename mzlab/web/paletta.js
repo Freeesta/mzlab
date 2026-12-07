@@ -105,7 +105,7 @@ const PALETTE = (() => {
     note.textContent = r.note;
     sel = Math.min(sel, Math.max(rows.length - 1, 0));
     if (rows.length) mark(sel, false); else input.setAttribute("aria-activedescendant", "");
-    live.textContent = rows.length ? t("pal.count", { n: rows.length }) : pending || !input.value.trim() ? "" : t("pal.empty");
+    live.textContent = rows.length ? (input.value.trim() ? t("pal.count", { n: rows.length }) : "") : pending || !input.value.trim() ? "" : t("pal.empty");
   }
 
   function render(q) {

@@ -4,12 +4,11 @@
 const CHROM1 = (() => {
   /** @type {() => void} */ let open = () => {};
   const ready = new Promise(r => { open = () => r(undefined); });
-  // a session that never asks for a chromatogram must not hold the others back
-  setTimeout(open, 3000);
   /** @type {Map<string, Promise<any>>} */ const asked = new Map();
   return {
-    ready,
-    /** the request of a chromatogram has just been sent: the others may follow. @template T @param {Promise<T>} r @returns {Promise<T>} */
+    // no chromatogram within 3 s of a wait: the others go
+    get ready() { setTimeout(open, 3000); return ready; },
+    /** a chromatogram request was sent: the others follow. @template T @param {Promise<T>} r @returns {Promise<T>} */
     sent(r) { open(); return r; },
     /** `make()` sends the real request that replaces a provisional TIC, once per key until it ends */
     once(/** @type {string} */ key, /** @type {() => Promise<any>} */ make) { if (!asked.has(key)) asked.set(key, make().finally(() => asked.delete(key))); open(); },

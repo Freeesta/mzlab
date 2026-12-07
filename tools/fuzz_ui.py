@@ -402,7 +402,7 @@ def main():
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     if a.replay:
         rep = json.loads(Path(a.replay).read_text())
-        for k in ("vista", "tablet", "seed"): setattr(a, k, rep[k])
+        a.view, a.tablet, a.seed = rep["vista"], rep["tablet"], rep["seed"]
     files = files_for(a.view, out / "dati")
     with sync_playwright() as p:
         if a.cycles:

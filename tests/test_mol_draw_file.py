@@ -10,14 +10,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from cargo_util import build
+from cargo_util import build, cli_bin
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import draw_quality as dq  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not shutil.which("cargo"), reason="cargo not available")
-CLI = ROOT / "target" / "release" / "mzlab-cli"
 
 
 @pytest.fixture(scope="module")
@@ -26,7 +25,7 @@ def cli_built():
 
 
 def draw(smiles, fmt, *extra):
-    p = subprocess.run([str(CLI), "mol", "draw", "smiles:" + smiles, "--format", fmt, *extra], cwd=ROOT, capture_output=True, encoding="utf-8")
+    p = subprocess.run([str(cli_bin()), "mol", "draw", "smiles:" + smiles, "--format", fmt, *extra], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert p.returncode == 0, (smiles, fmt, p.stderr)
     return p.stdout
 
@@ -44,7 +43,7 @@ def test_every_molecule_gives_valid_ket_and_wellformed_cdxml(cli_built):
 
 
 def test_ket_in_the_scene_and_its_stderr_choices(cli_built):
-    p = subprocess.run([str(CLI), "mol", "draw", "C[C@H](N)C(=O)O", "--format", "ket", "--json"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    p = subprocess.run([str(cli_bin()), "mol", "draw", "C[C@H](N)C(=O)O", "--format", "ket", "--json"], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert p.returncode == 0 and list(json.loads(p.stdout))[0] == "schema" and p.stderr == ""
     scene = json.loads(p.stdout)
     assert scene["file_format"] == "ket" and json.loads(scene["file"])["mol0"]["bonds"]
@@ -72,7 +71,7 @@ def test_the_scene_validates_against_its_schema(cli_built, fmt):
 
     schema = json.loads((ROOT / "docs" / "schemi" / "draw-1.json").read_text(encoding="utf-8"))
     args = ["mol", "draw", "smiles:C[C@H](N)C(=O)O", "--json"] + (["--format", fmt] if fmt else [])
-    p = subprocess.run([str(CLI), *args], cwd=ROOT, capture_output=True, encoding="utf-8")
+    p = subprocess.run([str(cli_bin()), *args], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert p.returncode == 0, p.stderr
     scene = json.loads(p.stdout)
     assert list(Draft202012Validator(schema).iter_errors(scene)) == []

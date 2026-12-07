@@ -7,9 +7,10 @@ const nameOf = (/** @type {FileAperto} */ f) => f.file.split("#")[0];
 /** @param {string} k @param {Bag} [p] */ const T = (k, p) => I18N.t(k, p);
 
 
-// The pump program that the file's own method document (method/1: .raw, .wiff, .D, Waters) carries, as a gradient model; null when it has fewer than two %B points.
+// The pump program of the file's own method document (method/1) as a gradient model, asked after the first chromatogram; null under two %B points.
 async function fromMethod(/** @type {FileAperto} */ f) {
   let lc = null;
+  await CHROM1.ready;
   try { lc = (((await J("api/metodo?k=" + f.k)) || {}).method || {}).lc; } catch (_) { return null; }
   const pts = ((lc && lc.gradient) || []).filter((/** @type {Bag} */ q) => q.t_min != null && q.B_pct != null).map((/** @type {Bag} */ q) => ({ t: +q.t_min, b: +q.B_pct, ...(q.flow_mL_min != null ? { flow: +q.flow_mL_min } : {}) }));
   return pts.length > 1 ? { source: "file", points: pts, run_time: lc.duration_min != null ? +lc.duration_min : pts[pts.length - 1].t } : null;

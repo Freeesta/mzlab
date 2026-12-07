@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -43,7 +43,7 @@ def module_and_cli(work, name):
     plan = work / f"plan-{name}.json"
     plan.write_text(json.dumps({"members": [{"name": p.name, "path": str(p)} for p in pair(work, name)], "out": str(work / f"mod-{name}.mzML")}))
     run("node", str(ROOT / "tests" / "lettori_parita_node.js"), str(work / "mod"), str(plan))
-    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair(work, name)[0]), "--out", str(work / f"cli-{name}"), "--fresh", "--workers", "1")
+    run(str(cli_bin()), "file", "convert", str(pair(work, name)[0]), "--out", str(work / f"cli-{name}"), "--fresh", "--workers", "1")
     return (work / f"mod-{name}.mzML").read_bytes(), (work / f"cli-{name}" / f"{name}.mzML").read_bytes()
 
 

@@ -141,7 +141,7 @@ if __name__ == "__main__":
                     pg3.keyboard.press("Tab")
                     if pg3.evaluate("document.activeElement && document.activeElement.id") == "drop": break
                 assert pg3.evaluate("document.activeElement.id") == "drop", pg3.evaluate("document.activeElement.outerHTML.slice(0, 120)")
-                assert pg3.evaluate("document.activeElement.getAttribute('role') === 'button' && document.activeElement.getAttribute('aria-label').length > 10")
+                assert pg3.evaluate("document.activeElement.getAttribute('role') === 'button' && (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim()).length > 10")
                 assert pg3.evaluate("[...document.querySelectorAll('#start button, #start [tabindex], #start a, #start input:not([hidden]), #start summary')].filter(e => e.offsetParent)[0].id") == "drop"
                 pg3.evaluate("document.querySelector('#pick').addEventListener('click', () => { window.__picked = (window.__picked || 0) + 1 })")
                 pg3.keyboard.press("Enter"); pg3.keyboard.press("Space")

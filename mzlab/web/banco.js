@@ -83,7 +83,7 @@ const BANCO = (() => {
   /** @returns {Promise<{sid: number, no: number, rt: number, prec: number | null, level: number}[]>} */
   const scansOf = (f, gs, filt) => memo(`scn|${f.k}|${filt || ""}`, async () => {
     const g = filt ? gs.find(x => x.key === filt) : null, levels = g ? [g.level] : [...new Set(gs.map(x => x.level))];
-    const url = (/** @type {number} */ lv) => g && g.key.startsWith("channel:") ? `api/scanlist?k=${f.k}&channel=${encodeURIComponent(g.key.slice(7))}` : `api/scanlist?k=${f.k}&level=${lv}${g ? "&filt=" + encodeURIComponent(g.key) : ""}`;
+    const url = (/** @type {number} */ lv) => g && g.key.startsWith("channel:") ? `api/scanlist?k=${f.k}&channel=${encodeURIComponent(g.key.slice(8))}` : `api/scanlist?k=${f.k}&level=${lv}${g ? "&filt=" + encodeURIComponent(g.key) : ""}`;
     const parts = await Promise.all(levels.map(lv => J(url(lv))));
     const out = [];
     parts.forEach((t, i) => t.sid.forEach((/** @type {number} */ sid, /** @type {number} */ j) => out.push({ sid, no: t.no[j], rt: t.rt[j], prec: t.prec[j], level: levels[i] })));

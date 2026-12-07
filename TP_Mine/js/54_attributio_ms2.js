@@ -31,7 +31,7 @@
   const MARKUP = `<details class="at-ms2"><summary>MS2 engine (experimental)</summary>
       <p class="mut">Evidence only: no level changes and nothing is written into the campaign.</p>
       <div class="row"><label>Library files <input type="file" id="ms2-lib" multiple accept=".json,.jsonl,.msp" aria-label="MS2 library files"></label>
-        <button type="button" class="at-x" id="ms2-run" aria-label="Run MS2 engine" disabled>Run MS2 engine</button>
+        <button type="button" class="at-x" id="ms2-run" disabled>Run MS2 engine</button>
         <button type="button" class="at-x" id="ms2-pos" aria-label="Download engine_pos.csv" disabled>engine_pos.csv</button>
         <button type="button" class="at-x" id="ms2-neg" aria-label="Download engine_neg.csv" disabled>engine_neg.csv</button></div>
       <div class="row"><label>Polarity <select id="ms2-pol" aria-label="Polarity"><option>POS</option><option>NEG</option></select></label>
