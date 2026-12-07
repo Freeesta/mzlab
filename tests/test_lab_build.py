@@ -208,7 +208,7 @@ def test_qqq_workflow_is_strictly_valid_and_keeps_the_lab_variables():
     assert perms["pages"] == "write" and perms["id-token"] == "write"
     # the jobs without a consumer in the lab repository are skipped there, and deploy does not wait for them
     assert wf["jobs"]["native-e2e"]["if"] == "github.repository == 'Freeesta/mzlab'"
-    assert set(wf["jobs"]["deploy"]["needs"]) == {"assemble", "gate"}
+    assert set(wf["jobs"]["deploy"]["needs"]) == {"assemble", "smoke"}
     assert "native-e2e" not in wf["jobs"]["assemble"]["needs"]
 
 
