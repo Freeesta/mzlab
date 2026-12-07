@@ -445,7 +445,7 @@ async function drawLines(p) {
   // what to show when the mouse is over the chart: RT and intensity of each visible trace at that point
   p._a.hov = (px, py) => {
     const x = xOf(p, px), rows = sr.map(s => { const i = nearIdx(s.x, x); return { s, v: s.ys[i], raw: s.yraw ? s.yraw[i] : null }; }).sort((a, b) => b.v - a.v), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !oneFile() && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length);      // one channel over several samples: named once, in the first line
-    return { px, rt: x, html: `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${fmt(r.v)}</b>${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: fmt(r.raw) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
+    return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? fmt(rows[0].v) : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${fmt(r.v)}</b>${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: fmt(r.raw) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
   };
   legend(p, all, (p.type === "chrom" && !isAnalog(p.kind) && p.kind !== "pda" && (p.mz0 != null || p.mz1 != null) ? I18N.t("leg.note.mz", { lo: p.mz0 ?? "min", hi: p.mz1 ?? "max" }) : "") + (p.type === "chrom" && p.kind !== "pda" && p.prec && shown().some(f => f.kind === "ms2") ? I18N.t("leg.note.prec", { prec: p.prec }) : "") + fondoCorrNote(all) + (stk ? (p.norm ? I18N.t("leg.note.rowNorm") : I18N.t("leg.note.rowScale", { h: fmt(G / 0.92) })) : ""));
 }
@@ -454,6 +454,7 @@ async function drawLines(p) {
 const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }, hovName = (/** @type {Bag} */ s, /** @type {number} */ n) => oneFile() ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
 function hideHover(p) {
   if (p.tip) p.tip.hidden = true; if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null);
+  if (window.PBAR) PBAR.read(p, null);      // the bar goes back to the cursor reading (or empties)
   E.panels.forEach(q => { if (q.vl && q !== p) q.vl.hidden = true; });
 }
 function showHover(p, px, py) {
@@ -467,9 +468,11 @@ function putHover(p, h, px, py) {
   if (window.PEAKINFO) PEAKINFO.stick(p, h.stick ? { px: h.px, ...h.stick } : null);
   p.vl.hidden = !!h.novl; at(p.vl, l + h.px, t, a.H);
   for (const [q, ql, qt] of oth) { const b = q._a; if (!(q.vl.hidden = h.rt < b.x0 || h.rt > b.x1)) at(q.vl, ql + b.X(h.rt), qt, b.H); }
-  p.tip.hidden = false; p.tip.innerHTML = h.html;
+  // one file, one trace: the time and the intensity go to the fixed panel bar and the pointer stays free; with several files or traces the box stays (it is there to compare), and the bar still shows the time
+  const inBar = !!(h.bar && window.PBAR && PBAR.read(p, h.bar)), quiet = inBar && h.solo;
+  p.tip.hidden = quiet; if (!quiet) p.tip.innerHTML = h.html;
   window.GUIDA ? GUIDA.put(h.rt, p) : loadScript("guida.js");      // before the box is measured: both measures share one layout
-  const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px";
+  if (!quiet) { const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px"; }
 }
 // ---- zoom: Ctrl/Cmd + wheel (or trackpad pinch) around the cursor; Shift + drag pans
 function clampView(z0, z1, f0, f1) {
