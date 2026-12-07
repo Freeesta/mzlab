@@ -12,6 +12,25 @@ pub(crate) fn esc(s: &str) -> String {
     out
 }
 
+/// `s` as an `xs:ID` (an NCName), which the schema wants for the run and sample ids: every byte but ASCII letters, digits, `_`, `-` and `.` becomes
+/// `_`, and a first character that cannot start one gets a `_` before it. A file name with a space or a leading digit is common; the name itself stays in
+/// `name` and `sourceFile`. ASCII only: the Unicode letter tables would grow every reader module's `.wasm`.
+pub(crate) fn xml_id(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 1);
+    if !s
+        .bytes()
+        .next()
+        .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+    {
+        out.push('_');
+    }
+    for b in s.bytes() {
+        let ok = b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.');
+        out.push(if ok { b as char } else { '_' });
+    }
+    out
+}
+
 /// `c` is in the XML 1.0 `Char` production (a Rust `char` is never a surrogate).
 pub(crate) fn xml_char(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\r' | ' '..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..)
