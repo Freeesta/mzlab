@@ -7,7 +7,7 @@ The oldest computer mzLab is declared to run on, where each floor comes from, an
 |---|---|---|---|
 | Windows | Chrome/Edge 111, Firefox 121 | 64-bit Windows 10 or 11 | from source only (no prebuilt binary) |
 | macOS | Safari 16.4 (macOS 11 Big Sur or later), Chrome 111, Firefox 121 | macOS 11 Big Sur or later, Intel or Apple silicon | prebuilt: macOS 11 on Apple silicon; Intel from source |
-| Linux | Chrome 111, Firefox 121 | glibc 2.35 and WebKitGTK 4.1: Ubuntu 22.04, Debian 12 or later | prebuilt: any 64-bit Linux, x86_64 or ARM64 (static musl) |
+| Linux | Chrome 111, Firefox 121 | glibc 2.35 and WebKitGTK 4.1 (2.42+, as the distributions update it): Ubuntu 22.04, Debian 12 or later | prebuilt: any 64-bit Linux, x86_64 or ARM64 (static musl) |
 | CPU | any 64-bit | any 64-bit x86 (no `target-cpu`: baseline SSE2) or Apple silicon | as the app |
 | Cores, memory | 2 cores, 4 GB | 2 cores, 4 GB | 2 cores, 4 GB (measured: 2 GB is enough, below) |
 | Disk | the browser's storage (OPFS) | 1 GB for the app, plus about 1.5 times the files opened | about 1.5 times the files opened |
@@ -19,7 +19,7 @@ The browser floor is fixed in `wasm-potential.md` §8 (the only place that chang
 - **Tauri 2.12** (`Cargo.lock`): Windows 7+ and macOS 10.15+ for the framework ([prerequisites](https://v2.tauri.app/guides/prerequisites/)); bundle default `LSMinimumSystemVersion` 10.13 ([macOS bundle](https://v2.tauri.app/distribute/macos-application-bundle/)); `tauri.conf.json` sets none. WebView2 is preinstalled from Windows 10 1803 (same page).
 - **WebView2 on Windows 7/8.1**: the last runtime is 109 ([Microsoft](https://blogs.windows.com/msedgedev/2022/12/09/microsoft-edge-and-webview2-ending-support-for-windows-7-and-windows-8-8-1)), Chromium 109 < the page's floor 111, and Rust's Windows target is 10+: the app floor is Windows 10.
 - **macOS**: the page in the app runs in the system WebKit, and part of it is `.wasm` with SIMD (`mzlab-lib-wasm`, `desktop.yml`): it needs Safari 16.4's WebKit, which Apple ships for macOS Big Sur and later ([Safari 16.4](https://support.apple.com/en-gw/102843)). So the app floor is macOS 11, above the 10.13 the bundle declares (Gaps).
-- **Linux app**: built on `ubuntu-22.04` (`desktop.yml`) against `libwebkit2gtk-4.1`: the AppImage and `.deb` need the build's glibc 2.35 or newer and WebKitGTK 4.1.
+- **Linux app**: built on `ubuntu-22.04` (`desktop.yml`) against `libwebkit2gtk-4.1`: the AppImage and `.deb` need the build's glibc 2.35 or newer and WebKitGTK 4.1. WebKitGTK ships `navigator.storage` and OPFS off, so the page's engine never started ("this browser is too old"); `webkit_features.rs` turns them on by name, which needs WebKitGTK 2.42 (Sept 2023; both distributions above carry newer security updates). Older: the app logs it and starts as before.
 - **Prebuilt CLI** (`release.yml`, `cli-main.yml`): `mzlab-cli-linux-x86_64` and `-linux-aarch64` (static musl: no glibc floor), `mzlab-cli-macos-aarch64` (`macos-latest`, Rust default deployment target 11.0). No Windows or Intel macOS binary.
 - **Memory budget**: the native engine takes a quarter of the RAM, never under 1024 MB (`budget_auto.rs`, `NATIVE_BUDGET_MB`); RAM comes from `/proc/meminfo` or `sysctl hw.memsize`, so on Windows it is unknown and the budget is the 1024 MB floor (`ramUnknown`). On a 4 GB computer the budget is 1024 MB; the chain below peaks far under it.
 
@@ -42,13 +42,34 @@ Machine: cloud container, 4 CPUs, 15 GB, release build; `--size lab` (7 LR Full 
 - Every configuration finished with every step at exit 0; the 2 GB ceiling changes nothing (peak 151 MB). The Flow run's peak follows the cores (275 MB on 4, 109-125 on 1-2): its workers run at once.
 - Disk: 824 MB written for 582 MB of data (index cache plus the run's outputs): about 1.4 times the data, hence "1.5 times" above.
 - A 3 MB ceiling makes `file index` refuse cleanly (`error.memoryBudget`, exit 2), not crash.
-- Limits: one round, one machine; RAM size is not imitated (the budget still reads 15 GB here, so it is less strict than a real 4 GB machine, where it would be 1024 MB: still 4× the peak). The desktop app (webview) is not measured here: its page side is in `measurements-machines.md` (JS heap ~65 MB, engine 32 MB) and `memory-limits.md`.
+- Limits: one round, one machine; RAM size is not imitated (the budget still reads 15 GB here, so it is less strict than a real 4 GB machine, where it would be 1024 MB: still 4× the peak). The desktop app is measured below.
 
 ## CI test
 `tests/test_old_pc_limits.py`: the same chain (`--size small`, 3 + 3 files) with 2 cores and a 2048 MB ceiling; fails only if a step exits non-zero or dies (crash, out of memory), never on a time. About 2 s with the prebuilt `mzlab-cli`; Linux only (affinity, rlimit); it calls cargo, so `ci_pytest_aree.py` runs it only when the diff reaches the CLI (and always on push).
+
+## Measurement of the desktop app (Linux)
+Tool: `python3 tools/measure_old_pc_app.py --md OUT.md [--json OUT.json] [--size small|lab] [--memory cgroup|rlimit] [--configs ...]` (report, not a gate).
+It drives the real window under `xvfb-run` through WebDriver (`tauri-driver` + WebKitWebDriver, package `webkit2gtk-driver`), as a user would, from an empty profile per session: LR session = start, open the 7 LR files (`register_paths`, as a drop), one XIC of three ions over all of them (the XIC dialog); HR session = start, open the 6 HR files, run the default Flow (Import data, Build feature table).
+Same data and limits as above, except memory: a memory cgroup (the RAM the app and its WebKit processes really charge, no swap), because WebKit reserves tens of GB of address space it never touches. Peak = PSS summed over the app and its WebKit processes, sampled every 0.25 s.
+
+Machine: the same container, WebKitGTK 2.52.6, app built with `--profile desktop`; `--size lab`. Cells: wall s / peak MB.
+
+| step | 4 cores, no ceiling, 1× | 2 cores, 4 GB, 1× | 2 cores, 2 GB, 1× | 2 cores, 4 GB, 4× slower | 1 core, 2 GB, 1× |
+|---|---|---|---|---|---|
+| start (window, page, engine ready) | 2.0 / 441 | 2.4 / 456 | 2.2 / 435 | 6.6 / 428 | 3.2 / 437 |
+| open 7 LR files (Full Scan, 18 MB) | 2.2 / 631 | 3.1 / 632 | 2.9 / 603 | 9.0 / 600 | 4.1 / 606 |
+| XIC of 3 ions over the 7 files | 0.9 / 712 | 0.8 / 698 | 0.8 / 681 | 2.2 / 648 | 1.2 / 663 |
+| open 6 HR files (538 MB, new session) | 5.3 / 1021 | 9.4 / 840 | 8.8 / 904 | 35.5 / 916 | 19.7 / 904 |
+| Flow run (detect, align, gap fill) | 7.4 / 1102 | 3.4 / 883 | 2.9 / 899 | 12.2 / 892 | 4.9 / 890 |
+| peak of the page's process (WebKitWebProcess) / of the app | 649 / 635 | 654 / 371 | 670 / 393 | 676 / 395 | 654 / 390 |
+
+- Every step finished in every configuration; no process was killed by the 2 GB ceiling. The whole app peaks at 0.9-1.1 GB, about 650 MB of it the page's process (the window, the page and its `.wasm`), so 4 GB leaves room for the system; the native engine follows the cores as in the CLI (635 MB on 4, 370-395 on 1-2).
+- The Flow here starts from the indexes the opening already built, so it is faster than the CLI's `flow run`, which indexes first. Disk: 417 MB of profile, indexes and results.
+- 1 core with the 4× slow CPU did not finish (stopped after 18 min): a WebKit IPC thread at real-time priority spins on a lock (`pas_lock_lock_slow`, `sched_yield`) while the thread that holds it waits; on 1 of 4 CPUs the kernel lends it the others' real-time budget, so the holder never runs. An effect of the imitation (a real single-core CPU keeps 5 % for others), and 1 core is under the floor.
+- `--memory rlimit` (the CLI's `RLIMIT_DATA`): 4 GB passes (20.9 s, the same peaks); with 2 GB the window starts but the files never finish opening: the ceiling counts WebKit's untouched reservations, not memory used.
+- In some runs the results block under the Flow canvas showed a raw `error.featState` after a run whose nodes all ended done (follow-up `APP-FLOW-FEATSTATE`; the tool writes it in the cell).
 
 ## Gaps (follow-up rows, not raised silently)
 - `MACOS-MIN-VERSION`: the bundle says 10.13, the page needs macOS 11: set `minimumSystemVersion`.
 - `CLI-PREBUILT-OLD-PCS`: no prebuilt CLI for 64-bit Windows or Intel macOS.
 - `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; owner decision.
-- `APP-OLD-PC-MEASURE`: the desktop app itself under the same limits (xvfb, Linux AppImage).

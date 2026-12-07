@@ -12,6 +12,8 @@ mod blocking;
 mod open;
 mod pick;
 mod startup;
+#[cfg(target_os = "linux")]
+mod webkit_features;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
