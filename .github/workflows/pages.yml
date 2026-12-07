@@ -512,23 +512,64 @@ jobs:
         with:
           path: site
 
-  # Deploy gate: the required checks of a pull request (tools/ci_cancello.py: test, rust, sito-rust) must be green on THIS commit of main before the site is published.
-  # It starts once the site is assembled (`needs`) and polls only for the checks still running then: started with the build it held a runner idle 24 min per run,
-  # 27 runner-hours in two days, of which 11 after the build (stat-ci, 5-6 Dec 2026). A red gate leaves the previous site published (a re-run of this job after a re-run of the red check opens it, `deploy` skips when a newer pages run on main exists).
-  # Only the main of Freeesta/mzlab has those runs: a branch never deploys, and the lab copy (tools/lab/qqq-pages.yml) deploys without a gate.
-  gate:
+  # Smoke round on the site that `deploy` publishes (the owner's choice, 7 Dec 2026): the Pages artifact of `assemble` is unpacked and the smoke e2e of the pull request
+  # `browser` check (tools/verifica.py --smoke, Chromium) open it; a red round leaves the previous site published (re-run the job, or the next push tries again).
+  # It replaces the wait for test, rust and sito-rust on the commit of main: 17 min a run in the median and up to 2 hours with the runners busy, the site not published
+  # by 10 runs out of 48 (stat-ci, 6-7 Dec 2026). Those workflows still run on main and show a break there; they no longer hold the site back.
+  # A branch (workflow_dispatch to try the workflow) runs the round too and never deploys; the lab copy (tools/lab/qqq-pages.yml) builds another site and skips it.
+  smoke:
     needs: assemble
-    if: github.ref == 'refs/heads/main' && github.repository == 'Freeesta/mzlab'
+    if: github.repository == 'Freeesta/mzlab'
     runs-on: ubuntu-latest
-    timeout-minutes: 160
-    permissions:
-      actions: read
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Wait for the required checks of this commit
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_cancello.py "$GITHUB_SHA"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      # the browser cache that test.yml saves on main
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~\AppData\Local\ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('pyproject.toml') }}
+          restore-keys: playwright-${{ runner.os }}-chromium-
+      # tools/verifica.py runs tools/prepara_sito.py, which checks the pinned toolchain before it finds the site up to date; nothing is compiled here
+      - name: Toolchain (version pinned in rust-toolchain.toml)
+        run: python tools/ci_toolchain.py
+      - name: Install
+        run: |
+          # axe-playwright-python bundles axe-core (0.1.9 = axe-core 4.14.0): pinned because 0.1.9 (2026-11-23) switched on label-content-name-mismatch and broke every PR at once; bump it on purpose, with the e2e a11y tests green
+          python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9
+          python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: pages-artifact
+      - name: Unpack the site that `deploy` publishes
+        run: python tools/ci_sito_pages.py pages-artifact/artifact.tar
+      # --part 1/1: the whole round, with a line when each test starts and ends (a hang shows in the log)
+      - name: Smoke tests on that site
+        run: python tools/verifica.py --browser chromium --smoke --part 1/1
+      - name: Print the logs of the failed tests (readable in the job log)
+        if: failure()
+        shell: bash
+        run: |
+          [ -f .verifica/ultimo.md ] || { echo "No .verifica/ultimo.md: verifica.py stopped before writing its report (see the log of the failed step above)"; exit 0; }
+          cat .verifica/ultimo.md | cut -c1-600
+          for n in $(grep -o '^- FAIL [A-Za-z0-9_]*' .verifica/ultimo.md | awk '{print $3}'); do echo "===== $n"; tail -n 60 ".verifica/log/$n.log"; done
+      - name: Logs of the failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verifica-pages-smoke
+          path: .verifica/
+          include-hidden-files: true
+          if-no-files-found: ignore
 
   # App gate: the new site, applied as an update to the desktop app that users have now (newest build of main, pre-release app-prebuilt),
   # must start the engine and open a synthetic file (crates/mzlab-desktop/tests/e2e_smoke.py --site, MZLAB_SMOKE_WEB of smoke.rs). Red = the site is not published,
@@ -567,9 +608,9 @@ jobs:
           python crates/mzlab-desktop/tests/e2e_smoke.py --app app/mzLab-latest-Linux.AppImage --site site
 
   deploy:
-    needs: [assemble, gate, app-gate]
-    # a branch (workflow_dispatch to try the workflow) builds but never publishes; on main both gates must be green (skipped only in the lab copy, which has no tests)
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.assemble.result == 'success' && (needs.gate.result == 'success' || (needs.gate.result == 'skipped' && github.repository != 'Freeesta/mzlab')) && (needs.app-gate.result == 'success' || (needs.app-gate.result == 'skipped' && github.repository != 'Freeesta/mzlab')) }}
+    needs: [assemble, smoke, app-gate]
+    # a branch (workflow_dispatch to try the workflow) builds but never publishes; on main the smoke round and the app trial must be green (skipped only in the lab copy, which has no tests)
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.assemble.result == 'success' && (needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && github.repository != 'Freeesta/mzlab')) && (needs.app-gate.result == 'success' || (needs.app-gate.result == 'skipped' && github.repository != 'Freeesta/mzlab')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -584,7 +625,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # a re-run of an old gate must not publish an older site over a newer one: skip only when a NEWER pages run on main exists (a docs-only commit starts none)
+      # a re-run of an old run must not publish an older site over a newer one: skip only when a NEWER pages run on main exists (a docs-only commit starts none)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.repository == 'Freeesta/mzlab'
       - id: newer
