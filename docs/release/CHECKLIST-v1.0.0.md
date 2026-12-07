@@ -16,7 +16,7 @@ Copy to `CHECKLIST-v1.0.0.md` (same folder), tick every box with `[x]`: `tools/g
 
 ## Readmes of everything
 - [x] every crate has a non-empty `README.md`
-- [x] the root `README.md` and `CITATION.cff` are up to date (title and abstract describe the analysis program; `date-released` is the planned publication day, 2026-12-07: change it with a PR if the release is published on another day; `orcid` and `doi` stay commented until after the first release, `docs/zenodo.md` step 6)
+- [x] the root `README.md` and `CITATION.cff` are up to date (title and abstract describe the analysis program; `date-released` is the planned publication day, 2026-12-07: change it with a PR if the release is published on another day; `orcid` is filled in, `doi` stays commented until after the first release, `docs/zenodo.md` step 6)
 
 ## Versions
 - [x] `python3 tools/versione.py` is green (Cargo.toml, tauri.conf.json, CITATION.cff, `.zenodo.json`)
