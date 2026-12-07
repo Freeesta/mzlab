@@ -184,7 +184,7 @@ try:
             pg.evaluate("NB.keepProbe = 'unsaved'")
             # the dying page flushes once more right after the wipe (pagehide), as a real unload may: it must not bring the old notebook back
             pg.evaluate("(() => { const r = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { if (k === NOMI.KEY('sessione')) { NB.late = 1; dispatchEvent(new Event('pagehide')); } return r.call(this, k); }; })()")
-            pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]"); pg.click("#resetdlg [data-reset=files]")
+            pg.evaluate("QQRESET.run('files')")      # the dialog's «Files» is now «Remove all files» in the page; the wipe and reload route stays (?reset=files)
             pg.wait_for_function("location.search === '' && window.qqReady && typeof E !== 'undefined' && E.files.length === 0", timeout=60000)
             got = pg.evaluate("""(async () => { const db = await new Promise(ok => { const q = indexedDB.open(NOMI.DB); q.onsuccess = () => ok(q.result); });
               const one = (st, k) => new Promise(ok => { const g = db.transaction(st).objectStore(st).get(k); g.onsuccess = () => ok(g.result || null); }), all = st => new Promise(ok => { const g = db.transaction(st).objectStore(st).count(); g.onsuccess = () => ok(g.result); });
