@@ -8,4 +8,4 @@
 
 For whoever runs the site: [hosting plan B](../agenti/release.md#plan-b-host-the-site-elsewhere). To contribute: [CONTRIBUTING.md](../../CONTRIBUTING.md). Vulnerabilities: [SECURITY.md](../../SECURITY.md).
 
-**Support.** mzLab is a teaching project maintained on a best-effort basis: report through [issues](https://github.com/Freeesta/mzlab/issues/new/choose); issues are read when time allows, with no guaranteed response time and no support e-mail address.
+Support: mzLab is a teaching project maintained on a best-effort basis: report through [issues](https://github.com/Freeesta/mzlab/issues/new/choose); issues are read when time allows, with no guaranteed response time and no support e-mail address.

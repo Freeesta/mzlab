@@ -1,6 +1,6 @@
 # Minimum computer (site, desktop app, CLI)
 
-The oldest computer mzLab is declared to run on, where each floor comes from, and the measurement that backs it. Lab instrument PCs are often old: the owner wants mzLab to run on them (permacomputing: "care for all hardware"). The user sees the short form in the (i) box of the header (`help.header.minimum`; the app line `help.header.minimum.app` only where the site offers the app download, `help.js`).
+The oldest computer mzLab is declared to run on, where each floor comes from, and the measurement that backs it. Lab instrument PCs are often old: the owner wants mzLab to run on them (permacomputing: "care for all hardware"). The user sees no line of it: the closable browser notice (`avviso-browser.js`) appears only when the browser lacks the engine's features or the computer reports under 2 cores or 4 GB.
 
 ## Declared floor
 | | Site (browser) | Desktop app | CLI (`mzlab-cli`) |
