@@ -93,6 +93,7 @@ pub mod ionnet;
 pub mod isotopes;
 pub mod kin_block;
 pub mod kin_decay;
+pub mod kin_series;
 pub mod kinetic;
 #[cfg(feature = "legacy")]
 pub mod legacy;
@@ -105,8 +106,8 @@ pub mod lrscreen_recenter;
 pub mod massacc;
 pub mod methods;
 pub mod mrm;
-pub mod ms2links;
 pub mod ms2;
+pub mod ms2links;
 pub mod ms2spec;
 #[cfg(feature = "figura")]
 pub mod msnfigure;
@@ -160,11 +161,10 @@ pub mod series_parent;
 mod slab_cuts;
 mod slab_route;
 pub mod slabs;
-pub mod kin_series;
 pub mod slots;
 pub mod slots_link;
-pub mod uvquery;
 pub mod spill;
+pub mod uvquery;
 /// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.
 pub use aligned::{evidence_word, EVIDENCE};
 pub use mzlab_core::sortc;
