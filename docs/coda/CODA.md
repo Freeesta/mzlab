@@ -37,3 +37,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | QC-RSD-COLUMNS | `docs/coda/prompt/QC-RSD-COLUMNS.md` | - | mzmine 4.11 QC RSD columns: opt-in per-row QC RSD of area, height and normalised area, same value as the `qc_cv_max` filter |
 | NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | mzmine 4.11 standard normaliser: several internal standards by nearest RT, median-centred factors, read-only standard proposal; `istd` bytes unchanged |
 | PARAM-OPTIMIZE | `docs/coda/prompt/PARAM-OPTIMIZE.md` | CLI-MAX-RUNTIME | mzmine 4.11 parameter optimisation: `estimate --optimize` scores a small grid around the measured values, prints every trial; needs catalog room |
+| MCP-SERVER | `docs/coda/prompt/MCP-SERVER.md` | - | AU-11, owner's go 7 Dec 2026 (mzmine 4.11 mzassist): `mzlab-cli mcp` stdio server, tools generated from `commands/1`, propose-review-execute, `--share` level fixed at start |
