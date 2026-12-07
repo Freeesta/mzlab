@@ -165,6 +165,40 @@ pub(crate) fn restored_args(c: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// The type `flag_help_note` reads from the value the usage line writes after flag `name` of compact command `c` (no `type`, no `flag_type`).
+pub(crate) fn value_type(c: &Value, name: &str) -> &'static str {
+    let ws = words(c["synopsis"].as_str().unwrap(), skip_of(c));
+    let value = items(&ws).iter().find_map(|it| match it {
+        Item::Flag(w, v) if w.text == name => Some(v.map(|v| v.text.clone())),
+        _ => None,
+    });
+    let Some(Some(v)) = value else { return "bool" };
+    let v = v.trim_end_matches("...");
+    let lower = |a: &str| !a.is_empty() && a.chars().all(|ch| ch.is_ascii_lowercase());
+    if v.contains('=') {
+        "set"
+    } else if v.contains('|') && v.split('|').all(lower) {
+        "enum"
+    } else if v == "LIST" {
+        "list"
+    } else if ["FILE", "PATH", "DIR", "FOLDER", ".json", ".wiff"]
+        .iter()
+        .any(|k| v.contains(k))
+    {
+        "path"
+    } else {
+        "string"
+    }
+}
+
+/// The type of flag `f` of compact command `c`: its own, else its `flag_type` in `types`, else its value's (`value_type`).
+pub(crate) fn type_of<'a>(c: &Value, types: &'a Value, f: &'a Value) -> &'a str {
+    let n = f["name"].as_str().unwrap();
+    f.get("type")
+        .or_else(|| types.get(n))
+        .map_or_else(|| value_type(c, n), |k| k.as_str().unwrap())
+}
+
 /// The flag objects of a compact command with `required`, `repeat` and an enum's values put back from the synopsis (and the flags of `flags_of`).
 pub(crate) fn restored_flags(c: &Value, doc: &Value) -> Vec<Value> {
     let ws = words(c["synopsis"].as_str().unwrap(), skip_of(c));
@@ -188,11 +222,8 @@ pub(crate) fn restored_flags(c: &Value, doc: &Value) -> Vec<Value> {
             if value.is_some_and(|v| v.ends_with("...")) {
                 f["repeat"] = json!(true);
             }
-            let kind = f
-                .get("type")
-                .or_else(|| doc["flag_type"].get(&name))
-                .map(|k| k.as_str().unwrap());
-            if kind == Some("enum") && f.get("enum").is_none() {
+            let kind = type_of(c, &doc["flag_type"], &f).to_string();
+            if kind == "enum" && f.get("enum").is_none() {
                 let alts = value.unwrap().trim_end_matches("...").split('|');
                 f["enum"] = json!(alts.collect::<Vec<_>>());
             }
@@ -253,12 +284,7 @@ fn the_args_and_flags_put_back_from_the_synopsis_are_the_full_ones() {
             if f.get("help").is_none() {
                 f["help"] = doc["flag_help"][name].clone();
             }
-            if f.get("type").is_none() {
-                f["type"] = doc["flag_type"]
-                    .get(name)
-                    .cloned()
-                    .unwrap_or(json!("string"));
-            }
+            f["type"] = json!(type_of(c, &doc["flag_type"], f));
             assert_eq!(f, g, "{}: {name}", e.name);
             flags_back += usize::from(f.get("required").is_some() || f.get("repeat").is_some());
             enums_back += usize::from(f.get("enum").is_some());

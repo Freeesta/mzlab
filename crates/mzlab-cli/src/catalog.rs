@@ -240,6 +240,8 @@ pub(crate) struct Flag {
     pub values: Vec<String>,
     pub repeat: bool,
     pub required: bool,
+    /// The type the value placeholder alone gives (`flag_of` before `FLAG_TYPE`): the compact listing states a type only where it differs.
+    pub value_kind: &'static str,
     /// What the command's own `--help` says of a flag its table line does not name (`full.rs`); `None`: `FLAG_HELP`.
     pub help: Option<String>,
 }
@@ -291,7 +293,10 @@ fn flag_of(name: &str, value: Option<&str>, required: bool) -> Flag {
         required,
         ..Flag::default()
     };
-    let Some(v) = value else { return f };
+    let Some(v) = value else {
+        f.value_kind = "bool";
+        return f;
+    };
     f.repeat = v.ends_with("...");
     let ph = v.trim_end_matches("...");
     let alts: Vec<&str> = ph.split('|').collect();
@@ -317,6 +322,7 @@ fn flag_of(name: &str, value: Option<&str>, required: bool) -> Flag {
     } else {
         "string"
     };
+    f.value_kind = f.kind;
     if let Some((_, k, u)) = FLAG_TYPE.iter().find(|(n, _, _)| *n == name) {
         f.kind = k;
         f.unit = *u;
