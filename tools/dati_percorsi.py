@@ -42,6 +42,8 @@ MOVES = (
     ("studio/", "coordinamento/documenti/studi/", lambda n: n in ("AUDIT_USO_LIMITI.md", "MZMINE_FATTIBILITA.md", "PIPELINE_IDENTITA.md", "PIPELINE_IDENTITA_PACCHETTI.md", "CD")),
     ("studio/paper", "coordinamento/documenti/paper", lambda n: True),
     ("studio/degdma", "esperimenti/altro/degdma", lambda n: True),
+    # December 2026: collaboration test files joined the format corpus
+    ("dati/Erica", "dati/formati/privati", lambda n: True),
 )
 
 

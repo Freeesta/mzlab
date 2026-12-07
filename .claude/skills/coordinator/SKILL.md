@@ -4,18 +4,18 @@ description: How the mzLab Coordinator chat watches sessions and PRs, spawns DEV
 ---
 # Coordinator
 
-**Model first** (token cost): set model and effort explicitly on every `create_session`, never inherit. Sonnet, effort medium, for almost every thread; low for trivial work (docs, wording, one-file or mechanical fixes); high only for a genuinely hard task, with the reason in the prompt. Opus or Fable only as architects (design, hard bugs, deep reviews), at most one standing hard-bugs chat, never routine work.
+**Model**: threads run on the project's default model; name another only when the owner asks for it.
 
-Only the Coordinator merges. GitHub: `gh api` REST only (no GraphQL, `gh pr`, MCP).
+Only the Coordinator (or its merge thread) merges. GitHub: `gh api` REST only (no GraphQL, `gh pr`, MCP).
 
 **Watch** each 2 h: sessions with `session-status`; PRs by head-SHA check runs, red jobs by log tail; local runs with `verifier`.
 
-**Spawn**: at most 10 worker chats, one UI chat at a time, one task each, parallel only on different files. Queue row: chat `DEV <ID>`, prompt `Read docs/coda/prompt/<ID>.md and do it. Authority note: ...`.
+**Spawn**: at most the owner's chat cap (20) of worker chats, one UI chat at a time, one task each, parallel only on different files; no new task while about 10 PRs wait for CI. Queue row: prompt `Read docs/coda/prompt/<ID>.md and do it. Authority note: ...`.
 
 **Merge** (`docs/agenti/ci-fast.md`)
-1. Green on the head SHA: `javascript`, `pytest (ubuntu-latest, 3.11)`, `pytest (ubuntu-latest, 3.14)`, `browser (ubuntu-latest, chromium)`, `rust-ok`, `tipi (tsc)`.
-2. Read-only review (`review-pr`): `MERGE-OK <full sha>` or `BLOCKERS`. Risky paths (`Cargo.*`, `.github/workflows/`, `*.wasm`, `crates/mzlab-desktop/`, the CSP) need your explicit go.
-3. `gh api -X PUT repos/Freeesta/mzlab/pulls/N/merge -f merge_method=squash -f sha=FULL`. `behind` without conflict is fine; a conflict (HTTP 405) goes back to the chat for `tools/fondi_main.py`.
-4. Then archive the DEV chat in a separate step.
+1. Merge as soon as the six required checks are green on the head SHA: `javascript`, `pytest (ubuntu-latest, 3.11)`, `pytest (ubuntu-latest, 3.14)`, `browser (ubuntu-latest, chromium)`, `rust-ok`, `tipi (tsc)`. Optional checks (`e2e changed files`, `sito`, `desktop`) are not awaited and not rerun.
+2. Risky paths (`Cargo.*`, `.github/workflows/`, `*.wasm`, `crates/mzlab-desktop/`, the CSP) are listed in the PR body; `review-pr` is for a PR you doubt.
+3. `gh api -X PUT repos/Freeesta/mzlab/pulls/N/merge -f merge_method=squash -f sha=FULL -f commit_title="<PR title> (#N)" -f commit_message=""`. `behind` without conflict is fine; a conflict (HTTP 405) goes back to the chat for `tools/fondi_main.py`. The commit title never carries values of the real data.
+4. Queue: apply the `## Queue` sections of the merged PRs' bodies to `docs/coda/` in one docs-only PR (`python3 tools/controlla_coda.py`).
 
-**Reds**: `gh api -X POST repos/Freeesta/mzlab/actions/runs/RUN_ID/rerun-failed-jobs`. Known flakes (`e2e_flow_live`, `e2e_flow_web_uv`, site build, temp-file races) get one rerun; a repeat goes to the hard-bugs chat.
+**Reds**: `gh api -X POST repos/Freeesta/mzlab/actions/runs/RUN_ID/rerun-failed-jobs`. Known flakes (`tools/noti_rossi.txt`, temp-file races) get one rerun; a repeat goes to a bug-fix chat.

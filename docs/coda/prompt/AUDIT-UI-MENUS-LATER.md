@@ -20,4 +20,4 @@ Read docs/coda/BRIEF.md.
 
 **Out of scope.** Doing more than one item per PR; engine, CLI or saved-format changes (every item is interface only; say so in the PR body).
 
-**Follow-ups.** When the last item is done, the closing step of the brief: delete the row and this file.
+**Follow-ups.** When the last item is done, the closing step of the brief: the PR body's `## Queue` section lists this row to remove.
