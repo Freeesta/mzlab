@@ -128,8 +128,10 @@
    * @param {any} p @param {string[]} keys @param {any[]} mf the files @param {number} max cap of «every transition» @returns {boolean} */
   function ms2Look(p, keys, mf, max) {
     const sh = ms2Shown(p, max).join("|"), moved = sh !== p._shS; p._shS = sh;
-    return (!!mf.length && keep(p, Object.fromEntries(keys.map((k, i) => [k, lookOf(style(mf[0], i, keys.length, 0), keys.length, mf.length)])))) || moved;
+    return (!!mf.length && keep(p, Object.fromEntries(keys.map((k, i) => [k, ms2One(p, max, mf[0], k) ? lookOf(style(mf[0], 0, 1, 0), 1, mf.length) : lookOf(style(mf[0], i, keys.length, 0), keys.length, mf.length)])))) || moved;
   }
+  /** a lone drawn transition takes the colour of its file, like every other trace (several drawn ones are told apart by colour) @param {any} p @param {number} max @param {any} f @param {string} k */
+  const ms2One = (p, max, f, k) => { const sh = ms2Shown(p, max); return sh.length === 1 && sh[0] === k && !!f; };
   /** the transitions the MS2 select draws now: one, every one up to max, or none @param {any} p @param {number} max @returns {string[]} */
   const ms2Shown = (p, max) => !p.tr ? [] : p.tr === "__all" ? (p._trs || []).slice(0, max).map((/** @type {any} */ t) => t.key) : [p.tr];
   /** the square before the text of an option of the select, filled while its trace is drawn @param {any} p @param {string} key @param {number} max */
@@ -226,5 +228,5 @@
   AZIONI.register({ id: "mrm.estrai", group: "xic", views: ["chrom", "mrm"], visible: (/** @type {any} */ c) => c.p.kind !== "pda" && ions(c.p).length > 0,
     name: (/** @type {any} */ c) => I18N.t(ions(c.p).every(x => x.sim) ? "canali.sim.extract" : "canali.tr.extract"), submenu: (/** @type {any} */ c) => rows(c) });
 
-  window.SIMUI = { chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, rows, area, trKey, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
+  window.SIMUI = { chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, ms2One, rows, area, trKey, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
 })();

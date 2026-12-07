@@ -74,7 +74,7 @@ async function ms2trSeries(p) {
   const sel = p.tr === "__all" ? list.slice(0, MS2TR_MAX) : list.filter(t => t.key === p.tr);
   const out = await Promise.all(mf.flatMap((f, fi) => sel.map(t => getChrom(f.k, "tic", f.lv, t.q3 - 0.5, t.q3 + 0.5, t.q1, p.filt).then(d => (st => ({
     x: d.rt, y: d.y, k: f.k, key: `c|${f.k}|tr|${t.key}`, ion: t.key, tk: t.key, time: f.time, color: st.color,
-    dash: st.dash, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(SIMUI.style(f, list.indexOf(t), list.length, fi))))));
+    dash: st.dash, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(sel.length === 1 ? SIMUI.style(f, 0, 1) : SIMUI.style(f, list.indexOf(t), list.length, fi))))));
   return out.filter(s => s.x.length);
 }
 async function rawSeries(p) {
