@@ -78,7 +78,11 @@ pub fn backup(dir: &Path, unit: &Path) -> io::Result<PathBuf> {
         .file_name()
         .ok_or_else(|| io::Error::other("install unit without a name"))?;
     let mut dest = prev.join(name);
-    if cfg!(target_os = "windows") {
+    if cfg!(target_os = "windows")
+        && unit
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+    {
         let stem = unit.file_stem().unwrap_or(name).to_string_lossy();
         dest = prev.join(format!("{stem}-prev.exe"));
     }

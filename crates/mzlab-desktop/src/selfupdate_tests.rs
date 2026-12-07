@@ -173,7 +173,7 @@ fn a_bundle_folder_is_copied_and_restored_whole() {
     let backup = backup(&dir, &unit).unwrap();
     assert_eq!(
         program_in(&backup, "mzlab"),
-        backup.join("Contents/MacOS/mzlab")
+        backup.join("Contents").join("MacOS").join("mzlab")
     );
     fs::remove_dir_all(&unit).unwrap();
     fs::create_dir_all(&bin).unwrap();
