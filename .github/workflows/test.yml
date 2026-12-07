@@ -14,11 +14,12 @@ on:
 permissions:
   contents: read
 
-# a new push stops the run still going on the same pull request; a push to main has a group of its own (run_id), because a run waiting in a shared group is replaced
-# by the next one even without cancel-in-progress, and the cache of the run that is lost is never saved
+# a pull request: a new push stops the run still going on it. Main: all pushes share one group without cancel-in-progress, so the run in progress finishes (and saves its cache)
+# and of the runs waiting only the newest stays; the others show "cancelled" and the deploy gate of pages.yml judges their commit by the newest run (tools/ci_cancello.py).
+# Schedule and manual runs keep a group of their own (a nightly must not replace a push run).
 concurrency:
-  group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # main: every commit keeps its own result
+  group: test-${{ github.event_name == 'push' && 'main' || github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Builds once what most tests build in every shard (tools/ci_prebuilt.py): mzlab-cli, the examples and the .wasm of the crates, in three parallel groups. The shards wait for it and set
@@ -122,6 +123,7 @@ jobs:
         if: steps.solo.outputs.solo != 'true' && matrix.python == '3.11'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          RUSTUP_TOOLCHAIN: stable   # `cargo metadata` of tools/ci_crates_toccati.py (does the diff reach a WASM crate?); the pinned toolchain is not installed yet
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE" || BASE=; fi
