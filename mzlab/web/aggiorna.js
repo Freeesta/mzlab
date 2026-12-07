@@ -119,32 +119,9 @@ window.DESKUPD = (() => {
   const ask = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
   const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
 
-  // Newer release of the desktop app itself. Where the binary can update itself (Tauri updater, our own key; selfupdate_app.rs) the
-  // notice has «Install and restart»; otherwise (.deb, a build without the key, an older binary) only the download link
-  // (command release_check, GitHub's public releases API). A notice closed for a version is not shown again for it (qqq.rel.seen).
-  async function release(force) {
-    if (!live() || !SITO_PUBBLICO.scaricaApp || !due("rel", force)) return;
-    const s = await call("selfupdate_check", { silent: !force });
-    if (s && s.rolled) corner("rolledbox", I18N.t("selfupdate.rolled", { version: s.rolled.version, back: s.rolled.back_to }), REL_LATEST, "rolled.seen", s.rolled.version);
-    if (s && s.status === "newer" && s.version) {
-      // a manual check shows it even when closed before: otherwise a closed version could never be installed
-      if (force || s.version !== seenOf("rel")) corner("relbox", I18N.t("release.new", { version: s.version }), REL_LATEST, "rel.seen", s.version, [I18N.t("selfupdate.install"), install]);
-      return;
-    }
-    if (s && (s.status === "none" || s.status === "skipped")) return;
-    const r = await call("release_check");
-    if (!r || r.status !== "newer" || !r.version || r.version === seenOf("rel")) return;
-    corner("relbox", I18N.t("release.new", { version: r.version }), REL_LATEST, "rel.seen", r.version);
-  }
-  // Download (progress), check of the signature, copy of this version, install; the app closes and the new version starts.
-  async function install(d, msg, go) {
-    go.disabled = true; msg.textContent = I18N.t("update.checking");
-    const un = T().event ? await T().event.listen("selfupdate-progress", ev => { msg.textContent = I18N.t("selfupdate.progress", { size: mb((ev.payload || {}).bytes || 0) }); }) : null;
-    const r = await call("selfupdate_install");
-    if (un) un();
-    if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
-    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.remove();
-  }
+  // Newer release of the desktop app itself: lazy (aggiorna-app.js), install from the app where it can update itself, else the link.
+  const release = force => live() && SITO_PUBBLICO.scaricaApp && due("rel", force)
+    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, seenOf, mb, T, REL_LATEST }, force), () => {}) : Promise.resolve();
 
   // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side
   // (command build_check) compares the commit the binary was built from with the tiny asset of that pre-release; closed = qqq.build.seen.
