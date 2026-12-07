@@ -248,7 +248,7 @@ impl State {
                     .to_vec(),
             ));
         }
-        let sha = sha.unwrap_or_else(|| sha_hex(table));
+        let sha = crate::feat_held::provenance(s("table_sha256"), sha, table);
         let (mut at, size) = (Slice(table), table.len() as u64);
         let pol = p["polarity"].as_i64().unwrap_or(1) as i32;
         text(match kind {

@@ -144,4 +144,22 @@ fn the_table_an_interpretation_replaces_stays_readable_by_its_sha() {
         .unwrap(),
         view(&st, &sha_hex(&interp)).unwrap()
     );
+    // the provenance of a report names the table's file the page gives (`table_sha256`), as the site does, not the table with the block the app reads
+    let report = |extra: Value| {
+        let mut p = json!({"kind": "report", "samples": samples_text(), "spec": "", "sha256": sha_hex(&interp), "polarity": 1});
+        p.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        call(&st, p).unwrap()
+    };
+    let site = mzlab_ops::run::table::core::report_json(
+        &mut Slice(&interp),
+        interp.len() as u64,
+        &samples_text(),
+        "",
+        &sha,
+    )
+    .unwrap();
+    assert_eq!(report(json!({"table_sha256": sha})), site);
+    assert!(report(json!({})).contains(&sha_hex(&interp)));
 }

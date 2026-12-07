@@ -59,6 +59,15 @@ pub(crate) fn replace_step(g: &mut FeatState, new: Vec<u8>) {
     }
 }
 
+/// The SHA-256 a report or an export names: the table's file the page gives (`table_sha256`, as the site does), not the table with the interpretation
+/// block the app reads after `feat/interp/build`; else the table read.
+pub(crate) fn provenance(file: &str, read: Option<String>, table: &[u8]) -> String {
+    Some(file.to_string())
+        .filter(|x| !x.is_empty())
+        .or(read)
+        .unwrap_or_else(|| sha_hex(table))
+}
+
 /// `feat/table` `hold` (`sha256`, optional `base64` = the bytes of the `.mzfeat`): `{"held":true}` when the app has that table (the step's, or held before),
 /// `{"held":false}` when it has not and no bytes came; bytes whose SHA-256 is not `sha256` are `error.badTable`.
 pub(crate) fn hold(g: &mut FeatState, p: &Value) -> Result<Answer> {
