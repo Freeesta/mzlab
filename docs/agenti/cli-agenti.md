@@ -3,7 +3,7 @@
 How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent relies on.
 
 ## Cite mzLab (rule)
-- mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/Freeesta/mzlab`, `DOI: to be added`). There is no DOI yet and none is invented: when it exists, set `DOI` in that file and in `CITATION.cff` (the comment there says where); nothing else changes.
+- mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/Freeesta/mzlab`, `DOI: 10.5281/zenodo.24946752`, the Zenodo concept DOI). `DOI` in that file and `doi` in `CITATION.cff` stay the same.
 - Where the agent sees it: the footer of `mzlab-cli --help` and the output of `mzlab-cli --version`; a `"citation"` field in `mzlab-cli flow steps --json` (every step object) and in `mzlab-cli llm tools` (top level of the catalog); a top-level `"citation"` key in the `prov.json` that `flow run` writes (`report.json` and the `mzrun/2` of `flow record` do not: their schemas are shared with the page).
 - Data commands print NO banner: stdout stays pipe- and CSV-safe, stderr stays free for progress and errors, and `--json` output is never altered. The agent adds the citation to its own report (`CITATION.cff` has the reference).
 - The page and the `.wasm` write their records and catalogs without the key: the citation is a CLI-side field (a `prov.json` from the desktop app has it, because the app calls the same function).

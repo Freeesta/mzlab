@@ -147,7 +147,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli --help
@@ -299,7 +299,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli -h
@@ -451,7 +451,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli nosuchcommand
@@ -476,7 +476,7 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
        mzlab-cli flow recipe [FILE] [--json]   worked plans: list, or print one
        mzlab-cli flow command PLAN.json [--json]   rerun script
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow --help
@@ -494,7 +494,7 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
        mzlab-cli flow recipe [FILE] [--json]   worked plans: list, or print one
        mzlab-cli flow command PLAN.json [--json]   rerun script
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow nosuch
@@ -538,7 +538,7 @@ in a Flow plan --set gapfill1.dedup_overlap=0.3
 low-mass products lost or one ion in two rows at nominal resolution (triple quadrupole, QTRAP)? {"preset": "nominal"} in --params lowers the floor and the minimum height and widens the
 merge of the two grids; the --report names the profile it ran with and its numbers (choices: profile). In a Flow plan --set detect.preset=nominal; `flow defaults features.detect` lists every value
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow steps --help
@@ -570,7 +570,7 @@ usage: mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools (
        mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay a recording
        mzlab-cli llm eval CASES_DIR --replay DIR   score the cases
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli msn graph --help
@@ -924,7 +924,7 @@ usage: mzlab-cli sample vars NAME...   how file names split into variables
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli peak edges --help
@@ -1138,7 +1138,7 @@ usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli msn rules --help
@@ -1230,7 +1230,7 @@ usage: mzlab-cli db normative build --cache DIR --out DIR   EU and US regulatory
        mzlab-cli db normative listings ...   regulatory lists built (native only)
        mzlab-cli db normative import-official ...   import official lists (native only)
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli db insilico --help
@@ -1238,7 +1238,7 @@ exit 0
 --- stdout
 usage: mzlab-cli db insilico pack CSV OUT   insilico candidate package (native only)
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow run --help
@@ -1288,7 +1288,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow report RUNDIR [--out FILE]   a run's report
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow record --help
@@ -1296,7 +1296,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow verify --help
@@ -1304,7 +1304,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow archive --help
@@ -1333,7 +1333,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow command PLAN.json [--json]   rerun script
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli llm tools --help
@@ -1357,7 +1357,7 @@ exit 0
 --- stdout
 usage: mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   a run folder's context
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli llm inspect --help
@@ -1365,7 +1365,7 @@ exit 0
 --- stdout
 usage: mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli llm params --help
@@ -1373,7 +1373,7 @@ exit 0
 --- stdout
 usage: mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names] [--emit-set PLAN.json]   propose parameters by rules
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli llm eval --help
@@ -1381,7 +1381,7 @@ exit 0
 --- stdout
 usage: mzlab-cli llm eval CASES_DIR --replay DIR   score the cases
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli msn lib add --help
@@ -1468,7 +1468,7 @@ exit 0
 --- stdout
 usage: mzlab-cli db insilico pack CSV OUT   insilico candidate package (native only)
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli msn figure --help
@@ -1476,7 +1476,7 @@ exit 0
 --- stdout
 usage: mzlab-cli msn figure GRAPH.json ...   figure of a graph
 
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: to be added
+If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli file info --help

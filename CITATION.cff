@@ -11,7 +11,7 @@ url: "https://freeesta.github.io/mzlab/"
 license: MIT
 version: "1.0.0"
 date-released: "2026-12-07"
-# doi: "10.5281/zenodo.XXXXXXX"  # TO ADD after the first Zenodo release (docs/zenodo.md); also set DOI in crates/mzlab-core/src/cite.rs
+doi: "10.5281/zenodo.24946752"  # concept DOI (all versions); also in crates/mzlab-core/src/cite.rs
 keywords:
   - mass spectrometry
   - LC-MS

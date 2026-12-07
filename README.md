@@ -43,11 +43,11 @@ Free code signing for the Windows installer is provided by [SignPath.io](https:/
 
 ## How to cite
 
-Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citation reminder (no DOI yet; it will be added here and in `CITATION.cff`).
+Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citation reminder.
 
 If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's «Cite this repository» button formats it):
 
-> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. https://freeesta.github.io/mzlab/ (code: https://github.com/Freeesta/mzlab, MIT licence). Zenodo DOI: to be assigned at the first release; cite the concept DOI for the software in general and the version DOI for a given version.
+> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. https://freeesta.github.io/mzlab/ (code: https://github.com/Freeesta/mzlab, MIT licence). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI, all versions; version 1.0.0: [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753)).
 
 ## Known limits
 
