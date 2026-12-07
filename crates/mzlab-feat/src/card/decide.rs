@@ -106,13 +106,20 @@ pub fn read(t: &str) -> Result<Option<Value>> {
 fn safe_svg(s: &str) -> bool {
     let low = s.to_ascii_lowercase();
     let b = low.as_bytes();
-    // ` on` + letters + `=`: an event attribute
-    let handler = (0..b.len().saturating_sub(3)).any(|i| {
-        let n = b[i + 3..]
+    // `on` + letters + `=` after whitespace or `/` (any attribute separator), spaces allowed before `=`: an event attribute
+    let handler = (1..b.len().saturating_sub(2)).any(|i| {
+        let n = b[i + 2..]
             .iter()
             .take_while(|c| c.is_ascii_alphabetic())
             .count();
-        &b[i..i + 3] == b" on" && n > 0 && b.get(i + 3 + n) == Some(&b'=')
+        let gap = b[i + 2 + n..]
+            .iter()
+            .take_while(|c| c.is_ascii_whitespace())
+            .count();
+        (b[i - 1].is_ascii_whitespace() || b[i - 1] == b'/')
+            && &b[i..i + 2] == b"on"
+            && n > 0
+            && b.get(i + 2 + n + gap) == Some(&b'=')
     });
     low.starts_with("<svg ")
         && low.trim_end().ends_with("</svg>")
