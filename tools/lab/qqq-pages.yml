@@ -581,10 +581,46 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
+  # App gate: the new site, applied as an update to the desktop app that users have now (newest build of main, pre-release app-prebuilt),
+  # must start the engine and open a synthetic file (crates/mzlab-desktop/tests/e2e_smoke.py --site, MZLAB_SMOKE_WEB of smoke.rs). Red = the site is not published,
+  # so no installed app downloads a web part that does not start. Linux only (xvfb); the same page runs on every system, the native side is not what changes here.
+  app-gate:
+    needs: assemble
+    if: github.ref == 'refs/heads/main' && github.repository == 'Freeesta/mzlab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: numpy (the synthetic file of the check)
+        run: python -m pip install numpy
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: pages
+      - name: Unpack the site that would be published
+        run: mkdir site && tar -xf pages/artifact.tar -C site
+      - name: The app users have now (checked against SHA256SUMS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download app-prebuilt --repo "$GITHUB_REPOSITORY" --pattern mzLab-latest-Linux.AppImage --pattern SHA256SUMS --dir app
+          cd app && grep ' mzLab-latest-Linux.AppImage$' SHA256SUMS | sha256sum -c - && chmod +x mzLab-latest-Linux.AppImage
+      - name: The new site in that app
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"     # no FUSE on the runners
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb libwebkit2gtk-4.1-0
+          python crates/mzlab-desktop/tests/e2e_smoke.py --app app/mzLab-latest-Linux.AppImage --site site
+
   deploy:
-    needs: [assemble, smoke]
-    # a branch (workflow_dispatch to try the workflow) builds but never publishes; on main the smoke round must be green (skipped only in the lab copy, which has no tests)
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.assemble.result == 'success' && (needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && github.repository != 'Freeesta/mzlab')) }}
+    needs: [assemble, smoke, app-gate]
+    # a branch (workflow_dispatch to try the workflow) builds but never publishes; on main the smoke round and the app trial must be green (skipped only in the lab copy, which has no tests)
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.assemble.result == 'success' && (needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && github.repository != 'Freeesta/mzlab')) && (needs.app-gate.result == 'success' || (needs.app-gate.result == 'skipped' && github.repository != 'Freeesta/mzlab')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

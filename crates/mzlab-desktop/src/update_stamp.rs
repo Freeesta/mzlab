@@ -45,3 +45,31 @@ pub(super) fn store(data: &Path, web: &Path, native: &str) {
 pub(super) fn clear(data: &Path) {
     let _ = fs::remove_file(data.join(STAMP));
 }
+
+const BASE: &str = "web.base";
+
+/// A page folder is only good for the binary it was made for: a new install (an older app updated in place, or a reinstall) must show the page
+/// that came with it, not an older updated copy left in the data folder (that mix opened a blank window). `web.base` holds the hash of the
+/// embedded manifest the folder was last seen with; when it differs (or is missing) the folder is set aside and the page updates again online.
+pub(super) fn drop_if_other_binary(data: &Path, embedded: &[u8]) {
+    if embedded.is_empty() {
+        return;
+    }
+    let now = sha256_hex(embedded);
+    if fs::read_to_string(data.join(BASE)).is_ok_and(|s| s == now) {
+        return;
+    }
+    let web = data.join("web");
+    if web.is_dir() {
+        let bad = data.join("web.bad");
+        let _ = fs::remove_dir_all(&bad);
+        if fs::rename(&web, &bad).is_err() {
+            let _ = fs::remove_dir_all(&web);
+        }
+        clear(data);
+    }
+    // a folder that could not be moved (locked on Windows) is tried again at the next start: the mark is written only when it is gone
+    if !web.exists() {
+        let _ = fs::write(data.join(BASE), now);
+    }
+}
