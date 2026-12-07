@@ -21,7 +21,7 @@ Usage: install.sh [--version X.Y.Z] [--dir DIR] [--dry-run]
   --version X.Y.Z  install that release (default: the latest published release; env MZLAB_VERSION)
   --dir DIR        install folder (default: \$HOME/.local/bin; env MZLAB_INSTALL_DIR)
   --dry-run        print the platform, URLs and target path, download nothing
-Env MZLAB_BASE_URL replaces the release download URL (a mirror). Binaries: linux x86_64 and aarch64 (static), macOS arm64.
+Env MZLAB_BASE_URL replaces the release download URL (a mirror). Binaries: linux x86_64 and aarch64 (static), macOS arm64 and x86_64 (Windows: fetch mzlab-cli-windows-x86_64.exe by hand).
 EOF
 }
 
@@ -42,10 +42,11 @@ platform() {
 		if [ "$m" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then m=arm64; fi
 		case "$m" in
 		arm64 | aarch64) echo macos-aarch64 ;;
-		*) die 3 "no mzlab-cli binary for macOS $m (built: Apple silicon arm64 only); $FALLBACK" ;;
+		x86_64) echo macos-x86_64 ;;
+		*) die 3 "no mzlab-cli binary for macOS $m (built: arm64, x86_64); $FALLBACK" ;;
 		esac
 		;;
-	*) die 3 "no mzlab-cli binary for $s $m (built: Linux x86_64/aarch64, macOS arm64); $FALLBACK" ;;
+	*) die 3 "no mzlab-cli binary for $s $m (built: Linux x86_64/aarch64, macOS arm64/x86_64; on 64-bit Windows fetch mzlab-cli-windows-x86_64.exe and SHA256SUMS by hand, docs/agenti/cli-agenti.md); $FALLBACK" ;;
 	esac
 }
 

@@ -27,6 +27,7 @@ def test_table_links_the_linux_cli_binaries():
     t = note_release.testo("v1.0.0", "Freeesta/mzlab", "x\n")
     # Fixed names: tools/install.sh fetches them from releases/latest/download/.
     assert n["cli_x86_64"] == "mzlab-cli-linux-x86_64" and n["cli_aarch64"] == "mzlab-cli-linux-aarch64"
-    assert n["cli_mac"] == "mzlab-cli-macos-aarch64"
-    for k in ("cli_x86_64", "cli_aarch64", "cli_mac"):
+    assert n["cli_mac"] == "mzlab-cli-macos-aarch64" and n["cli_mac_intel"] == "mzlab-cli-macos-x86_64"
+    assert n["cli_win"] == "mzlab-cli-windows-x86_64.exe"
+    for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win"):
         assert f"/releases/download/v1.0.0/{n[k]})" in t
