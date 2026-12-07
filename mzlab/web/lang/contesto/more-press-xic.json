@@ -60,7 +60,6 @@
   "tree.nodeInfo": "Line above the peaks table of a node of the MSn tree.",
   "release.new": "Desktop app notice when a newer version exists; {version} = version number, already formatted (for example 1.2.0).",
   "build.new": "Desktop app notice (opt-in) when a newer build of the main branch exists; {commit} = 12-character commit id, {date} = commit date YYYY-MM-DD.",
-  "update.available": "Desktop app update message; {files} = number of changed files to download, {size} = megabytes, already formatted.",
   "update.newapp.nolink": "Like update.newapp but without a link (installers not public on the site): complete sentence; {min} = minimum version.",
   "update.newapp": "Updating the web part requires a newer desktop app; {min} = minimum version (e.g. 0.2.0). After the sentence the link to the installers page appears.",
   "update.progress": "Progress of the update download; {done} = files downloaded, {total} = files to download, {size} = megabytes downloaded so far.",

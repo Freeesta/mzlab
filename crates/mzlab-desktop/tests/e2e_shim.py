@@ -262,7 +262,7 @@ try:
         def upd_available():
             upd_set({"status": "available", "version": "b", "files": 3, "bytes": 3000000})
             txt = gear_check()
-            assert t("update.available", files=3, size="3.0") in txt or "3" in txt, txt
+            assert t("update.notice") in txt, txt   # the notice says only «Update available» and offers Download (no file count)
             pg.click("#updbox button[data-a=go]")
             pg.wait_for_selector("#updbox button[data-a=restart]", timeout=10000)
             assert pg.evaluate("window.__UPD.calls") == ["update_check", "update_apply"]

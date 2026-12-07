@@ -31,7 +31,7 @@ window.DESKUPD = (() => {
     if (r.version) ver = r.version;
     if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [closeBtn()]); }
     else if (r.status === "available") {
-      show(EH(I18N.t("update.available", { files: r.files, size: mb(r.bytes) })), [["go", I18N.t("update.download")], closeBtn()], silent ? I18N.t("update.notice") : "");
+      show(EH(I18N.t("update.notice")), [["go", I18N.t("update.download")], closeBtn()]);
     } else if (r.status === "newapp") {
       // no public download: text without the link
       const pub = SITO_PUBBLICO.scaricaApp;
