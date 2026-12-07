@@ -113,7 +113,7 @@ const TABELLA = (() => {
     const tbl = tb;
     const det = tbl.features.map((/** @type {Bag} */ f) => tbl.files.filter((/** @type {string} */ n) => f.areas[n] > 0).length);
     const rows = tbl.features.slice(0, 15).map((/** @type {Bag} */ f, /** @type {number} */ i) => `<tr data-mz="${f.mz}" data-rt="${f.rt}" tabindex="0" role="button" aria-label="${eh(t("feat.row.aria", { mz: fmt(f.mz), rt: fmt(f.rt, 2) }))}"><td class="num">${eh(f.id)}</td><td class="num">${fmt(f.mz)}</td><td class="num">${fmt(f.rt, 2)}</td><td class="num">${det[i]}/${tbl.files.length}</td></tr>`).join("");
-    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${tbl.unmatched && tbl.unmatched.length ? " " + t("feat.unmatched", { list: tbl.unmatched.join(", ") }) : ""}</div>
+    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${tbl.unmatched && tbl.unmatched.length ? " " + t("feat.unmatched", { list: eh(tbl.unmatched.join(", ")) }) : ""}</div>
 <div class="qq-scroll"><table class="qq-tab" id="feat-tab"><thead><tr><th scope="col">ID</th><th scope="col">m/z</th><th scope="col">RT</th><th scope="col">${t("feat.col.det")}</th></tr></thead><tbody>${rows}</tbody></table></div>${tbl.features.length > 15 ? `<p class="sm">${t("feat.more", { n: tbl.features.length - 15 })}</p>` : ""}`;
   }
   function paint(/** @type {HTMLElement} */ box) {

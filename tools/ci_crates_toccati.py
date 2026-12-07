@@ -8,6 +8,9 @@ import sys
 
 import ci_inputs
 
+# The crates rust-wasm and rust-wasm-guardie of rust.yml build and test (the same list as the `wasm` filter of its `changes` job, checked by tests/test_ci_crates_toccati.py)
+WASM_CRATES = ["mzlab-wasm", "mzlab-lib", "mzlab-lib-wasm", "mzlab-feat", "mzlab-feat-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm",
+               "mzlab-parent-wasm", "mzlab-feat-grafo-wasm"]
 GLOBAL = re.compile(r"^(Cargo\.(toml|lock)|rust-toolchain\.toml|vendor/|\.cargo/|crates/Cargo\.)")
 
 
@@ -33,6 +36,15 @@ def main(base: str, head: str) -> str:
                 touched.add(n)
                 changed = True
     return " ".join(sorted(touched))
+
+
+def reaches_wasm(base: str, head: str) -> bool:
+    """True when the diff reaches a WASM crate; any doubt (cargo failure, ALL) is True."""
+    try:
+        aff = main(base, head)
+    except (subprocess.CalledProcessError, OSError, ValueError, KeyError):
+        return True
+    return aff == "ALL" or bool(set(aff.split()) & set(WASM_CRATES))
 
 
 if __name__ == "__main__":

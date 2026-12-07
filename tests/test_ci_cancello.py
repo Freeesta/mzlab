@@ -161,3 +161,24 @@ def test_the_deploy_job_publishes_only_when_not_superseded():
     deploy = text[text.index("\n  deploy:"):]
     assert "ci_cancello.py --deploy-decision" in deploy and "actions: read" in deploy
     assert "steps.newer.outputs.stale != 'true'" in deploy.split("id: deployment")[1].split("uses:")[0]
+
+
+def test_a_run_replaced_by_a_newer_commit_is_judged_by_the_newest_run():
+    """test, rust and sito-rust of main keep one waiting run: an older commit ends cancelled and the run that replaced it stands for it."""
+    old = [{"id": i, "path": f".github/workflows/{w}", "conclusion": "cancelled"} for w, i in IDS.items()]
+    newest = {w: {"id": i + 10, "path": f".github/workflows/{w}", "head_sha": "b" * 40} for w, i in IDS.items()}
+    IDS.update({w: r["id"] for w, r in newest.items()})
+    try:
+        def j(run_id):
+            wf = next(w for w, i in IDS.items() if i == run_id)
+            return [{"name": n, "status": "completed", "conclusion": "success"} for n in g.REQUIRED[wf]]
+        v, _ = g.check("a" * 40, lambda _s: old, j, none, lambda wf, _id: newest[wf])
+        assert v == "ok"
+    finally:
+        IDS.update({"test.yml": 1, "rust.yml": 2, "sito-rust.yml": 3})
+
+
+def test_a_cancelled_run_with_no_newer_run_keeps_the_gate_closed():
+    cancelled = [{"id": i, "path": f".github/workflows/{w}", "conclusion": "cancelled"} for w, i in IDS.items()]
+    v, _ = g.check("a" * 40, lambda _s: cancelled, jobs(status="completed", conclusion="cancelled"), none, lambda _wf, _id: None)
+    assert v and v.startswith("test.yml fail")

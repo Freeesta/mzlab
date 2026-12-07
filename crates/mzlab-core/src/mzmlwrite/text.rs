@@ -96,26 +96,76 @@ pub fn generic_user_name(cv_name: &str) -> &str {
 /// A term of the header from a reader: a generic term with a text of the file keeps its CV name and the text (without a leading `NAME: `) goes in a
 /// `userParam` (`generic_user_name`), which `mzmlhead`, `scantable` and the readers module read back; any other term is written as given.
 pub(super) fn header_term(acc: &str, name: &str) -> String {
+    let (term, text) = header_term_parts(acc, name);
+    term + &text
+}
+
+/// `header_term` as its two parts, the cvParam and the userParam (empty for a term with no text): a param group holds every cvParam before any userParam.
+fn header_term_parts(acc: &str, name: &str) -> (String, String) {
     match generic_term(acc) {
         Some(cv_name) if name != cv_name => {
             let text = name
                 .strip_prefix(cv_name)
                 .and_then(|t| t.strip_prefix(": "))
                 .unwrap_or(name);
-            format!(
-                "{}<userParam name=\"{}\" value=\"{}\"/>",
+            (
                 cv(acc, cv_name, ""),
-                generic_user_name(cv_name),
-                esc(text)
+                format!(
+                    "<userParam name=\"{}\" value=\"{}\"/>",
+                    generic_user_name(cv_name),
+                    esc(text)
+                ),
             )
         }
-        _ => cv(acc, name, ""),
+        _ => (cv(acc, name, ""), String::new()),
     }
 }
 
-/// The model of the instrument (`header_term`).
+/// The terms of the instrument configuration: the model, the serial number, then the userParam that carries the model text (the schema wants the
+/// cvParams of the group first).
 pub(super) fn instrument_terms(h: &Header) -> String {
-    h.instrument
+    let (model, text) = h
+        .instrument
         .as_ref()
-        .map_or(String::new(), |(acc, name)| header_term(acc, name))
+        .map_or_else(Default::default, |(acc, name)| header_term_parts(acc, name));
+    let serial = h.serial.as_ref().map_or(String::new(), |sn| {
+        cv("MS:1000529", "instrument serial number", esc(sn))
+    });
+    model + &serial + &text
+}
+
+/// The `componentList` of the instrument, left out when the reader gave none. The schema wants at least one source, one analyzer and one detector, in
+/// that order: the components are written in that order, and a kind the reader did not give is the generic parent term of its kind (the type is
+/// not known, nothing is made up). A complete list in order is written as it was.
+pub(super) fn component_list(h: &Header) -> String {
+    if h.components.is_empty() {
+        return String::new();
+    }
+    const KINDS: [(&str, &str, &str); 3] = [
+        ("source", "MS:1000008", "ionization type"),
+        ("analyzer", "MS:1000443", "mass analyzer type"),
+        ("detector", "MS:1000026", "detector type"),
+    ];
+    let mut list: Vec<(&str, &str, &str)> = Vec::new();
+    for (kind, acc, name) in KINDS {
+        let from = list.len();
+        list.extend(
+            h.components
+                .iter()
+                .filter(|c| c.0 == kind)
+                .map(|c| (kind, c.1.as_str(), c.2.as_str())),
+        );
+        if list.len() == from {
+            list.push((kind, acc, name));
+        }
+    }
+    let mut s = format!("<componentList count=\"{}\">", list.len());
+    for (i, (kind, acc, name)) in list.into_iter().enumerate() {
+        s += &format!(
+            "<{kind} order=\"{}\">{}</{kind}>",
+            i + 1,
+            header_term(acc, name)
+        );
+    }
+    s + "</componentList>"
 }
