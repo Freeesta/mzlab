@@ -44,12 +44,14 @@ impl Reader for ShimadzuReader {
             .raw
             .get(a..a + n)
             .ok_or_else(|| refusal("scan outside the raw stream"))?;
-        let pts: Vec<(f64, u64)> = (0..f.npk)
-            .map(|j| {
-                let (mz, _, y) = rec::point(r, &f, j);
-                (f64::from(mz) / 20.0, y)
-            })
-            .collect();
+        let pts = ascending(
+            (0..f.npk)
+                .map(|j| {
+                    let (mz, _, y) = rec::point(r, &f, j);
+                    (f64::from(mz) / 20.0, y)
+                })
+                .collect(),
+        );
         let wide = pts
             .iter()
             .any(|p| p.1 > F32_EXACT)
@@ -139,5 +141,27 @@ impl Reader for ShimadzuReader {
             sim: s.filter.contains("SIM"),
             ..SpectrumExtra::default()
         }
+    }
+}
+
+/// The points of a scan in ascending m/z. Some acquisitions store them out of order and every reader of the output expects them ascending:
+/// such a scan is sorted (stable: points of equal m/z keep the order of the file), any other is returned as it is.
+fn ascending(mut pts: Vec<(f64, u64)>) -> Vec<(f64, u64)> {
+    if pts.windows(2).any(|w| w[1].0 < w[0].0) {
+        pts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
+    pts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ascending;
+
+    #[test]
+    fn a_scan_stored_out_of_order_comes_out_ascending_with_its_intensities() {
+        let got = ascending(vec![(75.0, 20), (50.0, 10), (75.0, 21), (100.0, 30)]);
+        assert_eq!(got, vec![(50.0, 10), (75.0, 20), (75.0, 21), (100.0, 30)]);
+        let ordered = vec![(50.0, 1), (50.0, 2), (60.0, 3)];
+        assert_eq!(ascending(ordered.clone()), ordered);
     }
 }

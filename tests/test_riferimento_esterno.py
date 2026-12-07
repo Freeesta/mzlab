@@ -131,3 +131,19 @@ def test_manifest_refuses_unexplained_entries():
     assert any("not a review ID" in e for e in errs)
     assert any("ignored check rt" in e for e in errs)
     assert any("tolerance override rt_min" in e for e in errs)
+
+
+def test_report_items_reads_the_convert_document():
+    doc = {"schema": "convert/1", "dry_run": False, "out": "o", "items": [{"input": "a.raw", "output": "o/a.mzML"},
+                                                                         {"input": "b.raw", "error": "err.file.raw", "cause": "x"}]}
+    assert [r.get("output") for r in re_.report_items(doc)] == ["o/a.mzML", None]
+    assert re_.report_items(doc["items"]) == doc["items"]
+    assert re_.report_items({"schema": "convert/1"}) == []
+
+
+def test_the_report_keys_read_here_are_the_ones_the_cli_documents():
+    # the harness stopped working once when the report changed shape and names: its keys must stay those of `file convert --help`
+    text = (ROOT / "crates" / "mzlab-cli" / "src" / "convert_help.rs").read_text()
+    doc = text[text.index("--report FILE.json"):text.index("--json ")]
+    for key in ("items", "output", "error", "cause"):
+        assert key in doc, key
