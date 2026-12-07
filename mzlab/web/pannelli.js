@@ -728,7 +728,7 @@ function ctl(/** @type {Pannello} */ p) {
     const idle = fol || ONEF;  // one file ticked: the spectrum follows it, so neither the file menu nor «Overlay files» can act and neither is shown
     c.innerHTML = (idle ? "" : `<select data-o="k" aria-label="${I18N.t("ctl.map.file")}">${(prodTab && fl.length ? fl : vf.length ? vf : f).map((/** @type {MzFile} */ x) => `<option value="${x.k}" ${x.k === p.k ? "selected" : ""}>${EH(x.label)}</option>`).join("")}</select>`) + (prodTab || idle ? "" : SPECBAR.overlay(p, p.level > 1, I18N.t("ctl.spec.overlayMs2"))) +
             (hasMs2 ? `<select data-o="level"${off(T0 === "ms2", I18N.t("ctl.spec.levelMs2"))}><option value="1" ${p.level === 1 ? "selected" : ""}>MS1</option><option value="${msn}" ${p.level > 1 ? "selected" : ""}>MS${msn}</option></select>` : "") +
-      corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => x.kind !== "mrm"), cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null ? "f" + p.bg : sref0 ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec"), idle: "ssub" }) + corrInfo(p) +
+      corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => x.kind !== "mrm" && !(idle && x.k === act.k)), min: 0, cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null && !(idle && +p.bg === act.k) ? "f" + p.bg : sref0 && !(idle && sref0.k === act.k) ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec"), idle: "ssub" }) + corrInfo(p) +
       (p.bg === "w" ? FONDOSP.box(p) : "") +
       (p.level > 1 ? `<select data-o="prec" aria-label="${I18N.t("ctl.prec.title")}" style="min-width:7em"><option value="">${I18N.t("ctl.prec.all")}</option>${(prodTab ? precN : [...new Set(f.flatMap((/** @type {MzFile} */ x) => x.precursors))].sort((a, b) => a - b).map(v => ({ prec: v }))).map((/** @type {Bag} */ e) => `<option value="${e.prec}" ${String(p.prec) === String(e.prec) ? "selected" : ""}>${e.prec}</option>`).join("")}</select>` : "");
   }
@@ -850,7 +850,7 @@ const fmz = (v, p, lv = 1) => String(rh(v, mzd(p, lv)));  // 363.8, 364 (no trai
 // [n - XIC_BELOW, n + XIC_ABOVE] around the nearest integer n of that m/z (HR: ppm, hr.js). Every way to create an XIC (XIC button, warning when integrating from a TIC,
 // right click on a chromatogram, on a spectrum, on the RT-m/z map, Calcolatrice, Disegno) opens this window, possibly pre-filled:
 //   pre = { mz, obs }   one m/z value (obs = an OBSERVED centroid)   pre = { formula, adduct }
-const TIP_DELAY = 1250;  // ms before the label of a button appears (one value for the whole program)
+const TIP_DELAY = 850;   // ms before the label of a button appears (one value for the whole program)
 const XIC_BELOW = 0.2, XIC_ABOVE = 0.3;  // 264 -> 263.8..264.3, clicked or typed alike (_obs is kept for the callers): n-1 and n+1 stay out
 const xicWin = (/** @type {number} */ v, /** @type {any} */ _obs) => { const n = rh(v, 0); return [rh(n - XIC_BELOW, 1), rh(n + XIC_ABOVE, 1)]; };
 /** @type {Bag | null} */

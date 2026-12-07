@@ -94,6 +94,6 @@ The per-sample summary sits where `samples_json` already is (`lettori-sciex` and
 
 - The sample dialog has ONE checkbox, «Centroid», off by default (the conservative choice: nothing is changed in the data unless asked). Ticked: the opened samples are centroided by the engine (`readers_centroids::centroidato`, the stub's `centroid` flag), else the profile points are kept. It is disabled with one line when no sample has scans (an MRM-only sample is not told apart: centroiding it changes nothing); a `.wiff` reader marks every scan profile, so there is no «already centroid» case to skip.
 - The tick is remembered for the session (`window.MZLAB_WIFF_CENTROID`) and also applies to a file with one sample, which opens without the dialog (there the box is not shown). A pair already in the list that was opened with the other choice is opened again.
-- Logged: a note per opened sample with its scan count, whichever the choice (`note.wiff.centroided`, `note.wiff.profileKept`); the mzML header carries the centroided processing step.
+- Logged: a note per opened sample with its scan count when the Centroid box is ticked (`note.wiff.centroided`; with the box off nothing is said, the profile is simply kept); the mzML header carries the centroided processing step.
 - CLI: the existing `file convert --peaks mzlab` (`--peaks file` keeps the profile); no new flag, so the agent catalogs are unchanged. Test `tests/test_wiff_centroid_parita.py` (site engine = CLI, byte for byte, both choices).
 
