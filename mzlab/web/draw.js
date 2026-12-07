@@ -802,7 +802,7 @@ function sideApply(/** @type {boolean} */ hidden) {
   Q("#v-draw").classList.toggle("noside", hidden);
   const b = Q("#side-toggle"); Q("#side-toggle .tl").textContent = I18N.t(hidden ? "draw.side.show" : "draw.side.hide"); b.setAttribute("aria-label", Q("#side-toggle .tl").textContent);
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
-  const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; hb.setAttribute("aria-label", tx); }
+  const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
   try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
   setTimeout(() => { if (kFit) kFit(); if (K) { try { fitZoom(K, Q("#kframe")); } catch (_) { /* not critical */ } } }, 60);
 }

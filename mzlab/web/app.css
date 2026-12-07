@@ -807,7 +807,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 .ppair .plk,.ppair .plu{flex:none}.ppair .pn.pnl2{font-weight:500;font-size:9.5px;color:var(--muted)}.pnl .hd .ppair{border-color:transparent;color:var(--muted);gap:3px;position:relative;z-index:1;order:-1}.pnl .hd:has(.ppair) .arrange-grip{margin-left:10px}   /* the pill follows the number and the move grip follows the pill, 10 px clear of its 44 px hit area */   /* plain glyph + number: no outline */
 
 /* header like the side bar of Claude: [window controls] [column button] [Data | Drawing] ... tools; the button is icon only, the tabs a segmented control */
-#sb-toggle{order:-3;padding:4px 7px;border-radius:6px;border-color:transparent}#sb-toggle .tl,#sb-toggle .tln{display:none!important}#sb-toggle:hover{border-color:var(--line)}
+#sb-toggle{order:-3;border-radius:6px;border-color:transparent}#sb-toggle:hover{border-color:var(--line)}@media(min-width:900px){#sb-toggle{padding:4px 7px}#sb-toggle .tl,#sb-toggle .tln{display:none!important}}   /* wide: the button is its icon (aria-label from barra.js); narrow (sheet): it keeps «Files (N)» as its visible name */
 header .logo{order:-2}#nav{order:-1;min-width:0;background:var(--soft);border-radius:8px;padding:2px;gap:2px}
 #nav button{border:0;border-radius:6px;padding:4px 12px;color:var(--muted)}#nav button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
 html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) header .logo{order:-2}html:not(.phone) #nav{order:-1;min-width:0}   /* the narrow-screen rules above renumber these; the button and the tabs stay first at every width */
