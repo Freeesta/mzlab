@@ -2,13 +2,13 @@
 // @ts-check
 // Tooltips of the whole program: pointer rest, keyboard focus and touch long press (WCAG 1.4.13).
 // Split from eventi.js: classic script, loaded right after it; TIP_DELAY comes from pannelli.js.
-// ---- discreet tooltip on every button and control (the program's own, not the browser's): it appears when the pointer rests on one, or keyboard focus reaches it, for TIP_DELAY (1.25 s) and goes away when the pointer or the focus leaves, or with Esc.
-// The text is the element's title; the title is moved to data-tip on the first hover so the browser's own (earlier, fixed-style) tooltip does not also show up; its name or description for screen readers stays (moveTitle).
+// ---- discreet tooltip on every button and control: shown after TIP_DELAY (1.25 s) of pointer rest or keyboard focus, hidden when either leaves or on Esc.
+// The text is the element's title; it moves to data-tip on first hover so the browser's own tooltip does not also show; screen readers keep the name or description (moveTitle).
 (function () {
   const tip = document.createElement("div"); tip.id = "qtip"; tip.hidden = true; document.body.appendChild(tip);
   const SEL = "[title], [data-tip], [data-tiph]";
   let timer = null, cur = null;
-  // the title becomes data-tip, and what it gave screen readers stays: the name where the title was the only one (an icon-only button, an unlabelled field, an iframe: axe frame-title), else the description
+  // title -> data-tip; screen readers keep it: as the name where it was the only one (icon-only button, unlabelled field, iframe), else as the description
   const moveTitle = (/** @type {HTMLElement} */ t) => {
     if (!t.hasAttribute("title")) return;
     const v = /** @type {string} */ (t.getAttribute("title")); t.dataset.tip = v; t.removeAttribute("title");
@@ -23,7 +23,7 @@
     const txt = t.dataset.tip || t.getAttribute("title"), html = t.dataset.tiph;
     if (html) tip.innerHTML = html; else tip.textContent = /** @type {string} */ (txt);
     tip.hidden = false;
-    // a control of a toolbar keeps the tooltip clear of the whole toolbar (the outermost one), not only of itself: it must not hide the neighbouring buttons
+    // a toolbar control keeps the tooltip clear of the whole outermost toolbar, so neighbouring buttons stay visible
     let zone = /** @type {HTMLElement} */ (t); for (let e = t.parentElement; e; e = e.parentElement) if (e.matches("#stbar, #tools, [role=toolbar]")) zone = e;
     const r = t.getBoundingClientRect(), z = zone.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 6, below = z.bottom + m + h + m <= innerHeight, above = z.top - m - h >= m;
     let x = Math.max(m, Math.min(innerWidth - w - m, r.left + r.width / 2 - w / 2)), y = below ? z.bottom + m : z.top - m - h;
@@ -58,7 +58,7 @@
     cur = t; timer = setTimeout(() => show(t), TIP_DELAY);
   });
   document.addEventListener("focusout", e => { if (cur && cur.contains(/** @type {Node} */ (e.target)) && !(e.relatedTarget && cur.contains(/** @type {Node} */ (e.relatedTarget)))) hide(); });
-  // touch has no hover: a long press (0.6 s) on a button or control shows its tooltip for a moment; the click that follows the release is swallowed. Graphs and file rows keep their long press = right click (touch.js)
+  // touch has no hover: a 0.6 s long press shows the tooltip; the click after release is swallowed. Graphs and file rows keep long press = right click (touch.js)
   let lpT = null, lpX = 0, lpY = 0, lpDone = 0, lpUp = false;      // lpDone: the lift that ends a press whose tooltip came up; the click a finger sends on lifting (iOS and Chromium, however long the press) is swallowed for 700 ms after it
   const lpStop = () => clearTimeout(lpT);
   document.addEventListener("pointerdown", e => {
