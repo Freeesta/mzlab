@@ -96,10 +96,10 @@ const RESET = (function () {
     window.QQRESET.last = rep;
     return rep;
   }
-  // what the new page's engine must finish (browser.js → lr.reset): "1" everything (all, cold), "file" what «Files» removes, keeping what it keeps (qqq-db.js RESET_FILES).
+  // what the new page's engine must finish (browser.js → lr.reset): "1" everything (all), "cold" the same at the start of the desktop app, where the indexes are kept for the next opening of the same files, "file" what «Files» removes, keeping what it keeps (qqq-db.js RESET_FILES).
   // «Files» needs it when this page could not: a database blocked by another connection, an OPFS folder still held (a sync handle of an index build, a conversion,
   // another tab), or the desktop app, whose files and notebook are in the native store (store.rs), out of this page's reach
-  const backstop = (mode, rep) => mode !== "files" ? "1" : rep.blocked.length || rep.errors.some(e => /^opfs\b/.test(e)) || window.MZLAB_DESKTOP ? "file" : "";
+  const backstop = (mode, rep) => mode === "cold" ? "cold" : mode !== "files" ? "1" : rep.blocked.length || rep.errors.some(e => /^opfs\b/.test(e)) || window.MZLAB_DESKTOP ? "file" : "";
   // wipe, then load the page again from the network without the ?reset parameter; ?riparti (backstop) makes the new engine finish the deletion; ?ripn=<nonce> tells browser.js that this page follows a reset (see isolateOnce)
   async function run(mode, opt = {}) {
     // "files" keeps the notebook (drawing...): its last change is saved first, because from here on the page may not save any more (explore.js nbSave)
