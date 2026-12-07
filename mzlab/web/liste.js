@@ -519,7 +519,7 @@ const LISTE = (() => {
         <div id="lst-excl" class="sm" style="padding:4px 8px;border:1px dashed var(--line,#cbd5e1);border-radius:6px" hidden></div>
         <span id="lst-count" class="sm muted" role="status" aria-live="polite"></span>
 
-        <div id="lst-table-wrap" role="region" tabindex="0" aria-label="${I18N.t("lst.title")}" style="flex:1;min-height:220px;overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:6px;background:var(--panel,#fff)">
+        <div id="lst-table-wrap" role="region" tabindex="0" aria-label="${I18N.t("lst.tableName")}" style="flex:1;min-height:220px;overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:6px;background:var(--panel,#fff)">
           <table class="lct" style="width:100%;border-collapse:collapse;font-size:12px">
             <caption class="sr-only">${I18N.t("lst.title")}</caption>
             <thead>
