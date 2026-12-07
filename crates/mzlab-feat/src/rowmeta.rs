@@ -20,13 +20,8 @@ const SCRATCH: usize = 16_000_000;
 /// The peak of `f` at `(mz, apex)`: same RT as the apex of the cell, m/z within the window, the largest area if several.
 fn find(f: &FileFeatures, mz: f64, apex: f32, win: f64) -> Option<usize> {
     let tol = half(mz, win);
-    let (a, b) = (
-        f.mz.partition_point(|&m| m < mz - tol),
-        f.mz.partition_point(|&m| m <= mz + tol),
-    );
-    (a..b)
-        .filter(|&j| f.rt[j].to_bits() == apex.to_bits())
-        .max_by(|&x, &y| f.area[x].total_cmp(&f.area[y]))
+    let (a, b) = (f.mz.partition_point(|&m| m < mz - tol), f.mz.partition_point(|&m| m <= mz + tol));
+    (a..b).filter(|&j| f.rt[j].to_bits() == apex.to_bits()).max_by(|&x, &y| f.area[x].total_cmp(&f.area[y]))
 }
 
 /// Median of a small list (mean of the two middle values for an even count); NaN when empty.
@@ -54,10 +49,7 @@ fn m_plus_one(f: &FileFeatures, j: usize) -> f32 {
     }
     let want = f.mz[j] + NEUTRON / z;
     let tol = want * ISO_PPM * 1e-6;
-    let (a, b) = (
-        f.mz.partition_point(|&m| m < want - tol),
-        f.mz.partition_point(|&m| m <= want + tol),
-    );
+    let (a, b) = (f.mz.partition_point(|&m| m < want - tol), f.mz.partition_point(|&m| m <= want + tol));
     (a..b)
         .filter(|&i| f.family_id[i] == fam && f.role[i] == ROLE_ISOTOPE)
         .min_by(|&x, &y| (f.mz[x] - want).abs().total_cmp(&(f.mz[y] - want).abs()))
@@ -65,34 +57,19 @@ fn m_plus_one(f: &FileFeatures, j: usize) -> f32 {
 }
 
 /// Computes `table.meta`. `load(k, range)` gives file `k` with at least the rows whose m/z is in `range` (all its columns). The table must be sorted by m/z.
-pub fn compute(
-    table: &mut Aligned,
-    load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>,
-) -> Result<()> {
+pub fn compute(table: &mut Aligned, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
     compute_in(table, WINDOW_PPM, load)
 }
 
 /// `compute` with the window of m/z of a peak of a file around the mean m/z of a row (ppm, or minus Da: unit resolution, where M+1/M is left undefined).
-pub fn compute_in(
-    table: &mut Aligned,
-    win: f64,
-    load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>,
-) -> Result<()> {
+pub fn compute_in(table: &mut Aligned, win: f64, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
     compute_shifted(table, win, &[], load)
 }
 
 /// `compute_in` for a table grouped in the `rt_ref` frame: each file's edges less its shift (`shifts`, empty: none), so the RT range of a row is in
 /// the frame of its RT. The peaks are still found at the apex RT of their file.
-pub(crate) fn compute_shifted(
-    table: &mut Aligned,
-    win: f64,
-    shifts: &[f64],
-    load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>,
-) -> Result<()> {
-    debug_assert!(
-        table.is_id_ordered(),
-        "the rows are sorted before their summaries are computed"
-    );
+pub(crate) fn compute_shifted(table: &mut Aligned, win: f64, shifts: &[f64], load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
+    debug_assert!(table.is_id_ordered(), "the rows are sorted before their summaries are computed");
     let (rows, nf) = (table.len(), table.n_files);
     let mut meta = RowMeta::default();
     let block = (SCRATCH / (20 * nf.max(1))).clamp(64, 1 << 20);
@@ -102,16 +79,12 @@ pub(crate) fn compute_shifted(
         let (lo, hi) = if win < 0.0 {
             (table.mz[a] + 2.0 * win, table.mz[b - 1] - 2.0 * win + 1.1)
         } else {
-            (
-                table.mz[a] * (1.0 - 2.0 * win * 1e-6),
-                table.mz[b - 1] * (1.0 + 2.0 * win * 1e-6) + 1.1,
-            )
+            (table.mz[a] * (1.0 - 2.0 * win * 1e-6), table.mz[b - 1] * (1.0 + 2.0 * win * 1e-6) + 1.1)
         };
         let n = b - a;
         // left, right, shape, snr, fwhm of every cell, then the best peak of each row
         let mut grid = filled(5 * n * nf, f32::NAN)?;
-        let mut best: Vec<(f64, f32, i8, u32, f32)> =
-            filled(n, (-1.0, f32::NAN, 0, NO_FILE, -1.0))?;
+        let mut best: Vec<(f64, f32, i8, u32, f32)> = filled(n, (-1.0, f32::NAN, 0, NO_FILE, -1.0))?;
         let mut qreason = filled(n, 0u8)?;
         for k in 0..nf {
             let f = load(k, (lo, hi))?;
@@ -121,34 +94,16 @@ pub(crate) fn compute_shifted(
                 if table.state[c] != CELL_DETECTED || table.apex_rt[c].is_nan() {
                     continue;
                 }
-                let Some(j) = find(&f, table.mz[r], table.apex_rt[c], win) else {
-                    continue;
-                };
+                let Some(j) = find(&f, table.mz[r], table.apex_rt[c], win) else { continue };
                 let (i, g) = (r - a, (r - a) * nf + k);
-                let cols = [
-                    f.left[j] - d,
-                    f.right[j] - d,
-                    f.shape[j],
-                    f.snr[j],
-                    f.fwhm[j],
-                ];
+                let cols = [f.left[j] - d, f.right[j] - d, f.shape[j], f.snr[j], f.fwhm[j]];
                 for (q, v) in cols.iter().enumerate() {
                     grid[q * n * nf + g] = *v;
                 }
                 qreason[i] |= f.qreason[j];
                 let e = &mut best[i];
                 if f.area[j] > e.0 {
-                    *e = (
-                        f.area[j],
-                        if win < 0.0 {
-                            f32::NAN
-                        } else {
-                            m_plus_one(&f, j)
-                        },
-                        f.charge[j],
-                        e.3,
-                        e.4,
-                    );
+                    *e = (f.area[j], if win < 0.0 { f32::NAN } else { m_plus_one(&f, j) }, f.charge[j], e.3, e.4);
                 }
                 if f.ms2_n[j] > 0 && f.purity[j] > e.4 {
                     e.3 = k as u32;
@@ -158,11 +113,7 @@ pub(crate) fn compute_shifted(
         }
         for i in 0..n {
             let med = |q: usize| {
-                let mut v: Vec<f32> = grid[q * n * nf + i * nf..q * n * nf + (i + 1) * nf]
-                    .iter()
-                    .copied()
-                    .filter(|x| !x.is_nan())
-                    .collect();
+                let mut v: Vec<f32> = grid[q * n * nf + i * nf..q * n * nf + (i + 1) * nf].iter().copied().filter(|x| !x.is_nan()).collect();
                 median(&mut v)
             };
             let (area, m1, charge, ms2_file, ms2_purity) = best[i];
