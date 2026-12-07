@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 # a pull request: a new push stops the run still going on it. Main: all pushes share one group without cancel-in-progress, so the run in progress finishes (and saves its cache)
-# and of the runs waiting only the newest stays; the others show "cancelled" and the deploy gate of pages.yml judges their commit by the newest run (tools/ci_cancello.py).
+# and of the runs waiting only the newest stays; the others show "cancelled" (their changes are in the tree the newest run tests).
 # Schedule and manual runs keep a group of their own (a nightly must not replace a push run).
 concurrency:
   group: test-${{ github.event_name == 'push' && 'main' || github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -665,7 +665,7 @@ jobs:
         run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || echo "read-only token, the run goes on"
 
   # Types without a build step: tsc on the projects of tools/tipi/ (pagina, moduli, worker); the errors per file may only go down (tools/tipi/base_errori.json).
-  # Never red in 3 weeks: a pull request only reports the required name (green stub, a few seconds), the real tsc runs on every push to main (the deploy gate reads it there).
+  # Never red in 3 weeks: a pull request only reports the required name (green stub, a few seconds), the real tsc runs on every push to main (a new error is seen there).
   tipi:
     name: tipi (tsc)
     runs-on: ubuntu-latest

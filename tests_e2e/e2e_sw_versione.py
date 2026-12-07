@@ -147,6 +147,9 @@ try:
             assert any(k.endswith(app["n1"]) for k in keys), keys
         step("the old cache goes, the new one is filled", page_n_keeps_n)
         def cache_first():
+            # the page fetches OpenChemLib ahead in an idle moment (shell.js prefetchIdle, at most 8 s after the load): a reload before that moment
+            # would meet the first request of the file, which is no miss of the cache
+            wait_for_js(pg, "!!document.querySelector('link[rel=modulepreload][href*=openchemlib]')", timeout=30000)
             wait_big(pg); state["hits"].clear(); pg.reload(); pg.wait_for_load_state("load")
             assert ver() == "N1"
             h = static_hits()

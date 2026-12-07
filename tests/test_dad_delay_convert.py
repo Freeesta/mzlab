@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -35,7 +35,7 @@ def site(work, name, delay, dad=False):
 
 def cli(work, name, *opts):
     out = work / f"{name}.cli"
-    p = run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(work / "ref" / "daddelay.wiff"), "--out", str(out), "--fresh", "--workers", "1", *opts)
+    p = run(str(cli_bin()), "file", "convert", str(work / "ref" / "daddelay.wiff"), "--out", str(out), "--fresh", "--workers", "1", *opts)
     return (out / "daddelay.mzML").read_bytes(), p.stderr
 
 
@@ -71,10 +71,10 @@ def test_auto_takes_the_estimate_and_moves_the_uv_onto_the_ms_clock(work):
     assert a["source"] == "auto" and a["peaks"] >= 1 and abs(a["min"] - 0.15) < 0.01, a
     # the converted file has the UV trace on the MS clock: the estimate on it is about 0, against 0.15 on the source
     for f, want in ((work / "auto2.cli" / "daddelay.mzML", 0.0), (work / "ref" / "daddelay.wiff", 0.15)):
-        d = json.loads(run(str(ROOT / "target/release/mzlab-cli"), "dad", "delay", str(f)).stdout)["delay"]["delay"]
+        d = json.loads(run(str(cli_bin()), "dad", "delay", str(f)).stdout)["delay"]["delay"]
         assert abs(d - want) < 0.01, (f, d)
 
 
 def test_a_bad_delay_is_a_usage_error(work):
-    p = subprocess.run([str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(work / "ref" / "daddelay.wiff"), "--out", str(work / "bad"), "--dad-delay", "soon"], capture_output=True, text=True)
+    p = subprocess.run([str(cli_bin()), "file", "convert", str(work / "ref" / "daddelay.wiff"), "--out", str(work / "bad"), "--dad-delay", "soon"], capture_output=True, text=True)
     assert p.returncode == 2 and "--dad-delay soon" in p.stderr

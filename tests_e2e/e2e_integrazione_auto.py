@@ -57,7 +57,7 @@ try:
         open_first(pg)
         pg.click("#np-mrm"); wait_for_js(pg, "E.panels.some(p => p.type === 'mrm' && p._a)", timeout=60000)
         all_ions(pg)
-        pg.evaluate("window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true })")
+        pg.evaluate("window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: false })")      # from here on: the action, not the opening of the files (its notice of the conversion notes moves the work area)
         def run_it():
             pg.evaluate("loadScript('m:integra-tutti.js').then(() => INTTUTTI.runFiles(E.panels.find(q => q.type === 'mrm' && q._a)))")
             wait_for_js(pg, "document.querySelectorAll('#manint tbody tr').length >= 4 && !!document.querySelector('.manint-log')", timeout=90000)

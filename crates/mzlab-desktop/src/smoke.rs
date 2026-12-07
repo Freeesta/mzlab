@@ -2,9 +2,13 @@
 //! the page is polled until its engine is up and the file given on the command line is open with its TIC drawn; the app then writes the report and
 //! quits, 0 ok and 1 failed (a load failure shown for 10 s, or no success before MZLAB_SMOKE_TIMEOUT seconds, default 180). Driver: tests/e2e_smoke.py.
 //! Without the variable nothing here runs and `smoke_report` does nothing.
+//! With MZLAB_SMOKE_WEB=<http://127.0.0.1:port/> as well, the web part served there is first applied as an update (the real `update::apply`
+//! path, then under trial), so the check runs on a new site in this binary: the gate of `pages.yml` before a site is published.
 
+use mzlab_desktop::update::{self, Http, Source};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
@@ -26,6 +30,42 @@ const PROBE: &str = r#"(final => {
 })"#;
 
 static DONE: AtomicBool = AtomicBool::new(false);
+/// Version of the web part applied from MZLAB_SMOKE_WEB, for the report.
+static WEB: OnceLock<String> = OnceLock::new();
+
+/// MZLAB_SMOKE_WEB, only beside MZLAB_SMOKE and only on this computer (loopback over plain HTTP).
+fn web_base() -> Option<String> {
+    report_file()?;
+    let b = std::env::var("MZLAB_SMOKE_WEB").ok()?;
+    let local = ["http://127.0.0.1:", "http://localhost:"]
+        .iter()
+        .any(|p| b.starts_with(p));
+    local.then(|| if b.ends_with('/') { b } else { b + "/" })
+}
+
+/// Before the window: applies the web part of MZLAB_SMOKE_WEB as an update; a failure is reported and the app quits with 1.
+pub fn apply_web(app: &AppHandle) {
+    let Some(base) = web_base() else { return };
+    let run = || -> Result<String, update::UpdateError> {
+        let data = super::data_dir(app)?;
+        let local = update::local_manifest(&data, &super::embedded_manifest(app))?;
+        let src = Http::with_base(&base);
+        let remote = update::parse_manifest(&src.get(update::MANIFEST)?)?;
+        update::apply(&data, &local, &remote, super::NATIVE, &src, |_| {})?;
+        Ok(remote.version)
+    };
+    match run() {
+        Ok(v) => {
+            let _ = WEB.set(v);
+        }
+        Err(e) => {
+            let state = serde_json::json!({ "web_error": e.key, "detail": e.detail });
+            // the event loop does not run yet: write the report and leave at once
+            write_report(false, state);
+            std::process::exit(1);
+        }
+    }
+}
 
 fn report_file() -> Option<PathBuf> {
     std::env::var_os("MZLAB_SMOKE")
@@ -68,16 +108,25 @@ pub fn smoke_report(app: AppHandle, ok: bool, state: serde_json::Value) {
 }
 
 fn finish(app: &AppHandle, ok: bool, state: serde_json::Value) {
-    let Some(path) = report_file() else { return };
-    if DONE.swap(true, Ordering::SeqCst) {
-        return;
+    if write_report(ok, state) {
+        app.exit(if ok { 0 } else { 1 });
     }
-    let body = serde_json::json!({ "ok": ok, "state": state });
+}
+
+/// Writes the report once; false when it was already written (or there is no report file).
+fn write_report(ok: bool, state: serde_json::Value) -> bool {
+    let Some(path) = report_file() else {
+        return false;
+    };
+    if DONE.swap(true, Ordering::SeqCst) {
+        return false;
+    }
+    let body = serde_json::json!({ "ok": ok, "state": state, "web": WEB.get() });
     if let Err(e) = std::fs::write(&path, body.to_string()) {
         eprintln!(
             "mzlab: the smoke report {} could not be written: {e}",
             path.display()
         );
     }
-    app.exit(if ok { 0 } else { 1 });
+    true
 }

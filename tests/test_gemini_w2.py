@@ -91,7 +91,7 @@ const added = [], timers = [];
 let fail = true;
 const body = { appendChild(s) { added.push(s); setImmediate(() => (fail ? s.onerror() : s.onload())); } };
 global.window = { MZLAB_PHONE: false };
-global.document = { body, createElement: () => ({ parentNode: null }), addEventListener() {}, querySelector: () => null };
+global.document = { body, querySelector: () => null, createElement: () => ({ parentNode: null }), addEventListener() {} };
 global.localStorage = { getItem: () => null }; global.setTimeout = (f) => { timers.push(f); return 0; };
 const src = require("fs").readFileSync(%r, "utf8").replace(/var L = \\[[^\\]]*\\];/, "var L = [];");
 eval(src);

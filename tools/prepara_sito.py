@@ -56,7 +56,8 @@ def up_to_date() -> bool:
         return False
     t = out.stat().st_mtime
     sources = [ROOT / "Cargo.lock", *(ROOT / "mzlab" / "web").rglob("*"), *(ROOT / "TP_Mine").rglob("*"), *(ROOT / "flow").rglob("*"), *(ROOT / "crates").rglob("*.rs")]   # TP_Mine and flow/: the mzFinder and Flow scripts that build_site.py copies
-    return all(f.stat().st_mtime <= t for f in sources if f.is_file())
+    # a test that imports from TP_Mine/tests leaves a fresh __pycache__ there: bytecode is no source of the site
+    return all(f.stat().st_mtime <= t for f in sources if f.is_file() and "__pycache__" not in f.parts)
 
 
 def add_routes() -> None:

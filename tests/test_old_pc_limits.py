@@ -18,7 +18,7 @@ def test_the_cli_chain_runs_on_two_cores_and_2_gb(tmp_path):
     import measure_old_pc   # here, not at the top: it imports `resource`, which Windows lacks, and collection would fail there before the skip
     cargo_util.build("-p", "mzlab-cli")
     lr, hr = measure_old_pc.make_data(tmp_path / "data", "small")
-    steps = measure_old_pc.run_chain([str(ROOT / "target/release/mzlab-cli")], lr, hr, tmp_path / "run", cores=2, mem_mb=2048, slow=1)
+    steps = measure_old_pc.run_chain([str(cargo_util.cli_bin())], lr, hr, tmp_path / "run", cores=2, mem_mb=2048, slow=1)
     bad = [(s["step"], s["code"], s["stderr_tail"]) for s in steps if s["code"] != 0]
     assert not bad, f"a step crashed or ran out of memory under 2 cores / 2048 MB: {bad}"
     assert len(steps) == 3 + len(lr) + 1, [s["step"] for s in steps]

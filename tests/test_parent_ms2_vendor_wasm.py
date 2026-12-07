@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, example_argv, run, wasm_leg, wasm_module
+from cargo_util import build, cli, cli_bin, example_argv, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -94,6 +94,6 @@ def test_the_card_keeps_its_sample_and_parent_ms2_reads_it(work, tmp_path):
 def test_a_missing_scan_or_sample_is_a_keyed_error(work, scan, sample, key):
     r = site(work, work / "in/prodotto.wiff", scan, sample)
     assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == key, r.stderr
-    p = subprocess.run(cli_args := [str(ROOT / "target/release/mzlab-cli"), "mol", "parent-ms2", str(work / "in/prodotto.wiff"), "--scan", str(scan)]
+    p = subprocess.run(cli_args := [str(cli_bin()), "mol", "parent-ms2", str(work / "in/prodotto.wiff"), "--scan", str(scan)]
                        + (["--sample", str(sample)] if sample else []), cwd=ROOT, capture_output=True, encoding="utf-8")
     assert p.returncode == 5 and key in p.stderr, (cli_args, p.stderr)

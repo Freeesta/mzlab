@@ -12,7 +12,15 @@ export function mostra() {
   t.setAttribute("data-i18n", "update.siteNew"); t.textContent = I18N.t("update.siteNew");
   b.type = "button"; b.setAttribute("data-i18n", "update.siteReload"); b.textContent = I18N.t("update.siteReload");
   b.style.cssText = "min-height:24px;min-width:24px";
-  b.onclick = () => location.reload();
+  // the worker announces the version at the end of its install, a moment before it is «waiting»: a reload in that moment would still get the
+  // old page from the active worker (sw.js `navegar` hands over to a waiting worker only), so the click waits for the install to end
+  b.onclick = async () => {
+    try {
+      const r = await navigator.serviceWorker.getRegistration(), w = r && r.installing;
+      if (w) await new Promise(ok => { w.addEventListener("statechange", () => { if (w.state !== "installing") ok(0); }); setTimeout(ok, 5000); });
+    } catch (_) { /* no registration: a plain reload */ }
+    location.reload();
+  };
   el.append(t, b);
   document.body.appendChild(el);
 }

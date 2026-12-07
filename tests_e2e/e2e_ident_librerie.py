@@ -64,7 +64,7 @@ try:
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")
             assert pg.evaluate("document.querySelector('#cat-b').getAttribute('aria-expanded')") == "true"
             sites = pg.evaluate("[...document.querySelectorAll('#cat-box a[target=_blank]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
-            assert sites and all(x[0] == "noopener noreferrer" and x[1] and x[2].startswith("Open the site") for x in sites), sites[:2]
+            assert sites and all(x[0] == "noopener noreferrer" and x[1] and x[2].startswith("Open ") and x[2].endswith(" site") for x in sites), sites[:2]
             dls = pg.evaluate("[...document.querySelectorAll('#cat-box a[download]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert len(dls) == len(sites) and all(x[0] == "noopener noreferrer" and x[2].startswith("Download") for x in dls)
             assert pg.evaluate("import('/static/ident-catalogo.js').then(m => [m.isSupported('mgf'), m.isSupported('parquet')])") == [True, False]

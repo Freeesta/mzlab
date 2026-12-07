@@ -160,10 +160,11 @@ export const putSparse = (kind, name, size, ranges, chunk) => locked(kind, name,
   const d = await dir(kind), fh = await d.getFileHandle(name, { create: true }), ah = await fh.createSyncAccessHandle();
   try {
     ah.truncate(0);
-    for (const [a, b] of ranges) for (let off = a; off < b; off += STEP) { const n = Math.min(STEP, b - off); await writeAll(ah, await chunk(off, n), off, size); }
-    ah.truncate(size);
-    ah.flush();
+    // the whole size is taken first: with no room the copy fails here, before any range is written (ranges written and then dropped took, for a moment, the room of the indexes being built beside)
+    try { ah.truncate(size); } catch (_) { /* the size below says it */ }
     if (ah.getSize() < size) throw await quotaError(size, ah.getSize());
+    for (const [a, b] of ranges) for (let off = a; off < b; off += STEP) { const n = Math.min(STEP, b - off); await writeAll(ah, await chunk(off, n), off, size); }
+    ah.flush();
   } catch (e) {
     try { ah.close(); } catch (_) { /* already closed */ }
     try { await d.removeEntry(name); } catch (_) { /* nothing to remove */ }

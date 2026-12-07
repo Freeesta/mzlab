@@ -44,3 +44,14 @@ pub fn serve_override(web: &Path, req_path: &str) -> Option<(Vec<u8>, &'static s
 #[cfg(test)]
 #[path = "update_serve_tests.rs"]
 mod tests;
+
+/// The drawing editor (Ketcher, in an iframe of the page) needs `unsafe-eval`, which the page CSP does not allow. The site has no CSP header, so the
+/// frame is free there; the window answers every HTML file with the CSP of `tauri.conf.json`, which left the editor on «Loading the editor…» for ever.
+/// Only the frame's own document gets this CSP (same sources as the page, plus `unsafe-eval`; nothing leaves the app).
+const FRAME_CSP: &str = "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'";
+
+/// The CSP of the document at `req_path` when it is the editor frame, else `None` (the CSP of the window stays).
+pub(super) fn frame_csp(req_path: &str) -> Option<&'static str> {
+    let p = req_path.trim_start_matches('/');
+    (p == "static/vendor/ketcher/index.html").then_some(FRAME_CSP)
+}

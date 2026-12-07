@@ -26,14 +26,14 @@ try:
         step("production values are off", values)
         def dom():
             ready(pg)
-            assert pg.evaluate("""document.querySelectorAll('[data-v="theory"], #tframe, a[href*="releases"], a[href*="static/teoria"], a[href*="installer"]').length""") == 0
+            assert pg.evaluate("""document.querySelectorAll('[data-v="theory"], #tframe, a[href*="releases/tag"], a[href*="static/teoria"], a[href*="installer"]').length""") == 0
             assert pg.evaluate("[...document.querySelectorAll('#nav button')].every(b => !/teoria|theory/i.test(b.dataset.v + b.textContent))")
         step("no button, link or frame leads to a Teoria in the DOM", dom)
         def help_():
             pg.click("button.hq[data-help=header]"); pg.wait_for_timeout(400)
             html = pg.evaluate("document.body.innerHTML")
-            assert "releases" not in html and "Scarica l'app desktop" not in html
-        step("the help offers no download of the desktop app", help_)
+            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "SignPath Foundation" in html
+        step("the help links the latest release (not the rolling build) with the SignPath credit", help_)
         def hashes():
             for h in ("#/theory", "#/theory/5", "#/practice"):
                 q = r.b.new_page(); q.goto(U + h); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)

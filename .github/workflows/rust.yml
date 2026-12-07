@@ -13,7 +13,7 @@ permissions:
   actions: read   # tools/ci_cache_fresca.py lists the caches of main
 
 # a pull request: a new push stops the run still going on it. Main: all pushes share one group without cancel-in-progress, so the run in progress finishes (and saves its cache)
-# and of the runs waiting only the newest stays; the others show "cancelled" and the deploy gate of pages.yml judges their commit by the newest run (tools/ci_cancello.py).
+# and of the runs waiting only the newest stays; the others show "cancelled" (their changes are in the tree the newest run tests).
 # Schedule and manual runs keep a group of their own (a nightly must not replace a push run).
 concurrency:
   group: rust-${{ github.event_name == 'push' && 'main' || github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -41,7 +41,7 @@ jobs:
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
           # the two WASM jobs never found anything in 3 weeks: a pull request skips them (wasm=false) and a push to main always runs them (the newest commit of main only: test.yml/rust.yml groups),
-          # so a break is seen on main and the deploy gate (rust-ok) waits for it. Not filtered by crate on main: a commit replaced in the queue must not hide a WASM change.
+          # so a break is seen on main. Not filtered by crate on main: a commit replaced in the queue must not hide a WASM change.
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi
           if [ -n "$BASE" ] && ! echo "$BASE" | grep -qE '^0+$'; then git fetch --no-tags --depth=1 origin "$BASE" || true; fi
           if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$' || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
