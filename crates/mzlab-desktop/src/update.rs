@@ -40,6 +40,8 @@ pub const CHECK: &str = "check.json";
 const NATIVE: [&str; 3] = ["static/rust-worker.js", "static/desktop-shim.js", "sw.js"];
 
 const CSP_EXTRA: &str = " mzlab: http://mzlab.localhost ipc: http://ipc.localhost";
+const APP_CSS: &str = "<link rel=\"stylesheet\" href=\"static/app.css\">";
+const TITLEBAR_CSS: &str = "<link rel=\"stylesheet\" href=\"static/desktop-titlebar.css\">";
 const BROWSER_TAG: &str = "<script src=\"static/browser.js\"></script>";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -285,11 +287,13 @@ pub fn patch_index(html: &str) -> Result<String, UpdateError> {
             "browser.js tag not found",
         ));
     }
-    Ok(out.replacen(
+    let out = out.replacen(
         BROWSER_TAG,
         &format!("<script src=\"static/desktop-shim.js\"></script>\n{BROWSER_TAG}"),
         1,
-    ))
+    );
+    // the title bar styles (the room for the macOS traffic lights): without this link an updated page drew them over the logo
+    Ok(out.replacen(APP_CSS, &format!("{APP_CSS}{TITLEBAR_CSS}"), 1))
 }
 
 fn copy_tree(from: &Path, to: &Path) -> Result<(), UpdateError> {
@@ -614,6 +618,12 @@ pub fn recover(data: &Path, native: &str) {
     }
 }
 
+/// `recover` after setting aside an updated folder that was made for another binary than this one (`embedded` = the manifest that came with it).
+pub fn recover_for(data: &Path, native: &str, embedded: &[u8]) {
+    stamp::drop_if_other_binary(data, embedded);
+    recover(data, native);
+}
+
 /// Every file listed in `check.json` exists and has its hash. A folder without `check.json` is not valid.
 pub fn validate_web(web: &Path) -> bool {
     let Ok(raw) = fs::read(web.join(CHECK)) else {
@@ -664,6 +674,11 @@ fn mime(rel: &str) -> &'static str {
 }
 
 /// The file of the updated folder for a request path of the window, if it may be served (`update_serve.rs`); otherwise the embedded copy answers.
+/// The CSP for the drawing editor frame (`update_serve.rs`); `None` for every other file.
+pub fn frame_csp(req_path: &str) -> Option<&'static str> {
+    serve::frame_csp(req_path)
+}
+
 pub fn serve_override(web: &Path, req_path: &str) -> Option<(Vec<u8>, &'static str)> {
     serve::serve_override(web, req_path)
 }

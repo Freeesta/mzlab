@@ -69,3 +69,26 @@ fn serve_override_serves_a_plain_file_and_never_a_native_one_or_a_symlink() {
         assert!(serve_override(&web, "/up/outside.js").is_none());
     }
 }
+
+#[test]
+fn only_the_editor_frame_gets_the_eval_csp() {
+    let c = frame_csp("/static/vendor/ketcher/index.html").unwrap();
+    assert!(
+        c.contains("'unsafe-eval'")
+            && c.contains("default-src 'self'")
+            && c.contains("object-src 'none'")
+    );
+    assert!(
+        !c.contains("http:") && !c.contains("https:"),
+        "no network source"
+    );
+    for p in [
+        "/index.html",
+        "/",
+        "/static/vendor/ketcher/assets/x.js",
+        "/static/vendor/ketcher/index.html.x",
+        "/static/browser.js",
+    ] {
+        assert!(frame_csp(p).is_none(), "{p}");
+    }
+}
