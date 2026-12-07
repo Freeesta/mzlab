@@ -229,7 +229,7 @@ impl State {
             return g.parts.op(kind, p);
         }
         if kind == "hold" {
-            return crate::feat_held::hold(&mut *g, p);
+            return crate::feat_held::hold(&mut g, p);
         }
         // the page names the table it means by its SHA-256: the one of the last step of mzFinder, or one it opened from a file (`feat_held.rs`)
         let FeatState {
