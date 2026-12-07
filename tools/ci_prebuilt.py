@@ -170,10 +170,11 @@ def build(group: str, out: Path) -> int:
 
 
 def workspace_crates() -> set[str]:
-    """Package and crate names of every path package (workspace members and vendor/): the units a commit can change."""
-    meta = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--locked", "--offline"], cwd=ROOT, check=True,
+    """Package and crate names of every path package (workspace members and vendor/): the units a commit can change. --no-deps, because a full
+    offline resolve needs the manifest of every crate of every target, and a lane fetched only the crates of its own target."""
+    meta = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps", "--offline"], cwd=ROOT, check=True,
                                      capture_output=True, encoding="utf-8").stdout)
-    names = {p["name"] for p in meta["packages"] if p["source"] is None}
+    names = {p["name"] for p in meta["packages"]} | {d["name"] for p in meta["packages"] for d in p["dependencies"] if d.get("path")}
     return names | {n.replace("-", "_") for n in names}
 
 

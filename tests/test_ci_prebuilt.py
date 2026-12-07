@@ -190,3 +190,9 @@ def test_build_stores_the_file_of_every_lane_right_after_its_build(lanes):
 def test_build_is_green_when_every_build_is(lanes):
     cp.LANES["g"][1].remove("build -p bad")
     assert cp.build("g", lanes) == 0
+
+
+def test_workspace_crates_needs_no_third_party_manifest():
+    """A lane fetched only the crates of its target: the path packages come from the workspace alone (--no-deps), vendor/ included."""
+    names = cp.workspace_crates()
+    assert {"mzlab-core", "mzlab_core", "opentfraw"} <= names and "serde" not in names
