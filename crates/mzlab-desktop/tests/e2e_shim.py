@@ -342,6 +342,7 @@ try:
             M = "E.panels.find(q=>q.type==='map')"
             q.wait_for_function(f"{M}._a && {M}._a.pda && {M}._a.mat && {M}._a.mat.nmz === 201", timeout=60000)
             UV = "E.panels.find(q=>q.type==='spec'&&q.uv)"
+            q.evaluate(f"{M}.cv.scrollIntoView({{block:'center'}})")      # the map may sit below the 900 px fold: a click there lands on nothing
             box = q.evaluate(f"(()=>{{const p={M},b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X(1.0),y:b.y+M.t+(a.H-M.t-M.b)/2}}}})()")
             q.mouse.dblclick(box["x"], box["y"])
             q.wait_for_function(f"!!({UV} && {UV}._a && {UV}._a.uvd)", timeout=60000)

@@ -64,7 +64,7 @@ try:
             assert all(v == "[]" for t, v in dash if t in ("blank", "standard")), dash
         step("blank and standard stay out of the scale (neutral greys, solid line)", neutral)
         def list_colours():
-            sw = pg.evaluate("[...document.querySelectorAll('#flst .fl i')].map(i=>getComputedStyle(i).backgroundColor)")
+            sw = pg.evaluate("[...document.querySelectorAll('#flst .fl > input[data-k]')].map(i=>i.style.getPropertyValue('--fc'))")
             cols = {hexof(x[1]) for x in pg.evaluate(COLORS)}; assert cols <= {hexof(s) for s in sw}, (cols, sw)
         step("the file list shows the same colours", list_colours)
         def manual():

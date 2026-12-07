@@ -17,6 +17,8 @@ def _tocca(base: Path, rel: str) -> None:
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     monkeypatch.setenv("MZLAB_DATI", str(tmp_path))
+    # only this folder: a real clone next to the repository (every cloud session has one) must not answer for it
+    monkeypatch.setattr(dp, "_candidates", lambda: [tmp_path])
     return tmp_path
 
 

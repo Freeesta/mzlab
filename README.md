@@ -37,13 +37,17 @@ The code is under the MIT licence (`LICENSE`). Third-party material, each with i
 - Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
 - Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
 
+## Code signing policy
+
+Free code signing for the Windows installer is provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org). Who signs, what is signed and what the app sends over the network: [`docs/code-signing-policy.md`](docs/code-signing-policy.md).
+
 ## How to cite
 
 Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citation reminder (no DOI yet; it will be added here and in `CITATION.cff`).
 
 If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's «Cite this repository» button formats it):
 
-> Cristaudo, F. *mzLab: a browser-based teaching tool for LC-MS data analysis and the search for transformation products*. University of Turin. https://freeesta.github.io/mzlab/ (code: https://github.com/Freeesta/mzlab, MIT licence). Zenodo DOI: to be assigned at the first release; cite the concept DOI for the software in general and the version DOI for a given version.
+> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. https://freeesta.github.io/mzlab/ (code: https://github.com/Freeesta/mzlab, MIT licence). Zenodo DOI: to be assigned at the first release; cite the concept DOI for the software in general and the version DOI for a given version.
 
 ## Known limits
 

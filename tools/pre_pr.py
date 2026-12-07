@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Checks to run before opening a PR, in the order of the CI, stopping at the first failure (about 1-2 minutes, plus clippy when `crates/` changed).
+"""Checks to run before opening a PR, in the order of the CI, stopping at the first failure (about 3 minutes, plus clippy when `crates/` changed).
 
     python3 tools/pre_pr.py            # locally: all the steps; in the cloud (no browser, CLAUDE_CODE_REMOTE or no Playwright): same as --fast
     python3 tools/pre_pr.py --full   # all the steps even in the cloud
     python3 tools/pre_pr.py --no-e2e  # skip `verifica.py --changed` (the e2e of the changed files)
-    python3 tools/pre_pr.py --fast     # only the cheap checks (well under 2 minutes, never clippy or e2e): adds the CSP hash and prints which e2e would run
+    python3 tools/pre_pr.py --fast     # only the cheap checks (about 2 minutes, never clippy or e2e): adds the CSP hash and prints which e2e would run
 
-When the diff against origin/main touches only documents (the list of tools/ci_solo_doc.py) it runs just code map, size limits and prints «solo documenti».
-Steps: code map, size limits, i18n, JS syntax (only when `mzlab/web/` differs from origin/main), generated globals, tsc, Rust format, clippy and machete (only when the Rust paths of the CI differ from origin/main), e2e of the changed files.
+When the diff against origin/main touches only documents (the list of tools/ci_solo_doc.py) it runs just code map, size limits, the documents' tests and prints «solo documenti».
+Steps: code map, size limits, i18n, JS syntax (only when `mzlab/web/` differs from origin/main), generated globals, tsc, the quick tests (tools/ci_quick_tests.py: the pytest files that need no Rust
+build, the ones most red pull requests fail; a red found here costs a minute, in the CI a whole round), Rust format, clippy and machete (only when the Rust paths of the CI differ from origin/main), e2e of the changed files.
 Every step prints its name before it starts, so a long one is never silent. Exit 0 = green; with --fast (also the cloud default) the e2e and clippy are not run and the output says the CI will run them. With --full, e2e skipped for lack of a browser give exit 2.
 Merge `origin/main` first (`git merge origin/main`): the checks compare with the files as the merge leaves them.
 """
@@ -54,7 +55,8 @@ def files_cambiati() -> list[str]:
 def doc_only_steps() -> list[tuple[str, list[str]]]:
     """The checks a documents-only diff needs."""
     p = [("code map", [PY, "tools/indice.py", "--verify"]), ("size limits", [PY, "tools/controlla.py"]),
-         ("paths in the docs", [PY, "tools/check_link_docs.py"]), ("step lines", [PY, "tools/controlla_passi.py"])]
+         ("paths in the docs", [PY, "tools/check_link_docs.py"]), ("step lines", [PY, "tools/controlla_passi.py"]),
+         ("document tests (pytest)", [PY, "tools/ci_quick_tests.py", "--run", "--docs"])]
     return p
 
 
@@ -78,6 +80,7 @@ def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
     ]
     if (ROOT / "tools" / "check_import.py").exists():
         p.append(("e2e imports", [PY, "tools/check_import.py"]))
+    p.append(("quick tests (pytest, no Rust build)", [PY, "tools/ci_quick_tests.py", "--run"]))
     if shutil.which("cargo") and changed("vendor/opentfraw/"):  # the crate is out of the workspace: no CI job runs its own tests
         p.append(("opentfraw lib tests", ["cargo", "test", "-q", "--manifest-path", "vendor/opentfraw/Cargo.toml", "--lib"]))
     if veloce:

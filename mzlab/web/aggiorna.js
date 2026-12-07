@@ -4,7 +4,8 @@
 // (crates/mzlab-desktop/src/update.rs: manifest, only the changed files, SHA-256, atomic swap); this file only asks and shows.
 // In a browser nothing here runs. A silent check at start (at most once a day) shows a small notice, never a dialog.
 window.DESKUPD = (() => {
-  const KEY = NOMI.KEY("upd.last"), DAY = 864e5, REL = "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml";
+  const KEY = NOMI.KEY("upd.last"), DAY = 864e5, REL_LATEST = "https://github.com/Freeesta/mzlab/releases/latest", REL = "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml",
+    BUILD_PAGE = "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt";
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
   const mb = b => I18N.fix(b / 1e6, 1);
@@ -87,7 +88,7 @@ window.DESKUPD = (() => {
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><span style="display:flex;gap:6px">${prev ? `<button id="uip-back" type="button">${I18N.t("update.back.button")}</button>` : ""}<button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></span></div>`
     + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
-    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); };
+    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
     const bk = d.querySelector("#uip-back"); if (bk) bk.onclick = () => { d.remove(); back(); };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
@@ -96,10 +97,48 @@ window.DESKUPD = (() => {
     };
   };
 
-  // release and build notices (corner boxes): lazy (aggiorna-avvisi.js)
+  // Small corner notice (release or build of main): text, download link, Close; Close remembers `seenVal` under `seenKey`.
+  function corner(id, text, href, seenKey, seenVal) {
+    const old = document.getElementById(id); if (old) old.remove();
+    const d = document.createElement("div"); d.id = id; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite");
+    const up = id === "buildbox" && document.getElementById("relbox") ? 84 : 12;      // both at once: the build notice sits above the release one
+    d.style.cssText = `position:fixed;right:12px;bottom:${up}px;z-index:7000;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2)`;
+    const msg = document.createElement("div"); msg.textContent = text;
+    const bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:10px;margin-top:6px;justify-content:flex-end;align-items:center";
+    const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = I18N.t("release.get");
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = I18N.t("update.close");
+    bar.append(a, btn); d.append(msg, bar);
+    btn.onclick = () => { try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } d.remove(); };
+    document.body.appendChild(d);
+    if (window.avvisoAuto) avvisoAuto(d, { x: false });       // not marked as seen: it comes back at the next check
+    return d;
+  }
+
+  // At most once a day per notice (qqq.<k>.last, written before asking)
+  function due(k, force) {
+    let last = 0; try { last = +(localStorage.getItem(NOMI.KEY(k + ".last")) || 0); } catch (_) { /* optional */ }
+    if (!force && Date.now() - last <= DAY) return false;
+    try { localStorage.setItem(NOMI.KEY(k + ".last"), String(Date.now())); } catch (_) { /* optional */ }
+    return true;
+  }
+  // null on any error (offline, old binary): no notice
+  async function call(cmd, args) { try { return JSON.parse(await T().core.invoke(cmd, args)); } catch (_) { return null; } }
+  const ask = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
+  const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
+
+  // Newer release of the app: aggiorna-app.js
+  const release = force => live() && SITO_PUBBLICO.scaricaApp && due("rel", force)
+    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, seenOf, mb, T, REL_LATEST }, force), () => {}) : Promise.resolve();
+
+  // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side
+  // (command build_check) compares the commit the binary was built from with the tiny asset of that pre-release; closed = qqq.build.seen.
   const buildOn = () => { try { return localStorage.getItem(NOMI.KEY("build.on")) === "1"; } catch (_) { return false; } };
-  const note = (f, force) => live() && SITO_PUBBLICO.scaricaApp ? loadScript("aggiorna-avvisi.js").then(() => DESKNOTE[f](force), () => {}) : Promise.resolve();
-  const release = force => note("release", force), build = force => buildOn() ? note("build", force) : Promise.resolve();
+  async function build(force) {
+    if (!live() || !SITO_PUBBLICO.scaricaApp || !buildOn()) return;
+    const r = await ask("build", "build_check", force);
+    if (!r || r.status !== "newer" || !/^[0-9a-f]{12}$/.test(r.commit || "") || r.commit === seenOf("build")) return;
+    corner("buildbox", I18N.t("build.new", { commit: r.commit, date: r.date }), BUILD_PAGE, "build.seen", r.commit);
+  }
 
   function auto() {
     if (!live()) return;
