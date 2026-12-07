@@ -320,6 +320,9 @@ fn patch_index_matches_prepare_py() {
     );
     assert!(p.contains("<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/browser.js\"></script>"));
     assert!(patch_index("<html></html>").is_err());
+    // the same two stylesheets as prepare.py, in the same order
+    let q = patch_index(&format!("{INDEX}<link rel=\"stylesheet\" href=\"static/app.css\">")).unwrap();
+    assert!(q.contains("href=\"static/app.css\"><link rel=\"stylesheet\" href=\"static/desktop-titlebar.css\">"));
 }
 
 #[path = "update_apply_tests.rs"]
