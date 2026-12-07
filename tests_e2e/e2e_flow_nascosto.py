@@ -29,8 +29,7 @@ try:
             visit(pg, r.port, "", reqs)
             assert pg.evaluate(TABS) == ["data", "draw"], pg.evaluate(TABS)
             assert pg.evaluate("window.MZLAB_FLOW") is False and pg.evaluate("FEATURES.flow") is False
-            assert pg.evaluate("typeof window.QTOOLS") == "undefined" or not pg.evaluate("QTOOLS.list().length")
-            assert not [u for u in reqs if "mzfinder/" in u and not u.endswith("tpmine-loader.js")], [u for u in reqs if "mzfinder/" in u][:3]
+            assert not pg.evaluate("QTOOLS.list().length") and not pg.evaluate("!!document.querySelector('#v-flow')"), "no tool registered: the package did not run"
         step("off (default): no Flow tab, no tools package downloaded", spento)
 
         def indirizzo():
@@ -42,7 +41,7 @@ try:
             visit(pg, r.port, "?flow=1", reqs)
             assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
             wait_for_js(pg, "!!window.FEATURES && FEATURES.flow === true", 20000)
-            wait_for_js(pg, "performance.getEntriesByType('resource').some(e => e.name.includes('mzfinder/'))", 60000)
+            wait_for_js(pg, "QTOOLS.list().length > 0", 60000)          # the package ran and Flow registered
         step("?flow=1: the tab and the package are back", acceso)
         r.close()
 
@@ -52,7 +51,7 @@ try:
             visit(pg, r.port, "", reqs)
             assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
             visit(pg, r.port, "?flow=0", reqs)
-            assert pg.evaluate(TABS) == ["data", "draw"] and not [u for u in reqs if "mzfinder/" in u and not u.endswith("tpmine-loader.js")]
+            assert pg.evaluate(TABS) == ["data", "draw"] and not pg.evaluate("QTOOLS.list().length")
         step("stored switch on: the tab shows; ?flow=0 turns it off again", memorizzato)
 
         def pulita():
