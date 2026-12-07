@@ -27,7 +27,9 @@ try:
         assert first in o1, (first, o1)
         steps.append(("the starting file is offered after the map changes file", "ok"))
         # spectrum with a single file shown: that file is not offered to subtract from itself
-        pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
+        ctx2 = b.new_context(locale="en-US", viewport={"width": 1280, "height": 950})  # a fresh context: the first one keeps its three files
+        ctx2.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}")
+        pg2 = ctx2.new_page(); pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg2.goto(f"http://127.0.0.1:{r.port}/")
         pg2.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
         pg2.click("#opbtn"); ready(pg2)
