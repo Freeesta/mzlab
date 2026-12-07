@@ -710,7 +710,7 @@ html.in-draw #sb-toggle{display:none}
 #tools>#g-file{flex:0 1 auto;min-width:calc(9ch + 100px)}
 #tools #navfile{flex-wrap:nowrap;min-width:0}
 #tools>#g-file[hidden]{display:none}#tools>#g-file[hidden]+.tbx{border-left:0}   /* fewer than two files: the picker is gone, so the first group has no divider on its left */
-#tools #fsel{flex:1 1 auto;min-width:9ch;max-width:min(calc(28ch + 36px),30cqw)}
+#tools #fsel{flex:1 1 auto;min-width:9ch;max-width:min(calc(36ch + 66px),40cqw)}
 /* the colour of the shown file (as in the legends and the list): a round 10 px dot with a ring at the left of the name, inside the select; each option repeats it where the browser draws option styles */
 #fsel{--dot:radial-gradient(circle at 14px 50%,var(--fc,transparent) 0 4.5px,var(--ink) 4.5px 5.5px,transparent 6px);padding-left:26px;background-image:var(--dot);background-repeat:no-repeat}
 #fsel option{--dot:radial-gradient(circle at 10px 50%,var(--fc,transparent) 0 4.5px,var(--ink) 4.5px 5.5px,transparent 6px);background-image:var(--dot);background-repeat:no-repeat;padding-left:22px}
