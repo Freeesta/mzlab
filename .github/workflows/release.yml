@@ -307,6 +307,9 @@ jobs:
     name: installers
     needs: [controllo, versione]
     uses: ./.github/workflows/desktop.yml
+    with:
+      sign: true
+    secrets: inherit
 
   # Prebuilt mzlab-cli for Linux (agents in Linux VMs cannot run the macOS binary or build from source). musl: a static-pie executable with no libc or distro
   # dependency, so it runs on any distro. Each arch is built and smoke-tested on a runner of its own arch (no QEMU). Release path only, never the per-PR CI.
