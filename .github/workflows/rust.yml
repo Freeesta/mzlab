@@ -148,15 +148,15 @@ jobs:
       - id: mtime
         name: Reuse the compiled crates of the cache
         run: python3 tools/ci_cargo_mtime.py restore
-      - name: WASM build (release)
-        run: cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
+      # Only the WASM builds no other job of a pull request makes: mzlab-wasm and mzlab-lib-wasm (sito-wasm-core), mzlab-feat-grafo-wasm, -table-, flowcal, flowkin and
+      # parent (sito-wasm-feat-a, tools/moduli) are built in release by sito-rust.yml, whose path filter contains every input of this job's filter that can change them
+      # (crates, Cargo.*, toolchain): building them here too cost 422 s against 214 s after a change of mzlab-core (4 CPU, CI-WASM-ONCE). Kept: the library crates
+      # alone and the two single-feature mzFinder builds (the site builds them together).
       - name: The libraries crates and mzlab-feat build for WASM
         run: |
-          cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib -p mzlab-lib-wasm -p mzlab-feat -p mzlab-feat-grafo-wasm
+          cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib -p mzlab-feat
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-feat-wasm --no-default-features --features detect
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-feat-wasm --no-default-features --features proofs
-          cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-feat-table-wasm
-          cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-flowcal-wasm -p mzlab-flowkin-wasm -p mzlab-parent-wasm
       - name: No native dependencies in the WASM graph
         run: |
           for p in mzlab-wasm mzlab-lib mzlab-lib-wasm mzlab-feat mzlab-feat-wasm mzlab-feat-table-wasm mzlab-flowcal-wasm mzlab-flowkin-wasm mzlab-parent-wasm mzlab-feat-grafo-wasm; do
