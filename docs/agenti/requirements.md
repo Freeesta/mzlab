@@ -67,7 +67,7 @@ Machine: the same container, WebKitGTK 2.52.6, app built with `--profile desktop
 - The Flow here starts from the indexes the opening already built, so it is faster than the CLI's `flow run`, which indexes first. Disk: 417 MB of profile, indexes and results.
 - 1 core with the 4× slow CPU did not finish (stopped after 18 min): a WebKit IPC thread at real-time priority spins on a lock (`pas_lock_lock_slow`, `sched_yield`) while the thread that holds it waits; on 1 of 4 CPUs the kernel lends it the others' real-time budget, so the holder never runs. An effect of the imitation (a real single-core CPU keeps 5 % for others), and 1 core is under the floor.
 - `--memory rlimit` (the CLI's `RLIMIT_DATA`): 4 GB passes (20.9 s, the same peaks); with 2 GB the window starts but the files never finish opening: the ceiling counts WebKit's untouched reservations, not memory used.
-- In some runs the results block under the Flow canvas showed a raw `error.featState` after a run whose nodes all ended done (follow-up `APP-FLOW-FEATSTATE`; the tool writes it in the cell).
+- The results block under the Flow canvas showed a raw `error.featState` after a run whose nodes all ended done: the app never held the table of a Flow run. Fixed by `feat/table` `hold` (`feat_held.rs`, proof `tests/flow_feattable.rs`); the tool still writes any raw key it sees in the cell.
 
 ## Gaps (follow-up rows, not raised silently)
 - `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; owner decision.
