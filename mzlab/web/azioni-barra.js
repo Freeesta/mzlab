@@ -57,7 +57,7 @@
     ["max", ALL, "e", "panel.max.title", "", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],
     ["close", ALL, "e", "panel.close", "", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
   ];
-  for (const [id, views, bar, ti, al, tx, cl, o] of ROWS) AZIONI.register({ id: "panel." + id, group: "tools", views, menu: false, barra: true, scope: "panel", bar, bid: id, ti, al, tx, cl, name: () => T(ti), svg: () => "", ...o });
+  for (const [id, views, bar, ti, al, tx, cl, o] of ROWS) AZIONI.register({ id: "panel." + id, group: "tools", views, menu: false, barra: true, scope: "panel", bar, bid: id, ti, al, tx, cl, name: () => T(ti), svg: () => "", ...o, toggle: o.toggle ?? (o.checked ? 1 : 0) });   // a button with an on/off state says it (aria-pressed), not only by colour
   /** the state of a button, from the panel only @param {any} a @param {Ctx} c */
   const st = (a, c) => {
     const ok = !a.available || !!a.available(c), gone = !ok || !!(a.gone && a.gone(c)), tip = (a.tip || a.ti0 || (() => T(a.ti)))(c);

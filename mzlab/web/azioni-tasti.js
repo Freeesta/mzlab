@@ -66,10 +66,11 @@
     function list() {
       const p = typeof E !== "undefined" && E.active && E.active.el ? E.active : null, view = p ? p.type : "";
       const all = AZIONI.actions.filter((/** @type {any} */ a) => a.shortcut);
-      // chart keys once per label and key; with no chart in focus under their own heading
+      // chart keys once per label and key, never repeating a key listed as «everywhere»; with no chart in focus under their own heading
       const k = (/** @type {any} */ a) => a.shortcut.label + AZIONI.keyText(a.shortcut);
-      const c = all.filter(a => a.shortcut.where === "chart" && (!view || a.views.includes(view) || a.views.includes("*"))), g = c.filter((a, i) => c.findIndex(b => k(b) === k(a)) === i);
-      return { qui: view ? g : [], resto: all.filter(a => a.shortcut.where === "view"), grafici: view ? [] : g };
+      const c = all.filter(a => a.shortcut.where === "chart" && (!view || a.views.includes(view) || a.views.includes("*"))), resto = all.filter(a => a.shortcut.where === "view");
+      const g = c.filter((a, i) => c.findIndex(b => k(b) === k(a)) === i && !resto.some(b => k(b) === k(a)));
+      return { qui: view ? g : [], resto, grafici: view ? [] : g };
     }
     function apri() {
       if (!dlg) {

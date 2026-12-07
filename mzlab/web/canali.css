@@ -17,7 +17,8 @@
 .can-sg,.can-n,.can-rt,.can-fl{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .can-n,.can-fl{text-align:right}
 @media(pointer:coarse){.can-row{min-height:40px}}
-.pnl .canb,.canb{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-width:10em;max-width:16em;min-height:24px}
+/* .pnl .bt.canb: above the size rule of the panel buttons (app.css .pnl .bt:not(.cparl)), or the button shrinks to its text and the header moves at every channel */
+.pnl .hd .bt.canb,.pnl .bt.canb,.canb{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-width:10em;max-width:16em;min-height:24px}
 .can-bt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .can-dn{color:var(--muted);flex:none}
 .can-gh{color:var(--muted);font-size:11px;font-weight:600;padding:6px 4px 2px}

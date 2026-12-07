@@ -17,6 +17,7 @@ from ci_prebuilt import WASM, canon, directory, manifest, outputs  # noqa: E402
 from flock_util import lock_exclusive  # noqa: E402
 
 _manifest: dict[str, str] | None = None
+_cli_copy: Path | None = None   # the private copy of the release mzlab-cli of this process (`cli_bin`)
 _native: set[str] = set()   # native files installed by this process (a .wasm is installed again: other builds of the same crate write the same path)
 
 
@@ -88,6 +89,31 @@ def build(*cargo_args, runner=run):
     if installed(*cargo_args):
         return None
     return runner("cargo", "build", "--release", "--locked", "-q", *cargo_args)
+
+
+def cli_bin() -> Path:
+    """The release `mzlab-cli`, built, as a file that no later cargo run rewrites: the path to give to `subprocess`. On macOS cargo deletes target/release/mzlab-cli and copies
+    it again at every `cargo build` or `cargo run` of the package, also when nothing changed (it does not hard-link there), so a worker that starts the binary while another
+    worker runs cargo finds no file (night of 2026-12-07, three macOS halves). The copy under target/test-bin/ is taken while holding cargo's own lock of target/release
+    (no cargo is writing the binary then) and replaced atomically. Windows hard-links (the file is never removed) and a prebuilt binary is installed atomically: no copy there."""
+    global _cli_copy
+    src = ROOT / "target/release" / ("mzlab-cli.exe" if os.name == "nt" else "mzlab-cli")
+    if installed("-p", "mzlab-cli") or os.name == "nt":
+        if not src.exists():
+            build("-p", "mzlab-cli")
+        return src
+    if _cli_copy is None:
+        run("cargo", "build", "--release", "--locked", "-q", "-p", "mzlab-cli")
+        dst = ROOT / "target/test-bin/mzlab-cli"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")
+        with open(ROOT / "target/release/.cargo-lock", "a") as lock:
+            lock_exclusive(lock)
+            shutil.copyfile(src, tmp)
+        tmp.chmod(0o755)
+        os.replace(tmp, dst)   # a worker that runs the previous copy (the same bytes) keeps it
+        _cli_copy = dst
+    return _cli_copy
 
 
 def cli_argv(*args):

@@ -39,6 +39,8 @@ const UPROWS = /** @type {any} */ ((() => {
     if (r.state === "engine") { CONVROWS.skip.add(name); CONVROWS.drop(name); return; }
     OPENNOW.hold([name]); FILETAB.soon();
     if (ConvUI.stop(name)) { paint(); return; }
+    // queued in the page, maybe not given to the engine yet: upload0 (shell.js) ends it at its turn; lr_cancel below only reaches a copy the engine already holds
+    if (r.state === "wait") CONVROWS.skip.add(name);
     const rb = window.MZLAB_RUST;
     if (rb && rb.rpc) try { await rb.rpc({ op: "lr_cancel", names: [name] }); } catch (_) { /* already read: it stays in the table, unticked */ }
     paint();

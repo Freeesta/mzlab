@@ -13,7 +13,10 @@ export async function pfas(m, { nameOf, readerFor }) {
   const mod = await load("formula"), feats = mod.flow_pfas_features(m.params, m.table), rows = [];
   for (const slot of m.slots) {
     const name = nameOf(slot), blob = name ? await ARCH.get("idx", name + ".mzidx") : null;
-    if (blob) rows.push(mod.flow_pfas_ms2(m.params, m.table, slot + ".mzidx", readerFor(blob, ["idx", name + ".mzidx"]), blob.size, m.budgetMb || 0));
+    if (!blob) continue;
+    const rd = readerFor(blob, ["idx", name + ".mzidx"]);
+    // the feature modules ask `read(file number, offset, length)`, the reader of the engine takes `(offset, length)`
+    rows.push(mod.flow_pfas_ms2(m.params, m.table, slot + ".mzidx", (/** @type {number} */ _k, /** @type {number} */ at, /** @type {number} */ n) => rd(at, n), blob.size, m.budgetMb || 0));
   }
   return mod.flow_pfas_join(m.params, feats, rows.join("\n"), rows.length);
 }

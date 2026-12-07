@@ -50,7 +50,7 @@ try:
             pg.press(BOX, "ArrowDown"); pg.press(BOX, "Enter")
             wait_for_js(pg, "/M = 240\\.0569/.test(document.querySelector('.flx-parent-box p.fl-note').textContent)")
             j = pg.evaluate(SAVED)
-            assert j["formula"] == "C10H12N2O3S" and j["name"] == "bentazon" and j["typed"]["adduct"] == "neutral" and j["smiles"] and j["inchikey"].startswith("ZOMSMJKLGFBRBS"), j
+            assert j["formula"] == "C10H12N2O3S" and j["name"] == "bentazone" and j["typed"]["adduct"] == "neutral" and j["smiles"] and j["inchikey"].startswith("ZOMSMJKLGFBRBS"), j
             assert pg.locator(".flx-parent-kind").is_hidden()
             assert pg.evaluate("() => /^[0-9a-f]{64}$/.test(FLOW.current.plan.inputs.find(i => i.type === 'structure').sha256)")
         step("a name is picked from the list with the keyboard and the node holds the molecule", by_name)

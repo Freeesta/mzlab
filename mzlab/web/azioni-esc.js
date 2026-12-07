@@ -29,7 +29,7 @@ const ESC = (() => {
 })();
 // The focus after a dialog closes: the browser (or the dialog) gives it back to its opener; when that one is hidden or gone (an item of a menu that hid
 // itself), the most recent control focused before it that is still visible takes it (the ⋯ button that opened the menu), else the first visible control of
-// the opener's nearest visible container, so the keyboard keeps its place instead of starting again from the top of the page.
+// the opener's nearest visible container, so the keyboard keeps its place instead of starting again from the top of the page; with nothing left, the first control of the active panel.
 (() => {
   if (typeof document === "undefined") return;
   const CTL = "button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])";
@@ -49,6 +49,9 @@ const ESC = (() => {
       const list = /** @type {HTMLElement[]} */ (recent());
       let f = [...list].reverse().find(seen);
       for (let c = /** @type {Element | null} */ (list[list.length - 1] || null); !f && c && c !== document.body; c = c.parentElement) if (seen(c)) f = c.matches(CTL) ? c : [...c.querySelectorAll(CTL)].find(seen);
+      // nothing focused before is left (the list it was in was drawn again): the first control in sight of the active panel, never the body
+      const sight = (/** @type {Element} */ e) => { const b = e.getBoundingClientRect(), c = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!c && (c === e || e.contains(c)); };
+      if (!f) f = [...document.querySelectorAll("[role=main]:not([hidden]) .pnl.act :is(" + CTL + ")")].find(e => seen(e) && sight(e));
       if (f) /** @type {HTMLElement} */ (f).focus({ preventScroll: true });
     }, 0);
   }, true);

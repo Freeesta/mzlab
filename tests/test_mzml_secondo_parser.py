@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import installed
+from cargo_util import cli_bin, installed
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -29,7 +29,7 @@ def cli(tmp_path_factory):
     if not installed("-p", "mzlab-cli"):
         b = run(["cargo", "build", "--release", "--locked", "-p", "mzlab-cli"])
         assert b.returncode == 0, b.stderr[-2000:]
-    return {"cli": ROOT / "target/release/mzlab-cli", "tmp": tmp_path_factory.mktemp("secondo")}
+    return {"cli": cli_bin(), "tmp": tmp_path_factory.mktemp("secondo")}
 
 
 def convert(t, ds: Path, tag: str, *extra: str) -> Path:

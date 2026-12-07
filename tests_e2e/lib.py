@@ -8,7 +8,7 @@ def _wff(self, expression, arg=None, polling=None, timeout=30000):
     t0 = time.time()
     while True:
         try:
-            v = self.evaluate("(() => { return (" + expression + "); })()") if isinstance(expression, str) and not expression.strip().startswith(("()", "function")) else self.evaluate(expression, arg)
+            v = self.evaluate("(() => { return (" + expression + "); })()") if arg is None and isinstance(expression, str) and not expression.strip().startswith(("()", "function")) else self.evaluate(expression, arg)
             if v: return v
         except Exception as e:
             if "Execution context was destroyed" not in str(e) and "Target" not in str(e): last = e

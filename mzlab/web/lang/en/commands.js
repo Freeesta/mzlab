@@ -48,7 +48,7 @@ I18N.add("en", {
   "cmd.iso.tip": "Simulated isotope pattern of a formula, at the resolution of the instrument",
   "cmd.search.lab": "Search",
   "cmd.search.name": "Search",
-  "cmd.search.tip": "Search a number, formula or command; also lists the tools not in the bar (Ctrl/⌘+K)",
+  "cmd.search.tip": "Search numbers, formulas, commands and tools (Ctrl/⌘+K)",
   "cmd.search.kw": "search command palette find",
   "cmd.method.lab": "Method",
   "cmd.method.name": "Acquisition method",

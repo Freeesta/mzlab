@@ -42,9 +42,10 @@ try:
         step("the controls of the spectrum header do not overlap (1440, 1100, 900 px)", no_overlap)
         def menu():
             pg.set_viewport_size({"width": 1440, "height": 900}); wait_for_js(pg, "innerWidth === 1440"); frames(pg, 8)
-            w = pg.evaluate("E.panels.filter(q => q.type === 'spec').map(q => q.el.querySelector('.ctl select').getBoundingClientRect().width)")
-            assert all(x >= 100 for x in w), w
-        step("the file menu keeps at least 100 px", menu)
+            w = pg.evaluate("E.panels.filter(q => q.type === 'spec').flatMap(q => [...q.el.querySelectorAll('.ctl select[data-o=k]')]).map(e => e.getBoundingClientRect().width)")
+            one = pg.evaluate("E.panels.filter(q => q.type === 'spec').every(q => q.fol || tabFiles(q.tab || E.tab).length <= 1)")
+            assert all(x >= 100 for x in w) and (not w) == one, (w, one)      # one file in the tab, or a spectrum that follows the list: the menu could not act and is not shown (pannelli.js `idle`)
+        step("the file menu keeps at least 100 px, and is not shown where it could not act", menu)
         def active():
             pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))")
             st = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e); return [c.outlineStyle, c.borderLeftStyle, c.borderLeftWidth]; })()")

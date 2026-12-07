@@ -6,6 +6,8 @@ window.MENUSUB = {
   /** @param {HTMLElement} d the entry @param {{ sub: () => any[] }} it @param {HTMLElement} m the menu */
   wire(d, it, m) {
     d.tabIndex = -1; d.classList.add("hsub"); d.setAttribute("role", "menuitem"); d.setAttribute("aria-haspopup", "menu"); d.setAttribute("aria-expanded", "false");
+    // the submenu lives inside the entry: an aria-label that only repeats the text would be compared with the rows of the open submenu too (label in name)
+    if (d.getAttribute("aria-label") === (d.textContent || "").trim()) d.removeAttribute("aria-label");
     const car = document.createElement("span"); car.className = "ck"; car.setAttribute("aria-hidden", "true"); car.textContent = "\u203A"; d.appendChild(car);
     const sm = document.createElement("div"); sm.className = "ctxsub"; sm.setAttribute("role", "menu"); sm.hidden = true; d.appendChild(sm);
     const rowsOf = () => [...sm.children];
