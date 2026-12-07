@@ -326,6 +326,8 @@ fn patch_index_matches_prepare_py() {
 mod apply;
 #[path = "update_stamp_tests.rs"]
 mod stamp_tests;
+#[path = "update_trial_tests.rs"]
+mod trial_tests;
 
 #[test]
 fn serve_override_never_leaves_the_folder() {
