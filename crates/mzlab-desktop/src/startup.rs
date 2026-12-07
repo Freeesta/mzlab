@@ -34,7 +34,12 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     // the updated web part (if any) answers before the embedded copy; a damaged folder, or one for a newer binary, is set aside first
     let web = data_dir(app.handle()).map(|d| {
-        update::recover(&d, NATIVE);
+        let embedded = app
+            .asset_resolver()
+            .get(update::MANIFEST.to_string())
+            .map(|a| a.bytes.to_vec())
+            .unwrap_or_default();
+        update::recover_for(&d, NATIVE, &embedded);
         d.join("web")
     });
     let mut win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())

@@ -609,6 +609,12 @@ pub fn recover(data: &Path, native: &str) {
     }
 }
 
+/// `recover` after setting aside an updated folder that was made for another binary than this one (`embedded` = the manifest that came with it).
+pub fn recover_for(data: &Path, native: &str, embedded: &[u8]) {
+    stamp::drop_if_other_binary(data, embedded);
+    recover(data, native);
+}
+
 /// Every file listed in `check.json` exists and has its hash. A folder without `check.json` is not valid.
 pub fn validate_web(web: &Path) -> bool {
     let Ok(raw) = fs::read(web.join(CHECK)) else {
