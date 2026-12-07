@@ -64,6 +64,8 @@
   "update.newapp.nolink": "Like update.newapp but without a link (installers not public on the site): complete sentence; {min} = minimum version.",
   "update.newapp": "Updating the web part requires a newer desktop app; {min} = minimum version (e.g. 0.2.0). After the sentence the link to the installers page appears.",
   "update.progress": "Progress of the update download; {done} = files downloaded, {total} = files to download, {size} = megabytes downloaded so far.",
+  "selfupdate.progress": "Progress of the download of a new version of the desktop app; {size} = megabytes downloaded so far.",
+  "selfupdate.rolled": "Told once after a new version of the desktop app failed to start; {version} = the version that failed, {back} = the version put back.",
   "workflow.err.tooBig": "A file read safely (.mzflow, lists, sample tables) exceeds the byte cap and is not opened; {mb} = cap in MB (already formatted).",
   "workflow.err.tooDeep": "A JSON file read safely has too many nested levels and is not opened; {n} = maximum levels (already formatted).",
   "workflow.err.tooMany": "A JSON file read safely has too many values and is not opened; {n} = maximum values (already formatted).",

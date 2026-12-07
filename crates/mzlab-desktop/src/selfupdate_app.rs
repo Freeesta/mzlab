@@ -1,0 +1,304 @@
+//! Self-update of the binary (feature `app`): the Tauri updater reads `latest.json` of the latest release and checks the downloaded artifact
+//! with the project's public key (compiled in from `tauri.conf.json`, never signed by Apple or Microsoft). Before installing, the current
+//! version is copied and that copy watches the new one start (`mzlab_desktop::selfupdate`). Without a public key, or for a `.deb` install,
+//! the commands answer `off` and the page keeps the «new version» notice with its download link.
+
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use mzlab_desktop::selfupdate::{self, Runner, Trial};
+use mzlab_desktop::State;
+use tauri::utils::config::BundleType;
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri_plugin_updater::UpdaterExt;
+
+/// Whether the updater plugin was registered (a public key is compiled in).
+pub struct Enabled(pub bool);
+
+/// Only a local test server may replace the endpoint (plain http on 127.0.0.1); the signature is still checked with the compiled key.
+const TEST_ENDPOINT: &str = "MZLAB_SELFUPDATE_TEST_ENDPOINT";
+
+/// Registers the updater plugin when a public key is compiled in (and records whether it did).
+pub fn register(
+    b: tauri::Builder<tauri::Wry>,
+    ctx: &mut tauri::Context,
+) -> tauri::Builder<tauri::Wry> {
+    let on = prepare(ctx);
+    let b = b.manage(Enabled(on));
+    if on {
+        b.plugin(tauri_plugin_updater::Builder::new().build())
+    } else {
+        b
+    }
+}
+
+/// `true` when the configuration carries a public key. Applies the local test endpoint, if set.
+fn prepare(ctx: &mut tauri::Context) -> bool {
+    let Some(up) = ctx.config_mut().plugins.0.get_mut("updater") else {
+        return false;
+    };
+    let has_key = up
+        .get("pubkey")
+        .and_then(|k| k.as_str())
+        .is_some_and(|k| !k.trim().is_empty());
+    if let Ok(url) = std::env::var(TEST_ENDPOINT)
+        && has_key
+        && url.starts_with("http://127.0.0.1:")
+    {
+        up["endpoints"] = serde_json::json!([url]);
+        up["dangerousInsecureTransportProtocol"] = serde_json::Value::Bool(true);
+    }
+    has_key
+}
+
+/// The bundles that install a new version in place: the `.app` (macOS), the AppImage and the NSIS installer (Windows).
+fn unit() -> Option<PathBuf> {
+    let ok = matches!(
+        tauri::utils::platform::bundle_type(),
+        Some(BundleType::App | BundleType::AppImage | BundleType::Nsis)
+    );
+    let exe = std::env::current_exe().ok()?;
+    let img = std::env::var_os("APPIMAGE").map(PathBuf::from);
+    ok.then(|| selfupdate::install_unit(&exe, img.as_deref()))
+        .flatten()
+}
+
+fn dir(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join(selfupdate::DIR))
+}
+
+fn enabled(app: &AppHandle) -> bool {
+    app.try_state::<Enabled>().is_some_and(|e| e.0) && unit().is_some()
+}
+
+fn off() -> String {
+    r#"{"status":"off"}"#.to_string()
+}
+
+/// Is a newer version installable? `{status: "newer", version}`, `none`, `skipped` (silent check of a version that already failed to
+/// start here), `off` (the page shows the notice instead) or `error` with `detail`; `rolled` once after a return to the previous version.
+#[tauri::command]
+pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
+    if !enabled(&app) {
+        return off();
+    }
+    let d = dir(&app);
+    let rolled = d.as_deref().and_then(selfupdate::rolled);
+    let mut out = match app.updater().map_err(|e| e.to_string()) {
+        Ok(u) => match u.check().await {
+            Ok(Some(u)) if silent && rolled.as_ref().is_some_and(|r| r.version == u.version) => {
+                serde_json::json!({"status": "skipped", "version": u.version})
+            }
+            Ok(Some(u)) => serde_json::json!({"status": "newer", "version": u.version}),
+            Ok(None) => serde_json::json!({"status": "none"}),
+            Err(e) => serde_json::json!({"status": "error", "detail": e.to_string()}),
+        },
+        Err(e) => serde_json::json!({"status": "error", "detail": e}),
+    };
+    if let (Some(r), Some(d)) = (rolled.filter(|r| !r.told), d.as_deref()) {
+        out["rolled"] = serde_json::json!({"version": r.version, "back_to": r.back_to});
+        selfupdate::mark_told(d);
+    }
+    out.to_string()
+}
+
+/// The pipe to the watcher: it stays open while this process lives, so the watcher sees the old version end.
+static WATCHER: Mutex<Option<(Child, ChildStdin)>> = Mutex::new(None);
+
+/// Downloads and checks the new version (progress as `selfupdate-progress` `{bytes, total}`), keeps a copy of this one, starts the watcher,
+/// installs and closes: the watcher starts the new version (on Windows the installer does). JSON `{status: "restarting"}` or `error`.
+#[tauri::command]
+pub async fn selfupdate_install(app: AppHandle) -> String {
+    match install(&app).await {
+        Ok(()) => {
+            let h = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(400));
+                h.exit(0);
+            });
+            r#"{"status":"restarting"}"#.to_string()
+        }
+        Err(e) => serde_json::json!({"status": "error", "detail": e}).to_string(),
+    }
+}
+
+async fn install(app: &AppHandle) -> Result<(), String> {
+    let (Some(unit), Some(d)) = (unit().filter(|_| enabled(app)), dir(app)) else {
+        return Err("this installation cannot update itself".into());
+    };
+    let state = app.state::<Arc<State>>().inner().clone();
+    let updater = app
+        .updater_builder()
+        .on_before_exit(move || state.cleanup())
+        .build()
+        .map_err(|e| e.to_string())?;
+    let u = updater
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or("no newer version")?;
+    let (h, mut got) = (app.clone(), 0u64);
+    let bytes = u
+        .download(
+            |n, total| {
+                got += n as u64;
+                let _ = h.emit(
+                    "selfupdate-progress",
+                    serde_json::json!({"bytes": got, "total": total}),
+                );
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    let backup = selfupdate::backup(&d, &unit).map_err(|e| format!("copy of this version: {e}"))?;
+    #[cfg(target_os = "macos")]
+    let _ = Command::new("/usr/bin/xattr")
+        .args(["-dr", "com.apple.quarantine"])
+        .arg(&backup)
+        .status();
+    let t = Trial {
+        from: u.current_version.clone(),
+        to: u.version.clone(),
+        unit,
+        backup,
+    };
+    selfupdate::begin(&d, &t).map_err(|e| e.to_string())?;
+    selfupdate::log(&d, &format!("install {} over {}", t.to, t.from));
+    if let Err(e) = start_watcher(&d, &t) {
+        selfupdate::abandon(&d);
+        return Err(format!("watcher: {e}"));
+    }
+    // Windows: the installer runs and this process exits inside `install`
+    if let Err(e) = u.install(bytes) {
+        if let Some((mut c, _)) = WATCHER.lock().ok().and_then(|mut w| w.take()) {
+            let _ = c.kill();
+        }
+        selfupdate::abandon(&d);
+        selfupdate::log(&d, &format!("install failed, nothing changed: {e}"));
+        return Err(e.to_string());
+    }
+    Ok(())
+}
+
+fn exe_name() -> String {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "mzlab".into())
+}
+
+fn start_watcher(d: &Path, t: &Trial) -> io::Result<()> {
+    let mut c = Command::new(selfupdate::program_in(&t.backup, &exe_name()))
+        .arg(selfupdate::WATCH_ARG)
+        .arg(d)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let pipe = c.stdin.take().ok_or_else(|| io::Error::other("no pipe"))?;
+    if let Ok(mut w) = WATCHER.lock() {
+        *w = Some((c, pipe));
+    }
+    Ok(())
+}
+
+/// The real processes of the watcher.
+struct Procs {
+    exe: String,
+}
+
+impl Runner for Procs {
+    fn launch(&mut self, unit: &Path, restored: bool) -> io::Result<Option<Child>> {
+        if cfg!(windows) && !restored {
+            return Ok(None);
+        }
+        let mut c = Command::new(selfupdate::program_in(unit, &self.exe));
+        c.stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        c.spawn().map(Some)
+    }
+    fn stop(&mut self, child: Option<&mut Child>) {
+        match child {
+            Some(c) => {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+            // Windows: the installer started the new version; it carries the installed name, the watcher does not
+            None if cfg!(windows) => {
+                let _ = Command::new("taskkill")
+                    .args([
+                        "/F",
+                        "/IM",
+                        &format!(
+                            "{}.exe",
+                            self.exe.trim_end_matches(".exe").trim_end_matches("-prev")
+                        ),
+                    ])
+                    .status();
+            }
+            None => {}
+        }
+    }
+}
+
+/// `mzlab --selfupdate-watch <dir>`: the copy of the old version watches the new one; exit 0 kept, 3 returned, 1 error.
+pub fn watch_mode() -> Option<i32> {
+    let mut args = std::env::args_os().skip(1);
+    if args.next()? != selfupdate::WATCH_ARG {
+        return None;
+    }
+    let d = PathBuf::from(args.next()?);
+    let mut run = Procs { exe: exe_name() };
+    Some(
+        match selfupdate::watch(
+            &d,
+            &mut io::stdin(),
+            &mut run,
+            selfupdate::LIMIT,
+            Duration::from_millis(500),
+        ) {
+            Ok(selfupdate::Verdict::Keep) => 0,
+            Ok(_) => 3,
+            Err(e) => {
+                selfupdate::log(&d, &format!("watch failed: {e}"));
+                1
+            }
+        },
+    )
+}
+
+/// Confirmed by the page itself: its engine is up.
+#[tauri::command]
+pub fn selfupdate_ok(app: AppHandle) {
+    if let Some(d) = dir(&app)
+        && selfupdate::confirm(&d)
+    {
+        selfupdate::log(&d, "engine started in the new version");
+    }
+}
+
+/// While a trial is open the window is asked once a second whether the page's engine has started (works with any web part).
+pub fn probe(app: &AppHandle, win: &WebviewWindow) {
+    let Some(d) = dir(app) else { return };
+    if selfupdate::trial(&d).is_none() {
+        return;
+    }
+    let win = win.clone();
+    std::thread::spawn(move || {
+        for _ in 0..selfupdate::LIMIT.as_secs() {
+            std::thread::sleep(Duration::from_secs(1));
+            if selfupdate::confirmed(&d) || selfupdate::trial(&d).is_none() {
+                return;
+            }
+            let _ = win.eval("window.MZLAB_LR && window.__TAURI__ && window.__TAURI__.core.invoke('selfupdate_ok')");
+        }
+    });
+}

@@ -53,3 +53,42 @@ fn an_index_of_centroids_is_left_alone() {
     let mut ix = index_of(&src);
     assert!(centroid_index(&mut ix, Over::default()).unwrap().is_none());
 }
+
+/// The centroid copy is written like every other converted file: `indexedmzML` with the byte offset of each spectrum and chromatogram and the SHA-1 of the file.
+#[test]
+fn the_centroid_copy_is_an_indexed_mzml_with_its_checksum() {
+    use sha1::{Digest as _, Sha1};
+    let src = profile_file(40, true);
+    let mut out = Vec::new();
+    assert!(
+        mzml_to_centroids(|| Ok(src.as_slice()), &mut out, "demo.mzML", &mut |_, _| {}).unwrap()
+    );
+    let t = String::from_utf8(out.clone()).unwrap();
+    assert!(t.contains("<indexedmzML ") && t.trim_end().ends_with("</indexedmzML>"));
+    // the first spectrum and the chromatogram are where the index says
+    for (kind, tag) in [
+        ("spectrum", "<spectrum index=\"0\""),
+        ("chromatogram", "<chromatogram index=\"0\""),
+    ] {
+        let list = &t[t.find(&format!("<index name=\"{kind}\">")).unwrap()..];
+        let off: usize = list
+            .split("\">")
+            .nth(2)
+            .unwrap()
+            .split('<')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(out[off..].starts_with(tag.as_bytes()), "{kind}");
+    }
+    let tag = t.find("<fileChecksum>").unwrap() + "<fileChecksum>".len();
+    let hex: String = Sha1::digest(&out[..tag])
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    assert_eq!(&t[tag..tag + 40], hex);
+    let r = crate::mzml_validate::validate(&out[..]).unwrap();
+    assert!(r.is_valid(), "{:?}", r.problems);
+    assert_eq!(crate::mzml::read(&out[..]).unwrap().spectra.len(), 40);
+}

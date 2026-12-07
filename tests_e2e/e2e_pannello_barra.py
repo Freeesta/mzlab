@@ -41,14 +41,14 @@ try:
         step("light: active bar 2px, content does not move", check("light"))
         step("dark: active bar 2px, content does not move", check("dark"))
         def pair():
-            # paired panels: the same 2px bar in the pair colour, and the highlight keeps its dashed outline
+            # paired panels: the same 2px bar in the pair colour; the hover highlight adds no outline (one indication only: the bar)
             pg.evaluate("document.querySelectorAll('.pnl').forEach((e,i)=>{e.dataset.pair=String(i+1)})"); pg.evaluate("document.querySelector('.pnl').classList.add('pair-hi')"); frames(pg, 2)
             ps = pg.evaluate(PANELS)
             assert all(q["w"] == "2px" for q in ps), ps
-            assert ps[0]["out"] == "dashed", ps[0]
+            assert ps[0]["out"] == "none", ps[0]
             assert len({q["x"] for q in ps}) == 1, ("content moved with the pair bar", ps)
             if shots: pg.screenshot(path=f"{shots}/barra-pair.png", clip={"x": 0, "y": 0, "width": 1500, "height": 900})
-        step("pair bars 2px, dashed highlight kept", pair)
+        step("pair bars 2px, no outline on the hover highlight", pair)
         def nounderline():
             # file names in the list (they contain "_"): no underline in any state, the active row stays bold
             drawer(pg, "file", pin=True); frames(pg, 2)

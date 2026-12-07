@@ -34,6 +34,9 @@ jobs:
       group: app-main-build
       cancel-in-progress: true
     uses: ./.github/workflows/desktop.yml
+    with:
+      published: true
+    secrets: inherit                  # the updater key, when the owner has set it (docs/agenti/rust-desktop-selfupdate.md)
 
   # The only job with write access: it runs on main only, executes no binary of the build and uses the job's own GITHUB_TOKEN.
   publish:
