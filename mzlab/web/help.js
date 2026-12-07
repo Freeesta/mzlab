@@ -23,7 +23,7 @@ const HELP = {
   "liste": [I18N.t("help.liste.title"), I18N.t("help.liste.body")],
   "losses": [I18N.t("help.losses.title"), I18N.t("help.losses.body")],
   // the build line: version, short commit and commit date (a build of main says which main it is), then the minimum computer (docs/agenti/requirements.md)
-  "header": ["", I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", commit: (window.MZLAB_COMMIT || "dev").slice(0, 12), date: window.MZLAB_DATE || "?" })}${SITO_PUBBLICO.scaricaApp ? `<br><a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}</p>`],
+  "header": ["", I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", commit: (window.MZLAB_COMMIT || "dev").slice(0, 12), date: window.MZLAB_DATE || "?" })}${SITO_PUBBLICO.scaricaApp ? `<br><a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}</p></p><p style="margin:8px 0 0">${I18N.t("help.header.download")}</p>`],
 };
 
 (() => {

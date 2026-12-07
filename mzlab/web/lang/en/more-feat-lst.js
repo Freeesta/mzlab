@@ -215,6 +215,7 @@ I18N.add("en", {
   "help.losses.body": "In the collision cell (q2), a fragment is almost always formed by <b>loss of a neutral species</b> (without charge) from the precursor:<br><code>Δm = m/z precursor − m/z fragment</code><br>This table lists the most common losses in mass spectrometry. A neutral loss is only a hypothesis that must always be verified against the chemical structure.",
   "help.header.build": "Version {version} · commit {commit} · commit date {date}",
   "help.header.app": "Download latest app (Mac, Windows, Linux)",
+  "help.header.download": "<a href=\"https://github.com/Freeesta/mzlab/releases/latest\" target=\"_blank\" rel=\"noopener\">Download the desktop app</a> (Mac, Windows, Linux).<br><span class=\"muted\">Free code signing for the Windows installer is provided by <a href=\"https://signpath.io\" target=\"_blank\" rel=\"noopener\">SignPath.io</a>, certificate by <a href=\"https://signpath.org\" target=\"_blank\" rel=\"noopener\">SignPath Foundation</a> (<a href=\"https://github.com/Freeesta/mzlab/blob/main/docs/code-signing-policy.md\" target=\"_blank\" rel=\"noopener\">code signing policy</a>).</span>",
   "help.header.body": "<p style=\"margin:0 0 8px\">{app} is a free, open-source tool. It never uploads your personal data or files.</p><p style=\"margin:0 0 8px\">This version is still a work in progress.</p><p style=\"margin:0\">Suggestions and corrections: <a href=\"mailto:fedecrista@gmail.com\">fedecrista@gmail.com</a>.</p>",
   "header.fullscreen": "Full screen",
   "header.fullscreen.exit": "Exit full screen (Esc)",
