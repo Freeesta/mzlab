@@ -46,7 +46,7 @@ def test_lab_build_head(sites):
     assert (lab / "robots.txt").read_text() == "User-agent: *\nDisallow: /\n"
     assert not (lab / "theory").exists()
     js = (lab / "static" / "lab.js").read_text(encoding="utf-8")
-    assert 'EXPIRES = "2026-12-29"' in js and "__LAB_EXPIRES__" not in js
+    assert 'EXPIRES="2026-12-29"' in js and "__LAB_EXPIRES__" not in js      # as served: tools/js_min.py drops the spaces
     assert "static/lab.js" in json.loads((lab / "static" / "manifest.json").read_text())["files"]
 
 

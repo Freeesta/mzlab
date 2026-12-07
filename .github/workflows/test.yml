@@ -650,6 +650,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Shrunk scripts compile as their sources (tools/js_min.py, what the site ships)
+        run: |
+          for d in mzlab/web TP_Mine flow; do python3 tools/js_min.py --pairs "$d" "/tmp/min/$d"; done > /tmp/min-pairs
+          node --experimental-vm-modules tools/js_min_check.mjs --syntax < /tmp/min-pairs
       - name: Map of the code and size limits
         run: |
           python3 tools/indice.py --verify
