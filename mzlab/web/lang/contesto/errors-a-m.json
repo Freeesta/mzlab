@@ -281,5 +281,6 @@
   "err.run.output": "{detail} = what failed while writing an output (file name and system message, or a failed write callback).",
   "err.export.format": "Usage error of spectrum export: {format} = the format asked for, {formats} = the formats it takes, separated by commas.",
   "err.export.input": "Error of spectrum export, from the shared function: {what} = the member of the spectrum document that is missing.",
-  "err.export.read": "Error of spectrum export --spectrum: {path} = the file and the reason it could not be read."
+  "err.export.read": "Error of spectrum export --spectrum: {path} = the file and the reason it could not be read.",
+  "error.finder": "Engine error message; {detail} = technical detail."
 }
