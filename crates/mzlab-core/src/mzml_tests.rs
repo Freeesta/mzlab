@@ -178,13 +178,15 @@ fn base64_split_by_white_space_and_character_references_reads_the_same() {
 }
 
 #[test]
-fn seconds_by_unit_name_or_accession_alone() {
-    use super::is_seconds;
-    assert!(is_seconds(Some("second"), None));
-    assert!(is_seconds(None, Some("UO:0000010")));
-    assert!(is_seconds(Some("second"), Some("UO:0000010")));
-    assert!(!is_seconds(Some("minute"), Some("UO:0000031")));
-    assert!(!is_seconds(None, None));
+fn time_units_by_unit_name_or_accession_alone() {
+    use super::rt_minutes;
+    assert_eq!(rt_minutes(Some("second"), None), 1.0 / 60.0);
+    assert_eq!(rt_minutes(None, Some("UO:0000010")), 1.0 / 60.0);
+    assert_eq!(rt_minutes(Some("second"), Some("UO:0000010")), 1.0 / 60.0);
+    assert_eq!(rt_minutes(Some("minute"), Some("UO:0000031")), 1.0);
+    assert_eq!(rt_minutes(None, Some("UO:0000028")), 1.0 / 60_000.0);
+    assert_eq!(rt_minutes(Some("hour"), None), 60.0);
+    assert_eq!(rt_minutes(None, None), 1.0);
 }
 
 /// A NaN or infinite peak is `err.file.nonFinite` with or without the helpers (a helper that decodes it hands the spectrum back to the parser).
