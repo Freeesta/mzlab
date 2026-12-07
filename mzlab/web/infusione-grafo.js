@@ -21,8 +21,6 @@ import { formulaHtml, prettyFormula, splitCharge, vistaOf } from "./msngrafo-vis
 const V = { el: null, svg: null, scale: 1 };
 let tokenNow = 0;
 
-const nodeLabel = (/** @type {any} */ n) => `MS${n.level} ${n.mz.toFixed(4)}`;
-
 /** The rows of «the data of the chart»: one per ion with the formula, the candidates, the levels and the intensity, then one per loss. `pretty` writes formulas with Unicode subscripts (what the dialog shows); «Copy data» stays plain ASCII. */
 function dataTable(pretty = false) {
   const j = filtered(G.j, G.rf), v = vistaOf(j), byId = new Map(j.nodes.map((/** @type {any} */ n) => [n.id, n])), vx = new Map(v.nodes.map((/** @type {any} */ x) => [x.id, x]));
