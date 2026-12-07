@@ -88,3 +88,28 @@ def test_the_archive_reads_without_mzlab(tmp_path):
     cli("flow", "archive", str(run), "--in", str(data), "--out", str(zf), code=6)
     cli("flow", "archive", str(run), "--in", str(data), "--out", str(zf), "--force")
     assert zf.read_bytes() == first
+
+
+def test_a_gzip_mzml_input_comes_out_indexed(tmp_path):
+    """An `.mzML.gz` input (a plain mzML gzipped) is unzipped and given an index: its offsets and checksum are right."""
+    import gzip
+    build("-p", "mzlab-cli")
+    data = tmp_path / "data"
+    data.mkdir()
+    for n, t in zip(NAMES, [0, 30]):
+        ds.full_scan(data / n, t, np.random.default_rng(7 + t))
+    gz = data / (NAMES[1] + ".gz")
+    gz.write_bytes(gzip.compress((data / NAMES[1]).read_bytes()))
+    (data / NAMES[1]).unlink()
+    names = [NAMES[0], gz.name]
+    plan = {**PLAN, "inputs": [{"name": n, "type": "raw"} for n in names]}
+    plan["steps"] = [dict(PLAN["steps"][0], **{"in": {"source": [f"file:{n}" for n in names]}})]
+    (tmp_path / "plan.json").write_text(json.dumps(plan))
+    run = tmp_path / "run"
+    cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(data), "--out", str(run))
+    zf = tmp_path / "a.zip"
+    doc = json.loads(cli("flow", "archive", str(run), "--in", str(data), "--out", str(zf), "--json"))
+    row = next(f for f in doc["files"] if f["path"] == "inputs/" + NAMES[1])
+    assert row["kind"] == "input" and row["from"] == gz.name and row["note"].startswith("unzipped from gzip"), row
+    z = zipfile.ZipFile(zf)
+    assert check_index(row["path"], z.read(row["path"])) == 1111 + 3

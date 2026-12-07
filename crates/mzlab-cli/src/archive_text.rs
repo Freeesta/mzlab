@@ -24,6 +24,11 @@ fn what(m: &Member) -> String {
             m.from.as_deref().unwrap_or(""),
             m.note.unwrap_or("")
         ),
+        ("vendor", _) => format!(
+            "original file of input {}, the bytes the instrument software wrote: {}",
+            m.from.as_deref().unwrap_or(""),
+            m.note.unwrap_or("")
+        ),
         ("input", _) => format!("input {} as the run read it", m.from.as_deref().unwrap_or("")),
         ("table", "csv") => format!("feature table of {} as CSV (RFC 4180, comma, UTF-8)", m.from.as_deref().unwrap_or("")),
         ("table", _) => format!("feature table of {} as mzTab-M 2.0 (HUPO-PSI, tab-separated text)", m.from.as_deref().unwrap_or("")),
@@ -63,6 +68,11 @@ pub(crate) fn readme(members: &[Member], left: &[Left], citation: &str) -> Vec<u
         "",
     ]
     .join("\n");
+    if members.iter().any(|m| m.kind == "vendor") {
+        // only with `--vendor`: an archive without originals keeps the bytes it had
+        let at = s.find("  tables/").unwrap_or(s.len());
+        s.insert_str(at, "  inputs/vendor/  the original files of the converted inputs, as the instrument software wrote them\n");
+    }
     for m in members {
         s += &format!("{}\n    {}\n", m.path, what(m));
     }

@@ -1,0 +1,94 @@
+//! Two kinds of input of `flow archive` beyond plain mzML: with `--vendor` the original files of each converted input under `inputs/vendor/`
+//! (their bytes as they are, the format and its maker in the note), and an `.mzML.gz` unzipped and then kept or given an index like any mzML.
+//! The vendor file is the true original, the mzML the readable copy (docs/agenti/archive.md).
+
+use std::io::{BufReader, BufWriter, Write};
+use std::path::{Path, PathBuf};
+
+use super::gather::{Body, Gather, Member};
+
+/// The format of an original and its maker, for the README; a `.d` folder is told by what it holds, a `.raw` by being a folder (Waters) or a file (Thermo).
+pub(crate) fn format(p: &Path) -> &'static str {
+    let name = p
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let has = |f: &str| p.join(f).is_file();
+    match name.rsplit('.').next().unwrap_or("") {
+        "wiff" | "scan" => "SCIEX WIFF with its .wiff.scan (SCIEX)",
+        "wiff2" => "SCIEX WIFF2 (SCIEX)",
+        "d" if has("analysis.tdf") || has("analysis.tsf") => "Bruker timsTOF .d folder (Bruker)",
+        "d" => "Agilent MassHunter .d folder (Agilent Technologies)",
+        "raw" if p.is_dir() => "Waters MassLynx .raw folder (Waters)",
+        "raw" => "Thermo RAW (Thermo Fisher Scientific)",
+        "lcd" | "qgd" => "Shimadzu LabSolutions (Shimadzu)",
+        "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
+        "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
+        _ => "a mass spectrometry file read by mzLab",
+    }
+}
+
+impl Gather<'_> {
+    /// The original files of the input `name` (a `.wiff` brings its `.wiff.scan`, a folder every file in it) under `inputs/vendor/`.
+    pub(crate) fn originals(&mut self, name: &str, p: &Path) {
+        let note = Some(format(p));
+        match crate::flow_set::members(p) {
+            Ok(list) => {
+                for (leaf, q) in list {
+                    self.members.push(Member {
+                        path: format!("inputs/vendor/{leaf}"),
+                        kind: "vendor",
+                        size: std::fs::metadata(&q).ok().map(|m| m.len()),
+                        body: Body::File(q),
+                        from: Some(name.to_string()),
+                        note,
+                    });
+                }
+            }
+            Err(e) => self.leave(format!("inputs/vendor/{name}"), "input.unreadable", e.key),
+        }
+    }
+
+    /// An `.mzML.gz` input: unzipped (every gzip member, as the readers do), then kept or given an index as a plain mzML is.
+    pub(crate) fn gz(&mut self, name: &str, p: PathBuf) {
+        let path = format!("inputs/{}", &name[..name.len() - 3]);
+        if self.dry {
+            self.members.push(Member {
+                path,
+                kind: "input",
+                body: Body::Mem(Vec::new()),
+                size: None,
+                from: Some(name.to_string()),
+                note: Some("unzipped from gzip by mzLab, then indexed as any mzML"),
+            });
+            return;
+        }
+        let to = self.work.join(format!("gz-{}.mzML", self.members.len()));
+        let unzipped = std::fs::File::open(&p).and_then(|f| {
+            let mut r = mzlab_core::gunzip::Members::new(BufReader::new(f));
+            let mut w = BufWriter::new(std::fs::File::create(&to)?);
+            std::io::copy(&mut r, &mut w)?;
+            w.flush()
+        });
+        if let Err(e) = unzipped {
+            return self.leave(
+                path,
+                "input.convert",
+                format!("the gzip cannot be read: {e}"),
+            );
+        }
+        let at = self.members.len();
+        self.mzml(name, path, to);
+        // the notes of `mzml` speak of the file it was given; this one was unzipped first
+        if let Some(m) = self.members.get_mut(at) {
+            m.note = Some(match m.note {
+                Some("indexed mzML, kept as it is") => "unzipped from gzip; its index was right",
+                Some("index added by mzLab, the mzML element unchanged") => {
+                    "unzipped from gzip; index added by mzLab, the mzML element unchanged"
+                }
+                _ => "unzipped from gzip; no index could be added",
+            });
+        }
+    }
+}
