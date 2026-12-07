@@ -414,6 +414,43 @@ fn table_exit_codes_a_bad_option_is_2_and_a_missing_names_file_gives_no_table() 
     assert!(!out.contains("samples/1"));
 }
 
+/// `sample vars NAME...` (its usage) takes the names as words, the same answer as --names; `--json` is accepted by vars and group (JSON already).
+#[test]
+fn vars_takes_names_as_words_and_vars_group_accept_json() {
+    let f = names_file("w");
+    let (code, by_file, err) = run(&["sample", "vars", "--names", f.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    let words = ["MQ_H2O2_T00", "MQ_H2O2_T05", "TW_H2O2_T00", "TW_H2O2_T05"];
+    let mut a = vec!["sample", "vars"];
+    a.extend(words);
+    let (code, by_words, err) = run(&a);
+    assert_eq!((code, &by_words), (0, &by_file), "{err}");
+    a.push("--json");
+    let (code, out, err) = run(&a);
+    assert_eq!((code, &out), (0, &by_file), "{err}");
+    let (code, _, _) = run(&["sample", "vars", "A_1", "--names", f.to_str().unwrap()]);
+    assert_eq!(code, 2);
+    let (code, plain, _) = run(&["sample", "group", "MQ_H2O2_T00", "MQ_H2O2_T05"]);
+    let (code2, json, err) = run(&["sample", "group", "MQ_H2O2_T00", "MQ_H2O2_T05", "--json"]);
+    assert_eq!((code, code2, &json), (0, 0, &plain), "{err}");
+    let _ = std::fs::remove_file(f);
+}
+
+/// A file the reader refuses keeps `sample list --json` one JSON line (its error/1 inside, no newline in the middle).
+#[test]
+fn sample_list_with_a_refused_file_is_one_json_line() {
+    let p = std::env::temp_dir().join(format!("mzlab-cli-{}-list.txt", std::process::id()));
+    std::fs::write(&p, "not a run").unwrap();
+    let (code, out, _) = run(&["sample", "list", p.to_str().unwrap(), "--json"]);
+    assert_ne!(code, 0);
+    assert_eq!(out.matches('\n').count(), 1, "{out}");
+    assert!(
+        out.ends_with("]}\n") && out.contains("\"error_key\""),
+        "{out}"
+    );
+    let _ = std::fs::remove_file(p);
+}
+
 /// The entry point is findable from the steps that read the roles: the help of `sample table` names them with an example.
 #[test]
 fn the_help_of_sample_table_names_the_steps_that_read_its_roles() {

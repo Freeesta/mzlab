@@ -155,6 +155,12 @@ fn an_unreadable_file_keeps_the_document_with_its_error_and_exit_1() {
             .str(),
         Some("err.file.notThisFormat")
     );
+    // a failing exit never comes with a silent stderr: the file's error is there too
+    assert!(
+        o.stderr.contains("error: ") && o.stderr.contains("b.raw"),
+        "{}",
+        o.stderr
+    );
     let _ = std::fs::remove_dir_all(d);
 }
 
