@@ -21,6 +21,18 @@ pub(crate) fn read_input(path: &str) -> std::io::Result<Vec<u8>> {
     Ok(v)
 }
 
+/// The non-empty lines of the file `src` (or of stdin for `-`), a trailing `\r` cut: one name each.
+pub(crate) fn names(src: &str) -> Result<Vec<String>, String> {
+    let b = read_input(src).map_err(|e| format!("{src}: {e}"))?;
+    let text = String::from_utf8(b).map_err(|e| format!("{src}: {e}"))?;
+    Ok(text
+        .lines()
+        .map(|l| l.trim_end_matches('\r'))
+        .filter(|l| !l.is_empty())
+        .map(String::from)
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::no_options;
@@ -32,16 +44,4 @@ mod tests {
         assert!(no_options(&v(&["a.json", "--bogus"])).is_err());
         assert!(no_options(&v(&["-x"])).is_err());
     }
-}
-
-/// The non-empty lines of the file `src` (or of stdin for `-`), a trailing `\r` cut: one name each.
-pub(crate) fn names(src: &str) -> Result<Vec<String>, String> {
-    let b = read_input(src).map_err(|e| format!("{src}: {e}"))?;
-    let text = String::from_utf8(b).map_err(|e| format!("{src}: {e}"))?;
-    Ok(text
-        .lines()
-        .map(|l| l.trim_end_matches('\r'))
-        .filter(|l| !l.is_empty())
-        .map(String::from)
-        .collect())
 }
