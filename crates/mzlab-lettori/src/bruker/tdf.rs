@@ -73,7 +73,7 @@ impl BrukerReader {
         // a copy of `*_bin` cut short: the spectra of the frames past its end leave the index and are counted, the rest reads
         let mut bin = bin_m.data;
         let pos: Vec<i64> = data.frames.iter().map(|f| f.pos).collect();
-        let cut = cut_ones(&pos, &mut *bin, bin_m.dim, tsf);
+        let cut = cut_ones(&pos, &mut *bin, bin_m.dim);
         let all = desc.len();
         desc.retain(|d| !cut[d.frame]);
         let missing_ones = all - desc.len();

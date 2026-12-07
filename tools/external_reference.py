@@ -347,16 +347,22 @@ def find_cli(given: str | None) -> Path:
 
 
 def convert(cli: Path, src: Path, sample: str | None, peaks: str, out: Path) -> Path:
-    arg = f"{src}@{sample}" if sample else str(src)
+    one = ["--sample", str(sample)] if sample else []
     rep = out / "report.json"
-    p = subprocess.run([str(cli), "file", "convert", arg, "--out", str(out), "--compression", "none", "--peaks", peaks,
+    p = subprocess.run([str(cli), "file", "convert", str(src), *one, "--out", str(out), "--compression", "none", "--peaks", peaks,
                         "--fresh", "--workers", "1", "--report", str(rep)], capture_output=True, text=True, timeout=1800)
-    rows = json.loads(rep.read_text()) if rep.exists() else []
-    good = [r for r in rows if r.get("uscita")]
+    rows = report_items(json.loads(rep.read_text())) if rep.exists() else []
+    good = [r for r in rows if r.get("output")]
     if p.returncode != 0 or not good:
-        cause = "; ".join(f"{r.get('errore')} {r.get('causa') or ''}".strip() for r in rows if r.get("errore"))
+        cause = "; ".join(f"{r.get('error')} {r.get('cause') or ''}".strip() for r in rows if r.get("error"))
         raise RuntimeError(f"convert exit {p.returncode}: {cause or p.stderr.strip()[-400:]}")
-    return Path(good[0]["uscita"])
+    return Path(good[0]["output"])
+
+
+def report_items(rep) -> list:
+    """The items of a `--report` file: `convert/1` is an object with `items`; a bare array is accepted too."""
+    rows = rep.get("items", []) if isinstance(rep, dict) else rep
+    return [r for r in rows if isinstance(r, dict)]
 
 
 def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
