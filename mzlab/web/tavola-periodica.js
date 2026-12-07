@@ -5,11 +5,14 @@
 // Periodic table for mass spectrometry: ONE place for the markup, the layout and the behaviour, used by the program (tables.js, dialog
 // "Tavola periodica"). The data is the Rust `elements/1` (route api/elements = `mzlab-cli ion elements --json`): names, classes, masses, isotopes.
 // Classic script (not an ES module).
-// TAVOLA.create({ data, t }) -> { periodic(), bindPeriodic(root), info(element) }
+// TAVOLA.create({ data, t, ions, pattern }) -> { periodic(), bindPeriodic(root), info(element) }
 //   data: the parsed elements/1 document; t(key, params): the texts (keys tbl.pt.*, tbl.na; the program passes I18N.t).
+//   ions, pattern (optional): the adduct names and the engine's api/ion_pattern; with them «Build a formula» turns the clicks on the
+//   elements into atoms of a formula whose isotope pattern (sticks and table) takes the place of the card.
 /** @typedef {{ a: number, mass: number, abund: number }} TavIso */
 /** @typedef {{ z: number, symbol: string, name: string, class: string, mono: number | null, avg: number | null, mono_only: boolean, m2_rel: number | null, isotopes: TavIso[] }} TavEl */
 /** @typedef {{ key: string, code: string, name: string }} TavClass */
+/** @typedef {{ n: Record<string, number>, z: number, mass?: number, rest?: Record<string, number>, peaks: { mz: number, abundance_pct: number }[] }} TavPattern */
 window.TAVOLA = (() => {
   // Class colours: Okabe-Ito hues mixed into the panel colour (so the ink keeps its contrast in light, dark and high contrast), a 4 px
   // bar of the pure hue and a fine, faint pattern (one per class, nothing else on the cell): colour is never the only signal (WCAG 1.4.1).
@@ -50,7 +53,14 @@ ${classCss}
 .pt-key{font:inherit;font-size:10px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:2px 6px 2px 3px;min-height:24px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.pt-sw{display:inline-block;width:20px;height:14px;border-radius:2px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .pt-cls{color:var(--muted)}.pt-key[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
 .pt-key:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-@media (forced-colors:active){.pt-c,.pt-key,.pt-sw{border-color:CanvasText}.pt-c.pin,.pt-c:focus-visible,.pt-key[aria-pressed="true"]{outline-color:Highlight}.pt-bar{background:CanvasText}.pt-c.org{box-shadow:inset 0 0 0 2px Highlight}}`;
+.pt-fx{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:2px 0;font-size:11px}.pt-fx>*{min-height:24px;font:inherit;font-size:11px}
+.pt-fx #pt-f{flex:1 1 180px;min-width:120px}.pt-fx #pt-mass{width:90px}
+.pt-fb[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
+.pt-c.in{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.pt-c.in b{text-decoration:underline}.pt-c.in .pt-m{display:none}
+.pt-c.in::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.pt-pat{display:flex;gap:10px;align-items:flex-start;margin-top:4px}.pt-pat svg{flex:0 0 60%;min-width:0;height:96px}.pt-info .pt-pat table{flex:1 1 0;width:auto;min-width:0;margin:0}
+.pt-pat line{stroke:var(--accent);stroke-width:3}.pt-pat .ax{stroke:var(--line);stroke-width:1}.pt-pat text{fill:var(--ink);font-size:9px;text-anchor:middle}
+@media (forced-colors:active){.pt-c,.pt-key,.pt-sw{border-color:CanvasText}.pt-c.pin,.pt-c.in,.pt-c:focus-visible,.pt-key[aria-pressed="true"],.pt-fb[aria-pressed="true"]{outline-color:Highlight}.pt-bar{background:CanvasText}.pt-c.org{box-shadow:inset 0 0 0 2px Highlight}.pt-pat line{stroke:CanvasText}.pt-c.in::after{background:Highlight}}`;
   let styled = false;
   /** Grid cell of an element: the 18 columns of the main table, the f-block (La-Yb, Ac-No) on rows 9 and 10, Lu and Lr under Y. @param {number} z */
   function cell(z) {
@@ -67,8 +77,62 @@ ${classCss}
     if (z <= 88) return [7, z - 86];
     return [7, z - 100];
   }
-  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string }} arg */
-  function create({ data, t }) {
+  const TOKEN = /([A-Z][a-z]?)(\d*)|[()[\]]/g;
+  /** The formula text with one atom of `sym` more (d = 1) or less (d = -1): the count of its last token outside the groups, else a new token at the end. @param {string} text @param {string} sym @param {number} d */
+  function bump(text, sym, d) {
+    let depth = 0, /** @type {RegExpMatchArray | null} */ hit = null;
+    for (const m of text.matchAll(TOKEN)) {
+      if (m[0] === "(" || m[0] === "[") depth++; else if (m[0] === ")" || m[0] === "]") depth--; else if (!depth && m[1] === sym) hit = m;
+    }
+    if (!hit) return d > 0 ? text + sym : text;
+    const n = (hit[2] ? +hit[2] : 1) + d, i = hit.index || 0;
+    return text.slice(0, i) + (n <= 0 ? "" : sym + (n > 1 ? n : "")) + text.slice(i + hit[0].length);
+  }
+  /** Element counts as a formula in Hill order, with subscripts. @param {Record<string, number>} n */
+  const hill = n => Object.keys(n).filter(s => n[s] > 0).sort((a, b) => (("C" in n ? { C: 0, H: 1 }[a] : undefined) ?? 2) - (("C" in n ? { C: 0, H: 1 }[b] : undefined) ?? 2) || (a < b ? -1 : 1))
+    .map(s => EH(s) + (n[s] > 1 ? `<sub>${n[s]}</sub>` : "")).join("");
+  /** @typedef {(key: string, params?: Record<string, unknown>) => string} TavText */
+  /** The pattern of the engine as sticks (m/z against % of the highest) beside its table. @param {TavPattern} d @param {TavText} t */
+  function patternView(d, t) {
+    const ps = d.peaks, lo = ps[0].mz - 1, hi = ps[ps.length - 1].mz + 1, W = 360, x = (/** @type {number} */ m) => (12 + (m - lo) / (hi - lo) * (W - 24)).toFixed(1);
+    const top = ps.reduce((a, b) => (b.abundance_pct > a.abundance_pct ? b : a)), marks = new Set([ps[0], top, ps[ps.length - 1]]);
+    const ion = hill(d.n) + (d.z > 0 ? "+" : "\u2212").repeat(Math.abs(d.z));
+    return `<div><b style="font-size:13px">${ion}</b>${d.rest ? ` <span class="pt-cls">${t("tbl.pt.pat.rest", { rest: hill(d.rest) || "0" })}</span>` : ""}</div>
+      <div class="pt-pat"><svg viewBox="0 0 ${W} 96" role="img" aria-label="${EH(t("tbl.pt.pat.aria"))}"><line class="ax" x1="4" y1="80" x2="${W - 4}" y2="80"/>` +
+      ps.map(p => `<line x1="${x(p.mz)}" y1="80" x2="${x(p.mz)}" y2="${(80 - 0.72 * p.abundance_pct).toFixed(1)}"/>` + (marks.has(p) ? `<text x="${x(p.mz)}" y="92">${Math.round(p.mz)}</text>` : "")).join("") +
+      `</svg><table class="sm"><tr><th class="num">${t("tbl.pt.col.mz")}</th><th class="num">${t("tbl.pt.col.abund")}</th></tr>` +
+      ps.map(p => `<tr><td class="num">${p.mz.toFixed(4)}</td><td class="num">${p.abundance_pct.toFixed(1)}</td></tr>`).join("") + "</table></div>";
+  }
+  /** «Build a formula»: while it is on a click adds an atom (Shift + click, Backspace or Delete takes one away) and the card is the pattern of the
+   * formula, asked of the engine. `home` puts the element card back. Without the engine's `pattern` there is no row and it stays off.
+   * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void }} arg */
+  function builder({ root, t, pattern, tiles, box, home }) {
+    const fb = /** @type {HTMLElement | null} */ (root.querySelector("#pt-fb")), fi = /** @type {HTMLInputElement} */ (root.querySelector("#pt-f")), fm = /** @type {HTMLInputElement} */ (root.querySelector("#pt-mass")), fa = /** @type {HTMLSelectElement} */ (root.querySelector("#pt-ion"));
+    let building = false, ask = 0, /** @type {number | undefined} */ timer;
+    const none = () => `<div class="pt-cls">${EH(t("tbl.pt.pat.none"))}</div>`;
+    const draw = async () => {
+      const f = fi.value.trim(), my = ++ask, used = new Set([...f.matchAll(TOKEN)].map(m => m[1]));
+      tiles.forEach(c => c.classList.toggle("in", used.has(c.dataset.s || "")));
+      let html = none();
+      if (f && pattern) try { html = patternView(await pattern(f, fa.value, fm.value.trim().replace(",", ".")), t); } catch (e) { html = `<div>${EH(/** @type {Error} */ (e).message)}</div>`; }
+      if (my === ask && building) box.innerHTML = html;
+    };
+    const later = () => { clearTimeout(timer); timer = setTimeout(draw, 200); };
+    const setBuild = (/** @type {boolean} */ on) => {
+      if (!fb || building === on) return;
+      building = on; fb.setAttribute("aria-pressed", String(on)); box.setAttribute("aria-label", t(on ? "tbl.pt.bar" : "tbl.pt.info"));
+      root.querySelectorAll(".pt-c.pin").forEach(x => x.classList.remove("pin"));
+      if (on) draw(); else { ask++; tiles.forEach(c => c.classList.remove("in")); home(); }
+    };
+    if (fb) {
+      fb.onclick = () => setBuild(!building);
+      fi.oninput = () => { setBuild(true); later(); }; fm.oninput = later; fa.onchange = () => { if (building) draw(); };
+      /** @type {HTMLElement} */ (root.querySelector("#pt-fc")).onclick = () => { fi.value = fm.value = ""; if (building) draw(); };
+    }
+    return { on: () => building, atom: (/** @type {HTMLElement} */ c, /** @type {number} */ d) => { fi.value = bump(fi.value, /** @type {string} */ (c.dataset.s), d); draw(); } };
+  }
+  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern> }} arg */
+  function create({ data, t, ions, pattern }) {
     if (!styled) { styled = true; const s = document.createElement("style"); s.id = "tavola-css"; s.textContent = CSS; document.head.appendChild(s); }
     const elements = data.elements, classes = data.classes;
     const EL = Object.fromEntries(elements.map(e => [e.symbol, e])), CL = Object.fromEntries(classes.map(c => [c.key, c]));
@@ -101,7 +165,13 @@ ${classCss}
           `<span class="pt-t"><span>${e.z}</span>${mark ? `<i class="pt-m" data-m="${mark}" aria-hidden="true"></i>` : ""}</span> <b>${e.symbol}</b> <small>${shown}</small></button>`;   // the spaces keep the words apart for axe (Label in Name); a flex container ignores them
       }).join("");
       const keys = classes.map(c => `<button type="button" class="pt-key" data-k="${c.key}" aria-pressed="false" title="${EH(t("tbl.pt.tip.class"))}"><span class="pt-sw" data-k="${c.key}" aria-hidden="true"></span>${EH(c.name)}</button>`).join("");
-      const legend = `<div class="pt-leg" role="group" aria-label="${EH(t("tbl.pt.legend"))}">${keys}</div>`;
+      // «Build a formula»: the toggle, the formula (typed or clicked), the ion and the m/z of the whole ion when the formula is only a part of it
+      const build = !pattern ? "" : `<div class="pt-fx" role="group" aria-label="${EH(t("tbl.pt.bar"))}"><button type="button" class="pt-fb" id="pt-fb" aria-pressed="false" title="${EH(t("tbl.pt.build.tip"))}">${EH(t("tbl.pt.build"))}</button>` +
+        `<input id="pt-f" autocomplete="off" spellcheck="false" aria-label="${EH(t("tbl.pt.formula"))}" placeholder="${EH(t("tbl.pt.formula.ph"))}">` +
+        `<select id="pt-ion" aria-label="${EH(t("tbl.pt.ion"))}">${(ions || []).map(n => `<option>${EH(n)}</option>`).join("")}</select>` +
+        `<input id="pt-mass" inputmode="decimal" autocomplete="off" aria-label="${EH(t("tbl.pt.mass"))}" placeholder="${EH(t("tbl.pt.mass"))}" title="${EH(t("tbl.pt.mass.tip"))}">` +
+        `<button type="button" id="pt-fc">${EH(t("tbl.pt.clear"))}</button></div>`;
+      const legend = `<div class="pt-leg" role="group" aria-label="${EH(t("tbl.pt.legend"))}">${keys}</div>${build}`;
       // Data sources (kept here, not shown in the page): see crates/mzlab-core/src/periodic.rs. Hovering or focusing an element shows its card
       // (click or Enter pins it); the elements of the formulas are boxed with the accent colour.
       return `${legend}<div class="pt" role="group" aria-label="${EH(t("icon.pt"))}">${cells}<div class="pt-info" id="pt-info" tabindex="0" role="region" aria-label="${EH(t("tbl.pt.info"))}" aria-live="polite">${info(EL.C)}</div></div>`;
@@ -110,11 +180,14 @@ ${classCss}
       /** @type {string | null | undefined} */ let pinned = null; const box = /** @type {HTMLElement} */ (root.querySelector("#pt-info")), grid = /** @type {HTMLElement} */ (root.querySelector(".pt"));
       /** @type {NodeListOf<HTMLElement>} */
       const tiles = root.querySelectorAll(".pt-c"), at = new Map([...tiles].map(c => [`${c.dataset.r},${c.dataset.c}`, c]));
+      const fx = builder({ root, t, pattern, tiles, box, home: () => { pinned = null; box.innerHTML = info(EL.C); } });
       tiles.forEach(c => {
-        c.onmouseenter = c.onfocus = () => { if (!pinned) box.innerHTML = info(EL[/** @type {string} */ (c.dataset.s)]); };
-        c.onclick = () => { root.querySelectorAll(".pt-c.pin").forEach(x => x.classList.remove("pin")); if (pinned === c.dataset.s) { pinned = null; return; }
+        c.onmouseenter = c.onfocus = () => { if (!pinned && !fx.on()) box.innerHTML = info(EL[/** @type {string} */ (c.dataset.s)]); };
+        c.onclick = ev => { if (fx.on()) { fx.atom(c, ev.shiftKey ? -1 : 1); return; }
+          root.querySelectorAll(".pt-c.pin").forEach(x => x.classList.remove("pin")); if (pinned === c.dataset.s) { pinned = null; return; }
           pinned = c.dataset.s; c.classList.add("pin"); box.innerHTML = info(EL[/** @type {string} */ (pinned)]); };
         c.onkeydown = ev => {          // arrows move over the cells that exist; Home/End to the ends of the row
+          if (fx.on() && (ev.key === "Backspace" || ev.key === "Delete")) { ev.preventDefault(); fx.atom(c, -1); return; }
           const r = +(c.dataset.r || 0), k = +(c.dataset.c || 0), dr = ev.key === "ArrowDown" ? 1 : ev.key === "ArrowUp" ? -1 : 0, dc = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
           /** @type {HTMLElement | undefined} */ let to;
           if (dc) for (let x = k + dc; x >= 1 && x <= 18 && !to; x += dc) to = at.get(`${r},${x}`);

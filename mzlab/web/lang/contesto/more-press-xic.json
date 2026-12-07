@@ -48,6 +48,7 @@
   "tbl.pt.card": "Line of the element card in the periodic table; {w} = average mass, {m} = monoisotopic mass (numbers).",
   "tbl.pt.aria": "Screen-reader name of an element tile; starts with the visible text in its order (WCAG 2.5.3): {z} = atomic number, {s} = symbol, {shown} = mass as shown on the tile; then {name}, {cls} = class, {m} = monoisotopic mass, {w} = average mass.",
   "tbl.pt.ariaMono": "Screen-reader name of an element tile with only the monoisotopic mass; same order as tbl.pt.aria ({z}, {s}, {shown}, {name}, {cls}); {m} = mass.",
+  "tbl.pt.pat.rest": "Shown beside the ion in the periodic table when a total m/z is given: the formula typed is only a known part and {rest} = the atoms the engine filled in for the unknown rest (formula with subscripts, HTML).",
   "tbl.pt.ariaNone": "Screen-reader name of an element tile without isotope data; {z}, {s}, {name}, {cls} = class.",
   "tbl.pt.tip.cell": "Tooltip of an element tile; {name}, {cls} = class.",
   "tbl.pt.class": "Line of the element card with the class; {cls} = class name.",
