@@ -702,7 +702,8 @@ async function image(/** @type {string} */ format) {
   svgText = padSvg(svgText, 16);
   const clear = Q("#ex-nobg").checked && format !== "jpg";       // transparent background: PNG and SVG only (JPEG has no transparency)
   if (clear) svgText = noBackground(svgText);
-  svgText = svgText.replace(/<svg\b([^>]*)>/, (/** @type {string} */ m, /** @type {string} */ at) => `<svg${at}><title>${EH(I18N.t(clear ? "draw.export.svgTitle.clear" : "draw.export.svgTitle.white", { app: APP_NAME, stamp: stamp().slice(-15, -5) }))}</title>`);
+  const { softwareFields, svgMetadata } = await import("./png-meta.js"), fields = [["Title", I18N.t("draw.export.metaTitle")], ...softwareFields()];
+  svgText = svgText.replace(/<svg\b([^>]*)>/, (/** @type {string} */ m, /** @type {string} */ at) => `<svg${at}><title>${EH(I18N.t(clear ? "draw.export.svgTitle.clear" : "draw.export.svgTitle.white", { app: APP_NAME, stamp: stamp().slice(-15, -5) }))}</title>${svgMetadata(fields)}`);
   const svg = new Blob([svgText], { type: "image/svg+xml" });
   if (format === "svg") return svg;
   // PNG / JPEG: rasterise the vector at high resolution (Ketcher's own PNG is small): at least 3x, about 3600 px wide, never more than 12000 px on a side nor 16.7 Mpx
@@ -715,7 +716,7 @@ async function image(/** @type {string} */ format) {
   URL.revokeObjectURL(url);
   const out = await new Promise(r => c.toBlob(r, format === "jpg" ? "image/jpeg" : "image/png", 0.95));
   if (format === "png") {                    // tEXt chunks, like the plots of the Dati tab (no personal data)
-    try { return await (await import("./png-meta.js")).pngWithMeta(out, [["Title", I18N.t("draw.export.metaTitle")], ["Description", I18N.t(clear ? "draw.export.metaDesc.clear" : "draw.export.metaDesc.white", { scale: sc.toFixed(1) })], ["Software", APP_NAME], ["Creation Time", new Date().toISOString()]]); } catch (_) { /* saved without metadata */ }
+    try { return await (await import("./png-meta.js")).pngWithMeta(out, [["Title", I18N.t("draw.export.metaTitle")], ["Description", I18N.t(clear ? "draw.export.metaDesc.clear" : "draw.export.metaDesc.white", { scale: sc.toFixed(1) })], ...softwareFields()]); } catch (_) { /* saved without metadata */ }
   }
   return out;
 }

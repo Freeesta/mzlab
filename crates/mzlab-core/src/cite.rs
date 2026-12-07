@@ -5,6 +5,8 @@
 pub const URL: &str = "https://github.com/Freeesta/mzlab";
 /// The DOI, once there is one (never invent it): `Some("10.xxxx/...")`.
 pub const DOI: Option<&str> = None;
+/// The ORCID iD of the author (the site shows it as a link in the info window; `CITATION.cff` carries the same one).
+pub const ORCID: &str = "0009-0008-0718-6561";
 /// The version of this build (the workspace version, the same in every crate).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

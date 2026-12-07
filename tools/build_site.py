@@ -222,6 +222,13 @@ def git_commit_date() -> str:
     return d if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) else ""
 
 
+def cite_const(name):
+    """DOI / ORCID from crates/mzlab-core/src/cite.rs (the one place); empty when the DOI does not exist yet."""
+    t = (ROOT / "crates" / "mzlab-core" / "src" / "cite.rs").read_text(encoding="utf-8")
+    m = re.search(r'pub const ORCID: &str = "([^"]+)"' if name == "ORCID" else r'pub const DOI: Option<&str> = Some\("([^"]+)"\)', t)
+    return m.group(1) if m else ""
+
+
 def git_commit() -> str:
     """The full 40-character commit of HEAD, or "dev" outside a checkout."""
     try:
@@ -340,7 +347,7 @@ def main() -> None:
     commit = git_commit()
     ver_match = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "__init__.py").read_text(encoding="utf-8"))
     ver = ver_match.group(1) if ver_match else "0.1.0"
-    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\n', encoding="utf-8")
+    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\nwindow.MZLAB_DOI = "{cite_const("DOI")}";\nwindow.MZLAB_ORCID = "{cite_const("ORCID")}";\n', encoding="utf-8")
     pack_mzfinder(static)
     # the catalog of assistant tools beside its page (the module `llm/` reads it on first use)
     shutil.copy2(ROOT / "docs" / "schemi" / "tools-1.json", static / "llm" / "tools-1.json")

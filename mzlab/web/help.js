@@ -23,8 +23,16 @@ const HELP = {
   "liste": [I18N.t("help.liste.title"), I18N.t("help.liste.body")],
   "losses": [I18N.t("help.losses.title"), I18N.t("help.losses.body")],
   // the build line: version, short commit and commit date (a build of main says which main it is), then the minimum computer (docs/agenti/requirements.md)
-  "header": ["", I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", commit: (window.MZLAB_COMMIT || "dev").slice(0, 12), date: window.MZLAB_DATE || "?" })}${SITO_PUBBLICO.scaricaApp ? `<br><a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}</p>`],
+  "header": ["", I18N.t("help.header.body") + citeLine() + `<p style="margin:8px 0 0" class="muted">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", commit: (window.MZLAB_COMMIT || "dev").slice(0, 12), date: window.MZLAB_DATE || "?" })}${SITO_PUBBLICO.scaricaApp ? `<br><a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}</p>`],
 };
+
+// "How to cite": the same line as the CLI and the feature card (mzLab, version, address, DOI), the author's ORCID as a small link beside the name; the DOI is the concept DOI and stays "to be added" until it exists
+function citeLine() {
+  const w = /** @type {Record<string, string>} */ (/** @type {unknown} */ (window)), doi = w.MZLAB_DOI, orc = w.MZLAB_ORCID;
+  const url = "https://github.com/Freeesta/mzlab", a = (/** @type {string} */ h) => `<a href="${h}" target="_blank" rel="noopener">${h.replace("https://", "")}</a>`;
+  const o = orc ? ` (<a href="https://orcid.org/${orc}" target="_blank" rel="noopener" title="ORCID">ORCID</a>)` : "";
+  return `<p style="margin:8px 0 0">${I18N.t("help.header.cite", { author: "Cristaudo F.", orcid: o, app: window.APP_NAME || "mzLab", version: w.MZLAB_VERSION || "?", url: a(url), doi: doi ? a("https://doi.org/" + doi) : I18N.t("help.header.doi.none") })}</p>`;
+}
 
 (() => {
   const pop = document.createElement("div"); pop.id = "helppop"; pop.hidden = true; pop.setAttribute("role", "dialog");   // a named non-modal dialog: screen readers announce it and it is not loose content outside the landmarks

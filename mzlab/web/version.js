@@ -4,3 +4,5 @@
 window.MZLAB_VERSION = "1.0.0";
 window.MZLAB_COMMIT = "dev";
 window.MZLAB_DATE = "";
+window.MZLAB_DOI = "";
+window.MZLAB_ORCID = "0009-0008-0718-6561";
