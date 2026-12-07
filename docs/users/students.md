@@ -19,7 +19,7 @@ mzLab lets you look at the LC-MS data of experiment 3 and search for transformat
 - The **"i"** button at the top opens the information; the **guided tour** shows the main controls.
 
 ## When something goes wrong
-- Laptop on battery: the settings (gear icon) have **"Light mode"**. On Auto it turns on by itself on battery (Chrome and Edge) or when the browser saves data: mzLab then prepares files only when you open them. On and Off choose it yourself.
+- Laptop on battery: the settings (gear icon) have **"Light mode"**. On Auto it turns on by itself when the battery is low, under 25 % and not charging (Chrome and Edge), or when the browser saves data; being on battery alone does not turn it on: mzLab then prepares files only when you open them. On and Off choose it yourself.
 - Reload the page: session and drawings are restored.
 - If the site looks outdated, hard-reload (Ctrl+Shift+R, or Cmd+Shift+R on Mac).
 - Note the steps that lead to the problem and the browser you use, then report it with an [issue](https://github.com/Freeesta/mzlab/issues/new/choose) **without attaching laboratory data**. During lessons, ask your teacher first.
