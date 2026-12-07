@@ -1003,7 +1003,8 @@ impl RawFileReader {
                             }
                         }
                     }
-                    let q1_map = crate::srm_table::v66_q1_by_event(&metadata_window, &event_q3_hi, &q3_map)?;
+                    let q1_map =
+                        crate::srm_table::v66_q1_by_event(&metadata_window, &event_q3_hi, &q3_map)?;
                     (q1_map, q3_map, HashMap::new())
                 }
                 (true, ScanDataFormat::FlatV63) => {
