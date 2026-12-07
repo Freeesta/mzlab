@@ -53,19 +53,26 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true);
     }
-    if let Ok(web) = web {
-        win = win.on_web_resource_request(move |request, response| {
-            if let Some((body, ctype)) = update::serve_override(&web, request.uri().path()) {
-                *response.status_mut() = StatusCode::OK;
-                response.headers_mut().remove(header::CONTENT_LENGTH);
-                response.headers_mut().insert(
-                    header::CONTENT_TYPE,
-                    header::HeaderValue::from_static(ctype),
-                );
-                *response.body_mut() = Cow::Owned(body);
+    win = win.on_web_resource_request(move |request, response| {
+        let path = request.uri().path();
+        if let Some(csp) = update::frame_csp(path) {
+            if let Ok(v) = header::HeaderValue::from_str(csp) {
+                response
+                    .headers_mut()
+                    .insert(header::CONTENT_SECURITY_POLICY, v);
             }
-        });
-    }
+        }
+        let Ok(web) = &web else { return };
+        if let Some((body, ctype)) = update::serve_override(web, path) {
+            *response.status_mut() = StatusCode::OK;
+            response.headers_mut().remove(header::CONTENT_LENGTH);
+            response.headers_mut().insert(
+                header::CONTENT_TYPE,
+                header::HeaderValue::from_static(ctype),
+            );
+            *response.body_mut() = Cow::Owned(body);
+        }
+    });
     let win = win.build()?;
     crate::selfupdate_app::probe(app.handle(), &win);
     smoke::start(&win);

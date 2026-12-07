@@ -669,6 +669,11 @@ fn mime(rel: &str) -> &'static str {
 }
 
 /// The file of the updated folder for a request path of the window, if it may be served (`update_serve.rs`); otherwise the embedded copy answers.
+/// The CSP for the drawing editor frame (`update_serve.rs`); `None` for every other file.
+pub fn frame_csp(req_path: &str) -> Option<&'static str> {
+    serve::frame_csp(req_path)
+}
+
 pub fn serve_override(web: &Path, req_path: &str) -> Option<(Vec<u8>, &'static str)> {
     serve::serve_override(web, req_path)
 }
