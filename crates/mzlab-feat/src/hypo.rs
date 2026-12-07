@@ -258,11 +258,13 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
                 l.rt_ref = l.rt_ref.or(h.rt_ref);
                 if l.provenance.is_empty() {
                     l.provenance = h.provenance;
-                } else if !h.provenance.is_empty()
-                    && !l.provenance.split(" | ").any(|x| x == h.provenance)
-                {
-                    // whole origins compared: `precursor=1` is not already in `precursor=12`
-                    l.provenance = format!("{} | {}", l.provenance, h.provenance);
+                } else {
+                    // whole origins compared (`precursor=1` is not in `precursor=12`); an input that already holds several (read back) adds only the new ones
+                    for part in h.provenance.split(" | ").filter(|x| !x.is_empty()) {
+                        if !l.provenance.split(" | ").any(|x| x == part) {
+                            l.provenance = format!("{} | {part}", l.provenance);
+                        }
+                    }
                 }
             }
             _ => out.push(h),
