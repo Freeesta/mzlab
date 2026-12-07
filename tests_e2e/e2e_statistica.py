@@ -27,7 +27,7 @@ def load(pg, files, n):
 
 # high resolution series: ion A grows with time, the internal standard (IS) does not; the blank has only the IS
 HRD = HERE / "shots" / "stat_hr_tmp"; HRD.mkdir(parents=True, exist_ok=True)
-A_MZ, IS_MZ = 305.1234, 250.0000
+A_MZ, IS_MZ = 321.4567, 250.0000
 for name, amp_a, amp_is in (("HR_t0", 1e5, 5e5), ("HR_t30", 4e5, 1e6), ("HR_t60", 8e5, 5e5), ("HR_Blank_1", 0, 5e5)):
     ds.hr_series(HRD / (name + ".mzML"), np.random.default_rng(len(name) + int(amp_a % 97)), [(A_MZ, 6.0, 0.06, amp_a), (IS_MZ, 4.0, 0.06, amp_is)])
 
@@ -133,7 +133,7 @@ try:
             assert sections(pg)[:2] == ["meta", "profile"], sections(pg)
             pg.evaluate("QAQC.addIon('250.0000','4.0','IS','is')"); drawer(pg, "file"); drawer(pg, "stat"); ready(pg)
             pg.wait_for_selector("#prof-istd option[value='1']", state="attached")
-            pg.select_option("#prof-istd", "1"); pg.fill("#prof-mz", "305.1234"); pg.fill("#prof-rt", "6.0"); pg.click("#prof-go")
+            pg.select_option("#prof-istd", "1"); pg.fill("#prof-mz", "321.4567"); pg.fill("#prof-rt", "6.0"); pg.click("#prof-go")
             pg.wait_for_selector("#prof-res svg.prof-chart", timeout=60000)
             res = pg.evaluate("PROFILO.result")
             pts = [res["rows"][i] for i in res["series"]]
@@ -143,9 +143,9 @@ try:
         step("HR: profile of an ion divided by the internal standard of the same file", hr_profile)
         def hr_table():
             assert sections(pg) == ["meta", "profile", "features", "blank", "reference", "pca", "kmd", "pfas"], sections(pg)
-            pg.fill("#feat-list", "305.1234; 6.0\n250.0000; 4.0\nabc; 1"); pg.click("#feat-go")
+            pg.fill("#feat-list", "321.4567; 6.0\n250.0000; 4.0\nabc; 1"); pg.click("#feat-go")
             assert "1" in pg.inner_text("#feat-msg") and pg.evaluate("TABELLA.table") is None, "an invalid line is refused with its number"
-            pg.fill("#feat-list", "305.1234; 6.0\n250.0000; 4.0"); pg.click("#feat-go")
+            pg.fill("#feat-list", "321.4567; 6.0\n250.0000; 4.0"); pg.click("#feat-go")
             pg.wait_for_selector("#feat-tab tbody tr", timeout=60000)
             tb = pg.evaluate("TABELLA.table")
             assert len(tb["features"]) == 2 and tb["files"] == pg.evaluate("SAMPLES.files().map(f=>f.file)")
@@ -168,7 +168,7 @@ try:
         def hr_import():
             names = pg.evaluate("SAMPLES.files().map(f=>f.file)")
             val = {"HR_t0.mzML": 10, "HR_t30.mzML": 20, "HR_t60.mzML": 30, "HR_Blank_1.mzML": 0}
-            csv = "row ID,row m/z,row retention time," + ",".join(n + " Peak area" for n in names) + "\n1,305.1234,6.0," + ",".join(str(val[n]) for n in names) + "\n"
+            csv = "row ID,row m/z,row retention time," + ",".join(n + " Peak area" for n in names) + "\n1,321.4567,6.0," + ",".join(str(val[n]) for n in names) + "\n"
             n = pg.evaluate("(tx)=>{TABELLA.fromText(tx);return TABELLA.table.features.length}", csv)
             assert n == 1 and pg.evaluate("TABELLA.table.source") == "file"
             assert pg.evaluate("TABELLA.matrix()") == [[val[x] for x in names]], "the areas of the table, in the order of the files"
