@@ -125,7 +125,10 @@ const RESET = (function () {
     const d = document.createElement("dialog"); d.id = "resetdlg"; d.setAttribute("aria-labelledby", "rs-t");
     d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"))}${btn("all", "rs-red", T("reset.all.btn"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
     document.body.appendChild(d);
-    d.addEventListener("click", e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-reset]")); if (!b) return; if (b.dataset.reset) { d.querySelectorAll("button").forEach(x => { x.disabled = true; }); run(b.dataset.reset); } else d.close(); });
+    d.addEventListener("click", e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-reset]")); if (!b) return; if (!b.dataset.reset) { d.close(); return; }
+      // «Files» is «Remove all files» (lista-file.js): the same function, in this page, with Undo; the ?reset=files route (wipe and reload) stays for the address and the tests
+      if (b.dataset.reset === "files" && typeof removeAllFiles === "function") { d.close(); removeAllFiles(); return; }
+      d.querySelectorAll("button").forEach(x => { x.disabled = true; }); run(b.dataset.reset); });
     d.addEventListener("close", () => d.remove());
     d.showModal(); /** @type {HTMLElement | null} */ (d.querySelector(".rs-x"))?.focus();
   }
