@@ -432,7 +432,7 @@ jobs:
       - name: Smoke test of the built binary (PE32+ x86-64, no Visual C++ runtime DLL; tools/cli_smoke.py)
         run: |
           b="target/$TARGET/cli/mzlab-cli.exe"
-          file "$b" | grep -q 'PE32+ executable (console) x86-64'
+          file "$b" | tee /dev/stderr | grep -qE 'PE32\+ executable.*console.*x86-64'
           if grep -aioE '(vcruntime|msvcp)[0-9]+[a-z_0-9]*\.dll|api-ms-win-crt-[a-z0-9-]+\.dll' "$b" | sort -u | grep .; then echo "::error::the .exe needs the Visual C++ runtime"; exit 1; fi
           python tools/cli_smoke.py "$b"
           if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
