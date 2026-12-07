@@ -33,7 +33,6 @@ try:
         stage(pg, [mz("B_FullMass-t0"), mz("B_FullMass-t15")])
         pg.click("text=Load data"); ready(pg); pg.evaluate("setTab('full')"); ready(pg)
         K = pg.evaluate("E.files[0].k")
-        pg.evaluate("window.__ok = XICBTN.lens.ok; XICBTN.lens.ok = () => true; 0")          # the lens belongs to HR MS1 spectra only: these steps check the lens itself on the low-resolution synthetic file, which has many peaks; the gate is checked apart
         pg.evaluate(TRACK)
         def pk(): return pg.evaluate(PEAKS % SPEC)
         def hover_lr():
@@ -131,16 +130,14 @@ try:
             pg.mouse.move(2, 2); pg.mouse.move(t["x"], t["y"], steps=3); frames(pg, 5); assert not pg.query_selector(LENS)
             pg.evaluate("XICBTN.setLens(true)")
         step("the preference switches the lens off", pref)
-        pg.evaluate("XICBTN.lens.ok = window.__ok; E.panels.forEach(p => { if (p.type === 'spec' && p.el) XICBTN.sync(p) }); 0")          # the real resolution test again
         def gate():
-            # the lens and its switch exist only on the MS1 spectrum of a high-resolution file: none on MS2 or low resolution
+            # the lens and its switch exist on the MS1 spectrum at any resolution, never on MS2
             for i in pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.el).map(p=>p.id)"):
-                q = f"E.panels.find(p=>p.id=={i})"
-                assert bar_of(pg, q, "xicp").is_hidden() and not pg.evaluate(f"XICBTN.lens.ok({q})"), "a low-resolution spectrum shows the lens switch"
+                q = f"E.panels.find(p=>p.id=={i})"; ms1 = pg.evaluate(f"{q}.level === 1")
+                assert pg.evaluate(f"XICBTN.lens.ok({q})") == ms1 and bar_of(pg, q, "xicp").is_hidden() != ms1, "the lens switch does not follow the MS level"
             ps = pk(); t = ps[1]; pg.mouse.move(2, 2); pg.mouse.move(t["x"], t["y"], steps=3); frames(pg, 6)
-            assert not pg.query_selector(LENS), "the lens opened on a low-resolution spectrum"
-        step("LR: no lens switch, no lens on hover", gate)
-        pg.evaluate("XICBTN.lens.ok = () => true; E.panels.forEach(p => { if (p.type === 'spec' && p.el) XICBTN.sync(p) }); 0")
+            assert pg.query_selector(LENS), "the lens did not open on a low-resolution MS1 spectrum"
+        step("LR MS1: lens switch and lens on hover; none on MS2", gate)
         def toggle():
             B = lambda: bar_of(pg, SPEC, "xicp"); v = [B().get_attribute("aria-pressed"), B().get_attribute("title")]; assert v == ["true", pg.evaluate("I18N.t('xiclens.toggle')")], v
             B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "false" and not pg.evaluate("UIP.xicLens")

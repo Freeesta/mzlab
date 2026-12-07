@@ -46,7 +46,7 @@ try:
             assert pg.evaluate("document.querySelectorAll('#uipset details').length") == 0 and pg.is_visible("#uip-hc"), "readability controls are flat: no fold"
             assert pg.evaluate("[...document.querySelectorAll('#uip-list input[name=uip-font], #uip-list #uip-hc, #uip-list #uip-pal')].length") == 5
             assert pg.locator("#uip-lib").count() == 0, "spectral libraries only with HRMS files"
-            assert pg.locator("#uip-xiclens").count() == 0, "the XIC lens switch only with HRMS files"
+            assert pg.locator("#uip-xiclens").count() == int(pg.evaluate("hasScanData()")), "the XIC lens switch only with scan files"
             assert pg.evaluate("getComputedStyle(document.getElementById('uip-pal')).appearance") == "none", "select without native arrow"
             x = pg.evaluate("(() => { const b = document.querySelector('#uip-x'); return [b.textContent, getComputedStyle(b).fontSize, getComputedStyle(b, '::before').content]; })()")
             assert x[0] == "" and x[1] == "0px", f"the close button must show the CSS icon only (one X), got {x}"

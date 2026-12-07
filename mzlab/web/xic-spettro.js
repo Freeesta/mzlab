@@ -19,10 +19,9 @@
   const specFile = p => p._a && p._a.data && p._a.data[0] ? p._a.data[0].f : null;
   /** an infusion has no real chromatogram: the XIC button and the lens of its spectrum are off (the kind of the engine, infusion.rs, or the same words in the file name) @param {any} p */
   const infusion = p => { const f = specFile(p); return !!f && (f.kind === "infusion" || !f.manual && /infus|fia|direct|syringe/i.test(String(f.label || f.name || "").split(/[\\/]/).pop() || "") || (!!window.CANALI && ESP.predefinito(CANALI.tipo(f)).lente === false)); };      // the table of the types of experiment (esperimenti.js) says whether the lens is proposed
-  /** the XIC lens (the preview on peak hover and its switch) exists only on the MS1 spectrum of a high-resolution file: not on MS2, not at low resolution, not on infusion @param {any} p */
   /** an MS2 spectrum has no XIC of its own: no button, no choosing a peak @param {any} p */
   const ms2 = p => p.level >= 2;
-  const lens = { ok: (/** @type {any} */ p) => { const f = specFile(p); return !!f && !infusion(p) && p.level === 1 && !!window.HR && HR.isHr(f, 1); } };       // an object so that a test can lift the condition
+  const lens = { ok: (/** @type {any} */ p) => { const f = specFile(p); return !!f && !infusion(p) && p.level === 1; } };       // the XIC lens (the preview on peak hover and its switch) exists on the MS1 spectrum at any resolution: not on MS2, not on infusion; an object so that a test can lift the condition
   /** the high-resolution file among those the XIC reads, if any @param {any} p */
   const hrFile = p => (window.HR ? HR.xicFiles(p.tab).find((/** @type {any} */ f) => HR.isHr(f, f.lv)) : null) || null;
   const num = (/** @type {number} */ v) => String(+v.toFixed(5));
