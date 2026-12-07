@@ -91,7 +91,8 @@ def test_wiff2_and_damaged_wiff_do_not_crash(tmp_path):
 
 
 def test_biotransformer_header_only(tmp_path):
-    (tmp_path / "out.csv").write_text("Metabolite ID,SMILES,Molecular formula,Major Isotope Mass,Reaction\n" + f"{SECRET}_1,CCO,C2H6O,46.04,x\n")
+    # newline="\n": text mode would write CRLF on Windows, and the line ending is part of what is checked
+    (tmp_path / "out.csv").write_text("Metabolite ID,SMILES,Molecular formula,Major Isotope Mass,Reaction\n" + f"{SECRET}_1,CCO,C2H6O,46.04,x\n", newline="\n")
     (tmp_path / "other.csv").write_text("a,b\n1,2\n")
     r = run(tmp_path)
     assert r.returncode == 0, r.stderr
