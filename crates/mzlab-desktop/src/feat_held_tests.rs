@@ -122,3 +122,26 @@ fn only_the_latest_held_tables_are_kept() {
     st.op_feat("feat/clear", &json!({})).unwrap();
     assert_eq!(view(&st, &shas[HELD]).unwrap_err().key, "error.featState");
 }
+
+#[test]
+fn the_table_an_interpretation_replaces_stays_readable_by_its_sha() {
+    // `feat/interp/build` replaces the step's table with the same table plus the interpretation block; the view's row traces and MS2 export still name the
+    // table it opened, which answered `error.featState` once the interpretation of a row had been shown
+    let st = State::new();
+    let (step, interp) = (table(6, 0.0), table(6, 0.25));
+    st.feat_lock().table = Some(step.clone());
+    let sha = sha_hex(&step);
+    let want = view(&st, &sha).unwrap();
+    super::replace_step(&mut st.feat_lock(), interp.clone());
+    assert_eq!(view(&st, &sha).unwrap(), want);
+    assert!(view(&st, &sha_hex(&interp)).is_ok());
+    // a call that names no table reads the new one
+    assert_eq!(
+        call(
+            &st,
+            json!({"kind": "view", "samples": samples_text(), "spec": ""})
+        )
+        .unwrap(),
+        view(&st, &sha_hex(&interp)).unwrap()
+    );
+}
