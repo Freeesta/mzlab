@@ -13,7 +13,8 @@ HOST = """() => { const h = document.createElement('div'); h.id = 'molc-host'; h
 ROWS = """() => { const ul = document.querySelector('#molc-host ul').getBoundingClientRect();
   return [...document.querySelectorAll('#molc-host li')].map(li => { const n = li.querySelector('.molc-n'), b = li.getBoundingClientRect();
     return { name: n.textContent, oneLine: n.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(n).lineHeight || 24) - 1, fits: li.scrollWidth <= li.clientWidth + 1,
-      inside: b.left >= ul.left - 1 && b.right <= ul.right + 1, whole: n.scrollWidth <= n.clientWidth + 1 }; }); }"""
+      inside: b.left >= ul.left - 1 && b.right <= ul.right + 1, whole: n.scrollWidth <= n.clientWidth + 1,
+      formulaLast: ((f) => !f || f.getBoundingClientRect().top >= n.getBoundingClientRect().top)(li.querySelector('.molc-f')) }; }); }"""
 
 r = Run(port=8852, wd="/tmp/wd_molecules_dropdown")
 try:
@@ -38,6 +39,7 @@ try:
                 rows = pg.evaluate(ROWS)
                 assert rows, (width, text)
                 assert all(x["oneLine"] and x["fits"] and x["inside"] for x in rows), (width, text, [x for x in rows if not (x["oneLine"] and x["fits"] and x["inside"])])
+                assert all(x["formulaLast"] for x in rows), (width, text, "the formula sits before the name")
                 if first:
                     names = [x["name"] for x in rows]
                     assert first in names and all(n.lower().startswith(text) for n in names[:3]), (width, names)

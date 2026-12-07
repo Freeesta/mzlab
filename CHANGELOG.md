@@ -14,7 +14,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Command line: `tools/install.sh` installs the prebuilt `mzlab-cli` of the latest release on Linux (x86_64, aarch64) and macOS (Apple silicon) in one line, checked against `SHA256SUMS`, without sudo: `curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh`.
 
 ### Changed
-- Clearer button icons: «About» is an «i» in a circle (no longer a speech bubble); full screen has corners, unlike «Enlarge panel»; «Reset zoom» is a house; the three integration tools share one peak with a sparkle, a pencil or a cross; spectrum settings show sliders; background correction at rest shows a spectrum with a minus and the corrections summary a checklist (no more ⊘ and ⊖); a spectrum that follows no chromatogram shows a broken chain; «Load more files» is a «+» (no upload arrow); «Close all panels» shows stacked windows; Flow «Show at 100%» reads 1:1.
+- Redrawn button icons: «About» is an «i» in a circle (no longer a speech bubble); full screen has corners, unlike «Enlarge panel»; «Reset zoom» is a house; the three integration tools share one peak with a sparkle, a pencil or a cross; spectrum settings show sliders; background correction at rest shows a spectrum with a minus and the corrections summary a checklist (no more ⊘ and ⊖); a spectrum that follows no chromatogram shows a broken chain; «Load more files» is a «+» (no upload arrow); «Close all panels» shows stacked windows; Flow «Show at 100%» reads 1:1.
 - Flow, «Detect features»: «Maximum gap» counts the scans a trace may miss between two of its points (0 = consecutive scans), as in «Fill gaps»; the default is 1, the same traces as before. Plans and presets saved with the old count (step version 1) are converted on opening (N becomes N − 1) and give the same feature table.
 - Every entry of the right-click menu (spectrum, chromatogram, XIC, MRM, map) has its own icon on the left, in the colours of the theme.
 - Right-click menu of spectrum, chromatogram, XIC and MRM: entries that do not apply right now stay in place, greyed out, instead of disappearing («Reset zoom», «Edit/Delete annotation», interval average, isotope profile, drawn formulas, MS² of the peak, MassBank/SIRIUS exports). Only entries that do not concern that data stay hidden (HR only, bench only, MS² only).
@@ -25,6 +25,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The «Drag here to place side by side» hint appears only once; new «Place side by side» step in the «Tools and moves» tour; balloons never overlap.
 - New option in Settings «Spectrum next to the chromatogram» (off by default): the spectrum opened with a double click goes on the same row as the chromatogram when there is room; Ctrl+Z undoes it.
 - The command-line binaries of a release have fixed names without the version (`mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64`, `mzlab-cli-macos-aarch64`), so `releases/latest/download/` always reaches them.
+
+### Fixed
+- Converted mzML files now pass the PSI schema for every maker: the instrument configuration lists a source, an analyzer and a detector in order (a kind the file does not give is its generic parent term), and the serial number comes before the model text. The centroid copy of a profile mzML is an indexed mzML with its SHA-1, like the other converted files.
 
 ## [1.0.0] - 2026-10-20
 
