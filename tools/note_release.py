@@ -45,6 +45,8 @@ def testo(tag: str, repo: str, changelog: str) -> str:
         f"[`{n['cli_mac_intel']}`]({url('cli_mac_intel')}) on Intel (macOS 10.12 or later); 64-bit Windows 10 or 11 (unsigned): "
         f"[`{n['cli_win']}`]({url('cli_win')}); "
         "verify with `SHA256SUMS`, or install with `tools/install.sh` (docs/agenti/cli-agenti.md).\n\n"
+        f"On a Mac, make the command line runnable once, in Terminal: `chmod +x {n['cli_mac']}` and "
+        f"`xattr -d com.apple.quarantine {n['cli_mac']}` (it is not inside the app; it is a separate file).\n\n"
         f"`{n['sito']}` is a copy of the website to host yourself or open offline; `{n['sbom']}` holds the software bills of materials "
         "and `SHA256SUMS` the checksums of every file.\n\n" + changelog.strip() + "\n"
     )
