@@ -53,3 +53,22 @@ const ESC = (() => {
     }, 0);
   }, true);
 })();
+// A click on the dark backdrop of a modal dialog closes it, as Esc does: the same `cancel` event goes first, so a dialog that answers its own cancel (a question
+// resolved as «no») or refuses it keeps its behaviour. Both the press and the release must be on the backdrop (a text selection dragged out of the box does not close it).
+// A dialog the user has typed or ticked something in (a trusted input/change event since it opened), or marked `data-keep`, stays: a stray click must not lose work.
+(() => {
+  if (typeof document === "undefined") return;
+  /** @type {WeakSet<Element>} */ const edited = new WeakSet();
+  /** @type {EventTarget | null} */ let downOn = null;
+  /** @param {EventTarget | null} t */ const dlgOf = t => t instanceof HTMLDialogElement && t.open && t.matches(":modal") ? t : null;
+  /** @param {HTMLDialogElement} d @param {MouseEvent} e */
+  const outside = (d, e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  for (const ev of ["input", "change"]) document.addEventListener(ev, e => { if (e.isTrusted && e.target instanceof Element) { const d = e.target.closest("dialog"); if (d) edited.add(d); } }, true);
+  document.addEventListener("close", e => { if (e.target instanceof Element) edited.delete(e.target); }, true);
+  document.addEventListener("pointerdown", e => { downOn = e.target; }, true);
+  document.addEventListener("click", e => {
+    const d = dlgOf(e.target); if (!d || e.target !== downOn || !outside(d, e)) return;
+    if (edited.has(d) || d.hasAttribute("data-keep")) return;
+    if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+  });
+})();
