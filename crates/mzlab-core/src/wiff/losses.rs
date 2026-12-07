@@ -25,7 +25,9 @@ impl WiffReader {
             + p.cycles.damaged
             + rows
                 // the row of an MRM or SIM cycle holds its highest value there, not a point count: such a block has no scan head and is whole
-                .filter(|(r, k)| !r.cut(len) && !cycles(&p.w, r.experiment) && r.damaged(k.is_some()))
+                .filter(|(r, k)| {
+                    !r.cut(len) && !cycles(&p.w, r.experiment) && r.damaged(k.is_some())
+                })
                 .count();
         let cause = if cut > 0 { TRUNCATED } else { DAMAGED };
         // an MRM sample (cycles, no spectra) counts its cycles; a whole one stays `complete(0)`, as every record of it was before cycles were counted
