@@ -274,7 +274,7 @@ fn write(
         if cfg!(windows) && out.exists() {
             fs::remove_file(out).map_err(|e| out_err(format!("{}: {e}", out.display())))?;
         }
-        fs::rename(&tmp, out).map_err(|e| out_err(format!("{}: {e}", out.display())))
+        rename_retry(&tmp, out).map_err(|e| out_err(format!("{}: {e}", out.display())))
     });
     if let Err(e) = moved {
         let _ = fs::remove_file(&tmp);
@@ -288,3 +288,18 @@ fn write(
 #[cfg(test)]
 #[path = "archive_cmd_tests.rs"]
 mod tests;
+
+/// `fs::rename`, tried again for up to 2 s on Windows: a virus scanner or the search indexer holds a file just written for a moment, and the rename then fails with
+/// "used by another process" (os error 32); anywhere else the first error is final.
+fn rename_retry(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut tries = 0;
+    loop {
+        match fs::rename(from, to) {
+            Err(e) if cfg!(windows) && e.raw_os_error() == Some(32) && tries < 20 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            r => return r,
+        }
+    }
+}

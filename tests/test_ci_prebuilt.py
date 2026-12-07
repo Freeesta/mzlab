@@ -150,7 +150,7 @@ def test_strip_keeps_only_the_third_party_crates(tmp_path, monkeypatch):
         (prof / f).parent.mkdir(parents=True, exist_ok=True)
         (prof / f).write_text("x")
     assert cp.strip("g", {"mzlab-core", "mzlab_core", "mzlab-cli", "mzlab_cli"}) == 0
-    assert sorted(str(f.relative_to(prof)) for f in prof.rglob("*") if f.is_file()) == sorted(theirs)
+    assert sorted(f.relative_to(prof).as_posix() for f in prof.rglob("*") if f.is_file()) == sorted(theirs)
 
 
 def test_the_lanes_hold_every_build_once():
