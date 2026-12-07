@@ -17,13 +17,13 @@ try:
         pg.click("#opbtn"); ready(pg)
         pg.click("#np-map"); ready(pg); pg.wait_for_timeout(800)
         first = pg.evaluate("E.files[E.panels.find(q=>q.type==='map').k].label")
-        assert first.endswith("t0"), first
-        o0 = pg.evaluate(OPTS); assert len(o0) == 2 and not any(x.endswith("t0") for x in o0), o0
-        pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='map'); const s=p.el.querySelector('select[data-o=k]'); s.value=String(E.files.find(f=>f.label.endsWith('t30')).k); s.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        assert first.endswith("-0min"), first
+        o0 = pg.evaluate(OPTS); assert len(o0) == 2 and not any(x.endswith("-0min") for x in o0), o0
+        pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='map'); const s=p.el.querySelector('select[data-o=k]'); s.value=String(E.files.find(f=>f.label.endsWith('-30min')).k); s.dispatchEvent(new Event('change',{bubbles:true}))})()")
         ready(pg); pg.wait_for_timeout(800)
         o1 = pg.evaluate(OPTS)
-        assert sorted(o1) == sorted(x for x in pg.evaluate("E.files.map(f=>f.label)") if not x.endswith("t30")), o1
-        assert any(x.endswith("t0") for x in o1), o1
+        assert sorted(o1) == sorted(x for x in pg.evaluate("E.files.map(f=>f.label)") if not x.endswith("-30min")), o1
+        assert any(x.endswith("-0min") for x in o1), o1
         steps.append(("the starting file is offered after the map changes file", "ok"))
         # spectrum with a single file shown: that file is not offered to subtract from itself
         pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
@@ -32,7 +32,7 @@ try:
         pg2.click("#opbtn"); ready(pg2)
         pg2.click("#np-spec"); ready(pg2); wait_for_js(pg2, "E.panels.some(q=>q.type==='spec'&&q.el)")
         o2 = pg2.evaluate("(()=>{const p=E.panels.find(q=>q.type==='spec'); return [...p.el.querySelectorAll('[data-o=corrf] option')].map(o=>o.textContent)})()")
-        assert not any(x.endswith("t0") for x in o2), o2
+        assert not any(x.endswith("-0min") for x in o2), o2
         steps.append(("the spectrum does not offer the shown file as its own background", "ok"))
         b.close()
 finally:
