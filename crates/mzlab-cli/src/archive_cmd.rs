@@ -14,6 +14,8 @@ use mzlab_core::pack::{self, Options, PartSink};
 pub(crate) mod gather;
 #[path = "archive_text.rs"]
 mod text;
+#[path = "archive_vendor.rs"]
+mod vendor;
 
 use crate::pack_cmd::{out_err, with_log};
 use crate::Outcome;
@@ -21,11 +23,12 @@ use gather::{partial, Body, Gather, Member};
 
 pub const HELP: &str = "mzlab-cli flow archive: one ZIP of a finished run that can be read without mzLab.
 
-usage: mzlab-cli flow archive RUNDIR --out FILE.zip [--in FILE|FOLDER...] [--dry-run] [--force] [--json]
+usage: mzlab-cli flow archive RUNDIR --out FILE.zip [--in FILE|FOLDER...] [--vendor] [--dry-run] [--force] [--json]
 
   RUNDIR       the --out folder of `flow run` (plan.json and prov.json are needed)
   --out FILE   the archive; an existing one is never replaced without --force
   --in PATH    where the plan's inputs are, as for `flow run`; default the folder that holds RUNDIR
+  --vendor     also keep each converted input's original files (.wiff + .wiff.scan, .d, .raw, ...) as they are, under inputs/vendor/
   --dry-run    list what the archive would hold and what it would leave out, write nothing (no conversion, no hash)
 inside: README.txt (what each file is, its standard, how to check it), MANIFEST.sha256 (`sha256sum -c`), inputs/ (mass spectra as
 indexed mzML: converted by `file convert`, or an mzML given an index, its <mzML> element unchanged), tables/ (each .mzfeat as CSV and mzTab-M),
@@ -73,7 +76,11 @@ fn mem(path: &str, b: Vec<u8>) -> Member {
 /// `flow archive`.
 pub fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
-    let p = match crate::extract::parse(args, &["--out", "--in"], &["--dry-run", "--force"]) {
+    let p = match crate::extract::parse(
+        args,
+        &["--out", "--in"],
+        &["--dry-run", "--force", "--vendor"],
+    ) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -115,6 +122,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         work: work.clone(),
         skip: out.canonicalize().ok(),
         dry,
+        vendor: p.flag("--vendor"),
         members: Vec::new(),
         left: Vec::new(),
         log: String::new(),

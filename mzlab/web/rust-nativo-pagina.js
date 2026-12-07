@@ -80,8 +80,8 @@ export function makeNativo(h) {
       if (signal && signal.aborted) throw cancelled();
       // the desktop app writes on the disk, not in the browser storage
       if (!window.MZLAB_DESKTOP) {
-        try { await ensureRoom(size * 1.1); }
-        catch (q) { const j = JSON.parse(String(q)); throw Object.assign(new Error(j.error_key), { json: { error: j.error_key, ...j } }); }
+        try { await ensureRoom(size * 1.1); if (signal && signal.aborted) throw cancelled(); }      // a Cancel during the quota check starts no job
+        catch (q) { if (/** @type {any} */ (q).cancelled) throw q; const j = JSON.parse(String(q)); throw Object.assign(new Error(j.error_key), { json: { error: j.error_key, ...j } }); }
       }
       const onAbort = () => { if (w && w === h.current()) h.abort(w); };
       if (signal) signal.addEventListener("abort", onAbort, { once: true });

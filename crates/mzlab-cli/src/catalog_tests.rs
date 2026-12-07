@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::catalog_implied_tests::flags_of;
-use crate::catalog_restore_tests::{path_from_synopsis, path_of, restored_args};
+use crate::catalog_restore_tests::{path_from_synopsis, path_of, restored_args, type_of};
 use crate::cmd::entries;
 use crate::execute;
 
@@ -288,16 +288,13 @@ fn members<'a>(c: &'a serde_json::Value, key: &str) -> &'a Vec<serde_json::Value
 fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -> Vec<u8> {
     let flags = flags_of(c);
     let has = |f: &str| flags.iter().any(|x| x["name"] == f);
-    // an arg with no kind is a path (or `...`, a rest): both read a file; a flag with no type takes its `flag_type`
+    // an arg with no kind is a path (or `...`, a rest): both read a file; a flag with no type takes its `flag_type`, else its value's type
     let reads = restored_args(c)
         .iter()
         .any(|a| a.get("kind").is_none_or(|k| k == "path" || k == "rest"))
-        || flags.iter().any(|f| {
-            let t = f
-                .get("type")
-                .or_else(|| types.get(f["name"].as_str().unwrap()));
-            t == Some(&serde_json::json!("path")) && f["name"] != "--out"
-        });
+        || flags
+            .iter()
+            .any(|f| type_of(c, types, f) == "path" && f["name"] != "--out");
     let mut v = vec![0, 1, 2];
     if name.starts_with("flow ") || crate::contract::VERDICT.contains(&name) {
         v.push(3);
@@ -340,7 +337,7 @@ fn top_level_words(synopsis: &str) -> String {
     words.join(" ")
 }
 
-/// An arg with no kind is a path (`...` a rest), a flag with no type has its `flag_type` or is a string: the types of the full listing.
+/// An arg with no kind is a path (`...` a rest), a flag with no type has its `flag_type` or its value's type: the types of the full listing.
 fn defaults_give_the_full_types(
     doc: &serde_json::Value,
     c: &serde_json::Value,
@@ -360,13 +357,8 @@ fn defaults_give_the_full_types(
     }
     // the flags put back are the full ones, in order (`catalog_implied_tests.rs`)
     for (f, g) in flags_of(c).iter().zip(whole["flags"].as_array().unwrap()) {
-        let flag = f["name"].as_str().unwrap();
-        let kind = f
-            .get("type")
-            .or_else(|| doc["flag_type"].get(flag))
-            .cloned()
-            .unwrap_or_else(|| serde_json::json!("string"));
-        assert_eq!(kind, g["type"], "{name}: {flag}");
+        let kind = type_of(c, &doc["flag_type"], f);
+        assert_eq!(kind, g["type"], "{name}: {}", f["name"]);
     }
 }
 
@@ -377,7 +369,11 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
     assert_eq!(doc["compact"], true);
     let shared = doc["flag_help"].as_object().unwrap();
     assert!(shared.len() > 5 && shared.contains_key("--out"));
-    assert_eq!(doc["flag_type"]["--out"], "path");
+    assert!(
+        doc["flag_type"].get("--out").is_none(),
+        "a path by its value PATH"
+    );
+    assert_eq!(doc["flag_type"]["--from"], "number");
     for (e, c) in entries().zip(doc["commands"].as_array().unwrap()) {
         let whole = full(e);
         assert!(whole.get("compact").is_none());
@@ -422,7 +418,7 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
         "some command lists its own codes"
     );
     let n = out(&["commands", "--json"]).len();
-    assert!(n < 34_000, "the compact listing is {n} bytes");
+    assert!(n < 32_000, "the compact listing is {n} bytes");
 }
 
 /// Whether the synopsis writes an argument or a flag value (`--targets FILE|-`) as `NAME|-`.

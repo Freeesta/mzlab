@@ -1,7 +1,7 @@
 //! Start of the app (`setup` of the builder in `main.rs`): the folders of the engine, the files given on the command line, and the window, which
 //! answers from the updated web part (if any) before the embedded copy.
 
-use super::{data_dir, open, NATIVE};
+use super::{data_dir, open, smoke, NATIVE};
 use mzlab_desktop::libraries;
 use mzlab_desktop::update;
 use mzlab_desktop::State;
@@ -64,6 +64,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let win = win.build()?;
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
     crate::update_watch::start(&win);
+    smoke::start(&win);
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
     Ok(())

@@ -53,6 +53,12 @@ try:
             pg.click("#opbtn"); ready(pg); assert pg.evaluate("E.panels.length") > 0, "Data opened no panel behind the notice"
             assert pg.locator(N).count() == 1, "the notice must stay until closed"
         step("folder missing: notice with Chrome and Edge only, links in a new tab, the site works behind it", folder)
+        def weak_computer():
+            pg = load(b, init="Object.defineProperty(navigator, 'deviceMemory', {get: () => 2});"); wait_for_js(pg, f"document.querySelector('{N}')")
+            assert pg.get_attribute(N, "data-kind") == "computer" and pg.evaluate(LINKS) == [CHROME, FIREFOX, EDGE], pg.inner_text(N)
+            pg = load(b, init="Object.defineProperty(navigator, 'deviceMemory', {get: () => 4});"); settled(pg)
+            assert pg.locator(N).count() == 0, "notice on a computer at the minimum"
+        step("computer under the minimum (2 GB): notice with the three browsers; at 4 GB none", weak_computer)
         def close_click():
             pg = load(b, "?cap-off=cartellaLocale"); wait_for_js(pg, f"document.querySelector('{N}')")
             pg.click(f"{N} .bn-x"); assert pg.locator(N).count() == 0

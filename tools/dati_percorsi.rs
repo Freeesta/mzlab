@@ -87,6 +87,8 @@ const MOVES: &[Move] = &[
     }),
     ("studio/paper", "coordinamento/documenti/paper", |_| true),
     ("studio/degdma", "esperimenti/altro/degdma", |_| true),
+    // December 2026: collaboration test files joined the format corpus
+    ("dati/Erica", "dati/formati/privati", |_| true),
 ];
 
 fn first_name(rest: &str, prefix: &str) -> String {

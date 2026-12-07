@@ -62,7 +62,8 @@
               "input",
               "table",
               "run",
-              "schema"
+              "schema",
+              "vendor"
             ]
           },
           "bytes": {

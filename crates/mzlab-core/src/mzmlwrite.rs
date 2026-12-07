@@ -246,15 +246,12 @@ fn head_text(h: &Header, indexed: bool) -> String {
     let content = cv("MS:1000579", "MS1 spectrum", "") + &h.content.iter().map(|(a, n)| cv(a, n, "")).collect::<String>();
     s += &format!("<fileDescription><fileContent>{content}</fileContent>{}</fileDescription>\n", source_list(h));
     if let Some((id, name)) = &h.sample {
-        s += &format!("<sampleList count=\"1\"><sample id=\"{}\" name=\"{}\"/></sampleList>\n", esc(id), esc(name));
+        s += &format!("<sampleList count=\"1\"><sample id=\"{}\" name=\"{}\"/></sampleList>\n", xml_id(id), esc(name));
     }
     s += &format!("<softwareList count=\"{}\"><software id=\"mzlab\" version=\"{}\">{}</software>{}</softwareList>\n", 1 + h.centroided as usize + h.extra_software.len() + h.steps.len(), esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", esc(&h.software.0)),
         h.extra_software.iter().enumerate().map(|(i, (a, n, v))| format!("<software id=\"acq{}\" version=\"{}\">{}</software>", i + 1, esc(v), header_term(a, n))).collect::<String>() + &if h.centroided { format!("<software id=\"mzlab-centroidi\" version=\"{}\">{}</software>", esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", "mzLab centroidi")) } else { String::new() } + &step_software(&h.steps));
     s += "<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\">";
     s += &instrument_terms(h);
-    if let Some(sn) = &h.serial {
-        s += &cv("MS:1000529", "instrument serial number", esc(sn));
-    }
     s += &component_list(h);
     s += "<softwareRef ref=\"mzlab\"/></instrumentConfiguration></instrumentConfigurationList>\n";
     s += "<dataProcessingList count=\"1\"><dataProcessing id=\"conversion\"><processingMethod order=\"0\" softwareRef=\"mzlab\">";
@@ -263,7 +260,7 @@ fn head_text(h: &Header, indexed: bool) -> String {
         s += &format!("</processingMethod><processingMethod order=\"1\" softwareRef=\"mzlab-centroidi\">{}", cv("MS:1000035", "peak picking", ""));
     }
     s += &step_methods(h);
-    s += &format!("</processingMethod></dataProcessing></dataProcessingList>\n<run id=\"{}\" defaultInstrumentConfigurationRef=\"IC1\"{}>\n", esc(&h.run), h.acquired.as_ref().map(|t| format!(" startTimeStamp=\"{}\"", esc(t))).unwrap_or_default());
+    s += &format!("</processingMethod></dataProcessing></dataProcessingList>\n<run id=\"{}\" defaultInstrumentConfigurationRef=\"IC1\"{}>\n", xml_id(&h.run), h.acquired.as_ref().map(|t| format!(" startTimeStamp=\"{}\"", esc(t))).unwrap_or_default());
     let run_at = s.rfind("<run ").unwrap_or(s.len());
     for (k, v) in &h.run_params {
         let open = format!("<userParam name=\"{}\" value=\"", esc(k));
@@ -427,18 +424,6 @@ fn source_list(h: &Header) -> String {
     s + "</sourceFileList>"
 }
 
-/// The `componentList` of the instrument, left out when empty (same schema rule).
-fn component_list(h: &Header) -> String {
-    if h.components.is_empty() {
-        return String::new();
-    }
-    let mut s = format!("<componentList count=\"{}\">", h.components.len());
-    for (i, (kind, acc, name)) in h.components.iter().enumerate() {
-        s += &format!("<{kind} order=\"{}\">{}</{kind}>", i + 1, header_term(acc, name));
-    }
-    s + "</componentList>"
-}
-
 mod encoding;
 mod compression;
 pub use compression::compression_options;
@@ -482,7 +467,8 @@ pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused
 #[allow(unused_imports)]
 pub(crate) use text::{esc, esc_into, xml_char};
-use text::{header_term, instrument_terms};
+use text::xml_id;
+use text::{component_list, header_term, instrument_terms};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -491,6 +477,8 @@ mod tests_index;
 mod tests_precursors;
 #[cfg(test)]
 mod tests_xsd;
+#[cfg(test)]
+mod tests_xsd_instrument;
 #[cfg(test)]
 mod tests_xmlchar;
 #[cfg(all(test, not(target_family = "wasm")))]

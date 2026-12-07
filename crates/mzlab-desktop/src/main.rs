@@ -11,6 +11,7 @@
 mod blocking;
 mod open;
 mod pick;
+mod smoke;
 mod startup;
 mod update_watch;
 #[cfg(target_os = "linux")]
@@ -431,7 +432,8 @@ fn main() {
             open::take_opened,
             open::assoc_get,
             open::assoc_answer,
-            open::assoc_reset
+            open::assoc_reset,
+            smoke::smoke_report
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {

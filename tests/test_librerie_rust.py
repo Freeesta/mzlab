@@ -40,7 +40,7 @@ def test_the_parent_is_identified_strongly(result):
 
 
 def test_the_products_have_no_strong_identity(result):
-    for k in ("315", "291", "331", "319", "247"):
+    for k in (k for k in hr.TARGETS if k != "parent"):
         rows = result["ident"].get(k) or []
         assert rows, k
         assert not any(r and r["ent"] >= 0.75 and r["shared"] >= 6 for r in rows), (k, rows)
