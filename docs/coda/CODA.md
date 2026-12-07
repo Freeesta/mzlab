@@ -39,6 +39,5 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-OLD-PC-MEASURE | `docs/coda/prompt/APP-OLD-PC-MEASURE.md` | - | OLD-PC-REQUIREMENTS follow-up: the desktop app measured under 2 cores / 4 GB / slow CPU like the CLI |
 | WIN7-LAB-PCS | `docs/coda/prompt/WIN7-LAB-PCS.md` | needs owner decision: support Windows 7/8.1 instrument PCs with a tier-3 CLI build, or not | OLD-PC-REQUIREMENTS follow-up: Windows 7/8.1 is below every floor (Rust, WebView2, browsers) |
 | ARCHIVE-VENDOR-OPTIN | `docs/coda/prompt/ARCHIVE-VENDOR-OPTIN.md` | - | ARCHIVE-PACK-CLI follow-up: `flow archive` stores the original vendor files only on an opt-in flag (off by default), and archives `.mzML.gz` inputs (now `input.convert`); catalog nearly full |
-| CI-SITE-E2E-WAIT | `docs/coda/prompt/CI-SITE-E2E-WAIT.md` | needs owner decision: about 4-5 min more wall time on site PRs for 35 runner-hours less every two days (option A), unless option B keeps the time | sito-e2e polls 6 min per run for the three wasm jobs |
 | CI-PAGES-GATE-WAIT | `docs/coda/prompt/CI-PAGES-GATE-WAIT.md` | - | the deploy gate of pages.yml polls 25 min per push to main (28 runner-hours in two days) |
 | CI-WASM-ONCE | `docs/coda/prompt/CI-WASM-ONCE.md` | - | the same site .wasm built by several workflows of one push; lane crate cache; nightly duplicates |
