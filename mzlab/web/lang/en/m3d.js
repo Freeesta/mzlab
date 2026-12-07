@@ -24,7 +24,7 @@ I18N.add("en", {
   "m3d.file": "file",
   "m3d.diff": "comparison A − B with",
   "m3d.apply": "Apply",
-  "m3d.sync": "Use the 2D zoom",
+  "m3d.sync": "Use 2D zoom",
   "m3d.sync.title": "Takes the RT and m/z range the 2D map shows now",
   "m3d.res": "grid {nrt} × {nmz}",
   "m3d.res.log": "cells of equal ppm (high resolution)",

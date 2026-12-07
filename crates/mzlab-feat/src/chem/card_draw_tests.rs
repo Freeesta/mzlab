@@ -1,4 +1,5 @@
-//! The picture of a `feature-decisions/1`: the atoms of `interp/1` are those of the drawing, the change in orange, a loss in grey, the whole parent bare.
+//! The picture of a `feature-decisions/1`: the atoms of `interp/1` are those of the drawing, the change in orange, a loss in grey, the whole parent bare;
+//! the accepted structure drawn bare with its formula and mass, kept when its SMILES cannot be read.
 
 use super::*;
 
@@ -53,4 +54,44 @@ fn empty_is_empty_and_a_bad_structure_is_the_card_error() {
     );
     let e = drawn(&DOC.replace("[2]", "[40]")).unwrap_err();
     assert_eq!(e.key, "err.card.decisions");
+}
+
+#[test]
+fn the_accepted_structure_is_drawn_with_its_formula_and_never_blocks() {
+    let acc = r#","accepted":{"smiles":"Oc1ccccc1","name":"phenol","from":"assistant"}}"#;
+    let with = format!("{}{acc}", &DOC[..DOC.len() - 1]);
+    let d = drawn(&with).unwrap();
+    // the rest of the document keeps its bytes: the accepted structure is only added at the end
+    let plain = drawn(DOC).unwrap();
+    assert!(!plain.contains("accepted") && d.starts_with(&plain[..plain.len() - 1]));
+    let v = mzlab_core::json::parse(d.as_bytes()).unwrap();
+    let a = v.get("accepted").unwrap();
+    let t = |k| a.get(k).and_then(Value::str);
+    assert_eq!(
+        (t("by"), t("from"), t("formula")),
+        (Some("user"), Some("assistant"), Some("C6H6O"))
+    );
+    assert_eq!(a.get("mono_mass").and_then(Value::f64), Some(94.041865));
+    // drawn bare: no highlight colour
+    let svg = t("svg").unwrap();
+    assert!(svg.starts_with("<svg ") && !svg.contains("#f9c98f") && !svg.contains("#cccccc"));
+    assert_eq!(v.get("level").and_then(Value::str), Some("3a"));
+    assert_eq!(drawn(&d).unwrap(), d);
+    // a SMILES that cannot be read stays with the key of the refusal: the card is written all the same
+    let bad = drawn(&with.replace("Oc1ccccc1\",\"name", "C1CC(\",\"name")).unwrap();
+    let b = mzlab_core::json::parse(bad.as_bytes()).unwrap();
+    let a = b.get("accepted").unwrap();
+    assert_eq!(a.get("smiles").and_then(Value::str), Some("C1CC("));
+    assert!(a.get("svg").unwrap().is_null() && a.get("formula").unwrap().is_null());
+    assert!(a
+        .get("error")
+        .and_then(Value::str)
+        .is_some_and(|k| k.starts_with("err.")));
+    assert_eq!(drawn(&bad).unwrap(), bad);
+    // no SMILES at all is not an accepted structure
+    let e = drawn(&with.replace("Oc1ccccc1\",\"name", " \",\"name")).unwrap_err();
+    assert_eq!(
+        (e.key, e.params[0].1.as_str()),
+        ("err.card.decisions", "accepted.smiles")
+    );
 }

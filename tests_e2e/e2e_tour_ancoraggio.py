@@ -3,7 +3,7 @@ import os, sys, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__fil
 from lib import *
 steps = []
 TMP = "/tmp/Esempio_FullScan_anc.mzML"
-shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan_t15.mzML"), TMP)
+shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"), TMP)
 GEO = """(() => {
   const d = document.getElementById('tour-dialog'), s = document.getElementById('tour-spotlight'); if (!d || !s) return null;
   const a = d.querySelector('.tour-arrow'), ar = a.getBoundingClientRect(), sr = s.getBoundingClientRect(), side = d.className.replace('tour-side-', '');

@@ -220,7 +220,7 @@ try:
             # a plan from before the node (the node taken out, the index reads the files): Issues offers the two remedies, nothing is inserted, and the detection of the profile files waits
             pg.evaluate("""() => { const S = document.querySelector('.flx-list').__flow, c = S.plan.steps.find(s => String(s.step).split('@')[0] === 'spectra.centroid'), i = S.plan.steps.find(s => String(s.step).split('@')[0] === 'index.mzidx'), took = c.in.source;
               FLOW.removeStep(S.plan, c.id); i.in.source = took; S.refresh(); }""")
-            until(pg, "() => [...document.querySelectorAll('.flx-issues button')].some(b => /Centroid the profile files/.test(b.textContent)) && [...document.querySelectorAll('.flx-issues button')].some(b => /Run on profile anyway/.test(b.textContent))")
+            until(pg, "() => [...document.querySelectorAll('.flx-issues button')].some(b => /Centroid profile files/.test(b.textContent)) && [...document.querySelectorAll('.flx-issues button')].some(b => /Run on profile anyway/.test(b.textContent))")
             assert not pg.evaluate(STEP, "spectra.centroid"), "the check does not insert the step"
             jobs_until(pg, det, "j.some(x => x[1] === 'blocked')")
             pg.evaluate("""() => [...document.querySelectorAll('.flx-issues button')].find(b => /Run on profile anyway/.test(b.textContent)).click()""")
@@ -231,12 +231,12 @@ try:
 
         def remedy():
             pg.evaluate("""() => { const S = document.querySelector('.flx-list').__flow; delete S.plan.profile; S.refresh(); }""")
-            until(pg, "() => [...document.querySelectorAll('.flx-issues button')].some(b => /Centroid the profile files/.test(b.textContent))")
-            pg.evaluate("""() => [...document.querySelectorAll('.flx-issues button')].find(b => /Centroid the profile files/.test(b.textContent)).click()""")
+            until(pg, "() => [...document.querySelectorAll('.flx-issues button')].some(b => /Centroid profile files/.test(b.textContent))")
+            pg.evaluate("""() => [...document.querySelectorAll('.flx-issues button')].find(b => /Centroid profile files/.test(b.textContent)).click()""")
             r = pg.evaluate("""() => { const S = document.querySelector('.flx-list').__flow, k = S.plan.steps.findIndex(s => String(s.step).split('@')[0] === 'spectra.centroid'), i = S.plan.steps.findIndex(s => String(s.step).split('@')[0] === 'index.mzidx');
               return [k >= 0 && k < i, JSON.stringify(S.plan.steps[i].in.source), S.plan.steps[k] && S.plan.steps[k].id]; }""")
             assert r[0] and r[1] == json.dumps([r[2] + ".mzml"]), r
-        step("«Centroid the profile files» puts the node before the index and wires the index to it", remedy)
+        step("«Centroid profile files» puts the node before the index and wires the index to it", remedy)
         pg.context.close()
         b.close()
 finally:

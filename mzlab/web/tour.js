@@ -734,10 +734,10 @@ const TOUR = (() => {
     caricaEsempio: async () => {
       if (typeof loading === "function") loading(true, I18N.t("load.demo.opening"));
       try {
-        const res = await fetch("static/esempi/FullScan_t15.mzML");
-        if (!res.ok) throw new Error("FullScan_t15.mzML: " + res.status);
+        const res = await fetch("static/esempi/FullScan-15min.mzML");
+        if (!res.ok) throw new Error("FullScan-15min.mzML: " + res.status);
         const blob = await res.blob();
-        const file = new File([blob], "Esempio_FullScan_t15.mzML");
+        const file = new File([blob], "Example-FullScan-15min.mzML");
         // the tour points at the sample table first and at the file after: the example does not open by itself
         if (typeof OPENNOW !== "undefined") OPENNOW.noAuto();
         if (typeof upload === "function") {

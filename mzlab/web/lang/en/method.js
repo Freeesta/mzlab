@@ -113,7 +113,7 @@ I18N.add("en", {
   "method.pol.negative": "negative (ESI-)",
   "method.pol.mixed": "mixed",
   "method.pol.unknown": "not stated",
-  "method.loadDam": "Load the method (.dam)",
+  "method.loadDam": "Load method (.dam)",
   "method.row.polarity": "Polarity",
   "method.row.massRange": "Mass range",
   "method.row.duration": "Duration",

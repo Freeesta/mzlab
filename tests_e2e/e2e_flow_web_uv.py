@@ -1,4 +1,4 @@
-"""Flow «This browser» runs chrom.uv_peaks@1 (flow/lazy/flow-web-uv.js, `flow_uv_peaks` of the `flowtab` .wasm): the example mzML that carries a synthetic UV matrix (mzlab/web/esempi/FullScan_t10.mzML)
+"""Flow «This browser» runs chrom.uv_peaks@1 (flow/lazy/flow-web-uv.js, `flow_uv_peaks` of the `flowtab` .wasm): the example mzML that carries a synthetic UV matrix (mzlab/web/esempi/FullScan-10min.mzML)
 is the file of the plan; the CSV the browser keeps is the one of `mzlab-cli flow run` byte for byte for the default trace, for another wavelength and bandwidth, and with the broad bands on; the job runs
 `via: "browser"`, past the memory budget the read is refused before the file is decoded (`error.memoryBudget`, phase read) and no request is left unserved. Anonymous example data only.
 Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen and python3: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_uv.py"""
@@ -17,7 +17,7 @@ def step(name, fn):
 if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
     print("SKIP cargo and wasm-bindgen are needed to build the .wasm"); sys.exit(0)
 
-NAMES = ["FullScan_t10.mzML"]
+NAMES = ["FullScan-10min.mzML"]
 VARIANTS = {"narrow": {}, "other": {"wavelength_nm": 280, "band_nm": 8}, "broad": {"broad": True, "broad_min_s": 20}}
 
 tmp = Path(tempfile.mkdtemp(prefix="flow_uv_"))

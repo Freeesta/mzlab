@@ -61,7 +61,7 @@ try:
             return pg
         def ask(pg, msg):
             if pg.locator("#flx-llm").is_hidden(): pg.click("#flx-assistant")
-            pg.fill("#flx-llm-input", msg); pg.click('#flx-llm button[aria-label="Send the message"]')
+            pg.fill("#flx-llm-input", msg); pg.click('#flx-llm button[aria-label="Send message"]')
         def rows_of(pg, sel):
             return pg.evaluate("s => [...document.querySelectorAll(s + ' tbody tr')].map(r => [...r.children].map(c => c.textContent))", sel)
 
@@ -109,10 +109,10 @@ try:
 
         def presets():
             pg = fresh(None); pg.click("#flx-assistant"); pg.click("#flx-llm-charts summary")
-            pg.wait_for_selector('#flx-llm-charts button[aria-label="Draw: TIC of all files"]', timeout=30000)
-            names = pg.evaluate("[...document.querySelectorAll('#flx-llm-charts button')].map(b => b.getAttribute('aria-label'))")
+            pg.wait_for_selector('#flx-llm-charts button:text-is("TIC of all files")', timeout=30000)
+            names = pg.evaluate("[...document.querySelectorAll('#flx-llm-charts button')].map(b => b.title || b.dataset.tip)")
             assert "Draw: Peak widths" in names and not any("QC" in n for n in names), names
-            pg.click('#flx-llm-charts button[aria-label="Draw: TIC of all files"]')
+            pg.click('#flx-llm-charts button:text-is("TIC of all files")')
             pg.wait_for_selector("#flx-llm figure.flx-chart[data-ref='tic:*']"); assert len(rows_of(pg, "#flx-llm figure.flx-chart")) == N_FILES * N_POINTS
             pg.context.close()
         step("charts without a model: the menu offers what the open files can draw", presets)

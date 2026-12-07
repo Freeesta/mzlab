@@ -98,6 +98,7 @@ jobs:
     timeout-minutes: 60
     env:
       TAURI_CLI: "2.12.3"                 # the version of the Tauri CLI (cargo-tauri); a new one is compiled once and kept in the cache
+      TAURI_DRIVER: "2.2.0"               # tauri-driver of the Linux window smoke test: no release binary and no --version, so compiled (~15 s) when the cache lacks it
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -113,8 +114,9 @@ jobs:
       - name: Targets of the universal binary
         if: runner.os == 'macOS'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      # Restored by every run; saved only on main (1-2 GB per system: a cache saved by a pull request is seen by no other pull request
-      # and only pushes the caches of main out of the 10 GB of the repository). The Tauri CLI and wasm-bindgen live in it.
+      # Restored by every run; saved only on main (a cache saved by a pull request is seen by no other pull request). The Tauri CLI, wasm-bindgen and the crate
+      # sources live in it, `target` does not: it was 9.3 GB on Linux, 6.7 on Windows, 4.3 on macOS (more than the 10 GB of the repository together, so it pushed the
+      # other caches out and was itself found 7 times in 97 runs), and a hit restored in 4.2 min what saved 4.7 min of compiling (stat-ci, 4-6 Dec 2026).
       - id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -122,11 +124,11 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ~/.cargo/bin/cargo-tauri*
+            ~/.cargo/bin/tauri-driver
             ~/.cargo/bin/wasm-bindgen
             ~/.cargo/bin/wasm-bindgen.exe
-            target
-          key: desktop-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-tauri-${{ env.TAURI_CLI }}
-          restore-keys: desktop-${{ matrix.os }}-
+          key: desktop2-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-tauri-${{ env.TAURI_CLI }}-driver-${{ env.TAURI_DRIVER }}
+          restore-keys: desktop2-${{ matrix.os }}-
       - name: numpy (the Python reference of tests/fast_spectra_merge.rs; the program itself has no Python)
         run: python -m pip install numpy
       - name: cargo test (the mzlab:// protocol against the golden data)
@@ -159,6 +161,13 @@ jobs:
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} --verbose -- --profile desktop
+      # the real window (WebKitGTK, not the Chromium of e2e_shim.py): the engine starts, one LR file opens, its TIC is drawn (~1 min with a warm cache)
+      - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y webkit2gtk-driver xvfb
+          command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
+          python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
@@ -167,10 +176,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ~/.cargo/bin/cargo-tauri*
+            ~/.cargo/bin/tauri-driver
             ~/.cargo/bin/wasm-bindgen
             ~/.cargo/bin/wasm-bindgen.exe
-            target
-          key: desktop-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-tauri-${{ env.TAURI_CLI }}
+          key: desktop2-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-tauri-${{ env.TAURI_CLI }}-driver-${{ env.TAURI_DRIVER }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mzlab-desktop-${{ runner.os }}

@@ -14,5 +14,10 @@ The lowest value of the rows read is the column (stated in `*_basis` and in the 
 ## Parity
 `tests/dati/ecosar.json` (list, predictions, joined table; synthetic `ecosar_structures.csv`, `ecosar_output.csv`, `ecosar_table.csv`): CLI `crates/mzlab-cli/src/mol_ecosar_cmd_tests.rs`, app `crates/mzlab-desktop/tests/ecosar.rs` (`feat/grafo` kind `ecosar`), site `tests/test_ecosar_wasm.py` (`ecosar` of the `molkit` `.wasm`). Core: `crates/mzlab-feat/tests/ecosar_io.rs`.
 
+## Page
+The untargeted feature tables window (`TP_Mine/js/31_untarget_ecosar.js`, buttons in the export bar of `28_untarget_export.js`): «ECOSAR input» sends `id,smiles` of the features in scope (all, or only the filtered ones) with the SMILES of their best candidate; the ID is the feature key (`POS:12`), unique over both polarities; a row left out is named by its key.
+«ECOSAR results...» joins the picked file to the export columns of the same features with `id: "key"` and shows the predictions (marked as QSAR predictions), `skipped` with the file line and `unmatched`; «Download table with predictions» saves the engine's `table`.
+Site: `ecosar` of molkit; app: `feat/grafo` kind `ecosar`. Proof: `tests_e2e/e2e_untarget_ecosar.py` (synthetic `ecosar_output.csv` with the table's keys).
+
 ## Limits
-No page button yet: the engine side exists in the three halves, the interface follows (ECOSAR-SITE). The `annot.hazard` T4 route keeps reading `ecosar_endpoints.csv` of the Attributio snapshot; imported predictions do not feed it.
+The predictions are not added as columns of the on-screen table: they are listed under the bar and saved in the joined file. The `annot.hazard` T4 route keeps reading `ecosar_endpoints.csv` of the Attributio snapshot; imported predictions do not feed it.

@@ -15,7 +15,7 @@ import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbid
 from pyref import PyRef  # noqa: E402
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 EX = ROOT / "mzlab" / "web" / "esempi"
-LR_FILES = [EX / "FullScan_t10.mzML", EX / "FullScan_t30.mzML", EX / "MS2_t15.mzML", EX / "MRM_std_2.4ppm.mzML"]
+LR_FILES = [EX / "FullScan-10min.mzML", EX / "FullScan-30min.mzML", EX / "MS2-15min.mzML", EX / "MRM-Std-2.4ppm.mzML"]
 from lib_hr import synth  # noqa: E402  (synthetic high-resolution DDA files)
 HR_FILES = [synth("shimhr") / "HR_DDA-Exploris-t30.mzML", synth("shimhr") / "HR_DDA-Fusion-t30.mzML"]
 import math  # noqa: E402
@@ -149,7 +149,7 @@ try:
         step("api/state and api/session: the JSON of the Python reference", state_same)
         def routes_same():
             names = ref["names"]; k = {n.split("#")[0]: i for i, n in reversed(list(enumerate(names)))}
-            full, full2, ms2, mrm = k["FullScan_t10.mzML"], k["FullScan_t30.mzML"], k["MS2_t15.mzML"], k["MRM_std_2.4ppm.mzML"]
+            full, full2, ms2, mrm = k["FullScan-10min.mzML"], k["FullScan-30min.mzML"], k["MS2-15min.mzML"], k["MRM-Std-2.4ppm.mzML"]
             urls = [f"api/chrom?k={full}&kind=tic&level=1", f"api/chrom?k={full}&kind=bpc&level=1&mz0=150&mz1=400", f"api/xic?k={full},{full2}&mz=364&tol=0.35&level=1",
                     f"api/filters?k={full}", f"api/scanlist?k={full}&level=1", f"api/nearest_scan?k={full}&rt=9&level=1", f"api/scaninfo?k={full}&sid=3",
                     f"api/spectrum?k={full}&rt0=14&rt1=14.7&level=1&bin=0.1", f"api/spectra?k={full}&i0=100&i1=104&level=1&bin=0.1", f"api/scan?k={full}&sid=300",
@@ -187,14 +187,14 @@ try:
             assert sorted(f["name"] for f in pg.evaluate(JSON, "api/state")["j"]["files"]) == sorted(f.name for f in LR_FILES)
         step("the files and the notebook are still there after a reload (the app's folder), as references to the files on the disk", persists)
         def dragged():                                           # a File that only exists in the page (not picked in the dialog): its bytes go to the app once
-            pg.set_input_files("#pick", [str(EX / "FullScan_t5.mzML")])
-            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => s.files.some(f => f.name === 'FullScan_t5.mzML'))", timeout=60000)
-            assert (DATA / "files" / "FullScan_t5.mzML").is_file()
-            pg.evaluate("fetch('api/remove', { method: 'POST', body: JSON.stringify({ name: 'FullScan_t5.mzML' }) })")
-            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => !s.files.some(f => f.name === 'FullScan_t5.mzML'))", timeout=30000)
-            assert not (DATA / "files" / "FullScan_t5.mzML").exists()
+            pg.set_input_files("#pick", [str(EX / "FullScan-5min.mzML")])
+            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => s.files.some(f => f.name === 'FullScan-5min.mzML'))", timeout=60000)
+            assert (DATA / "files" / "FullScan-5min.mzML").is_file()
+            pg.evaluate("fetch('api/remove', { method: 'POST', body: JSON.stringify({ name: 'FullScan-5min.mzML' }) })")
+            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => !s.files.some(f => f.name === 'FullScan-5min.mzML'))", timeout=30000)
+            assert not (DATA / "files" / "FullScan-5min.mzML").exists()
         step("a File of the page (no dialog) is sent to the app as bytes, and removing it removes the copy", dragged)
-        def demo():                                              # «Try the example files»: the page fetches the demo mzML from its own bundle and sends them to the app as bytes
+        def demo():                                              # «Try example files»: the page fetches the demo mzML from its own bundle and sends them to the app as bytes
             c3 = b.new_context(user_agent=ctx_ua); c3.add_init_script(FAKE_TAURI); c3.route(re.compile(r"http://mzlab\.localhost/.*"), native)
             pg3 = c3.new_page(); pg3.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))
             pg3.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html"); pg3.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true", timeout=120000)

@@ -1,5 +1,5 @@
 //! The agent of `mzlab-llm` with the real catalog and registry, driven by scripted model turns: the permission of every level, the limits of L2,
-//! stop, a name that looks like an instruction, the check of proposed plans and the bytes of the log.
+//! stop (also while a tool runs), a name that looks like an instruction, the check of proposed plans and the bytes of the log.
 
 use mzlab_core::json::{parse, Value};
 use mzlab_llm::agent::{step, Input, Output, State};
@@ -227,6 +227,35 @@ fn stop_ends_the_turn_and_a_course_profile_has_no_assistant() {
     let mut s = machine(Level::L2, Profile::Course);
     step(&mut s, Input::User("hi".into()));
     assert_eq!(s.outcome(), Some("error:err.llm.profile.course"));
+}
+
+#[test]
+fn stop_while_a_tool_runs_calls_no_other_tool() {
+    let mut s = machine(Level::L2, Profile::Research);
+    step(&mut s, Input::User("hi".into()));
+    let mut called = Vec::new();
+    for e in turn(&[("flow_get_plan", "{}"), ("flow_get_plan", "{}")]) {
+        for o in step(&mut s, Input::Event(e)) {
+            if let Output::CallTool { id, .. } = o {
+                called.push(id);
+            }
+        }
+    }
+    assert_eq!(called, ["c0"]);
+    step(&mut s, Input::Stop);
+    let out = step(
+        &mut s,
+        Input::ToolResult {
+            id: "c0".into(),
+            ok: true,
+            content: Value::Null,
+        },
+    );
+    assert!(!out
+        .iter()
+        .any(|o| matches!(o, Output::CallTool { .. } | Output::Send(_))));
+    assert!(out.iter().any(|o| matches!(o, Output::Done)));
+    assert_eq!(s.outcome(), Some("stopped"));
 }
 
 #[test]

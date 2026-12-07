@@ -1,6 +1,7 @@
 //! The detector delay applied at conversion: the app's `flow/run` with `convert.mzml` and `dad_delay` writes the bytes of `mzlab-cli file convert
 //! --dad-delay` (the site's `to_mzml_with` is compared with the CLI in `tests/test_dad_delay_convert.py`), and without the parameter the file of a plan
 //! that never had it. Synthetic pair `daddelay` of `tools/wiff_dad_mrm.py` (MS peaks 0.15 min after the UV ones).
+//! «Download .mzML» (`nat2mzml`) writes the whole indexed file of `file convert`.
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
@@ -104,16 +105,6 @@ fn the_app_flow_writes_the_bytes_of_the_cli_with_and_without_the_delay() {
     );
 }
 
-/// The `<mzML>` element of a file: the app's «Download .mzML» writes it without the `indexedmzML` wrapper of `file convert` (offsets and checksum), as before.
-fn body(f: &[u8]) -> &[u8] {
-    let find = |n: &[u8]| {
-        f.windows(n.len())
-            .position(|w| w == n)
-            .expect("an mzML element")
-    };
-    &f[find(b"<mzML")..find(b"</mzML>") + 7]
-}
-
 /// The mzML «Download .mzML» (`nat2mzml`) writes for the sample of the pair read in place, with `dad_delay` when given, and its answer.
 fn download(st: &State, pid: u32, delay: Option<&str>) -> (Vec<u8>, Value) {
     let mut p = json!({ "name": "nat", "pid": pid });
@@ -129,7 +120,7 @@ fn download(st: &State, pid: u32, delay: Option<&str>) -> (Vec<u8>, Value) {
 }
 
 #[test]
-fn the_download_of_the_app_takes_the_delay_of_the_cli_and_off_keeps_its_bytes() {
+fn the_download_of_the_app_is_the_indexed_file_of_the_cli_with_and_without_the_delay() {
     let dir = tempfile::tempdir().unwrap();
     let src = pair(&dir.path().join("ref"));
     let st = State::new();
@@ -156,13 +147,12 @@ fn the_download_of_the_app_takes_the_delay_of_the_cli_and_off_keeps_its_bytes() 
             &dir.path().join(format!("dl{k}")),
             &["--dad-delay", delay],
         );
-        assert!(
-            body(&a) == body(&c),
-            "{delay}: the app's mzML differs from the CLI's"
-        );
+        assert!(a == c, "{delay}: the app's mzML differs from the CLI's");
         assert_eq!(ans["dad_delay"]["source"], *source, "{ans}");
     }
-    assert!(body(&off) == body(&cli(&src, &dir.path().join("dloff"), &[])));
+    // the whole file, `indexedmzML` wrapper (offsets and checksum) included
+    assert!(off == cli(&src, &dir.path().join("dloff"), &[]));
+    assert!(String::from_utf8_lossy(&off).contains("<indexedmzML "));
     let bad = st.rpc(
         "nat2mzml",
         &json!({ "name": "nat", "pid": 45, "dad_delay": "soon" }),

@@ -100,7 +100,7 @@ fn a_read_error_of_molecules_json_is_not_an_empty_document() {
 /// Registers the example mzML as `a.mzML` in a state whose data folder is `dir`.
 fn put_example(st: &State) -> Result<Answer, mzlab_core::Error> {
     let ex = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../mzlab/web/esempi/FullScan_t10.mzML");
+        .join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let (id, _) = st.pick(ex).unwrap();
     st.rpc("lr_put", &json!({"name": "a.mzML", "fid": id}), &[])
 }

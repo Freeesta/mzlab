@@ -224,7 +224,7 @@
       for (const p of prop.proposals) propBox.append(proposalCard(ctx, p));
       if (prop.missing && prop.missing.length) propBox.append(el("p", { class: "note", text: "Not decided from the files: " + prop.missing.map((/** @type {any} */ m) => m.signal.replace(/_/g, " ")).join(", ") + "." }));
     };
-    const again = btn("undo", "Read the open files again", () => { cache.clear(); draw(); }, "Refresh");
+    const again = btn("undo", "Read open files again", () => { cache.clear(); draw(); }, "Refresh");
     const box = el("details", { class: "flx-facts", id: "flx-facts", open: true },
       el("summary", { text: "Files" }), el("div", { class: "row" }, status, again), filesBox, propHead, propBox);
     ctx.host.textContent = ""; ctx.host.append(box);

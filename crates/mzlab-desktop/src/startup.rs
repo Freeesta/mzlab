@@ -61,6 +61,10 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             }
         });
     }
-    win.build()?;
+    let win = win.build()?;
+    #[cfg(target_os = "linux")]
+    win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
+    #[cfg(not(target_os = "linux"))]
+    let _ = win;
     Ok(())
 }

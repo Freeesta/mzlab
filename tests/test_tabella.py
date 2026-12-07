@@ -24,21 +24,28 @@ def js(code):
 
 @needs_node
 def test_parse_list():
-    txt = "# comment\n305.1234; 6,02\n250.0\t4.01\n\n412.1 8.5\n305.1234, 7\nabc; 3\n100;\n"
+    txt = "# comment\n321.4567; 6,02\n250.0\t4.01\n\n412.1 8.5\n321.4567, 7\nabc; 3\n100;\n"
     r = js(f"console.log(JSON.stringify(T.parseList({json.dumps(txt)})))")
-    assert r["rows"] == [{"mz": 305.1234, "rt": 6.02}, {"mz": 250.0, "rt": 4.01}, {"mz": 412.1, "rt": 8.5}, {"mz": 305.1234, "rt": 7}]
+    assert r["rows"] == [{"mz": 321.4567, "rt": 6.02}, {"mz": 250.0, "rt": 4.01}, {"mz": 412.1, "rt": 8.5}, {"mz": 321.4567, "rt": 7}]
     assert r["bad"] == [7, 8]
 
 
+
+@needs_node
+def test_parse_list_csv_line_without_space():
+    r = js("console.log(JSON.stringify(T.parseList('212.5000,3.25\\n250.5,4\\n212,6\\n')))")
+    assert r["rows"] == [{"mz": 212.5, "rt": 3.25}, {"mz": 250.5, "rt": 4}]
+    assert r["bad"] == [3]                                                       # «212,6» stays ambiguous (one number with a decimal comma)
+
 MZMINE = ("row ID,row m/z,row retention time,run_A.mzML Peak area,run_B.mzML Peak area,run_A.mzML Peak height,other.mzML Peak area\n"
-          "1,305.1234,6.02,1000,2000,50,7\n2,250.0000,4.01,,300,10,8\n")
+          "1,321.4567,6.02,1000,2000,50,7\n2,250.0000,4.01,,300,10,8\n")
 
 
 @needs_node
 def test_parse_mzmine_table_matches_columns_to_open_files():
     r = js(f"console.log(JSON.stringify(T.parseTable({json.dumps(MZMINE)}, ['run_A.mzML','run_B.mzML','run_C.mzML'])))")
     assert r["columns"] == ["run_A.mzML", "run_B.mzML"]                      # the height column and the unknown file are ignored
-    assert r["features"][0] == {"key": "1", "id": "1", "mz": 305.1234, "rt": 6.02, "areas": {"run_A.mzML": 1000, "run_B.mzML": 2000}}
+    assert r["features"][0] == {"key": "1", "id": "1", "mz": 321.4567, "rt": 6.02, "areas": {"run_A.mzML": 1000, "run_B.mzML": 2000}}
     assert r["features"][1]["areas"] == {"run_A.mzML": 0, "run_B.mzML": 300}   # an empty cell is 0 (not detected)
 
 

@@ -430,10 +430,15 @@ fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode)
 /// Cause of a complete file whose `spectrumList` declares more spectra than it holds.
 pub const FEWER: &str = "warn.file.mzmlFewer";
 
-/// Whether a time cvParam is in seconds: its `unitName` starts with "second" or its `unitAccession` is UO:0000010 (either alone is enough).
-/// The one rule of every mzML reader of the engine.
-pub(crate) fn is_seconds(unit_name: Option<&str>, unit_acc: Option<&str>) -> bool {
-    unit_name.is_some_and(|u| u.starts_with("second")) || unit_acc == Some("UO:0000010")
+/// Minutes per unit of a time cvParam, from its `unitAccession` or `unitName` (either alone is enough): the `RtUnit` rule of the parser, so seconds,
+/// milliseconds and hours read the same in every mzML reader of the engine.
+pub(crate) fn rt_minutes(unit_name: Option<&str>, unit_acc: Option<&str>) -> f64 {
+    let t = spechead::Term {
+        unit_acc: unit_acc.unwrap_or("").to_string(),
+        unit_name: unit_name.unwrap_or("").to_string(),
+        ..Default::default()
+    };
+    spechead::RtUnit::of(&t).minutes()
 }
 
 #[cfg(test)]

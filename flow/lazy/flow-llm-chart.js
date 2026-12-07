@@ -119,10 +119,10 @@
   /** histogram: bins over the range, one bar per bin, series overlaid with transparency @param {SVGElement} g @param {any} chart @param {ReturnType<typeof frame>} fr */
   const histogram = (g, chart, fr) => {
     const xi = fr.at(chart.encoding.x.field), all = fr.rows.map(r => r[xi]).filter(Number.isFinite);
-    const lo = Math.min(...all), hi = Math.max(...all), n = Math.max(5, Math.min(30, Math.ceil(Math.log2(all.length + 1)) + 1)), w = (hi - lo || 1) / n;
+    const lo = all.reduce((a, v) => Math.min(a, v), Infinity), hi = all.reduce((a, v) => Math.max(a, v), -Infinity), n = Math.max(5, Math.min(30, Math.ceil(Math.log2(all.length + 1)) + 1)), w = (hi - lo || 1) / n;
     const { byColour, list } = seriesOf(chart, fr);
     const counts = list.map(s => { const c = Array(n).fill(0); for (const r of s.rows) if (Number.isFinite(r[xi])) c[Math.min(n - 1, Math.floor((r[xi] - lo) / w))]++; return c; });
-    const xs = scale(lo, lo + w * n, M.l, W - M.r), top = Math.max(1, ...counts.flat()), ys = scale(0, top, H - M.b, M.t);
+    const xs = scale(lo, lo + w * n, M.l, W - M.r), top = counts.flat().reduce((a, v) => Math.max(a, v), 1), ys = scale(0, top, H - M.b, M.t);
     axes(g, { xt: ticks(lo, lo + w * n), yt: ticks(0, top), xs, ys, xl: label(fr.field(chart.encoding.x.field)), yl: "count" });
     list.forEach((s, k) => counts[k].forEach((c, b) => { if (c) g.append(sv("rect", { x: xs(lo + b * w) + 0.5, y: ys(c), width: Math.max(1, xs(lo + (b + 1) * w) - xs(lo + b * w) - 1), height: ys(0) - ys(c), fill: byColour ? `var(--oi${(s.i % 8) + 1})` : "var(--oi1)", "fill-opacity": list.length > 1 ? 0.5 : 0.85, class: "fl" })); }));
   };
@@ -130,7 +130,7 @@
   /** heat map: nominal x and y, the quantity in `color` as the opacity of the cell @param {SVGElement} g @param {any} chart @param {ReturnType<typeof frame>} fr */
   const heat = (g, chart, fr) => {
     const [x, y, c] = [chart.encoding.x.field, chart.encoding.y.field, chart.encoding.color.field], cx = categories(fr, x), cy = categories(fr, y), ci = fr.at(c);
-    const vals = fr.rows.map(r => r[ci]).filter(Number.isFinite), lo = Math.min(...vals), hi = Math.max(...vals);
+    const vals = fr.rows.map(r => r[ci]).filter(Number.isFinite), lo = vals.reduce((a, v) => Math.min(a, v), Infinity), hi = vals.reduce((a, v) => Math.max(a, v), -Infinity);
     const xs = scale(0, cx.length, M.l, W - M.r), ys = scale(0, cy.length, M.t, H - M.b);
     axes(g, { xt: [], yt: [], xs: (/** @type {number} */ i) => xs(i + 0.5), ys, xl: x, yl: y, cat: cx });
     const xi = fr.at(x), yi = fr.at(y);
@@ -144,7 +144,7 @@
   const extent = (v, log = false) => {
     const a = log ? v.filter(x => x > 0) : v.filter(Number.isFinite);
     if (!a.length) return [0, 1];
-    const lo = Math.min(...a), hi = Math.max(...a);
+    const lo = a.reduce((m, x) => Math.min(m, x), Infinity), hi = a.reduce((m, x) => Math.max(m, x), -Infinity);
     return hi > lo ? [lo, hi] : [lo - 1, hi + 1];
   };
 

@@ -21,6 +21,8 @@
 .tp .tpsl-card ul{margin:2px 0;padding:0 0 0 16px}.tp .tpsl-bar{display:flex;gap:8px;align-items:center;margin:0 0 6px}
 .tp .tpsl-card[data-slot=link]{grid-column:1/-1}.tp .tpsl-pil{display:flex;flex-wrap:wrap;gap:4px 8px;margin:2px 0;font-size:12px}.tp .tpsl-pil>span{border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .tp .tpsl-card .tpr-ch svg{max-height:150px}
+.tp .tpsl-acc{margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line)}.tp .tpsl-acc svg{max-width:100%;max-height:140px}.tp .tpsl-acc button{min-height:24px;border-radius:6px}.tp .tpsl-acc .tpsl-bar{flex-wrap:wrap;margin:4px 0 0}
+@media(pointer:coarse){.tp .tpsl-acc button{min-height:40px}}
 @media(pointer:coarse){.tp .tpsl-card summary{min-height:40px}}
 .tp .tpsl-uv{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:4px 0;font-size:12px}.tp .tpsl-uv select,.tp .tpsl-uv input{min-height:24px;max-width:100%;font-size:12px}.tp .tpsl-uv input{width:7em}.tp [data-uv=panel]{min-height:24px;margin:4px 0 0}
 .tp .tpsl-uvc svg{width:100%;max-height:150px}.tp .tpsl-uvc .ax{stroke:var(--muted);fill:none}.tp .tpsl-uvc .a{stroke:var(--fg);fill:none;stroke-width:1.2}.tp .tpsl-uvc .d{stroke:var(--muted);fill:none;stroke-dasharray:4 3}
@@ -167,18 +169,19 @@
     };
   }
 
-  /** the user's side of the card (`feature-decisions/1`): the level and the note of TPDEC (by the user) and the drawing of `interp/1` on the parent; '' when there is none.
-   * Only gathered here: the engine checks it and draws the structure (`card_decisions` of molkit, natively in the app)
+  /** the user's side of the card (`feature-decisions/1`): the level and the note of TPDEC (by the user), the drawing of `interp/1` on the parent and the structure the
+   * chemist accepted (`accepted`, only when there is one: without it the text is the one of before); '' when there is none.
+   * Only gathered here: the engine checks it and draws the structures (`card_decisions` of molkit, natively in the app)
    * @param {number} id @param {any} m the model of the row (TPRIGA) */
   function decisionsOf(id, m) {
-    const d = G.TPDEC && m && m.decide ? G.TPDEC.get(m.decide.series, m.decide.key) : null, it = m && m.interp;
+    const at = G.TPDEC && m && m.decide ? m.decide : null, d = at ? G.TPDEC.get(at.series, at.key) : null, a = at ? G.TPDEC.structure(at.series, at.key) : null, it = m && m.interp;
     const structure = it && it.drawing && it.parent && it.parent.smiles ? { smiles: it.parent.smiles, drawing: it.drawing, by: "structure.render" } : null;
-    if (!d && !structure) return "";
-    return JSON.stringify({ schema: "feature-decisions/1", id, level: d ? d.level : "", note: d ? d.note : "", by: "user", structure });
+    if (!d && !structure && !a) return "";
+    return JSON.stringify({ schema: "feature-decisions/1", id, level: d ? d.level : "", note: d ? d.note : "", by: "user", structure, ...(a ? { accepted: { smiles: a.smiles, name: a.name, by: a.by, from: a.from } } : {}) });
   }
 
   /** the «Card» button: one HTML page of the row (slots, SVG charts, provenance, citation), written by the engine and downloaded as feature_<id>.html; after
-   * Show in the UV-Vis slot the page holds that answer too, and the level, note and structure of `decisionsOf`
+   * Show in the UV-Vis slot the page holds that answer too, and the level, note and structures of `decisionsOf`
    * @param {HTMLElement} panel @param {number} id @param {(uv: string, dec: string) => Promise<string>} card @param {{ uv: string }} held @param {any} m */
   function cardButton(panel, id, card, held, m) {
     const bar = document.createElement("div"); bar.className = "tpsl-bar";
@@ -190,6 +193,53 @@
       try { await G.dl(`feature_${id}.html`, await card(held.uv, decisionsOf(id, m)), "text/html;charset=utf-8"); say.textContent = ""; } catch (e) { say.textContent = String(e && /** @type {any} */ (e).message || e); }
     };
     bar.append(b, say); panel.appendChild(bar);
+  }
+
+  /** the structure the chemist accepted for the row (`TPDEC.structure`, kept in the browser), shown without the assistant: picture (`TPMOL.svg`), name, SMILES, who accepted it and its origin,
+   * and «Remove». «Keep the Draw drawing» writes the drawing of Draw as the row's structure (`from: "user"`); one already there is replaced only by a second click. Both are the user's
+   * actions in the operation log; the level and the note are never touched. With an accepted structure the slot reads «filled», as on the card (`card/section.rs`). Follows `tpdec`
+   * @param {HTMLElement} card the slot @param {HTMLElement} body @param {Slot} s @param {number} id @param {{ series: any, key: string }} at the row in TPDEC */
+  function accepted(card, body, s, id, at) {
+    const D = G.TPDEC, box = document.createElement("div"); box.className = "tpsl-acc"; box.dataset.slots = "accepted";
+    const view = document.createElement("div"), bar = document.createElement("div"); bar.className = "tpsl-bar";
+    const keep = document.createElement("button"); keep.type = "button"; keep.dataset.slots = "keep-draw";
+    keep.title = "Keep the structure drawn in Draw as your structure for this row; the level stays yours";
+    const rm = document.createElement("button"); rm.type = "button"; rm.dataset.slots = "remove"; rm.textContent = "Remove"; rm.title = "Remove the accepted structure of this row; the level and the note stay";
+    const say = document.createElement("p"); say.className = "tpsl-p m"; say.setAttribute("role", "status");
+    const hint = /** @type {HTMLElement | null} */ (body.querySelector("[data-slots=hint]")), word = /** @type {HTMLElement} */ (card.querySelector(".tpsl-st"));
+    const log = (/** @type {string} */ op, /** @type {any} */ d) => { if (G.WORKFLOW && G.WORKFLOW.logOp) G.WORKFLOW.logOp(op, { id, ...d }, "user"); };
+    let replace = false;
+    const show = () => {
+      const a = D.structure(at.series, at.key), state = a ? "filled" : s.state;
+      replace = false; keep.textContent = "Keep the Draw drawing"; say.textContent = "";
+      card.dataset.state = state; word.textContent = STATE[state] || state; rm.hidden = !a; if (hint) hint.hidden = !!a;
+      view.innerHTML = a ? `<div data-slots="accepted-pic"></div>${p(`Accepted structure: <b>${esc(a.name || "unnamed")}</b> · <code>${esc(a.smiles)}</code>`)}${p(`Accepted by the user · origin <code>${esc(a.from || "user")}</code>`, "m")}` : "";
+      if (!a) return;
+      const pic = /** @type {HTMLElement} */ (view.firstElementChild), none = () => { pic.outerHTML = p("No picture: this SMILES could not be drawn.", "m"); };
+      if (G.TPMOL) G.TPMOL.svg(a.smiles, { mode: "plain", delta: "", label: `Accepted structure ${a.name || a.smiles}` }).then((/** @type {string | null} */ svg) => { if (svg) pic.innerHTML = svg; else none(); }).catch(none); else none();
+    };
+    rm.onclick = () => {
+      const a = D.structure(at.series, at.key); if (!a) return;
+      D.setStructure(at.series, at.key, null); log("structure_remove", { smiles: a.smiles, name: a.name, from: a.from });
+      say.textContent = "The accepted structure was removed. The level and the note are unchanged."; keep.focus();
+    };
+    keep.onclick = async () => {
+      const T = G.TPDraw; /** @type {any} */ let d = null;
+      if (!T || !T.ready || !T.ready()) { say.textContent = "Draw is not open yet: open Draw, draw the structure, then press this again."; return; }
+      try { d = await T.partial(); } catch (e) { say.textContent = `Draw could not give its drawing: ${String(e && /** @type {any} */ (e).message || e)}`; return; }
+      const smi = d && d.smiles || "";
+      if (!smi) { say.textContent = "Draw is empty: nothing was kept."; return; }
+      if (d.level) { say.textContent = "The drawing has an open part (a change in brackets or a bond from a ring centre), which one SMILES cannot hold: nothing was kept. Draw the whole structure to keep it."; return; }
+      if (smi.length > D.SMILES_MAX) { say.textContent = `The SMILES of the drawing is ${smi.length} characters long (at most ${D.SMILES_MAX} are kept): nothing was kept.`; return; }
+      if (!D.setStructure(at.series, at.key, { smiles: smi, name: "", from: "user" }, replace)) {
+        replace = true; keep.textContent = "Replace with the drawing"; say.textContent = "A structure is already accepted for this row: press «Replace with the drawing» to put the drawing in its place."; return;
+      }
+      log("structure_accept", { smiles: smi, name: "", from: "user" });
+      say.textContent = "The drawing is now your structure for this row. The level and the note are unchanged.";
+    };
+    const sync = (/** @type {Event} */ e) => { if (!box.isConnected) { window.removeEventListener(D.EVENT, sync); return; } const d = /** @type {CustomEvent} */ (e).detail; if (d && d.fp === D.key(at.series) && d.rowKey === at.key) show(); };
+    window.addEventListener(D.EVENT, sync);
+    bar.append(rm, keep); box.append(view, bar, say); body.appendChild(box); show();
   }
 
   /** whether the assistant is switched on (the panel checks the profile and the consent again before it shows anything) */
@@ -217,8 +267,9 @@
         else if (s.slot === "ms2") chart(body, parts, "spec2", m);
         else if (s.slot === "structure" && G.TPSTRUCT && m.interp) { const b = document.createElement("div"); body.appendChild(b); G.TPSTRUCT.fill(b, m.interp, m.missing && m.missing.structure); }
         body.insertAdjacentHTML("beforeend", source(s));
-      } else body.insertAdjacentHTML("beforeend", missing(s));
+      } else body.insertAdjacentHTML("beforeend", `<div data-slots="hint">${missing(s)}</div>`);
       if (s.slot === "uv" && uv) uvCard(body, uv, doc.id, held);
+      if (s.slot === "structure" && G.TPDEC && m && m.decide && m.decide.key) accepted(card, body, s, doc.id, m.decide);
       if (s.slot === "structure" && ai && llmOn() && G.TPLAZY) {
         const it = m && m.interp, c = { id: doc.id, parent: it && it.parent && it.parent.smiles || null, docs: ai.docs, structure: ai.structure, series: m && m.decide ? m.decide.series : null, rk: m && m.decide ? m.decide.key : "" };
         G.TPLAZY.load("struct-ai.js").then(() => G.TPSTRUCTAI.mount(body, c)).catch(() => undefined);

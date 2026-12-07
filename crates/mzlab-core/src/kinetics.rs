@@ -12,43 +12,74 @@ fn sum_sq(a: impl Iterator<Item = f64>) -> f64 {
     psum(&a.map(|v| v * v).collect::<Vec<_>>())
 }
 
-/// Best `(scale, parameter, sse)` over a grid of decay constants for the profiles `shape(k)` (closed-form scale per k).
-fn best_on_grid(ks: &[f64], yy: &[f64], shape: &dyn Fn(f64) -> Vec<f64>, clamp0: bool) -> (f64, f64, f64) {
-    let rows: Vec<(f64, f64)> = ks
-        .iter()
-        .map(|&k| {
-            let e = shape(k);
-            let ee = psum(&e.iter().map(|v| v * v).collect::<Vec<_>>());
-            let mut a = psum(&e.iter().zip(yy).map(|(a, b)| a * b).collect::<Vec<_>>()) / ee.max(1e-300);
-            if clamp0 {
-                a = a.max(0.0);
-            }
-            (a, sum_sq(yy.iter().zip(&e).map(|(y, v)| y - a * v)))
-        })
-        .collect();
-    let i = argmin(&rows.iter().map(|r| r.1).collect::<Vec<_>>());
-    (rows[i].0, ks[i], rows[i].1)
+/// What the grid searches of one fit write over and over (a bootstrap runs tens of thousands of them): the profile of a constant, the
+/// terms of a sum, and the scale and sse of every constant of the grid in hand.
+#[derive(Default)]
+struct Work {
+    e: Vec<f64>,
+    w: Vec<f64>,
+    scale: Vec<f64>,
+    sse: Vec<f64>,
 }
 
-fn solve_decay(t: &[f64], yy: &[f64]) -> (f64, f64, f64) {
+/// `psum` of the terms, laid out in `w` first (the pairwise sum reads them all).
+fn psum_of(w: &mut Vec<f64>, terms: impl Iterator<Item = f64>) -> f64 {
+    w.clear();
+    w.extend(terms);
+    psum(w)
+}
+
+/// The closed-form scale and the sse of every constant of `ks` for the profiles `shape(k)`, left in `wk`; returns the constant of least sse.
+fn grid_rows(ks: &[f64], yy: &[f64], shape: &dyn Fn(f64, &mut Vec<f64>), clamp0: bool, wk: &mut Work) -> usize {
+    wk.scale.clear();
+    wk.sse.clear();
+    for &k in ks {
+        shape(k, &mut wk.e);
+        let (e, w) = (&wk.e, &mut wk.w);
+        let ee = psum_of(w, e.iter().map(|v| v * v));
+        let mut a = psum_of(w, e.iter().zip(yy).map(|(a, b)| a * b)) / ee.max(1e-300);
+        if clamp0 {
+            a = a.max(0.0);
+        }
+        wk.scale.push(a);
+        wk.sse.push(psum_of(w, yy.iter().zip(e).map(|(y, v)| y - a * v).map(|r| r * r)));
+    }
+    argmin(&wk.sse)
+}
+
+/// Best `(scale, parameter, sse)` over a grid of decay constants for the profiles `shape(k)` (closed-form scale per k).
+fn best_on_grid(ks: &[f64], yy: &[f64], shape: &dyn Fn(f64, &mut Vec<f64>), clamp0: bool, wk: &mut Work) -> (f64, f64, f64) {
+    let i = grid_rows(ks, yy, shape, clamp0, wk);
+    (wk.scale[i], ks[i], wk.sse[i])
+}
+
+/// The first grid of `solve_decay`: it depends on the times only, so the bootstrap of a fit shares it.
+fn decay_grid(t: &[f64]) -> Vec<f64> {
     let span = (t.iter().copied().fold(f64::MIN, f64::max) - t.iter().copied().fold(f64::MAX, f64::min)).max(1e-9);
     let mut ks = vec![0.0];
     ks.extend(geomspace(1e-3 / span, 50.0 / span, 160));
-    let shape = |k: f64| t.iter().map(|x| libm::exp(-k * x)).collect::<Vec<f64>>();
+    ks
+}
+
+fn solve_decay(t: &[f64], yy: &[f64], first: &[f64], wk: &mut Work) -> (f64, f64, f64) {
+    let shape = |k: f64, e: &mut Vec<f64>| {
+        e.clear();
+        e.extend(t.iter().map(|x| libm::exp(-k * x)));
+    };
+    let mut ks = first.to_vec();
     for _ in 0..2 {
-        let rows: Vec<f64> = ks.iter().map(|&k| best_on_grid(&[k], yy, &shape, false).2).collect();
-        let i = argmin(&rows);
+        let i = grid_rows(&ks, yy, &shape, false, wk);
         ks = linspace(ks[i.saturating_sub(1)], ks[(i + 1).min(ks.len() - 1)], 60);
         ks.retain(|&k| k >= 0.0);
         if ks.is_empty() {
             ks = vec![0.0];
         }
     }
-    best_on_grid(&ks, yy, &shape, false)
+    best_on_grid(&ks, yy, &shape, false, wk)
 }
 
 /// Residual bootstrap: what `solve` returns for `n_boot` resamples of the residuals of `fit` against `y` (one copy for every model).
-fn bootstrap(y: &[f64], fit: &[f64], n_boot: usize, seed: u32, solve: &dyn Fn(&[f64]) -> f64) -> Vec<f64> {
+fn bootstrap(y: &[f64], fit: &[f64], n_boot: usize, seed: u32, solve: &mut dyn FnMut(&[f64]) -> f64) -> Vec<f64> {
     let res: Vec<f64> = y.iter().zip(fit).map(|(a, b)| a - b).collect();
     let mut rng = Pcg64::new(seed);
     (0..n_boot)
@@ -61,9 +92,10 @@ fn bootstrap(y: &[f64], fit: &[f64], n_boot: usize, seed: u32, solve: &dyn Fn(&[
 
 /// First-order decay `y = A exp(-k t)`, `k >= 0`, with residual-bootstrap 95% interval of `k`.
 pub fn fit_decay(t: &[f64], y: &[f64], n_boot: usize, seed: u32) -> Value {
-    let (a, k, sse) = solve_decay(t, y);
+    let (first, mut wk) = (decay_grid(t), Work::default());
+    let (a, k, sse) = solve_decay(t, y, &first, &mut wk);
     let fit: Vec<f64> = t.iter().map(|x| a * libm::exp(-k * x)).collect();
-    let ks = bootstrap(y, &fit, n_boot, seed, &|yb| solve_decay(t, yb).1);
+    let ks = bootstrap(y, &fit, n_boot, seed, &mut |yb| solve_decay(t, yb, &first, &mut wk).1);
     Obj::new()
         .n("A", a)
         .n("k", k)
@@ -75,26 +107,31 @@ pub fn fit_decay(t: &[f64], y: &[f64], n_boot: usize, seed: u32) -> Value {
         .done()
 }
 
-/// `k1 / (k2 - k1) (e^{-k1 t} - e^{-k2 t})` (the limit `k1 t e^{-k1 t}` when `k2 ~ k1`).
-fn consecutive_shape(t: &[f64], k1: f64, k2: f64) -> Vec<f64> {
+/// `k1 / (k2 - k1) (e^{-k1 t} - e^{-k2 t})` (the limit `k1 t e^{-k1 t}` when `k2 ~ k1`), written over `e`.
+fn consecutive_shape(t: &[f64], k1: f64, k2: f64, e: &mut Vec<f64>) {
     let d = k2 - k1;
+    e.clear();
     if d.abs() < 1e-6 * k1.max(1e-9) {
-        return t.iter().map(|x| k1 * x * libm::exp(-k1 * x)).collect();
+        e.extend(t.iter().map(|x| k1 * x * libm::exp(-k1 * x)));
+    } else {
+        e.extend(t.iter().map(|x| k1 / d * (libm::exp(-k1 * x) - libm::exp(-k2 * x))));
     }
-    t.iter().map(|x| k1 / d * (libm::exp(-k1 * x) - libm::exp(-k2 * x))).collect()
 }
 
-fn solve_consecutive(t: &[f64], k1: f64, k2s: &[f64], yy: &[f64]) -> (f64, f64, f64) {
-    best_on_grid(k2s, yy, &|k2| consecutive_shape(t, k1, k2), true)
+fn solve_consecutive(t: &[f64], k1: f64, k2s: &[f64], yy: &[f64], wk: &mut Work) -> (f64, f64, f64) {
+    best_on_grid(k2s, yy, &|k2, e| consecutive_shape(t, k1, k2, e), true, wk)
 }
 
 /// Formation-decay of an intermediate B in A -> B -> C with `k1` known (the decay of the parent), scale and `k2` free.
 pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) -> (Obj, f64) {
     let span = (t.iter().copied().fold(f64::MIN, f64::max) - t.iter().copied().fold(f64::MAX, f64::min)).max(1e-9);
     let k2s = geomspace(1e-3 / span, 50.0 / span, 500);
-    let (s, k2, sse) = solve_consecutive(t, k1, &k2s, y);
-    let fit: Vec<f64> = consecutive_shape(t, k1, k2).iter().map(|v| s * v).collect();
-    let kk = bootstrap(y, &fit, n_boot, seed, &|yb| solve_consecutive(t, k1, &k2s, yb).1);
+    let mut wk = Work::default();
+    let (s, k2, sse) = solve_consecutive(t, k1, &k2s, y, &mut wk);
+    let mut fit = Vec::new();
+    consecutive_shape(t, k1, k2, &mut fit);
+    fit.iter_mut().for_each(|v| *v *= s);
+    let kk = bootstrap(y, &fit, n_boot, seed, &mut |yb| solve_consecutive(t, k1, &k2s, yb, &mut wk).1);
     let t_max = if k2 > 0.0 && (k2 - k1).abs() > 1e-9 { libm::log(k2 / k1) / (k2 - k1) } else { 1.0 / k1 };
     let o = Obj::new()
         .n("s", s)
@@ -174,3 +211,7 @@ pub fn kinetics(times: &[f64], parent_area: &[f64], ion_area: &[f64]) -> Value {
     }
     out.put("models", models.done()).put("warnings", Value::Arr(warnings)).done()
 }
+
+#[cfg(test)]
+#[path = "kinetics_tests.rs"]
+mod tests;

@@ -9,7 +9,7 @@ mzLab lets you look at the LC-MS data of experiment 3 and search for transformat
 
 ## Loading data
 - Drag the `.mzML` files (and the `.dam` method file, if you have it) onto the page, or use «Load more files», and check times and types in the file table.
-- No files at hand: **"Try the example files"**.
+- No files at hand: **"Try example files"**.
 - 3200 QTRAP `.wiff` files open directly: drop the `.wiff` together with its `.wiff.scan` (same name) and the site makes one mzML per sample, which you can download with «Download mzML». Other `.wiff` variants (not 3200 QTRAP) are converted with ProteoWizard MSConvert or the SCIEX converter on Windows (the guide is on the loading screen; profile mode is preferred).
 - Your files **never leave your computer** (see [Privacy](privacy.md)).
 
@@ -19,6 +19,7 @@ mzLab lets you look at the LC-MS data of experiment 3 and search for transformat
 - The **"i"** button at the top opens the information; the **guided tour** shows the main controls.
 
 ## When something goes wrong
+- Laptop on battery: the settings (gear icon) have **"Light mode"**. On Auto it turns on by itself on battery (Chrome and Edge) or when the browser saves data: mzLab then prepares files only when you open them. On and Off choose it yourself.
 - Reload the page: session and drawings are restored.
 - If the site looks outdated, hard-reload (Ctrl+Shift+R, or Cmd+Shift+R on Mac).
 - Note the steps that lead to the problem and the browser you use, then report it with an [issue](https://github.com/Freeesta/mzlab/issues/new/choose) **without attaching laboratory data**. During lessons, ask your teacher first.

@@ -33,7 +33,7 @@ def open_page(ctx, base):
 
 
 def load_examples(pg):
-    stage(pg, [EX / "FullScan_t0.mzML", EX / "FullScan_t30.mzML"]); pg.click("#opbtn"); ready(pg)
+    stage(pg, [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"]); pg.click("#opbtn"); ready(pg)
 
 
 def start_busy(pg, big):

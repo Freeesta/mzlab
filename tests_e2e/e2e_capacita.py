@@ -23,7 +23,7 @@ def load(b, q=""):
     pg.goto(f"http://127.0.0.1:{r.port}/{q}"); ready(pg); return pg
 
 def open_example(pg):
-    pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1")
+    pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1")
     pg.click("#opbtn"); ready(pg)
     assert pg.evaluate("E.panels.length") > 0, "Data opened no panel"
 

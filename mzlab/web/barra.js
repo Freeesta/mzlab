@@ -750,8 +750,8 @@ const BARRA = (() => {
   }
   function openGroupMenu(/** @type {HTMLElement} */ anchor) {
     if (Q1("#stmenu") && /** @type {Bag} */ (Q1("#stmenu"))._anchor === anchor) return closeMenu(true);
-    const c = byId(anchor.dataset.cmdCar);
-    openMenu(anchor, groupRows(c));
+    const rows = groupRows(byId(anchor.dataset.cmdCar));
+    if (rows.length) openMenu(anchor, rows);      // a group with no entry for the loaded data opens nothing (an empty menu has nothing to focus)
   }
   // ---------------------------------------------------------------- resizer (width of the drawer)
   function bindResizer() {

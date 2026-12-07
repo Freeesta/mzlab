@@ -3,7 +3,7 @@ use mzlab_core::json::parse;
 
 fn example() -> String {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../mzlab/web/esempi/FullScan_t10.mzML")
+        .join("../../mzlab/web/esempi/FullScan-10min.mzML")
         .to_string_lossy()
         .into_owned()
 }

@@ -32,7 +32,7 @@ try:
             pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
             def data(pg=pg):
                 with pg.expect_file_chooser() as fc: pg.evaluate("document.getElementById('pick').click()")
-                fc.value.set_files([str(EX / "HRMS_t000.mzML"), str(EX / "HRMS_t005.mzML")])
+                fc.value.set_files([str(EX / "HRMS-0min.mzML"), str(EX / "HRMS-5min.mzML")])
                 wait_for_js(pg, "typeof E !== 'undefined' && E.files.filter(f => !f.gone).length >= 2", 120000)
                 if pg.locator("#opbtn").is_visible(): pg.tap("#opbtn")
                 wait_for_js(pg, "E.panels.length > 0", 60000); ready(pg)

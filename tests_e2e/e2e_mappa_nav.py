@@ -22,7 +22,7 @@ try:
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
-        stage(pg, [EX / "FullScan_t0.mzML", EX / "FullScan_t30.mzML"])
+        stage(pg, [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"])
         pg.click("#opbtn"); ready(pg)
         pg.click("#np-map"); ready(pg)
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)

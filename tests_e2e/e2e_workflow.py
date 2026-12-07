@@ -12,7 +12,7 @@ from lib import *
 r = Run(port=8997, wd="/tmp/wd_workflow")
 steps = []
 
-F_LR = str(ROOT / "mzlab" / "web" / "esempi" / "FullScan_t15.mzML")
+F_LR = str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML")
 
 try:
     with sync_playwright() as p:

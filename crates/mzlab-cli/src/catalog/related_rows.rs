@@ -53,7 +53,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli spectrum link dec.json --unlink --row 12 --file a.mzML --precursor 268.1 --out dec2.json"),
     r("table slots", "feature view slots one row what is missing structure xic kinetics ms2 isotopes uv sim filled empty fill step source feature-slots/1 id linked ms2 links of the row ms2links/1 links file link to parent pillars/1", &["table row", "dad spectrum", "features.ms2_link", "tp.pillars"])
         .ex("mzlab-cli table slots t.mzfeat --id 3 --links ms2links.json"),
-    r("table card", "export feature card one html page per feature svg charts print pdf report provenance sha-256 citation xic kinetics ms2 feature-card/1 decided level note decision structure drawing on the parent feature-decisions/1 uv-vis slot uv spectrum lambda max on the card feature-uv/1", &["table slots", "table row", "table uv"])
+    r("table card", "export feature card one html page per feature svg charts print pdf report provenance sha-256 citation xic kinetics ms2 feature-card/1 decided level note decision structure drawing on the parent accepted structure smiles the chemist accepted from the assistant proposals feature-decisions/1 uv-vis slot uv spectrum lambda max on the card feature-uv/1", &["table slots", "table row", "table uv"])
         .ex("mzlab-cli table card t.mzfeat --id 3 --index idx --out card.html"),
     r("table uv", "uv vis spectrum at the apex lambda max difference reference run t0 co-elution window delay dad", &["table slots", "dad spectrum", "dad delay", "table card"])
         .ex("mzlab-cli table uv t.mzfeat --id 3 --pda s.wiff --blank b.wiff"),
@@ -86,6 +86,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli mol ecosar features.csv --out ecosar_in.csv"),
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible digest identical runs replay a run again same outputs", &["flow record", "flow command"]),
+    r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
+        .ex("mzlab-cli flow archive run --in data --out run.zip"),
     r("flow report", "provenance report parameters times", &["flow record"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),

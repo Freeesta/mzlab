@@ -19,6 +19,7 @@ mod feat_estimate;
 mod feat_export;
 mod feat_finder;
 mod feat_graph;
+mod feat_held;
 mod feat_import;
 mod feat_msn;
 mod feat_progress;

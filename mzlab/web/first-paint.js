@@ -24,6 +24,7 @@ if (!fp.MZLAB_PHONE) {
   const QUIET = 3000;
   const fr = /** @type {HTMLIFrameElement | null} */ (document.getElementById("kframe"));
   let warmed = false;
+  const light = () => !!(/** @type {any} */ (window).LEGGERA && /** @type {any} */ (window).LEGGERA.on());
   const warm = () => {
     if (warmed || navigator.onLine === false) return;
     warmed = true;
@@ -75,7 +76,7 @@ if (!fp.MZLAB_PHONE) {
       const attempt = () => {
         const wait = when();
         if (wait > 0) setTimeout(attempt, wait);
-        else idle(() => (when() > 0 ? attempt() : warm()));
+        else idle(() => (when() > 0 ? attempt() : light() ? undefined : warm()));      // Light mode (leggera.js): only the pointer on «Disegno» warms it
       };
       addEventListener("load", () => { loadedAt = Date.now(); attempt(); }, { once: true });
     }

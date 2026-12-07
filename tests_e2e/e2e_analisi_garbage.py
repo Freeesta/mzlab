@@ -17,7 +17,7 @@ def step(name, fn):
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 # five samples and a blank: enough for the PCA section to show its form
 D = HERE / "shots" / "analisi_garbage_tmp"; D.mkdir(parents=True, exist_ok=True)
-IONS = [(305.1234, 6.0), (350.2000, 7.0), (410.3000, 8.0)]
+IONS = [(321.4567, 6.0), (350.2000, 7.0), (410.3000, 8.0)]
 for i, t in enumerate((0, 10, 30, 60, 90)):
     ds.hr_series(D / f"G_t{t}.mzML", np.random.default_rng(20 + i), [(m, rt, 0.06, 1e5 * (1 + j + t / 30)) for j, (m, rt) in enumerate(IONS)])
 ds.hr_series(D / "G_Blank_1.mzML", np.random.default_rng(9), [(IONS[2][0], IONS[2][1], 0.06, 3e5)])

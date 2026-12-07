@@ -61,13 +61,13 @@
       const set = (/** @type {any} */ v) => { F.setParam(inst, step, name, v); done(); };
       const shown = p["x-label"] || p.title, text = shown + (p["x-unit"] ? ` (${p["x-unit"]})` : "");
       const label = el("label", { for: p.type === "array" ? undefined : id, text });
-      const reset = explicit ? F.btn("reset", `Back to the default: ${shown}`, () => set(null)) : el("span");
+      const reset = explicit ? F.btn("reset", `Back to default: ${shown}`, () => set(null)) : el("span");
       const ctl = control(p, name, cur, set, id), tipText = p["x-tip"] || p.description;
       const tip = tipText ? F.tip(ctl, shown, tipText, `${id}-tip`) : null;
       // a value the program estimates from the data when the plan runs: say so and offer to fix it at the default
       const estTip = p["x-estimate"] && !explicit && defaults[name] !== undefined ? F.tip(null, `${shown} estimate`, "Left empty, it is estimated from the scan index of your files when the plan runs.", `${id}-est`) : null;
       const est = estTip ? el("span", { class: "flx-est" }, estTip.btn,
-        F.btn("ok", `Use a fixed value for ${shown}`, () => { inst.params = inst.params || {}; inst.params[name] = defaults[name]; done(); }, "Use fixed")) : null;
+        F.btn("ok", `Use fixed value for ${shown}`, () => { inst.params = inst.params || {}; inst.params[name] = defaults[name]; done(); }, "Use fixed")) : null;
       rows.push(label, el("span", { class: "fl-meta" }, ctl, tip && tip.btn, est, reset));
       if (tip) rows.push(tip.note);
       if (estTip) rows.push(estTip.note);
@@ -88,7 +88,7 @@
     }
     if (F.msnMolecule && inst.step.startsWith("spectra.msn_graph@")) box.append(F.msnMolecule(inst, step, done));
     // the regulatory lists ticked in the Library window (libreria-normative.js keeps them as `lists` and `include`) become this step's own parameters
-    if (/^(screen\.suspects|annot\.regulatory)@/.test(inst.step)) box.append(el("span"), F.btn("ok", "Use the regulatory lists ticked in the Library window", () => {
+    if (/^(screen\.suspects|annot\.regulatory)@/.test(inst.step)) box.append(el("span"), F.btn("ok", "Use regulatory lists ticked in Library window", () => {
       let sel = null; try { sel = JSON.parse(localStorage.getItem("mzlab.normative.sel") || "null"); } catch (_) { /* no storage */ }
       if (!sel || !sel.lists) return;
       F.setParam(inst, step, "lists", sel.lists); F.setParam(inst, step, "include", sel.include || null); done();

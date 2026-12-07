@@ -48,5 +48,13 @@
   "flow.card.pil.slotFailed": "Status of the Flow feature table view when the pillars file is not this table's (the engine error follows); {name} = the pillars file.",
   "flow.card.pil.slotPick": "Button of the Flow feature table view that picks a pillars file (pillars/1) for the table.",
   "flow.card.pil.slotChoose": "Accessible name and tooltip of the pillars picker of the Flow feature table view.",
-  "flow.facts.estimate": "Line under a parameter proposal of the Files card: the measure of the open files (estimate/1) quoted next to the rule's value; {from} = the measure's name, {value} {unit} = its median, {files} = files measured, {min} {max} = their range."
+  "flow.facts.estimate": "Line under a parameter proposal of the Files card: the measure of the open files (estimate/1) quoted next to the rule's value; {from} = the measure's name, {value} {unit} = its median, {files} = files measured, {min} {max} = their range.",
+  "flow.card.biot.fail": "The engine refused to write the BioTransformer input file; {message} = the engine's error text.",
+  "flow.card.biot.remove": "Tooltip of the button that takes one imported list off tp.generate; {name} = file name.",
+  "flow.card.biot.read": "What the engine read in an imported list when it was added; {name} = file name, {rows}, {kept}, {skipped} = counts.",
+  "flow.card.biot.refused": "An imported list the engine could not read; {name} = file name, {message} = the engine's error text.",
+  "flow.card.biot.nodeNote": "Panel of an imported list input; {name} = file name, {sha} = first characters of its SHA-256.",
+  "flow.card.biot.notRegistry": "The chosen result file is not a tp.generate registry; {name} = file name.",
+  "flow.card.biot.found": "Counts of the tp.generate registry; {tried}, {found} = counts.",
+  "flow.card.biot.summary": "The imported block of the registry; {lists} = number of lists, {rows}, {kept}, {skipped} = counts."
 }

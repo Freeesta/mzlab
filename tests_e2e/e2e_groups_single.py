@@ -1,11 +1,11 @@
-"""Side list, user groups that are all single files (FullScan_t0, _t5...): no header per file, rows listed flat, «Group by» hidden; a group of 2 files brings the headers and the button back
+"""Side list, user groups that are all single files (FullScan-0min, FullScan-5min...): no header per file, rows listed flat, «Group by» hidden; a group of 2 files brings the headers and the button back
 and the chosen key applies again; the key is never lost."""
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 D = pathlib.Path(__file__).resolve().parent / "shots" / "gruppi_singoli_tmp"; D.mkdir(parents=True, exist_ok=True)
-NAMES = [f"FullScan_t{t}" for t in (0, 5, 10, 15, 30)]
+NAMES = [f"FullScan-{t}min" for t in (0, 5, 10, 15, 30)]
 ds.full_scan(D / "src.mzML", 5, np.random.default_rng(2))
 PATHS = []
 for n in NAMES:
@@ -30,7 +30,7 @@ try:
         pg.wait_for_function("window.qqReady === true", timeout=60000)
         def singles():
             # one label per file, as «Group by time point» gives with five different time points
-            pg.evaluate("""async () => { await loadScript('groups.js'); const m = new Map(E.files.filter(f => !f.gone).map(f => [fileBase(f.file), 'T' + f.file.match(/_t(\\d+)/)[1]]));
+            pg.evaluate("""async () => { await loadScript('groups.js'); const m = new Map(E.files.filter(f => !f.gone).map(f => [fileBase(f.file), 'T' + f.file.match(/-(\\d+)min/)[1]]));
               for (const [b, l] of m) GROUPS.set([b], l); }""")
             wait_for_js(pg, "E.files.filter(f => f.ugrp).length === 5", 10000); wait_still(pg, "#flst")
             assert pg.evaluate(HEADS) == 0 and pg.evaluate(ROWS) == 5, (pg.evaluate(HEADS), pg.evaluate(ROWS))
@@ -40,15 +40,15 @@ try:
         def pair():
             pg.evaluate("""async () => { await loadScript('groups.js'); const b = E.files.filter(f => !f.gone).map(f => fileBase(f.file)); GROUPS.set([b[1]], 'T0'); }""")
             wait_still(pg, "#flst")
-            assert pg.evaluate(HEADS) == 4 and label(pg, "FullScan_t5") == "T0" and label(pg, "FullScan_t0") == "T0"
+            assert pg.evaluate(HEADS) == 4 and label(pg, "FullScan-5min") == "T0" and label(pg, "FullScan-0min") == "T0"
             assert pg.evaluate("document.querySelector('#flst .fgh[data-ug] em').textContent") == "2"
             wait_for_js(pg, "!document.getElementById('sb-by').hidden", 10000); assert pg.evaluate(BY)
         step("a group of two files: the headers (4 groups) and «Group by» are back", pair)
         def keep():
-            pg.evaluate("""async () => { await loadScript('groups.js'); GROUPS.set([fileBase(E.files.find(f => f.file.includes('_t5')).file)], 'T5'); }""")
+            pg.evaluate("""async () => { await loadScript('groups.js'); GROUPS.set([fileBase(E.files.find(f => f.file.includes('-5min')).file)], 'T5'); }""")
             wait_still(pg, "#flst"); assert pg.evaluate(HEADS) == 0
-            assert pg.evaluate("E.ugBy && E.ugBy.by") == "custom" and label(pg, "FullScan_t5") == "T5", "the chosen key or labels were lost"
-            pg.evaluate("""async () => { await loadScript('groups.js'); GROUPS.set([fileBase(E.files.find(f => f.file.includes('_t10')).file)], 'T5'); }""")
+            assert pg.evaluate("E.ugBy && E.ugBy.by") == "custom" and label(pg, "FullScan-5min") == "T5", "the chosen key or labels were lost"
+            pg.evaluate("""async () => { await loadScript('groups.js'); GROUPS.set([fileBase(E.files.find(f => f.file.includes('-10min')).file)], 'T5'); }""")
             wait_still(pg, "#flst"); assert pg.evaluate(HEADS) == 4
         step("the labels stay on the files: the headers come back with the next group of two", keep)
         def miss():

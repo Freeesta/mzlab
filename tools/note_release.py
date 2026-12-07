@@ -23,6 +23,8 @@ def nomi(version: str) -> dict[str, str]:
         "cli_x86_64": "mzlab-cli-linux-x86_64",
         "cli_aarch64": "mzlab-cli-linux-aarch64",
         "cli_mac": "mzlab-cli-macos-aarch64",
+        "cli_mac_intel": "mzlab-cli-macos-x86_64",
+        "cli_win": "mzlab-cli-windows-x86_64.exe",
         "sito": p + "sito.zip",
         "sbom": p + "sicurezza-SBOM.zip",
     }
@@ -37,7 +39,9 @@ def testo(tag: str, repo: str, changelog: str) -> str:
         f"| [Installer (.exe)]({url('windows')}) | [Disk image (.dmg)]({url('mac')}) "
         f"| [AppImage]({url('appimage')}) · [.deb]({url('deb')}) |\n\n"
         f"Command line for AI agents and servers (static Linux binaries, any distro): [`{n['cli_x86_64']}`]({url('cli_x86_64')}) · "
-        f"[`{n['cli_aarch64']}`]({url('cli_aarch64')}); macOS on Apple silicon (unsigned): [`{n['cli_mac']}`]({url('cli_mac')}); "
+        f"[`{n['cli_aarch64']}`]({url('cli_aarch64')}); macOS (unsigned): [`{n['cli_mac']}`]({url('cli_mac')}) on Apple silicon · "
+        f"[`{n['cli_mac_intel']}`]({url('cli_mac_intel')}) on Intel (macOS 10.12 or later); 64-bit Windows 10 or 11 (unsigned): "
+        f"[`{n['cli_win']}`]({url('cli_win')}); "
         "verify with `SHA256SUMS`, or install with `tools/install.sh` (docs/agenti/cli-agenti.md).\n\n"
         f"`{n['sito']}` is a copy of the website to host yourself or open offline; `{n['sbom']}` holds the software bills of materials "
         "and `SHA256SUMS` the checksums of every file.\n\n" + changelog.strip() + "\n"
