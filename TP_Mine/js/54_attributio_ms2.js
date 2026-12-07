@@ -39,11 +39,11 @@
         <label>Formula <input type="text" id="ms2-formula" size="14" aria-label="Candidate formula"></label>
         <label>Candidate list <input type="file" id="ms2-cand" accept=".csv,.tsv,.txt" aria-label="Candidate list"></label></div>
       <div class="row"><button type="button" class="at-x" id="ms2-insilico" aria-label="Rank candidates in silico" disabled>Rank candidates</button>
-        <button type="button" class="at-x" id="ms2-shift" aria-label="Attribute fragments with hydrogen shifts" disabled>Fragments with H shifts</button>
+        <button type="button" class="at-x" id="ms2-shift" title="Attribute fragments with hydrogen shifts" disabled>Fragments with H shifts</button>
         <button type="button" class="at-x" id="ms2-chim" aria-label="Find co-isolated features" disabled>Co-isolated features</button></div>
       <div class="row"><label>RT training (smiles,rt) <input type="file" id="ms2-rt" accept=".csv,.txt" aria-label="Retention-time training table"></label>
         <label>SMILES to predict <input type="text" id="ms2-smiles" size="24" aria-label="SMILES to predict"></label>
-        <button type="button" class="at-x" id="ms2-predict" aria-label="Predict retention time" disabled>Predict RT</button></div>
+        <button type="button" class="at-x" id="ms2-predict" title="Predict retention time" disabled>Predict RT</button></div>
       <div id="ms2-out" class="tp" role="region" aria-label="MS2 engine result" tabindex="0"></div></details>`;
 
   /** @param {HTMLElement} host @param {Ctx} ctx */
