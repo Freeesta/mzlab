@@ -29,7 +29,7 @@ const ASKSUG = (() => {
       rows.forEach((r, i) => {
         const li = document.createElement("li"), n = document.createElement("span"), f = document.createElement("span");
         li.id = "asksug-" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false"); li.tabIndex = -1;
-        n.className = "nm"; n.textContent = r.name; f.className = "fm"; f.textContent = r.formula;
+        n.className = "nm"; n.textContent = r.name; f.className = "fm"; f.textContent = r.formula; f.title = r.formula;
         li.append(n, f);
         li.addEventListener("pointerdown", e => { e.preventDefault(); pick(i); });      // before the blur: the field keeps the focus
         ul.append(li);
