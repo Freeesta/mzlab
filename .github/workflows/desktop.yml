@@ -14,6 +14,9 @@ on:
       sign:                           # true only from release.yml: every signing request needs a person's approval, so the rolling build is not signed
         type: boolean
         default: false
+      published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
+        type: boolean
+        default: false
     secrets:
       SIGNPATH_API_TOKEN:             # optional: Windows signing, see docs/code-signing-policy.md
         required: false
@@ -99,9 +102,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/deb/*.deb"}'
-          mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg"}'
-          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe"}'
+          linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb"}'
+          mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz.sig"}'
+          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
           shim=true; list="$mac,$win,$linux"
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
@@ -183,13 +186,43 @@ jobs:
       - name: Remove stale bundles
         shell: bash
         run: rm -rf target/desktop/bundle target/universal-apple-darwin/desktop/bundle
+      # The updater key (docs/agenti/rust-desktop-selfupdate.md): the owner's (secrets TAURI_SIGNING_PRIVATE_KEY and _PASSWORD, variable
+      # TAURI_UPDATER_PUBKEY) signs the update artifacts and its public key is compiled in. Without it, installers that users get (release,
+      # app-prebuilt) carry no key and keep the «new version» notice; every other build makes a throwaway key, so the self-update is still tested.
+      - name: Updater key
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          PUBLISHED: ${{ inputs.published }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEY" ] && [ -n "$PUBKEY" ]; then mode=owner
+          elif [ "$PUBLISHED" = true ]; then
+            mode=off
+            echo "::warning::no updater key in the repository settings: these installers cannot install new versions by themselves (docs/agenti/rust-desktop-selfupdate.md)"
+          else
+            mode=throwaway
+            KEY_PASSWORD=$(python -c 'import secrets; print(secrets.token_hex(16))')
+            cargo tauri signer generate --ci -p "$KEY_PASSWORD" -w throwaway.key > /dev/null
+            KEY=$(cat throwaway.key); PUBKEY=$(cat throwaway.key.pub); rm throwaway.key throwaway.key.pub
+            echo "::add-mask::$KEY"; echo "::add-mask::$KEY_PASSWORD"
+          fi
+          echo "UPDATER_MODE=$mode" >> "$GITHUB_ENV"
+          if [ "$mode" != off ]; then
+            { echo "TAURI_SIGNING_PRIVATE_KEY=$KEY"; echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$KEY_PASSWORD"; } >> "$GITHUB_ENV"
+            python -c 'import json, sys; print(json.dumps({"plugins": {"updater": {"pubkey": sys.argv[1]}}, "bundle": {"createUpdaterArtifacts": True}}))' "$PUBKEY" > crates/mzlab-desktop/updater.ci.json
+            echo "UPDATER_CONFIG=--config updater.ci.json" >> "$GITHUB_ENV"
+          fi
+          echo "updater key: $mode"
       - name: Installer
         working-directory: crates/mzlab-desktop
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"     # Linux: linuxdeploy is an AppImage and the runners have no FUSE
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
-        run: cargo tauri build --features app ${{ matrix.args }} --verbose -- --profile desktop
+        run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
       # the real window (WebKitGTK, not the Chromium of e2e_shim.py): the engine starts, one LR file opens, its TIC is drawn (~1 min with a warm cache)
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
@@ -207,6 +240,11 @@ jobs:
             macOS) app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1) ;;
           esac
           python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app"
+      # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
+      # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
+      - name: App self-update (Linux AppImage, xvfb)
+        if: runner.os == 'Linux' && env.UPDATER_MODE != 'off'
+        run: python crates/mzlab-desktop/tests/e2e_selfupdate.py --appimage target/desktop/bundle/appimage/*.AppImage
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
@@ -227,7 +265,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mzlab-installer-unsigned
-          path: ${{ matrix.artifact }}
+          path: target/desktop/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 1
       - name: Sign the Windows installer (SignPath)
@@ -242,13 +280,21 @@ jobs:
           github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
           wait-for-completion-timeout-in-seconds: 86400   # a person approves each request
           output-artifact-directory: signed
-      - name: Put the signed installer in place of the unsigned one
+      # the signature changes the bytes, so the updater .sig of the unsigned installer no longer matches: sign the signed file again with the updater key
+      - name: Put the signed installer in place of the unsigned one (and redo its updater .sig)
         if: steps.unsigned.outcome == 'success'
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -e
           n=$(ls signed/*.exe | wc -l); [ "$n" = 1 ] || { echo "::error::expected one signed .exe, found $n"; exit 1; }
           cp signed/*.exe target/desktop/bundle/nsis/
+          for e in target/desktop/bundle/nsis/*.exe; do
+            rm -f "$e.sig"
+            if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then cargo tauri signer sign "$e"; fi
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mzlab-desktop-${{ runner.os }}

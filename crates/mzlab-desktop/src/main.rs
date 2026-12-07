@@ -11,6 +11,7 @@
 mod blocking;
 mod open;
 mod pick;
+mod selfupdate_app;
 mod smoke;
 mod startup;
 #[cfg(target_os = "linux")]
@@ -394,11 +395,17 @@ fn lib_cancel(cancel: tauri::State<'_, Cancel>) {
 }
 
 fn main() {
+    // the copy of the previous version, started by a self-update to watch the new one: no window
+    if let Some(code) = selfupdate_app::watch_mode() {
+        std::process::exit(code);
+    }
     let state = Arc::new(State::new());
     let for_protocol = state.clone();
-    let app = tauri::Builder::default()
+    let mut ctx = tauri::generate_context!();
+    let builder = tauri::Builder::default()
         .plugin(open::single_instance())
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+    let app = selfupdate_app::register(builder, &mut ctx)
         .manage(state.clone())
         .manage(Pending::default())
         .manage(Cancel(Arc::new(AtomicBool::new(false))))
@@ -413,6 +420,9 @@ fn main() {
             update_restart,
             release_check,
             build_check,
+            selfupdate_app::selfupdate_check,
+            selfupdate_app::selfupdate_install,
+            selfupdate_app::selfupdate_ok,
             data_choose_dir,
             data_get_dir,
             data_list,
@@ -453,7 +463,7 @@ fn main() {
                 );
             });
         })
-        .build(tauri::generate_context!())
+        .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
         open::run_event(handle, &event);
