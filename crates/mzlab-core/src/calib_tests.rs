@@ -262,3 +262,38 @@ fn back_calculation_of_an_exact_line_returns_every_standard() {
         }
     }
 }
+
+#[test]
+fn a_convex_curve_with_a_small_negative_slope_back_calculates_on_its_rising_branch() {
+    // y = −0.02·x + x² rises over standards 1..10 (vertex at x = 0.01); the root nearest (y − a)/b is the negative one
+    let f = Fit {
+        a: 0.0,
+        b: -0.02,
+        c: 1.0,
+        n: 3,
+        p: 3,
+        r2: None,
+        s_yx: None,
+        s_w: None,
+    };
+    for x in [1.0, 5.0, 10.0] {
+        close(f.inverse_on(f.predict(x), 1.0, 10.0).unwrap(), x, 1e-12);
+    }
+    // a falling curve keeps the falling branch; a linear one is unchanged
+    let down = Fit {
+        b: 0.02,
+        c: -1.0,
+        ..f.clone()
+    };
+    close(
+        down.inverse_on(down.predict(5.0), 1.0, 10.0).unwrap(),
+        5.0,
+        1e-12,
+    );
+    let line = Fit {
+        b: 2.0,
+        c: 0.0,
+        ..f
+    };
+    close(line.inverse_on(4.0, 1.0, 10.0).unwrap(), 2.0, 1e-15);
+}
