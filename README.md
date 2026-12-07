@@ -43,7 +43,7 @@ Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citat
 
 If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's «Cite this repository» button formats it):
 
-> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. University of Turin. https://freeesta.github.io/mzlab/ (code: https://github.com/Freeesta/mzlab, MIT licence). Zenodo DOI: to be assigned at the first release; cite the concept DOI for the software in general and the version DOI for a given version.
+> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. https://freeesta.github.io/mzlab/ (code: https://github.com/Freeesta/mzlab, MIT licence). Zenodo DOI: to be assigned at the first release; cite the concept DOI for the software in general and the version DOI for a given version.
 
 ## Known limits
 
