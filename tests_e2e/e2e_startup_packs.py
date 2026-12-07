@@ -64,6 +64,7 @@ def visit(b, url, names, lazy=None, route=None, tauri=False, wait=True, also=Non
         ready(pg)
         hold(pg, 1500)          # the isolation reload of a first visit (browser.js) comes and goes
         ready(pg)
+        pg.evaluate("() => window.QTOOLS && QTOOLS.ensure ? QTOOLS.ensure().then(() => 1) : 0")      # the tool package comes at an idle moment, with globals of its own: every visit is read with it in
     else:
         pg.wait_for_function("() => !!window.loadScript && document.readyState !== 'loading'", timeout=30000)
         hold(pg, 1500)
