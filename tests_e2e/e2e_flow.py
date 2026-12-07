@@ -121,7 +121,7 @@ try:
             pg.click('button[aria-label="Move filter up"]')
             wait_for_js(pg, "document.querySelectorAll('.fl-card')[3].dataset.id === 'filter'")
             assert pg.evaluate("getComputedStyle(document.querySelector('.fl-card')).animationName") == "none"
-            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fl-card').length === 4")
+            pg.click('button[aria-label="Remove filter"]'); wait_for_js(pg, "document.querySelectorAll('.fl-card').length === 4")
         step("keyboard adds a step, buttons reorder and remove it, reduced motion stops the animation", keyboard_and_motion)
         def compare():
             pg.evaluate("document.querySelector('details[data-pkg=attributio]').open = true")
@@ -467,7 +467,7 @@ try:
             assert "Running" in pg.inner_text(".fl-cli .fl-note") and "waiting" in pg.inner_text(slots + ":last-child").lower()
             wait_for_js(pg, "document.querySelector('.fl-cli .fl-note').textContent.startsWith('Finished')")
             assert "done in 1.2 s" in pg.inner_text(slots + ":first-child") and "reused" in pg.inner_text(slots + ":last-child") and "1 steps reused" in pg.inner_text(".fl-cli .fl-note") and "/tmp/mzlab-flow/out" in pg.inner_text(".fl-cli .fl-note")
-            wait_for_js(pg, "document.querySelector('.fl-cli [data-reuse]').textContent === '%d steps reused, 0 to compute'" % n); pg.click('button[aria-label="Fit all steps in view"]'); pg.click('.fln:has-text("Build feature table")'); pg.click('.fl-insp button[aria-label="Open t.csv"]')
+            wait_for_js(pg, "document.querySelector('.fl-cli [data-reuse]').textContent === '%d steps reused, 0 to compute'" % n); pg.click('button[aria-label="Fit all steps in view"]'); pg.click('.fln:has-text("Build feature table")'); pg.click('.fl-insp button:has(> span:text-is("t.csv"))')
             wait_for_js(pg, "document.querySelector('.flx-table td') && document.querySelector('.flx-table td').textContent === '1'")
         step("desktop: «Run on this computer» says which file to open first, then lists each step as done", desktop_run)
         def desktop_cards():
