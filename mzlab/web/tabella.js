@@ -22,7 +22,7 @@ const TABELLA = (() => {
       const s = ln.trim();
       if (!s || s.startsWith("#")) return;
       const ws = s.split(/\s+/);
-      // «305.1234,6.02» (a CSV line): with dot decimals and no space the comma can only be the separator
+      // «212.5,3.25» (a CSV line): with dot decimals and no space the comma can only be the separator
       const parts = s.includes(";") || s.includes("\t") ? s.split(/[;\t]/) : s.includes(",") && (/,\s/.test(s) || (ws.length < 2 && s.includes("."))) ? s.split(/,\s*/) : ws;
       const mz = parseDecimal(parts[0]), rt = parseDecimal(parts[1]);
       if (mz == null || Number.isNaN(mz) || mz <= 0 || rt == null || Number.isNaN(rt)) bad.push(i + 1); else rows.push({ mz, rt });
