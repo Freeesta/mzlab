@@ -255,6 +255,19 @@ fn decisions_of_another_row_or_unsafe_or_unknown_are_refused() {
         key(&DEC.replace("<line ", "<line onload=")),
         ("err.card.decisions", "structure.svg".into())
     );
+    // an event attribute after a newline, a tab or a slash, or with a space before `=`, is one too
+    for evil in [
+        "<line\\nonload=",
+        "<line\\tonclick=",
+        "<line/onload=",
+        "<line onload =",
+    ] {
+        assert_eq!(
+            key(&DEC.replace("<line ", evil)),
+            ("err.card.decisions", "structure.svg".into()),
+            "{evil}"
+        );
+    }
     assert_eq!(
         key(&DEC.replace("multicenter", "star")),
         ("err.card.decisions", "structure.drawing".into())
