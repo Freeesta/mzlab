@@ -20,7 +20,7 @@
   const PRI = /** @type {Record<string, string[]>} */ ({ chrom: ["fit", "iauto", "xic", "dl", "smooth"], xic: ["fit", "iauto", "dl", "smooth"], mrm: ["fit", "iauto", "dl", "smooth"], spec: ["fit", "xicb", "rul", "dl"], map: ["fit", "mapzin", "mapzout", "dl"] }), ROW = 4;
   const PHONE = matchMedia("(max-width:599px)"), SEL = ".pbtools button, .pbtools select, .pbmore";
   /** @type {Pannello | null} */ let shown = null;
-  let raf = 0, said = "", more = false, hintXic = false;
+  let raf = 0, said = "", more = false, hintXic = false, hov = false;
   const scanOk = () => !!(window.hasScanData?.());   // the hint offers the XIC with scan data
   const host = () => /** @type {HTMLElement | null} */ (document.getElementById("pbar"));
   const first = () => /** @type {Pannello | undefined} */ (tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine)[0]);
@@ -93,6 +93,24 @@
     b.innerHTML = h`<span class="pbchip" title="${T("pbar.chip.title")}"></span><span class="pbtools" id="pbtools"></span><button type="button" class="bt pbmore" hidden aria-expanded="false" aria-controls="pbtools" title="${T("pbar.more.title")}">${T("pbar.more")}</button><div class="pbscrim" hidden></div>`;
     AZIONI.bar({ view: p.type, p }, /** @type {HTMLElement} */ (b.querySelector(".pbtools")), GRP);
     paintChip(p); AZIONI.refresh({ view: p.type, p }); paint(p); rove(null);
+    read(p, undefined);
+  }
+  /** the reading at the right of the chip: the pointer over the chart of the shown panel (r = {t, v}), else the cursor line (undefined: the cursor; null: the pointer left). True when the bar shows it @param {Pannello} p @param {{ t: string, v: string } | null | undefined} r */
+  function read(p, r) {
+    const b = host(); if (!b || p !== shown) return false;
+    if (r) hov = true; else if (r === null) hov = false;
+    let e = /** @type {HTMLElement | null} */ (b.querySelector(".pbread"));
+    if (r === undefined && hov) return true;
+    let txt = "", cur = false;
+    if (r) txt = T("pbar.read", { t: T("hov.time", { v: r.t }), v: r.v }).replace(/ · $/, "");
+    else if (p.cur != null && p._a?.hov && p._a.X && p.cur >= p._a.x0 && p.cur <= p._a.x1) {
+      const q = p._a.hov(p._a.X(p.cur), 0); if (q?.bar) { cur = true; txt = T("pbar.read.cur", { r: T("pbar.read", { t: T("hov.time", { v: q.bar.t }), v: q.bar.v }).replace(/ · $/, "") }); }
+    }
+    if (!txt) { e?.remove(); return false; }
+    if (!e) { e = document.createElement("span"); e.className = "pbread"; e.setAttribute("role", "status"); e.setAttribute("aria-live", "off"); b.querySelector(".pbchip")?.after(e); }
+    if (e.textContent !== txt) e.textContent = txt;
+    e.classList.toggle("cur", cur); e.title = cur ? T("pbar.read.cur.title") : T("pbar.read.title");
+    return true;
   }
   /** follows E.active: the first panel when none is; the bar is rebuilt only when the selected panel changes */
   function sync() {
@@ -137,6 +155,6 @@
   });
   /** the row of tools while the bar shows p (null: it shows another panel or none) @param {Pannello} p */
   const tools_ = p => p === shown ? host()?.querySelector(".pbtools") || null : null;
-  window.PBAR = { sync, focus: focusBar, dots, paint, tools: tools_, btn: (/** @type {Pannello} */ p, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (tools_(p)?.querySelector(`[data-a="${id}"]`) || null), height: () => (host() && !host()?.hidden ? host()?.offsetHeight || 0 : 0) };
+  window.PBAR = { read, sync, focus: focusBar, dots, paint, tools: tools_, btn: (/** @type {Pannello} */ p, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (tools_(p)?.querySelector(`[data-a="${id}"]`) || null), height: () => (host() && !host()?.hidden ? host()?.offsetHeight || 0 : 0) };
   start();
 })();
