@@ -17,7 +17,7 @@ import ci_tool  # noqa: E402
 PINS = json.loads((ROOT / "tools" / "ci_tools.json").read_text(encoding="utf-8"))
 PLATFORMS = {"linux-x86_64", "macos-aarch64", "macos-x86_64", "windows-x86_64"}
 # the only `cargo install` left in a workflow: tools with no pinned archive here, run in rarely used workflows
-ALLOWED = {"sbom.yml": ["cargo-cyclonedx"], "twiggy-wasm.yml": ["twiggy"]}
+ALLOWED = {"sbom.yml": ["cargo-cyclonedx"], "twiggy-wasm.yml": ["twiggy"], "desktop.yml": ["tauri-driver"]}   # tauri-driver: no release binary, ~15 s, kept in the cache
 
 
 def _workflows():
