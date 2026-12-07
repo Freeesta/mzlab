@@ -163,7 +163,7 @@ def _site():
 _CARDS_OPEN = ("try{if(!localStorage.getItem('mzlab.draw.tabs'))localStorage.setItem('mzlab.draw.tabs',JSON.stringify(Object.fromEntries("
                "['sel-card','lb-card','cut-card','mech-card','chk-card','cip-card','sub-card'].map(k=>[k,1]))))}catch(e){}")
 PICK_AUTO = ("try{new MutationObserver(()=>{const b=document.querySelector('dialog#wiffchoose[open] button.go');if(b&&!b.disabled&&!b.dataset.auto){b.dataset.auto='1';setTimeout(()=>b.click(),0)}}).observe(document,{childList:true,subtree:true})}catch(e){}")          # the chooser always asks: a test that is not about it answers like a user who keeps the default ticks; e2e_wiff_choose asks for the dialog itself (pick_dialog=True)
-def _extra(c, cards=False, pick=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, PICK_AUTO)) if not off]
+def _extra(c, cards=False, pick=False, hidden=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, PICK_AUTO), (hidden, "try{localStorage.setItem('mzlab.dev.flow','1')}catch(e){}")) if not off]      # Flow is hidden in the normal interface (tpmine-loader.js): the tests turn it on like a developer; flow_hidden=True keeps the real default
 def _start_prefs(k):
     """The site starts in English with the light theme whatever the browser says. A test that asks for a dark system scheme wants that UI,
     so the stored choice it would have made is set for it (only if the page has none yet). `lang_auto=True` (kept for old callers) leaves the real defaults."""
@@ -174,15 +174,15 @@ def _start_prefs(k):
     return ("try{if(window.name.indexOf('|mzseed')<0){window.name+='|mzseed';" + js + "}}catch(e){}") if js else None
 def _new_page(self, *a, **k):
     k.setdefault("locale", "en-US")
-    sp, dc, pd = _start_prefs(k), k.pop("draw_cards", False), k.pop("pick_dialog", False)
-    pg = _np(self, *a, **k); pg.add_init_script(_TRACK); _extra(pg, dc, pd)
+    sp, dc, pd, fh = _start_prefs(k), k.pop("draw_cards", False), k.pop("pick_dialog", False), k.pop("flow_hidden", False)
+    pg = _np(self, *a, **k); pg.add_init_script(_TRACK); _extra(pg, dc, pd, fh)
     if sp: pg.add_init_script(sp)
     if _site(): pg.add_init_script(_site())
     return pg
 def _new_context(self, *a, **k):
     k.setdefault("locale", "en-US")
-    sp, dc, pd = _start_prefs(k), k.pop("draw_cards", False), k.pop("pick_dialog", False)
-    c = _nc(self, *a, **k); c.add_init_script(_TRACK); _extra(c, dc, pd)
+    sp, dc, pd, fh = _start_prefs(k), k.pop("draw_cards", False), k.pop("pick_dialog", False), k.pop("flow_hidden", False)
+    c = _nc(self, *a, **k); c.add_init_script(_TRACK); _extra(c, dc, pd, fh)
     if sp: c.add_init_script(sp)
     if _site(): c.add_init_script(_site())
     return c
@@ -197,10 +197,10 @@ class _PersistentWebKit:
     def new_context(self, **k):
         import tempfile
         k.setdefault("locale", "en-US")
-        sp, dc, pd = _start_prefs(k), k.pop("draw_cards", False), k.pop("pick_dialog", False)
+        sp, dc, pd, fh = _start_prefs(k), k.pop("draw_cards", False), k.pop("pick_dialog", False), k.pop("flow_hidden", False)
         d = tempfile.mkdtemp(prefix="mzlab-wkprofile-")
         c = self._bt.launch_persistent_context(d, **self._kw, **k)
-        self._open.append((c, d)); c.add_init_script(_TRACK); _extra(c, dc, pd)
+        self._open.append((c, d)); c.add_init_script(_TRACK); _extra(c, dc, pd, fh)
         if sp: c.add_init_script(sp)
         if _site(): c.add_init_script(_site())
         return c
