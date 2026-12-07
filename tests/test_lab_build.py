@@ -121,7 +121,7 @@ def test_guard_before_the_date_hides_the_admin_mode_and_adds_no_banner():
 
 
 def test_flow_is_ungated_in_the_normal_build_and_skipped_in_the_lab():
-    """mzFlow is always on (no administrator flag, no logo clicks); the only thing that keeps it out of the lab is window.MZLAB_LAB,
+    """mzFlow has no administrator flag or logo clicks (its dormant switch is ?flow=1, tpmine-loader.js); in the lab build window.MZLAB_LAB keeps it out,
     set by lab.js and read by the loader (the e2e_lab.py run checks the built pages)."""
     web = ROOT / "mzlab" / "web"
     loader, load = (web / "tpmine-loader.js").read_text(encoding="utf-8"), (web / "carica.js").read_text(encoding="utf-8")
