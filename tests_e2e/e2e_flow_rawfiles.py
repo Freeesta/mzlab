@@ -69,7 +69,7 @@ try:
             assert pg.locator(".fl-rf-body").count() == 0
         step("one exploration at a time; a file without MSn has no Precursor tree tab", one_at_a_time)
         def export():
-            with pg.expect_download() as d: pg.click("button[aria-label='Export MSn_synth_t01.mzML as mzML']")
+            with pg.expect_download() as d: pg.click("button:is([title='Export MSn_synth_t01.mzML as mzML'],[data-tip='Export MSn_synth_t01.mzML as mzML'])")
             assert d.value.suggested_filename == "MSn_synth_t01.mzML", d.value.suggested_filename
             assert Path(d.value.path()).stat().st_size == INF.stat().st_size
         step("Export mzML downloads <stem>.mzML as it is", export)

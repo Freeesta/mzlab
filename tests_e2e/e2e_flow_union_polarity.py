@@ -32,14 +32,14 @@ try:
         pg.click('.fl-it[data-step="features.union"]')
         plan = lambda: pg.evaluate(f"JSON.parse(JSON.stringify({PLAN}.steps))")
         def split():
-            wait_for_js(pg, "!!document.querySelector('.fl-card button[aria-label^=\"Add node of\"]')")
-            pg.click('.fl-card button[aria-label^="Add node of"]')
+            wait_for_js(pg, "!!document.querySelector('.fl-card button:is([title^=\"Add node of\"],[data-tip^=\"Add node of\"])')")
+            pg.click('.fl-card button:is([title^="Add node of"],[data-tip^="Add node of"])')
             wait_for_js(pg, f"{PLAN}.steps.filter(s => s.step.startsWith('features.union@')).length === 2")
             u = [s for s in plan() if s["step"].startswith("features.union@")]
             assert [s["params"]["polarity"] for s in u] == ["+", "-"] and u[0]["id"] != u[1]["id"] and u[0].get("in") == u[1].get("in"), u
         step("the button adds a union node for the other polarity over the same tables", split)
         def again():
-            pg.click('.fl-card:nth-child(2) button[aria-label^="Add node of"]')
+            pg.click('.fl-card:nth-child(2) button:is([title^="Add node of"],[data-tip^="Add node of"])')
             wait_for_js(pg, f"{PLAN}.steps.filter(s => s.step.startsWith('features.union@')).length === 3")
             u = [s for s in plan() if s["step"].startswith("features.union@")]
             assert [s["params"]["polarity"] for s in u[1:]] == ["-", "+"], u
