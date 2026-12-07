@@ -30,7 +30,7 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 - One step is left and it is a behaviour the visitor sees: serving the page itself from the cache (`?nav=cache`, built and tested, off by default). Measured in `measurements-navigation.md`: repeat visit at RTT 40 ms first paint 133 → 92 ms and ready 454 → 396 ms; at RTT 150 ms 239 → 101 ms and 503 → 376 ms; offline the page opens at once instead of after the 3 s wait. The price: a new version shows one load later, with the "New version ready" line. Queue row NAV-CACHE-DEFAULT, owner decision.
 
 ## 3. CSS, fonts, icons
-- **CSS: worth doing.** Comments and indentation out of the four style sheets: 163,631 → 146,471 B, gzip 39,962 → 31,536 B (-21 %), all before the first paint. Same build step as the scripts (`build_site.py`), sources untouched. Queue row CSS-SHRINK.
+- **CSS: done.** The build drops the comments and the indentation of the four style sheets (`tools/css_min.py`, `startup.md`): 163,760 → 146,479 B, gzip 40,016 → 31,535 B (-21 %), all before the first paint; sources untouched, same parsed rules in the browser.
 - **Fonts: not on the path.** No font is requested before `ready`. Atkinson Hyperlegible Next is 2 files of 25 KB (`font-display: swap`), OpenDyslexic 2 files of ~105 KB read only when chosen. A subset would save at most ~30 KB after the paint and risk missing glyphs (Greek letters, arrows, sub- and superscripts in labels): not done.
 - **Icons: not on the path.** One 4 KB PNG and one 6 KB SVG before `ready`; the app icons belong to the web manifest.
 
@@ -63,7 +63,6 @@ Variants of the same site (start-up list of 121 classic scripts + 29 modules; 11
 - A join that keeps the behaviour needs all of: one join per strictness run; top-level `function` declarations turned into `var name = function` at the head of their own script, so they exist only once that script runs; a build failure on `typeof` of a later `let`/`const`/`class`, on `"name" in window`, on a duplicate top-level name and on `document.currentScript`; a mark after each script so a throw resumes with the next one; an equivalence test in the browser (same globals, same order). Queue row STARTUP-JOIN-SAFE; with 26 runs the gain is a part of B's.
 
 ## Order
-1. CSS-SHRINK (small, safe, before the first paint).
-2. NAV-CACHE-DEFAULT (ready-made, the largest gain on real links for returning visitors; owner decision).
-3. ENGINE-READERS-STUDY (the only lever on the first-visit download; study first).
-4. STARTUP-JOIN-SAFE (repeat visit -13 % at most; the most delicate).
+1. NAV-CACHE-DEFAULT (ready-made, the largest gain on real links for returning visitors; owner decision).
+2. ENGINE-READERS-STUDY (the only lever on the first-visit download; study first).
+3. STARTUP-JOIN-SAFE (repeat visit -13 % at most; the most delicate).
