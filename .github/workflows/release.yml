@@ -386,7 +386,8 @@ jobs:
         run: |
           b="target/$TARGET/cli/mzlab-cli"
           file "$b" | grep -q 'Mach-O 64-bit executable ${{ matrix.file }}'
-          otool -l "$b" | grep -E '^ *(minos|version) ' | head -1 | tee /dev/stderr | grep -qE "^ *(minos|version) ${MACOSX_DEPLOYMENT_TARGET}\$"
+          m=$(otool -l "$b" | grep -E '^ *(minos|version) ' | head -1); echo "$m"
+          grep -qE "^ *(minos|version) ${MACOSX_DEPLOYMENT_TARGET}\$" <<<"$m"
           if otool -L "$b" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/)'; then echo "::error::linked to a non-system library"; exit 1; fi
           python3 tools/cli_smoke.py "$b"
           if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
@@ -432,7 +433,8 @@ jobs:
       - name: Smoke test of the built binary (PE32+ x86-64, no Visual C++ runtime DLL; tools/cli_smoke.py)
         run: |
           b="target/$TARGET/cli/mzlab-cli.exe"
-          file "$b" | tee /dev/stderr | grep -qE 'PE32\+ executable.*console.*x86-64'
+          t=$(file "$b"); echo "$t"
+          grep -qE 'PE32\+ executable.*console.*x86-64' <<<"$t"
           if grep -aioE '(vcruntime|msvcp)[0-9]+[a-z_0-9]*\.dll|api-ms-win-crt-[a-z0-9-]+\.dll' "$b" | sort -u | grep .; then echo "::error::the .exe needs the Visual C++ runtime"; exit 1; fi
           python tools/cli_smoke.py "$b"
           if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
