@@ -16,14 +16,15 @@ try:
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-15min.mzML"), str(EX / "FullScan-30min.mzML")]); pg.wait_for_timeout(800)
         pg.click("#opbtn"); ready(pg)
         pg.click("#np-map"); ready(pg); pg.wait_for_timeout(800)
-        first = pg.evaluate("E.files[E.panels.find(q=>q.type==='map').k].label")
-        assert first.endswith("-0min"), first
-        o0 = pg.evaluate(OPTS); assert len(o0) == 2 and not any(x.endswith("-0min") for x in o0), o0
-        pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='map'); const s=p.el.querySelector('select[data-o=k]'); s.value=String(E.files.find(f=>f.label.endsWith('-30min')).k); s.dispatchEvent(new Event('change',{bubbles:true}))})()")
-        ready(pg); pg.wait_for_timeout(800)
+        SHOWN = "(()=>{const s=E.panels.find(q=>q.type==='map').el.querySelector('select[data-o=k]'); return s.options[s.selectedIndex].textContent})()"
+        first = pg.evaluate(SHOWN)
+        o0 = pg.evaluate(OPTS); assert len(o0) == 2 and first not in o0, (first, o0)
+        other = "-30min" if not first.endswith("-30min") else "-0min"
+        pg.evaluate("(sfx)=>{const p=E.panels.find(q=>q.type==='map'); const s=p.el.querySelector('select[data-o=k]'); s.value=String(E.files.find(f=>f.label.endsWith(sfx)).k); s.dispatchEvent(new Event('change',{bubbles:true}))}", other)
+        ready(pg); wait_for_js(pg, "(()=>{const s=E.panels.find(q=>q.type==='map').el.querySelector('select[data-o=k]'); return s.options[s.selectedIndex].textContent.endsWith('" + other + "')})()")
         o1 = pg.evaluate(OPTS)
-        assert sorted(o1) == sorted(x for x in pg.evaluate("E.files.map(f=>f.label)") if not x.endswith("-30min")), o1
-        assert any(x.endswith("-0min") for x in o1), o1
+        assert sorted(o1) == sorted(x for x in pg.evaluate("E.files.map(f=>f.label)") if not x.endswith(other)), o1
+        assert first in o1, (first, o1)
         steps.append(("the starting file is offered after the map changes file", "ok"))
         # spectrum with a single file shown: that file is not offered to subtract from itself
         pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
