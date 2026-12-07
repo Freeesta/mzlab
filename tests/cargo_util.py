@@ -1,6 +1,7 @@
 """Cargo helpers shared by the tests that drive the Rust binaries and .wasm: `run` reports the stderr of a failed command, `build` / `cli` / `example` / `build_example` build once per machine
 (several xdist workers may ask at the same time) or, when MZLAB_PREBUILT names the folder of the `prebuilt` jobs of test.yml (tools/ci_prebuilt.py), install the file that CI already built;
 without the variable, or for a build that folder does not list, cargo runs exactly as before. `wasm_module` gives a .wasm build its own copy (see there)."""
+import filecmp
 import hashlib
 import os
 import shutil
@@ -162,6 +163,8 @@ def wasm_module(*cargo_args, runner=run) -> Path:
         lock_exclusive(lock)
         build(*cargo_args, runner=runner)
         dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists() and filecmp.cmp(src, dst, shallow=False):
+            return dst                                         # the same build again: the copy stays untouched (on Windows a replace makes a reader of it fail)
         tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")   # replaced atomically: a worker that packs the previous copy keeps it
         shutil.copyfile(src, tmp)
         for left in range(49, -1, -1):
