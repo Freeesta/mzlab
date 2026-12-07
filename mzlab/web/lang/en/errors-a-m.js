@@ -62,6 +62,8 @@ I18N.add("en", {
   "err.adduct.unknown": "Unknown adduct: {adduct}",
   "err.iso.element": "No isotope data for the element {symbol}.",
   "err.iso.adductTooMany": "The adduct removes more atoms than there are.",
+  "err.iso.mass": "The total mass {mass} is not a number above zero.",
+  "err.iso.massLow": "The formula alone is already at m/z {mz}: give a total mass at or above it.",
   "err.card.decisions": "The decisions given with the card cannot be used: {field} ({detail}). Give the feature-decisions/1 of this row (schema in docs/schemi/feature_decisions-1.json).",
   "err.card.uv": "The UV-Vis answer does not belong to this feature: {field} ({detail}). Press Show in the UV-Vis slot of this row again, or give the feature-uv/1 of table uv for the same id.",
   "err.comp.element": "Cannot read the element «{part}» (write C:0-13).",

@@ -14,6 +14,7 @@ mod pick;
 mod selfupdate_app;
 mod smoke;
 mod startup;
+mod update_watch;
 #[cfg(target_os = "linux")]
 mod webkit_features;
 
@@ -418,6 +419,7 @@ fn main() {
             update_check,
             update_apply,
             update_restart,
+            update_watch::trial_report, update_watch::prev_state, update_watch::prev_restore,
             release_check,
             build_check,
             selfupdate_app::selfupdate_check,

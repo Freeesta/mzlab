@@ -227,7 +227,7 @@ const TOUR = (() => {
         position: fixed;
         pointer-events: none;
         border-radius: 8px;
-        outline: 2px solid var(--accent, #2b5c8a);
+        outline: 2px solid var(--accent, #3b4350);
         box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
         z-index: 6990;
         box-sizing: border-box;
@@ -294,7 +294,7 @@ const TOUR = (() => {
         border-radius: 6px;
         font-size: 12px;
         color: var(--ink, #25282c);
-        border-left: 3px solid var(--accent, #2b5c8a);
+        border-left: 3px solid var(--accent, #3b4350);
       }
       #tour-dialog .tour-ft {
         display: flex;
@@ -320,9 +320,9 @@ const TOUR = (() => {
         cursor: pointer;
       }
       #tour-btn-next, #tour-btn-cont, #tour-btn-fine {
-        background: var(--accent, #2b5c8a);
-        color: #fff;
-        border: 1px solid var(--accent, #2b5c8a);
+        background: var(--accent, #3b4350);
+        color: var(--on-accent, #fff);
+        border: 1px solid var(--accent, #3b4350);
         border-radius: 5px;
         padding: 4px 12px;
         font-weight: 500;

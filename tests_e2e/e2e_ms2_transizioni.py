@@ -24,6 +24,7 @@ try:
             pg.select_option("select[data-o=tr]", index=2); pg.wait_for_timeout(1500)
             s = pg.evaluate("E.panels.filter(p=>p.type==='chrom'&&p.tr).map(p=>p._a.sr.map(s=>s.ion))")
             assert s and len(s[0]) == 1 and ">" in s[0][0], s
+            c = pg.evaluate("E.panels.filter(p=>p.type==='chrom'&&p.tr).map(p=>p._a.sr.map(s=>s.color===E.files[s.k].color))"); assert c and all(c[0]), c      # a lone transition keeps the colour of its file
         step("choosing one gives the chromatogram of that pair", pick)
         def allt():
             pg.select_option("select[data-o=tr]", "__all"); pg.wait_for_timeout(1500)

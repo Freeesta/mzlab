@@ -67,11 +67,11 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         });
     }
     let win = win.build()?;
+    // after an update of the web part: the first starts are a trial, confirmed once the engine is up
+    crate::update_watch::start(&win);
     crate::selfupdate_app::probe(app.handle(), &win);
     smoke::start(&win);
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
-    #[cfg(not(target_os = "linux"))]
-    let _ = win;
     Ok(())
 }
