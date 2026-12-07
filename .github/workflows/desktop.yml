@@ -161,13 +161,15 @@ jobs:
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} --verbose -- --profile desktop
-      # the real window (WebKitGTK, not the Chromium of e2e_shim.py): the engine starts, one LR file opens, its TIC is drawn (~1 min with a warm cache)
+      # the real window (WebKitGTK, not the Chromium of e2e_shim.py): the engine starts, one LR file opens, its TIC is drawn (~1 min with a warm cache);
+      # then an updated web part under trial: a good one is confirmed, a broken one goes back to the previous version (e2e_trial.py, ~1 min)
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y webkit2gtk-driver xvfb
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
+          python crates/mzlab-desktop/tests/e2e_trial.py --app target/desktop/mzlab
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}

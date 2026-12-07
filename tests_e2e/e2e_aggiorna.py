@@ -124,6 +124,32 @@ try:
         def row():
             assert 'id="uip-upd"' in pg.evaluate("DESKUPD.row()")
         step("the settings row exists in the desktop app", row)
+        def prev_none():
+            assert 'id="uip-back"' not in pg.evaluate("DESKUPD.row()"), "nothing to go back to: no button"
+        step("without a previous version the settings row has no «Previous version»", prev_none)
+        def prev_restore():
+            pg.evaluate("document.getElementById('updbox')?.remove()")
+            pg.evaluate("window.__calls=[];window.__reply={prev_state:{prev:'aaa111',rolled:null},prev_restore:{status:'ready',from:'bbb222',to:'aaa111'}}")
+            pg.evaluate("DESKUPD.state()"); pg.wait_for_function("__calls.includes('prev_state')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
+            assert pg.query_selector("#updbox") is None, "no return happened: no notice"
+            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
+            pg.click("#fake-set #uip-back"); pg.wait_for_selector("#updbox [data-a=restart]")
+            assert "prev_restore" in pg.evaluate("__calls") and pg.query_selector("#fake-set") is None
+            pg.click("#updbox [data-a=restart]"); pg.wait_for_function("__calls.includes('update_restart')")
+            assert 'id="uip-back"' not in pg.evaluate("DESKUPD.row()"), "once used, the button goes"
+            assert pg.evaluate("localStorage.getItem('mzlab.upd.bad')") == "bbb222"
+        step("«Previous version» in the settings asks the app to go back and offers the restart", prev_restore)
+        def rolled_notice():
+            pg.evaluate("document.getElementById('updbox')?.remove(); localStorage.removeItem('mzlab.upd.bad')")
+            pg.evaluate("window.__calls=[];window.__reply={prev_state:{prev:null,rolled:{from:'bbb222',to:'aaa111',reason:'failed'}}}")
+            pg.evaluate("DESKUPD.state()"); pg.wait_for_selector("#updbox [data-a=close]")
+            assert pg.evaluate("localStorage.getItem('mzlab.upd.bad')") == "bbb222"
+            pg.click("#updbox [data-a=close]")
+            run({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, True); assert box() == "", "the failed version is not offered by the silent check"
+            run({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, False); assert pg.query_selector("#updbox [data-a=go]"), "asked by hand it is offered"
+            run({"status": "available", "files": 2, "bytes": 1000, "version": "ccc333"}, True); assert pg.query_selector("#updbox [data-a=go]"), "a newer version is offered again"
+            pg.evaluate("localStorage.removeItem('mzlab.upd.bad')")
+        step("an automatic return after a failed update is told once, and that version is not offered again by the silent check", rolled_notice)
         C1 = "0123456789ab"
         def bld(reply, force=True):
             pg.evaluate("document.getElementById('buildbox')?.remove()")
