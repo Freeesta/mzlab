@@ -22,6 +22,10 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import css_min  # noqa: E402
+import js_min  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 # The visible name of the program lives only in mzlab/web/appname.js
 APP_NAME = re.search(r'APP_NAME\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "web" / "appname.js").read_text(encoding="utf-8")).group(1)
@@ -359,6 +363,11 @@ def main() -> None:
     (static / "sw.js").unlink()
     big = "v-" + hashlib.sha1(b"".join(f.name.encode() + f.read_bytes() for f in sorted((static / "vendor").rglob("*")) if f.is_file())).hexdigest()[:8]   # the content, not the size: a same-size change must not be served from the old cache
     (out / "sw.js").write_text(sw.replace("__BIG__", big), encoding="utf-8")
+    # comments and indentation are for the reader of the sources: the visitor downloads the scripts without them (the app copies this site; sw.js, at the root, is sealed by its text)
+    before, after = js_min.shrink_site(static)
+    print(f"scripts shrunk: {before / 1e6:.2f} MB -> {after / 1e6:.2f} MB")
+    before, after = css_min.shrink_site(static)
+    print(f"style sheets shrunk: {before / 1e3:.0f} KB -> {after / 1e3:.0f} KB")
     seal_sw(out)
     write_build_json(out, ver, commit)
     write_manifest(out, commit)

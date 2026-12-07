@@ -126,6 +126,7 @@ function tipSpot(p, px, py, tw, th) {
 // the vertical cursor of a chromatogram: a thin overlay, not part of the canvas, with a dot on top that can be dragged
 function cursorLine(p) {
   const c = p.cl, a = p._a, h = p.ch; if (!c) return;
+  if (window.PBAR) PBAR.read(p, undefined);      // the panel bar shows the value under the cursor line (keyboard arrows included)
   // one cursor for the linked chromatograms
   if (p.tl && p.cur != null && !p._cs && isLine(p)) tabPanels(p.tab).forEach(q => { if (q !== p && q.tl && isLine(q) && q.cur !== p.cur) { q.cur = p.cur; q._cs = true; cursorLine(q); q._cs = false; } });
   const bar = () => (typeof BARRE === "undefined" ? null : BARRE); if (bar()) bar().sync(p); else if (p.ints.length) loadScript("barre-maniglie.js").then(() => bar() && bar().sync(p));          // loaded when a window exists

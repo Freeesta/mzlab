@@ -26,15 +26,15 @@ try:
             s = sel(); assert "B_FullMass-t30 (2)" in s["t"], s
             assert s["w"] >= 220 and s["w"] <= 0.4 * 1280 + 2, s
             tw = pg.evaluate("(() => { const s = Q('#fsel'), g = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s); g.font = cs.fontSize + ' ' + cs.fontFamily; return g.measureText(s.options[s.selectedIndex].textContent).width; })()")
-            assert tw < s["w"] - 16, (tw, s["w"])
+            assert tw <= s["w"] - 56, (tw, s["w"])      # padding and border (dot, arrow) leave the whole name visible
         step("1280 px: the whole name is readable", name)
         def long():
             pg.evaluate("E.cur = tabFiles().find(f => /Campione/.test(f.label)).k; renderNav()")
             s = sel(); assert LONG.split(".")[0] in s["t"] and "…" not in s["t"], s      # the list holds the full name
             assert LONG in s["title"], s
             assert s["w"] <= 0.4 * 1280 + 2, s
-            mx = pg.evaluate("(() => { const s = Q('#fsel'), g = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s); g.font = cs.fontSize + ' ' + cs.fontFamily; return g.measureText('0'.repeat(28)).width + 36; })()")
-            assert s["w"] <= mx + 2, (s["w"], mx)      # capped near 28 characters; the closed menu ellipsises
+            mx = pg.evaluate("(() => { const s = Q('#fsel'), g = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s); g.font = cs.fontSize + ' ' + cs.fontFamily; return g.measureText('0'.repeat(36)).width + 66; })()")
+            assert s["w"] <= mx + 2, (s["w"], mx)      # capped near 36 characters; the closed menu ellipsises
             assert pg.evaluate("getComputedStyle(Q('#fsel')).textOverflow") == "ellipsis"
         step("a very long name: full name in the list and tooltip, width capped, ellipsis when closed", long)
         def colour():

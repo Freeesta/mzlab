@@ -33,7 +33,8 @@ try:
             for theme in ("light", "dark"):
                 for w, h in ((1280, 800), (1440, 900), (1024, 768)):
                     pg.set_viewport_size({"width": w, "height": h}); pg.evaluate(f"document.documentElement.setAttribute('data-theme','{theme}')")
-                    opener(); pg.wait_for_timeout(300)
+                    # the first opening loads the script and asks the engine for the data: wait for the cells, not for a fixed time
+                    opener(); wait_for_js(pg, f"document.querySelectorAll('{sel}').length > 1"); pg.wait_for_timeout(300)
                     res = pg.evaluate(SCAN, sel); assert res["n"] > 1, (label, res)
                     # hovered state (the periodic table uses :hover): hover the first and last cell of the first row
                     assert not res["out"], (label, theme, w, res["out"][:4])

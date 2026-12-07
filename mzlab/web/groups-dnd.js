@@ -259,14 +259,14 @@ window.GDND = (() => {
         { label: I18N.t("groups.move.new"), fn: async () => { const v = ((await ask(I18N.t("groups.move.prompt"), await GROUPS.newName([name]))) || "").trim(); if (v && GROUPS.set([name], v)) say(I18N.t("groups.dnd.done", { g: v })); } },
         ...(some ? [{ label: GROUPS.noneName(), fn: () => { GROUPS.set([name], ""); say(I18N.t("groups.dnd.doneNone")); } }] : [])]);
     },
-    /** The «Move to group ▸» entries of a row menu, as a second menu at the same place (the menu has no sub-menus). @param {any} ev @param {any} f */
-    async moveMenu(ev, f) {
-      side(); await loadScript("groups.js"); const c = /** @type {Cfg} */ (cfg), base = fileBase(f.file), bases = companions(base, f.vis ? c.ticked() : []), groups = [...new Set(flSide().map(/** @param {any} x */ x => x.ugrp).filter(Boolean))];
+    /** The rows of the «Move to group ▸» submenu of a file row menu (groups.js and this file are already loaded). @param {any} f */
+    moveRows(f) {
+      side(); const c = /** @type {Cfg} */ (cfg), base = fileBase(f.file), bases = companions(base, f.vis ? c.ticked() : []), groups = [...new Set(flSide().map(/** @param {any} x */ x => x.ugrp).filter(Boolean))];
       const some = flSide().some(/** @param {any} x */ x => bases.includes(fileBase(x.file)) && x.ugrp);
-      menu(ev, [...groups.map(g => ({ label: g, fn: () => { GROUPS.set(bases, g); say(I18N.t("groups.dnd.done", { g })); } })), ...(groups.length ? ["-"] : []),
-        { label: I18N.t("groups.with.menu"), fn: () => groupWith(bases, flSide().map(/** @param {any} x */ x => fileBase(x.file))) },
-        { label: I18N.t("groups.move.new"), fn: async () => { const v = ((await ask(I18N.t("groups.move.prompt"), await GROUPS.newName(bases))) || "").trim(); if (v && GROUPS.set(bases, v)) say(I18N.t("groups.dnd.done", { g: v })); } },
-        ...(some ? [{ label: GROUPS.noneName(), fn: () => { GROUPS.set(bases, ""); say(I18N.t("groups.dnd.doneNone")); } }] : [])]);
+      return [...groups.map(g => ({ name: g, run: () => { GROUPS.set(bases, g); say(I18N.t("groups.dnd.done", { g })); } })), ...(groups.length ? [{ sep: true }] : []),
+        { name: I18N.t("groups.with.menu"), run: () => groupWith(bases, flSide().map(/** @param {any} x */ x => fileBase(x.file))) },
+        { name: I18N.t("groups.move.new"), run: async () => { const v = ((await ask(I18N.t("groups.move.prompt"), await GROUPS.newName(bases))) || "").trim(); if (v && GROUPS.set(bases, v)) say(I18N.t("groups.dnd.done", { g: v })); } },
+        ...(some ? [{ name: GROUPS.noneName(), run: () => { GROUPS.set(bases, ""); say(I18N.t("groups.dnd.doneNone")); } }] : [])];
     },
   };
 })();

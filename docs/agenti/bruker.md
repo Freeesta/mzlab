@@ -23,7 +23,7 @@
 - Compression 2 (`TimsCompressionType`, zstd): inside the zstd, `ns + 2·np` `u32` words written in 4 byte planes (all the 0 bytes, then the 1 bytes, ...). The first `ns` are the header (scan `s` has `word[s+1]/2` peaks, the last one the rest of `NumPeaks`); then pairs (TOF index delta, intensity). The accumulator starts at `u32::MAX`: the first TOF index of a scan is delta−1.
 - Compression 1: `ns+1` `u32` offsets, then for each scan an LZF stream of `i32` words: a negative word skips |v| TOF indices, a non-negative one is an intensity at the current index, which then advances by 1. The number of scans is the one written in the block (the whole ramp, e.g. 985), not the one in the `Frames` table.
 - Cut `*_bin` (interrupted copy): on opening `tagliati` (`tdf_helpers.rs`) flags the frames whose block does not end inside the file (a block ends where the next begins; only the header of the last one that starts in the file is read); their spectra leave the index, `Lettore::missing` counts them and the rest is read (TIC, BPC, mzML, `.mzidx`). `Reader::losses` gives declared, read and the cause `warn.file.brukerCutBin` (`tdf::CUT_BIN`), written in `conversion/1` of the mzML by the module and by the CLI (which exits with 3).
-- TSF: `u32` size of the zstd profile, `u32` size of the zstd lines; the lines are `NumPeaks` TOF positions `f64` then `NumPeaks` intensities `f32`; the profile (if there are no lines) has `DigitizerNumSamples` `u32` samples, kept only if nonzero.
+- TSF: `u32` length of the whole block (header included, as in the TDF), `u32` size of the zstd lines; the lines are `NumPeaks` TOF positions `f64` then `NumPeaks` intensities `f32`; the profile fills the rest of the block and (if there are no lines) gives `DigitizerNumSamples` `u32` samples, kept only if nonzero. Measured on 85 frames of a public MALDI deposit: every block ends at offset + first size; read as «profile size» it made the MS1 frames look cut (`warn.file.brukerCutBin`, 0 spectra).
 
 ## m/z (`MzCalibration`, `ModelType` 1)
 `t = DigitizerDelay + DigitizerTimebase·tof`. With `k = 1e6/√C1`, `u = t − C0 + C2·C4`, `s = 2u / (k + √(k² + 4·C2·u))`, `m/z = s² − C4`. No centering shift. Per-frame temperature correction: `m/z · (1 − 1e-6·(dC1·(T1frame − T1cal) + dC2·(T2frame − T2cal)))`. Non-finite constants or `C1 ≤ 0` give an error with a key, not numbers.
@@ -51,7 +51,7 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 
 ## Not verified
 - Compression 2 has no reference mzML: it is checked only against `Precursors.LargestPeakMz` (a few ppm) and by reading real folders (DDA, MRM, diaPASEF with WAL).
-- TSF: m/z equal to that of Bruker's `.mgf` on one sample; mobility not verified.
+- TSF: m/z equal to that of Bruker's `.mgf` on one sample, and on an MS1 MALDI frame every peak of the vendor peak list found within 0.1 ppm; mobility not verified.
 - Inverse mobility 1/K0 (`TimsCalibration`, `ModelType` 2): the formula is not known nor derivable from the files, so it is not computed; the scan ranges are written (DEV-10 will use the points with mobility).
 - BAF is not read (it needs the Bruker SDK).
 - TIC of the index: the factor `AccumulationTime/100` assumes `SummedIntensities` is normalized to 100 ms in every schema version; it is not verified on all versions (no synthetic file or document decides it), so the rule stays this one.
