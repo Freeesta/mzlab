@@ -139,13 +139,13 @@ fn mono_mz(n: &BTreeMap<String, i64>, z: i32) -> Result<f64> {
 }
 
 /// The formula is the known part of an ion whose monoisotopic m/z is `target`: the atoms of the unknown rest are added to `n` in averagine
-/// proportions (N, O and S rounded, then C with its share of H, the hydrogens closing the mass up to a saturated count). Returns the rest and
-/// the m/z shift that puts the monoisotopic stick on `target`.
+/// proportions (N, O and S rounded, then C with its share of H, the hydrogens closing the mass up to a saturated count). Returns the rest
+/// (elements in alphabetical order, none at zero) and the m/z shift that puts the monoisotopic stick on `target`.
 fn fill(
     n: &mut BTreeMap<String, i64>,
     z: i32,
     target: f64,
-) -> Result<(BTreeMap<String, i64>, f64)> {
+) -> Result<(Vec<(&'static str, i64)>, f64)> {
     let known = mono_mz(n, z)?;
     let room = (target - known) * f64::from(z.abs());
     if room < -0.5 {
@@ -155,7 +155,7 @@ fn fill(
     for (el, x) in AVERAGINE {
         unit += x * main_mass(el)?;
     }
-    let (mut rest, mut left, mut bonds) = (Vec::new(), room, 3);
+    let (mut rest, mut left, mut bonds) = (vec![("C", 0), ("H", 0)], room, 3);
     for (el, x) in &AVERAGINE[2..] {
         let k = (x * room / unit).round() as i64;
         left -= k as f64 * main_mass(el)?;
@@ -167,14 +167,13 @@ fn fill(
         .round()
         .max(0.0) as i64;
     let hydrogens = ((left - carbons as f64 * c) / h).round() as i64;
-    rest.push(("C", carbons));
-    rest.push(("H", hydrogens.clamp(0, 2 * carbons + bonds)));
-    let mut filled = BTreeMap::new();
-    for (el, k) in rest.into_iter().filter(|r| r.1 > 0) {
-        *n.entry(el.to_string()).or_insert(0) += k;
-        filled.insert(el.to_string(), k);
-    }
-    Ok((filled, target - mono_mz(n, z)?))
+    rest[0].1 = carbons;
+    rest[1].1 = hydrogens.clamp(0, 2 * carbons + bonds);
+    rest.retain(|r| r.1 > 0);
+    // through the reading of a formula, like the atoms of the adduct
+    let text: String = rest.iter().map(|(el, k)| format!("{el}{k}")).collect();
+    add_formula(n, &text, 1)?;
+    Ok((rest, target - mono_mz(n, z)?))
 }
 
 fn counts_json(o: &mut Out, n: &BTreeMap<String, i64>) {
@@ -212,8 +211,11 @@ pub fn route_mass(formula: &str, adduct: &str, mass: &str) -> Result<String> {
     o.raw(",\"z\":").int(i64::from(z));
     let shift = filled.as_ref().map_or(0.0, |f| f.2);
     if let Some((target, rest, _)) = &filled {
-        o.raw(",\"mass\":").num(*target).raw(",\"rest\":");
-        counts_json(&mut o, rest);
+        o.raw(",\"mass\":").num(*target).raw(",\"rest\":{");
+        for (i, (el, k)) in rest.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).str(el).raw(":").int(*k);
+        }
+        o.raw("}");
     }
     o.raw(",\"peaks\":[");
     for (i, p) in peaks.iter().enumerate() {

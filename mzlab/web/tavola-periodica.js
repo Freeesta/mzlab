@@ -5,9 +5,9 @@
 // Periodic table for mass spectrometry: ONE place for the markup, the layout and the behaviour, used by the program (tables.js, dialog
 // "Tavola periodica"). The data is the Rust `elements/1` (route api/elements = `mzlab-cli ion elements --json`): names, classes, masses, isotopes.
 // Classic script (not an ES module).
-// TAVOLA.create({ data, t, ions, pattern }) -> { periodic(), bindPeriodic(root), info(element) }
+// TAVOLA.create({ data, t, ions, ask }) -> { periodic(), bindPeriodic(root), info(element) }
 //   data: the parsed elements/1 document; t(key, params): the texts (keys tbl.pt.*, tbl.na; the program passes I18N.t).
-//   ions, pattern (optional): the adduct names and the engine's api/ion_pattern; with them «Build a formula» turns the clicks on the
+//   ions, ask (optional): the adduct names and the program's JSON fetch (for the engine's api/ion_pattern); with them «Build a formula» turns the clicks on the
 //   elements into atoms of a formula whose isotope pattern (sticks and table) takes the place of the card.
 /** @typedef {{ a: number, mass: number, abund: number }} TavIso */
 /** @typedef {{ z: number, symbol: string, name: string, class: string, mono: number | null, avg: number | null, mono_only: boolean, m2_rel: number | null, isotopes: TavIso[] }} TavEl */
@@ -131,8 +131,9 @@ ${classCss}
     }
     return { on: () => building, atom: (/** @type {HTMLElement} */ c, /** @type {number} */ d) => { fi.value = bump(fi.value, /** @type {string} */ (c.dataset.s), d); draw(); } };
   }
-  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern> }} arg */
-  function create({ data, t, ions, pattern }) {
+  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], ask?: (url: string) => Promise<TavPattern> }} arg */
+  function create({ data, t, ions, ask }) {
+    const enc = encodeURIComponent, pattern = ask && ((/** @type {string} */ f, /** @type {string} */ ad, /** @type {string} */ mass) => ask(`api/ion_pattern?f=${enc(f)}&adduct=${enc(ad)}${mass ? "&mass=" + enc(mass) : ""}`));
     if (!styled) { styled = true; const s = document.createElement("style"); s.id = "tavola-css"; s.textContent = CSS; document.head.appendChild(s); }
     const elements = data.elements, classes = data.classes;
     const EL = Object.fromEntries(elements.map(e => [e.symbol, e])), CL = Object.fromEntries(classes.map(c => [c.key, c]));
