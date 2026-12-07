@@ -73,12 +73,13 @@ fn readings(t: &Aligned, p: &Params, a: usize, b: usize) -> Vec<Read> {
             if err > tol || best.is_some_and(|x| x.err <= err) {
                 continue;
             }
-            // averagine: M+1/M is about 0.000475 per Da of neutral mass; allow 2.5 times that, +2 steps up to 1.2 (two bromines)
+            // averagine: M+1/M is about 0.000475 per Da of neutral mass; allow 2.5 times that. +2 steps: the M+2 of the most halogens the mass
+            // holds (Br2 1.95, Br3 2.92), as the per-file grouping (`isotopes::plus2_cap`); a flat 1.2 dropped the M+2 of every Br2 compound
             let mass = t.mz[a] * f64::from(z);
             let max = if c13 == 1 {
                 (2.5 * 0.000_475 * mass).max(0.1)
             } else {
-                1.2
+                crate::isotopes::plus2_cap(mass, 0.0)
             };
             if *ratio_ab.get_or_insert_with(|| ratio(t, a, b)) <= max {
                 best = Some(Read { k, z, err });

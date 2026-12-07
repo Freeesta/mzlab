@@ -184,6 +184,23 @@ fn the_plus_two_steps_of_cl_and_br_keep_their_answer() {
     charges_agree_with_edges(&g);
 }
 
+/// Two bromines: M+2 is about twice M (81Br/79Br 0.9727 each), above the old cap of 1.2; the step is still an isotope, as in the per-file grouping.
+#[test]
+fn a_dibrominated_envelope_keeps_its_plus_two_step() {
+    let mut rng = Rng(5);
+    let mut t = Aligned::with_capacity(FILES, 3);
+    envelope(
+        &mut t,
+        &mut rng,
+        350.0,
+        3.0,
+        &[(0.0, 0.51), (1.997_953, 1.0), (2.0 * 1.997_953, 0.49)],
+    );
+    let g = run(&t, "2");
+    assert_eq!(g.iso, [0, 2, 4]);
+    assert_eq!(g.charge, [1; 3]);
+}
+
 #[test]
 fn a_triply_charged_envelope_is_read_at_three() {
     let mut rng = Rng(77);
