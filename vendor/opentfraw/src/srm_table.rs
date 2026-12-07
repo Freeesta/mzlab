@@ -5,44 +5,95 @@ use std::collections::HashMap;
 use crate::bytes::read_f64_le;
 use crate::error::Result;
 
-/// For each `(event, q3_hi)` target, the Q1 of the first byte position `i` (from 16) where the f64 at `i` is within 0.002 of `q3_hi`, the f64 at `i - 8` is
-/// below it by less than 0.1, and the f64 at `i - 16` is in (50, 3000). Targets without a match are left out.
+/// The upper edges two values of which count as the same window.
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 0.002
+}
+
+/// Q1 of each event of `targets` (`event -> upper edge of its highest product window`). The table holds one `[q1][lo][hi]` row per product window: a row
+/// is a byte position `i` (from 16) where the f64 at `i` is within 0.002 of an edge looked for, the f64 at `i - 8` is below it by less than 0.1, and the
+/// f64 at `i - 16` is in (50, 3000). An event with its `windows` takes the precursor whose rows hold the most of them (first the precursors that hold
+/// nothing else): two precursors that share their highest product no longer take the Q1 of the first. Events with the same windows take those precursors in
+/// table order. An event without windows takes the first row of its edge. Events without a match are left out.
 pub(crate) fn v66_q1_by_event(
     data: &[u8],
     targets: &HashMap<u16, f64>,
+    windows: &HashMap<u16, Vec<(f32, f32)>>,
 ) -> Result<HashMap<u16, f64>> {
-    let mut sorted: Vec<(f64, u16)> = targets.iter().map(|(&e, &t)| (t, e)).collect();
-    sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut wanted: Vec<(u16, Vec<f64>)> = targets
+        .iter()
+        .map(|(&e, &t)| {
+            let w = windows
+                .get(&e)
+                .map(|w| w.iter().map(|x| f64::from(x.1)).collect());
+            (e, w.unwrap_or_else(|| vec![t]))
+        })
+        .collect();
+    wanted.sort_by_key(|w| w.0);
+    let mut edges: Vec<f64> = wanted.iter().flat_map(|w| w.1.iter().copied()).collect();
+    edges.sort_by(f64::total_cmp);
     let mut out = HashMap::new();
-    let (Some(first), Some(last)) = (sorted.first(), sorted.last()) else {
+    let (Some(&first), Some(&last)) = (edges.first(), edges.last()) else {
         return Ok(out);
     };
-    let (lo_bound, hi_bound) = (first.0 - 0.01, last.0 + 0.01);
-    let end = data.len().saturating_sub(8);
-    for i in 16..end {
+    // the rows in file order, then the precursors in table order, each with the edges of its rows
+    let mut rows: Vec<(f64, f64)> = Vec::new();
+    for i in 16..data.len().saturating_sub(8) {
         let hi = read_f64_le(data, i)?;
-        if !(hi >= lo_bound && hi <= hi_bound) {
+        if !(hi >= first - 0.01 && hi <= last + 0.01) {
             continue;
         }
         let lo = read_f64_le(data, i - 8)?;
-        if !(hi > lo && (hi - lo) < 0.1) {
-            continue;
-        }
         let q1 = read_f64_le(data, i - 16)?;
-        if !(q1 > 50.0 && q1 < 3000.0) {
+        if !(hi > lo && (hi - lo) < 0.1 && q1 > 50.0 && q1 < 3000.0) {
             continue;
         }
-        let from = sorted.partition_point(|&(t, _)| t < hi - 0.01);
-        for &(t, event) in &sorted[from..] {
-            if t > hi + 0.01 {
-                break;
+        let from = edges.partition_point(|&t| t < hi - 0.01);
+        if edges[from..]
+            .iter()
+            .take_while(|&&t| t <= hi + 0.01)
+            .any(|&t| near(hi, t))
+        {
+            rows.push((q1, hi));
+        }
+    }
+    let mut table: Vec<(f64, Vec<f64>)> = Vec::new();
+    for &(q1, hi) in &rows {
+        match table.iter_mut().find(|r| r.0 == q1) {
+            Some(r) => r.1.push(hi),
+            None => table.push((q1, vec![hi])),
+        }
+    }
+    for (k, (event, want)) in wanted.iter().enumerate() {
+        if !windows.contains_key(event) {
+            if let Some(r) = rows.iter().find(|r| near(r.1, want[0])) {
+                out.insert(*event, r.0);
             }
-            if (hi - t).abs() < 0.002 {
-                out.entry(event).or_insert(q1);
+            continue;
+        }
+        // the precursors whose rows hold the most windows of the event (a table can lack one), once per time they hold them
+        let mut found: Vec<(f64, usize, usize, bool)> = Vec::new();
+        for (q1, his) in &table {
+            let times = |t: &f64| his.iter().filter(|h| near(**h, *t)).count();
+            let hit: Vec<usize> = want.iter().map(times).filter(|n| *n > 0).collect();
+            let only = his.iter().all(|h| want.iter().any(|t| near(*h, *t)));
+            if let Some(&n) = hit.iter().min() {
+                found.push((*q1, hit.len(), n, only));
             }
         }
-        if out.len() == sorted.len() {
-            break;
+        let most = found.iter().map(|f| f.1).max().unwrap_or(0);
+        let list = |only: bool| -> Vec<f64> {
+            let best = found.iter().filter(|f| f.1 == most && (f.3 || !only));
+            best.flat_map(|f| std::iter::repeat_n(f.0, f.2)).collect()
+        };
+        let (whole, holds) = (list(true), list(false));
+        let from = if whole.is_empty() { &holds } else { &whole };
+        let same = |w: &&(u16, Vec<f64>)| {
+            w.1.len() == want.len() && w.1.iter().zip(want).all(|(a, b)| near(*a, *b))
+        };
+        let twin = wanted[..k].iter().filter(same).count();
+        if let Some(&q1) = from.get(twin.min(from.len().saturating_sub(1))) {
+            out.insert(*event, q1);
         }
     }
     Ok(out)
@@ -100,9 +151,73 @@ mod tests {
                 }
             }
             assert_eq!(
-                v66_q1_by_event(&data, &targets).unwrap(),
+                v66_q1_by_event(&data, &targets, &HashMap::new()).unwrap(),
                 slow(&data, &targets)
             );
         }
+    }
+
+    fn table(rows: &[(f64, f64)]) -> Vec<u8> {
+        let mut data = vec![0u8; 16];
+        for &(q1, centre) in rows {
+            for v in [q1, centre - 0.001, centre + 0.001] {
+                data.extend(v.to_le_bytes());
+            }
+        }
+        data.extend([0u8; 8]);
+        data
+    }
+
+    fn windows(centres: &[f64]) -> Vec<(f32, f32)> {
+        centres
+            .iter()
+            .map(|c| ((c - 0.001) as f32, (c + 0.001) as f32))
+            .collect()
+    }
+
+    /// Four precursors that share their highest product; two of them have the same products, and one of those is monitored by two events.
+    #[test]
+    fn precursors_that_share_their_highest_product_keep_their_own_q1() {
+        let data = table(&[
+            (210.011, 61.08),
+            (210.011, 150.05),
+            (210.024, 61.05),
+            (210.024, 150.05),
+            (210.061, 61.08),
+            (210.061, 150.05),
+            (210.103, 88.05),
+            (210.103, 95.12),
+            (210.103, 150.05),
+            (210.061, 61.08),
+            (210.061, 150.05),
+        ]);
+        let events = [
+            (1u16, vec![61.05, 150.05]),
+            (2, vec![61.08, 150.05]),
+            (3, vec![88.05, 95.12, 150.05]),
+            (4, vec![61.08, 150.05]),
+            (5, vec![61.08, 150.05]),
+        ];
+        let targets: HashMap<u16, f64> = events.iter().map(|(e, _)| (*e, 150.051)).collect();
+        let w: HashMap<u16, Vec<(f32, f32)>> =
+            events.iter().map(|(e, c)| (*e, windows(c))).collect();
+        let got = v66_q1_by_event(&data, &targets, &w).unwrap();
+        let q1: Vec<f64> = (1..=5).map(|e| got[&e]).collect();
+        assert_eq!(q1, [210.024, 210.011, 210.103, 210.061, 210.061]);
+        // without the windows every event takes the first precursor of the shared edge, as before
+        let old = v66_q1_by_event(&data, &targets, &HashMap::new()).unwrap();
+        assert!((1..=5).all(|e| old[&e] == 210.011));
+    }
+
+    /// The table lacks the row of one product of an event: the event still takes the precursor that holds its other product and nothing else.
+    #[test]
+    fn an_event_with_a_product_the_table_lacks_takes_the_precursor_of_the_others() {
+        let data = table(&[(330.02, 81.03), (330.02, 170.06), (328.07, 81.03)]);
+        let events = [(1u16, vec![72.01, 81.03]), (2, vec![81.03, 170.06])];
+        let targets: HashMap<u16, f64> = [(1, 81.031), (2, 170.061)].into_iter().collect();
+        let w: HashMap<u16, Vec<(f32, f32)>> =
+            events.iter().map(|(e, c)| (*e, windows(c))).collect();
+        let got = v66_q1_by_event(&data, &targets, &w).unwrap();
+        assert_eq!((got[&1], got[&2]), (328.07, 330.02));
     }
 }
