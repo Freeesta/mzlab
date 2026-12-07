@@ -27,10 +27,10 @@ try:
         steps.append(("the starting file is offered after the map changes file", "ok"))
         # spectrum with a single file shown: that file is not offered to subtract from itself
         pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
-        pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_timeout(800)
-        pg2.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); pg2.wait_for_timeout(800)
+        pg2.goto(f"http://127.0.0.1:{r.port}/")
+        pg2.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
         pg2.click("#opbtn"); ready(pg2)
-        pg2.click("#np-spec"); ready(pg2); pg2.wait_for_timeout(800)
+        pg2.click("#np-spec"); ready(pg2); wait_for_js(pg2, "E.panels.some(q=>q.type==='spec'&&q.el)")
         o2 = pg2.evaluate("(()=>{const p=E.panels.find(q=>q.type==='spec'); return [...p.el.querySelectorAll('[data-o=corrf] option')].map(o=>o.textContent)})()")
         assert not any(x.endswith("t0") for x in o2), o2
         steps.append(("the spectrum does not offer the shown file as its own background", "ok"))
