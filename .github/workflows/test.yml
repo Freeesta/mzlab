@@ -22,6 +22,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Quick round (tools/ci_quick_tests.py): the pytest files that need no Rust build and take seconds (size caps, catalogues, inventories; ~285 files, 1.5 min on four cores),
+  # started with the heavy jobs. Most red pull requests fail one of them, and when main itself is over a cap every pull request does: the shards say so 20 minutes and
+  # 60 runner-minutes later (6-7 Dec 2026: 32 of 35 red shards, 25 of them one start-up cap, the fix waiting behind them). A red here stops the run of a pull request (`gh run cancel`: the gates
+  # below end red or cancelled, never green). Main is never cancelled: its jobs save their caches at the end. NOT a required check; the shards still run every test.
+  quick:
+    name: quick tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write   # `gh run cancel` of this run; a pull request from a fork gets a read-only token and its run goes on as before
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # as the shards: a pull request is its merge commit and its first parent
+          persist-credentials: false   # the tests run the code of the pull request: the token stays out of .git/config
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[test]" pytest-xdist
+      - id: tests
+        name: Quick tests
+        env:
+          PYTHONPATH: tools
+        run: python tools/ci_quick_tests.py --run
+      - name: Stop the run (pull request with a red quick test)
+        if: ${{ failure() && steps.tests.conclusion == 'failure' && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || echo "read-only token, the run goes on"
+
   # Builds once what most tests build in every shard (tools/ci_prebuilt.py): mzlab-cli, the examples and the .wasm of the crates, in three parallel groups. The shards wait for it and set
   # MZLAB_PREBUILT (tests/cargo_util.py installs the file instead of running cargo). NOT a required check: if it fails the shards build for themselves, as before.
   # Each group builds its lanes side by side (a target directory per lane, the four CPUs busy). The only cache is the third-party crates of the lanes (`strip`): its key moves with
@@ -585,8 +619,13 @@ jobs:
   javascript:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write   # `gh run cancel` of this run, as `quick` (read-only on a fork: the run goes on)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # the checks run the tools of the pull request: the token stays out of .git/config
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
@@ -615,6 +654,12 @@ jobs:
         run: |
           python3 tools/indice.py --verify
           python3 tools/controlla.py
+      # syntax, code map and size limits are red for good until a new push: the rest of the run would only hold its runners (pull request only, as `quick`)
+      - name: Stop the run (pull request with a red check here)
+        if: ${{ failure() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || echo "read-only token, the run goes on"
 
   # Types without a build step: tsc on the projects of tools/tipi/ (pagina, moduli, worker); the errors per file may only go down (tools/tipi/base_errori.json).
   tipi:
