@@ -22,7 +22,7 @@ def test_inputs_take_a_vendor_folder_whole_and_skip_companions(tmp_path):
     (tmp_path / "_notes" / "x.raw").write_text("")
     for name in ("s.wiff", "s.wiff.scan", "s.wiff2", "alone.wiff2", "t.raw", "ref.mzML"):
         (tmp_path / name).write_text("")
-    got = sorted(str(p.relative_to(tmp_path)) for p in rc.inputs(tmp_path))
+    got = sorted(p.relative_to(tmp_path).as_posix() for p in rc.inputs(tmp_path))
     assert got == ["a/run.d", "alone.wiff2", "s.wiff", "t.raw"]
 
 
