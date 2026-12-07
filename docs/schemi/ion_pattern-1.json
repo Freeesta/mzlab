@@ -23,6 +23,17 @@
     "z": {
       "type": "integer"
     },
+    "mass": {
+      "type": "number",
+      "description": "Only with a total mass (`--mass`): the monoisotopic m/z asked for the whole ion; the formula is its known part and the sticks are moved onto it (m/z to four decimals)."
+    },
+    "rest": {
+      "type": "object",
+      "description": "Only with a total mass: the atoms filled in for the unknown rest (averagine proportions), counted in `n` too.",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
     "peaks": {
       "type": "array",
       "items": {

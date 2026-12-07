@@ -106,7 +106,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run] [--out PATH]   time course and shape per series
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
-       mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
+       mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern of an ion
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
        mzlab-cli ion elements [--json]   periodic table (elements/1)
@@ -258,7 +258,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run] [--out PATH]   time course and shape per series
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
-       mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
+       mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern of an ion
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
        mzlab-cli ion elements [--json]   periodic table (elements/1)
@@ -410,7 +410,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run] [--out PATH]   time course and shape per series
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion with a signed shift
-       mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]   isotope pattern of an ion
+       mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern of an ion
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
        mzlab-cli ion elements [--json]   periodic table (elements/1)
@@ -658,13 +658,16 @@ exit 0
 --- stdout
 mzlab-cli ion pattern: the unit-resolution isotope pattern of a formula with an adduct, as JSON.
 
-usage: mzlab-cli ion pattern FORMULA ADDUCT [--out PATH]
+usage: mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
 
-  FORMULA     the neutral formula, e.g. C9H8O4
+  FORMULA     the neutral formula, e.g. C9H8O4; groups nest, e.g. (ZnO)5
   ADDUCT      an adduct of the catalogue, e.g. "[M+H]+"
+  --mass MZ   the monoisotopic m/z of the whole ion: FORMULA is its known part (ZnO --mass 400), the rest is
+              filled with an average organic composition (averagine) and the sticks are moved onto MZ
   --out PATH  write there instead of the standard output
 
-The answer is {"n": element counts of the ion, "z": charge, "peaks": [{"off": nominal offset, "mz", "rel": % of the highest}]}.
+The answer is {"n": element counts of the ion, "z": charge, "peaks": [{"off": nominal offset, "mz", "abundance_pct": % of the highest}]};
+with --mass also "mass" and "rest" (the atoms filled in, counted in "n" too).
 --- stderr
 
 === mzlab-cli ion mz --help

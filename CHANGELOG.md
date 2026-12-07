@@ -6,43 +6,22 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
-### Added
-- Desktop app, always up to date: every change of `main` that touches the engine, the page or the bundle rebuilds the app for Mac, Windows and Linux and replaces the files of the pre-release `app-prebuilt` (never a release, unsigned); its notes name the commit and the date, the About box of the app shows them too, with a link to the download. Steps to open an unsigned app on a Mac: `docs/download-app.md`.
-- Desktop app: a double click on an `.mzML` or Thermo `.raw` file opens it in the Data view (file associations of the installers); with the app already open the file goes into the same window, no second copy starts. Agilent `.D`, Bruker `.d` and Waters `.raw` folders cannot be associated: drag them onto the window or use «Open».
-- Desktop app: when a file is opened this way, every other time the app asks whether to make mzLab the default app for these files (with the steps for Windows, Mac and Linux) until you answer «Yes» or «Don't ask again»; Settings → «Default app» asks again.
-- Command line for older lab computers: a release also carries `mzlab-cli` for 64-bit Windows 10 and 11 (`mzlab-cli-windows-x86_64.exe`, needs no Visual C++ runtime) and for Intel Macs from macOS 10.12 (`mzlab-cli-macos-x86_64`), unsigned, in `SHA256SUMS`; `tools/install.sh` picks the Intel one on an Intel Mac.
-- Command line: `tools/install.sh` installs the prebuilt `mzlab-cli` of the latest release on Linux (x86_64, aarch64) and macOS (Apple silicon) in one line, checked against `SHA256SUMS`, without sudo: `curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh`.
+## [1.0.0] - 2026-12-07
 
-### Changed
-- Redrawn button icons: «About» is an «i» in a circle (no longer a speech bubble); full screen has corners, unlike «Enlarge panel»; «Reset zoom» is a house; the three integration tools share one peak with a sparkle, a pencil or a cross; spectrum settings show sliders; background correction at rest shows a spectrum with a minus and the corrections summary a checklist (no more ⊘ and ⊖); a spectrum that follows no chromatogram shows a broken chain; «Load more files» is a «+» (no upload arrow); «Close all panels» shows stacked windows; Flow «Show at 100%» reads 1:1.
-- Flow, «Detect features»: «Maximum gap» counts the scans a trace may miss between two of its points (0 = consecutive scans), as in «Fill gaps»; the default is 1, the same traces as before. Plans and presets saved with the old count (step version 1) are converted on opening (N becomes N − 1) and give the same feature table.
-- Every entry of the right-click menu (spectrum, chromatogram, XIC, MRM, map) has its own icon on the left, in the colours of the theme.
-- Right-click menu of spectrum, chromatogram, XIC and MRM: entries that do not apply right now stay in place, greyed out, instead of disappearing («Reset zoom», «Edit/Delete annotation», interval average, isotope profile, drawn formulas, MS² of the peak, MassBank/SIRIUS exports). Only entries that do not concern that data stay hidden (HR only, bench only, MS² only).
-- «Reset zoom» is always the first entry, the annotations always the last.
-- «Copy value» is also available in high-resolution spectra.
-- Double click on a plot runs the same action as the menu: edit the annotation, otherwise reset the zoom, otherwise the spectrum at that RT (chromatogram) or the whole spectrum (spectrum).
-- The right-click menu and the palette (⌘K) offer the panel layout: place next to, move up/down, full width, equal widths, reset.
-- The «Drag here to place side by side» hint appears only once; new «Place side by side» step in the «Tools and moves» tour; balloons never overlap.
-- New option in Settings «Spectrum next to the chromatogram» (off by default): the spectrum opened with a double click goes on the same row as the chromatogram when there is room; Ctrl+Z undoes it.
-- The command-line binaries of a release have fixed names without the version (`mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64`, `mzlab-cli-macos-aarch64`), so `releases/latest/download/` always reaches them.
-
-### Fixed
-- Converted mzML files now pass the PSI schema for every maker: the instrument configuration lists a source, an analyzer and a detector in order (a kind the file does not give is its generic parent term), and the serial number comes before the model text. The centroid copy of a profile mzML is an indexed mzML with its SHA-1, like the other converted files.
-
-## [1.0.0] - 2026-10-20
-
-First public release.
+First public release. mzLab is a free LC-MS analysis program for low-resolution triple-quadrupole (ESI+) data and for high-resolution non-targeted screening. It runs in the browser, as a desktop app and as a command line, and the three give the same results. Files never leave your computer.
 
 ### Added
-- mzLab in the browser (GitHub Pages) and as a desktop app: Data view per file for low and high resolution (chromatograms, spectra, RT×m/z map, MRM, integration, MS2 and libraries), Drawing (Ketcher); English-only interface.
-- Direct reading of Thermo `.raw`, SCIEX `.wiff` (with `.wiff.scan`) files and Agilent `.D` folders (also those with a `.m` method, with a dedicated message for `.D`); other formats (Waters, Shimadzu, Bruker) are converted to mzML with MSConvert.
-- Desktop app: notice of a new version, read from the GitHub releases; the (i) box links «Download the desktop app».
-- Desktop app: Tabui and the Pipeline panel with native computation (table, QC, export and report, file roles).
-- RT×m/z map: axis lock with Shift, continuous-profile side spectrum and a tile pyramid computed in Rust.
-- File list: click = active file, double click = only this one, Ctrl/Cmd+click and Shift+click for multiple selections; default colours «Per file» (never grey or dashed without times).
-- Smooth loading: the first file of the list opens at once; the loading table moves from one field to the next with one click.
-- Licences: code MIT, example files CC0, third-party material in `THIRD-PARTY-LICENSES.md`.
-- Accessibility (WCAG 2.2 AA) checked with axe on Data, HR bench, Drawing and the tour.
-- Security policy (`SECURITY.md`), Dependabot, licence checks with `cargo-deny`, CycloneDX SBOM.
-- Guides for students and teachers, privacy, accessibility and the hosting plan B in `docs/users/`.
-- Release flow on the tag `vX.Y.Z`: site zip, installers for macOS, Windows and Linux, `SHA256SUMS`, SBOM.
+- Site, desktop app and command line (`mzlab-cli`) built on one Rust engine; parity tests compare their outputs byte for byte. The site works offline after the first visit and can be installed from the browser. The desktop app for Mac, Windows and Linux is unsigned: steps to open it on a Mac are in `docs/download-app.md`.
+- File reading: mzML (also with MS-Numpress), mzXML, ANDI `.cdf`, Thermo `.raw`, SCIEX `.wiff` with `.wiff.scan` (including the UV/Vis detector), Agilent `.D` folders (triple quadrupole, Q-TOF, DAD), Waters `.raw` folders, Shimadzu `.qgd` and `.lcd`, Bruker timsTOF `.d` folders. Every conversion to mzML writes an indexed file, the same bytes in the site, the app and the command line.
+- Data view for low resolution: TIC, BPC, XIC and MRM chromatograms, spectra, RT×m/z map with a 3D view, automatic and manual peak integration, background correction, m/z calculator with adducts and a periodic table, a table of integrated peaks exportable to Excel.
+- Quantitation: target lists over many files, calibration curves (weights 1/x to 1/y², internal standard, LOD and LOQ with S/N, logged exclusions) and first-order kinetics with the interval of k.
+- High resolution: feature detection, alignment and gap filling into feature tables, grouping of the ions of one compound, blank subtraction, mass accuracy check, group statistics (Welch, ANOVA with Benjamini-Hochberg, PCA), identification levels on the Schymanski scale, elemental formulas with isotope patterns, MS2 comparison with spectral libraries, in silico fragmentation and an MSn fragmentation graph.
+- Transformation products: a search that pairs a parent compound with candidate products, a product network, substitution positions in isomers and exchange files for BioTransformer and ECOSAR.
+- Flow: a graphical workflow editor with saved plans (`mzflow/2`), a provenance record for every run and a `flow archive` ZIP that can be read without mzLab (indexed mzML, CSV, mzTab-M, checksums).
+- Draw: chemical structure editor (Ketcher) with formula and mass under each structure and export to PNG, JPEG, SVG and `.ket`.
+- Command line for AI agents: `--json` output with stable keys, distinct exit codes, data on stdout and progress on stderr, `--dry-run` where it makes sense, and a machine-readable command catalogue. Prebuilt binaries for Linux, macOS and Windows are attached to the release, with an install script for Linux and macOS (`tools/install.sh`).
+- Reproducibility: every automatic choice is logged, results carry the evidence behind them (scores, errors, parameters), and the citation of mzLab is printed by `--help` and `--version`.
+- Accessibility checked against WCAG 2.2 AA with axe; interface in English only.
+- Licences and supply chain: code under MIT, example files under CC0, third-party notices in `THIRD-PARTY-LICENSES.md`, CycloneDX software bills of materials, licence checks with `cargo-deny`, Dependabot and a security policy (`SECURITY.md`).
+- Release flow on the tag `vX.Y.Z`: site zip, installers, command-line binaries, `SHA256SUMS` and SBOM.
+

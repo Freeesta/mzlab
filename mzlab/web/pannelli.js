@@ -850,7 +850,7 @@ const fmz = (v, p, lv = 1) => String(rh(v, mzd(p, lv)));  // 363.8, 364 (no trai
 // [n - XIC_BELOW, n + XIC_ABOVE] around the nearest integer n of that m/z (HR: ppm, hr.js). Every way to create an XIC (XIC button, warning when integrating from a TIC,
 // right click on a chromatogram, on a spectrum, on the RT-m/z map, Calcolatrice, Disegno) opens this window, possibly pre-filled:
 //   pre = { mz, obs }   one m/z value (obs = an OBSERVED centroid)   pre = { formula, adduct }
-const TIP_DELAY = 1250;  // ms before the label of a button appears (one value for the whole program)
+const TIP_DELAY = 850;   // ms before the label of a button appears (one value for the whole program)
 const XIC_BELOW = 0.2, XIC_ABOVE = 0.3;  // 264 -> 263.8..264.3, clicked or typed alike (_obs is kept for the callers): n-1 and n+1 stay out
 const xicWin = (/** @type {number} */ v, /** @type {any} */ _obs) => { const n = rh(v, 0); return [rh(n - XIC_BELOW, 1), rh(n + XIC_ABOVE, 1)]; };
 /** @type {Bag | null} */

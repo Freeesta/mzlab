@@ -1,5 +1,5 @@
-"""Hover box of a chromatogram names the file only when two or more files are loaded: with one file it shows the colour dash, the ion or channel label when several
-traces share the panel, and the intensity (never the file name). One shared rule (hovName in grafici.js), read from the loaded files of the session, not from the panel."""
+"""Hover box of a chromatogram names the file only when two or more files are loaded: with one file and one trace there is no box (the time and the intensity
+are in the panel bar, never the file name); with several traces it shows the colour dash, the ion or channel label and the intensity (never the file name). One shared rule (hovName in grafici.js), read from the loaded files of the session, not from the panel."""
 # covers: mzlab/web/grafici.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,10 +19,10 @@ def hover(pg, kind):
     """Moves the mouse over the panel of a kind and returns the text and the number of colour dashes of its hover box."""
     xp = f"E.panels.find(p=>p.type==='{kind}')"
     wait_for_js(pg, f"!!({xp}&&{xp}._a&&{xp}._a.sr&&{xp}._a.sr.length)")
-    pg.evaluate(f"{xp}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3)
+    pg.evaluate(f"{xp}.el.scrollIntoView({{block:'center'}}); setActive({xp})"); frames(pg, 3)      # the bar shows the reading of the selected panel
     x, y = pg.evaluate(f"(() => {{ const p = {xp}, a = p._a, q = p.cv.getBoundingClientRect(), s = a.sr[0], k = s.y.indexOf(Math.max(...s.y)); return [q.left + a.X(s.x[k]), q.top + M.t + (a.H - M.t - M.b) * 0.5]; }})()")
     pg.mouse.move(x - 20, y); pg.mouse.move(x, y); frames(pg, 3)
-    return pg.evaluate(f"(() => {{ const t = {xp}.tip; return {{ hidden: t.hidden, text: t.innerText, dashes: t.querySelectorAll('i').length, rows: t.querySelectorAll('div').length }}; }})()")
+    return pg.evaluate(f"(() => {{ const t = {xp}.tip, rd = document.querySelector('#pbar .pbread'); return {{ bar: rd ? rd.textContent : '', hidden: t.hidden, text: t.innerText, dashes: t.querySelectorAll('i').length, rows: t.querySelectorAll('div').length }}; }})()")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
@@ -30,10 +30,11 @@ try:
         lab = pg.evaluate("E.files.filter(f => !f.gone)[0].label")
         pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'},{id:E.seq++,mz:500.2,w:0.5,label:'m/z 500'}]})")
         def one_file():
-            for kind in ("chrom", "xic"):
-                h = hover(pg, kind); assert not h["hidden"], (kind, "no hover box")
-                assert lab not in h["text"], (kind, "the file name is in the box of a single-file session", h["text"])
-                assert "min" in h["text"] and h["dashes"] >= 1, (kind, "time or colour dash missing", h)
+            h = hover(pg, "chrom"); assert h["hidden"], "one file, one trace: the pointer shows no box"
+            assert "min" in h["bar"] and lab not in h["bar"], ("the time and the intensity are in the panel bar, without the file name", h["bar"])
+            h = hover(pg, "xic"); assert not h["hidden"], "two traces of one file: the box stays, it tells them apart"
+            assert lab not in h["text"], ("the file name is in the box of a single-file session", h["text"])
+            assert "min" in h["text"] and h["dashes"] >= 1 and "min" in h["bar"], ("time or colour dash missing", h)
             xt = " ".join(hover(pg, "xic")["text"].split())
             assert "m/z 364" in xt or "m/z 500" in xt, ("the ion label of a trace must stay", xt)      # two traces of one file: the label tells them apart
         def leg_one():
@@ -52,7 +53,7 @@ try:
         step("two files loaded: the file name is in the XIC legend", leg_two)
         def back():
             pg.evaluate("E.files[E.files.length - 1].gone = true"); frames(pg, 2); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
-            h = hover(pg, "chrom"); assert lab not in h["text"], ("the rule follows the loaded files: one left, no file name", h["text"])
+            h = hover(pg, "chrom"); assert h["hidden"] and lab not in h["bar"], ("the rule follows the loaded files: one left, no box, no file name", h["text"], h["bar"])
         step("back to one loaded file: the file name goes away again", back)
     r.close()
 except Exception as e:

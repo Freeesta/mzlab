@@ -11,8 +11,8 @@ pub(super) fn cartella(name: &str) -> Option<&str> {
 }
 
 /// For each frame offset in `pos`, whether its block does not end inside the `*_bin` of `dim` bytes (a copy cut short). Blocks follow one another, so a block ends
-/// where a later offset starts: only the last block that starts inside the file has its header read (`tsf`: two sizes after it; TDF: the length counts the header).
-pub(super) fn cut_ones(pos: &[i64], bin: &mut dyn ReadAt, dim: u64, tsf: bool) -> Vec<bool> {
+/// where a later offset starts: only the last block that starts inside the file has its header read (TDF and TSF: its first `u32` is the length of the block, header included).
+pub(super) fn cut_ones(pos: &[i64], bin: &mut dyn ReadAt, dim: u64) -> Vec<bool> {
     let inside = |p: i64| {
         u64::try_from(p)
             .ok()
@@ -21,18 +21,10 @@ pub(super) fn cut_ones(pos: &[i64], bin: &mut dyn ReadAt, dim: u64, tsf: bool) -
     let Some(last_one) = pos.iter().filter_map(|&p| inside(p)).max() else {
         return vec![true; pos.len()];
     };
-    let mut h = [0u8; 8];
+    let mut h = [0u8; 4];
     // a header that cannot be read is left to the spectrum, which says why
-    let last_cut = bin.read_at(last_one, &mut h).is_ok() && {
-        let a = u64::from(u32::from_le_bytes([h[0], h[1], h[2], h[3]]));
-        let b = u64::from(u32::from_le_bytes([h[4], h[5], h[6], h[7]]));
-        let fine = if tsf {
-            last_one + 8 + a + b
-        } else {
-            last_one + a.max(8)
-        };
-        fine > dim
-    };
+    let last_cut = bin.read_at(last_one, &mut h).is_ok()
+        && last_one + u64::from(u32::from_le_bytes(h)).max(8) > dim;
     pos.iter()
         .map(|&p| match inside(p) {
             None => true,

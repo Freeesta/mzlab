@@ -16,7 +16,7 @@ required-features = ["app"]
 
 [features]
 # The window (Tauri). Off by default so that `cargo test` of the workspace needs no webview library.
-app = ["dep:tauri", "dep:tauri-plugin-dialog", "dep:tauri-plugin-single-instance", "dep:tauri-build", "dep:webkit2gtk"]
+app = ["dep:tauri", "dep:tauri-plugin-dialog", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-updater", "dep:tauri-build", "dep:webkit2gtk"]
 
 [dependencies]
 mzlab-core = { path = "../mzlab-core", features = ["isotopi-tutti"] }
@@ -41,17 +41,19 @@ sha2 = "0.11"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # the only network code of the program: web-part updates from freeesta.github.io (pure Rust TLS; never in the WASM graph)
 ureq = { version = "2", default-features = false, features = ["tls"] }
-tauri = { version = "2", optional = true }
+tauri = { version = "2", optional = true , features = [] }
 tauri-plugin-dialog = { version = "2", optional = true }
 # a second launch (double click on a file with the app open) hands its arguments to the running window instead of opening another one
 tauri-plugin-single-instance = { version = "2.5.4", optional = true }
+# the app installs a new version of itself: latest.json of the release, artifact signed with the project's own updater key (minisign), checked before install
+tauri-plugin-updater = { version = "2.14.1", optional = true }
 
 # Linux: the webview's settings, to turn on the storage features WebKitGTK ships off (`webkit_features.rs`); the version wry already uses
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "2.0.2", optional = true }
 
 [build-dependencies]
-tauri-build = { version = "2", optional = true }
+tauri-build = { version = "2", optional = true , features = [] }
 
 [dev-dependencies]
 tempfile = "3"

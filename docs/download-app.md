@@ -22,6 +22,8 @@ The files are not signed or notarised yet, so the system warns the first time. Y
 - Windows: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
 - Linux: `chmod +x mzLab-latest-Linux.AppImage`, then run it; or install the `.deb` with your package manager.
 
+Code signing policy: [`code-signing-policy.md`](code-signing-policy.md) (Windows installers of published releases only; free signing by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org)).
+
 ## Check the download (optional)
 `SHA256SUMS` on the same page lists the checksum of each file: `shasum -a 256 -c SHA256SUMS` on a Mac or Linux.
 
