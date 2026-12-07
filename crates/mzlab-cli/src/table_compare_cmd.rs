@@ -121,7 +121,7 @@ const COLUMNS: [&str; 17] = [
 fn cell(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => String::new(),
-        Some(Value::Str(s)) if s.contains([',', '"', '\n']) => {
+        Some(Value::Str(s)) if s.contains([',', '"', '\n', '\r']) => {
             format!("\"{}\"", s.replace('"', "\"\""))
         }
         Some(Value::Str(s)) => s.clone(),
