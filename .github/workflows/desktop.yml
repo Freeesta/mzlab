@@ -227,7 +227,7 @@ jobs:
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y webkit2gtk-driver xvfb
+          sudo apt-get install -y webkit2gtk-driver xvfb openbox
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
       # the real window on every system (WebView2, WKWebView, WebKitGTK): the engine starts, the file given on the command line opens and its TIC is drawn
