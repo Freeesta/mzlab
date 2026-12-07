@@ -142,16 +142,8 @@ impl State {
     }
 
     fn stage(&self, names: &[&str], p: &Value, dir: &std::path::Path) -> Result<()> {
-        // a maker's file whose mzML the background queue has already made is staged as that mzML
-        let held = |name: &str| {
-            self.conv_ready(name).or_else(|| {
-                self.store
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .get(name)
-                    .map(|e| e.path)
-            })
-        };
+        // a maker's file is staged as its mzML: the one the queue has made, else the queue makes it (`held_input`)
+        let held = |name: &str| self.held_input(name);
         stage_inputs(names, &p["files"], &held, dir)
     }
 }
