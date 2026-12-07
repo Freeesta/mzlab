@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -163,5 +164,10 @@ def wasm_module(*cargo_args, runner=run) -> Path:
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")   # replaced atomically: a worker that packs the previous copy keeps it
         shutil.copyfile(src, tmp)
-        os.replace(tmp, dst)
+        for left in range(49, -1, -1):
+            try:
+                os.replace(tmp, dst); break
+            except PermissionError:          # Windows: another worker is reading the previous copy right now; it closes it in a moment
+                if not left: raise
+                time.sleep(0.1)
     return dst
