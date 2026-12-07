@@ -260,6 +260,15 @@ fn scan_row_in_tauri_conf_is_a_viewer_and_never_the_default() {
         .starts_with("application/x-"));
 }
 
+/// The page in the app needs the WebKit of Safari 16.4 (SIMD `.wasm`), shipped from macOS 11: the bundle writes this as `LSMinimumSystemVersion`, so macOS 10.13-10.15 refuses the app with its own message.
+#[test]
+fn macos_bundle_declares_macos_11() {
+    let conf =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tauri.conf.json")).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&conf).unwrap();
+    assert_eq!(v["bundle"]["macOS"]["minimumSystemVersion"], "11.0");
+}
+
 #[test]
 fn several_pairs_and_repeats_open_each_pair_once_and_say_one_refusal_each() {
     let t = tempfile::tempdir().unwrap();
