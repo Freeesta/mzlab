@@ -30,6 +30,13 @@ def test_parse_list():
     assert r["bad"] == [7, 8]
 
 
+
+@needs_node
+def test_parse_list_csv_line_without_space():
+    r = js("console.log(JSON.stringify(T.parseList('212.5000,3.25\\n250.5,4\\n212,6\\n')))")
+    assert r["rows"] == [{"mz": 212.5, "rt": 3.25}, {"mz": 250.5, "rt": 4}]
+    assert r["bad"] == [3]                                                       # «212,6» stays ambiguous (one number with a decimal comma)
+
 MZMINE = ("row ID,row m/z,row retention time,run_A.mzML Peak area,run_B.mzML Peak area,run_A.mzML Peak height,other.mzML Peak area\n"
           "1,321.4567,6.02,1000,2000,50,7\n2,250.0000,4.01,,300,10,8\n")
 
