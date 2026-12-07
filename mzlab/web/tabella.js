@@ -118,7 +118,7 @@ const TABELLA = (() => {
     const mzf = !!(window.UNTUI && UNTUI.state && UNTUI.state.table);
     box.innerHTML = `<p class="sm">${t("feat.intro")}</p>
 <div class="qq-form"><label class="cmp-imp"><span>${t("feat.import")}</span><input type="file" id="feat-file" accept=".csv,.tsv,.txt"></label>${mzf ? `<button type="button" id="feat-mzf">${t("feat.mzf")}</button>` : ""}${tb ? `<button type="button" id="feat-clear">${t("feat.clear")}</button>` : ""}</div>
-<label class="sm" for="feat-list">${t("feat.list")}</label><textarea id="feat-list" rows="4" spellcheck="false" placeholder="305.1234; 6.02&#10;250.0000; 4.01" style="width:100%;box-sizing:border-box"></textarea>
+<label class="sm" for="feat-list">${t("feat.list")}</label><textarea id="feat-list" rows="4" spellcheck="false" placeholder="321.4567; 6.02&#10;250.0000; 4.01" style="width:100%;box-sizing:border-box"></textarea>
 <div class="qq-form"><button type="button" id="feat-go">${t("feat.go")}</button></div>
 <div id="feat-msg" class="sm bad" role="alert"></div><div id="feat-sum">${summary()}</div>`;
   }
