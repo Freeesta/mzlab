@@ -29,7 +29,7 @@ r = Run(port=8886, wd="/tmp/wd86")
 try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 950})
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")])
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
         def remove_all():
             assert pg.locator("header #rmall").count() == 0, "no remove-all icon in the header"      # the conversion queue has its own (#2467)
@@ -62,7 +62,7 @@ try:
             # the «Added N files» note does not exist; a name keeps the room, the meta sits to its right
             assert pg.evaluate("document.querySelector('#fl-note').hidden || !/Added|Aggiunt/.test(document.querySelector('#fl-note').textContent)"), "an addition never leaves an «Added» note"
             pg.set_viewport_size({"width": 1440, "height": 950})
-            pg.set_input_files("#pick", [str(EX / "MS2_t15.mzML"), str(EX / "MRM_std_0.6ppm.mzML")]); ready(pg)
+            pg.set_input_files("#pick", [str(EX / "MS2-15min.mzML"), str(EX / "MRM-Std-0.6ppm.mzML")]); ready(pg)
             wait_for_js(pg, "document.querySelectorAll('#flst .fgh[data-gt]').length >= 2", timeout=60000)
             op = pg.evaluate("[...document.querySelectorAll('#flst .fgh[data-gt] .chv')].map(c => c.classList.contains('on'))")
             assert op[0] and not any(op[1:]), f"only the first group is open: {op}"

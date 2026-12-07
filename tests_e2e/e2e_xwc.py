@@ -1,7 +1,7 @@
 """XWC on the built site with the Rust engine: the DAD TWC panel of a synthetic MRM `.wiff` (tools/wiff_dad_mrm.py, no laboratory data) has the «XWC» split
 button; one click opens the band the engine proposes (274 ± 2 nm, the strongest peak) under the TWC, the popover takes λ and bandwidth by keyboard
 (Shift+Enter adds 230 nm to the same panel as one more trace with its own series key, undoable; Esc closes); the UV spectrum has the button too, with the
-band of its time; `api/uvpropose` of the demo FullScan_t10.mzML is the body of `mzlab-cli trace chrom FILE --id uv:auto` (`uvband/1`); a TWC-only mzML has no button and
+band of its time; `api/uvpropose` of the demo FullScan-10min.mzML is the body of `mzlab-cli trace chrom FILE --id uv:auto` (`uvband/1`); a TWC-only mzML has no button and
 no toast. Run from the repo root: python3 tests_e2e/e2e_xwc.py"""
 # covers: tools/wiff_dad_mrm.py, mzlab/web/xwc.js
 import json, shutil, subprocess, sys, os, tempfile
@@ -21,7 +21,7 @@ D = Path(tempfile.mkdtemp(prefix="xwc_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_dad_mrm.py"), str(D)], check=True, capture_output=True)
 TRUE = json.loads((D / "dadmrm.json").read_text())
 T0 = D / "SOLOTRACCIA_t0.mzML"; ds.full_scan(T0, 0, np.random.default_rng(5))
-DEMO = ROOT / "mzlab" / "web" / "esempi" / "FullScan_t10.mzML"
+DEMO = ROOT / "mzlab" / "web" / "esempi" / "FullScan-10min.mzML"
 MRM = "E.panels.find(q => q.type === 'mrm')"
 TWC = "E.panels.find(q => q.type === 'chrom' && q.kind === 'pda' && q.mz0 == null)"
 XWC = "E.panels.find(q => q.type === 'chrom' && q.kind === 'pda' && q.mz0 != null)"
@@ -112,7 +112,7 @@ try:
             for text, doc in ((site, run()), (win, run("--rt", "1,2"))):
                 assert doc.startswith('{"schema":"uvband/1","id":"uv:auto",') and doc.endswith("}\n"), doc
                 assert text[1:-1] + "}\n" == doc[doc.rindex(text[1:-1]):], (text, doc)
-        step("FullScan_t10.mzML: api/uvpropose (with and without a window) is the body of mzlab-cli trace chrom --id uv:auto (uvband/1), byte for byte", parity)
+        step("FullScan-10min.mzML: api/uvpropose (with and without a window) is the body of mzlab-cli trace chrom --id uv:auto (uvband/1), byte for byte", parity)
         q.close()
 
         q = r.page(p); load(q, [T0])

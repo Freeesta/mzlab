@@ -8,7 +8,7 @@ I18N.add("en", {
   "lst.add.drop": "or drop a CSV file here (columns mz, name, formula, polarity, adduct, note)",
   "lst.add.errs": "{n, plural, one {# row has an error} other {# rows have errors}}; nothing was added yet",
   "lst.add.none": "The file has no usable row",
-  "lst.add.importValid": "Add the {n, plural, one {# valid row} other {# valid rows}}",
+  "lst.add.importValid": "Add {n, plural, one {# valid row} other {# valid rows}}",
   "lst.add.cancel": "Cancel",
   "lst.info.h": "About the lists (source, version, coverage)",
   "lst.info.count": "{n, plural, one {# ion} other {# ions}} from {m, plural, one {# compound} other {# compounds}}",

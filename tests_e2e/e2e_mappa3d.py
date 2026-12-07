@@ -114,7 +114,7 @@ try:
         pg = b.new_context(locale="it-IT", viewport={"width": 1440, "height": 950}).new_page()
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
         pg.click("#opbtn"); ready(pg)
         pg.click("#np-map"); ready(pg)
         viewer(pg, "lr", False)

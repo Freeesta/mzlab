@@ -4,25 +4,25 @@ A professional, free LC-MS analysis program, in the browser and as a desktop/CLI
 
 ## Use
 
-Open **https://freeesta.github.io/mzlab/** in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs **inside the browser**. The first time about 10-15 MB are downloaded; after that it also works without internet and it can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
+Open https://freeesta.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet and it can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
 
-- **Desktop app, newest build of `main`** (Mac, Windows, Linux; unsigned, not a release): <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>; how to open it on a Mac: [`docs/download-app.md`](docs/download-app.md).
-- **Your files never leave your computer**: the page sends them to no server and collects no visitor data. Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
-- Drag the `.mzML` files (and, if you like, the method `.dam`) onto the page, or use «Load more files»; check times and types in the file table. With no files: **«Try the example files»**.
+- The desktop app built from the newest `main` (Mac, Windows, Linux; unsigned, not a release) is at <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>; [`docs/download-app.md`](docs/download-app.md) explains how to open it on a Mac.
+- Your files never leave your computer: the page sends them to no server and collects no visitor data. Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
+- Drag the `.mzML` files (and, if you like, the method `.dam`) onto the page, or use «Load more files»; check times and types in the file table. With no files: «Try example files».
 - Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are supported through dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app.
-- **On a smartphone** use a computer or tablet for Data and Draw. The interface is English only.
+- On a smartphone, use a computer or tablet for Data and Draw instead. The interface is English only.
 
 ## The tabs
 
-- **Data**: chromatograms (TIC, BPC, XIC, MRM), spectra, RT×m/z map, separate Full Scan / MS2 / MRM tabs, high-resolution files (Orbitrap, Q-TOF) and DDA; peak integration with a table exportable to Excel (.xlsx), background correction, m/z calculator, periodic table, adducts, neutral losses, comparison of MS2 with spectral libraries.
-- **Draw**: Ketcher chemical editor for molecules, fragments and transformation pathways, with formula and mass under each structure and Δm above each arrow; the visible tools are chosen in «Editor tools»; export to PNG, JPEG, SVG and .ket.
-- The **«i»** at the top opens the information.
+- Data: chromatograms (TIC, BPC, XIC, MRM), spectra, RT×m/z map, separate Full Scan / MS2 / MRM tabs, high-resolution files (Orbitrap, Q-TOF) and DDA; peak integration with a table exportable to Excel (.xlsx), background correction, m/z calculator, periodic table, adducts, neutral losses, comparison of MS2 with spectral libraries.
+- Draw: Ketcher chemical editor for molecules, fragments and transformation pathways, with formula and mass under each structure and Δm above each arrow; the visible tools are chosen in «Editor tools»; export to PNG, JPEG, SVG and .ket.
+- The «i» at the top opens the information.
 
-With unit resolution **an m/z is a candidate, not an identification**.
+With unit resolution an m/z is a candidate, not an identification.
 
 ## Development
 
-Everything needed by whoever modifies the program (rules, architecture, tests, decisions taken) is in [`CLAUDE.md`](CLAUDE.md) (core) and in [`docs/agenti/`](docs/agenti/) (one file per area). In short: for ordinary use of the static site or of the tests no compilation is needed (classic JavaScript and ES modules, Python for the test suite); for development of the Rust engine (`crates/`) it is compiled to WebAssembly for the web or to a native binary for the desktop version and the parity tests. `python3 tools/verifica.py` runs all the checks (JS syntax, pytest, browser tests with Playwright); the site is built with `python3 tools/build_site.py` and is published automatically on every push to `main`.
+Everything needed by whoever modifies the program (rules, architecture, tests, decisions taken) is in [`CLAUDE.md`](CLAUDE.md) (core) and in [`docs/agenti/`](docs/agenti/) (one file per area). Using the static site or running the tests needs no compilation (classic JavaScript and ES modules, Python for the test suite). The Rust engine (`crates/`) is compiled to WebAssembly for the web and to a native binary for the desktop version and the parity tests. `python3 tools/verifica.py` runs all the checks (JS syntax, pytest, browser tests with Playwright); the site is built with `python3 tools/build_site.py` and is published automatically on every push to `main`.
 
 ## Use of artificial intelligence
 
@@ -30,12 +30,12 @@ The code, the tests and the technical documentation are developed with the assis
 
 ## Licences and credits
 
-The code is under the **MIT** licence (`LICENSE`). Third-party material, each with its own licence (texts in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md), also copied into the site):
+The code is under the MIT licence (`LICENSE`). Third-party material, each with its own licence (texts in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md), also copied into the site):
 
-- **Ketcher** 3.18.0 (EPAM Systems), Apache-2.0: `mzlab/web/vendor/ketcher/`, https://github.com/epam/ketcher
-- **OpenChemLib JS** 9.25.1 (Zakodium / Actelion), BSD-3-Clause: `mzlab/web/vendor/openchemlib.js`, https://github.com/cheminfo/openchemlib-js
-- **Example files** (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
-- **Element masses and abundances** (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
+- Ketcher 3.18.0 (EPAM Systems), Apache-2.0: `mzlab/web/vendor/ketcher/`, https://github.com/epam/ketcher
+- OpenChemLib JS 9.25.1 (Zakodium / Actelion), BSD-3-Clause: `mzlab/web/vendor/openchemlib.js`, https://github.com/cheminfo/openchemlib-js
+- Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
+- Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
 
 ## How to cite
 

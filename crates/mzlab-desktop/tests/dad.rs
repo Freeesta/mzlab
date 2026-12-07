@@ -227,11 +227,11 @@ fn answers<R: ReadAt>(st: &State, name: &str, m: &mut Mzml<R>) -> Vec<Pair> {
 
 #[test]
 fn a_demo_mzml_with_the_matrix_answers_as_the_core() {
-    let ex = root().join("mzlab/web/esempi/FullScan_t10.mzML");
+    let ex = root().join("mzlab/web/esempi/FullScan-10min.mzML");
     let dir = tempfile::tempdir().unwrap();
     let st = state(dir.path());
     let (id, _) = st.pick(ex.clone()).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     st.rpc("lr_put", &json!({"name": name, "fid": id}), &[])
         .unwrap();
     st.rpc("lr_index", &json!({"name": name}), &[]).unwrap();

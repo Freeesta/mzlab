@@ -15,7 +15,7 @@ try:
             pg = ctx.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
             pg.goto(f"http://127.0.0.1:{r.port}/?telefono=0"); pg.wait_for_timeout(800)
             pg.evaluate(f"document.documentElement.dataset.theme='{theme}'")
-            pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")]); pg.wait_for_timeout(800)
+            pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); pg.wait_for_timeout(800)
             pg.click("#opbtn"); ready(pg); pg.wait_for_timeout(500)
             pg.evaluate("document.querySelector('#sb-panel-files, #flst') && 0")
             i0 = pg.evaluate(INFO); assert i0, "no group header"

@@ -49,7 +49,7 @@ try:
             finally:
                 c.close()
         step("⌥Tab is left to the browser", option_tab_not_taken)
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")])
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
         pnl = lambda t: f"E.panels.filter(q => q.type === '{t}')"
         focus = lambda t: pg.evaluate(f"(()=>{{const q={pnl(t)}.slice(-1)[0]; q.cv.focus(); return q.id}})()")

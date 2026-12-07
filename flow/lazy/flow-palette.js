@@ -23,7 +23,7 @@
       for (const s of steps) {
         const fam = F.family(s.id);
         if (fam !== family) { box.append(el("h4", { text: fam })); family = fam; }
-        const btn = el("button", { type: "button", class: "fl-it", "data-step": s.id, "aria-label": `Add ${s.title}`, title: s.doc, onclick: () => onAdd(s.id) },
+        const btn = el("button", { type: "button", class: "fl-it", "data-step": s.id, "aria-label": F.ariaName(`Add ${s.title}`, `${s.title} ${s.id}`), title: s.doc, onclick: () => onAdd(s.id) },
           F.icon("plus", 14), el("span", { class: "fl-ti" }, s.title, el("small", { text: " " + s.id })),
           ...F.ports(s.out).slice(0, 2).map((/** @type {FlowPort} */ p) => mark(p.type)));
         items.set(s.id, btn); box.append(btn);

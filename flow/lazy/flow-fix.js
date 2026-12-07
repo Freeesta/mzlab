@@ -148,7 +148,7 @@
     const idx = F.findStep(S.plan, "index.mzidx"), names = profileNames();
     if (!idx || F.findStep(S.plan, "spectra.centroid") || S.plan.profile === "as_is" || !names.length) return [];
     return [{ instance: idx.id, text: `${names.length} profile file${names.length > 1 ? "s" : ""} (${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}): peaks are found on centroids, so their detection waits for your choice.`, fixes: [
-      { label: "Centroid the profile files", run: () => { F.addCentroid(S); } },
+      { label: "Centroid profile files", run: () => { F.addCentroid(S); } },
       { label: "Run on profile anyway", run: () => { S.plan.profile = "as_is"; } },
     ] }];
   };
@@ -163,7 +163,7 @@
     // the base group of a step the plan lacks (the MSn template has no feature table) is not drawn; without the import group the raw files stay visible
     const present = (/** @type {any} */ g) => g.steps.some((/** @type {string} */ s) => F.findStep(plan, s));
     const lone = (/** @type {any} */ f) => !(simple && (f.type === "raw" || f.type === "mzml") && present(F.BASE[0]));
-    for (const f of plan.inputs.filter(lone)) { nodes.push({ key: "file:" + f.name, kind: "input", title: F.INPUT_NAMES[f.type] || f.type, why: "Your data files.", cat: "input", ids: [], file: f }); owner.set("file:" + f.name, "file:" + f.name); }
+    for (const f of plan.inputs.filter(lone)) { nodes.push({ key: "file:" + f.name, kind: "input", title: F.importedList(plan, f.name) && F.biotTitle ? F.biotTitle() : F.INPUT_NAMES[f.type] || f.type, why: "Your data files.", cat: "input", ids: [], file: f }); owner.set("file:" + f.name, "file:" + f.name); }
     const groups = simple ? [...F.BASE, ...F.GROUPS] : [];
     for (const g of groups) {
       const insts = g.steps.map((/** @type {string} */ s) => F.findStep(plan, s)).filter(Boolean);

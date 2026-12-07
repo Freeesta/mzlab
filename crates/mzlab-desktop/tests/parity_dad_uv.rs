@@ -6,7 +6,7 @@ use mzlab_desktop::State;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
-const NAME: &str = "FullScan_t10.mzML";
+const NAME: &str = "FullScan-10min.mzML";
 const QUERY: &str =
     r#"{"id":1,"mz":300.1,"rt":3.0,"others":[[1,300.1,3.0],[2,301.2,3.02],[3,150.0,9.0]]}"#;
 

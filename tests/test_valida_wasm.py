@@ -29,7 +29,7 @@ def built(tmp_path_factory):
     run("python3", "tools/mzml_msconvert_synthetic.py", str(files / "good.mzML"), "--scans", "30", "--peaks1", "200", "--peaks2", "40")
     run("python3", "tools/mzml_msconvert_synthetic.py", str(files / "offsets.mzML"), "--scans", "30", "--peaks1", "200", "--peaks2", "40", "--variant", "indice_falso")
     good = (files / "good.mzML").read_bytes()
-    (files / "example.mzML").write_bytes((ROOT / "mzlab/web/esempi/FullScan_t10.mzML").read_bytes())
+    (files / "example.mzML").write_bytes((ROOT / "mzlab/web/esempi/FullScan-10min.mzML").read_bytes())
     at = good.index(b"MS:1000127")
     (files / "bad.mzML").write_bytes(good[:at] + b"MS:1999127" + good[at + 10:])
     (files / "cut.mzML").write_bytes(good[: len(good) // 2])

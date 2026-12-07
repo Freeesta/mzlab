@@ -1,5 +1,5 @@
 """Assistant (settings → «Assistant»): without the administrator mode (profile «demo») the settings have no assistant and nothing of llm/ loads until the Flow page's
-«Try the assistant» is pressed (then the consent for `mzlab-demo`, level L1, the two chips, a replayed answer); with UIP_DEMO off (profile «course») the Flow has no
+«Try assistant» is pressed (then the consent for `mzlab-demo`, level L1, the two chips, a replayed answer); with UIP_DEMO off (profile «course») the Flow has no
 assistant element and nothing of llm/ loads. With the administrator mode («research») nothing of llm/; with the switch off nothing loads either; turning it on asks the consent
 (dialog: focus inside, Esc closes), then the preview «What will be sent», the transport document and the recording served from 'self'. No request leaves the site
 (any other host fails the test) and axe finds no serious violation in the section.
@@ -41,7 +41,7 @@ try:
             pg.wait_for_selector("#flx-assistant-try", timeout=30000)
             assert pg.locator("#flx-assistant").count() == 0 and pg.locator("#flx-llm").count() == 0
             assert not llm_urls() and not [u for u in seen if "flow-llm" in u], llm_urls()
-        step("demo: the Flow page shows only «Try the assistant», nothing of llm/ before it", demo_flow)
+        step("demo: the Flow page shows only «Try assistant», nothing of llm/ before it", demo_flow)
         def demo_try():
             pg.click("#flx-assistant-try"); pg.wait_for_selector("dialog[open]", timeout=60000)
             assert "mzlab-demo" in pg.inner_text("dialog[open]")
@@ -54,7 +54,7 @@ try:
             assert "Explain these files" in pg.inner_text("#flx-llm-log")
             sent = pg.evaluate("document.getElementById('flx-llm-sent').textContent")
             assert "proxy.invalid/v1/messages" in sent and '"flow_run"' not in sent and '"flow_propose_plan"' in sent, sent[:300]
-        step("demo: «Try the assistant» asks the consent, opens L1 with two chips, a chip sends its fixed text", demo_try)
+        step("demo: «Try assistant» asks the consent, opens L1 with two chips, a chip sends its fixed text", demo_try)
         def course_flow():
             # a context of its own without the service worker (it would serve settings.js past the route), with the switch of settings.js turned off
             c = r.b.new_context(service_workers="block", viewport={"width": 1500, "height": 1200}); q = c.new_page(); urls = []

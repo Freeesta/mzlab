@@ -128,13 +128,15 @@ impl State {
             p["compression"].as_str().unwrap_or("standard"),
         )
         .ok_or_else(|| Error::new("err.file.mzmlWrite"))?;
-        // the detector delay of «Download .mzML» (`file convert --dad-delay`): absent or empty, the file of before, byte for byte
+        // the detector delay of «Download .mzML» (`file convert --dad-delay`): absent or empty, the file without a delay, byte for byte
         let asked = p["dad_delay"].as_str().filter(|v| !v.is_empty());
         if let Some(v) = asked {
             opz.dad_delay = mzlab_core::dad_delay::parse_param(v)?;
         }
+        // the indexedmzML form of `file convert` and the site's `to_mzml_with` (offsets and checksum): the same bytes in the three
         let mut conv = readers_mzml::Conversion {
             opz,
+            steps: Some(&[]),
             ..readers_mzml::Conversion::default()
         };
         conv.delay = conv.delay_choice(&mut *l, nat.c)?;

@@ -1,7 +1,7 @@
 """Tabui, the «Slots» tab of an open row (TP_Mine/js/48_tp_slots.js, `TPSLOTS`): fed with a synthetic `feature-slots/1` (no wasm needed), it lays the eight slots out in a fixed order
 (three columns, one under 600 px), says filled / empty / not applicable in words, names the step and the command that fill an empty slot, lists the source files with their SHA-256 for a filled one,
 and reuses the charts of TPRIGA; the «Card» button downloads the feature-card/1 page of the session. Checked at 390 px without horizontal scroll, in the dark theme, with reduced motion and with axe. Run from the repo root: python3 tests_e2e/e2e_tabui_slots.py"""
-import os, subprocess, sys, tempfile, urllib.request
+import json, os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -107,6 +107,74 @@ try:
             assert Path(d.path()).read_text(encoding="utf-8") == "<!DOCTYPE html><title>card</title>"
             assert pg.evaluate("() => document.querySelectorAll('#sl-panel [data-slots=card]').length") == 0, "no card button without a session that writes one"
         step("FEATURE-CARD-EXPORT: the Card button downloads the page the engine wrote as feature_<id>.html", card)
+        def decisions():
+            # what the Card button gives the engine (feature-decisions/1): the text of before without an accepted structure, `accepted` beside the level with one
+            pc = fresh(); series = {"files": ["s1.mzML", "s2.mzML"], "formula": "C6H6"}
+            pc.evaluate("([d, m]) => TPSLOTS.fill(document.getElementById('sl-panel'), d, m, null, async (uv, dec) => dec || 'none')", [DOC, {**MODEL, "decide": {"series": series, "key": "268.10@5.40"}}])
+            def sent():
+                with pc.expect_download() as got: pc.evaluate("() => document.querySelector('#sl-panel [data-slots=card]').click()")
+                return Path(got.value.path()).read_text(encoding="utf-8")
+            assert sent() == "none"
+            pc.evaluate("s => TPDEC.set(s, '268.10@5.40', '3a', 'isomer open')", series)
+            before = sent(); assert before == '{"schema":"feature-decisions/1","id":7,"level":"3a","note":"isomer open","by":"user","structure":null}', before
+            pc.evaluate("s => TPDEC.setStructure(s, '268.10@5.40', { smiles: 'Oc1ccccc1', name: 'phenol', from: 'assistant' })", series)
+            assert sent() == before[:-1] + ',"accepted":{"smiles":"Oc1ccccc1","name":"phenol","by":"user","from":"assistant"}}', sent()
+            pc.evaluate("s => TPDEC.set(s, '268.10@5.40', '', '')", series)
+            assert json.loads(sent()) == {"schema": "feature-decisions/1", "id": 7, "level": "", "note": "", "by": "user", "structure": None, "accepted": {"smiles": "Oc1ccccc1", "name": "phenol", "by": "user", "from": "assistant"}}
+        step("CARD-ACCEPTED-STRUCTURE: the Card button sends the accepted structure beside the level, and never a level of its own", decisions)
+        def accepted():
+            # the Structure slot shows the structure the chemist accepted (TPDEC) with the assistant off, follows `tpdec`, removes it and takes the drawing of Draw
+            pa = fresh(); series = {"files": ["s1.mzML", "s2.mzML"], "formula": "C6H6"}; K = "268.10@5.40"; S = "#sl-panel [data-slot=structure]"
+            fill = lambda pg: pg.evaluate("([d, m]) => TPSLOTS.fill(document.getElementById('sl-panel'), d, m)", [DOC, {**MODEL, "decide": {"series": series, "key": K}}])
+            st = lambda: pa.evaluate("([s, k]) => ({ a: TPDEC.structure(s, k), d: TPDEC.get(s, k) })", [series, K])
+            ops = lambda: pa.evaluate("() => NB.ops.filter(o => /^structure_/.test(o.op)).map(({ t, ...o }) => o)")
+            say = lambda: pa.inner_text(S + " [data-slots=accepted] [role=status]")
+            wait = lambda js: pa.wait_for_function("() => { const [s, k] = %s; return %s; }" % (json.dumps([series, K]), js))   # the state, never a pause
+            key = lambda sel: (pa.focus(S + " " + sel), pa.keyboard.press("Enter"))
+            LEVEL = {"level": "3a", "note": "isomer open"}
+            fill(pa)
+            assert pa.get_attribute(S, "data-state") == "empty" and "Nothing in this table yet" in pa.inner_text(S), pa.inner_text(S)
+            assert pa.is_hidden(S + " [data-slots=remove]") and pa.is_visible(S + " [data-slots=keep-draw]") and pa.locator(S + " [data-ai]").count() == 0
+            pa.evaluate("([s, k]) => { TPDEC.set(s, k, '3a', 'isomer open'); TPDEC.setStructure(s, k, { smiles: 'Oc1ccccc1', name: 'phenol', from: 'assistant' }); }", [series, K])
+            pa.wait_for_selector(S + " [data-slots=accepted-pic] svg")
+            assert pa.get_attribute(S + " [data-slots=accepted-pic] svg", "aria-label") == "Accepted structure phenol" and pa.locator(S + " [data-slots=accepted-pic] svg path").count() == 0, "a whole structure, no brackets"
+            t = pa.inner_text(S); assert "✓ filled" in t and "Accepted structure: phenol · Oc1ccccc1" in t and "Accepted by the user · origin assistant" in t and "Nothing in this table yet" not in t, t
+            assert pa.get_attribute(S, "data-state") == "filled"
+            key("[data-slots=keep-draw]"); assert "Draw is not open yet" in say(), say()
+            assert st() == {"a": {"smiles": "Oc1ccccc1", "name": "phenol", "by": "user", "from": "assistant"}, "d": LEVEL}, st()
+            key("[data-slots=remove]")
+            assert st() == {"a": None, "d": LEVEL}, st()
+            assert "was removed" in say() and pa.get_attribute(S, "data-state") == "empty" and "Nothing in this table yet" in pa.inner_text(S), pa.inner_text(S)
+            assert pa.evaluate("() => document.activeElement.dataset.slots") == "keep-draw" and pa.is_hidden(S + " [data-slots=remove]")
+            assert ops() == [{"id": 7, "smiles": "Oc1ccccc1", "name": "phenol", "from": "assistant", "op": "structure_remove", "actor": "user"}], ops()
+            # Draw: its drawing becomes the row's structure (from user); a second drawing replaces it only on the second press
+            pa.evaluate("() => setView('draw')"); pa.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
+            pa.evaluate("() => TPDraw.load('CCO')"); eth = pa.evaluate("() => TPDraw.smiles()"); assert eth, eth
+            key("[data-slots=keep-draw]"); wait("!!TPDEC.structure(s, k)")
+            assert st() == {"a": {"smiles": eth, "name": "", "by": "user", "from": "user"}, "d": LEVEL}, st()
+            assert "now your structure" in say() and "Accepted by the user · origin user" in pa.inner_text(S), pa.inner_text(S)
+            assert ops()[1:] == [{"id": 7, "smiles": eth, "name": "", "from": "user", "op": "structure_accept", "actor": "user"}], ops()
+            assert pa.evaluate("() => Promise.race([TPDraw.load('Oc1ccccc1'), new Promise(r => setTimeout(() => r('pending'), 15000))])") is True, "a load over a loaded drawing asks nothing (DRAW-LOAD-UNSAVED)"; phe = pa.evaluate("() => TPDraw.smiles()"); assert phe and phe != eth, phe
+            key("[data-slots=keep-draw]"); wait("document.querySelector('%s [data-slots=keep-draw]').textContent === 'Replace with the drawing'" % S)
+            assert "already accepted" in say() and st()["a"]["smiles"] == eth and len(ops()) == 2, (say(), st())
+            pa.keyboard.press("Enter"); wait("TPDEC.structure(s, k).smiles === %s" % json.dumps(phe))
+            assert st()["d"] == LEVEL and len(ops()) == 3 and pa.inner_text(S + " [data-slots=keep-draw]") == "Keep the Draw drawing", (st(), ops())
+            # a drawing with an open part (level 3 of TPDraw.partial) or an empty one is never kept
+            for part, word in (({"smiles": "c1ccccc1", "delta": "+O", "level": 3}, "open part"), ({"smiles": "", "delta": "", "level": None}, "Draw is empty")):
+                pa.evaluate("p => { window.__partial = window.__partial || TPDraw.partial; TPDraw.partial = async () => p; }", part)
+                key("[data-slots=keep-draw]"); wait("document.querySelector('%s [data-slots=accepted] [role=status]').textContent.includes('%s')" % (S, word))
+            pa.evaluate("() => { TPDraw.partial = window.__partial; }")
+            assert st()["a"]["smiles"] == phe and len(ops()) == 3, st()
+            # 390 px: the accepted structure and its buttons fit, no horizontal scroll; axe on the slot with a structure
+            pn = fresh(width=390); pn.evaluate("([s, k]) => TPDEC.setStructure(s, k, { smiles: 'Oc1ccccc1', name: 'phenol', from: 'user' })", [series, K]); fill(pn)
+            pn.wait_for_selector(S + " [data-slots=accepted-pic] svg")
+            w = pn.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"); assert w[0] <= w[1], w
+            small = pn.evaluate("s => [...document.querySelectorAll(s + ' button')].map(b => b.getBoundingClientRect()).filter(r => r.width < 24 || r.height < 24).length", S); assert small == 0, small
+            if lib.axe_path():
+                pn.add_script_tag(path=lib.axe_path())
+                v = pn.evaluate("axe.run(document.getElementById('sl-panel'), {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.nodes.length]))")
+                assert not v, v
+        step("ACCEPTED-STRUCTURE-SLOT: the slot shows the accepted structure with the assistant off, Remove and the Draw drawing are the user's and never touch the level", accepted)
         def dark():
             pd = fresh("dark"); show(pd); assert len(cards(pd)) == 8
             assert pd.evaluate("() => getComputedStyle(document.querySelector('#sl-panel .tpsl-card h4')).color") != "rgb(0, 0, 0)"

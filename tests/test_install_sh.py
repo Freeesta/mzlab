@@ -21,7 +21,7 @@ SCRIPT = ROOT / "tools" / "install.sh"
 sys.path.insert(0, str(ROOT / "tools"))
 import note_release  # noqa: E402
 
-CLI = [note_release.nomi("1.0.0")[k] for k in ("cli_x86_64", "cli_aarch64", "cli_mac")]
+CLI = [note_release.nomi("1.0.0")[k] for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win")]
 TOOLS = ["sh", "awk", "chmod", "cp", "head", "mkdir", "mktemp", "mv", "rm", "sha256sum", "tr", "cat"]
 WINDOWS = os.name == "nt"
 
@@ -152,6 +152,8 @@ def run(tmp: Path, server: Server, *args: str, system="Linux", machine="x86_64",
         ("Linux", "aarch64", None, "mzlab-cli-linux-aarch64"),
         ("Darwin", "arm64", None, "mzlab-cli-macos-aarch64"),
         ("Darwin", "x86_64", "1", "mzlab-cli-macos-aarch64"),  # Rosetta shell on Apple silicon
+        ("Darwin", "x86_64", "0", "mzlab-cli-macos-x86_64"),  # Intel Mac
+        ("Darwin", "x86_64", None, "mzlab-cli-macos-x86_64"),  # Intel Mac too old for sysctl.proc_translated
     ],
 )
 def test_installs_the_verified_binary_of_the_platform(tmp_path, server, downloader, system, machine, sysctl, asset):
@@ -168,7 +170,7 @@ def test_installs_the_verified_binary_of_the_platform(tmp_path, server, download
     assert [p.name for p in dest.parent.iterdir()] == ["mzlab-cli"]
 
 
-@pytest.mark.parametrize("system,machine", [("Linux", "riscv64"), ("Darwin", "x86_64"), ("MINGW64_NT-10.0", "x86_64")])
+@pytest.mark.parametrize("system,machine", [("Linux", "riscv64"), ("Darwin", "ppc"), ("MINGW64_NT-10.0", "x86_64")])
 def test_unsupported_platform_exits_3_without_any_request(tmp_path, server, system, machine):
     server.release()
     r = run(tmp_path, server, system=system, machine=machine, sysctl="0" if system == "Darwin" else None)

@@ -14,6 +14,7 @@ macro_rules! embed {
 
 embed!(
     "analysis-1.json",
+    "archive-1.json",
     "annotations-1.json",
     "biot-input-1.json",
     "ecosar-1.json",

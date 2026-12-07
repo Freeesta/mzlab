@@ -1,4 +1,9 @@
 I18N.add("en", {
+  "err.run.data": "The data could not be processed: the message above or the log says why.",
+  "err.run.integrity": "A file failed its integrity check (its checksum or record does not match): use the original file.",
+  "err.run.selector": "What the command was asked to select (a scan, a trace, a row) is not in the data: check the selector.",
+  "error.badTable": "This feature table is damaged or was not written by mzLab: compute it again.",
+  "error.finder": "Finding the features stopped ({detail}).",
   "err.export.one": "A record is written from one spectrum.",
   "err.export.format": "Unknown export format {format}: choose one of {formats}.",
   "err.export.input": "The spectrum to export lacks {what}.",

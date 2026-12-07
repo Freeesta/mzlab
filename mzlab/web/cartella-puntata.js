@@ -148,7 +148,7 @@ const CartPuntApri = (() => {
   function warm() {
     if (window.MZLAB_PHONE || !(S.native || S.perm === "granted") || !S.items.length) return;
     const items = CartPP.visible(S.items).filter(x => x.kind === "data" && /\.mzml$/i.test(x.name)).map(x => ({ key: x.path, name: x.name, size: (S.stats.get(x.path) || {}).size, get: () => fileOf(x) }));
-    if (items.length && typeof loadScript === "function") loadScript("m:riscalda.js").then(() => riscaldaDi().offer(items)).catch(() => {});
+    if (items.length && typeof loadScript === "function") loadScript("m:riscalda.js").then(() => riscaldaDi().offer(items)).then(() => { const n = document.getElementById("cartinfo"); if (riscaldaDi().held() && n && !n.textContent) CartCarica.note(I18N.t("light.deferred")); }).catch(() => {});      // Light mode: one quiet line, never over another notice
   }
   return { open, warm };
 })();

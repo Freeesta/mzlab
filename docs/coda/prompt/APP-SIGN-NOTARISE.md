@@ -12,4 +12,4 @@ Read docs/coda/BRIEF.md.
 
 **Out of scope.** Publishing a release or a version tag; a new updater.
 
-**Follow-ups.** Closing step of the brief.
+**Follow-ups.** Closing step of the brief: the PR body's `## Queue` section lists this row to remove and one row plus prompt text per concrete follow-up.

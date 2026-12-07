@@ -3,21 +3,8 @@
 // Used by renderFileList (explore.js) and the graph headers; classic script, shares the page globals.
 // right click on a file of the list: rename (only a label, the file on disk is not touched), colour, remove from the session
 async function renameFile(f) { const v = await ask(I18N.t("files.rename.prompt"), f.label); if (v) { fileViewDo(() => { f.label = v; }); renderFileList(); renderNav(); redrawAll(); uiSave(); } }
-// double click on the colour square: the colour picker opens straight away. The browser's own picker hangs from the (invisible) input: the input sits at the square,
-// moved so that the picker (about COLOR_BOX) keeps COLOR_MARGIN px from every edge of the window
-const COLOR_MARGIN = 16, COLOR_BOX = { w: 280, h: 340 };
-function colorSpot(r, w, h) {
-  const x = Math.max(COLOR_MARGIN, Math.min(r.left, innerWidth - COLOR_MARGIN - w));
-  const y = Math.max(COLOR_MARGIN, Math.min(r.bottom + 4, innerHeight - COLOR_MARGIN - h));
-  return { x, y };
-}
-function pickFileColor(f) {
-  const sw = Q(`#flst .fl .nm[data-k="${f.k}"]`)?.closest(".fl")?.querySelector(":scope > i"), r = sw ? sw.getBoundingClientRect() : { left: 0, bottom: 0 }, at = colorSpot(r, COLOR_BOX.w, COLOR_BOX.h);
-  const i = document.createElement("input"); i.type = "color"; i.value = /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#0072B2"; i.setAttribute("aria-label", I18N.t("files.color.custom")); i.style.cssText = `position:fixed;left:${at.x}px;top:${at.y}px;width:1px;height:1px;opacity:0;border:0;padding:0`;
-  i.onchange = () => { fileViewDo(() => { f.color = i.value; f.colorSet = true; }); renderFileList(); renderNav(); redrawAll(); uiSave(); };
-  i.addEventListener("change", () => i.remove()); document.body.appendChild(i);
-  try { i.showPicker(); } catch (_) { i.click(); }
-}
+// distance kept from the window edges by the colour pop-up
+const COLOR_MARGIN = 16;
 // a pointerdown outside `d` (and not one `keep` accepts) runs `close`. Armed at once, not after a timer: on a busy page a timer fired after a quick tap, which then left the pop-up open.
 // The event being dispatched when `d` opened (an opener run from a pointerdown) is skipped, so the opening touch does not close it.
 function closeOutside(/** @type {HTMLElement} */ d, keep = (/** @type {any} */ _e) => false, close = () => d.remove(), cap = false) {

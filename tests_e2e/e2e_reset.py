@@ -57,7 +57,7 @@ try:
             if pg.evaluate("!!S.sess"): wait_for_js(pg, "E.files.length >= 2", 60000)          # a session left by the previous step resumes its files
             pg.evaluate("document.querySelectorAll('#tour-invito button').forEach(b => b.textContent.trim() === 'Not now' && b.click())")
             if not pg.evaluate("typeof E !== 'undefined' && E.files.length >= 2"):          # a page that resumed its session already has them
-                stage(pg, [EX / "FullScan_t0.mzML", EX / "FullScan_t30.mzML"])
+                stage(pg, [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"])
                 pg.click("#opbtn"); ready(pg)
             assert pg.evaluate("E.files.length") >= 2
             pg.evaluate(SEED)
@@ -166,7 +166,7 @@ try:
             s = pg.evaluate(STATE)
             assert s["files"] == 0 and not s["sess"] and s["mzlab"] == [], s                     # memory released: the files and their indexes are gone
             assert "librerie" in s["opfs"] and "mzlab.map" in s["ls"], s                         # the same as «Files»
-            stage(pg, [EX / "FullScan_t0.mzML"]); pg.click("#opbtn"); ready(pg); assert pg.evaluate("E.files.length") >= 1, "loading again works"
+            stage(pg, [EX / "FullScan-0min.mzML"]); pg.click("#opbtn"); ready(pg); assert pg.evaluate("E.files.length") >= 1, "loading again works"
         step("«Files»: empty list, memory released, loading again works", clear_all)
         def keep_work():
             # what the user made survives «Files»: the drawing, a saved list, a saved molecule; the loaded files and the open-files list do not

@@ -116,7 +116,7 @@ try:
             }""")
             assert got == 1, got
             wait_for_js(pg, "window.__blk.querySelectorAll('button').length === 1")
-            assert pg.evaluate("window.__blk.querySelector('button').getAttribute('aria-label')") == "Open kn.json"
+            assert pg.evaluate("window.__blk.querySelector('button').title") == "Open kn.json"
             pg.evaluate("window.__blk.querySelector('button').click()"); pg.wait_for_selector(PANEL)
             assert len(pg.evaluate(PANELS)) == 4
         step("the document a web run kept in OPFS is a button on the node and opens the view", kept)

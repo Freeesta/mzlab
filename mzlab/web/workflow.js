@@ -217,7 +217,7 @@ const WORKFLOW = (() => {
         const exp = nf.sha256.trim().toLowerCase();
         if (act !== exp) {
           const warnHtml = I18N.t("workflow.warn.shaMismatch", {
-            file: of.file,
+            file: EH(of.file),
             expected: exp.slice(0, 10),
             actual: act.slice(0, 10),
           });
@@ -254,7 +254,7 @@ const WORKFLOW = (() => {
       const { keep, unknown } = splitOps(wf.operations.slice(0, 500));
       NB.ops = keep;
       if (unknown.length) {
-        const msg = I18N.t("workflow.warn.unknownOps", { ops: unknown.map(String).join(", ") });
+        const msg = I18N.t("workflow.warn.unknownOps", { ops: EH(unknown.map(String).join(", ")) });
         if (typeof info === "function") info(msg);
       }
     }

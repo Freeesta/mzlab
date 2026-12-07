@@ -31,7 +31,7 @@ Cloudflare Worker that forwards the site assistant's requests to the provider wi
 
 ## Phases and choices
 - Phase 0 (`PHASE = "0"` in `wrangler.toml`): only the owner passes, with the secret phrase (`x-mzlab-owner`); the phrase is typed once in the panel, lives only in the IndexedDB of the transport iframe (never in the main page) and is erased with «Forget». It is not an account, it is a switch.
-- Phase 1 (`PHASE = "1"`): every visitor, only in the Flow behind «Try the assistant», never in the course pages; opens only after the demo is proven and the data protection officer's opinion (the IP is personal data even if processed only in memory). Off: `ASSIST_OFF`, or a key revoked in the Console.
+- Phase 1 (`PHASE = "1"`): every visitor, only in the Flow behind «Try assistant», never in the course pages; opens only after the demo is proven and the data protection officer's opinion (the IP is personal data even if processed only in memory). Off: `ASSIST_OFF`, or a key revoked in the Console.
 - Host: Cloudflare Workers, free plan, one Durable Object as ledger; paid plan only if the CPU per request is not enough (measurement in «Measurements and tests»). Deno Deploy is the second choice; Vercel Hobby, Netlify and AI Gateway are not enough (non-commercial use, duration, no per-IP-hash cap nor closed prompt).
 - Key: only secret `ANTHROPIC_KEY` of a dedicated workspace «mzlab-demo» with a monthly spend limit of $180; the workspace-limit 400 is `err.llm.limit.workspace` and stops without retrying. Rotation = new secret + revocation of the old one. Never in the repository, in chats, in the page or in the app.
 - Models: Sonnet 5.5 effort medium for readers and orchestrator, Haiku 5.5 effort low for router and charts; Opus never in the product.

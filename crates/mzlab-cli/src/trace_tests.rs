@@ -192,7 +192,8 @@ fn an_srm_trace_is_the_mrm_route_and_feeds_peak_auto_lr() {
 /// `uv:auto` answers the XWC band of `itemroutes::pda_propose` (what `api/uvpropose` answers), with and without `--rt`, under `uvband/1`.
 #[test]
 fn uv_auto_gives_the_band_the_engine_proposes() {
-    let f = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let f =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let p = f.to_string_lossy().into_owned();
     let engine = |a: f64, b: f64| {
         let file = std::fs::File::open(&f).unwrap();
@@ -227,7 +228,8 @@ fn uv_auto_gives_the_band_the_engine_proposes() {
 /// `uv:auto` is a band document, not a trace: `--format csv` is a usage error (exit 2), never JSON in place of the CSV.
 #[test]
 fn uv_auto_refuses_csv() {
-    let f = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let f =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let o = run(&[
         "trace",
         "chrom",

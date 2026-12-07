@@ -93,9 +93,9 @@ try:
             titles = pg.evaluate("[...document.querySelectorAll('.fln-t')].map(e => e.textContent)")
             assert "Build feature table" in titles, titles
             pg.locator(".fln", has_text="Build feature table").first.click()
-            pg.wait_for_selector('.fl-results button[aria-label="Open series.mzfeat"]', timeout=30000)
-            assert pg.locator('.fl-results button[aria-label="Open series.mzfeat"]').count(), (pg.evaluate("(async () => { const i = await FLOW.webTableItem(); return String(!!i) })()"), pg.evaluate("(document.querySelector('.fl-results') || {}).outerHTML"))
-            pg.locator('.fl-results button[aria-label="Open series.mzfeat"]').click()
+            pg.wait_for_selector('.fl-results button:has(> span:text-is("series.mzfeat"))', timeout=30000)
+            assert pg.locator('.fl-results button:has(> span:text-is("series.mzfeat"))').count(), (pg.evaluate("(async () => { const i = await FLOW.webTableItem(); return String(!!i) })()"), pg.evaluate("(document.querySelector('.fl-results') || {}).outerHTML"))
+            pg.locator('.fl-results button:has(> span:text-is("series.mzfeat"))').click()
             pg.wait_for_selector(".flx-res .flw-feat table", timeout=120000)
             say = pg.locator(".flx-res .flw-feat").evaluate("e => e.parentElement.querySelector('[role=status]').textContent")
             assert say.replace(",", "").startswith(f"{state['want']['rows']} rows in"), say

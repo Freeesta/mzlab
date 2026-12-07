@@ -63,7 +63,7 @@ def test_lab_build_ships_no_example_files_but_the_two_example_drawings(sites):
     assert not [f for f in files if "esempi/" in f or f.lower().endswith(".mzml")]
     assert sorted(f for f in files if "esempio-" in f) == drawings, files
     # the normal build keeps them (and so stays as it was)
-    assert (normal / "static" / "esempi" / "FullScan_t15.mzML").is_file() and (normal / "static" / "esempio-trasformazione.png").is_file()
+    assert (normal / "static" / "esempi" / "FullScan-15min.mzML").is_file() and (normal / "static" / "esempio-trasformazione.png").is_file()
 
 
 def test_lab_build_hides_the_example_files_but_keeps_the_drawing_link(sites):

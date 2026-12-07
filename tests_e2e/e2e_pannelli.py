@@ -34,7 +34,9 @@ try:
         def split():
             pg.evaluate("openXic(E.panels.find(p => p.type === 'xic'))"); pg.wait_for_timeout(400); pg.fill("#xic-mz", "152"); pg.click("#xic-go"); ready(pg)
             xp = pg.evaluate("stackOrder().find(p => p.type === 'xic').id"); o0 = order(); k = o0.index("xic:%d" % xp)
-            pg.locator('.pnl.xic [data-o="split"]').first.click(); pg.wait_for_timeout(2500)
+            b = pg.locator('.pnl.xic [data-o="split"]').first
+            assert b.inner_text() == "Split" and b.get_attribute("title") == "One panel for each ion", (b.inner_text(), b.get_attribute("title"))   # the label, not the template text
+            b.click(); pg.wait_for_timeout(2500)
             o1 = order(); assert o1[k] == "xic:%d" % xp and o1[k + 1].startswith("xic:"), (o0, o1)      # the split panel follows the original
         step("A4.1: «Split» puts the new panels right under the original", split)
         def notable():

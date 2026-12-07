@@ -93,7 +93,7 @@ try:
             assert pg.evaluate("document.body.innerText.includes('example files')") is False
             assert pg.evaluate("TOUR.caricaEsempio.toString().includes('esempi')") is False
             assert not [u for u in reqs if "/esempi/" in u or "esempio-" in u], reqs
-            assert pg.evaluate("fetch('static/esempi/FullScan_t15.mzML').then(r => r.status)") == 404
+            assert pg.evaluate("fetch('static/esempi/FullScan-15min.mzML').then(r => r.status)") == 404
             # Draw's «See an example drawing» works: the dialog shows both drawings, loaded from the lab build
             assert pg.is_visible("#ex-link"), "example drawing link hidden"
             assert pg.inner_text("#ex-link").strip() == pg.evaluate("I18N.t('draw.example.link')")
@@ -104,14 +104,14 @@ try:
             assert srcs == ["static/esempio-trasformazione.png", "static/esempio-frammentazione.png"], srcs
             assert all(pg.evaluate("[...document.querySelectorAll('#bigbody img')].map(i => !!i.alt)"))
             pg.keyboard.press("Escape"); pg.wait_for_function("!document.querySelector('#bigdlg').open", timeout=5000)
-            assert not [u for u in reqs if "/esempi/" in u and not u.endswith("/esempi/FullScan_t15.mzML")], reqs      # only the 404 probe above
+            assert not [u for u in reqs if "/esempi/" in u and not u.endswith("/esempi/FullScan-15min.mzML")], reqs      # only the 404 probe above
         step("lab: no example files shipped and no example entry points; Draw's example drawings open", noexamples)
         def tour():
             pg, _ = page(LAB, ADMIN + CLOCK % "2026-10-29T12:00:00Z"); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
             ready(pg); wait_for_js(pg, "typeof TOUR !== 'undefined' && typeof setView === 'function'", 120000)
             pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=30000)
-            assert pg.inner_text("#uip-tour").strip() == "Take the tour", pg.inner_text("#uip-tour")
+            assert pg.inner_text("#uip-tour").strip() == "Take tour", pg.inner_text("#uip-tour")
             pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=30000)
             assert "Load a file to continue" in pg.inner_text("#tour-dialog"), pg.inner_text("#tour-dialog")
             assert "example file" not in pg.inner_text("body")
@@ -120,7 +120,7 @@ try:
             assert pg.is_visible("#tour-dialog")
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.getElementById('tour-dialog')")
             pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=30000)      # one file loaded: same label, the tour starts on the data at once
-            assert pg.inner_text("#uip-tour").strip() == "Take the tour"
+            assert pg.inner_text("#uip-tour").strip() == "Take tour"
             pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=30000)
             assert "Load a file to continue" not in pg.inner_text("#tour-dialog")
             assert not errs, errs

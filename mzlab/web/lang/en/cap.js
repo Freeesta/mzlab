@@ -13,8 +13,10 @@ I18N.add("en", {
   "cap.browser.folder.text": "mzLab runs here, but {browser} cannot keep a pointed folder of your computer, so files are uploaded by hand each time. Chrome and Edge can keep the folder. Everything else works as usual.",
   "cap.browser.engine.title": "The calculation engine cannot run in {browser}",
   "cap.browser.engine.text": "The engine needs WebAssembly SIMD and the browser file storage. Update the browser, leave a private window, or use Chrome, Firefox or Edge. The app also works.",
+  "cap.browser.computer.title": "This computer is below the minimum for mzLab",
+  "cap.browser.computer.text": "mzLab needs 2 cores and 4 GB of memory and may be slow here. A recent browser or the app helps.",
   "cap.browser.get.chrome": "Download Chrome",
   "cap.browser.get.firefox": "Download Firefox",
   "cap.browser.get.edge": "Download Edge",
-  "cap.browser.close": "Close this notice"
+  "cap.browser.close": "Close notice"
 });

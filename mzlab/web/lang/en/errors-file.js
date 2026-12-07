@@ -1,4 +1,6 @@
 I18N.add("en", {
+  "err.file.unreadable": "The file could not be opened or read: check that it is there and complete, then try again.",
+  "err.file.write": "A file could not be written ({detail}): check that there is room and that the folder can be written to, then try again.",
   "err.file.notWiff": "{name} is not a valid .wiff file.",
   "err.file.wiffNoSource": "Comparing a .wiff needs the result first and at least one source after it: only one .wiff was given.",
   "err.file.wiffNoScan": "The .wiff.scan file of {name} is missing: both are needed, with the same name.",

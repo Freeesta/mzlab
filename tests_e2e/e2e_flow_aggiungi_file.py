@@ -1,4 +1,4 @@
-"""Flow, the input node (docs/agenti/flow-web.md): «Add files» and «Add a folder» of the node open the files they read at once, without a visit to the Data tab (they used to wait unopened in the
+"""Flow, the input node (docs/agenti/flow-web.md): «Add files» and «Add folder» of the node open the files they read at once, without a visit to the Data tab (they used to wait unopened in the
 loading table, so the node stayed «Add a file» and spectra.msn_graph said the infusion was not open); the status line never writes «null»; the message of an infusion that is not open says what to do.
 The file is the synthetic MSn one of TP_Mine/tests/msn_synth.py (an mzML: a Thermo .raw goes through the same loaders and the same opening). Needs the site (python3 tools/prepara_sito.py).
 Run from the repo root: python3 tests_e2e/e2e_flow_aggiungi_file.py"""
@@ -32,7 +32,7 @@ def to_flow(pg):
     pg.evaluate("localStorage.setItem('mzlab.admin','1')"); pg.reload(); pg.wait_for_selector("#drop", timeout=120000)
     pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
     pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
-    (None if pg.locator('.flx-tpl.show').count() else pg.click('button[aria-label="Start from a template"]')); pg.click('.flx-tc[data-tpl="msn"]')
+    (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])')); pg.click('.flx-tc[data-tpl="msn"]')
     wait_for_js(pg, "document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow && document.querySelector('.flx-list').__flow.plan.steps.length === 3")
 
 def open_input(pg):
@@ -80,10 +80,10 @@ try:
         def folder():
             assert pg.evaluate("FLOW.dataFiles().length") == 0
             open_input(pg)
-            add(pg, "Add a folder", D / "dir")
+            add(pg, "Add folder", D / "dir")
             wait_for_js(pg, "FLOW.dataFiles().length === 1", 180000)
             assert pg.evaluate("FLOW.dataFiles()[0]") == "MSn_synth_t02.mzML", pg.evaluate("FLOW.dataFiles()")
-        step("«Add a folder» of the input node opens the files of the folder", folder)
+        step("«Add folder» of the input node opens the files of the folder", folder)
         def run2():
             x = pg.evaluate(RUN)
             assert x["err"] is None, x["err"]

@@ -72,3 +72,12 @@ def test_the_same_name_in_two_folders_is_not_warmed_and_an_error_is_silent():
 def test_stop_clears_the_queue():
     out = run("R.offer(['a', 'b', 'c'].map(n => item(n + '.mzML'))); R.stop(); await wait(2200); return calls")
     assert out == []
+
+
+def test_light_mode_holds_the_queue_and_turning_it_off_resumes():
+    # leggera.js stands in as a fake LEGGERA: on, nothing reaches the engine and the folder hint can say so; the switch to off offers the same list again
+    out = run("""let light = true; globalThis.LEGGERA = { on: () => light, known: Promise.resolve() }; globalThis.loadScript = async () => {};
+      await R.offer(['a', 'b'].map(n => item(n + '.mzML'))); await wait(2200); const held = { calls: calls.slice(), hint: R.held() };
+      light = false; (listeners['mzlab-light'] || []).forEach(f => f({ detail: { on: false } })); await wait(2600);
+      return { held, after: calls.slice(), hint: R.held() }""")
+    assert out == {"held": {"calls": [], "hint": True}, "after": ["a.mzML", "b.mzML"], "hint": False}

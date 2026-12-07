@@ -285,6 +285,9 @@ fn stopped(s: &mut State, r: StopReason, out: &mut Vec<Output>) {
 }
 
 fn advance(s: &mut State, out: &mut Vec<Output>) {
+    if s.stopping && s.waiting.is_none() && !s.over {
+        return flush(s, out); // a stop never dispatches queued calls: `finish` skips them
+    }
     while s.waiting.is_none() && s.confirming.is_none() && !s.over {
         match s.queue.pop_front() {
             Some(c) => dispatch(s, c, out),
@@ -452,9 +455,7 @@ fn confirm(s: &mut State, id: &str, yes: bool, out: &mut Vec<Output>) {
 fn stop(s: &mut State, out: &mut Vec<Output>) {
     s.stopping = true;
     s.outcome = Some("stopped".to_string());
-    if s.waiting.is_none() {
-        flush(s, out);
-    }
+    advance(s, out);
 }
 
 /// One move of the machine.

@@ -25,7 +25,7 @@ def fresh(p, f):
     return pg
 try:
     with sync_playwright() as p:
-        pg = fresh(p, "FullScan_t0.mzML")
+        pg = fresh(p, "FullScan-0min.mzML")
         pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); pg.click("#np-map"); ready(pg)
         wait_for_js(pg, "E.panels.some(q=>q.type==='spec') && E.panels.some(q=>q.type==='map') && E.panels.some(q=>q.type==='xic')")
         def chrom():
@@ -97,7 +97,7 @@ try:
             bar(pg, ".pnl.map", "maphelp"); wait_for_js(pg, "document.getElementById('bigdlg').open"); pg.keyboard.press("Escape")
         step("map: View (fit, zoom, gestures) and Output through the same renderer; the buttons work", map2d)
         pg.context.close()
-        pg = fresh(p, "MRM_std_0.6ppm.mzML")
+        pg = fresh(p, "MRM-Std-0.6ppm.mzML")
         def mrm():
             wait_for_js(pg, "E.panels.some(q=>q.type==='mrm')"); pick(pg, ".pnl.mrm")
             v = pg.evaluate(IDS + "('v')"); assert "area" in v, v

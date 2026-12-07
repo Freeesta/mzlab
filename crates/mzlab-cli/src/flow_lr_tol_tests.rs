@@ -8,11 +8,11 @@ use mzlab_feat::store::{read_table_from, write_table, Origin, Slice};
 use mzlab_feat::table::{Aligned, CELL_DETECTED};
 
 const NAMES: [&str; 5] = [
-    "FullScan_t0.mzML",
-    "FullScan_t5.mzML",
-    "FullScan_t10.mzML",
-    "FullScan_t15.mzML",
-    "FullScan_t30.mzML",
+    "FullScan-0min.mzML",
+    "FullScan-5min.mzML",
+    "FullScan-10min.mzML",
+    "FullScan-15min.mzML",
+    "FullScan-30min.mzML",
 ];
 
 fn fixture(tag: &str) -> PathBuf {

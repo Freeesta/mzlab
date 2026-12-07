@@ -215,7 +215,7 @@ impl State {
         a
     }
 
-    /// `feat/table`: the table held by the last `feat/align` or `feat/evidence`. `kind` = `view`, `report`, `qc`, `check` (`tabcheck/1`; `polarity`, `options`), `plausible` (`plausible/1`; `options`), `samples`, `export` (`export_kind`; written to a file the page reads with `export_bytes` and drops with `export_drop`, `feat_export.rs`), `ms2`
+    /// `feat/table`: the table held by the last `feat/align` or `feat/evidence`, or one the page holds with `hold` (`feat_held.rs`). `kind` = `view`, `report`, `qc`, `check` (`tabcheck/1`; `polarity`, `options`), `plausible` (`plausible/1`; `options`), `samples`, `export` (`export_kind`; written to a file the page reads with `export_bytes` and drops with `export_drop`, `feat_export.rs`), `ms2`
     /// (`export_kind`, the indexes of `names`) as the Pipeline panel asks of `mzlab-feat-table-wasm`; `bytes` = a piece (`off`, `len`) of the `.mzfeat`.
     fn feat_table(&self, p: &Value) -> Result<Answer> {
         use mzlab_ops::run::table::core as t;
@@ -228,10 +228,14 @@ impl State {
         if kind == "export_bytes" || kind == "export_drop" {
             return g.parts.op(kind, p);
         }
-        let FeatState { table, parts, .. } = &mut *g;
-        let table = table
-            .as_deref()
-            .ok_or_else(|| Error::new("error.featState"))?;
+        if kind == "hold" {
+            return crate::feat_held::hold(&mut g, p);
+        }
+        // the page names the table it means by its SHA-256: the one of the last step of mzFinder, or one it opened from a file (`feat_held.rs`)
+        let FeatState {
+            table, parts, held, ..
+        } = &mut *g;
+        let (table, sha) = crate::feat_held::pick(table.as_deref(), held, s("sha256"))?;
         if kind == "bytes" {
             let (off, len) = (
                 p["off"].as_u64().unwrap_or(0) as usize,
@@ -244,11 +248,8 @@ impl State {
                     .to_vec(),
             ));
         }
-        let (mut at, size, sha) = (Slice(table), table.len() as u64, sha_hex(table));
-        // the page names the table it means by its SHA-256: another step of mzFinder may have replaced the one the app holds
-        if !s("sha256").is_empty() && s("sha256") != sha {
-            return Err(Error::new("error.featState"));
-        }
+        let sha = crate::feat_held::provenance(s("table_sha256"), sha, table);
+        let (mut at, size) = (Slice(table), table.len() as u64);
         let pol = p["polarity"].as_i64().unwrap_or(1) as i32;
         text(match kind {
             "view" => t::view_json(&mut at, size, s("samples"), s("spec"))?,
@@ -305,7 +306,7 @@ impl State {
         )
     }
 
-    /// `feat/interp/build`: the interpretation of the rows of the held table (`interp/1`); the table with its block replaces it. Answers `{bytes, sha256}`.
+    /// `feat/interp/build`: the interpretation of the rows of the held table (`interp/1`); the table with its block replaces it. Answers `{bytes, sha256}`; the table it replaces stays held (`feat_held::replace_step`).
     fn feat_interp_build(&self, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
         let ns = names(p);
@@ -334,7 +335,7 @@ impl State {
             &mut out,
         )?;
         let answer = written(&out)?;
-        self.feat_lock().table = Some(out);
+        crate::feat_held::replace_step(&mut self.feat_lock(), out);
         Ok(answer)
     }
 
@@ -473,6 +474,8 @@ pub struct FeatState {
     pub(crate) msn: Option<crate::feat_msn::Msn>,
     /// the files of `feat/table` `export` the page has not read and dropped yet (`feat_export.rs`)
     pub(crate) parts: crate::feat_export::Parts,
+    /// the tables the page opened from a file (`feat/table` `hold`)
+    pub(crate) held: crate::feat_held::Held,
 }
 
 #[cfg(test)]

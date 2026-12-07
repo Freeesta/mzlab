@@ -115,7 +115,7 @@ async function openFiles(host, list) {
   }
 }
 
-/** The button «Open a graph file…» of the tab (a file picker: the keyboard way to what a drop does) and the line for its errors. @param {HTMLElement} host */
+/** The button «Open graph file…» of the tab (a file picker: the keyboard way to what a drop does) and the line for its errors. @param {HTMLElement} host */
 export function openRow(host) {
   host.innerHTML = h`<div class="row"><button type="button" class="bt" id="ig-open" title="${I18N.t("msngrafo.file.open.tip")}">${I18N.t("msngrafo.file.open")}</button><input type="file" id="ig-open-in" accept=".json,application/json" hidden></div><div id="ig-open-msg" aria-live="polite"></div>`;
   const input = /** @type {HTMLInputElement} */ (host.querySelector("#ig-open-in"));

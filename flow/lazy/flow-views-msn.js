@@ -51,13 +51,15 @@
 
   /** the texts the MSn steps made join the Results of their step: the graph (msn-graph/1 or /2) as a report, the MSP as a library, the CSV as a table; the graph opens under the canvas. Gives the names now in the Results @param {any} S @param {{id: string, name: string, text: string}[]} files @returns {Set<string>} */
   F.webMsnAfterRun = (S, files) => {
-    const shown = new Set(), type = (/** @type {any} */ f) => /\.msp$/i.test(f.name) ? "library" : /\.csv$/i.test(f.name) ? "table" : /\.json$/i.test(f.name) && /"schema"\s*:\s*"msn-graph\/1"/.test(f.text.slice(0, 200)) ? "report" : "";
+    const shown = new Set(), type = (/** @type {any} */ f) => /\.msp$/i.test(f.name) ? "library" : /\.csv$/i.test(f.name) ? "table" : /\.json$/i.test(f.name) && /"schema"\s*:\s*"msn-graph\/1"/.test(f.text.slice(0, 200)) ? "report"
+      : /^\{"format":"hypotheses\/3"/.test(f.text) ? "transform" : "";
     let graph = null;
     S.results = S.results || {};
     for (const f of files || []) {
       const t = type(f);
       if (!t) continue;
-      const item = { type: t, label: f.name, msn: true, text: async () => f.text };
+      // a tp.generate registry (`of`: its step) opens in the hypotheses view of flow-biot.js
+      const item = { type: t, label: f.name, msn: true, text: async () => f.text, ...(t === "transform" ? { hypotheses: true, of: f.id } : {}) };
       S.results[f.id] = [...(S.results[f.id] || []).filter((/** @type {any} */ r) => r.label !== f.name), item];
       shown.add(f.name);
       if (t === "report") graph = item;

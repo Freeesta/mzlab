@@ -1,5 +1,5 @@
 //! A small JSON Schema checker for tool arguments: the keywords the catalog `tools/1` uses (type, enum, const, required, properties,
-//! additionalProperties, items, oneOf, anyOf, bounds, array sizes). Used by the policy and the agent; no dependency.
+//! additionalProperties, items, oneOf, anyOf, bounds, array and string sizes). Used by the policy and the agent; no dependency.
 
 use mzlab_core::json::Value;
 
@@ -22,6 +22,19 @@ fn bounds(s: &Value, v: &Value) -> Result<(), String> {
         (_, _, Some(l)) if n <= l => bad("exclusiveMinimum", l),
         _ => Ok(()),
     }
+}
+
+fn lengths(s: &Value, v: &Value) -> Result<(), String> {
+    let Value::Str(t) = v else { return Ok(()) };
+    let n = t.chars().count() as f64;
+    let lim = |k: &str| s.get(k).and_then(Value::f64);
+    if lim("minLength").is_some_and(|m| n < m) {
+        return Err("minLength".into());
+    }
+    if lim("maxLength").is_some_and(|m| n > m) {
+        return Err("maxLength".into());
+    }
+    Ok(())
 }
 
 fn members(s: &Value, v: &Value) -> Result<(), String> {
@@ -95,6 +108,7 @@ pub fn validate(s: &Value, v: &Value) -> Result<(), String> {
         return Err("enum".into());
     }
     bounds(s, v)?;
+    lengths(s, v)?;
     members(s, v)?;
     items(s, v)?;
     branches(s, v)

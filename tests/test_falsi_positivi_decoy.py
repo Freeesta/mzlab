@@ -3,7 +3,7 @@
 Tests the curated decoy library (tests/data/decoy/decoy_parent.csv and trasformazioni_decoy.csv):
 1. Verifies library structure: 30 decoy parents, all marked present_in_demo = 'no',
    monoisotopic masses within [150, 600] Da, valid formulas and SMILES, 15 transformation rules.
-2. Tests parent decoys on demo data (mzlab/web/esempi/FullScan_t*.mzML):
+2. Tests parent decoys on demo data (mzlab/web/esempi/FullScan-*.mzML):
    - Decoy parents (including carbamazepine C15H12N2O, which is absent from the flufenacet demo series)
      fail the parent decay check (parent_ok = False) and have S/N below threshold (S/N < 10).
    - Transformation product screening for parent decoys yields exactly 0 TP candidates
@@ -28,11 +28,11 @@ RULES_CSV = DECOY_DIR / "trasformazioni_decoy.csv"
 DEMO_DIR = ROOT / "mzlab" / "web" / "esempi"
 
 DEMO_TIMES = [
-    (0.0, "FullScan_t0.mzML"),
-    (5.0, "FullScan_t5.mzML"),
-    (10.0, "FullScan_t10.mzML"),
-    (15.0, "FullScan_t15.mzML"),
-    (30.0, "FullScan_t30.mzML"),
+    (0.0, "FullScan-0min.mzML"),
+    (5.0, "FullScan-5min.mzML"),
+    (10.0, "FullScan-10min.mzML"),
+    (15.0, "FullScan-15min.mzML"),
+    (30.0, "FullScan-30min.mzML"),
 ]
 
 
@@ -153,7 +153,7 @@ def test_decoy_transformation_rules_integrity():
 def test_parent_decoys_fail_parent_decay_on_demo_data():
     """Verify that all 30 decoy parents and carbamazepine fail the parent decay check on demo files.
 
-    In mzLab demo files (FullScan_t*.mzML), flufenacet is the real parent;
+    In mzLab demo files (FullScan-*.mzML), flufenacet is the real parent;
     carbamazepine (C15H12N2O, mz 237.1022) and all decoy parents are negative controls.
     """
     demo_files = [(t, DEMO_DIR / name) for t, name in DEMO_TIMES]

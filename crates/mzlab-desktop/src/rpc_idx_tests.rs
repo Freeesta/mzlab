@@ -17,13 +17,13 @@ fn text(a: Answer) -> String {
 #[test]
 fn a_session_slot_shares_the_scan_table_of_the_list_slot() {
     let ex = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../mzlab/web/esempi/FullScan_t10.mzML");
+        .join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
     st.set_index_folder(data.path().join("idx")).unwrap();
     let (id, _) = st.pick(ex).unwrap();
-    let name = "FullScan_t10.mzML";
+    let name = "FullScan-10min.mzML";
     let r = |op: &str, p: serde_json::Value| st.rpc(op, &p, &[]).map(text);
     r("lr_put", json!({"name": name, "fid": id})).unwrap();
     r("lr_index", json!({"name": name})).unwrap();

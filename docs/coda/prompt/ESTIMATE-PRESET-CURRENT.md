@@ -14,4 +14,4 @@ Read docs/coda/BRIEF.md.
 
 **Out of scope.** Applying an estimate.
 
-**Follow-ups.** Closing step of the brief: delete your row and this file; delete your id from the `needs first` cells; name each concrete follow-up in the PR body and add its row and prompt.
+**Follow-ups.** Closing step of the brief: the PR body's `## Queue` section lists this row to remove and one row plus prompt text per concrete follow-up.

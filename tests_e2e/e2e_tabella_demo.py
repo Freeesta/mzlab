@@ -7,7 +7,7 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
-NAMES = ["FullScan_t%d" % t for t in (0, 5, 10, 15, 30)]
+NAMES = ["FullScan-%dmin" % t for t in (0, 5, 10, 15, 30)]
 TIMES = [0, 5, 10, 15, 30]
 r = Run(port=8893, wd="/tmp/wd_tabdemo")
 try:

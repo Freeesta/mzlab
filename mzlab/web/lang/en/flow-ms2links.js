@@ -25,7 +25,7 @@ I18N.add("en", {
 "flow.ms2links.applied": "applied",
 "flow.ms2links.notApplied": "not applied",
 "flow.ms2links.unlink": "Unlink",
-"flow.ms2links.unlinkTip": "Unlink the MS2 of {file} (CE {ce}) from row {row}",
+"flow.ms2links.unlinkTip": "Unlink MS2 of {file} (CE {ce}) from row {row}",
 "flow.ms2links.link": "Link",
 "flow.ms2links.formLabel": "Link a file's MS2 to a row",
 "flow.ms2links.form.row": "Row",
@@ -62,5 +62,5 @@ I18N.add("en", {
 "flow.ms2links.slotUsed": "MS2 links from {name}: {n, plural, one {# link} other {# links}} in the MS2 slot of the rows.",
 "flow.ms2links.slotFailed": "The MS2 links in {name} were not shown.",
 "flow.ms2links.slotPick": "MS2 links…",
-"flow.ms2links.slotChoose": "Choose the MS2 links file (ms2links/1 of Link MS2 scans) of this table"
+"flow.ms2links.slotChoose": "Choose MS2 links file (ms2links/1 of Link MS2 scans) for table"
 });

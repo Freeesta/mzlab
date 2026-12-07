@@ -452,3 +452,14 @@ fn xml_forbidden_characters_of_a_label_are_dropped_from_the_cdxml() {
     assert!(!cdxml.contains(['\u{fffe}', '\u{ffff}', '\u{1}']));
     assert!(labelled("CCO", label, "ket").contains("\"alias\":\"A"));
 }
+
+#[test]
+fn an_either_double_bond_keeps_its_order_in_both_files() {
+    // 2-butene with its double bond drawn as "either" (V2000 stereo 3): the CDXML wrote it as a single wavy bond
+    let mf = "\n  test\n\n  4  3  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.2990    0.7500    0.0000 C   0  0\n    2.5981    0.0000    0.0000 C   0  0\n    3.8971    0.7500    0.0000 C   0  0\n  1  2  1  0\n  2  3  2  3\n  3  4  1  0\nM  END\n";
+    let want = draw(&request(mf, "")).unwrap().0.mol.can();
+    let cdxml = file(mf, "cdxml");
+    assert!(cdxml.contains("Order=\"2\""), "{cdxml}");
+    assert_eq!(read_cdxml(&cdxml).can(), want, "{cdxml}");
+    assert_eq!(read_ket(&file(mf, "ket")).can(), want);
+}
