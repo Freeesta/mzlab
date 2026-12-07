@@ -23,6 +23,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import css_min  # noqa: E402
 import js_min  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -365,6 +366,8 @@ def main() -> None:
     # comments and indentation are for the reader of the sources: the visitor downloads the scripts without them (the app copies this site; sw.js, at the root, is sealed by its text)
     before, after = js_min.shrink_site(static)
     print(f"scripts shrunk: {before / 1e6:.2f} MB -> {after / 1e6:.2f} MB")
+    before, after = css_min.shrink_site(static)
+    print(f"style sheets shrunk: {before / 1e3:.0f} KB -> {after / 1e3:.0f} KB")
     seal_sw(out)
     write_build_json(out, ver, commit)
     write_manifest(out, commit)
