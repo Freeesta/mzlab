@@ -40,9 +40,11 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
+          # the two WASM jobs never found anything on main and every pull request already ran them: a push to main skips them (wasm=false), they run on pull requests when a WASM crate is reached
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=true; else PRW=false; fi
           if [ -n "$BASE" ] && ! echo "$BASE" | grep -qE '^0+$'; then git fetch --no-tags --depth=1 origin "$BASE" || true; fi
           if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$' || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; echo "wasm=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # rust and core come from tools/ci_inputs.py: the crates and toolchain files, plus every file the crates embed (include_str!) or name in a path literal (tests/golden, tests/dati, tests/data, mzlab/web/lang, docs/schemi ...);
           # core is the same for the crates rust-core tests. A failure of the tool sets both to true.
@@ -57,7 +59,7 @@ jobs:
           fi
           echo "affected crates: $aff"
           if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(attributio-wasm|chem|chem-wasm|llm|llm-wasm) '; then echo "misca=true" >> "$GITHUB_OUTPUT"; else echo "misca=false" >> "$GITHUB_OUTPUT"; fi
-          if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(wasm|lib|lib-wasm|feat|feat-wasm|feat-table-wasm|flowcal-wasm|flowkin-wasm|parent-wasm|feat-grafo-wasm) '; then echo "wasm=true" >> "$GITHUB_OUTPUT"; else echo "wasm=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(wasm|lib|lib-wasm|feat|feat-wasm|feat-table-wasm|flowcal-wasm|flowkin-wasm|parent-wasm|feat-grafo-wasm) '; then echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; else echo "wasm=false" >> "$GITHUB_OUTPUT"; fi
           # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, deny.toml, vendor/ or this workflow changed
           if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
             echo "deny=true" >> "$GITHUB_OUTPUT"

@@ -12,7 +12,7 @@ import ci_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 DUPLICATES = ["tests/test_guardie_memoria.py", "tests/test_feat_wasm.py", "tests/test_flow_determinismo.py"]
-# rust-wasm-guardie runs only when the diff reaches a WASM crate (the `wasm` output of rust.yml); test_flow_determinismo runs in rust-det whenever rust.yml runs
+# rust-wasm-guardie runs only when the diff reaches a WASM crate (the `wasm` output of rust.yml; a push to main runs none of them, so the guard files stay in pytest there); test_flow_determinismo runs in rust-det whenever rust.yml runs
 WASM_ONLY = ["tests/test_guardie_memoria.py", "tests/test_feat_wasm.py"]
 
 
@@ -34,7 +34,7 @@ def main(argv: list[str]) -> int:
         if argv and argv[0] and not re.fullmatch(r"0+", argv[0]):
             out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", argv[0], "HEAD"], check=True, capture_output=True, encoding="utf-8").stdout
             files = [f for f in out.split("\0") if f]
-            skip = to_skip(files, ci_crates_toccati.reaches_wasm(argv[0], "HEAD") if rust_gira(files) else True)
+            skip = to_skip(files, os.environ.get("GITHUB_EVENT_NAME") == "pull_request" and ci_crates_toccati.reaches_wasm(argv[0], "HEAD") if rust_gira(files) else True)
     except (subprocess.CalledProcessError, OSError):
         skip = []
     line = "ignore=" + " ".join(f"--ignore={f}" for f in skip)

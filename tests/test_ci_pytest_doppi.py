@@ -43,6 +43,6 @@ def test_without_a_wasm_crate_in_the_diff_the_guard_files_stay_in_pytest():
 def test_the_wasm_filter_of_rust_yml_lists_the_crates_of_the_guards_and_the_graph_check():
     import ci_crates_toccati as t
     rust = (ROOT / ".github/workflows/rust.yml").read_text(encoding="utf-8")
-    line = next(l for l in rust.splitlines() if '"wasm=true"' in l and "grep -qE" in l)
+    line = next(l for l in rust.splitlines() if 'wasm=$PRW' in l and "grep -qE" in l)
     inner = re.search(r"' mzlab-\((.*?)\) '", line).group(1).split("|")
     assert sorted("mzlab-" + n for n in inner) == sorted(t.WASM_CRATES)
