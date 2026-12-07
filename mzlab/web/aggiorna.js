@@ -9,7 +9,7 @@ window.DESKUPD = (() => {
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
   const mb = b => I18N.fix(b / 1e6, 1);
-  let box = null, busy = false, quiet = false, ver = "", prev = "";     // quiet: the check in flight is the silent one; prev: version to go back to
+  let box = null, busy = false, quiet = false, ver = "", prev = "";     // quiet: the check in flight is the silent one
 
   function show(html, buttons, title) {
     if (!box || !box.isConnected) {
@@ -31,7 +31,7 @@ window.DESKUPD = (() => {
     if (r.version) ver = r.version;
     if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [closeBtn()]); }
     else if (r.status === "available") {
-      if (silent && r.version && r.version === lsGet("upd.bad")) return;       // the version that failed here is offered again only on request
+      if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
       show(EH(I18N.t("update.available", { files: r.files, size: mb(r.bytes) })), [["go", I18N.t("update.download")], closeBtn()], silent ? I18N.t("update.notice") : "");
     } else if (r.status === "newapp") {
       // no public download: text without the link
@@ -76,33 +76,16 @@ window.DESKUPD = (() => {
     busy = false;
   }
 
-  // Return to the version before the last update (the native side swaps the folders; it takes effect at the restart).
-  async function back() {
-    try {
-      const r = JSON.parse(await T().core.invoke("prev_restore"));
-      if (r.status !== "ready") return;
-      if (r.from) lsSet("upd.bad", r.from);      // the silent check does not offer it again at once
-      prev = ""; show(EH(I18N.t("update.back.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
-    } catch (_) { show(EH(I18N.t("update.error.io")), [closeBtn()]); }
-  }
-
-  // At start: the version to go back to, and a return the app made by itself after an update that did not start (told once).
-  async function state() {
-    let r = null; try { r = JSON.parse(await T().core.invoke("prev_state")); } catch (_) { return; }     // older binary: no command
-    prev = (r && r.prev) || "";
-    const rb = r && r.rolled;
-    if (rb && rb.reason !== "manual") {
-      if (rb.from) lsSet("upd.bad", rb.from);
-      show(EH(I18N.t("update.rolled.failed")), [closeBtn()]);
-    }
-  }
+  // return to the previous version: lazy
+  const ctx = { show, closeBtn, setPrev: v => { prev = v; } };
+  const later = f => loadScript("aggiorna-indietro.js").then(() => DESKBACK[f](ctx), () => {});
+  const state = () => later("state"), back = () => later("back");
   const lsGet = k => { try { return localStorage.getItem(NOMI.KEY(k)) || ""; } catch (_) { return ""; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(NOMI.KEY(k), v); } catch (_) { /* optional */ } };
 
   const ACT = { close, go, copy: () => DESKUPDERR.copy(), restart: () => T().core.invoke("update_restart") };
 
   // row of the settings popup (only in the desktop app)
-  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><span style="display:flex;gap:6px">${prev ? `<button id="uip-back" type="button" title="${I18N.t("update.back.title")}">${I18N.t("update.back.button")}</button>` : ""}<button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></span></div>`
+  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><span style="display:flex;gap:6px">${prev ? `<button id="uip-back" type="button">${I18N.t("update.back.button")}</button>` : ""}<button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></span></div>`
     + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
     const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); };

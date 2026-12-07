@@ -150,6 +150,7 @@
     "../../mzlab/web/leggera.js",
     "../../mzlab/web/aggiorna.js",
     "../../mzlab/web/aggiorna-errore.js",
+    "../../mzlab/web/aggiorna-indietro.js",
     "../../mzlab/web/predefinito.js",
     "../../mzlab/web/predefinito-disegno.js",
     "../../mzlab/web/rapporto-flow.js",
