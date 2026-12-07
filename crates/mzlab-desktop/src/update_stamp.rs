@@ -68,5 +68,8 @@ pub(super) fn drop_if_other_binary(data: &Path, embedded: &[u8]) {
         }
         clear(data);
     }
-    let _ = fs::write(data.join(BASE), now);
+    // a folder that could not be moved (locked on Windows) is tried again at the next start: the mark is written only when it is gone
+    if !web.exists() {
+        let _ = fs::write(data.join(BASE), now);
+    }
 }
