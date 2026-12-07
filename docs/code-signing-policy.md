@@ -3,7 +3,7 @@
 Free code signing for the Windows installer of mzLab is provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org).
 
 ## What is signed
-Only the Windows installer (`mzLab-<version>-Windows.exe`) of a published mzLab release, built by the `release` workflow from the public repository <https://github.com/Freeesta/mzlab>. Nothing else is signed: not the rolling `app-prebuilt` builds, not the command-line binaries, not third-party code. Every signed file is built from the source of this repository on GitHub-hosted runners, from the tagged commit.
+Only the Windows installer (`mzLab-<version>-Windows.exe`) of a published mzLab release, built by the `release` workflow from the public repository <https://github.com/Freeesta/mzlab>. Nothing else is signed: not the rolling `app-prebuilt` builds, not the command-line binaries, not third-party code. The 1.0.0 installer was published before signing was set up and is not signed; signing starts with the first release after the SignPath Foundation approval. Every signed file is built from the source of this repository on GitHub-hosted runners, from the tagged commit.
 
 ## Roles
 - **Authors** (commit to the repository): [Freeesta](https://github.com/Freeesta)
