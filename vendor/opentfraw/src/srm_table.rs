@@ -10,34 +10,38 @@ fn near(a: f64, b: f64) -> bool {
     (a - b).abs() < 0.002
 }
 
+/// The precursors of the table, in table order, each with the upper edges of its rows.
+type Table = Vec<(f64, Vec<f64>)>;
+
 /// Q1 of each event of `targets` (`event -> upper edge of its highest product window`). The table holds one `[q1][lo][hi]` row per product window: a row
 /// is a byte position `i` (from 16) where the f64 at `i` is within 0.002 of an edge looked for, the f64 at `i - 8` is below it by less than 0.1, and the
-/// f64 at `i - 16` is in (50, 3000). An event with its `windows` takes the precursor whose rows hold the most of them (first the precursors that hold
-/// nothing else): two precursors that share their highest product no longer take the Q1 of the first. Events with the same windows take those precursors in
-/// table order. An event without windows takes the first row of its edge. Events without a match are left out.
+/// f64 at `i - 16` is in (50, 3000). An event with its `windows` takes the precursor whose rows hold the most of them (`pick`): two precursors that share
+/// their highest product no longer take the Q1 of the first. An event without windows takes the first row of its edge. Events without a match are left out.
 pub(crate) fn v66_q1_by_event(
     data: &[u8],
     targets: &HashMap<u16, f64>,
     windows: &HashMap<u16, Vec<(f32, f32)>>,
 ) -> Result<HashMap<u16, f64>> {
-    let mut wanted: Vec<(u16, Vec<f64>)> = targets
-        .iter()
-        .map(|(&e, &t)| {
-            let w = windows
-                .get(&e)
-                .map(|w| w.iter().map(|x| f64::from(x.1)).collect());
-            (e, w.unwrap_or_else(|| vec![t]))
-        })
-        .collect();
-    wanted.sort_by_key(|w| w.0);
-    let mut edges: Vec<f64> = wanted.iter().flat_map(|w| w.1.iter().copied()).collect();
-    edges.sort_by(f64::total_cmp);
-    let mut out = HashMap::new();
-    let (Some(&first), Some(&last)) = (edges.first(), edges.last()) else {
-        return Ok(out);
-    };
-    // the rows in file order, then the precursors in table order, each with the edges of its rows
+    let mut events: Vec<u16> = targets.keys().copied().collect();
+    events.sort_unstable();
+    // the edges each event looks for, in event order
+    let mut wanted: Vec<(u16, Vec<f64>)> = Vec::new();
+    let (mut first, mut last) = (f64::INFINITY, f64::NEG_INFINITY);
+    for &e in &events {
+        let mut w = Vec::new();
+        match windows.get(&e) {
+            Some(x) => w.extend(x.iter().map(|x| f64::from(x.1))),
+            None => w.extend(targets.get(&e)),
+        }
+        for &t in &w {
+            first = first.min(t);
+            last = last.max(t);
+        }
+        wanted.push((e, w));
+    }
+    // the rows in file order, and the precursors with the edges of their rows
     let mut rows: Vec<(f64, f64)> = Vec::new();
+    let mut table: Table = Vec::new();
     for i in 16..data.len().saturating_sub(8) {
         let hi = read_f64_le(data, i)?;
         if !(hi >= first - 0.01 && hi <= last + 0.01) {
@@ -48,55 +52,72 @@ pub(crate) fn v66_q1_by_event(
         if !(hi > lo && (hi - lo) < 0.1 && q1 > 50.0 && q1 < 3000.0) {
             continue;
         }
-        let from = edges.partition_point(|&t| t < hi - 0.01);
-        if edges[from..]
-            .iter()
-            .take_while(|&&t| t <= hi + 0.01)
-            .any(|&t| near(hi, t))
-        {
-            rows.push((q1, hi));
+        if !wanted.iter().any(|w| w.1.iter().any(|&t| near(hi, t))) {
+            continue;
         }
-    }
-    let mut table: Vec<(f64, Vec<f64>)> = Vec::new();
-    for &(q1, hi) in &rows {
+        rows.push((q1, hi));
         match table.iter_mut().find(|r| r.0 == q1) {
             Some(r) => r.1.push(hi),
             None => table.push((q1, vec![hi])),
         }
     }
+    let mut out = HashMap::new();
     for (k, (event, want)) in wanted.iter().enumerate() {
-        if !windows.contains_key(event) {
-            if let Some(r) = rows.iter().find(|r| near(r.1, want[0])) {
-                out.insert(*event, r.0);
-            }
-            continue;
-        }
-        // the precursors whose rows hold the most windows of the event (a table can lack one), once per time they hold them
-        let mut found: Vec<(f64, usize, usize, bool)> = Vec::new();
-        for (q1, his) in &table {
-            let times = |t: &f64| his.iter().filter(|h| near(**h, *t)).count();
-            let hit: Vec<usize> = want.iter().map(times).filter(|n| *n > 0).collect();
-            let only = his.iter().all(|h| want.iter().any(|t| near(*h, *t)));
-            if let Some(&n) = hit.iter().min() {
-                found.push((*q1, hit.len(), n, only));
-            }
-        }
-        let most = found.iter().map(|f| f.1).max().unwrap_or(0);
-        let list = |only: bool| -> Vec<f64> {
-            let best = found.iter().filter(|f| f.1 == most && (f.3 || !only));
-            best.flat_map(|f| std::iter::repeat_n(f.0, f.2)).collect()
+        let q1 = if windows.contains_key(event) {
+            // the events before this one with the same windows have taken the precursors before
+            let same = |w: &&(u16, Vec<f64>)| {
+                w.1.len() == want.len() && w.1.iter().zip(want).all(|(a, b)| near(*a, *b))
+            };
+            pick(&table, want, wanted[..k].iter().filter(same).count())
+        } else {
+            rows.iter().find(|r| near(r.1, want[0])).map(|r| r.0)
         };
-        let (whole, holds) = (list(true), list(false));
-        let from = if whole.is_empty() { &holds } else { &whole };
-        let same = |w: &&(u16, Vec<f64>)| {
-            w.1.len() == want.len() && w.1.iter().zip(want).all(|(a, b)| near(*a, *b))
-        };
-        let twin = wanted[..k].iter().filter(same).count();
-        if let Some(&q1) = from.get(twin.min(from.len().saturating_sub(1))) {
+        if let Some(q1) = q1 {
             out.insert(*event, q1);
         }
     }
     Ok(out)
+}
+
+/// The precursor of an event that looks for the edges `want`, the `twin`-th event with those edges: among the precursors whose rows hold the most of
+/// them (a table can lack one), first those that hold nothing else, each counted once per time it holds them; past the end, the last one.
+fn pick(table: &Table, want: &[f64], twin: usize) -> Option<f64> {
+    // of a precursor: how many edges its rows hold, the fewest times it holds one, whether it holds nothing else
+    let stat = |his: &[f64]| -> (usize, usize, bool) {
+        let (mut held, mut least) = (0, usize::MAX);
+        for t in want {
+            let n = his.iter().filter(|h| near(**h, *t)).count();
+            if n > 0 {
+                held += 1;
+                least = least.min(n);
+            }
+        }
+        let only = his.iter().all(|h| want.iter().any(|t| near(*h, *t)));
+        (held, least, only)
+    };
+    let mut most = 0;
+    for r in table {
+        most = most.max(stat(&r.1).0);
+    }
+    let mut q1 = None;
+    for only in [true, false] {
+        let mut left = twin;
+        for r in table {
+            let (held, least, alone) = stat(&r.1);
+            if most == 0 || held != most || (only && !alone) {
+                continue;
+            }
+            q1 = Some(r.0);
+            if left < least {
+                break;
+            }
+            left -= least;
+        }
+        if q1.is_some() {
+            break;
+        }
+    }
+    q1
 }
 
 #[cfg(test)]
