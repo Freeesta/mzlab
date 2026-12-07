@@ -26,6 +26,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - New option in Settings «Spectrum next to the chromatogram» (off by default): the spectrum opened with a double click goes on the same row as the chromatogram when there is room; Ctrl+Z undoes it.
 - The command-line binaries of a release have fixed names without the version (`mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64`, `mzlab-cli-macos-aarch64`), so `releases/latest/download/` always reaches them.
 
+### Fixed
+- Converted mzML files now pass the PSI schema for every maker: the instrument configuration lists a source, an analyzer and a detector in order (a kind the file does not give is its generic parent term), and the serial number comes before the model text. The centroid copy of a profile mzML is an indexed mzML with its SHA-1, like the other converted files.
+
 ## [1.0.0] - 2026-10-20
 
 First public release.
