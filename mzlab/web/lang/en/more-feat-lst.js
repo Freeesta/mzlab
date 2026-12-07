@@ -272,6 +272,7 @@ I18N.add("en", {
   "lst.unitShort.one": "1 unit",
   "lst.unitShort.many": "{n} units",
   "lst.title": "Known contaminants",
+  "lst.tableName": "Known contaminants table",
   "lst.contSigns": "Mark them on HR spectra",
   "lst.grp.pesticides": "Pesticides & environmental",
   "lst.count": "{n, plural, one {# match} other {# matches}}",

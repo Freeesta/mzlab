@@ -78,6 +78,21 @@ try:
             pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])"); axe_ok(pg)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300); assert pg.evaluate("document.querySelector('#paletta').hidden"), "Esc must close the search bar"
         step("axe: search bar opens with Ctrl+K and closes with Esc", search)
+        def minor_more():
+            # states the Data view pass does not open: nested side panels once shared the side pane's region name (landmark-unique), the reset dialog skipped a heading level, the help pop-up and the error line sat outside every landmark
+            def mn(what): v = pg.evaluate(RUN_MINOR); assert not v, (what, v)
+            for btn, tab in (("#np-addloss", "addloss"), ("#np-liste", "lists")):
+                pg.click(btn); wait_for_js(pg, f"!!document.querySelector('#sb-panel-{tab}')?.offsetParent"); mn(tab)
+                pg.click(btn); wait_for_js(pg, f"!document.querySelector('#sb-panel-{tab}')?.offsetParent")
+            pg.click("#newrun"); wait_for_js(pg, "!!document.querySelector('#resetdlg')?.open"); mn("reset dialog")
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#resetdlg')?.open")
+            pg.click(".hq[data-help=header]"); wait_for_js(pg, "!document.querySelector('#helppop').hidden"); mn("help pop-up")
+            h = pg.evaluate("[document.querySelector('#helppop').getAttribute('role'), document.querySelector('#helppop').getAttribute('aria-label')]"); assert h[0] == "dialog" and h[1], h
+            pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('#helppop').hidden")
+            pg.evaluate("fail('synthetic error')"); mn("error line")
+            assert pg.evaluate("document.querySelector('#err').getAttribute('role')") == "alert", "the error line must be announced (role=alert)"
+            pg.evaluate("fail(null)")
+        step("axe moderate/minor: side panels, reset dialog, help pop-up, error line", minor_more)
 
         def calc():
             pg.click("#stbar [data-cmd=addloss]"); wait_for_js(pg, "BARRA.isOpen('calc') && !!document.querySelector('#calcin').offsetParent"); axe_ok(pg, "#calcdlg")
