@@ -164,7 +164,8 @@ pub struct Record {
     pub tic: f64,
     pub cycle: usize,
     pub experiment: usize,
-    /// The point count of the scan as the index row tells it (0 for an MRM block or an empty scan, NaN when the row is not known or holds none: IDA).
+    /// The point count of the scan as the index row tells it (0 for an empty scan, NaN when the row is not known or holds none: IDA). On the row of
+    /// an MRM or SIM cycle it is 0 or, on newer acquisition software, the highest value of the cycle: never a point count (`losses::cycles`).
     pub points: f64,
 }
 

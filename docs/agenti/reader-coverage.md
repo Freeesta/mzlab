@@ -15,11 +15,11 @@
 - «second reader differs» is a question, not a verdict. Triage of 2026-12-07: Shimadzu `.qgd`/`.lcd`, its m/z are twice ours and ours match the method range and the alkane fragments (its defect); Agilent Q-TOF, it writes the scans with no peaks and we omit them without a count (ours, open); Thermo FT, it writes the profile where we write the vendor centroids (a stated choice, RE-4); Bruker TDF, same summed intensities, points merged differently, m/z within a few ppm (its fallback calibration); SCIEX, it declares its own m/z unreliable.
 
 ## State on 2026-12-07 (225 public inputs)
-- 189 read with no error, 5 in part, 20 refused, 9 inputs not whole, 1 fails, 0 crashes.
-- Of the 189 that read, 16 have a reference (2 equal, 14 with differences, most of them known and listed in the manifest), 13 agree with the second reader, 18 differ from it, and **142 have no independent proof**: they open, nothing more is known.
+- 192 read with no error, 2 in part, 20 refused, 9 inputs not whole, 1 fails, 0 crashes.
+- Of the 192 that read, 16 have a reference (2 equal, 14 with differences, most of them known and listed in the manifest), 13 agree with the second reader, 18 differ from it, and **145 have no independent proof**: they open, nothing more is known.
 - Found by the first sweep and fixed in the same PR: Bruker TSF block length (the first `u32` is the whole block, `bruker.md`): the MS1 MALDI frames were read as cut, 0 spectra; Shimadzu scans stored out of m/z order made the converter refuse its own mzML (`shimadzu/reader.rs` `ascending`); `tools/external_reference.py` read the old report keys and had stopped working unnoticed (now `report_items`, and a test ties its keys to `file convert --help`); its `sample` used an `INPUT@ID` form the CLI no longer takes (now `--sample`); nine expectations of the manifest that pass today were removed.
 - Open, each a task of its own:
-  1. SCIEX `.wiff` MRM read in part on three public runs whose files are whole (API 4000, Triple Quad 5500, QTRAP 5500 scheduled MRM: `warn.wiff.damaged`).
+  1. (closed) SCIEX `.wiff` MRM read in part on three public runs whose files are whole (API 4000, Triple Quad 5500, QTRAP 5500 scheduled MRM): newer acquisition software writes the highest value of an MRM or SIM cycle in the index field read as a point count, so whole cycles were counted as damaged; the values were always read whole (`wiff/losses.rs` `cycles`).
   2. Three unexpected differences from msconvert on ProteoWizard's Thermo test files: precursor count on an LTQ Velos run, selected ion on an MSX run, a three-scan run whose mzML fails our own validator with `required.term`.
   3. Agilent scans without peaks are omitted and not counted.
   4. Agilent triple quads: every model is reported with the same instrument name, and the SRM chromatograms carry no polarity.
