@@ -21,6 +21,10 @@ const PROBE_SECS: u64 = 180;
 
 /// Starts the probe when a trial is open.
 pub fn start(win: &WebviewWindow) {
+    // the start check (MZLAB_SMOKE, smoke.rs) reports a failure itself: a return and restart would apply MZLAB_SMOKE_WEB again
+    if std::env::var_os("MZLAB_SMOKE").is_some_and(|v| !v.is_empty()) {
+        return;
+    }
     let open = data_dir(win.app_handle())
         .ok()
         .is_some_and(|d| trial::pending(&d).is_some());
