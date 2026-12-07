@@ -33,6 +33,8 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         app.state::<Arc<State>>().libs.set_root(PathBuf::from(dir));
     }
     // the updated web part (if any) answers before the embedded copy; a damaged folder, or one for a newer binary, is set aside first
+    // CI gate only (MZLAB_SMOKE_WEB): a new site applied as an update before the window opens
+    smoke::apply_web(app.handle());
     let web = data_dir(app.handle()).map(|d| {
         update::recover(&d, NATIVE);
         d.join("web")
