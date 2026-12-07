@@ -29,7 +29,7 @@
   const NS = "http://www.w3.org/2000/svg", svgEl = (/** @type {string} */ t, /** @type {Record<string, any>} */ a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, String(a[k])); return e; };
   /** the spectrum of a parentms2/1 as sticks, its facts and its most intense peaks @param {any} d */
   const ms2View = d => {
-    const sp = d.spectrum, mz = sp.mz, y = sp.intensity, max = Math.max(1e-30, ...y), lo = Math.min(...mz), hi = Math.max(...mz), span = hi - lo || 1;
+    const sp = d.spectrum, mz = sp.mz, y = sp.intensity, max = y.reduce((/** @type {number} */ a, /** @type {number} */ v) => Math.max(a, v), 1e-30), lo = mz.reduce((/** @type {number} */ a, /** @type {number} */ v) => Math.min(a, v), Infinity), hi = mz.reduce((/** @type {number} */ a, /** @type {number} */ v) => Math.max(a, v), -Infinity), span = hi - lo || 1;
     const svg = svgEl("svg", { viewBox: "0 0 300 80", width: 300, height: 80, class: "flx-pcard-ms2", role: "img", "aria-label": `Reference MS2, scan ${d.scan}` });
     mz.forEach((/** @type {number} */ m, /** @type {number} */ i) => { const x = 5 + 290 * (m - lo) / span; svg.appendChild(svgEl("line", { x1: x, x2: x, y1: 78, y2: 78 - 74 * y[i] / max, stroke: "currentColor" })); });
     const fix = (/** @type {number | null} */ v, /** @type {number} */ n) => v == null ? "–" : v.toFixed(n);

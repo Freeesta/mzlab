@@ -27,7 +27,7 @@
     const { el } = F, W = 640, H = 260, L = 52, R = 12, T = 12, B = 34, all = o.series.flatMap(s => s.points);
     const box = el("figure", { class: "flx-one" }), svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "flx-sticks", role: "img", "aria-label": o.title });
     if (!all.length) { host.append(el("p", { class: "fl-note", text: `${o.title}: no reference ion was found.` })); return; }
-    const xs = all.map(p => p[0]), lo = Math.min(...xs), hi = Math.max(...xs), span = (hi - lo) || 1;
+    const xs = all.map(p => p[0]), lo = xs.reduce((a, v) => Math.min(a, v), Infinity), hi = xs.reduce((a, v) => Math.max(a, v), -Infinity), span = (hi - lo) || 1;
     /** @type {[number, number]} */ let win = [lo - span * 0.04, hi + span * 0.04];
     const home = /** @type {[number, number]} */ ([...win]);
     const draw = () => {
