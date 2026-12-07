@@ -102,6 +102,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--max-shift", "max window shift, min"),
     ("--polarity", "+ or -"),
     ("--mz", "m/z"),
+    ("--mass", "whole-ion m/z"),
     ("--ions", "also in ions"),
     ("--scan-type", "scan type"),
     ("--sweep", "LO:HI:STEP; --tol default STEP/2"),
