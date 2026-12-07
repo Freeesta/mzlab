@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import css_min  # noqa: E402
 import js_min  # noqa: E402
+import startup_packs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 # The visible name of the program lives only in mzlab/web/appname.js
@@ -368,6 +369,7 @@ def main() -> None:
     print(f"scripts shrunk: {before / 1e6:.2f} MB -> {after / 1e6:.2f} MB")
     before, after = css_min.shrink_site(static)
     print(f"style sheets shrunk: {before / 1e3:.0f} KB -> {after / 1e3:.0f} KB")
+    print("start-up packs: %d scripts in %d files, index.html +%d B" % startup_packs.pack_site(out))   # the classic start-up scripts also travel in packs (the files stay)
     seal_sw(out)
     write_build_json(out, ver, commit)
     write_manifest(out, commit)
