@@ -5,12 +5,12 @@
 // what the mode is for in the lab, a thumbnail of the typical output, and a comparison table. Classic script; needs icons-modi.js (QICON).
 // Text for students, from the catalogs. Thumbnails are small inline SVGs (colour = currentColor).
 const QMODI = (() => {
-  const sticks = (xs, hs, hi) => xs.map((x, i) => `<path d="M${x} 52V${52 - hs[i]}" stroke-width="${i === hi ? 3 : 2}" ${i === hi ? 'stroke="var(--accent,#2b5c8a)"' : ""}/>`).join("");
+  const sticks = (xs, hs, hi) => xs.map((x, i) => `<path d="M${x} 52V${52 - hs[i]}" stroke-width="${i === hi ? 3 : 2}" ${i === hi ? 'stroke="var(--accent,#3b4350)"' : ""}/>`).join("");
   const frame = body => `<svg viewBox="0 0 150 62" width="150" height="62" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="background:var(--panel);border:1px solid var(--line);border-radius:6px;flex:none"><path d="M6 52H144M6 52V6" stroke-width="1"/>${body}</svg>`;
   const THUMB = {
     full: frame(sticks([22, 38, 55, 66, 84, 101, 120, 133], [14, 26, 12, 40, 18, 9, 30, 10], 3)),
     prod: frame(sticks([30, 47, 63, 80, 98, 118], [10, 24, 14, 34, 12, 20], 3) + '<path d="M118 52V32" stroke="#c2410c" stroke-dasharray="2 2"/>'),
-    mrm: frame('<path d="M8 50C30 50 38 49 52 48C60 47 64 12 74 12C84 12 88 47 98 48C112 49 124 50 144 50" stroke="var(--accent,#2b5c8a)" stroke-width="2"/>'),
+    mrm: frame('<path d="M8 50C30 50 38 49 52 48C60 47 64 12 74 12C84 12 88 47 98 48C112 49 124 50 144 50" stroke="var(--accent,#3b4350)" stroke-width="2"/>'),
   };
   const t = I18N.t;
   THUMB.msn = THUMB.prod;
@@ -37,7 +37,7 @@ const QMODI = (() => {
   // popup for one mode (key = full | prod | mrm); the three modes are always shown in the table, the current one highlighted
   function html(key) {
     const m = M[key];
-    return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="color:var(--accent,#2b5c8a)">${QICON.get(m.ico, 40)}</span><div><b style="font-size:14px">${m.name}</b><br><span style="color:var(--muted)">${m.what}</span></div></div>` +
+    return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="color:var(--accent,#3b4350)">${QICON.get(m.ico, 40)}</span><div><b style="font-size:14px">${m.name}</b><br><span style="color:var(--muted)">${m.what}</span></div></div>` +
       `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><ul style="margin:0 0 4px 16px;padding:0;flex:1 1 220px">${m.q.map(t => `<li>${t}</li>`).join("")}</ul><div style="text-align:center;font-size:11px;color:var(--muted)">${THUMB[key]}<br>${m.out}</div></div>` +
       `<p style="margin:6px 0 0"><b>${t("modi.useHeading")}</b> ${m.use}</p>` +
       `<div style="margin-top:6px;font-size:11px;color:var(--muted)">${t("modi.legend")}</div>` + table(key);
