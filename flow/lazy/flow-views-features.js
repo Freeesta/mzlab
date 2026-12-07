@@ -72,7 +72,7 @@
     return made ? { label: made.label, text: await made.text() } : null;
   };
   /** the error line of a file the session refused @param {any} e */
-  const why = e => { const x = /** @type {any} */ (e), T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k); return x && x.key ? T(x.key, x.params) : String(x && x.message || x); };
+  const why = e => { const x = /** @type {any} */ (e); return x && x.key && G.I18N ? G.I18N.err({ error_key: x.key, params: x.params }).message : String(x && x.message || x); };
   /** hands the links of the run (or the file picked beside the table, `item.links`) to the session; the line says which file and how many links, or why none is shown
    * (a file of another table: err.ms2links.table, and the table opens without links) @param {any} session @param {any} item @param {number} first a row id of the table @returns {Promise<string>} */
   const useLinks = async (session, item, first) => {
@@ -143,7 +143,7 @@
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
-      table = G.PIPET.mount(box, { ...hooks, session, names, gate: { ok: true, table: true }, say: (/** @type {any} */ e) => { say.textContent = String((e && (e.message || e.key)) || e); }, cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
+      table = G.PIPET.mount(box, { ...hooks, session, names, gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();
@@ -158,6 +158,6 @@
         item.pillars = { label: f.name, text: await f.text() }; F.openResult(item);
       } });
       box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), tracesControl(session, names, item.label), F.legend({ levels: true })); F.watchRows(box, "feattable");
-    } catch (e) { say.textContent = "Feature table: " + ((/** @type {any} */ (e)).message || e); }
+    } catch (e) { say.textContent = "Feature table: " + why(e); }
   } });
 })();
