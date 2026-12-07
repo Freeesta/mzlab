@@ -13,6 +13,7 @@ Site loading (page, first paint, batches of files, first file of a batch) has it
 | tp.link, interpretation phase (synthetic series 15 files, 253 MB) | 3.3 s | 0.5 s | −85 % |
 | tp.link, evidence phase (same series, 4 workers) | 8.9 s | 4.2 s | −53 % |
 | whole plan (idx→det→ali→gap→lnk, same series) | 19.5 s | 14.5 s | −26 % |
+| `tools/golden.py --verify` (Python reference picker `ionfamily.detect_peaks`: ridges bucketed by last position, same links; peaks identical on 400 random traces) | 21.8 s | 3.1 s | −86 % |
 | tp.link, evidence: row identity on threads (native) | 3.80 s | 1.07 s | −72 % |
 | tp.link, evidence phase (same series) | 4.2 s | 1.4 s | −67 % |
 | detection: traces, 1-peak channels skipped (sum over the 15 files) | 1.10 s | 1.01 s | −8 % |
