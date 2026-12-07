@@ -31,7 +31,9 @@ jobs:
           - {os: ubuntu-latest, python: "3.14", half: b}
     name: pytest (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.half }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # 90, not 60: with no cargo cache some Mac and Windows halves passed 60 min and were cancelled
+    # before their summary (night of 2026-12-06: macOS 3.11 a at 96 %, Windows 3.11 b at 82 % after 59 min)
+    timeout-minutes: 90
     # Windows: the tests compare bytes and sizes of the checked-out files (LF) and read text files with the default encoding (UTF-8 here, as on Linux and macOS)
     env:
       PYTHONUTF8: "1"
@@ -63,6 +65,8 @@ jobs:
             rustup toolchain uninstall "$ch" || true
             sleep 10
           done
+          # the wasip1 leg of test_flow_determinismo and the .wasm builds of the *_wasm tests need both targets (as test.yml); rust-toolchain.toml lists only the first
+          rustup target add wasm32-unknown-unknown wasm32-wasip1
       # tests/test_wiff_inventory_wasm.py runs wasm-bindgen; without it, half b errored at setup on macOS and Windows
       - id: cache0
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
