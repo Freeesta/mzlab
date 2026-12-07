@@ -63,7 +63,7 @@ try:
                 for j in range(pg.evaluate("k => document.querySelector(`[data-vuoto='${k}']`).options.length", c["k"])): loc.select_option(index=j, timeout=3000)
             else:
                 try: loc.click(timeout=1500)
-                except Exception: pg.evaluate("k => document.querySelector(`[data-vuoto='${k}']`).click()", c["k"])      # covered by an earlier popover: the handler still runs
+                except Exception: pg.evaluate("k => document.querySelector(`[data-vuoto='${k}']`)?.click()", c["k"])      # covered by an earlier popover: the handler still runs (a control an earlier click removed has nothing to run)
             pg.evaluate("n => new Promise(ok => { const f = () => (--n > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f) })", 3)
         plain = {}          # the controls of the bare page of each view: what an opener adds is the rest
         def walk(view, opener=None, root="body", cap=60):
