@@ -15,7 +15,9 @@ def step(name, fn):
 TABS = "[...document.querySelectorAll('#nav button')].map(b => b.dataset.v)"
 
 def visit(pg, port, path, reqs):
-    reqs.clear(); pg.goto(f"http://127.0.0.1:{port}/{path}"); pg.wait_for_timeout(2500)
+    reqs.clear(); pg.goto(f"http://127.0.0.1:{port}/{path}")
+    wait_for_js(pg, "window.qqReady === true", 60000)
+    pg.evaluate("new Promise(r => requestIdleCallback(() => r(1), { timeout: 4000 }))")          # the package would start at this idle moment
 
 r = Run(port=8964, wd="/tmp/wd_flow_nascosto")
 try:
@@ -39,7 +41,8 @@ try:
         def acceso():
             visit(pg, r.port, "?flow=1", reqs)
             assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
-            assert pg.evaluate("FEATURES.flow") is True and [u for u in reqs if "mzfinder/" in u]
+            wait_for_js(pg, "!!window.FEATURES && FEATURES.flow === true", 20000)
+            wait_for_js(pg, "performance.getEntriesByType('resource').some(e => e.name.includes('mzfinder/'))", 60000)
         step("?flow=1: the tab and the package are back", acceso)
         r.close()
 
