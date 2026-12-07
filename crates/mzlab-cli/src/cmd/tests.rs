@@ -70,8 +70,8 @@ fn the_citation_is_in_help_version_catalogs_and_the_run_record() {
             && text.contains("https://github.com/Freeesta/mzlab")
     );
     assert!(
-        text.ends_with("DOI: to be added"),
-        "no DOI is invented: {text}"
+        text.ends_with("DOI: 10.5281/zenodo.24946752"),
+        "the concept DOI of the Zenodo record: {text}"
     );
     let out = |a: &[&str]| {
         let o = execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());

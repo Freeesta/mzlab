@@ -1,6 +1,6 @@
 //! The citation of mzLab, written ONCE: `--help`, `--version`, `steps --json`, `llm tools` and the `prov.json` of a run all take it from here.
-//! The URL, the DOI and the line itself live in `mzlab_core::cite` (the feature card of the site and the app prints the same line): when the DOI exists,
-//! set `DOI` there and nothing else needs to change (also add it to `CITATION.cff`, which carries a comment on where).
+//! The URL, the DOI and the line itself live in `mzlab_core::cite` (the feature card of the site and the app prints the same line): the DOI is the Zenodo concept DOI,
+//! the same as `doi` in `CITATION.cff`.
 
 pub use mzlab_core::cite::{DOI, URL};
 
@@ -42,7 +42,7 @@ pub fn version_json() -> String {
     o.0
 }
 
-/// `mzLab 1.2.3, https://github.com/Freeesta/mzlab, DOI: to be added`.
+/// `mzLab 1.2.3, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752`.
 pub fn text() -> String {
     mzlab_core::cite::text()
 }
