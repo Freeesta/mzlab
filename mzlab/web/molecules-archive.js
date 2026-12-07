@@ -19,6 +19,8 @@ let loaded = null;
 let mine = [];
 /** @type {RowError[]} */
 let loadErrors = [];
+/** The stored archive could not be read: saving would overwrite it with an empty one, so writes are refused. */
+let readFailed = false;
 
 /** One route of the engine: the answer as text (the CSV of `to_csv` is not JSON). */
 async function text(/** @type {string} */ op, /** @type {any} */ body) {
@@ -36,7 +38,7 @@ export function ready() {
     const [cat, doc] = await Promise.all([
       fetch("static/molecules/catalogue.csv").then(r => { if (!r.ok) throw new Error("catalogue.csv: " + r.status); return r.text(); }),
       // an app older than the page has no archive yet: the catalogue still works, saving fails with a message
-      text("archive/read", "").catch(() => `{"schema":"${SCHEMA}","molecules":[]}`),
+      text("archive/read", "").catch(() => { readFailed = true; return `{"schema":"${SCHEMA}","molecules":[]}`; }),
     ]);
     const r = await json("load", { catalog: cat, user: doc });
     if (hasErrors(r)) {
@@ -78,6 +80,7 @@ export async function getMolecule(/** @type {string} */ id) {
 
 /** Writes the list as the whole archive of the user (engine check first) and reloads it into the engine. */
 async function write(/** @type {Molecule[]} */ list) {
+  if (readFailed) throw new Error("archive/read failed: the stored molecules were not loaded, not overwriting them");
   const doc = await text("to_json", { schema: SCHEMA, molecules: list });
   const j = JSON.parse(doc);
   if (hasErrors(j)) return { errors: /** @type {RowError[]} */ (j.errors) };

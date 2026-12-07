@@ -685,7 +685,7 @@ const LISTE = (() => {
       elLists.innerHTML = shown.map(L => {
         const i = L.info || {}, mine = !L.builtin;
         const when = i.version || i.date ? [i.version, i.date].filter(Boolean).map(EH).join(" · ") : I18N.t("lst.info.noDate");
-        const src = mine ? I18N.t("lst.info.local") + (L.filename ? " · " + I18N.t("lst.info.file", { file: L.filename }) : "")
+        const src = mine ? I18N.t("lst.info.local") + (L.filename ? " · " + I18N.t("lst.info.file", { file: EH(L.filename) }) : "")
           : i.source_known === false ? `<b>${I18N.t("lst.info.unknown")}</b>. ${EH(i.provenance || "")}` : I18N.t("lst.info.source", { source: EH(L.source || "") }) + (i.doi ? ` · DOI <a href="https://doi.org/${EH(i.doi)}" target="_blank" rel="noopener noreferrer">${EH(i.doi)}</a>` : "");
         const cov = I18N.t("lst.info.count", { n: (L.items || []).length, m: i.compounds || 0 }) + (i.classes ? " · " + I18N.t("lst.info.classes", { n: i.classes }) : "");
         return `<div class="lst-info" data-lid="${EH(L.id)}" style="padding:4px 0;border-top:1px solid var(--line,#e2e8f0)">
