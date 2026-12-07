@@ -60,7 +60,9 @@ pub(super) fn drop_if_other_binary(data: &Path, embedded: &[u8]) {
         return;
     }
     let web = data.join("web");
-    if web.is_dir() {
+    // an update under trial (`trial.json`) was made by `apply` of this very binary: it only lacks the mark, which is written below
+    let own_trial = !data.join(BASE).exists() && data.join("trial.json").exists();
+    if web.is_dir() && !own_trial {
         let bad = data.join("web.bad");
         let _ = fs::remove_dir_all(&bad);
         if fs::rename(&web, &bad).is_err() {
@@ -69,7 +71,7 @@ pub(super) fn drop_if_other_binary(data: &Path, embedded: &[u8]) {
         clear(data);
     }
     // a folder that could not be moved (locked on Windows) is tried again at the next start: the mark is written only when it is gone
-    if !web.exists() {
+    if !web.exists() || own_trial {
         let _ = fs::write(data.join(BASE), now);
     }
 }
