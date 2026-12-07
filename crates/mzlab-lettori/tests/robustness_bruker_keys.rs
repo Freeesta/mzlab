@@ -126,7 +126,7 @@ fn pasef_seed() -> Members {
     ]
 }
 
-/// Two TSF frames of three lines each: `u32` profile size 0, `u32` line size, then the zstd of three `f64` TOF positions and three `f32` intensities.
+/// Two TSF frames of three lines each: `u32` block length (header included), `u32` line size, then the zstd of three `f64` TOF positions and three `f32` intensities.
 fn tsf_seed() -> Members {
     let mut bin = Vec::new();
     let mut at = Vec::new();
@@ -140,7 +140,7 @@ fn tsf_seed() -> Members {
             lines.extend((y * (f + 1) as f32).to_le_bytes());
         }
         let z = raw_zstd(&lines);
-        bin.extend(0u32.to_le_bytes());
+        bin.extend((8 + z.len() as u32).to_le_bytes());
         bin.extend((z.len() as u32).to_le_bytes());
         bin.extend(z);
     }

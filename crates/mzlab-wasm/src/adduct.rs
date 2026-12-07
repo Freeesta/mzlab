@@ -8,8 +8,9 @@ pub fn adduct_table(formula: &str, obs: &str, tol: &str, delta: &str) -> Result<
     mzlab_core::adduct_table::table(formula, obs, tol, delta).map_err(|e| error_json(&e))
 }
 
-/// `api/ion_pattern`: the unit-resolution isotope pattern of a formula with an adduct of the catalogue (`mzlab_core::ionpattern`).
+/// `api/ion_pattern`: the unit-resolution isotope pattern of a formula with an adduct of the catalogue (`mzlab_core::ionpattern`); with `mass`
+/// (the m/z of the whole ion) the formula is its known part.
 #[wasm_bindgen]
-pub fn ion_pattern(formula: &str, adduct: &str) -> Result<String, JsValue> {
-    mzlab_core::ionpattern::route(formula, adduct).map_err(|e| error_json(&e))
+pub fn ion_pattern(formula: &str, adduct: &str, mass: &str) -> Result<String, JsValue> {
+    mzlab_core::ionpattern::route_mass(formula, adduct, mass).map_err(|e| error_json(&e))
 }

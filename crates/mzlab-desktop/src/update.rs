@@ -24,6 +24,8 @@ mod http;
 mod serve;
 #[path = "update_stamp.rs"]
 mod stamp;
+#[path = "update_trial.rs"]
+pub mod trial;
 pub use http::Http;
 
 /// Where the published site lives; the only host the program talks to.
@@ -494,7 +496,8 @@ fn build_next(
     write_check(next)
 }
 
-/// Replaces `web` with `next`; if the last rename fails the old folder comes back.
+/// Replaces `web` with `next`; if the last rename fails the old folder comes back. On success the old folder stays as `old`
+/// (`trial::keep_previous` keeps it for a return to the previous version).
 fn swap_dirs(web: &Path, next: &Path, old: &Path) -> Result<(), UpdateError> {
     let _ = fs::remove_dir_all(old);
     if web.is_dir() {
@@ -504,7 +507,6 @@ fn swap_dirs(web: &Path, next: &Path, old: &Path) -> Result<(), UpdateError> {
         let _ = fs::rename(old, web);
         return Err(UpdateError::io(e));
     }
-    let _ = fs::remove_dir_all(old);
     Ok(())
 }
 
@@ -547,6 +549,7 @@ pub fn apply(
         return Err(e);
     }
     swap_dirs(&web, &next, &old)?;
+    trial::keep_previous(data, &local.version, &remote.version);
     Ok(files.len())
 }
 
@@ -585,6 +588,8 @@ pub fn recover(data: &Path, native: &str) {
     if !web.is_dir() && old.is_dir() {
         let _ = fs::rename(&old, &web);
     }
+    // the first starts after an update are a trial: too many without the engine coming up put the previous version back
+    trial::on_start(data);
     // `web.old` is the last good folder until it is back in place (a locked folder on Windows can make the rename fail)
     if web.is_dir() {
         let _ = fs::remove_dir_all(&old);

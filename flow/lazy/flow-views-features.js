@@ -72,7 +72,11 @@
     return made ? { label: made.label, text: await made.text() } : null;
   };
   /** the error line of a file the session refused @param {any} e */
-  const why = e => { const x = /** @type {any} */ (e); return x && x.key && G.I18N ? G.I18N.err({ error_key: x.key, params: x.params }).message : String(x && x.message || x); };
+  const why = e => {
+    const x = /** @type {any} */ (e), bare = x && typeof x.message === "string" && /^(err|error)\.[\w.]+$/.test(x.message) ? x.message : "";
+    // an error that carries only its key as the message (a worker's) is still told in words
+    return (x && x.key || bare) && G.I18N ? G.I18N.err({ error_key: x.key || bare, params: x.params }).message : String(x && x.message || x);
+  };
   /** hands the links of the run (or the file picked beside the table, `item.links`) to the session; the line says which file and how many links, or why none is shown
    * (a file of another table: err.ms2links.table, and the table opens without links) @param {any} session @param {any} item @param {number} first a row id of the table @returns {Promise<string>} */
   const useLinks = async (session, item, first) => {
