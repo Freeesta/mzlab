@@ -126,12 +126,31 @@ def test_every_cargo_util_helper_a_test_calls_is_imported_or_defined():
     assert not bad, bad
 
 
-def test_the_prebuilt_jobs_keep_no_cache():
-    """The lanes build from nothing in every run: a `target` cache per group was the largest save of the repository and was seldom restored (test.yml, comment of the job)."""
+def test_the_prebuilt_jobs_cache_only_third_party_crates():
+    """The lanes keep no `target` cache of the workspace (the largest save of the repository, seldom restored): only the third-party crates, stripped before
+    the save, saved by a push to main alone, never touched by ci_cargo_mtime (test.yml, comment of the job)."""
     lines = (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8").splitlines()
-    job = lines[lines.index("  prebuilt:"):lines.index("  pytest-shard:")]
-    assert not [ln for ln in job if "actions/cache" in ln or "ci_cargo_mtime" in ln]
-    assert any('tools/ci_prebuilt.py build "${{ matrix.parte }}"' in ln for ln in job)
+    job = "\n".join(lines[lines.index("  prebuilt:"):lines.index("  pytest-shard:")])
+    assert "ci_cargo_mtime" not in job
+    assert job.count("actions/cache/") == 2 and job.count("path: target/fam") == 2
+    assert "key: prebuilt-deps-${{ matrix.parte }}-" in job
+    restore, build, strip, save = (job.index(x) for x in ("actions/cache/restore", 'ci_prebuilt.py build "${{ matrix.parte }}"', 'ci_prebuilt.py strip "${{ matrix.parte }}"', "actions/cache/save"))
+    assert restore < build < strip < save
+    main_only = "github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true'"
+    assert job[strip - 300:strip].count(main_only) == 1 and job[save - 10:save + 300].count(main_only) == 1
+
+
+def test_strip_keeps_only_the_third_party_crates(tmp_path, monkeypatch):
+    monkeypatch.setattr(cp, "ROOT", tmp_path)
+    monkeypatch.setitem(cp.LANES, "g", [["build -p a"]])
+    prof = cp.lane_dir("g", 0) / W / "release"
+    ours = ["deps/libmzlab_core-1a.rlib", "deps/mzlab_core-1a.d", ".fingerprint/mzlab-core-1a/x", "build/mzlab-cli-2b/out/v", "examples/table", "incremental/x/y", "mzlab_wasm.wasm"]
+    theirs = ["deps/libserde-3c.rlib", "deps/liblibc-4d.rlib", ".fingerprint/serde-3c/x", "build/libc-5e/out/v", "build/mzlab-core-ish-6f/x"]
+    for f in ours + theirs:
+        (prof / f).parent.mkdir(parents=True, exist_ok=True)
+        (prof / f).write_text("x")
+    assert cp.strip("g", {"mzlab-core", "mzlab_core", "mzlab-cli", "mzlab_cli"}) == 0
+    assert sorted(str(f.relative_to(prof)) for f in prof.rglob("*") if f.is_file()) == sorted(theirs)
 
 
 def test_the_lanes_hold_every_build_once():
