@@ -1,6 +1,6 @@
 // @ts-check
-// The one drop handler of the Dati view: every drop target (landing zone, method zone, side list, work area) binds through DROP.target; the page-wide
-// guard keeps a missed drop from opening the file. Accepted types, the unknown-extension rule and the note come from upload (shell.js) and OPENNOW.
+// The one drop handler: every drop target binds through DROP.target; the page-wide guard keeps a missed drop from opening the file and,
+// for a drop no target took, hands it to drop-ovunque.js (lazy): window-wide overlay, then the files open in the Data view.
 "use strict";
 
 const DROP = (() => {
@@ -21,6 +21,8 @@ const DROP = (() => {
       if (!CartCarica.fromDrop(e)) upload([...e.dataTransfer.files], "data");
     }, true);
   }
-  addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", e => e.preventDefault());
-  return { has, target, handles };
+  /** @type {{ over: (e: DragEvent) => void, drop: (e: DragEvent) => void } | null} */ let late = null;
+  const free = (/** @type {DragEvent} */ e) => { const own = e.defaultPrevented; e.preventDefault(); return !own && has(e); };
+  addEventListener("dragover", e => { if (free(e)) late ? late.over(e) : loadScript("drop-ovunque.js"); }); addEventListener("drop", e => { if (free(e) && late) late.drop(e); });
+  return { has, target, handles, keep, bind: (/** @type {any} */ l) => { late = l; } };
 })();
