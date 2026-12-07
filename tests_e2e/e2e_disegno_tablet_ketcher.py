@@ -99,20 +99,15 @@ try:
         def pill():
             ctx = r.b.new_context(viewport={"width": 1024, "height": 768}, has_touch=True, is_mobile=True)
             pg = open_draw(ctx)
-            pg.click("#side-toggle"); wait_for_js(pg, "parseFloat(document.getElementById('kframe').contentDocument.documentElement.style.getPropertyValue('--tpill')) > 0")       # the bar has made room for the pill
-            COV = """(() => { const f = document.getElementById('kframe'), d = f.contentDocument, fb = f.getBoundingClientRect(), p = document.getElementById('side-toggle').getBoundingClientRect();
-              if (d.defaultView.innerWidth !== innerWidth) return null;
-              return [...d.querySelectorAll('[class*=App-module_top] button, [class*=App-module_top] [data-testid=zoom-selector]')].filter(b => { const x = b.getBoundingClientRect();
-                return x.width > 0 && Math.min(x.right + fb.left, p.right) - Math.max(x.left + fb.left, p.left) > 0.5 && Math.min(x.bottom + fb.top, p.bottom) - Math.max(x.top + fb.top, p.top) > 0.5; })
-                .map(b => b.getAttribute('data-testid') || b.title || '?'); })()"""
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')")       # the panels are hidden by the header button; no pill on the canvas
             for w, h in ((1024, 768), (820, 1180), (768, 1024), (700, 1024), (640, 1024), (600, 1024), (507, 1024), (768, 1024), (1180, 820)):
                 pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"document.getElementById('kframe').contentWindow.innerWidth === {w}")
                 frames(pg, 3)
-                cov = pg.evaluate(COV); assert cov == [], f"{w} px: the pill covers {cov}"
-                name = pg.evaluate("document.getElementById('side-toggle').getAttribute('aria-label')"); assert name, f"{w} px: pill without a name"
-            assert not pg.evaluate("document.getElementById('side-toggle').classList.contains('ico')"), "a wide bar keeps the word on the pill"
+                assert not pg.is_visible("#side-corner"), f"{w} px: a pill is drawn over the canvas"
+                assert pg.evaluate("parseFloat(document.getElementById('kframe').contentDocument.documentElement.style.getPropertyValue('--tpill') || '0')") == 0, f"{w} px: the top bar keeps room for a pill"
+                name = pg.evaluate("document.getElementById('sb-toggle').getAttribute('aria-label')"); assert name, f"{w} px: header button without a name"
             ctx.close()
-        step("7 the «Show panels» pill covers no top-bar control", pill)
+        step("7 no pill over the canvas: the header button shows the panels and the top bar keeps no room for it", pill)
 finally:
     r.close()
 bad = [s for s in steps if s[1] != "ok"]

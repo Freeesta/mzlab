@@ -172,7 +172,7 @@ const TOUR = (() => {
   const STEPS_D = [
     { id: "d_canvas", target: () => document.getElementById("kframe") },
     { id: "d_zoom", target: () => frameBox(['[data-testid="zoom-in-tp"]', '[data-testid="zoom-out-tp"]', '[data-testid="zoom-reset-tp"]']) },
-    { id: "d_boxes", target: () => document.getElementById("side-toggle") },
+    { id: "d_boxes", target: () => document.getElementById("sb-toggle") },
     { id: "d_labels", prep: openCard("#lb-f"), target: () => card("#lb-f") },
     { id: "d_properties", prep: openCard("#prop-body"), target: () => document.getElementById("prop-card") },
     { id: "d_partial", target: () => document.getElementById("kframe") },

@@ -94,7 +94,7 @@ function addZoomButtons(/** @type {Document} */ d, /** @type {HTMLIFrameElement}
 function placePill(/** @type {Document} */ d) {
   const pill = document.querySelector("#side-toggle"), corner = document.querySelector("#side-corner"), top = d.querySelector('[class*="App-module_top"]');
   if (!pill || !corner || !top) return false;
-  const inCorner = pill.parentNode === corner, w = /** @type {Window} */ (d.defaultView), root = d.documentElement;
+  const inCorner = pill.parentNode === corner && pill.offsetWidth > 0, w = /** @type {Window} */ (d.defaultView), root = d.documentElement;
   const set = (/** @type {boolean} */ ico) => { pill.classList.toggle("ico", ico); root.style.setProperty("--tpill", inCorner ? pill.offsetWidth + 14 + "px" : "0px"); };
   // the bar's controls do not shrink: measured in one row, they must end before the pill. If not, the pill keeps its icon only; if still not, the bar wraps
   const over = () => Math.max(0, ...[...top.querySelectorAll("button,[data-testid=zoom-selector]")].map(b => b.getBoundingClientRect()).filter(r => r.width > 0).map(r => r.right)) > w.innerWidth - (inCorner ? pill.offsetWidth + 14 : 0);
@@ -802,6 +802,7 @@ function sideApply(/** @type {boolean} */ hidden) {
   Q("#v-draw").classList.toggle("noside", hidden);
   const b = Q("#side-toggle"); Q("#side-toggle .tl").textContent = I18N.t(hidden ? "draw.side.show" : "draw.side.hide"); b.setAttribute("aria-label", Q("#side-toggle .tl").textContent);
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
+  const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; hb.setAttribute("aria-label", tx); }
   try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
   setTimeout(() => { if (kFit) kFit(); if (K) { try { fitZoom(K, Q("#kframe")); } catch (_) { /* not critical */ } } }, 60);
 }

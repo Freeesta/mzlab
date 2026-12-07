@@ -41,12 +41,17 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         .title("mzlab")
         .inner_size(1400.0, 900.0)
         .min_inner_size(900.0, 600.0);
-    // macOS: the toolbar of the page sits on the title bar line, next to the traffic lights (desktop-titlebar.css); elsewhere the native bar stays
+    // macOS: the toolbar of the page sits on the title bar line, next to the traffic lights (desktop-titlebar.css)
     #[cfg(target_os = "macos")]
     {
         win = win
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true);
+    }
+    // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js)
+    #[cfg(not(target_os = "macos"))]
+    {
+        win = win.decorations(false);
     }
     if let Ok(web) = web {
         win = win.on_web_resource_request(move |request, response| {
