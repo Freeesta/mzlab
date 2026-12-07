@@ -72,13 +72,17 @@ pub(super) fn limits(o: &mut Out, key: &str, ich: Option<f64>, sn: Option<f64>, 
 }
 
 /// The `points` of a curve: every standard with its fit, residual, back-calculated value and accuracy.
-pub(super) fn write_points(o: &mut Out, points: &[Point], f: Option<&Fit>) {
+/// `f` comes with the calibrated range, whose direction picks the root of a quadratic.
+pub(super) fn write_points(o: &mut Out, points: &[Point], fr: Option<(&Fit, (f64, f64))>) {
+    let f = fr.map(|(f, _)| f);
     o.raw(",\"points\":[");
     for (k, p) in points.iter().enumerate() {
         if k > 0 {
             o.raw(",");
         }
-        let back = f.zip(p.y).and_then(|(f, y)| f.inverse(y));
+        let back = fr
+            .zip(p.y)
+            .and_then(|((f, r), y)| f.inverse_on(y, r.0, r.1));
         o.raw("{\"sample\":").str(&p.std.sample);
         o.raw(",\"level\":").str(&p.std.level);
         o.raw(",\"x\":").num(p.x);
