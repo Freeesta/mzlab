@@ -142,7 +142,7 @@ def test_menu_label_key_families_are_recognised():
     import controlla_menu as c
     cat = controlla_i18n.load_catalog("en")
     keys = c.menu_keys(cat)
-    for k in ("ctx.resetZoom", "ctx.chrom.xic", "int.menu.zoomSel", "ibk.menu.sub", "files.ctx.remove", "cmd.xic.name"):
+    for k in ("ctx.resetZoom", "ctx.chrom.xic", "int.menu.zoomSel", "ibk.menu.sub", "files.ctx.removeAll", "cmd.xic.name"):
         assert k in keys, k
     assert not any(k.endswith((".aria", ".prompt")) for k in keys)
     assert cat["ctx.resetZoom"] == "Reset zoom" and cat["int.menu.zoomSel"] == "Zoom to interval"      # the owner's examples
