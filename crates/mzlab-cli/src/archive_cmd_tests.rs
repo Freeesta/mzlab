@@ -247,3 +247,88 @@ fn the_entry_lists_the_codes_the_help_names() {
     let entry = &text[at..at + text[at..].find("]}").unwrap()];
     assert!(entry.ends_with("\"exit_codes\":[0,1,2,3,4,6,8"), "{entry}");
 }
+
+/// A run folder of mzML inputs only plus a `.wiff` pair (made up bytes, no step reads it) and an `.mzML.gz` named in its plan.
+fn with_originals(tag: &str) -> PathBuf {
+    let d = made(tag);
+    let data = d.join("data");
+    std::fs::write(data.join("x.wiff"), b"not a real wiff").unwrap();
+    std::fs::write(data.join("x.wiff.scan"), b"not a real scan").unwrap();
+    let plain = std::fs::read(data.join("s_t010.mzML")).unwrap();
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    std::io::Write::write_all(&mut gz, &plain).unwrap();
+    std::fs::write(data.join("g.mzML.gz"), gz.finish().unwrap()).unwrap();
+    let plan = d.join("run/plan.json");
+    let text = std::fs::read_to_string(&plan).unwrap().replacen(
+        "\"inputs\":[",
+        "\"inputs\":[{\"name\":\"x.wiff\",\"type\":\"raw\"},{\"name\":\"g.mzML.gz\",\"type\":\"raw\"},",
+        1,
+    );
+    std::fs::write(&plan, text).unwrap();
+    d
+}
+
+#[test]
+fn vendor_keeps_the_originals_and_nothing_changes_without_it() {
+    let d = with_originals("vendor");
+    let (run, data) = (d.join("run"), d.join("data"));
+    let go = |zip: &str, more: &[&str]| {
+        let zip = d.join(zip);
+        let mut a = vec![p(&run), "--in", p(&data), "--out", p(&zip), "--json"];
+        a.extend(more);
+        let o = archive(&a);
+        (o, std::fs::read(&zip).unwrap())
+    };
+    let (plain, plain_zip) = go("a.zip", &[]);
+    // the made up .wiff cannot be converted: left out, the archive partial (exit 1) with or without --vendor
+    assert_eq!(plain.code, 1, "{}", plain.stderr);
+    let v = doc(&plain);
+    assert!(files(&v).iter().all(|f| f.1 != "vendor"), "{v:?}");
+    let readme = |zip: &[u8]| String::from_utf8_lossy(zip).contains("inputs/vendor/");
+    assert!(!readme(&plain_zip));
+    let (kept, kept_zip) = go("b.zip", &["--vendor"]);
+    assert_eq!(kept.code, 1, "{}", kept.stderr);
+    let f = files(&doc(&kept));
+    let want = "SCIEX WIFF with its .wiff.scan (SCIEX)".to_string();
+    for (path, body) in [
+        ("inputs/vendor/x.wiff", &b"not a real wiff"[..]),
+        ("inputs/vendor/x.wiff.scan", &b"not a real scan"[..]),
+    ] {
+        let row = f.iter().find(|x| x.0 == path).expect(path);
+        assert_eq!((row.1.as_str(), row.2.as_ref()), ("vendor", Some(&want)));
+        let line = format!("{}  {path}\n", mzlab_core::budget::sha256_hex(body));
+        assert!(String::from_utf8_lossy(&kept_zip).contains(&line), "{path}");
+    }
+    assert!(readme(&kept_zip));
+    // the mzML.gz comes out as an mzML given an index, with or without --vendor
+    let gz = f.iter().find(|x| x.0 == "inputs/g.mzML").expect("gz");
+    assert_eq!(
+        gz.2.as_deref(),
+        Some("unzipped from gzip; index added by mzLab, the mzML element unchanged")
+    );
+    assert!(files(&v).iter().any(|x| x.0 == "inputs/g.mzML"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn vendor_changes_no_byte_when_no_input_was_converted() {
+    let (dir, _) = fixture("arch_novendor");
+    let (run, data) = (dir.join("run"), dir.join("data"));
+    let o = flow_run(&[
+        p(&dir.join("plan.json")),
+        "--in",
+        p(&data),
+        "--out",
+        p(&run),
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let make = |zip: &str, more: &[&str]| {
+        let zip = dir.join(zip);
+        let mut a = vec![p(&run), "--in", p(&data), "--out", p(&zip)];
+        a.extend(more);
+        assert_eq!(archive(&a).code, 0);
+        std::fs::read(&zip).unwrap()
+    };
+    assert_eq!(make("a.zip", &[]), make("b.zip", &["--vendor"]));
+    let _ = std::fs::remove_dir_all(&dir);
+}

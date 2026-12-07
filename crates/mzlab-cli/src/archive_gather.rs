@@ -40,6 +40,7 @@ pub(crate) struct Gather<'a> {
     pub work: PathBuf,
     pub skip: Option<PathBuf>,
     pub dry: bool,
+    pub vendor: bool,
     pub members: Vec<Member>,
     pub left: Vec<Left>,
     pub log: String,
@@ -62,7 +63,7 @@ fn ext_is(p: &Path, e: &str) -> bool {
 }
 
 impl Gather<'_> {
-    fn leave(&mut self, path: String, reason: &'static str, detail: impl ToString) {
+    pub(crate) fn leave(&mut self, path: String, reason: &'static str, detail: impl ToString) {
         let detail = detail.to_string();
         self.log += &format!("left out {path}: {reason} ({detail})\n");
         self.left.push(Left {
@@ -193,9 +194,14 @@ impl Gather<'_> {
             || mzlab_lettori::estensioni()
                 .iter()
                 .any(|e| name.to_ascii_lowercase().ends_with(e));
-        if p.is_file() && crate::extract::is_mzml(&p) {
+        if p.is_file() && name.to_ascii_lowercase().ends_with(".mzml.gz") {
+            self.gz(name, p);
+        } else if p.is_file() && crate::extract::is_mzml(&p) {
             self.mzml(name, path, p);
         } else if scan {
+            if self.vendor {
+                self.originals(name, &p);
+            }
             self.convert(name, p);
         } else {
             let mut m = file(path, "input", p);
@@ -206,7 +212,7 @@ impl Gather<'_> {
     }
 
     /// An mzML input: kept as it is when its index is right, else written again with an index (`mzmlwrite::reindex`, the `<mzML>` element unchanged).
-    fn mzml(&mut self, name: &str, path: String, p: PathBuf) {
+    pub(crate) fn mzml(&mut self, name: &str, path: String, p: PathBuf) {
         let good = std::fs::File::open(&p)
             .ok()
             .and_then(|f| mzlab_core::mzml_validate::validate(f).ok())
