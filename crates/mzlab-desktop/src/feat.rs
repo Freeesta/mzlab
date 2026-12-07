@@ -248,7 +248,7 @@ impl State {
                     .to_vec(),
             ));
         }
-        let sha = sha.unwrap_or_else(|| sha_hex(table));
+        let sha = crate::feat_held::provenance(s("table_sha256"), sha, table);
         let (mut at, size) = (Slice(table), table.len() as u64);
         let pol = p["polarity"].as_i64().unwrap_or(1) as i32;
         text(match kind {
@@ -306,7 +306,7 @@ impl State {
         )
     }
 
-    /// `feat/interp/build`: the interpretation of the rows of the held table (`interp/1`); the table with its block replaces it. Answers `{bytes, sha256}`.
+    /// `feat/interp/build`: the interpretation of the rows of the held table (`interp/1`); the table with its block replaces it. Answers `{bytes, sha256}`; the table it replaces stays held (`feat_held::replace_step`).
     fn feat_interp_build(&self, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
         let ns = names(p);
@@ -335,7 +335,7 @@ impl State {
             &mut out,
         )?;
         let answer = written(&out)?;
-        self.feat_lock().table = Some(out);
+        crate::feat_held::replace_step(&mut self.feat_lock(), out);
         Ok(answer)
     }
 

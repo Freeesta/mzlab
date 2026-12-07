@@ -152,10 +152,10 @@
     if (!JSON.parse(await T("hold", { sha256: sha0 })).held) await T("hold", { sha256: sha0, base64: base64Of(bytes) });
     const proposed = await T("samples", { files: JSON.stringify({ files: a.names.map((/** @type {string} */ n, /** @type {number} */ i) => ({ name: n + ".mzML", sha256: (a.inputs[i] || {}).sha256 || "" })) }) });
     const samples = a.samples ? withRoles(proposed, a.samples) : proposed;
-    // the app holds the table with the interpretation block once it is built: later requests name that one
-    /** @type {(kind: string, spec: string, more?: Record<string, any>) => Promise<string>} */ const V = async (kind, spec, more) => { await gate; return T(kind, { samples, spec, sha256: sha, polarity: a.pol, ...more }); };
+    // the app holds the table with the interpretation block once it is built: later requests name that one, and the provenance still names the file (sha0), as on the site
+    /** @type {(kind: string, spec: string, more?: Record<string, any>) => Promise<string>} */ const V = async (kind, spec, more) => { await gate; return T(kind, { samples, spec, sha256: sha, table_sha256: sha0, polarity: a.pol, ...more }); };
     /** a table file: the app writes it to disk in pieces and the page reads it back in pieces (never one string) @type {(spec: string, kind: string) => Promise<AsyncGenerator<Uint8Array>>} */
-    const F = async (spec, kind) => { await gate; return mod.tableFile({ samples, spec, sha256: sha, polarity: a.pol, export_kind: kind }); };
+    const F = async (spec, kind) => { await gate; return mod.tableFile({ samples, spec, sha256: sha, table_sha256: sha0, polarity: a.pol, export_kind: kind }); };
     const s = {
       samples, sha: sha0, size, bytes,
       qc: async (/** @type {string} */ spec) => JSON.parse(await V("qc", spec)),
