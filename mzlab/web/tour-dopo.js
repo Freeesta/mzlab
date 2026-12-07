@@ -69,7 +69,7 @@ const TOURINVITO = (() => {
       <p style="margin:0 0 10px;line-height:1.45">${I18N.t("tour.invite.text")}</p>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button type="button" id="tour-inv-no" style="background:var(--panel,#fff);color:var(--ink,#25282c);border:1px solid var(--line,#e2e5ea);border-radius:5px;padding:4px 10px;cursor:pointer">${I18N.t("tour.invite.no")}</button>
-        <button type="button" id="tour-inv-si" style="background:var(--accent,#2b5c8a);color:#fff;border:1px solid var(--accent,#2b5c8a);border-radius:5px;padding:4px 12px;font-weight:500;cursor:pointer">${I18N.t("tour.invite.yes")}</button>
+        <button type="button" id="tour-inv-si" style="background:var(--accent,#3b4350);color:var(--on-accent,#fff);border:1px solid var(--accent,#3b4350);border-radius:5px;padding:4px 12px;font-weight:500;cursor:pointer">${I18N.t("tour.invite.yes")}</button>
       </div>
     `;
     document.body.appendChild(div); TOURDOPO.centra(div);
@@ -120,7 +120,7 @@ const TOURSCELTA = (() => {
       <p id="tour-scelta-txt" style="margin:0 0 14px">${T("tour.choice.text")}</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
         <button type="button" id="tour-sc-via" style="${bs}" title="${esc(T("tour.choice.leave.tip"))}">${T("tour.choice.leave")}</button>
-        <button type="button" id="tour-sc-resta" style="${bs};background:var(--accent,#2b5c8a);color:#fff;border-color:var(--accent,#2b5c8a);font-weight:500" title="${esc(T("tour.choice.stay.tip"))}">${T("tour.choice.stay")}</button>
+        <button type="button" id="tour-sc-resta" style="${bs};background:var(--accent,#3b4350);color:var(--on-accent,#fff);border-color:var(--accent,#3b4350);font-weight:500" title="${esc(T("tour.choice.stay.tip"))}">${T("tour.choice.stay")}</button>
       </div></div>`;
     document.body.appendChild(wrap);
     const dlg = /** @type {HTMLElement} */ (wrap.querySelector("#tour-scelta-dlg"));

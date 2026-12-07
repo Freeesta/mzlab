@@ -1,6 +1,6 @@
 // @ts-check
 "use strict";
-// Submenu of the right-click menu (menu() of explore.js): an entry with `sub` (its rows, asked again after a Ctrl/Shift click) opens beside it on hover, click or the right
+// Submenu of the right-click menu (menu() of explore.js): an entry with `sub` (its rows, asked again after a Ctrl/Shift click) opens beside it on hover (closing waits 350 ms, so the pointer can cross to it), click or the right
 // arrow; a row has a colour swatch and a check mark, arrows move between the rows and Left or Esc go back to the entry. Used for the ions of a SIM file (sim-ui.js).
 window.MENUSUB = {
   /** @param {HTMLElement} d the entry @param {{ sub: () => any[] }} it @param {HTMLElement} m the menu */
@@ -10,11 +10,13 @@ window.MENUSUB = {
     if (d.getAttribute("aria-label") === (d.textContent || "").trim()) d.removeAttribute("aria-label");
     const car = document.createElement("span"); car.className = "ck"; car.setAttribute("aria-hidden", "true"); car.textContent = "\u203A"; d.appendChild(car);
     const sm = document.createElement("div"); sm.className = "ctxsub"; sm.setAttribute("role", "menu"); sm.hidden = true; d.appendChild(sm);
-    const rowsOf = () => [...sm.children];
+    const rowsOf = () => [...sm.children].filter(x => x.tagName !== "HR");
+    let gone = /** @type {any} */ (0);                              // the pointer may cross the rows below on its way to the submenu: closing waits a moment
     const fill = () => {
       sm.innerHTML = "";
       it.sub().forEach((/** @type {Bag} */ r) => {
-        const e = document.createElement("div"); e.tabIndex = -1; e.setAttribute("role", "menuitemcheckbox"); e.setAttribute("aria-checked", String(!!r.check)); e.setAttribute("aria-label", r.aria || r.name);
+        if (r.sep) { sm.appendChild(document.createElement("hr")); return; }
+        const e = document.createElement("div"); e.tabIndex = -1; e.setAttribute("role", "check" in r ? "menuitemcheckbox" : "menuitem"); if ("check" in r) e.setAttribute("aria-checked", String(!!r.check)); e.setAttribute("aria-label", r.aria || r.name);
         if (r.color) { const sw = document.createElement("span"); sw.className = r.check ? "sw" : "sw off"; sw.setAttribute("aria-hidden", "true"); sw.style.background = r.color; if (r.tone) sw.style.color = r.tone; e.appendChild(sw); }
         if (r.hover) { const on = (/** @type {boolean} */ v) => () => r.hover(v); e.onmouseenter = e.onfocus = on(true); e.onmouseleave = e.onblur = on(false); }
         e.appendChild(document.createTextNode(r.name));
@@ -31,7 +33,8 @@ window.MENUSUB = {
       d.setAttribute("aria-expanded", String(v));
     };
     d.onclick = (/** @type {MouseEvent} */ ev) => { ev.stopPropagation(); if (/** @type {HTMLElement} */ (ev.target).closest(".ctxsub")) return; open(!!sm.hidden); if (!sm.hidden && ev.detail === 0) { const f = /** @type {HTMLElement | undefined} */ (rowsOf()[0]); if (f) f.focus(); } };
-    d.onmouseenter = () => open(true); d.onmouseleave = () => { if (!sm.contains(document.activeElement)) open(false); };
+    d.onmouseenter = () => { clearTimeout(gone); open(true); };
+    d.onmouseleave = () => { clearTimeout(gone); gone = setTimeout(() => { if (!sm.contains(document.activeElement)) open(false); }, 350); };
     d.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
       if (e.target === d && e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); open(true); const f = /** @type {HTMLElement | undefined} */ (rowsOf()[0]); if (f) f.focus(); }
       else if (e.target !== d) {                                  // inside the submenu: arrows move between its rows, Left or Esc go back to the entry

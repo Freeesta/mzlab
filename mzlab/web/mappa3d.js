@@ -433,7 +433,7 @@ export function open(p, opener) {
     }
     // the time plane and the spectrum line at that RT
     if (V.plane && V.cur) {
-      const i = V.cur.i, x = px(i), y1 = Math.max(b.y * V.zmax, b.y * 0.2) * 1.08, y0 = V.signed ? b.y * V.zmin * 1.08 : 0, h = b.z / 2, ac = css("--accent"), m = /#([0-9a-f]{6})/i.exec(ac), c = m ? [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255] : [0.17, 0.36, 0.54];
+      const i = V.cur.i, x = px(i), y1 = Math.max(b.y * V.zmax, b.y * 0.2) * 1.08, y0 = V.signed ? b.y * V.zmin * 1.08 : 0, h = b.z / 2, ac = css("--accent"), m = /#([0-9a-f]{6})/i.exec(ac), c = m ? [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255] : [0.23, 0.26, 0.31];
       const quad = new Float32Array([x, y0, -h, ...c, x, y0, h, ...c, x, y1, -h, ...c, x, y1, -h, ...c, x, y0, h, ...c, x, y1, h, ...c]);
       const s = PR.line; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.uVP, false, VP); gl.uniform1f(s.u.uA, 0.2); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufs.plane); gl.bufferData(gl.ARRAY_BUFFER, quad, gl.DYNAMIC_DRAW);

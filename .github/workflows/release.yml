@@ -308,6 +308,7 @@ jobs:
     needs: [controllo, versione]
     uses: ./.github/workflows/desktop.yml
     with:
+      sign: true
       published: true
     secrets: inherit                  # the updater key (TAURI_SIGNING_PRIVATE_KEY, _PASSWORD) signs the update artifacts
 

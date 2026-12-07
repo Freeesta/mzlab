@@ -207,7 +207,7 @@ impl State {
             "lr_elements" => text(mzlab_core::periodic::elements_json()),
             "lr_oplog" => text(mzlab_core::actor::entry(s("body"))?),
             "lr_formula" => text(mzlab_core::elements::formula_mz(s("f"), Some(s("adduct")).filter(|a| !a.is_empty()))?),
-            "lr_ion_pattern" => text(mzlab_core::ionpattern::route(s("f"), s("adduct"))?),
+            "lr_ion_pattern" => text(mzlab_core::ionpattern::route_mass(s("f"), s("adduct"), s("mass"))?),
             "lr_adduct_table" => text(mzlab_core::adduct_table::table(s("f"), s("obs"), s("tol"), s("delta"))?),
             "lr_flow_command" => text(mzlab_core::flow::command_route(s("body"))?), "lr_flow_defaults" => text(mzlab_core::step::defaults::route(s("body"))?), "lr_estimate" => text(mzlab_core::estimates::route(s("body"))?), "lr_estimate_blank" => text(mzlab_core::estimates_blank::route(s("body"))?), "lr_union" => text(mzlab_core::series_union::route(s("body"))?),   // the copyable shell command of a mzflow/2 plan, as the `.wasm` of the site and `mzlab-cli flow command`
             "lr_ricerca" => text(mzlab_core::search::match_number(s("body"))?),

@@ -144,6 +144,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "err.formula.noIon",
         "err.iso.element",
         "err.iso.adductTooMany",
+        "err.iso.massLow",
         "error.grafo.delta.neg",
         "error.grafo.tooBig",
         "error.grafo.element",
@@ -313,6 +314,7 @@ mod tests {
             "error.hilite.query",
             "error.grafo.cut.bond",
             "err.iso.adductTooMany",
+            "err.iso.massLow",
             "error.sub.dbSize",
             "error.grafo.tooBig",
         ] {

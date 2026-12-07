@@ -323,7 +323,7 @@ addEventListener("pagehide", flushAll);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushAll(); });
 
 // colours of the saved images: always the light theme, whatever the page theme is (so a PNG is the same in light and dark); css() everywhere else
-const EXPORT_LIGHT = /** @type {Record<string, string>} */ ({ "--panel": "#ffffff", "--line": "#e2e5ea", "--ink": "#25282c", "--muted": "#5e6676", "--accent": "#2b5c8a", "--warn": "#92400e", "--sel": "#edf2f8", "--soft": "#f0f3f6", "--bg": "#ffffff", "--diff-pos": "#D55E00", "--diff-neg": "#0072B2" });
+const EXPORT_LIGHT = /** @type {Record<string, string>} */ ({ "--panel": "#ffffff", "--line": "#e2e5ea", "--ink": "#25282c", "--muted": "#5e6676", "--accent": "#3b4350", "--warn": "#92400e", "--sel": "#eceef1", "--soft": "#f0f3f6", "--bg": "#ffffff", "--diff-pos": "#D55E00", "--diff-neg": "#0072B2" });
 // opaque pale version of a trace colour (85% towards white): the area under a saved cascade trace
 const lightTint = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return "#ffffff"; const v = parseInt(m[1], 16); return "#" + [v >> 16, v >> 8 & 255, v & 255].map(x => Math.round(x + (255 - x) * .85).toString(16).padStart(2, "0")).join(""); };
 /** @param {string} n @returns {any} kept loose: picchi.js builds [sign, colour] pairs from it */ const ecss = n => EXPORTING && n in EXPORT_LIGHT ? EXPORT_LIGHT[n] : css(n);
@@ -868,14 +868,14 @@ const shownFor = (/** @type {Bag} */ p) => {
 // ------------------------------------------------------------------ bar: arrows between files, method, export
 function renderNav() {
   const s = Q("#fsel"); if (!s) return;
-  // full names; the width follows the longest up to 28 ch (CSS ellipsises)
+  // full names; the width follows the longest up to 36 ch (CSS ellipsises)
   s.innerHTML = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} style="--fc:${EH(f.color || "")}">${EH(/** @type {string} */ (f.label))}</option>`).join("");
   const cur = tabFiles().find((/** @type {FileAperto} */ f) => f.k === E.cur);
   const g = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
-  // as wide as the longest name (CSS sets the minimum and the maximum)
-  // (the files on their way in count too, OPENNOW.incoming: the bar does not grow as they arrive)
+  // as wide as the longest name (up to 36 ch) plus the select's own padding and border (dot at the left, arrow at the right); CSS sets the minimum and the maximum
+  // (the files still being read and the ones on their way in, OPENNOW.incoming, count too: the bar does not grow as they arrive)
   const coming = /** @type {string[]} */ (typeof OPENNOW === "undefined" ? [] : OPENNOW.incoming());
-  s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...coming.map(n => n.replace(/\.[^.]+$/, ""))].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(28)).width) + 36) + "px";
+  s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label), ...coming.map(n => n.replace(/\.[^.]+$/, ""))].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(36)).width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 6) + "px";
   s.style.setProperty("--fc", cur?.color || "transparent");
   const few = tabFiles().length + coming.length < 2;      // a file on its way in counts: the picker is there from the first paint and the buttons after it do not jump when the second file lands
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum

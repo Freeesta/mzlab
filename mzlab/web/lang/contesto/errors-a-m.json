@@ -18,6 +18,8 @@
   "err.formula.parens": "{formula} = formula written by the user.",
   "err.adduct.unknown": "{adduct} = adduct name.",
   "err.iso.element": "{symbol} = element symbol.",
+  "err.iso.mass": "Engine error of the isotope pattern with a total mass (`ion pattern --mass`, periodic table); {mass} = the text given as total m/z.",
+  "err.iso.massLow": "Engine error of the isotope pattern with a total mass below the formula's own; {mz} = monoisotopic m/z of the formula alone (number, four decimals).",
   "err.compare.duplicateHint": "Hint line under err.compare.duplicate on the command line: the command that makes one column per sample and the one that lists the ids. Not shown in the browser.",
   "err.compare.duplicate": "Engine error message of table compare (browser and terminal); {detail} = the column name that appears twice and how many columns have it. Neutral: it names no command (err.compare.duplicateHint names the terminal one).",
   "err.compare.input": "Engine error message; {detail} = the file and why it cannot be read.",

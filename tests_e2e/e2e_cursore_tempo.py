@@ -12,8 +12,11 @@ def probe(pg, sel):
     P = f"E.panels.find(p=>p.type==='{sel}')"
     c = pg.evaluate(f"(()=>{{const p={P},q=p.cv.getBoundingClientRect();return {{x:q.x+q.width*0.5,y:q.y+q.height*0.5}}}})()")
     pg.mouse.move(c["x"] - 20, c["y"]); pg.mouse.move(c["x"], c["y"], steps=4)
-    wait_for_js(pg, f"(()=>{{const t={P}.el.querySelector('.tip');return t&&!t.hidden}})()")
-    tip = pg.evaluate(f"(()=>{{const t={P}.el.querySelector('.tip');return t&&!t.hidden?t.querySelector('b').textContent:null}})()")
+    pg.evaluate(f"setActive({P})")
+    pg.mouse.move(c["x"] - 20, c["y"]); pg.mouse.move(c["x"], c["y"], steps=4)
+    wait_for_js(pg, "!!document.querySelector('#pbar .pbread')")
+    assert pg.evaluate(f"{P}.el.querySelector('.tip').hidden"), "one file, one trace: the box stays hidden, the bar shows the reading"
+    tip = pg.evaluate("document.querySelector('#pbar .pbread').textContent.split(' · ')[0]")
     rd = pg.evaluate(f"{P}.rd.textContent")
     lbl = pg.evaluate(f"({P}._a.lbls||[]).filter(l=>l.etpk).map(l=>l.text)")
     cur = pg.evaluate(f"(()=>{{const p={P};p.cur=10;cursorLine(p);return p.ch.getAttribute('aria-valuetext')}})()")

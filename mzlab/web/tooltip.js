@@ -2,7 +2,7 @@
 // @ts-check
 // Tooltips of the whole program: pointer rest, keyboard focus and touch long press (WCAG 1.4.13).
 // Split from eventi.js: classic script, loaded right after it; TIP_DELAY comes from pannelli.js.
-// ---- discreet tooltip on every button and control: shown after TIP_DELAY (1.25 s) of pointer rest or keyboard focus, hidden when either leaves or on Esc.
+// ---- discreet tooltip on every button and control: shown after TIP_DELAY (0.85 s) of pointer rest or keyboard focus, hidden when either leaves or on Esc.
 // The text is the element's title; it moves to data-tip on first hover so the browser's own tooltip does not also show; screen readers keep the name or description (moveTitle).
 (function () {
   const tip = document.createElement("div"); tip.id = "qtip"; tip.hidden = true; document.body.appendChild(tip);
@@ -38,7 +38,7 @@
     moveTitle(t);
     const txt = t.dataset.tip, html = t.dataset.tiph; if (!txt && !html) return;
     cur = t;
-    const delay = t.closest(".fl") ? 1000 : TIP_DELAY;
+    const delay = t.closest(".fl") ? 700 : TIP_DELAY;
     timer = setTimeout(() => show(t), delay);
   });
   document.addEventListener("mouseout", e => { if (cur && !(e.relatedTarget && cur.contains(e.relatedTarget))) hide(); });

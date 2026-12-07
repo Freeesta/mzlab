@@ -104,9 +104,11 @@ try:
                 pg.evaluate(f"document.documentElement.setAttribute('data-theme','{th}')")
                 pg.click("#np-pt"); wait_for_js(pg, "document.querySelectorAll('#refbody .pt-c').length >= 118"); axe_ok(pg, "#refdlg")
                 n = pg.evaluate("document.querySelector('#refbody .pt-c[data-s=\"Cl\"]').getAttribute('aria-label')"); assert n.startswith("17, Cl, 34.9689, Chlorine"), n      # visible text first, in order
+                # «Build a formula» on: the row, the marked elements and the pattern (sticks beside their table) in place of the card
+                pg.click("#pt-fb"); pg.click('#refbody .pt-c[data-s="Zn"]'); pg.click('#refbody .pt-c[data-s="O"]'); wait_for_js(pg, "document.querySelectorAll('#pt-info .pt-pat tr').length > 3"); axe_ok(pg, "#refdlg")
                 pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#refdlg').open")
             pg.evaluate("document.documentElement.removeAttribute('data-theme')")
-        step("axe: periodic table dialog (light and dark, names contain the visible text in order)", ptable)
+        step("axe: periodic table dialog (light and dark, names contain the visible text in order; a formula being built with its pattern)", ptable)
         def integration():
             pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); wait_for_js(pg, "(()=>{const p=E.panels.find(p=>p.type==='xic');return !!(p&&p._a&&p._a.sr&&p._a.sr.length)})()")
             pg.evaluate("(()=>{const p=E.panels.find(p=>p.type==='xic');addInt(p,p._a.sr[0],13.9,14.6)})()"); wait_for_js(pg, "!!document.querySelector('#manint-h')", timeout=60000)
