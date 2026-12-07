@@ -736,7 +736,7 @@ function ctl(/** @type {Pannello} */ p) {
   if (window.BANCO) BANCO.decorate(p, c); mapNavWire(p, c);
   if (window.MAPPA && p.type === "map") MAPPA.decorate(p, c);
   const cpB = c.querySelector('[data-a="cpar"]'), cpP = c.querySelector(".cpop");
-  const parPlace = () => { if (!cpB || !cpP || cpP.hidden) return; const op = cpP.offsetParent || p.el, pr = op.getBoundingClientRect(), br = cpB.getBoundingClientRect(); const w = cpP.offsetWidth, wide = op.clientWidth >= w + 10, vw = document.documentElement.clientWidth;      // inside its panel when that is wide enough; always inside the window (in «More» at 320 px the parent is narrower than the popover)
+  const parPlace = () => { if (!cpB || !cpP || cpP.hidden) return; const op = cpP.offsetParent || p.el, pr = op.getBoundingClientRect(), br = cpB.getBoundingClientRect(); const w = cpP.offsetWidth, wide = op.clientWidth >= w + 10, vw = document.documentElement.clientWidth;      // always inside the window
     cpP.style.left = Math.max(wide ? 4 : -Infinity, 4 - pr.left, Math.min(br.left - pr.left, wide ? op.clientWidth - w - 6 : Infinity, vw - 4 - w - pr.left)) + "px"; cpP.style.top = br.bottom - pr.top + 4 + "px"; };
   const parToggle = (/** @type {boolean} */ on) => { p._parOpen = on; if (cpB) cpB.setAttribute("aria-expanded", String(!!on)); if (cpP) { cpP.hidden = !on; if (on) { const q = cpP.querySelectorAll('[data-o="rt0"],[data-o="rt1"]'); if (q.length === 2) { q[0].value = p.zoom ? fmt2(p.zoom[0]) : ""; q[1].value = p.zoom ? fmt2(p.zoom[1]) : ""; } } parPlace(); } };
   if (cpB) { cpB.onclick = () => parToggle(!p._parOpen); parPlace();
