@@ -16,9 +16,9 @@ try:
             assert pg.is_visible("#sb-toggle"), "visible in Data"
             ref["box"] = pg.evaluate(BOX); assert ref["box"][0] < 40, ref["box"]          # first thing at the left of the header
             assert pg.get_attribute("#sb-toggle", "aria-pressed") == "true"
-            pg.click("#sb-toggle"); pg.wait_for_timeout(500)
-            assert pg.get_attribute("#sb-toggle", "aria-pressed") == "false" and pg.evaluate(BOX) == ref["box"], pg.evaluate(BOX)
-            pg.click("#sb-toggle"); pg.wait_for_timeout(500)
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('sb-toggle').getAttribute('aria-pressed') === 'false'"); frames(pg, 3)
+            assert pg.evaluate(BOX) == ref["box"], pg.evaluate(BOX)
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('sb-toggle').getAttribute('aria-pressed') === 'true'"); frames(pg, 3)
             assert pg.evaluate(BOX) == ref["box"]
         step("Data: the button stays at the same place with the column open and closed", data)
         def tabs_after():
@@ -26,23 +26,23 @@ try:
             assert nav > ref["box"][0] + ref["box"][2], "the tabs sit to the right of the button"
         step("the Data | Drawing tabs are right of the button", tabs_after)
         def draw():
-            pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(1500)
+            pg.click("#nav button[data-v=draw]"); wait_for_js(pg, "!document.getElementById('v-draw').hidden && !!window.TPDraw && TPDraw.ready()", 60000); frames(pg, 3)
             assert pg.is_visible("#sb-toggle") and pg.evaluate(BOX) == ref["box"], "same place in Drawing"
             assert pg.evaluate("(()=>{const a=document.querySelector('#v-draw aside').getBoundingClientRect(),k=document.getElementById('kframe').getBoundingClientRect();return a.right<=k.left+1})()"), "panels column at the left of the editor"
-            pg.click("#sb-toggle"); pg.wait_for_timeout(500)
-            assert pg.evaluate("document.getElementById('v-draw').classList.contains('noside')") and pg.evaluate(BOX) == ref["box"]
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')"); frames(pg, 3)
+            assert pg.evaluate(BOX) == ref["box"]
             assert pg.get_attribute("#sb-toggle", "aria-pressed") == "false"
-            pg.click("#sb-toggle"); pg.wait_for_timeout(500)
+            pg.click("#sb-toggle"); wait_for_js(pg, "!document.getElementById('v-draw').classList.contains('noside')"); frames(pg, 3)
             assert not pg.evaluate("document.getElementById('v-draw').classList.contains('noside')") and pg.evaluate(BOX) == ref["box"]
         step("Drawing: the same button shows and hides the panels column from the same place", draw)
         def mac():
             css = (ROOT / "crates/mzlab-desktop/shim/desktop-titlebar.css").read_text()
-            pg.evaluate("document.documentElement.classList.add('desk-mac')"); pg.add_style_tag(content=css); pg.wait_for_timeout(300)
+            pg.evaluate("document.documentElement.classList.add('desk-mac')"); pg.add_style_tag(content=css); frames(pg, 3)
             b0 = pg.evaluate(BOX); assert b0[0] >= 78, "clear of the traffic lights: " + str(b0)
-            pg.click("#nav button[data-v=data]"); pg.wait_for_timeout(600)
+            pg.click("#nav button[data-v=data]"); wait_for_js(pg, "document.getElementById('v-draw').hidden"); frames(pg, 3)
             assert pg.evaluate(BOX)[0] == b0[0]
-            pg.click("#sb-toggle"); pg.wait_for_timeout(500)
-            assert pg.evaluate(BOX) == pg.evaluate(BOX) and pg.evaluate(BOX)[0] == b0[0] and pg.evaluate(BOX)[1] == b0[1]
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('sb-toggle').getAttribute('aria-pressed') === 'false'"); frames(pg, 3)
+            assert pg.evaluate(BOX)[0] == b0[0] and pg.evaluate(BOX)[1] == b0[1]
         step("macOS: the button stays clear of the traffic lights and does not move when the column closes", mac)
     r.close()
 except Exception as e:
