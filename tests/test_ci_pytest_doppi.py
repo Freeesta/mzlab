@@ -1,4 +1,4 @@
-"""tools/ci_pytest_doppi.py: the 3.11 job leaves out a test file only when rust.yml (rust-wasm) runs it on the same diff, so no test is lost."""
+"""tools/ci_pytest_doppi.py: the 3.11 job leaves out a test file only when rust.yml runs it on the same diff (rust-wasm-guardie on main, rust-det on every run), so no test is lost."""
 import re
 import sys
 from pathlib import Path
@@ -34,15 +34,8 @@ def test_a_file_the_crates_read_runs_rust_yml_and_skips_the_duplicates():
     assert ci.to_skip(["mzlab/web/lang/en/errors-flow.js"]) == ci.DUPLICATES
 
 
-def test_without_a_wasm_crate_in_the_diff_the_guard_files_stay_in_pytest():
-    """rust-wasm-guardie runs only when the diff reaches a WASM crate; test_flow_determinismo (rust-det) is still run by rust.yml and skipped here."""
-    assert ci.to_skip(["crates/mzlab-cli/src/main.rs"], wasm=False) == ["tests/test_flow_determinismo.py"]
-    assert ci.to_skip(["mzlab/web/shell.js"], wasm=False) == []
-
-
-def test_the_wasm_filter_of_rust_yml_lists_the_crates_of_the_guards_and_the_graph_check():
-    import ci_crates_toccati as t
+def test_a_pull_request_never_runs_the_wasm_jobs_and_main_always_does():
+    """The guard files are skipped in pytest because rust-wasm-guardie runs on main (every push) and not on pull requests."""
     rust = (ROOT / ".github/workflows/rust.yml").read_text(encoding="utf-8")
-    line = next(l for l in rust.splitlines() if 'wasm=$PRW' in l and "grep -qE" in l)
-    inner = re.search(r"' mzlab-\((.*?)\) '", line).group(1).split("|")
-    assert sorted("mzlab-" + n for n in inner) == sorted(t.WASM_CRATES)
+    assert 'if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi' in rust
+    assert not re.search(r'wasm=\$PRW" >> "\$GITHUB_OUTPUT"; else', rust)
