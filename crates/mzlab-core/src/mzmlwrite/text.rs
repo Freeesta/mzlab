@@ -12,21 +12,22 @@ pub(crate) fn esc(s: &str) -> String {
     out
 }
 
-/// `s` as an `xs:ID` (an NCName), which the schema wants for the run and sample ids: every character that cannot be in one becomes `_`, and a first
-/// character that cannot start one gets a `_` before it. A file name with a space or a leading digit is common; the name itself stays in `name` and `sourceFile`.
+/// `s` as an `xs:ID` (an NCName), which the schema wants for the run and sample ids: every byte but ASCII letters, digits, `_`, `-` and `.` becomes
+/// `_`, and a first character that cannot start one gets a `_` before it. A file name with a space or a leading digit is common; the name itself stays in
+/// `name` and `sourceFile`. ASCII only: the Unicode letter tables would grow every reader module's `.wasm`.
 pub(crate) fn xml_id(s: &str) -> String {
-    let start = |c: char| c.is_alphabetic() || c == '_';
     let mut out = String::with_capacity(s.len() + 1);
-    if !s.chars().next().is_some_and(start) {
+    if !s
+        .bytes()
+        .next()
+        .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+    {
         out.push('_');
     }
-    out.extend(s.chars().map(|c| {
-        if start(c) || c.is_numeric() || matches!(c, '-' | '.' | '\u{B7}') {
-            c
-        } else {
-            '_'
-        }
-    }));
+    for b in s.bytes() {
+        let ok = b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.');
+        out.push(if ok { b as char } else { '_' });
+    }
     out
 }
 
