@@ -168,11 +168,14 @@ def minify(src: str) -> str:
 
 # third-party code (kept as its authors ship it, licence notices included) and data that is not code of ours
 SKIP_DIRS = ("vendor", "librerie", "esempi")
+# written by build_site.py and read back as text by tools and tests (`MZLAB_COMMIT = "..."`): three lines, no comments
+SKIP_FILES = ("version.js",)
 
 
 def site_scripts(static: Path) -> list[Path]:
     """The first-party scripts under the `static/` folder of a built site."""
-    return [f for f in sorted(static.rglob("*")) if f.suffix in (".js", ".mjs") and f.is_file() and f.relative_to(static).parts[0] not in SKIP_DIRS]
+    return [f for f in sorted(static.rglob("*")) if f.suffix in (".js", ".mjs") and f.is_file() and f.relative_to(static).parts[0] not in SKIP_DIRS
+            and f.relative_to(static).as_posix() not in SKIP_FILES]
 
 
 def shrink_site(static: Path) -> tuple[int, int]:
