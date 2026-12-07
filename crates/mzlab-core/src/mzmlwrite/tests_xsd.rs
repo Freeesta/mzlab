@@ -239,3 +239,16 @@ pub(super) fn validate(idx: &[u8]) {
         Ok(o) => assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr)),
     }
 }
+
+/// The run and sample ids are `xs:ID` in the schema: a file name with a space or a leading digit, or a sample with no name, still gives a valid file.
+#[test]
+fn a_run_named_like_a_file_validates() {
+    for run in ["2024-05-01 sample 1", "", "a:b"] {
+        let h = Header {
+            run: run.into(),
+            sample: Some((format!("{run} 1"), run.into())),
+            ..Default::default()
+        };
+        validate(&indexed_header(h).1);
+    }
+}
