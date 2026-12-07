@@ -10,7 +10,11 @@ const DESKUPDAPP = (() => {
     if (s && s.rolled) c.corner("rolledbox", I18N.t("selfupdate.rolled", { version: s.rolled.version, back: s.rolled.back_to }), c.REL_LATEST, "rolled.seen", s.rolled.version);
     if (s && s.status === "newer" && s.version) {
       // a manual check shows it even when closed before: otherwise a closed version could never be installed
-      if (force || s.version !== c.seenOf("rel")) c.corner("relbox", I18N.t("release.new", { version: s.version }), c.REL_LATEST, "rel.seen", s.version, [I18N.t("selfupdate.install"), (/** @type {HTMLElement} */ d, /** @type {HTMLElement} */ msg, /** @type {HTMLButtonElement} */ go) => install(c, msg, go)]);
+      if (!force && s.version === c.seenOf("rel")) return;
+      const d = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("release.new", { version: s.version }), c.REL_LATEST, "rel.seen", s.version));
+      const go = document.createElement("button"); go.type = "button"; go.textContent = I18N.t("selfupdate.install");
+      go.onclick = () => install(c, /** @type {HTMLElement} */ (d.firstChild), go);
+      /** @type {HTMLElement} */ (d.lastChild).prepend(go);
       return;
     }
     if (s && (s.status === "none" || s.status === "skipped")) return;

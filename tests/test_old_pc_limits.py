@@ -10,12 +10,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 import cargo_util  # noqa: E402
-import measure_old_pc  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="CPU affinity and RLIMIT_DATA are Linux calls; the CI shards run on Linux")
 
 
 def test_the_cli_chain_runs_on_two_cores_and_2_gb(tmp_path):
+    import measure_old_pc   # here, not at the top: it imports `resource`, which Windows lacks, and collection would fail there before the skip
     cargo_util.build("-p", "mzlab-cli")
     lr, hr = measure_old_pc.make_data(tmp_path / "data", "small")
     steps = measure_old_pc.run_chain([str(ROOT / "target/release/mzlab-cli")], lr, hr, tmp_path / "run", cores=2, mem_mb=2048, slow=1)

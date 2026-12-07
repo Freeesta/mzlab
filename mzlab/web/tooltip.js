@@ -3,16 +3,19 @@
 // Tooltips of the whole program: pointer rest, keyboard focus and touch long press (WCAG 1.4.13).
 // Split from eventi.js: classic script, loaded right after it; TIP_DELAY comes from pannelli.js.
 // ---- discreet tooltip on every button and control (the program's own, not the browser's): it appears when the pointer rests on one, or keyboard focus reaches it, for TIP_DELAY (1.25 s) and goes away when the pointer or the focus leaves, or with Esc.
-// The text is the element's title; the title is moved to data-tip on the first hover so the browser's own (earlier, fixed-style) tooltip does not also show up.
+// The text is the element's title; the title is moved to data-tip on the first hover so the browser's own (earlier, fixed-style) tooltip does not also show up; its name or description for screen readers stays (moveTitle).
 (function () {
   const tip = document.createElement("div"); tip.id = "qtip"; tip.hidden = true; document.body.appendChild(tip);
   const SEL = "[title], [data-tip], [data-tiph]";
   let timer = null, cur = null;
-  // the title becomes data-tip; an iframe has no other name, so it keeps the text as its aria-label (axe frame-title)
+  // the title becomes data-tip, and what it gave screen readers stays: the name where the title was the only one (an icon-only button, an unlabelled field, an iframe: axe frame-title), else the description
   const moveTitle = (/** @type {HTMLElement} */ t) => {
     if (!t.hasAttribute("title")) return;
     const v = /** @type {string} */ (t.getAttribute("title")); t.dataset.tip = v; t.removeAttribute("title");
-    if (t.tagName === "IFRAME" && !t.hasAttribute("aria-label")) t.setAttribute("aria-label", v);
+    if (t.hasAttribute("aria-label") || t.hasAttribute("aria-labelledby")) { if (t.getAttribute("aria-label") !== v && !t.hasAttribute("aria-description")) t.setAttribute("aria-description", v); return; }
+    const field = /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName), named = field ? !!(/** @type {HTMLInputElement} */ (t).labels || []).length || !!t.getAttribute("placeholder") : !!(t.textContent || "").trim() || !!t.querySelector("img[alt]:not([alt=''])");
+    // aria-label only where ARIA allows a name (not on a plain div or span: axe aria-prohibited-attr)
+    if (!named && t.matches("button, a[href], input, select, textarea, iframe, [role]:not([role=none]):not([role=presentation]):not([role=generic])")) t.setAttribute("aria-label", v); else if (!t.hasAttribute("aria-description")) t.setAttribute("aria-description", v);
   };
   const hide = () => { clearTimeout(timer); timer = null; tip.hidden = true; cur = null; };
   // draws the tooltip of t: below, else above, else beside it (never over the element it describes); a tooltip made of HTML (data-tiph) wins over the plain text

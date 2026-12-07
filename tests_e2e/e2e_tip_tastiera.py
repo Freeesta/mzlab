@@ -47,6 +47,16 @@ try:
             # the keyboard path leaves title in place: it is the accessible name of the icon-only buttons (axe button-name)
             assert pg.evaluate("(() => { const e = document.activeElement; return !!(e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent.trim()); })()"), "the focused control keeps its accessible name"
         step("main page: the first control with a tip reached by Tab shows it", main_page)
+        def hover_keeps_text():
+            # the first hover moves title to data-tip; what the title gave screen readers must stay: the name of an icon-only control, else a description
+            pg.keyboard.press("Escape"); pg.evaluate("""document.body.insertAdjacentHTML('beforeend', '<div id="tt-probe" style="position:fixed;left:200px;top:200px;z-index:99999;display:flex;gap:30px"><button id="tt-icon" title="Probe icon"><svg width="12" height="12" aria-hidden="true"></svg></button><button id="tt-text" title="Probe long text">Probe</button><span id="tt-span" title="Probe note">note</span></div>')""")
+            for i in ("tt-icon", "tt-text", "tt-span", "np-set"): pg.hover("#" + i); pg.mouse.move(2, 2)
+            got = pg.evaluate("['tt-icon','tt-text','tt-span','np-set'].map(i => { const e = document.getElementById(i); return [i, e.getAttribute('title'), e.getAttribute('aria-label'), e.getAttribute('aria-description')]; })")
+            want = [["tt-icon", None, "Probe icon", None], ["tt-text", None, None, "Probe long text"], ["tt-span", None, None, "Probe note"]]
+            assert got[:3] == want, got
+            ns = pg.evaluate("[document.getElementById('np-set').dataset.tip, document.getElementById('np-set').getAttribute('aria-description')]"); assert ns[0] and ns[1] == ns[0], ns
+            pg.evaluate("document.getElementById('tt-probe').remove()")
+        step("hover: the title moves to the tooltip, the accessible name or description stays", hover_keeps_text)
         def click_no_tip():
             pg.keyboard.press("Escape"); pg.click("#np-set"); pg.wait_for_selector("#uipset"); pg.mouse.move(2, 2)
             t0 = pg.evaluate("(document.getElementById('uip-x').focus(), performance.now())")      # focus without a key, as a click leaves it
@@ -56,4 +66,4 @@ try:
 finally:
     r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n, "" if s == "ok" else s)
-sys.exit(1 if any(s != "ok" for _, s in steps) or len(steps) < 4 else 0)
+sys.exit(1 if any(s != "ok" for _, s in steps) or len(steps) < 5 else 0)
