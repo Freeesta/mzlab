@@ -11,8 +11,8 @@ What is checked:
     (motivated exceptions are in tools/i18n_eccezioni.txt);
  5. the glossary (lang/glossario.json): no text uses a form the glossary says to avoid (`evita_en`, e.g. "parent ion");
  6. lang/contesto/<area>.json (same stem as lang/en/<area>.js) describes every key that has parameters, each in the file of its key's area;
- 7. every `err.*` / `error.*` / `warn.*` / `note.*` key a web crate can send (literals in crates/, see CRATE_*) has a text
-    (the allow list CRATES_WITHOUT_TEXT says why a key never reaches a student);
+ 7. every `err.*` / `error.*` / `warn.*` / `note.*` key a crate can send (literals in crates/, see CRATE_*) has a text, the app's and the CLI's too
+    (they show the same catalog, else the key appears raw); the allow list CRATES_WITHOUT_TEXT says why a key never reaches a student;
  8. names of other programs, vendors and people stay out of the texts; 9. menu labels and Flow buttons have no articles (tools/controlla_menu.py).
 The catalog is plain JSON inside `I18N.add("en", { ... });`: the first and the last line are cut off and the rest is parsed as JSON.
 """
@@ -74,8 +74,7 @@ EXCLUDED_CRATES = ("mzlab-cli", "mzlab-desktop", "mzlab-llm")
 CRATES_WITHOUT_TEXT = {
     "err.test": "placeholder error of a unit test inside a src file",
     "err.test.interned": "string used by a unit test of the interner",
-    "error.x": "key of a unit test of the JSON escaping",
-}
+    "error.x": "key of a unit test of the JSON escaping", "error.memory": "prefix tested with starts_with in the CLI's error text, not a key of its own"}
 CRATE_KEY = re.compile(r"""\"((?:err|error|warn|note)\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\"""")
 
 
@@ -471,7 +470,7 @@ def run(listing: bool = False) -> list[str]:
     for k in sorted(cat):
         if k not in used and k not in sent and not any(k.startswith(p) for p in prefixes):
             errs.append(f"orphan key (nobody uses it): {k}")
-    for k, rel in sorted(crate_keys().items()):
+    for k, rel in sorted(crate_keys(cli=True).items()):
         if k not in CRATES_WITHOUT_TEXT and k not in cat:
             errs.append(f"engine message without a text: {k}  ({rel})")
     check_paramless_calls(cat, errs)

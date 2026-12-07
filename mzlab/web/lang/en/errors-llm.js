@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "err.llm.tool.unknown": "The assistant asked for a tool that does not exist, so the request was refused.",
   "err.llm.auth": "The provider refused the key. Check it in the settings.",
   "err.llm.rate": "The provider is busy or the limit is reached. Try again later.",
   "err.llm.context": "The conversation is too long for this model.",
