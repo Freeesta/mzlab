@@ -1,0 +1,234 @@
+//! Tests of the self-update safety net: copy, confirmation, return to the previous version, the watcher's decisions with a fake runner.
+
+use super::*;
+use std::process::Command;
+
+fn setup(tmp: &Path) -> (PathBuf, Trial) {
+    let dir = tmp.join("data").join(DIR);
+    let unit = tmp.join("apps").join("mzlab.AppImage");
+    fs::create_dir_all(unit.parent().unwrap()).unwrap();
+    fs::write(&unit, b"old binary").unwrap();
+    let backup = backup(&dir, &unit).unwrap();
+    // the install replaces the unit with the new version
+    fs::write(&unit, b"new binary").unwrap();
+    let t = Trial {
+        from: "1.0.0".into(),
+        to: "1.1.0".into(),
+        unit,
+        backup,
+    };
+    begin(&dir, &t).unwrap();
+    (dir, t)
+}
+
+/// A runner that starts a short shell command standing for the app; `confirm` = the new version confirms when started.
+struct Fake {
+    dir: PathBuf,
+    confirm: bool,
+    exit_at_once: bool,
+    launched: Vec<Vec<u8>>,
+    stopped: usize,
+}
+
+impl Runner for Fake {
+    fn launch(&mut self, unit: &Path, _restored: bool) -> io::Result<Option<Child>> {
+        self.launched.push(fs::read(unit)?);
+        if self.confirm && self.launched.len() == 1 {
+            confirm(&self.dir);
+        }
+        let cmd = if self.exit_at_once {
+            "exit 3"
+        } else {
+            "sleep 30"
+        };
+        if cfg!(windows) {
+            return Ok(None);
+        }
+        Command::new("sh").args(["-c", cmd]).spawn().map(Some)
+    }
+    fn stop(&mut self, child: Option<&mut Child>) {
+        self.stopped += 1;
+        if let Some(c) = child {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+    }
+}
+
+#[test]
+fn verdicts() {
+    let s = Duration::from_secs;
+    assert_eq!(verdict(false, false, s(1), s(5)), Verdict::Wait);
+    assert_eq!(verdict(true, true, s(9), s(5)), Verdict::Keep);
+    assert_eq!(verdict(false, true, s(1), s(5)), Verdict::Rollback);
+    assert_eq!(verdict(false, false, s(5), s(5)), Verdict::Rollback);
+}
+
+#[test]
+fn confirmed_update_is_kept_and_the_copy_removed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = setup(tmp.path());
+    let mut run = Fake {
+        dir: dir.clone(),
+        confirm: true,
+        exit_at_once: false,
+        launched: vec![],
+        stopped: 0,
+    };
+    let v = watch(
+        &dir,
+        &mut io::empty(),
+        &mut run,
+        Duration::from_secs(20),
+        Duration::from_millis(20),
+    )
+    .unwrap();
+    assert_eq!(v, Verdict::Keep);
+    assert_eq!(run.launched, vec![b"new binary".to_vec()]);
+    assert_eq!(fs::read(&t.unit).unwrap(), b"new binary");
+    assert!(trial(&dir).is_none() && !dir.join(PREV).exists() && rolled(&dir).is_none());
+    assert!(fs::read_to_string(dir.join(LOG))
+        .unwrap()
+        .contains("1.1.0 started"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_version_that_closes_at_once_is_replaced_by_the_previous_one() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = setup(tmp.path());
+    let mut run = Fake {
+        dir: dir.clone(),
+        confirm: false,
+        exit_at_once: true,
+        launched: vec![],
+        stopped: 0,
+    };
+    let v = watch(
+        &dir,
+        &mut io::empty(),
+        &mut run,
+        Duration::from_secs(20),
+        Duration::from_millis(20),
+    )
+    .unwrap();
+    assert_eq!(v, Verdict::Rollback);
+    assert_eq!(fs::read(&t.unit).unwrap(), b"old binary");
+    assert_eq!(
+        run.launched,
+        vec![b"new binary".to_vec(), b"old binary".to_vec()]
+    );
+    assert_eq!(
+        rolled(&dir),
+        Some(Rolled {
+            version: "1.1.0".into(),
+            back_to: "1.0.0".into(),
+            told: false
+        })
+    );
+    assert!(trial(&dir).is_none());
+    assert!(!tmp.path().join("apps").join("mzlab.AppImage.bad").exists());
+    mark_told(&dir);
+    assert!(rolled(&dir).unwrap().told);
+}
+
+#[test]
+fn a_version_that_hangs_is_stopped_and_replaced() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = setup(tmp.path());
+    let mut run = Fake {
+        dir: dir.clone(),
+        confirm: false,
+        exit_at_once: false,
+        launched: vec![],
+        stopped: 0,
+    };
+    let v = watch(
+        &dir,
+        &mut io::empty(),
+        &mut run,
+        Duration::from_millis(300),
+        Duration::from_millis(20),
+    )
+    .unwrap();
+    assert_eq!(v, Verdict::Rollback);
+    assert_eq!(run.stopped, 1);
+    assert_eq!(fs::read(&t.unit).unwrap(), b"old binary");
+    assert!(fs::read_to_string(dir.join(LOG))
+        .unwrap()
+        .contains("did not start in time"));
+}
+
+#[test]
+fn a_bundle_folder_is_copied_and_restored_whole() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join(DIR);
+    let unit = tmp.path().join("mzlab.app");
+    let bin = unit.join("Contents").join("MacOS");
+    fs::create_dir_all(&bin).unwrap();
+    fs::write(bin.join("mzlab"), b"old").unwrap();
+    fs::write(unit.join("Contents").join("Info.plist"), b"plist 1").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("MacOS/mzlab", unit.join("Contents").join("link")).unwrap();
+    let backup = backup(&dir, &unit).unwrap();
+    assert_eq!(
+        program_in(&backup, "mzlab"),
+        backup.join("Contents/MacOS/mzlab")
+    );
+    fs::remove_dir_all(&unit).unwrap();
+    fs::create_dir_all(&bin).unwrap();
+    fs::write(bin.join("mzlab"), b"new").unwrap();
+    fs::write(bin.join("extra"), b"only in the new one").unwrap();
+    let t = Trial {
+        from: "1".into(),
+        to: "2".into(),
+        unit: unit.clone(),
+        backup,
+    };
+    restore(&t).unwrap();
+    assert_eq!(fs::read(bin.join("mzlab")).unwrap(), b"old");
+    assert_eq!(
+        fs::read(unit.join("Contents").join("Info.plist")).unwrap(),
+        b"plist 1"
+    );
+    assert!(!bin.join("extra").exists());
+    #[cfg(unix)]
+    assert_eq!(
+        fs::read_link(unit.join("Contents").join("link")).unwrap(),
+        Path::new("MacOS/mzlab")
+    );
+}
+
+#[test]
+fn confirm_only_with_an_open_trial_and_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join(DIR);
+    assert!(!confirm(&dir));
+    let (dir, _) = setup(tmp.path());
+    assert!(confirm(&dir));
+    assert!(!confirm(&dir));
+    abandon(&dir);
+    assert!(trial(&dir).is_none() && !confirmed(&dir) && !dir.join(PREV).exists());
+}
+
+#[test]
+fn install_unit_per_system() {
+    let tmp = tempfile::tempdir().unwrap();
+    let img = tmp.path().join("mzlab.AppImage");
+    fs::write(&img, b"x").unwrap();
+    let exe = Path::new("/Applications/mzlab.app/Contents/MacOS/mzlab");
+    let got = install_unit(exe, Some(&img));
+    if cfg!(target_os = "macos") {
+        assert_eq!(got, Some(PathBuf::from("/Applications/mzlab.app")));
+    } else if cfg!(windows) {
+        assert_eq!(got, Some(exe.to_path_buf()));
+    } else {
+        assert_eq!(got, Some(img.clone()));
+        // a .deb install or a binary run from target/: no AppImage, nothing to replace
+        assert_eq!(install_unit(exe, None), None);
+        assert_eq!(
+            install_unit(exe, Some(&tmp.path().join("missing.AppImage"))),
+            None
+        );
+    }
+}

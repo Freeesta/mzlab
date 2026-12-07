@@ -81,7 +81,7 @@ window.DESKUPD = (() => {
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></div>`
     + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
-    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); };
+    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
       try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
@@ -89,8 +89,9 @@ window.DESKUPD = (() => {
     };
   };
 
-  // Small corner notice (release or build of main): text, download link, Close; Close remembers `seenVal` under `seenKey`.
-  function corner(id, text, href, seenKey, seenVal) {
+  // Small corner notice (release or build of main): text, download link, Close; Close remembers `seenVal` under `seenKey`. `act`: an extra
+  // first button [label, onclick(notice, text element)].
+  function corner(id, text, href, seenKey, seenVal, act) {
     const old = document.getElementById(id); if (old) old.remove();
     const d = document.createElement("div"); d.id = id; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite");
     const up = id === "buildbox" && document.getElementById("relbox") ? 84 : 12;      // both at once: the build notice sits above the release one
@@ -99,29 +100,50 @@ window.DESKUPD = (() => {
     const bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:10px;margin-top:6px;justify-content:flex-end;align-items:center";
     const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = I18N.t("release.get");
     const btn = document.createElement("button"); btn.type = "button"; btn.textContent = I18N.t("update.close");
+    if (act) { const go = document.createElement("button"); go.type = "button"; go.textContent = act[0]; go.onclick = () => act[1](d, msg, go); bar.append(go); }
     bar.append(a, btn); d.append(msg, bar);
     btn.onclick = () => { try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } d.remove(); };
     document.body.appendChild(d);
     if (window.avvisoAuto) avvisoAuto(d, { x: false });       // not marked as seen: it comes back at the next check
   }
 
-  // At most once a day per notice (qqq.<k>.last, written before asking); the answer, or null when skipped or on any error.
-  async function ask(k, cmd, force) {
+  // At most once a day per notice (qqq.<k>.last, written before asking); false when skipped.
+  function due(k, force) {
     let last = 0; try { last = +(localStorage.getItem(NOMI.KEY(k + ".last")) || 0); } catch (_) { /* optional */ }
-    if (!force && Date.now() - last <= DAY) return null;
+    if (!force && Date.now() - last <= DAY) return false;
     try { localStorage.setItem(NOMI.KEY(k + ".last"), String(Date.now())); } catch (_) { /* optional */ }
-    try { return JSON.parse(await T().core.invoke(cmd)); } catch (_) { return null; }     // offline, old binary without the command: no notice
+    return true;
   }
+  // The answer, or null on any error (offline, old binary without the command): no notice.
+  async function call(cmd, args) { try { return JSON.parse(await T().core.invoke(cmd, args)); } catch (_) { return null; } }
+  const ask = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
   const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
 
-  // Newer release of the desktop app itself: the installers are not signed and nothing updates the binary, so the app only tells.
-  // The request is made by the native side (command release_check, GitHub's public releases API, nothing of the user in it).
-  // A notice closed for a version is not shown again for that version (qqq.rel.seen).
+  // Newer release of the desktop app itself. Where the binary can update itself (Tauri updater, our own key; selfupdate_app.rs) the
+  // notice has «Install and restart»; otherwise (.deb, a build without the key, an older binary) only the download link
+  // (command release_check, GitHub's public releases API). A notice closed for a version is not shown again for it (qqq.rel.seen).
   async function release(force) {
-    if (!live() || !SITO_PUBBLICO.scaricaApp) return;
-    const r = await ask("rel", "release_check", force);
+    if (!live() || !SITO_PUBBLICO.scaricaApp || !due("rel", force)) return;
+    const s = await call("selfupdate_check", { silent: !force });
+    if (s && s.rolled) corner("rolledbox", I18N.t("selfupdate.rolled", { version: s.rolled.version, back: s.rolled.back_to }), REL_LATEST, "rolled.seen", s.rolled.version);
+    if (s && s.status === "newer" && s.version) {
+      // a manual check shows it even when closed before: otherwise a closed version could never be installed
+      if (force || s.version !== seenOf("rel")) corner("relbox", I18N.t("release.new", { version: s.version }), REL_LATEST, "rel.seen", s.version, [I18N.t("selfupdate.install"), install]);
+      return;
+    }
+    if (s && (s.status === "none" || s.status === "skipped")) return;
+    const r = await call("release_check");
     if (!r || r.status !== "newer" || !r.version || r.version === seenOf("rel")) return;
     corner("relbox", I18N.t("release.new", { version: r.version }), REL_LATEST, "rel.seen", r.version);
+  }
+  // Download (progress), check of the signature, copy of this version, install; the app closes and the new version starts.
+  async function install(d, msg, go) {
+    go.disabled = true; msg.textContent = I18N.t("update.checking");
+    const un = T().event ? await T().event.listen("selfupdate-progress", ev => { msg.textContent = I18N.t("selfupdate.progress", { size: mb((ev.payload || {}).bytes || 0) }); }) : null;
+    const r = await call("selfupdate_install");
+    if (un) un();
+    if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
+    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.remove();
   }
 
   // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side

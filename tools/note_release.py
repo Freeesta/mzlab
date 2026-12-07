@@ -17,6 +17,8 @@ def nomi(version: str) -> dict[str, str]:
     return {
         "windows": p + "Windows.exe",
         "mac": p + "Mac.dmg",
+        # what the app's self-update installs on macOS (tools/updater_manifest.py); the others install the .exe and the AppImage above
+        "mac_update": p + "Mac.app.tar.gz",
         "appimage": p + "Linux.AppImage",
         "deb": p + "Linux.deb",
         # Fixed names (no version), so tools/install.sh reaches them at releases/latest/download/.
