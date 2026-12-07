@@ -36,12 +36,16 @@ pub(crate) fn trace(src: &str) -> Result<(Vec<f64>, Vec<f64>), String> {
         std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"))?
     };
     let (mut x, mut y) = (Vec::new(), Vec::new());
-    for line in text.lines() {
+    for (i, line) in text.lines().enumerate() {
         let mut f = line.split([',', '\t', ' ', ';']).filter(|s| !s.is_empty());
         if let (Some(Ok(a)), Some(Ok(b))) = (
             f.next().map(str::parse::<f64>),
             f.next().map(str::parse::<f64>),
         ) {
+            // "nan" and "inf" parse as numbers: a damaged trace, as for the readers, never a NaN printed into the JSON
+            if !a.is_finite() || !b.is_finite() {
+                return Err(format!("{src}: line {} is not finite ({a}, {b})", i + 1));
+            }
             x.push(a);
             y.push(b);
         }

@@ -92,3 +92,27 @@ fn a_long_noise_trace_ends_in_time_with_no_peak() {
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
     eprintln!("noise trace: {:?}", started.elapsed());
 }
+
+/// A run that starts on the falling flank of a peak: the flank is never a peak, wherever the run starts. With a start of 0.02 min the span
+/// asked as centre and tolerance lost its first point to rounding, and the flank came out as a peak at 0.07 min.
+#[test]
+fn a_flank_at_the_start_of_the_run_is_not_a_peak() {
+    for start in [0.0, 0.02, 0.07, 0.13] {
+        let t: Vec<f64> = (0..60).map(|i| start + f64::from(i) * 0.05).collect();
+        let y: Vec<f64> = t
+            .iter()
+            .map(|x| {
+                1000.0 * (-(x - start).powi(2) / 0.05).exp()
+                    + 500.0 * (-(x - 2.0 - start).powi(2) / 0.01).exp()
+                    + 5.0
+                    + (x * 977.0).sin()
+            })
+            .collect();
+        let found = peaks(&t, &y, 3, 3, 3.0, 5);
+        assert_eq!(found.len(), 1, "start {start}: {found:?}");
+        assert!(
+            (found[0].apex_rt - 2.0 - start).abs() < 0.03,
+            "start {start}: {found:?}"
+        );
+    }
+}
