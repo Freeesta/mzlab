@@ -98,7 +98,7 @@ jobs:
           shim=true; list="$mac,$win,$linux"
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
-            if files=$(git diff --name-only HEAD^1 HEAD); then
+            if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
               grep -Eq '^(crates/|mzlab/web/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|tools/(build_site|prepara_sito)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files" || shim=false
               if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win,$linux"; else list=""; fi
             else
