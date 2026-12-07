@@ -355,15 +355,25 @@ jobs:
           path: out/*
           if-no-files-found: error
 
-  # Prebuilt mzlab-cli for macOS on Apple silicon, built natively on an arm64 runner. UNSIGNED and not notarized: the owner has not decided on Apple credentials yet.
-  # A binary fetched with curl carries no quarantine flag, so it runs; the linker already gives it the ad-hoc signature arm64 macOS requires.
+  # Prebuilt mzlab-cli for macOS, each arch built natively and smoke-tested on a runner of its own arch: arm64 on macos-latest, Intel on macos-15-intel
+  # (old lab Macs; GitHub keeps that image until August 2027, then the Intel row needs another runner). The deployment target is pinned to Rust's
+  # default floor of each target (11.0 arm64, 10.12 Intel; docs/agenti/requirements.md) and checked in the Mach-O header.
+  # UNSIGNED and not notarized: the owner has not decided on Apple credentials yet. A binary fetched with curl carries no quarantine flag, so it runs;
+  # the linker already gives the arm64 one the ad-hoc signature arm64 macOS requires.
   cli-mac:
-    name: mzlab-cli macOS (aarch64, unsigned)
+    name: mzlab-cli macOS (${{ matrix.arch }}, unsigned)
     needs: [controllo, versione]
-    runs-on: macos-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: aarch64, runner: macos-latest, target: aarch64-apple-darwin, file: arm64, min: "11.0"}
+          - {arch: x86_64, runner: macos-15-intel, target: x86_64-apple-darwin, file: x86_64, min: "10.12"}
     env:
       TAG: ${{ needs.controllo.outputs.tag }}
-      TARGET: aarch64-apple-darwin
+      TARGET: ${{ matrix.target }}
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Toolchain (version pinned in rust-toolchain.toml) + target
@@ -372,10 +382,12 @@ jobs:
           rustup target add "$TARGET"
       - name: Build (profile cli, the one of the analysis binary in docs/agenti/release.md)
         run: cargo build --locked --profile cli --target "$TARGET" -p mzlab-cli
-      - name: Smoke test of the built binary (Mach-O arm64 linked only to system libraries; tools/cli_smoke.py)
+      - name: Smoke test of the built binary (Mach-O of its arch, minimum macOS in the header, linked only to system libraries; tools/cli_smoke.py)
         run: |
           b="target/$TARGET/cli/mzlab-cli"
-          file "$b" | grep -q 'Mach-O 64-bit executable arm64'
+          file "$b" | grep -q 'Mach-O 64-bit executable ${{ matrix.file }}'
+          m=$(otool -l "$b" | grep -E '^ *(minos|version) ' | head -1); echo "$m"
+          grep -qE "^ *(minos|version) ${MACOSX_DEPLOYMENT_TARGET}\$" <<<"$m"
           if otool -L "$b" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/)'; then echo "::error::linked to a non-system library"; exit 1; fi
           python3 tools/cli_smoke.py "$b"
           if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
@@ -388,11 +400,53 @@ jobs:
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir out
-          cp "target/$TARGET/cli/mzlab-cli" "out/mzlab-cli-${v}-macos-aarch64"
-          (cd out && shasum -a 256 * > "mzlab-cli-${v}-macos-aarch64.sha256" && cat *.sha256)
+          cp "target/$TARGET/cli/mzlab-cli" "out/mzlab-cli-${v}-macos-${{ matrix.arch }}"
+          (cd out && shasum -a 256 * > "mzlab-cli-${v}-macos-${{ matrix.arch }}.sha256" && cat *.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mzlab-cli-macos-aarch64
+          name: mzlab-cli-macos-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  # Prebuilt mzlab-cli for 64-bit Windows 10 and 11 (old lab PCs), built and smoke-tested on a Windows x64 runner. The C runtime is linked statically
+  # (+crt-static), so a PC without the Visual C++ Redistributable runs it too; the smoke test fails if the .exe still names a runtime DLL. UNSIGNED:
+  # SmartScreen may warn on a double click, a terminal runs it. Signing is the owner's decision (secrets in the `release` environment).
+  cli-win:
+    name: mzlab-cli Windows (x86_64, unsigned)
+    needs: [controllo, versione]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ needs.controllo.outputs.tag }}
+      TARGET: x86_64-pc-windows-msvc
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (version pinned in rust-toolchain.toml) + target
+        run: |
+          rustup show
+          rustup target add "$TARGET"
+      - name: Build (profile cli, the one of the analysis binary in docs/agenti/release.md)
+        run: cargo build --locked --profile cli --target "$TARGET" -p mzlab-cli
+      - name: Smoke test of the built binary (PE32+ x86-64, no Visual C++ runtime DLL; tools/cli_smoke.py)
+        run: |
+          b="target/$TARGET/cli/mzlab-cli.exe"
+          t=$(file "$b"); echo "$t"
+          grep -qE 'PE32\+ executable.*console.*x86-64' <<<"$t"
+          if grep -aioE '(vcruntime|msvcp)[0-9]+[a-z_0-9]*\.dll|api-ms-win-crt-[a-z0-9-]+\.dll' "$b" | sort -u | grep .; then echo "::error::the .exe needs the Visual C++ runtime"; exit 1; fi
+          python tools/cli_smoke.py "$b"
+          if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
+      - name: Name the binary and write its SHA-256 file
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          mkdir out
+          cp "target/$TARGET/cli/mzlab-cli.exe" "out/mzlab-cli-${v}-windows-x86_64.exe"
+          (cd out && sha256sum * > "mzlab-cli-${v}-windows-x86_64.exe.sha256" && cat *.sha256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mzlab-cli-windows-x86_64
           path: out/*
           if-no-files-found: error
 
@@ -431,7 +485,7 @@ jobs:
 
   bozza:
     name: draft release
-    needs: [controllo, versione, sito, desktop, sbom, cli-linux, cli-mac, cli-smoke]
+    needs: [controllo, versione, sito, desktop, sbom, cli-linux, cli-mac, cli-win, cli-smoke]
     if: needs.controllo.outputs.crea == 'true'
     runs-on: ubuntu-latest
     environment: release          # the owner can require an approval here (Settings > Environments); secrets for signing live only there
@@ -468,6 +522,8 @@ jobs:
           one mzlab-cli-linux-x86_64 'mzlab-cli-*-linux-x86_64' mzlab-cli-linux-x86_64
           one mzlab-cli-linux-aarch64 'mzlab-cli-*-linux-aarch64' mzlab-cli-linux-aarch64
           one mzlab-cli-macos-aarch64 'mzlab-cli-*-macos-aarch64' mzlab-cli-macos-aarch64
+          one mzlab-cli-macos-x86_64 'mzlab-cli-*-macos-x86_64' mzlab-cli-macos-x86_64
+          one mzlab-cli-windows-x86_64 'mzlab-cli-*-windows-x86_64.exe' mzlab-cli-windows-x86_64.exe
           one sito 'mzlab-site-*.zip' "${p}sito.zip"
           (cd pezzi && zip -qr "../dist/${p}sicurezza-SBOM.zip" sbom sito/sbom-js.cdx.json)
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS

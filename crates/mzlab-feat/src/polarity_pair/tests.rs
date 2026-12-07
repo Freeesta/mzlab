@@ -231,3 +231,9 @@ fn a_bad_value_is_refused_with_its_name() {
         Some("err.pair.request")
     );
 }
+
+#[test]
+fn an_id_with_a_carriage_return_is_quoted_in_the_csv() {
+    assert_eq!(super::report::cell("a\rb"), "\"a\rb\"");
+    assert_eq!(super::report::cell("plain"), "plain");
+}

@@ -46,7 +46,7 @@ try:
         # a valid line runs the plan here: the page says which files it uses, and the plan of the page is the same afterwards
         before = pg.evaluate("JSON.stringify(FLOW.current.plan)")
         pg.click('.fl-term button:has-text("Reset")'); wait_for_js(pg, "document.querySelector('.fl-term .fl-line').value.startsWith('mzlab-cli flow run plan.json')")
-        pg.click('.fl-term button:has-text("Run here")'); wait_for_js(pg, "document.querySelector('.fl-term pre').textContent.length > 0 && !document.querySelector('.fl-term button[aria-label^=\"Run the plan here\"]').disabled", 60000)
+        pg.click('.fl-term button:has-text("Run here")'); wait_for_js(pg, "document.querySelector('.fl-term pre').textContent.length > 0 && !document.querySelector('.fl-term button:is([title^=\"Run plan here\"],[data-tip^=\"Run plan here\"])').disabled", 60000)
         out = pg.inner_text(".fl-term pre")
         check("run here", "Files: the ones open in Data." in out or "No runner" in out, out)
         check("plan restored", pg.evaluate("JSON.stringify(FLOW.current.plan)") == before)
@@ -57,7 +57,7 @@ try:
         # every control is reachable by keyboard and at least 24 px
         small = pg.evaluate("[...document.querySelectorAll('.fl-term button, .fl-term input')].filter(e => !e.hidden && (e.getBoundingClientRect().height < 24 || e.getBoundingClientRect().width < 24)).map(e => e.outerHTML.slice(0, 60))")
         check("targets", not small, str(small))
-        check("labels", pg.evaluate("[...document.querySelectorAll('.fl-term button')].every(b => b.getAttribute('aria-label'))"))
+        check("labels", pg.evaluate("[...document.querySelectorAll('.fl-term button')].every(b => b.getAttribute('aria-label') || b.textContent.trim())"))      # the name is the aria-label or, when that went (Label in Name), the text
         pg.click('#flx-cli-show'); check("closes", pg.locator(".fl-term").count() == 0)
         b.close()
 finally:

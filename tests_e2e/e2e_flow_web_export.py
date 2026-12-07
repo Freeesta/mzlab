@@ -53,7 +53,7 @@ from cli_cmd import cli_command      # the release binary tools/verifica.py buil
 from lib_sito import add_wasm; add_wasm(site)
 from lib import build_feat; build_feat(site / "static", env)
 run = tmp / "run"; run.mkdir()
-for n, t in zip(NAMES, TIMES): shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / ("FullScan_t%d.mzML" % t), run / (n + ".mzML"))
+for n, t in zip(NAMES, TIMES): shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / ("FullScan-%dmin.mzML" % t), run / (n + ".mzML"))
 (run / "plan.json").write_text(json.dumps(PLAN)); (run / "samples.json").write_text(SAMPLES)
 subprocess.run([*cli_command(), "flow", "run", str(run / "plan.json"), "--in", str(run), "--out", str(run / "out")], cwd=ROOT, check=True, capture_output=True)
 (run / "branches.json").write_text(json.dumps(BRANCHES))

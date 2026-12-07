@@ -22,8 +22,9 @@ fn fix(v: f64, d: usize) -> String {
     }
 }
 
-fn cell(s: &str) -> String {
-    if s.contains([',', '"', '\n']) {
+/// A CSV cell, quoted when it holds a comma, a quote or a line break (a lone `\r` ends a record for RFC 4180 readers too).
+pub(super) fn cell(s: &str) -> String {
+    if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
         s.to_string()

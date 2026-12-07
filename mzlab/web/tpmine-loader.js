@@ -183,7 +183,7 @@
     const pending = /** @type {any} */ (window).MZLAB_LATE_CLICK; /** @type {any} */ (window).MZLAB_LATE_CLICK = null;
     if (pending) { if (tabs.has(pending)) openView(pending); else openLate(pending); }
     document.addEventListener("tpview", ev => { const v = /** @type {CustomEvent} */ (ev).detail.view; if (!BUILTIN.has(v)) ensureLoaded(); });
-    const idle = () => { const run = () => { ensureLoaded(true); }; if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1000); };
+    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1000); };
     // without an engine qqReady never comes (plain web folder, failed engine): start anyway after a long delay
     const t0 = Date.now();
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);

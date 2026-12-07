@@ -100,6 +100,8 @@ function tableToView() {
   h.focus({ preventScroll: true });
 }
 workQ("#samptab").onclick = tableToView;
+// «+» opens the same page the same way (eventi.js): one path, so both land at the same height
+/** @type {any} */ (window).tableToView = tableToView;
 // a click on a file (side list or name in the table) leaves the one page for the panels: the file's own handler shows it, the state follows
 const leavePage = (/** @type {MouseEvent} */ e) => {
   if (!S.adding || !S.sess || !/** @type {HTMLElement} */ (e.target).closest(".fl:not(.up):not(.pr), [data-open]")) return;

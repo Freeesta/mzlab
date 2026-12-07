@@ -12,7 +12,7 @@ r = Run(port=8899, wd="/tmp/wd_lista_ord")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        stage(pg, [str(ES / "MS2_t15.mzML")] + [str(ES / f"FullScan_t{t}.mzML") for t in (0, 15)])      # the MS2 file first
+        stage(pg, [str(ES / "MS2-15min.mzML")] + [str(ES / f"FullScan-{t}min.mzML") for t in (0, 15)])      # the MS2 file first
         pg.click("text=Load data"); ready(pg); drawer(pg)
         G = "[...document.querySelectorAll('#flst .fgh[data-gt]')].map(x => x.dataset.gt)"
         ITEMS = "[...document.querySelectorAll('.gby-menu [role=menuitemradio]')].slice(0, 2)"

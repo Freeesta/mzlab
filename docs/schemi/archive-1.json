@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "archive/1",
+  "title": "archive/1: the result of `mzlab-cli flow archive`",
+  "description": "One ZIP of a finished run, readable without mzLab: every member in archive order (README.txt and MANIFEST.sha256 first, then by path) and everything left out with a stable reason. With `dry_run` nothing is written or hashed: the archive's and the members' `sha256` are null, and so is `bytes` of a file not made yet. Paths are archive paths, never paths of the machine. Code: crates/mzlab-cli/src/archive_cmd.rs; docs/agenti/archive.md.",
+  "type": "object",
+  "required": [
+    "schema",
+    "dry_run",
+    "archive",
+    "bytes",
+    "sha256",
+    "files",
+    "left_out"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "archive/1"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "archive": {
+      "type": "string",
+      "description": "file name of the archive"
+    },
+    "bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "kind",
+          "bytes",
+          "sha256",
+          "from",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "input",
+              "table",
+              "run",
+              "schema",
+              "vendor"
+            ]
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the plan input (inputs/) or the run file (tables/) it was made from"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "how an input was stored: kept as it is, converted, or given an index"
+          }
+        }
+      }
+    },
+    "left_out": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "reason",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "input.missing",
+              "input.twice",
+              "input.sha256",
+              "input.unreadable",
+              "input.convert",
+              "input.index",
+              "table.export",
+              "run.folder",
+              "run.temporary"
+            ],
+            "description": "input.* and table.* make the archive partial (exit 1); run.* are working files of the run"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -82,7 +82,7 @@
     const COLS = ["flow.ms2links.col.row", "flow.ms2links.col.mz", "flow.ms2links.col.rt", "flow.ms2links.col.file", "flow.ms2links.col.precursor", "flow.ms2links.col.ce", "flow.ms2links.col.apexRt", "flow.ms2links.col.scans", "flow.ms2links.col.dmz", "flow.ms2links.col.drt", "flow.ms2links.col.ion", "flow.ms2links.col.parity", "flow.ms2links.col.by", "flow.ms2links.col.action"];
     const cells = (/** @type {any} */ l) => [String(l.row), fx(l.mz, 4), fx(l.rt, 2), String(l.file), fx(l.precursor, 4), l.ce == null ? T("flow.ms2links.anyCe") : String(l.ce), fx(l.apex_rt, 2),
       T("flow.ms2links.scans", { n: l.n_scans, list: (l.scans || []).join(", ") }), fx(l.dmz, 4), fx(l.drt, 2), String(l.ion), T("flow.ms2links.parity", { mass: l.nominal_mass, parity: l.n_parity }), T(l.by === "user" ? "flow.ms2links.byUser" : "flow.ms2links.byAuto"),
-      at ? /** @type {HTMLButtonElement} */ (el("button", { type: "button", class: "fl-b", "data-unlink": `${l.row}|${l.file}|${l.ce}`, "aria-label": T("flow.ms2links.unlinkTip", { row: l.row, file: l.file, ce: l.ce == null ? T("flow.ms2links.anyCe") : l.ce }),
+      at ? /** @type {HTMLButtonElement} */ (el("button", { type: "button", class: "fl-b", "data-unlink": `${l.row}|${l.file}|${l.ce}`, "aria-label": F.ariaName(T("flow.ms2links.unlinkTip", { row: l.row, file: l.file, ce: l.ce == null ? T("flow.ms2links.anyCe") : l.ce }), T("flow.ms2links.unlink")),
         text: T("flow.ms2links.unlink"), onclick: (/** @type {any} */ e) => act({ op: "unlink", row: l.row, file: l.file, precursor: l.precursor, ce: l.ce, note: "" }, e.currentTarget) })) : ""];
     if (!links.length) host.append(el("p", { class: "fl-note", "data-ms2links": "none", text: T("flow.ms2links.none") }));
     else {

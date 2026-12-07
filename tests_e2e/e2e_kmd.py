@@ -27,7 +27,7 @@ LRD = HERE / "shots" / "kmd_lr_tmp"; LRD.mkdir(parents=True, exist_ok=True)
 ds.full_scan(LRD / "S_t0.mzML", 0, np.random.default_rng(1)); ds.full_scan(LRD / "S_t30.mzML", 30, np.random.default_rng(2))
 HRD = HERE / "shots" / "kmd_hr_tmp"; HRD.mkdir(parents=True, exist_ok=True)
 NAMES = ["HR_t0", "HR_t30"]
-PF = 305.1234
+PF = 321.4567
 PFCA = [212.97918, 262.97599, 312.97279, 362.96959, 412.96640, 462.96320, 512.96001]       # [M-H]- of the C4..C10 perfluoroalkyl carboxylic acids
 RT = [3.1, 4.6, 5.9, 7.0, 8.0, 8.9, 9.7]
 FE, EL = 18.99840316273, 0.00054857990946

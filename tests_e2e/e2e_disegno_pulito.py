@@ -36,6 +36,15 @@ try:
             load("CCN"); assert done() is True and not dlg(), "a load over a clean canvas asks nothing"
         step("empty and loaded canvases are clean: no dialog, no beforeunload", clean)
 
+        def back_to_back():
+            # DRAW-LOAD-UNSAVED: Ketcher's ~1e-7 noise after a load once crossed a rounding edge (-10.6187 / -10.6188) and a load right after a load asked
+            for smi in ("CCO", "Oc1ccccc1", "CCN", "c1ccncc1", "CC(=O)O", "OCCO"):
+                load(smi); assert done() is True and not dlg(), f"a load right after a load asks nothing ({smi})"
+            add("C"); poll(unload)
+            load("CCO"); pg.wait_for_selector("#draw-unsaved", timeout=5000)
+            pg.focus("#draw-unsaved #mm-drop"); pg.keyboard.press("Enter"); poll(lambda: not dlg()); assert done() is True      # keyboard: a pointer left over the button would hide its tooltip in the next step
+        step("load after load asks nothing; load, edit, load asks", back_to_back)
+
         def dirty_handler():
             add("C"); poll(unload)
             assert unload(), "beforeunload registered while dirty"

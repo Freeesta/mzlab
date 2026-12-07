@@ -1,5 +1,5 @@
 """UV spectrum of the DAD: a double click on the PDA map or on the PDA trace of a SCIEX .wiff opens the UV spectrum (nm, mAU) of that time under the graph, with its
-table of the data; a file with only the PDA trace (no optical matrix) answers with a clear message and opens nothing. Synthetic pair (tools/wiff_riferimento.py); the demo FullScan_t10.mzML carries its matrix in the TWC chromatogram."""
+table of the data; a file with only the PDA trace (no optical matrix) answers with a clear message and opens nothing. Synthetic pair (tools/wiff_riferimento.py); the demo FullScan-10min.mzML carries its matrix in the TWC chromatogram."""
 # covers: mzlab/web/uv-spettro.js, mzlab/web/uv-azioni.js, mzlab/web/lr-method.js
 import sys, os, math, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -216,7 +216,7 @@ try:
         step("a file with only the PDA trace: a clear message, no XWC button, no panel", no_matrix)
         pg.close()
         pg = r.page(p)
-        stage(pg, [ROOT / "mzlab" / "web" / "esempi" / "FullScan_t10.mzML"]); pg.click("text=Load data"); ready(pg)
+        stage(pg, [ROOT / "mzlab" / "web" / "esempi" / "FullScan-10min.mzML"]); pg.click("text=Load data"); ready(pg)
         CH = "E.panels.find(q=>q.type==='chrom')"
         UVS = "E.panels.filter(q=>q.uv&&q._a)"
         def demo_uv_at(rt, nm):
@@ -229,8 +229,8 @@ try:
             pick_kind(pg, "pda"); ready(pg)
             wait_for_js(pg, f"{CH}._a && {CH}.kind==='pda'")
             demo_uv_at(14.30, 224)
-        step("FullScan_t10 demo: double click on the PDA trace at 14.30 min opens the UV spectrum, maximum near 224 nm", demo_open)
-        step("FullScan_t10 demo: at 7.07 min the UV spectrum has its maximum near 248 nm", lambda: demo_uv_at(7.07, 248))
+        step("FullScan-10min demo: double click on the PDA trace at 14.30 min opens the UV spectrum, maximum near 224 nm", demo_open)
+        step("FullScan-10min demo: at 7.07 min the UV spectrum has its maximum near 248 nm", lambda: demo_uv_at(7.07, 248))
         def demo_wl():
             n0 = pg.evaluate("E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').length")
             UV1 = f"{UVS}.pop()"
@@ -240,7 +240,7 @@ try:
             w = pg.evaluate("(()=>{const c=E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').pop(); return [c.mz0, c.mz1]})()")
             assert abs(w[0] - 244) < 0.06 and abs(w[1] - 252) < 0.06, w
             wait_for_js(pg, "E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').pop()._a")
-        step("FullScan_t10 demo: the trace at 248 +/- 4 nm is created without errors", demo_wl)
+        step("FullScan-10min demo: the trace at 248 +/- 4 nm is created without errors", demo_wl)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

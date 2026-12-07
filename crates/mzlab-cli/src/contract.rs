@@ -40,6 +40,7 @@ pub(crate) const VERDICT: &[&str] = &[
     "file verify",
     "file unpack",
     "file check-pack",
+    "flow archive",
     "raw info",
     "raw cache",
     "raw xic",

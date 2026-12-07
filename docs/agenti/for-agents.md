@@ -55,7 +55,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |
 | first-order rate constant k of a time series, with UV injection check | Flow step `quant.kinetics` (`docs/agenti/kinetics-series.md`) |
 | export | `export.table_csv`, `export.mztab`, `export.annotations` (steps); `peak table --columns sn,fig,quality` |
-| provenance | `flow record RUN --roles roles.json`, `flow verify`; `prov.json` is in every run |
+| provenance | `flow record RUN --roles roles.json`, `flow verify`; `prov.json` is in every run; one ZIP to keep: `flow archive RUN --out a.zip` |
 
 A Flow step runs from the shell too: `mzlab-cli flow steps --id ID --template > plan.json`, edit, `flow check plan.json --json`, `flow run plan.json --in DIR --out RUN`.
 
@@ -63,8 +63,8 @@ A Flow step runs from the shell too: `mzlab-cli flow steps --id ID --template > 
 For an agent running on the user's computer (Claude Code, Claude Cowork or others) and using mzLab without the page: it prepares an `mzflow/2` plan, checks it, runs it and reads the results with `mzlab-cli`. Build with `--profile cli` (first line). Full command rules: `cli.md`; plans and `prov/1`: `rust-flow.md`; `step/1` steps: `rust-step.md`. Choices and open proposals: `llm-choices.md`.
 
 ## Installation
-- Linux (x86_64, aarch64; static, any distro) and macOS on Apple silicon (arm64, unsigned): every published release carries a prebuilt `mzlab-cli` and `SHA256SUMS`. Install in one line, no sudo, checked against `SHA256SUMS` before it is copied: `curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh` (writes `~/.local/bin/mzlab-cli`, prints its `--version`; `sh -s -- --dir DIR`, `--version X.Y.Z`, `--dry-run`; exit codes and manual fetch: `cli-agenti.md`, "Prebuilt binaries").
-- Any other system (Windows, Intel Mac), no published release yet (exit 5), or a build of your own commit: from source with Rust, `cargo build --profile cli -p mzlab-cli` (binary `target/cli/mzlab-cli`; or `cargo install --path crates/mzlab-cli --profile cli` to put it in the PATH). The same CLI compiles for `wasm32-wasip1` and runs a plan under node with `tools/wasi_run.mjs`.
+- Linux (x86_64, aarch64; static, any distro), macOS (arm64, Intel) and 64-bit Windows 10+ (`.exe` by hand, `cli-agenti.md`), unsigned outside Linux: every published release carries a prebuilt `mzlab-cli` and `SHA256SUMS`. Install in one line, no sudo, checked against `SHA256SUMS` before it is copied: `curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh` (writes `~/.local/bin/mzlab-cli`, prints its `--version`; `sh -s -- --dir DIR`, `--version X.Y.Z`, `--dry-run`; exit codes and manual fetch: `cli-agenti.md`, "Prebuilt binaries").
+- Any other system, no published release yet (exit 5), or a build of your own commit: from source with Rust, `cargo build --profile cli -p mzlab-cli` (binary `target/cli/mzlab-cli`; or `cargo install --path crates/mzlab-cli --profile cli` to put it in the PATH). The same CLI compiles for `wasm32-wasip1` and runs a plan under node with `tools/wasi_run.mjs`.
 
 ## Recommended sequence
 0. **Learn the CLI**: `mzlab-cli commands --find TASK WORDS --json` (the commands and steps for a task), `mzlab-cli commands --json` (every command, flag, output schema, exit code), `mzlab-cli schema NAME` (any JSON Schema), `mzlab-cli flow steps --compact` (the steps in a few KB).
@@ -118,7 +118,7 @@ The recipe is tested only on the high-resolution TiO2 series: on the flufenacet 
 3. `mzlab-cli flow check plan.json --json`: exit 3 names every problem with its `path`, e.g. `det.params.min_hight` (unknown parameter), `det.params.min_height` (wrong type), `det.in.index` (missing port), `steps[1].param` (a key the format does not have). `flow run plan.json --in DIR --dry-run` repeats the check with the inputs and prints what WOULD run; it never writes.
 
 ## Several ions from many full-scan files, then their peaks
-`trace xic --mz M1,M2,..` answers every ion of the list in one call per file (one index load, the scans shared; `--sweep LO:HI:STEP` for a regular grid): `--json` (default) is a `trace-set/1`. `peak table --traces` reads those files, one sample per file and one channel per ion, and `--auto` integrates every peak of every ion in every file in ONE call (tested on the demo `FullScan_t*.mzML`, `traces_in_tests.rs`):
+`trace xic --mz M1,M2,..` answers every ion of the list in one call per file (one index load, the scans shared; `--sweep LO:HI:STEP` for a regular grid): `--json` (default) is a `trace-set/1`. `peak table --traces` reads those files, one sample per file and one channel per ion, and `--auto` integrates every peak of every ion in every file in ONE call (tested on the demo `FullScan-*.mzML`, `traces_in_tests.rs`):
 ```sh
 for f in t0 t5 t10; do mzlab-cli trace xic FullScan_$f.mzML --mz 364.4,194.2 --da 0.3 --out xic_$f.json; done
 mzlab-cli peak table --traces xic_t0.json --traces xic_t5.json --traces xic_t10.json --auto > peaks.json   # {"windows","log","groups","unmatched"}

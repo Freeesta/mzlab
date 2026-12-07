@@ -96,7 +96,13 @@ def test_the_probe_adds_the_size_of_the_scan_file_and_a_cut_copy_exits_1(work):
     shutil.copy(work / "big" / "grande.wiff", cut / "grande.wiff")
     data = (work / "big" / "grande.wiff.scan").read_bytes()
     (cut / "grande.wiff.scan").write_bytes(data[:-500])
-    fresh = subprocess.run(cli_argv("sample", "list", str(cut / "grande.wiff"), "--json", "--probe"), cwd=ROOT, capture_output=True, encoding="utf-8")
+    # "written a moment ago" must still hold when the CLI starts: touch the pair now and run the built binary, not `cargo run`, whose wait for the build lock
+    # took 70 s on a loaded Windows runner (night of 2026-12-07) and made the pair look idle
+    for f in (cut / "grande.wiff", cut / "grande.wiff.scan"):
+        os.utime(f)
+    exe = next((b for b in (ROOT / "target/release/mzlab-cli.exe", ROOT / "target/release/mzlab-cli") if b.exists()), None)
+    argv = [str(exe), "sample", "list", str(cut / "grande.wiff"), "--json", "--probe"] if exe else cli_argv("sample", "list", str(cut / "grande.wiff"), "--json", "--probe")
+    fresh = subprocess.run(argv, cwd=ROOT, capture_output=True, encoding="utf-8")
     assert fresh.returncode == 8 and '"still_writing":true' in fresh.stdout, (fresh.returncode, fresh.stdout)  # written a moment ago: it may still be growing
     old = os.stat(cut / "grande.wiff").st_mtime - 3600
     for n in ("grande.wiff", "grande.wiff.scan"):

@@ -45,11 +45,11 @@ try:
             t = a.evaluate(NOTE + "[0].textContent"); assert "4" in t, t
             assert a.evaluate("document.querySelectorAll('#unopen .fail').length") == 0, a.evaluate(why)
             assert a.evaluate("!!document.querySelector('#unopen [data-a=quota-retry]')")
-        step("«Load the first ones»: two load, one message says four were not loaded, with «Retry the rest»", first)
+        step("«Load first {k}»: two load, one message says four were not loaded, with «Retry remaining files»", first)
         def full():
             room(0, 10 * 2**20)
             a.click("#unopen [data-a=quota-retry]"); wait_for_js(a, "document.getElementById('quotadlg')?.open === true", 30000)
-            assert a.evaluate("document.querySelector('#quotadlg [data-q=first]').hidden"), "none fits: no «Load the first ones»"
+            assert a.evaluate("document.querySelector('#quotadlg [data-q=first]').hidden"), "none fits: no «Load first {k}»"
             a.click("#quotadlg [data-q=all]"); wait_for_js(a, DONE, 240000)
             assert a.evaluate("ST.files.length") == 2, a.evaluate("ST.files.map(f => f.name)")
             assert a.evaluate(NOTE + ".length") == 1, a.evaluate("document.getElementById('unopen').innerText")

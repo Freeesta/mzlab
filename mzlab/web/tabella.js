@@ -21,7 +21,9 @@ const TABELLA = (() => {
     String(text || "").split(/\r?\n/).forEach((/** @type {string} */ ln, /** @type {number} */ i) => {
       const s = ln.trim();
       if (!s || s.startsWith("#")) return;
-      const parts = s.includes(";") || s.includes("\t") ? s.split(/[;\t]/) : s.includes(",") && /,\s/.test(s) ? s.split(/,\s*/) : s.split(/\s+/);
+      const ws = s.split(/\s+/);
+      // «212.5,3.25» (a CSV line): with dot decimals and no space the comma can only be the separator
+      const parts = s.includes(";") || s.includes("\t") ? s.split(/[;\t]/) : s.includes(",") && (/,\s/.test(s) || (ws.length < 2 && s.includes("."))) ? s.split(/,\s*/) : ws;
       const mz = parseDecimal(parts[0]), rt = parseDecimal(parts[1]);
       if (mz == null || Number.isNaN(mz) || mz <= 0 || rt == null || Number.isNaN(rt)) bad.push(i + 1); else rows.push({ mz, rt });
     });
@@ -111,14 +113,14 @@ const TABELLA = (() => {
     const tbl = tb;
     const det = tbl.features.map((/** @type {Bag} */ f) => tbl.files.filter((/** @type {string} */ n) => f.areas[n] > 0).length);
     const rows = tbl.features.slice(0, 15).map((/** @type {Bag} */ f, /** @type {number} */ i) => `<tr data-mz="${f.mz}" data-rt="${f.rt}" tabindex="0" role="button" aria-label="${eh(t("feat.row.aria", { mz: fmt(f.mz), rt: fmt(f.rt, 2) }))}"><td class="num">${eh(f.id)}</td><td class="num">${fmt(f.mz)}</td><td class="num">${fmt(f.rt, 2)}</td><td class="num">${det[i]}/${tbl.files.length}</td></tr>`).join("");
-    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${tbl.unmatched && tbl.unmatched.length ? " " + t("feat.unmatched", { list: tbl.unmatched.join(", ") }) : ""}</div>
+    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${tbl.unmatched && tbl.unmatched.length ? " " + t("feat.unmatched", { list: eh(tbl.unmatched.join(", ")) }) : ""}</div>
 <div class="qq-scroll"><table class="qq-tab" id="feat-tab"><thead><tr><th scope="col">ID</th><th scope="col">m/z</th><th scope="col">RT</th><th scope="col">${t("feat.col.det")}</th></tr></thead><tbody>${rows}</tbody></table></div>${tbl.features.length > 15 ? `<p class="sm">${t("feat.more", { n: tbl.features.length - 15 })}</p>` : ""}`;
   }
   function paint(/** @type {HTMLElement} */ box) {
     const mzf = !!(window.UNTUI && UNTUI.state && UNTUI.state.table);
     box.innerHTML = `<p class="sm">${t("feat.intro")}</p>
 <div class="qq-form"><label class="cmp-imp"><span>${t("feat.import")}</span><input type="file" id="feat-file" accept=".csv,.tsv,.txt"></label>${mzf ? `<button type="button" id="feat-mzf">${t("feat.mzf")}</button>` : ""}${tb ? `<button type="button" id="feat-clear">${t("feat.clear")}</button>` : ""}</div>
-<label class="sm" for="feat-list">${t("feat.list")}</label><textarea id="feat-list" rows="4" spellcheck="false" placeholder="305.1234; 6.02&#10;250.0000; 4.01" style="width:100%;box-sizing:border-box"></textarea>
+<label class="sm" for="feat-list">${t("feat.list")}</label><textarea id="feat-list" rows="4" spellcheck="false" placeholder="321.4567; 6.02&#10;250.0000; 4.01" style="width:100%;box-sizing:border-box"></textarea>
 <div class="qq-form"><button type="button" id="feat-go">${t("feat.go")}</button></div>
 <div id="feat-msg" class="sm bad" role="alert"></div><div id="feat-sum">${summary()}</div>`;
   }

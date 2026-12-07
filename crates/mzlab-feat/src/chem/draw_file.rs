@@ -243,12 +243,16 @@ pub fn cdxml(d: &Drawn) -> Result<String> {
     }
     let mut id = 4 + m.atoms.len();
     for (a, b, order, wedge) in m.written_bonds() {
-        let more = match (wedge, order) {
-            (1, _) => " Display=\"WedgeBegin\"".to_string(),
-            (-1, _) => " Display=\"WedgedHashBegin\"".to_string(),
-            (2, _) => " Display=\"Wavy\"".to_string(),
-            (_, 1) => String::new(),
-            (_, n) => format!(" Order=\"{n}\""),
+        // the order is written whatever the mark: an "either" double bond stays double
+        let mut more = match order {
+            1 => String::new(),
+            n => format!(" Order=\"{n}\""),
+        };
+        more += match wedge {
+            1 => " Display=\"WedgeBegin\"",
+            -1 => " Display=\"WedgedHashBegin\"",
+            2 => " Display=\"Wavy\"",
+            _ => "",
         };
         out += &format!("<b id=\"{id}\" B=\"{}\" E=\"{}\"{more}/>\n", 4 + a, 4 + b);
         id += 1;

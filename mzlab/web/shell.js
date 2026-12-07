@@ -28,7 +28,7 @@ function smooth(/** @type {number[]} */ y,/** @type {number} */ k){if(!k)return 
 const M={l:66,r:14,t:14,b:40};   // plot margins (px): room for tick labels and axis titles
 
 async function init(){try{await bootSession();await Promise.all(E.panels.map((/** @type {{ ready?: unknown }} */ p)=>p.ready).filter(Boolean)).catch(()=>{});
-  const d=await api("api/state");fail();window.qqReady=true;if(typeof AVVIO!=="undefined")AVVIO.segnaPronto();if(window.ldClearBootTimer)window.ldClearBootTimer();setTimeout(prefetchIdle,3000);const hasSess=!!(d.app||S.sess);if(typeof AVVIO!=="undefined")AVVIO.segnaSessione(!!S.sess);$("#newrun").hidden=!hasSess;if(!S.sess)showStart(d);else{if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();restoreRows(d);applyView();if(window.QQRESET)QQRESET.remind()}if(window.BARRA)BARRA.init()}catch(e){fail(e);if(typeof AVVIO!=="undefined")AVVIO.segnaFallito(e)}finally{if(!$("#loading").hidden)loading(false)}}
+  const d=await api("api/state");fail();window.qqReady=true;if(typeof AVVIO!=="undefined")AVVIO.segnaPronto();if(window.ldClearBootTimer)window.ldClearBootTimer();setTimeout(prefetchIdle,3000);if(typeof loadScript==="function")loadScript("leggera.js").catch(()=>{});const hasSess=!!(d.app||S.sess);if(typeof AVVIO!=="undefined")AVVIO.segnaSessione(!!S.sess);$("#newrun").hidden=!hasSess;if(!S.sess)showStart(d);else{if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();restoreRows(d);applyView();if(window.QQRESET)QQRESET.remind()}if(window.BARRA)BARRA.init()}catch(e){fail(e);if(typeof AVVIO!=="undefined")AVVIO.segnaFallito(e)}finally{if(!$("#loading").hidden)loading(false)}}
 
 // ------------------------------------------------------------------ views: Dati (landing, loading table or panels), Disegno
 let _addY=/** @type {number | null} */ (null),_wasAdd=false;
@@ -170,7 +170,7 @@ const idle=()=>UPBUSY>0?new Promise(ok=>IDLE.push(ok)):Promise.resolve();
 // sends a file and returns the JSON answer (progress callback: loaded, total); in the browser version there is no network: it goes to the worker
 const sendFile=(/** @type {string} */ url,/** @type {Blob} */ f,/** @type {(loaded: number, total: number) => void} */ onp)=>window.MZLAB_BROWSER?fetch(url,{method:"POST",body:f}).then(r=>{onp(1,1);return r.json()}):new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open("POST",url);
   x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded,e.total)};x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(_){}ok(j)};x.onerror=()=>ko(new Error(I18N.t("err.upload.network")));x.send(f)});
-const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].map(t=>`FullScan_t${t}.mzML`),ms2:[15,60].map(t=>`MS2_t${t}.mzML`),mrm:["0.6","2.4","7.2","18"].map(c=>`MRM_std_${c}ppm.mzML`),hrms:[0,5,10,30].map(t=>`HRMS_t${String(t).padStart(3,"0")}.mzML`)});
+const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].map(t=>`FullScan-${t}min.mzML`),ms2:[15,60].map(t=>`MS2-${t}min.mzML`),mrm:["0.6","2.4","7.2","18"].map(c=>`MRM-Std-${c}ppm.mzML`),hrms:[0,5,10,30].map(t=>`HRMS-${t}min.mzML`)});
 (()=>{const d=$("#demo");if(!d)return;
  const ch=$("#demochoice"),b=$("#demobtn");
  // the button only opens the choice; a set (Full Scan ~28 MB, MS2 ~10 MB, MRM ~2 MB, HRMS ~28 MB) is downloaded only when it is chosen: its rows are in the list at once (upload with `demo`)
@@ -483,11 +483,12 @@ document.querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=QICON.get(e.datas
 // after it, one step per idle moment: OpenChemLib ~340 kB; Ketcher is warmed by first-paint.js (one policy: low priority, once loaded and no file loading,
 // not with data saving on) or at once when the mouse goes on «Disegno»; the example files (~28 MB) only with their button.
 /** @param {string} [as] */ function prefetch(/** @type {string[]} */ urls,as){urls.forEach(u=>{const l=document.createElement("link");l.rel=as==="module"?"modulepreload":"prefetch";l.href=u;if(as&&as!=="module")l.as=as;document.head.appendChild(l)})}
+/** Light mode (leggera.js): nothing is fetched ahead */ const LIGHT=()=>!!(/** @type {any} */ (window).LEGGERA&&/** @type {any} */ (window).LEGGERA.on());
 function prefetchIdle(){const idle=/** @type {any} */ (window).requestIdleCallback;
-  const c=/** @type {any} */ (navigator).connection||{};if(c.saveData)return;
+  const c=/** @type {any} */ (navigator).connection||{};if(c.saveData||LIGHT())return;
   // one step per idle moment, in this order: Disegno (OpenChemLib) (the Dati scripts are all in carica.js's list; the other language is fetched only when chosen)
   const steps=[()=>prefetch(["static/vendor/openchemlib.js"],"module")];
-  const next=()=>{const f=steps.shift();if(!f)return;f();idle?idle(next,{timeout:8000}):setTimeout(next,2000)};
+  const next=()=>{const f=steps.shift();if(!f||LIGHT())return;f();idle?idle(next,{timeout:8000}):setTimeout(next,2000)};
   idle?idle(next,{timeout:8000}):setTimeout(next,2000)}
 {const b=document.querySelector('#nav button[data-v="draw"]');if(b){const warm=()=>{const w=/** @type {any} */ (window).MZLAB_WARM_KETCHER;if(w)w()};b.addEventListener("pointerenter",warm,{once:true});b.addEventListener("focus",warm,{once:true})}}
 // draw.js (Disegno, with OpenChemLib) is not even fetched on a phone

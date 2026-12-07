@@ -1,7 +1,7 @@
 //! The files of a maker read as they are (`.wiff` + `.wiff.scan`, the members of a `.raw` or of a `.D` folder): no mzML is written. A dataset is a
 //! `FileSet` whose members JS reads by offset (`read(member, offset, length)`); the engine opens it with the readers of the registry (`readers::open`),
 //! builds the `.mzidx` of one sample straight from the reader, and answers the routes that read the file besides its index from the reader and the
-//! `guscio` of the sample (the mzML without its spectra: header, chromatograms, polarities). «Scarica .mzML» writes the whole mzML on request.
+//! `guscio` of the sample (the mzML without its spectra: header, chromatograms, polarities). «Download .mzML» writes the whole indexed mzML on request.
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
@@ -431,15 +431,12 @@ fn index_both(
 }
 
 /// The first MS1 scan of sample `c` is profile (false when it cannot be told: no MS1, a scan that does not decode).
-fn first_ms1_is_profile(l: &mut dyn mzlab_core::readers::Reader, c: usize) -> bool {
-    let Some(k) = l
+fn first_ms1_is_profile(l: &mut dyn Reader, c: usize) -> bool {
+    let k = l
         .index(c)
         .ok()
-        .and_then(|v| v.iter().position(|e| e.livello == 1))
-    else {
-        return false;
-    };
-    l.scan(c, k).is_ok_and(|s| s.profile)
+        .and_then(|v| v.iter().position(|e| e.livello == 1));
+    k.is_some_and(|k| l.scan(c, k).is_ok_and(|s| s.profile))
 }
 
 /// The SRM traces of sample `c` of a dataset as `mzlab_core::srm::impacchetta` writes them, given once to `sink(Uint8Array)` (the MRM files of mzFinder: no mzML is made of them).
@@ -462,8 +459,7 @@ pub fn native_srm(
     sink.call1(&JsValue::NULL, &bytes).map(|_| ())
 }
 
-/// Sample `c` of a dataset as mzML («Scarica .mzML»), sent to `sink(Uint8Array)` piece by piece; `progress(done, total)` counts the spectra written.
-/// `centroid` as in `build_mzidx_native`: the mzML has the peaks the index was built from.
+/// Sample `c` of a dataset as the indexed mzML of `file convert` («Download .mzML»), sent to `sink(Uint8Array)` piece by piece; `progress(done, total)` counts the spectra; `centroid` as in `build_mzidx_native`.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn native_to_mzml(
@@ -488,9 +484,13 @@ pub fn native_to_mzml(
             &(total as f64).into(),
         );
     };
-    let opt = mzlab_core::mzmlwrite::compression_options(compression)
-        .ok_or_else(|| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?;
-    readers_mzml::write_with(&mut *l, c as usize, &mut out, &mut tell, opt)
+    let conv = readers_mzml::Conversion {
+        opz: mzlab_core::mzmlwrite::compression_options(compression)
+            .ok_or_else(|| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?,
+        steps: Some(&[]),
+        ..Default::default()
+    };
+    conv.write(&mut *l, c as usize, &mut out, &mut tell)
         .map_err(|e| error_json(&e))?;
     std::io::Write::flush(&mut out)
         .map_err(|_| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))

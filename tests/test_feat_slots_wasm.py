@@ -241,10 +241,12 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
 
 DECISIONS = ('{"schema":"feature-decisions/1","id":3,"level":"2b","note":"MS3 agrees","structure":{"smiles":"Oc1ccc(Cl)cc1",'
              '"drawing":{"mode":"multicenter","atoms":[1,2,3,4,6,7],"ends":[2,3],"lost":[],"label":"+O","uncertainty":"zone"}}}')
+# the structure the user accepted for the row, as TPDEC.setStructure keeps it (synthetic)
+ACCEPTED = '"accepted":{"smiles":"Oc1cc(Cl)ccc1O","name":"a chlorocatechol","by":"user","from":"assistant"}'
 
 
 def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(built):
-    """FEATURE-CARD-DECISIONS: the user's feature-decisions/1 (level, note, the drawing of interp/1) drawn by `card_decisions` of the .wasm molkit and put on the page by
+    """FEATURE-CARD-DECISIONS: the user's feature-decisions/1 (level, note, the drawing of interp/1, the accepted structure) drawn by `card_decisions` of the .wasm molkit and put on the page by
     `card_page` of the .wasm msnfigura gives the bytes of `mzlab-cli table card --decisions` (the app runs the same native functions); another row's document is the same error."""
     root, pkg, table = built
     s = str(root / "samples.json")
@@ -254,13 +256,25 @@ def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(bui
     (root / "run_card.js").write_text(NODE_CARD, encoding="utf-8")
     dec = root / "dec.json"
     dec.write_text(DECISIONS, encoding="utf-8")
-    node = lambda: json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, "-", "-", str(dec), str(mol)],
-                                             capture_output=True, encoding="utf-8", check=True).stdout)
+    node = lambda f=dec: json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, "-", "-", str(f), str(mol)],
+                                                   capture_output=True, encoding="utf-8", check=True).stdout)
     got = node()
     page = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(dec)).stdout
     assert got["s"] == page
     assert "Decided level: <b>L2b</b>" in page and "Note: MS3 agrees · written by the user" in page and "position: one atom of the marked ring" in page
     assert '<section data-slot="structure" data-state="filled">' in page and "#f9c98f" in page
+    # CARD-ACCEPTED-STRUCTURE: the structure the user accepted (a SMILES, by the user, from the assistant's proposals) is drawn by molkit and put on the page:
+    # the bytes of the CLI; the level line is the page's of before, and the accepted structure alone writes no level
+    acc = root / "acc.json"
+    acc.write_text(DECISIONS[:-1] + "," + ACCEPTED + "}", encoding="utf-8")
+    both = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout
+    assert node(acc)["s"] == both and "accepted" not in page.lower()
+    line = "<p>Accepted structure: <b>a chlorocatechol</b> · <code>Oc1cc(Cl)ccc1O</code> · accepted by the user · origin <code>assistant</code></p>"
+    assert line in both and "C6H5ClO2 · monoisotopic mass 143.9978" in both and both.replace(line, "").startswith(page[:page.index("</header>")])
+    assert both.count("<svg ") == page.count("<svg ") + 1
+    acc.write_text('{"schema":"feature-decisions/1","id":3,' + ACCEPTED + "}", encoding="utf-8")
+    alone = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout
+    assert node(acc)["s"] == alone and line in alone and "Decided level" not in alone and '<section data-slot="structure" data-state="filled">' in alone
     dec.write_text(DECISIONS.replace('"id":3', '"id":4'), encoding="utf-8")
     assert json.loads(node()["e"])["error_key"] == "err.card.decisions"
     bad = subprocess.run([*cli_argv("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(dec))], cwd=ROOT, capture_output=True, encoding="utf-8")

@@ -15,4 +15,7 @@ console.log(JSON.stringify([
   isDirty(c, s, true),              // cleared after the save: nothing to lose
   canon('{"x":[1.00000004]}') === canon('{"x":[1.00000011]}'),   // coordinate noise of 1e-7 is not an edit
   canon('{"x":[1.0]}') === canon('{"x":[1.01]}'),               // a real move is
+  isDirty('{"x":[-10.618749]}', canon('{"x":[-10.618751]}'), false),   // noise across a rounding edge (-10.6187 / -10.6188, seen after a load): clean
+  isDirty('{"x":[1.0]}', canon('{"x":[1.01]}'), false),               // a real move: dirty
+  isDirty('{"x":[1.0],"y":1}', canon('{"x":[1.0]}'), false),           // one more key: dirty
 ]));

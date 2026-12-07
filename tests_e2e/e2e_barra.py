@@ -63,6 +63,22 @@ try:
             # the only previous/next arrows left in the toolbar are the file arrows (SVG icons, named by their aria-label)
             assert pg.evaluate("[...document.querySelectorAll('#tools button')].filter(b => /previous|next/i.test(b.getAttribute('aria-label') || '')).map(b => b.id)") == ["fprev", "fnext"]
         step("side-panel icon for the file list", fold)
+        def carets():
+            # the scan/form groups have no entry outside HR data: a click, ArrowDown or Enter on them must open no empty menu and throw nothing
+            n0 = len([e for e in r.errs if e[0] == "pageerror"])
+            got = pg.evaluate("""(() => { const errs = []; const on = e => errs.push(String(e.message || e)); window.addEventListener('error', on); const out = [];
+              const key = (b, k) => b.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
+              for (const car of document.querySelectorAll('#stbar [data-cmd-car]')) {
+                car.click(); const m = Q('#stmenu'); out.push({id: car.dataset.cmdCar, menu: !!m, buttons: m ? m.querySelectorAll('button').length : 0}); if (m) m.remove();
+                const main = Q(`#stbar [data-cmd-main="${car.dataset.cmdCar}"]`); main.focus(); key(main, 'ArrowDown'); const m2 = Q('#stmenu');
+                out.push({id: car.dataset.cmdCar + ' ArrowDown', menu: !!m2, buttons: m2 ? m2.querySelectorAll('button').length : 0}); if (m2) m2.remove();
+                main.click();      // what Enter on the main button does
+              }
+              window.removeEventListener('error', on); return {out, errs}; })()""")
+            assert got["out"] and all(o["buttons"] > 0 for o in got["out"] if o["menu"]), got
+            assert not got["errs"], got
+            assert len([e for e in r.errs if e[0] == "pageerror"]) == n0, r.errs[-3:]
+        step("group carets: no empty menu, no page error (click, ArrowDown, Enter)", carets)
         def narrow():
             pg.set_viewport_size({"width": 700, "height": 900}); pg.wait_for_timeout(600)
             h = pg.evaluate("Q('#tools').offsetHeight"); s = sel()

@@ -29,7 +29,7 @@
   const NS = "http://www.w3.org/2000/svg", svgEl = (/** @type {string} */ t, /** @type {Record<string, any>} */ a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, String(a[k])); return e; };
   /** the spectrum of a parentms2/1 as sticks, its facts and its most intense peaks @param {any} d */
   const ms2View = d => {
-    const sp = d.spectrum, mz = sp.mz, y = sp.intensity, max = Math.max(1e-30, ...y), lo = Math.min(...mz), hi = Math.max(...mz), span = hi - lo || 1;
+    const sp = d.spectrum, mz = sp.mz, y = sp.intensity, max = y.reduce((/** @type {number} */ a, /** @type {number} */ v) => Math.max(a, v), 1e-30), lo = mz.reduce((/** @type {number} */ a, /** @type {number} */ v) => Math.min(a, v), Infinity), hi = mz.reduce((/** @type {number} */ a, /** @type {number} */ v) => Math.max(a, v), -Infinity), span = hi - lo || 1;
     const svg = svgEl("svg", { viewBox: "0 0 300 80", width: 300, height: 80, class: "flx-pcard-ms2", role: "img", "aria-label": `Reference MS2, scan ${d.scan}` });
     mz.forEach((/** @type {number} */ m, /** @type {number} */ i) => { const x = 5 + 290 * (m - lo) / span; svg.appendChild(svgEl("line", { x1: x, x2: x, y1: 78, y2: 78 - 74 * y[i] / max, stroke: "currentColor" })); });
     const fix = (/** @type {number | null} */ v, /** @type {number} */ n) => v == null ? "–" : v.toFixed(n);
@@ -174,6 +174,10 @@
     return row("Structure file", pick, " ", note);
   };
 
+  // the structure file each parent input was last made from, by plan: every kept change redraws the inspector and so makes a new card, which must still say it
+  const madeFrom = /** @type {WeakMap<any, Map<string, { file: string, changes: string, smiles: string }>>} */ (new WeakMap());
+  const filesOf = (/** @type {any} */ S) => { let m = madeFrom.get(S); if (!m) madeFrom.set(S, m = new Map()); return m; };
+
   /** @param {any} S @param {any} input the parent input of the plan @param {() => void} onStored called after the card was kept as the content of the input */
   F.parentCard = (S, input, onStored) => {
     const body = el("div", { class: "flx-pcard-body" }), box = el("section", { class: "flx-pcard", "aria-label": "Parent card" }, el("h4", {}, "Parent card"), body);
@@ -181,8 +185,9 @@
 
     /** keeps `req` as the card of the input and shows it @param {any} req */
     const keep = async req => {
-      const card = await build(req);
+      const card = await build(req), o = opened; opened = null;
       if (!card) return;
+      if (o) filesOf(S).set(input.name, { ...o, smiles: card.smiles });
       await F.parentSet(S, input, JSON.stringify(card)); onStored();
     };
     /** the card of a request, or null with the error shown @param {any} req */
@@ -192,7 +197,7 @@
       catch (e) { if (!plain) body.replaceChildren(el("p", { class: "fl-note", role: "alert" }, W.error({ message: reason(e) }))); else none(); return null; }
     };
     const none = () => body.replaceChildren(el("p", { class: "fl-note", role: "status" }, "No structure yet: pick a molecule, type a SMILES, take the drawing or open a .mol or .sdf file."), drawButton(null), fileRow(null, keep, seen));
-    /** @type {{ file: string, changes: string } | null} the structure file the card was last made from */
+    /** @type {{ file: string, changes: string } | null} the structure file the next kept card is made from */
     let opened = null;
     const seen = (/** @type {{ file: string, changes: string }} */ o) => { opened = o; };
     /** the button that takes the structure of the Draw canvas (only when Draw is running) @param {any} card */
@@ -203,7 +208,7 @@
           if (!smi) { b.title = "The Draw canvas is empty."; return; }
           await keep({ spec: "smiles:" + smi, ...(card && card.adduct ? { adduct: card.adduct } : {}), ...(card && typeof card.rt === "number" ? { rt: card.rt } : {}) });
         } catch (_) { /* Draw not ready: the button stays */ }
-      } }, "Take the drawing");
+      } }, "Take drawing");
       b.hidden = !(G.TPDraw && G.TPDraw.ready && G.TPDraw.ready());
       return b;
     };
@@ -220,8 +225,8 @@
       const names = await (await app("molecules-archive.js")).adducts();
       const notes = (/** @type {string} */ title, /** @type {any[]} */ l) => l.length ? [row(title, l.map(n => `${n.key}: ${n.value}`).join(" · "))] : [];
       if (my !== run) return;
-      const source = fromFile && opened ? [row("Made from", W.fileLine(opened))] : [];
-      body.replaceChildren(...source, ...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), drawButton(card), fileRow(card, keep, seen));
+      const from = filesOf(S).get(input.name), source = fromFile && from && from.smiles === card.smiles ? [row("Made from", W.fileLine(from))] : [];
+      body.replaceChildren(...source, ...facts(card), ...controls(card, names, keep), ...notes("Choices made for you", card.choices), ...notes("Warnings", card.warnings), ...(F.biotRow ? [F.biotRow(card)] : []), drawButton(card), fileRow(card, keep, seen));
     };
     return box;
   };

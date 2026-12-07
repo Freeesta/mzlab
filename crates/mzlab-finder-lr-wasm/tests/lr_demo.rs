@@ -1,4 +1,4 @@
-//! False positives of the low-resolution Dig on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan_t*.mzML`, flufenacet on TiO2):
+//! False positives of the low-resolution Dig on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan-*.mzML`, flufenacet on TiO2):
 //! a parent that is not in the files and random parents (decoys) give no strong candidate and no proposed formula, and the right parent keeps its products.
 
 use mzlab_core::idxread::Index;
@@ -25,7 +25,7 @@ fn demo() -> &'static Demo {
     static D: OnceLock<Demo> = OnceLock::new();
     D.get_or_init(|| {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
-        let names: Vec<String> = TIMES.iter().map(|t| format!("FullScan_t{t}.mzML")).collect();
+        let names: Vec<String> = TIMES.iter().map(|t| format!("FullScan-{t}min.mzML")).collect();
         let idxs: Vec<Vec<u8>> = names.iter().map(|n| index_of_file(&dir.join(n))).collect();
         let files = serde_json::to_string(
             &names

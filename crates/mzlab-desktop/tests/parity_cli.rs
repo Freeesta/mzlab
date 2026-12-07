@@ -4,7 +4,7 @@ use mzlab_desktop::State;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
-const NAME: &str = "FullScan_t10.mzML";
+const NAME: &str = "FullScan-10min.mzML";
 
 fn example() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

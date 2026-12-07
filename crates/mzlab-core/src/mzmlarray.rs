@@ -18,13 +18,17 @@ pub(crate) enum Want {
 }
 
 /// The inflater of the parse: one `Decompress` and one output buffer reused by every array. The buffer is zeroed only when it grows (`decompress_vec`
-/// would zero all its spare room on every call).
+/// would zero all its spare room on every call), and it grows with the stream, not to the limit: a chromatogram is read under a limit of
+/// millions of values, far more than it holds.
 pub(crate) struct Inflate {
     dec: Decompress,
     buf: Vec<u8>,
     /// Bytes of `buf` that hold the last array.
     n: usize,
 }
+
+/// Output room of a first try, in compressed bytes: past it the buffer doubles.
+const FIRST_RATIO: usize = 16;
 
 impl Inflate {
     pub(crate) fn new() -> Self {
@@ -46,8 +50,9 @@ impl Inflate {
         self.n = 0;
         // never more than `limit + 1` bytes: one over the limit is the proof of a bomb
         let max = limit.saturating_add(1);
+        // room for the usual ratio first (real arrays compress 2 to 20 times), doubled by the loop when the stream holds more
         let first = limit
-            .min(raw.len().saturating_mul(1032))
+            .min(raw.len().saturating_mul(FIRST_RATIO).max(1 << 12))
             .saturating_add(1)
             .min(max);
         self.grow(first)?;

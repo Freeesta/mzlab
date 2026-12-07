@@ -9,7 +9,7 @@
   // the texts are plain English like those of every module of the Flow (`flow/` is outside the catalog `lang/`, as tools/controlla_i18n.py lists it)
   const T = {
     ...F.TABLES_TEXT, fail: "The tables could not be listed",   // title, empty, open: flow-shell.js keeps them, for the twin that holds the place of this column
-    pick: "Choose a .mzfeat file", mark: "Mark as final", marked: "Final table", markLabel: "Mark as the final table:", unmarkLabel: "Final table, press to clear the mark:", marksay: "Final table set by you:", clearsay: "Final table mark cleared.", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
+    pick: "Choose .mzfeat file", mark: "Mark as final", marked: "Final table", markLabel: "Mark as final table:", unmarkLabel: "Final table, press to clear mark:", marksay: "Final table set by you:", clearsay: "Final table mark cleared.", pos: "ESI+", neg: "ESI−", ok: "done", cached: "up to date", fromDisk: "from disk",
     n: (/** @type {number} */ k, /** @type {string} */ w) => `${k} ${w}${k === 1 ? "" : "s"}`,
   };
   const I = /** @type {any} */ (globalThis).I18N, CLASSES = /** @type {const} */ (["bell", "rising", "decreasing", "background"]);
@@ -95,13 +95,13 @@
         const state = [r.status ? (r.status === "cached" ? T.cached : T.ok) : "", r.ms ? `${(r.ms / 1000).toFixed(1)} s` : ""].filter(Boolean).join(" · ");
         const pol = r.polarity ? " " + (r.polarity > 0 ? T.pos : T.neg) : "";
         // the mark is the chemist's own decision, kept in the plan (`final_table`); Rust reads it back into the entry, this only toggles it
-        const toggle = r.instance ? el("button", { type: "button", class: "flx-tab-final", "aria-pressed": String(r.final), "aria-label": `${r.final ? T.unmarkLabel : T.markLabel} ${r.name}`, onclick: () => mark(r) }, el("span", { text: r.final ? "* " + T.marked : T.mark })) : null;
-        list.append(el("li", { class: r.final ? "is-final" : "" }, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${r.name}: ${fact(r)}${r.kinetic ? ` · ${classes(r)}` : ""}${r.final ? " · " + T.marked : ""}`, onclick: () => open(r.name, r.load) },
+        const toggle = r.instance ? el("button", { type: "button", class: "flx-tab-final", "aria-pressed": String(r.final), "aria-label": F.ariaName(`${r.final ? T.unmarkLabel : T.markLabel} ${r.name}`, r.final ? "* " + T.marked : T.mark), onclick: () => mark(r) }, el("span", { text: r.final ? "* " + T.marked : T.mark })) : null;
+        list.append(el("li", { class: r.final ? "is-final" : "" }, el("button", { type: "button", class: "flx-tab", title: `Open ${r.name}: ${fact(r)}${r.kinetic ? ` · ${classes(r)}` : ""}${r.final ? " · " + T.marked : ""}`, onclick: () => open(r.name, r.load) },
           el("strong", { text: (r.final ? "* " : "") + r.title + pol }), el("small", { text: fact(r) }), r.kinetic ? el("small", { class: "flx-tab-kin", text: classes(r) }) : null, state ? el("small", { text: state }) : null), toggle));
       }
       for (const { file: f, row: r } of disk) {
         const pol = r && r.polarity ? " " + (r.polarity > 0 ? T.pos : T.neg) : "", size = `${T.fromDisk} · ${(f.size / 1048576).toFixed(1)} MB`;
-        list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", "aria-label": `Open ${f.name}: ${r ? fact(r) + " · " + (r.kinetic ? classes(r) + " · " : "") : ""}${T.fromDisk}`, onclick: () => open(f.name, async () => f) },
+        list.append(el("li", {}, el("button", { type: "button", class: "flx-tab", title: `Open ${f.name}: ${r ? fact(r) + " · " + (r.kinetic ? classes(r) + " · " : "") : ""}${T.fromDisk}`, onclick: () => open(f.name, async () => f) },
           el("strong", { text: (r ? r.title : f.name) + pol }), r ? el("small", { text: fact(r) }) : null, r && r.kinetic ? el("small", { class: "flx-tab-kin", text: classes(r) }) : null, el("small", { text: size }))));
       }
       const odd = skipped.concat(disk.filter(d => d.bad).map(d => d.file.name));

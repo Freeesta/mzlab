@@ -5,7 +5,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-A, B = "FullScan_t0", "FullScan_t5"
+A, B = "FullScan-0min", "FullScan-5min"
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))

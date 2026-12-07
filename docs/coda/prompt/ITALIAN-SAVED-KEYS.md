@@ -12,4 +12,4 @@ Read docs/coda/BRIEF.md.
 
 **Out of scope.** Anything outside this finding.
 
-**Follow-ups.** Closing step of the brief: delete your row and this file; name each concrete follow-up in the PR body.
+**Follow-ups.** Closing step of the brief: the PR body's `## Queue` section lists this row to remove and one row plus prompt text per concrete follow-up.

@@ -6,13 +6,13 @@ r = Run(port=8904, wd="/tmp/wd_tabella_nomi")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        stage(pg, [str(ES / "FullScan_t0.mzML"), str(ES / "MS2_t15.mzML")])
+        stage(pg, [str(ES / "FullScan-0min.mzML"), str(ES / "MS2-15min.mzML")])
         pg.click("text=Load data"); ready(pg)
         pg.evaluate("loadScript('columns-samples.js').then(() => renderFiles())"); pg.wait_for_function("!!window.COLS")
         pg.evaluate("renderFiles()")
         got = pg.evaluate("[...document.querySelectorAll('#flist .ldname')].map(x => [x.textContent.trim(), x.title])")
-        assert sorted(g[0] for g in got) == ["FullScan_t0", "MS2_t15"], got
-        assert sorted(g[1] for g in got) == ["FullScan_t0.mzML", "MS2_t15.mzML"], got
+        assert sorted(g[0] for g in got) == ["FullScan-0min", "MS2-15min"], got
+        assert sorted(g[1] for g in got) == ["FullScan-0min.mzML", "MS2-15min.mzML"], got
         print("ok")
 finally:
     r.close()

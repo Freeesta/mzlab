@@ -394,4 +394,22 @@ const NAVON = async w => (await w.ctx.caches.open("mzlab-opz")).put(new Request(
   w.listeners.install(w.ev());
   assert.equal(w.st.skip, 1);
 }
+{ // Light mode (leggera.js): the page's switch holds the background fill, is remembered by a restarted worker, and turning it off resumes the fill at once
+  const w = mondo();
+  const msg = async on => { const e = { data: { op: "sw-light", on }, ...w.ev() }; w.listeners.message(e); await Promise.all(e.later); };
+  await msg(true);
+  assert.ok(await w.ctx.caches.match(O + ".light", { cacheName: "mzlab-opz" }), "the switch is kept");
+  w.listeners.install(w.ev()); w.timers[0](); await new Promise(r => setTimeout(r, 50));
+  assert.deepEqual(w.st.fetches, [], "Light mode: nothing fetched in the background");
+  const again = mondo(); again.stores.set("mzlab-opz", w.stores.get("mzlab-opz"));          // the browser restarted the worker: it reads the kept switch
+  again.listeners.install(again.ev()); again.timers[0](); await new Promise(r => setTimeout(r, 50));
+  assert.deepEqual(again.st.fetches, [], "a restarted worker remembers Light mode");
+  const t = w.timers.length;
+  const off = msg(false);
+  for (let i = 0; i < 100 && w.timers.length === t; i++) await new Promise(r => setTimeout(r, 5));
+  w.timers[t]();
+  await off;
+  assert.ok(await (await w.ctx.caches.open("mzlab-app-abc")).match(O + ".fill-done"), "off: the fill runs and completes");
+  assert.ok(!(await w.ctx.caches.keys()).includes("mzlab-opz"), "off: the switch is forgotten");
+}
 console.log("sw_cache_node ok");

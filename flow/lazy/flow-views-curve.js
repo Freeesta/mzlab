@@ -99,7 +99,7 @@
       const a = cols.map(c => String(row[c] || "").trim()).find(Boolean);
       if (!a || !have.has(a)) return null;
       const name = T("flow.cal.linkTo", { analyte: a, name: got.doc.label });
-      return F.el("button", { type: "button", class: "fl-b", title: name, "aria-label": name, "data-cal": "link", "data-analyte": a, text: T("flow.cal.link"), onclick: () => { go(a); } });
+      return F.el("button", { type: "button", class: "fl-b", title: name, "aria-label": F.ariaName(name, T("flow.cal.link")), "data-cal": "link", "data-analyte": a, text: T("flow.cal.link"), onclick: () => { go(a); } });
     } };
   };
 

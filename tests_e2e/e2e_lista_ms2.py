@@ -11,7 +11,7 @@ r = Run(port=8897, wd="/tmp/wd_lista_ms2")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        stage(pg, [str(ES / f"FullScan_t{t}.mzML") for t in (0, 15)] + [str(ES / "MS2_t15.mzML")])
+        stage(pg, [str(ES / f"FullScan-{t}min.mzML") for t in (0, 15)] + [str(ES / "MS2-15min.mzML")])
         pg.click("text=Load data"); ready(pg)
         pg.evaluate("setTab('ms2')"); ready(pg); drawer(pg)
         N = lambda: pg.locator("#flst input[data-pr]:visible").count()

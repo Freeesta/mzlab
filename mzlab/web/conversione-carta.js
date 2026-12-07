@@ -82,7 +82,7 @@ function group(/** @type {HTMLElement} */ box, /** @type {number[]} */ sizes, /*
 
 /** @type {any} */ (window).CONVCARD = group;
 
-// the desktop's «Save the mzML files…» (CONVQ.saveAll in conversione.js): the names first (CONV.syncNames, inside the try), then the whole folder in one call
+// the desktop's «Save mzML files…» (CONVQ.saveAll in conversione.js): the names first (CONV.syncNames, inside the try), then the whole folder in one call
 /** @type {any} */ (window).CONVSAVEALL = async () => {
   const f = typeof window !== "undefined" && /** @type {any} */ (window).MZLAB_SAVE_MZML_DIR; if (!f) return;
   // with «Sample name» every file is named (the whole map: a file the map left out would be saved under its cache name); the app says what it kept and what it could not name as asked

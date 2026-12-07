@@ -304,7 +304,7 @@ impl<'a> Run<'a> {
             .filter(|p| p.0 > 0.0)
             .collect();
         self.limits(o, a, f, &sn_pts);
-        write_points(o, &points, f);
+        write_points(o, &points, f.map(|f| (f, range)));
         o.raw("}");
         for s in self.samples.clone() {
             self.row(csv, a, istd, s, (f, range, &points), &unit);
@@ -368,7 +368,7 @@ impl<'a> Run<'a> {
         let back = match (f, y) {
             (None, _) => Err("no_curve"),
             (_, Err(r)) => Err(r),
-            (Some(f), Ok(y)) => f.inverse(y).ok_or("no_root"),
+            (Some(f), Ok(y)) => f.inverse_on(y, range.0, range.1).ok_or("no_root"),
         };
         let left_out = points
             .iter()

@@ -85,6 +85,9 @@ try:
             assert len(ps) == 2, ps
             assert "phenol" in ps[0][1] and "C6H6O" in ps[0][1] and "[M+H]+" in ps[0][1] and "\t-0.4" in ps[0][1] and "✓ the structure reads" in ps[0][1] and not ps[0][2], ps[0]
             assert "No formula" in ps[1][1] and ps[1][2], ps[1]
+            pg.wait_for_function("() => !!document.querySelector('#ai-host [data-ai=proposal][data-n=\\'1\\'] .tpai-svg svg')")
+            pic = pg.evaluate("() => { const s = document.querySelector('#ai-host [data-ai=proposal][data-n=\\'1\\'] .tpai-svg svg'); return [s.getAttribute('aria-label'), s.querySelector('title').textContent, s.querySelectorAll('.mz-parentesi').length]; }")
+            assert pic[0] == pic[1] == "Proposal 1: phenol" and pic[2] == 0, f"the proposal is drawn bare and named after itself: {pic}"
             assert "level dropped" in pg.text_content("#ai-host [data-ai=choices]")
             assert "level" not in pg.evaluate("() => document.querySelector('#ai-host [data-ai=list]').innerText.toLowerCase().replace(/the level (stays|is unchanged)[^.]*/g, '').replace(/level dropped[^\\n]*/g, '')")
         step("Send: the strict recording answers, the checked proposals are shown with their evidence", send)
