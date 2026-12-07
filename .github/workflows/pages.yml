@@ -513,9 +513,11 @@ jobs:
           path: site
 
   # Deploy gate: the required checks of a pull request (tools/ci_cancello.py: test, rust, sito-rust) must be green on THIS commit of main before the site is published.
-  # It polls while the build runs, so it adds time only when the tests last longer than the build; a red gate leaves the previous site published (a re-run of this job after a re-run of the red check opens it, `deploy` skips when a newer pages run on main exists).
+  # It starts once the site is assembled (`needs`) and polls only for the checks still running then: started with the build it held a runner idle 24 min per run,
+  # 27 runner-hours in two days, of which 11 after the build (stat-ci, 5-6 Dec 2026). A red gate leaves the previous site published (a re-run of this job after a re-run of the red check opens it, `deploy` skips when a newer pages run on main exists).
   # Only the main of Freeesta/mzlab has those runs: a branch never deploys, and the lab copy (tools/lab/qqq-pages.yml) deploys without a gate.
   gate:
+    needs: assemble
     if: github.ref == 'refs/heads/main' && github.repository == 'Freeesta/mzlab'
     runs-on: ubuntu-latest
     timeout-minutes: 160
