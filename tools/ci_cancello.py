@@ -49,6 +49,13 @@ def direct_of(sha: str, wf: str) -> list[dict]:
     return api(f"actions/workflows/{wf}/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
 
 
+def later_of(wf: str, run_id: int) -> dict | None:
+    """The newest push run of a workflow on main when it is newer than `run_id` (a commit that follows the one of that run), else None."""
+    got = api(f"actions/workflows/{wf}/runs?branch=main&event=push&per_page=30")["workflow_runs"]
+    newer = [r for r in got if r["id"] > run_id]
+    return max(newer, key=lambda r: r["id"]) if newer else None
+
+
 def jobs_of(run_id: int) -> list[dict]:
     return api(f"actions/runs/{run_id}/jobs?filter=latest&per_page=100")["jobs"]
 
@@ -76,7 +83,7 @@ def newest(runs: list[dict]) -> dict[str, dict]:
 
 
 def check(sha: str, runs: Callable[[str], list[dict]], jobs: Callable[[int], list[dict]],
-          direct: Callable[[str, str], list[dict]] = direct_of) -> tuple[str | None, list[str]]:
+          direct: Callable[[str, str], list[dict]] = direct_of, later: Callable[[str, int], dict | None] = later_of) -> tuple[str | None, list[str]]:
     """('ok' | 'fail: ...' | None while running, workflows with no run yet). Logs what each poll found per workflow."""
     listed = runs(sha)
     found = newest(listed)
@@ -90,7 +97,15 @@ def check(sha: str, runs: Callable[[str], list[dict]], jobs: Callable[[int], lis
     for wf in missing:
         print(f"  {wf}: not listed ({len(listed)} runs returned) and its own query is empty", flush=True)
     pending = False
-    for wf, run in found.items():
+    for wf, run in list(found.items()):
+        # test, rust and sito-rust of main keep only the newest waiting run (their concurrency group): the run of an older commit ends "cancelled" and never tests it. Its
+        # changes are in the tree of the newer commit, so that commit's run (the newest, or the one it is replaced by) stands for it; none newer: the gate stays closed.
+        while run.get("conclusion") == "cancelled":
+            nxt = later(wf, run["id"])
+            if not nxt:
+                break
+            print(f"  {wf}: run {run['id']} was replaced by a newer commit of main, judging run {nxt['id']} ({nxt.get('head_sha', '?')[:12]}) instead", flush=True)
+            run = found[wf] = nxt
         js = jobs(run["id"])
         v = verdict(js, REQUIRED[wf])
         print(f"  {wf}: run {run['id']} status {run.get('status')} conclusion {run.get('conclusion')}; required jobs: {v or 'running'}", flush=True)
@@ -102,12 +117,12 @@ def check(sha: str, runs: Callable[[str], list[dict]], jobs: Callable[[int], lis
 
 def wait(sha: str, runs: Callable[[str], list[dict]] = runs_of, jobs: Callable[[int], list[dict]] = jobs_of,
          sleep: Callable[[float], None] = time.sleep, timeout: float = TIMEOUT,
-         direct: Callable[[str, str], list[dict]] = direct_of) -> int:
+         direct: Callable[[str, str], list[dict]] = direct_of, later: Callable[[str, int], dict | None] = later_of) -> int:
     start = time.monotonic()
     absent = 0
     while True:
         try:
-            v, missing = check(sha, runs, jobs, direct)
+            v, missing = check(sha, runs, jobs, direct, later)
             absent = absent + 1 if missing else 0
             if absent >= MISSING_POLLS:
                 v = (f"fail: no push run on this commit: {', '.join(missing)} (absent from the listing and from the workflow's own query "
