@@ -280,12 +280,20 @@ def lab_expiry() -> str | None:
     return d
 
 
+_CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
+
+
 def lab_variant(html: str, out: Path, static: Path, lab: str) -> str:
     """The lab build: lab.js first in the head (before anything runs), not indexed, no link preview nor canonical address pointing at the main site;
     no example data files (lab.js hides their entry points), and of the example drawings only the two Draw's «See an example drawing» opens (draw.js)."""
     head = '<head><meta charset="utf-8">'
     assert head in html
-    html = html.replace(head, head + '<script src="static/lab.js"></script><meta name="robots" content="noindex,nofollow">', 1)
+    # the policy <meta> moves right behind lab.js: a browser that reads ahead while lab.js loads sends no request found after a policy the parser
+    # has not reached yet, so an expired page asks for no file of the app however the page arrives (before a policy it would send them)
+    csp = _CSP_META.search(html)
+    assert csp
+    html = html[:csp.start()] + html[csp.end():]
+    html = html.replace(head, head + '<script src="static/lab.js"></script>' + csp.group(0) + '<meta name="robots" content="noindex,nofollow">', 1)
     (static / "lab.js").write_text((ROOT / "tools" / "lab" / "lab.js").read_text(encoding="utf-8").replace("__LAB_EXPIRES__", lab), encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     shutil.rmtree(static / "esempi")
