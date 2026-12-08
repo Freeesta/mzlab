@@ -175,7 +175,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | `raw profile`: a mass over time per series, its shape class (rise, decay, ...) and `--figure` SVG (`raw-profile/1`, op and lazy `.wasm` `rawprofile`) | `docs/agenti/raw-profile.md` |
 | validation on experimental sites and discarded experiments (area: parent reactivity engine (crates/mzlab-chem, .wasm chem,…) | `docs/agenti/reactivity-studies.md` |
 | parent reactivity engine (crates/mzlab-chem, .wasm chem, reatt/1, Tabui 3D viewer) | `docs/agenti/reactivity.md` |
-| reader coverage: which vendor files were tried and with what proof (`tools/reader_coverage.py`, `docs/reader-coverage.md`, second reader, open defects) | `docs/agenti/reader-coverage.md` |
+| reader coverage: which vendor files were tried and with what proof (`tools/reader_coverage.py`, `tools/reference_tree.py`, `docs/reader-coverage.md`, msconvert references, second reader, open defects) | `docs/agenti/reader-coverage.md` |
 | "andi" module (netCDF/ANDI `.cdf`: `crates/mzlab-lettori/src/andi/`) | `docs/agenti/readers-andi.md` |
 | reader modules, one per family (`crates/mzlab-lettori*`, separate `.wasm` in `wasm-lettori/<famiglia>/`, feature `estesi`, `LETTORI_FAM`, rule R in `shell.js`, `LETTORI_MOD`, `?lettori=modulo`, ceilings) | `docs/agenti/readers-module.md` |
 | "aperti" module (mzML with numpress, mzXML: `crates/mzlab-lettori/src/open/`, `numpress.rs`) | `docs/agenti/readers-open.md` |
@@ -204,7 +204,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | multi-library spectral matching engine for mzFlow ("Attribution" node, `table.attribute`) and MSⁿ side panel: `libset`, `libmatch/1`, presets, analogs with ΔFormula, `libraries/2` catalog | `docs/agenti/spectral-match.md` |
 | `spectrum get --bin` (bins of a spectrum, of a `--minus` blank and of a `--sum`, `--mz-offset`, `spectrum-bins/1`; m/z of a cell with no positive intensity) | `docs/agenti/spectrum-bins.md` |
 | MS² spectrum card header (`ms2c`), the removed info rows (notes, retention times, CE, sample) and where `p.note` is still stored, `mzlab-cli file items` | `docs/agenti/spectrum-rows.md` |
-| progressive startup (`AVVIO`), «interface at once» rule; loading area and table (area: header (full screen, logo, (i)), loading area and table,…) | `docs/agenti/startup.md` |
+| progressive startup (`AVVIO`), «interface at once» rule; start-up packs (`tools/startup_packs.py`, scripts of `carica.js` run inline by CSP hash); loading area and table (area: header (full screen, logo, (i)), loading area and table,…) | `docs/agenti/startup.md` |
 | statistics as steps: Welch/ANOVA with BH, PCA and KMD in Rust (`crates/mzlab-feat/src/stat/`, `table.stats`, `table.pca`, `table.kmd`, `stat/1`) | `docs/agenti/stat.md` |
 | scientific correctness study: fixed findings (one line each) and the open owner decisions A4, C2, D2 | `docs/agenti/study-science.md` |
 | security study: exploitable weaknesses with a crafted file or by probing the published site (Rust readers, front end, desktop app, supply chain), severity, `file:line`, how to reproduce, fix | `docs/agenti/study-security.md` |

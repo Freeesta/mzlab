@@ -43,6 +43,9 @@ def test_lab_build_head(sites):
     # the guard is the very first script of the page and the page is not indexed or previewed
     assert html.index('<script src="static/lab.js"></script>') < html.index("<script", html.index("</script>"))
     assert '<meta name="robots" content="noindex,nofollow">' in html and "og:" not in html and "canonical" not in html
+    # the one policy <meta> comes right behind the guard, before any address of the app: a browser reading ahead while lab.js loads asks for nothing
+    guard = '<script src="static/lab.js"></script>'
+    assert html.index(guard) + len(guard) == html.index('<meta http-equiv="Content-Security-Policy"') and html.count("Content-Security-Policy") == 1
     assert (lab / "robots.txt").read_text() == "User-agent: *\nDisallow: /\n"
     assert not (lab / "theory").exists()
     js = (lab / "static" / "lab.js").read_text(encoding="utf-8")
