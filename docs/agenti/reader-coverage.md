@@ -30,5 +30,5 @@
   4. Thermo headers: no polarity on the spectra of a GC-EI TSQ 9000 run; no isolation width on ion-trap MS2 and MS3; selected ion taken from the filter where msconvert writes the monoisotopic m/z of the trailer.
   5. Three unexpected differences from msconvert on ProteoWizard's Thermo test files: precursor count on an LTQ Velos run, selected ion on an MSX run, a three-scan run whose mzML fails our own validator with `required.term`.
   6. Agilent scans without peaks are omitted and not counted; Agilent triple quads all carry the same instrument name and their SRM chromatograms no polarity.
-  7. `file info` calls LC-SRM runs of a TSQ `infusion` and an API 4000 run `empty`; Waters SONAR: 3 spectra where msconvert writes 600 (WA-07); the Convert help text of the site still says Waters, Shimadzu and Bruker are not read directly.
+  7. `file info` calls LC-SRM runs of a TSQ `infusion` and an API 4000 run `empty`; Waters SONAR: 3 spectra where msconvert writes 600 (WA-07).
 - Missing from the corpus: SCIEX 3200 QTRAP (public), enhanced resolution, MS3, multiple periods; Waters small DDA; Shimadzu with a reference mzML. The owner's own 3200 QTRAP files (Q1 scan, MRM, product ion, EMS, EPI) are converted and compared with msconvert privately, never in the table: same spectra, times, intensities and precursors, with findings 1 and 2 above.
