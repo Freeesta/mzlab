@@ -152,7 +152,7 @@ function uipOpen(btn) {
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
   const tourOn = !(window.BANCO && BANCO.on());
   const prof = uipProfile();
-  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.LEGGERA ? LEGGERA.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : "",
+  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : "",
     // desktop app: the indexes kept between runs (crates/mzlab-desktop/src/kept.rs), their size and a button that removes them
     window.MZLAB_DESKTOP ? fld(T("settings.kept"), T("settings.kept.title"), `<button id="uip-kept" type="button">${T("settings.kept.btn")}</button>`) + '<div class="hint" id="uip-kept-st" role="status" aria-live="polite"></div>' : ""];
   const tour = tourOn ? `<div class="imp-fld imp-solo"><button id="uip-tour" type="button" title="${esc(T("settings.tour.tip"))}"><span class="ic">${C.GICON.play}</span>${T(window.MZLAB_LAB ? "tour.settings.do" : files.length ? "tour.settings.redo" : "tour.settings.example")}</button></div>` : "";
@@ -173,7 +173,6 @@ function uipOpen(btn) {
   };
   if (keptSt) { keptAsk(false); /** @type {HTMLElement} */ (d.querySelector("#uip-kept")).onclick = () => keptAsk(true); }
   if (window.DESKDEF) DESKDEF.bind(d);
-  if (window.LEGGERA) LEGGERA.bind(d);
   if (mem) mem.bind(d);
   const on = (/** @type {string} */ sel, /** @type {string} */ ev, /** @type {(e: any) => void} */ fn) => { const el = d.querySelector(sel); if (el) el.addEventListener(ev, fn); };
   const radio = (/** @type {string} */ name, /** @type {(v: string) => void} */ fn) => d.querySelectorAll(`input[name="${name}"]`).forEach(r => r.addEventListener("change", e => { if (/** @type {HTMLInputElement} */ (e.target).checked) fn(/** @type {HTMLInputElement} */ (e.target).value); }));
