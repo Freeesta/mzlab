@@ -56,10 +56,10 @@ try:
 
         def other_menu():
             assert pg.locator("#tb-more").count() == 0, "no More button"
-            t = open_search(pg); assert "not in the bar" in t.lower() and "PubChem" in t and "BioTransformer" in t, t
-            assert pg.locator("#pal-l li[role=option]").count() >= 2 and "tool" in (pg.get_attribute("#tb-search", "title") or pg.get_attribute("#tb-search", "data-tip") or "")      # the tooltip says the search finds tools too (cmd.search.tip)
+            t = open_search(pg); assert "not in the bar" not in t.lower() and "PubChem" not in t and "BioTransformer" not in t and "Enter runs" not in t, t
+            assert "tool" in (pg.get_attribute("#tb-search", "title") or pg.get_attribute("#tb-search", "data-tip") or "")      # the tooltip says the search finds tools too (cmd.search.tip)
             pg.keyboard.press("Escape"); assert not pg.is_visible("#paletta") and pg.evaluate("document.activeElement.id") == "tb-search"
-        step("empty Search lists «Not in the bar» (PubChem, BioTransformer), Esc closes and gives the focus back", other_menu)
+        step("empty Search has no «Not in the bar» section, no PubChem/BioTransformer and no key hint; Esc closes and gives the focus back", other_menu)
 
         def open_close():
             close_side(pg); gone("#dfiles"); wait_for_js(pg, FOLLOW)      # open at first start: close it, then reopen with the tool button
@@ -327,7 +327,7 @@ try:
                 assert q.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1, "the page does not scroll sideways"
                 vis = q.evaluate("[...document.querySelectorAll('#stbar > button[data-cmd],#stbar [data-cmd-main]')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
                 assert vis == ["file", "search"], vis
-                t = open_search(q); assert "Adducts & losses" in t and "Periodic table" in t and "PubChem" in t, t
+                t = open_search(q); assert "Adducts & losses" in t and "Periodic table" in t and "PubChem" not in t, t
                 search_run(q, "Adducts & losses"); shown("#calcdlg", q); wait_for_js(q, "document.querySelector('#dfiles').getBoundingClientRect().width <= 391")
                 assert q.is_visible("#calcdlg") and q.evaluate("document.querySelector('#dfiles').getBoundingClientRect().width") <= 390 + 1
                 q.evaluate("BARRA.close(false)")
