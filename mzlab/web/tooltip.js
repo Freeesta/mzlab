@@ -28,6 +28,7 @@
     const r = t.getBoundingClientRect(), z = zone.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 6, below = z.bottom + m + h + m <= innerHeight, above = z.top - m - h >= m;
     let x = Math.max(m, Math.min(innerWidth - w - m, r.left + r.width / 2 - w / 2)), y = below ? z.bottom + m : z.top - m - h;
     if (!below && !above) { y = Math.max(m, Math.min(innerHeight - h - m, r.top)); x = z.right + m + w + m <= innerWidth ? z.right + m : Math.max(m, z.left - m - w); }
+    if (t.id === "drop") y = Math.max(m, Math.min(innerHeight - h - m, r.bottom - h - 14));   // the big drop zone: inside it, not over the buttons below
     tip.style.left = x + "px"; tip.style.top = y + "px";
   };
   document.addEventListener("mouseover", e => {
