@@ -115,8 +115,9 @@ const PALS = /** @type {Record<string, Palette>} */ ({
     dash: true, blank: "#777777", blankDark: "#aaaaaa", std: "#333333", stdDark: "#dddddd"
   },
 });
-// default: one categorical colour per file, no time scale, no neutral greys, continuous lines
-PALS.file = { ...PALS.time, plain: true };
+// default: one colour per file, no time scale, continuous lines; colours checked by tests/test_palette_file.py
+PALS.file = { ...PALS.time, plain: true, cat: ["#143dd2", "#bd821a", "#1f9ad3", "#137738", "#8559fc", "#c66ca1", "#7b229b", "#d02010"],
+  catDark: ["#89a9f1", "#c3972a", "#348dcf", "#349d62", "#9477fc", "#c276a2", "#f1bafe", "#f69a9a"] };
 const PAL = /** @type {string[]} */ ([]);
 function setPal(/** @type {string} */ mode) {
   UIP.pal = PALS[mode] ? mode : "file";

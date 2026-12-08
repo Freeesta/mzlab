@@ -67,11 +67,13 @@
   const rankOf = f => Math.max(0, E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).map((/** @type {any} */ x) => x.k).sort((a, b) => a - b).indexOf(f.k));
   /** colour and line style of a trace of an MRM / SIM overlay. Rule: every ion has ITS OWN colour, PAL[place % PAL.length], where the place is that of the ion among ALL ions of the panel
    * (sortIons order), never among the ticked ones, so ticking, unticking, stacking or moving a file never recolours a trace. Samples are told apart by dash (the sample's rank picks the pattern, the first is solid) and
-   * each round of the palette (ion 12, 13... take the colours again) shifts the pattern by one, so (colour, dash) stays distinct for 48 ions. A lone ion keeps the colour of its sample.
+   * each round of the palette (ion 12, 13... take the colours again) shifts the pattern by one, so (colour, dash) stays distinct for 48 ions. A lone ion keeps the colour of its sample; with one sample the first ion takes the file colour.
    * @param {any} f the file @param {number} ci place of the ion among all of the panel @param {number} nCh ions of the panel @param {number} [rank] sample rank (0 = the swatch of the list: the solid line) */
   function style(f, ci, nCh, rank = rankOf(f)) {
     if (nCh <= 1) return { color: f.color, dash: fdash(f) };
-    return { color: PAL[ci % PAL.length], dash: DASHES[(rank + Math.floor(ci / PAL.length)) % DASHES.length] };
+    const col = PAL[ci % PAL.length], alone = E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).length === 1;
+    // a single sample: its first ion takes the colour of the file; the ion whose palette slot is the file's colour takes the first slot instead
+    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: DASHES[(rank + Math.floor(ci / PAL.length)) % DASHES.length] };
   }
 
   /** CSS background of a trace sample: the colour, or the dash pattern of the trace in that colour (as the legend draws it) @param {string} c @param {number[]} d */
