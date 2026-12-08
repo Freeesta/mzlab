@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -40,7 +40,7 @@ def built(tmp_path_factory):
 def test_same_bytes_as_the_command_line(built, name, codes):
     pkg, files = built
     f = files / name
-    cli = run("target/release/mzlab-cli", "file", "validate", str(f), "--json", ok=codes)
+    cli = run(str(cli_bin()), "file", "validate", str(f), "--json", ok=codes)
     assert cli, f"`file validate --json` of {name} printed nothing"
     assert run("node", "tests/valida_nodo.js", str(pkg / "mzlab_lettori_wasm.js"), str(f)) == cli
     assert ("\"valid\":true" in cli) == (codes == (0,)), cli[:200]

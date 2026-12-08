@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.0.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.0.1";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const ACCEPT = /\.(mzml|dam)$/i;
 
@@ -95,7 +95,7 @@ export function createLr({ rb, notify = () => {} }) {
   };
   const num = v => (v === null || v === undefined || v === "" ? null : Number(v));
 
-  api.reset = async (scope = "all") => { await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : { op: "lr_clear" }); files.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); };      // "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store
+  api.reset = async (scope = "all") => { await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); };      // "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store
 
   api.boot = async (fresh) => {                                          // fresh: «start from scratch» (the database may be held by another tab: it is not read)
     const r = await retryLost(rb, () => rpc({ op: "lr_boot", fresh }));

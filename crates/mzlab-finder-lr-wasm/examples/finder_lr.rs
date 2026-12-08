@@ -86,7 +86,7 @@ fn main() {
         .nth(1)
         .and_then(|s| s.split('"').next())
         .unwrap_or("");
-    let r = run::recipe_for("", &mut open(&idxs[0])).unwrap();
+    let r = run::recipe_for_fixed("", &mut open(&idxs[0])).unwrap();
     // as detect_file_to of the pool: the recipe of every file from its own index, the file name as the name
     let stored: Vec<Vec<u8>> = idxs[..cols]
         .iter()
@@ -97,7 +97,7 @@ fn main() {
                 .unwrap()
                 .to_string_lossy()
                 .to_string();
-            let rk = run::recipe_for("", &mut open(b)).unwrap();
+            let rk = run::recipe_for_fixed("", &mut open(b)).unwrap();
             run::detect(&mut open(b), &name, &rk).unwrap()
         })
         .collect();

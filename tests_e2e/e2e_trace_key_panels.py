@@ -64,7 +64,9 @@ try:
             for t in trs:
                 row = next(x for x in rows if x["k"] == t["k"])
                 need(row["c"] == t["c"] and row["d"] == t["d"], "swatch %s vs trace %s" % (row, t))
-            need(len({t["c"] for t in trs}) == len(trs), "the transitions must differ in colour: %s" % trs)
+            # the 8-colour palette of #4245 repeats from the 9th trace, with another dash: the colours of the first 8 differ, every (colour, dash) pair is its own
+            need(len({t["c"] for t in trs[:8]}) == min(8, len(trs)), "the first transitions must differ in colour: %s" % trs)
+            need(len({(t["c"], t["d"]) for t in trs}) == len(trs), "the transitions must differ in colour and dash: %s" % trs)
         step("MS2 select, every transition: one swatch per trace with its colour and dash", all_rows)
 
         def options():
@@ -196,6 +198,8 @@ try:
 
         def mrm_tip():
             pg3.evaluate("(() => { const p = %s; p.overlay = null; draw(p); })()" % MR); frames(pg3, 4)
+            # one file, one trace on the selected panel: the reading is in the panel bar and the box stays hidden (grafici.js putHover); on a panel that is not the selected one the box stays
+            n = pg3.evaluate("(() => { const o = E.panels.find(q => q !== %s && q.el); if (o) setActive(o); return !!o; })()" % MR); assert n, "a second panel to select"
             top_row(pg3, MR, "MRM")
         step("MRM hover tooltip: the tallest series row is highlighted, no trace changes width, tint and text are readable", mrm_tip)
         step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))

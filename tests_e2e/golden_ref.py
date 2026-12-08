@@ -34,14 +34,25 @@ def _save(n):
     (DIR / (n + ".json.gz")).write_bytes(gzip.compress(json.dumps(_store[n], sort_keys=True, separators=(",", ":")).encode(), 9, mtime=0))
 
 
+def _version():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    import versione
+    return versione.versioni()["Cargo.toml"]
+
+
+def _swap(j, old, new):
+    """The release version inside a JSON answer: stored as a placeholder, so a version bump needs no new golden data."""
+    return json.loads(json.dumps(j).replace(f'"{old}"', f'"{new}"'))
+
+
 def _enc(r):
     j = r["j"]
-    return {"status": r["status"], "eng": r["eng"], "j": {"b64": base64.b64encode(j).decode()} if isinstance(j, bytes) else {"json": j}}
+    return {"status": r["status"], "eng": r["eng"], "j": {"b64": base64.b64encode(j).decode()} if isinstance(j, bytes) else {"json": _swap(j, _version(), "@VERSION@")}}
 
 
 def _dec(e):
     j = e["j"]
-    return {"status": e["status"], "eng": e["eng"], "j": base64.b64decode(j["b64"]) if "b64" in j else j["json"]}
+    return {"status": e["status"], "eng": e["eng"], "j": base64.b64decode(j["b64"]) if "b64" in j else _swap(j["json"], "@VERSION@", _version())}
 
 
 class PyRef:

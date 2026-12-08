@@ -12,7 +12,7 @@ I18N.add("en", {
   "normative.dl.check.none": "The regulatory lists are not downloaded yet.",
   "normative.dl.progress": "Regulatory lists: piece {piece} of {pieces}",
   "normative.lib.title": "Regulatory lists",
-  "normative.lib.intro": "EU and US lists for screening feature tables in Flow. The ticked lists become the lists and include parameters of screen.suspects and annot.regulatory (button «Use Library lists» of the step).",
+  "normative.lib.intro": "EU and US lists for screening feature tables. The ticked lists become the lists and include parameters of the screen.suspects and annot.regulatory steps.",
   "normative.lib.download": "Download lists",
   "normative.lib.downloading": "Downloading the regulatory lists…",
   "normative.lib.check": "Check for updates",

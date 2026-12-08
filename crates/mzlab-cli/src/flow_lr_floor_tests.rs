@@ -152,3 +152,30 @@ fn the_floor_of_a_cell_is_peak_noise_on_its_xic() {
     assert!(n >= 4, "the parent is checked in the samples: {n}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn the_recipe_of_the_dig_asks_for_the_constants_and_the_default_measures_the_levels() {
+    let b = std::fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../mzlab/web/esempi")
+            .join(NAMES[1]),
+    )
+    .unwrap();
+    let p = prepare(&mut b.clone(), b.len() as u64, NAMES[1]).unwrap();
+    let idx = build_mzml_to_vec(&p.table, &b, 64 << 20).unwrap().0;
+    let open = || Index::open(idx.clone(), idx.len() as u64).unwrap();
+    let (fixed, marked) = (
+        run::recipe_for_fixed("", &mut open()).unwrap(),
+        run::recipe_for(r#"{"levels":"fixed"}"#, &mut open()).unwrap(),
+    );
+    let measured = run::recipe_for("", &mut open()).unwrap();
+    assert_eq!(
+        (fixed.detect.floor, fixed.detect.min_height),
+        (marked.detect.floor, marked.detect.min_height)
+    );
+    assert!(fixed.floor_basis.is_none() && marked.min_height_basis.is_none());
+    assert!(
+        measured.min_height_basis.is_some()
+            && measured.detect.min_height != fixed.detect.min_height
+    );
+}

@@ -270,6 +270,12 @@ fn set_rt_ref(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
     Ok(())
 }
 
+/// A level the plan writes is the user's: no measured basis.
+#[rustfmt::skip]
+fn set_level(r: &mut Recipe, k: &str, v: f64) {
+    if k == "floor" { (r.detect.floor, r.floor_basis) = (v, None) } else { (r.detect.min_height, r.min_height_basis) = (v, None) }
+}
+
 fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
     let num = || v.f64().ok_or_else(|| bad(step, k, v));
     axis_gate(r, step, k)?;
@@ -281,8 +287,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
                 p => Some(p as i8),
             }
         }
-        ("features.detect", "floor") => r.detect.floor = num()?,
-        ("features.detect", "min_height") => r.detect.min_height = num()?,
+        ("features.detect", "floor" | "min_height") => set_level(r, k, num()?),
         ("features.detect", "axis") => set_axis(r, step, k, v)?,
         // the defect only exists on the unit axis
         ("features.detect", "mass_defect") => {

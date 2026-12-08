@@ -45,8 +45,18 @@ fn run(files: &[String], extra: &[&str]) -> Outcome {
     let mut a = vec!["features".to_string()];
     a.extend(files.iter().cloned());
     a.extend(extra.iter().map(|s| s.to_string()));
+    if !extra.contains(&"--params") {
+        let f =
+            std::env::temp_dir().join(format!("mzlab_dedup_pinned_{}.json", std::process::id()));
+        std::fs::write(&f, format!("{{{PINNED}}}")).unwrap();
+        a.extend(["--params".to_string(), f.display().to_string()]);
+    }
     execute(&a)
 }
+
+/// The floor and the minimum height of the unit profile as the user's own values (an explicit value wins over the measured one): the tests are about the
+/// duplicate merge on rows that the measured height would drop.
+const PINNED: &str = r#""floor":3000,"min_height":7000"#;
 
 fn rows(o: &Outcome) -> usize {
     assert_eq!(o.code, 0, "{}", o.stderr);
@@ -64,7 +74,7 @@ fn a_split_peak_is_merged_with_its_numbers_and_the_threshold_undoes_it() {
     };
     let (on, off) = (d.join("on.json"), d.join("off.json"));
     let none = d.join("none.json");
-    std::fs::write(&none, r#"{"dedup_overlap":0}"#).unwrap();
+    std::fs::write(&none, format!(r#"{{"dedup_overlap":0,{PINNED}}}"#)).unwrap();
     let a = run(&files, &["--report", &on.display().to_string()]);
     let b = run(
         &files,

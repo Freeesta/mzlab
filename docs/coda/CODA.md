@@ -38,3 +38,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | mzmine 4.11 standard normaliser: several internal standards by nearest RT, median-centred factors, read-only standard proposal; `istd` bytes unchanged |
 | PARAM-OPTIMIZE | `docs/coda/prompt/PARAM-OPTIMIZE.md` | CLI-MAX-RUNTIME | mzmine 4.11 parameter optimisation: `estimate --optimize` scores a small grid around the measured values, prints every trial; needs catalog room |
 | MCP-SERVER | `docs/coda/prompt/MCP-SERVER.md` | - | AU-11, owner's go 7 Dec 2026 (mzmine 4.11 mzassist): `mzlab-cli mcp` stdio server, tools generated from `commands/1`, propose-review-execute, `--share` level fixed at start |
+| THREADS-ALL-CORES | `docs/coda/prompt/THREADS-ALL-CORES.md` | - | desktop and CLI thread caps ("cores - 1, at most 4") follow the cores and the memory budget; measure on 8+ cores |
+| APP-TIMES-REAL-WINDOW | `docs/coda/prompt/APP-TIMES-REAL-WINDOW.md` | - | start and open times of the real window printed on every OS by the smoke test |
+| INDEX-KEEP-NATIVE | `docs/coda/prompt/INDEX-KEEP-NATIVE.md` | - | follow-up of PR 4239: kept indexes also for samples of vendor files |
+| CACHE-SHARED-CLI | `docs/coda/prompt/CACHE-SHARED-CLI.md` | - | one index and mzML cache, one key, for the app and `mzlab-cli` |
+| INDEX-ONE-FILE-PARALLEL | `docs/coda/prompt/INDEX-ONE-FILE-PARALLEL.md` | - | study, then build: one large file indexed on several cores, same `.mzidx` bytes |

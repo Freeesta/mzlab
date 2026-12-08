@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 import pytest
-from cargo_util import build, run, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, run, wasm_leg, wasm_module
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ def work(tmp_path_factory):
     build("-p", "mzlab-cli")
     (d / "ref").mkdir()
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_metodo_condiviso.py"), str(d / "ref")], check=True, capture_output=True)
-    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(d / "ref" / "metodocond.wiff"), "--out", str(d / "cli"), "--fresh", "--workers", "1")
+    run(str(cli_bin()), "file", "convert", str(d / "ref" / "metodocond.wiff"), "--out", str(d / "cli"), "--fresh", "--workers", "1")
     return d
 
 
