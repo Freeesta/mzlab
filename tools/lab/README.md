@@ -13,7 +13,7 @@ Three manual steps for the owner:
 1. Create the public repository `Freeesta/qqq` (no files needed).
 2. In it: Settings > Pages > Build and deployment > Source = **GitHub Actions**.
 3. Copy `tools/lab/qqq-pages.yml` to `.github/workflows/pages.yml` in `qqq` and commit. It builds
-   every day (06:17 UTC) and on **Run workflow**; no secrets, no token. The site is at
+   three times a day (03:17, 09:17, 15:17 UTC) and on **Run workflow**; no secrets, no token. The site is at
    https://freeesta.github.io/qqq/.
 
 GitHub switches off a scheduled workflow after 60 days without activity in the repository: if the
