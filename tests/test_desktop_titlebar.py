@@ -35,7 +35,7 @@ def test_titlebar_css_is_linked_after_app_css(tmp_path):
 
 def test_mac_header_clears_the_traffic_lights():
     m = re.search(r"html\.desk-mac header\{[^}]*padding-left:(\d+)px", CSS)
-    assert m and int(m.group(1)) >= 76, "the three lights end at about 68 px"
+    assert m and int(m.group(1)) >= 90, "the three lights end at about 72 px (x 20 in startup.rs), then a free gap"
     # full screen has no lights: the room is given back only there
     assert re.search(r"html\.desk-mac\.desk-fs header\{padding-left:12px\}", CSS)
 
@@ -59,6 +59,15 @@ def test_page_itself_keeps_the_room_even_if_the_app_files_are_old():
     html = (ROOT / "mzlab/web/index.html").read_text(encoding="utf-8")
     assert re.search(r'window\.__TAURI__&&/Macintosh/\.test\(navigator\.userAgent\)\)document\.documentElement\.classList\.add\("desk-mac"\)', html)
     css = (ROOT / "mzlab/web/app.css").read_text(encoding="utf-8")
-    m = re.search(r"html\.desk-mac header\{padding-left:(\d+)px\}", css)
-    assert m and int(m.group(1)) >= 76
+    m = re.search(r"html\.desk-mac header\{padding-left:(\d+)px;min-height:52px;box-sizing:border-box\}", css)
+    assert m and int(m.group(1)) >= 90 and "min-height:52px" in css
     assert "html.desk-mac.desk-fs header{padding-left:12px}" in css
+
+
+def test_lights_are_centred_on_the_header_line():
+    rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
+    m = re.search(r"traffic_light_position\(tauri::LogicalPosition::new\((\d+)\.0, (\d+)\.0\)\)", rs)
+    assert m, "the lights have an explicit position"
+    h = int(re.search(r"html\.desk-mac header\{[^}]*min-height:(\d+)px", CSS).group(1))
+    assert abs(int(m.group(2)) + 7 - h / 2) <= 1, "the 14 px lights are centred on the header"
+    assert int(m.group(1)) + 3 * 12 + 2 * 8 + 16 <= int(re.search(r"html\.desk-mac header\{padding-left:(\d+)px", CSS).group(1)), "a gap after the lights"
