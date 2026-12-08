@@ -231,7 +231,7 @@ function ibkChip(p) {
   q("det").onclick = async () => { const z = s0 && window.QUALITA ? await QUALITA.fondoFront(s0.x, s0.yraw || s0.y) : null; if (z == null) return info(I18N.t("fondo.zone.none")); fo.zd = z; sv(); };
   if (ib) q("spec").onclick = () => ibkSpectra(p);
   q("off").onclick = () => setFondo(p, "");
-  (p.corrbar || p.leg).appendChild(chip); if (flat) FONDOP.wire(p, chip);
+  const h = p.corrbar || p.leg; h.querySelector(".ibk")?.remove(); h.appendChild(chip); if (flat) FONDOP.wire(p, chip);   // one chip: two draws may wait on the lazy script
   if (ib && !p._exp) ibkLegend(p, ib, l0);
 }
 // hiding or showing a series from the legend (and the contaminants of a spectrum) is one undoable action (commands.js)

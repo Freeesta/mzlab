@@ -62,7 +62,7 @@ try:
             q.on("request", lambda x: urls.append(x.url))
             q.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}")
             scripts_as_files(q)      # settings.js travels in a start-up pack: read as a file, the route below answers it
-            q.route("**/static/settings.js", lambda rt: (lambda x: rt.fulfill(response=x, body=re.sub(r"const UIP_DEMO\s*=\s*true", "const UIP_DEMO = false", x.text())))(rt.fetch()))      # the built site serves the script shrunk
+            q.route("**/static/settings.js", lambda rt: (lambda x: rt.fulfill(response=x, body=re.sub(r"const UIP_DEMO\s*=\s*true", "const UIP_DEMO=false", x.text())))(rt.fetch()))      # the built site serves the script shrunk
             q.goto("http://127.0.0.1:%d/" % r.port); ready(q)
             assert q.evaluate("uipProfile()") == "course", q.evaluate("uipProfile()")
             q.click(TAB); q.wait_for_selector("#flx-root", timeout=30000); q.evaluate("window.FLOW.whenLate")

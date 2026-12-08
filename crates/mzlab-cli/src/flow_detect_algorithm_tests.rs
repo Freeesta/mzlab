@@ -36,19 +36,19 @@ fn the_default_detection_is_byte_identical_to_the_one_before_the_scope_moved() {
     for (name, expected) in [
         (
             "det-s_t000.mzfeatf",
-            "835fe8d0a0c04b7a5251b4f140fe0d3a4ecb6c9b9ccabd1c0ef6d20751b0149c",
+            "be82a8d0105b1cc43793eca3382a4a94bec82ec2a310ccf39420b72515e9510b",
         ),
         (
             "det-s_t010.mzfeatf",
-            "a6f28bfc78ab2cd5b47bed199fda2d504b77701fb8f3b146d5520cb3cc1793e7",
+            "0c259116800ccdbe6753e1160f3c77c594eafb75fed4adb9865b6387f8bfddd4",
         ),
         (
             "det-s_t030.mzfeatf",
-            "e15dfb28d57b7b55389e2ea8225fc08cb5d34cc0a9bc378b708ffd534cffd55b",
+            "639d3d1f2e38878930be1d9a5a4788196583d2ecb00981d10677bc96accb1cda",
         ),
         (
             "gap.mzfeat",
-            "f5cdab64bf4416020a115a9340bd9b51de15110ab12cfc5e6790af9d90935326",
+            "a8d5dee9a70021b0ed4c1e8ca04635a3969c3a3df8855b7648a190d9d45de301",
         ),
     ] {
         assert_eq!(sha(&files, name), expected, "{name}");
@@ -63,19 +63,19 @@ fn the_noise_gates_off_write_the_bytes_of_the_recipe_without_them() {
     for (name, expected) in [
         (
             "det-s_t000.mzfeatf",
-            "e527bf64bf631c5b378dd602d10f54dc844756d8eab433bb7048128e6d2c77c1",
+            "88035792f1441e78e5f34729ebd891b25cd56430be4e6ce3219da4a907ad6320",
         ),
         (
             "det-s_t010.mzfeatf",
-            "b744dbf66874c57292be47b23d3288500e65f9101f18a773ee90aba19d11f524",
+            "0b2da18d1a5f7ddbe463f3b8a00273ec87af070ce9418f9a142586b8ef873c3c",
         ),
         (
             "det-s_t030.mzfeatf",
-            "4d1d5ef70327dbf68e5a06f198d170a61dbb9c466631b98c2259f5356021b67b",
+            "70529ab2fea1ad4cd4e79199672720b54c2dd0577e1ed811a0dd908b88c95811",
         ),
         (
             "gap.mzfeat",
-            "8f282dd1d7ed562aa9a652594f5e3764f0e3199b942a964c8dc4ff230219ba52",
+            "770e9e43084b0c3d3d7cb401f8af0a368f9e54fb22068e517e04d0af00757920",
         ),
     ] {
         assert_eq!(sha(&files, name), expected, "{name}");

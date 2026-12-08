@@ -271,7 +271,7 @@
     const set = (/** @type {boolean} */ v) => { p._canOpen = v; pop.hidden = !v; b.setAttribute("aria-expanded", String(v)); if (v) { place(); focusRow(pop.querySelector(".can-row[aria-selected=true]") || pop.querySelector(".can-row")); } };
     b.onclick = () => set(!p._canOpen);
     b.onkeydown = e => { if (e.key === "ArrowDown" && !p._canOpen) { e.preventDefault(); set(true); } };
-    if (p._canOpen) place();
+    if (p._canOpen) { place(); FRAME.next(() => FRAME.next(place)); }      // again two frames on: the panel bar takes the other controls of this row in the next frame and the button moves
     pop.querySelectorAll(".can-row").forEach(el => {
       const row = /** @type {HTMLElement} */ (el), group = row.dataset.group || "", kind = row.dataset.kind || "";
       const act = (/** @type {boolean} */ solo) => { if (kind) pickKind(p, kind); else toggle(p, group, tree, solo); };
