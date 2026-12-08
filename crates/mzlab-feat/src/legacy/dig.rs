@@ -127,7 +127,7 @@ pub fn weights(p: &PointsTable) -> [f64; 10] {
     w
 }
 
-/// The atoms gained or lost from the parent: `+X`, `-X`, or `-X+Y` when some elements go down and others up (`-H2+O`, `-Cl+H`).
+/// The atoms gained or lost from the parent: `+X`, `-X`, or `+Y-X` when some elements go up and others down (`+O-H2`, `+H-Cl`), the same writing as the LR Dig.
 fn delta(f: &Formula, parent: &Formula) -> String {
     let els: BTreeSet<&str> = f.iter().chain(parent).map(|e| e.0.as_str()).collect();
     let n = |g: &Formula, e: &str| g.iter().find(|x| x.0 == e).map_or(0, |x| x.1 as i64);
@@ -143,7 +143,7 @@ fn delta(f: &Formula, parent: &Formula) -> String {
     match (lost.is_empty(), gained.is_empty()) {
         (true, _) => format!("+{}", fmt(&gained)),
         (false, true) => format!("-{}", fmt(&lost)),
-        (false, false) => format!("-{}+{}", fmt(&lost), fmt(&gained)),
+        (false, false) => format!("+{}-{}", fmt(&gained), fmt(&lost)),
     }
 }
 
