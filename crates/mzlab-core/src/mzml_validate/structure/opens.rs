@@ -43,10 +43,11 @@ impl<'a> Walk<'a> {
             elements::cv_param(a, &self.cvs, &parent, &mut self.probs);
             self.param(a);
         }
-        if name == "userParam" && a.get("name") == Some(elements::LEVEL_UNKNOWN) {
-            if let Some(c) = self.cur.as_mut() {
-                c.terms.push(elements::LEVEL_UNKNOWN.to_string());
-            }
+        if name == "userParam"
+            && a.get("name") == Some(elements::LEVEL_UNKNOWN)
+            && let Some(c) = self.cur.as_mut()
+        {
+            c.terms.push(elements::LEVEL_UNKNOWN.to_string());
         }
         self.stack.push(Frame {
             name: name.into(),
