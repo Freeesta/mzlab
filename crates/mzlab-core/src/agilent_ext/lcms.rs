@@ -42,6 +42,14 @@ impl AgilentD {
         r.scan_type == SCAN_MRM
     }
 
+    /// How many scans are left out of the spectra because they hold no point (the file lists them; other converters write them empty).
+    pub fn empty_scans(&self) -> usize {
+        self.records
+            .iter()
+            .filter(|r| r.points == 0 && !self.is_mrm(r))
+            .count()
+    }
+
     /// The scan has a spectrum to list: points, and not a QqQ MRM visit (those make the SRM chromatograms).
     pub(crate) fn has_spectrum(&self, r: &ScanRec) -> bool {
         r.points > 0 && !self.is_mrm(r)
