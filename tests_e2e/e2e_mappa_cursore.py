@@ -1,7 +1,7 @@
 """RT x m/z map, three interface defects of the cursor (mappa.js, app.css), on a synthetic Full Scan:
 (1) the m/z label of the peak under the cursor is always drawn (bold, inside the panel, on no other label and not under the dashed guide), also when the bar
 reaches the right edge, and its bar is the thick one; (2) a live indicator follows the cursor: a low-contrast chip with RT (min) and m/z that never takes a pointer
-event, stays inside the map and flips near the edges, and a dot on the XIC at the cursor RT; the arrow keys move both; (3) the segmented buttons mark | snap | sight
+event, stays inside the map and flips near the edges, and a dot on the XIC at the cursor RT; the arrow keys move both; (3) the segmented buttons mark | snap | sight | features
 sit on one baseline, with no seam between two active neighbours and the height of the 3D button, in the light and the dark theme."""
 # covers: mzlab/web/mappa.js, mzlab/web/mappa-cursore.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -99,13 +99,13 @@ try:
                   for(const b of bs)if(b.dataset.mz!=='mark'){{ if(!b.classList.contains('on'))b.click(); }}
                   const rc=x=>x.getBoundingClientRect(),cs=x=>getComputedStyle(x);
                   return {{bs:bs.map(b=>({{on:b.classList.contains('on'),top:rc(b).top,bot:rc(b).bottom,l:rc(b).left,r:rc(b).right,bg:cs(b).backgroundColor,fg:cs(b).color}})),seg:{{top:rc(sg).top,bot:rc(sg).bottom}},d:{{top:rc(d).top,bot:rc(d).bottom}}}}}})()""")
-                b = g["bs"]; assert [x["on"] for x in b][1:] == [True, True], (theme, b)
+                b = g["bs"]; assert [x["on"] for x in b][1:] == [True, True, True], (theme, b)
                 assert len({round(x["top"], 2) for x in b}) == 1 and len({round(x["bot"], 2) for x in b}) == 1, (theme, "one baseline", b)
                 for u, v in zip(b, b[1:]): assert abs(u["r"] - v["l"]) < 0.01, (theme, "no seam and no gap between neighbours", u, v)
-                assert b[1]["bg"] == b[2]["bg"], (theme, "one fill", b)
+                assert len({x["bg"] for x in b[1:]}) == 1, (theme, "one fill", b)
                 assert abs((g["seg"]["bot"] - g["seg"]["top"]) - (g["d"]["bot"] - g["d"]["top"])) < 0.6, (theme, "same height as 3D", g)
                 assert abs(g["seg"]["top"] - g["d"]["top"]) < 0.6, (theme, "same top as 3D", g)
-        step("mark | snap | sight: one baseline, one fill, the height of the 3D button, in both themes", segs)
+        step("mark | snap | sight | features: one baseline, one fill, the height of the 3D button, in both themes", segs)
         b.close()
     r.close()
 except Exception as e:
