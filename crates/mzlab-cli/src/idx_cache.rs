@@ -81,11 +81,12 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
             .ok_or("--cache needs a folder")?
             .clone();
         args.drain(i..i + 2);
-        found = Some(PathBuf::from(v));
+        found = Some(store::folder(&v)?);
     }
-    let env = std::env::var_os("MZLAB_CACHE")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from);
+    let env = match std::env::var_os("MZLAB_CACHE").filter(|v| !v.is_empty()) {
+        Some(v) => Some(store::folder(&v.to_string_lossy())?),
+        None => None,
+    };
     set(found.or(env).map(|dir| Ctx {
         dir,
         notes: Arc::default(),
@@ -122,7 +123,7 @@ fn cache_error(what: &str, dir: &Path, e: impl std::fmt::Display) -> Error {
 }
 
 /// The SHA-256 of the dataset at `path`, always read from the file: an entry is only ever named by a hash that was taken now.
-fn sha_of(path: &Path) -> Result<String> {
+pub(crate) fn sha_of(path: &Path) -> Result<String> {
     crate::flow_set::digest_for(path, false).map(|(_, sha)| sha)
 }
 
@@ -149,12 +150,12 @@ fn sweep(dir: &Path) {
 }
 
 /// The checksum file of an entry: the SHA-256 of the entry's bytes, so a body damaged without changing its length is found before use.
-fn sum_of(entry: &Path) -> PathBuf {
+pub(crate) fn sum_of(entry: &Path) -> PathBuf {
     entry.with_extension("mzidx.sum")
 }
 
 /// `idx` copied to `entry` with its checksum, each renamed into place whole so that no reader sees half of either.
-fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
+pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
     sweep(dir);
     let (tmp, tmp_sum) = (tmp_in(dir), tmp_in(dir));
     let made = std::fs::copy(idx, &tmp)
@@ -169,7 +170,7 @@ fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
 }
 
 /// Is `entry` a whole index of this program: its bytes are the ones its checksum file recorded and its header reads?
-fn is_sound(entry: &Path) -> bool {
+pub(crate) fn is_sound(entry: &Path) -> bool {
     let Ok(want) = std::fs::read_to_string(sum_of(entry)) else {
         return false;
     };
@@ -184,7 +185,7 @@ fn is_sound(entry: &Path) -> bool {
 }
 
 /// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version.
-fn key_of(sha: &str, label: &str) -> String {
+pub(crate) fn key_of(sha: &str, label: &str) -> String {
     format!(
         "{sha}-{}-f{}-e{}.mzidx",
         &sha256_hex(label.as_bytes())[..12],
@@ -282,6 +283,10 @@ pub(crate) fn make(
         sha256: sha,
     })
 }
+
+/// The store the desktop app shares (`--cache app`).
+#[path = "idx_store.rs"]
+pub mod store;
 
 #[cfg(test)]
 #[path = "idx_cache_tests.rs"]

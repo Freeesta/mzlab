@@ -1,11 +1,14 @@
-//! Indexes kept between runs of the app. A cold start empties the session, but the `.mzidx` of an mzML goes to `<index folder>-kept/` instead of
-//! being deleted (its note `<name>.keep` waits there from the build: who built it, and the `missing` of the answer); `lr_index` of a file whose kept index was built from that very file (size and probe, `Index::built_from`), by this version of the
-//! engine with this memory budget, takes it back and builds nothing. The folder has a size cap (least recently used first) and `lr_kept` empties it.
+//! Indexes kept between runs, in the store `mzlab-cli --cache app` reads too (`idx_store`): when `lr_index` builds the index of an mzML, a copy goes to
+//! `<index folder>-kept/` as an entry named by the SHA-256 of the file (the CLI's name), with its checksum and a note `<entry>.keep` (the `missing` of
+//! the answer, the size and name of the file, so that the next run finds it without hashing). `lr_index` first looks there: an entry built from that very
+//! file (size and probe, `Index::built_from`) by this version of the engine is copied back and nothing is built. An entry the CLI wrote is found by the
+//! SHA-256 of the file. The folder has a size cap (least recently used first, whoever wrote the entry) and `lr_kept` empties it.
 //! Samples of a maker's file are not kept: their index has no single source file to check against.
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use mzlab_cli::idx_cache::store as idx_store;
 use mzlab_core::Result;
 use serde_json::{json, Value};
 
@@ -15,30 +18,48 @@ use crate::rpc::{map_file, text, Answer};
 /// Most bytes the kept indexes may hold after a cold start: the least recently used go first.
 pub const KEPT_CAP: u64 = 4 << 30;
 
-/// What an index must have been built by to be taken back: index format, engine version, memory budget of this computer.
-fn stamp() -> String {
-    format!(
-        "f{}-e{}-b{}",
-        mzlab_core::idx_newer::VERSION_MAX,
-        env!("CARGO_PKG_VERSION"),
-        mzlab_core::budget_auto::native_index_budget()
-    )
+/// The note of an entry, beside it: `<missing> <size> <name>`.
+fn note_of(entry: &Path) -> PathBuf {
+    entry.with_extension("keep")
 }
 
-/// The note of an index, beside its place in the kept folder: who built it and the `missing` of its `lr_index` answer.
-fn note_of(index: &Path) -> PathBuf {
-    index.with_extension("keep")
+fn read_note(entry: &Path) -> Option<(u64, u64, String)> {
+    let t = std::fs::read_to_string(note_of(entry)).ok()?;
+    let mut p = t.trim_end().splitn(3, ' ');
+    Some((
+        p.next()?.parse().ok()?,
+        p.next()?.parse().ok()?,
+        p.next()?.to_string(),
+    ))
 }
 
-fn read_note(index: &Path) -> Option<u64> {
-    let t = std::fs::read_to_string(note_of(index)).ok()?;
-    let (who, missing) = t.trim().split_once(' ')?;
-    (who == stamp()).then(|| missing.parse().ok())?
+/// An entry with everything that goes with it: its checksum and its note.
+fn drop_pair(entry: &Path) {
+    for p in [
+        entry.to_path_buf(),
+        note_of(entry),
+        idx_store::sum_of(entry),
+    ] {
+        let _ = std::fs::remove_file(p);
+    }
 }
 
-fn drop_pair(index: &Path) {
-    let _ = std::fs::remove_file(index);
-    let _ = std::fs::remove_file(note_of(index));
+/// Marks the entry as used now, for the cap.
+fn touch(entry: &Path) {
+    if let Ok(f) = std::fs::File::options().write(true).open(entry) {
+        let _ = f.set_modified(SystemTime::now());
+    }
+}
+
+/// The entry of this engine whose note says it was built from a file of `size` bytes called `name`, and its `missing`.
+fn find_by_note(dir: &Path, size: u64, name: &str) -> Option<(PathBuf, u64)> {
+    let tail = idx_store::current_tail();
+    std::fs::read_dir(dir).ok()?.flatten().find_map(|e| {
+        let entry = e.path();
+        let ok = entry.file_name()?.to_string_lossy().ends_with(&tail);
+        let (missing, s, n) = read_note(&entry).filter(|_| ok)?;
+        (s == size && n == name).then_some((entry, missing))
+    })
 }
 
 /// `(index, bytes, last use)` of every index in the kept folder.
@@ -78,89 +99,103 @@ impl State {
         Ok(dir.with_file_name(name))
     }
 
-    /// `lr_index` through the kept indexes: the kept one when it belongs to this file, else the build; a built mzML index gets its note.
+    /// `lr_index` through the kept indexes: a kept one when it belongs to this file, else the build, which then goes to the store.
     pub(crate) fn lr_index_kept(&self, name: &str) -> Result<Answer> {
-        let e = self
+        let plain = self
             .store
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .get(name);
-        let plain = e
-            .as_ref()
+            .get(name)
             .filter(|e| e.nat.is_none())
             .map(|e| e.path.clone());
         let index = self.indexer()?.path(name)?;
-        let dir = self.kept_dir()?;
-        let note = note_of(&dir.join(index.file_name().unwrap_or_default()));
-        let taken = plain
-            .as_ref()
-            .and_then(|source| self.kept_take(name, source, &index));
-        if let Some(a) = taken {
+        if let Some(a) = plain.as_ref().and_then(|s| self.kept_take(name, s, &index)) {
             return Ok(a);
         }
-        let _ = std::fs::remove_file(&note);
         let out = self.lr_index(name)?;
-        if let (Some(_), Answer::Text(t)) = (&plain, &out) {
+        if let (Some(source), Answer::Text(t)) = (&plain, &out) {
             let missing = serde_json::from_str::<Value>(t)
                 .ok()
                 .and_then(|j| j["missing"].as_u64());
-            if let (Some(m), Ok(())) = (missing, std::fs::create_dir_all(&dir)) {
-                let _ = std::fs::write(&note, format!("{} {m}", stamp()));
+            if let Some(m) = missing {
+                let _ = self.kept_put(source, &index, m);
             }
         }
         Ok(out)
     }
 
-    /// The kept index of `name` moved back beside the others when it was built from `source` as it is now; a kept index of another file is removed.
+    /// A copy of the index built from `source` goes to the store under the CLI's name, with its note; the cap then trims the store.
+    fn kept_put(&self, source: &Path, index: &Path, missing: u64) -> Result<()> {
+        let dir = self.kept_dir()?;
+        let io = |e: std::io::Error| mzlab_core::Error::new("err.file.index").with("detail", e);
+        let sha = idx_store::sha256(source)
+            .ok_or_else(|| mzlab_core::Error::new("err.file.index").with("detail", "hash"))?;
+        let entry = dir.join(idx_store::entry_name(&sha, ""));
+        idx_store::put(
+            &dir,
+            index,
+            entry
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default(),
+        )
+        .map_err(io)?;
+        let size = std::fs::metadata(source).map_err(io)?.len();
+        let name = source
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        std::fs::write(note_of(&entry), format!("{missing} {size} {name}")).map_err(io)?;
+        trim(&dir, KEPT_CAP);
+        Ok(())
+    }
+
+    /// The kept index of `source` copied to `index` when it was built from the file as it is now. The note finds it without hashing; an entry without a
+    /// note (the CLI's) is found by the SHA-256 of the file, and its checksum is verified too. A kept index of other bytes is left to the cap.
     fn kept_take(&self, name: &str, source: &Path, index: &Path) -> Option<Answer> {
         let t0 = std::time::Instant::now();
-        let kept = self.kept_dir().ok()?.join(index.file_name()?);
-        if !kept.exists() {
+        let dir = self.kept_dir().ok()?;
+        let size = std::fs::metadata(source).ok()?.len();
+        let fname = source.file_name()?.to_string_lossy().into_owned();
+        let (entry, missing, foreign) = match find_by_note(&dir, size, &fname) {
+            Some((e, m)) => (e, m, false),
+            None => {
+                let e = dir.join(idx_store::entry_name(&idx_store::sha256(source)?, ""));
+                let m = read_note(&e).map(|n| n.0);
+                (e.clone(), m.unwrap_or(0), m.is_none())
+            }
+        };
+        if !entry.exists() || (foreign && !idx_store::is_sound(&entry)) {
             return None;
         }
-        let same = || -> Option<u64> {
-            let missing = read_note(&kept)?;
+        let same = || -> Option<bool> {
             let mut f = std::fs::File::open(source).ok()?;
-            let size = f.metadata().ok()?.len();
-            let (r, n) = map_file(&kept).ok()?;
+            let (r, n) = map_file(&entry).ok()?;
             let ix = mzlab_core::idxread::Index::open_lean(r, n).ok()?;
-            ix.built_from(&mut f, size).ok()?.then_some(missing)
+            ix.built_from(&mut f, size).ok()
         };
-        let missing = same(); // the map of the kept file is closed here: a mapped file cannot be renamed on Windows
-        self.drop_lr_index(name);
-        let Some(missing) = missing.filter(|_| std::fs::rename(&kept, index).is_ok()) else {
-            drop_pair(&kept);
+        if same() != Some(true) {
             return None;
-        };
+        }
+        self.drop_lr_index(name);
+        let _ = std::fs::remove_file(index);
+        // a copy, never a link: what the page writes to its index must not reach the store (the CLI copies too)
+        std::fs::copy(&entry, index).ok()?;
+        touch(&entry);
         // `kept`: the evidence that nothing was built (the page logs it)
         Some(Answer::Text(
             json!({ "ms": t0.elapsed().as_millis() as u64, "missing": missing, "cause": "", "kept": true }).to_string(),
         ))
     }
 
-    /// A cold start (`lr_clear` with `keep`): the indexes with a note of this engine go to the kept folder, dated now; the cap then trims the folder.
-    /// Answers the names it kept: `lr_clear` removes the others.
-    pub(crate) fn keep_indexes(&self) -> Vec<String> {
+    /// A cold start (`lr_clear` with `keep`): the store already holds the indexes (they were put when built); the cap trims it and the notes without
+    /// an entry go. Answers how many of the session's indexes are in the store: `lr_clear` removes the session's own.
+    pub(crate) fn keep_indexes(&self) -> usize {
         let (Ok(b), Ok(dir)) = (self.indexer(), self.kept_dir()) else {
-            return Vec::new();
+            return 0;
         };
-        let mut names = Vec::new();
-        if std::fs::create_dir_all(&dir).is_ok() {
-            for (name, _) in crate::rpc::index_list(&b) {
-                let Ok(index) = b.path(&name) else { continue };
-                let Some(to) = index.file_name().map(|f| dir.join(f)) else {
-                    continue;
-                };
-                if read_note(&to).is_some() && std::fs::rename(&index, &to).is_ok() {
-                    if let Ok(f) = std::fs::File::options().write(true).open(&to) {
-                        let _ = f.set_modified(SystemTime::now());
-                    }
-                    names.push(name);
-                }
-            }
-            trim(&dir, KEPT_CAP);
-        }
-        // a note without its index (the index was replaced, removed or not kept) is of no use
+        trim(&dir, KEPT_CAP);
+        // a note without its entry (the entry was removed by the cap or by hand) is of no use
         if let Ok(rd) = std::fs::read_dir(&dir) {
             for p in rd.flatten().map(|e| e.path()) {
                 if p.extension().is_some_and(|x| x == "keep") && !p.with_extension("mzidx").exists()
@@ -169,7 +204,19 @@ impl State {
                 }
             }
         }
-        names
+        let tail = idx_store::current_tail();
+        let noted: Vec<String> = std::fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.to_string_lossy().ends_with(&tail))
+            .filter_map(|p| read_note(&p).map(|n| n.2))
+            .collect();
+        crate::rpc::index_list(&b)
+            .iter()
+            .filter(|(n, _)| noted.contains(n))
+            .count()
     }
 
     /// The indexes at `lr_clear`: a cold start (`keep`) moves what it can to the kept folder, a full reset empties that folder too, the reset
@@ -177,7 +224,7 @@ impl State {
     pub(crate) fn clear_indexes(&self, p: &Value) -> Result<String> {
         let mut out = String::from("{}");
         if p["keep"].as_bool().unwrap_or(false) {
-            let n = self.keep_indexes().len();
+            let n = self.keep_indexes();
             if n > 0 {
                 out = json!({ "kept": n }).to_string();
             }

@@ -74,8 +74,8 @@ fn a_cold_start_keeps_the_index_and_the_same_file_takes_it_back() {
     assert_eq!(tic2, tic, "the same answers with a kept index");
     assert_eq!(
         rpc(&st, "lr_kept", json!({}))["n"],
-        0,
-        "taken back, not copied"
+        1,
+        "taken back as a copy: the store keeps its entry for the CLI"
     );
 
     // the file changes (same name, other bytes): the kept index is not its own and is built again
@@ -87,8 +87,8 @@ fn a_cold_start_keeps_the_index_and_the_same_file_takes_it_back() {
     assert_ne!(tic3, tic);
     assert_eq!(
         rpc(&st, "lr_kept", json!({}))["n"],
-        0,
-        "the index of the old bytes is gone"
+        2,
+        "one entry per content: the old bytes keep theirs until the cap removes it"
     );
 }
 
@@ -135,9 +135,71 @@ fn an_index_of_another_engine_is_not_taken_back() {
     open(&state(data.path()), &example(name), name);
     let st = state(data.path());
     rpc(&st, "lr_clear", json!({"keep": true}));
-    let note = data.path().join("idx-kept").join(format!("{name}.keep"));
-    let old = std::fs::read_to_string(&note).unwrap();
-    std::fs::write(&note, old.replacen("f", "f9", 1)).unwrap();
+    // an entry of another engine version carries its version in its name: it is no entry of this one
+    let ver = env!("CARGO_PKG_VERSION");
+    for e in std::fs::read_dir(data.path().join("idx-kept"))
+        .unwrap()
+        .flatten()
+    {
+        let n = e
+            .file_name()
+            .to_string_lossy()
+            .replace(&format!("-e{ver}."), "-e0.0.0.");
+        std::fs::rename(e.path(), e.path().with_file_name(n)).unwrap();
+    }
     let (ix, _) = open(&st, &example(name), name);
     assert!(ix["kept"].is_null(), "{ix}");
+}
+
+fn cli(a: &[&str]) -> mzlab_cli::Outcome {
+    mzlab_cli::execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+}
+
+/// What the app builds, the CLI reuses (through `--cache app`, which names the app's store), and what the CLI builds, the app takes back: one store, one
+/// entry name, one entry per file.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_app_and_the_cli_share_one_store_in_both_directions() {
+    use mzlab_cli::idx_cache::store::{APP_ID, APP_STORE};
+    let data = tempfile::tempdir().unwrap();
+    // SAFETY: the other tests of this file do not read the environment while this one runs
+    unsafe { std::env::set_var("XDG_CACHE_HOME", data.path()) };
+    unsafe { std::env::remove_var("MZLAB_CACHE") };
+    let app = data.path().join(APP_ID);
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(app.join("mzidx")).unwrap();
+    let store = app.join(APP_STORE);
+    assert_eq!(
+        Some(store.clone()),
+        mzlab_cli::idx_cache::store::app_folder()
+    );
+
+    // app -> CLI
+    let (a, b) = ("FullScan-10min.mzML", "FullScan-30min.mzML");
+    let (fa, fb) = (example(a), data.path().join(b));
+    std::fs::copy(example(b), &fb).unwrap();
+    let (built, _) = open(&st, &fa, a);
+    assert!(built["kept"].is_null());
+    let (fa_s, fb_s) = (fa.display().to_string(), fb.display().to_string());
+    let items = cli(&["file", "items", &fa_s, "--cache", "app"]);
+    assert_eq!(items.code, 0, "{}", items.stderr);
+    assert!(items.stderr.contains("index reused"), "{}", items.stderr);
+    assert_eq!(items.stdout, cli(&["file", "items", &fa_s]).stdout);
+
+    // CLI -> app
+    let made = cli(&["file", "index", &fb_s, "--cache", "app"]);
+    assert_eq!(made.code, 0, "{}", made.stderr);
+    let (taken, _) = open(&st, &fb, b);
+    assert_eq!(taken["kept"], true, "{taken}");
+    assert_eq!(rpc(&st, "lr_kept", json!({}))["n"], 2, "one entry per file");
+    assert!(cli(&["file", "items", &fb_s, "--cache", "app"])
+        .stderr
+        .contains("index reused"));
+
+    // the settings button empties what the CLI wrote too
+    assert_eq!(rpc(&st, "lr_kept", json!({"clear": true}))["n"], 0);
+    assert!(cli(&["file", "items", &fa_s, "--cache", "app"])
+        .stderr
+        .contains("index built"));
 }
