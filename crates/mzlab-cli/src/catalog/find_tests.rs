@@ -140,6 +140,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("export the feature table as CSV", "export.table_csv"),
     ("NA for a cell the file did not measure in the table CSV", "export.table_csv"),
     ("QC RSD columns of every feature", "export.table_csv"),
+    ("try parameter variants and score the tables", "estimate"),
     ("record the provenance of a run", "flow record"),
     ("list the feature tables a run made", "flow tables"),
     ("calibration curve with LOD and LOQ", "quant.curve"),
