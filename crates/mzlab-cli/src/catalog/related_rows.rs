@@ -116,7 +116,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
     r("tp.pillars", "three pillars link parent product evidence ms2 cosine shared fragments neutral losses rt shift direction earlier later polar kinetics rises parent decays tmax half life supports against", &["tp.link", "table.kinetic_class", "tp.network", "table slots"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
-    r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon", &["export.mztab", "features"]),
+    r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon qc rsd", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),
     r("quant.curve", "calibration curve quantification lod loq accepted states", &["quant.calibrate", "peak table", "chrom.transitions"]),
     r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),

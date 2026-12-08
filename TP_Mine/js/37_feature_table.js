@@ -39,12 +39,15 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[] }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
-  function rowOf(/** @type {any[]} */ r, /** @type {number} */ n) {
+  function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
     for (let j = 0; j < n; j++) { areas.push(+r[6 + 2 * j] || 0); states.push(STATE[r[7 + 2 * j]] || "absent"); }
-    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states };
+    // the QC RSD cells (`xlsx_rows_qc`), found by their header: the norm one exists only with a normalisation
+    const at = head.indexOf("qc_rsd_area"), nm = head.indexOf("qc_rsd_norm");
+    const qc = at < 0 ? null : { area: r[at] ?? null, height: r[at + 1] ?? null, norm: nm < 0 ? null : r[nm] ?? null, n: r[head.indexOf("qc_n")] ?? 0 };
+    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, qc };
   }
 
   /** the columns of the table and the two readers they share (identity text, level) */
@@ -67,6 +70,9 @@
       { key: "charge", label: "Charge", help: "ft.col.charge", num: true, off: true, sort: (/** @type {FtRow} */ r) => r.charge, cell: (/** @type {FtRow} */ r) => (r.charge == null ? "" : String(r.charge)), text: (/** @type {FtRow} */ r) => (r.charge == null ? "" : String(r.charge)) },
       { key: "detn", label: "Detected in", help: "ft.col.detn", num: true, off: true, sort: (/** @type {FtRow} */ r) => r.states.filter(s => s === "detected").length,
         cell: (/** @type {FtRow} */ r) => `${r.states.filter(s => s === "detected").length} of ${n}`, text: (/** @type {FtRow} */ r) => `${r.states.filter(s => s === "detected").length} of ${n}` },
+      { key: "qcrsd", label: "QC RSD (%)", help: "ft.col.qcrsd", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc && r.qc.area != null ? r.qc.area : null), cell: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.area, 1), text: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.area, 1) },
+      { key: "qcrsdn", label: "QC RSD norm (%)", help: "ft.col.qcrsdn", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc && r.qc.norm != null ? r.qc.norm : null), cell: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.norm, 1), text: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.norm, 1) },
+      { key: "qcn", label: "QC files", help: "ft.col.qcn", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc ? r.qc.n : null), cell: (/** @type {FtRow} */ r) => (r.qc ? String(r.qc.n) : ""), text: (/** @type {FtRow} */ r) => (r.qc ? String(r.qc.n) : "") },
       { key: "edges", label: "Peak edges", help: "ft.peak.borders", num: true, off: true, sort: (/** @type {FtRow} */ r) => r.lo, cell: (/** @type {FtRow} */ r) => (r.lo == null || r.hi == null ? "" : `${r.lo.toFixed(2)}–${r.hi.toFixed(2)}`), text: (/** @type {FtRow} */ r) => (r.lo == null || r.hi == null ? "" : `${r.lo.toFixed(2)}-${r.hi.toFixed(2)}`) },
     ];
 
@@ -220,9 +226,9 @@
     const update = async () => {
       const mine = ++seq;
       try {
-        const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, rows = (await o.session.rows(s)).slice(1);
+        const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, sheet = await o.session.rows(s), rows = sheet.slice(1);
         if (mine !== seq) return;
-        last = rows.map((/** @type {any[]} */ r) => rowOf(r, n));
+        last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
         T.setRows(last);
         q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows`;
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
