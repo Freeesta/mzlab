@@ -51,3 +51,5 @@ const HELP = {
   document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
   addEventListener("scroll", e => { if (!pop.contains(/** @type {Node} */ (e.target))) close(); }, true);
 })();
+// the download button under the drop zone is for the site: inside the desktop app it makes no sense
+{ const rm = () => { if (window.MZLAB_DESKTOP) document.getElementById("dlrow")?.remove(); }; if (document.readyState === "loading") addEventListener("DOMContentLoaded", rm); else rm(); }

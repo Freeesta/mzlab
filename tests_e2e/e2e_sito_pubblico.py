@@ -34,6 +34,14 @@ try:
             html = pg.evaluate("(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(s => s.remove()); return c.innerHTML; })()")   # the start-up packs put script text in the body (#4236): only the markup counts
             assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "SignPath Foundation" in html
         step("the help links the latest release (not the rolling build) with the SignPath credit", help_)
+        def desktop_no_download():
+            q = r.b.new_page(); q.add_init_script("window.MZLAB_DESKTOP = true"); q.goto(U); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
+            assert q.query_selector("#dlrow") is None, "inside the desktop app the page has no download button"
+            q.close()
+            q = r.b.new_page(); q.goto(U); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
+            assert q.query_selector("#dlrow a[href$='/releases']") is not None, "the site shows the download button"
+            q.close()
+        step("the download button is on the site and not in the desktop app", desktop_no_download)
         def hashes():
             for h in ("#/theory", "#/theory/5", "#/practice"):
                 q = r.b.new_page(); q.goto(U + h); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
