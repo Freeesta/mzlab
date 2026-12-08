@@ -20,6 +20,7 @@ def test_table_links_every_installer_and_keeps_the_changelog():
     for k in ("windows", "mac", "appimage", "deb"):
         assert f"https://github.com/Freeesta/mzlab/releases/download/v1.0.0/{note_release.nomi('1.0.0')[k]})" in t
     assert t.rstrip().endswith("- x")
+    assert "SignPath Foundation" in t and "docs/code-signing-policy.md" in t   # the credit line SignPath asks for on the download page
 
 
 def test_table_links_the_linux_cli_binaries():

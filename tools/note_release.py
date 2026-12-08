@@ -48,7 +48,10 @@ def testo(tag: str, repo: str, changelog: str) -> str:
         f"On a Mac, make the command line runnable once, in Terminal: `chmod +x {n['cli_mac']}` and "
         f"`xattr -d com.apple.quarantine {n['cli_mac']}` (it is not inside the app; it is a separate file).\n\n"
         f"`{n['sito']}` is a copy of the website to host yourself or open offline; `{n['sbom']}` holds the software bills of materials "
-        "and `SHA256SUMS` the checksums of every file.\n\n" + changelog.strip() + "\n"
+        "and `SHA256SUMS` the checksums of every file.\n\n"
+        "Code signing: the project uses the [SignPath Foundation](https://signpath.org) for code signing of the Windows installer "
+        "(free code signing provided by [SignPath.io](https://signpath.io), certificate by the SignPath Foundation); "
+        f"[code signing policy](https://github.com/{repo}/blob/main/docs/code-signing-policy.md).\n\n" + changelog.strip() + "\n"
     )
 
 

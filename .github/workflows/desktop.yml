@@ -17,9 +17,6 @@ on:
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
         type: boolean
         default: false
-    secrets:
-      SIGNPATH_API_TOKEN:             # optional: Windows signing, see docs/code-signing-policy.md
-        required: false
   pull_request:                       # every pull request; `plan` skips the jobs a change cannot affect (a skipped job is no pending check)
   schedule:
     - cron: "43 3 * * *"              # 03:43 UTC, after notte.yml
