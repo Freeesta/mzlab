@@ -144,6 +144,7 @@ I18N.add("en", {
   "map.hov.mean": "intensity",
   "map.hov.bin": "m/z bin {lo}-{hi}",
   "map.noScans": "Full scan or MS2 files are needed: MRM files have no scans.",
+  "map.loading": "Loading the map…",
   "map.leg.minus": " minus {label}",
   "map.sub.note": "{a} minus {b} on the grid of {a}: {rt0}-{rt1} min and {nm0}-{nm1} nm kept ({rows} of {rowsA} time points, {cols} of {colsA} wavelengths). Scale: {scale}. Shift: {shift} min.",
   "map.sub.scale.none": "none",
