@@ -61,31 +61,6 @@ pub(crate) struct ScanAsk {
     full: Option<PathBuf>,
 }
 
-/// `--set a=1,b=2` (repeatable) as pairs; a name outside `SET_KEYS` is refused.
-fn set_of(p: &Parsed) -> std::result::Result<Vec<(String, String)>, Error> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    for (flag, key) in [("--side", "side_min"), ("--gap", "gap_min")] {
-        if let Some(v) = p.get(flag) {
-            out.push((key.to_string(), v.to_string()));
-        }
-    }
-    for v in p.all("--set") {
-        for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            let (k, val) = item
-                .split_once('=')
-                .filter(|(k, _)| SET_KEYS.contains(k))
-                .ok_or_else(|| {
-                    Error::new("err.cli.rawscan.set")
-                        .with("item", item)
-                        .with("names", SET_KEYS.join(", "))
-                })?;
-            out.retain(|(n, _)| n != k);
-            out.push((k.to_string(), val.to_string()));
-        }
-    }
-    Ok(out)
-}
-
 fn scan_ask_of(p: &Parsed) -> std::result::Result<ScanAsk, Error> {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
@@ -107,7 +82,11 @@ fn scan_ask_of(p: &Parsed) -> std::result::Result<ScanAsk, Error> {
             query += &format!("&{key}={}", enc(v));
         }
     }
-    for (k, v) in set_of(p)? {
+    let flags = [("--side", "side_min"), ("--gap", "gap_min")]
+        .iter()
+        .filter_map(|(flag, key)| Some((key.to_string(), p.get(flag)?.to_string())))
+        .collect();
+    for (k, v) in crate::raw_plan::set_of(p, "err.cli.rawscan.set", SET_KEYS, flags)? {
         query += &format!("&{k}={}", enc(&v));
     }
     let limit = match p.get("--limit") {
