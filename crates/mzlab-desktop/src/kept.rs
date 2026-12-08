@@ -1,7 +1,7 @@
 //! Indexes kept between runs of the app. A cold start empties the session, but the `.mzidx` of an mzML goes to `<index folder>-kept/` instead of
 //! being deleted (its note `<name>.keep` waits there from the build: who built it, and the `missing` of the answer); `lr_index` of a file whose kept index was built from that very file (size and probe, `Index::built_from`), by this version of the
 //! engine with this memory budget, takes it back and builds nothing. The folder has a size cap (least recently used first) and `lr_kept` empties it.
-//! Samples of a maker's file are not kept: their index has no single source file to check against.
+//! A sample of a maker's file has no single source file: its note holds a fingerprint of the dataset instead (`kept_nat.rs`).
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -14,6 +14,12 @@ use crate::rpc::{map_file, text, Answer};
 
 /// Most bytes the kept indexes may hold after a cold start: the least recently used go first.
 pub const KEPT_CAP: u64 = 4 << 30;
+
+/// What a kept index belongs to: an mzML (checked against the file itself) or a maker's sample (the fingerprint of its dataset).
+enum Source {
+    File(PathBuf),
+    Native(String),
+}
 
 /// What an index must have been built by to be taken back: index format, engine version, memory budget of this computer.
 fn stamp() -> String {
@@ -30,10 +36,37 @@ fn note_of(index: &Path) -> PathBuf {
     index.with_extension("keep")
 }
 
-fn read_note(index: &Path) -> Option<u64> {
+/// What the note of a kept index says about its build: the `missing` and `cause` of the answer, and the fingerprint of a maker's sample (empty for an mzML).
+pub(crate) struct Note {
+    pub missing: u64,
+    pub cause: String,
+    pub print: String,
+}
+
+/// `stamp TAB missing TAB cause TAB fingerprint`; the first notes had only `stamp SPACE missing`.
+fn write_note(index: &Path, missing: u64, cause: &str, print: &str) {
+    let _ = std::fs::write(
+        note_of(index),
+        format!("{}\t{missing}\t{cause}\t{print}", stamp()),
+    );
+}
+
+fn read_note(index: &Path) -> Option<Note> {
     let t = std::fs::read_to_string(note_of(index)).ok()?;
-    let (who, missing) = t.trim().split_once(' ')?;
-    (who == stamp()).then(|| missing.parse().ok())?
+    let mut f = t.trim_end_matches('\n').splitn(4, '\t');
+    let (who, rest) = match (f.next()?, f.next()) {
+        (w, Some(m)) => (w, m),
+        (w, None) => w.trim().split_once(' ')?,
+    };
+    let (cause, print) = (f.next().unwrap_or(""), f.next().unwrap_or(""));
+    if who != stamp() {
+        return None;
+    }
+    Some(Note {
+        missing: rest.parse().ok()?,
+        cause: cause.into(),
+        print: print.into(),
+    })
 }
 
 fn drop_pair(index: &Path) {
@@ -78,63 +111,76 @@ impl State {
         Ok(dir.with_file_name(name))
     }
 
-    /// `lr_index` through the kept indexes: the kept one when it belongs to this file, else the build; a built mzML index gets its note.
+    /// `lr_index` through the kept indexes: the kept one when it belongs to this file (or to this dataset, for a maker's sample), else the build; a built index gets its note.
     pub(crate) fn lr_index_kept(&self, name: &str) -> Result<Answer> {
         let e = self
             .store
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get(name);
-        let plain = e
-            .as_ref()
-            .filter(|e| e.nat.is_none())
-            .map(|e| e.path.clone());
+        // the fingerprint of a maker's sample is taken before the build: a member that changes during it fails the match later
+        let source = match e.as_ref() {
+            Some(e) => match &e.nat {
+                Some(nat) => crate::kept_nat::fingerprint(nat).map(Source::Native),
+                None => Some(Source::File(e.path.clone())),
+            },
+            None => None,
+        };
         let index = self.indexer()?.path(name)?;
         let dir = self.kept_dir()?;
-        let note = note_of(&dir.join(index.file_name().unwrap_or_default()));
-        let taken = plain
+        let note = dir.join(index.file_name().unwrap_or_default());
+        if let Some(a) = source
             .as_ref()
-            .and_then(|source| self.kept_take(name, source, &index));
-        if let Some(a) = taken {
+            .and_then(|s| self.kept_take(name, s, &index))
+        {
             return Ok(a);
         }
-        let _ = std::fs::remove_file(&note);
+        let _ = std::fs::remove_file(note_of(&note));
         let out = self.lr_index(name)?;
-        if let (Some(_), Answer::Text(t)) = (&plain, &out) {
-            let missing = serde_json::from_str::<Value>(t)
-                .ok()
-                .and_then(|j| j["missing"].as_u64());
-            if let (Some(m), Ok(())) = (missing, std::fs::create_dir_all(&dir)) {
-                let _ = std::fs::write(&note, format!("{} {m}", stamp()));
+        if let (Some(source), Answer::Text(t)) = (&source, &out) {
+            let j = serde_json::from_str::<Value>(t).unwrap_or(Value::Null);
+            if let (Some(m), Ok(())) = (j["missing"].as_u64(), std::fs::create_dir_all(&dir)) {
+                let print = if let Source::Native(p) = source {
+                    p.as_str()
+                } else {
+                    ""
+                };
+                write_note(&note, m, j["cause"].as_str().unwrap_or(""), print);
             }
         }
         Ok(out)
     }
 
     /// The kept index of `name` moved back beside the others when it was built from `source` as it is now; a kept index of another file is removed.
-    fn kept_take(&self, name: &str, source: &Path, index: &Path) -> Option<Answer> {
+    fn kept_take(&self, name: &str, source: &Source, index: &Path) -> Option<Answer> {
         let t0 = std::time::Instant::now();
         let kept = self.kept_dir().ok()?.join(index.file_name()?);
         if !kept.exists() {
             return None;
         }
-        let same = || -> Option<u64> {
-            let missing = read_note(&kept)?;
-            let mut f = std::fs::File::open(source).ok()?;
-            let size = f.metadata().ok()?.len();
+        let same = || -> Option<Note> {
+            let note = read_note(&kept)?;
             let (r, n) = map_file(&kept).ok()?;
             let ix = mzlab_core::idxread::Index::open_lean(r, n).ok()?;
-            ix.built_from(&mut f, size).ok()?.then_some(missing)
+            let ok = match source {
+                Source::File(path) => {
+                    let mut f = std::fs::File::open(path).ok()?;
+                    let size = f.metadata().ok()?.len();
+                    ix.built_from(&mut f, size).ok()?
+                }
+                Source::Native(print) => note.print == *print,
+            };
+            ok.then_some(note)
         };
-        let missing = same(); // the map of the kept file is closed here: a mapped file cannot be renamed on Windows
+        let note = same(); // the map of the kept file is closed here: a mapped file cannot be renamed on Windows
         self.drop_lr_index(name);
-        let Some(missing) = missing.filter(|_| std::fs::rename(&kept, index).is_ok()) else {
+        let Some(note) = note.filter(|_| std::fs::rename(&kept, index).is_ok()) else {
             drop_pair(&kept);
             return None;
         };
         // `kept`: the evidence that nothing was built (the page logs it)
         Some(Answer::Text(
-            json!({ "ms": t0.elapsed().as_millis() as u64, "missing": missing, "cause": "", "kept": true }).to_string(),
+            json!({ "ms": t0.elapsed().as_millis() as u64, "missing": note.missing, "cause": note.cause, "kept": true }).to_string(),
         ))
     }
 
