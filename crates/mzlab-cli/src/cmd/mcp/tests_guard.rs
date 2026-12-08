@@ -46,3 +46,39 @@ fn a_line_that_is_not_utf8_gets_a_parse_error_and_the_server_goes_on() {
     assert!(lines[1].contains("-32700"));
     assert!(lines[2].contains(r#""id":2"#));
 }
+
+#[test]
+fn a_request_line_over_the_limit_is_refused_and_the_server_goes_on() {
+    let mut s = server("guard_long", Share::Summary);
+    let mut input = vec![b'x'; super::MAX_LINE as usize + 10];
+    input.push(b'\n');
+    input.extend_from_slice(br#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#);
+    input.push(b'\n');
+    let mut out = Vec::new();
+    serve(&mut s, std::io::Cursor::new(input), &mut out);
+    let out = String::from_utf8(out).unwrap();
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 2, "{out}");
+    assert!(lines[0].contains("too large"));
+    assert!(lines[1].contains(r#""id":2"#));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlink_in_an_input_folder_that_leaves_the_root_is_refused() {
+    let mut s = server("guard_link", Share::Summary);
+    let outside = std::env::temp_dir().join(format!("mzlab_mcp_lk_{}", std::process::id()));
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("secret.csv"), "a\n1\n").unwrap();
+    let dir = s.root.join("inputs");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink(outside.join("secret.csv"), dir.join("s.csv")).unwrap();
+    let plan = r#"{"name":"p","plan":{"schema":"mzflow/2","steps":[]}}"#;
+    call(&mut s, "plan_propose", plan);
+    let r = call(&mut s, "plan_review", r#"{"name":"p","inputs":["inputs"]}"#);
+    assert!(
+        text_of(&r).contains("err.mcp.path.outside"),
+        "{}",
+        text_of(&r)
+    );
+}

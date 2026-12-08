@@ -14,7 +14,7 @@ mod tests_guard;
 #[cfg(test)]
 mod tests_plan;
 
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 use std::path::PathBuf;
 
 use mzlab_core::error::Error;
@@ -117,18 +117,44 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     Outcome::ok(Vec::new())
 }
 
+/// The longest request line read: a call is a few KB; a longer line is refused instead of held in memory.
+pub(crate) const MAX_LINE: u64 = 8 * 1024 * 1024;
+
 /// One JSON-RPC message per line in, one per line out; a notification gets no answer. Ends when the input closes.
-pub(crate) fn serve(server: &mut Server, input: impl BufRead, out: &mut impl Write) {
-    // split on bytes: a line that is not UTF-8 is a parse error for that line, not the end of the server
-    for line in input.split(b'\n') {
-        let Ok(line) = line else { break };
-        let line = String::from_utf8_lossy(&line);
+pub(crate) fn serve(server: &mut Server, mut input: impl BufRead, out: &mut impl Write) {
+    loop {
+        let mut raw = Vec::new();
+        // bytes, not `lines()`: a line that is not UTF-8 is a parse error for that line, not the end of the server
+        match (&mut input).take(MAX_LINE + 1).read_until(b'\n', &mut raw) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
+        let too_long = raw.len() as u64 > MAX_LINE;
+        if too_long {
+            // drop the rest of the line without keeping it
+            loop {
+                let Ok(buf) = input.fill_buf() else { break };
+                if buf.is_empty() {
+                    break;
+                }
+                let end = buf.iter().position(|b| *b == b'\n');
+                let n = end.map_or(buf.len(), |i| i + 1);
+                input.consume(n);
+                if end.is_some() {
+                    break;
+                }
+            }
+        }
+        let line = String::from_utf8_lossy(&raw);
         if line.trim().is_empty() {
             continue;
         }
-        let Some(answer) = rpc::handle(server, line.as_ref()) else {
-            continue;
+        let answer = if too_long {
+            Some(rpc::too_long())
+        } else {
+            rpc::handle(server, line.as_ref())
         };
+        let Some(answer) = answer else { continue };
         if writeln!(out, "{answer}").and_then(|_| out.flush()).is_err() {
             break;
         }
