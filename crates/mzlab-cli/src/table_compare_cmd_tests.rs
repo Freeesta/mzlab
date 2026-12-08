@@ -182,8 +182,8 @@ fn usage_and_input_errors_have_their_exit_codes() {
     let code = |a: &[&str]| run(a).0;
     assert_eq!(
         code(&["table", "compare", &t, "--ref", "s_t0"]),
-        2,
-        "no --blank"
+        0,
+        "no --blank is a run without the blank rule"
     );
     assert_eq!(
         code(&["table", "compare", &t, "--ref", "s_t*", "--blank", "s_t5"]),
