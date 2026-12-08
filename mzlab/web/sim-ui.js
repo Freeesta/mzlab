@@ -73,7 +73,7 @@
     if (nCh <= 1) return { color: f.color, dash: fdash(f) };
     const col = PAL[ci % PAL.length], alone = E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).length === 1;
     // a single sample: its first ion takes the colour of the file; the ion whose palette slot is the file's colour takes the first slot instead
-    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: DASHES[(rank + Math.floor(ci / PAL.length)) % DASHES.length] };
+    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: DASHES[((rank % 4) + Math.floor(ci / PAL.length)) % DASHES.length] };
   }
 
   /** CSS background of a trace sample: the colour, or the dash pattern of the trace in that colour (as the legend draws it) @param {string} c @param {number[]} d */

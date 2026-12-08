@@ -7,6 +7,8 @@ const LR_BULK: &str = "mzlab-cli quant targets FILE... --targets T.csv: every m/
 const PEAK_BULK: &str = "mzlab-cli peak table FILE... --auto: every peak of every channel of every file in one call; a target list: step chrom.transitions";
 
 pub(crate) static RELATED: &[Rel] = &[
+    r("mcp", "claude desktop cowork assistant mcp model context protocol server stdio without a shell connect", &["flow check", "flow steps"])
+        .ex("mzlab-cli mcp --root FOLDER --share summary"),
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),

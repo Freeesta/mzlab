@@ -86,6 +86,9 @@ struct Series {
     idx: Vec<Vec<u8>>,
 }
 
+/// The levels of the unit profile as the user's own values: the synthetic series has no noise to measure.
+const PINNED: &str = "{\"floor\":3000,\"min_height\":7000}";
+
 fn series(files: Vec<Vec<u8>>, params: &str) -> Series {
     let named: Vec<(String, Vec<u8>)> = files
         .into_iter()
@@ -207,7 +210,7 @@ fn points(v: &Value) -> usize {
 #[test]
 fn a_unit_resolution_row_draws_its_apex_in_the_window_of_the_table() {
     let ions = [(241.0, 9.0, 3.0e6, 1i8), (257.0, 7.4, 1.2e6, 1)];
-    let s = series((0..3).map(|k| file(11 + k, &ions, |_| 1)).collect(), "");
+    let s = series((0..3).map(|k| file(11 + k, &ions, |_| 1)).collect(), PINNED);
     let recipe = String::from_utf8_lossy(&s.table);
     assert!(
         recipe.contains("axis: Da {"),
@@ -253,7 +256,10 @@ fn a_negative_table_draws_the_negative_scans_of_a_switching_file() {
     let ions = [(241.0, 9.0, 3.0e6, -1i8), (241.0, 6.0, 1.0e6, 1)];
     let pol = |i: usize| if i.is_multiple_of(2) { 1i8 } else { -1 };
     let files = || (0..3).map(|k| file(31 + k, &ions, pol)).collect::<Vec<_>>();
-    let neg = series(files(), "{\"polarity\":-1}");
+    let neg = series(
+        files(),
+        "{\"polarity\":-1,\"floor\":3000,\"min_height\":7000}",
+    );
     let (id, _) = neg.row_at(241.0 + SHIFT, 9.0);
     let tr = neg.traces(id, 0.0);
     assert_eq!(tr.get("polarity").unwrap().f64(), Some(-1.0));
@@ -266,7 +272,10 @@ fn a_negative_table_draws_the_negative_scans_of_a_switching_file() {
         x[top]
     );
     // a positive table of the same files draws the positive scans
-    let pos = series(files(), "{\"polarity\":1}");
+    let pos = series(
+        files(),
+        "{\"polarity\":1,\"floor\":3000,\"min_height\":7000}",
+    );
     let (pid, _) = pos.row_at(241.0 + SHIFT, 6.0);
     let tp = pos.traces(pid, 0.0);
     assert_eq!(tp.get("polarity").unwrap().f64(), Some(1.0));

@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use mzlab_cli::idx_cache::store as idx_store;
 use mzlab_core::Result;
 use serde_json::{json, Value};
 
@@ -70,6 +71,7 @@ fn read_note(index: &Path) -> Option<Note> {
 }
 
 fn drop_pair(index: &Path) {
+    let _ = std::fs::remove_file(idx_store::sum_of(index));
     let _ = std::fs::remove_file(index);
     let _ = std::fs::remove_file(note_of(index));
 }
@@ -135,6 +137,12 @@ impl State {
         {
             return Ok(a);
         }
+        if let Some(a) = match &source {
+            Some(Source::File(path)) => self.cli_take(name, path, &index),
+            _ => None,
+        } {
+            return Ok(a);
+        }
         let _ = std::fs::remove_file(note_of(&note));
         let out = self.lr_index(name)?;
         if let (Some(source), Answer::Text(t)) = (&source, &out) {
@@ -181,6 +189,46 @@ impl State {
         // `kept`: the evidence that nothing was built (the page logs it)
         Some(Answer::Text(
             json!({ "ms": t0.elapsed().as_millis() as u64, "missing": note.missing, "cause": note.cause, "kept": true }).to_string(),
+        ))
+    }
+
+    /// An index `mzlab-cli --cache app` wrote for this mzML (an entry named by the SHA-256 of the file, `idx_store`) copied to `index`, when its checksum
+    /// holds and it was built from the file as it is now. Looked for only when the folder holds entries of this engine (the file is hashed to name it).
+    fn cli_take(&self, name: &str, source: &Path, index: &Path) -> Option<Answer> {
+        let t0 = std::time::Instant::now();
+        let dir = self.kept_dir().ok()?;
+        let tail = idx_store::current_tail();
+        let any = std::fs::read_dir(&dir).ok()?.flatten().any(|e| {
+            let n = e.file_name().to_string_lossy().into_owned();
+            n.ends_with(&tail) && n.as_bytes().get(64) == Some(&b'-')
+        });
+        let entry = dir.join(idx_store::entry_name(
+            &idx_store::sha256(source).filter(|_| any)?,
+            "",
+        ));
+        if !idx_store::is_sound(&entry) {
+            return None;
+        }
+        let mut f = std::fs::File::open(source).ok()?;
+        let size = f.metadata().ok()?.len();
+        let (r, n) = map_file(&entry).ok()?;
+        let built = mzlab_core::idxread::Index::open_lean(r, n)
+            .ok()?
+            .built_from(&mut f, size)
+            .ok()?;
+        if !built {
+            return None;
+        }
+        self.drop_lr_index(name);
+        let _ = std::fs::remove_file(index);
+        // a copy, never a link: what the page writes to its index must not reach the store
+        std::fs::copy(&entry, index).ok()?;
+        if let Ok(f) = std::fs::File::options().write(true).open(&entry) {
+            let _ = f.set_modified(SystemTime::now());
+        }
+        // an mzML index of the CLI loses no scans: the same `missing` as its own build (0)
+        Some(Answer::Text(
+            json!({ "ms": t0.elapsed().as_millis() as u64, "missing": 0, "cause": "", "kept": true }).to_string(),
         ))
     }
 

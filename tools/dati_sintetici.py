@@ -90,9 +90,9 @@ def pressure_trace(rt_end: float = 15.0, n: int = 6000, counts: bool = False):
 
 
 def _pressure_chrom(i: int, mode: str = "") -> str:
-    """mode "" = pascal; "counts" = counts, no pressure unit; "psi" = counts on the array and the unit in the `unità` userParam, as our mzML writer does."""
+    """mode "" = pascal; "counts" = counts, no pressure unit; "psi" = counts on the array and the unit in the `unit` userParam, as our mzML writer does."""
     t, y = pressure_trace(counts=bool(mode))
-    cv = '<cvParam cvRef="MS" accession="MS:1003019" name="pressure chromatogram" value=""/>' + ('<userParam name="unità" value="psi"/>' if mode == "psi" else "")
+    cv = '<cvParam cvRef="MS" accession="MS:1003019" name="pressure chromatogram" value=""/>' + ('<userParam name="unit" value="psi"/>' if mode == "psi" else "")
     return _chrom(i, "Pump Pressure 1", t, y, cv, "number of detector counts" if mode else "pascal")
 
 

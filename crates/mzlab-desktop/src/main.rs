@@ -441,13 +441,14 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            smoke::smoke_report
+            smoke::smoke_report, smoke::smoke_mark
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
             let state = for_protocol.clone();
             // the engine can take long on a big file: never on the thread of the webview
             std::thread::spawn(move || {
+                let _busy = smoke::Engine::enter();
                 let uri = request.uri();
                 let r = handle_body(
                     &state,
