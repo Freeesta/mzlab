@@ -1,3 +1,8 @@
 /* Desktop app only (prepare.py links it after app.css). macOS: the title bar is an overlay, the header sits on the line of the traffic lights. */
 html.desk-mac header{padding-left:78px;min-height:38px;box-sizing:border-box;-webkit-user-select:none;user-select:none}
 html.desk-mac.desk-fs header{padding-left:12px}
+/* Windows and Linux: the header is the title bar and carries the window buttons at its right end */
+html.desk-custom header{min-height:38px;box-sizing:border-box;padding-right:0;-webkit-user-select:none;user-select:none}
+#win-ctl{display:flex;align-self:stretch;margin-left:4px}
+#win-ctl button{width:46px;border:0;border-radius:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;min-height:0;cursor:default}
+#win-ctl button:hover{background:var(--soft)}#win-ctl #win-cls:hover{background:#c42b1c;color:#fff}

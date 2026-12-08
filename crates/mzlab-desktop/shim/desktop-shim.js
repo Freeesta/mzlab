@@ -56,25 +56,47 @@
     await deliver(files.filter(f => /\.dam$/i.test(f.name)), "dam");
   });
 
-  // macOS: the title bar is an overlay, so the header is the title bar (desktop-titlebar.css): the empty part of it drags the window, a double click zooms it,
-  // and in full screen (traffic lights hidden) the room kept for them is given back
-  if (/Macintosh/.test(navigator.userAgent)) {
-    const de = document.documentElement, W = T.window && T.window.getCurrentWindow();
-    de.classList.add("desk-mac");
-    const fs = async () => {
-      let on = !!document.fullscreenElement;
-      try { on = on || await W.isFullscreen(); } catch (_) { /* optional */ }
-      de.classList.toggle("desk-fs", on);
+  // The page's header is the title bar on every system. macOS: overlay title bar, the traffic lights sit at its left (desktop-titlebar.css), room is given back in full screen.
+  // Windows and Linux: no system bar; minimise / maximise / close are drawn at the right end of the header. Everywhere the empty part of the header drags the window, a double click zooms it.
+  {
+    const de = document.documentElement, W = T.window && T.window.getCurrentWindow(), mac = /Macintosh/.test(navigator.userAgent);
+    de.classList.add(mac ? "desk-mac" : "desk-custom");
+    if (mac) {
+      const fs = async () => {
+        let on = !!document.fullscreenElement;
+        try { on = on || await W.isFullscreen(); } catch (_) { /* optional */ }
+        de.classList.toggle("desk-fs", on);
+      };
+      document.addEventListener("fullscreenchange", fs);
+      try { W.onResized(fs); } catch (_) { /* optional */ }
+      fs();
+    }
+    const bare = e => e.target === e.currentTarget || !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,nav,#stbar,.hq,#win-ctl"));
+    const ico = {
+      min: '<path d="M2.5 8h11"/>', max: '<rect x="3" y="3" width="10" height="10" rx="1"/>',
+      res: '<rect x="3" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M5.5 5.5V3h7.5v7.5h-2.5"/>', cls: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
     };
-    document.addEventListener("fullscreenchange", fs);
-    try { W.onResized(fs); } catch (_) { /* optional */ }
-    fs();
-    const bare = e => e.target === e.currentTarget || !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,nav,#stbar,.hq"));
+    const btn = (id, name, d) => `<button type="button" id="win-${id}" aria-label="${name}" title="${name}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
     addEventListener("DOMContentLoaded", () => {
       const h = document.querySelector("header");
       if (!h) return;
       h.addEventListener("mousedown", e => { if (e.button === 0 && e.detail === 1 && bare(e)) W.startDragging().catch(() => {}); });
       h.addEventListener("dblclick", e => { if (bare(e)) W.toggleMaximize().catch(() => {}); });
+      if (mac) return;
+      const c = document.createElement("div");
+      c.id = "win-ctl"; c.setAttribute("role", "group"); c.setAttribute("aria-label", "Window");
+      c.innerHTML = btn("min", "Minimise", ico.min) + btn("max", "Maximise", ico.max) + btn("cls", "Close", ico.cls);
+      h.appendChild(c);
+      const mx = c.querySelector("#win-max");
+      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg").innerHTML = m ? ico.res : ico.max; const t = m ? "Restore" : "Maximise"; mx.title = t; mx.setAttribute("aria-label", t); };
+      c.addEventListener("click", e => {
+        const b = e.target.closest && e.target.closest("button"); if (!b) return;
+        if (b.id === "win-min") W.minimize().catch(() => {});
+        else if (b.id === "win-max") W.toggleMaximize().then(() => setTimeout(paint, 80)).catch(() => {});
+        else if (b.id === "win-cls") W.close().catch(() => {});
+      });
+      try { W.onResized(paint); } catch (_) { /* optional */ }
+      paint();
     });
   }
 

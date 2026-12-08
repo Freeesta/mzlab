@@ -73,7 +73,7 @@ I18N.add("en", {
   "tour.d_zoom.title": "Zoom in and back to the centre",
   "tour.d_zoom.text": "Zoom in, zoom out or go back to 100 % centred with these buttons: no dragging or wheel needed.",
   "tour.d_boxes.title": "Show the panels",
-  "tour.d_boxes.text": "Hides or shows the panels on the right: more room to draw. The browser remembers the choice.",
+  "tour.d_boxes.text": "Hides or shows the panels on the left: more room to draw. The browser remembers the choice.",
   "tour.d_labels.title": "Labels under the structures",
   "tour.d_labels.text": "Formula and mass appear under every structure; the checkboxes turn them on or off. The differences on arrows are off by default: you do the calculation.",
   "tour.d_properties.title": "Predicted properties",

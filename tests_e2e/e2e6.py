@@ -210,8 +210,8 @@ try:
         step("right click on the label under a molecule: copy formula and mass", labelmenu)
         def side():
             assert pg.is_visible("#v-draw aside")
-            pg.click("#side-toggle"); gone("#v-draw aside"); assert not pg.is_visible("#v-draw aside")
-            pg.click("#side-toggle"); shown("#v-draw aside"); assert pg.is_visible("#v-draw aside")
+            pg.click("#sb-toggle"); gone("#v-draw aside"); assert not pg.is_visible("#v-draw aside")
+            pg.click("#sb-toggle"); shown("#v-draw aside"); assert pg.is_visible("#v-draw aside")
         step("the side cards can be hidden and shown again", side)
         def nh3():
             pg.check("#lb-a")

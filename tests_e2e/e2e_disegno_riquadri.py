@@ -72,9 +72,9 @@ try:
             assert exp(pg, "chk-card") == "false"                                          # opened by a result, not by the student: not stored
         step("a result in a folded card opens it, without storing it", result)
         def hide_all():
-            pg.click("#side-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')")
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')")
             assert pg.evaluate("document.getElementById('v-draw').classList.contains('noside')") and not pg.is_visible("#quick-card")
-            pg.click("#side-toggle"); wait_for_js(pg, "!document.getElementById('v-draw').classList.contains('noside')")
+            pg.click("#sb-toggle"); wait_for_js(pg, "!document.getElementById('v-draw').classList.contains('noside')")
             assert pg.is_visible("#quick-card") and exp(pg, "quick-card") == "true" and exp(pg, "lb-card") == "false"
         step("«Hide panels» still hides and shows them all, the folds kept", hide_all)
         def tour():
