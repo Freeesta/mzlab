@@ -66,7 +66,7 @@ I18N.add("en", {
   "err.file.agilentNoPeaks": "In the folder {name} the spectrum file AcqData/MSPeak.bin is missing or empty: the scan list is there, but without its points nothing was loaded. Copy the whole .D folder again; if the file is missing in the original too, convert the folder to mzML with the instrument software and open that file.",
   "err.file.agilentIms": "This .D folder is an ion-mobility (IMS) run: AcqData/MSScan.xsd describes IMS frames split into drift bins (FrameID, DriftBin), a format this program does not read yet, so nothing was loaded. Convert the folder to mzML with the instrument software and open that file.",
   "err.file.base64": "The file is damaged: a peak array is not valid base64 ({detail}). Copy the file again or export it again from the instrument software.",
-  "err.file.xml": "The file is not a complete mzML: the XML cannot be read ({detail}). If the copy was interrupted, copy the whole file again.",
+  "err.file.xml": "The file is not a complete mzML or mzXML: the XML cannot be read ({detail}). If the copy was interrupted, copy the whole file again.",
   "err.file.nonFinite": "The file is damaged: scan {scan} carries a number that is not finite ({what} = {value}). Copy the file again or export it again from the instrument software.",
   "err.file.nonFiniteTrace": "The file is damaged: chromatogram {trace} carries a number that is not finite ({what} = {value}). Copy the file again or export it again from the instrument software.",
   "err.file.mzmlPrecision": "The file is damaged: an array of scan {scan} does not say whether its numbers are 32-bit or 64-bit, so its values cannot be read. Convert the file to mzML again with the instrument software.",

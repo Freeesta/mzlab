@@ -89,6 +89,13 @@ fn find_number(s: &[u8], pos: &mut usize) -> Option<(usize, f64)> {
     find_number_c(s, pos, false)
 }
 
+/// Whether a text writes its decimals with a comma: it has a comma between digits and no point at all (`300,1 5000`, `100,5 10,2`).
+pub(crate) fn decimal_comma(t: &[u8]) -> bool {
+    !t.contains(&b'.')
+        && t.windows(3)
+            .any(|w| w[0].is_ascii_digit() && w[1] == b',' && w[2].is_ascii_digit())
+}
+
 /// `find_number`; with `comma` a «,» counts as the decimal point (the text is read as if every comma were a point).
 fn find_number_c(s: &[u8], pos: &mut usize, comma: bool) -> Option<(usize, f64)> {
     // Out-of-range reads give 0, which matches none of the characters tested below.
@@ -425,7 +432,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                 // the first number only (the second is the intensity of the precursor)
                 let vt = v.trim();
                 let mut pos = 0;
-                let first = find_number(vt.as_bytes(), &mut pos)
+                let first = find_number_c(vt.as_bytes(), &mut pos, decimal_comma(vt.as_bytes()))
                     .map(|(st, _)| &vt[st..pos])
                     .unwrap_or(vt);
                 c.field(K::PrecursorMz, first);
