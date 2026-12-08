@@ -335,6 +335,12 @@ def lr_drift(built):
 OFF = '{"centroid": "off", "recenter": "off", "dedup": "off"}'
 
 
+def pinned(recipe):
+    """The floor and the minimum height of the unit profile as the user's own values (an explicit value wins over the measured one of #4288): these tests
+    are about the duplicate merge and the gap filling of rows that the measured height would drop."""
+    return json.dumps({**(json.loads(recipe) if recipe else {}), "floor": 3000, "min_height": 7000})
+
+
 def plain(root, idx, pkg, name, recipe, *extra):
     """The native example and the .wasm on `idx` with no hypotheses: (native dir, wasm dir), the printed SHA-256 lines already compared."""
     nat_dir, wasm_dir = root / f"{name}_nat", root / f"{name}_wasm"
@@ -441,7 +447,7 @@ def test_the_rt_reference_fills_a_late_gap_with_the_same_bytes_native_and_in_nod
     row is in the reference frame: the same bytes in the .wasm as natively, the weak ion of the last file filled (one cell, state 2), none without it."""
     root, _, pkg = built
     idx, spec = rt_late
-    nat_dir, wasm_dir = plain(root, idx, pkg, "rt_late_on", json.dumps({"rt_ref": spec}))
+    nat_dir, wasm_dir = plain(root, idx, pkg, "rt_late_on", pinned(json.dumps({"rt_ref": spec})))
     for f in sorted(p.name for p in nat_dir.iterdir()):
         assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
     assert state_counts(nat_dir / "series.mzfeat").get(2, 0) == 1, state_counts(nat_dir / "series.mzfeat")
@@ -466,10 +472,10 @@ def test_the_dedup_overlap_rule_gives_the_same_bytes_native_and_in_node(built, l
     in the .wasm as natively: every `.mzfeatf` and the `series.mzfeat` have the same bytes, and the default table differs from the one without the rule (the
     key reaches the .wasm). The same CLI table is checked by `features_dedup_tests.rs`."""
     root, _, pkg = built
-    nat_dir, wasm_dir = plain(root, lr_replicates, pkg, f"lr_dedup_{tag}", recipe)
+    nat_dir, wasm_dir = plain(root, lr_replicates, pkg, f"lr_dedup_{tag}", pinned(recipe))
     for f in sorted(p.name for p in nat_dir.iterdir()):
         assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
-    off, _ = plain(root, lr_replicates, pkg, f"lr_dedup_ref_{tag}", '{"dedup_overlap": 0}')
+    off, _ = plain(root, lr_replicates, pkg, f"lr_dedup_ref_{tag}", pinned('{"dedup_overlap": 0}'))
     differs = (nat_dir / "series.mzfeat").read_bytes() != (off / "series.mzfeat").read_bytes()
     assert differs == (recipe != '{"dedup_overlap": 0}'), "the overlap rule must change the replicate table, and only when it is on"
 
@@ -493,7 +499,7 @@ def test_the_gap_fill_of_a_centroiding_series_fills_as_many_cells_in_node_as_nat
     """The browser fill reads the scan table of a series that is centroided (profile scans of a unit-resolution series): with the lean index it filled 58
     cells where the app filled 337. The count of filled cells (state 2) is pinned, and is the same native and in node."""
     root, _, pkg = built
-    nat_dir, wasm_dir = plain(root, lr_replicates, pkg, "lr_fill", "")
+    nat_dir, wasm_dir = plain(root, lr_replicates, pkg, "lr_fill", pinned(""))
     nat, got = state_counts(nat_dir / "series.mzfeat"), state_counts(wasm_dir / "series.mzfeat")
     assert nat == got, (nat, got)
     assert nat.get(2, 0) == FILLED_CELLS, nat
