@@ -33,7 +33,7 @@ try:
             for t in (3.0, 10.0, 15.5):
                 pg.evaluate(f"(()=>{{const p={P};p.cur={t};cursorLine(p);}})()")
                 frames(pg, 3); xs.append(pos())
-            assert all(s["rd"].startswith("Cursor") for s in xs), xs
+            assert all(s["rd"].startswith(f"{t:.2f} min") for s, t in zip(xs, (3.0, 10.0, 15.5))), xs      # the cursor reading, without the word «Cursor»
             assert len({round(s["x"], 1) for s in xs}) == 1, xs
         step("the buttons do not move with the cursor line reading", cursor)
         print([e for e in r.errs if e[0] != "console.warning"])

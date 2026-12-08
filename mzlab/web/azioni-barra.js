@@ -98,7 +98,7 @@
     return true;
   };
   /** the bar button `id` while the bar shows `p`, else null @param {any} p @param {string} id @returns {HTMLElement | null} */
-  AZIONI.btn = (p, id) => window.PBAR?.btn(p, id) || null;
+  AZIONI.btn = (p, id) => window.PBAR?.btn(p, id) || p?.el?.querySelector(`.hd [data-a="${id}"]`) || null;      // download and expand live in the panel header
   /** a popover opens or closes: aria-expanded is kept in p._xo @param {any} p @param {string} id @param {boolean} on */
   AZIONI.expanded = (p, id, on) => { (p._xo ||= {})[id] = !!on; AZIONI.refresh({ view: p.type, p }); };
   /** draws the state of p into the bar buttons (no-op while the bar shows another panel) @param {Ctx} c {view, p} */
