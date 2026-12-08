@@ -31,6 +31,7 @@ const DESKUPDAPP = (() => {
       return;
     }
     if (s && (s.status === "none" || s.status === "skipped")) return;
+    if (!c.daily) return;
     const r = await c.call("release_check");
     if (!r || r.status !== "newer" || !r.version || r.version === c.seenOf("rel")) return;
     c.corner("relbox", I18N.t("release.new", { version: r.version }), c.REL_LATEST, "rel.seen", r.version);

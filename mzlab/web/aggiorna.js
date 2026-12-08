@@ -134,10 +134,10 @@ window.DESKUPD = (() => {
   // Switch «Download updates in the background» (on by default; qqq.bg.off = "1" turns it off)
   const bgOn = () => { try { return localStorage.getItem(NOMI.KEY("bg.off")) !== "1"; } catch (_) { return true; } };
   // Newer release of the app: aggiorna-app.js
-  // A version waiting (qqq.rel.pending) is asked again at every start, so the chip is never stale after the install.
-  const pendingOf = () => { try { return localStorage.getItem(NOMI.KEY("rel.pending")) || ""; } catch (_) { return ""; } };
-  const release = force => live() && SITO_PUBBLICO.scaricaApp && (due("rel", force) || pendingOf())
-    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, seenOf, mb, T, REL_LATEST, bgOn }, force), () => {}) : Promise.resolve();
+  // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's
+  // check would otherwise wait up to 24 h. Only the fallback question to GitHub's API (rate-limited) stays once a day (`daily`).
+  const release = force => live() && SITO_PUBBLICO.scaricaApp
+    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, seenOf, mb, T, REL_LATEST, bgOn, daily: due("rel", force) }, force), () => {}) : Promise.resolve();
 
   // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side
   // (command build_check) compares the commit the binary was built from with the tiny asset of that pre-release; closed = qqq.build.seen.
