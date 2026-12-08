@@ -115,6 +115,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum link",
     "ion pattern",
     "ion mz",
+    "ion read",
     "ion match",
     "trace background",
     "db ref-list",

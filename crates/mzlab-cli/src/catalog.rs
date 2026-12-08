@@ -146,6 +146,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--conv", "conversation"),
     ("--cache", "sources folder"),
     ("--adduct", "adduct with signed shift"),
+    ("--hr", "high-resolution field"),
+    ("--want", "kinds accepted"),
     ("--compact", "compact form"),
     ("--list", "list names"),
     ("--template", "a one-step plan"),

@@ -277,6 +277,16 @@ fn the_args_and_flags_put_back_from_the_synopsis_are_the_full_ones() {
                 f["help"] = doc["flag_help"][name].clone();
             }
             f["type"] = json!(type_of(c, &doc["flag_type"], f));
+            // the unit of a number is the word its help ends with after the last `, `
+            if f["type"] == "number" {
+                let unit = f["help"]
+                    .as_str()
+                    .and_then(|h| h.rsplit_once(", "))
+                    .map(|(_, u)| u.to_string());
+                if let Some(u) = unit {
+                    f["unit"] = json!(u);
+                }
+            }
             assert_eq!(f, g, "{}: {name}", e.name);
             flags_back += usize::from(f.get("required").is_some() || f.get("repeat").is_some());
             enums_back += usize::from(f.get("enum").is_some());

@@ -14,6 +14,10 @@ use crate::Outcome;
 mod ions_tests;
 
 #[cfg(test)]
+#[path = "find_read_tests.rs"]
+mod read_tests;
+
+#[cfg(test)]
 #[path = "find_mol_tests.rs"]
 mod mol_tests;
 

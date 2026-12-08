@@ -74,7 +74,19 @@ fn flag_json(f: &Flag, show: Show) -> Value {
     if show.kind {
         o = o.put("type", text(f.kind));
     }
-    if let Some(u) = f.unit {
+    // the help of the flag, shared or its own: a unit it already ends with (`window start, min`) is left to it in the compact listing (`flag_help_note`)
+    let h = if show.global {
+        global_help(&f.name)
+    } else {
+        match (help_of(&f.name), &f.help) {
+            ("", Some(own)) => own.as_str(),
+            (h, _) => h,
+        }
+    };
+    if let Some(u) = f
+        .unit
+        .filter(|u| show.derived || !h.ends_with(&format!(", {u}")))
+    {
         o = o.put("unit", text(u));
     }
     if let Some(d) = &f.default {
@@ -88,14 +100,6 @@ fn flag_json(f: &Flag, show: Show) -> Value {
         );
     }
     if show.help {
-        let h = if show.global {
-            global_help(&f.name)
-        } else {
-            match (help_of(&f.name), &f.help) {
-                ("", Some(own)) => own.as_str(),
-                (h, _) => h,
-            }
-        };
         // the compact listing has no empty help: a flag with none is only its name, and the synopsis names it
         if show.derived || !h.is_empty() {
             o = o.put("help", text(h));
@@ -398,7 +402,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("detail", text("commands --json PATH... gives each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("derived: path = leading a-z0-9- words of synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of synopsis, if more than a name"))
+            .put("flag_help_note", text("derived: path = leading a-z0-9- words of synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of synopsis, if more than a name; unit = word after the last `, ` of a number's help"))
             .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
             .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
             .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema"));

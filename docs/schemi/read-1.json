@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "read/1",
+  "title": "read/1: every valid reading of a typed text",
+  "description": "The answer of `mzlab-cli ion read` and of the route `api/read`: the text, the context it was read in (`ctx`, the defaults on record), the readings by descending `score` (0-100; a tie keeps the order of the kinds mz, rt, range, number, expr, formula, smiles, inchi, name, command) and, when there is no reading, the `error` with the bad part. A text that reads in several ways keeps all of them; nothing is chosen silently. The fields of each kind are in docs/agenti/text-read.md. Code: crates/mzlab-core/src/textread/.",
+  "type": "object",
+  "required": ["schema", "text", "ctx", "readings"],
+  "properties": {
+    "schema": { "const": "read/1" },
+    "text": { "type": "string" },
+    "ctx": {
+      "type": "object",
+      "required": ["hr", "pol", "want"],
+      "properties": {
+        "hr": { "type": "boolean" },
+        "pol": { "enum": [-1, 0, 1] },
+        "want": {
+          "type": "array",
+          "description": "The kinds the field accepts; empty = every kind.",
+          "items": { "enum": ["mz", "rt", "range", "number", "expr", "formula", "smiles", "inchi", "name", "command"] }
+        }
+      }
+    },
+    "readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "score"],
+        "properties": {
+          "kind": { "enum": ["mz", "rt", "range", "number", "expr", "formula", "smiles", "inchi", "name", "command"] },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "value": { "type": "number", "description": "number, mz, rt (minutes), expr" },
+          "tol": { "type": "number", "description": "mz: the tolerance written after the m/z" },
+          "tol_unit": { "enum": ["ppm", "da", "mda"] },
+          "offset_da": { "type": "number", "description": "mz, formula: the signed shift added after the adduct" },
+          "mz": { "type": "number", "description": "mz with a shift, formula: the m/z of the ion" },
+          "unit": { "const": "min" },
+          "lo": { "type": "number" },
+          "hi": { "type": "number" },
+          "axis": { "enum": ["mz", "rt"] },
+          "uses_ans": { "type": "boolean" },
+          "formula": { "type": "string", "description": "formula: Hill formula; inchi: the formula layer when it is one component" },
+          "neutral_mass": { "type": "number" },
+          "adduct": { "type": "string", "description": "an adduct of the catalogue, or empty for an ion written with its charge sign" },
+          "adduct_source": { "enum": ["typed", "default", "charge"] },
+          "pol": { "enum": [-1, 1] },
+          "case_guessed": { "type": "boolean" },
+          "smiles": { "type": "string" },
+          "atoms": { "type": "integer" },
+          "inchi": { "type": "string" },
+          "standard": { "type": "boolean" }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "description": "Only when `readings` is empty: the most likely intent and where the text went wrong; `span` counts characters.",
+      "required": ["key", "span", "part"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^err\\.read\\." },
+        "span": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+        "part": { "type": "string" }
+      }
+    }
+  }
+}

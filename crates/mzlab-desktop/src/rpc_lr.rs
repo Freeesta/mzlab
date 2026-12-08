@@ -206,6 +206,7 @@ impl State {
             "lr_molecules" => text(mzlab_core::molecules::route(s("mop"), s("body"))?),
             "lr_elements" => text(mzlab_core::periodic::elements_json()),
             "lr_oplog" => text(mzlab_core::actor::entry(s("body"))?),
+            "lr_read" => text(mzlab_core::textread::route(s("body"))?),
             "lr_formula" => text(mzlab_core::elements::formula_mz(s("f"), Some(s("adduct")).filter(|a| !a.is_empty()))?),
             "lr_ion_pattern" => text(mzlab_core::ionpattern::route_mass(s("f"), s("adduct"), s("mass"))?),
             "lr_adduct_table" => text(mzlab_core::adduct_table::table(s("f"), s("obs"), s("tol"), s("delta"))?),

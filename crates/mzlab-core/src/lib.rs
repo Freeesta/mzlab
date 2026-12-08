@@ -18,6 +18,7 @@ pub mod calib;
 pub mod cite;
 pub mod centroids;
 pub mod adduct_table;
+pub mod textread;
 pub mod analysis;
 pub mod axisroutes;
 pub mod components;
