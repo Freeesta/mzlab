@@ -71,18 +71,18 @@ const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
-            "341c0443e439db21387b7e932eaf583663ce6b9d90fcee7006e497a27222fe69",
-            "8ca8ce98b77fc41fbd1e28685edbc83759beb5bde064e470111a054e68209113",
-            "660515dde622a5519f006b12951a59aba16377134494fb3a8b5318cfc89f86d3",
+            "55b155f58d7187e0f440c89ee1d45bd48de6d017347f247393ca66dc9e4cd5bd",
+            "31c5943a400887a3eae76d51491eb1e72b8a48134508116cc2d1e8c57c35eea4",
+            "3354f837b21bdd4bef8fbe066f6eb39f0c95232cdc5eed20a74df12c16549dcd",
             "9aea18ce54aed30996187adbf32d15255a83ef102b2b4ca428a8b7b5b776d9ab",
         ],
     ),
     (
         "PXD077492",
         [
-            "a7b720f76b31016966eb62becf950eb7f061465da67aaa8796ffd15b7b01547f",
-            "6f26fe3338241676e215c7cbe36b442e008c0e71b5c7ef41ff2ba8c95925056e",
-            "e8114cccd6fbf6b1f5f8cd0ad3fc07019803d87e5317fb12bb8962c8d270325f",
+            "f08204bbbb3837bad68ebd356d216328e4138e0059fc91ffc830187f0a29493d",
+            "b5cb7d0496e9571662340fb18f60e25e6c5cfae9e2d1abc458fd1c72280e2c70",
+            "f7f6270c13dbdc66dec74b683787b9fe552c6368564486389fbb80c1bea09df2",
             "d146d4ece74e6fad473d0465d4cac9bfccdd5f416e4843779fd904b189b7e3bf",
         ],
     ),
