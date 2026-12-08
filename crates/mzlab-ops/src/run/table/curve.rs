@@ -228,7 +228,7 @@ impl<'a> Run<'a> {
                 continue;
             }
             let x = t.conc.unwrap_or(0.0);
-            let (_, _, y) = self.response(a, istd, s);
+            let y = self.response(a, istd, s).2;
             let (state, sn) = self.value(a, s);
             let mut p = Point {
                 std: t,
@@ -239,14 +239,8 @@ impl<'a> Run<'a> {
                 state,
                 sn,
             };
-            let user = self
-                .set
-                .exclude
-                .iter()
-                .find(|(ea, es, _)| (ea == a || ea == "*") && es == s);
-            if let Some((_, _, why)) = user {
+            if let Some(why) = self.set.user_excluded(a, s) {
                 p.out = Some("excluded_by_user");
-                let why = why.clone();
                 self.note(a, s, "excluded", "excluded_by_user", &why);
             } else if let Some(reason) = p.out {
                 self.note(a, s, "excluded", reason, "");
@@ -374,8 +368,15 @@ impl<'a> Run<'a> {
             .iter()
             .find(|p| p.std.sample == s)
             .and_then(|p| p.out);
+        // a QC or unknown the user left out (even with no standards row): the number stays, the note and the log say it
+        let why = self.set.user_excluded(a, s);
+        let why = why.filter(|_| t.role != "standard");
+        if let Some(why) = &why {
+            self.note(a, s, "excluded", "excluded_by_user", why);
+        }
         let note = match back {
             Err(r) => r,
+            Ok(_) if why.is_some() => "excluded_by_user",
             Ok(_) if t.role == "standard" => left_out.unwrap_or("ok"),
             Ok(b) if b < range.0 => "below_range",
             Ok(b) if b > range.1 => "above_range",

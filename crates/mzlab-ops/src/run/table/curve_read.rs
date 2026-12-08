@@ -310,3 +310,14 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         states,
     })
 }
+
+impl Settings {
+    /// The user's reason for leaving this analyte in this sample out (`*` = every analyte), when they did.
+    pub(super) fn user_excluded(&self, a: &str, s: &str) -> Option<String> {
+        let hit = self
+            .exclude
+            .iter()
+            .find(|(ea, es, _)| (ea == a || ea == "*") && es == s);
+        hit.map(|(_, _, why)| why.clone())
+    }
+}
