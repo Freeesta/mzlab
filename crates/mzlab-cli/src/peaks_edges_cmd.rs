@@ -28,13 +28,7 @@ struct Click {
 }
 
 pub(crate) fn trace(src: &str) -> Result<(Vec<f64>, Vec<f64>), String> {
-    let text = if src == "-" {
-        let mut t = String::new();
-        std::io::Read::read_to_string(&mut std::io::stdin(), &mut t).map_err(|e| e.to_string())?;
-        t
-    } else {
-        std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"))?
-    };
+    let text = crate::emit::text_in(src)?;
     let (mut x, mut y) = (Vec::new(), Vec::new());
     for (i, line) in text.lines().enumerate() {
         let mut f = line.split([',', '\t', ' ', ';']).filter(|s| !s.is_empty());
