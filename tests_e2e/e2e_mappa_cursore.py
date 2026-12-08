@@ -1,7 +1,7 @@
 """RT x m/z map, three interface defects of the cursor (mappa.js, app.css), on a synthetic Full Scan:
 (1) the m/z label of the peak under the cursor is always drawn (bold, inside the panel, on no other label and not under the dashed guide), also when the bar
 reaches the right edge, and its bar is the thick one; (2) a live indicator follows the cursor: a low-contrast chip with RT (min) and m/z that never takes a pointer
-event, stays inside the map and flips near the edges, and a dot on the XIC at the cursor RT; the arrow keys move both; (3) the segmented buttons mark | snap | sight | features
+event, stays inside the map and flips near the edges, and a dot on the XIC at the cursor RT; the arrow keys move both; (3) the segmented buttons mark | snap | features | sight
 sit on one baseline, with no seam between two active neighbours and the height of the 3D button, in the light and the dark theme."""
 # covers: mzlab/web/mappa.js, mzlab/web/mappa-cursore.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -105,7 +105,7 @@ try:
                 assert len({x["bg"] for x in b[1:]}) == 1, (theme, "one fill", b)
                 assert abs((g["seg"]["bot"] - g["seg"]["top"]) - (g["d"]["bot"] - g["d"]["top"])) < 0.6, (theme, "same height as 3D", g)
                 assert abs(g["seg"]["top"] - g["d"]["top"]) < 0.6, (theme, "same top as 3D", g)
-        step("mark | snap | sight | features: one baseline, one fill, the height of the 3D button, in both themes", segs)
+        step("mark | snap | features | sight: one baseline, one fill, the height of the 3D button, in both themes", segs)
         b.close()
     r.close()
 except Exception as e:
