@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 
+import versione   # the release version the browser and the CLI write into the plan
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -18,7 +19,7 @@ if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
 # the demo files under names that sort like the plan: the browser lists the indexes of OPFS by name, `flow run` takes the order of the plan
 NAMES = ["FullScan_t00", "FullScan_t05", "FullScan_t10", "FullScan_t15", "FullScan_t30"]
 TIMES = [0, 5, 10, 15, 30]
-PLAN = {"format": "mzflow/2", "program": {"name": "mzLab", "version": "1.0.0"}, "inputs": [{"name": n + ".mzML", "sha256": "", "type": "raw"} for n in NAMES],
+PLAN = {"format": "mzflow/2", "program": {"name": "mzLab", "version": versione.versioni()["Cargo.toml"]}, "inputs": [{"name": n + ".mzML", "sha256": "", "type": "raw"} for n in NAMES],
         "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
                   {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
                   {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
