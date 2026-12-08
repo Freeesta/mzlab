@@ -33,17 +33,9 @@ pub fn run(args: Vec<String>) -> Outcome {
     let [src] = pos.as_slice() else {
         return Outcome::fail("mol link needs one request file (or - for the standard input)");
     };
-    let text = if src == "-" {
-        let mut t = String::new();
-        if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut t) {
-            return Outcome::fail(&e.to_string());
-        }
-        t
-    } else {
-        match std::fs::read_to_string(src) {
-            Ok(t) => t,
-            Err(e) => return Outcome::fail(&format!("{src}: {e}")),
-        }
+    let text = match crate::emit::text_in(src) {
+        Ok(t) => t,
+        Err(e) => return Outcome::fail(&e),
     };
     match mzlab_feat::chem::link::link_json(&text) {
         Ok(j) => crate::emit(format!("{j}\n"), &out),

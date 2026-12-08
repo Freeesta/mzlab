@@ -15,7 +15,7 @@ export function createFlowCentroid(h) {
       const k = await key(m.name, m.params), mark = await ARCH.get("idx", m.name + ".cen.key");
       if (k && mark && await ARCH.get("idx", m.name + ".cen.mzidx") && (await mark.text()) === k) return { have: "flow", key: k };
       const copy = m.name.replace(/\.mzML$/i, ".centroidi.mzML"), f = !m.params && k ? await ARCH.get("files", copy) : null, cx = f && await ARCH.get("idx", copy + ".mzidx");
-      if (cx && !nuovo("idx", await safe(() => infoDi("idx", cx))) && (await f.slice(0, 32768).text()).includes(`id="mzlab-centroidi" version="${version()}"`)) {
+      if (cx && !nuovo("idx", await safe(() => infoDi("idx", cx))) && (await f.slice(0, 32768).text()).includes(`id="mzlab-centroids" version="${version()}"`)) {
         await ARCH.put("idx", m.name + ".cen.mzidx", cx); await ARCH.put("idx", m.name + ".cen.key", k);
         return { have: "settings", key: k };
       }

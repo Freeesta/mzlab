@@ -87,3 +87,18 @@ fn an_mrm_visit_that_does_not_decode_leaves_the_srm_chromatograms_and_is_counted
         "{doc}"
     );
 }
+
+#[test]
+fn scans_with_no_peaks_are_counted_in_the_warnings() {
+    // the sample run has 4 scans and the third holds no point: it is not written as a spectrum, and the document says how many
+    let (scan, peak) = encode(&sample());
+    let fs = FileSet {
+        members: vec![member("MSScan.bin", scan), member("MSPeak.bin", peak)],
+    };
+    let mut l = readers::open(fs, &Limits::sito()).expect("the run opens");
+    let doc = l.method(0).unwrap();
+    assert!(
+        doc.contains("meta.noPeaks") && doc.contains("1 of 4 scans"),
+        "{doc}"
+    );
+}
