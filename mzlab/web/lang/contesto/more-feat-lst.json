@@ -1,7 +1,8 @@
 {
   "help.header.build": "Build line in the (i) box of the header: program version, short commit and commit date; {version}, {commit}, {date} are filled in at build time.",
   "help.header.app": "Link in the (i) box of the header to the rolling pre-release of the desktop app built from main (docs/download-app.md); the link text only.",
-  "help.header.download": "Two links of the (i) box: the latest release of the desktop app and the code signing policy (SignPath Foundation); HTML, no text around them.",
+  "help.header.download": "Link of the (i) box to the latest release of the desktop app (HTML; not shown inside the desktop app).",
+  "help.header.policy": "Link of the (i) box to the code signing policy (SignPath Foundation); HTML.",
   "help.header.cite": "Button of the (i) box that copies the citation of mzLab.",
   "help.header.cite.tip": "Tooltip of the How to cite button.",
   "help.header.copied": "Label of the How to cite button for a moment after the citation was copied.",
