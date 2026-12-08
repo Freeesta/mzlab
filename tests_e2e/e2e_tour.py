@@ -320,7 +320,7 @@ try:
         pg.keyboard.press("Escape")
         steps.append(("HR mode: no invitation, no gear entry", "ok"))
 
-        # 7. Without data: "Take tour with example file" loads single file and starts at step 1
+        # 7. Without data: "Take tour" loads single file and starts at step 1
         pg.evaluate("fetch('api/new', {method:'POST', body:JSON.stringify({fresh:true})})")
         pg.reload()
         pg.wait_for_selector("#drop", timeout=60000)
@@ -330,7 +330,7 @@ try:
         assert pg.evaluate("typeof E === 'undefined' || !E.files || !E.files.length"), "no files loaded"
         pg.click("#np-set")
         pg.wait_for_selector("#uipset", timeout=3000)
-        assert pg.is_visible("#uip-tour") and "Take tour with example file" in pg.inner_text("#uip-tour")
+        assert pg.is_visible("#uip-tour") and pg.inner_text("#uip-tour").strip() == "Take tour"
         pg.click("#uip-tour")
 
         # Wait for the file and the tour at step 1: the tour example does not open by itself (the tour opens the file at its step), so the tour starts on the sample table and the first file (PASSI_INIZIALI, 7 + 2 steps)

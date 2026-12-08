@@ -1,6 +1,8 @@
 //! The steps of the pipeline as plain Rust over any `ReadAt`: the bridge (`lib.rs`) gives them JavaScript readers, the native example gives them files, so the
 //! `.mzfeat` of the browser and the one of the desktop come from the same code and the same bytes.
 
+#[path = "run_levels.rs"]
+mod levels;
 #[path = "run_meta.rs"]
 pub mod meta;
 #[path = "run_preset.rs"]
@@ -15,7 +17,6 @@ use mzlab_core::json::{self, Value};
 use mzlab_feat::evid::PointsTable;
 use mzlab_feat::facts::{file_facts, FileFacts};
 use mzlab_feat::hypo::{generate, HypoParams, Inputs as HypoInputs, Registry, Rules, Structure};
-use mzlab_feat::lrscreen;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series::{align_and_fill, analyse_file_with, source_sha256, weak_candidates};
 use mzlab_feat::slabs::{align_and_fill_progress, Stored};
@@ -33,19 +34,8 @@ pub fn recipe_from_json(text: &str) -> Result<Recipe> {
     recipe_on(text, Recipe::default())
 }
 
-/// `recipe_from_json` on the recipe that fits the index: the default one for high resolution, the unit-resolution one (m/z axis in Da) otherwise. A `"layers"` key (`layers_from_json`) switches to the recipe of a Flow run: the estimated one of `recipe_of_layers`, then the layers on top of the other keys.
-pub fn recipe_for<R: ReadAt>(text: &str, index: &mut Index<R>) -> Result<Recipe> {
-    let Some(layers) = layers_in(text)? else {
-        return recipe_on(text, Recipe::for_index(index)?)
-            .and_then(|r| lrscreen::adjusted(index, r));
-    };
-    let mut r = recipe_on(text, Recipe::for_index_estimated(index)?)?;
-    apply_layers(&mut r, &layers)?;
-    lrscreen::adjusted(index, r)
-}
-
 /// The layers under `"layers"` of a recipe text, if it has them.
-fn layers_in(text: &str) -> Result<Option<Vec<Layer>>> {
+pub(super) fn layers_in(text: &str) -> Result<Option<Vec<Layer>>> {
     if !text.contains("\"layers\"") {
         return Ok(None);
     }
@@ -53,29 +43,20 @@ fn layers_in(text: &str) -> Result<Option<Vec<Layer>>> {
     v.get("layers").map(layers_of).transpose()
 }
 
-fn apply_layers(r: &mut Recipe, layers: &[Layer]) -> Result<()> {
+pub(super) fn apply_layers(r: &mut Recipe, layers: &[Layer]) -> Result<()> {
     for (step, params) in layers {
         mzlab_feat::steps::recipe_map::apply(r, step, params)?;
     }
     Ok(())
 }
 
-/// `recipe_for` with the minimum height estimated from the noise of the file (`Recipe::for_index_estimated`): the recipe of the Flow steps.
-pub fn recipe_for_estimated<R: ReadAt>(text: &str, index: &mut Index<R>) -> Result<Recipe> {
-    recipe_on(text, Recipe::for_index_estimated(index)?)
-}
-
-pub use meta::with_file_floors;
+use levels::recipe_of_layers_levels;
+pub use levels::{
+    recipe_for, recipe_for_estimated, recipe_for_fixed, recipe_of_layers, recipe_of_layers_fixed,
+};
+pub use meta::{with_file_floors, with_file_floors_fixed};
 /// The parameters one feature step writes: its id and the (name, value) pairs (`mzlab_core::flow::lineage`).
 pub use mzlab_core::flow::Layer;
-
-/// The recipe of a Flow run: the one of the panel on the first index, then the parameters of each feature step in order (`steps::recipe_map`). The native
-/// `flow run` and the browser runner both build it here, so the same plan gives the same bytes.
-pub fn recipe_of_layers<R: ReadAt>(first: &mut Index<R>, layers: &[Layer]) -> Result<Recipe> {
-    let mut r = recipe_for_estimated("", first)?;
-    apply_layers(&mut r, layers)?;
-    lrscreen::adjusted(first, r)
-}
 
 /// `[{"step": "features.detect", "params": {"min_height": 5e4}}, ...]` as layers; anything else is `error.badRecipe`.
 pub fn layers_from_json(text: &str) -> Result<Vec<Layer>> {
@@ -102,7 +83,7 @@ fn layers_of(v: &Value) -> Result<Vec<Layer>> {
         .collect()
 }
 
-fn recipe_on(text: &str, base: Recipe) -> Result<Recipe> {
+pub(super) fn recipe_on(text: &str, base: Recipe) -> Result<Recipe> {
     let v = if text.trim().is_empty() {
         Value::Null
     } else {
@@ -130,9 +111,11 @@ fn apply_params(r: &mut Recipe, v: &Value) {
     if let Some(x) = num("floor") {
         r.detect.floor = x;
         r.fill.floor = x;
+        r.floor_basis = None;
     }
     if let Some(x) = num("min_height") {
         r.detect.min_height = x;
+        r.min_height_basis = None;
     }
     if let Some(x) = num("min_points") {
         r.detect.min_points = x as u32;

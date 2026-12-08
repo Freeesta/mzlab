@@ -81,6 +81,8 @@ impl Recipe {
         }
         self.detect.floor = NOMINAL_FLOOR;
         self.detect.min_height = NOMINAL_MIN_HEIGHT;
+        self.floor_basis = None;
+        self.min_height_basis = None;
         self.detect.min_snr = LR_MIN_SNR;
         self.detect.grid_touch = NOMINAL_GRID_TOUCH;
         true
@@ -110,6 +112,38 @@ impl Recipe {
         Ok(r)
     }
 
+    /// `for_index_in` with the floor and the minimum height of a unit-resolution file measured on its own intensities, the numbers `estimate` proposes (owner decision
+    /// 7 Dec; `params_height::unit_levels`). The recipe of `features`, the Pipeline and the Flow steps; the Dig and the transformation-product screening keep the constants
+    /// (`for_index_in`), since a weak product would fall under a measured height.
+    pub fn for_index_measured_in<R: ReadAt>(
+        index: &mut Index<R>,
+        polarity: Option<i8>,
+    ) -> Result<Recipe> {
+        let mut r = Recipe::for_index_in(index, polarity)?;
+        r.measure_levels(index)?;
+        Ok(r)
+    }
+
+    /// The levels of a unit-resolution recipe replaced by the measured ones; a high-resolution recipe, an explicit value written later and a file with no noise lump
+    /// (the constants stay, no basis is kept) are left alone.
+    pub fn measure_levels<R: ReadAt>(&mut self, index: &mut Index<R>) -> Result<()> {
+        if !self.detect.axis.is_da() {
+            return Ok(());
+        }
+        let Some(si) = index.section_of(1, self.detect.polarity) else {
+            return Ok(());
+        };
+        let Some(l) = crate::params_height::unit_levels(index, si, is_profile(index, si))? else {
+            return Ok(());
+        };
+        self.detect.floor = l.floor;
+        self.fill.floor = l.floor;
+        self.detect.min_height = l.min_height;
+        self.min_height_basis = Some((l.noise.mode, l.noise.sigma));
+        self.floor_basis = Some((l.noise.mode, l.noise.sigma, l.sigmas));
+        Ok(())
+    }
+
     /// `for_index` with the minimum height of a high-resolution file estimated from its noise (10 times the mode of the noise lump, to two figures, never
     /// below the default; `min_height_basis` keeps the lump). Used by the Flow steps; an explicit value of the plan replaces it afterwards.
     pub fn for_index_estimated<R: ReadAt>(index: &mut Index<R>) -> Result<Recipe> {
@@ -122,6 +156,23 @@ impl Recipe {
         polarity: Option<i8>,
     ) -> Result<Recipe> {
         let mut r = Recipe::for_index_in(index, polarity)?;
+        r.finish_estimated(index)?;
+        Ok(r)
+    }
+
+    /// `for_index_estimated_in` with the measured levels of a unit-resolution file (`for_index_measured_in`).
+    pub fn for_index_estimated_measured_in<R: ReadAt>(
+        index: &mut Index<R>,
+        polarity: Option<i8>,
+    ) -> Result<Recipe> {
+        let mut r = Recipe::for_index_in(index, polarity)?;
+        r.measure_levels(index)?;
+        r.finish_estimated(index)?;
+        Ok(r)
+    }
+
+    fn finish_estimated<R: ReadAt>(&mut self, index: &mut Index<R>) -> Result<()> {
+        let r = self;
         if index.hr1()
             && let Some(si) = index.section_of(1, r.detect.polarity)
             && let Some((h, n)) = crate::params_height::estimated_min_height(index, si)?
@@ -130,8 +181,22 @@ impl Recipe {
             r.detect.min_height = h;
             r.min_height_basis = Some((n.mode, n.sigma));
         }
-        Ok(r)
+        Ok(())
     }
+}
+
+/// Whether the MS1 scans of section `si` are mostly profile (a per-point floor, `params_height::unit_levels`).
+fn is_profile<R: ReadAt>(index: &Index<R>, si: usize) -> bool {
+    let level = index.sections[si].level;
+    let mut seen = index
+        .scans
+        .iter()
+        .filter(|s| s.level == level)
+        .take(PROBE_SCANS);
+    let (n, profile) = seen
+        .by_ref()
+        .fold((0, 0), |(n, p), s| (n + 1, p + usize::from(s.profile)));
+    n > 0 && 2 * profile >= n
 }
 
 /// Scans looked at to tell a profile file from a centroided one.

@@ -396,11 +396,11 @@ fn lib_cancel(cancel: tauri::State<'_, Cancel>) {
 }
 
 fn main() {
-    // the copy of the previous version, started by a self-update to watch the new one: no window
-    if let Some(code) = selfupdate_app::watch_mode() {
+    // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
+    if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
         std::process::exit(code);
     }
-    let state = Arc::new(State::new());
+    let state = Arc::new(State::for_app());
     let for_protocol = state.clone();
     let mut ctx = tauri::generate_context!();
     let builder = tauri::Builder::default()
@@ -423,7 +423,7 @@ fn main() {
             release_check,
             build_check,
             selfupdate_app::selfupdate_check,
-            selfupdate_app::selfupdate_install,
+            selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch,
             selfupdate_app::selfupdate_ok,
             data_choose_dir,
             data_get_dir,
@@ -441,13 +441,14 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            smoke::smoke_report
+            smoke::smoke_report, smoke::smoke_mark
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
             let state = for_protocol.clone();
             // the engine can take long on a big file: never on the thread of the webview
             std::thread::spawn(move || {
+                let _busy = smoke::Engine::enter();
                 let uri = request.uri();
                 let r = handle_body(
                     &state,

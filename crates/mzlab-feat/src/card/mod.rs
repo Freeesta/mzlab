@@ -26,6 +26,8 @@ struct Input<'a> {
     table: &'a str,
     table_sha256: &'a str,
     recipe: &'a str,
+    /// The display version of the build (`cite::build_version`; empty: the plain version).
+    build: &'a str,
 }
 
 const CSS: &str = "body{font:14px/1.4 system-ui,sans-serif;color:#1d2330;background:#fff;margin:16px auto;max-width:1100px;padding:0 12px}\
@@ -150,7 +152,7 @@ fn footer(o: &mut H, i: &Input, c: &Ctx) {
             .t("</code></td></tr>");
     }
     o.t("</table>").p(true).t("Made with mzLab; please cite: ");
-    o.e(&mzlab_core::cite::text());
+    o.e(&mzlab_core::cite::text_for(i.build));
     o.t(". The page holds no date or time, so the site, the app and the CLI write the same bytes.</p></footer>");
 }
 
@@ -225,11 +227,15 @@ fn files_of(d: &Value) -> Vec<Sample> {
 }
 
 /// The `<head>` of the page: generator, schema, title and style.
-fn html_head(o: &mut H, id: f64, mz: Option<f64>) {
+fn html_head(o: &mut H, id: f64, mz: Option<f64>, build: &str) {
     o.t("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"generator\" content=\"mzLab ");
-    o.t(mzlab_core::cite::VERSION)
-        .t("\"><meta name=\"mzlab-schema\" content=\"")
-        .t(SCHEMA);
+    o.t(if build.is_empty() {
+        mzlab_core::cite::VERSION
+    } else {
+        build
+    })
+    .t("\"><meta name=\"mzlab-schema\" content=\"")
+    .t(SCHEMA);
     o.t("\"><title>Feature ")
         .n(Some(id), 0)
         .t(" · m/z ")
@@ -240,7 +246,8 @@ fn html_head(o: &mut H, id: f64, mz: Option<f64>) {
 
 /// The page of one row from its `feature-card-docs/1` and, when read, its `row_traces/2` (`traces`, empty: none), its `feature-uv/1` (`uv`, empty: none,
 /// and the bytes are those of a page without it) and the user's `feature-decisions/1` with its picture drawn (`decisions`, `chem::card_draw::drawn`;
-/// empty: none, same bytes); `table` names the table (empty: none) and `table_sha256` is the SHA-256 of its bytes.
+/// empty: none, same bytes); `table` names the table (empty: none) and `table_sha256` is the SHA-256 of its bytes; `build` is the display version
+/// of the caller's build (`cite::build_version`, empty: the plain version), which the engine cannot know without changing the `.wasm` at every commit.
 pub fn page(
     docs: &str,
     traces: &str,
@@ -248,6 +255,7 @@ pub fn page(
     decisions: &str,
     table: &str,
     table_sha256: &str,
+    build: &str,
 ) -> Result<String> {
     let bad = || Error::new("error.badView");
     let d = doc(docs)?.ok_or_else(bad)?;
@@ -287,10 +295,11 @@ pub fn page(
         table,
         table_sha256,
         recipe: text(&d, "recipe").unwrap_or(""),
+        build,
     };
     let (mz, rt) = (num(slots, "mz"), num(slots, "rt"));
     let mut o = H::default();
-    html_head(&mut o, id, mz);
+    html_head(&mut o, id, mz, build);
     o.t("</style></head><body><header><h1>Feature ")
         .n(Some(id), 0)
         .t(" · m/z ")

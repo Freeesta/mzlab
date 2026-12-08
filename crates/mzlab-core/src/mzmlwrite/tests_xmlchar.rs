@@ -93,3 +93,25 @@ fn a_maker_model_text_keeps_the_maker_term_with_its_cv_name() {
         "Agilent 0000 Model"
     );
 }
+
+#[test]
+fn line_breaks_and_tabs_of_a_text_survive_the_attribute() {
+    // an XML parser turns a raw tab or line break of an attribute value into a space: they are written as character references
+    assert_eq!(esc("a\tb\r\nc"), "a&#9;b&#13;&#10;c");
+    let h = Header {
+        run: "x".into(),
+        run_params: vec![(
+            crate::method::USERPARAM.into(),
+            "line 1\nline 2\t(tab)\r\nline 3".into(),
+        )],
+        ..Default::default()
+    };
+    let b = written(&h);
+    assert!(mzml_validate::validate(&b[..]).unwrap().is_valid());
+    let xml = String::from_utf8(b).unwrap();
+    assert!(!xml.contains("line 1\n"), "{xml}");
+    assert_eq!(
+        crate::method::from_userparam(&xml).as_deref(),
+        Some("line 1\nline 2\t(tab)\r\nline 3")
+    );
+}
