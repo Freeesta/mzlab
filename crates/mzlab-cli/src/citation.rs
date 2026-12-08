@@ -62,8 +62,16 @@ pub fn text() -> String {
     mzlab_core::cite::text_for(&build())
 }
 
-/// The reminder line of `--help` and `--version`.
+/// The reminder line of `--help` and the usage errors: the plain version, so the help text (and its snapshot) does not change with the commit.
 pub fn reminder() -> String {
+    format!(
+        "If you use mzLab, please cite it: {}",
+        mzlab_core::cite::text()
+    )
+}
+
+/// The reminder line of `--version`: the display version of this build.
+pub fn reminder_build() -> String {
     format!("If you use mzLab, please cite it: {}", text())
 }
 
@@ -71,6 +79,13 @@ pub fn reminder() -> String {
 pub fn member() -> String {
     let mut o = mzlab_core::json::Out::default();
     o.raw("\"citation\":").str(&text());
+    o.0
+}
+
+/// The member of the catalogs (`flow steps`, `flow defaults`, `llm tools`): the plain version, so that their bytes do not change with the commit.
+pub fn member_plain() -> String {
+    let mut o = mzlab_core::json::Out::default();
+    o.raw("\"citation\":").str(&mzlab_core::cite::text());
     o.0
 }
 

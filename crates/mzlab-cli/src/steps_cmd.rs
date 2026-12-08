@@ -33,7 +33,7 @@ fn with_native(s: &Step) -> String {
     format!(
         "{body},\"executable_native\":{},{}}}",
         executable(s.id),
-        crate::citation::member()
+        crate::citation::member_plain()
     )
 }
 
