@@ -195,7 +195,7 @@ mod flow_transitions;
 mod flow_union;
 #[cfg(test)]
 mod flow_union_tests;
-mod idx_cache;
+pub mod idx_cache;
 mod idx_open;
 pub mod insilico_pack;
 mod ion_pattern_cmd;

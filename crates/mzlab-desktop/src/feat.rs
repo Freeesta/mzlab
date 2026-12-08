@@ -149,7 +149,7 @@ impl State {
             .collect::<Result<Vec<_>>>()?;
         let recipe = p["recipe"].as_str().unwrap_or("");
         let r = match ix.first_mut() {
-            Some(first) => run::recipe_for(recipe, first),
+            Some(first) => run::recipe_for_fixed(recipe, first),
             None => run::recipe_from_json(recipe),
         }?;
         let rt = Some(num(&p["parent_rt"])).filter(|t| t.is_finite());

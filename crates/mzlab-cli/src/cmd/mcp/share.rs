@@ -1,0 +1,120 @@
+//! What a result may carry at each `--share` level. `none`: counts, sizes and hashes only. `summary`: the document itself when it is small
+//! (32 KB, strings under 300 characters), else its counts and the first rows. `tables`: the document up to 4 MB. A string from a file name
+//! or a cell is capped; the metadata of every result says it is data.
+
+use mzlab_core::budget::sha256_hex;
+use mzlab_core::json::{parse, Value};
+use mzlab_core::jsonb::{int, text, write, Obj};
+
+use super::Share;
+
+pub(crate) const SUMMARY_CAP: usize = 32 * 1024;
+pub(crate) const TABLES_CAP: usize = 4 * 1024 * 1024;
+pub(crate) const HEAD_ROWS: usize = 10;
+const STR_CAP: usize = 300;
+
+fn cap_str(s: &str) -> String {
+    if s.chars().count() <= STR_CAP {
+        return s.to_string();
+    }
+    let mut t: String = s.chars().take(STR_CAP).collect();
+    t.push('…');
+    t
+}
+
+fn capped(v: &Value) -> Value {
+    match v {
+        Value::Str(s) => Value::Str(cap_str(s)),
+        Value::Arr(a) => Value::Arr(a.iter().map(capped).collect()),
+        Value::Obj(o) => Value::Obj(o.iter().map(|(k, v)| (k.clone(), capped(v))).collect()),
+        other => other.clone(),
+    }
+}
+
+fn has_long_string(v: &Value) -> bool {
+    match v {
+        Value::Str(s) => s.chars().count() > STR_CAP,
+        Value::Arr(a) => a.iter().any(has_long_string),
+        Value::Obj(o) => o.iter().any(|(_, v)| has_long_string(v)),
+        _ => false,
+    }
+}
+
+/// The counts of a document, and at `summary` its scalars and the first rows of every list.
+fn digest(doc: &Value, share: Share, bytes: usize, sha: &str, rows: usize) -> String {
+    let schema = doc.get("schema").and_then(|s| s.str()).unwrap_or("json");
+    let (mut counts, mut scalars, mut head) = (Obj::new(), Obj::new(), Obj::new());
+    // a document that is a bare list counts as one member, `items`
+    let whole = [("items".to_string(), doc.clone())];
+    let members = if matches!(doc, Value::Arr(_)) {
+        &whole[..]
+    } else {
+        doc.entries()
+    };
+    for (k, v) in members {
+        match v {
+            Value::Arr(a) => {
+                counts.set(k, int(a.len() as i64));
+                head.set(k, Value::Arr(a.iter().take(rows).map(capped).collect()));
+            }
+            Value::Obj(o) => counts.set(k, int(o.len() as i64)),
+            Value::Str(_) if share == Share::None => {}
+            other => scalars.set(k, capped(other)),
+        }
+    }
+    let mut d = Obj::new()
+        .put("digest", Value::Bool(true))
+        .put("of", text(schema))
+        .put("bytes", int(bytes as i64))
+        .put("sha256", text(sha))
+        .put("counts", counts.done())
+        .put("scalars", scalars.done());
+    if share != Share::None {
+        d.set("head", head.done());
+    }
+    write(&d.done())
+}
+
+/// The same for text that is not JSON (a CSV): lines instead of members.
+fn text_digest(body: &str, share: Share, bytes: usize, sha: &str, rows: usize) -> String {
+    let mut d = Obj::new()
+        .put("digest", Value::Bool(true))
+        .put("of", text("text"))
+        .put("bytes", int(bytes as i64))
+        .put("sha256", text(sha))
+        .put("lines", int(body.lines().count() as i64));
+    if share != Share::None {
+        let head = body.lines().take(rows + 1).map(|l| text(&cap_str(l)));
+        d.set("head", Value::Arr(head.collect()));
+    }
+    write(&d.done())
+}
+
+/// `body` (what a command wrote) at the level `share`.
+pub(crate) fn filter(share: Share, body: &[u8]) -> String {
+    filter_rows(share, body, HEAD_ROWS)
+}
+
+pub(crate) fn filter_rows(share: Share, body: &[u8], rows: usize) -> String {
+    let (bytes, sha) = (body.len(), sha256_hex(body));
+    let shown = String::from_utf8_lossy(body);
+    let doc = parse(body).ok();
+    // a failure says what it is at every level: the key and its parameters, strings capped
+    let error = doc
+        .as_ref()
+        .is_some_and(|d| d.get("schema").and_then(|s| s.str()) == Some("error/1"));
+    let cap = match share {
+        Share::None => 0,
+        Share::Summary => SUMMARY_CAP,
+        Share::Tables => TABLES_CAP,
+    };
+    match &doc {
+        Some(d) if error => write(&capped(d)),
+        Some(d) if bytes <= cap && (share == Share::Tables || !has_long_string(d)) => {
+            shown.trim_end().to_string()
+        }
+        Some(d) => digest(d, share, bytes, &sha, rows),
+        None if bytes <= cap && body.len() <= TABLES_CAP => shown.trim_end().to_string(),
+        None => text_digest(&shown, share, bytes, &sha, rows),
+    }
+}

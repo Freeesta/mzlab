@@ -7,12 +7,13 @@ use std::process::Command;
 
 use crate::flow_run_tests::{flow_run, folder, p};
 
-/// The base chain on the four samples of the RT series.
+/// The base chain on the four samples of the RT series, at the levels of the unit profile written as the user's own values: the series is too small to
+/// measure, and the test is about the slabs of the alignment, which a measured height would shrink to nothing.
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"rts-s0.mzML","type":"raw"},{"name":"rts-s1.mzML","type":"raw"},{"name":"rts-s2.mzML","type":"raw"},{"name":"rts-s3.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:rts-s0.mzML","file:rts-s1.mzML","file:rts-s2.mzML","file:rts-s3.mzML"]}},
-{"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}},
+{"id":"det","step":"features.detect@1","in":{"index":["idx.index"]},"params":{"floor":3000,"min_height":7000}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
-{"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
+{"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]},"params":{"floor":3000}}]}"#;
 
 /// A folder with the RT series in `data/` and `plan.json`, and the `rt_ref` text of its internal reference; `None` without python3 and numpy.
 fn rt_series(tag: &str) -> Option<(PathBuf, String)> {

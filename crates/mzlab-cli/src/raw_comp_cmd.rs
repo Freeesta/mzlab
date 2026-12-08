@@ -57,25 +57,6 @@ pub(crate) struct CompAsk {
     list: Option<(String, String)>,
 }
 
-fn set_of(p: &Parsed) -> std::result::Result<Vec<(String, String)>, Error> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    for v in p.all("--set") {
-        for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            let (k, val) = item
-                .split_once('=')
-                .filter(|(k, _)| SET_KEYS.contains(k))
-                .ok_or_else(|| {
-                    Error::new("err.cli.rawcomp.set")
-                        .with("item", item)
-                        .with("names", SET_KEYS.join(", "))
-                })?;
-            out.retain(|(n, _)| n != k);
-            out.push((k.to_string(), val.to_string()));
-        }
-    }
-    Ok(out)
-}
-
 /// The `rel=` text of a `--list` file: a `liste/1` JSON, or a CSV of kind transformations read by the list reader of the site.
 fn list_rel(path: &str) -> std::result::Result<(String, String), Error> {
     let bytes =
@@ -130,7 +111,7 @@ fn comp_ask_of(p: &Parsed) -> std::result::Result<CompAsk, Error> {
         }
         None => None,
     };
-    for (k, v) in set_of(p)? {
+    for (k, v) in crate::raw_plan::set_of(p, "err.cli.rawcomp.set", SET_KEYS, Vec::new())? {
         query += &format!("&{k}={}", enc(&v));
     }
     let pol = match p.get("--polarity") {

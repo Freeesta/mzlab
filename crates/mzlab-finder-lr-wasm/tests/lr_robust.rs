@@ -58,7 +58,7 @@ fn a_table_that_matches_no_files_of_the_plan_gives_a_clear_error() {
     list.remove(3);
     let short = serde_json::to_string(&list).unwrap();
     let names: Vec<String> = (0..idxs.len()).map(|k| format!("f{k}.mzML")).collect();
-    let r = run::recipe_for("", &mut open(&idxs[0])).unwrap();
+    let r = run::recipe_for_fixed("", &mut open(&idxs[0])).unwrap();
     let stored: Vec<Vec<u8>> = idxs
         .iter()
         .zip(&names)
