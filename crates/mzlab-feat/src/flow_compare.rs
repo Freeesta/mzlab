@@ -12,7 +12,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::write;
-use mzlab_core::statcmp::{compare, plan, CmpCol, CmpIn, CmpOpts};
+use mzlab_core::statcmp::{compare, plan, reference_and_blank, CmpCol, CmpIn, CmpOpts};
 use mzlab_core::statistics::StatErr;
 
 /// A table as the engine reads it: one row per feature, one column per file.
@@ -193,18 +193,19 @@ fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
         .collect())
 }
 
-fn run(
+/// The table, the samples and the options of a call, as the engine takes them: `go` runs on them (`compare`, `plan`, or the choice of the noise rule).
+fn with_inputs<T>(
     params: &[(String, Value)],
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
-    go: impl FnOnce(&CmpIn, &CmpOpts) -> std::result::Result<Value, StatErr>,
-) -> Result<String> {
+    go: impl FnOnce(&CmpIn, &CmpOpts) -> Result<T>,
+) -> Result<T> {
     let q = param(params, "quantity")
         .and_then(Value::str)
         .unwrap_or("area")
         .to_string();
-    let opts = CmpOpts {
+    let mut opts = CmpOpts {
         ref_sel: selector(params, "ref"),
         blank_sel: selector(params, "blank"),
         quantity: param(params, "quantity")
@@ -214,7 +215,9 @@ fn run(
         pseudo: number(params, "pseudocount"),
         floor: number(params, "floor"),
         rho_min: number(params, "rho_min"),
+        row_noise: None,
     };
+    opts.row_noise = crate::presence_noise::from_params(params)?.filter(|_| opts.pseudo.is_none());
     let states = area_states(params).map_err(|w| {
         Error::new("err.compare.param").with(
             "detail",
@@ -234,7 +237,33 @@ fn run(
         names: &l.names,
         meta: meta.as_deref(),
     };
-    go(&inp, &opts).map(|v| write(&v)).map_err(stat_error)
+    go(&inp, &opts)
+}
+
+fn run(
+    params: &[(String, Value)],
+    name: &str,
+    table: &[u8],
+    samples: Option<&[u8]>,
+    go: impl FnOnce(&CmpIn, &CmpOpts) -> std::result::Result<Value, StatErr>,
+) -> Result<String> {
+    with_inputs(params, name, table, samples, |inp, opts| {
+        go(inp, opts).map(|v| write(&v)).map_err(stat_error)
+    })
+}
+
+/// The rows (m/z, RT) of the table, the names of its reference columns and whether it has a blank, as `table.compare` reads them: what the noise rule needs.
+pub(crate) fn reference_of(
+    params: &[(String, Value)],
+    name: &str,
+    table: &[u8],
+    samples: Option<&[u8]>,
+) -> Result<(Vec<(f64, f64)>, Vec<String>, bool)> {
+    with_inputs(params, name, table, samples, |inp, opts| {
+        let (cols, blank) = reference_and_blank(inp, opts).map_err(stat_error)?;
+        let rows = inp.mz.iter().copied().zip(inp.rt.iter().copied()).collect();
+        Ok((rows, cols.iter().map(|&i| inp.names[i].clone()).collect(), blank))
+    })
 }
 
 /// The `compare/1` text of `table` (named `name`, a file name) under `params`; `samples` is an optional `samples/1` document.

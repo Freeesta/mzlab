@@ -79,6 +79,7 @@ I18N.add("en", {
   "err.compare.duplicate": "Two columns have the same name, so no selector can tell them apart: {detail}. A table made from several samples of one file needs one column per sample.",
   "err.compare.overlap": "A column cannot be both reference and blank: {detail}.",
   "err.compare.samples": "A role: or time: selector needs the samples file: {detail}.",
+  "err.compare.noiseIndex": "No scan index (.mzidx) matches a time-0 file, so the noise cannot be measured: {detail}.",
   "err.compare.quantity": "A CSV table carries areas only: use a .mzfeat for the height.",
   "err.kinclass.noTreated": "No column is a treated sample, so there is no course to classify: {detail}.",
   "err.comp.ion": "Unknown ion type: {ion}.",

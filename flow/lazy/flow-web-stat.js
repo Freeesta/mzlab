@@ -28,6 +28,13 @@
     return typeof t === "string" ? t : null;
   };
 
+  /** the indexes of the `index` port (the .mzidx of the time-0 files, whose noise judges presence), in the order of the items, with the name each is reported under; none when the port is not wired or leads elsewhere @param {any} x @param {any} inst */
+  const indexFiles = (x, inst) => {
+    const ids = F.refs(inst, "index").map((/** @type {any} */ r) => String(r)).filter((/** @type {string} */ r) => !r.startsWith("file:")).map((/** @type {string} */ r) => r.split(".")[0]);
+    if (!ids.length || ids.some((/** @type {string} */ id) => { const up = x.inst(id); return !up || base(up) !== "index.mzidx"; })) return [];
+    return x.items.map((/** @type {any} */ it) => ({ name: it.input, src: x.source(it) })).filter((/** @type {any} */ f) => f.src);
+  };
+
   /** table.stats | table.pca | table.kmd | table.compare | table.kinetic_class @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {
     const [fn, ports] = OPS[base(inst)], j = J().job(spec), p = await kit().getPool();
@@ -35,9 +42,11 @@
     // an optional port that is not wired is an empty text; a wired one the browser does not hold still waits for the computer
     const texts = ports.map(port => (optional.includes(port) && !F.refs(inst, port).length ? "" : fileText(x, inst, port)));
     const tab = await J().tableOf(x, p, inst, "table");
-    if (!tab || texts.includes(null)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    // table.compare and table.kinetic_class: with the index port wired, the noise of each row in the time-0 files judges presence (`flow_row_noise`, the text `row_noise` of the parameters)
+    const wired = optional.length > 0 && F.refs(inst, "index").length > 0, idx = wired ? indexFiles(x, inst) : [];
+    if (!tab || texts.includes(null) || (wired && !idx.length)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const shas = await Promise.all(texts.map(t => J().sha(/** @type {string} */ (t))));
-    const key = await J().sha([spec.key, ...shas, tab.key].join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha([spec.key, ...shas, tab.key, ...idx.map((/** @type {any} */ f) => f.name + "\t" + f.src.path)].join("\n")), hit = await J().recall(p, key);
     // table.kinetic_class with columns on also keeps the table with the class columns (OPFS, under the key of the job; the port `features`): a cached report without it runs again
     const cols = fn === "flow_kinetic_class" && ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }).columns === "on", tpath = J().DIR + key + ".features.mzfeat";
     const keepTable = () => x.files.set(inst.id + ".features", { id: inst.id, name: inst.id + ".features.mzfeat", key: key + ".features" });
@@ -52,7 +61,13 @@
       m.table = await tab.read();
       ports.forEach((port, i) => { m[port] = enc(/** @type {string} */ (texts[i])); });
       let text;
-      try { text = await p.ident(fn === "flow_kinetic_class" ? "flowkinclass" : own ? "flowcompare" : "flowstat", fn, m); } catch (e) { throw asError(e); }
+      try {
+        if (idx.length) {
+          const noise = await p.ident("proofs", "flow_row_noise", { kind: fn === "flow_kinetic_class" ? "kinetic_class" : "compare", params, name: tab.name, table: m.table, samples: m.samples || new Uint8Array(0), names: JSON.stringify(idx.map((/** @type {any} */ f) => f.name)), paths: idx.map((/** @type {any} */ f) => f.src.path) });
+          if (noise) m.params = JSON.stringify({ ...JSON.parse(params), row_noise: noise });
+        }
+        text = await p.ident(fn === "flow_kinetic_class" ? "flowkinclass" : own ? "flowcompare" : "flowstat", fn, m);
+      } catch (e) { throw asError(e); }
       if (cols) { await p.fs.write(tpath, (await p.ident("flowtab", "flow_table_with_kin", { table: m.table, kin: (await p.ident("flowkinclass", "flow_kinetic_block", m, true)).bytes }, true)).bytes.slice()); keepTable(); }
       const r = { name: inst.id + ".json", text };
       // a comparison that compared nothing ends ok with `warn.stats.nothingCompared` (`flow_stats_warnings`, the keys `flow run` records)

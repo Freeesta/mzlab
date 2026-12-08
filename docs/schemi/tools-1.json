@@ -2935,7 +2935,9 @@
           {
             "properties":{
               "step":{"const":"table.compare@1"},
-              "name":{"enum":["ref","blank","quantity","factor","pseudocount","floor","rho_min","states"]},
+              "name":{
+                "enum":["ref","blank","quantity","factor","pseudocount","pseudocount_rule","floor","rho_min","states"]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -2956,6 +2958,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {
+                    "enum":["auto","noise","median"],
+                    "default":"auto",
+                    "description":"Auto judges presence by the noise of each row in the time-0 files when there is no blank"
                   },
                   {"type":"number","minimum":0,"description":"Smallest estimated pseudocount (default 1000)"},
                   {
@@ -3144,7 +3151,7 @@
           {
             "properties":{
               "step":{"const":"table.kinetic_class@1"},
-              "name":{"enum":["quantity","factor","pseudocount","floor","drop","columns"]},
+              "name":{"enum":["quantity","factor","pseudocount","pseudocount_rule","floor","drop","columns"]},
               "value":{
                 "anyOf":[
                   {
@@ -3162,6 +3169,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {
+                    "enum":["auto","noise","median"],
+                    "default":"auto",
+                    "description":"Auto judges presence by the noise of each row in the time-0 files when there is no blank"
                   },
                   {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"},
                   {
