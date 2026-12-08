@@ -1,4 +1,5 @@
-//! `emit`: where the text of a command goes, the standard output or the file of `--out` (a failed write is `err.cli.out`, exit 6).
+//! `emit`: where the text of a command goes, the standard output or the file of `--out` (a failed write is `err.cli.out`, exit 6);
+//! `text_in`: where the text of a request comes from, a path or the standard input.
 
 use std::path::{Path, PathBuf};
 
@@ -22,6 +23,16 @@ pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         let _ = std::fs::remove_file(&part);
     }
     done
+}
+
+/// The text of a path, or of the standard input for `-`; the error names the path (`<path>: <cause>`).
+pub(crate) fn text_in(src: &str) -> Result<String, String> {
+    if src != "-" {
+        return std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"));
+    }
+    let mut t = String::new();
+    std::io::Read::read_to_string(&mut std::io::stdin(), &mut t).map_err(|e| e.to_string())?;
+    Ok(t)
 }
 
 /// The text to the standard output, or to the file of `--out`.

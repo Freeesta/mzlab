@@ -124,6 +124,13 @@ impl State {
         Ok(())
     }
 
+    /// `set_index_folder` with a pool of `threads` threads (tests and measurements: the bytes of the indexes do not depend on it).
+    pub fn set_index_folder_threads(&self, dir: PathBuf, threads: usize) -> Result<()> {
+        let b = crate::idxbuild::IdxBuilder::with_threads(dir, threads)?;
+        *self.idx.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(b));
+        Ok(())
+    }
+
     /// The folder of the app for what survives a run: the list of the files, the notebook, the files made by the app.
     pub fn set_data_folder(&self, dir: PathBuf) {
         self.store.lock().unwrap_or_else(|e| e.into_inner()).set_dir(dir);
