@@ -39,7 +39,8 @@ try:
             t = pg.inner_text("#hri-body [data-mfile=namewarn]")
             for want in ("237.1", "253.1", "16"):
                 assert want in t, (want, t)
-            assert pg.locator("#hri-list .r").count() >= 1 and pg.is_visible("#hri-list .r"), "the list is still there and readable"
+            try: pg.wait_for_selector("#hri-list .r", state="visible", timeout=10000)       # the list is drawn again when the warning arrives: one frame may hold no row
+            except Exception: raise AssertionError("the list is still there and readable")
         step("the warning shows the name mass, the nearest precursor and the difference, beside the list", warning)
         def noerr():
             assert not errs, errs

@@ -60,7 +60,7 @@ try:
             c = r.b.new_context(service_workers="block", viewport={"width": 1500, "height": 1200}); q = c.new_page(); urls = []
             q.on("request", lambda x: urls.append(x.url))
             q.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}")
-            q.route("**/static/settings.js", lambda rt: (lambda x: rt.fulfill(response=x, body=x.text().replace("const UIP_DEMO = true", "const UIP_DEMO = false")))(rt.fetch()))
+            q.route("**/static/settings.js", lambda rt: (lambda x: rt.fulfill(response=x, body=re.sub(r"const UIP_DEMO\s*=\s*true", "const UIP_DEMO=false", x.text())))(rt.fetch()))
             q.goto("http://127.0.0.1:%d/" % r.port); ready(q)
             assert q.evaluate("uipProfile()") == "course", q.evaluate("uipProfile()")
             q.click(TAB); q.wait_for_selector("#flx-root", timeout=30000); q.evaluate("window.FLOW.whenLate")

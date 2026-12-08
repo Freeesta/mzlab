@@ -32,7 +32,8 @@ window.MENUSUB = {
       else { sm.hidden = true; it.sub().forEach((/** @type {Bag} */ r) => r.hover && r.hover(false)); }
       d.setAttribute("aria-expanded", String(v));
     };
-    d.onclick = (/** @type {MouseEvent} */ ev) => { ev.stopPropagation(); if (/** @type {HTMLElement} */ (ev.target).closest(".ctxsub")) return; open(!!sm.hidden); if (!sm.hidden && ev.detail === 0) { const f = /** @type {HTMLElement | undefined} */ (rowsOf()[0]); if (f) f.focus(); } };
+    d.onclick = (/** @type {MouseEvent} */ ev) => { ev.stopPropagation(); if (/** @type {HTMLElement} */ (ev.target).closest(".ctxsub")) return; open(!!ev.detail || !!sm.hidden);      // a pointer click keeps what its hover opened; the keyboard toggles
+      if (!sm.hidden && ev.detail === 0) { const f = /** @type {HTMLElement | undefined} */ (rowsOf()[0]); if (f) f.focus(); } };
     d.onmouseenter = () => { clearTimeout(gone); open(true); };
     d.onmouseleave = () => { clearTimeout(gone); gone = setTimeout(() => { if (!sm.contains(document.activeElement)) open(false); }, 350); };
     d.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
