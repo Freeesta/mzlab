@@ -105,7 +105,7 @@ function placePill(/** @type {Document} */ d) {
   corner.style.top = Math.max(0, Math.round(tb.top + (tb.height - pill.offsetHeight) / 2)) + "px";
   return was !== root.hasAttribute("data-tp-wrap");                       // the bar changed height: the side toolbars are fitted again
 }
-let kFit = () => {};                                                       // re-fits the side toolbars of Ketcher (set by hideMacro)
+let kFit = () => {}, sideGap = 330;                                        // re-fits the side toolbars of Ketcher (set by hideMacro); page minus frame width with the side cards shown
 function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
   try {
     const d = /** @type {Document} */ (fr.contentDocument), st = d.createElement("style"); guardPaste(d, () => dnote(I18N.t("draw.quick.notFound")));
@@ -207,10 +207,10 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
         openCtx({ clientX: w.innerWidth / 2, clientY: w.innerHeight / 2, preventDefault() {}, stopPropagation() {} }, true);
       }
     }, true);
-
     const fit = () => {
       const w = /** @type {Window} */ (d.defaultView).innerWidth, h = /** @type {Window} */ (d.defaultView).innerHeight, coarse = /** @type {Window} */ (d.defaultView).matchMedia("(pointer:coarse)").matches, root = d.documentElement;
-      root.style.setProperty("--ktz", String(Math.max(1, Math.min(coarse ? 1.3 : 1.05, (w - 24) / 1020)).toFixed(3)));
+      if (!Q("#v-draw").classList.contains("noside")) sideGap = Math.max(0, innerWidth - w);      // button size follows the page, not the frame: hiding the side cards must not enlarge the icons
+      root.style.setProperty("--ktz", String(Math.max(1, Math.min(coarse ? 1.3 : 1.05, (Math.min(w, innerWidth - sideGap) - 24) / 1020)).toFixed(3)));
       // the side columns (rings, tools, atoms) grow as much as the height allows: measured at zoom 1, because the visible buttons depend on the choice of tools
       root.style.setProperty("--ksz", "1");
       const need = Math.max(300, ...['[class*="LeftToolbar-module_buttons"]', '[class*="RightToolbar-module_buttons"]', '[class*="BottomToolbar-module_group"]']
