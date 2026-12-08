@@ -16,10 +16,10 @@ def test_names_are_uniform_and_sort_after_the_installers():
 
 def test_table_links_every_installer_and_keeps_the_changelog():
     t = note_release.testo("v1.0.0", "Freeesta/mzlab", "### Added\n- x\n")
-    assert t.startswith("| Windows | Mac | Linux |")
+    assert t.startswith("## Download the app") and "10.5281/zenodo.24946752" in t and "SignPath" in t
     for k in ("windows", "mac", "appimage", "deb"):
         assert f"https://github.com/Freeesta/mzlab/releases/download/v1.0.0/{note_release.nomi('1.0.0')[k]})" in t
-    assert t.rstrip().endswith("- x")
+    assert "- x" in t and t.index("- x") < t.index("## Other files") and t.index("## Download") < t.index("- x")
 
 
 def test_table_links_the_linux_cli_binaries():
