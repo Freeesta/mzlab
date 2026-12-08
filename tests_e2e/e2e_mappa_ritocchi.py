@@ -75,8 +75,8 @@ try:
             wait_for_js(pg, "!document.querySelector('.pnl.map .mztab tbody tr')"); ready(pg)
         step("marking many points: the map keeps its size, the table below scrolls", mark_keeps_size)
         def legend():
-            pg.evaluate(f"(()=>{{const p={M};p.corr='f'+E.files[0].k;p.ref=E.files[0].k;p.k=E.files[1].k;draw(p)}})()"); wait_for_js(pg, M + ".leg.innerText.includes('more in the sample')"); ready(pg)
-            t = pg.evaluate(f"{M}.leg.innerText"); assert "▲ more in the sample" in t and "▼ more in the reference" in t and "e+" not in t and "orange" not in t, t
+            pg.evaluate(f"(()=>{{const p={M};p.corr='f'+E.files[0].k;p.ref=E.files[0].k;p.k=E.files[1].k;draw(p)}})()"); wait_for_js(pg, M + ".leg.innerText.includes('More in')"); ready(pg)
+            t = pg.evaluate(f"{M}.leg.innerText"); assert "More in " in t and "no difference" in t and "▲" not in t and "e+" not in t and "orange" not in t, t
             assert len(t) < 140, t
         step("difference map: short legend without a numeric range", legend)
         b.close()
