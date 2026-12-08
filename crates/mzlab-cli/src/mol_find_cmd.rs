@@ -43,13 +43,7 @@ fn catalogue_text(db: Option<&str>) -> Result<Cow<'static, str>, Outcome> {
     let Some(path) = db else {
         return Ok(Cow::Borrowed(CATALOGUE));
     };
-    let mut text = String::new();
-    if path == "-" {
-        std::io::Read::read_to_string(&mut std::io::stdin(), &mut text)
-            .map_err(|e| Outcome::fail(&e.to_string()))?;
-    } else {
-        text = std::fs::read_to_string(path).map_err(|e| Outcome::fail(&format!("{path}: {e}")))?;
-    }
+    let text = crate::emit::text_in(path).map_err(|e| Outcome::fail(&e))?;
     if let Err(rows) = from_csv(&text, "catalog", None) {
         let e = &rows[0];
         return Err(Outcome::fail(&format!(
