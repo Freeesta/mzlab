@@ -52,3 +52,13 @@ def test_shim_sets_the_system_class_before_any_early_return():
     js = (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
     cls = js.index('classList.add(mac ? "desk-mac"')
     assert cls < js.index("R.cold()")
+
+
+def test_page_itself_keeps_the_room_even_if_the_app_files_are_old():
+    # the web part is updated on its own: an older binary links no titlebar css and may not set the class, so the page does both
+    html = (ROOT / "mzlab/web/index.html").read_text(encoding="utf-8")
+    assert re.search(r'window\.__TAURI__&&/Macintosh/\.test\(navigator\.userAgent\)\)document\.documentElement\.classList\.add\("desk-mac"\)', html)
+    css = (ROOT / "mzlab/web/app.css").read_text(encoding="utf-8")
+    m = re.search(r"html\.desk-mac header\{padding-left:(\d+)px\}", css)
+    assert m and int(m.group(1)) >= 76
+    assert "html.desk-mac.desk-fs header{padding-left:12px}" in css
