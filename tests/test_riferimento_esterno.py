@@ -131,3 +131,65 @@ def test_manifest_refuses_unexplained_entries():
     assert any("not a review ID" in e for e in errs)
     assert any("ignored check rt" in e for e in errs)
     assert any("tolerance override rt_min" in e for e in errs)
+
+
+def test_report_items_reads_the_convert_document():
+    doc = {"schema": "convert/1", "dry_run": False, "out": "o", "items": [{"input": "a.raw", "output": "o/a.mzML"},
+                                                                         {"input": "b.raw", "error": "err.file.raw", "cause": "x"}]}
+    assert [r.get("output") for r in re_.report_items(doc)] == ["o/a.mzML", None]
+    assert re_.report_items(doc["items"]) == doc["items"]
+    assert re_.report_items({"schema": "convert/1"}) == []
+
+
+def test_the_report_keys_read_here_are_the_ones_the_cli_documents():
+    # the harness stopped working once when the report changed shape and names: its keys must stay those of `file convert --help`
+    text = (ROOT / "crates" / "mzlab-cli" / "src" / "convert_help.rs").read_text()
+    doc = text[text.index("--report FILE.json"):text.index("--json ")]
+    for key in ("items", "output", "error", "cause"):
+        assert key in doc, key
+
+
+def _s(i, **more):
+    return {"id": i, "level": 1, "polarity": "+", "representation": "centroid", "rt": 1.0, "precursors": [], "mz": None,
+            "intensity": None, **more}
+
+
+def test_spectra_pair_by_the_whole_id_when_the_two_sides_share_ids():
+    mine = [_s("sample=1 cycle=1"), _s("sample=1 cycle=3")]
+    ref = [_s("sample=1 cycle=1"), _s("sample=1 cycle=2"), _s("sample=1 cycle=3", rt=2.0)]
+    pairs = re_.pair_spectra(mine, ref)
+    assert [(a["id"], b["id"]) for a, b in pairs] == [("sample=1 cycle=1",) * 2, ("sample=1 cycle=3",) * 2]
+    res = re_.Result()
+    re_.compare_spectra(mine, ref, TOL, res, arrays=False)
+    assert res.failed() == {"count", "rt"} and res.bad["rt"] == 1
+
+
+def test_a_reference_without_a_start_time_is_not_a_time_difference():
+    res = re_.Result()
+    re_.compare_spectra([_s("a", rt=0.0)], [_s("a", rt=None)], TOL, res, arrays=False)
+    assert not res.failed() and "rt" not in res.n
+
+
+def test_all_zero_traces_pair_by_their_labels():
+    def c(q1, q3, y):
+        return {"id": f"{q1},{q3}", "ms": True, "polarity": "+", "q1": q1, "q3": q3, "time": [0.0, 1.0], "intensity": y}
+    res = re_.Result()
+    re_.compare_chromatograms([c(100.0, 50.0, [0.0, 0.0]), c(200.0, 80.0, [0.0, 0.0])],
+                              [c(200.0, 80.0, [0.0, 0.0]), c(100.0, 50.0, [0.0, 0.0])], TOL, res)
+    assert not res.failed() and res.n["chrom_q1q3"] == 2
+
+
+def test_a_trace_the_reference_lists_twice_is_compared_once():
+    def c(i, y):
+        return {"id": i, "ms": True, "polarity": "+", "q1": 100.0, "q3": 50.0, "time": [0.0, 1.0], "intensity": y}
+    res = re_.Result()
+    re_.compare_chromatograms([c("a", [1.0, 2.0])], [c("a", [1.0, 2.0]), c("a", [1.0, 2.0])], TOL, res)
+    assert not res.failed()
+    res = re_.Result()
+    re_.compare_chromatograms([c("a", [1.0, 2.0])], [c("a", [1.0, 2.0]), c("a", [1.0, 3.0])], TOL, res)
+    assert res.failed() == {"chrom_count", "chrom_paired"}
+
+
+def test_a_reference_rounded_at_half_its_last_digit_is_exact():
+    assert re_._q_class(1234.5675, 1234.568, TOL) == "exact"
+    assert re_._q_class(876.54, 876.541, TOL) == "rounded"

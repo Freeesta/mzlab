@@ -120,7 +120,7 @@ def test_counts_pressure_is_shown_as_declared(tmp_path):
 
 
 def test_pressure_unit_kept_by_our_writer_is_used(tmp_path):
-    """Our own mzML writer puts `number of detector counts` on the array and the real unit in the `unità` userParam: the unit is that one, converted once to bar."""
+    """Our own mzML writer puts `number of detector counts` on the array and the real unit in the `unit` userParam: the unit is that one, converted once to bar."""
     _, tr, get = _counts_app(tmp_path, "psi")
     code, a = get()
     assert tr["unit"] == "psi" and a["unit"] == "bar" and "unit_note" not in a

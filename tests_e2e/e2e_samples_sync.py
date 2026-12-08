@@ -131,7 +131,7 @@ try:
         step("an added file is in the table and the side list", add_file)
         def group_both_ways():
             pane(pg, "s_t60").click(button="right"); pg.click("text=Move to group")
-            pg.click("text=New group…"); pg.wait_for_selector("#askdlg[open]"); pg.fill("#askdlg input", "Series A"); pg.click("#askok")
+            pg.click("#ctx .ctxsub >> text=New group…"); pg.wait_for_selector("#askdlg[open]"); pg.fill("#askdlg input", "Series A"); pg.click("#askok")
             wait_for_js(pg, "document.querySelector('#flist').textContent.includes('Series A')")
             wait_for_js(pg, "E.files.some(f => f.ugrp === 'Series A')")          # a group of one file is listed flat in the side list: its header comes with the second file
             table_view(pg)
@@ -148,7 +148,7 @@ try:
             i = row(pg, "s_t30").locator("input[data-k=time]"); i.fill("45"); i.press("Enter")
             wait_for_js(pg, "[...document.querySelectorAll('#flst .fl')].some(e => e.textContent.includes('45 min'))")
             pane(pg, "s_t60").click(button="right"); pg.click("text=Move to group")
-            pg.click("text=New group…"); pg.wait_for_selector("#askdlg[open]"); pg.fill("#askdlg input", "Series B"); pg.click("#askok")
+            pg.click("#ctx .ctxsub >> text=New group…"); pg.wait_for_selector("#askdlg[open]"); pg.fill("#askdlg input", "Series B"); pg.click("#askok")
             wait_for_js(pg, "E.files.some(f => f.ugrp === 'Series B')")
             table_view(pg); row(pg, "s_t0").locator("[data-mv]").click(); pg.locator("[role=menu]:visible").get_by_text("Series B", exact=True).click()
             wait_for_js(pg, "E.files.filter(f => f.ugrp === 'Series B').length === 2")

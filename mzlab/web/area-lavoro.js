@@ -90,9 +90,9 @@ workQ("#flst").addEventListener("click", (/** @type {MouseEvent} */ e) => {
 // on the page it only scrolls the table under the header (smooth, instant with reduced motion) and puts the focus on its heading: nothing is re-rendered or switched.
 function tableToView() {
   const t = workQ("#wtable"), h = /** @type {HTMLElement | null} */ (t.querySelector(".samphead b")) || t;
+  if (window.innerWidth < 900 && window.BARRA) BARRA.close(false);
   if (S.sess && workState() === "panels") {
     STATO.aggiunta(true, "sample-table");
-    if (window.innerWidth < 900 && window.BARRA) BARRA.close(false);
     applyView(); window.scrollTo(0, 0);
   }
   h.tabIndex = -1;

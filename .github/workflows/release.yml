@@ -307,6 +307,10 @@ jobs:
     name: installers
     needs: [controllo, versione]
     uses: ./.github/workflows/desktop.yml
+    with:
+      sign: true
+      published: true
+    secrets: inherit                  # the updater key (TAURI_SIGNING_PRIVATE_KEY, _PASSWORD) signs the update artifacts
 
   # Prebuilt mzlab-cli for Linux (agents in Linux VMs cannot run the macOS binary or build from source). musl: a static-pie executable with no libc or distro
   # dependency, so it runs on any distro. Each arch is built and smoke-tested on a runner of its own arch (no QEMU). Release path only, never the per-PR CI.
@@ -525,6 +529,21 @@ jobs:
           one mzlab-cli-macos-x86_64 'mzlab-cli-*-macos-x86_64' mzlab-cli-macos-x86_64
           one mzlab-cli-windows-x86_64 'mzlab-cli-*-windows-x86_64.exe' mzlab-cli-windows-x86_64.exe
           one sito 'mzlab-site-*.zip' "${p}sito.zip"
+          # The self-update (docs/agenti/rust-desktop-selfupdate.md): the signatures made with the owner's updater key and latest.json, which the
+          # app reads at releases/latest/download/ once this draft is published. Without the key no .sig exists: no latest.json, the app keeps the notice.
+          if find pezzi/mzlab-desktop-* -name '*.sig' | grep -q .; then
+            # the .app archive carries no version in its name (mzlab.app.tar.gz): exactly one is enough
+            for x in .app.tar.gz .app.tar.gz.sig; do
+              f=$(find pezzi/mzlab-desktop-macOS -type f -name "*$x")
+              [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one *$x; found: $f"; exit 1; }
+              cp "$f" "dist/${p}Mac$x"
+            done
+            one mzlab-desktop-Windows '*.exe.sig' "${p}Windows.exe.sig"
+            one mzlab-desktop-Linux '*.AppImage.sig' "${p}Linux.AppImage.sig"
+            python3 tools/updater_manifest.py --tag "$TAG" --repo "$GITHUB_REPOSITORY" --dist dist > dist/latest.json
+          else
+            echo "::warning::no updater signatures: the installers of this release cannot install new versions by themselves"
+          fi
           (cd pezzi && zip -qr "../dist/${p}sicurezza-SBOM.zip" sbom sito/sbom-js.cdx.json)
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - name: Draft release (download table on top, then the notes of CHANGELOG.md)

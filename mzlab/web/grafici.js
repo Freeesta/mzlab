@@ -74,7 +74,7 @@ async function ms2trSeries(p) {
   const sel = p.tr === "__all" ? list.slice(0, MS2TR_MAX) : list.filter(t => t.key === p.tr);
   const out = await Promise.all(mf.flatMap((f, fi) => sel.map(t => getChrom(f.k, "tic", f.lv, t.q3 - 0.5, t.q3 + 0.5, t.q1, p.filt).then(d => (st => ({
     x: d.rt, y: d.y, k: f.k, key: `c|${f.k}|tr|${t.key}`, ion: t.key, tk: t.key, time: f.time, color: st.color,
-    dash: st.dash, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(SIMUI.style(f, list.indexOf(t), list.length, fi))))));
+    dash: st.dash, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(sel.length === 1 ? SIMUI.style(f, 0, 1) : SIMUI.style(f, list.indexOf(t), list.length, fi))))));
   return out.filter(s => s.x.length);
 }
 async function rawSeries(p) {
@@ -231,7 +231,7 @@ function ibkChip(p) {
   q("det").onclick = async () => { const z = s0 && window.QUALITA ? await QUALITA.fondoFront(s0.x, s0.yraw || s0.y) : null; if (z == null) return info(I18N.t("fondo.zone.none")); fo.zd = z; sv(); };
   if (ib) q("spec").onclick = () => ibkSpectra(p);
   q("off").onclick = () => setFondo(p, "");
-  (p.corrbar || p.leg).appendChild(chip); if (flat) FONDOP.wire(p, chip);
+  const h = p.corrbar || p.leg; h.querySelector(".ibk")?.remove(); h.appendChild(chip); if (flat) FONDOP.wire(p, chip);   // one chip: two draws may wait on the lazy script
   if (ib && !p._exp) ibkLegend(p, ib, l0);
 }
 // hiding or showing a series from the legend (and the contaminants of a spectrum) is one undoable action (commands.js)
@@ -371,7 +371,7 @@ async function drawLines(p) {
     g.fillStyle = "rgba(120,120,120,.22)"; bands.forEach(b => { const xa = Math.max(X(b[0]), M.l), xb = Math.min(X(b[1]), W - M.r); if (xb > xa) g.fillRect(xa, M.t, xb - xa, H - M.t - M.b); }); if (ib.flat) FONDOP.drawGrip(g, ib, X, W);
   }
   if (p.band && !p._exp) { g.save(); g.globalAlpha = .14; g.fillStyle = ecss("--accent"); g.fillRect(X(p.band[0]), M.t, Math.max(2, X(p.band[1]) - X(p.band[0])), H - M.t - M.b); g.restore(); }      // scans averaged by the spectrum under this XIC (xic-spettro.js)
-  if (p.sel && !p._exp) { g.fillStyle = "rgba(43,92,138,.10)"; g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), H - M.t - M.b); }
+  if (p.sel && !p._exp) { g.save(); g.globalAlpha = .10; g.fillStyle = ecss("--accent"); g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), H - M.t - M.b); g.restore(); }
   if (stk) {
     g.font = fpx(12); g.textAlign = "left";
     const hrw = !!window.BANCO && BANCO.on();
@@ -445,7 +445,7 @@ async function drawLines(p) {
   // what to show when the mouse is over the chart: RT and intensity of each visible trace at that point
   p._a.hov = (px, py) => {
     const x = xOf(p, px), rows = sr.map(s => { const i = nearIdx(s.x, x); return { s, v: s.ys[i], raw: s.yraw ? s.yraw[i] : null }; }).sort((a, b) => b.v - a.v), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !oneFile() && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length);      // one channel over several samples: named once, in the first line
-    return { px, rt: x, html: `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${fmt(r.v)}</b>${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: fmt(r.raw) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
+    return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? fmt(rows[0].v) : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${fmt(r.v)}</b>${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: fmt(r.raw) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
   };
   legend(p, all, (p.type === "chrom" && !isAnalog(p.kind) && p.kind !== "pda" && (p.mz0 != null || p.mz1 != null) ? I18N.t("leg.note.mz", { lo: p.mz0 ?? "min", hi: p.mz1 ?? "max" }) : "") + (p.type === "chrom" && p.kind !== "pda" && p.prec && shown().some(f => f.kind === "ms2") ? I18N.t("leg.note.prec", { prec: p.prec }) : "") + fondoCorrNote(all) + (stk ? (p.norm ? I18N.t("leg.note.rowNorm") : I18N.t("leg.note.rowScale", { h: fmt(G / 0.92) })) : ""));
 }
@@ -454,6 +454,7 @@ async function drawLines(p) {
 const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }, hovName = (/** @type {Bag} */ s, /** @type {number} */ n) => oneFile() ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
 function hideHover(p) {
   if (p.tip) p.tip.hidden = true; if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null);
+  if (window.PBAR) PBAR.read(p, null);      // the bar goes back to the cursor reading (or empties)
   E.panels.forEach(q => { if (q.vl && q !== p) q.vl.hidden = true; });
 }
 function showHover(p, px, py) {
@@ -467,9 +468,11 @@ function putHover(p, h, px, py) {
   if (window.PEAKINFO) PEAKINFO.stick(p, h.stick ? { px: h.px, ...h.stick } : null);
   p.vl.hidden = !!h.novl; at(p.vl, l + h.px, t, a.H);
   for (const [q, ql, qt] of oth) { const b = q._a; if (!(q.vl.hidden = h.rt < b.x0 || h.rt > b.x1)) at(q.vl, ql + b.X(h.rt), qt, b.H); }
-  p.tip.hidden = false; p.tip.innerHTML = h.html;
+  // one file, one trace: the time and the intensity go to the fixed panel bar and the pointer stays free; with several files or traces the box stays (it is there to compare), and the bar still shows the time
+  const inBar = !!(h.bar && window.PBAR && PBAR.read(p, h.bar)), quiet = inBar && h.solo;
+  p.tip.hidden = quiet; if (!quiet) p.tip.innerHTML = h.html;
   window.GUIDA ? GUIDA.put(h.rt, p) : loadScript("guida.js");      // before the box is measured: both measures share one layout
-  const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px";
+  if (!quiet) { const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px"; }
 }
 // ---- zoom: Ctrl/Cmd + wheel (or trackpad pinch) around the cursor; Shift + drag pans
 function clampView(z0, z1, f0, f1) {
@@ -583,7 +586,7 @@ async function drawMap(p) {
     g.drawImage(im.off, (x0 - rt0) / (rt1 - rt0) * A.nrt, (mzB - y1) / A.dmz, (x1 - x0) / (rt1 - rt0) * A.nrt, (y1 - y0) / A.dmz, M.l, M.t, pw, ph);
   const X = v => M.l + (v - x0) / (x1 - x0) * pw, Yv = v => H - M.b - (v - y0) / (y1 - y0) * ph;
   frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), +t.toFixed(2)]), nice(y0, y1, 6).map(t => [Yv(t), Math.round(t)]), XT_RT, isPda ? "nm" : "m/z");
-  if (p.sel && !p._exp) { g.fillStyle = "rgba(43,92,138,.16)"; g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), ph); }
+  if (p.sel && !p._exp) { g.save(); g.globalAlpha = .16; g.fillStyle = ecss("--accent"); g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), ph); g.restore(); }
   if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(p.cur), M.t); g.lineTo(X(p.cur), H - M.b); g.stroke(); g.setLineDash([]); }
   const mzAt = py => y1 - (py - M.t) / ph * (y1 - y0);
   p._a = { x0, x1, y0, y1, X, Y: Yv, W, H, full: ext.rt, fullY: ext.mz, grid: { rt: [rt0, rt1], mz: [mzA, mzB] }, f, mzAt, map: true, pda: isPda, dmz: A.dmz, ref: rf,

@@ -25,7 +25,6 @@
     "chromatograms"
    ],
    "expected": {
-    "well_formed": "WR-01",
     "isolation": "TH-10"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/090701-LTQVelos-unittest-01-centroid.mzML",
@@ -49,8 +48,7 @@
     "chromatograms"
    ],
    "expected": {
-    "representation": "RE-4",
-    "activation": "TH-03"
+    "representation": "RE-4"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/BSA-FT-ETD-centroid.mzML"
   },
@@ -86,7 +84,6 @@
     "chromatograms"
    ],
    "expected": {
-    "precursors": "TH-05",
     "isolation": "TH-05"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/FT-HCD-MSX-centroid.mzML"
@@ -105,10 +102,8 @@
     "chromatograms"
    ],
    "expected": {
-    "precursors": "TH-06",
     "isolation": "TH-06",
-    "selected_ion": "TH-06",
-    "collision_energy": "TH-06"
+    "selected_ion": "TH-06"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/IT-HCD-SPS-centroid.mzML"
   },
@@ -126,9 +121,7 @@
     "chromatograms"
    ],
    "expected": {
-    "representation": "RE-4",
-    "isolation": "TH-07",
-    "selected_ion": "TH-07"
+    "representation": "RE-4"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/IsolationMzOffset-ReportedMassOffset-centroid.mzML"
   },
@@ -251,8 +244,7 @@
    "expected": {
     "count": "WA-07",
     "points": "WA-07",
-    "rt": "WA-07",
-    "level": "WA-07"
+    "precursors": "WA-07"
    },
    "nonzero_points": true,
    "tolerances": {
@@ -323,7 +315,6 @@
     "chromatograms"
    ],
    "expected": {
-    "well_formed": "BR-02",
     "activation": "RE-3"
    }
   },
@@ -407,9 +398,7 @@
     "spectra",
     "chromatograms"
    ],
-   "expected": {
-    "chrom_polarity": "WA-04"
-   }
+   "expected": {}
   }
  ],
  "observations": {

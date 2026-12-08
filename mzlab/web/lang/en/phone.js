@@ -29,7 +29,7 @@ I18N.add("en", {
   "phone.feature.id": "Feature id",
   "phone.feature.go": "Go",
   "phone.feature.none": "No feature has the id {id}.",
-  "phone.feature.traces": "no traces file (.mztraces) for this table; make one with «Traces for phone» in the Feature table of the Flow, or with mzlab-cli table row --id all --traces",
+  "phone.feature.traces": "no traces file (.mztraces) for this table; make one with mzlab-cli table row --id all --traces",
   "phone.feature.notIn": "this feature is not in the traces file",
   "phone.feature.noSpec": "no spectrum for this feature in the traces file",
   "phone.feature.links": "MS2 links from {name}: {n, plural, one {# link} other {# links}} in the MS2 slot.",

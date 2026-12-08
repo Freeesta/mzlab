@@ -65,11 +65,11 @@ def measure(width, height):
             pg.wait_for_selector("#backwork", state="visible")
             y = pg.evaluate("window.__y0")                                      # the scroll applyView keeps for the way back
             pg.evaluate(MEASURE)
-            m = pg.evaluate("window.__bwRun(700)")
-            # «+» must land the table at the same height as the «Sample table» button (one shared opening path)
+            # «+» must land the table at the same height as the «Sample table» button (one shared opening path): read here, while the button's table is still open
             top = "(() => Math.round(document.querySelector('#wtable').getBoundingClientRect().top))()"
             t_btn = pg.evaluate(top)
-            pg.click("#backwork"); frames(pg, 6); ready(pg)
+            m = pg.evaluate("window.__bwRun(700)")                              # it clicks «Back to work» itself
+            frames(pg, 6); ready(pg)
             if width < 900: pg.click("#sb-toggle"); frames(pg, 6)
             pg.evaluate("document.querySelector('#addf').click()"); pg.wait_for_selector("#wtable .samphead", state="visible", timeout=10000); ready(pg)
             t_add = pg.evaluate(top)

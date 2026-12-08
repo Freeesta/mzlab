@@ -136,17 +136,18 @@ try:
         step("a finger: long press, move over a header, lift drops it; Esc during the drag cancels (nothing changes)", touch)
         def menu():
             row(pg, "MQ_O2_T05").click(button="right"); wait_for_js(pg, "!document.querySelector('#ctx').hidden", 5000)
-            pg.locator("#ctx div[role=menuitem]", has_text="Move to group").click()
-            wait_for_js(pg, "[...document.querySelectorAll('#ctx div[role=menuitem]')].some(d => d.textContent === 'TW')", 5000)
-            items = pg.evaluate("[...document.querySelectorAll('#ctx div[role=menuitem]')].map(d => d.textContent)")
+            pg.locator("#ctx div[role=menuitem]", has_text="Move to group").hover()      # the pointer alone opens it, beside the menu, which stays open
+            wait_for_js(pg, "[...document.querySelectorAll('#ctx .ctxsub [role=menuitem]')].some(d => d.textContent === 'TW')", 5000)
+            assert pg.evaluate("!document.querySelector('#ctx').hidden && document.querySelector('#ctx .hsub > .ck').textContent === '\u203a'")
+            items = pg.evaluate("[...document.querySelectorAll('#ctx .ctxsub [role=menuitem]')].map(d => d.textContent)")
             assert items[:2] == ["MQ", "TW"] and "New group…" in items and "Ungrouped" in items, items
-            pg.locator("#ctx div[role=menuitem]", has_text="TW").click(); wait_still(pg, "#flst")
+            pg.locator("#ctx .ctxsub [role=menuitem]", has_text="TW").click(); wait_still(pg, "#flst")
             assert label(pg, "MQ_O2_T05") == "TW" and counts(pg) == (19, 10, 1), counts(pg)
             undo(pg); wait_for_js(pg, "E.ugBy && E.ugBy.by === 'matrix'", 5000)
             # a new group: the name offered comes from the names of the files
             tick(pg, ["MQ_O2_T00", "MQ_O2_T01"]); row(pg, "MQ_O2_T00").click(button="right"); wait_for_js(pg, "!document.querySelector('#ctx').hidden", 5000)
             pg.locator("#ctx div[role=menuitem]", has_text="Move to group").click()
-            pg.locator("#ctx div[role=menuitem]", has_text="New group").click(); wait_for_js(pg, "document.querySelector('#askdlg').open", 5000)
+            pg.locator("#ctx .ctxsub [role=menuitem]", has_text="New group").click(); wait_for_js(pg, "document.querySelector('#askdlg').open", 5000)
             offered = pg.input_value("#askin"); assert offered == "MQ_O2", offered
             pg.fill("#askin", "Oxygen"); pg.click("#askok"); wait_still(pg, "#flst")
             assert count(pg, "Oxygen") == 2 and counts(pg) == (18, 9, 1), counts(pg)

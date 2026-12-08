@@ -6,6 +6,13 @@ use super::reader::WiffReader;
 use crate::error::{Error, Result};
 use crate::readers::{Losses, Reader, DAMAGED, TRUNCATED};
 
+/// The method says experiment `e` acquires cycles of transitions or ions (MRM, SIM): its blocks are values, never scans.
+fn cycles(w: &super::Wiff, e: usize) -> bool {
+    let code = w.experiments.get(e).and_then(|x| x.code);
+    code.and_then(super::modes::mode)
+        .is_some_and(|m| m.output != super::modes::Output::Spettro)
+}
+
 impl WiffReader {
     /// Spectra for a sample with scans; MRM cycles (`Losses::in_cycles`) for an MRM sample that lost some, which has no spectra to count.
     pub(super) fn losses_of(&mut self, c: usize) -> Result<Losses> {
@@ -17,7 +24,10 @@ impl WiffReader {
             + p.w.unplaced
             + p.cycles.damaged
             + rows
-                .filter(|(r, k)| !r.cut(len) && r.damaged(k.is_some()))
+                // the row of an MRM or SIM cycle holds its highest value there, not a point count: such a block has no scan head and is whole
+                .filter(|(r, k)| {
+                    !r.cut(len) && !cycles(&p.w, r.experiment) && r.damaged(k.is_some())
+                })
                 .count();
         let cause = if cut > 0 { TRUNCATED } else { DAMAGED };
         // an MRM sample (cycles, no spectra) counts its cycles; a whole one stays `complete(0)`, as every record of it was before cycles were counted

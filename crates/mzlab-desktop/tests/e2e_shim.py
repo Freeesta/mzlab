@@ -262,7 +262,7 @@ try:
         def upd_available():
             upd_set({"status": "available", "version": "b", "files": 3, "bytes": 3000000})
             txt = gear_check()
-            assert t("update.available", files=3, size="3.0") in txt or "3" in txt, txt
+            assert t("update.notice") in txt, txt   # the notice says only «Update available» and offers Download (no file count)
             pg.click("#updbox button[data-a=go]")
             pg.wait_for_selector("#updbox button[data-a=restart]", timeout=10000)
             assert pg.evaluate("window.__UPD.calls") == ["update_check", "update_apply"]
@@ -298,7 +298,7 @@ try:
             pg.evaluate("() => { window.__UPD.delay = 1500; DESKUPD.check(true); }"); pg.wait_for_function("window.__UPD.calls.length === 1")
             open_upd()
             pg.wait_for_selector("#updbox button[data-a=go]", timeout=10000)
-            assert pg.evaluate("window.__UPD.calls.length") == 1, pg.evaluate("window.__UPD.calls"); assert t("update.notice") not in pg.inner_text("#updbox"), pg.inner_text("#updbox")
+            assert pg.evaluate("window.__UPD.calls.length") == 1, pg.evaluate("window.__UPD.calls"); assert t("update.notice") in pg.inner_text("#updbox"), pg.inner_text("#updbox")   # one text for the silent and the manual answer: «Update available» + Download
             pg.evaluate("window.__UPD.delay = 0")
         step("settings: a click during the silent check takes it over", upd_click_during_silent)
         step("silent check: nothing when up to date, a small notice when an update exists", upd_silent)
@@ -342,6 +342,7 @@ try:
             M = "E.panels.find(q=>q.type==='map')"
             q.wait_for_function(f"{M}._a && {M}._a.pda && {M}._a.mat && {M}._a.mat.nmz === 201", timeout=60000)
             UV = "E.panels.find(q=>q.type==='spec'&&q.uv)"
+            q.evaluate(f"{M}.cv.scrollIntoView({{block:'center'}})")      # the map may sit below the 900 px fold: a click there lands on nothing
             box = q.evaluate(f"(()=>{{const p={M},b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X(1.0),y:b.y+M.t+(a.H-M.t-M.b)/2}}}})()")
             q.mouse.dblclick(box["x"], box["y"])
             q.wait_for_function(f"!!({UV} && {UV}._a && {UV}._a.uvd)", timeout=60000)
@@ -426,6 +427,13 @@ try:
             assert s["files"] == 0 and "invented-work" not in s["opfs"], s
             assert "mzlab.map" not in s["ls"] and q.evaluate("localStorage.getItem('mzlab.bar.side')") != "l", s["ls"]        # the page writes its own defaults again
             assert q.evaluate("localStorage.getItem('mzlab.prefs')") == '{"theme":"dark"}', "settings stay"
+            # the indexes of the mzML of the closed run are kept (kept.rs): the same files picked again take them back, nothing is built; «Clear the cache» of the settings
+            held = lambda: sorted(x.name for x in (DATA / "mzidx-kept").glob("*.mzidx")); mine = sorted(f.name + ".mzidx" for f in LR_FILES); row = lambda n: f"/^{n} indexes, \\d\\.\\d GB of at most 4\\.0 GB$/.test(document.getElementById('uip-kept-st').textContent)"
+            assert [n for n in mine if n in held()] == mine, ("the cold start keeps the indexes", held()); inodes = sorted((DATA / "mzidx-kept" / n).stat().st_ino for n in mine)
+            q.click("#drop"); q.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(LR_FILES)}", timeout=120000)
+            assert not [n for n in mine if n in held()] and sorted((DATA / "mzidx" / n).stat().st_ino for n in mine) == inodes, ("the very files of the closed run: nothing was built", held())
+            q.click("#np-set"); q.wait_for_selector("#uipset"); q.evaluate("document.getElementById('uip-g-app').open = true"); q.wait_for_function(row("\\d+"), timeout=30000)
+            q.click("#uip-kept"); q.wait_for_function(row("0"), timeout=30000); assert not held(), ("«Clear the cache» empties the folder", held())
             c3.close()
         step("a new run of the app starts clean (files, session, working choices); a reload of the same run keeps them; settings stay", cold_start)
         def files_reset():

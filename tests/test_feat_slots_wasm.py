@@ -175,7 +175,7 @@ def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built
         got = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, tr], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["d"] == docs and got["s"] == nat
         assert cli("table", "card", str(table), "--id", "3", "--samples", s, *index).stdout == nat
-        assert nat.startswith("<!DOCTYPE html>") and 'content="feature-card/1"' in nat and "DOI: to be added" in nat
+        assert nat.startswith("<!DOCTYPE html>") and 'content="feature-card/1"' in nat and "DOI: 10.5281/zenodo.24946752" in nat
         assert ("XIC of every file on one intensity scale" in nat) == (tr != "-")
     # FEATURE-CARD-UV: the feature-uv/1 of Show fills the UV-Vis slot, the same page in the .wasm and the app; the rest of the page is unchanged
     uv = root / "uv.json"

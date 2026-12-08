@@ -6,14 +6,16 @@ Writes into OUT/ (layout and writer of tools/wiff_riferimento.py, invented numbe
 `sano`: three samples of three full scans each; `guasto`: the same bytes with every block of sample 1 marked `ffffffff` (a TOF block, damaged);
 `mrm`: two MRM samples (10 and 4 cycles of 3 transitions); `mrm_nan`: the same with one f32 of cycle 5 of sample 1 a NaN; `mrm_taglio`: one MRM
 sample of 10 cycles whose `.wiff.scan` ends inside cycle 7; `zeri`: sample 1 two full scans, sample 2 one scan block whose Idx rows are all zero;
-`vuoto0`: sample 1 in the sample table at position 0 with no Idx stream (it acquired nothing), sample 2 two full scans.
+`vuoto0`: sample 1 in the sample table at position 0 with no Idx stream (it acquired nothing), sample 2 two full scans; `mrm_base`: one MRM sample with
+its method whose Idx rows hold the highest value of each cycle where a scan row holds its point count (newer acquisition software).
 """
 import math
+import struct
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wiff_riferimento import FULL, LATE, Writer, header, ion_spray, scan_block  # noqa: E402
+from wiff_riferimento import FULL, LATE, Writer, header, ion_spray, mrm_method, scan_block  # noqa: E402
 
 METHOD = {"Experiment0/ExperimentHeader": header(15, 30.0), "Experiment0/IonSourceParamsTable/Parameter0/ParameterData": ion_spray(5500.0)}
 SCANS = [FULL, LATE, [(10 + k, 3 + k) for k in range(12)]]
@@ -52,6 +54,18 @@ def mrm(out: Path):
     w.save(out, "mrm_taglio")
 
 
+def mrm_base(out: Path):
+    trs = [(300.5, 150.0, 50.0, "a", 40.0, 10.0, 25.0, 5.0), (300.5, 120.0, 50.0, "b", 40.0, 10.0, 30.0, 5.0), (210.25, 90.5, 50.0, "c", 30.0, 9.0, 15.0, 4.0)]
+    method = {"Experiment0/ExperimentHeader": header(4, 0.0), "Experiment0/MassRangeEx/MassRangeEx": mrm_method(trs)}
+    w, vals = Writer(), mrm_values(10, 1)
+    w.sample(1, [("mrm", v, 500.0 * (c + 1), sum(v)) for c, v in enumerate(vals)], method)
+    idx = bytearray(w.streams["SampleSubtree/Sample1/Idx"])
+    for c, v in enumerate(vals):  # +26 of each 54-byte row: the highest value of the cycle
+        struct.pack_into("<d", idx, 32 + 54 * c + 26, max(v))
+    w.streams["SampleSubtree/Sample1/Idx"] = bytes(idx)
+    w.save(out, "mrm_base")
+
+
 def zeros(out: Path):
     w = Writer()
     w.sample(1, [("scan", FULL, 1000.0, 1.0), ("scan", LATE, 2000.0, 2.0)], METHOD)
@@ -74,6 +88,7 @@ def main():
     three(out, "sano", False)
     three(out, "guasto", True)
     mrm(out)
+    mrm_base(out)
     zeros(out)
     empty_at_zero(out)
 

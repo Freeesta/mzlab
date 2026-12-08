@@ -13,7 +13,7 @@ permissions:
   actions: read   # tools/ci_cache_fresca.py lists the caches of main
 
 # a pull request: a new push stops the run still going on it. Main: all pushes share one group without cancel-in-progress, so the run in progress finishes (and saves its cache)
-# and of the runs waiting only the newest stays; the others show "cancelled" and the deploy gate of pages.yml judges their commit by the newest run (tools/ci_cancello.py).
+# and of the runs waiting only the newest stays; the others show "cancelled" (their changes are in the tree the newest run tests).
 # Schedule and manual runs keep a group of their own (a nightly must not replace a push run).
 concurrency:
   group: rust-${{ github.event_name == 'push' && 'main' || github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -40,8 +40,9 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
-          # the two WASM jobs never found anything on main and every pull request already ran them: a push to main skips them (wasm=false), they run on pull requests when a WASM crate is reached
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=true; else PRW=false; fi
+          # the two WASM jobs never found anything in 3 weeks: a pull request skips them (wasm=false) and a push to main always runs them (the newest commit of main only: test.yml/rust.yml groups),
+          # so a break is seen on main. Not filtered by crate on main: a commit replaced in the queue must not hide a WASM change.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi
           if [ -n "$BASE" ] && ! echo "$BASE" | grep -qE '^0+$'; then git fetch --no-tags --depth=1 origin "$BASE" || true; fi
           if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$' || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; exit 0
@@ -49,9 +50,8 @@ jobs:
           # rust and core come from tools/ci_inputs.py: the crates and toolchain files, plus every file the crates embed (include_str!) or name in a path literal (tests/golden, tests/dati, tests/data, mzlab/web/lang, docs/schemi ...);
           # core is the same for the crates rust-core tests. A failure of the tool sets both to true.
           python3 tools/ci_inputs.py rust "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
-          # rust-misc-a tests Attributio, chem, llm; rust-wasm and rust-wasm-guardie build and test the WASM crates (mzlab-lib, mzlab-feat and the *-wasm ones of the site).
-          # Each runs only when one of its crates, or a crate they depend on, changed (tools/ci_crates_toccati.py; the stable toolchain of the runner is enough for `cargo metadata`,
-          # the pinned one is not installed here). Any doubt (script failure, workflow or test-runner change) runs them. A change that reaches no WASM crate (CLI, desktop, chem, llm) cannot change what they check.
+          # rust-misc-a tests Attributio, chem, llm: it runs only when one of its crates, or a crate they depend on, changed (tools/ci_crates_toccati.py; the stable toolchain of the runner is enough for `cargo metadata`,
+          # the pinned one is not installed here). Any doubt (script failure, workflow or test-runner change) runs it.
           if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '^(\.github/workflows/rust\.yml|tools/ci_binari_test\.py|tools/ci_crates_toccati\.py|tools/ci_inputs\.py|tools/ci_pytest_aree\.py)$'; then
             aff=ALL
           else
@@ -59,7 +59,7 @@ jobs:
           fi
           echo "affected crates: $aff"
           if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(attributio-wasm|chem|chem-wasm|llm|llm-wasm) '; then echo "misca=true" >> "$GITHUB_OUTPUT"; else echo "misca=false" >> "$GITHUB_OUTPUT"; fi
-          if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(wasm|lib|lib-wasm|feat|feat-wasm|feat-table-wasm|flowcal-wasm|flowkin-wasm|parent-wasm|feat-grafo-wasm) '; then echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; else echo "wasm=false" >> "$GITHUB_OUTPUT"; fi
+          echo "wasm=$PRW" >> "$GITHUB_OUTPUT"
           # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, deny.toml, vendor/ or this workflow changed
           if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
             echo "deny=true" >> "$GITHUB_OUTPUT"

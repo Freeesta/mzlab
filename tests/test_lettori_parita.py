@@ -16,7 +16,7 @@ import zlib
 from pathlib import Path
 
 import pytest
-from cargo_util import example_argv, installed, tools_missing, wasm_module
+from cargo_util import cli_bin, example_argv, installed, tools_missing, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -42,7 +42,7 @@ def tools(tmp_path_factory):
     if not installed("-p", "mzlab-cli"):
         b = run(["cargo", "build", "--release", "--locked", "-p", "mzlab-cli"])
         assert b.returncode == 0, b.stderr[-2000:]
-    return {"cli": ROOT / "target/release/mzlab-cli", "tmp": tmp_path_factory.mktemp("parita")}
+    return {"cli": cli_bin(), "tmp": tmp_path_factory.mktemp("parita")}
 
 
 _packages = {}

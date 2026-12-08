@@ -9,8 +9,12 @@ use std::process::Command;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::wiff::{container, samples, Wiff};
 
+/// A folder of its own per call: the tests run in parallel threads of one process, and a shared folder was rewritten by one test while the other read it
+/// (`err.file.notWiff` on a half-written file).
 fn generate() -> Option<std::path::PathBuf> {
-    let out = std::env::temp_dir().join(format!("mzlab_wiff_mrmedges_{}", std::process::id()));
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_mrmedges_{}_{n}", std::process::id()));
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_mrm_edges.py");
     let ok = Command::new("python3")
         .arg(script)

@@ -6,6 +6,8 @@ struct Fake {
     campioni: Vec<Sample>,
     indice: Vec<ScanEntry>,
     metodo: String,
+    /// Added to the product m/z of the scans from the third on.
+    shift: f64,
 }
 
 fn entry(k: usize, rt: f64, filter: &str, q1: f64) -> ScanEntry {
@@ -37,8 +39,9 @@ impl Reader for Fake {
     }
     fn scan(&mut self, _: usize, k: usize) -> Result<Spectrum> {
         // Even scans: precursor 300 with products 100 and 150; odd ones: precursor 400 with product 200.
+        let d = if k >= 2 { self.shift } else { 0.0 };
         let (mz, y): (Vec<f64>, Vec<f32>) = if k.is_multiple_of(2) {
-            (vec![100.0, 150.001], vec![10.0 + k as f32, 5.0])
+            (vec![100.0 + d, 150.001 + d], vec![10.0 + k as f32, 5.0])
         } else {
             (vec![200.0], vec![7.0])
         };
@@ -88,6 +91,10 @@ fn fake(filter: &str) -> SrmFromScans {
 
 /// Four scans with `filtro` and polarity `pol`; `metodo` is the `method/1` document the reader gives.
 fn fake_with(filter: &str, pol: i8, method: &str) -> SrmFromScans {
+    shifted(filter, pol, method, 0.0)
+}
+
+fn shifted(filter: &str, pol: i8, method: &str, shift: f64) -> SrmFromScans {
     let index = (0..4)
         .map(|k| {
             let mut v = entry(
@@ -109,6 +116,7 @@ fn fake_with(filter: &str, pol: i8, method: &str) -> SrmFromScans {
         }],
         indice: index,
         metodo: method.into(),
+        shift,
     }))
 }
 
@@ -132,6 +140,27 @@ fn one_trace_per_transition() {
     assert_eq!((t.q1, t.q3), (Some(300.0), Some(100.0)));
     let (q1, q3, ce, _) = mzlab_core::mzmlhead::srm_id(&t.id);
     assert_eq!((q1, q3, ce), (Some(300.0), Some(100.0), Some(25.0)));
+}
+
+/// Two products of one precursor 0.001 apart are two transitions of the method and stay two traces; the noise of an m/z stored as f32 does not split one.
+#[test]
+fn products_one_thousandth_apart_are_two_traces() {
+    let ids = |shift: f64| -> Vec<String> {
+        let mut l = shifted("+ c SRM ms2 300.0 [100.0-100.0]", 1, "", shift);
+        let v = l.chromatograms(0).unwrap();
+        v.iter().map(|c| c.id.clone()).collect()
+    };
+    assert_eq!(
+        ids(0.001),
+        [
+            "SRM SIC Q1=300 Q3=100",
+            "SRM SIC Q1=300 Q3=150.001",
+            "SRM SIC Q1=400 Q3=200",
+            "SRM SIC Q1=300 Q3=100.001",
+            "SRM SIC Q1=300 Q3=150.002"
+        ]
+    );
+    assert_eq!(ids(0.000_002).len(), 3);
 }
 
 /// A TSQ filter as the vendor writes it: no collision energy in it, the product window in brackets.

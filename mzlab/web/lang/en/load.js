@@ -50,6 +50,8 @@ I18N.add("en", {
   "load.phrase.16": "Don't panic",
   "load.phrase.17": "Fouling the source",
   "load.drop": "<b>Drop files here</b> or <u>browse</u><small class=\"fmts\">.mzML, .raw, .wiff (+ .wiff.scan)</small>",
+  "drop.all.here": "Release to open the files",
+  "drop.all.none": "Not data files: use .mzML, .mzXML, .raw or .wiff (with its .wiff.scan)",
   "load.drop.title": "Choose the data files: .mzML, .raw, .wiff with its .wiff.scan",
   "files.hint.empty": "Your files will land here!",
   "empty.lists": "Matches will land here!",

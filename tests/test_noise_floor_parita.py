@@ -5,7 +5,7 @@ through Node, the function of `peaks-worker.js`) and in the app/CLI (`mzlab-cli 
 import subprocess
 
 import pytest
-from cargo_util import ROOT, build, run, wasm_leg
+from cargo_util import ROOT, build, cli_bin, run, wasm_leg
 
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
@@ -75,7 +75,7 @@ def test_site_and_cli_give_the_same_noise_floor(work, case):
     name, lo, hi, a, b, ion = case
     csv = str(work / f"{name}.csv")
     site = run("node", str(work / "w.js"), str(work / "pkg" / "mzlab_wasm.js"), csv, lo, hi, a, b, ion).stdout
-    args = [str(ROOT / "target/release/mzlab-cli"), "peak", "noise", csv]
+    args = [str(cli_bin()), "peak", "noise", csv]
     args += ["--set", f"from={lo}", "--set", f"to={hi}"] if lo else []
     args += ["--rt", f"{a},{b}"] if a else []
     args += ["--set", f"one_ion={ion}"] if ion else []
@@ -110,7 +110,7 @@ def test_site_and_cli_give_the_same_ion_scale(work, case):
     order = ["fill_ms", "dwell_ms", "scan_s", "step_da", "mass_lo", "mass_hi"]
     site = run("node", str(work / "w.js"), str(work / "pkg" / "mzlab_wasm.js"), csv, "", "", "2.98", "3.06", ion,
                "1", KIND_CODE.get(kind, ""), *[facts.get(k, "") for k in order]).stdout
-    args = [str(ROOT / "target/release/mzlab-cli"), "peak", "noise", csv, "--rt", "2.98,3.06", "--ions"]
+    args = [str(cli_bin()), "peak", "noise", csv, "--rt", "2.98,3.06", "--ions"]
     args += ["--scan-type", kind] if kind else []
     for k, v in facts.items():
         args += ["--set", f"{k}={v}"]
