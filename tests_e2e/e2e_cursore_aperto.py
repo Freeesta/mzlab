@@ -14,7 +14,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p, viewport={"width": 1500, "height": 1400})
         pg.goto(f"http://127.0.0.1:{r.port}/?telefono=0"); pg.wait_for_selector("#pick", state="attached")
-        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); pg.wait_for_timeout(800)
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); pg.wait_for_selector('#opbtn', state='visible')
         pg.click("#opbtn"); pg.mouse.move(900, 600)           # the mouse is parked where the spectrum panel appears
         ready(pg); wait_for_js(pg, f"!!{SP} && !!{SP}._a"); frames(pg, 4)
         lit = lambda q: pg.evaluate(f"{q}.el.classList.contains('pair-hi')")
