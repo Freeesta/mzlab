@@ -483,11 +483,15 @@ pub(crate) use rows::Rows;
 
 /// A spectrum of the optical detector (`MS:1000804`) is not a scan: the DAD reader of `mzml_dad` takes it.
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if h.windows(10).any(|w| w == b"MS:1000804") {
+    if find(h, b"MS:1000804").is_some() {
         rows.optical_spectrum();
         return;
     }
-    rows.spectrum(a, b, &String::from_utf8_lossy(h));
+    // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
+    match std::str::from_utf8(h) {
+        Ok(text) => rows.spectrum(a, b, text),
+        Err(_) => rows.spectrum(a, b, &String::from_utf8_lossy(h)),
+    }
 }
 
 /// Reads the headers of the spectra whose offsets the file lists: the end of the last spectrum, or `None` when it cannot be found.
