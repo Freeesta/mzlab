@@ -304,6 +304,13 @@ impl State {
             .max()
     }
 
+    /// The state of the running app: `new`, after removing the temporary mzML files that a crashed or killed earlier run left in the temp folder
+    /// (untouched for a day), because the exit cleanup of that run never ran.
+    pub fn for_app() -> State {
+        crate::temp_mzml::sweep_stale(&std::env::temp_dir(), std::process::id(), std::time::Duration::from_secs(86_400));
+        State::new()
+    }
+
     /// Removes the temporary mzML files (at exit).
     pub fn cleanup(&self) {
         for p in self.lock().temps.drain(..) {

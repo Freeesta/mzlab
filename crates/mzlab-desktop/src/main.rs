@@ -400,7 +400,7 @@ fn main() {
     if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
         std::process::exit(code);
     }
-    let state = Arc::new(State::new());
+    let state = Arc::new(State::for_app());
     let for_protocol = state.clone();
     let mut ctx = tauri::generate_context!();
     let builder = tauri::Builder::default()
