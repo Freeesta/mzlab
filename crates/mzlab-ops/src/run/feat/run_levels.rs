@@ -11,7 +11,15 @@ use super::{apply_layers, layers_in, recipe_on};
 
 /// `recipe_from_json` on the recipe that fits the index: the default one for high resolution, the unit-resolution one (m/z axis in Da) otherwise, with the floor and the minimum height measured on the file (`Recipe::for_index_measured_in`). A `"layers"` key (`layers_from_json`) switches to the recipe of a Flow run: the estimated one of `recipe_of_layers`, then the layers on top of the other keys.
 pub fn recipe_for<R: ReadAt>(text: &str, index: &mut Index<R>) -> Result<Recipe> {
-    recipe_for_levels(text, index, true)
+    recipe_for_levels(text, index, !fixed_levels(text))
+}
+
+/// The recipe text asks for the constants (`"levels":"fixed"`): the Dig and the TP screening of the page write it, so the app, the site and the native example agree.
+fn fixed_levels(text: &str) -> bool {
+    mzlab_core::json::parse(text.as_bytes())
+        .ok()
+        .and_then(|v| v.get("levels").and_then(|l| l.str().map(|s| s == "fixed")))
+        .unwrap_or(false)
 }
 
 /// `recipe_for` with the constants of the unit profile in place of the measured levels: the recipe of the Dig and of the transformation-product screening, where a
