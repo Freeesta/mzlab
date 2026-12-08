@@ -186,13 +186,13 @@ try:
         step("measured labels: words on every button from 1280 px, fewer words then fewer groups below, nothing wrapped or cut (with and without the panel, iPad included); the rest is in Search", widths)
 
         def union():
-            # every tool of the bar is a button or a row of the empty Search, at each width
+            # every tool of the bar is a button or a row of the empty Search, at each width (the PubChem and BioTransformer links are in neither)
             for w, h in ((390, 800), (600, 800), (900, 900), (1440, 900)):
                 resize(w, h)
                 r = pg.evaluate("""(() => { const bar = document.querySelector('#stbar'), on = new Set([...bar.querySelectorAll('[data-cmd]')].filter(b => !b.hidden && b.offsetParent).map(b => b.dataset.cmd));
                   [...bar.querySelectorAll('[data-cmd-main]')].filter(b => b.offsetParent).forEach(b => BARRA.byId(b.dataset.cmdMain).items.forEach(i => on.add(i)));
                   const out = new Set(BARRA.notInBar().map(c => c.id));
-                  return { miss: BARRA.commands.filter(c => !c.hr && !c.item && !c.items && (c.bar === undefined || c.bar === "end" || c.link) && BARRA.visible(c) && (!c.onBar || c.onBar()) && !on.has(c.id) && !out.has(c.id)).map(c => c.id), out: [...out] }; })()""")
+                  return { miss: BARRA.commands.filter(c => !c.hr && !c.item && !c.items && !c.link && (c.bar === undefined || c.bar === "end" || c.link) && BARRA.visible(c) && (!c.onBar || c.onBar()) && !on.has(c.id) && !out.has(c.id)).map(c => c.id), out: [...out] }; })()""")
                 assert not r["miss"], (w, r)
                 txt = open_search(pg)
                 for d in r["out"]: assert pg.evaluate(f"BARRA.name(BARRA.byId('{d}'))") in txt, (w, d, txt)
