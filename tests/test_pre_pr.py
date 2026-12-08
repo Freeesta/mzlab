@@ -34,6 +34,14 @@ def test_doc_only_steps_are_cheap():
     assert not any("clippy" in n or "e2e" in n for n in names)
 
 
+def test_quick_tests_run_before_a_push_in_every_round():
+    m = load()
+    run = ["tools/ci_quick_tests.py", "--run"]
+    for veloce in (True, False):
+        assert [c[1:] for n, c in m.steps(False, veloce) if n.startswith("quick tests")] == [run]
+    assert [c[1:] for n, c in m.doc_only_steps() if n.startswith("document tests")] == [run + ["--docs"]]
+
+
 def test_fast_does_not_exit_2_for_e2e():
     text = (ROOT / "tools" / "pre_pr.py").read_text(encoding="utf-8")
     assert "--full" in text and "return 2" in text and "if veloce and not solo_doc" in text

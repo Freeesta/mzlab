@@ -6,7 +6,7 @@ use std::io::{Read, Write};
 use super::{centroids, estimate, Buf, Estimate, MERGED, SATURATED};
 use crate::error::Result;
 use crate::mzml::{self, Item};
-use crate::mzmlwrite::{Header, MzmlWriter};
+use crate::mzmlwrite::{Header, MzmlWriter, Options};
 
 /// The f32 copy of a value written as f64 (`Spectrum::intensity` next to `wide`).
 #[allow(clippy::cast_possible_truncation)]
@@ -119,7 +119,8 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     e.params.k = over.threshold.unwrap_or(e.params.k);
     let p = &e.params;
     let mut flagged = (0, 0);
-    let mut w = MzmlWriter::new(out, &header_of(name))?;
+    // indexed, like every converted file: offsets of each spectrum and chromatogram and the SHA-1 of the file
+    let mut w = MzmlWriter::indicizzato(out, &header_of(name), Options::default())?;
     let mut buf = Buf::default();
     let mut chroms = Vec::new();
     let mut done = 0;

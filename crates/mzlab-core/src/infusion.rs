@@ -149,6 +149,9 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
     let segments = keys.iter().collect::<std::collections::HashSet<_>>().len();
     if segments >= 2 && long_blocks(&order, msn.len()) {
         out("blocks")
+    } else if srm_only(&msn, scans.len()) {
+        // SRM scans cycling over transitions are an MRM run whatever the method says about the LC; only whole blocks of one precursor are an infusion
+        None
     } else if lc == Some(false) {
         out("method_without_lc")
     } else if name_says(name) {
@@ -156,6 +159,17 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
     } else {
         None
     }
+}
+
+/// True when every scan of the run is an SRM/MRM scan (filter text of a triple quadrupole), with no survey scan.
+fn srm_only(msn: &[&Scan], n_scans: usize) -> bool {
+    msn.len() == n_scans && msn.iter().all(|s| srm_filter(&s.filter))
+}
+
+/// Whether a scan filter names a selected/multiple reaction monitoring scan.
+fn srm_filter(filter: &str) -> bool {
+    let f = filter.to_lowercase();
+    f.contains("srm") || f.contains("mrm") || f.contains("crm")
 }
 
 /// `"msn":{reason, levels, nodes, keys}` of an infusion, else `"msn":null` (`iteminfo`, `sniff`).

@@ -349,7 +349,7 @@ async function lrOp(m) {
     case "lr_adduct_table": return { info: adduct_table(m.f || "", m.obs || "", m.tol || "", m.delta || "") };
     case "lr_elements": return { info: elements() };  case "lr_oplog": return { info: oplog_entry(m.body || "") };   // the periodic table; one line of the operation log with its actor (oplog/2)
     case "lr_formula": return { info: formula_mz(m.f || "", m.adduct || "") };
-    case "lr_ion_pattern": return { info: ion_pattern(m.f || "", m.adduct || "") };
+    case "lr_ion_pattern": return { info: ion_pattern(m.f || "", m.adduct || "", m.mass || "") };
     case "lr_remove": {
       engine.close(slotOf(m.name)); openGate.drop(slotOf(m.name)); lrFile.delete(m.name); sul.forget(m.name); nativo.forget(m.name); await (CANCELLED.has(m.name) ? ARCH.removeHeld : ARCH.remove)("files", m.name); await tilesDrop(m.name, null); for (const x of [".mzidx", ".cen.mzidx", ".cen.key", ".sul"]) await ARCH.remove("idx", m.name + x); tidySoon();      // the indexes of the file go with it; the rest of the archive is tidied once per burst
       return { info: "{}" };

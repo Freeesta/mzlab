@@ -86,7 +86,7 @@ The three do-now rows remove about 40 lines and fix two small bugs (copy without
 ### Not-worth (with the evidence)
 | Candidate | Evidence |
 |---|---|
-| Tooltips as `popover=hint` / `interestfor` | `interestfor` is Chrome 142 only. `tooltip.js` also carries the 1.0 s vs 1.25 s delays, keyboard focus, the 0.6 s touch long press and the absorbed click (tested by `e2e_safari_ipad`, `e2e_tip_*`). A native tooltip would drop those WCAG behaviours |
+| Tooltips as `popover=hint` / `interestfor` | `interestfor` is Chrome 142 only. `tooltip.js` also carries the 0.7 s vs 0.85 s delays, keyboard focus, the 0.6 s touch long press and the absorbed click (tested by `e2e_safari_ipad`, `e2e_tip_*`). A native tooltip would drop those WCAG behaviours |
 | Native menus | No menu element exists; `role=menu` JS is the platform answer (`menu-sotto.js`, `explore.js`). 15 files keep the `contextmenu` event |
 | `crypto.randomUUID` for 11 `Date.now().toString(36) + Math.random()` ids | secure contexts only. The desktop app serves from `mzlab://localhost` (non-Windows): whether WebKit treats that scheme as secure is unproven, and these ids are file names, not secrets |
 | `FileReaderSync` (7 files), the synchronous `XMLHttpRequest` in `libreria-cartella.js:135` | the Rust readers need synchronous reads inside workers; `Blob.arrayBuffer` is async. No replacement exists |

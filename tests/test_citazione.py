@@ -22,9 +22,10 @@ def test_title_and_license_are_the_same():
 def test_author_and_affiliation_are_the_same():
     fam = re.search(r"family-names:\s*(.+)", CFF).group(1).strip()
     giv = re.search(r"given-names:\s*(.+)", CFF).group(1).strip()
-    aff = re.search(r"affiliation:\s*\"?(.*?)\"?\s*$", CFF, re.M).group(1)
+    m = re.search(r"affiliation:\s*\"?(.*?)\"?\s*$", CFF, re.M)
     c = ZEN["creators"][0]
-    assert c["name"] == f"{fam}, {giv}" and c["affiliation"] == aff
+    assert c["name"] == f"{fam}, {giv}"
+    assert c.get("affiliation") == (m.group(1) if m else None), "the affiliation is optional but must be in both files or in neither"
 
 
 def test_orcid_is_in_both_or_in_neither():

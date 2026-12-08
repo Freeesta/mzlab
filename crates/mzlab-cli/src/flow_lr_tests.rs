@@ -70,6 +70,9 @@ fn rules_path(name: &str) -> PathBuf {
         .join(name)
 }
 
+/// The levels of the unit profile written in the plan (an explicit value wins over the measured one): the Dig looks for weak products, which a measured height drops.
+pub(crate) const LEVELS: &str = r#","params":{"floor":3000,"min_height":7000}"#;
+
 fn plan(tail: &str) -> String {
     let raw: Vec<String> = NAMES
         .iter()
@@ -79,11 +82,12 @@ fn plan(tail: &str) -> String {
     format!(
         r#"{{"format":"mzflow/2","inputs":[{},{{"name":"samples.json","type":"samples"}},{{"name":"parent.json","type":"structure"}}],"steps":[
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}},
-        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}}},
+        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}{levels}}},
         {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
-        {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}}}}{tail}]}}"#,
+        {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}},"params":{{"floor":3000}}}}{tail}]}}"#,
         raw.join(","),
-        src.join(",")
+        src.join(","),
+        levels = LEVELS
     )
 }
 
@@ -112,12 +116,18 @@ fn page_dig(d: &Path, settings: &str) -> (Vec<u8>, lr::LrDig, Vec<Vec<u8>>) {
         })
         .collect();
     let open = |k: usize| Index::open(idxs[k].clone(), idxs[k].len() as u64).unwrap();
-    let r = run::recipe_for("", &mut open(0)).unwrap();
+    // the Dig studies weak products, so its table is detected at the constants of the unit profile, as the plan writes them (`LEVELS`)
+    let r = run::recipe_for_fixed("", &mut open(0)).unwrap();
     let det: Vec<Vec<u8>> = NAMES
         .iter()
         .enumerate()
         .map(|(k, n)| {
-            run::detect(&mut open(k), n, &run::recipe_for("", &mut open(k)).unwrap()).unwrap()
+            run::detect(
+                &mut open(k),
+                n,
+                &run::recipe_for_fixed("", &mut open(k)).unwrap(),
+            )
+            .unwrap()
         })
         .collect();
     let (f, origin) = run::read_files(&det).unwrap();

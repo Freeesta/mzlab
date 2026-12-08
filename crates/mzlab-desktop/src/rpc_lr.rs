@@ -207,7 +207,7 @@ impl State {
             "lr_elements" => text(mzlab_core::periodic::elements_json()),
             "lr_oplog" => text(mzlab_core::actor::entry(s("body"))?),
             "lr_formula" => text(mzlab_core::elements::formula_mz(s("f"), Some(s("adduct")).filter(|a| !a.is_empty()))?),
-            "lr_ion_pattern" => text(mzlab_core::ionpattern::route(s("f"), s("adduct"))?),
+            "lr_ion_pattern" => text(mzlab_core::ionpattern::route_mass(s("f"), s("adduct"), s("mass"))?),
             "lr_adduct_table" => text(mzlab_core::adduct_table::table(s("f"), s("obs"), s("tol"), s("delta"))?),
             "lr_flow_command" => text(mzlab_core::flow::command_route(s("body"))?), "lr_flow_defaults" => text(mzlab_core::step::defaults::route(s("body"))?), "lr_estimate" => text(mzlab_core::estimates::route(s("body"))?), "lr_estimate_blank" => text(mzlab_core::estimates_blank::route(s("body"))?), "lr_union" => text(mzlab_core::series_union::route(s("body"))?),   // the copyable shell command of a mzflow/2 plan, as the `.wasm` of the site and `mzlab-cli flow command`
             "lr_ricerca" => text(mzlab_core::search::match_number(s("body"))?),
@@ -226,10 +226,7 @@ impl State {
                 eng.labs.clear();
                 eng.labs_sig = None;
                 self.store.lock().unwrap_or_else(|e| e.into_inner()).clear_scope(p)?;
-                for (name, _) in index_list(&*self.indexer()?) {
-                    self.indexer()?.remove(&name);
-                }
-                text("{}")
+                text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
             }
 
             // ---- the methods (.dam) and how an item was acquired
@@ -361,6 +358,7 @@ impl State {
     pub(crate) fn off_engine(&self, op: &str, p: &Value) -> Option<Result<Answer>> {
         match op {
             "lr_put" => Some(self.lr_put(p)),
+            "lr_kept" => Some(self.lr_kept(p)),                                        // the indexes kept between runs: their size, or emptied (`kept.rs`)
             "pfas" => Some(self.op_pfas(p)),
             "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
             "msngrafo" if self.msn_native(p) => Some(self.msn_native_run(p)),

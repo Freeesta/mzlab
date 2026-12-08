@@ -1,0 +1,316 @@
+//! Safety net of the app's self-update (the Tauri updater installs a new binary signed with the project's own key). Before the install the
+//! current install unit (the `.app` bundle, the AppImage file or the Windows `.exe`) is copied into the app data folder; that copy of the OLD
+//! binary then runs as a watcher (`--selfupdate-watch`): it starts the new version and puts the old one back when the new page's engine does not
+//! boot in time. Pure file logic here (tested without a window); the Tauri glue is `selfupdate_app.rs` of the binary.
+
+use std::fs;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::Child;
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+
+/// Folder of the safety net inside the app data folder.
+pub const DIR: &str = "selfupdate";
+/// Argument that turns the binary into the watcher (handled in `main` before any window exists).
+pub const WATCH_ARG: &str = "--selfupdate-watch";
+/// How long the new version has to boot its engine, from its launch (old PCs included: a normal start takes a few seconds).
+pub const LIMIT: Duration = Duration::from_secs(180);
+
+const TRIAL: &str = "trial.json";
+const OK: &str = "ok";
+const ROLLED: &str = "rolled.json";
+const PREV: &str = "prev";
+const LOG: &str = "watch.log";
+
+/// One install under watch: versions, where the app is installed and where its copy is.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Trial {
+    pub from: String,
+    pub to: String,
+    pub unit: PathBuf,
+    pub backup: PathBuf,
+}
+
+/// A new version that did not start and was replaced by the previous one; `told` once the page has said so.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Rolled {
+    pub version: String,
+    pub back_to: String,
+    #[serde(default)]
+    pub told: bool,
+}
+
+/// What an install replaces: the `.app` bundle (macOS), the AppImage file (`$APPIMAGE`, Linux) or the `.exe` (Windows); `None` when
+/// the app was not started from one of them (a `.deb` install, a binary run from `target/`).
+pub fn install_unit(exe: &Path, appimage: Option<&Path>) -> Option<PathBuf> {
+    if cfg!(target_os = "macos") {
+        return exe
+            .ancestors()
+            .find(|p| p.extension().is_some_and(|e| e == "app"))
+            .map(Path::to_path_buf);
+    }
+    if cfg!(target_os = "windows") {
+        return Some(exe.to_path_buf());
+    }
+    appimage.filter(|p| p.is_file()).map(Path::to_path_buf)
+}
+
+/// The program to run inside a unit or its copy: the binary inside a bundle, else the unit itself.
+pub fn program_in(unit: &Path, exe_name: &str) -> PathBuf {
+    if unit.extension().is_some_and(|e| e == "app") {
+        unit.join("Contents").join("MacOS").join(exe_name)
+    } else {
+        unit.to_path_buf()
+    }
+}
+
+/// Copies the unit (file or folder, symbolic links kept as links) to `<dir>/prev/<name>`, replacing an older copy.
+/// On Windows the copy gets another name (`<stem>-prev.exe`): the installer stops every running `mzlab.exe` by name.
+pub fn backup(dir: &Path, unit: &Path) -> io::Result<PathBuf> {
+    let prev = dir.join(PREV);
+    if prev.exists() {
+        fs::remove_dir_all(&prev)?;
+    }
+    fs::create_dir_all(&prev)?;
+    let name = unit
+        .file_name()
+        .ok_or_else(|| io::Error::other("install unit without a name"))?;
+    let mut dest = prev.join(name);
+    if cfg!(target_os = "windows")
+        && unit
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+    {
+        let stem = unit.file_stem().unwrap_or(name).to_string_lossy();
+        dest = prev.join(format!("{stem}-prev.exe"));
+    }
+    copy_all(unit, &dest)?;
+    Ok(dest)
+}
+
+fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
+    let meta = fs::symlink_metadata(from)?;
+    if meta.file_type().is_symlink() {
+        #[cfg(unix)]
+        return std::os::unix::fs::symlink(fs::read_link(from)?, to);
+        #[cfg(not(unix))]
+        return fs::copy(from, to).map(|_| ());
+    }
+    if meta.is_dir() {
+        fs::create_dir_all(to)?;
+        for e in fs::read_dir(from)? {
+            let e = e?;
+            copy_all(&e.path(), &to.join(e.file_name()))?;
+        }
+        return Ok(());
+    }
+    // `fs::copy` keeps the permission bits (the executable bit of the AppImage and of the bundle's binary)
+    fs::copy(from, to).map(|_| ())
+}
+
+/// Starts a watch: writes the trial and clears the marks of an earlier one.
+pub fn begin(dir: &Path, t: &Trial) -> io::Result<()> {
+    fs::create_dir_all(dir)?;
+    let _ = fs::remove_file(dir.join(OK));
+    let _ = fs::remove_file(dir.join(ROLLED));
+    write_atomic(
+        &dir.join(TRIAL),
+        &serde_json::to_vec(t).map_err(io::Error::other)?,
+    )
+}
+
+/// The trial being watched, if any.
+pub fn trial(dir: &Path) -> Option<Trial> {
+    serde_json::from_slice(&fs::read(dir.join(TRIAL)).ok()?).ok()
+}
+
+/// Called by the new version once its engine is up: marks the trial as passed. `true` when a trial was open.
+pub fn confirm(dir: &Path) -> bool {
+    if trial(dir).is_none() || dir.join(OK).exists() {
+        return false;
+    }
+    write_atomic(&dir.join(OK), b"ok").is_ok()
+}
+
+pub fn confirmed(dir: &Path) -> bool {
+    dir.join(OK).exists()
+}
+
+/// Gives up a trial that never started (the install failed): the copy and the marks go.
+pub fn abandon(dir: &Path) {
+    let _ = fs::remove_file(dir.join(TRIAL));
+    let _ = fs::remove_file(dir.join(OK));
+    let _ = fs::remove_dir_all(dir.join(PREV));
+}
+
+/// Puts the copy back in place of the unit: the unit is first moved aside (`<name>.bad`, removed at the end), so a failed copy can be undone.
+pub fn restore(t: &Trial) -> io::Result<()> {
+    let mut bad = t.unit.clone().into_os_string();
+    bad.push(".bad");
+    let bad = PathBuf::from(bad);
+    remove_any(&bad);
+    if t.unit.exists() {
+        fs::rename(&t.unit, &bad)?;
+    }
+    if let Err(e) = copy_all(&t.backup, &t.unit) {
+        remove_any(&t.unit);
+        let _ = fs::rename(&bad, &t.unit);
+        return Err(e);
+    }
+    remove_any(&bad);
+    Ok(())
+}
+
+fn remove_any(p: &Path) {
+    let _ = if p.is_dir() {
+        fs::remove_dir_all(p)
+    } else {
+        fs::remove_file(p)
+    };
+}
+
+/// The note of a return to the previous version, if any.
+pub fn rolled(dir: &Path) -> Option<Rolled> {
+    serde_json::from_slice(&fs::read(dir.join(ROLLED)).ok()?).ok()
+}
+
+/// Records that the page told the user about the return (the note stays: the silent check skips that version).
+pub fn mark_told(dir: &Path) {
+    if let Some(mut r) = rolled(dir) {
+        r.told = true;
+        if let Ok(b) = serde_json::to_vec(&r) {
+            let _ = write_atomic(&dir.join(ROLLED), &b);
+        }
+    }
+}
+
+fn write_atomic(p: &Path, body: &[u8]) -> io::Result<()> {
+    let tmp = p.with_extension("part");
+    fs::write(&tmp, body)?;
+    fs::rename(&tmp, p)
+}
+
+/// One decision of the watcher.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Wait,
+    Keep,
+    Rollback,
+}
+
+/// Confirmed = keep; the new version gone without confirming, or out of time = back to the previous one.
+pub fn verdict(confirmed: bool, exited: bool, elapsed: Duration, limit: Duration) -> Verdict {
+    if confirmed {
+        Verdict::Keep
+    } else if exited || elapsed >= limit {
+        Verdict::Rollback
+    } else {
+        Verdict::Wait
+    }
+}
+
+/// How the watcher starts and stops programs (real processes in the app, fakes in the tests).
+pub trait Runner {
+    /// Starts the program of the unit (`restored`: the previous version, put back); `None` when the system starts it (the Windows
+    /// installer restarts the new version itself).
+    fn launch(&mut self, unit: &Path, restored: bool) -> io::Result<Option<Child>>;
+    /// Stops a new version that hangs without confirming (by its handle, or by name when the system started it).
+    fn stop(&mut self, child: Option<&mut Child>);
+}
+
+/// The watch: waits for the old process to end (its pipe on our stdin closes), starts the new version and waits for its confirmation;
+/// otherwise stops it, puts the copy back, starts the previous version and writes `rolled.json`. Every step goes to `watch.log`.
+pub fn watch(
+    dir: &Path,
+    wait_parent: &mut dyn Read,
+    run: &mut dyn Runner,
+    limit: Duration,
+    tick: Duration,
+) -> io::Result<Verdict> {
+    let mut sink = Vec::new();
+    let _ = wait_parent.read_to_end(&mut sink);
+    let t = trial(dir).ok_or_else(|| io::Error::other("no trial to watch"))?;
+    log(
+        dir,
+        &format!("watch {} -> {} ({})", t.from, t.to, t.unit.display()),
+    );
+    let mut child = run.launch(&t.unit, false)?;
+    let start = Instant::now();
+    loop {
+        let exited = match child.as_mut() {
+            Some(c) => c.try_wait()?.is_some(),
+            None => false,
+        };
+        match verdict(confirmed(dir), exited, start.elapsed(), limit) {
+            Verdict::Wait => std::thread::sleep(tick),
+            Verdict::Keep => {
+                log(
+                    dir,
+                    &format!(
+                        "{} started in {:.1} s: kept",
+                        t.to,
+                        start.elapsed().as_secs_f64()
+                    ),
+                );
+                let _ = fs::remove_file(dir.join(TRIAL));
+                let _ = fs::remove_dir_all(dir.join(PREV));
+                return Ok(Verdict::Keep);
+            }
+            Verdict::Rollback => {
+                let why = if exited {
+                    "closed before its engine started"
+                } else {
+                    "its engine did not start in time"
+                };
+                log(
+                    dir,
+                    &format!(
+                        "{} {why} ({:.1} s): back to {}",
+                        t.to,
+                        start.elapsed().as_secs_f64(),
+                        t.from
+                    ),
+                );
+                run.stop(child.as_mut());
+                restore(&t)?;
+                let r = Rolled {
+                    version: t.to.clone(),
+                    back_to: t.from.clone(),
+                    told: false,
+                };
+                write_atomic(
+                    &dir.join(ROLLED),
+                    &serde_json::to_vec(&r).map_err(io::Error::other)?,
+                )?;
+                let _ = fs::remove_file(dir.join(TRIAL));
+                if let Some(mut c) = run.launch(&t.unit, true)? {
+                    // the restored version runs on its own: the watcher does not wait for it
+                    let _ = c.try_wait();
+                }
+                log(dir, &format!("{} restored and started", t.from));
+                return Ok(Verdict::Rollback);
+            }
+        }
+    }
+}
+
+/// Appends one timestamped line (seconds since 1970) to `watch.log`; the log is the user's record of every automatic choice.
+pub fn log(dir: &Path, line: &str) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if let Ok(mut f) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join(LOG))
+    {
+        let _ = writeln!(f, "{now} {line}");
+    }
+}
+
+#[cfg(test)]
+#[path = "selfupdate_tests.rs"]
+mod tests;

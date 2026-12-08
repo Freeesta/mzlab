@@ -1,5 +1,5 @@
 # The built site with the Rust engine (.wasm) driven by the e2e tests that need it: e2e_rust, e2e_mzidx, e2e_progressivo.
-# Runs on every pull request, on every push to main (the deploy gate of pages.yml waits for it), by hand and once a night on main. `sito-changes` decides from the changed paths whether the build and the e2e run; the jobs it skips
+# Runs on every pull request, on every push to main (a break of the site is seen there), by hand and once a night on main. `sito-changes` decides from the changed paths whether the build and the e2e run; the jobs it skips
 # report "skipped", which a required check accepts, so `sito` can be required without hanging a pull request that touches none of those paths.
 # `sito-wasm-core`, `sito-wasm-feat-a` and `sito-wasm-feat-b` build the .wasm in parallel and hand them over as artifacts; `sito-e2e` runs the quick checks of tools/verifica.py
 # (JS syntax and the shell, i18n, code map, sizes), builds the site, adds the artifacts and runs the e2e; `sito` is the summary (like rust-ok). pytest is not repeated here: test.yml runs it on every pull request
@@ -9,7 +9,7 @@
 name: sito-rust
 
 on:
-  # every push to main too: the deploy gate of pages.yml (tools/ci_cancello.py) waits for `sito` on the pushed commit; `sito-changes` filters on the diff of the push
+  # every push to main too: a break of the site is seen on main (pages.yml publishes after a smoke round of its own); `sito-changes` filters on the diff of the push
   push:
     branches: [main]
   schedule:
@@ -24,10 +24,12 @@ on:
 permissions:
   contents: read
 
-# a push to main has a group of its own (run_id): a run waiting in a shared group would be replaced by the next one, and the gate of its commit would never open
+# a pull request: a new push stops the run still going on it. Main: all pushes share one group without cancel-in-progress, so the run in progress finishes (and saves its cache)
+# and of the runs waiting only the newest stays; the others show "cancelled" (their changes are in the tree the newest run tests).
+# Schedule and manual runs keep a group of their own (a nightly must not replace a push run).
 concurrency:
-  group: sito-rust-${{ github.event_name == 'push' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # main: every commit keeps its own result
+  group: sito-rust-${{ github.event_name == 'push' && 'main' || github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # production builds: tools/wasm_opt.sh fails closed here, so no .wasm is tested or published without wasm-opt and its size gate
 env:
@@ -289,7 +291,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: ${{ steps.cache2.outputs.cache-primary-key }}
-  # starts after the three .wasm jobs (`needs`): it used to start with them and poll until they ended (tools/ci_attendi_job.py), a runner idle 6.1 min per run,
+  # starts after the three .wasm jobs (`needs`): it used to start with them and poll until they ended, a runner idle 6.1 min per run,
   # 35 runner-hours in two days (stat-ci, 5-6 Dec 2026); a site change now ends about 4-5 min later (owner's choice, CI-SITE-E2E-WAIT). A failed .wasm job skips it and `sito` is red.
   sito-e2e:
     needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b]

@@ -1,22 +1,24 @@
 cff-version: 1.2.0
-message: "Se usi mzLab nella didattica o in una pubblicazione, citalo come segue. / If you use mzLab in teaching or in a publication, please cite it as below."
-title: "mzLab: a browser-based teaching tool for LC-MS data analysis and the search for transformation products"
+message: "If you use mzLab in a publication or a report, please cite it as below."
+title: "mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data"
 type: software
 authors:
   - family-names: Cristaudo
     given-names: Federico
-    affiliation: "Università degli Studi di Torino"
+    orcid: "https://orcid.org/0009-0008-0718-6561"
 repository-code: "https://github.com/Freeesta/mzlab"
 url: "https://freeesta.github.io/mzlab/"
 license: MIT
-version: "1.0.0"
-date-released: "2026-10-14"
-# doi: "10.5281/zenodo.XXXXXXX"  # TO ADD after the first Zenodo release (docs/zenodo.md); also set DOI in crates/mzlab-cli/src/citation.rs
+version: "1.0.1"
+date-released: "2026-12-07"
+doi: "10.5281/zenodo.24946752"  # concept DOI (all versions); also in crates/mzlab-core/src/cite.rs
 keywords:
   - mass spectrometry
   - LC-MS
-  - transformation products
-  - chemical education
+  - triple quadrupole
+  - high-resolution mass spectrometry
   - non-target screening
+  - transformation products
+  - reproducibility
   - WebAssembly
-abstract: "mzLab is a free teaching program that runs entirely in the web browser. Students explore real LC-MS data (triple quadrupole at unit resolution, plus high-resolution Orbitrap and Q-TOF files) to search for the transformation products of a pollutant; the program shows the data and does not give the answers. No installation, no account, no tracking: files never leave the computer."
+abstract: "mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app, with the same results in all three. It reads low-resolution triple-quadrupole (ESI+) and high-resolution data from the main instrument makers, integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer."

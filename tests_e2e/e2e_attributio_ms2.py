@@ -90,7 +90,9 @@ try:
             pg.add_script_tag(path=AXE)
             v = pg.evaluate(RUN % "document.querySelector('.flx-res .flw-ms2')")
             assert not v, v
-        step("axe: no serious violation in the panel", axe)
+            from lib_nomi import LABEL_IN_NAME     # axe's label-content-name-mismatch is experimental (off by default): the same rule by hand
+            n = pg.evaluate(LABEL_IN_NAME, ".flx-res .flw-ms2"); assert not n, ("label in name", n)
+        step("axe: no serious violation in the panel, and every name contains the visible text", axe)
 
         step("no request is left unserved and the page has no error", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if (errs or pg.evaluate("(window.MZLAB_LR_MISS || []).length")) else None)
         b.close()

@@ -3,21 +3,8 @@
 // Used by renderFileList (explore.js) and the graph headers; classic script, shares the page globals.
 // right click on a file of the list: rename (only a label, the file on disk is not touched), colour, remove from the session
 async function renameFile(f) { const v = await ask(I18N.t("files.rename.prompt"), f.label); if (v) { fileViewDo(() => { f.label = v; }); renderFileList(); renderNav(); redrawAll(); uiSave(); } }
-// double click on the colour square: the colour picker opens straight away. The browser's own picker hangs from the (invisible) input: the input sits at the square,
-// moved so that the picker (about COLOR_BOX) keeps COLOR_MARGIN px from every edge of the window
-const COLOR_MARGIN = 16, COLOR_BOX = { w: 280, h: 340 };
-function colorSpot(r, w, h) {
-  const x = Math.max(COLOR_MARGIN, Math.min(r.left, innerWidth - COLOR_MARGIN - w));
-  const y = Math.max(COLOR_MARGIN, Math.min(r.bottom + 4, innerHeight - COLOR_MARGIN - h));
-  return { x, y };
-}
-function pickFileColor(f) {
-  const sw = Q(`#flst .fl .nm[data-k="${f.k}"]`)?.closest(".fl")?.querySelector(":scope > i"), r = sw ? sw.getBoundingClientRect() : { left: 0, bottom: 0 }, at = colorSpot(r, COLOR_BOX.w, COLOR_BOX.h);
-  const i = document.createElement("input"); i.type = "color"; i.value = /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#0072B2"; i.setAttribute("aria-label", I18N.t("files.color.custom")); i.style.cssText = `position:fixed;left:${at.x}px;top:${at.y}px;width:1px;height:1px;opacity:0;border:0;padding:0`;
-  i.onchange = () => { fileViewDo(() => { f.color = i.value; f.colorSet = true; }); renderFileList(); renderNav(); redrawAll(); uiSave(); };
-  i.addEventListener("change", () => i.remove()); document.body.appendChild(i);
-  try { i.showPicker(); } catch (_) { i.click(); }
-}
+// distance kept from the window edges by the colour pop-up
+const COLOR_MARGIN = 16;
 // a pointerdown outside `d` (and not one `keep` accepts) runs `close`. Armed at once, not after a timer: on a busy page a timer fired after a quick tap, which then left the pop-up open.
 // The event being dispatched when `d` opened (an opener run from a pointerdown) is skipped, so the opening touch does not close it.
 function closeOutside(/** @type {HTMLElement} */ d, keep = (/** @type {any} */ _e) => false, close = () => d.remove(), cap = false) {
@@ -41,14 +28,13 @@ function colorFile(f, ev) {
   document.body.appendChild(d); (d.querySelector("[aria-pressed=true]") || d.querySelector("button"))?.focus(); PLACE.at(d, ev.clientX, ev.clientY, ev.clientY, COLOR_MARGIN);
   closeOutside(d);
 }
-function fileCtx(e, f) {
-  if (!f) return; e.stopPropagation();
+async function fileCtx(e, f) {
+  if (!f) return; e.stopPropagation(); e.preventDefault();
+  await Promise.all([loadScript("groups.js"), loadScript("groups-dnd.js")]);      // the submenu «Move to group» is asked for while the pointer is on it
   // «Group files» with two or more ticked files, the right-clicked one among them; «Ungroup» dissolves the user group of this file
   const grp = f.vis && ugBases().size > 1, own = f.ugrp;
-  const live = E.files.filter(g => !g.gone), shown = live.filter(g => g.vis);
-  menu(e, [{ label: I18N.t("files.ctx.rename"), fn: () => renameFile(f) }, { label: I18N.t("groups.move.menu"), fn: () => setTimeout(() => loadScript("groups-dnd.js").then(() => GDND.moveMenu(e, f)), 0) }, ...(grp ? [{ label: I18N.t("files.ctx.group"), fn: groupFiles }] : []), ...(own ? [{ label: I18N.t("files.ctx.ungroup"), fn: () => loadScript("groups.js").then(() => GROUPS.ungroup(own)) }] : []), { label: I18N.t("files.ctx.color"), fn: () => colorFile(f, e) }, { label: I18N.t("files.ctx.resetColors"), fn: resetColors }, ...(/\.mzml$/i.test(f.file) ? [{ label: I18N.t("files.ctx.validate"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(f.file) }] : []), "-", { label: I18N.t("files.ctx.remove"), fn: () => removeFile(f) },
-    ...(f.vis && shown.length > 1 ? [{ label: I18N.t("files.ctx.removeShown", { n: shown.length }), fn: () => removeAllFiles(shown) }] : []),
-    ...(live.length > 1 ? [{ label: I18N.t("files.ctx.removeAll"), fn: () => removeAllFiles() }] : [])]);
+  const live = E.files.filter(g => !g.gone);
+  menu(e, [{ label: I18N.t("files.ctx.rename"), fn: () => renameFile(f) }, { label: I18N.t("groups.move.menu"), sub: () => GDND.moveRows(f) }, ...(grp ? [{ label: I18N.t("files.ctx.group"), fn: groupFiles }] : []), ...(own ? [{ label: I18N.t("files.ctx.ungroup"), fn: () => loadScript("groups.js").then(() => GROUPS.ungroup(own)) }] : []), { label: I18N.t("files.ctx.color"), fn: () => colorFile(f, e) }, { label: I18N.t("files.ctx.resetColors"), fn: resetColors }, ...(/\.mzml$/i.test(f.file) ? [{ label: I18N.t("files.ctx.validate"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(f.file) }] : []), ...(live.length > 1 ? ["-", { label: I18N.t("files.ctx.removeAll"), fn: () => removeAllFiles() }] : [])]);
 }
 // quick file chooser opened from a graph header: tick/untick files (same switch as the list on the left), click a name to show only that file
 function fileMenu(btn) {

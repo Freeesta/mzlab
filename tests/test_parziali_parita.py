@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run, wasm_leg
+from cargo_util import build, cli_bin, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -50,7 +50,7 @@ def test_site_and_cli_see_the_declared_spectra_of_a_cut_file(work):
     plan = work / "plan.json"
     plan.write_text(json.dumps({"format": "mzflow/2", "inputs": [{"name": "cut.mzML", "type": "mzml"}],
                                 "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:cut.mzML"]}}]}), encoding="utf-8")
-    p = subprocess.run([str(ROOT / "target/release/mzlab-cli"), "flow", "run", str(plan), "--in", str(work / "cut.mzML"), "--out", str(work / "o")],
+    p = subprocess.run([str(cli_bin()), "flow", "run", str(plan), "--in", str(work / "cut.mzML"), "--out", str(work / "o")],
                        cwd=ROOT, capture_output=True, encoding="utf-8")
     assert "cut.mzML: 3 of 6 spectra read" in p.stderr, (p.returncode, p.stderr[-1500:])
 

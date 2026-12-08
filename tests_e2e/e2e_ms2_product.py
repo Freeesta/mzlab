@@ -1,4 +1,4 @@
-"""Product ion panels (demo files): the spectrum offers only the files with scans of its precursor and the precursors of the active file with their scan count; no «Follows», no overlay; the pair badge on one line; the second pair (_bis), of the other file, makes it the only drawn MS2 file and obeys the same rules."""
+"""Product ion panels (demo files): the spectrum shows the file with scans of its precursor (no file menu while one file is drawn) and offers the precursors of the active file with their scan count; no «Follows», no overlay; the pair badge on one line; the second pair (_bis), of the other file, makes it the only drawn MS2 file and obeys the same rules."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
@@ -19,7 +19,7 @@ try:
         open_ms2(pg); pg.locator('#flst [data-pg="229.1"]').dblclick(); wait_for_js(pg, f"{specs(pg)}.length >= 1"); ready(pg)
         def menu():
             q = pg.evaluate(f"({RULES})({specs(pg)}[0])")
-            assert q["files"] == ["MS2-15min"], q["files"]                 # MS2-60min has no scan of 229.1
+            assert q["files"] is None and q["file"] == "MS2-15min", q      # one MS2 file drawn: no file menu (it could not act); MS2-60min has no scan of 229.1
             assert q["prec"] == ["all", "229.1", "305"], q["prec"]
             assert not q["fol"] and not q["all"], q
         step("product ion: files and precursors of the active file with counts, no Follows, no overlay", menu)
@@ -36,7 +36,7 @@ try:
             q = pg.evaluate(f"{specs(pg)}.map(p => ({RULES})(p))")
             assert len(q) == 1 and q[0]["file"] == "MS2-60min", q
             b = q[0]
-            assert b["files"] == ["MS2-60min"] and b["prec"] == ["all", "237", "333"] and not b["fol"] and not b["all"], b
+            assert b["files"] is None and b["prec"] == ["all", "237", "333"] and not b["fol"] and not b["all"], b
             n = pg.evaluate(f"{specs(pg)}.every(p => p._a && p._a.data && p._a.data.length >= 1)"); assert n, "the spectrum has data"
         step("second pair (_bis) of the other file: it alone is drawn, same rules, with data", bis)
 finally:

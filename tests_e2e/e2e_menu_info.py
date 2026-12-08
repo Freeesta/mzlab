@@ -45,6 +45,7 @@ try:
             pg.locator("#bigbody tr:has(th:text-is('Monoisotopic mass')) button").click()
             pg.locator("#bigbody tr:has(th:text-is('InChIKey')) button").click()
             pg.locator("#bigbody tr:has(th:text-is('Molfile')) button").click()
+            wait_for_js(pg, "window._cp.length >= 4", timeout=5000)      # a copy ends a moment after its click (compat.js copyNow)
             cp = pg.evaluate("window._cp")
             assert cp[:2] == ["C8H8FNO", "153.05899"] and re.match(r"^[A-Z]{14}-[A-Z]{10}-[A-Z]$", cp[2]) and "V2000" in cp[3], cp
             assert pg.locator("#bigbody tr:has(th:text-is('Formula')) button").get_attribute("aria-label") == "Copy: Formula"

@@ -1,4 +1,4 @@
-"""tools/ci_pytest_doppi.py: the 3.11 job leaves out a test file only when rust.yml (rust-wasm) runs it on the same diff, so no test is lost."""
+"""tools/ci_pytest_doppi.py: the 3.11 job leaves out a test file only when rust.yml runs it on the same diff (rust-wasm-guardie on main, rust-det on every run), so no test is lost."""
 import re
 import sys
 from pathlib import Path
@@ -32,3 +32,10 @@ def test_the_files_that_trigger_rust_yml_also_trigger_the_skip():
 def test_a_file_the_crates_read_runs_rust_yml_and_skips_the_duplicates():
     assert ci.to_skip(["tests/golden/feat/cinetica_v1.json"]) == ci.DUPLICATES
     assert ci.to_skip(["mzlab/web/lang/en/errors-flow.js"]) == ci.DUPLICATES
+
+
+def test_a_pull_request_never_runs_the_wasm_jobs_and_main_always_does():
+    """The guard files are skipped in pytest because rust-wasm-guardie runs on main (every push) and not on pull requests."""
+    rust = (ROOT / ".github/workflows/rust.yml").read_text(encoding="utf-8")
+    assert 'if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi' in rust
+    assert not re.search(r'wasm=\$PRW" >> "\$GITHUB_OUTPUT"; else', rust)

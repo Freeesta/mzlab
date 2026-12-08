@@ -21,11 +21,13 @@ try:
             pt = pg.evaluate(f"""(()=>{{const K={KJ},st=K.editor.struct(),ids=[...st.bonds.keys()],b=st.bonds.get(ids[{idx}]),a=st.atoms.get(b.begin),c=st.atoms.get(b.end);
               const R=K.editor.render,o1=R.page2obj({{clientX:0,clientY:0}}),o2=R.page2obj({{clientX:100,clientY:100}}),m=(a.pp.x+c.pp.x)/2,n=(a.pp.y+c.pp.y)/2;return [(m-o1.x)*100/(o2.x-o1.x),(n-o1.y)*100/(o2.y-o1.y)]}})()""")
             pg.evaluate("""([x,y])=>{const d=document.querySelector('#kframe').contentDocument;const e=d.elementFromPoint(x,y)||d.body;e.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:x,clientY:y}))}""", pt)
-        def two():
-            for i in range(20):
+        def sides():                                                      # the menu fills row by row and a second right click restarts it: each click gets time to finish before the next
+            for i in range(4):
                 menu_at("bond", 0)
-                if pg.locator("#ctx div", has_text="m/z").count() >= 2: break
-                pg.wait_for_timeout(400)
+                try: pg.wait_for_function("document.querySelectorAll('#ctx div').length && [...document.querySelectorAll('#ctx div')].filter(d => d.textContent.includes('m/z')).length >= 2", timeout=5000); return
+                except Exception: pass
+        def two():
+            sides()
             t = pg.locator("#ctx div", has_text="m/z").all_inner_texts(); assert len(t) == 2, t
             assert any(x.startswith("CH4 ") and "m/z 17" in x for x in t) and any(x.startswith("CH4O ") and "m/z 33" in x for x in t), t       # C-C of ethanol; nominal values, as the label decimals say
         step("a right click on a bond gives its two pieces with formula, mass and m/z", two)
@@ -40,10 +42,7 @@ try:
         step("a ring bond says it does not split alone", ring)
         def charged():
             pg.evaluate(f"{KJ}.setMolecule('C[NH3+]')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 2")
-            for i in range(20):
-                menu_at("bond", 0)
-                if pg.locator("#ctx div", has_text="m/z").count() >= 2: break
-                frames(pg, 20)
+            sides()
             t = pg.locator("#ctx div", has_text="m/z").all_inner_texts()
             assert any(x.startswith("H4N+ ") and "m/z 18" in x for x in t) and any(x.startswith("CH4 ") and "m/z 17" in x for x in t), t       # the ammonium side is the ion itself, no second H+
         step("a charged side is reported as the cation, not protonated again", charged)
