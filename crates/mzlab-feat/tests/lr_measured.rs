@@ -86,7 +86,6 @@ fn file_with(
     build_mzml_to_vec(&p.table, &mzml, 64 << 20).unwrap().0
 }
 
-
 const COMPS: [(f64, f64, f64, f64); 2] = [(301.10, 6.0, 0.07, 3.0e5), (143.07, 6.0, 0.07, 1.0e4)];
 
 fn open(idx: &[u8]) -> Index<Vec<u8>> {
@@ -95,7 +94,9 @@ fn open(idx: &[u8]) -> Index<Vec<u8>> {
 
 fn rows_at(idx: &[u8], r: &Recipe, mz: f64) -> usize {
     let f = analyse_file(&mut open(idx), r).unwrap();
-    (0..f.len()).filter(|&i| (f.mz[i] - (mz + 0.3)).abs() < 0.6).count()
+    (0..f.len())
+        .filter(|&i| (f.mz[i] - (mz + 0.3)).abs() < 0.6)
+        .count()
 }
 
 #[test]
@@ -104,8 +105,13 @@ fn the_levels_of_a_unit_file_are_the_measured_ones() {
     let r = Recipe::for_index_measured_in(&mut open(&idx), None).unwrap();
     let mut ix = open(&idx);
     let si = ix.section_of(1, None).unwrap();
-    let l = unit_levels(&mut ix, si, false).unwrap().expect("a noise lump");
-    assert_eq!((r.detect.floor, r.detect.min_height), (l.floor, l.min_height));
+    let l = unit_levels(&mut ix, si, false)
+        .unwrap()
+        .expect("a noise lump");
+    assert_eq!(
+        (r.detect.floor, r.detect.min_height),
+        (l.floor, l.min_height)
+    );
     assert_eq!(r.fill.floor, l.floor);
     assert!(l.min_height > LR_MIN_HEIGHT, "{}", l.min_height);
     assert_eq!(r.min_height_basis, Some((l.noise.mode, l.noise.sigma)));
@@ -116,13 +122,23 @@ fn the_levels_of_a_unit_file_are_the_measured_ones() {
 fn a_product_between_the_old_and_the_measured_height_is_a_row_only_with_an_explicit_value() {
     let idx = file_with(&COMPS, 5, 0.04, 0.04, 40);
     let measured = Recipe::for_index_measured_in(&mut open(&idx), None).unwrap();
-    assert!(rows_at(&idx, &measured, 301.10) >= 1, "the strong ion stays");
-    assert_eq!(rows_at(&idx, &measured, 143.07), 0, "under the measured height");
+    assert!(
+        rows_at(&idx, &measured, 301.10) >= 1,
+        "the strong ion stays"
+    );
+    assert_eq!(
+        rows_at(&idx, &measured, 143.07),
+        0,
+        "under the measured height"
+    );
     // an explicit value of the plan wins: the old constants bring the product back
     let mut own = measured.clone();
     own.detect.min_height = LR_MIN_HEIGHT;
     own.detect.floor = LR_FLOOR;
-    assert!(rows_at(&idx, &own, 143.07) >= 1, "the explicit height of 7e3");
+    assert!(
+        rows_at(&idx, &own, 143.07) >= 1,
+        "the explicit height of 7e3"
+    );
 }
 
 #[test]
@@ -133,6 +149,9 @@ fn a_file_with_no_noise_lump_keeps_the_constants() {
     let si = ix.section_of(1, None).unwrap();
     assert!(unit_levels(&mut ix, si, false).unwrap().is_none());
     let r = Recipe::for_index_measured_in(&mut open(&idx), None).unwrap();
-    assert_eq!((r.detect.floor, r.detect.min_height), (LR_FLOOR, LR_MIN_HEIGHT));
+    assert_eq!(
+        (r.detect.floor, r.detect.min_height),
+        (LR_FLOOR, LR_MIN_HEIGHT)
+    );
     assert!(r.min_height_basis.is_none() && r.floor_basis.is_none());
 }

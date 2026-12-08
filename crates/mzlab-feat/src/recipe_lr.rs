@@ -133,8 +133,7 @@ impl Recipe {
         let Some(si) = index.section_of(1, self.detect.polarity) else {
             return Ok(());
         };
-        let Some(l) = crate::params_height::unit_levels(index, si, is_profile(index, si))?
-        else {
+        let Some(l) = crate::params_height::unit_levels(index, si, is_profile(index, si))? else {
             return Ok(());
         };
         self.detect.floor = l.floor;
@@ -189,7 +188,11 @@ impl Recipe {
 /// Whether the MS1 scans of section `si` are mostly profile (a per-point floor, `params_height::unit_levels`).
 fn is_profile<R: ReadAt>(index: &Index<R>, si: usize) -> bool {
     let level = index.sections[si].level;
-    let mut seen = index.scans.iter().filter(|s| s.level == level).take(PROBE_SCANS);
+    let mut seen = index
+        .scans
+        .iter()
+        .filter(|s| s.level == level)
+        .take(PROBE_SCANS);
     let (n, profile) = seen
         .by_ref()
         .fold((0, 0), |(n, p), s| (n + 1, p + usize::from(s.profile)));

@@ -47,9 +47,17 @@ pub fn unit_levels<R: ReadAt>(
 ) -> Result<Option<UnitLevels>> {
     let h = intensity_hist(index, si)?;
     Ok(noise_from_hist(&h).map(|noise| {
-        let sigmas = if profile { 0.0 } else { crate::params::FLOOR_SIGMAS };
+        let sigmas = if profile {
+            0.0
+        } else {
+            crate::params::FLOOR_SIGMAS
+        };
         UnitLevels {
-            floor: if profile { noise.mode } else { four_figures(noise.floor) },
+            floor: if profile {
+                noise.mode
+            } else {
+                four_figures(noise.floor)
+            },
             min_height: min_height_above(&noise, crate::recipe_lr::LR_MIN_HEIGHT),
             noise,
             sigmas,
