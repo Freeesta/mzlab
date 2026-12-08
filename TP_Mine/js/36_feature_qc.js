@@ -108,7 +108,7 @@
       samples, sha, size, bytes,
       qc: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_qc(read, size, samples, spec))),
       view: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_view(read, size, samples, spec))),
-      rows: async (/** @type {string} */ spec) => JSON.parse(await sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows", w)).text()).hojas[0].filas,
+      rows: async (/** @type {string} */ spec) => JSON.parse(await sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows_qc", w)).text()).hojas[0].filas,
       report: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_report(read, size, samples, spec, sha))),
       row: (/** @type {number} */ id) => JSON.parse(run(() => m.table_row(read, size, samples, id, a.links || ""))),
       slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || "", a.pillars || ""))); },   // its own .wasm, fetched at the first Slots tab
@@ -160,7 +160,7 @@
       samples, sha: sha0, size, bytes,
       qc: async (/** @type {string} */ spec) => JSON.parse(await V("qc", spec)),
       view: async (/** @type {string} */ spec) => JSON.parse(await V("view", spec)),
-      rows: async (/** @type {string} */ spec) => JSON.parse(await (await G.PIPEX.blobOf(await F(spec, "xlsx_rows"))).text()).hojas[0].filas,
+      rows: async (/** @type {string} */ spec) => JSON.parse(await (await G.PIPEX.blobOf(await F(spec, "xlsx_rows_qc"))).text()).hojas[0].filas,
       report: async (/** @type {string} */ spec) => JSON.parse(await V("report", spec)),
       row: async (/** @type {number} */ id) => JSON.parse(await V("row", "", { id, links: a.links || "" })),
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "" })),

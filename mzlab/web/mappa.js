@@ -205,6 +205,7 @@ window.MAPPA = (() => {
     g.clearRect(0, 0, a.W, a.H);
     if (!is2d(p)) { liveSync(p); return; }
     drawPoints(p, g);
+    if (PREF.feat && window.MAPFEAT) MAPFEAT.overlay(p, g);
     // axis lock (asse.js): the line along which the gesture may move
     if (s.guide) {
       const q = s.guide; g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath();
@@ -639,12 +640,14 @@ window.MAPPA = (() => {
     });
   }
   // the view follows the point when it leaves it
-  function follow(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ q) {
+  function follow(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ q, force = false) {
     const a = p._a; let ch = false;
-    if (p.zoom && (q.rt < a.x0 || q.rt > a.x1)) { const w = a.x1 - a.x0; p.zoom = clampV(q.rt - w / 2, q.rt + w / 2, a.full[0], a.full[1]); ch = true; }
-    if (p.zoomY && (q.mz < a.y0 || q.mz > a.y1)) { const h = a.y1 - a.y0; p.zoomY = clampV(q.mz - h / 2, q.mz + h / 2, a.fullY[0], a.fullY[1]); ch = true; }
+    if (p.zoom && (force || q.rt < a.x0 || q.rt > a.x1)) { const w = a.x1 - a.x0; p.zoom = clampV(q.rt - w / 2, q.rt + w / 2, a.full[0], a.full[1]); ch = true; }
+    if (p.zoomY && (force || q.mz < a.y0 || q.mz > a.y1)) { const h = a.y1 - a.y0; p.zoomY = clampV(q.mz - h / 2, q.mz + h / 2, a.fullY[0], a.fullY[1]); ch = true; }
     if (ch) draw(p);
   }
+  async function featLoad() { if (!window.MAPFEAT) { try { window.MAPFEAT = await import("./mappa-feat.js"); } catch (e) { console.error(e); nearMsg(T("mappa.feat.err")); } } } const featHas = () => !!(window.FEATMAP && FEATMAP.alive());
+  addEventListener("featmap", () => { document.querySelectorAll('[data-mz="feat"]').forEach(b => { /** @type {HTMLElement} */ (b).hidden = !featHas(); }); if (PREF.feat) featLoad(); });
   const madNoise = MAPDATI.madNoise;
   function peakStep(/** @type {Record<string, any>} */ sp, /** @type {number} */ mz, /** @type {number} */ dir) {
     if (!sp || !sp.mz || !sp.mz.length) return null;
@@ -726,6 +729,7 @@ window.MAPPA = (() => {
     if (!is2d(p)) return false; const s = st(p), i = nearPoint(p, px, py);
     // a marker of mzFinder: the box goes there
     if (i >= 0) { s.psel = i; overlay(p); table(p); return true; }
+    if (PREF.feat && window.MAPFEAT && MAPFEAT.hit(p, px, py)) return MAPFEAT.click(p, px, py), true;
     if (!s.mark) return false;
     addPoint(p, px, py); return true;
   }
@@ -974,7 +978,7 @@ window.MAPPA = (() => {
       `<select data-mz="dens" title="${T("mappa.dens.title")}" aria-label="${T("mappa.dens.title")}">${["few", "mid", "many"].map(k => opt(k, DENS[PREF.dens] ? PREF.dens : "mid", T(DENS[k].lab))).join("")}</select>`;
     if (dif) dif.outerHTML = !hasRef ? `<label class="muted" title="${T("mappa.fix.title")}"><input type="checkbox" data-mz="fix"${PREF.fix ? " checked" : ""}> ${T("mappa.fix")}</label>` : hasRef ? `<label class="muted" title="${T("mappa.show.title")}"><input type="checkbox" data-mz="neg"${PREF.neg === false ? "" : " checked"}> ${T("mappa.show.neg")}</label>` : "";
     const g = document.createElement("span"); g.className = "mzg"; g.setAttribute("role", "group"); g.setAttribute("aria-label", T("ctl.map.grp.tools"));
-    g.innerHTML = `<span class="seg mzbt"><button data-mz="mark" class="${st(p).mark ? "on" : ""}" aria-pressed="${!!st(p).mark}" title="${T("mappa.btn.mark.title")}">${T("mappa.btn.mark")}</button><button data-mz="snap" class="${PREF.snap === false ? "" : "on"}" aria-pressed="${PREF.snap !== false}" title="${T("mappa.btn.snap.title")}">${T("mappa.btn.snap")}</button><button data-mz="mir" class="${mirOn(p) ? "on" : ""}" aria-pressed="${!!mirOn(p)}" title="${T("mappa.btn.mir.title")}">${T("mappa.btn.mir")}</button></span>` +
+    g.innerHTML = `<span class="seg mzbt"><button data-mz="mark" class="${st(p).mark ? "on" : ""}" aria-pressed="${!!st(p).mark}" title="${T("mappa.btn.mark.title")}">${T("mappa.btn.mark")}</button><button data-mz="snap" class="${PREF.snap === false ? "" : "on"}" aria-pressed="${PREF.snap !== false}" title="${T("mappa.btn.snap.title")}">${T("mappa.btn.snap")}</button><button data-mz="feat" class="${PREF.feat ? "on" : ""}" aria-pressed="${!!PREF.feat}"${featHas() ? "" : " hidden"} title="${T("mappa.btn.feat.title")}">${T("mappa.btn.feat")}</button><button data-mz="mir" class="${mirOn(p) ? "on" : ""}" aria-pressed="${!!mirOn(p)}" title="${T("mappa.btn.mir.title")}">${T("mappa.btn.mir")}</button></span>` +
       `<button data-o="view" data-v="3d" title="${T("ctl.map.open3d.title")}" aria-label="${T("ctl.map.open3d.title")}">${T("ctl.map.open3d")}</button>`;
     c.appendChild(g);
     const Q = (/** @type {string} */ k) => /** @type {Record<string, any>} */ (c.querySelector(`[data-mz="${k}"]`)), num = (/** @type {HTMLInputElement} */ el) => numIt(el.value);
@@ -987,6 +991,8 @@ window.MAPPA = (() => {
     const dc = c.querySelector("details.mzcol"); if (dc) dc.ontoggle = () => { p._colOpen = dc.open; };
     Q("mark").onclick = () => { const s = st(p); s.mark = !s.mark; markBtn(p); };
     Q("snap").onclick = (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.snap = PREF.snap === false; prefSave(); ev.currentTarget.classList.toggle("on", PREF.snap !== false); ev.currentTarget.setAttribute("aria-pressed", String(PREF.snap !== false)); };
+    Q("feat").onclick = async (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.feat = !PREF.feat; prefSave(); ev.currentTarget.classList.toggle("on", !!PREF.feat); ev.currentTarget.setAttribute("aria-pressed", String(!!PREF.feat)); if (PREF.feat) await featLoad(); overlay(p); };
+    if (PREF.feat) featLoad().then(() => overlay(p));
     Q("mir").onclick = () => { const s = st(p); s.mir = !mirOn(p); layout(p); draw(p); };
   }
 
@@ -1009,7 +1015,7 @@ window.MAPPA = (() => {
     }
   }
 
-  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
+  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, follow, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
 })();
 if (window.BARRA && BARRA.late) BARRA.late();
 

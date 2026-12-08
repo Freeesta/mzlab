@@ -61,7 +61,7 @@ try:
             step(f"{name}: the fields of Settings are 16 px, its buttons 40 px tall", settings)
             def draw(pg=pg):
                 pg.tap('#nav button[data-v="draw"]'); wait_for_js(pg, "!!document.querySelector('#v-draw .bar button') && document.querySelector('#v-draw .bar button').getClientRects().length > 0", 60000)
-                low = pg.evaluate(LOW, ["#side-toggle, #v-draw .bar button", 40])
+                low = pg.evaluate(LOW, ["#sb-toggle, #v-draw .bar button", 40])
                 assert not low, f"Drawing buttons under 40 px: {low}"
             step(f"{name}: the buttons of the Drawing cards are 40 px tall", draw)
             def flow(pg=pg):

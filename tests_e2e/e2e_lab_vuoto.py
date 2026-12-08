@@ -137,7 +137,7 @@ try:
             assert n >= 4, n
             for i in range(n):
                 where[0] = f"draw: button {i} in the Ketcher frame"; pg.frame_locator("#kframe").locator(f"[data-vuoto='k{i}']").click(timeout=5000); pg.keyboard.press("Escape"); check(where[0])
-            where[0] = "draw: panels toggle"; pg.click("#side-toggle"); pg.click("#side-toggle"); check(where[0])
+            where[0] = "draw: panels toggle"; pg.click("#sb-toggle"); pg.click("#sb-toggle"); check(where[0])
             n0 = len(used); commands("draw"); keys("draw")
             assert len(used) - n0 >= 50, ("the walk reached too few controls in Draw", len(used) - n0)
         step("draw with no file: every control, quick draw with wrong text, exports and menu of the empty canvas, frame buttons, commands, shortcuts", draw)

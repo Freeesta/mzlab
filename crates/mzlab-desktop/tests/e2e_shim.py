@@ -65,23 +65,7 @@ class Quiet(SimpleHTTPRequestHandler):
 page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=str(DIST)))
 threading.Thread(target=page.serve_forever, daemon=True).start()
 
-FAKE_TAURI = """window.__UPD = { check: {status: "uptodate", version: "x"}, calls: [], progress: [], restarted: false, listeners: [], delay: 0 };
-try { localStorage.setItem("mzlab.upd.last", String(Date.now())); } catch (_) {}       // the daily silent check stays out of the way: the steps drive it
-try { if (!window.__NEWRUN && !sessionStorage.getItem("mzlab.run")) sessionStorage.setItem("mzlab.run", "1"); } catch (_) {}    // a running app (the cold start has its own steps)
-window.__TAURI__ = { core: { invoke: async (cmd, a) => {
-    if (cmd === "pick_files") return a.dam ? [] : (window.__PICK || %s);
-    if (cmd === "update_check") { window.__UPD.calls.push(cmd); if (window.__UPD.delay) await new Promise(r => setTimeout(r, window.__UPD.delay)); return JSON.stringify(window.__UPD.check); }
-    if (cmd === "update_apply") {
-      window.__UPD.calls.push(cmd);
-      for (let i = 1; i <= 3; i++) for (const f of window.__UPD.listeners) f({ payload: { done: i, total: 3, bytes: i * 1e6, total_bytes: 3e6 } });
-      await new Promise(r => setTimeout(r, 50));
-      return JSON.stringify({ status: "ready", files: 3 });
-    }
-    if (cmd === "update_restart") { window.__UPD.restarted = true; return null; }
-    return [];
-  } },
-  event: { listen: async (name, f) => { if (name === "update-progress") window.__UPD.listeners.push(f); return () => {}; } },
-  window: { getCurrentWindow: () => ({ setTitle: () => {} }) } };""" % json.dumps(LR_PICK)
+FAKE_TAURI = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", json.dumps(LR_PICK))   # the stand-in for window.__TAURI__
 def native(route):                    # mzlab.localhost -> the engine over HTTP (what the window does with the custom protocol)
     u = route.request.url.replace("http://mzlab.localhost", f"http://127.0.0.1:{ENGINE_PORT}")
     try:
@@ -194,6 +178,13 @@ try:
             pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => !s.files.some(f => f.name === 'FullScan-5min.mzML'))", timeout=30000)
             assert not (DATA / "files" / "FullScan-5min.mzML").exists()
         step("a File of the page (no dialog) is sent to the app as bytes, and removing it removes the copy", dragged)
+        def dropped_anywhere():                                  # the webview swallows the HTML drop: a drop on the window after loading (not on the loading screen) still opens the files in the Data view
+            pg.evaluate("setView('draw')"); assert pg.evaluate("S.view") == "draw"
+            pg.evaluate("window.__SPY = []; const u = window.upload; window.upload = (f, into) => { window.__SPY.push([f.map(x => x.name), into]); return u(f, into); }; window.__DROPPED = %s; window.__DROP({ payload: { paths: ['/dropped/file'] } })" % json.dumps(HR_PICK[:1]))
+            pg.wait_for_function("window.__SPY.length === 1", timeout=30000)
+            assert pg.evaluate("S.view") == "data" and pg.evaluate("window.__SPY[0][1]") == "data", pg.evaluate("[S.view, window.__SPY]")
+            pg.evaluate("window.upload = (f, into) => {}; window.__DROP({ payload: { paths: [] } })")           # an empty drop does nothing
+        step("a drop on the window after loading opens the files in the Data view", dropped_anywhere)
         def demo():                                              # «Try example files»: the page fetches the demo mzML from its own bundle and sends them to the app as bytes
             c3 = b.new_context(user_agent=ctx_ua); c3.add_init_script(FAKE_TAURI); c3.route(re.compile(r"http://mzlab\.localhost/.*"), native)
             pg3 = c3.new_page(); pg3.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))

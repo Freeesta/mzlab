@@ -11,11 +11,11 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table compare: each feature against the reference (t0) and the blank, to flag candidate transformation products.
 
-usage: mzlab-cli table compare TABLE --ref SEL --blank SEL [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N]
+usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N]
                                [--format json|csv] [--json] [--dry-run] [--out PATH]
 
   TABLE         the `features` CSV (mzmine full table, areas) or a .mzfeat
-  --ref SEL     the reference columns; --blank SEL the blank columns. SEL: comma list of case-insensitive globs over the column names (t0*, MQ*,blank*),
+  --ref SEL     the reference columns (default: the time-0 columns, role t0 or time 0); --blank SEL the blank columns (optional: none means no blank rule). SEL: comma list of case-insensitive globs over the column names (t0*, MQ*,blank*),
                 or role:blank, role:reference (kind:, type: alike), time:0 (these need --samples). Every other column is treated. A column in both lists is exit 2
   --samples F   a samples/1 document (`sample table`): the roles and times; without it the times are parsed from the column names
   --quantity Q  area (default) or height (.mzfeat only)
@@ -61,10 +61,9 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     };
     let mut params: Vec<(String, Value)> = Vec::new();
     for k in ["ref", "blank"] {
-        let v = p
-            .get(&format!("--{k}"))
-            .ok_or(format!("table compare needs --{k}"))?;
-        params.push((k.into(), text(v)));
+        if let Some(v) = p.get(&format!("--{k}")) {
+            params.push((k.into(), text(v)));
+        }
     }
     if let Some(q) = p.get("--quantity") {
         params.push(("quantity".into(), text(q)));
