@@ -13,7 +13,7 @@
 - Measurement of the `cli` profile (36 indexed mzML, detect→align→gapfill plan, `tools/compare_profiles.py`): `release` 10.3 s with 1 worker and 4.3 s with 4; `cli` 7.4 s and 3.2 s (−28 %); binary 8.1 MB against 10.3 MB; cold build of `cli` 6 min (4 CPUs). With `lto = "thin"` and `codegen-units = 16` the speed is the same, the build 3 min and the binary 13.0 MB: not adopted.
 - If the build steps in `pages.yml` change, they change in the `sito` job of `release.yml` too.
 - **`tools/sbom.py`**: CycloneDX 1.5 of the site's JS and WASM components (Ketcher, OpenChemLib); versions are read from `mzlab/web/vendor/README.md` and `tools/build_site.py`.
-- **the owner's steps** (the code does not do them):
+- **Who does the steps below**: the coordinator (owner's standing authorisation, 8 Dec 2026: no click needed from the owner); the owner only sets the one-time secrets and settings. Steps:
   1) once, in Settings → Environments create the `release` environment and, if wanted, add yourself as required reviewer
   1b) once, for the app's self-update: make the updater key on your computer and paste it in Settings → Secrets and variables → Actions (secrets `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, variable `TAURI_UPDATER_PUBKEY`); steps in `rust-desktop-selfupdate.md`. Without it the release still works and the app keeps the notice.
   2) write the changelog section, raise the version in the three files, merge into `main`
