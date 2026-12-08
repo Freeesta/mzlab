@@ -351,6 +351,8 @@ html.in-draw,html.in-draw body{overscroll-behavior-x:none}#v-draw{overscroll-beh
 #kframe.kwait{visibility:hidden}#kframe{display:block;width:100%;height:calc(100vh - var(--hh,48px));min-height:420px;border:0;border-radius:0;background:var(--canvas)}
 @supports (height:100svh){#kframe{height:calc(100svh - var(--hh,48px))}}   /* Safari on iPad: 100vh is the tallest viewport, the editor bottom would sit under the browser bar */
 #ex-warn{color:var(--bad)}
+/* Draw export dialog: one column, one field per row; a hidden row must stay hidden */
+dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:15px}.exdlg .exf{display:flex;flex-direction:column;gap:3px;margin:0 0 10px}.exdlg .exf:has(#ex-nobg){flex-direction:row;align-items:center}.exdlg .exf input:not([type=checkbox]),.exdlg .exf select{width:100%;margin:0;box-sizing:border-box}.exdlg [hidden]{display:none!important}.exdlg #ex-hint{margin:-4px 0 10px}
 /* skip link to Quick draw: out of the grid flow, visible only while focused */
 .tp-skip{position:absolute;left:-9999px;top:0;z-index:10001;padding:8px 14px;min-height:40px;background:var(--panel);color:var(--accent);border:2px solid var(--accent);border-radius:6px;font:inherit;font-weight:600;cursor:pointer}.tp-skip:focus{left:8px;top:8px;position:fixed}
 /* touch: labels, summaries and links of the Draw cards 40 px high, checkboxes and radios 20 px, context-menu rows 44 px (24 px at least, WCAG 2.5.8) */
