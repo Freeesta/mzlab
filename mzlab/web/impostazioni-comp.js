@@ -31,11 +31,11 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   /**
    * One row of big option buttons. The radios stay real (arrows move the choice); the label draws the option and the input covers it.
-   * @param {string} name input name   @param {Array<[string, string, string?, string?]>} list [value, label, tip?, icon svg?]   @param {string} cur   @param {"seg"|"font"|"bg"} kind
+   * @param {string} name input name   @param {Array<[string, string, string?, string?]>} list [value, label, tip?, icon svg?]   @param {string} cur   @param {"seg"|"font"|"bg"|"tone"} kind
    */
   function radios(name, list, cur, kind) {
     return list.map(([v, t, tip, icon]) => {
-      const mark = kind === "seg" ? (icon || TICON[v] || "") + `<span>${t}</span>` : kind === "font" ? `<b class="aa" data-f="${v}">Aa</b><span>${t}</span>` : `<i class="chip" data-v="${v}">${TICK}</i><span>${t}</span>`;
+      const mark = kind === "seg" ? (icon || TICON[v] || "") + `<span>${t}</span>` : kind === "font" ? `<b class="aa" data-f="${v}">Aa</b><span>${t}</span>` : `<i class="chip${kind === "tone" ? " tone" : ""}" data-v="${v}">${TICK}</i><span>${t}</span>`;
       return `<label class="opt ${kind}"${tip ? ` title="${esc(tip)}"` : ""}><input type="radio" name="${name}" value="${esc(v)}"${(cur || "") === v ? " checked" : ""}>${mark}</label>`;
     }).join("");
   }
