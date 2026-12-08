@@ -400,7 +400,7 @@ fn main() {
     if let Some(code) = selfupdate_app::watch_mode() {
         std::process::exit(code);
     }
-    let state = Arc::new(State::new());
+    let state = Arc::new(State::for_app());
     let for_protocol = state.clone();
     let mut ctx = tauri::generate_context!();
     let builder = tauri::Builder::default()
