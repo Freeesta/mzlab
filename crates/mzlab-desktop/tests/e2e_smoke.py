@@ -1,4 +1,4 @@
-"""Start check of the REAL app window on Linux, Windows and macOS: the built binary opens one synthetic LR mzML given on its command line and, with
+"""Start check of the REAL app window on Linux, Windows and macOS: the built binary opens four synthetic LR mzML files given on its command line and, with
 MZLAB_SMOKE set, reports whether the page's engine started and the file's TIC was drawn (crates/mzlab-desktop/src/smoke.rs), then quits.
 No WebDriver, so it also runs on macOS, where none reaches WKWebView; e2e_window.py drives the Linux window through tauri-driver.
 
@@ -25,10 +25,28 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 
 
-def write_lr(path: Path) -> None:
+FILES = 4  # synthetic files opened together: the times below are for this set
+
+
+def write_lr(path: Path, seed: int = 7) -> None:
     import numpy as np
     import dati_sintetici
-    dati_sintetici.full_scan(path, 15.0, np.random.default_rng(7))
+    dati_sintetici.full_scan(path, 15.0, np.random.default_rng(seed))
+
+
+def report_times(r: dict, took: float) -> None:
+    """One line on stderr and, on CI, a row in the job summary: where the time goes on this system (not a gate)."""
+    t = r.get("times")
+    if not t:
+        return
+    ready, op, eng = t["ready_ms"], t["open_ms"], t["engine_ms"]
+    print(f"times: page ready {ready:.0f} ms, {FILES} files open {op:.0f} ms, engine busy {eng:.0f} ms of it, {took:.1f} s in all", file=sys.stderr)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write(f"### App start times ({os.environ.get('RUNNER_OS', sys.platform)}, synthetic data)\n\n"
+                    f"| page ready | {FILES} files open | engine busy while they open |\n|---|---|---|\n"
+                    f"| {ready / 1000:.2f} s | {op / 1000:.2f} s | {eng / 1000:.2f} s |\n\n")
 
 
 def binary(app: Path) -> Path:
@@ -52,10 +70,12 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
     """The failures, empty when the window passed."""
     with tempfile.TemporaryDirectory(prefix="mzlab-smoke-") as tmp:
         tmp = Path(tmp)
-        lr, report, home = tmp / "FullScan-smoke.mzML", tmp / "report.json", tmp / "home"
-        write_lr(lr)
+        lrs = [tmp / f"FullScan-smoke-{i}.mzML" for i in range(FILES)]
+        report, home = tmp / "report.json", tmp / "home"
+        for i, lr in enumerate(lrs):
+            write_lr(lr, 7 + i)
         # an empty profile where the system honours the variables (Linux, macOS); the Windows runner starts empty anyway
-        env = dict(os.environ, MZLAB_SMOKE=str(report), MZLAB_SMOKE_TIMEOUT=str(int(timeout)), HOME=str(home),
+        env = dict(os.environ, MZLAB_SMOKE=str(report), MZLAB_SMOKE_TIMEOUT=str(int(timeout)), MZLAB_SMOKE_FILES=str(FILES), HOME=str(home),
                    XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"))
         if sys.platform == "win32":
             env.pop("HOME")
@@ -64,7 +84,7 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             srv, env["MZLAB_SMOKE_WEB"] = serve(site)
         t0 = time.monotonic()
         try:
-            p = subprocess.run([str(app), str(lr)], env=env, capture_output=True, timeout=timeout + 60)
+            p = subprocess.run([str(app), *map(str, lrs)], env=env, capture_output=True, timeout=timeout + 60)
         except subprocess.TimeoutExpired as e:
             out = (e.stderr or b"")[-4000:].decode(errors="replace")
             return [f"the app did not quit within {timeout + 60:.0f} s; stderr tail:\n{out}"]
@@ -77,6 +97,7 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             return [f"no report (exit code {p.returncode} after {took:.1f} s); stderr tail:\n{tail}"]
         r = json.loads(report.read_text(encoding="utf-8"))
         print(f"report after {took:.1f} s: {json.dumps(r)}", file=sys.stderr)
+        report_times(r, took)
         if not r.get("ok") or p.returncode != 0:
             return [f"exit code {p.returncode}, report {json.dumps(r)}; stderr tail:\n{tail}"]
         if site:

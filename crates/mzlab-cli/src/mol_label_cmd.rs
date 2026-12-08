@@ -71,7 +71,7 @@ fn run_json(
             "{name} needs one request file (or - for the standard input)"
         ));
     };
-    match read_request(src).map(|t| f(&t)) {
+    match crate::emit::text_in(src).map(|t| f(&t)) {
         Ok(Ok(j)) => crate::emit(format!("{j}\n"), &out),
         Ok(Err(e)) => Outcome::fail_error(&e),
         Err(e) => Outcome::fail(&e),
@@ -79,15 +79,6 @@ fn run_json(
 }
 
 /// The request file, or the standard input for `-`.
-fn read_request(src: &str) -> Result<String, String> {
-    if src == "-" {
-        let mut t = String::new();
-        std::io::Read::read_to_string(&mut std::io::stdin(), &mut t).map_err(|e| e.to_string())?;
-        return Ok(t);
-    }
-    std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"))
-}
-
 #[cfg(test)]
 mod tests {
     use crate::execute;

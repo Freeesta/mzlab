@@ -31,7 +31,7 @@ try:
         step("no button, link or frame leads to a Teoria in the DOM", dom)
         def help_():
             pg.click("button.hq[data-help=header]"); pg.wait_for_timeout(400)
-            html = pg.evaluate("document.body.innerHTML")
+            html = pg.evaluate("(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(s => s.remove()); return c.innerHTML; })()")   # the start-up packs put script text in the body (#4236): only the markup counts
             assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "SignPath Foundation" in html
         step("the help links the latest release (not the rolling build) with the SignPath credit", help_)
         def hashes():

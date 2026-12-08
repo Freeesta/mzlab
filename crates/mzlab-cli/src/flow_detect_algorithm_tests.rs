@@ -5,6 +5,9 @@ use mzlab_core::budget::sha256_hex;
 
 use crate::flow_run_tests::{fixture, flow_run, folder, p};
 
+/// The floor and the minimum height of the unit profile as plan values.
+const LEVELS: &[&str] = &["det.floor=3000", "det.min_height=7000", "gap.floor=3000"];
+
 fn run(tag: &str, set: &[&str]) -> Vec<(String, Vec<u8>)> {
     let (dir, _) = fixture(tag);
     let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
@@ -32,7 +35,8 @@ fn sha(files: &[(String, Vec<u8>)], name: &str) -> String {
 /// noise gate of the unit recipe (`min_snr`).
 #[test]
 fn the_default_detection_is_byte_identical_to_the_one_before_the_scope_moved() {
-    let files = run("default", &[]);
+    // the unit-profile levels written as the user's own values: the bytes pinned here are those of the constants, not of the measured levels (`lr_measured.rs`)
+    let files = run("default", LEVELS);
     for (name, expected) in [
         (
             "det-s_t000.mzfeatf",
@@ -59,7 +63,16 @@ fn the_default_detection_is_byte_identical_to_the_one_before_the_scope_moved() {
 /// has no field for a gate that is off.
 #[test]
 fn the_noise_gates_off_write_the_bytes_of_the_recipe_without_them() {
-    let files = run("gates_off", &["det.min_width=0", "det.min_snr=0"]);
+    let files = run(
+        "gates_off",
+        &[
+            "det.min_width=0",
+            "det.min_snr=0",
+            "det.floor=3000",
+            "det.min_height=7000",
+            "gap.floor=3000",
+        ],
+    );
     for (name, expected) in [
         (
             "det-s_t000.mzfeatf",

@@ -443,7 +443,7 @@ fn the_alignment_reads_the_weak_candidates_the_detection_stored() {
         .collect();
     let stored = |k: usize| std::fs::read(format!("{}.weak", peaks[k].display())).unwrap();
     let mut recipe =
-        run::recipe_for_estimated("", &mut open(&out.join("idx-s_t000.mzidx")).unwrap()).unwrap();
+        run::recipe_for_estimated("", &mut open(&out.join("idx-s_t010.mzidx")).unwrap()).unwrap();
     recipe.fill_gaps = false;
     recipe.weak_files = 1;
     let key = recipe.weak_hash();

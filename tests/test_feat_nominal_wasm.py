@@ -111,3 +111,15 @@ def test_the_unit_instrument_preset_gives_the_same_bytes_in_node_and_native_and_
     # the detection writes the values of lr; the ±0.5 Da of the table is what changes the series
     assert presets["features.detect"]["unit"]["params"] == presets["features.detect"]["lr"]["params"]
     assert (unit_n / "series.mzfeat").read_bytes() != (lr_n / "series.mzfeat").read_bytes()
+
+
+def test_the_measured_levels_give_the_same_bytes_in_node_and_native_and_an_explicit_value_wins(built):
+    """The floor and the minimum height of a unit-resolution file are measured on its own intensities (LR-MEASURED-DEFAULT): the default recipe gives the same bytes in
+    the `.wasm` and the native engine; the same levels written as the user's own values give the same bytes again, and they are not the bytes of the measured ones."""
+    root, idx, pkg = built
+    measured_n, measured_w = both(root, idx, pkg, "measured", "")
+    own_n, own_w = both(root, idx, pkg, "own", json.dumps({"floor": 3000, "min_height": 7000}))
+    for f in sorted(p.name for p in measured_n.iterdir()):
+        assert (measured_n / f).read_bytes() == (measured_w / f).read_bytes(), f
+        assert (own_n / f).read_bytes() == (own_w / f).read_bytes(), f
+    assert (measured_n / "series.mzfeat").read_bytes() != (own_n / "series.mzfeat").read_bytes()

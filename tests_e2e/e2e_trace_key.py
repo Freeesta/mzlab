@@ -201,14 +201,15 @@ try:
         step("moving a file in the list does not recolour an ion and keeps the ion list and its menu entry", reorder)
 
         def palette():
-            o = pg.evaluate("(() => { const f = { color: '#123456', k: 0 }, r = {}; for (const n of [2, 3, 4, 7, 17, 48]) { r[n] = []; for (let i = 0; i < n; i++) { const st = SIMUI.style(f, i, n, 0); r[n].push([st.color, st.dash.join(',')]); } } return { r, pal: PAL.slice() }; })()")
+            o = pg.evaluate("(() => { const f = { color: '#123456', k: 0 }, r = {}; for (const n of [2, 3, 4, 7, 17, 48]) { r[n] = []; for (let i = 0; i < n; i++) { const st = SIMUI.style(f, i, n, 0); r[n].push([st.color, st.dash.join(',')]); } } return { r, pal: PAL.slice(), dashes: DASHES.length }; })()")
             pal, m = o["pal"], len(o["pal"])
             need(m >= 8, "palette of %d colours" % m)
             for n in (2, 3, 4, 7): need(len({c for c, _ in o["r"][str(n)]}) == n, "%d ions need %d colours: %s" % (n, n, o["r"][str(n)]))
             a = o["r"]["48"]
             need(all(a[i][0] == pal[i % m] for i in range(48)), "the colour of ion i is PAL[i % PAL.length]")
             need(all(a[i][1] != a[i + m][1] for i in range(48 - m)), "a repeated colour must come with another dash")
-            need(len({tuple(x) for x in a}) == 48, "colour + dash pairs must stay distinct for 48 ions")
+            cap = min(48, m * o["dashes"])   # distinct pairs are palette colours x dash patterns: 12 x 4 = 48 before the 8-colour palette of #4245, 32 now
+            need(len({tuple(x) for x in a[:cap]}) == cap, "colour + dash pairs must stay distinct for the first %d ions" % cap)
             need(len({tuple(x) for x in o["r"]["17"]}) == 17, "17 ions")
         step("2..48 ions: the colours follow the palette order and repeat with another dash", palette)
         step("no page error (sim3)", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
