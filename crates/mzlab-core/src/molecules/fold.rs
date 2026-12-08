@@ -78,7 +78,7 @@ fn lower(c: char) -> char {
     let u = c as u32;
     let l = match u {
         0x41..=0x5A | 0xC0..=0xDE if u != 0xD7 => u + 32,
-        0x100..=0x17F if u % 2 == 0 => u + 1,
+        0x100..=0x17F if u.is_multiple_of(2) => u + 1,
         0x391..=0x3A9 if u != 0x3A2 => u + 32,
         _ => u,
     };
