@@ -6,7 +6,7 @@ use crate::json::Value;
 use crate::jsonb::{int, num, opt, text, Obj};
 use crate::statcmp_plan::{check, choice, names_of, plan_of, table_of, Plan};
 use crate::statistics::R;
-use crate::statref::{reference_difference, noise_rule, spearman, RefIn, RefOpts};
+use crate::statref::{noise_rule, reference_difference, spearman, RefIn, RefOpts};
 
 pub use crate::statcmp_plan::plan;
 
@@ -120,7 +120,10 @@ fn noise_reason(n: &NoiseUse) -> String {
     let mut v: Vec<f64> = n.row_pc.to_vec();
     // total order on finite values only (the pseudocounts are floored numbers)
     v.sort_by(f64::total_cmp);
-    let (lo, hi) = (v.first().copied().unwrap_or(0.0), v.last().copied().unwrap_or(0.0));
+    let (lo, hi) = (
+        v.first().copied().unwrap_or(0.0),
+        v.last().copied().unwrap_or(0.0),
+    );
     format!(
         "no blank: the noise area of the window of each row ({}), not below the floor; the value is the median, rows run from {lo:.0} to {hi:.0}; {} of {} rows change class against the rule of the time-0 median (pseudocount {:.0})",
         n.note, n.changed, v.len(), n.median_pc
@@ -128,7 +131,14 @@ fn noise_reason(n: &NoiseUse) -> String {
 }
 
 /// The `roles`, `params` and `choices` of the report: what was selected, the numbers used, and why the pseudocount is what it is.
-fn header(inp: &CmpIn, o: &CmpOpts, p: &Plan, pc: f64, origin: &str, noise: Option<NoiseUse>) -> (Value, Value, Vec<Value>) {
+fn header(
+    inp: &CmpIn,
+    o: &CmpOpts,
+    p: &Plan,
+    pc: f64,
+    origin: &str,
+    noise: Option<NoiseUse>,
+) -> (Value, Value, Vec<Value>) {
     let sel = |s: &str, v: &[usize]| {
         Obj::new()
             .put("selector", text(s))
@@ -293,7 +303,11 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
     check(inp)?;
     let p = plan_of(inp, o)?;
     let (diff, pc, origin) = reference(inp, o, &p)?;
-    let row_pc = o.row_noise.as_ref().filter(|_| origin == "noise").and_then(|r| noise_rule(&r.0, p.floor).map(|x| x.1));
+    let row_pc = o
+        .row_noise
+        .as_ref()
+        .filter(|_| origin == "noise")
+        .and_then(|r| noise_rule(&r.0, p.floor).map(|x| x.1));
     let cols: Vec<usize> = p
         .blank
         .iter()
@@ -319,18 +333,43 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         rows.push(row);
     }
     let used = row_pc.as_ref().map(|v| {
-        let plain = CmpOpts { row_noise: None, ..o.clone() };
+        let plain = CmpOpts {
+            row_noise: None,
+            ..o.clone()
+        };
         let (classes, median_pc) = compare(inp, &plain).map_or((Vec::new(), 0.0), |d| {
             let rows = d.get("rows").map(Value::arr).unwrap_or(&[]).to_vec();
-            let pc = d.get("params").and_then(|x| x.get("pseudocount")).and_then(Value::f64).unwrap_or(0.0);
-            (rows.iter().map(|r| r.get("class").and_then(Value::str).unwrap_or("").to_string()).collect::<Vec<_>>(), pc)
+            let pc = d
+                .get("params")
+                .and_then(|x| x.get("pseudocount"))
+                .and_then(Value::f64)
+                .unwrap_or(0.0);
+            (
+                rows.iter()
+                    .map(|r| {
+                        r.get("class")
+                            .and_then(Value::str)
+                            .unwrap_or("")
+                            .to_string()
+                    })
+                    .collect::<Vec<_>>(),
+                pc,
+            )
         });
-        let now: Vec<&str> = rows.iter().map(|r: &Value| r.get("class").and_then(Value::str).unwrap_or("")).collect();
+        let now: Vec<&str> = rows
+            .iter()
+            .map(|r: &Value| r.get("class").and_then(Value::str).unwrap_or(""))
+            .collect();
         let changed = now.iter().zip(&classes).filter(|(a, b)| *a != b).count();
         (v, changed, median_pc)
     });
     let note = o.row_noise.as_ref().map_or("", |r| r.1.as_str());
-    let noise = used.map(|(v, changed, median_pc)| NoiseUse { row_pc: v, note, changed, median_pc });
+    let noise = used.map(|(v, changed, median_pc)| NoiseUse {
+        row_pc: v,
+        note,
+        changed,
+        median_pc,
+    });
     let (roles_v, params, choices) = header(inp, o, &p, pc, &origin, noise);
     let cnt = CLASSES
         .iter()

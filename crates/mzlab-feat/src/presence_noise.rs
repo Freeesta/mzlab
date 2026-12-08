@@ -45,7 +45,8 @@ pub fn from_params(params: &[(String, Value)]) -> Result<Option<(Vec<f64>, Strin
     let Some(t) = param(params, "row_noise").and_then(Value::str) else {
         return Ok(None);
     };
-    let bad = || Error::new("err.compare.param").with("detail", "row_noise is not a row-noise/1 text");
+    let bad =
+        || Error::new("err.compare.param").with("detail", "row_noise is not a row-noise/1 text");
     let v = parse(t.as_bytes()).map_err(|_| bad())?;
     let areas = v
         .get("noise_area")
@@ -54,14 +55,25 @@ pub fn from_params(params: &[(String, Value)]) -> Result<Option<(Vec<f64>, Strin
         .iter()
         .map(|x| x.f64().unwrap_or(f64::NAN))
         .collect();
-    let note = v.get("note").and_then(Value::str).ok_or_else(bad)?.to_string();
+    let note = v
+        .get("note")
+        .and_then(Value::str)
+        .ok_or_else(bad)?
+        .to_string();
     Ok(Some((areas, note)))
 }
 
 fn stem(name: &str) -> String {
-    let base = name.rsplit(['/', '\\']).next().unwrap_or(name).to_lowercase();
+    let base = name
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(name)
+        .to_lowercase();
     let mut s = base.as_str();
-    while let Some(h) = [".mzidx", ".mzml", ".cen"].iter().find_map(|e| s.strip_suffix(e)) {
+    while let Some(h) = [".mzidx", ".mzml", ".cen"]
+        .iter()
+        .find_map(|e| s.strip_suffix(e))
+    {
         s = h;
     }
     // the index step names its files `idx-<file>.mzidx`
@@ -80,7 +92,9 @@ fn file_noise<R: ReadAt>(index: &mut Index<R>, rows: &[(f64, f64)]) -> Result<Ve
     }
     let tol = if index.hr1() { PPM } else { -DA };
     let mut order: Vec<usize> = (0..rows.len()).collect();
-    sortc::any_by(&mut order, |&a, &b| rows[a].0.total_cmp(&rows[b].0).then(a.cmp(&b)));
+    sortc::any_by(&mut order, |&a, &b| {
+        rows[a].0.total_cmp(&rows[b].0).then(a.cmp(&b))
+    });
     let ranges = ppm_ranges(&order.iter().map(|&i| rows[i].0).collect::<Vec<_>>(), tol);
     let mut y = vec![0.0f64; rt.len()];
     windows(index, si, &ranges, SLAB_PEAKS, |q, a, b, slab| {
@@ -122,12 +136,22 @@ fn reference(
     if kind == Kind::Compare {
         return reference_of(params, name, table, samples);
     }
-    let q = param(params, "quantity").and_then(Value::str).unwrap_or("area");
+    let q = param(params, "quantity")
+        .and_then(Value::str)
+        .unwrap_or("area");
     let l = crate::flow_compare::load(table, name, q, None)?;
     let cols = columns(&l, samples)?;
-    let of = |role: &str| (0..cols.len()).filter(|&i| cols[i].role == role).collect::<Vec<_>>();
+    let of = |role: &str| {
+        (0..cols.len())
+            .filter(|&i| cols[i].role == role)
+            .collect::<Vec<_>>()
+    };
     let rows = l.mz.iter().copied().zip(l.rt.iter().copied()).collect();
-    Ok((rows, of("t0").iter().map(|&i| l.names[i].clone()).collect(), !of("blank").is_empty()))
+    Ok((
+        rows,
+        of("t0").iter().map(|&i| l.names[i].clone()).collect(),
+        !of("blank").is_empty(),
+    ))
 }
 
 /// The `row-noise/1` text for the reference files of the table, or `None` when the rule of the call is not the noise: a given pseudocount wins, `median` asks for the
@@ -175,7 +199,11 @@ pub fn row_noise_text(
     }
     let areas: Vec<f64> = (0..rows.len())
         .map(|i| {
-            let v: Vec<f64> = per_file.iter().map(|f| f[i]).filter(|x| x.is_finite()).collect();
+            let v: Vec<f64> = per_file
+                .iter()
+                .map(|f| f[i])
+                .filter(|x| x.is_finite())
+                .collect();
             if v.is_empty() {
                 f64::NAN
             } else {
@@ -200,7 +228,10 @@ pub fn row_noise_text(
             .n("half_window_min", HALF_WINDOW_MIN)
             .n("noise_factor", NOISE_FACTOR)
             .put("note", text(&note))
-            .put("noise_area", Value::Arr(areas.iter().map(|&v| nan_null(v)).collect()))
+            .put(
+                "noise_area",
+                Value::Arr(areas.iter().map(|&v| nan_null(v)).collect()),
+            )
             .done(),
     )))
 }

@@ -262,7 +262,11 @@ pub(crate) fn reference_of(
     with_inputs(params, name, table, samples, |inp, opts| {
         let (cols, blank) = reference_and_blank(inp, opts).map_err(stat_error)?;
         let rows = inp.mz.iter().copied().zip(inp.rt.iter().copied()).collect();
-        Ok((rows, cols.iter().map(|&i| inp.names[i].clone()).collect(), blank))
+        Ok((
+            rows,
+            cols.iter().map(|&i| inp.names[i].clone()).collect(),
+            blank,
+        ))
     })
 }
 

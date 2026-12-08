@@ -36,9 +36,19 @@ pub fn flow_row_noise(
         let size = *index_sizes
             .get(k)
             .ok_or_else(|| Error::new("err.flow.port.missing").with("port", "index"))?;
-        Ok((Box::new(JsReader { read: index_read.clone(), k: k as u32 }), size as u64))
+        Ok((
+            Box::new(JsReader {
+                read: index_read.clone(),
+                k: k as u32,
+            }),
+            size as u64,
+        ))
     };
-    let kind = if kind == "kinetic_class" { Kind::KineticClass } else { Kind::Compare };
+    let kind = if kind == "kinetic_class" {
+        Kind::KineticClass
+    } else {
+        Kind::Compare
+    };
     let samples = (!samples.is_empty()).then_some(samples);
     row_noise_text(kind, &params, name, table, samples, &names, &mut open)
         .map(Option::unwrap_or_default)

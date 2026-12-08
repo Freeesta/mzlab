@@ -65,16 +65,28 @@ fn mzfeat() -> Vec<u8> {
 fn index_bytes() -> Vec<u8> {
     let mut seed = 7u64;
     let mut next = move || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (seed >> 11) as f64 / (1u64 << 53) as f64
     };
-    let mut w = MzmlWriter::new(Vec::new(), &Header { run: "n".into(), ..Default::default() }).unwrap();
+    let mut w = MzmlWriter::new(
+        Vec::new(),
+        &Header {
+            run: "n".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
     let n = 140;
     w.open_spectra(n).unwrap();
     for i in 0..n {
         let rt = 0.5 + 0.08 * i as f64;
         let mz: Vec<f64> = ROWS.iter().map(|r| r.0).collect();
-        let intensity: Vec<f32> = mz.iter().map(|_| (300.0 + 2200.0 * next()) as f32).collect();
+        let intensity: Vec<f32> = mz
+            .iter()
+            .map(|_| (300.0 + 2200.0 * next()) as f32)
+            .collect();
         w.spectrum(&Spectrum {
             index: i,
             id: format!("sample=1 period=1 cycle={} experiment=1", i + 1),
@@ -107,16 +119,30 @@ fn files(tag: &str) -> (PathBuf, String, String) {
 }
 
 fn classes(j: &str) -> Vec<String> {
-    parse(j.as_bytes()).unwrap().get("rows").unwrap().arr().iter()
+    parse(j.as_bytes())
+        .unwrap()
+        .get("rows")
+        .unwrap()
+        .arr()
+        .iter()
         .map(|r| r.get("class").unwrap().str().unwrap().to_string())
         .collect()
 }
 
 fn pseudocount_choice(j: &str) -> (f64, String) {
     let v = parse(j.as_bytes()).unwrap();
-    let c = v.get("choices").unwrap().arr().iter()
-        .find(|c| c.get("key").unwrap().str() == Some("pseudocount")).unwrap().clone();
-    (c.get("value").unwrap().f64().unwrap(), c.get("reason").unwrap().str().unwrap().to_string())
+    let c = v
+        .get("choices")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|c| c.get("key").unwrap().str() == Some("pseudocount"))
+        .unwrap()
+        .clone();
+    (
+        c.get("value").unwrap().f64().unwrap(),
+        c.get("reason").unwrap().str().unwrap().to_string(),
+    )
 }
 
 #[test]
@@ -132,25 +158,77 @@ fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
     let (code, noisy, err) = run(&["table", "compare", &t, "--ref", "s_t0", "--index", &i]);
     assert_eq!(code, 0, "{err}");
     let cl = classes(&noisy);
-    assert_eq!((cl[3].as_str(), cl[4].as_str()), ("candidate", "candidate"), "{cl:?}");
+    assert_eq!(
+        (cl[3].as_str(), cl[4].as_str()),
+        ("candidate", "candidate"),
+        "{cl:?}"
+    );
     assert_eq!(cl[5], "no_signal", "a row at the noise stays out: {cl:?}");
     let (pc, why) = pseudocount_choice(&noisy);
     assert!(pc < 1e5 && pc >= 1000.0, "{pc}");
-    assert!(why.contains("noise area") && why.contains("rows change class against the rule of the time-0 median"), "{why}");
+    assert!(
+        why.contains("noise area")
+            && why.contains("rows change class against the rule of the time-0 median"),
+        "{why}"
+    );
     let params = parse(noisy.as_bytes()).unwrap();
-    assert_eq!(params.get("params").unwrap().get("pseudocount_origin").unwrap().str(), Some("noise"));
+    assert_eq!(
+        params
+            .get("params")
+            .unwrap()
+            .get("pseudocount_origin")
+            .unwrap()
+            .str(),
+        Some("noise")
+    );
     // the median rule on request gives the bytes of a call without indexes; a number wins over both
-    let (_, med, _) = run(&["table", "compare", &t, "--ref", "s_t0", "--index", &i, "--pseudocount", "median"]);
+    let (_, med, _) = run(&[
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--index",
+        &i,
+        "--pseudocount",
+        "median",
+    ]);
     assert_eq!(med, plain);
-    let (_, given, _) = run(&["table", "compare", &t, "--ref", "s_t0", "--index", &i, "--pseudocount", "5000"]);
-    let (_, given0, _) = run(&["table", "compare", &t, "--ref", "s_t0", "--pseudocount", "5000"]);
+    let (_, given, _) = run(&[
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--index",
+        &i,
+        "--pseudocount",
+        "5000",
+    ]);
+    let (_, given0, _) = run(&[
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--pseudocount",
+        "5000",
+    ]);
     assert_eq!(given, given0);
 }
 
 #[test]
 fn the_noise_rule_without_an_index_is_an_input_error() {
     let (_d, t, _) = files("noidx");
-    let (code, _, err) = run(&["table", "compare", &t, "--ref", "s_t0", "--pseudocount", "noise"]);
+    let (code, _, err) = run(&[
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--pseudocount",
+        "noise",
+    ]);
     assert_eq!(code, 4, "{err}");
     assert!(err.contains("err.compare.noiseIndex"), "{err}");
 }
@@ -159,7 +237,9 @@ fn the_noise_rule_without_an_index_is_an_input_error() {
 fn a_blank_keeps_the_rule_of_the_blank_even_with_indexes() {
     let (_d, t, i) = files("blank");
     let (_, a, _) = run(&["table", "compare", &t, "--ref", "s_t0", "--blank", "s_t5"]);
-    let (_, b, _) = run(&["table", "compare", &t, "--ref", "s_t0", "--blank", "s_t5", "--index", &i]);
+    let (_, b, _) = run(&[
+        "table", "compare", &t, "--ref", "s_t0", "--blank", "s_t5", "--index", &i,
+    ]);
     assert_eq!(a, b);
 }
 
@@ -173,21 +253,41 @@ fn the_flow_step_gives_the_bytes_of_the_command() {
     std::fs::create_dir_all(&work).unwrap();
     crate::flow::run_plan(plan.as_bytes(), &d, &work, 2, None)
         .unwrap_or_else(|e| panic!("{} {:?}", e.key, e.params));
-    let out = std::fs::read_dir(&work).unwrap().filter_map(|e| e.ok()).map(|e| e.path())
-        .find(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("c.")))
+    let out = std::fs::read_dir(&work)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("c."))
+        })
         .expect("the report");
     assert_eq!(std::fs::read_to_string(out).unwrap(), cli.trim_end());
 }
 
 fn kinclass(d: &std::path::Path, with_index: bool, work: &str) -> Value {
-    let index = if with_index { r#","index":["file:s_t0.mzidx"]"# } else { "" };
-    let plan = format!(r#"{{"format":"mzflow/2","inputs":[{{"name":"feats.mzfeat","type":"table"}},{{"name":"s_t0.mzidx","type":"mzidx"}}],"steps":[
-        {{"id":"k","step":"table.kinetic_class@1","in":{{"table":"file:feats.mzfeat"{index}}},"params":{{}}}}]}}"#);
+    let index = if with_index {
+        r#","index":["file:s_t0.mzidx"]"#
+    } else {
+        ""
+    };
+    let plan = format!(
+        r#"{{"format":"mzflow/2","inputs":[{{"name":"feats.mzfeat","type":"table"}},{{"name":"s_t0.mzidx","type":"mzidx"}}],"steps":[
+        {{"id":"k","step":"table.kinetic_class@1","in":{{"table":"file:feats.mzfeat"{index}}},"params":{{}}}}]}}"#
+    );
     let w = d.join(work);
     std::fs::create_dir_all(&w).unwrap();
-    crate::flow::run_plan(plan.as_bytes(), d, &w, 2, None).unwrap_or_else(|e| panic!("{} {:?}", e.key, e.params));
-    let out = std::fs::read_dir(&w).unwrap().filter_map(|e| e.ok()).map(|e| e.path())
-        .find(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("k.") && n.to_string_lossy().ends_with(".json")))
+    crate::flow::run_plan(plan.as_bytes(), d, &w, 2, None)
+        .unwrap_or_else(|e| panic!("{} {:?}", e.key, e.params));
+    let out = std::fs::read_dir(&w)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name().is_some_and(|n| {
+                n.to_string_lossy().starts_with("k.") && n.to_string_lossy().ends_with(".json")
+            })
+        })
         .expect("the report");
     parse(std::fs::read(out).unwrap().as_slice()).unwrap()
 }
@@ -197,12 +297,37 @@ fn kinetic_class_takes_the_same_rule_through_the_index_port() {
     let (d, _, _) = files("kin");
     let plain = kinclass(&d, false, "w0");
     let noisy = kinclass(&d, true, "w1");
-    let class = |v: &Value, r: usize| v.get("rows").unwrap().arr()[r].get("class").unwrap().str().unwrap().to_string();
-    assert_eq!(class(&plain, 3), "background", "the median of the time-0 values buries the product");
-    assert_ne!(class(&noisy, 3), "background", "above the noise of its window");
-    let why = |v: &Value| v.get("choices").unwrap().arr().iter()
-        .find(|c| c.get("key").unwrap().str() == Some("pseudocount")).unwrap()
-        .get("reason").unwrap().str().unwrap().to_string();
+    let class = |v: &Value, r: usize| {
+        v.get("rows").unwrap().arr()[r]
+            .get("class")
+            .unwrap()
+            .str()
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(
+        class(&plain, 3),
+        "background",
+        "the median of the time-0 values buries the product"
+    );
+    assert_ne!(
+        class(&noisy, 3),
+        "background",
+        "above the noise of its window"
+    );
+    let why = |v: &Value| {
+        v.get("choices")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|c| c.get("key").unwrap().str() == Some("pseudocount"))
+            .unwrap()
+            .get("reason")
+            .unwrap()
+            .str()
+            .unwrap()
+            .to_string()
+    };
     assert!(why(&plain).contains("--index"), "{}", why(&plain));
     assert!(why(&noisy).contains("rows change class"), "{}", why(&noisy));
 }

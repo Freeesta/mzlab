@@ -66,7 +66,10 @@ fn pick(cells: &[Cell]) -> usize {
 fn noise_reason(per_row: &[f64], note: &str, changed: usize, median_pc: f64) -> String {
     let mut v = per_row.to_vec();
     crate::sortc::by(&mut v, f64::total_cmp);
-    let (lo, hi) = (v.first().copied().unwrap_or(0.0), v.last().copied().unwrap_or(0.0));
+    let (lo, hi) = (
+        v.first().copied().unwrap_or(0.0),
+        v.last().copied().unwrap_or(0.0),
+    );
     format!(
         "no blank: the noise area of the window of each row ({note}), not below the floor; the value is the median, rows run from {lo:.0} to {hi:.0}; {changed} of {} rows change class against the rule of the time-0 median (pseudocount {median_pc:.0})",
         v.len()
@@ -244,10 +247,16 @@ pub fn kinetic_class_text(
     }
     let noise = match &row_pc {
         Some((per_row, note)) => {
-            let plain: Vec<(String, Value)> = params.iter().filter(|(k, _)| k != "row_noise").cloned().collect();
+            let plain: Vec<(String, Value)> = params
+                .iter()
+                .filter(|(k, _)| k != "row_noise")
+                .cloned()
+                .collect();
             let before = classify(&plain, name, table, samples)?;
             let changed = (0..cells.len())
-                .filter(|&f| cells[f][pick(&cells[f])].class != before.cells[f][pick(&before.cells[f])].class)
+                .filter(|&f| {
+                    cells[f][pick(&cells[f])].class != before.cells[f][pick(&before.cells[f])].class
+                })
                 .count();
             Some(noise_reason(per_row, note, changed, before.pc.0))
         }

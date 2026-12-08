@@ -5,11 +5,11 @@
 use crate::flow::{read_one, write_made, Exec, FileRunner};
 use crate::flow_made::Made;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::Value;
-use mzlab_feat::presence_noise::Kind;
-use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
+use mzlab_feat::presence_noise::Kind;
 
 /// The steps of this file, chained into the list of `flow.rs`.
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
@@ -36,7 +36,12 @@ fn pillars_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
 }
 
 fn compare_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    run_text(r, job, Kind::Compare, mzlab_feat::flow_compare::compare_text)
+    run_text(
+        r,
+        job,
+        Kind::Compare,
+        mzlab_feat::flow_compare::compare_text,
+    )
 }
 
 /// The parameters of the step with `row_noise` added when the noise of the time-0 files judges presence (`mzlab_feat::presence_noise`): the `index` port holds their `.mzidx`.
@@ -79,12 +84,14 @@ fn kinetic_class_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let samples = optional_samples(r, job)?;
     let sm = samples.as_ref().map(|s| s.1.as_slice());
     let params = noisy_params(r, job, Kind::KineticClass, &table, sm)?;
-    let report = mzlab_feat::flow_kinetic_class::kinetic_class_text(&params, &table.0, &table.1, sm)?;
+    let report =
+        mzlab_feat::flow_kinetic_class::kinetic_class_text(&params, &table.0, &table.1, sm)?;
     let mut made = Made::new("report", write_made(r, job, report, DataType::Report)?);
     if !mzlab_feat::flow_kinetic_cols::columns_on(&job.resolved.params)? {
         return Ok(made);
     }
-    let bytes = mzlab_feat::flow_kinetic_cols::kinetic_class_table(&params, &table.0, &table.1, sm)?;
+    let bytes =
+        mzlab_feat::flow_kinetic_cols::kinetic_class_table(&params, &table.0, &table.1, sm)?;
     let out = r.work.join(format!("{}.features.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
     made.extra = Some(("features", r.keep(out, DataType::Table)?));
@@ -105,7 +112,13 @@ type TextFn =
 fn run_text(r: &FileRunner, job: &Job, kind: Kind, engine: TextFn) -> Result<Artifact> {
     let table = read_one(r, job, "table")?;
     let samples = optional_samples(r, job)?;
-    let params = noisy_params(r, job, kind, &table, samples.as_ref().map(|s| s.1.as_slice()))?;
+    let params = noisy_params(
+        r,
+        job,
+        kind,
+        &table,
+        samples.as_ref().map(|s| s.1.as_slice()),
+    )?;
     let text = engine(
         &params,
         &table.0,
