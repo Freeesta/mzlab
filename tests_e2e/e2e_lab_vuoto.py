@@ -123,7 +123,7 @@ try:
             walk("draw", root="#v-draw")
             pg.evaluate("document.querySelectorAll('#v-draw .rq-tg[aria-expanded=false]').forEach(b => b.click())")    # the walk above clicked the fold buttons of the cards: open them again
             where[0] = "draw: export of the empty canvas"; pg.evaluate(f"{K}.setMolecule('')"); wait_for_js(pg, f"{K}.editor.struct().isBlank()")
-            pg.click("#ex-png"); wait_for_js(pg, "!document.getElementById('ex-warn').hidden"); assert pg.get_attribute("#ex-warn", "role") == "status"
+            export_click(pg, "png"); wait_for_js(pg, "!document.getElementById('ex-warn').hidden"); assert pg.get_attribute("#ex-warn", "role") == "status"
             pg.fill("#ex-smi", "CCO"); pg.click("#ex-load"); wait_for_js(pg, f"!{K}.editor.struct().isBlank()")
             wait_for_js(pg, "document.getElementById('ex-warn').hidden", 10000)      # «Nothing to export» is stale once something is drawn
             pg.evaluate(f"{K}.setMolecule('')"); wait_for_js(pg, f"{K}.editor.struct().isBlank()")
