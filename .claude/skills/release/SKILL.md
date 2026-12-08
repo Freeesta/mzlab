@@ -1,6 +1,6 @@
 ---
 name: release
-description: How to prepare an mzLab release up to the draft, consistent with docs/agenti/release.md. Never publishes; the owner presses Publish.
+description: How to prepare an mzLab release up to the draft, consistent with docs/agenti/release.md. Publishes only through `docs/release/RELEASE` ... publish, or when the owner presses Publish.
 ---
 # Release preparation
 
@@ -13,4 +13,4 @@ Read `docs/agenti/release.md` first; it is the source of truth. If this skill an
 5. DOI and `date-released` in `CITATION.cff` and `.zenodo.json` per `docs/zenodo.md`; the DOI line in `crates/mzlab-core/src/cite.rs` goes together.
 6. Merge the release PR through the Coordinator (`coordinator` skill). Then a dry run: `.github/workflows/release.yml` via `workflow_dispatch` on `main` with the version left empty builds everything and publishes nothing.
 7. Real start: `workflow_dispatch` with the version typed twice (`versione` and `conferma`), or a `vX.Y.Z` tag pushed by the owner. The result is a **draft** release.
-8. Never publish. The owner checks the draft, presses Publish and does the Zenodo and Software Heritage steps (`docs/agenti/release.md`).
+8. Publish only when the owner has said so (standing yes of 7 Dec 2026 for GitHub releases with the Zenodo DOI): a PR with `docs/release/RELEASE` = `X.Y.Z publish`, merged through the Coordinator, builds and publishes. Otherwise the owner checks the draft and presses Publish. Software Heritage and the DOI in `CITATION.cff`: `docs/agenti/release.md`.
