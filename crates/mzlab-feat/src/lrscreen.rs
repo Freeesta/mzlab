@@ -395,6 +395,12 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
     }
     if r.detect.floor == was.detect.floor {
         r.detect.floor = now.detect.floor;
+        r.floor_basis = now.floor_basis;
+    }
+    if r.detect.min_height == was.detect.min_height {
+        r.detect.min_height = now.detect.min_height;
+        r.rt.min_height = now.rt.min_height;
+        r.min_height_basis = now.min_height_basis;
     }
     if r.fill.floor == was.fill.floor {
         r.fill.floor = now.fill.floor;

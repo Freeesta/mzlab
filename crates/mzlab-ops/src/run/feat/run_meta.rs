@@ -77,8 +77,21 @@ fn recipe_of(
                 && resolved.iter().find(|x| x.0 == *k).map(|x| &x.1) != Some(v)
         })
         .map(|(k, v)| {
-            let why = match (k.as_str(), base.min_height_basis) {
-                ("min_height", Some((mode, sigma))) => Value::Obj(vec![
+            let why = match (k.as_str(), base.min_height_basis, base.floor_basis) {
+                ("floor", _, Some((mode, sigma, sigmas))) => {
+                    Value::Obj(vec![
+                        (
+                            "basis".into(),
+                            Value::Str(
+                                "noise lump of the intensities of the first file of the series".into(),
+                            ),
+                        ),
+                        ("sigmas".into(), Value::Num(sigmas)),
+                        ("mode".into(), Value::Num(mode)),
+                        ("sigma".into(), Value::Num(sigma)),
+                    ])
+                }
+                ("min_height", Some((mode, sigma)), _) => Value::Obj(vec![
                     (
                         "basis".into(),
                         Value::Str(

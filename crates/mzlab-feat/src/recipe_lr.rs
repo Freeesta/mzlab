@@ -102,8 +102,16 @@ impl Recipe {
             return Ok(base);
         }
         let defect = estimate_defect(index, si, LR_FLOOR)?.unwrap_or(0.0);
-        let floor = profile_floor(index, si)?.unwrap_or(LR_FLOOR);
-        let mut r = Recipe::lr(defect, floor, LR_MIN_HEIGHT);
+        // floor and minimum height are measured on the file's own intensities (what `estimate` proposes); without a noise lump the constants stay
+        let levels = crate::params_height::unit_levels(index, si, is_profile(index, si))?;
+        let (floor, min_height) = levels
+            .as_ref()
+            .map_or((LR_FLOOR, LR_MIN_HEIGHT), |l| (l.floor, l.min_height));
+        let mut r = Recipe::lr(defect, floor, min_height);
+        if let Some(l) = &levels {
+            r.min_height_basis = Some((l.noise.mode, l.noise.sigma));
+            r.floor_basis = Some((l.noise.mode, l.noise.sigma, l.sigmas));
+        }
         r.detect.polarity = polarity;
         r.detect.min_width = LR_MIN_WIDTH;
         r.detect.min_snr = LR_MIN_SNR;
@@ -137,10 +145,9 @@ impl Recipe {
 /// Scans looked at to tell a profile file from a centroided one.
 const PROBE_SCANS: usize = 50;
 
-/// The per-point floor of a file of profile scans: the mode of its noise lump. A peak is then many points, and the 3 sigma floor made for one centroid
-/// per peak cuts its flanks (rows split or lost); the intensity of a centroid is an area and keeps `LR_FLOOR`. `None` for a centroided file, a lump
-/// that is not found, or one above `LR_FLOOR`.
-fn profile_floor<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<f64>> {
+/// Whether the MS1 scans of section `si` are mostly profile: at a profile peak the floor is per point, the mode of the noise lump (a peak is many points and the
+/// 3 sigma floor made for one centroid per peak cuts its flanks, rows split or lost); the intensity of a centroid is an area and takes the 3 sigma floor.
+fn is_profile<R: ReadAt>(index: &Index<R>, si: usize) -> bool {
     let level = index.sections[si].level;
     let mut seen = index
         .scans
@@ -150,11 +157,5 @@ fn profile_floor<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<f6
     let (n, profile) = seen
         .by_ref()
         .fold((0, 0), |(n, p), s| (n + 1, p + usize::from(s.profile)));
-    if n == 0 || 2 * profile < n {
-        return Ok(None);
-    }
-    let hist = crate::params::intensity_hist(index, si)?;
-    Ok(crate::params::noise_from_hist(&hist)
-        .map(|n| n.mode)
-        .filter(|&m| m < LR_FLOOR))
+    n > 0 && 2 * profile >= n
 }
