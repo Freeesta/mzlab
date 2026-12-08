@@ -210,12 +210,11 @@ fn options(p: &extract::Parsed) -> std::result::Result<(usize, Weights, Option<f
     Ok((n, weights, budget))
 }
 
-/// The trials of the grid on the subset, in order, until the limit; with the grid size and whether the limit stopped it.
-fn trials_of(
-    sub: &[PathBuf],
-    roles: &[String],
-    limit: Option<&flow_limit::Limit>,
-) -> Result<(Center, Vec<(Trial, Parts)>, usize, bool)> {
+/// The measured values, the trials done with their components, the size of the grid and whether the limit stopped the run.
+type Done = (Center, Vec<(Trial, Parts)>, usize, bool);
+
+/// The trials of the grid on the subset, in order, until the limit.
+fn trials_of(sub: &[PathBuf], roles: &[String], limit: Option<&flow_limit::Limit>) -> Result<Done> {
     extract::with_tmp("estimate-opt", |tmp| {
         let idxs: Vec<PathBuf> = (0..sub.len())
             .map(|k| tmp.join(format!("{k}.mzidx")))
