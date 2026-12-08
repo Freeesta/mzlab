@@ -9,7 +9,7 @@ def step(name, fn):
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__reply = {}; window.__handlers = {};
 window.__TAURI__ = { core: { invoke: async (c) => { window.__calls.push(c); const r = window.__reply[c]; if (r === 'throw') throw new Error('x');
-    if (c === 'update_apply' && window.__handlers['update-progress']) window.__handlers['update-progress']({ payload: { done: 1, total: 2, bytes: 3e6 } });
+    if (c === 'update_apply' && window.__handlers['update-progress']) window.__handlers['update-progress']({ payload: { done: 1, total: 2, bytes: 2.4e6, total_bytes: 5.7e6 } });
     if (c === 'selfupdate_prefetch' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 2e6, total: 8e6 } });
     if (c === 'selfupdate_install' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 4e6, total: 8e6 } });
     return JSON.stringify(r || {}); } },
