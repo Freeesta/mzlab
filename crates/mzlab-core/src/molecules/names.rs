@@ -2,8 +2,6 @@
 //! punctuation mark a space) and ranked: equal, starts with, starts a word, contains, then trigram similarity (sets of 3-letter pieces, as pg_trgm), ties by
 //! the shorter name. The index is built once per load of the archive; an answer says its source and carries formula, SMILES and, for a list entry, adduct and m/z.
 
-use std::collections::HashMap;
-
 use super::Molecule;
 use crate::elements::{fmt, parse_formula};
 use crate::json::{round, Out, Value};
@@ -74,14 +72,15 @@ fn plain(c: char) -> char {
 pub fn fold(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut gap = true;
-    for c in s.chars().flat_map(char::to_lowercase) {
+    for c in s.chars() {
+        let c = lower(c);
         if let Some(g) = greek(c) {
             out.push_str(g);
             gap = false;
             continue;
         }
         let c = plain(c);
-        if c.is_alphanumeric() {
+        if letter(c) {
             out.push(c);
             gap = false;
         } else if !gap {
@@ -91,6 +90,29 @@ pub fn fold(s: &str) -> String {
     }
     out.truncate(out.trim_end().len());
     out
+}
+
+/// Lower case without the Unicode tables (they cost about 10 KB of `.wasm`): ASCII, Latin-1, Latin Extended-A and the Greek capitals.
+fn lower(c: char) -> char {
+    let u = c as u32;
+    let l = match u {
+        0x41..=0x5A | 0xC0..=0xDE if u != 0xD7 => u + 32,
+        0x100..=0x17F if u % 2 == 0 => u + 1,
+        0x391..=0x3A9 if u != 0x3A2 => u + 32,
+        _ => u,
+    };
+    char::from_u32(l).unwrap_or(c)
+}
+
+/// A digit, a letter, or any other character above Latin-1 punctuation that is not a symbol or a space (no Unicode table).
+fn letter(c: char) -> bool {
+    let u = c as u32;
+    c.is_ascii_alphanumeric()
+        || (u >= 0xC0
+            && u != 0xD7
+            && u != 0xF7
+            && !(0x2000..=0x2BFF).contains(&u)
+            && !(0x3000..=0x303F).contains(&u))
 }
 
 /// The sorted trigrams of a folded text (each word padded with two spaces before and one after).
@@ -126,7 +148,11 @@ struct Form {
 #[derive(Default)]
 pub struct Names {
     forms: Vec<Form>,
-    post: HashMap<u64, Vec<u32>>,
+    /// (trigram, form), sorted: the forms that hold a trigram are one run.
+    post: Vec<(u64, u32)>,
+    /// How many items (molecules, then list entries) there are.
+    n: usize,
+    n_mol: usize,
 }
 
 /// «dibutilftalato (DBP)»: the whole name, the part before the bracket and the text inside it are three ways to write one entry.
@@ -145,8 +171,19 @@ fn list_forms(n: &str) -> Vec<String> {
 }
 
 impl Names {
+    fn key(&self, i: Item) -> usize {
+        match i {
+            Item::Mol(k) => k,
+            Item::List(k) => self.n_mol + k,
+        }
+    }
+
     pub fn build(ms: &[Molecule], lists: &[ListEntry]) -> Names {
-        let mut n = Names::default();
+        let mut n = Names {
+            n: ms.len() + lists.len(),
+            n_mol: ms.len(),
+            ..Names::default()
+        };
         for (k, m) in ms.iter().enumerate() {
             for s in std::iter::once(&m.name).chain(&m.synonyms) {
                 n.add(Item::Mol(k), fold(s));
@@ -157,6 +194,7 @@ impl Names {
                 n.add(Item::List(k), f);
             }
         }
+        crate::sortc::slice_ord(&mut n.post);
         n
     }
 
@@ -167,7 +205,7 @@ impl Names {
         let t = trigrams(&text);
         let id = self.forms.len() as u32;
         for g in &t {
-            self.post.entry(*g).or_default().push(id);
+            self.post.push((*g, id));
         }
         self.forms.push(Form {
             item,
@@ -281,13 +319,8 @@ pub fn search(
             .then(b.sim.total_cmp(&a.sim))
             .then(name_of(a.item).cmp(&name_of(b.item)))
     });
-    let mut seen = std::collections::HashSet::new();
-    hits.retain(|h| {
-        seen.insert(match h.item {
-            Item::Mol(k) => k * 2,
-            Item::List(k) => k * 2 + 1,
-        })
-    });
+    let mut seen = vec![false; names.n];
+    hits.retain(|h| !std::mem::replace(&mut seen[names.key(h.item)], true));
     hits.truncate(limit);
     hits.iter().map(|h| out(h, ms, lists)).collect()
 }
@@ -303,7 +336,8 @@ fn text_hits(names: &Names, w: &str, hits: &mut Vec<Hit>) {
     let mut touched: Vec<u32> = Vec::new();
     if w.chars().count() >= MIN_FUZZY_CHARS {
         for g in &qt {
-            for &f in names.post.get(g).map_or(&[][..], Vec::as_slice) {
+            let from = names.post.partition_point(|p| p.0 < *g);
+            for &(_, f) in names.post[from..].iter().take_while(|p| p.0 == *g) {
                 if shared[f as usize] == 0 {
                     touched.push(f);
                 }
@@ -316,23 +350,17 @@ fn text_hits(names: &Names, w: &str, hits: &mut Vec<Hit>) {
         s / (qt.len() as f64 + names.forms[id].tri as f64 - s)
     };
     let mut best: Vec<(Item, u8, f64, usize)> = Vec::new();
-    let mut at: HashMap<usize, usize> = HashMap::new();
+    let mut at = vec![u32::MAX; names.n];
     let mut take = |t: u8, s: f64, f: &Form| {
         let cand = (f.item, t, s, f.text.len());
-        let key = match f.item {
-            Item::Mol(k) => k * 2,
-            Item::List(k) => k * 2 + 1,
-        };
-        match at.get(&key) {
-            Some(&i) => {
-                let b = &best[i];
-                if (t, -s, f.text.len() as f64) < (b.1, -b.2, b.3 as f64) {
-                    best[i] = cand;
-                }
-            }
-            None => {
-                at.insert(key, best.len());
-                best.push(cand);
+        let key = names.key(f.item);
+        if at[key] == u32::MAX {
+            at[key] = best.len() as u32;
+            best.push(cand);
+        } else {
+            let b = &mut best[at[key] as usize];
+            if (t, -s, f.text.len() as f64) < (b.1, -b.2, b.3 as f64) {
+                *b = cand;
             }
         }
     };
@@ -427,8 +455,7 @@ pub fn entries_of(v: &Value) -> Vec<ListEntry> {
             .position(|x| *x == a)
             .unwrap_or(9)
     };
-    let mut out: Vec<ListEntry> = Vec::new();
-    let mut at: HashMap<String, usize> = HashMap::new();
+    let mut all: Vec<ListEntry> = Vec::new();
     let lists = if v.arr().is_empty() {
         v.get("lists").map_or(&[][..], Value::arr)
     } else {
@@ -449,19 +476,34 @@ pub fn entries_of(v: &Value) -> Vec<ListEntry> {
                 adduct: s("adduct"),
                 mz: it.get("mz").and_then(Value::f64),
             };
-            if e.name.is_empty() || e.formula.is_empty() {
-                continue;
-            }
-            let key = format!("{}|{}|{}", e.list, e.name, e.formula);
-            match at.get(&key) {
-                Some(&i) if rank(&e.adduct) < rank(&out[i].adduct) => out[i] = e,
-                Some(_) => {}
-                None => {
-                    at.insert(key, out.len());
-                    out.push(e);
-                }
+            if !e.name.is_empty() && !e.formula.is_empty() {
+                all.push(e);
             }
         }
     }
-    out
+    // one entry per (list, name, formula): the best adduct, at the place of the first of the group
+    let mut order: Vec<usize> = (0..all.len()).collect();
+    crate::sortc::slice_by(&mut order, |&a, &b| {
+        let (x, y) = (&all[a], &all[b]);
+        (&x.list, &x.name, &x.formula)
+            .cmp(&(&y.list, &y.name, &y.formula))
+            .then(rank(&x.adduct).cmp(&rank(&y.adduct)))
+            .then(a.cmp(&b))
+    });
+    let mut picks: Vec<(usize, usize)> = Vec::new(); // (place of the first of the group, winner)
+    let mut i = 0;
+    while i < order.len() {
+        let mut j = i + 1;
+        let same = |a: usize, b: usize| {
+            (&all[a].list, &all[a].name, &all[a].formula)
+                == (&all[b].list, &all[b].name, &all[b].formula)
+        };
+        while j < order.len() && same(order[i], order[j]) {
+            j += 1;
+        }
+        picks.push((order[i..j].iter().copied().min().unwrap_or(0), order[i]));
+        i = j;
+    }
+    crate::sortc::slice_by_key(&mut picks, |p| p.0);
+    picks.into_iter().map(|(_, w)| all[w].clone()).collect()
 }
