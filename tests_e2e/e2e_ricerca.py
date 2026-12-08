@@ -61,6 +61,15 @@ try:
             opn(); typ("smoothing", "Smoothing"); assert pg.locator("#pal-l li[role=option]").count() >= 1
             typ("calc", "Calculator"); pg.keyboard.press("Escape")
         step("word: the commands", word)
+        def typos():
+            opn(); typ("intgr"); wait_for_js(pg, "document.querySelectorAll('#pal-l li[role=option]').length >= 1"); first = pg.inner_text("#pal-l li[role=option]")
+            assert "ntegrat" in first, first                # letters in order, not side by side
+            typ("smothing"); wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('Smoothing')")   # a lost letter
+            typ("xci"); wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('XIC')")              # two letters swapped
+            typ("smoothing"); wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('Smoothing')")  # the exact word still first
+            assert "Smoothing" in pg.inner_text("#pal-l li[role=option]"), pg.inner_text("#pal-l")
+            pg.keyboard.press("Escape")
+        step("typos: letters in order, a lost letter and a swap find the command; the exact word stays first", typos)
         def axe_ok():
             if not AXE: return
             opn(); typ("18", "Neutral loss"); v = pg.evaluate(RUN, "#paletta"); assert not v, v; pg.keyboard.press("Escape")
