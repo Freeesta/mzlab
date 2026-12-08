@@ -38,7 +38,7 @@ try:
         step("the manual check says it is up to date and closes", manual_uptodate)
         def available():
             run({"status": "available", "files": 3, "bytes": 2500000}, True)
-            t = box(); assert "3" in t and "2.5" in t.replace(",", "."), t
+            t = box(); assert t.startswith("Update available") and "Download" in t, t     # since #4226 the notice names no file count or size: the Tauri updater does not know them
             assert pg.query_selector("#updbox [data-a=go]") and pg.query_selector("#updbox [data-a=close]")
         step("a silent check that finds an update shows the notice with Download", available)
         def apply():
