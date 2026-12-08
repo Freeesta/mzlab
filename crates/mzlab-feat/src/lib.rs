@@ -141,7 +141,7 @@ pub mod qc;
 pub mod quality;
 pub mod quant_targets;
 pub mod recipe;
-mod recipe_lr;
+pub mod recipe_lr;
 pub mod regulatory;
 pub mod report;
 pub mod resolve;

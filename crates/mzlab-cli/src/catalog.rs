@@ -230,6 +230,7 @@ pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[
     (exit::OUTPUT, "output write or external source failure"),
     (exit::INTERNAL, "internal error (a bug)"),
     (exit::GROWING, "input still being written"),
+    (exit::TIMEOUT, "time limit"),
 ];
 
 #[derive(Debug, Clone, Default)]

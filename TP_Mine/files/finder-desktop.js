@@ -52,9 +52,12 @@ function timer() {
   return { t0: performance.now(), timing, lap: (/** @type {string} */ k, /** @type {number} */ t) => { timing[k] = Math.round((performance.now() - t) / 10) / 100; } };
 }
 
+/** the recipe of the Dig: the constants of the unit profile, not the levels measured on each file */
+const FIXED = '{"levels":"fixed"}';
+
 /** the hypotheses of the parent over the aligned series (`feat/hypotheses`); `adduct` is the one of the parent: its sign is the polarity of the products @param {string} base @param {string[]} names @param {string | undefined} list @param {string} structure @param {string} parent @param {string} [adduct] */
 async function hypotheses(base, names, list, structure, parent, adduct = "") {
-  const recipe = adduct.trim().endsWith("-") ? JSON.stringify({ polarity: -1 }) : "";
+  const recipe = adduct.trim().endsWith("-") ? JSON.stringify({ polarity: -1, levels: "fixed" }) : FIXED;
   return JSON.parse(await rpc("feat/hypotheses", { names, rules: await rulesOf(base, list), structure, parent, recipe }));
 }
 
@@ -93,17 +96,17 @@ export function createDesktop(base, say, held) {
     const plan = JSON.parse(await rpc("finder/plan", { files: filesJson, parent: parentJson })), names = /** @type {string[]} */ (plan.lc);
     await ensure(msn ? [...names, msn.name] : names);
     let t = performance.now();
-    for (const [k, name] of names.entries()) { say(`Detecting the features of ${name} (${k + 1} of ${names.length})...`); await rpc("feat/detect", { name, recipe: "" }); }
+    for (const [k, name] of names.entries()) { say(`Detecting the features of ${name} (${k + 1} of ${names.length})...`); await rpc("feat/detect", { name, recipe: FIXED }); }
     lap("feature", t); t = performance.now();
     say("Aligning the series...");
     let on = true;
     const poll = async () => { while (on) { await new Promise(r => setTimeout(r, 500)); if (on) try { const s = JSON.parse(await rpc("feat/progress", {})); if (on && s.total > 1) say(s.label + "..."); } catch (_) { /* a missed step: the next one says it */ } } };     // the label of the engine, as on the site
     poll();
-    try { await rpc("feat/align", { names, recipe: "" }); } finally { on = false; }
+    try { await rpc("feat/align", { names, recipe: FIXED }); } finally { on = false; }
     lap("align", t); t = performance.now();
     say("Searching the products of the parent...");
     const h = await hypotheses(base, names, a[3], plan.structure, plan.formula);
-    await rpc("feat/evidence", { minutes: plan.minutes, files: filesJson, parent: parentJson, recipe: "" }); lap("proofs", t); t = performance.now();
+    await rpc("feat/evidence", { minutes: plan.minutes, files: filesJson, parent: parentJson, recipe: FIXED }); lap("proofs", t); t = performance.now();
     say("Ranking the candidates...");
     const out = await rpc("finder/dig", { files: filesJson, parent: parentJson, registry: JSON.stringify(h.registry), settings: settingsJson || "{}", timing: "{}", msn: msn ? msn.name : "" });
     lap("dig", t); lap("total", t0);
@@ -119,9 +122,9 @@ export function createDesktop(base, say, held) {
     lastHr = null;
     await ensure([...names, ...plan.ms2, ...plan.mrm]);       // the MS2 files are read from their .mzidx, the MRM files from their mzML
     let t = performance.now();
-    for (const [k, name] of names.entries()) { say(`Detecting the peaks of ${name} (${k + 1} of ${names.length})...`); await rpc("feat/detect", { name, recipe: "" }); }
+    for (const [k, name] of names.entries()) { say(`Detecting the peaks of ${name} (${k + 1} of ${names.length})...`); await rpc("feat/detect", { name, recipe: FIXED }); }
     lap("feature", t); t = performance.now();
-    say("Aligning the peaks of the series..."); await rpc("feat/align", { names, recipe: "" }); lap("align", t); t = performance.now();
+    say("Aligning the peaks of the series..."); await rpc("feat/align", { names, recipe: FIXED }); lap("align", t); t = performance.now();
     say("Generating candidates...");
     // a parent known only by its m/z has no transformations to apply: the Dig keeps its row and the unexpected ions
     const registry = plan.formula ? JSON.stringify((await hypotheses(base, names, a[3], "", plan.formula, JSON.parse(parentJson).adduct || "")).registry) : "";

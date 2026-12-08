@@ -386,15 +386,29 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
     r.screen.centroided = true;
     let mut c = c.index;
     let pol = r.detect.polarity;
-    let (was, now) = (
-        Recipe::for_index_in(index, pol)?,
-        Recipe::for_index_in(&mut c, pol)?,
-    );
+    // a recipe with measured levels is compared with the measured ones of the file and of its centroids; the Dig keeps the constants
+    let measured = r.floor_basis.is_some() || r.min_height_basis.is_some();
+    let (was, now) = if measured {
+        (
+            Recipe::for_index_measured_in(index, pol)?,
+            Recipe::for_index_measured_in(&mut c, pol)?,
+        )
+    } else {
+        (
+            Recipe::for_index_in(index, pol)?,
+            Recipe::for_index_in(&mut c, pol)?,
+        )
+    };
     if r.detect.axis == was.detect.axis {
         r.detect.axis = now.detect.axis;
     }
     if r.detect.floor == was.detect.floor {
         r.detect.floor = now.detect.floor;
+        r.floor_basis = now.floor_basis;
+    }
+    if r.detect.min_height == was.detect.min_height {
+        r.detect.min_height = now.detect.min_height;
+        r.min_height_basis = now.min_height_basis;
     }
     if r.fill.floor == was.fill.floor {
         r.fill.floor = now.fill.floor;
