@@ -23,6 +23,7 @@ use mzlab_core::flow::apply_sets;
 pub(crate) const HELP: &str = "mzlab-cli flow run: runs a whole mzflow/2 plan (the plan of the Flow page) on files.
 
 usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--dry-run] [--fresh]
+                          [--max-runtime TIME]
                           [--json] [--progress text|jsonl] [--events]
 
   PLAN.json                the plan; its inputs are files named in it
@@ -37,12 +38,13 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
   --dry-run                checks the plan, the settings and the inputs and prints what would run; writes nothing
   --fresh                  computes every step again; without it a step whose inputs, parameters and program are those of a run already in
                            FOLDER is reused (`... reused`, `cached` in prov.json)
+  --max-runtime TIME       stop starting jobs after TIME (90s, 20m, 2h); exit 9; run again to resume
   --json                   one JSON document on stdout, flowrun/1 (flowdry/1 with --dry-run; error/1 when the command stops); stderr and files are the same
   --progress jsonl         one JSON line per job on stderr instead of `[3/9] ...`: {\"job\", \"of\", \"instance\", \"item\", \"status\", \"ms\"} (default: text)
   --events                 the flowlive/1 events of the run on stdout, one JSON line each, as they happen (not with --json); the files and prov.json are the same
   --help                   this text
 
-exit codes: 0 done, 1 a step failed (the others are written), 2 usage, 3 the plan is not valid, 4 an input is missing or does not match";
+exit codes: 0 done, 1 a step failed (the others are written), 2 usage, 3 the plan is not valid, 4 an input is missing or does not match, 9 time limit";
 
 /// Arguments of `flow run`.
 #[derive(Default)]
@@ -55,6 +57,7 @@ pub(crate) struct Args {
     dry: bool,
     fresh: bool,
     budget_mb: Option<f64>,
+    max_runtime: Option<f64>,
     style: Style,
 }
 
@@ -86,6 +89,11 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
                         .filter(|&n: &f64| n.is_finite() && n > 0.0)
                         .ok_or(format!("--budget-mb {n}: not a positive number"))?,
                 );
+            }
+            "--max-runtime" => {
+                a.max_runtime = Some(crate::flow_out::limit::parse(&value(
+                    "a time as 90s, 20m or 2h",
+                )?)?)
             }
             "--dry-run" => a.dry = true,
             "--json" => a.style.json = true,
@@ -426,7 +434,10 @@ pub fn run(args: Vec<String>, meter: Option<Meter>) -> Outcome {
         return Outcome::ok(text.into_bytes());
     }
     let out = a.out.unwrap_or_default();
-    let opts = (a.fresh, a.budget_mb, a.style);
+    let limit = a
+        .max_runtime
+        .map(|s| crate::flow_out::limit::Limit::new(s, crate::flow_out::limit::wall()));
+    let opts = (a.fresh, a.budget_mb, a.style, limit);
     // no more threads than jobs: a plan has at most steps x files of them; the choice is logged
     let most = (plan.steps.len() * found.len().max(1)).max(1);
     let workers = a.workers.min(most);
