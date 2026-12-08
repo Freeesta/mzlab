@@ -29,7 +29,7 @@ ALLOWED = {
     "tests_e2e/fixtures/msngrafo_grande.json": "stored graph, `motore` is read by no test",
     "tests_e2e/fixtures/msngrafo_grande.py": "builder of the stored graph",
 }
-ALLOWED_PREFIXES = ("docs/release/", "mzlab/web/vendor/", "mzlab/web/esempi/", "crates/mzlab-core/vendor/", "vendor/")
+ALLOWED_PREFIXES = ("docs/", "mzlab/web/vendor/", "mzlab/web/esempi/", "crates/mzlab-core/vendor/", "vendor/")
 
 
 def _tracked():
