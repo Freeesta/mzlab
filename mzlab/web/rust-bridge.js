@@ -14,6 +14,7 @@ import { makeConvertCentroids, makeFlowCentroid } from "./rust-centroidi.js";
 import { wiffApi } from "./rust-convert.js";
 import { makeNativo } from "./rust-nativo-pagina.js";
 import { makeRecycler } from "./rust-recycle.js";
+import { cancelJob } from "./rust-cancel.js";
 import { indexXicBin } from "./rust-xicbin.js";
 import { ha, stato, nota, serve } from "./capacita.js";
 import { compileOnce, ordered, judgeDeath, forgetFaults, stepDown, takeDown, lowerTo, off } from "./rust-supervisor.js";
@@ -32,7 +33,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const blobs = new Map();                 // file name -> Blob of every file uploaded in this page
   let slots = [];                          // k -> { name, blob, info, bad, opening }
   let worker = null, seq = 0, peakMem = 0;
-  const pending = new Map();               // id -> { res, worker }
+  const pending = new Map();               // id -> { res, worker, onp, msg }
   const stats = { rust: 0, python: 0, restarts: 0, mzml: 0 };       // mzml: how many times a file was read as an mzML (not from its index)
   const api = BUD.attach({ enabled: true, disabled: false, stats, budgetMb: BUD.sessionLevel(), strikes: 0, pendingDown: /** @type {{ current: number, strikes: number } | null} */ (null), lastPanic: /** @type {string | null} */ (null) }); const death = { restarts: /** @type {number[]} */ ([]), ooms: /** @type {number[]} */ ([]), api, stats };       // for judgeDeath
   const base = n => String(n || "").split(/[\\/]/).pop() || "";
@@ -58,7 +59,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
     return new Promise(res => {
       if (!worker || api.disabled) return res({ dead: true });
       const id = ++seq;
-      pending.set(id, { res, worker, onp });
+      pending.set(id, { res, worker, onp, msg });
       worker.send({ ...msg, id });
     });
   }
@@ -124,7 +125,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
     }
   };
   // a worker busy in one long call cannot hear a message: cancelling stops it and starts a new one (not a fault). the files of a maker are read as they are, in the browser and in the desktop app (rust-nativo-pagina.js)
-  const cancelable = { rpc, base, current: () => worker, abort: (/** @type {any} */ w) => { stop(w, { dead: true, cancelled: true }); if (!api.disabled) respawn(); } };
+  const cancelable = { rpc, base, current: () => worker, abort: (/** @type {any} */ w, /** @type {string | undefined} */ dest) => { if (dest) { cancelJob(w, dest, { pending, api, respawn, current: () => worker, drop: () => { worker = null; } }); return; } stop(w, { dead: true, cancelled: true }); if (!api.disabled) respawn(); } };
   const convertCentroids = makeConvertCentroids(cancelable);
   Object.assign(api, wiffApi(rpc, base), { convertCentroids, flowCentroid: makeFlowCentroid(cancelable, convertCentroids) }, makeNativo(cancelable));
   // true when the files at these slots have their index open (a part of a mixed file or a file without index: false)
