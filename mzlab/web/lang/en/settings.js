@@ -20,8 +20,6 @@ I18N.add("en", {
   "import.partial": "Data restored, but {n} library files are in use and were not written: the page reloads.",
   "import.err": "Restore failed.",
   "settings.g.diag": "Diagnostics",
-  "settings.motion": "Reduce motion",
-  "settings.motion.title": "Turns animations off, regardless of the system setting",
   "light.deferred": "Saving power: files are prepared when you open them.",
   "settings.reset": "Reset to defaults",
   "settings.reset.title": "Resets theme, colours and calculation options to defaults",
