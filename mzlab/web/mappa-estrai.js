@@ -45,9 +45,10 @@ export function measure(/** @type {MapXic | null} */ xic, /** @type {MapSpec | n
 }
 
 // ---------------------------------------------------------------- the box
+// the m/z window of the XIC of the program at mz: the profile ppm in high resolution, [n-0.2; n+0.8] at unit resolution
+const mzWin = (/** @type {PannelloMappa} */ p, /** @type {number} */ mz) => { const f = p._a.f, hr = window.HR && HR.isHr(f, f.lv || 1), half = hr ? HR.tolDa(f, mz, f.lv || 1) : 0; return hr ? [mz - half, mz + half] : xicWin(mz, true); };
 function defaultBox(/** @type {PannelloMappa} */ p) {
-  const a = p._a, f = a.f, q = MAPPA.point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 };
-  const hr = window.HR && HR.isHr(f, f.lv || 1), half = hr ? HR.tolDa(f, q.mz, f.lv || 1) : 0, win = hr ? [q.mz - half, q.mz + half] : xicWin(q.mz, true);
+  const a = p._a, q = MAPPA.point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 }, win = mzWin(p, q.mz);
   const w = Math.max(4 * scanStep(), (a.x1 - a.x0) / 20);
   return { rt0: q.rt - w / 2, rt1: q.rt + w / 2, mz0: win[0], mz1: win[1] };
 }
@@ -215,13 +216,20 @@ function table(/** @type {PannelloMappa} */ p) {
 }
 
 // ---------------------------------------------------------------- on and off
-export function start(/** @type {PannelloMappa} */ p) {
+export function start(/** @type {PannelloMappa} */ p, /** @type {MapBox} */ box) {
   const m = MAPPA.st(p); if (m.ex || !p._a || !p._a.map) return;
-  m.ex = { box: defaultBox(p), gen: 0, t: 0, xic: null, spec: null, num: null, win: null }; clampBox(p, m.ex.box);
+  m.ex = { box: box || defaultBox(p), gen: 0, t: 0, xic: null, spec: null, num: null, win: null }; clampBox(p, m.ex.box);
   MAPPA.layoutNow(p); MAPPA.redraw(p); table(p); load(p);
 }
 export function stop(/** @type {PannelloMappa} */ p) {
   const m = MAPPA.st(p), s = m.ex; if (!s) return; clearTimeout(s.t); m.ex = null;
   if (m.exBox) { m.exBox.remove(); m.exBox = null; MAPPA.grow(p, "ex", 0); }
   p.cv.style.cursor = ""; MAPPA.layoutNow(p); MAPPA.redraw(p);
+}
+// the box on a row of the feature table: its RT edges (or a few scans) and the XIC window of its m/z; opens the view when it is off
+export function place(/** @type {PannelloMappa} */ p, /** @type {{ rt: number, mz: number, lo: number | null, hi: number | null }} */ row) {
+  const m = MAPPA.st(p); if (!p._a || !p._a.map) return;
+  const w = row.lo != null && row.hi != null && row.hi > row.lo ? [row.lo, row.hi] : [row.rt - 2 * scanStep(), row.rt + 2 * scanStep()], z = mzWin(p, row.mz);
+  const box = { rt0: w[0], rt1: w[1], mz0: z[0], mz1: z[1] }; clampBox(p, box);
+  if (m.ex) { m.ex.box = box; changed(p); } else start(p, box);
 }

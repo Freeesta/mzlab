@@ -204,7 +204,7 @@ window.MAPPA = (() => {
     const s = st(p), g = s.ovg, a = p._a; if (!g || !a) return;
     g.clearRect(0, 0, a.W, a.H);
     if (!is2d(p)) { liveSync(p); return; }
-    drawPoints(p, g);
+    drawPoints(p, g); if (PREF.feat && window.MAPFEAT) MAPFEAT.draw(p, g);
     // axis lock (asse.js): the line along which the gesture may move
     if (s.guide) {
       const q = s.guide; g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath();
@@ -726,7 +726,7 @@ window.MAPPA = (() => {
     if (!is2d(p)) return false; const s = st(p), i = nearPoint(p, px, py);
     // a marker of mzFinder: the box goes there
     if (i >= 0) { s.psel = i; overlay(p); table(p); return true; }
-    if (!s.mark) return false;
+    if (!s.mark) return !!(PREF.feat && window.MAPFEAT && MAPFEAT.click(p, px, py));
     addPoint(p, px, py); return true;
   }
   function delPoint(/** @type {Pannello} */ p, /** @type {number} */ i) { const list = pts(p); if (i == null || i < 0 || i >= list.length) return; COMMANDS.run("map.marks", p, () => list.splice(i, 1)); st(p).psel = null; ptsSave(p); overlay(p); table(p); }
@@ -974,7 +974,7 @@ window.MAPPA = (() => {
       `<select data-mz="dens" title="${T("mappa.dens.title")}" aria-label="${T("mappa.dens.title")}">${["few", "mid", "many"].map(k => opt(k, DENS[PREF.dens] ? PREF.dens : "mid", T(DENS[k].lab))).join("")}</select>`;
     if (dif) dif.outerHTML = !hasRef ? `<label class="muted" title="${T("mappa.fix.title")}"><input type="checkbox" data-mz="fix"${PREF.fix ? " checked" : ""}> ${T("mappa.fix")}</label>` : hasRef ? `<label class="muted" title="${T("mappa.show.title")}"><input type="checkbox" data-mz="neg"${PREF.neg === false ? "" : " checked"}> ${T("mappa.show.neg")}</label>` : "";
     const g = document.createElement("span"); g.className = "mzg"; g.setAttribute("role", "group"); g.setAttribute("aria-label", T("ctl.map.grp.tools"));
-    g.innerHTML = `<span class="seg mzbt"><button data-mz="mark" class="${st(p).mark ? "on" : ""}" aria-pressed="${!!st(p).mark}" title="${T("mappa.btn.mark.title")}">${T("mappa.btn.mark")}</button><button data-mz="snap" class="${PREF.snap === false ? "" : "on"}" aria-pressed="${PREF.snap !== false}" title="${T("mappa.btn.snap.title")}">${T("mappa.btn.snap")}</button><button data-mz="mir" class="${mirOn(p) ? "on" : ""}" aria-pressed="${!!mirOn(p)}" title="${T("mappa.btn.mir.title")}">${T("mappa.btn.mir")}</button></span>` +
+    g.innerHTML = `<span class="seg mzbt"><button data-mz="mark" class="${st(p).mark ? "on" : ""}" aria-pressed="${!!st(p).mark}" title="${T("mappa.btn.mark.title")}">${T("mappa.btn.mark")}</button><button data-mz="snap" class="${PREF.snap === false ? "" : "on"}" aria-pressed="${PREF.snap !== false}" title="${T("mappa.btn.snap.title")}">${T("mappa.btn.snap")}</button><button data-mz="feat" class="${PREF.feat ? "on" : ""}" aria-pressed="${!!PREF.feat}" title="${T("mappa.btn.feat.title")}">${T("mappa.btn.feat")}</button><button data-mz="mir" class="${mirOn(p) ? "on" : ""}" aria-pressed="${!!mirOn(p)}" title="${T("mappa.btn.mir.title")}">${T("mappa.btn.mir")}</button></span>` +
       `<button data-o="view" data-v="3d" title="${T("ctl.map.open3d.title")}" aria-label="${T("ctl.map.open3d.title")}">${T("ctl.map.open3d")}</button>`;
     c.appendChild(g);
     const Q = (/** @type {string} */ k) => /** @type {Record<string, any>} */ (c.querySelector(`[data-mz="${k}"]`)), num = (/** @type {HTMLInputElement} */ el) => numIt(el.value);
@@ -987,6 +987,7 @@ window.MAPPA = (() => {
     const dc = c.querySelector("details.mzcol"); if (dc) dc.ontoggle = () => { p._colOpen = dc.open; };
     Q("mark").onclick = () => { const s = st(p); s.mark = !s.mark; markBtn(p); };
     Q("snap").onclick = (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.snap = PREF.snap === false; prefSave(); ev.currentTarget.classList.toggle("on", PREF.snap !== false); ev.currentTarget.setAttribute("aria-pressed", String(PREF.snap !== false)); };
+    Q("feat").onclick = (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.feat = !PREF.feat; prefSave(); const b = ev.currentTarget; b.classList.toggle("on", !!PREF.feat); b.setAttribute("aria-pressed", String(!!PREF.feat)); import("./mappa-feat.js").then(m => m.toggled(!!PREF.feat), console.error); };
     Q("mir").onclick = () => { const s = st(p); s.mir = !mirOn(p); layout(p); draw(p); };
   }
 

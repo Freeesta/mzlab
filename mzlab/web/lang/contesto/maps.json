@@ -1,4 +1,6 @@
 {
+  "mapfeat.count": "Corner note of the 2D map when feature markers are on; {n} = markers drawn, {all} = rows of the table present in this file.",
+  "mapfeat.count.cap": "Same note when the cap is reached; {n} = markers drawn, {hidden} = more rows in view not drawn, {all} = rows present in this file.",
   "mappa.grp.row": "Group row in the table of marked points (HR only); {g} = group number, {shape} = name of the shape of its points, {n} = how many points, {members} = numbers of the points.",
   "mappa.grp.fold": "Button that collapses the row of a group of marked points; {g} = group number.",
   "mappa.grp.unfold": "Button that expands the row of a group of marked points; {g} = group number.",

@@ -200,12 +200,16 @@
     /** @type {Map<number, any>} */ const cmp = new Map();
     /** @type {any} */ let T = null;
     /** @type {FtRow[]} */ let last = [];
+    let quiet = false, total = 0;
+    // the rows of the view for the 2D map (mappa-feat.js draws them as markers); a marker picked on the map opens the row here without echoing it back
+    const publish = () => { const prev = G.mzfeat; G.mzfeat = { names: o.names, rows: last, total, sel: prev && prev.names === o.names ? prev.sel : null, pick: (/** @type {number} */ id) => { quiet = true; try { T.open(id); } finally { quiet = false; } } }; import(/** @type {string} */ ("./mappa-feat.js")).then(m => m.changed(), () => {}); };
     const draw = (/** @type {FtRow} */ r, /** @type {() => void} */ again) => { loadRow(r.id).then(() => { if (T && T.openId === r.id) again(); }); };
     T = TT.mount(q("#ft-host"), {
       id: "ft-t", cols, rowId: (/** @type {FtRow} */ r) => r.id, name: (/** @type {FtRow} */ r) => identText(r), esc, label: "Feature table", columns: true, decide: decisions(o, levelOf) || undefined, exportName: "feature_table_view", virtual: 300, height: 520,
       tabs: hook.tabs,
       head: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ box) => { hook.head(r, box); draw(r, () => hook.head(r, box)); },
       onOpen: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ p, /** @type {string} */ tab) => {
+        if (G.mzfeat && G.mzfeat.sel !== r.id) { G.mzfeat.sel = r.id; if (!quiet && G.MAPFEAT) G.MAPFEAT.follow(r.id); }
         const open = () => { hook.onOpen(r, p, tab); if (tab === "overview") compare(p, r, model(r), o, cmp); };
         open();
         const again = () => { if (T.openId === r.id && T.tab === tab && p.isConnected) open(); };
@@ -223,7 +227,7 @@
         const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, rows = (await o.session.rows(s)).slice(1);
         if (mine !== seq) return;
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n));
-        T.setRows(last);
+        T.setRows(last); total = c.rows; publish();
         q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows`;
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
