@@ -80,6 +80,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     crate::update_watch::start(&win);
     crate::selfupdate_app::probe(app.handle(), &win);
     smoke::start(&win);
+    crate::menu::install(app.handle())?;
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
     Ok(())

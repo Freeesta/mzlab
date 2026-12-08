@@ -30,12 +30,13 @@ def prepare(site: Path = SITE, dist: Path = DIST) -> None:
     tag = '<script src="static/browser.js"></script>'
     if tag not in html:
         sys.exit("browser.js script tag not found in index.html")
-    html = html.replace(tag, '<script src="static/desktop-shim.js"></script>\n' + tag, 1)
+    html = html.replace(tag, '<script src="static/desktop-shim.js"></script>\n<script src="static/desktop-menu.js"></script>\n' + tag, 1)
     html = html.replace('<link rel="stylesheet" href="static/app.css">', '<link rel="stylesheet" href="static/app.css"><link rel="stylesheet" href="static/desktop-titlebar.css">', 1)
     index.write_text(html, encoding="utf-8")
     static = dist / "static"
     shutil.copy(HERE / "shim" / "desktop-worker.js", static / "rust-worker.js")
     shutil.copy(HERE / "shim" / "desktop-shim.js", static / "desktop-shim.js")
+    shutil.copy(HERE / "shim" / "desktop-menu.js", static / "desktop-menu.js")
     shutil.copy(HERE / "shim" / "desktop-titlebar.css", static / "desktop-titlebar.css")
     (static / "sw.js").unlink(missing_ok=True)   # the app is on disk: no service worker (it cannot register on a custom scheme)
     print(f"desktop dist ready: {dist}")
