@@ -232,6 +232,8 @@ window.MAPPA = (() => {
   }
   const liveSync = (/** @type {Pannello} */ p) => MAPCURSORE.sync(p, { st, is2d, point, mzd, T, MIRINO });   // chip and XIC dot of the cursor (mappa-cursore.js)
 
+  // the table of the page published its rows (TP_Mine 37_feature_table.js): the module of the markers loads here, where its path is the one of the other modules
+  addEventListener("mzfeat", () => import("./mappa-feat.js").then(m => m.changed(), console.error));
   // -------- the two plots at the margins: spectrum of the scan (m/z aligned with the map) and XIC (RT aligned)
   // Asked only for what the point needs and the page does not hold: the scan is found in the page on the RT axis of the file (/api/scan_axis, once), the
   // spectrum comes from /api/spectra by position and only when the scan changes, the XIC only when the window changes. One request at a time, the newest

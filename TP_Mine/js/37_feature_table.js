@@ -202,7 +202,7 @@
     /** @type {FtRow[]} */ let last = [];
     let quiet = false, total = 0;
     // the rows of the view for the 2D map (mappa-feat.js draws them as markers); a marker picked on the map opens the row here without echoing it back
-    const publish = () => { const prev = G.mzfeat; G.mzfeat = { names: o.names, rows: last, total, sel: prev && prev.names === o.names ? prev.sel : null, pick: (/** @type {number} */ id) => { quiet = true; try { T.open(id); } finally { quiet = false; } } }; import(/** @type {string} */ ("./mappa-feat.js")).then(m => m.changed(), () => {}); };
+    const publish = () => { const prev = G.mzfeat; G.mzfeat = { names: o.names, rows: last, total, sel: prev && prev.names === o.names ? prev.sel : null, pick: (/** @type {number} */ id) => { quiet = true; try { T.open(id); } finally { quiet = false; } } }; window.dispatchEvent(new Event("mzfeat")); };
     const draw = (/** @type {FtRow} */ r, /** @type {() => void} */ again) => { loadRow(r.id).then(() => { if (T && T.openId === r.id) again(); }); };
     T = TT.mount(q("#ft-host"), {
       id: "ft-t", cols, rowId: (/** @type {FtRow} */ r) => r.id, name: (/** @type {FtRow} */ r) => identText(r), esc, label: "Feature table", columns: true, decide: decisions(o, levelOf) || undefined, exportName: "feature_table_view", virtual: 300, height: 520,
