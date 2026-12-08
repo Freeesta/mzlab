@@ -54,7 +54,7 @@ window.avvisoAuto = function(el, o = {}) {
 
 "use strict";
 // user preferences (settings gear): text size, theme, chart colours, high resolution (hr: automatic | off, tolerance in ppm, decimals; see hr.js). Filled from localStorage by uipLoad() (settings.js).
-const UIP = { theme: "light", pal: "file", hrPpm: 5, hrDec: 4, xicLens: true };
+const UIP = { theme: "light", tone: "", pal: "file", hrPpm: 5, hrDec: 4, xicLens: true };      // tone: "" (Daylight), "paper", "sage", "lavender" (light theme only)
 const UIP_DEFAULT = Object.freeze({ ...UIP });          // for the bug report: which settings the user changed (names only)
 // peak labels, background levels and axis ticks: at least 3 decimals (2.243e+6); area and height columns use I18N.sciE
 const fmtA = (/** @type {number} */ v) => !Number.isFinite(v) || v === 0 ? "0" : Math.abs(v) >= 1e4 || Math.abs(v) < 0.01 ? v.toExponential(3) : (+v.toPrecision(4)).toString();
@@ -116,7 +116,7 @@ const PALS = /** @type {Record<string, Palette>} */ ({
   },
 });
 // default: one colour per file, no time scale, continuous lines; colours checked by tests/test_palette_file.py
-PALS.file = { ...PALS.time, plain: true, cat: ["#143dd2", "#bd821a", "#1f9ad3", "#137738", "#8559fc", "#c66ca1", "#7b229b", "#d02010"],
+PALS.file = { ...PALS.time, plain: true, cat: ["#387bda", "#c28917", "#2ea481", "#1e6f00", "#5438a0", "#901853", "#4f3419", "#7f6961"],
   catDark: ["#89a9f1", "#c3972a", "#348dcf", "#349d62", "#9477fc", "#c276a2", "#f1bafe", "#f69a9a"] };
 const PAL = /** @type {string[]} */ ([]);
 function setPal(/** @type {string} */ mode) {

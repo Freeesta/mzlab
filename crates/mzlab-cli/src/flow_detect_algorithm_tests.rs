@@ -27,7 +27,8 @@ fn sha(files: &[(String, Vec<u8>)], name: &str) -> String {
         .iter()
         .find(|f| f.0 == name)
         .unwrap_or_else(|| panic!("{name} is not in the run folder"));
-    sha256_hex(&f.1)
+    // the version of the crate is not part of the pinned bytes: a version bump must not move these hashes
+    sha256_hex(&crate::tests::version_free::version_free(&f.1))
 }
 
 /// The default run (the algorithm `masstrace`, every parameter at its default) writes these bytes; moving a parameter between the descriptor of the
@@ -40,19 +41,19 @@ fn the_default_detection_is_byte_identical_to_the_one_before_the_scope_moved() {
     for (name, expected) in [
         (
             "det-s_t000.mzfeatf",
-            "be82a8d0105b1cc43793eca3382a4a94bec82ec2a310ccf39420b72515e9510b",
+            "45b8f668a6c5596062f4f2176fa59c4f4989864a000eefeecd673b4beb20f08f",
         ),
         (
             "det-s_t010.mzfeatf",
-            "0c259116800ccdbe6753e1160f3c77c594eafb75fed4adb9865b6387f8bfddd4",
+            "89dc47f17ceec559cabe4fca5c1390a309b16c68cfda68629ea92d641d9cd0dc",
         ),
         (
             "det-s_t030.mzfeatf",
-            "639d3d1f2e38878930be1d9a5a4788196583d2ecb00981d10677bc96accb1cda",
+            "d01c2cf2eeb87324fbdd9f1e3e1cf0491b2e8d94244e3b88fba7a6e7594d3f2c",
         ),
         (
             "gap.mzfeat",
-            "a8d5dee9a70021b0ed4c1e8ca04635a3969c3a3df8855b7648a190d9d45de301",
+            "471c6235412391ead0b62c0f230436509e0795e045d196594d58c195bbd2eae2",
         ),
     ] {
         assert_eq!(sha(&files, name), expected, "{name}");
@@ -76,19 +77,19 @@ fn the_noise_gates_off_write_the_bytes_of_the_recipe_without_them() {
     for (name, expected) in [
         (
             "det-s_t000.mzfeatf",
-            "88035792f1441e78e5f34729ebd891b25cd56430be4e6ce3219da4a907ad6320",
+            "572edc58e05789cea08dd4bbf2587460404eb7b8e9a63c45fc99dfd279b6f1dd",
         ),
         (
             "det-s_t010.mzfeatf",
-            "0b2da18d1a5f7ddbe463f3b8a00273ec87af070ce9418f9a142586b8ef873c3c",
+            "535e13315209ffcc940cc0a51c27e43532bbf3d51ecbd641f6cfb9f18ce7df09",
         ),
         (
             "det-s_t030.mzfeatf",
-            "70529ab2fea1ad4cd4e79199672720b54c2dd0577e1ed811a0dd908b88c95811",
+            "eee895c1ba70aad1dab1babbb0b5b6c6fe79b5f3825d5cd88df1c85c337ba027",
         ),
         (
             "gap.mzfeat",
-            "770e9e43084b0c3d3d7cb401f8af0a368f9e54fb22068e517e04d0af00757920",
+            "8881ddc7c4fef2bd980968907b84384cc99a3f3f751f6d31dd17cdf893385b54",
         ),
     ] {
         assert_eq!(sha(&files, name), expected, "{name}");

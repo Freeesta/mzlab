@@ -245,9 +245,18 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
     let mut matched: Vec<Option<usize>> = vec![];
     for p in &th {
         let win = p.mz * (3.0 * o.sigma_ppm).max(1e-9) * 1e-6 + 0.0005;
+        // the closest free peak in m/z (the more intense on a tie): with the fine structure resolved, 15N or 33S sits a few mDa from 13C
+        // and the most intense peak of the window would be the wrong isotopologue
         let mut best: Option<usize> = None;
         for (j, (m, i)) in ob.iter().enumerate() {
-            if !used[j] && (m - p.mz).abs() <= win && best.is_none_or(|b| *i > ob[b].1) {
+            let d = (m - p.mz).abs();
+            if !used[j]
+                && d <= win
+                && best.is_none_or(|b| {
+                    let db = (ob[b].0 - p.mz).abs();
+                    d < db || (d == db && *i > ob[b].1)
+                })
+            {
                 best = Some(j);
             }
         }

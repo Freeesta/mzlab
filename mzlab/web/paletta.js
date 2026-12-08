@@ -4,7 +4,7 @@
 // Search box (the 🔍 button of the toolbar, Ctrl+K / ⌘K): one field for commands, numbers and formulas.
 // Words are looked up among the commands of BARRA.commands (by name, without accents, by partial words); a number or a
 // formula also gets "compatible with" rows from ricerca.js (shown above the commands). Empty: first what is not in the bar at this width, then the recent commands.
-// Enter runs, ↑ ↓ move, Esc closes. The list of commands is the one of barra.js: nothing is registered here.
+// Enter runs, ↑ ↓ move, Esc closes (keys only, no printed hint). The list of commands is the one of barra.js: nothing is registered here.
 
 // Pure helpers of the box, outside the module closure (the closure keeps only the state and the DOM).
 const PAL_GROUPS = ["tools", "hr", "panel", "graphs", "app"], PAL_RECENT = "mzlab.pal.recent", PAL_RECENT_N = 5;
@@ -54,9 +54,8 @@ function palList(/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type
       html += `<li role="option" id="pal-o-${i}" data-i="${i}" aria-selected="false"><span class="pal-i" aria-hidden="true">${r.ic}</span><span class="pal-t">${r.html}</span>${r.tail}</li>`;
     }
   }
-  // the hint or the «nothing found» line lives outside the listbox, which must hold options only
-  const sm = window.BARRA?.byId?.("smooth"), hint = sm && !BARRA.visible(sm) ? "pal.try.nodata" : "pal.try";
-  const note = !rows.length && !pending ? I18N.t(query ? "pal.empty" : hint) : !query ? I18N.t(hint) : "";
+  // the «nothing found» line lives outside the listbox, which must hold options only
+  const note = query && !rows.length && !pending ? I18N.t("pal.empty") : "";
   return { html, rows, note };
 }
 
@@ -71,7 +70,7 @@ const PALETTE = (() => {
   const t = (k, p) => I18N.t(k, p);
 
   function candidates() {
-    return BARRA.commands.filter(c => c.run && !c.items && c.id !== "search" && BARRA.visible(c));
+    return BARRA.commands.filter(c => c.run && !c.items && !c.link && c.id !== "search" && BARRA.visible(c));
   }
   const search = q => palSearch(q, candidates());
 
@@ -83,7 +82,7 @@ const PALETTE = (() => {
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-label", t("pal.title"));
     box.innerHTML = `<div class="pal-b"><input type="text" id="pal-in" role="combobox" aria-expanded="false" aria-controls="pal-l" aria-autocomplete="list" aria-label="${EH(t("pal.title"))}" placeholder="${EH(t("pal.placeholder"))}" autocomplete="off" autocapitalize="off" spellcheck="false">` +
-      `<ul id="pal-l" role="listbox" aria-label="${EH(t("pal.title"))}"></ul><div id="pal-e" class="pal-e"></div><div class="pal-f"><span>${EH(t("pal.hint"))}</span><span id="pal-n" role="status" aria-live="polite" class="pal-sr"></span></div></div>`;
+      `<ul id="pal-l" role="listbox" aria-label="${EH(t("pal.title"))}"></ul><div id="pal-e" class="pal-e"></div><span id="pal-n" role="status" aria-live="polite" class="pal-sr"></span></div>`;
     document.body.appendChild(box);
     input = box.querySelector("#pal-in");
     list = box.querySelector("#pal-l");
