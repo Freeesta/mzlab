@@ -1,8 +1,11 @@
 {
   "help.header.build": "Build line in the (i) box of the header: program version, short commit and commit date; {version}, {commit}, {date} are filled in at build time.",
   "help.header.app": "Link in the (i) box of the header to the rolling pre-release of the desktop app built from main (docs/download-app.md); the link text only.",
-  "help.header.download": "Last paragraph of the (i) box of the header: link to the latest release of the desktop app, and the SignPath Foundation credit line with the link to the code signing policy (required by SignPath for free signing); HTML with two links.",
-  "help.header.body": "Box of the (i) button in the header: free, open source, no data uploaded, version in progress, address for suggestions (three paragraphs, only these); {app} = program name.",
+  "help.header.download": "Two links of the (i) box: the latest release of the desktop app and the code signing policy (SignPath Foundation); HTML, no text around them.",
+  "help.header.cite": "Button of the (i) box that copies the citation of mzLab.",
+  "help.header.cite.tip": "Tooltip of the How to cite button.",
+  "help.header.copied": "Label of the How to cite button for a moment after the citation was copied.",
+  "help.header.body": "Box of the (i) button in the header: one line on what the program is and that files stay on the computer; {app} = program name.",
   "header.about": "Title and alternative text of the \"i\" button at the top right; {app} = program name.",
   "files.row.remove": "Label and tooltip of the × on a file row of the file list; {name} = the label of the file it removes.",
   "files.removeAll.what": "What the \"Removed · Undo\" notice names after \"Removed:\" when the \"remove all files\" button of the file list took out {n} files at once.",

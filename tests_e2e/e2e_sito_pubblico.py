@@ -32,8 +32,8 @@ try:
         def help_():
             pg.click("button.hq[data-help=header]"); pg.wait_for_timeout(400)
             html = pg.evaluate("(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(s => s.remove()); return c.innerHTML; })()")   # the start-up packs put script text in the body (#4236): only the markup counts
-            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "SignPath Foundation" in html
-        step("the help links the latest release (not the rolling build) with the SignPath credit", help_)
+            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "code-signing-policy.md" in html
+        step("the help links the latest release (not the rolling build) with the code signing policy link", help_)
         def hashes():
             for h in ("#/theory", "#/theory/5", "#/practice"):
                 q = r.b.new_page(); q.goto(U + h); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
