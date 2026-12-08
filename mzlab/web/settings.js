@@ -13,7 +13,8 @@ function a11yApply(o) {
   if (o.font) r.setAttribute("data-a11y-font", o.font); else r.removeAttribute("data-a11y-font");
   const sz = ["sm", "lg", "xl"].includes(o.size) ? o.size : "";      // text size: the CSS reads the attribute (--tz), the canvas labels read QTZ
   if (sz) r.setAttribute("data-a11y-size", sz); else r.removeAttribute("data-a11y-size");
-  window.QTZ = { sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1;
+  const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.1 : 1);      // the desktop app starts a little larger than the site
+  window.QTZ = z; if (z === 1) r.style.removeProperty("--tz"); else r.style.setProperty("--tz", String(z));
   if (o.bg === "hc") r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
   const rm = /** @type {any} */ (window).matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (o.motion === "always" || (rm && o.motion !== "never")) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");

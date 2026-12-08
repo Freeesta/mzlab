@@ -71,6 +71,11 @@ try:
                 res.append(pg.evaluate("document.body.innerText.match(/(\\d+\\.\\d+) min · /)?.[1]"))
             assert res[0] and res[1] and abs(float(res[0]) - float(res[1])) < 0.25, ("the pointer reads another time at the largest size", res)      # the plot area differs a little (wider margins), not by a zoom factor (the CSS zoom shifted it by 0.7 min or more)
         step("pointer on a chart reads the same time at every size", pointer)
+        def desktop():
+            pg.evaluate("window.MZLAB_DESKTOP = true; QA11Y.apply({})"); n = float(pg.evaluate(fs)[:-2]); pg.evaluate("QA11Y.apply({ size: 'xl' })"); x = float(pg.evaluate(fs)[:-2])
+            pg.evaluate("window.MZLAB_DESKTOP = false; QA11Y.apply({})")
+            assert abs(n - 14.3) < .05 and x > n, ("the desktop app starts 10% larger", n, x)
+        step("desktop app: Normal starts 10% larger", desktop)
         try: pg.evaluate("document.querySelector('#uipset')?.remove()")
         except Exception: pass
 finally:

@@ -817,5 +817,4 @@ html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) header .logo{order:
 #drop-all{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:calc(22px*var(--tz,1));font-weight:600;color:var(--accent);border:4px dashed var(--accent);background:color-mix(in srgb,var(--panel) 82%,transparent)}#drop-all[hidden]{display:none}#drop-all.bad{color:var(--ink);border-color:var(--line)}
 #fl-dl{display:none;margin:0 12px 14px;text-align:center}#fl-hint:not([hidden])~#fl-dl{display:block}.fl-dl-b{display:inline-block;min-height:32px;line-height:32px;padding:0 14px;border:1px solid var(--accent);border-radius:6px;color:var(--accent);text-decoration:none;font-weight:600}.fl-dl-b:hover{background:var(--accent);color:var(--on-accent)}#fl-dl p{margin:6px 0 0}
 
-/* text size (Settings): --tz scales the text; controls with a fixed height follow it. Canvas labels read QTZ (fz in explore.js); saved figures stay at 1 */
-:root[data-a11y-size=sm]{--tz:.9}:root[data-a11y-size=lg]{--tz:1.15}:root[data-a11y-size=xl]{--tz:1.3}
+/* text size (Settings): settings.js sets --tz on <html> (size choice, x1.1 in the desktop app); it scales the text; controls with a fixed height follow it. Canvas labels read QTZ (fz in explore.js); saved figures stay at 1 */
