@@ -1,4 +1,4 @@
-"""A6: an active (.on) icon button of the panel bar is filled up to its edge: the pixels inside its corners and on its right side have the accent colour (light and dark theme, 200% zoom)."""
+"""A6: an active (.on) icon button of the panel bar is filled up to its edge: the pixels inside its corners and on its right side have the tint of an active control (--tint) (light and dark theme, 200% zoom)."""
 import sys, os, io; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from PIL import Image
@@ -28,7 +28,7 @@ try:
                     b = bar_loc(pg, ".pnl.chrom", a)
                     if "on" not in (b.get_attribute("class") or "").split(): b.click(); pg.wait_for_timeout(200)
                 pg.mouse.move(5, 5)
-                acc = pg.evaluate("(() => { const c = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); const d = document.createElement('i'); d.style.color = c; document.body.appendChild(d); const v = getComputedStyle(d).color.match(/\\d+/g).slice(0, 3).map(Number); d.remove(); return v; })()")
+                acc = pg.evaluate("(() => { const c = getComputedStyle(document.documentElement).getPropertyValue('--tint').trim(); const d = document.createElement('i'); d.style.color = c; document.body.appendChild(d); const v = getComputedStyle(d).color.match(/\\d+/g).slice(0, 3).map(Number); d.remove(); return v; })()")
                 btns = pg.locator("#pbar .bt.on")
                 n = btns.count(); assert n >= 2, n
                 for i in range(n):

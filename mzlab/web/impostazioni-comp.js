@@ -23,7 +23,6 @@
     lib: ico('<path d="M5 3.5v13M9 3.5v13M13 4l3 12"/>'),
     update: ico('<path d="M16 10a6 6 0 1 1-2-4.5M16 3.5v3h-3"/>'),
     ext: ico('<path d="M8 4H4.5v11.5H16V12M11 4h5v5M16 4l-7 7"/>'),
-    motion: ico('<path d="M3 10h3l2-5 3 10 2-5h4"/>'),
     hc: ico('<circle cx="10" cy="10" r="7"/><path d="M10 3v14" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/>'),
     ppm: ico('<path d="M4 15l4-9 4 9M5.5 12h5M14 6v9M14 6l3 0"/>'),
     chev: ico('<path d="M5 8l5 5 5-5"/>'),
