@@ -1,6 +1,138 @@
 //! The menu bar of the app as data (macOS shows it; `menu.rs` builds the native menu from this table). Every `Page` item is an action the page
 //! already has (`shim/desktop-menu.js` runs it by the id); every `Native` item is handled here. No webview needed: the table is tested on its own.
 
+const fn page(id: &'static str, label: &'static str, accel: Option<&'static str>) -> Entry {
+    Entry::Item(Item {
+        id,
+        label,
+        accel,
+        run: Run::Page,
+    })
+}
+const fn native(id: &'static str, label: &'static str, accel: Option<&'static str>) -> Entry {
+    Entry::Item(Item {
+        id,
+        label,
+        accel,
+        run: Run::Native,
+    })
+}
+
+/// The menus, left to right after the application menu (`mzLab`). Flow is hidden in the interface, so it has no entry here.
+
+const APP: &[Entry] = &[
+    Entry::Std(Std::About),
+    Entry::Sep,
+    page("app.settings", "Settings…", Some("CmdOrCtrl+,")),
+    Entry::Sep,
+    Entry::Std(Std::Services),
+    Entry::Sep,
+    Entry::Std(Std::Hide),
+    Entry::Std(Std::HideOthers),
+    Entry::Std(Std::ShowAll),
+    Entry::Sep,
+    Entry::Std(Std::Quit),
+];
+
+const FILE: &[Entry] = &[
+    page("file.open", "Open Files…", Some("CmdOrCtrl+O")),
+    page("file.folder", "Open Folder…", Some("CmdOrCtrl+Shift+O")),
+    Entry::Sub(
+        "Try Example Files",
+        &[
+            page("file.example.full", "Full scan series", None),
+            page("file.example.ms2", "MS2 spectra", None),
+            page("file.example.mrm", "MRM standards", None),
+            page("file.example.hrms", "High-resolution series", None),
+        ],
+    ),
+    Entry::Sep,
+    page("file.export", "Export Report…", Some("CmdOrCtrl+E")),
+    Entry::Sep,
+    page(
+        "file.closeall",
+        "Close All Files",
+        Some("CmdOrCtrl+Shift+W"),
+    ),
+    Entry::Std(Std::CloseWindow),
+];
+
+const EDIT: &[Entry] = &[
+    Entry::Std(Std::Undo),
+    Entry::Std(Std::Redo),
+    Entry::Sep,
+    Entry::Std(Std::Cut),
+    Entry::Std(Std::Copy),
+    Entry::Std(Std::Paste),
+    Entry::Std(Std::SelectAll),
+];
+
+const VIEW: &[Entry] = &[
+    page("view.data", "Data", Some("CmdOrCtrl+1")),
+    page("view.draw", "Drawing", Some("CmdOrCtrl+2")),
+    Entry::Sep,
+    page(
+        "view.sidebar",
+        "Show or Hide Side Panels",
+        Some("CmdOrCtrl+B"),
+    ),
+    Entry::Sub(
+        "Theme",
+        &[
+            page("view.theme.auto", "Match System", None),
+            page("view.theme.light", "Light", None),
+            page("view.theme.dark", "Dark", None),
+        ],
+    ),
+    Entry::Sep,
+    native("view.zoom.in", "Zoom In", Some("CmdOrCtrl+=")),
+    native("view.zoom.out", "Zoom Out", Some("CmdOrCtrl+-")),
+    native("view.zoom.reset", "Actual Size", Some("CmdOrCtrl+0")),
+    Entry::Sep,
+    Entry::Std(Std::Fullscreen),
+];
+
+const WINDOW: &[Entry] = &[Entry::Std(Std::Minimize), Entry::Std(Std::Maximize)];
+
+const HELP: &[Entry] = &[
+    page("help.tour", "Take the Tour", None),
+    Entry::Sep,
+    native("help.cite", "How to Cite mzLab…", None),
+    Entry::Sep,
+    page("help.update", "Check for Updates…", None),
+    page("help.bug", "Report a Problem…", None),
+    page("help.suggest", "Send a Suggestion…", None),
+    native("help.site", "mzLab Website", None),
+];
+
+/// The menus, left to right after the application menu (`mzLab`). Flow is hidden in the interface, so it has no entry here.
+pub const MENUS: &[Menu] = &[
+    Menu {
+        title: "mzLab",
+        entries: APP,
+    },
+    Menu {
+        title: "File",
+        entries: FILE,
+    },
+    Menu {
+        title: "Edit",
+        entries: EDIT,
+    },
+    Menu {
+        title: "View",
+        entries: VIEW,
+    },
+    Menu {
+        title: "Window",
+        entries: WINDOW,
+    },
+    Menu {
+        title: "Help",
+        entries: HELP,
+    },
+];
+
 /// Who runs an item when it is chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Run {
@@ -52,124 +184,6 @@ pub struct Menu {
     pub title: &'static str,
     pub entries: &'static [Entry],
 }
-
-const fn page(id: &'static str, label: &'static str, accel: Option<&'static str>) -> Entry {
-    Entry::Item(Item {
-        id,
-        label,
-        accel,
-        run: Run::Page,
-    })
-}
-const fn native(id: &'static str, label: &'static str, accel: Option<&'static str>) -> Entry {
-    Entry::Item(Item {
-        id,
-        label,
-        accel,
-        run: Run::Native,
-    })
-}
-
-/// The menus, left to right after the application menu (`mzLab`). Flow is hidden in the interface, so it has no entry here.
-pub const MENUS: &[Menu] = &[
-    Menu {
-        title: "mzLab",
-        entries: &[
-            Entry::Std(Std::About),
-            Entry::Sep,
-            page("app.settings", "Settings…", Some("CmdOrCtrl+,")),
-            Entry::Sep,
-            Entry::Std(Std::Services),
-            Entry::Sep,
-            Entry::Std(Std::Hide),
-            Entry::Std(Std::HideOthers),
-            Entry::Std(Std::ShowAll),
-            Entry::Sep,
-            Entry::Std(Std::Quit),
-        ],
-    },
-    Menu {
-        title: "File",
-        entries: &[
-            page("file.open", "Open Files…", Some("CmdOrCtrl+O")),
-            page("file.folder", "Open Folder…", Some("CmdOrCtrl+Shift+O")),
-            Entry::Sub(
-                "Try Example Files",
-                &[
-                    page("file.example.full", "Full scan series", None),
-                    page("file.example.ms2", "MS2 spectra", None),
-                    page("file.example.mrm", "MRM standards", None),
-                    page("file.example.hrms", "High-resolution series", None),
-                ],
-            ),
-            Entry::Sep,
-            page("file.export", "Export Report…", Some("CmdOrCtrl+E")),
-            Entry::Sep,
-            page(
-                "file.closeall",
-                "Close All Files",
-                Some("CmdOrCtrl+Shift+W"),
-            ),
-            Entry::Std(Std::CloseWindow),
-        ],
-    },
-    Menu {
-        title: "Edit",
-        entries: &[
-            Entry::Std(Std::Undo),
-            Entry::Std(Std::Redo),
-            Entry::Sep,
-            Entry::Std(Std::Cut),
-            Entry::Std(Std::Copy),
-            Entry::Std(Std::Paste),
-            Entry::Std(Std::SelectAll),
-        ],
-    },
-    Menu {
-        title: "View",
-        entries: &[
-            page("view.data", "Data", Some("CmdOrCtrl+1")),
-            page("view.draw", "Drawing", Some("CmdOrCtrl+2")),
-            Entry::Sep,
-            page(
-                "view.sidebar",
-                "Show or Hide Side Panels",
-                Some("CmdOrCtrl+B"),
-            ),
-            Entry::Sub(
-                "Theme",
-                &[
-                    page("view.theme.auto", "Match System", None),
-                    page("view.theme.light", "Light", None),
-                    page("view.theme.dark", "Dark", None),
-                ],
-            ),
-            Entry::Sep,
-            native("view.zoom.in", "Zoom In", Some("CmdOrCtrl+=")),
-            native("view.zoom.out", "Zoom Out", Some("CmdOrCtrl+-")),
-            native("view.zoom.reset", "Actual Size", Some("CmdOrCtrl+0")),
-            Entry::Sep,
-            Entry::Std(Std::Fullscreen),
-        ],
-    },
-    Menu {
-        title: "Window",
-        entries: &[Entry::Std(Std::Minimize), Entry::Std(Std::Maximize)],
-    },
-    Menu {
-        title: "Help",
-        entries: &[
-            page("help.tour", "Take the Tour", None),
-            Entry::Sep,
-            native("help.cite", "How to Cite mzLab…", None),
-            Entry::Sep,
-            page("help.update", "Check for Updates…", None),
-            page("help.bug", "Report a Problem…", None),
-            page("help.suggest", "Send a Suggestion…", None),
-            native("help.site", "mzLab Website", None),
-        ],
-    },
-];
 
 /// Every item of the table, submenus included.
 pub fn items() -> Vec<Item> {
