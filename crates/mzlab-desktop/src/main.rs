@@ -396,8 +396,8 @@ fn lib_cancel(cancel: tauri::State<'_, Cancel>) {
 }
 
 fn main() {
-    // the copy of the previous version, started by a self-update to watch the new one: no window
-    if let Some(code) = selfupdate_app::watch_mode() {
+    // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
+    if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
         std::process::exit(code);
     }
     let state = Arc::new(State::new());
