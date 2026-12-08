@@ -55,4 +55,6 @@ pub(crate) fn self_sha256(entries: &[(String, Value)]) -> String {
 }
 
 #[cfg(test)]
+mod decisions_tests;
+#[cfg(test)]
 mod tests;
