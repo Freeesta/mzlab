@@ -11,6 +11,10 @@ html{background:var(--bg);accent-color:var(--accent)}
 :root{color-scheme:light;--on-accent:#fff;--grad:#D55E00;--bg:#f7f7f5;--panel:#ffffff;--line:#e8e8e4;--ink:#24262a;--muted:#5f636b;--accent:#4a4f5a;--ok:#047857;--bad:#b42318;--warn:#92400e;--sel:#f0f0ec;--soft:#f4f4f1;--tint:#ecedf0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--on-accent:#0d1520;--grad:#fb923c;--bg:#14171b;--panel:#1d2127;--line:#323944;--ink:#e4e7eb;--muted:#98a2b0;--accent:#cdd3dc;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--sel:#2c313a;--soft:#252b33;--tint:#2f353e}}
 :root[data-theme=dark]{color-scheme:dark;--on-accent:#0d1520;--grad:#fb923c;--bg:#14171b;--panel:#1d2127;--line:#323944;--ink:#e4e7eb;--muted:#98a2b0;--accent:#cdd3dc;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--sel:#2c313a;--soft:#252b33;--tint:#2f353e}
+/* light tints chosen in the settings (UIP.tone): the light theme only; dark and high contrast keep their own colours */
+:root[data-tone=paper][data-theme=light]:not([data-a11y-bg=hc]){--bg:#f4f1eb;--panel:#fffdf9;--line:#e6dfd3;--ink:#2b2622;--muted:#665d53;--accent:#5c4a3d;--sel:#efe8dc;--soft:#f3eee6;--tint:#efe6d8}@media (prefers-color-scheme:light){:root[data-tone=paper]:not([data-theme]):not([data-a11y-bg=hc]){--bg:#f4f1eb;--panel:#fffdf9;--line:#e6dfd3;--ink:#2b2622;--muted:#665d53;--accent:#5c4a3d;--sel:#efe8dc;--soft:#f3eee6;--tint:#efe6d8}}
+:root[data-tone=sage][data-theme=light]:not([data-a11y-bg=hc]){--bg:#f2f5f1;--panel:#ffffff;--line:#dde5dd;--ink:#212827;--muted:#56625d;--accent:#3d6b5c;--sel:#e5eee8;--soft:#eef3ef;--tint:#e3eee8}@media (prefers-color-scheme:light){:root[data-tone=sage]:not([data-theme]):not([data-a11y-bg=hc]){--bg:#f2f5f1;--panel:#ffffff;--line:#dde5dd;--ink:#212827;--muted:#56625d;--accent:#3d6b5c;--sel:#e5eee8;--soft:#eef3ef;--tint:#e3eee8}}
+:root[data-tone=lavender][data-theme=light]:not([data-a11y-bg=hc]){--bg:#f6f5fa;--panel:#ffffff;--line:#e5e3ee;--ink:#25232c;--muted:#5f5b6f;--accent:#5a5294;--sel:#efedf7;--soft:#f3f2f8;--tint:#ebe9f6}@media (prefers-color-scheme:light){:root[data-tone=lavender]:not([data-theme]):not([data-a11y-bg=hc]){--bg:#f6f5fa;--panel:#ffffff;--line:#e5e3ee;--ink:#25232c;--muted:#5f5b6f;--accent:#5a5294;--sel:#efedf7;--soft:#f3f2f8;--tint:#ebe9f6}}
 :root[data-a11y-bg=hc][data-theme=light],:root[data-a11y-bg=hc]:not([data-theme=dark]){--bg:#fff;--panel:#fff;--ink:#000;--muted:#1a1a1a;--line:#000;--sel:#e6e6e6;--tint:#e6e6e6;--code:#ededed;--accent:#000000;--accent2:#7a2800;--ok:#00522f;--bad:#8c0000;--warn:#5c2a00}
 :root[data-a11y-bg=hc][data-theme=dark]{--bg:#000;--panel:#000;--ink:#fff;--muted:#ececec;--line:#fff;--sel:#262626;--tint:#262626;--code:#1a1a1a;--accent:#ffffff;--accent2:#ffb36b;--ok:#6ee7a8;--bad:#ff9a9a;--warn:#ffd36b}
 section[id^="v-"]:not([hidden]){animation:tabFade 160ms ease-out}
@@ -160,7 +164,6 @@ header .hq:focus-visible{outline-offset:1px}header .hq[data-help=header]{border-
 #pal-l .pal-c{font-size:11px;flex:none;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--ink)}
 #pal-l .pal-d{color:var(--muted);font-size:12px}#pal-l .pal-t b{font-weight:600}
 #pal-e{color:var(--muted);padding:8px 12px;font-size:.9em}#pal-e:empty{display:none}
-#paletta .pal-f{display:flex;justify-content:space-between;gap:8px;padding:6px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 .pal-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (pointer:coarse){#pal-l li{min-height:44px}}
 #stmenu{position:fixed;z-index:7100;min-width:190px;max-width:min(340px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column;gap:1px}
@@ -348,6 +351,8 @@ html.in-draw,html.in-draw body{overscroll-behavior-x:none}#v-draw{overscroll-beh
 #kframe.kwait{visibility:hidden}#kframe{display:block;width:100%;height:calc(100vh - var(--hh,48px));min-height:420px;border:0;border-radius:0;background:var(--canvas)}
 @supports (height:100svh){#kframe{height:calc(100svh - var(--hh,48px))}}   /* Safari on iPad: 100vh is the tallest viewport, the editor bottom would sit under the browser bar */
 #ex-warn{color:var(--bad)}
+/* Draw export dialog: one column, one field per row; a hidden row must stay hidden */
+dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:15px}.exdlg .exf{display:flex;flex-direction:column;gap:3px;margin:0 0 10px}.exdlg .exf:has(#ex-nobg){flex-direction:row;align-items:center}.exdlg .exf input:not([type=checkbox]),.exdlg .exf select{width:100%;margin:0;box-sizing:border-box}.exdlg [hidden]{display:none!important}.exdlg #ex-hint{margin:-4px 0 10px}
 /* skip link to Quick draw: out of the grid flow, visible only while focused */
 .tp-skip{position:absolute;left:-9999px;top:0;z-index:10001;padding:8px 14px;min-height:40px;background:var(--panel);color:var(--accent);border:2px solid var(--accent);border-radius:6px;font:inherit;font-weight:600;cursor:pointer}.tp-skip:focus{left:8px;top:8px;position:fixed}
 /* touch: labels, summaries and links of the Draw cards 40 px high, checkboxes and radios 20 px, context-menu rows 44 px (24 px at least, WCAG 2.5.8) */
@@ -803,7 +808,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar .tbg[hidden],#pbar .pbtools [hidden]{display:none!important}
 }
 .pnl .hd .pdots{display:inline-flex;flex:none;align-items:center;gap:4px;margin-left:6px;white-space:nowrap}.pdot{font-size:11px;line-height:16px;padding:0 6px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.pdot::before{content:"\25CF";margin-right:3px;font-size:8px;color:var(--accent)}
-.wiffchoose .wc-cen{margin:4px 0 8px}.wiffchoose .wc-cenwhy{opacity:.8;font-size:.9em}
+.wiffchoose .wc-cen{margin:4px 0 8px}.wiffchoose caption{display:flex;gap:8px;align-items:center;text-align:left;font-weight:600}.wiffchoose .wc-fname{margin-right:auto;overflow-wrap:anywhere}
 
 /* panel number: a small neutral badge, first in the header; the link to the paired panel is a tiny two-node glyph with a lighter, smaller number */
 .pnl .hd .pnum{order:-1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;min-width:22px;height:22px;margin:0 2px 0 0;padding:0 5px;border-radius:6px;background:var(--soft);color:var(--ink);font-size:11px;line-height:1;font-weight:700}   /* far left (before the move grip), never an oval */
@@ -816,3 +821,5 @@ header .logo{order:-2}#nav{order:-1;min-width:0;background:var(--soft);border-ra
 html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) header .logo{order:-2}html:not(.phone) #nav{order:-1;min-width:0}   /* the narrow-screen rules above renumber these; the button and the tabs stay first at every width */
 #drop-all{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:22px;font-weight:600;color:var(--accent);border:4px dashed var(--accent);background:color-mix(in srgb,var(--panel) 82%,transparent)}#drop-all[hidden]{display:none}#drop-all.bad{color:var(--ink);border-color:var(--line)}
 #fl-dl{display:none;margin:0 12px 14px;text-align:center}#fl-hint:not([hidden])~#fl-dl{display:block}.fl-dl-b{display:inline-block;min-height:32px;line-height:32px;padding:0 14px;border:1px solid var(--accent);border-radius:6px;color:var(--accent);text-decoration:none;font-weight:600}.fl-dl-b:hover{background:var(--accent);color:var(--on-accent)}#fl-dl p{margin:6px 0 0}
+/* «Open folder» is a second way into the drop zone: a text link right under it, like «browse» */
+#droplink{margin:10px 0 0}#droplink .cartpick.linkbtn{min-width:0;min-height:24px;padding:2px 6px;border:0;background:none;box-shadow:none;color:var(--accent);text-decoration:underline;gap:6px}#droplink .cartpick.linkbtn:hover{color:var(--ink)}

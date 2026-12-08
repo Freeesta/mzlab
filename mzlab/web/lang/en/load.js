@@ -60,7 +60,6 @@ I18N.add("en", {
   "empty.losses": "Losses will land here!",
   "empty.adducts": "Adducts will land here!",
   "load.backwork": "Back to work!",
-  "load.or": "or",
   "load.demo.title": "Load example files",
   "load.demo.button": "Try example files ▾",
   "load.demo.full.title": "5 full scan files: 0, 5, 10, 15 and 30 minutes of irradiation",

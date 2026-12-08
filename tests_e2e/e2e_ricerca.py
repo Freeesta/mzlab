@@ -26,10 +26,11 @@ try:
             pg.fill("#pal-in", q)
             if want: wait_for_js(pg, f"document.querySelector('#pal-l').innerText.includes({want!r})")
         def empty():
-            opn(); t = txt(); assert "Try: 18, C6H12O6+Na, smoothing" in t, t
+            opn(); t = txt(); assert "Try:" not in t and "Enter runs" not in t and "Not in the bar" not in t, t
+            assert "18" in pg.get_attribute("#pal-in", "placeholder") and "C6H12O6+Na" in pg.get_attribute("#pal-in", "placeholder"), "the placeholder carries the examples"
             assert pg.locator("#pal-l li[role=option]").count() <= 12, "no endless command list"
             pg.keyboard.press("Escape")
-        step("empty field: a short list and the line «Try»", empty)
+        step("empty field: a short list, no «Try» line, no key hint, examples in the placeholder", empty)
         def number():
             opn(); typ("18", "H2O"); t = txt()
             assert "Neutral loss" in t and "Adduct" in t, t

@@ -23,7 +23,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.wait_for_selector("#cartpick", timeout=60000)
-        b = pg.locator("#cartpick"); assert (b.get_attribute("aria-label") or b.inner_text().strip()) and b.get_attribute("title") and not pg.query_selector("#pickdirbtn, #cartcard"), "icon with a label (visible text or aria-label), old button and card gone"
+        b = pg.locator("#cartpick"); assert (b.get_attribute("aria-label") or b.inner_text().strip()) and b.get_attribute("title") is None and b.get_attribute("data-i18n-title") is None and not pg.query_selector("#pickdirbtn, #cartcard"), "link with its visible label and no tooltip repeating it, old button and card gone"
         bx = b.bounding_box(); assert bx["width"] >= 24 and bx["height"] >= 24, bx
         def folder():
             pg.set_input_files("#pickdir", str(top))

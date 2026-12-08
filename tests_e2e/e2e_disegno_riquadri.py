@@ -23,7 +23,7 @@ try:
             assert ids[:3] == ["quick-card", "prop-card", "exp-card"] and all(s[1] for s in st[:3]), st
             assert not any(s[1] for s in st[3:]) and {"lb-card", "cut-card", "mech-card", "chk-card", "cip-card", "anal-card"} <= set(ids[3:]), st
             assert all(s[2] < 60 for s in st[3:]), st                                     # a folded card is its title row
-            assert pg.is_visible("#ex-smi") and pg.is_visible("#ex-png") and pg.is_visible("#ex-link") and not pg.is_visible("#cut-line") and not pg.is_visible("#lb-f")
+            assert pg.is_visible("#ex-smi") and pg.is_visible("#ex-open") and pg.is_visible("#ex-link") and not pg.is_visible("#cut-line") and not pg.is_visible("#lb-f")
             assert pg.get_attribute("#quick-card .rq-tg", "aria-label") == "Collapse the «Quick draw» panel"
             assert pg.get_attribute("#cut-card .rq-tg", "aria-label") == "Expand the «Bond cuts» panel"
             b = pg.locator("#cut-card .rq-tg").bounding_box(); assert b["height"] >= 24 and b["width"] >= 24, b
