@@ -201,6 +201,7 @@ I18N.add("en", {
   "error.sub.query": "The structure to search for cannot be used as a query: {detail}.",
   "error.sub.request": "The substructure search request is not valid.",
   "error.normNoStandard": "The normalisation needs at least one internal standard: mark one in the table.",
+  "error.normPerRow": "Several internal standards give a factor per row: the blank rule on normalised areas and the blank subtraction need one factor per file. Use one standard, or compare raw areas.",
   "error.polpair.files": "The positive and negative tables must come from the same files, in the same order.",
   "error.posiz.formula": "The sites belong to different products ({a} and {b}): use one product.",
   "error.posiz.noSites": "No site for the transformation {transform} was found in this structure.",

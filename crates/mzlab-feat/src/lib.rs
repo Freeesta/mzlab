@@ -115,7 +115,9 @@ pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
 pub mod nominal_hint;
+pub mod nearest;
 pub mod norm;
+pub mod norm_propose;
 #[cfg(feature = "attributio")]
 pub mod normative;
 pub mod pair;
