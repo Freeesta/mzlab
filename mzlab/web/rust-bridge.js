@@ -14,10 +14,9 @@ import { makeConvertCentroids, makeFlowCentroid } from "./rust-centroidi.js";
 import { wiffApi } from "./rust-convert.js";
 import { makeNativo } from "./rust-nativo-pagina.js";
 import { makeRecycler } from "./rust-recycle.js";
-import { cancelJob } from "./rust-cancel.js";
 import { indexXicBin } from "./rust-xicbin.js";
 import { ha, stato, nota, serve } from "./capacita.js";
-import { compileOnce, ordered, judgeDeath, forgetFaults, stepDown, takeDown, lowerTo, off } from "./rust-supervisor.js";
+import { compileOnce, ordered, cancelJob, judgeDeath, forgetFaults, stepDown, takeDown, lowerTo, off } from "./rust-supervisor.js";
 import * as BUD from "./rust-budget.js";
 
 // plain Array from doubles (the answer is stringified next): the loop beats Array.from on a typed array

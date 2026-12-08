@@ -182,7 +182,6 @@
     "../../mzlab/web/impronta.js",
     "../../mzlab/web/carica-modulo.js",
     "../../mzlab/web/rust-centroidi.js",
-    "../../mzlab/web/rust-cancel.js",
     "../../mzlab/web/rust-convert.js",
     "../../mzlab/web/rust-diff.js",
     "../../mzlab/web/rust-filemethod.js",
