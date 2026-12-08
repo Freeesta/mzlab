@@ -54,6 +54,8 @@ I18N.add("en", {
   "drop.all.none": "Not data files: use .mzML, .mzXML, .raw or .wiff (with its .wiff.scan)",
   "load.drop.title": "Choose the data files: .mzML, .raw, .wiff with its .wiff.scan",
   "files.hint.empty": "Your files will land here!",
+  "files.dl.btn": "Download the desktop app",
+  "files.dl.note": "Free code signing for the Windows installer: SignPath.io, certificate by SignPath Foundation.",
   "empty.lists": "Matches will land here!",
   "empty.losses": "Losses will land here!",
   "empty.adducts": "Adducts will land here!",
