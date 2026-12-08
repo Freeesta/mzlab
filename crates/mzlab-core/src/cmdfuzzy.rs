@@ -254,6 +254,43 @@ fn field(v: &Value, k: &str) -> Result<String> {
         .ok_or_else(|| Error::new("err.search.request").with("field", k))
 }
 
+/// One command of the request against every word: its hit, or `None` when a word finds nothing.
+fn score_item(o: &Value, at: usize, words: &[Vec<char>], recent: &[&str]) -> Result<Option<Hit>> {
+    let it = Item {
+        id: field(o, "id")?,
+        group: o.get("group").and_then(Value::f64).unwrap_or(0.0) as i64,
+        fields: [
+            field(o, "name")?,
+            field(o, "label").unwrap_or_default(),
+            field(o, "kw").unwrap_or_default(),
+        ]
+        .map(|s| Text::new(&s)),
+    };
+    let mut h = Hit {
+        id: it.id.clone(),
+        class: Class::Exact,
+        rank: 0,
+        score: 0,
+        group: it.group,
+        at,
+    };
+    if words.is_empty() {
+        return Ok(None);
+    }
+    for w in words {
+        let Some((c, rk, sc)) = meet(w, &it) else {
+            return Ok(None);
+        };
+        h.class = if c > h.class { c } else { h.class };
+        h.rank += rk;
+        h.score += sc;
+    }
+    if let Some(p) = recent.iter().position(|&x| x == it.id) {
+        h.score += (RECENT_TOP - p as i32).max(0);
+    }
+    Ok(Some(h))
+}
+
 /// `{q, items:[{id, name, label, kw, group}], recent:[id]}` -> `{schema, q, n, hits:[{id, class, rank, score}]}`, best first.
 /// `q` words (split on spaces) must all find the command; `recent` is the newest first. Ties go to the group order, then the page order.
 pub fn route(req: &str) -> Result<String> {
@@ -273,42 +310,7 @@ pub fn route(req: &str) -> Result<String> {
         .arr();
     let mut hits = Vec::new();
     for (at, o) in items.iter().enumerate() {
-        let it = Item {
-            id: field(o, "id")?,
-            group: o.get("group").and_then(Value::f64).unwrap_or(0.0) as i64,
-            fields: [
-                field(o, "name")?,
-                field(o, "label").unwrap_or_default(),
-                field(o, "kw").unwrap_or_default(),
-            ]
-            .map(|s| Text::new(&s)),
-        };
-        let mut h = Hit {
-            id: it.id.clone(),
-            class: Class::Exact,
-            rank: 0,
-            score: 0,
-            group: it.group,
-            at,
-        };
-        let mut all = !words.is_empty();
-        for w in &words {
-            match meet(w, &it) {
-                Some((c, rk, sc)) => {
-                    h.class = if c > h.class { c } else { h.class };
-                    h.rank += rk;
-                    h.score += sc;
-                }
-                None => {
-                    all = false;
-                    break;
-                }
-            }
-        }
-        if all {
-            if let Some(p) = recent.iter().position(|&x| x == it.id) {
-                h.score += (RECENT_TOP - p as i32).max(0);
-            }
+        if let Some(h) = score_item(o, at, &words, &recent)? {
             hits.push(h);
         }
     }
