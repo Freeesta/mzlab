@@ -427,6 +427,13 @@ try:
             assert s["files"] == 0 and "invented-work" not in s["opfs"], s
             assert "mzlab.map" not in s["ls"] and q.evaluate("localStorage.getItem('mzlab.bar.side')") != "l", s["ls"]        # the page writes its own defaults again
             assert q.evaluate("localStorage.getItem('mzlab.prefs')") == '{"theme":"dark"}', "settings stay"
+            # the indexes of the mzML of the closed run are kept (kept.rs): the same files picked again take them back, nothing is built; «Clear the cache» of the settings
+            held = lambda: sorted(x.name for x in (DATA / "mzidx-kept").glob("*.mzidx")); mine = sorted(f.name + ".mzidx" for f in LR_FILES); row = lambda n: f"/^{n} indexes, \\d\\.\\d GB of at most 4\\.0 GB$/.test(document.getElementById('uip-kept-st').textContent)"
+            assert [n for n in mine if n in held()] == mine, ("the cold start keeps the indexes", held()); inodes = sorted((DATA / "mzidx-kept" / n).stat().st_ino for n in mine)
+            q.click("#drop"); q.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(LR_FILES)}", timeout=120000)
+            assert not [n for n in mine if n in held()] and sorted((DATA / "mzidx" / n).stat().st_ino for n in mine) == inodes, ("the very files of the closed run: nothing was built", held())
+            q.click("#np-set"); q.wait_for_selector("#uipset"); q.evaluate("document.getElementById('uip-g-app').open = true"); q.wait_for_function(row("\\d+"), timeout=30000)
+            q.click("#uip-kept"); q.wait_for_function(row("0"), timeout=30000); assert not held(), ("«Clear the cache» empties the folder", held())
             c3.close()
         step("a new run of the app starts clean (files, session, working choices); a reload of the same run keeps them; settings stay", cold_start)
         def files_reset():

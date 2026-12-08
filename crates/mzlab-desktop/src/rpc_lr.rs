@@ -226,10 +226,7 @@ impl State {
                 eng.labs.clear();
                 eng.labs_sig = None;
                 self.store.lock().unwrap_or_else(|e| e.into_inner()).clear_scope(p)?;
-                for (name, _) in index_list(&*self.indexer()?) {
-                    self.indexer()?.remove(&name);
-                }
-                text("{}")
+                text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
             }
 
             // ---- the methods (.dam) and how an item was acquired
@@ -361,6 +358,7 @@ impl State {
     pub(crate) fn off_engine(&self, op: &str, p: &Value) -> Option<Result<Answer>> {
         match op {
             "lr_put" => Some(self.lr_put(p)),
+            "lr_kept" => Some(self.lr_kept(p)),                                        // the indexes kept between runs: their size, or emptied (`kept.rs`)
             "pfas" => Some(self.op_pfas(p)),
             "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
             "msngrafo" if self.msn_native(p) => Some(self.msn_native_run(p)),
