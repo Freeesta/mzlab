@@ -800,7 +800,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar .tbg[hidden],#pbar .pbtools [hidden]{display:none!important}
 }
 .pnl .hd .pdots{display:inline-flex;flex:none;align-items:center;gap:4px;margin-left:6px;white-space:nowrap}.pdot{font-size:11px;line-height:16px;padding:0 6px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.pdot::before{content:"\25CF";margin-right:3px;font-size:8px;color:var(--accent)}
-.wiffchoose .wc-cen{margin:4px 0 8px}.wiffchoose .wc-cenwhy{opacity:.8;font-size:.9em}
+.wiffchoose .wc-cen{margin:4px 0 8px}.wiffchoose caption{display:flex;gap:8px;align-items:center;text-align:left;font-weight:600}.wiffchoose .wc-fname{margin-right:auto;overflow-wrap:anywhere}
 
 /* panel number: a small neutral badge, first in the header; the link to the paired panel is a tiny two-node glyph with a lighter, smaller number */
 .pnl .hd .pnum{order:-1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;min-width:22px;height:22px;margin:0 2px 0 0;padding:0 5px;border-radius:6px;background:var(--soft);color:var(--ink);font-size:11px;line-height:1;font-weight:700}   /* far left (before the move grip), never an oval */
