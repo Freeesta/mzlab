@@ -243,7 +243,7 @@
   "err.cli.out.flagInput": "CLI usage error: --report, --notes or --full is an input or a member of an input dataset; {flag} = the flag, {path} = its value, {input} = the input.",
   "err.cli.out.dash": "CLI usage error: --out - was given; it is refused, stdout is the default without --out.",
   "err.cli.run.busy": "CLI error: a second run was started on a run folder (--out) that a live run holds; {path} is the folder, the hint names the owner.",
-  "err.cli.timeout": "CLI error: `flow run --max-runtime` stopped the run; {limit_s} is the limit and {elapsed_s} the time passed, both in seconds. Exit code 9, a rerun resumes from the cache.",
+  "err.cli.timeout": "CLI error: `--max-runtime` (or `MZLAB_MAX_RUNTIME`) stopped the run; {limit_s} is the limit and {elapsed_s} the time passed, both in seconds. Exit code 9, a rerun resumes from the cache.",
   "err.cli.input.missing": "CLI error of flow run: an input of the plan was not found; {input} = its name.",
   "err.mcp.path.outside": "MCP server error: a path given to a tool is not inside the --root folder; {path} = the path as given.",
   "err.mcp.read.kind": "MCP server error: read_output was asked for a file that is not a derived result file (a raw or vendor file); {path} = the file.",

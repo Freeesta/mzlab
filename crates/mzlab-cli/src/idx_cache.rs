@@ -37,9 +37,10 @@ pub(crate) fn dir() -> Option<PathBuf> {
 
 /// `f` for a thread of a pool: it runs there with the cache of the thread that called `carry`.
 pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
-    let c = ctx();
+    let (c, l) = (ctx(), crate::flow_out::limit::current());
     move || {
         set(c);
+        crate::flow_out::limit::set(l);
         f()
     }
 }
@@ -52,7 +53,7 @@ pub(crate) fn through(path: &Path, label: &str, idx: &Path, budget: usize) -> Re
     };
     match dir() {
         Some(d) => make(&d, path, label, idx, false, build).map(|_| ()),
-        None => build(),
+        None => crate::flow_out::limit::guard().and_then(|_| build()),
     }
 }
 
@@ -69,6 +70,16 @@ pub(crate) fn take_notes() -> String {
         let mut n = c.notes.lock().unwrap_or_else(|e| e.into_inner());
         n.drain(..).map(|l| l + "\n").collect()
     })
+}
+
+/// The global flags of the command `name`: `db normative` has its own `--cache` (sources folder), keeps it and never sets the index cache.
+pub(crate) fn start(name: &str, args: &mut Vec<String>) -> std::result::Result<(), String> {
+    if name.starts_with("db normative") {
+        set(None);
+    } else {
+        take_flag(args)?;
+    }
+    crate::flow_out::limit::start(name, args)
 }
 
 /// Takes `--cache DIR` out of `args` and sets the cache of this thread: the flag, else `MZLAB_CACHE`, else none.
@@ -258,6 +269,7 @@ pub(crate) fn make(
                 "warn.cache.unusable: {name}: {}; index built without the cache",
                 crate::error_text::human_error(&e)
             ));
+            crate::flow_out::limit::guard()?;
             build()?;
             return Ok(Entry::default());
         }
@@ -280,6 +292,7 @@ pub(crate) fn make(
     if from_app {
         note(format!("index reused: {name} (kept by the app)"));
     } else {
+        crate::flow_out::limit::guard()?;
         build()?;
     }
     let kept = match from_app {

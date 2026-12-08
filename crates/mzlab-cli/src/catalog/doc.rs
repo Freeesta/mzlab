@@ -358,7 +358,11 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
         .map(|(n, _)| {
             let f = Flag {
                 name: n.to_string(),
-                kind: if *n == "--cache" { "path" } else { "bool" },
+                kind: match *n {
+                    "--cache" => "path",
+                    "--max-runtime" => "string",
+                    _ => "bool",
+                },
                 ..Flag::default()
             };
             flag_json(
