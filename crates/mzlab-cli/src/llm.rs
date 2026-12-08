@@ -130,7 +130,7 @@ fn compact_json(demo: bool) -> String {
         .collect();
     let doc = Obj::new()
         .put("schema", text("tools-compact/1"))
-        .put("citation", text(&crate::citation::text()))
+        .put("citation", text(&mzlab_core::cite::text()))
         .put("catalog", text("mzlab-cli llm tools"))
         .put("tools", Value::Arr(items))
         .done();

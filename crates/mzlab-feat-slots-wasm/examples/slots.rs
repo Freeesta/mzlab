@@ -27,6 +27,7 @@ fn card(a: &[String], table: &[u8], samples: &str, id: u32) -> String {
         uv.trim_end(),
         "",
         &mzlab_core::budget::sha256_hex(table),
+        "",
     )
     .expect("card")
 }

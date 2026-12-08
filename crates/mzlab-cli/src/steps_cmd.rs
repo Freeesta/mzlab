@@ -95,7 +95,7 @@ fn compact_json(list: &[&Step]) -> String {
         .collect();
     let doc = Obj::new()
         .put("schema", text("steps-compact/1"))
-        .put("citation", text(&crate::citation::text()))
+        .put("citation", text(&mzlab_core::cite::text()))
         .put("steps", Value::Arr(steps))
         .done();
     write(&doc) + "\n"

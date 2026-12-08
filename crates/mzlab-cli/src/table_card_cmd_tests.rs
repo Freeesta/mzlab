@@ -92,6 +92,7 @@ fn the_page_is_the_bytes_of_the_engine_with_and_without_traces() {
         "",
         "",
         &sha,
+        &crate::citation::build(),
     )
     .unwrap();
     let (code, out, err) = run(&[&t, "--id", &id.to_string(), "--samples", &s]);
@@ -115,6 +116,7 @@ fn the_page_is_the_bytes_of_the_engine_with_and_without_traces() {
         "",
         "",
         &sha,
+        &crate::citation::build(),
     )
     .unwrap();
     let (code, out, err) = run(&[
@@ -128,7 +130,7 @@ fn the_page_is_the_bytes_of_the_engine_with_and_without_traces() {
     ]);
     assert_eq!((code, &out), (0, &want), "{err}");
     assert!(out.contains("XIC of every file on one intensity scale"));
-    assert!(out.contains(&mzlab_core::cite::text()));
+    assert!(out.contains(&crate::citation::text()));
     let _ = std::fs::remove_dir_all(&c.dir);
 }
 
@@ -234,6 +236,7 @@ fn decisions_are_drawn_natively_and_checked() {
         "",
         &mzlab_feat::chem::card_draw::drawn(&doc).unwrap(),
         &mzlab_core::budget::sha256_hex(&c.table),
+        &crate::citation::build(),
     )
     .unwrap();
     assert_eq!(page, want);
@@ -305,6 +308,7 @@ fn uv_fills_the_uv_slot_and_is_checked() {
         &doc,
         "",
         &mzlab_core::budget::sha256_hex(&c.table),
+        &crate::citation::build(),
     )
     .unwrap();
     assert_eq!(page, want);
