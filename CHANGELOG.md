@@ -6,6 +6,19 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-07
+
+Fixes for the desktop app of 1.0.0 and small interface changes.
+
+### Fixed
+- Desktop app: after an update the window could stay blank (an older copy of the page from an earlier install was shown instead of the one that comes with the app). The app now sets aside a page folder made for another build.
+- Desktop app: the title bar styles were lost after a page update, so the macOS window buttons covered the logo and the Data tab.
+- Desktop app: the drawing editor stayed on «Loading the editor…» because the window's security policy blocked it; the editor frame now has its own policy (no network access).
+
+### Changed
+- Opening a SCIEX `.wiff` with Centroid off no longer adds a note per sample; the update notice reads «Update available» with a Download button.
+- Release notes tell how to make the macOS command line runnable.
+
 ## [1.0.0] - 2026-12-07
 
 First public release. mzLab is a free LC-MS analysis program for low-resolution triple-quadrupole (ESI+) data and for high-resolution non-targeted screening. It runs in the browser, as a desktop app and as a command line, and the three give the same results. Files never leave your computer.

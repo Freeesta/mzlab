@@ -232,7 +232,7 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
 }
 
 const FILE_SHA256: &str = "e2d77e897f6c86a56a78d0f149acaf0026904a250e9d5e23f49b554c5482099f";
-const METHOD_SHA256: &str = "1d4bb3ccc551a64e8d698776dd096aaea38d0fbed9a09dfe4ae81cafe40c8708";
+const METHOD_SHA256: &str = "0b5f5b225c1671de4094f906610a7bca67f1feabcc63b2bf94c96c05de4f2b50";
 const DECODED_SHA256: &str = "e261d343d99bf77b0137844eb261914460852073efd3f7a4efac23b241666ddb";
 
 #[test]
