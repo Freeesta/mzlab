@@ -69,14 +69,8 @@ function reading(/** @type {Bag} */ p, /** @type {number} */ t) {               
   const d = delayOf(p), prog = at(c.m, t), col = d ? at(c.m, t - d) : null;
   return prog || col ? { b: prog ? prog.b : null, flow: prog ? prog.flow : null, bcol: col ? col.b : null } : null;
 }
-function colorOf(/** @type {Bag} */ p) {
-  const used = new Set(filesOf(p).map((/** @type {FileAperto} */ f) => String(f.color || "").toLowerCase()));
-  const dark = document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  const first = css("--grad").toLowerCase();
-  if (!used.has(first)) return css("--grad");
-  const c = (dark ? OKABE_DARK : OKABE).find((/** @type {string} */ x) => !used.has(x.toLowerCase()));
-  return c || css("--muted");
-}
+// neutral grey, drawn dashed: colour belongs to files, ions and states (docs/agenti/colori.md)
+function colorOf(/** @type {Bag} */ _p) { return css("--muted"); }
 // Right axis box (px from the axis line): 7 px tick + tick labels + gap + the rotated title line + pad. Estimated widths (no canvas), so needR can run before drawing.
 const TICK = 7, GAP = 5, PAD = 3, DIGIT = 0.6;
 /** @param {string[]} labels @param {number} fontPx @returns {{ r: number, titleX: number }} r = right margin, titleX = title baseline from the axis line */
