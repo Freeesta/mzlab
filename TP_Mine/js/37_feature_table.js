@@ -206,12 +206,14 @@
     /** @type {Map<number, any>} */ const cmp = new Map();
     /** @type {any} */ let T = null;
     /** @type {FtRow[]} */ let last = [];
+    let shownId = /** @type {number | null} */ (null);
     const draw = (/** @type {FtRow} */ r, /** @type {() => void} */ again) => { loadRow(r.id).then(() => { if (T && T.openId === r.id) again(); }); };
     T = TT.mount(q("#ft-host"), {
       id: "ft-t", cols, rowId: (/** @type {FtRow} */ r) => r.id, name: (/** @type {FtRow} */ r) => identText(r), esc, label: "Feature table", columns: true, decide: decisions(o, levelOf) || undefined, exportName: "feature_table_view", virtual: 300, height: 520,
       tabs: hook.tabs,
       head: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ box) => { hook.head(r, box); draw(r, () => hook.head(r, box)); },
       onOpen: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ p, /** @type {string} */ tab) => {
+        if (r.id !== shownId) { shownId = r.id; window.dispatchEvent(new CustomEvent("featmap:open", { detail: r.id })); }
         const open = () => { hook.onOpen(r, p, tab); if (tab === "overview") compare(p, r, model(r), o, cmp); };
         open();
         const again = () => { if (T.openId === r.id && T.tab === tab && p.isConnected) open(); };
@@ -230,6 +232,7 @@
         if (mine !== seq) return;
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
         T.setRows(last);
+        window.dispatchEvent(new Event("featmap"));
         q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows`;
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
@@ -241,6 +244,8 @@
       b.setAttribute("aria-pressed", String(on)); clearTimeout(timer); timer = window.setTimeout(update, 0);
     }));
     q("#ft-moreb").addEventListener("click", () => { const m = q("#ft-more"), open = m.hidden; m.hidden = !open; q("#ft-moreb").setAttribute("aria-expanded", String(open)); });
+    // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
+    G.FEATMAP = { names: o.names, rows: () => last, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();
     return { update, spec, table: T, redraw: () => T.setRows(last) };
   }
