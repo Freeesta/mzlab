@@ -84,7 +84,6 @@ I18N.add("en", {
   "pbar.aria": "Tools for panel {n}, {name}",
   "pbar.aria.none": "Panel tools",
   "pbar.read": "{t} · {v}",
-  "pbar.read.cur": "Cursor {r}",
   "pbar.read.title": "Time and intensity under the pointer",
   "pbar.read.cur.title": "Time and intensity at the cursor line",
   "pbar.chip.title": "The selected panel: its tools are in this bar",

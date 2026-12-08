@@ -20,7 +20,7 @@ try:
         pg.wait_for_timeout(2500)
         def panels():
             v = pg.evaluate("(()=>{const s1=E.panels.find(p=>p.type==='spec'&&p.duo!=null),s2=E.panels.find(p=>p.dda!=null);return {w1:s1.w,w2:s2.w,host:hostWidth(),y1:s1.y,h1:s1.h,y2:s2.y,l1:s1.el.querySelector('.ttl').textContent,l2:s2.el.querySelector('.ttl').textContent}})()"); print(v)
-            assert v["l1"] == "MS1" and v["l2"] == "MS2", v
+            assert v["l1"] == "Spectrum" and v["l2"] == "MS2", v
             assert abs(v["w1"] - v["host"]) <= 2 and abs(v["w2"] - v["host"]) <= 2 and v["y2"] >= v["y1"] + v["h1"], v
         step("MS1 at full width with its mark, the MS2 panel under it with «MS2»", panels)
 

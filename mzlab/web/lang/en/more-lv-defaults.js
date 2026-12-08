@@ -333,6 +333,7 @@ I18N.add("en", {
   "panel.more.title": "Panel options",
   "map.sc.gamma": "gamma {g}",
   "panel.title.uv": "UV spectrum",
+  "panel.title.spectrum": "Spectrum",
   "panel.wl.title": "XWC: trace at one wavelength (λ), in nm",
   "panel.dl.copyPng": "Copy image (PNG)",
   "panel.dl.copyData": "Copy data (tab-separated text)",
