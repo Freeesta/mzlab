@@ -1,5 +1,6 @@
 {
   "settings.libs.title": "Libraries loaded here; the search starts from the right-click on an MS2 spectrum (HR part).",
+  "settings.kept.size": "Desktop app, settings: what the kept indexes hold; {n} = number of indexes, {size} = their size in GB, {cap} = the limit in GB, numbers already formatted (e.g. 0.7).",
   "settings.cen.ask": "Confirmation before creating the one-point-per-peak copies; {n} = number of files, {size} = maximum space, already formatted (e.g. 120 MB).",
   "settings.cen.run": "Progress of the reduction: {n} = file in progress, {m} = total files, {name} = file name.",
   "export.done": "Outcome of the data export: {name} = name of the downloaded file, {n} = number of files in the archive (manifest included).",
