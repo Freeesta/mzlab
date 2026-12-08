@@ -2,10 +2,12 @@
 //! files, `verify` checks the fingerprints of a written one, `migrate` brings a file of older step versions to the current ones. Used by `mzlab-cli flow record|verify`; text is the canonical JSON of `flow::value_text`.
 
 mod build;
+mod decisions;
 mod migrate;
 mod verify;
 
 pub use build::{build, Parts};
+pub use decisions::decisions;
 pub use migrate::migrate;
 pub use verify::{verify, Verdict};
 
