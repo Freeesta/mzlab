@@ -29,7 +29,7 @@ try:
             assert pg.get_attribute("#helppop a >> nth=1", "href").endswith("/docs/code-signing-policy.md") and pg.inner_text("#helppop a >> nth=1") == "Code signing policy"
             assert pg.get_attribute("#helppop a >> nth=2", "href") == "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt"
             assert pg.inner_text("#helppop [data-cite]") == "How to cite"
-            pg.keyboard.press("Escape"); pg.evaluate("window.MZLAB_DESKTOP = true"); b.click(); pg.wait_for_timeout(300)
+            pg.keyboard.press("Escape"); pg.evaluate("window.MZLAB_DESKTOP = true"); b.click(); wait_for_js(pg, "!document.querySelector('#helppop').hidden")
             assert pg.locator("#helppop a", has_text="Download").count() == 0 and pg.locator("#helppop a", has_text="Code signing policy").count() == 1, "inside the desktop app the box offers no download"
             pg.evaluate("delete window.MZLAB_DESKTOP")
             assert "Minimum computer" not in pg.inner_text("#helppop"), "no minimum line: a notice shows only when the browser or computer is below it"
