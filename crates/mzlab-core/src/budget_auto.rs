@@ -213,9 +213,27 @@ pub fn share_mb(auto_mb: f64, workers: usize) -> f64 {
 /// The memory in MB one file conversion is given: it reads one scan at a time, so its peak (about 50 MB) does not grow with the file; the rest is margin.
 pub const CONVERT_JOB_MB: f64 = 128.0;
 
-/// The conversions that run at once by default (`mzlab-cli file convert` and the queue of the desktop app): the cores but one, 1 to 4.
+/// Most threads a native job pool takes, whatever the machine has.
+pub const THREADS_MAX: usize = 16;
+/// Memory in MB each pool thread needs at least from the native budget (an index builder or a Flow step at its smallest share).
+pub const THREAD_MB: f64 = 256.0;
+
+/// Threads of a native pool on a machine of `cores` cores and the native budget `auto_mb`: all cores but one (the window keeps one), at most
+/// `THREADS_MAX`, and no more than `THREAD_MB` of the budget each; never 0. The bytes written do not depend on it.
+pub fn threads_for(cores: usize, auto_mb: f64) -> usize {
+    let fit = (auto_mb / THREAD_MB).floor().max(1.0) as usize;
+    cores.saturating_sub(1).clamp(1, THREADS_MAX).min(fit)
+}
+
+/// `threads_for` of this computer: the one number the index builds, the Flow runs and the live scheduler of the desktop app and `mzlab-cli` use.
+pub fn native_threads() -> usize {
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    threads_for(cores, native_auto_mb())
+}
+
+/// The conversions that run at once by default (`mzlab-cli file convert` and the queue of the desktop app): `native_threads`.
 pub fn convert_wanted() -> usize {
-    std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).clamp(1, 4))
+    native_threads()
 }
 
 /// `wanted` conversions at once, or fewer when the native budget `auto_mb` does not give each `CONVERT_JOB_MB`; never 0. The bytes written do not depend on it.
@@ -244,10 +262,9 @@ pub fn index_budget(auto_mb: f64, workers: usize) -> usize {
     ((share as usize) << 20).clamp(crate::mzidx::DEFAULT_BUDGET, 1 << 30)
 }
 
-/// `index_budget` of this computer, for the builders of the desktop app and `mzlab-cli` (as many at once as `min(cores - 1, 4)`).
+/// `index_budget` of this computer, for the builders of the desktop app and `mzlab-cli` (as many at once as `native_threads`).
 pub fn native_index_budget() -> usize {
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    index_budget(native_auto_mb(), cores.saturating_sub(1).clamp(1, 4))
+    index_budget(native_auto_mb(), native_threads())
 }
 
 #[cfg(test)]

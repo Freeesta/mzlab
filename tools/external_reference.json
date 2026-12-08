@@ -244,8 +244,7 @@
    "expected": {
     "count": "WA-07",
     "points": "WA-07",
-    "rt": "WA-07",
-    "level": "WA-07"
+    "precursors": "WA-07"
    },
    "nonzero_points": true,
    "tolerances": {

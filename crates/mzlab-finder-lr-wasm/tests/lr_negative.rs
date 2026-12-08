@@ -96,7 +96,7 @@ fn dig(adduct: &str, polarity: &str) -> (lr::LrDig, Value) {
     let files = format!("[{}]", files.join(","));
     let parent = format!(r#"{{"name": "Parent", "neutral": "{NEUTRAL}", "adduct": "{adduct}"}}"#);
     let plan: Value = serde_json::from_str(&lr::plan::plan_json(&files, &parent).unwrap()).unwrap();
-    let r = run::recipe_for(polarity, &mut open(&idxs[0])).unwrap();
+    let r = run::recipe_for_fixed(polarity, &mut open(&idxs[0])).unwrap();
     let list: Value = serde_json::from_str(&files).unwrap();
     let stored: Vec<Vec<u8>> = idxs
         .iter()
@@ -105,7 +105,7 @@ fn dig(adduct: &str, polarity: &str) -> (lr::LrDig, Value) {
             run::detect(
                 &mut open(b),
                 f["name"].as_str().unwrap(),
-                &run::recipe_for("", &mut open(b)).unwrap(),
+                &run::recipe_for_fixed("", &mut open(b)).unwrap(),
             )
             .unwrap()
         })

@@ -16,9 +16,12 @@ use crate::emit::write_whole as whole;
 use crate::flow_json::{fail, Style, JSONL_MARK};
 use crate::flow_run::{fill_inputs, prepare, problem_text, prov_text, run_checked};
 use crate::Outcome;
+use limit::Limit;
 
 #[path = "flow_blank.rs"]
 pub(crate) mod blank;
+#[path = "flow_limit.rs"]
+pub(crate) mod limit;
 #[path = "flow_lock.rs"]
 pub(crate) mod lock;
 
@@ -31,7 +34,7 @@ pub(crate) fn write_run(
     out: PathBuf,
     workers: usize,
     meter: Option<Meter>,
-    (fresh, budget_mb, st): (bool, Option<f64>, Style),
+    (fresh, budget_mb, st, limit): (bool, Option<f64>, Style, Option<Limit>),
 ) -> Outcome {
     if let Err(e) = std::fs::create_dir_all(&out) {
         let err = Error::new("err.cli.out").with("path", out.display());
@@ -60,7 +63,7 @@ pub(crate) fn write_run(
     if st.jsonl {
         order.push(JSONL_MARK.into());
     }
-    let runner = FileRunner::located(&out, found, order, meter, fresh).with_budget(budget_mb);
+    let runner = FileRunner::located(&out, found, order, meter, fresh).armed(budget_mb, limit);
     let written = whole(&out.join("plan.json"), text.as_bytes());
     let ran = written.map_err(crate::flow::io).and_then(|_| {
         if st.events {
@@ -105,6 +108,12 @@ pub(crate) fn write_run(
 
 /// The exit code and the last lines on stderr: every step done, or the ones that failed or did not run.
 fn summary(run: &Run, steps: usize, out: &Path) -> Outcome {
+    let mut o = summary_of(run, steps, out);
+    limit::finish(run, &mut o, out);
+    o
+}
+
+fn summary_of(run: &Run, steps: usize, out: &Path) -> Outcome {
     let failed: Vec<&str> = run
         .activities
         .iter()

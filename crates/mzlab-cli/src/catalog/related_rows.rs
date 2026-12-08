@@ -7,6 +7,8 @@ const LR_BULK: &str = "mzlab-cli quant targets FILE... --targets T.csv: every m/
 const PEAK_BULK: &str = "mzlab-cli peak table FILE... --auto: every peak of every channel of every file in one call; a target list: step chrom.transitions";
 
 pub(crate) static RELATED: &[Rel] = &[
+    r("mcp", "claude desktop cowork assistant mcp model context protocol server stdio without a shell connect", &["flow check", "flow steps"])
+        .ex("mzlab-cli mcp --root FOLDER --share summary"),
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),
@@ -89,6 +91,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
         .ex("mzlab-cli flow archive run --in data --out run.zip"),
     r("flow report", "provenance report parameters times", &["flow record"]),
+    r("flow run", "stop after a time limit max runtime maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),

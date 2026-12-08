@@ -115,8 +115,9 @@ const PALS = /** @type {Record<string, Palette>} */ ({
     dash: true, blank: "#777777", blankDark: "#aaaaaa", std: "#333333", stdDark: "#dddddd"
   },
 });
-// default: one categorical colour per file, no time scale, no neutral greys, continuous lines
-PALS.file = { ...PALS.time, plain: true };
+// default: one colour per file, no time scale, continuous lines; colours checked by tests/test_palette_file.py
+PALS.file = { ...PALS.time, plain: true, cat: ["#143dd2", "#bd821a", "#1f9ad3", "#137738", "#8559fc", "#c66ca1", "#7b229b", "#d02010"],
+  catDark: ["#89a9f1", "#c3972a", "#348dcf", "#349d62", "#9477fc", "#c276a2", "#f1bafe", "#f69a9a"] };
 const PAL = /** @type {string[]} */ ([]);
 function setPal(/** @type {string} */ mode) {
   UIP.pal = PALS[mode] ? mode : "file";
@@ -136,7 +137,7 @@ function seqColor(/** @type {number} */ u) {
   const c = (/** @type {string} */ h) => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = c(seq[i]), B = c(seq[i + 1]);
   return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * f).toString(16).padStart(2, "0")).join("");
 }
-const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3]];
+const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3], [14, 4], [6, 3, 2, 3, 2, 3]];   // the first four: the sample ranks (fdash, canali.js); all six: the rounds of an MRM panel of more ions than the palette (sim-ui.js)
 /** The one back / forward arrow of the program (the same drawing as the file arrows of the header): a chevron. @param {number} d -1 = back, 1 = forward @param {number} [n] size in px */
 const chevron = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d < 0 ? "M10 3L5 8l5 5" : "M6 3l5 5-5 5"}"/></svg>`;
 const LWX = () => PALS[UIP.pal].lw || 0;                      // extra line width (px) of the high contrast palette

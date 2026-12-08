@@ -99,11 +99,11 @@ export async function run(c, a) {
     const tr = (a[3] || "").trim();
     if (tr) rules = (await c.finder()).finder_transformations(rules, tr);      // the user's list of transformations: its rows become rules of the hypotheses
     const neg = String(JSON.parse(a[1]).adduct || "").trim().endsWith("-");      // the sign of the parent adduct is the polarity of the products
-    registry = (await pool.hypotheses({ stored, paths, rules, parent: p.formula, parentRt: NaN, recipe: neg ? JSON.stringify({ polarity: -1 }) : "" })).registry;
+    registry = (await pool.hypotheses({ stored, paths, rules, parent: p.formula, parentRt: NaN, recipe: neg ? JSON.stringify({ polarity: -1, levels: "fixed" }) : '{"levels":"fixed"}' })).registry;
   }
   lap("candidates", t); t = performance.now();
   c.check(); step(x, "xic");
-  const table = await pool.align(stored, paths, ""); lap("align", t); t = performance.now(); c.check();
+  const table = await pool.align(stored, paths, '{"levels":"fixed"}'); lap("align", t); t = performance.now(); c.check();
   const ix = await c.openIdx(p.lc);     // the XICs: the chromatographic check of the peaks, then the in-source verdicts of the lighter ions
   try { dig = x.finder_lr_dig(a[0], a[1], a[2] || "{}", table, registry, ix.read, ix.sizes); dig.isf(ix.read, ix.sizes); } finally { ix.close(); }
   cols = [...p.lc, ...p.ms2];

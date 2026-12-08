@@ -300,7 +300,8 @@ fn read_sized(
     let Some(&r0) = h.ranges.first() else {
         return Ok(Ok(None));
     };
-    let mz: Vec<f64> = pts.iter().map(|&(b, _)| r0[0] + b as f64 * r0[2]).collect();
+    let start = truncate_milli(r0[0]);
+    let mz: Vec<f64> = pts.iter().map(|&(b, _)| start + b as f64 * r0[2]).collect();
     let intensity = pts
         .iter()
         .zip(&mz)
@@ -319,6 +320,16 @@ fn read_sized(
         intensity,
         version: h.ranges.len(),
     })))
+}
+
+/// The start mass cut down to 0.001 as the vendor library does (msconvert agrees with it): a start stored one float step under a round value, such as
+/// 49.99999, gives 49.999, not 50.000. The 1e-6 of a thousandth keeps a value that only a rounding error puts under its thousandth (100.05 stored as
+/// 100.04999999999999) on that thousandth.
+fn truncate_milli(x: f64) -> f64 {
+    if !x.is_finite() {
+        return x;
+    }
+    ((x * 1000.0 + 1e-6).floor()) / 1000.0
 }
 
 /// The cps of each of `n` transitions of an MRM block starting at `at`.
@@ -351,7 +362,17 @@ pub fn read_mrm<R: ReadAt>(
 
 #[cfg(test)]
 mod tests {
-    use super::decode;
+    use super::{decode, truncate_milli};
+
+    #[test]
+    fn start_mass_is_cut_to_a_thousandth() {
+        // one float step under 50 gives 49.999; exact and rounding-noise values keep their thousandth
+        assert_eq!(truncate_milli(f64::from(50.0_f32 - 4.0e-6)), 49.999);
+        assert_eq!(truncate_milli(50.0), 50.0);
+        assert_eq!(truncate_milli(100.05), 100.05);
+        assert_eq!(truncate_milli(100.049_999_999_999_99), 100.05);
+        assert_eq!(truncate_milli(200.0004), 200.0);
+    }
 
     #[test]
     fn nibble_stream() {
