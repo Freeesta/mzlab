@@ -42,17 +42,14 @@ impl Class {
     }
 }
 
+/// 0 separator, 1 lower-case letter, 2 upper-case letter, 3 digit. ASCII rules only: the page strips the accents, and the Unicode tables would weigh on the `.wasm`.
 fn kind(c: char) -> u8 {
-    if c.is_lowercase() {
-        1
-    } else if c.is_uppercase() {
-        2
-    } else if c.is_ascii_digit() {
-        3
-    } else if c.is_alphanumeric() {
-        1
-    } else {
-        0
+    match c {
+        'a'..='z' => 1,
+        'A'..='Z' => 2,
+        '0'..='9' => 3,
+        c if c.is_ascii() => 0,
+        _ => 1,
     }
 }
 
@@ -71,7 +68,7 @@ fn bonus(prev: Option<char>, cur: char) -> i32 {
 }
 
 fn fold(c: char) -> char {
-    c.to_lowercase().next().unwrap_or(c)
+    c.to_ascii_lowercase()
 }
 
 /// fzf v2 score of the folded `pat` inside `s`, or `None` when its letters are not there in order.
