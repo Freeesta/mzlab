@@ -37,10 +37,8 @@ fn one(item: usize, v: &Value, seq: usize) -> Result<Option<Value>> {
     if !KINDS.contains(&kind) {
         return Err(bad(item, "kind"));
     }
-    if let Some(n) = v.get("seq") {
-        if n.f64() != Some(seq as f64) {
-            return Err(bad(item, "seq"));
-        }
+    if v.get("seq").is_some_and(|n| n.f64() != Some(seq as f64)) {
+        return Err(bad(item, "seq"));
     }
     if v.get("target").and_then(Value::str).is_none() {
         return Err(bad(item, "target"));
