@@ -5,6 +5,7 @@ use crate::catalog::related::RELATED;
 
 /// (task as an agent would say it, the command or step that does it): the audit of the PR that added the search.
 pub(crate) const TASKS: &[(&str, &str)] = &[
+    ("connect mzlab to claude desktop without a shell", "mcp"),
     ("stop a long run after a time limit", "flow run"),
     ("maximum runtime of a batch run", "flow run"),
     ("inventory of a folder of raw files", "file list"),

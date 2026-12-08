@@ -76,6 +76,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.cli.schema.unknown",
     "err.flow.instance",
     "err.llm.tool.unknown",
+    "err.mcp.review.unknown",
 ];
 const INTEGRITY_PREFIXES: &[&str] = &[
     "err.flow.format",
@@ -95,6 +96,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.flow.unknownStep",
     "err.manint.windows",
     "err.mzrun.",
+    "err.mcp.review.stale",
     "err.design.",
     "err.llm.eval.case",
     "err.llm.replay.format",
