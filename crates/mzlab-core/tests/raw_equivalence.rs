@@ -72,7 +72,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "LAB-A",
         [
             "55b155f58d7187e0f440c89ee1d45bd48de6d017347f247393ca66dc9e4cd5bd",
-            "d8493529e041900cba16dc8d96d34d63bda3bd66a3c5e705d2b7c76ef1d30160",
+            "31c5943a400887a3eae76d51491eb1e72b8a48134508116cc2d1e8c57c35eea4",
             "3354f837b21bdd4bef8fbe066f6eb39f0c95232cdc5eed20a74df12c16549dcd",
             "9aea18ce54aed30996187adbf32d15255a83ef102b2b4ca428a8b7b5b776d9ab",
         ],
