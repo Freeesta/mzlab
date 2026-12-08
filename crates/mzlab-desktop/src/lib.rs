@@ -61,6 +61,7 @@ mod rpc_nat;
 mod rpc_pfas;
 mod rpc_warm;
 pub mod selfupdate;
+pub mod selfupdate_pending;
 pub mod store;
 mod temp_mzml;
 pub mod update;
