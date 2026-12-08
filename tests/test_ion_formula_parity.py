@@ -1,4 +1,4 @@
-"""A metal complex with nested groups (`Zn(HCOO)(CH3CN)2`) gets its isotope pattern and its mass in the three halves: `mzlab-cli ion pattern` / `ion mz` (the app and the CLI, one Rust function)
+"""A metal complex with nested groups (`Zn(HCOO)(CH3CN)2`) gets its isotope pattern (also as the known part of a heavier ion, `--mass`) and its mass in the three halves: `mzlab-cli ion pattern` / `ion mz` (the app and the CLI, one Rust function)
 and the engine .wasm `ion_pattern` / `formula_mz` (the site, run by node) answer the same bytes, and an unreadable formula gives the same error key on both. Before the fix `Zn` was read as `ZN`
 (an element outside the 14 of the small mass table) and the page had no pattern. Fails, never skips, in CI when a tool is missing; skipped only on a machine without cargo, wasm-bindgen or node."""
 import json
@@ -19,9 +19,9 @@ def pkg(tmp_path_factory):
     return d / "pkg"
 
 
-def site(pkg, what, formula, adduct):
+def site(pkg, what, formula, adduct, *mass):
     try:
-        return run("node", str(ROOT / "tests" / "ion_formula_node.js"), str(pkg), what, formula, adduct).stdout
+        return run("node", str(ROOT / "tests" / "ion_formula_node.js"), str(pkg), what, formula, adduct, *mass).stdout
     except Exception as e:  # CommandError: the thrown error is on stderr
         return str(getattr(e, "stderr", e))
 
@@ -37,6 +37,29 @@ def test_the_zinc_complex_has_the_expected_ion(pkg):
     d = json.loads(site(pkg, "pattern", "Zn(HCOO)(CH3CN)2", "[M]+"))
     assert d["n"] == {"C": 5, "H": 7, "N": 2, "O": 2, "Zn": 1} and d["z"] == 1
     assert abs(d["peaks"][0]["mz"] - 190.9794) < 1e-3 and d["peaks"][2]["abundance_pct"] > 50
+
+
+@pytest.mark.parametrize("formula,adduct,mass", [("ZnO", "[M]+", "400"), ("(ZnO)2", "[M+H]+", "512.25"), ("C6H5Cl", "[M-H]-", "111.0007"), ("Fe", "[M+2H]2+", "300")])
+def test_a_known_part_with_a_total_mass_is_the_same_on_the_site_and_in_the_cli(pkg, formula, adduct, mass):
+    got = site(pkg, "pattern", formula, adduct, mass)
+    d = json.loads(got)
+    assert d["schema"] == "ion_pattern/1" and d["mass"] == float(mass) and all(d["n"][el] >= k for el, k in d["rest"].items()), d
+    assert cli("ion", "pattern", formula, adduct, "--mass", mass, "--json").stdout.strip() == got.strip()
+
+
+def test_zinc_oxide_at_400_keeps_the_zinc_sticks_over_an_organic_rest(pkg):
+    d = json.loads(site(pkg, "pattern", "ZnO", "[M]+", "400"))
+    assert d["rest"] == {"C": 15, "H": 20, "N": 4, "O": 4} and d["n"]["Zn"] == 1 and d["n"]["O"] == 5, d
+    by = {p["off"]: p for p in d["peaks"]}
+    assert by[0]["mz"] == 400 and by[0]["abundance_pct"] == 100 and by[2]["abundance_pct"] > 50 and 15 < by[1]["abundance_pct"] < 25, d["peaks"]
+
+
+@pytest.mark.parametrize("mass,key", [("60", "err.iso.massLow"), ("heavy", "err.iso.mass"), ("-5", "err.iso.mass")])
+def test_a_total_mass_that_cannot_be_has_the_same_error_key(pkg, mass, key):
+    assert key in site(pkg, "pattern", "ZnO", "[M]+", mass)
+    with pytest.raises(CommandError) as e:
+        cli("ion", "pattern", "ZnO", "[M]+", "--mass", mass, "--json")
+    assert key in e.value.stdout
 
 
 def test_the_mass_is_the_same_and_has_the_zinc(pkg):

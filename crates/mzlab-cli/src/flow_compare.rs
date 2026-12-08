@@ -459,6 +459,7 @@ pub fn compare_groups(
 }
 
 /// The `comparison/1` text for the outputs of the variants (`labels`, one file each, or an equal number of `.mzfeatf` files per variant) of `wrapped`.
+#[cfg(test)]
 pub fn compare_text(wrapped: &str, labels: &[&str], files: &[&[u8]]) -> Result<String> {
     if labels.is_empty() || files.is_empty() || !files.len().is_multiple_of(labels.len()) {
         return Err(Error::new("err.flow.compare.variants"));

@@ -63,3 +63,21 @@ fn the_rule_goes_to_json_and_back() {
         rules
     );
 }
+
+#[test]
+fn a_row_rejected_by_an_earlier_rule_does_not_hide_its_neighbour() {
+    // 0 is the strongest of its pair but is rejected by the RT rule first: 1 is then the only row of the window and stays
+    let (t, s) = table(&[(300.1000, 5.00, 9e5), (300.1010, 5.05, 1e5)]);
+    let rules = [Rule::Rt(5.02, 9.0), Rule::Duplicates(5.0, 0.1)];
+    assert_eq!(filters::apply(&t, &s, &rules).unwrap(), vec![1, 0]);
+    // with the duplicate rule first both rules see the whole table
+    let rules = [Rule::Duplicates(5.0, 0.1), Rule::Rt(5.02, 9.0)];
+    assert_eq!(filters::apply(&t, &s, &rules).unwrap(), vec![2, 1]);
+}
+
+#[test]
+fn every_duplicate_rule_uses_its_own_window() {
+    let (t, s) = table(&[(300.1000, 5.00, 9e5), (300.1010, 5.05, 1e5)]);
+    let rules = [Rule::Duplicates(5.0, 0.01), Rule::Duplicates(5.0, 0.1)];
+    assert_eq!(filters::apply(&t, &s, &rules).unwrap(), vec![0, 2]);
+}

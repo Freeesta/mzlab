@@ -57,7 +57,7 @@ try:
             pg.mouse.move(x + w * 0.31, y + h * 0.4); frames(pg, 3)
             a = counts()
             for j in range(MOVES): pg.mouse.move(x + w * (0.35 + 0.5 * j / (MOVES - 1)), y + h * (0.35 + 0.1 * (j % 3))); frames(pg, 1)
-            b = counts(); tip = pg.evaluate(f"!{CH}.tip.hidden && !{CH}.vl.hidden")
+            b = counts(); tip = pg.evaluate(f"(!{CH}.tip.hidden || !!document.querySelector('#pbar .pbread')) && !{CH}.vl.hidden")      # one file, one trace: the reading is in the bar
             assert tip, "the pointer is not over the chart: nothing was measured"
             return (b[0] - a[0]) / MOVES, (b[1] - a[1]) / MOVES
         seen = {}

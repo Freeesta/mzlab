@@ -10,6 +10,7 @@ def step(name, fn):
 FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__reply = {}; window.__handlers = {};
 window.__TAURI__ = { core: { invoke: async (c) => { window.__calls.push(c); const r = window.__reply[c]; if (r === 'throw') throw new Error('x');
     if (c === 'update_apply' && window.__handlers['update-progress']) window.__handlers['update-progress']({ payload: { done: 1, total: 2, bytes: 3e6 } });
+    if (c === 'selfupdate_install' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 4e6, total: 8e6 } });
     return JSON.stringify(r || {}); } },
   event: { listen: async (n, f) => { window.__handlers[n] = f; return () => { delete window.__handlers[n]; }; } } };"""
 r = Run(port=8925, wd="/tmp/wd_aggiorna")
@@ -37,7 +38,7 @@ try:
         step("the manual check says it is up to date and closes", manual_uptodate)
         def available():
             run({"status": "available", "files": 3, "bytes": 2500000}, True)
-            t = box(); assert "3" in t and "2.5" in t.replace(",", "."), t
+            t = box(); assert t.startswith("Update available") and "Download" in t, t     # since #4226 the notice names no file count or size: the Tauri updater does not know them
             assert pg.query_selector("#updbox [data-a=go]") and pg.query_selector("#updbox [data-a=close]")
         step("a silent check that finds an update shows the notice with Download", available)
         def apply():
@@ -121,9 +122,67 @@ try:
             rel({"status": "newer", "version": "99.0.0"}, False); pg.wait_for_selector("#relbox")
             assert rel_calls() == ["release_check"]
         step("the release check runs at most once a day", release_daily)
+        def su(check, install=None, force=True):
+            pg.evaluate("['relbox','rolledbox'].forEach(i => document.getElementById(i)?.remove())")
+            pg.evaluate("([a,b])=>{window.__calls=[];window.__reply={selfupdate_check:a,selfupdate_install:b,release_check:{status:'newer',version:'7.0.0'}}}", [check, install])
+            pg.evaluate(f"DESKUPD.release({str(force).lower()})")
+        def self_install():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen')")
+            su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}); pg.wait_for_selector("#relbox")
+            assert "release_check" not in pg.evaluate("__calls"), "the app can install it: no second question"
+            bs = pg.query_selector_all("#relbox button"); assert len(bs) == 2 and bs[0].inner_text() == "Install and restart", [b.inner_text() for b in bs]
+            assert pg.query_selector("#relbox a").get_attribute("href") == "https://github.com/Freeesta/mzlab/releases/latest"
+            bs[0].click(); pg.wait_for_function("document.getElementById('relbox').innerText.includes('opens again by itself')")
+            assert "selfupdate_install" in pg.evaluate("__calls")
+        step("where the app can update itself the notice installs the new version and says it restarts", self_install)
+        def self_error():
+            su({"status": "newer", "version": "8.0.0"}, {"status": "error", "detail": "signature mismatch"}); pg.wait_for_selector("#relbox")
+            pg.click("#relbox button"); pg.wait_for_function("document.getElementById('relbox').innerText.includes('signature mismatch')")
+            t = pg.inner_text("#relbox"); assert "nothing was changed" in t and pg.query_selector("#relbox a"), t
+            assert pg.query_selector_all("#relbox button")[0].inner_text() != "Install and restart", "no second try from the same notice"
+        step("a failed install says nothing changed, shows the cause and keeps the download link", self_error)
+        def self_none_off():
+            su({"status": "none"}); pg.wait_for_function("__calls.includes('selfupdate_check')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
+            assert pg.query_selector("#relbox") is None and "release_check" not in pg.evaluate("__calls")
+            su({"status": "off"}); pg.wait_for_selector("#relbox")
+            assert "7.0.0" in pg.inner_text("#relbox") and len(pg.query_selector_all("#relbox button")) == 1, "off: the old notice with the link only"
+        step("no newer version: nothing; a build that cannot update itself keeps the notice with the link", self_none_off)
+        def self_rolled():
+            pg.evaluate("localStorage.setItem('mzlab.rel.last','1')")
+            su({"status": "skipped", "version": "8.0.0", "rolled": {"version": "8.0.0", "back_to": "1.0.0"}}, None, False)
+            pg.wait_for_selector("#rolledbox"); t = pg.inner_text("#rolledbox")
+            assert "8.0.0 did not start" in t and "1.0.0 was put back" in t, t
+            assert pg.query_selector("#relbox") is None
+        step("after a return to the previous version the page says so once; the skipped version is not offered", self_rolled)
         def row():
             assert 'id="uip-upd"' in pg.evaluate("DESKUPD.row()")
         step("the settings row exists in the desktop app", row)
+        def prev_none():
+            assert 'id="uip-back"' not in pg.evaluate("DESKUPD.row()"), "nothing to go back to: no button"
+        step("without a previous version the settings row has no «Previous version»", prev_none)
+        def prev_restore():
+            pg.evaluate("document.getElementById('updbox')?.remove()")
+            pg.evaluate("window.__calls=[];window.__reply={prev_state:{prev:'aaa111',rolled:null},prev_restore:{status:'ready',from:'bbb222',to:'aaa111'}}")
+            pg.evaluate("DESKUPD.state()"); pg.wait_for_function("__calls.includes('prev_state')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
+            assert pg.query_selector("#updbox") is None, "no return happened: no notice"
+            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
+            pg.click("#fake-set #uip-back"); pg.wait_for_selector("#updbox [data-a=restart]")
+            assert "prev_restore" in pg.evaluate("__calls") and pg.query_selector("#fake-set") is None
+            pg.click("#updbox [data-a=restart]"); pg.wait_for_function("__calls.includes('update_restart')")
+            assert 'id="uip-back"' not in pg.evaluate("DESKUPD.row()"), "once used, the button goes"
+            assert pg.evaluate("localStorage.getItem('mzlab.upd.bad')") == "bbb222"
+        step("«Previous version» in the settings asks the app to go back and offers the restart", prev_restore)
+        def rolled_notice():
+            pg.evaluate("document.getElementById('updbox')?.remove(); localStorage.removeItem('mzlab.upd.bad')")
+            pg.evaluate("window.__calls=[];window.__reply={prev_state:{prev:null,rolled:{from:'bbb222',to:'aaa111',reason:'failed'}}}")
+            pg.evaluate("DESKUPD.state()"); pg.wait_for_selector("#updbox [data-a=close]")
+            assert pg.evaluate("localStorage.getItem('mzlab.upd.bad')") == "bbb222"
+            pg.click("#updbox [data-a=close]")
+            run({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, True); assert box() == "", "the failed version is not offered by the silent check"
+            run({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, False); assert pg.query_selector("#updbox [data-a=go]"), "asked by hand it is offered"
+            run({"status": "available", "files": 2, "bytes": 1000, "version": "ccc333"}, True); assert pg.query_selector("#updbox [data-a=go]"), "a newer version is offered again"
+            pg.evaluate("localStorage.removeItem('mzlab.upd.bad')")
+        step("an automatic return after a failed update is told once, and that version is not offered again by the silent check", rolled_notice)
         C1 = "0123456789ab"
         def bld(reply, force=True):
             pg.evaluate("document.getElementById('buildbox')?.remove()")

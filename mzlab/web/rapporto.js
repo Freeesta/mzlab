@@ -61,7 +61,7 @@ const RAPPORTO = (() => {
   }
 
   // ---------------------------------------------------------------- HTML (standalone, printable)
-  const CSS = `:root{--bg:#fff;--ink:#1d2127;--muted:#5a6270;--line:#d4d8de;--accent:#2b5c8a}@media (prefers-color-scheme:dark){:root{--bg:#14171b;--ink:#e4e7eb;--muted:#98a2b0;--line:#323944;--accent:#7db4e6}}
+  const CSS = `:root{--bg:#fff;--ink:#1d2127;--muted:#5a6270;--line:#d4d8de;--accent:#3b4350}@media (prefers-color-scheme:dark){:root{--bg:#14171b;--ink:#e4e7eb;--muted:#98a2b0;--line:#323944;--accent:#cdd3dc}}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;max-width:980px;margin:0 auto;padding:16px}h1{font-size:22px}h2{font-size:17px;border-bottom:2px solid var(--accent);padding-bottom:3px;margin-top:26px;color:var(--accent)}h3{font-size:14px;margin:14px 0 4px}
 table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}td.n{text-align:right;font-variant-numeric:tabular-nums}.m{color:var(--muted)}code,pre{font:11px/1.35 ui-monospace,monospace;word-break:break-all;white-space:pre-wrap}
 @media print{body{max-width:none;padding:0}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}`;

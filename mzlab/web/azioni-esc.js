@@ -49,6 +49,9 @@ const ESC = (() => {
       const list = /** @type {HTMLElement[]} */ (recent());
       let f = [...list].reverse().find(seen);
       for (let c = /** @type {Element | null} */ (list[list.length - 1] || null); !f && c && c !== document.body; c = c.parentElement) if (seen(c)) f = c.matches(CTL) ? c : [...c.querySelectorAll(CTL)].find(seen);
+      // nothing left: the first control in sight of the active panel
+      const sight = (/** @type {Element} */ e) => { const b = e.getBoundingClientRect(), c = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!c && (c === e || e.contains(c)); };
+      if (!f) f = [...document.querySelectorAll("[role=main]:not([hidden]) .pnl.act :is(" + CTL + ")")].find(e => seen(e) && sight(e));
       if (f) /** @type {HTMLElement} */ (f).focus({ preventScroll: true });
     }, 0);
   }, true);

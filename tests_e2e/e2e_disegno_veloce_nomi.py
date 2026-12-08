@@ -27,7 +27,7 @@ try:
             pg.fill("#ex-smi", ""); pg.focus("#ex-smi"); pg.keyboard.type(text, delay=20)
 
         def name_enter():
-            clear(); type_into("caffeina"); pg.keyboard.press("Enter")
+            clear(); type_into("caffeine"); pg.keyboard.press("Enter")
             wait_for_js(pg, "document.getElementById('ex-smi').value === ''", timeout=60000)
             s = smiles()
             assert "n" in s.lower() and "." not in s and len(s) > 10, s

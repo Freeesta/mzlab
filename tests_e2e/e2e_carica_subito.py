@@ -42,8 +42,8 @@ try:
             got = pg.evaluate("E.files.filter(f => !f.gone).map(f => [f.label, SAMPLES.kindOf(f), f.time])")
             assert all(g[1] == "sample" for g in got) and sorted(g[2] for g in got) == [0, 5, 10, 15, 30], got
             assert pg.evaluate("SUBREF.autoFile(E.tab).time") == 0                  # the reference chosen by «auto» is the sample at time 0
-            pg.evaluate("SAMPLES.apply([{file: E.files.find(f => f.label.endsWith('t5')).file, role: 'dark', time: 30}])")
-            f = pg.evaluate("(() => { const x = E.files.find(f => f.label.endsWith('t5')); return [SAMPLES.kindOf(x), x.time]; })()")
+            pg.evaluate("SAMPLES.apply([{file: E.files.find(f => f.label.endsWith('-5min')).file, role: 'dark', time: 30}])")
+            f = pg.evaluate("(() => { const x = E.files.find(f => f.label.endsWith('-5min')); return [SAMPLES.kindOf(x), x.time]; })()")
             assert f == ["dark", -30], f                                            # a positive number written in a dark is read as its negative
             assert pg.evaluate("SUBREF.autoFile(E.tab).time") == 0                  # the dark never becomes the first by time
             leg = pg.evaluate("SAMPLES.gradientLegend(E.files.filter(f => !f.gone))")

@@ -8,9 +8,9 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry};
 
-/// Products closer than this (m/z) to the Q3 of a transition belong to it.
+/// A row of the method table closer than this (m/z) to the Q3 of a transition describes it.
 pub const Q3_TOLERANCE: f64 = 0.005;
-/// Precursors closer than this (m/z) to the Q1 of a transition belong to it.
+/// A row of the method table closer than this (m/z) to the Q1 of a transition describes it.
 pub const Q1_TOLERANCE: f64 = 0.005;
 const UNITS: &str = "number of detector counts";
 
@@ -131,6 +131,11 @@ impl SrmFromScans {
     }
 }
 
+/// `v` in thousandths of m/z, the precision of the labels.
+fn milli(v: f64) -> i64 {
+    (v * 1e3).round() as i64
+}
+
 /// One transition for every distinct (Q1, Q3, polarity, collision energy) of the SRM scans of `righe`.
 fn transitions_from_the_scans(
     inner: &mut dyn Reader,
@@ -144,9 +149,10 @@ fn transitions_from_the_scans(
         let ce = ce_of_the_filter(&r.filtro);
         for (i, &q3) in s.mz.iter().enumerate() {
             let y = s.intensity_f64(i);
+            // one trace per label as it is written (3 decimals): two transitions 0.001 apart stay two, as in the method
             let j = match tr.iter().position(|t| {
-                (t.q1 - q1).abs() <= Q1_TOLERANCE
-                    && (t.q3 - q3).abs() <= Q3_TOLERANCE
+                milli(t.q1) == milli(q1)
+                    && milli(t.q3) == milli(q3)
                     && t.polarity == r.polarita
                     && t.ce == ce
             }) {

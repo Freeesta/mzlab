@@ -11,6 +11,8 @@ use mzlab_feat::flow_ms2::Named;
 use crate::flow::{read_all, read_one, write_made, FileRunner};
 use crate::flow_made::Made;
 use crate::flow_nature::written;
+use crate::flow_read::blobs;
+use mzlab_core::flow::Artifact;
 
 /// `formula.ms1`: for each feature the MS1 scan at the apex, in the file where the feature is largest, goes to `formula_id::identify`. An `ion` the plan
 /// does not write is left to the files (the descriptor default is not a choice of the plan), as the browser does.
@@ -74,4 +76,10 @@ pub(crate) fn ms1_job(r: &FileRunner, job: &Job) -> Result<Made> {
 pub fn ms2_text(job: &Job, spectra: Named, formulas: &[&[u8]]) -> Result<String> {
     let alg = job.resolved.algorithm.as_ref().map_or("", |a| a.0.as_str());
     mzlab_feat::flow_formula_ms2::ms2_text(alg, &job.resolved.params, spectra, formulas)
+}
+
+pub(crate) fn formula_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
+    let (spectra, formulas) = (read_one(r, job, "spectra")?, read_all(r, job, "formulas")?);
+    let text = ms2_text(job, (&spectra.0, &spectra.1), &blobs(&formulas))?;
+    write_made(r, job, text, DataType::Formulas)
 }

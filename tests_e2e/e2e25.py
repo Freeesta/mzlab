@@ -118,8 +118,8 @@ try:
         def n_variants():
             for n, times in ((3, [0, 15, 60]), (7, [0, 5, 10, 15, 30, 45, 60])):
                 pg.keyboard.press("Escape"); pg.click("#newrun")
-                with pg.expect_navigation(timeout=30000): pg.click("#resetdlg [data-reset=files]")      # the wipe takes as long as it takes, then the page reloads
-                pg.wait_for_selector("#pick", state="attached"); pg.wait_for_timeout(1500)
+                pg.click("#resetdlg [data-reset=files]")      # «Files» = «Remove all files»: in this page, no reload
+                wait_for_js(pg, "E.files.filter(f => !f.gone).length === 0", 30000); pg.wait_for_function("!HISTORY.stack.v.some(e => e.kind === 'removed')", timeout=20000); pg.wait_for_timeout(1500)
                 load(pg, times, str(n)); pg.evaluate("setPal('time'); paintFiles()")      # the scale belongs to «By time»
                 c = pg.evaluate(COLORS); hs = [hexof(x[1]) for x in c]; ls = [lum(h) for h in hs]
                 assert len(c) == n and len(set(hs)) == n and all(ls[i] < ls[i + 1] for i in range(n - 1)), (n, hs)

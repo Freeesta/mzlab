@@ -29,6 +29,7 @@ def load(pg):
 def guide_label(pg, at, width):
     """Hover the MRM chart: while the tooltip shows the time the guide tag is hidden (time written once) but the line keeps its accessible name; with the tooltip hidden the guide shows «Pointer · t min», click-through and inside the panel."""
     pg.evaluate(f"{MRM}.el.scrollIntoView({{block: 'center'}})"); frames(pg, 3)
+    pg.evaluate(f"setActive({UV})")      # on the selected panel one trace reads in the panel bar and the box stays hidden (grafici.js putHover): the box is checked on a panel that is not the selected one
     def probe(rt):
         x, y = at(rt); pg.mouse.move(x, y); wait_for_js(pg, "!!window.GUIDA", timeout=30000)      # the label script is lazy: loaded by the first hover
         pg.mouse.move(x + 1, y); frames(pg, 3)

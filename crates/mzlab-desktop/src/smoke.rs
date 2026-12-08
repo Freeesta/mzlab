@@ -2,9 +2,14 @@
 //! the page is polled until its engine is up and the file given on the command line is open with its TIC drawn; the app then writes the report and
 //! quits, 0 ok and 1 failed (a load failure shown for 10 s, or no success before MZLAB_SMOKE_TIMEOUT seconds, default 180). Driver: tests/e2e_smoke.py.
 //! Without the variable nothing here runs and `smoke_report` does nothing.
+//! With MZLAB_SMOKE_WEB=<http://127.0.0.1:port/> as well, the web part served there is first applied as an update (the real `update::apply`
+//! path, then under trial), so the check runs on a new site in this binary: the gate of `pages.yml` before a site is published.
+//! The report also carries `times` (not a gate): the page ready, the files open, and the wall time the engine was busy while they opened.
 
+use mzlab_desktop::update::{self, Http, Source};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
@@ -14,7 +19,8 @@ const PROBE: &str = r#"(final => {
   if (window.__smoke) return;
   const ready = typeof E !== 'undefined' && typeof window.upload === 'function' && !!window.MZLAB_RUST && !!document.querySelector('#drop');
   const list = document.querySelector('#flst');
-  const opened = ready && document.querySelectorAll('#flst input[type=checkbox]').length > 1 && E.pending.length === 0
+  if (ready && !window.__smokeReady) { window.__smokeReady = 1; window.__TAURI__.core.invoke('smoke_mark', {}); }
+  const opened = ready && document.querySelectorAll('#flst input[type=checkbox]').length > FILES && E.pending.length === 0
     && !!document.querySelector('.pnl.chrom canvas') && !list.innerText.includes('%') && E.panels.some(q => q.type === 'chrom' && q._a && q._a.ymax > 0);
   const failed = window.qqFailed || null;
   if (failed) window.__smokeFail = window.__smokeFail || Date.now();
@@ -26,6 +32,124 @@ const PROBE: &str = r#"(final => {
 })"#;
 
 static DONE: AtomicBool = AtomicBool::new(false);
+/// Start of the process (`clock`), the page's ready mark and the engine's busy time at that mark, for `times`.
+static T0: OnceLock<Instant> = OnceLock::new();
+static MARK: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+/// Wall time the engine was busy (at least one call inside): calls in flight, when the busy stretch began, the total of the finished stretches.
+static BUSY: Mutex<(u32, Option<Instant>, f64)> = Mutex::new((0, None, 0.0));
+
+/// Starts the clock of `times`: the first thing the setup of the app does (a few ms after the process starts).
+pub fn clock() {
+    let _ = T0.set(Instant::now());
+}
+
+/// Held for the length of one engine call (the protocol handler): the busy wall time is the time with at least one call inside.
+pub struct Engine;
+
+impl Engine {
+    pub fn enter() -> Option<Engine> {
+        report_file()?;
+        let mut b = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+        if b.0 == 0 {
+            b.1 = Some(Instant::now());
+        }
+        b.0 += 1;
+        Some(Engine)
+    }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        let mut b = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+        b.0 = b.0.saturating_sub(1);
+        if b.0 == 0 {
+            if let Some(t) = b.1.take() {
+                b.2 += t.elapsed().as_secs_f64() * 1e3;
+            }
+        }
+    }
+}
+
+/// Busy engine time so far in ms, counting a stretch still running.
+fn busy_ms() -> f64 {
+    let b = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    b.2 + b.1.map_or(0.0, |t| t.elapsed().as_secs_f64() * 1e3)
+}
+
+fn since_start_ms() -> f64 {
+    T0.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1e3)
+}
+
+/// The page tells it is ready (its engine is up): the time from the start of the process and the engine's busy time so far.
+#[tauri::command]
+pub fn smoke_mark() {
+    if report_file().is_some() {
+        let mut m = MARK.lock().unwrap_or_else(|e| e.into_inner());
+        if m.is_none() {
+            *m = Some((since_start_ms(), busy_ms()));
+        }
+    }
+}
+
+/// How many files the check opens (`MZLAB_SMOKE_FILES`, default 1): the probe waits for that many in the side list.
+fn files_wanted() -> usize {
+    std::env::var("MZLAB_SMOKE_FILES")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .filter(|n| *n >= 1)
+        .unwrap_or(1)
+}
+
+/// ms: `ready` (process start to the page's engine up), `open` (from ready to every file open), `engine` (busy engine time inside `open`).
+fn times() -> serde_json::Value {
+    let (ready, busy0) = MARK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .unwrap_or((0.0, 0.0));
+    let r = |x: f64| (x * 10.0).round() / 10.0;
+    serde_json::json!({
+        "ready_ms": r(ready),
+        "open_ms": r(since_start_ms() - ready),
+        "engine_ms": r(busy_ms() - busy0),
+    })
+}
+/// Version of the web part applied from MZLAB_SMOKE_WEB, for the report.
+static WEB: OnceLock<String> = OnceLock::new();
+
+/// MZLAB_SMOKE_WEB, only beside MZLAB_SMOKE and only on this computer (loopback over plain HTTP).
+fn web_base() -> Option<String> {
+    report_file()?;
+    let b = std::env::var("MZLAB_SMOKE_WEB").ok()?;
+    let local = ["http://127.0.0.1:", "http://localhost:"]
+        .iter()
+        .any(|p| b.starts_with(p));
+    local.then(|| if b.ends_with('/') { b } else { b + "/" })
+}
+
+/// Before the window: applies the web part of MZLAB_SMOKE_WEB as an update; a failure is reported and the app quits with 1.
+pub fn apply_web(app: &AppHandle) {
+    clock();
+    let Some(base) = web_base() else { return };
+    let run = || -> Result<String, update::UpdateError> {
+        let data = super::data_dir(app)?;
+        let local = update::local_manifest(&data, &super::embedded_manifest(app))?;
+        let src = Http::with_base(&base);
+        let remote = update::parse_manifest(&src.get(update::MANIFEST)?)?;
+        update::apply(&data, &local, &remote, super::NATIVE, &src, |_| {})?;
+        Ok(remote.version)
+    };
+    match run() {
+        Ok(v) => {
+            let _ = WEB.set(v);
+        }
+        Err(e) => {
+            let state = serde_json::json!({ "web_error": e.key, "detail": e.detail });
+            // the event loop does not run yet: write the report and leave at once
+            write_report(false, state);
+            std::process::exit(1);
+        }
+    }
+}
 
 fn report_file() -> Option<PathBuf> {
     std::env::var_os("MZLAB_SMOKE")
@@ -33,7 +157,12 @@ fn report_file() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Polls the page once a second; a page that never answers is reported by the app itself.
+/// The probe for this run's number of files (the side list also holds the group's box).
+fn probe() -> String {
+    PROBE.replace("FILES", &files_wanted().to_string())
+}
+
+/// Polls the page ten times a second (the times are read at that grain); a page that never answers is reported by the app itself.
 pub fn start(win: &WebviewWindow) {
     if report_file().is_none() {
         return;
@@ -46,10 +175,10 @@ pub fn start(win: &WebviewWindow) {
     std::thread::spawn(move || {
         let t0 = Instant::now();
         while t0.elapsed() < Duration::from_secs(secs) {
-            let _ = win.eval(format!("{PROBE}(false)"));
-            std::thread::sleep(Duration::from_secs(1));
+            let _ = win.eval(format!("{}(false)", probe()));
+            std::thread::sleep(Duration::from_millis(100));
         }
-        let _ = win.eval(format!("{PROBE}(true)"));
+        let _ = win.eval(format!("{}(true)", probe()));
         std::thread::sleep(Duration::from_secs(10));
         finish(
             win.app_handle(),
@@ -68,16 +197,25 @@ pub fn smoke_report(app: AppHandle, ok: bool, state: serde_json::Value) {
 }
 
 fn finish(app: &AppHandle, ok: bool, state: serde_json::Value) {
-    let Some(path) = report_file() else { return };
-    if DONE.swap(true, Ordering::SeqCst) {
-        return;
+    if write_report(ok, state) {
+        app.exit(if ok { 0 } else { 1 });
     }
-    let body = serde_json::json!({ "ok": ok, "state": state });
+}
+
+/// Writes the report once; false when it was already written (or there is no report file).
+fn write_report(ok: bool, state: serde_json::Value) -> bool {
+    let Some(path) = report_file() else {
+        return false;
+    };
+    if DONE.swap(true, Ordering::SeqCst) {
+        return false;
+    }
+    let body = serde_json::json!({ "ok": ok, "state": state, "web": WEB.get(), "times": times() });
     if let Err(e) = std::fs::write(&path, body.to_string()) {
         eprintln!(
             "mzlab: the smoke report {} could not be written: {e}",
             path.display()
         );
     }
-    app.exit(if ok { 0 } else { 1 });
+    true
 }

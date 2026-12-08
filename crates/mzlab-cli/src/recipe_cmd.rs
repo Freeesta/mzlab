@@ -128,7 +128,7 @@ mod tests {
         on_disk.sort();
         let listed: Vec<String> = RECIPES.iter().map(|r| r.0.to_string()).collect();
         assert_eq!(listed, on_disk);
-        for (f, _, _, b) in RECIPES {
+        for (f, ..) in RECIPES {
             let o = run_of(&[f]);
             assert_eq!(o.code, 0);
             assert_eq!(

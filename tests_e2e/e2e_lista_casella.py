@@ -35,12 +35,15 @@ try:
                     assert v["w"] >= 24 and v["h"] >= 24, f"{n}: target {v['w']}x{v['h']} under 24 px"
                 f, pr, gr = look["file"], look["prec"], look["group"]
                 for n, v in (("prec", pr), ("group", gr)):
-                    for k in ("w", "h", "border", "bw", "bg", "ring"): assert v[k] == f[k], f"{t}: {n} differs from the file box in {k}: {v[k]} / {f[k]}"
-                # a ticked box of the precursor row has the fill of the file one
+                    for k in ("w", "h", "bw", "bg", "ring"): assert v[k] == f[k], f"{t}: {n} differs from the file box in {k}: {v[k]} / {f[k]}"
+                assert pr["border"] == gr["border"] != f["border"], (t, "the file box alone carries the colour of its file on the border", f["border"], pr["border"], gr["border"])
+                # ticked: a file box is filled with the colour of its file (the one of its border), the precursor boxes share one fill
                 pg.evaluate("document.querySelectorAll('#flst input[type=checkbox]').forEach(i => { i.checked = true })")
-                on = pg.evaluate("[...document.querySelectorAll('#flst .fl>input[data-k], #flst .fl.pr>input[data-pr]')].map(e => getComputedStyle(e, '::before').backgroundColor)")
-                assert len(set(on)) == 1, f"{t}: ticked fills differ: {set(on)}"
-            step(f"{t}: file, precursor and group boxes look the same", one)
+                on = pg.evaluate("[...document.querySelectorAll('#flst .fl.pr>input[data-pr]')].map(e => getComputedStyle(e, '::before').backgroundColor)")
+                assert len(set(on)) == 1, f"{t}: ticked precursor fills differ: {set(on)}"
+                fl = pg.evaluate("[...document.querySelectorAll('#flst .fl>input[data-k]')].map(e => { const b = getComputedStyle(e, '::before'); return [b.backgroundColor, b.borderTopColor]; })")
+                assert fl and all(a == b for a, b in fl), f"{t}: a ticked file box is not filled with its file colour: {fl}"
+            step(f"{t}: file, precursor and group boxes have one shape; the file box carries the colour of its file", one)
 finally:
     pass
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n, "" if s == "ok" else s)

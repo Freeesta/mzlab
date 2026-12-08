@@ -33,8 +33,15 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         app.state::<Arc<State>>().libs.set_root(PathBuf::from(dir));
     }
     // the updated web part (if any) answers before the embedded copy; a damaged folder, or one for a newer binary, is set aside first
+    // CI gate only (MZLAB_SMOKE_WEB): a new site applied as an update before the window opens
+    smoke::apply_web(app.handle());
     let web = data_dir(app.handle()).map(|d| {
-        update::recover(&d, NATIVE);
+        let embedded = app
+            .asset_resolver()
+            .get(update::MANIFEST.to_string())
+            .map(|a| a.bytes.to_vec())
+            .unwrap_or_default();
+        update::recover_for(&d, NATIVE, &embedded);
         d.join("web")
     });
     let mut win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
@@ -48,24 +55,32 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true);
     }
-    if let Ok(web) = web {
-        win = win.on_web_resource_request(move |request, response| {
-            if let Some((body, ctype)) = update::serve_override(&web, request.uri().path()) {
-                *response.status_mut() = StatusCode::OK;
-                response.headers_mut().remove(header::CONTENT_LENGTH);
-                response.headers_mut().insert(
-                    header::CONTENT_TYPE,
-                    header::HeaderValue::from_static(ctype),
-                );
-                *response.body_mut() = Cow::Owned(body);
+    win = win.on_web_resource_request(move |request, response| {
+        let path = request.uri().path();
+        if let Some(csp) = update::frame_csp(path) {
+            if let Ok(v) = header::HeaderValue::from_str(csp) {
+                response
+                    .headers_mut()
+                    .insert(header::CONTENT_SECURITY_POLICY, v);
             }
-        });
-    }
+        }
+        let Ok(web) = &web else { return };
+        if let Some((body, ctype)) = update::serve_override(web, path) {
+            *response.status_mut() = StatusCode::OK;
+            response.headers_mut().remove(header::CONTENT_LENGTH);
+            response.headers_mut().insert(
+                header::CONTENT_TYPE,
+                header::HeaderValue::from_static(ctype),
+            );
+            *response.body_mut() = Cow::Owned(body);
+        }
+    });
     let win = win.build()?;
+    // after an update of the web part: the first starts are a trial, confirmed once the engine is up
+    crate::update_watch::start(&win);
+    crate::selfupdate_app::probe(app.handle(), &win);
     smoke::start(&win);
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
-    #[cfg(not(target_os = "linux"))]
-    let _ = win;
     Ok(())
 }

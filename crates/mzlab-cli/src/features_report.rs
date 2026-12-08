@@ -326,6 +326,29 @@ fn near_json(o: &mut Out, log: &Log) {
     }
 }
 
+/// The levels measured on the file, with their proof (a value written in the params has no basis and is the user's).
+fn measured_levels(
+    o: &mut Out,
+    recipe: &Recipe,
+    choice: &mut impl FnMut(&mut Out, &str, &str, &str),
+) {
+    let d = &recipe.detect;
+    if let Some((mode, sigma, sigmas)) = recipe.floor_basis {
+        let why = format!(
+            "measured on the noise lump of the intensities (mode {mode:.0}, width {sigma:.3} decades): the mode plus {sigmas} sigma; every file is measured on its own; set floor in --params to choose"
+        );
+        choice(o, "floor", &d.floor.to_string(), &why);
+    }
+    if let Some((mode, _)) = recipe.min_height_basis {
+        let why = format!(
+            "measured: {} times the mode of the noise lump ({mode:.0}), to two figures, never below {}; set min_height in --params to choose",
+            mzlab_feat::params_height::MIN_HEIGHT_FACTOR,
+            mzlab_feat::recipe_lr::LR_MIN_HEIGHT
+        );
+        choice(o, "min_height", &d.min_height.to_string(), &why);
+    }
+}
+
 /// The `choices` array of the report: the axis, the centroid switch of each unit-resolution file and what the screening logged by itself.
 fn choices_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log) {
     o.raw("],\"choices\":[");
@@ -371,6 +394,7 @@ fn choices_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log) {
                 }
             );
             choice(o, "profile", if nominal { "nominal" } else { "lr" }, &why);
+            measured_levels(o, recipe, &mut choice);
         }
     }
     // the signature the `nominal` profile addresses, with its numbers; the profile is the user's choice, so nothing is applied

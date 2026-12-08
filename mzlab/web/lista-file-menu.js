@@ -28,14 +28,13 @@ function colorFile(f, ev) {
   document.body.appendChild(d); (d.querySelector("[aria-pressed=true]") || d.querySelector("button"))?.focus(); PLACE.at(d, ev.clientX, ev.clientY, ev.clientY, COLOR_MARGIN);
   closeOutside(d);
 }
-function fileCtx(e, f) {
-  if (!f) return; e.stopPropagation();
+async function fileCtx(e, f) {
+  if (!f) return; e.stopPropagation(); e.preventDefault();
+  await Promise.all([loadScript("groups.js"), loadScript("groups-dnd.js")]);      // the submenu «Move to group» is asked for while the pointer is on it
   // «Group files» with two or more ticked files, the right-clicked one among them; «Ungroup» dissolves the user group of this file
   const grp = f.vis && ugBases().size > 1, own = f.ugrp;
-  const live = E.files.filter(g => !g.gone), shown = live.filter(g => g.vis);
-  menu(e, [{ label: I18N.t("files.ctx.rename"), fn: () => renameFile(f) }, { label: I18N.t("groups.move.menu"), fn: () => setTimeout(() => loadScript("groups-dnd.js").then(() => GDND.moveMenu(e, f)), 0) }, ...(grp ? [{ label: I18N.t("files.ctx.group"), fn: groupFiles }] : []), ...(own ? [{ label: I18N.t("files.ctx.ungroup"), fn: () => loadScript("groups.js").then(() => GROUPS.ungroup(own)) }] : []), { label: I18N.t("files.ctx.color"), fn: () => colorFile(f, e) }, { label: I18N.t("files.ctx.resetColors"), fn: resetColors }, ...(/\.mzml$/i.test(f.file) ? [{ label: I18N.t("files.ctx.validate"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(f.file) }] : []), "-", { label: I18N.t("files.ctx.remove"), fn: () => removeFile(f) },
-    ...(f.vis && shown.length > 1 ? [{ label: I18N.t("files.ctx.removeShown", { n: shown.length }), fn: () => removeAllFiles(shown) }] : []),
-    ...(live.length > 1 ? [{ label: I18N.t("files.ctx.removeAll"), fn: () => removeAllFiles() }] : [])]);
+  const live = E.files.filter(g => !g.gone);
+  menu(e, [{ label: I18N.t("files.ctx.rename"), fn: () => renameFile(f) }, { label: I18N.t("groups.move.menu"), sub: () => GDND.moveRows(f) }, ...(grp ? [{ label: I18N.t("files.ctx.group"), fn: groupFiles }] : []), ...(own ? [{ label: I18N.t("files.ctx.ungroup"), fn: () => loadScript("groups.js").then(() => GROUPS.ungroup(own)) }] : []), { label: I18N.t("files.ctx.color"), fn: () => colorFile(f, e) }, { label: I18N.t("files.ctx.resetColors"), fn: resetColors }, ...(/\.mzml$/i.test(f.file) ? [{ label: I18N.t("files.ctx.validate"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(f.file) }] : []), ...(live.length > 1 ? ["-", { label: I18N.t("files.ctx.removeAll"), fn: () => removeAllFiles() }] : [])]);
 }
 // quick file chooser opened from a graph header: tick/untick files (same switch as the list on the left), click a name to show only that file
 function fileMenu(btn) {

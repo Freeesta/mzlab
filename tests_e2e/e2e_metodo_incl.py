@@ -30,7 +30,7 @@ try:
         def table():
             pg.click("#np-method"); pg.wait_for_selector("#mincl", timeout=60000)
             assert pg.evaluate("!document.querySelector('#mincl').closest('details')"), "the list is inside a <details>"
-            assert pg.evaluate("document.querySelector('#mincl').parentElement.firstElementChild.tagName") == "H4" and pg.evaluate("document.querySelector('#mincl').parentElement.children[2] === document.querySelector('#mincl')"), "not at the head"
+            assert pg.evaluate("document.querySelector('#mincl').parentElement.firstElementChild.tagName") == "H4" and pg.evaluate("(() => { const m = document.querySelector('#mincl'), k = [...m.parentElement.children], i = k.indexOf(m); return k.slice(1, i - 1).every(e => e.tagName === 'H5' || e.hasAttribute('data-mfile')) && !k.slice(0, i).some(e => e.tagName === 'DETAILS'); })()"), "not at the head"      # only the tandem-MS block of the same file (metodo-file.js) comes before
             t = pg.inner_text("#mincl")
             assert "entry one" in t and "20, 35, 60" in t and "C10H12N2O" in t, t
             labels = pg.evaluate("[...document.querySelectorAll('#mincl tr[data-i]')].map(r => [...r.querySelectorAll('button')].map(b => b.textContent))")

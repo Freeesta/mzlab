@@ -73,3 +73,33 @@ fn a_same_size_same_time_edit_is_the_documented_blind_spot() {
     // the stamp matches, so the hash pass is skipped: this proves the skip, and shows what only a changed size or time can catch
     assert!(web.is_dir() && !validate_web(&web));
 }
+
+#[test]
+fn a_folder_made_for_another_binary_is_set_aside_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = tmp.path();
+    let web = make(data, 1);
+    // first start of this binary: no web.base yet, the old folder goes
+    recover_for(data, "0.1.0", b"embedded-1");
+    assert!(!web.exists() && data.join("web.bad").is_dir());
+    // an update of the page after that stays while the binary is the same
+    let web = make(data, 1);
+    recover_for(data, "0.1.0", b"embedded-1");
+    assert!(validate_web(&web));
+    // a different binary: set aside again
+    recover_for(data, "0.1.0", b"embedded-2");
+    assert!(!web.exists());
+}
+
+#[test]
+fn an_update_under_trial_without_the_mark_is_kept() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = tmp.path();
+    let web = make(data, 1);
+    fs::write(data.join("trial.json"), b"{}").unwrap();
+    recover_for(data, "0.1.0", b"embedded-1");
+    assert!(validate_web(&web) && !data.join("web.bad").exists());
+    // the mark is there now: another binary sets it aside even with the trial file left over
+    recover_for(data, "0.1.0", b"embedded-2");
+    assert!(!web.exists());
+}

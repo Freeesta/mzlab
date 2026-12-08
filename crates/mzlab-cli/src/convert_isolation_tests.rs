@@ -108,6 +108,22 @@ fn a_failed_item_names_its_sample_by_plan_label() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Newer acquisition software writes the highest value of an MRM cycle where the index row of a scan holds its point count: the cycles are whole.
+#[test]
+fn an_mrm_cycle_whose_index_row_holds_its_highest_value_is_whole() {
+    let dir = folder("iso_base");
+    let Some(w) = pair(&dir, "mrm_base") else {
+        return;
+    };
+    let report = dir.join("r.json");
+    let o = convert(&[p(&w), "--out", p(&dir.join("out")), "--report", p(&report)]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(!o.stderr.contains("partial read"), "{}", o.stderr);
+    let r = std::fs::read_to_string(&report).unwrap();
+    assert!(r.contains("\"partial\":false"), "{r}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_nan_cps_is_never_written_and_its_cycle_is_counted() {
     let dir = folder("iso_nan");

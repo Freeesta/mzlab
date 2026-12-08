@@ -89,7 +89,7 @@ try:
             assert pg.locator("#hrbar .hl").first.inner_text().strip() != "", "words next to the icons when there is room"
         step("one row, one pair of arrows per meaning, one undo/redo, words next to the icons", one_row)
         def narrow():
-            pg.set_viewport_size({"width": 420, "height": 1400}); pg.wait_for_timeout(420)
+            pg.set_viewport_size({"width": 320, "height": 1400}); pg.wait_for_timeout(420)      # 320 px: at 420 the three buttons of the bar fit and nothing has to move
             tops = pg.evaluate("(()=>{const t=[...document.querySelectorAll('#tools button,#tools select,#hrbar button')].filter(b=>b.offsetParent).map(b=>b.getBoundingClientRect().top);return Math.max(...t)-Math.min(...t)<12?[0]:t})()")
             assert len(tops) == 1, tops
             assert pg.is_visible("#hr-more"), "what does not fit goes into the «⋯» menu"
@@ -107,7 +107,8 @@ try:
             same = {"pin": "pin", "del": "x", "norm": "disp", "peaks": "iauto", "copy": "dl", "xls": "dl", "zundo": "undo", "zredo": "redo", "zoom": "fit"}
             hd = set(pg.evaluate("[...document.querySelectorAll('.pnl .hd [data-a],.pnl .hd [data-bf]')].map(b=>b.dataset.a||b.dataset.bf)")) | {"x"}
             assert not [k for k in same if k in bar and same[k] in hd], bar
-            assert not pg.evaluate("[...document.querySelectorAll('.pnl .hd .tbs [data-a]')].map(b => b.dataset.a).filter(a => !['more', 'max'].includes(a))"), "the header of a cell holds only «⋯» and expand besides its own marks"
+            # the «Range» selector (its button, chips and popover with «Reset zoom») is the cell's own: it is not an action of the bar (docs/agenti/actions.md)
+            assert not pg.evaluate("[...document.querySelectorAll('.pnl .hd .tbs [data-a]')].filter(b => !b.closest('.cpar,.cpop')).map(b => b.dataset.a).filter(a => !['more', 'max'].includes(a))"), "the header of a cell holds only «⋯» and expand besides its own marks"
         step("no action is both in the bar above and in the header of a cell", no_dup)
         def cross():
             c = "E.panels.find(p=>p.type==='chrom')"

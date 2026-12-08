@@ -26,6 +26,7 @@ try:
         def xy(x, dy=-30): return pg.evaluate(f"(()=>{{const p={XP},a=p._a,q=p.cv.getBoundingClientRect();return {{x:q.left+a.X({x}),y:q.top+a.H-M.b+({dy})}}}})()")
         def lab(i): return pg.evaluate(f"(()=>{{const p={XP},it=p.ints[{i}],l=p._a.lbls.find(b=>b.copy!=null&&b.int===it),q=p.cv.getBoundingClientRect();return {{x:q.left+l.x+l.w/2,y:q.top+l.y+l.h/2,y1:q.top+l.y+l.h}}}})()")
         def click(c): pg.mouse.click(c["x"], c["y"]); frames(pg, 3)
+        def keep(c): pg.keyboard.down("Alt"); pg.mouse.click(c["x"], c["y"]); pg.keyboard.up("Alt"); frames(pg, 3); clear()      # Alt+click: a small peak is kept too (the noise gate would leave it out)
         def reset(): pg.evaluate(f"(()=>{{const p={XP};p.ints=[];p._intCur=null;p.isel=null}})()"); frames(pg, 2); clear()
         A, B = xy(14.29), xy(15.9)
         def create_then_second_press():
@@ -48,7 +49,7 @@ try:
             click(A); assert note() == "" and nints() == 1, note()
         step("no notice on the label of the peak just made, the area under it, or the peak itself", label_then_inside)
         def real_edge_drag():
-            reset(); click(A); click(B); assert nints() == 2        # B is the current peak: A is older, so only the edge drag of A can make A current
+            reset(); click(A); keep(B); assert nints() == 2        # B is the current peak: A is older, so only the edge drag of A can make A current
             a0, b0 = pg.evaluate(f"{XP}.ints[0].a"), pg.evaluate(f"{XP}.ints[0].b")
             e = xy(b0); pg.mouse.move(e["x"], e["y"]); pg.mouse.down(); pg.mouse.move(e["x"] + 25, e["y"], steps=6); pg.mouse.up(); frames(pg, 3)
             assert pg.evaluate(f"{XP}.ints[0].b") != b0 and pg.evaluate(f"{XP}.ints[0].a") == a0, "the border did not move"
@@ -56,7 +57,7 @@ try:
             click(A); assert note() == "" and nints() == 2, "click inside after an edge drag: " + note()
         step("no notice on a click inside the peak just edge-dragged", real_edge_drag)
         def older_peak():
-            reset(); click(A); click(B); assert nints() == 2
+            reset(); click(A); keep(B); assert nints() == 2
             click(A); assert clash(), "a click inside the older peak: " + note()
             clear(); l = lab(0); pg.mouse.click(l["x"], l["y"]); frames(pg, 3); assert note() == "", note()     # pressing its label only copies
             click(A); assert clash() and pg.get_attribute("#qnote", "role") == "status", "after pressing the older peak's label: " + note()
@@ -74,7 +75,7 @@ try:
             click(A); assert clash(); pg.mouse.move(A["x"] + 80, A["y"] + 80, steps=4); frames(pg, 2); assert note() == ""
         step("the notice ends by itself (2.5 s), with Esc and when the pointer moves away", dismiss)
         def no_cover():
-            reset(); click(A); click(B)                          # A is older: a click inside it shows the notice
+            reset(); click(A); keep(B)                          # A is older: a click inside it shows the notice
             for x, dy in ((14.27, -30), (14.32, -30), (14.30, -110)):      # near the middle: a press within 6 px of a border grabs it
                 c = xy(x, dy); clear(); pg.mouse.move(c["x"] - 12, c["y"] - 12); pg.mouse.move(c["x"], c["y"], steps=3); frames(pg, 3)
                 wait_for_js(pg, f"!{XP}.tip.hidden", 4000)         # the readout tooltip opens by the pointer, as the label's does
