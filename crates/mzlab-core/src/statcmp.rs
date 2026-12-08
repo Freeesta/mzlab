@@ -63,7 +63,7 @@ fn classify(
     max: f64,
     pc: f64,
     r_ref: f64,
-    r_blank: f64,
+    r_blank: Option<f64>,
     absent: bool,
     shape: Option<&str>,
     blank_max: f64,
@@ -75,7 +75,7 @@ fn classify(
         return ("no_signal", vec!["below_pseudocount"]);
     }
     let mut why = Vec::new();
-    if r_blank < factor {
+    if r_blank.is_some_and(|r| r < factor) {
         why.push("blank_level");
     }
     if blank_rho.is_some_and(|r| r >= rho_min) && blank_max > pc {
@@ -133,6 +133,7 @@ fn header(inp: &CmpIn, o: &CmpOpts, p: &Plan, pc: f64, origin: &str) -> (Value, 
     let why = match origin {
         "given" => "given with --pseudocount",
         "blanks" => "3 x the median of the positive values of the blank columns, not below the floor",
+        "reference" if p.blank.is_empty() => "no blank columns: 3 x the median of the positive values of the reference, not below the floor",
         "reference" => "no positive blank value: 3 x the median of the positive values of the reference, not below the floor",
         _ => "no positive blank or reference value: the floor",
     };
@@ -202,10 +203,9 @@ fn feature_row(
     } else {
         None
     };
-    let (r_ref, r_blank) = (
-        ratio(max_treated, ref_level, pc),
-        ratio(max_treated, blank_max, pc),
-    );
+    let r_ref = ratio(max_treated, ref_level, pc);
+    // without blank columns there is no blank ratio and the blank rules are skipped
+    let r_blank = (!p.blank.is_empty()).then(|| ratio(max_treated, blank_max, pc));
     let absent = d
         .get("absent_in_reference")
         .and_then(Value::bool)
@@ -232,14 +232,17 @@ fn feature_row(
         .n("mz", inp.mz[f])
         .n("rt_min", inp.rt[f])
         .n("ref_level", ref_level)
-        .n("blank_level", blank_max)
+        .put(
+            "blank_level",
+            r_blank.map_or(Value::Null, |_| num(blank_max)),
+        )
         .n("max_treated", max_treated)
         .put("max_file", file)
         .put("t_max_min", d.get("t_max").cloned().unwrap_or(Value::Null))
         .n("ratio_ref", r_ref)
-        .n("ratio_blank", r_blank)
+        .put("ratio_blank", opt(r_blank))
         .n("log2fc_ref", libm::log2(r_ref))
-        .n("log2fc_blank", libm::log2(r_blank))
+        .put("log2fc_blank", opt(r_blank.map(libm::log2)))
         .b("absent_in_reference", absent)
         .put("shape", shape.map_or(Value::Null, text))
         .put("rho", d.get("rho").cloned().unwrap_or(Value::Null))

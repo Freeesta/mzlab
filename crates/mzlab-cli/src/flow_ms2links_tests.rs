@@ -101,7 +101,10 @@ fn table() -> Vec<u8> {
         inputs: vec![("dda.mzML".into(), "00".repeat(32))],
         ..Origin::default()
     };
-    write_table(&t, &Recipe::default(), &origin)
+    // a table of both polarities (the fixture has a negative scan): the link keeps the scans of the polarity of the table
+    let mut recipe = Recipe::default();
+    recipe.detect.polarity = None;
+    write_table(&t, &recipe, &origin)
 }
 
 /// An unlink of the DDA link of row 1, a link of the CE 15 scan to row 3, a link that finds no scan and one to a row the table lacks.

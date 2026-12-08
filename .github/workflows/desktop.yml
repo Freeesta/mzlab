@@ -242,6 +242,17 @@ jobs:
             macOS) app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1) ;;
           esac
           python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app"
+      # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
+      - name: App as command line (mzlab cli, every system)
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) app=target/desktop/mzlab ;;
+            Windows) app=target/desktop/mzlab.exe ;;
+            macOS) app="$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1)/Contents/MacOS/mzlab" ;;
+          esac
+          "$app" cli mcp --list-tools --json | grep -q '"tools"'
+          "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
       # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
       # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
       - name: App self-update (Linux AppImage, xvfb)
