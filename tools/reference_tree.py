@@ -54,7 +54,7 @@ def jobs(cli: Path, base: Path, refs: Path) -> list:
     out = []
     for src in sorted(p for p in base.rglob("*") if p.is_file() and p.suffix.lower() in (".wiff", ".raw")):
         folder = refs / src.parent.relative_to(base)
-        rel = str(src.relative_to(base))
+        rel = src.relative_to(base).as_posix()
         mine = sorted(p for p in folder.glob("*.mzML") if p.stem == src.stem or p.stem.startswith(src.stem + "-")) if folder.is_dir() else []
         if not mine:
             continue
@@ -63,12 +63,12 @@ def jobs(cli: Path, base: Path, refs: Path) -> list:
             ref = folder / (src.stem + ".mzML")
             cen = folder / (src.stem + "-centroid.mzML")
             if ref.exists():
-                more = {"reference_arrays": f"{REFS}/{cen.relative_to(refs)}"} if cen.exists() else {}
-                out.append({**d, "name": rel, "reference": f"{REFS}/{ref.relative_to(refs)}", **more})
+                more = {"reference_arrays": f"{REFS}/{cen.relative_to(refs).as_posix()}"} if cen.exists() else {}
+                out.append({**d, "name": rel, "reference": f"{REFS}/{ref.relative_to(refs).as_posix()}", **more})
             continue
         names = sample_names(cli, src)
         for k, ref in enumerate(mine, 1):
-            one = {**d, "name": f"{rel} #{k}", "reference": f"{REFS}/{ref.relative_to(refs)}", "nonzero_points": True}
+            one = {**d, "name": f"{rel} #{k}", "reference": f"{REFS}/{ref.relative_to(refs).as_posix()}", "nonzero_points": True}
             n = sample_of(ref.stem[len(src.stem):].lstrip("-"), names) if names is not None else None
             if names is None:
                 one["skip"] = "refused"
