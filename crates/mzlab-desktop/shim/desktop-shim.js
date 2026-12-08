@@ -46,9 +46,12 @@
 
   // files dropped on the window arrive as paths (the webview does not give File objects)
   if (T.event) T.event.listen("tauri://drag-drop", async ev => {
+    // the webview swallows the HTML drop, so this is the only drop the app gets: anywhere in the window, as on the site (drop-ovunque.js)
+    const paths = (ev.payload && ev.payload.paths) || [];
+    if (!paths.length) return;
+    const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
-    if (!d || !d.offsetParent) return;                                                // only on the loading screen
-    const files = await T.core.invoke("register_paths", { paths: (ev.payload && ev.payload.paths) || [] });
+    if ((!d || !d.offsetParent) && files.some(f => !/\.dam$/i.test(f.name)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
     await deliver(files.filter(f => !/\.dam$/i.test(f.name)), "data");
     await deliver(files.filter(f => /\.dam$/i.test(f.name)), "dam");
   });

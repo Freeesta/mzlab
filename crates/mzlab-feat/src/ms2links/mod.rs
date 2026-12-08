@@ -162,9 +162,24 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
     })
 }
 
-fn rows_of(table: &[u8]) -> Result<Vec<Row>> {
-    let (t, _) = crate::store_read::read_table(table)?;
-    Ok((0..t.len()).map(|r| (t.id(r), t.mz[r], t.rt[r])).collect())
+/// The rows of the table and the polarity it was detected in (`None` when the detection took the file as it came).
+fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Option<i8>)> {
+    let (t, meta) = crate::store_read::read_table(table)?;
+    let pol = crate::recipe::polarity_text(meta.get("recipe").and_then(|x| x.str()).unwrap_or(""));
+    Ok((
+        (0..t.len()).map(|r| (t.id(r), t.mz[r], t.rt[r])).collect(),
+        pol,
+    ))
+}
+
+/// Whether a scan of polarity `scan` can belong to a table detected in `table`: as the detection links its own MS2 (`ms2::candidates`), a positive table
+/// takes positive scans and those with no polarity recorded, a negative one only negative scans, a table of no polarity takes all.
+fn same_polarity(table: Option<i8>, scan: i8) -> bool {
+    match table {
+        None => true,
+        Some(1) => scan >= 0,
+        Some(x) => scan == x,
+    }
 }
 
 /// The closest row to a scan: m/z within the file window and RT within `rt_window`; the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
@@ -188,11 +203,14 @@ pub(crate) fn ce_key(ce: Option<f64>) -> Option<i64> {
     ce.map(|c| (c * 10.0).round() as i64)
 }
 
-/// The automatic links: every MS2 scan to its best row, grouped by (row, file, CE) in the order of first appearance.
-fn auto_links(rows: &[Row], files: &[File], rt_window: f64) -> Vec<Link> {
+/// The automatic links: every MS2 scan of the polarity of the table to its best row, grouped by (row, file, CE) in the order of first appearance.
+fn auto_links(rows: &[Row], files: &[File], rt_window: f64, pol: Option<i8>) -> Vec<Link> {
     let mut links: Vec<Link> = Vec::new();
     for (fi, f) in files.iter().enumerate() {
         for (si, s) in f.scans.iter().enumerate() {
+            if !same_polarity(pol, s.polarity) {
+                continue;
+            }
             let Some(row) = best_row(rows, f, s, rt_window) else {
                 continue;
             };
@@ -248,13 +266,13 @@ pub fn link_text(
     params: &Value,
 ) -> Result<String> {
     let p = Params::from_value(params)?;
-    let rows = rows_of(table)?;
+    let (rows, pol) = rows_of(table)?;
     let mut files = Vec::with_capacity(names.len());
     for (k, n) in names.iter().enumerate() {
         let (r, size) = open(k)?;
         files.push(file_of(n, r, size, &p)?);
     }
-    let mut links = auto_links(&rows, &files, p.rt_window);
+    let mut links = auto_links(&rows, &files, p.rt_window, pol);
     let asked = match decisions {
         Some(b) => decide::read(b)?,
         None => Vec::new(),

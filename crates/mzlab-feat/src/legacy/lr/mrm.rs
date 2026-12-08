@@ -206,6 +206,17 @@ pub fn analyse(files: &[MrmFile], rt_tol: f64) -> Option<String> {
     Some(emit(&head, &names, ref_rt, files, &rows, &refs, &ratio))
 }
 
+/// `ratio_ok` of a sample: a qualifier out of tolerance fails it even when another cannot be judged (no peak, no reference).
+fn verdict(ok: &[Option<bool>]) -> &'static str {
+    if ok.contains(&Some(false)) {
+        "false"
+    } else if ok.is_empty() || ok.contains(&None) {
+        "null"
+    } else {
+        "true"
+    }
+}
+
 /// Serialise the per-transition integration table.
 #[allow(clippy::too_many_arguments)]
 fn emit(
@@ -267,13 +278,7 @@ fn emit(
                     .map(|(r, v)| (v - r).abs() / r <= RATIO_TOL),
             );
         }
-        let all = if ok.is_empty() || ok.iter().any(Option::is_none) {
-            "null"
-        } else if ok.iter().all(|x| *x == Some(true)) {
-            "true"
-        } else {
-            "false"
-        };
+        let all = verdict(&ok);
         o.raw("},\"ratio_ok\":").raw(all).raw("}");
     }
     o.raw("],\"ratio_ref\":{");
