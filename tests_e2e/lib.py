@@ -494,6 +494,6 @@ def axe_path():
 
 from lib_barra import bar, bar_loc, bar_pick  # noqa: E402,F401  (the shared panel bar helpers live in their own file: this one is at its size limit)
 
-def open_search(pg):      # opens Search on an empty field: returns its listbox text («Not in the bar», then the recent commands)
-    pg.click("#tb-search"); pg.wait_for_selector("#pal-l li[role=option]"); return pg.inner_text("#pal-l")
+def open_search(pg):      # opens Search on an empty field: returns the text of the box (tools dropped from a narrow bar, then the recent commands; may be empty)
+    pg.click("#tb-search"); pg.wait_for_selector("#paletta:not([hidden]) #pal-in"); return pg.inner_text("#paletta")
 def search_run(pg, label): pg.locator("#pal-l li[role=option]", has_text=label).first.click()      # runs the option of the open Search that holds `label`

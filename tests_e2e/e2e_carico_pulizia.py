@@ -9,7 +9,7 @@ try:
         for scheme in ("light", "dark"):
             for w in (1440, 400):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_selector("#cartpick", state="visible")
-                # the landing no longer has a titled card: the folder button sits in the row under the drop zone
+                # the landing no longer has a titled card: the folder link sits right under the drop zone
                 g = pg.evaluate("""() => { const b = document.querySelector('#cartpick').getBoundingClientRect(), d = document.querySelector('#drop').getBoundingClientRect(), v = document.documentElement.clientWidth;
                     return { gap: b.top - d.bottom, w: b.width, h: b.height, left: b.left, right: v - b.right } }""")
                 assert g["gap"] >= 8, (scheme, w, g)
