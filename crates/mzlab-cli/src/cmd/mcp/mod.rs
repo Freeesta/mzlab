@@ -10,6 +10,8 @@ mod tools;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_guard;
+#[cfg(test)]
 mod tests_plan;
 
 use std::io::{BufRead, Write};
@@ -117,12 +119,14 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
 
 /// One JSON-RPC message per line in, one per line out; a notification gets no answer. Ends when the input closes.
 pub(crate) fn serve(server: &mut Server, input: impl BufRead, out: &mut impl Write) {
-    for line in input.lines() {
+    // split on bytes: a line that is not UTF-8 is a parse error for that line, not the end of the server
+    for line in input.split(b'\n') {
         let Ok(line) = line else { break };
+        let line = String::from_utf8_lossy(&line);
         if line.trim().is_empty() {
             continue;
         }
-        let Some(answer) = rpc::handle(server, &line) else {
+        let Some(answer) = rpc::handle(server, line.as_ref()) else {
             continue;
         };
         if writeln!(out, "{answer}").and_then(|_| out.flush()).is_err() {
