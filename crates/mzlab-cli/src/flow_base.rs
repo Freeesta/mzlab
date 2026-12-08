@@ -47,7 +47,7 @@ use flow_indexes::Indexes;
 #[path = "flow_recipe.rs"]
 mod recipe_of;
 use recipe_of::align_recipe;
-pub(crate) use recipe_of::rebuild;
+pub(crate) use recipe_of::{rebuild, rebuild_fixed};
 
 pub(crate) fn open(path: &PathBuf) -> Result<Index<File>> {
     #[cfg(test)]

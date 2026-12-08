@@ -12,20 +12,20 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from cargo_util import build, build_example, example_argv, run
+from cargo_util import build, build_example, cli_bin, example_argv, run
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import draw_quality as dq  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not shutil.which("cargo"), reason="cargo not available")
-CLI = ROOT / "target" / "release" / "mzlab-cli"   # `build` leaves it here (or installs the prebuilt one): no `cargo run` per molecule
+
 P95_LIMIT_US = 1000.0
 RUNS = 3   # best of 3 absorbs the noise of a shared runner; the limit itself is not widened
 
 
 def scene(smiles):
-    p = subprocess.run([str(CLI), "mol", "draw", "smiles:" + smiles, "--json"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    p = subprocess.run([str(cli_bin()), "mol", "draw", "smiles:" + smiles, "--json"], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert p.returncode == 0, (smiles, p.stderr)
     return json.loads(p.stdout)
 
@@ -67,7 +67,7 @@ def test_no_double_bond_of_set_b_is_drawn_the_wrong_way(cli_built):
 
 
 def picture(smiles):
-    p = subprocess.run([str(CLI), "mol", "draw", "smiles:" + smiles, "--format", "svg", "--json"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    p = subprocess.run([str(cli_bin()), "mol", "draw", "smiles:" + smiles, "--format", "svg", "--json"], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert p.returncode == 0, (smiles, p.stderr)
     return json.loads(p.stdout)
 
@@ -95,7 +95,7 @@ def test_no_labels_of_the_svg_overlap_in_set_a_and_all_are_inside_the_image(cli_
 def test_the_png_is_read_back_by_an_independent_decoder(cli_built):
     """Chunks split here, every CRC-32 checked with zlib.crc32, IDAT inflated with zlib: the size is the one of the SVG and the scanlines are filter 0."""
     spec = "smiles:CC(=O)Oc1ccccc1C(=O)O"
-    run_cli = lambda fmt: subprocess.run([str(CLI), "mol", "draw", spec, "--format", fmt], cwd=ROOT, capture_output=True, check=True).stdout
+    run_cli = lambda fmt: subprocess.run([str(cli_bin()), "mol", "draw", spec, "--format", fmt], cwd=ROOT, capture_output=True, check=True).stdout
     png, svg = run_cli("png"), ET.fromstring(run_cli("svg"))
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     pos, chunks = 8, []

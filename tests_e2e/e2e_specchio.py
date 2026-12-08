@@ -14,7 +14,9 @@ def step(name, fn):
 
 tmp = Path(tempfile.mkdtemp()); site = tmp / "site"
 reuse = os.environ.get("MZLAB_PIPE_SITE")
+ready = ROOT / "site"      # the mirror needs the library engine (static/wasm-lib), which only the prepared site holds (tools/prepara_sito.py)
 if reuse: site = Path(reuse)
+elif (ready / "static" / "wasm-lib" / "mzlab_lib_wasm.js").exists(): site = ready
 else: subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
 PORT = lib.free_port()
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

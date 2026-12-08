@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli, cli_argv, wasm_leg
+from cargo_util import build, cli, cli_argv, cli_bin, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -172,7 +172,7 @@ def check_draw_fixture(pkg, tmp_path, name):
     """Every case of tests/dati/NAME: the `.wasm` and the release CLI give each answer it holds (or its error key and exit code); returns the fixture and the sorted exit codes."""
     fx = json.loads((ROOT / "tests" / "dati" / name).read_text(encoding="utf-8"))
     build("-p", "mzlab-cli")
-    cli_bin = str(ROOT / "target" / "release" / "mzlab-cli")
+    exe = str(cli_bin())
     db = tmp_path / "db.csv"
     db.write_text(fx.get("db", ""), encoding="utf-8")
     def node(req, mode="draw"):
@@ -194,7 +194,7 @@ def check_draw_fixture(pkg, tmp_path, name):
             p = node({**r, "format": fmt}, "draw_png" if fmt == "png" else "draw")
             assert (p.returncode == 0) == (c["exit"] == 0), c["name"]
             args = ["mol", "draw", "-" if multi else r["spec"], *sets, *(["--json"] if fmt == "scene" else []), *(["--format", fmt] if fmt in ("ket", "cdxml", "svg", "png") else [])]
-            q = subprocess.run([cli_bin, *args], cwd=ROOT, input=r["spec"].encode() if multi else None, capture_output=True)
+            q = subprocess.run([exe, *args], cwd=ROOT, input=r["spec"].encode() if multi else None, capture_output=True)
             if c["exit"]:
                 # the same failure everywhere: the key of the wasm, the key of the CLI and its exit code
                 assert json.loads(p.stderr)["error_key"] == c["error_key"], c["name"]
@@ -211,14 +211,14 @@ def check_draw_fixture(pkg, tmp_path, name):
             assert q.stdout.decode() == want + ("\n" if fmt == "scene" else ""), (c["name"], fmt)  # the CLI ends a JSON answer with a newline
             if fmt in ("ket", "cdxml"):
                 # `--json` carries the same text in the scene, and so does a scene request of the .wasm
-                j = subprocess.run([cli_bin, *args, "--json"], cwd=ROOT, input=r["spec"].encode() if multi else None, capture_output=True)
+                j = subprocess.run([exe, *args, "--json"], cwd=ROOT, input=r["spec"].encode() if multi else None, capture_output=True)
                 w = node({**r, "format": "scene", "file": fmt})
                 assert list(json.loads(j.stdout))[0] == "schema" and json.loads(j.stdout)["file"] == want, (c["name"], fmt)
                 assert w.stdout == j.stdout, (c["name"], fmt)
     for im in fx.get("images", []):
         r = im["request"]
         sets = [x for k in ("scale", "cip", "highlight", "name") if k in r for x in ("--set", f"{k}={r[k]}")]
-        q = subprocess.run([cli_bin, "mol", "draw", r["spec"], "--format", r["format"], *sets, *(["--json"] if r.get("json") else [])], cwd=ROOT, capture_output=True)
+        q = subprocess.run([exe, "mol", "draw", r["spec"], "--format", r["format"], *sets, *(["--json"] if r.get("json") else [])], cwd=ROOT, capture_output=True)
         if im["png"]:
             p = node(r, "draw_png")
             assert p.stdout == q.stdout and (len(p.stdout), zlib.crc32(p.stdout)) == (im["png"]["len"], im["png"]["crc32"]), im["name"]

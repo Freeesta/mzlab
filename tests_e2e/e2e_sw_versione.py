@@ -104,7 +104,12 @@ def wait_cache(pg, app, timeout=150):
             }
             fetch('static/version.js').then(r => r.text());
             return false; }""", app): return
-    raise AssertionError("the cache of " + app + " was not filled in time")
+    # what is missing tells a slow fill from one that stopped: the files of the manifest the cache does not hold, and what the worker said
+    why = pg.evaluate("""async app => { const j = await (await fetch('static/sw-manifest.json', {cache: 'no-store'})).json(), k = await caches.keys(), n = 'mzlab-app-' + app;
+        const have = k.includes(n) ? new Set((await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)) : new Set();
+        const miss = Object.keys(j.files).filter(f => !have.has(new URL(f, location.href).pathname));
+        return {caches: k, manifest_app: j.app, stored: have.size, of: Object.keys(j.files).length, missing: miss.slice(0, 8)}; }""", app)
+    raise AssertionError("the cache of " + app + " was not filled in time: " + json.dumps(why))
 
 
 SKIP = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
@@ -147,6 +152,9 @@ try:
             assert any(k.endswith(app["n1"]) for k in keys), keys
         step("the old cache goes, the new one is filled", page_n_keeps_n)
         def cache_first():
+            # the page fetches OpenChemLib ahead in an idle moment (shell.js prefetchIdle, at most 8 s after the load): a reload before that moment
+            # would meet the first request of the file, which is no miss of the cache
+            wait_for_js(pg, "!!document.querySelector('link[rel=modulepreload][href*=openchemlib]')", timeout=30000)
             wait_big(pg); state["hits"].clear(); pg.reload(); pg.wait_for_load_state("load")
             assert ver() == "N1"
             h = static_hits()

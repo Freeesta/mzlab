@@ -115,8 +115,9 @@ const PALS = /** @type {Record<string, Palette>} */ ({
     dash: true, blank: "#777777", blankDark: "#aaaaaa", std: "#333333", stdDark: "#dddddd"
   },
 });
-// default: one categorical colour per file, no time scale, no neutral greys, continuous lines
-PALS.file = { ...PALS.time, plain: true };
+// default: one colour per file, no time scale, continuous lines; colours checked by tests/test_palette_file.py
+PALS.file = { ...PALS.time, plain: true, cat: ["#143dd2", "#bd821a", "#1f9ad3", "#137738", "#8559fc", "#c66ca1", "#7b229b", "#d02010"],
+  catDark: ["#89a9f1", "#c3972a", "#348dcf", "#349d62", "#9477fc", "#c276a2", "#f1bafe", "#f69a9a"] };
 const PAL = /** @type {string[]} */ ([]);
 function setPal(/** @type {string} */ mode) {
   UIP.pal = PALS[mode] ? mode : "file";
@@ -136,7 +137,7 @@ function seqColor(/** @type {number} */ u) {
   const c = (/** @type {string} */ h) => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = c(seq[i]), B = c(seq[i + 1]);
   return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * f).toString(16).padStart(2, "0")).join("");
 }
-const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3]];
+const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3], [14, 4], [6, 3, 2, 3, 2, 3]];   // the first four: the sample ranks (fdash, canali.js); all six: the rounds of an MRM panel of more ions than the palette (sim-ui.js)
 /** The one back / forward arrow of the program (the same drawing as the file arrows of the header): a chevron. @param {number} d -1 = back, 1 = forward @param {number} [n] size in px */
 const chevron = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d < 0 ? "M10 3L5 8l5 5" : "M6 3l5 5-5 5"}"/></svg>`;
 const LWX = () => PALS[UIP.pal].lw || 0;                      // extra line width (px) of the high contrast palette
@@ -323,7 +324,7 @@ addEventListener("pagehide", flushAll);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushAll(); });
 
 // colours of the saved images: always the light theme, whatever the page theme is (so a PNG is the same in light and dark); css() everywhere else
-const EXPORT_LIGHT = /** @type {Record<string, string>} */ ({ "--panel": "#ffffff", "--line": "#e2e5ea", "--ink": "#25282c", "--muted": "#5e6676", "--accent": "#2b5c8a", "--warn": "#92400e", "--sel": "#edf2f8", "--soft": "#f0f3f6", "--bg": "#ffffff", "--diff-pos": "#D55E00", "--diff-neg": "#0072B2" });
+const EXPORT_LIGHT = /** @type {Record<string, string>} */ ({ "--panel": "#ffffff", "--line": "#e2e5ea", "--ink": "#25282c", "--muted": "#5e6676", "--accent": "#3b4350", "--warn": "#92400e", "--sel": "#eceef1", "--soft": "#f0f3f6", "--bg": "#ffffff", "--diff-pos": "#D55E00", "--diff-neg": "#0072B2" });
 // opaque pale version of a trace colour (85% towards white): the area under a saved cascade trace
 const lightTint = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return "#ffffff"; const v = parseInt(m[1], 16); return "#" + [v >> 16, v >> 8 & 255, v & 255].map(x => Math.round(x + (255 - x) * .85).toString(16).padStart(2, "0")).join(""); };
 /** @param {string} n @returns {any} kept loose: picchi.js builds [sign, colour] pairs from it */ const ecss = n => EXPORTING && n in EXPORT_LIGHT ? EXPORT_LIGHT[n] : css(n);
@@ -868,20 +869,20 @@ const shownFor = (/** @type {Bag} */ p) => {
 // ------------------------------------------------------------------ bar: arrows between files, method, export
 function renderNav() {
   const s = Q("#fsel"); if (!s) return;
-  // full names; the width follows the longest up to 28 ch (CSS ellipsises)
+  // full names; the width follows the longest up to 36 ch (CSS ellipsises)
   s.innerHTML = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} style="--fc:${EH(f.color || "")}">${EH(/** @type {string} */ (f.label))}</option>`).join("");
   const cur = tabFiles().find((/** @type {FileAperto} */ f) => f.k === E.cur);
   const g = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
-  // as wide as the longest name (CSS sets the minimum and the maximum)
-  // (the files still being read count too: the bar does not grow as they arrive)
-  s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label)].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(28)).width) + 36) + "px";
+  // as wide as the longest name (up to 36 ch) plus the select's own padding and border (dot at the left, arrow at the right); CSS sets the minimum and the maximum
+  // (the files still being read and the ones on their way in, OPENNOW.incoming, count too: the bar does not grow as they arrive)
+  const coming = /** @type {string[]} */ (typeof OPENNOW === "undefined" ? [] : OPENNOW.incoming());
+  s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label), ...coming.map(n => n.replace(/\.[^.]+$/, ""))].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(36)).width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 6) + "px";
   s.style.setProperty("--fc", cur?.color || "transparent");
-  // with a single file nothing here has a meaning
-  const few = tabFiles().length < 2;
+  const few = tabFiles().length + coming.length < 2;      // a file on its way in counts: the picker is there from the first paint and the buttons after it do not jump when the second file lands
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum
   syncBrowse();
   // fewer than two files of this type: the picker cannot act, so it is not shown (it returns with the second file); the bar keeps its height (app.css)
-  Q("#g-file").hidden = few; if (!few) [Q("#fprev"), Q("#fnext"), Q("#fsel")].forEach(b => { b.disabled = false; b.setAttribute("aria-disabled", "false"); });
+  Q("#g-file").hidden = few; if (tabFiles().length > 1) [Q("#fprev"), Q("#fnext"), Q("#fsel")].forEach(b => { b.disabled = false; b.setAttribute("aria-disabled", "false"); });
   if (cur && !s.disabled) s.title = cur.label;                       // the whole name, also when it had to be cut
   // the graphs' own file choosers depend on the mode
   const sig = [E.browse, E.cur, tabFiles().length, E.tab].join("|"); if (/** @type {any} */ (renderNav)._sig !== sig) { /** @type {any} */ (renderNav)._sig = sig; E.panels.forEach((/** @type {Pannello} */ q) => q.el && ctl(q)); }

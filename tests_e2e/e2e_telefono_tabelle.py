@@ -31,7 +31,9 @@ MS2_ID = next(d["id"] for d in map(json.loads, TRACES.read_text().splitlines()[1
 OTHER = nat / "other.mztraces"; OTHER.write_text(TRACES.read_text().replace('"table_sha256":"', '"table_sha256":"00', 1))   # the traces of another table
 site = tmp / "site"
 import os
+READY = ROOT / "site"      # the prepared site holds the table and slots .wasm; a site made here by build_site.py alone does not
 if os.environ.get("MZLAB_PIPE_SITE"): site = Path(os.environ["MZLAB_PIPE_SITE"])
+elif all((READY / "static" / "wasm-feat" / n / f"mzlab_feat_{n}_wasm_bg.wasm").exists() for n in ("table", "slots")): site = READY
 else: sh(sys.executable, "tools/build_site.py", "--out", str(site))
 PORT = free_port()
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

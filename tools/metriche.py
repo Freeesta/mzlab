@@ -25,6 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import js_min  # noqa: E402
 VERSION = 1   # field `v`; bump when a field changes meaning
 STEM = "metriche"
 
@@ -53,13 +54,13 @@ def measure_wasm(site: Path) -> dict:
 
 
 def measure_startup(radice: Path = ROOT) -> dict:
-    """Bytes of the start-up scripts (list `L` of mzlab/web/carica.js) against MAX_TOTAL of tests/test_peso_avvio.py."""
+    """Bytes served of the start-up scripts (list `L` of mzlab/web/carica.js, shrunk as the site ships them) against MAX_TOTAL of tests/test_peso_avvio.py."""
     web = radice / "mzlab" / "web"
     body = re.search(r"var L = \[(.*?)\];", (web / "carica.js").read_text(encoding="utf-8"), re.S).group(1)
     names = [n[2:] if n.startswith("m:") else n for n in re.findall(r'"([^"]+)"', body)]
     raw = gz = 0
     for n in names:
-        data = (web / n).read_bytes()
+        data = js_min.minify((web / n).read_text(encoding="utf-8")).encode()     # the bytes served (tools/build_site.py shrinks the scripts)
         raw += len(data)
         gz += len(gzip.compress(data, 9, mtime=0))
     cap = int(re.search(r"^MAX_TOTAL\s*=\s*([\d_]+)", (radice / "tests" / "test_peso_avvio.py").read_text(encoding="utf-8"), re.M).group(1).replace("_", ""))

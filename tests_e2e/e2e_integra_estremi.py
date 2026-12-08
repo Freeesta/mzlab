@@ -38,9 +38,11 @@ def rec(pg):
 
 def settle(pg):
     """the engine's area of the record's current window, from zero"""
-    e = json.loads(pg.evaluate(f"(()=>{{const s={PN}._a.sr[0],i={IT};return QUALITA.peakArea(s.x,s.y,i.a,i.b,1,[])}})()"))
-    wait_for_js(pg, f"{IT}.area==={e['area']!r}")
-    return e
+    for k in range(5):          # the window may still be moving (a drag is applied event by event): the area is asked again for the window of that moment
+        e = json.loads(pg.evaluate(f"(()=>{{const s={PN}._a.sr[0],i={IT};return QUALITA.peakArea(s.x,s.y,i.a,i.b,1,[])}})()"))
+        try: wait_for_js(pg, f"{IT}.area==={e['area']!r}", 4000 if k < 4 else 30000); return e
+        except Exception:
+            if k == 4: raise
 
 def handle(pg, k):
     b = pg.locator(f".iep[data-e='{k}']").bounding_box(); return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2, b

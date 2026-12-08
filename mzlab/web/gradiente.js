@@ -7,9 +7,10 @@ const nameOf = (/** @type {FileAperto} */ f) => f.file.split("#")[0];
 /** @param {string} k @param {Bag} [p] */ const T = (k, p) => I18N.t(k, p);
 
 
-// The pump program that the file's own method document (method/1: .raw, .wiff, .D, Waters) carries, as a gradient model; null when it has fewer than two %B points.
+// The pump program of the file's own method document (method/1) as a gradient model, asked after the first chromatogram; null under two %B points.
 async function fromMethod(/** @type {FileAperto} */ f) {
   let lc = null;
+  await CHROM1.ready;
   try { lc = (((await J("api/metodo?k=" + f.k)) || {}).method || {}).lc; } catch (_) { return null; }
   const pts = ((lc && lc.gradient) || []).filter((/** @type {Bag} */ q) => q.t_min != null && q.B_pct != null).map((/** @type {Bag} */ q) => ({ t: +q.t_min, b: +q.B_pct, ...(q.flow_mL_min != null ? { flow: +q.flow_mL_min } : {}) }));
   return pts.length > 1 ? { source: "file", points: pts, run_time: lc.duration_min != null ? +lc.duration_min : pts[pts.length - 1].t } : null;
@@ -68,14 +69,8 @@ function reading(/** @type {Bag} */ p, /** @type {number} */ t) {               
   const d = delayOf(p), prog = at(c.m, t), col = d ? at(c.m, t - d) : null;
   return prog || col ? { b: prog ? prog.b : null, flow: prog ? prog.flow : null, bcol: col ? col.b : null } : null;
 }
-function colorOf(/** @type {Bag} */ p) {
-  const used = new Set(filesOf(p).map((/** @type {FileAperto} */ f) => String(f.color || "").toLowerCase()));
-  const dark = document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  const first = css("--grad").toLowerCase();
-  if (!used.has(first)) return css("--grad");
-  const c = (dark ? OKABE_DARK : OKABE).find((/** @type {string} */ x) => !used.has(x.toLowerCase()));
-  return c || css("--muted");
-}
+// neutral grey, drawn dashed: colour belongs to files, ions and states (docs/agenti/colori.md)
+function colorOf(/** @type {Bag} */ _p) { return css("--muted"); }
 // Right axis box (px from the axis line): 7 px tick + tick labels + gap + the rotated title line + pad. Estimated widths (no canvas), so needR can run before drawing.
 const TICK = 7, GAP = 5, PAD = 3, DIGIT = 0.6;
 /** @param {string[]} labels @param {number} fontPx @returns {{ r: number, titleX: number }} r = right margin, titleX = title baseline from the axis line */

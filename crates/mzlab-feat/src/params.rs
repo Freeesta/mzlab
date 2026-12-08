@@ -437,7 +437,7 @@ pub fn preview_json(est: &Estimate, f: &FileFeatures, examples: &[Example]) -> S
             o.raw("null");
         }
     }
-    crate::params_height::min_height_json(&mut o, est.noise.as_ref());
+    crate::params_height::min_height_json(&mut o, est.noise.as_ref(), est.unit);
     o.raw(",\"ppm\":{\"value\":")
         .opt(est.ppm)
         .raw(",\"sigma\":")

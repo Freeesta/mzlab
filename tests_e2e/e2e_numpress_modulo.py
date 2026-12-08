@@ -6,7 +6,7 @@ module: python3 tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static."
 import os, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port
+from lib import ROOT, free_port, PICK_AUTO
 
 PORT = free_port()
 errs = []
@@ -29,13 +29,15 @@ srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("
 for _ in range(300000):      # wait for the server to listen (connection attempts, not a fixed pause)
     try: socket.create_connection(("127.0.0.1", PORT), timeout=0.2).close(); break
     except OSError: pass
+# the sample the engine refuses is not ticked by default in «Choose samples»: the test ticks it, as a user who wants it would (the module then reads it)
+PICK_ALL = PICK_AUTO.replace("b.dataset.auto='1';", "b.dataset.auto='1';document.querySelectorAll('#wiffchoose tbody input:not(:checked)').forEach(c=>c.click());")
 INIT = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None)
-        c = b.new_context(viewport={"width": 1500, "height": 1800}, accept_downloads=True); c.set_default_timeout(120000); pg = c.new_page()
-        pg.on("pageerror", lambda e: errs.append(("pageerror", str(e)))); pg.add_init_script(INIT)
+        c = b.new_context(viewport={"width": 1500, "height": 1800}, accept_downloads=True, pick_dialog=True); c.set_default_timeout(120000); pg = c.new_page()
+        pg.on("pageerror", lambda e: errs.append(("pageerror", str(e)))); pg.add_init_script(INIT); pg.add_init_script(PICK_ALL)
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
         pg.set_input_files("#pick", [str(x) for x in PAIR])

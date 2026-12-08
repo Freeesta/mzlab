@@ -1,12 +1,14 @@
 """Cargo helpers shared by the tests that drive the Rust binaries and .wasm: `run` reports the stderr of a failed command, `build` / `cli` / `example` / `build_example` build once per machine
 (several xdist workers may ask at the same time) or, when MZLAB_PREBUILT names the folder of the `prebuilt` jobs of test.yml (tools/ci_prebuilt.py), install the file that CI already built;
 without the variable, or for a build that folder does not list, cargo runs exactly as before. `wasm_module` gives a .wasm build its own copy (see there)."""
+import filecmp
 import hashlib
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -17,6 +19,7 @@ from ci_prebuilt import WASM, canon, directory, manifest, outputs  # noqa: E402
 from flock_util import lock_exclusive  # noqa: E402
 
 _manifest: dict[str, str] | None = None
+_cli_copy: Path | None = None   # the private copy of the release mzlab-cli of this process (`cli_bin`)
 _native: set[str] = set()   # native files installed by this process (a .wasm is installed again: other builds of the same crate write the same path)
 
 
@@ -90,6 +93,31 @@ def build(*cargo_args, runner=run):
     return runner("cargo", "build", "--release", "--locked", "-q", *cargo_args)
 
 
+def cli_bin() -> Path:
+    """The release `mzlab-cli`, built, as a file that no later cargo run rewrites: the path to give to `subprocess`. On macOS cargo deletes target/release/mzlab-cli and copies
+    it again at every `cargo build` or `cargo run` of the package, also when nothing changed (it does not hard-link there), so a worker that starts the binary while another
+    worker runs cargo finds no file (night of 2026-12-07, three macOS halves). The copy under target/test-bin/ is taken while holding cargo's own lock of target/release
+    (no cargo is writing the binary then) and replaced atomically. Windows hard-links (the file is never removed) and a prebuilt binary is installed atomically: no copy there."""
+    global _cli_copy
+    src = ROOT / "target/release" / ("mzlab-cli.exe" if os.name == "nt" else "mzlab-cli")
+    if installed("-p", "mzlab-cli") or os.name == "nt":
+        if not src.exists():
+            build("-p", "mzlab-cli")
+        return src
+    if _cli_copy is None:
+        run("cargo", "build", "--release", "--locked", "-q", "-p", "mzlab-cli")
+        dst = ROOT / "target/test-bin/mzlab-cli"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")
+        with open(ROOT / "target/release/.cargo-lock", "a") as lock:
+            lock_exclusive(lock)
+            shutil.copyfile(src, tmp)
+        tmp.chmod(0o755)
+        os.replace(tmp, dst)   # a worker that runs the previous copy (the same bytes) keeps it
+        _cli_copy = dst
+    return _cli_copy
+
+
 def cli_argv(*args):
     """The command line of `mzlab-cli ARGS` (release): the installed binary, else `cargo run`."""
     if installed("-p", "mzlab-cli"):
@@ -135,7 +163,14 @@ def wasm_module(*cargo_args, runner=run) -> Path:
         lock_exclusive(lock)
         build(*cargo_args, runner=runner)
         dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists() and filecmp.cmp(src, dst, shallow=False):
+            return dst                                         # the same build again: the copy stays untouched (on Windows a replace makes a reader of it fail)
         tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")   # replaced atomically: a worker that packs the previous copy keeps it
         shutil.copyfile(src, tmp)
-        os.replace(tmp, dst)
+        for left in range(49, -1, -1):
+            try:
+                os.replace(tmp, dst); break
+            except PermissionError:          # Windows: another worker is reading the previous copy right now; it closes it in a moment
+                if not left: raise
+                time.sleep(0.1)
     return dst

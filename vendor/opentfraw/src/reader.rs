@@ -985,7 +985,6 @@ impl RawFileReader {
                             event_q3_hi.entry(entry.scan_event).or_insert(entry.high_mz);
                         }
                     }
-                    let q1_map = crate::srm_table::v66_q1_by_event(&metadata_window, &event_q3_hi)?;
                     // --- v66 Q3 window extraction: read per-scan record header ---
                     let mut seen: HashMap<u16, bool> = HashMap::new();
                     let mut q3_map: HashMap<u16, Vec<(f32, f32)>> = HashMap::new();
@@ -1004,6 +1003,8 @@ impl RawFileReader {
                             }
                         }
                     }
+                    let q1_map =
+                        crate::srm_table::v66_q1_by_event(&metadata_window, &event_q3_hi, &q3_map)?;
                     (q1_map, q3_map, HashMap::new())
                 }
                 (true, ScanDataFormat::FlatV63) => {
