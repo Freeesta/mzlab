@@ -27,7 +27,8 @@ fn card(a: &[String], table: &[u8], samples: &str, id: u32) -> String {
         uv.trim_end(),
         "",
         &mzlab_core::budget::sha256_hex(table),
-        "",
+        // the display version of the build the test compares with (empty: the plain version)
+        &std::env::var("MZLAB_TEST_BUILD").unwrap_or_default(),
     )
     .expect("card")
 }
