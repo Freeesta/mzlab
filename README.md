@@ -4,6 +4,8 @@ A professional, free LC-MS analysis program, in the browser and as a desktop/CLI
 
 ## Use
 
+Downloads (desktop app, command line): [`DOWNLOAD.md`](DOWNLOAD.md).
+
 Open https://freeesta.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet and it can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
 
 - The desktop app built from the newest `main` (Mac, Windows, Linux; unsigned, not a release) is at <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>; [`docs/download-app.md`](docs/download-app.md) explains how to open it on a Mac.
