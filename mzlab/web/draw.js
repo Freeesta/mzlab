@@ -8,7 +8,7 @@
 import { applyFont, mountFont } from "./disegno-font.js";
 import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
-import { initCerca, nameToSmiles, guardPaste, isNameLine } from "./disegno-cerca.js";
+import { initCerca, nameToSmiles, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
@@ -105,7 +105,7 @@ function placePill(/** @type {Document} */ d) {
   corner.style.top = Math.max(0, Math.round(tb.top + (tb.height - pill.offsetHeight) / 2)) + "px";
   return was !== root.hasAttribute("data-tp-wrap");                       // the bar changed height: the side toolbars are fitted again
 }
-let kFit = () => {};                                                       // re-fits the side toolbars of Ketcher (set by hideMacro)
+let kFit = () => {}, sideGap = 330;                                        // re-fits the side toolbars of Ketcher (set by hideMacro); page minus frame width with the side cards shown
 function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
   try {
     const d = /** @type {Document} */ (fr.contentDocument), st = d.createElement("style"); guardPaste(d, () => dnote(I18N.t("draw.quick.notFound")));
@@ -207,10 +207,10 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
         openCtx({ clientX: w.innerWidth / 2, clientY: w.innerHeight / 2, preventDefault() {}, stopPropagation() {} }, true);
       }
     }, true);
-
     const fit = () => {
       const w = /** @type {Window} */ (d.defaultView).innerWidth, h = /** @type {Window} */ (d.defaultView).innerHeight, coarse = /** @type {Window} */ (d.defaultView).matchMedia("(pointer:coarse)").matches, root = d.documentElement;
-      root.style.setProperty("--ktz", String(Math.max(1, Math.min(coarse ? 1.3 : 1.05, (w - 24) / 1020)).toFixed(3)));
+      if (!Q("#v-draw").classList.contains("noside")) sideGap = Math.max(0, innerWidth - w);      // button size follows the page, not the frame: hiding the side cards must not enlarge the icons
+      root.style.setProperty("--ktz", String(Math.max(1, Math.min(coarse ? 1.3 : 1.05, (Math.min(w, innerWidth - sideGap) - 24) / 1020)).toFixed(3)));
       // the side columns (rings, tools, atoms) grow as much as the height allows: measured at zoom 1, because the visible buttons depend on the choice of tools
       root.style.setProperty("--ksz", "1");
       const need = Math.max(300, ...['[class*="LeftToolbar-module_buttons"]', '[class*="RightToolbar-module_buttons"]', '[class*="BottomToolbar-module_group"]']
@@ -223,7 +223,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     d.head.appendChild(st);
     const rad = mountRadical({ d, K: () => K, changed: () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); } });
     kBar = mountBar(d, k => I18N.t(k), { radical: { run: rad.run, on: rad.on } });
-    applyTools();
+    applyTools(); mountTint(d);
   } catch (_) { /* not critical */ }
 }
 // ------------------------------------------------------------------ which tools of Ketcher are shown (choice of the student, kept in this browser)

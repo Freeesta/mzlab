@@ -6,10 +6,12 @@
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mzlab_desktop::selfupdate::{self, Runner, Trial};
+use mzlab_desktop::selfupdate_pending as pending;
 use mzlab_desktop::State;
 use tauri::utils::config::BundleType;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
@@ -108,6 +110,83 @@ pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
     out.to_string()
 }
 
+/// Downloads and checks an update (the updater checks the signature), reporting `selfupdate-progress {bytes,total}`.
+async fn fetch(
+    app: &AppHandle,
+    u: &tauri_plugin_updater::Update,
+) -> tauri_plugin_updater::Result<Vec<u8>> {
+    let (h, mut got) = (app.clone(), 0u64);
+    u.download(
+        |n, total| {
+            got += n as u64;
+            let _ = h.emit(
+                "selfupdate-progress",
+                serde_json::json!({"bytes": got, "total": total}),
+            );
+        },
+        || {},
+    )
+    .await
+}
+
+/// One background download at a time.
+static PREFETCHING: AtomicBool = AtomicBool::new(false);
+
+/// Downloads the newer version in the background and keeps it checked in `selfupdate/pending/`, so that «Install and relaunch» only
+/// installs. Progress as `selfupdate-progress`, then `selfupdate-ready {version}`; every download is logged. An interrupted download
+/// starts again at the next check. JSON `{status: "ready", version}`, `busy`, `none`, `off` or `error` with `detail`.
+#[tauri::command]
+pub async fn selfupdate_prefetch(app: AppHandle) -> String {
+    let (Some(d), true) = (dir(&app), enabled(&app)) else {
+        return off();
+    };
+    if PREFETCHING.swap(true, Ordering::SeqCst) {
+        return r#"{"status":"busy"}"#.to_string();
+    }
+    let out = prefetch(&app, &d).await;
+    PREFETCHING.store(false, Ordering::SeqCst);
+    match out {
+        Ok(Some(v)) => {
+            let _ = app.emit("selfupdate-ready", serde_json::json!({"version": v}));
+            serde_json::json!({"status": "ready", "version": v})
+        }
+        Ok(None) => serde_json::json!({"status": "none"}),
+        Err(e) => {
+            selfupdate::log(&d, &format!("background download failed: {e}"));
+            serde_json::json!({"status": "error", "detail": e})
+        }
+    }
+    .to_string()
+}
+
+async fn prefetch(app: &AppHandle, d: &Path) -> Result<Option<String>, String> {
+    let u = match app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        Some(u) if selfupdate::rolled(d).is_none_or(|r| r.version != u.version) => u,
+        _ => return Ok(None),
+    };
+    pending::prune(d, &u.version);
+    if pending::ready(d, &u.version, |b| u.verify(b).is_ok()) {
+        return Ok(Some(u.version));
+    }
+    let bytes = fetch(app, &u).await.map_err(|e| e.to_string())?;
+    pending::store(d, &u.version, &bytes).map_err(|e| e.to_string())?;
+    selfupdate::log(
+        d,
+        &format!(
+            "background download {}: {} bytes, checked and kept",
+            u.version,
+            bytes.len()
+        ),
+    );
+    Ok(Some(u.version))
+}
+
 /// The pipe to the watcher: it stays open while this process lives, so the watcher sees the old version end.
 static WATCHER: Mutex<Option<(Child, ChildStdin)>> = Mutex::new(None);
 
@@ -143,20 +222,16 @@ async fn install(app: &AppHandle) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?
         .ok_or("no newer version")?;
-    let (h, mut got) = (app.clone(), 0u64);
-    let bytes = u
-        .download(
-            |n, total| {
-                got += n as u64;
-                let _ = h.emit(
-                    "selfupdate-progress",
-                    serde_json::json!({"bytes": got, "total": total}),
-                );
-            },
-            || {},
-        )
-        .await
-        .map_err(|e| e.to_string())?;
+    let bytes = match pending::take(&d, &u.version, |b| u.verify(b).is_ok()) {
+        Some(b) => {
+            selfupdate::log(
+                &d,
+                &format!("install {} from the background download", u.version),
+            );
+            b
+        }
+        None => fetch(app, &u).await.map_err(|e| e.to_string())?,
+    };
     let backup = selfupdate::backup(&d, &unit).map_err(|e| format!("copy of this version: {e}"))?;
     #[cfg(target_os = "macos")]
     let _ = Command::new("/usr/bin/xattr")

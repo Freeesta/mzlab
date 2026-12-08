@@ -115,7 +115,10 @@ fn fixtures() -> Vec<(&'static str, Vec<u8>)> {
     vec![
         ("dda.mzML", dda()),
         ("ms2.mzML", ms2()),
-        ("table.mzfeat", table()),
+        (
+            "table.mzfeat",
+            crate::tests::version_free::version_free(&table()),
+        ),
         ("decisions.json", DECISIONS.as_bytes().to_vec()),
     ]
 }

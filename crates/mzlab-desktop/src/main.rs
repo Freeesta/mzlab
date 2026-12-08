@@ -423,7 +423,7 @@ fn main() {
             release_check,
             build_check,
             selfupdate_app::selfupdate_check,
-            selfupdate_app::selfupdate_install,
+            selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch,
             selfupdate_app::selfupdate_ok,
             data_choose_dir,
             data_get_dir,

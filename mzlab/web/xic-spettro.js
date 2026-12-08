@@ -276,9 +276,9 @@
     const sel = s.sel;
     const px = X(sel.m); if (px < M.l || px > W - M.r) return;
     let j = -1; d0.mz.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (Math.abs(v - sel.m) < 0.3 && (j < 0 || Math.abs(v - sel.m) < Math.abs(d0.mz[j] - sel.m))) j = i; });
+    if (j < 0) return;                                     // no peak in this scan: nothing is drawn (a dashed line at the ion looked like a stray cursor while the scan changed)
     g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 2;
-    if (j < 0) { g.setLineDash([4, 3]); g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, M.t + 2); g.stroke(); }
-    else if (p._a && p._a.hrp) {                           // low resolution (unit mass): no dot on the apex, the choice stays in the XIC button label
+    if (p._a && p._a.hrp) {                           // low resolution (unit mass): no dot on the apex, the choice stays in the XIC button label
       const py = Math.max(M.t + 6, Y(d0.y[j]));
       g.beginPath(); g.arc(px, py, 3, 0, 7); g.lineWidth = 2; g.strokeStyle = ecss("--panel"); g.stroke(); g.fillStyle = ecss("--accent"); g.fill();
     }

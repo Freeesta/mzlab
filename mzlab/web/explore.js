@@ -116,7 +116,7 @@ const PALS = /** @type {Record<string, Palette>} */ ({
   },
 });
 // default: one colour per file, no time scale, continuous lines; colours checked by tests/test_palette_file.py
-PALS.file = { ...PALS.time, plain: true, cat: ["#143dd2", "#bd821a", "#1f9ad3", "#137738", "#8559fc", "#c66ca1", "#7b229b", "#d02010"],
+PALS.file = { ...PALS.time, plain: true, cat: ["#387bda", "#c28917", "#2ea481", "#1e6f00", "#5438a0", "#901853", "#4f3419", "#7f6961"],
   catDark: ["#89a9f1", "#c3972a", "#348dcf", "#349d62", "#9477fc", "#c276a2", "#f1bafe", "#f69a9a"] };
 const PAL = /** @type {string[]} */ ([]);
 function setPal(/** @type {string} */ mode) {
