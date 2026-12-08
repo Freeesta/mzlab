@@ -111,12 +111,12 @@ dialog.m3d[open]{display:flex}dialog.m3d::backdrop{background:rgba(0,0,0,.5)}
 .m3d-main{position:relative;flex:1 1 0;min-width:0;height:100%;background:var(--panel)}
 .m3d-main canvas.m3d-gl,.m3d-main canvas.m3d-ov{position:absolute;inset:0;width:100%;height:100%;display:block}.m3d-ov{pointer-events:none}.m3d-gl{touch-action:none;cursor:grab}.m3d-gl:active{cursor:grabbing}
 .m3d-gl:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.m3d-read{position:absolute;left:12px;top:8px;right:12px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
-.m3d-side>.mznav{display:flex;gap:2px;margin:0 0 6px}.m3d-help{position:absolute;left:12px;bottom:6px;font-size:11px;color:var(--muted);max-width:55%;pointer-events:none;text-shadow:0 0 3px var(--panel)}
+.m3d-read{position:absolute;left:12px;top:8px;right:12px;font-size:calc(12px*var(--tz,1));font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
+.m3d-side>.mznav{display:flex;gap:2px;margin:0 0 6px}.m3d-help{position:absolute;left:12px;bottom:6px;font-size:calc(11px*var(--tz,1));color:var(--muted);max-width:55%;pointer-events:none;text-shadow:0 0 3px var(--panel)}
 .m3d-mini{position:absolute;right:10px;bottom:46px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .m3d-mini canvas{width:260px;height:104px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:6px}
-.m3d-time{position:absolute;left:12px;right:290px;bottom:26px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.m3d-time input[type=range]{flex:1 1 0}
-.m3d-side{flex:none;width:320px;height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:12px;box-sizing:border-box}
+.m3d-time{position:absolute;left:12px;right:290px;bottom:26px;display:flex;align-items:center;gap:8px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.m3d-time input[type=range]{flex:1 1 0}
+.m3d-side{flex:none;width:320px;height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:calc(12px*var(--tz,1));box-sizing:border-box}
 dialog.m3d.hid .m3d-side{display:none}
 .m3d-side details{border-bottom:1px solid var(--line);padding:4px 0}.m3d-side summary{cursor:pointer;font-weight:700;padding:4px 0}
 .m3d-side .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.m3d-side .rw>label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}

@@ -116,7 +116,7 @@ const TOURSCELTA = (() => {
     const T = (/** @type {string} */ k) => I18N.t(k);
     const esc = (/** @type {string} */ s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     wrap.innerHTML = `<div id="tour-scelta-dlg" role="dialog" aria-modal="true" aria-labelledby="tour-scelta-ttl" aria-describedby="tour-scelta-txt" style="width:340px;max-width:100%;background:var(--panel,#fff);color:var(--ink,#25282c);border:1px solid var(--line,#e2e5ea);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,0.3);padding:16px 18px;box-sizing:border-box;font:13px/1.45 system-ui,-apple-system,sans-serif">
-      <h3 id="tour-scelta-ttl" style="margin:0 0 6px;font-size:15px">${T("tour.choice.title")}</h3>
+      <h3 id="tour-scelta-ttl" style="margin:0 0 6px;font-size:calc(15px*var(--tz,1))">${T("tour.choice.title")}</h3>
       <p id="tour-scelta-txt" style="margin:0 0 14px">${T("tour.choice.text")}</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
         <button type="button" id="tour-sc-via" style="${bs}" title="${esc(T("tour.choice.leave.tip"))}">${T("tour.choice.leave")}</button>

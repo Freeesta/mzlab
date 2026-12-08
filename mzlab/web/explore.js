@@ -328,7 +328,7 @@ const EXPORT_LIGHT = /** @type {Record<string, string>} */ ({ "--panel": "#fffff
 // opaque pale version of a trace colour (85% towards white): the area under a saved cascade trace
 const lightTint = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return "#ffffff"; const v = parseInt(m[1], 16); return "#" + [v >> 16, v >> 8 & 255, v & 255].map(x => Math.round(x + (255 - x) * .85).toString(16).padStart(2, "0")).join(""); };
 /** @param {string} n @returns {any} kept loose: picchi.js builds [sign, colour] pairs from it */ const ecss = n => EXPORTING && n in EXPORT_LIGHT ? EXPORT_LIGHT[n] : css(n);
-const fz = () => 1;        // (the text size of the graphs follows the browser zoom: Ctrl/Cmd + and −)
+const fz = () => EXPORTING ? 1 : window.QTZ || 1;        // text size of the graph labels: the Settings choice (settings.js sets QTZ), 1 in saved images; the browser zoom adds to it
 const fpx = (/** @type {number} */ n, st = "") => `${st}${+(n * fz()).toFixed(1)}px system-ui`;
 // ------------------------------------------------------------------ data (cached)
 const J = (/** @type {string} */ u) => fetch(u).then(async r => { const j = await r.json(); if (j.error) throw I18N.err(j); return j; });

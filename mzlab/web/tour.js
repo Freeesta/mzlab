@@ -270,20 +270,20 @@ const TOUR = (() => {
         display: none;
       }
       #tour-dialog .tour-hd {
-        font-size: 11px;
+        font-size: calc(11px*var(--tz,1));
         font-weight: 600;
         color: var(--muted, #687080);
         margin-bottom: 4px;
       }
       #tour-dialog h3 {
         margin: 0 0 6px;
-        font-size: 15px;
+        font-size: calc(15px*var(--tz,1));
         font-weight: 650;
         color: var(--ink, #25282c);
       }
       #tour-dialog p {
         margin: 0 0 8px;
-        font-size: 13px;
+        font-size: calc(13px*var(--tz,1));
         line-height: 1.45;
         color: var(--ink, #25282c);
       }
@@ -292,7 +292,7 @@ const TOUR = (() => {
         padding: 6px 8px;
         background: var(--soft, #f0f3f6);
         border-radius: 6px;
-        font-size: 12px;
+        font-size: calc(12px*var(--tz,1));
         color: var(--ink, #25282c);
         border-left: 3px solid var(--accent, #3b4350);
       }
@@ -316,7 +316,7 @@ const TOUR = (() => {
         min-height: 24px;
         color: var(--muted, #687080);
         text-decoration: underline;
-        font-size: 12px;
+        font-size: calc(12px*var(--tz,1));
         cursor: pointer;
       }
       #tour-btn-next, #tour-btn-cont, #tour-btn-fine {
