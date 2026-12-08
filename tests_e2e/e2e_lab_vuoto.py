@@ -107,16 +107,15 @@ try:
         step("data with no file: every control, every side-bar command and what it opens, every shortcut, no error", data)
         def hint():
             for view in ("data", "draw"):
-                back(view); pg.evaluate("PALETTE.open()"); wait_for_js(pg, "!!document.querySelector('#paletta:not([hidden]) #pal-e')")
+                back(view); pg.evaluate("PALETTE.open()"); wait_for_js(pg, "!!document.querySelector('#paletta:not([hidden]) #pal-in')")
                 live = pg.inner_text("#pal-n"); assert not live.strip(), ("nothing typed: no «nothing found» for the screen reader", live)
-                tries = [t.strip() for t in pg.inner_text("#pal-e").split(":", 1)[1].split(",")]
-                assert len(tries) == 3, tries
+                tries = ["18", "C6H12O6+Na"]; assert not pg.inner_text("#pal-e").strip(), "no «Try» line"
                 for t in tries:
                     pg.fill("#pal-in", t); wait_for_js(pg, "document.querySelectorAll('#pal-l [role=option]').length > 0 || document.getElementById('pal-n').textContent !== ''", 15000)
                     assert pg.locator("#pal-l [role=option]").count() > 0, (view, t, pg.inner_text("#pal-e"))
                 where[0] = f"{view}: palette"; check(where[0])
             back("data")
-        step("the hint of the search box gives results with no file (18 at unit resolution)", hint)
+        step("the examples of the search box (placeholder) give results with no file (18 at unit resolution)", hint)
         def draw():
             pg.evaluate("setView('draw')"); wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready())", 120000)
             K = "document.querySelector('#kframe').contentWindow.ketcher"
