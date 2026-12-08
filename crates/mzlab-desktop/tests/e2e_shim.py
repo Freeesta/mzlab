@@ -428,8 +428,7 @@ try:
             assert "mzlab.map" not in s["ls"] and q.evaluate("localStorage.getItem('mzlab.bar.side')") != "l", s["ls"]        # the page writes its own defaults again
             assert q.evaluate("localStorage.getItem('mzlab.prefs')") == '{"theme":"dark"}', "settings stay"
             # the indexes of the mzML of the closed run are kept (kept.rs): the same files picked again take them back, nothing is built; «Clear the cache» of the settings
-            note = lambda: {p.read_text().split(" ", 2)[2].strip(): p.with_suffix(".mzidx") for p in (DATA / "mzidx-kept").glob("*.keep")}        # the store is shared with the CLI: entries are named by the SHA-256 of the file, the note beside each says which file it is
-            held = lambda: sorted(note()); mine = sorted(f.name for f in LR_FILES); row = lambda n: f"/^{n} indexes, \\d\\.\\d GB of at most 4\\.0 GB$/.test(document.getElementById('uip-kept-st').textContent)"
+            note = lambda: {p.read_text().split(" ", 2)[2].strip(): p.with_suffix(".mzidx") for p in (DATA / "mzidx-kept").glob("*.keep")}; held = lambda: sorted(note()); mine = sorted(f.name for f in LR_FILES); row = lambda n: f"/^{n} indexes, \\d\\.\\d GB of at most 4\\.0 GB$/.test(document.getElementById('uip-kept-st').textContent)"
             assert [n for n in mine if n in held()] == mine, ("the cold start keeps the indexes", held()); inodes = sorted(note()[n].stat().st_ino for n in mine)
             q.click("#drop"); q.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(LR_FILES)}", timeout=120000)
             assert sorted(note()[n].stat().st_ino for n in mine) == inodes and all((DATA / "mzidx" / (n + ".mzidx")).read_bytes() == note()[n].read_bytes() for n in mine), ("the very files of the closed run: the stored entries are copied back, nothing was built", held())
