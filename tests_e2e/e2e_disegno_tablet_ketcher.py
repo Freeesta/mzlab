@@ -105,7 +105,7 @@ try:
                 frames(pg, 3)
                 assert not pg.is_visible("#side-corner"), f"{w} px: a pill is drawn over the canvas"
                 assert pg.evaluate("parseFloat(document.getElementById('kframe').contentDocument.documentElement.style.getPropertyValue('--tpill') || '0')") == 0, f"{w} px: the top bar keeps room for a pill"
-                name = pg.evaluate("document.getElementById('sb-toggle').getAttribute('aria-label')"); assert name, f"{w} px: header button without a name"
+                name = pg.evaluate("(b => b.getAttribute('aria-label') || b.innerText.trim())(document.getElementById('sb-toggle'))"); assert name, f"{w} px: header button without a name"
             ctx.close()
         step("7 no pill over the canvas: the header button shows the panels and the top bar keeps no room for it", pill)
 finally:
