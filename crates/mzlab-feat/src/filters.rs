@@ -180,9 +180,7 @@ fn qc_cv(t: &Aligned, row: usize, qc: &[usize], min_files: usize) -> Option<f64>
     if a.len() < min_files.max(2) {
         return None;
     }
-    let mean = a.iter().sum::<f64>() / a.len() as f64;
-    let var = a.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (a.len() - 1) as f64;
-    (mean > 0.0).then(|| 100.0 * var.sqrt() / mean)
+    crate::qc_rsd::cv_percent(&a)
 }
 
 /// Rows dropped by `Rule::Duplicates`: strongest first, a row is dropped when a kept row lies in its m/z and RT window.
