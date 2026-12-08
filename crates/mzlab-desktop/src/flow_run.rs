@@ -63,8 +63,7 @@ impl State {
         };
         stage_inputs(&names, &p["files"], &held, &inputs)?;
         let fresh = p["fresh"].as_bool().unwrap_or(false);
-        let workers = std::thread::available_parallelism()
-            .map_or(1, |n| n.get().saturating_sub(1).clamp(1, 4));
+        let workers = mzlab_core::budget_auto::native_threads();
         let done = crate::flow_progress::start();
         let (_, prov) = mzlab_cli::flow::run_plan_notify(
             plan_text.as_bytes(),
