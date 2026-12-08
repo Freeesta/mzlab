@@ -18,8 +18,7 @@ const fn native(id: &'static str, label: &'static str, accel: Option<&'static st
     })
 }
 
-/// The menus, left to right after the application menu (`mzLab`). Flow is hidden in the interface, so it has no entry here.
-
+// One constant per menu, in the order of the bar (after the application menu `mzLab`).
 const APP: &[Entry] = &[
     Entry::Std(Std::About),
     Entry::Sep,
