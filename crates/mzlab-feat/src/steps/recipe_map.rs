@@ -281,8 +281,8 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
                 p => Some(p as i8),
             }
         }
-        ("features.detect", "floor") => r.detect.floor = num()?,
-        ("features.detect", "min_height") => r.detect.min_height = num()?,
+        ("features.detect", "floor") => (r.detect.floor, r.floor_basis) = (num()?, None),
+        ("features.detect", "min_height") => (r.detect.min_height, r.min_height_basis) = (num()?, None),
         ("features.detect", "axis") => set_axis(r, step, k, v)?,
         // the defect only exists on the unit axis
         ("features.detect", "mass_defect") => {

@@ -19,14 +19,40 @@ use mzlab_feat::steps::recipe_map;
 pub fn with_file_floors<R: ReadAt>(
     r: &mut Recipe,
     n: usize,
+    open: impl FnMut(usize) -> Result<Index<R>>,
+    layers: &[Layer],
+) -> Result<()> {
+    file_floors(r, n, open, layers, true)
+}
+
+/// `with_file_floors` for a recipe with the constants of the unit profile (`recipe_of_layers_fixed`).
+pub fn with_file_floors_fixed<R: ReadAt>(
+    r: &mut Recipe,
+    n: usize,
+    open: impl FnMut(usize) -> Result<Index<R>>,
+    layers: &[Layer],
+) -> Result<()> {
+    file_floors(r, n, open, layers, false)
+}
+
+fn file_floors<R: ReadAt>(
+    r: &mut Recipe,
+    n: usize,
     mut open: impl FnMut(usize) -> Result<Index<R>>,
     layers: &[Layer],
+    measured: bool,
 ) -> Result<()> {
     if n < 2 || !r.detect.axis.is_da() {
         return Ok(());
     }
     let floors = (0..n)
-        .map(|k| Ok(recipe_of_layers(&mut open(k)?, layers)?.fill.floor))
+        .map(|k| {
+            Ok(
+                super::recipe_of_layers_levels(&mut open(k)?, layers, measured)?
+                    .fill
+                    .floor,
+            )
+        })
         .collect::<Result<Vec<f64>>>()?;
     r.screen.set_file_floors(floors);
     Ok(())
@@ -54,6 +80,33 @@ pub fn recipe_adjusted(
     recipe_of(job.step.id, &w, (&r.params, &r.noresult), base, adjust)
 }
 
+/// What a value the plan leaves out is estimated from: the noise lump of the first file for a measured floor or minimum height, else the profile of the series.
+fn proof_of(k: &str, base: &Recipe, proof: &Value) -> Value {
+    let basis = || {
+        let b = "noise lump of the intensities of the first file of the series";
+        ("basis".to_string(), Value::Str(b.into()))
+    };
+    let num = |k: &str, v: f64| (k.to_string(), Value::Num(v));
+    match (k, base.min_height_basis, base.floor_basis) {
+        ("floor", _, Some((mode, sigma, sigmas))) => Value::Obj(vec![
+            basis(),
+            num("sigmas", sigmas),
+            num("mode", mode),
+            num("sigma", sigma),
+        ]),
+        ("min_height", Some((mode, sigma)), _) => {
+            let f = mzlab_feat::params_height::MIN_HEIGHT_FACTOR;
+            Value::Obj(vec![
+                basis(),
+                num("factor", f),
+                num("mode", mode),
+                num("sigma", sigma),
+            ])
+        }
+        _ => proof.clone(),
+    }
+}
+
 /// `recipe` of a step `step` with what the plan writes `w`, its canonical values and the names that do not change the result.
 fn recipe_of(
     step: &str,
@@ -77,36 +130,7 @@ fn recipe_of(
                 && resolved.iter().find(|x| x.0 == *k).map(|x| &x.1) != Some(v)
         })
         .map(|(k, v)| {
-            let why = match (k.as_str(), base.min_height_basis, base.floor_basis) {
-                ("floor", _, Some((mode, sigma, sigmas))) => {
-                    Value::Obj(vec![
-                        (
-                            "basis".into(),
-                            Value::Str(
-                                "noise lump of the intensities of the first file of the series".into(),
-                            ),
-                        ),
-                        ("sigmas".into(), Value::Num(sigmas)),
-                        ("mode".into(), Value::Num(mode)),
-                        ("sigma".into(), Value::Num(sigma)),
-                    ])
-                }
-                ("min_height", Some((mode, sigma)), _) => Value::Obj(vec![
-                    (
-                        "basis".into(),
-                        Value::Str(
-                            "noise lump of the intensities of the first file of the series".into(),
-                        ),
-                    ),
-                    (
-                        "factor".into(),
-                        Value::Num(mzlab_feat::params_height::MIN_HEIGHT_FACTOR),
-                    ),
-                    ("mode".into(), Value::Num(mode)),
-                    ("sigma".into(), Value::Num(sigma)),
-                ]),
-                _ => proof.clone(),
-            };
+            let why = proof_of(&k, &base, &proof);
             (k, v, why)
         })
         .collect();

@@ -81,6 +81,8 @@ impl Recipe {
         }
         self.detect.floor = NOMINAL_FLOOR;
         self.detect.min_height = NOMINAL_MIN_HEIGHT;
+        self.floor_basis = None;
+        self.min_height_basis = None;
         self.detect.min_snr = LR_MIN_SNR;
         self.detect.grid_touch = NOMINAL_GRID_TOUCH;
         true
@@ -102,20 +104,45 @@ impl Recipe {
             return Ok(base);
         }
         let defect = estimate_defect(index, si, LR_FLOOR)?.unwrap_or(0.0);
-        // floor and minimum height are measured on the file's own intensities (what `estimate` proposes); without a noise lump the constants stay
-        let levels = crate::params_height::unit_levels(index, si, is_profile(index, si))?;
-        let (floor, min_height) = levels
-            .as_ref()
-            .map_or((LR_FLOOR, LR_MIN_HEIGHT), |l| (l.floor, l.min_height));
-        let mut r = Recipe::lr(defect, floor, min_height);
-        if let Some(l) = &levels {
-            r.min_height_basis = Some((l.noise.mode, l.noise.sigma));
-            r.floor_basis = Some((l.noise.mode, l.noise.sigma, l.sigmas));
-        }
+        let floor = profile_floor(index, si)?.unwrap_or(LR_FLOOR);
+        let mut r = Recipe::lr(defect, floor, LR_MIN_HEIGHT);
         r.detect.polarity = polarity;
         r.detect.min_width = LR_MIN_WIDTH;
         r.detect.min_snr = LR_MIN_SNR;
         Ok(r)
+    }
+
+    /// `for_index_in` with the floor and the minimum height of a unit-resolution file measured on its own intensities, the numbers `estimate` proposes (owner decision
+    /// 7 Dec; `params_height::unit_levels`). The recipe of `features`, the Pipeline and the Flow steps; the Dig and the transformation-product screening keep the constants
+    /// (`for_index_in`), since a weak product would fall under a measured height.
+    pub fn for_index_measured_in<R: ReadAt>(
+        index: &mut Index<R>,
+        polarity: Option<i8>,
+    ) -> Result<Recipe> {
+        let mut r = Recipe::for_index_in(index, polarity)?;
+        r.measure_levels(index)?;
+        Ok(r)
+    }
+
+    /// The levels of a unit-resolution recipe replaced by the measured ones; a high-resolution recipe, an explicit value written later and a file with no noise lump
+    /// (the constants stay, no basis is kept) are left alone.
+    pub fn measure_levels<R: ReadAt>(&mut self, index: &mut Index<R>) -> Result<()> {
+        if !self.detect.axis.is_da() {
+            return Ok(());
+        }
+        let Some(si) = index.section_of(1, self.detect.polarity) else {
+            return Ok(());
+        };
+        let Some(l) = crate::params_height::unit_levels(index, si, is_profile(index, si))?
+        else {
+            return Ok(());
+        };
+        self.detect.floor = l.floor;
+        self.fill.floor = l.floor;
+        self.detect.min_height = l.min_height;
+        self.min_height_basis = Some((l.noise.mode, l.noise.sigma));
+        self.floor_basis = Some((l.noise.mode, l.noise.sigma, l.sigmas));
+        Ok(())
     }
 
     /// `for_index` with the minimum height of a high-resolution file estimated from its noise (10 times the mode of the noise lump, to two figures, never
@@ -130,6 +157,23 @@ impl Recipe {
         polarity: Option<i8>,
     ) -> Result<Recipe> {
         let mut r = Recipe::for_index_in(index, polarity)?;
+        r.finish_estimated(index)?;
+        Ok(r)
+    }
+
+    /// `for_index_estimated_in` with the measured levels of a unit-resolution file (`for_index_measured_in`).
+    pub fn for_index_estimated_measured_in<R: ReadAt>(
+        index: &mut Index<R>,
+        polarity: Option<i8>,
+    ) -> Result<Recipe> {
+        let mut r = Recipe::for_index_in(index, polarity)?;
+        r.measure_levels(index)?;
+        r.finish_estimated(index)?;
+        Ok(r)
+    }
+
+    fn finish_estimated<R: ReadAt>(&mut self, index: &mut Index<R>) -> Result<()> {
+        let r = self;
         if index.hr1()
             && let Some(si) = index.section_of(1, r.detect.polarity)
             && let Some((h, n)) = crate::params_height::estimated_min_height(index, si)?
@@ -138,16 +182,27 @@ impl Recipe {
             r.detect.min_height = h;
             r.min_height_basis = Some((n.mode, n.sigma));
         }
-        Ok(r)
+        Ok(())
     }
+}
+
+/// Whether the MS1 scans of section `si` are mostly profile (a per-point floor, `params_height::unit_levels`).
+fn is_profile<R: ReadAt>(index: &Index<R>, si: usize) -> bool {
+    let level = index.sections[si].level;
+    let mut seen = index.scans.iter().filter(|s| s.level == level).take(PROBE_SCANS);
+    let (n, profile) = seen
+        .by_ref()
+        .fold((0, 0), |(n, p), s| (n + 1, p + usize::from(s.profile)));
+    n > 0 && 2 * profile >= n
 }
 
 /// Scans looked at to tell a profile file from a centroided one.
 const PROBE_SCANS: usize = 50;
 
-/// Whether the MS1 scans of section `si` are mostly profile: at a profile peak the floor is per point, the mode of the noise lump (a peak is many points and the
-/// 3 sigma floor made for one centroid per peak cuts its flanks, rows split or lost); the intensity of a centroid is an area and takes the 3 sigma floor.
-fn is_profile<R: ReadAt>(index: &Index<R>, si: usize) -> bool {
+/// The per-point floor of a file of profile scans: the mode of its noise lump. A peak is then many points, and the 3 sigma floor made for one centroid
+/// per peak cuts its flanks (rows split or lost); the intensity of a centroid is an area and keeps `LR_FLOOR`. `None` for a centroided file, a lump
+/// that is not found, or one above `LR_FLOOR`.
+fn profile_floor<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<f64>> {
     let level = index.sections[si].level;
     let mut seen = index
         .scans
@@ -157,5 +212,11 @@ fn is_profile<R: ReadAt>(index: &Index<R>, si: usize) -> bool {
     let (n, profile) = seen
         .by_ref()
         .fold((0, 0), |(n, p), s| (n + 1, p + usize::from(s.profile)));
-    n > 0 && 2 * profile >= n
+    if n == 0 || 2 * profile < n {
+        return Ok(None);
+    }
+    let hist = crate::params::intensity_hist(index, si)?;
+    Ok(crate::params::noise_from_hist(&hist)
+        .map(|n| n.mode)
+        .filter(|&m| m < LR_FLOOR))
 }

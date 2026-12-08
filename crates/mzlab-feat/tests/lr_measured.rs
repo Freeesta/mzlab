@@ -101,12 +101,12 @@ fn rows_at(idx: &[u8], r: &Recipe, mz: f64) -> usize {
 #[test]
 fn the_levels_of_a_unit_file_are_the_measured_ones() {
     let idx = file_with(&COMPS, 5, 0.04, 0.04, 40);
-    let r = Recipe::for_index(&mut open(&idx)).unwrap();
+    let r = Recipe::for_index_measured_in(&mut open(&idx), None).unwrap();
     let mut ix = open(&idx);
     let si = ix.section_of(1, None).unwrap();
     let l = unit_levels(&mut ix, si, false).unwrap().expect("a noise lump");
     assert_eq!((r.detect.floor, r.detect.min_height), (l.floor, l.min_height));
-    assert_eq!((r.fill.floor, r.rt.min_height), (l.floor, l.min_height));
+    assert_eq!(r.fill.floor, l.floor);
     assert!(l.min_height > LR_MIN_HEIGHT, "{}", l.min_height);
     assert_eq!(r.min_height_basis, Some((l.noise.mode, l.noise.sigma)));
     assert_eq!(r.floor_basis, Some((l.noise.mode, l.noise.sigma, l.sigmas)));
@@ -115,7 +115,7 @@ fn the_levels_of_a_unit_file_are_the_measured_ones() {
 #[test]
 fn a_product_between_the_old_and_the_measured_height_is_a_row_only_with_an_explicit_value() {
     let idx = file_with(&COMPS, 5, 0.04, 0.04, 40);
-    let measured = Recipe::for_index(&mut open(&idx)).unwrap();
+    let measured = Recipe::for_index_measured_in(&mut open(&idx), None).unwrap();
     assert!(rows_at(&idx, &measured, 301.10) >= 1, "the strong ion stays");
     assert_eq!(rows_at(&idx, &measured, 143.07), 0, "under the measured height");
     // an explicit value of the plan wins: the old constants bring the product back
@@ -132,7 +132,7 @@ fn a_file_with_no_noise_lump_keeps_the_constants() {
     let mut ix = open(&idx);
     let si = ix.section_of(1, None).unwrap();
     assert!(unit_levels(&mut ix, si, false).unwrap().is_none());
-    let r = Recipe::for_index(&mut open(&idx)).unwrap();
+    let r = Recipe::for_index_measured_in(&mut open(&idx), None).unwrap();
     assert_eq!((r.detect.floor, r.detect.min_height), (LR_FLOOR, LR_MIN_HEIGHT));
     assert!(r.min_height_basis.is_none() && r.floor_basis.is_none());
 }

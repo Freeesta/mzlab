@@ -127,20 +127,9 @@ fn open(idx: &[u8]) -> Index<Vec<u8>> {
     Index::open(idx.to_vec(), idx.len() as u64).unwrap()
 }
 
-/// The constants of the unit profile written as the user's own values (an explicit floor and height win over the measured ones): this file tests the
-/// detection against fixed heights, not the measurement (`lr_measured.rs`).
-fn pinned(mut r: Recipe) -> Recipe {
-    use mzlab_feat::recipe_lr::{LR_FLOOR, LR_MIN_HEIGHT};
-    r.detect.floor = LR_FLOOR;
-    r.fill.floor = LR_FLOOR;
-    r.detect.min_height = LR_MIN_HEIGHT;
-    r.rt.min_height = LR_MIN_HEIGHT;
-    r
-}
-
 /// Recipe, tables of the files and the aligned table of the series.
 fn run(idxs: &[Vec<u8>]) -> (Recipe, Vec<FileFeatures>, Aligned) {
-    let r = pinned(Recipe::for_index(&mut open(&idxs[1])).unwrap());
+    let r = Recipe::for_index(&mut open(&idxs[1])).unwrap();
     let files: Vec<FileFeatures> = idxs
         .iter()
         .map(|b| analyse_file(&mut open(b), &r).unwrap())

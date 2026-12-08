@@ -100,21 +100,10 @@ const COMPS: [(f64, f64, f64, f64); 6] = [
     (77.04, 6.0, 0.07, 3.5e3),
 ];
 
-/// The constants of the unit profile written as the user's own values (an explicit floor and height win over the measured ones): this file tests the
-/// detection against fixed heights, not the measurement (`lr_measured.rs`).
-fn pinned(mut r: Recipe) -> Recipe {
-    use mzlab_feat::recipe_lr::{LR_FLOOR, LR_MIN_HEIGHT};
-    r.detect.floor = LR_FLOOR;
-    r.fill.floor = LR_FLOOR;
-    r.detect.min_height = LR_MIN_HEIGHT;
-    r.rt.min_height = LR_MIN_HEIGHT;
-    r
-}
-
 /// The recipe of the file with the values of the preset `id` of `features.detect` written on top, as a plan does.
 fn recipe(idx: &[u8], preset: Option<&str>) -> Recipe {
     let mut ix = Index::open(idx.to_vec(), idx.len() as u64).unwrap();
-    let mut r = pinned(Recipe::for_index(&mut ix).unwrap());
+    let mut r = Recipe::for_index(&mut ix).unwrap();
     if let Some(id) = preset {
         let reg = registry();
         let step = find(&reg, "features.detect").unwrap();
@@ -196,7 +185,7 @@ fn signature(
 ) -> Option<mzlab_feat::nominal_hint::Signature> {
     let idx = file_with(comps, 5, jit, 0.04, 0);
     let mut ix = Index::open(idx.clone(), idx.len() as u64).unwrap();
-    let mut r = pinned(Recipe::for_index(&mut ix).unwrap());
+    let mut r = Recipe::for_index(&mut ix).unwrap();
     if nominal {
         r.nominal();
     }
