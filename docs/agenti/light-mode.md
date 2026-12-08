@@ -9,11 +9,10 @@ While Light mode is on, mzLab does no work the user did not ask for; everything 
   |---|---|---|
   | browser asks to save data | `save-data` | `navigator.connection.saveData` |
   | laptop on battery (not charging) | `battery` | `navigator.getBattery()` |
-  | reduced motion asked | `reduced-motion` | `prefers-reduced-motion: reduce` |
   | 2 GB of memory or less | `low-memory` | `navigator.deviceMemory` (Chrome, Edge) |
   | 2 cores or fewer | `few-cores` | `navigator.hardwareConcurrency` |
 
-  Off (`mains`) when the browser gives a signal and none holds; `none` (off) when it gives no battery or data-saving signal and no other rule holds (Safari, Firefox, the macOS app's WebKit). Memory and cores are only read when the browser reports them.
+  Off (`mains`) when the browser gives a signal and none holds; `none` (off) when it gives no battery or data-saving signal and no other rule holds (Safari, Firefox, the macOS app's WebKit). Memory and cores are only read when the browser reports them. Reduced motion is deliberately not a rule: it is an accessibility preference, not a measure of the machine, and with it the Flow bar and its late modules loaded on first use broke two header-walk tests.
 - **Loading**: `leggera.js` is lazy (the start-up list has no room, `tests/test_peso_avvio.py`): `shell.js` loads it when the engine is ready and `riscalda.js` loads it and waits for `LEGGERA.known` (battery read) before its first request, so a warm-up never starts on battery by a race.
 - **API**: `LEGGERA.on()`, `LEGGERA.state()` (`{on, signal}`), `LEGGERA.known`. A switch fires `mzlab-light` (`detail.on`, `detail.signal`).
 - **Operation log**: every switch is a `light_mode` entry (`signal`, `state`; the entry carries `t`) through `WORKFLOW.logOp`, actor `auto` (`actor.md`). Not in `KNOWN_OPS`: nothing to re-apply.
@@ -26,4 +25,4 @@ While Light mode is on, mzLab does no work the user did not ask for; everything 
 - CLI: never works in the background (`cli.md`), no flag.
 
 ## Tests
-`tests_e2e/e2e_leggera.py` (signals faked: no warm-up request on battery, the folder hint, the log entry, resumed on mains; save-data, memory, cores and reduced motion each turn it on; no signal = off; no setting and a stored value dropped), `tests/test_riscalda.py` (held queue, resumed), `tests/sw_cache_node.mjs` (no fill while on, remembered by a restarted worker, resumed when off).
+`tests_e2e/e2e_leggera.py` (signals faked: no warm-up request on battery, the folder hint, the log entry, resumed on mains; save-data, memory and cores each turn it on; no signal = off; no setting and a stored value dropped), `tests/test_riscalda.py` (held queue, resumed), `tests/sw_cache_node.mjs` (no fill while on, remembered by a restarted worker, resumed when off).

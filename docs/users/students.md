@@ -19,7 +19,7 @@ mzLab lets you look at the LC-MS data of experiment 3 and search for transformat
 - The «i» button at the top opens the information; the guided tour shows the main controls.
 
 ## When something goes wrong
-- Slow or battery-powered computer: mzLab turns on a light mode by itself (nothing to set) on battery, when the browser saves data or asks for reduced motion, or on a computer with 2 GB of memory or 2 cores or fewer. It then prepares files only when you open them.
+- Slow or battery-powered computer: mzLab turns on a light mode by itself (nothing to set) on battery, when the browser saves data, or on a computer with 2 GB of memory or 2 cores or fewer. It then prepares files only when you open them.
 - Reload the page: session and drawings are restored.
 - If the site looks outdated, hard-reload (Ctrl+Shift+R, or Cmd+Shift+R on Mac).
 - Note the steps that lead to the problem and the browser you use, then report it with an [issue](https://github.com/Freeesta/mzlab/issues/new/choose), without attaching laboratory data. During lessons, ask your teacher first.

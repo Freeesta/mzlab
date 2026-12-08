@@ -1,6 +1,6 @@
 """Light mode (leggera.js, docs/agenti/light-mode.md), synthetic files, dev server, signals faked in the page: a discharging battery holds the warm-up of the pointed
 folder (no `api/warm` request reaches the engine, the folder says the files are prepared on opening, the switch is in the operation log), plugging in resumes it; the
-browser's data saving, reduced motion, 2 GB of memory and 2 cores each turn it on; no signal at all means off; there is no setting and an old stored value is dropped.
+browser's data saving, 2 GB of memory and 2 cores each turn it on; no signal at all means off; there is no setting and an old stored value is dropped.
 The service worker's side (no background fill while on, resumed when off) is in tests/sw_cache_node.mjs: the dev server has no service worker."""
 # covers: mzlab/web/leggera.js, mzlab/web/riscalda.js, mzlab/web/cartella-puntata.js, mzlab/web/settings.js
 import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -69,14 +69,14 @@ try:
             b = page(ctx, charging="true", extra="Object.defineProperty(Navigator.prototype,'deviceMemory',{get:()=>2,configurable:true});"); s2 = state(b); b.close()
             c = page(ctx, charging="true", extra="Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:()=>2,configurable:true});"); s3 = state(c); c.close()
             d = page(ctx, battery=False, connection=False); s4 = state(d)
-            e = page(ctx, charging="true"); s5 = state(e); e.emulate_media(reduced_motion="reduce"); e.wait_for_function("window.LEGGERA.on()"); s6 = state(e)
+            e = page(ctx, charging="true"); s5 = state(e)
             assert s1 == {"on": True, "signal": "save-data"}, s1
             assert s2 == {"on": True, "signal": "low-memory"}, s2
             assert s3 == {"on": True, "signal": "few-cores"}, s3
             assert s4 == {"on": False, "signal": "none"}, s4
-            assert s5 == {"on": False, "signal": "mains"} and s6 == {"on": True, "signal": "reduced-motion"}, (s5, s6)
+            assert s5 == {"on": False, "signal": "mains"}, s5
             for x in (d, e): x.close()
-        step("save-data, little memory, few cores and reduced motion turn it on; no signal means off", rules)
+        step("save-data, little memory and few cores turn it on; no signal means off", rules)
         def no_setting():
             q = page(ctx, charging="true", stored="on")
             assert not state(q)["on"], "a stored 'on' still forces Light mode"

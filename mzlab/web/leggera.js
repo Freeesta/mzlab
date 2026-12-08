@@ -2,7 +2,7 @@
 "use strict";
 // Light mode (docs/agenti/light-mode.md): while it is on, mzLab does no work the user did not ask for: no warm-up of the pointed folder (riscalda.js), no background
 // fill of the service-worker cache (sw.js), no modules or map tiles fetched ahead. Everything still runs when the user asks for it. There is no setting: it follows
-// fixed rules (battery, data saving, reduced motion, 2 GB of memory or less, 2 cores or fewer); a browser with none of these signals keeps it off.
+// fixed rules (battery, data saving, 2 GB of memory or less, 2 cores or fewer); a browser with none of these signals keeps it off.
 // Each switch goes to the operation log (state, signal; the entry carries the time). Classic script loaded by shell.js once the engine is ready (and by riscalda.js),
 // the same file in the site and the desktop app.
 (() => {
@@ -12,13 +12,11 @@
   /** @type {Array<[string, Record<string, any>, string]>} */ const pend = [];
   // the old preference (Auto / On / Off) is gone: a stored value is dropped without a word
   try { localStorage.removeItem(typeof NOMI !== "undefined" ? NOMI.KEY("light") : "mzlab.light"); } catch (_) { /* storage blocked */ }
-  const motion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } };
   /** the first rule that holds, in the order of the table in light-mode.md; "mains" when the browser gives signals and none holds, "none" when it gives no signal at all */
   function read() {
     const c = nav.connection;
     if (c && c.saveData) return "save-data";
     if (battery && !battery.charging) return "battery";
-    if (motion()) return "reduced-motion";
     if (nav.deviceMemory && nav.deviceMemory <= 2) return "low-memory";
     if (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) return "few-cores";
     return nav.getBattery || c ? "mains" : "none";
@@ -47,7 +45,6 @@
     try {
       const c = nav.connection;
       if (c && c.addEventListener) c.addEventListener("change", update);
-      try { matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", update); } catch (_) { /* no media query events */ }
       if (nav.getBattery) { battery = await nav.getBattery.call(navigator); battery.addEventListener("chargingchange", update); update(); }
     } catch (_) { /* no signal: stays off */ }
     tellSw();
