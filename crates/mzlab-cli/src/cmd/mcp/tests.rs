@@ -290,3 +290,13 @@ fn every_call_and_payload_is_in_the_log_with_its_hash() {
     );
     assert_eq!(end.get("bytes").unwrap().f64(), Some(text.len() as f64));
 }
+
+/// `sample_table` reads real files: its file names are resolved against `--root`, as for every other file argument.
+#[test]
+fn sample_table_files_resolve_in_root() {
+    let mut s = server("sample_table", Share::Tables);
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/MRM-Std-0.6ppm.mzML");
+    std::fs::copy(&src, s.root.join("a.mzML")).unwrap();
+    let r = call(&mut s, "sample_table", r#"{"args":["a.mzML"]}"#);
+    assert_eq!(exit_of(&r), 0.0, "{}", text_of(&r));
+}
