@@ -3,7 +3,7 @@
 // (`substructure` of the molkit .wasm, `substructure_db/1`; the app asks `feat/grafo`, kind `sub`): the catalogue of the program or a file the user picks, read
 // in memory. The hits are candidates to check, never identifications; «Show» draws one, selects its matched atoms and colours the moiety
 // (`disegno-evidenza.js`), «Back» restores the drawing.
-import { loadWasm } from "./disegno-verifica.js";
+import { ketcher, loadWasm, message } from "./disegno-verifica.js";
 import { molfileOf } from "./disegno-molfile.js";
 
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
@@ -13,12 +13,6 @@ const SHOWN = 200;                                   // rows listed at once; the
 /** @type {string | null} */ let saved = null;       // the drawing (KET) before the first «Show»
 /** @type {{name: string, text: string} | null} */ let file = null;
 let run = 0;
-
-/** Ketcher of the frame, once Draw has started it */
-async function ketcher() {
-  await /** @type {any} */ (window).TPDraw.when();
-  return /** @type {any} */ (document.querySelector("#kframe")).contentWindow.ketcher;
-}
 
 /** `substructure_db/1` text of a request: the native engine in the app, the molkit .wasm on the site */
 async function ask(/** @type {string} */ request) {
@@ -30,12 +24,6 @@ async function ask(/** @type {string} */ request) {
     return x;
   }
   return (await loadWasm()).substructure(request);
-}
-
-/** the message of an engine error (`{error_key, params}` text) or of anything else */
-function message(/** @type {any} */ e) {
-  try { const j = JSON.parse(String(e)); if (j.error_key) return t(j.error_key, j.params || {}); } catch (_) { /* not JSON */ }
-  return e && e.message ? e.message : String(e);
 }
 
 const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
