@@ -157,7 +157,7 @@ pub fn tp_link_evidence(
         let roles = TpRoles::for_table(samples, table)?;
         let mut indexes = crate::open_all(&index_read, &index_sizes)?;
         let mut recipe = match indexes.first_mut() {
-            Some(first) => run::recipe_for(recipe, first)?,
+            Some(first) => run::recipe_for_fixed(recipe, first)?,
             None => run::recipe_from_json(recipe)?,
         };
         let mut hyp_src = crate::JsStored {

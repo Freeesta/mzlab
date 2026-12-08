@@ -155,5 +155,20 @@ fn conversions_share_the_budget_and_never_drop_to_zero() {
     assert_eq!(convert_workers(256.0, 4), 2);
     assert_eq!(convert_workers(100.0, 4), 1);
     assert_eq!(convert_workers(4096.0, 0), 1);
-    assert!((1..=4).contains(&convert_wanted()));
+    assert!((1..=THREADS_MAX).contains(&convert_wanted()));
+}
+
+#[test]
+fn pool_threads_follow_the_cores_and_the_budget_with_one_core_left_to_the_window() {
+    assert_eq!(threads_for(1, 4096.0), 1);
+    assert_eq!(threads_for(2, 4096.0), 1);
+    assert_eq!(threads_for(4, 4096.0), 3);
+    assert_eq!(threads_for(8, 4096.0), 7);
+    assert_eq!(threads_for(12, 4096.0), 11);
+    assert_eq!(threads_for(64, 16384.0), THREADS_MAX);
+    // the budget limits the threads: 256 MB each, never under one
+    assert_eq!(threads_for(12, 1024.0), 4);
+    assert_eq!(threads_for(12, 100.0), 1);
+    assert_eq!(threads_for(0, 4096.0), 1);
+    assert!((1..=THREADS_MAX).contains(&native_threads()));
 }

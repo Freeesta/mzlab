@@ -195,7 +195,7 @@ pub fn dig_with(files: &str, parent: &str, settings: &str, idxs: &[Vec<u8>]) -> 
 
 /// The recipe of a file with the unit-profile `(floor, min_height)` replaced (the mass defect stays the one measured from the index).
 pub fn recipe_at(idx: &[u8], tune: Option<(f64, f64)>) -> Recipe {
-    let r = run::recipe_for("", &mut open(idx)).unwrap();
+    let r = run::recipe_for_fixed("", &mut open(idx)).unwrap();
     match (tune, r.detect.axis) {
         (Some((floor, min_height)), MassAxis::Da { defect }) => {
             Recipe::lr(defect, floor, min_height)
