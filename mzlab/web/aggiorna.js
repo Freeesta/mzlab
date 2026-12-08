@@ -101,7 +101,8 @@ window.DESKUPD = (() => {
   };
 
   // Small corner notice (release or build of main): text, download link, Close; Close remembers `seenVal` under `seenKey`.
-  function corner(id, text, href, seenKey, seenVal) {
+  // seenKey "" = nothing remembered (the update box): Close only calls `onClose`.
+  function corner(id, text, href, seenKey, seenVal, onClose) {
     const old = document.getElementById(id); if (old) old.remove();
     const d = document.createElement("div"); d.id = id; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite");
     const up = id === "buildbox" && document.getElementById("relbox") ? 84 : 12;      // both at once: the build notice sits above the release one
@@ -111,9 +112,10 @@ window.DESKUPD = (() => {
     const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = I18N.t("release.get");
     const btn = document.createElement("button"); btn.type = "button"; btn.textContent = I18N.t("update.close");
     bar.append(a, btn); d.append(msg, bar);
-    btn.onclick = () => { try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } d.remove(); };
     document.body.appendChild(d);
-    if (window.avvisoAuto) avvisoAuto(d, { x: false });       // not marked as seen: it comes back at the next check
+    // the timer (not marked as seen: it comes back at the next check) and Close both end in one close, so `onClose` runs once
+    const shut = window.avvisoAuto ? avvisoAuto(d, { x: false, onClose: () => { if (onClose) onClose(); } }) : () => { d.remove(); if (onClose) onClose(); };
+    btn.onclick = () => { if (seenKey) try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } shut(); };
     return d;
   }
 
@@ -132,7 +134,9 @@ window.DESKUPD = (() => {
   // Switch «Download updates in the background» (on by default; qqq.bg.off = "1" turns it off)
   const bgOn = () => { try { return localStorage.getItem(NOMI.KEY("bg.off")) !== "1"; } catch (_) { return true; } };
   // Newer release of the app: aggiorna-app.js
-  const release = force => live() && SITO_PUBBLICO.scaricaApp && due("rel", force)
+  // A version waiting (qqq.rel.pending) is asked again at every start, so the chip is never stale after the install.
+  const pendingOf = () => { try { return localStorage.getItem(NOMI.KEY("rel.pending")) || ""; } catch (_) { return ""; } };
+  const release = force => live() && SITO_PUBBLICO.scaricaApp && (due("rel", force) || pendingOf())
     ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, seenOf, mb, T, REL_LATEST, bgOn }, force), () => {}) : Promise.resolve();
 
   // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side
