@@ -30,6 +30,22 @@ pub(crate) fn rebuild(lin: &Lineage) -> Result<Recipe> {
     Ok(r)
 }
 
+/// `rebuild` with the constants of the unit profile: the recipe of the Dig and of the product linking, where a weak product would fall under a measured height.
+pub(crate) fn rebuild_fixed(lin: &Lineage) -> Result<Recipe> {
+    let first = lin
+        .first
+        .as_ref()
+        .ok_or_else(|| Error::new("err.flow.lineage"))?;
+    let mut r = run::recipe_of_layers_fixed(&mut open(first)?, &lin.layers)?;
+    run::with_file_floors_fixed(
+        &mut r,
+        lin.index.len(),
+        |k| open(&lin.index[k]),
+        &lin.layers,
+    )?;
+    Ok(r)
+}
+
 /// The recipe and the estimates of a step of the alignment on `lin`: the one of `first`, the first index of its series, and, when `series` holds the
 /// indexes of all its files, the gap-filling floor each file estimated on its own (`run::with_file_floors`), as its detection did.
 pub(super) fn align_recipe(

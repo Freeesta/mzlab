@@ -16,10 +16,13 @@ use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 use crate::flow_base::table_job;
 use crate::flow_digl::uv::uv_job;
 use crate::flow_estimate::estimate_job;
+use crate::flow_formula::formula_job;
 pub(crate) use crate::flow_made::Made;
+use crate::flow_match::match_job;
 use crate::flow_msngraph::job as msn_graph_job;
+use crate::flow_out::limit::Limit;
 pub use crate::flow_out::{probe_plan, run_plan_cached, run_plan_notify};
-use crate::flow_read::{blobs, load, named, Loaded};
+use crate::flow_read::{load, named, Loaded};
 pub use crate::flow_run::{fill_inputs, prov_text, run_plan};
 use crate::{flow_cache::Cache, flow_pace::Watch};
 use crate::{flow_insilico::insilico_job, flow_level::level_job};
@@ -187,6 +190,8 @@ pub struct FileRunner {
     pub(crate) budget: crate::flow_out::Budget,
     /// A live run: the cancel flag and the progress of each job it runs (`flow_live.rs`).
     watch: Option<Arc<dyn Watch>>,
+    /// `--max-runtime` (`flow_limit.rs`): a job not yet started when the time is up ends with `err.cli.timeout`.
+    pub(crate) limit: Option<Limit>,
 }
 
 impl FileRunner {
@@ -205,14 +210,16 @@ impl FileRunner {
             probe: false,
             budget: crate::flow_out::Budget::auto(),
             watch: None,
+            limit: None,
         }
     }
 
-    /// The runner with the working memory of the alignment set to `mb` (None: the automatic budget).
-    pub(crate) fn with_budget(mut self, mb: Option<f64>) -> FileRunner {
+    /// The runner with the working memory of the alignment set to `mb` (None: the automatic budget) and the time limit of the run.
+    pub(crate) fn armed(mut self, mb: Option<f64>, limit: Option<Limit>) -> FileRunner {
         if let Some(mb) = mb {
             self.budget = crate::flow_out::Budget::given(mb);
         }
+        self.limit = limit;
         self
     }
 
@@ -277,12 +284,6 @@ pub(crate) fn write_made(
     r.keep(out, ty)
 }
 
-fn match_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let (query, library) = (read_one(r, job, "query")?, read_one(r, job, "library")?);
-    let text = crate::flow_match::match_text(job, (&query.0, &query.1), (&library.0, &library.1))?;
-    write_made(r, job, text, DataType::Candidates)
-}
-
 pub(crate) fn all_inputs(r: &FileRunner, job: &Job, port: &str) -> Vec<PathBuf> {
     let list = job
         .inputs
@@ -290,12 +291,6 @@ pub(crate) fn all_inputs(r: &FileRunner, job: &Job, port: &str) -> Vec<PathBuf> 
         .filter(|(p, _)| p == port)
         .flat_map(|(_, v)| v);
     list.map(|a| r.path(a)).collect()
-}
-
-fn formula_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let (spectra, formulas) = (read_one(r, job, "spectra")?, read_all(r, job, "formulas")?);
-    let text = crate::flow_formula::ms2_text(job, (&spectra.0, &spectra.1), &blobs(&formulas))?;
-    write_made(r, job, text, DataType::Formulas)
 }
 
 fn ms2_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
@@ -457,6 +452,8 @@ impl Runner for FileRunner {
             || {
                 if self.probe {
                     Err(Error::new("err.flow.probe.miss"))
+                } else if let Some(e) = self.limit.as_ref().and_then(|l| l.expired()) {
+                    Err(e)
                 } else {
                     dispatch(self, job)
                 }

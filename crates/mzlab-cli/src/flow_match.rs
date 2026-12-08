@@ -2,11 +2,20 @@
 //! `Job` into the parameters the matcher takes and sends the `tree` algorithm, which reads `msn-lib/1` texts, to `flow_match_tree`.
 
 use mzlab_core::error::Result;
+use mzlab_core::flow::Artifact;
 use mzlab_core::flow::Job;
+use mzlab_core::step::DataType;
 #[cfg(test)]
 pub use mzlab_lib::flowmatch::read_spectra;
 use mzlab_lib::flowmatch::MatchJob;
 pub use mzlab_lib::flowmatch::{library_spectra, Named};
+
+pub(crate) fn match_job(r: &crate::flow::FileRunner, job: &Job) -> Result<Artifact> {
+    use crate::flow::{read_one, write_made};
+    let (query, library) = (read_one(r, job, "query")?, read_one(r, job, "library")?);
+    let text = match_text(job, (&query.0, &query.1), (&library.0, &library.1))?;
+    write_made(r, job, text, DataType::Candidates)
+}
 
 pub(crate) fn num(job: &Job, name: &str) -> f64 {
     job.resolved

@@ -1,0 +1,26 @@
+# `mzlab-cli mcp`: mzLab as MCP tools for Claude Desktop and other clients
+
+A stdio server inside the CLI binary, for assistants that have no shell. It runs the same commands as the shell (`crate::execute`, same JSON and exit codes). It opens no network, deletes nothing and writes only inside its root. The site keeps its built-in assistant: a stdio server cannot run in a browser page (technical limit; the desktop app has no `mzlab cli` yet).
+
+## Start it
+`mzlab-cli mcp --root FOLDER [--share none|summary|tables]`. Claude Desktop (`claude_desktop_config.json`, Settings, Developer, Edit config):
+
+```json
+{ "mcpServers": { "mzlab": { "command": "/path/to/mzlab-cli",
+    "args": ["mcp", "--root", "/path/to/work-folder", "--share", "summary"] } } }
+```
+
+`--share` and `--root` are set here only; no tool changes them. `mzlab-cli mcp --list-tools --json` prints the tools without starting a server.
+
+## Tools
+- One per command of the table, named by its path (`flow_check`, `quant_targets`), generated: a new command appears with no edit of the server. Input: `args` (positional strings) and `flags` (`{"out": "x.csv", "set": ["a.b=1", "c.d=2"], "dry-run": true}`; a list repeats the flag). `--json` is added where the command has it. Not tools (`NOT_TOOLS` in `tools.rs`): `flow run`, `db normative`, the commands that dump scan peaks (`spectrum get|export`, `raw scan|profile|ms2`, `dad spectrum`), `completions`, `mcp`.
+- `plan_propose(name, plan)` writes `ROOT/plans/NAME.json` and returns `flowcheck/1`. `plan_review(name, inputs, sets)` returns `{review_id, flowdry}` (`flowdry/1`); `review_id` is the SHA-256 of the plan, the `--set` list and every input file. `plan_execute(review_id)` runs `flow run` into `ROOT/runs/NAME` only when that hash still holds, else `err.mcp.review.stale` (exit 3) and nothing runs; an unknown id is `err.mcp.review.unknown` (exit 5). The files of the run are the bytes of `flow run` on the same plan and inputs.
+- `read_output(path, rows)` reads a csv, tsv, json, jsonl, txt, md or mztab file under the root; any other kind (mzML, vendor files) is `err.mcp.read.kind`.
+
+## What a result carries (`--share`)
+- `none`: a digest (`digest: true`, bytes, SHA-256, counts per member, numbers); no row, no string from a file. `summary` (default): a document under 32 KB with strings under 300 characters as it is, else the digest with scalars and the first 10 rows. `tables`: the document up to 4 MB.
+- A failure is an `error/1` at every level, strings capped. A result says in `_meta.mzlab` that it is data (`untrusted_data`), with the exit code and the level.
+- Every path is confined to `--root`: `..`, an absolute path or a symlink out of it is `err.mcp.path.outside` (exit 2); a lone `-` (standard input) is refused; `--events` is refused (it writes the stream).
+- `ROOT/mcp-log.jsonl` (`llmlog/1`) gets a `tool_call_start` (SHA-256 and size of the arguments) and a `tool_call_end` (exit code, SHA-256 and size of what was returned) for every call.
+
+Code: `crates/mzlab-cli/src/cmd/mcp/` (`rpc.rs` protocol, `tools.rs` generation and paths, `share.rs` levels, `plan.rs` plan flow, `log.rs`). Tests: `tests.rs`, `tests_plan.rs` there. Study: `docs/studies/AGENT_USE_STUDY_2.md` §7.

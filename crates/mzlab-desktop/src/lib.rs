@@ -37,6 +37,7 @@ pub mod idxbuild;
 mod idxbuild_nat;
 pub mod insilico;
 pub mod kept;
+mod kept_nat;
 pub mod libraries;
 mod llm;
 pub mod mapped;
