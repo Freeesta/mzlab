@@ -1,10 +1,12 @@
 """Smoke test of the REAL app window on Linux: the built binary under xvfb, driven through tauri-driver and WebKitWebDriver (WebKitGTK, not Chromium).
 e2e_shim.py drives the page in Chromium, so an engine that never starts in the webview (WebKitGTK ships the storage features off) went unseen.
-Asserts: the page's engine starts (no load failure such as "this browser is too old"), one synthetic LR mzML opens and its TIC is drawn.
+Asserts: the page's engine starts (no load failure such as "this browser is too old"), one synthetic LR mzML opens and its TIC is drawn, and the
+window buttons drawn by the page (no system title bar on Linux and Windows) are there, minimise / maximise answer (needs a window manager), and Close really closes the window.
 
     python3 crates/mzlab-desktop/tests/e2e_window.py [--app target/desktop/mzlab] [--driver tauri-driver] [--timeout 180]
 
-Needs Linux, the app built with `--features app`, `tauri-driver`, WebKitWebDriver (package webkit2gtk-driver) and xvfb-run. Exit 0 ok, 1 failed, 2 missing tool."""
+Needs Linux, the app built with `--features app`, `tauri-driver`, WebKitWebDriver (package webkit2gtk-driver), xvfb-run and, for the maximise check, a
+window manager (package openbox; started here under xvfb, without one the maximise state cannot change and that one check is skipped with a note). Exit 0 ok, 1 failed, 2 missing tool."""
 import argparse
 import os
 import shutil
@@ -31,6 +33,67 @@ def write_lr(path: Path) -> None:
     import numpy as np
     import dati_sintetici
     dati_sintetici.full_scan(path, 15.0, np.random.default_rng(7))
+
+
+# the window has no system bar: the header carries the buttons at its right end, and the panels button is its first control
+BUTTONS = """const h = document.querySelector('header').getBoundingClientRect(), c = document.getElementById('win-ctl'), t = document.getElementById('sb-toggle');
+if (!c || !t) return {missing: true};
+const b = [...c.querySelectorAll('button')].map(x => { const r = x.getBoundingClientRect(); return {id: x.id, w: Math.round(r.width), right: Math.round(r.right), top: Math.round(r.top)}; });
+return {custom: document.documentElement.classList.contains('desk-custom'), buttons: b, headerRight: Math.round(h.right), toggleLeft: Math.round(t.getBoundingClientRect().left)}"""
+MAXIMIZED = "const cb = arguments[arguments.length - 1]; __TAURI__.window.getCurrentWindow().isMaximized().then(cb)"
+
+
+def check_buttons(d) -> list[str]:
+    """The window buttons: present, at the right end of the header, minimise / maximise answer; the Close button is pressed last by the caller."""
+    r = d.js(BUTTONS)
+    if r.get("missing"):
+        return ["no #win-ctl / #sb-toggle in the header"]
+    fails = []
+    if not r["custom"] or [b["id"] for b in r["buttons"]] != ["win-min", "win-max", "win-cls"]:
+        fails.append(f"window buttons wrong: {r}")
+    elif abs(r["buttons"][-1]["right"] - r["headerRight"]) > 2 or any(b["w"] < 30 for b in r["buttons"]):
+        fails.append(f"window buttons not at the right end of the header: {r}")
+    if r["toggleLeft"] > 40:
+        fails.append(f"the panels button is not the first control: left {r['toggleLeft']} px")
+    if not shutil.which("openbox"):
+        print("no window manager (openbox): the maximise check is skipped", file=sys.stderr)
+        return fails
+    before = d.js_async(MAXIMIZED, timeout=20)
+    d.js("document.getElementById('win-max').click()")
+    end = time.monotonic() + 8
+    while time.monotonic() < end and d.js_async(MAXIMIZED, timeout=20) == before:
+        time.sleep(0.3)
+    if d.js_async(MAXIMIZED, timeout=20) == before:
+        fails.append("the maximise button did not change the state of the window")
+    else:
+        d.js("document.getElementById('win-max').click()")             # back to the size it had
+    # a double click on the free part of the header maximises as well (dragging needs a real pointer: not checked here)
+    d.js("document.querySelector('header').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))")
+    end = time.monotonic() + 8
+    while time.monotonic() < end and d.js_async(MAXIMIZED, timeout=20) == before:
+        time.sleep(0.3)
+    if d.js_async(MAXIMIZED, timeout=20) == before:
+        fails.append("a double click on the header did not maximise the window")
+    else:
+        d.js("document.querySelector('header').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))")
+    d.js("document.getElementById('win-min').click()")                  # must not throw; the window may be restored by the window manager
+    return fails
+
+
+def check_close(d) -> list[str]:
+    """Close ends the window (and the webdriver session with it)."""
+    try:
+        d.js("document.getElementById('win-cls').click()")
+    except (RuntimeError, OSError):
+        return []
+    end = time.monotonic() + 10
+    while time.monotonic() < end:
+        try:
+            d.js("return 1", timeout=3)
+        except (RuntimeError, OSError):
+            return []
+        time.sleep(0.3)
+    return ["the Close button did not close the window"]
 
 
 def run(app: str, driver: str, timeout: float) -> list[str]:
@@ -63,6 +126,10 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
                 print(f"file open and TIC drawn in {time.monotonic() - t0:.1f} s", file=sys.stderr)
             except TimeoutError:
                 fails.append(f"the LR file did not open with its TIC in {timeout:.0f} s: {d.js(STATE)}")
+            if not fails:
+                fails += check_buttons(d)
+                if not fails:
+                    fails += check_close(d)
             return fails
         except (RuntimeError, OSError) as e:
             return [f"{type(e).__name__}: {str(e)[:300]}"]
@@ -86,7 +153,10 @@ def main() -> int:
         print("e2e_window.py needs Linux (WebKitGTK)", file=sys.stderr)
         return 2
     if not os.environ.get("DISPLAY"):
-        os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 1500x1000x24", sys.executable, __file__, *sys.argv[1:]])
+        wm = shutil.which("openbox")
+        cmd = [sys.executable, __file__, *sys.argv[1:]]
+        # the window manager runs for the life of the screen: maximise and minimise are its work
+        os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 1500x1000x24", "sh", "-c", (f"{wm} >/dev/null 2>&1 & sleep 1; " if wm else "") + 'exec "$@"', "sh", *cmd])
     missing = [p for p in (a.app, a.driver) if not os.access(p, os.X_OK)] + ([] if shutil.which("WebKitWebDriver") else ["WebKitWebDriver"])
     if missing:
         print(f"not found or not executable: {', '.join(missing)} (see the module docstring)", file=sys.stderr)

@@ -8,7 +8,7 @@ use mzlab_core::idxread::Index;
 use mzlab_core::json::{Out, Value};
 use mzlab_core::step::json::registry_json;
 use mzlab_feat::slabs::Stored;
-use mzlab_ops::run::feat::run::meta::{job_lineage_text, job_meta, meta_json};
+use mzlab_ops::run::feat::run::meta::{job_lineage_text, job_meta_series, meta_json};
 use std::path::Path;
 
 /// The stored files of a series held in memory.
@@ -93,10 +93,18 @@ pub(crate) fn meta_for(
     let (mut first, mut own) = (open(out, first), open(out, own));
     let budget = mzlab_core::budget_auto::native_auto_mb();
     let src = stored.map(|h| h as &mut dyn Stored);
+    // the indexes of the whole series: each file is filled at the floor it measured on its own, and the record lists them
+    let mut names: Vec<String> = std::fs::read_dir(out)
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.starts_with("idx-") && n.ends_with(".mzidx"))
+        .collect();
+    names.sort();
     meta_json(
-        &job_meta(
+        &job_meta_series(
             &job_lineage_text(plan.as_bytes(), &reg, instance).unwrap(),
             (&mut first, &mut own),
+            (names.len(), |k| Ok(open(out, &names[k]))),
             src,
             budget,
         )

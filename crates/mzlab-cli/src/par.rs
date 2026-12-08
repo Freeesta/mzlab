@@ -67,9 +67,45 @@ pub(crate) fn index_and_detect(
     idxs: &[PathBuf],
     params: &str,
 ) -> Result<Detected> {
-    let detected = detect_all(files, labels, idxs, params)?;
+    let mut detected = detect_all(files, labels, idxs, params)?;
+    set_own_floors(&mut detected.0, idxs, params)?;
     features_note::report(&detected.0, idxs, files, labels);
     Ok(detected)
+}
+
+/// The recipe of file `k` of a series whose levels are measured (unit resolution): the file's own, as the browser makes it (`recipe_for` on its index), so a
+/// series gives the same bytes in the site, the app and the CLI. Another recipe is the one of the series.
+fn own_recipe<'a>(
+    params: &str,
+    ix: &mut mzlab_core::idxread::Index<std::fs::File>,
+    base: &'a mzlab_feat::recipe::Recipe,
+) -> Result<std::borrow::Cow<'a, mzlab_feat::recipe::Recipe>> {
+    if !base.detect.axis.is_da() || (base.floor_basis.is_none() && base.min_height_basis.is_none())
+    {
+        return Ok(std::borrow::Cow::Borrowed(base));
+    }
+    let mut own = run::recipe_for(params, ix)?;
+    own.screen.evidence = base.screen.evidence.clone();
+    own.weak_files = base.weak_files;
+    own.fill_gaps = base.fill_gaps;
+    Ok(std::borrow::Cow::Owned(own))
+}
+
+/// The gap-filling floor each file measured on its own, for the alignment (`Screen::file_floors`; the series keeps its bytes when they are all alike).
+fn set_own_floors(
+    recipe: &mut mzlab_feat::recipe::Recipe,
+    idxs: &[PathBuf],
+    params: &str,
+) -> Result<()> {
+    if idxs.len() < 2 || !recipe.detect.axis.is_da() || recipe.floor_basis.is_none() {
+        return Ok(());
+    }
+    let floors = idxs
+        .iter()
+        .map(|p| Ok(own_recipe(params, &mut open(p)?, recipe)?.fill.floor))
+        .collect::<Result<Vec<f64>>>()?;
+    recipe.screen.set_file_floors(floors);
+    Ok(())
 }
 
 /// The recipe with the collector of what the unit-resolution steps do by themselves (`features-report/1`); it never changes a byte of a table.
@@ -91,6 +127,25 @@ pub(crate) fn index_only(
     run::recipe_for(params, &mut open(&idxs[0])?)
 }
 
+/// `detect_all` for indexes that exist: the recipe from `params` and the detection of each file, no indexing (the trials of `estimate --optimize` detect the same files again
+/// and again). The results are in file order.
+pub(crate) fn detect_indexed(
+    files: &[PathBuf],
+    labels: &[String],
+    idxs: &[PathBuf],
+    params: &str,
+) -> Result<Detected> {
+    let mut recipe = with_evidence(run::recipe_for(params, &mut open(&idxs[0])?)?);
+    let detected = par_map(files.len(), |k| {
+        detect_one(files, labels, idxs, k, (params, &recipe))
+    })
+    .into_iter()
+    .collect::<Result<Vec<_>>>()?;
+    set_own_floors(&mut recipe, idxs, params)?;
+    let (peaks, weak) = detected.into_iter().unzip();
+    Ok((recipe, peaks, weak))
+}
+
 fn detect_all(
     files: &[PathBuf],
     labels: &[String],
@@ -105,9 +160,11 @@ fn detect_all(
         .into_iter()
         .collect::<Result<Vec<()>>>()?;
     let recipe = with_evidence(run::recipe_for(params, &mut open(&idxs[0])?)?);
-    let detected = par_map(files.len(), |k| detect_one(files, labels, idxs, k, &recipe))
-        .into_iter()
-        .collect::<Result<Vec<_>>>()?;
+    let detected = par_map(files.len(), |k| {
+        detect_one(files, labels, idxs, k, (params, &recipe))
+    })
+    .into_iter()
+    .collect::<Result<Vec<_>>>()?;
     let (peaks, weak) = detected.into_iter().unzip();
     mzlab_feat::prof::report("features");
     Ok((recipe, peaks, weak))
@@ -138,7 +195,7 @@ fn detect_one(
     labels: &[String],
     idxs: &[PathBuf],
     k: usize,
-    recipe: &mzlab_feat::recipe::Recipe,
+    recipe: (&str, &mzlab_feat::recipe::Recipe),
 ) -> Result<Pair> {
     Ok((
         detect_strong(files, labels, idxs, k, recipe)?,
@@ -152,7 +209,7 @@ fn detect_strong(
     labels: &[String],
     idxs: &[PathBuf],
     k: usize,
-    recipe: &mzlab_feat::recipe::Recipe,
+    (params, recipe): (&str, &mzlab_feat::recipe::Recipe),
 ) -> Result<Vec<u8>> {
     eprintln!("detect {}", shown(files, labels, k));
     let name = files[k]
@@ -165,21 +222,24 @@ fn detect_strong(
         _ => labels[k].clone(),
     };
     let mut ix = open(&idxs[k])?;
+    let recipe = own_recipe(params, &mut ix, recipe)?;
     let cap = mzlab_core::budget::MemBudget::mb(mzlab_core::budget_auto::native_auto_mb()).cap();
-    mzlab_ops::run::feat::estimate::detect_fits(&mut ix, recipe, cap)?;
-    run::detect(&mut ix, &name, recipe)
+    mzlab_ops::run::feat::estimate::detect_fits(&mut ix, &recipe, cap)?;
+    run::detect(&mut ix, &name, &recipe)
 }
 
 /// The weak candidates of file `k`, made beside the file so the alignment does not detect it again (the Flow does the same).
 fn detect_weak_one(
     idxs: &[PathBuf],
     k: usize,
-    recipe: &mzlab_feat::recipe::Recipe,
+    (params, recipe): (&str, &mzlab_feat::recipe::Recipe),
 ) -> Result<Vec<u8>> {
     if recipe.weak_files == 0 {
         return Ok(Vec::new());
     }
-    run::detect_weak(&mut open(&idxs[k])?, recipe)
+    let mut ix = open(&idxs[k])?;
+    let recipe = own_recipe(params, &mut ix, recipe)?;
+    run::detect_weak(&mut ix, &recipe)
 }
 
 #[cfg(not(target_family = "wasm"))]
@@ -325,10 +385,10 @@ fn pooled(
                         if let (Some(recipe), true) = (recipe, indexed) {
                             let _core = mzlab_core::spare::busy(1);
                             if matches!(job, Job::Strong(_)) {
-                                let r = detect_strong(files, labels, idxs, k, &recipe);
+                                let r = detect_strong(files, labels, idxs, k, (params, &recipe));
                                 lock().detected[k] = Some(r);
                             } else {
-                                let r = detect_weak_one(idxs, k, &recipe);
+                                let r = detect_weak_one(idxs, k, (params, &recipe));
                                 lock().weak[k] = Some(r);
                             }
                         }

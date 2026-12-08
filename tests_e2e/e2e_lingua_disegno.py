@@ -24,7 +24,7 @@ try:
               v.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e => out.push(e.title || '', e.placeholder || '', e.getAttribute('aria-label') || '')); return out.join('\\n'); }""")
         def english():
             pg = page("en-US"); t = visible_text(pg)
-            for w in ("Under each structure", "Quick draw", "Export the canvas", "Transparent", "File name", "Shortcuts", "Editor tools", "Hide panels"):
+            for w in ("Under each structure", "Quick draw", "Export the canvas", "Transparent", "File name", "Shortcuts", "Editor tools"):
                 assert w in t, (w, t[:300])
             bad = ITALIAN.findall(t); assert not bad, bad
             assert pg.input_value("#ex-name").startswith("drawing_"), pg.input_value("#ex-name")
@@ -33,8 +33,8 @@ try:
             pg.click("#tools-card summary"); assert "Quick rings (benzene, cyclohexane...)" in pg.inner_text("#tools-body")
         step("English: static texts, shortcuts, tools card, default file name drawing_...", english)
         def toggle():
-            pg = page("en-US"); pg.click("#side-toggle"); assert pg.inner_text("#side-toggle").strip() == "Show panels"
-            pg.click("#side-toggle"); assert pg.inner_text("#side-toggle").strip() == "Hide panels"
+            pg = page("en-US"); pg.click("#sb-toggle"); assert pg.get_attribute("#sb-toggle", "aria-label") == "Show panels"
+            pg.click("#sb-toggle"); assert pg.get_attribute("#sb-toggle", "aria-label") == "Hide panels"
         step("English: show / hide panels button", toggle)
         def invalid():
             pg = page("en-US"); pg.fill("#ex-smi", "C1CC"); pg.click("#ex-load"); pg.wait_for_timeout(1500)

@@ -2,7 +2,6 @@
 //! rows inside the UV peak window. The bytes are those of the browser (`item_pda_uv`) and of the app (`lr_pda_uv`): one function, `mzlab_core::uvfeat`.
 
 use mzlab_core::error::Result;
-use mzlab_ops::run::table::core;
 
 use super::table_row_cmd::{read, samples_of};
 use crate::dad_cmd::dad_of;

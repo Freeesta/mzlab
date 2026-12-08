@@ -72,11 +72,22 @@ try:
             assert exp(pg, "chk-card") == "false"                                          # opened by a result, not by the student: not stored
         step("a result in a folded card opens it, without storing it", result)
         def hide_all():
-            pg.click("#side-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')")
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')")
             assert pg.evaluate("document.getElementById('v-draw').classList.contains('noside')") and not pg.is_visible("#quick-card")
-            pg.click("#side-toggle"); wait_for_js(pg, "!document.getElementById('v-draw').classList.contains('noside')")
+            pg.click("#sb-toggle"); wait_for_js(pg, "!document.getElementById('v-draw').classList.contains('noside')")
             assert pg.is_visible("#quick-card") and exp(pg, "quick-card") == "true" and exp(pg, "lb-card") == "false"
         step("«Hide panels» still hides and shows them all, the folds kept", hide_all)
+        def same_icons():
+            # at 1280 px the frame grows by the width of the cards when they hide: the editor buttons must keep their size
+            KTZ = "getComputedStyle(document.querySelector('#kframe').contentDocument.documentElement).getPropertyValue('--ktz')"
+            pg.set_viewport_size({"width": 1280, "height": 900}); wait_for_js(pg, "document.querySelector('#kframe').contentWindow.innerWidth < 1000"); frames(pg, 8)
+            before = pg.evaluate(KTZ)
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.querySelector('#kframe').contentWindow.innerWidth > 1200"); frames(pg, 8)
+            after = pg.evaluate(KTZ)
+            pg.click("#sb-toggle"); wait_for_js(pg, "!document.getElementById('v-draw').classList.contains('noside')")
+            pg.set_viewport_size({"width": 1440, "height": 900}); frames(pg, 2)
+            assert before and before == after, (before, after)
+        step("hiding the cards does not enlarge the editor icons", same_icons)
         def tour():
             pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
             pg.evaluate("TOUR.disegno()"); wait_for_js(pg, "!!document.getElementById('tour-dialog')")

@@ -32,12 +32,12 @@ try:
         pg = r.page(p, service_workers="block"); pg.set_viewport_size({"width": 1300, "height": 900})
         step("1 Ketcher's page missing: the failure shows at once with «Try again», which loads the editor", lambda: failed_then_retry(pg, "**/vendor/ketcher/index.html"))
         def hidden_panels():
-            pg.click("#side-toggle"); frames(pg, 3)
+            pg.click("#sb-toggle"); frames(pg, 3)
             pg.route("**/vendor/ketcher/index.html", lambda route: route.fulfill(status=404, body="not found"))
             pg.reload(); wait_for_js(pg, FAILED, timeout=10000)        # the address is #/draw: the early start of first-paint.js meets the same failure
             frames(pg, 3); s = pg.evaluate(STATE); assert s["fail"] and s["inView"] and not s["loading"], s
             pg.unroute("**/vendor/ketcher/index.html"); pg.click("#kfail-retry")
-            wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.click("#side-toggle"); frames(pg, 3)
+            wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.click("#sb-toggle"); frames(pg, 3)
         step("2 panels hidden and a direct #/draw address: the failure is still on screen", hidden_panels)
         def twice():
             hits = [0]

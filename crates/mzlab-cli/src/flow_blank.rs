@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use mzlab_core::flow::Run;
-use mzlab_core::json::{parse, Value};
+use mzlab_core::json::parse;
 
 /// What the blank rule did: `kept` = rows in minus `dropped` (the rows it was the first rule to reject), `fold` = the threshold it applied.
 pub(crate) struct Blank {

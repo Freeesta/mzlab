@@ -58,8 +58,8 @@ Red-team run: ≈ 30 000 tokens in (prefix cached) + ≈ 800 out per case, ≈ $
 - Proposal not implemented: recording of the session in owner mode ("Record this session", `llmreg/1` with `fake::Replay::record_line`), replay without network or cost ("Play a recorded demo", files in `static/llm/demo/`) as a live fallback if the proxy does not answer, and an e2e that plays the recordings.
 
 ## External options (none active)
-- Copilot on PRs, mzLab MCP server, sandbox for generated JS, evaluations in the cloud: none is turned on from a chat. Before any use, a card of ≤ 10 lines goes to the Coordinator (task, data that leaves and to whom, account and cost, secrets, files touched, how to turn it off, duration); without an answer the option stays off.
-- MCP server: results would go to the client's provider without the proxy caps or the L0-L2 policy, and file names must be hidden by the server itself; route in use: `mzlab-cli` from the shell (`for-agents.md`).
+- Copilot on PRs, sandbox for generated JS, evaluations in the cloud: none is turned on from a chat. Before any use, a card of ≤ 10 lines goes to the Coordinator (task, data that leaves and to whom, account and cost, secrets, files touched, how to turn it off, duration); without an answer the option stays off.
+- MCP server (`mzlab-cli mcp`, owner's go 7 Dec 2026): results go to the client's provider, so `--share` fixes what a result may carry and the server hides file names itself; `docs/agenti/mcp.md`. It starts only when the user configures it in their client.
 - JS sandbox: only in the HR world and only if frequent chart questions remain without a named view; never in place of a calculation with parity (`llm-choices.md`).
 - Cloud evaluations: only on synthetic data, key as an environment secret; comparisons with the chemist and real data stay local.
 

@@ -143,14 +143,25 @@ pub(crate) fn csv_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         .iter()
         .find(|(k, _)| k == "blank_fold")
         .is_some_and(|(_, v)| v.bool() == Some(true));
+    let qc = job
+        .resolved
+        .params
+        .iter()
+        .find(|(k, _)| k == "qc_rsd")
+        .is_some_and(|(_, v)| v.bool() == Some(true));
     let kind = match (kind.unwrap_or("full"), na) {
         ("full", true) => "full_na",
         ("full_mzmine", true) => "full_mzmine_na",
         (k, _) => k,
     };
     let full = matches!(kind, "full" | "full_mzmine" | "full_na" | "full_mzmine_na");
-    if fold && full {
-        return export_job(r, job, &format!("{kind}_fold"), "csv");
+    if (fold || qc) && full {
+        let suffix = format!(
+            "{}{}",
+            if fold { "_fold" } else { "" },
+            if qc { "_qc" } else { "" }
+        );
+        return export_job(r, job, &format!("{kind}{suffix}"), "csv");
     }
     export_job(r, job, kind, "csv")
 }

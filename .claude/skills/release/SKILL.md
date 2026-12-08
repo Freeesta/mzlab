@@ -1,6 +1,6 @@
 ---
 name: release
-description: How to prepare an mzLab release up to the draft, consistent with docs/agenti/release.md. Never publishes; the owner presses Publish.
+description: How to prepare an mzLab release up to the draft, consistent with docs/agenti/release.md. The coordinator publishes it; a worker chat never does.
 ---
 # Release preparation
 
@@ -12,5 +12,5 @@ Read `docs/agenti/release.md` first; it is the source of truth. If this skill an
 4. `python3 tools/gate_release.py` must print OK (cli.md rows, INDICE citations, crate READMEs, code map, checklist all ticked).
 5. DOI and `date-released` in `CITATION.cff` and `.zenodo.json` per `docs/zenodo.md`; the DOI line in `crates/mzlab-core/src/cite.rs` goes together.
 6. Merge the release PR through the Coordinator (`coordinator` skill). Then a dry run: `.github/workflows/release.yml` via `workflow_dispatch` on `main` with the version left empty builds everything and publishes nothing.
-7. Real start: `workflow_dispatch` with the version typed twice (`versione` and `conferma`), or a `vX.Y.Z` tag pushed by the owner. The result is a **draft** release.
-8. Never publish. The owner checks the draft, presses Publish and does the Zenodo and Software Heritage steps (`docs/agenti/release.md`).
+7. Real start: `workflow_dispatch` with the version typed twice (`versione` and `conferma`), or a `vX.Y.Z` tag. The result is a **draft** release.
+8. A worker chat never publishes: it stops at the draft. The coordinator checks the draft and publishes it (owner's standing authorisation, 8 Dec 2026, no click needed from the owner), then does the Zenodo and Software Heritage steps (`docs/agenti/release.md`).
