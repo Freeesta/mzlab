@@ -76,9 +76,9 @@ try:
         step("marking many points: the map keeps its size, the table below scrolls", mark_keeps_size)
         def legend():
             pg.evaluate(f"(()=>{{const p={M};p.corr='f'+E.files[0].k;p.ref=E.files[0].k;p.k=E.files[1].k;draw(p)}})()"); wait_for_js(pg, M + ".leg.innerText.includes('More in')"); ready(pg)
-            t = pg.evaluate(f"{M}.leg.innerText"); assert "More in " in t and "no difference" in t and "▲" not in t and "e+" not in t and "orange" not in t, t
-            assert len(t) < 140, t
-        step("difference map: short legend without a numeric range", legend)
+            t = pg.evaluate(f"{M}.leg.innerText"); assert "More in " in t and "no difference" in t and "▲" not in t and "orange" not in t, t
+            assert len(t) < 220, t
+        step("difference map: legend with the file names, end values and the same-colour centre", legend)
         b.close()
     r.close()
 except Exception as e:
