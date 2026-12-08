@@ -103,14 +103,6 @@ fn items(ws: &[Word]) -> Vec<Item<'_>> {
     out
 }
 
-/// Whether the usage line of `c` writes the flag `name` outside every group.
-pub(crate) fn is_required(c: &Value, name: &str) -> bool {
-    let ws = words(c["synopsis"].as_str().unwrap(), skip_of(c));
-    items(&ws)
-        .iter()
-        .any(|it| matches!(it, Item::Flag(w, _) if w.text == name && !w.optional))
-}
-
 fn skip_of(c: &Value) -> usize {
     path_of(c).split(' ').count()
 }
