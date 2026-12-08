@@ -26,7 +26,7 @@ try:
         def wait(ms=250): hold(pg, ms)        # gestures are timed (double tap): real pauses
         def dtap(x, y, gap=110, dx=0):
             T("touchStart", [(x, y)]); T("touchEnd", []); wait(gap); T("touchStart", [(x + dx, y)]); T("touchEnd", []); wait(600)
-        pg.set_input_files("#pick", [str(EX / f"FullScan_t{t}.mzML") for t in (0, 15, 30)])      # a group of two files has a header; frames(pg, 30)
+        pg.set_input_files("#pick", [str(EX / f"FullScan-{t}min.mzML") for t in (0, 15, 30)])      # a group of two files has a header; frames(pg, 30)
         pg.click("#opbtn"); ready(pg)
         open_xic(pg); pg.fill("#xic-mz", "200"); pg.click("#xic-go"); ready(pg)
         pg.evaluate(f"openXic({XP})"); pg.fill("#xic-mz", "250"); pg.click("#xic-go"); ready(pg)      # a second trace: the legend lists them

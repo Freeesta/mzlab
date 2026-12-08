@@ -187,12 +187,30 @@ pub fn find_peak_basis(
     min_points: usize,
     basis: SnrBasis,
 ) -> Option<Found> {
+    let (Some(&a), Some(&b)) = (rt.first(), rt.last()) else {
+        return None;
+    };
+    let span = center.map_or((a, b), |c| (c - rt_tol, c + rt_tol));
+    find_in(rt, y, span, rt_tol, smooth_k, min_points, basis)
+}
+
+/// `find_peak_basis` with the apex searched among the points of `lo..=hi`, both ends included as given: `c - tol` rounded above `lo` for a
+/// fifth of the spans `peaks_counted` asked as a centre and a tolerance, so the first or last point of the run was left out and the falling
+/// flank of a peak cut off by the run's start was reported as a peak of its own.
+fn find_in(
+    rt: &[f64],
+    y: &[f64],
+    (lo, hi): (f64, f64),
+    rt_tol: f64,
+    smooth_k: usize,
+    min_points: usize,
+    basis: SnrBasis,
+) -> Option<Found> {
     let ymax = y.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     if rt.len() < 3 || rt.len() != y.len() || ymax <= 0.0 {
         return None;
     }
     let ys = smooth(y, smooth_k);
-    let (lo, hi) = center.map_or((rt[0], rt[rt.len() - 1]), |c| (c - rt_tol, c + rt_tol));
     let ia = (0..rt.len()).filter(|&i| rt[i] >= lo && rt[i] <= hi).fold(
         None::<usize>,
         |b, i| match b {
@@ -271,13 +289,13 @@ struct Search<'a> {
 
 impl Search<'_> {
     /// The best candidate inside the span `lo..hi` with the span (`None`: nothing there). It depends on the span alone, so it is read once per span;
-    /// out of line so the `.wasm` carries one copy of `find_peak_basis` for the three places that ask.
+    /// out of line so the `.wasm` carries one copy of `find_in` for the three places that ask.
     #[inline(never)]
     fn candidate(&self, lo: f64, hi: f64) -> Option<(f64, f64, Found)> {
-        find_peak_basis(
+        find_in(
             self.t,
             self.y,
-            Some((lo + hi) / 2.0),
+            (lo, hi),
             (hi - lo) / 2.0,
             self.smooth_k,
             self.min_points,

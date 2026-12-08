@@ -374,5 +374,5 @@ def test_reset_files_backstop_when_blocked_or_on_the_desktop_and_none_when_done(
     assert _files_reload(desktop=True)["riparti"] == "file"                  # the app: files and notebook are in the native store
     res = _files_reload()
     assert res["errors"] == [] and res["blocked"] == [] and res["riparti"] is None, res
-    assert _files_reload(mode="cold")["riparti"] == "1"                      # the desktop cold start clears the notebook too
+    assert _files_reload(mode="cold")["riparti"] == "cold"                   # the desktop cold start clears the notebook too (a full `lr_clear`, with `keep`: the indexes stay for the next run)
     assert _files_reload("NoModificationAllowedError", mode="all")["riparti"] == "1"

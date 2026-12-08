@@ -217,9 +217,9 @@ def compute(skip_missing: bool = False) -> dict[str, dict]:
     """name -> result for every golden file."""
     res: dict[str, dict] = {}
     for stem, fn in [
-        ("FullScan_t10", _full),
-        ("MS2_t15", _ms2),
-        ("MRM_std_2.4ppm", _mrm),
+        ("FullScan-10min", _full),
+        ("MS2-15min", _ms2),
+        ("MRM-Std-2.4ppm", _mrm),
     ]:
         p = EXAMPLES / f"{stem}.mzML"
         if p.exists():
@@ -227,7 +227,7 @@ def compute(skip_missing: bool = False) -> dict[str, dict]:
         elif not skip_missing:
             raise FileNotFoundError(f"{p} missing")
 
-    for f in sorted(EXAMPLES.glob("HRMS_*.mzML")):
+    for f in sorted(EXAMPLES.glob("HRMS-*.mzML")):
         res[f"esempio_{f.stem}"] = _hrms(f)
 
     with tempfile.TemporaryDirectory() as d:

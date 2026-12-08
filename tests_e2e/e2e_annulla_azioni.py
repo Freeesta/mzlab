@@ -39,7 +39,7 @@ try:
             else: pg.click("#np-redo")
             tick()
         def reset():
-            pg.evaluate(f"(()=>{{const p={SPEC};p.meas=null;p.rul=false;HISTORY.clear();draw(p);AZIONI.refresh({view:p.type,p})}})()")
+            pg.evaluate(f"(()=>{{const p={SPEC};p.meas=null;p.rul=false;HISTORY.clear();draw(p);AZIONI.refresh({{view:p.type,p}})}})()")
             pg.evaluate("document.activeElement&&document.activeElement.blur()")
         def ruler_keys():
             reset()

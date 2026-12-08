@@ -26,7 +26,7 @@ try:
         check("no file", "No file loaded" in t and pg.locator(".fl-insp button:has-text('Open Data')").count() == 1, t)
         check("no filler", "null" not in t.split() and "Ready." not in t and "What this step does" not in t and "Feeds into" not in t, t)
         wait_for_js(pg, "document.querySelectorAll('.flx-imp .fl-b').length > 2")      # the late modules (the card's table) arrive after the first draw
-        check("buttons", pg.locator(".flx-imp button:has-text('Add files')").count() == 1 and pg.locator(".flx-imp button:has-text('Add a folder')").count() == 1)
+        check("buttons", pg.locator(".flx-imp button:has-text('Add files')").count() == 1 and pg.locator(".flx-imp button:has-text('Add folder')").count() == 1)
         check("generate off", pg.locator(".flx-imp button:has-text('Generate metadata')").is_disabled())
         pg.set_input_files(".flx-imp input[type=file]", files=[{"name": "meta.csv", "mimeType": "text/csv", "buffer": b"File,Role,Time (min)\na.mzML,sample,10\nb.mzML,blank,\n"}])
         wait_for_js(pg, "document.querySelectorAll('.flx-imp .mg-bd [role=row]').length === 2")
@@ -54,10 +54,10 @@ try:
         check("warn", pg.locator(".fln:has-text('Import data') .fln-chip.warn").count() == 1 and "No data" in pg.inner_text(".fln:has-text('Import data')"))
         check("views", pg.locator(".flx-views button").count() == 2 and pg.locator(".flx-views [aria-pressed=true]").count() == 1)
         wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")      # shown on the first screen: the button hides it, then shows it again
-        pg.click('button[aria-label="Start from a template"]'); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
-        pg.click('button[aria-label="Start from a template"]'); wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")
+        pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
+        pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")
         pg.focus('.flx-tpl button:has-text("Start from scratch")'); pg.keyboard.press("Enter"); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
-        check("focus kept", pg.evaluate("document.activeElement.getAttribute('aria-label')") == "Start from a template", pg.evaluate("document.activeElement.tagName"))     # the card hides its own button
+        check("focus kept", pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", pg.evaluate("document.activeElement.tagName"))     # the card hides its own button
         w0 = pg.evaluate("document.querySelector('.flx-insp').getBoundingClientRect().width")
         pg.focus(".flx-split"); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
         check("split", pg.evaluate("document.querySelector('.flx-insp').getBoundingClientRect().width") > w0 + 50, str(w0))

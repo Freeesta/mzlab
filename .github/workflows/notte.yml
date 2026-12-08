@@ -31,7 +31,9 @@ jobs:
           - {os: ubuntu-latest, python: "3.14", half: b}
     name: pytest (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.half }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # 90, not 60: with no cargo cache some Mac and Windows halves passed 60 min and were cancelled
+    # before their summary (night of 2026-12-06: macOS 3.11 a at 96 %, Windows 3.11 b at 82 % after 59 min)
+    timeout-minutes: 90
     # Windows: the tests compare bytes and sizes of the checked-out files (LF) and read text files with the default encoding (UTF-8 here, as on Linux and macOS)
     env:
       PYTHONUTF8: "1"
@@ -63,6 +65,8 @@ jobs:
             rustup toolchain uninstall "$ch" || true
             sleep 10
           done
+          # the wasip1 leg of test_flow_determinismo and the .wasm builds of the *_wasm tests need both targets (as test.yml); rust-toolchain.toml lists only the first
+          rustup target add wasm32-unknown-unknown wasm32-wasip1
       # tests/test_wiff_inventory_wasm.py runs wasm-bindgen; without it, half b errored at setup on macOS and Windows
       - id: cache0
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -216,20 +220,41 @@ jobs:
     # same commands as pages.yml's wasm-*: its records vouch for this build too (tools/ci_cargo_mtime.py)
     env:
       MZLAB_CACHE_JOB: wasm-${{ matrix.parte }}
+    permissions:
+      contents: read
+      actions: read   # tools/ci_same_commit.py lists the runs of the commit, download-artifact reads the artifact of another run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The push run of sito-rust.yml on this commit already built these .wasm with the same commands (and wasm-opt strict): take them when it is green and its artifact is
+      # still kept (1 day), else build as before. 24 runner-minutes a night (core 825 s, feat-a 593 s, feat-b 45 s, run 47638677415).
+      - id: same
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_same_commit.py artifact sito-rust.yml "sito-wasm-${{ matrix.parte }}" "wasm-${{ matrix.parte }}" "$GITHUB_SHA"
+      - name: The .wasm of the push run of this commit
+        if: steps.same.outputs.run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-${{ matrix.parte }}
+          path: site/static
+          run-id: ${{ steps.same.outputs.run_id }}
+          github-token: ${{ github.token }}
       # the binaryen tarball of tools/wasm_opt.sh, the cache of pages.yml and sito-rust.yml: a GitHub release outage does not leave the night's .wasm unoptimised and over their caps
       - id: cache2
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: binaryen-version_133-${{ runner.os }}
+        if: steps.same.outputs.run_id == ''
       - name: Toolchain (version pinned in rust-toolchain.toml)
+        if: steps.same.outputs.run_id == ''
         run: rustup show
       # the build identity of pages.yml: option_env! in mzlab-core reads it, and a different value would rebuild every crate of the cache below
       - name: Build identity of the WASM modules (as pages.yml)
+        if: steps.same.outputs.run_id == ''
         run: python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"{k}={v}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' >> "$GITHUB_ENV"
       - id: rcache
+        if: steps.same.outputs.run_id == ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -243,11 +268,14 @@ jobs:
             pages-${{ matrix.parte }}-${{ runner.os }}-
             sito-v2-${{ matrix.parte }}-${{ runner.os }}-
       - name: Reuse the compiled crates of the cache
+        if: steps.same.outputs.run_id == ''
         run: python3 tools/ci_cargo_mtime.py restore
       - name: wasm-bindgen CLI (the version of Cargo.lock)
+        if: steps.same.outputs.run_id == ''
         run: |
           python tools/ci_tool.py wasm-bindgen
       - name: Build the .wasm
+        if: steps.same.outputs.run_id == ''
         run: |
           mkdir -p site/static
           if [ "${{ matrix.parte }}" = core ]; then
@@ -271,7 +299,7 @@ jobs:
   # the complete verification: JS syntax, pytest, prova_hr and every e2e (synthetic data: the tests that need the real data are skipped)
   # in five parallel parts (tools/verifica.py --part K/5: part 1 also does syntax, texts and prova_hr), each with its own report .verifica/ultimo.md
       - name: Save the cache (main only)
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache2.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.same.outputs.run_id == '' && steps.cache2.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
@@ -293,7 +321,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
       - id: cache3

@@ -20,6 +20,8 @@
   };
   /** the references of a port as a list @param {any} inst @param {string} port @returns {string[]} */
   F.refs = (inst, port) => [].concat(/** @type {any} */ ((inst.in || {})[port] ?? []));
+  /** true when the input `name` is a list of imported compounds (wired to the `imported` port of tp.generate), not a parent: no parent box, no parent wiring @param {any} plan @param {string} name */
+  F.importedList = (plan, name) => plan.steps.some((/** @type {any} */ s) => F.refs(s, "imported").includes("file:" + name));
   /** sets the references of a port (empty = unwired) @param {any} inst @param {FlowPort} port @param {string[]} refs */
   F.setPort = (inst, port, refs) => {
     inst.in = inst.in || {};

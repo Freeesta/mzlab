@@ -43,10 +43,13 @@ def test_lab_build_head(sites):
     # the guard is the very first script of the page and the page is not indexed or previewed
     assert html.index('<script src="static/lab.js"></script>') < html.index("<script", html.index("</script>"))
     assert '<meta name="robots" content="noindex,nofollow">' in html and "og:" not in html and "canonical" not in html
+    # the one policy <meta> comes right behind the guard, before any address of the app: a browser reading ahead while lab.js loads asks for nothing
+    guard = '<script src="static/lab.js"></script>'
+    assert html.index(guard) + len(guard) == html.index('<meta http-equiv="Content-Security-Policy"') and html.count("Content-Security-Policy") == 1
     assert (lab / "robots.txt").read_text() == "User-agent: *\nDisallow: /\n"
     assert not (lab / "theory").exists()
     js = (lab / "static" / "lab.js").read_text(encoding="utf-8")
-    assert 'EXPIRES = "2026-12-29"' in js and "__LAB_EXPIRES__" not in js
+    assert 'EXPIRES="2026-12-29"' in js and "__LAB_EXPIRES__" not in js      # as served: tools/js_min.py drops the spaces
     assert "static/lab.js" in json.loads((lab / "static" / "manifest.json").read_text())["files"]
 
 
@@ -63,7 +66,7 @@ def test_lab_build_ships_no_example_files_but_the_two_example_drawings(sites):
     assert not [f for f in files if "esempi/" in f or f.lower().endswith(".mzml")]
     assert sorted(f for f in files if "esempio-" in f) == drawings, files
     # the normal build keeps them (and so stays as it was)
-    assert (normal / "static" / "esempi" / "FullScan_t15.mzML").is_file() and (normal / "static" / "esempio-trasformazione.png").is_file()
+    assert (normal / "static" / "esempi" / "FullScan-15min.mzML").is_file() and (normal / "static" / "esempio-trasformazione.png").is_file()
 
 
 def test_lab_build_hides_the_example_files_but_keeps_the_drawing_link(sites):
@@ -121,7 +124,7 @@ def test_guard_before_the_date_hides_the_admin_mode_and_adds_no_banner():
 
 
 def test_flow_is_ungated_in_the_normal_build_and_skipped_in_the_lab():
-    """mzFlow is always on (no administrator flag, no logo clicks); the only thing that keeps it out of the lab is window.MZLAB_LAB,
+    """mzFlow has no administrator flag or logo clicks (its dormant switch is ?flow=1, tpmine-loader.js); in the lab build window.MZLAB_LAB keeps it out,
     set by lab.js and read by the loader (the e2e_lab.py run checks the built pages)."""
     web = ROOT / "mzlab" / "web"
     loader, load = (web / "tpmine-loader.js").read_text(encoding="utf-8"), (web / "carica.js").read_text(encoding="utf-8")
@@ -208,7 +211,8 @@ def test_qqq_workflow_is_strictly_valid_and_keeps_the_lab_variables():
     assert perms["pages"] == "write" and perms["id-token"] == "write"
     # the jobs without a consumer in the lab repository are skipped there, and deploy does not wait for them
     assert wf["jobs"]["native-e2e"]["if"] == "github.repository == 'Freeesta/mzlab'"
-    assert set(wf["jobs"]["deploy"]["needs"]) == {"assemble", "gate"}
+    assert set(wf["jobs"]["deploy"]["needs"]) == {"assemble", "smoke", "app-gate"}
+    assert wf["jobs"]["app-gate"]["if"].endswith("github.repository == 'Freeesta/mzlab'")
     assert "native-e2e" not in wf["jobs"]["assemble"]["needs"]
 
 

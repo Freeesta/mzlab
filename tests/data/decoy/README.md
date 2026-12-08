@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 This folder holds synthetic/negative reference data for benchmarking and validating the Tabui module of mzLab. The parent compounds included here act as **decoys (negative controls)** to measure the **false positive rate** on experimental or demo spectra:
-- The 30 selected parent compounds are well-characterised public molecules (pesticides, drugs, industrial compounds) that are **not present** in the example Full Scan acquisition files of mzLab (`mzlab/web/esempi/FullScan_t*.mzML`).
+- The 30 selected parent compounds are well-characterised public molecules (pesticides, drugs, industrial compounds) that are **not present** in the example Full Scan acquisition files of mzLab (`mzlab/web/esempi/FullScan-*.mzML`).
 - When a non-targeted search / screening with Tabui is run with one of these compounds as parent and the transformation rules applied, the expected number of real candidate transformation products (TPs) identified must be **zero** (or confined to background statistical noise with a negligible score).
 
 ## 2. Included files

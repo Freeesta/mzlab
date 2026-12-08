@@ -286,3 +286,25 @@ fn edges_are_the_engines_line_on_a_positive_and_a_negative_trace() {
         }
     }
 }
+
+/// "nan" and "inf" parse as numbers in Rust: a trace holding one is refused like a damaged file, never measured into a JSON with `NaN` in it.
+#[test]
+fn a_trace_with_nan_or_inf_is_refused_not_printed_as_json() {
+    for (i, bad) in ["nan", "inf", "-inf", "NaN"].iter().enumerate() {
+        let f = std::env::temp_dir().join(format!("mzlab_peak_area_nonfinite{i}.tsv"));
+        std::fs::write(
+            &f,
+            format!("rt\ty\n1.0\t10\n1.5\t{bad}\n2.0\t30\n2.5\t10\n"),
+        )
+        .unwrap();
+        let p = f.to_str().unwrap();
+        let o = run(args(&[p, "--from", "1", "--to", "2.5"]));
+        assert_ne!(o.code, 0, "{bad}: {}", String::from_utf8_lossy(&o.stdout));
+        assert!(o.stdout.is_empty(), "{bad}");
+        assert!(
+            o.stderr.contains("line 3 is not finite"),
+            "{bad}: {}",
+            o.stderr
+        );
+    }
+}

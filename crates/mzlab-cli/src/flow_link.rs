@@ -17,7 +17,7 @@ use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::run_tp::{link_evidence, LinkParent, Series as LinkSeries};
 
 use crate::flow::{all_inputs, read_all, read_one, FileRunner, Lineage, Made};
-use crate::flow_base::{open, rebuild, Files};
+use crate::flow_base::{open, rebuild, rebuild_fixed, Files};
 use crate::flow_nature::of_files;
 use mzlab_core::step::DataType;
 use mzlab_feat::nature::{open_polarity, polarity_estimate};
@@ -84,7 +84,7 @@ pub fn link_bytes(
     let [table, samples, parent, hypotheses] = files;
     let lin = &series_of.lineage;
     check_series(series_of)?;
-    let mut recipe = rebuild(lin)?;
+    let mut recipe = rebuild_fixed(lin)?;
     let p = parent_of(parent)?;
     let roles = TpRoles::for_table(&String::from_utf8_lossy(samples), table)?;
     let mut ix = series_of

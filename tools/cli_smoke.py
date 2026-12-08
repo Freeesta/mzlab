@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke test of a built mzlab-cli binary, used by the release workflow (jobs cli-mac and cli-smoke) and runnable by hand.
+"""Smoke test of a built mzlab-cli binary, used by the release workflow (jobs cli-linux, cli-mac, cli-win and cli-smoke) and runnable by hand.
 
     python3 tools/cli_smoke.py BINARY                       # runs, --version, commands --json, flow steps --json
     python3 tools/cli_smoke.py BINARY --reference NATIVE    # plus: byte-for-byte equal stdout and exit code against a native build

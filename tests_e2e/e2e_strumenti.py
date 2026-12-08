@@ -13,7 +13,7 @@ def step(name, fn):
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_strumenti.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 
-EX = ROOT / "mzlab" / "web" / "esempi" / "FullScan_t15.mzML"
+EX = ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"
 D = synth("strumenti")
 r = Run(port=8957, wd="/tmp/wd_strumenti")
 
@@ -57,7 +57,7 @@ try:
         def other_menu():
             assert pg.locator("#tb-more").count() == 0, "no More button"
             t = open_search(pg); assert "not in the bar" in t.lower() and "PubChem" in t and "BioTransformer" in t, t
-            assert pg.locator("#pal-l li[role=option]").count() >= 2 and "not in the bar" in (pg.get_attribute("#tb-search", "title") or pg.get_attribute("#tb-search", "data-tip") or "")
+            assert pg.locator("#pal-l li[role=option]").count() >= 2 and "tool" in (pg.get_attribute("#tb-search", "title") or pg.get_attribute("#tb-search", "data-tip") or "")      # the tooltip says the search finds tools too (cmd.search.tip)
             pg.keyboard.press("Escape"); assert not pg.is_visible("#paletta") and pg.evaluate("document.activeElement.id") == "tb-search"
         step("empty Search lists «Not in the bar» (PubChem, BioTransformer), Esc closes and gives the focus back", other_menu)
 

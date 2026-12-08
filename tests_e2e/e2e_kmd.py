@@ -27,7 +27,7 @@ LRD = HERE / "shots" / "kmd_lr_tmp"; LRD.mkdir(parents=True, exist_ok=True)
 ds.full_scan(LRD / "S_t0.mzML", 0, np.random.default_rng(1)); ds.full_scan(LRD / "S_t30.mzML", 30, np.random.default_rng(2))
 HRD = HERE / "shots" / "kmd_hr_tmp"; HRD.mkdir(parents=True, exist_ok=True)
 NAMES = ["HR_t0", "HR_t30"]
-PF = 305.1234
+PF = 321.4567
 PFCA = [212.97918, 262.97599, 312.97279, 362.96959, 412.96640, 462.96320, 512.96001]       # [M-H]- of the C4..C10 perfluoroalkyl carboxylic acids
 RT = [3.1, 4.6, 5.9, 7.0, 8.0, 8.9, 9.7]
 FE, EL = 18.99840316273, 0.00054857990946
@@ -98,7 +98,7 @@ try:
         def pfas():
             pg.evaluate("document.querySelector('#sb-panel-stat details.stat-sec[data-s=pfas]').open = true")
             pg.click("#pfas-go"); pg.wait_for_function("PFAS.result && PFAS.result.rows.length === 9", timeout=120000)
-            rows = pg.evaluate("PFAS.result.rows.map(r => ({mz: r.mz, f: r.formula, c: r.c, mdc: r.mdc, ev: r.ms2 ? r.ms2.ev.n : null, fr: r.ms2 ? r.ms2.ev.frags.map(x => x.id) : []}))")
+            rows = pg.evaluate("PFAS.result.rows.map(r => ({mz: r.mz, f: r.formula, c: r.c, mdc: r.mdc, ev: r.ms2 ? r.ms2.ev.n : null, fr: r.ms2 ? r.ms2.ev.frags.map(x => x.label) : []}))")
             assert [r["f"] for r in rows[:7]] == [f"C{n}F{2 * n - 1}O2" for n in range(4, 11)], [r["f"] for r in rows]
             assert rows[4]["c"] == 8 and abs(rows[4]["mdc"] - (PFCA[4] - round(PFCA[4])) / 8) < 1e-9
             assert rows[7]["f"] is None and rows[8]["f"] is None, "no fluorinated formula for unrelated ions"

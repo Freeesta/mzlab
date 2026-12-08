@@ -30,11 +30,11 @@ ds.full_scan(LRD / "S_t0.mzML", 0, np.random.default_rng(1)); ds.full_scan(LRD /
 
 # high resolution: P appears with the time (absent at t0 and in the blank), Q (the parent) falls, B is a background ion that is everywhere
 HRD = HERE / "shots" / "difhr_hr_tmp"; HRD.mkdir(parents=True, exist_ok=True)
-P, Q, B = (305.1234, 6.0), (350.2000, 7.0), (410.3000, 8.0)
+P, Q, B = (321.4567, 6.0), (350.2000, 7.0), (410.3000, 8.0)
 AMP = {"HR_t0": (0, 8e5), "HR_t10": (1e5, 6e5), "HR_t30": (4e5, 3e5), "HR_t60": (8e5, 1e5), "HR_Blank_1": (0, 0)}
 for i, (name, (ap, aq)) in enumerate(AMP.items()):
     ds.hr_series(HRD / (name + ".mzML"), np.random.default_rng(10 + i), [(P[0], P[1], 0.06, ap), (Q[0], Q[1], 0.06, aq), (B[0], B[1], 0.06, 3e5)])
-LIST = "305.1234; 6.0\n350.2000; 7.0\n410.3000; 8.0"
+LIST = "321.4567; 6.0\n350.2000; 7.0\n410.3000; 8.0"
 
 # high resolution with a data-dependent file: the click on a row opens the MS2 scan of the ion
 DDD = HERE / "shots" / "difhr_dda_tmp"; DDD.mkdir(parents=True, exist_ok=True)
@@ -84,13 +84,13 @@ try:
             assert pg.locator("#ref-tab tbody tr").count() == 1, "kept only, by default"
             pg.select_option("#ref-show", "all"); assert pg.locator("#ref-tab tbody tr").count() == 3
             first = lambda: pg.evaluate("[...document.querySelectorAll('#ref-tab tbody tr')].map(r=>+r.dataset.mz)")
-            assert first()[0] == 305.1234 and first()[-1] != 305.1234, ("log2FC descending", first())
+            assert first()[0] == 321.4567 and first()[-1] != 321.4567, ("log2FC descending", first())
             assert pg.get_attribute("#ref-tab th:nth-child(7)", "aria-sort") == "descending"
-            pg.click("button[data-sort=log2fc]"); assert first()[0] != 305.1234 and pg.get_attribute("#ref-tab th:nth-child(7)", "aria-sort") == "ascending"
+            pg.click("button[data-sort=log2fc]"); assert first()[0] != 321.4567 and pg.get_attribute("#ref-tab th:nth-child(7)", "aria-sort") == "ascending"
             pg.click("button[data-sort=shape]"); order = first()
-            assert order[0] == 305.1234 and order.index(350.2) < 3, ("rises first", order)
-            pg.select_option("#ref-shape", "falls"); assert 350.2 in first() and 305.1234 not in first()
-            pg.select_option("#ref-shape", "new"); assert first() == [305.1234], "absent in the reference and kept"
+            assert order[0] == 321.4567 and order.index(350.2) < 3, ("rises first", order)
+            pg.select_option("#ref-shape", "falls"); assert 350.2 in first() and 321.4567 not in first()
+            pg.select_option("#ref-shape", "new"); assert first() == [321.4567], "absent in the reference and kept"
             pg.select_option("#ref-shape", "all"); pg.select_option("#ref-show", "discarded"); assert pg.locator("#ref-tab tbody tr").count() == 2
             pg.select_option("#ref-show", "kept")
             assert pg.locator("#ref-tab thead th").count() == 16, "no list column without a list of the user"
@@ -100,21 +100,21 @@ try:
             pg.focus("#ref-tab .ref-sort"); pg.keyboard.press("Enter")
             pg.wait_for_function("document.activeElement && document.activeElement.classList.contains('ref-sort')")
             assert pg.get_attribute("#ref-tab tbody tr", "role") == "button" and pg.get_attribute("#ref-tab tbody tr", "tabindex") == "0"
-            assert "305.1234" in pg.get_attribute("#ref-tab tbody tr", "aria-label")
+            assert "321.4567" in pg.get_attribute("#ref-tab tbody tr", "aria-label")
         step("HR: sorting and rows work with the keyboard, the rows have an aria-label", keyboard)
         def evidence():
             pg.focus("#ref-tab tbody tr"); pg.keyboard.press("Enter")
             pg.wait_for_function("E.panels.some(q=>q.type==='xic')", timeout=30000)
             pg.wait_for_function("E.panels.some(q=>q.type==='spec' && q.link!=null && q.level===1)", timeout=30000)
-            assert abs(pg.evaluate("E.panels.filter(q=>q.type==='xic').pop().traces[0].mz") - 305.1234) < 0.01
+            assert abs(pg.evaluate("E.panels.filter(q=>q.type==='xic').pop().traces[0].mz") - 321.4567) < 0.01
             apex = pg.evaluate("E.files[E.panels.filter(q=>q.type==='spec').pop().k].file")
             assert apex == "HR_t60.mzML", ("the spectrum is the one of the file with the highest area", apex)
             pg.wait_for_function("PROFILO.result && PROFILO.result.rows.length>=5", timeout=30000)
-            assert abs(float(pg.evaluate("PROFILO.state.text")) - 305.1234) < 1e-3
+            assert abs(float(pg.evaluate("PROFILO.state.text")) - 321.4567) < 1e-3
         step("HR: a row opens the XIC in the files, the MS1 at the apex of the highest file and the profile in time", evidence)
         def user_list():
             assert pg.evaluate("LISTE.hasUser()") is False
-            pg.evaluate("LISTE.addUserListFromCsv('mine.csv','name,mz\\nTest-A,305.1235\\nTest-B,350.9\\n','Mine')")
+            pg.evaluate("LISTE.addUserListFromCsv('mine.csv','name,mz\\nTest-A,321.4568\\nTest-B,350.9\\n','Mine')")
             pg.evaluate("document.dispatchEvent(new CustomEvent('samples'))")
             pg.wait_for_function("document.querySelectorAll('#ref-tab thead th').length===17", timeout=30000)
             txt = pg.inner_text("#ref-tab tbody tr")

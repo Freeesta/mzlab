@@ -113,7 +113,7 @@ fn averagine_ratios(mass: f64) -> (f64, f64) {
 
 /// The largest M+2/M of a compound of neutral `mass`: the averagine value plus the M+2 of the most halogens the mass holds (81Br/79Br 0.9727 each,
 /// 37Cl/35Cl 0.3199 each; Br2 1.95, Br3 2.92, Cl4 1.28, Cl6 1.92), never below the old cap of 1.2 (Meija et al., Pure Appl. Chem. 2016, 88, 293).
-fn plus2_cap(mass: f64, averagine: f64) -> f64 {
+pub(crate) fn plus2_cap(mass: f64, averagine: f64) -> f64 {
     let room = (mass - 12.0).max(0.0);
     let br = (room / 78.918).floor() * 0.9727;
     let cl = (room / 34.969).floor() * 0.3199;

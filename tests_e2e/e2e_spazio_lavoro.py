@@ -13,11 +13,13 @@ try:
         pg.evaluate("window.scrollTo(0,0)"); frames(pg, 10)
         def gaps():
             g = pg.evaluate("""(() => { const R = e => e.getBoundingClientRect(), ps = [...document.querySelectorAll('#dpanels > .pnl')].filter(e => e.offsetParent).sort((a, b) => R(a).top - R(b).top);
-              return { n: ps.length, top: R(ps[0]).top - R(document.querySelector('#tools')).bottom, between: ps.slice(1).map((q, i) => R(q).top - R(ps[i]).bottom) }; })()""")
+              const pb = document.querySelector('#pbar'), bar = pb && pb.offsetParent ? pb : null;
+              return { n: ps.length, top: R(bar || ps[0]).top - R(document.querySelector('#tools')).bottom, bar: bar ? R(ps[0]).top - R(bar).bottom : 0, between: ps.slice(1).map((q, i) => R(q).top - R(ps[i]).bottom) }; })()""")
             assert g["n"] >= 2, g
             assert 0 <= g["top"] <= 2.5, f"toolbar to first card: {g['top']}px"
+            assert 0 <= g["bar"] <= 6.5, f"panel bar to first card: {g['bar']}px"      # the bar of the active panel (#pbar) is the last toolbar row, with its own margin (--sp-3)
             assert all(0 <= x <= 4 for x in g["between"]), f"card to card: {g['between']}"
-        step("toolbar -> first card <= 2 px, card -> card <= 4 px", gaps)
+        step("toolbar -> panel bar or first card <= 2 px, panel bar -> first card <= 6 px, card -> card <= 4 px", gaps)
         def targets():
             small = pg.evaluate("""[...document.querySelectorAll('#dpanels > .pnl .hd button, #tools button')].filter(b => b.offsetParent && !b.closest('[hidden]')).map(b => { const r = b.getBoundingClientRect(); return [b.className + ':' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 20), Math.round(r.width), Math.round(r.height)]; }).filter(x => x[1] < 24 || x[2] < 24)""")
             assert not small, small

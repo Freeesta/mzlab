@@ -10,6 +10,7 @@ pub(crate) use features::card_docs_of;
 mod file;
 mod flow;
 mod ion;
+mod mcp;
 mod msn;
 mod peak;
 pub(crate) mod verb_help;
@@ -22,6 +23,7 @@ const JSON_FLAG: &[&str] = &[
     "flow run",
     "flow check",
     "flow verify",
+    "flow archive",
     "flow command",
     "flow recipe",
     "flow steps",
@@ -56,6 +58,7 @@ const JSON_FLAG: &[&str] = &[
 
 /// Commands whose stdout is JSON anyway: `--json` changes nothing, except that a failure is an `error/1` as well.
 const JSON_DEFAULT: &[&str] = &[
+    "mcp",
     "file method",
     "table polpair",
     "campaign decide",

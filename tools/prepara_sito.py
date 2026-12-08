@@ -55,8 +55,9 @@ def up_to_date() -> bool:
     if not out.exists() or not (ROOT / "site" / "index.html").exists() or not (st / "wasm-lib" / "mzlab_lib_wasm.js").exists() or not (st / "wasm-lettori" / "manifest.json").exists():
         return False
     t = out.stat().st_mtime
-    sources = [ROOT / "Cargo.lock", *(ROOT / "mzlab" / "web").rglob("*"), *(ROOT / "crates").rglob("*.rs")]
-    return all(f.stat().st_mtime <= t for f in sources if f.is_file())
+    sources = [ROOT / "Cargo.lock", *(ROOT / "mzlab" / "web").rglob("*"), *(ROOT / "TP_Mine").rglob("*"), *(ROOT / "flow").rglob("*"), *(ROOT / "crates").rglob("*.rs")]   # TP_Mine and flow/: the mzFinder and Flow scripts that build_site.py copies
+    # a test that imports from TP_Mine/tests leaves a fresh __pycache__ there: bytecode is no source of the site
+    return all(f.stat().st_mtime <= t for f in sources if f.is_file() and "__pycache__" not in f.parts)
 
 
 def add_routes() -> None:

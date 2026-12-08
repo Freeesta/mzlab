@@ -23,15 +23,7 @@ RUN = """(sel) => axe.run(document.querySelector(sel) || document, {runOnly: {ty
   .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))"""
 RUN_MINOR = """() => axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}})
   .then(r => r.violations.filter(v => ['moderate','minor'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))"""
-# WCAG 2.5.3 Label in Name, checked by hand as well as by axe: axe-core 4.14 (axe-playwright-python 0.1.9, 2026-11-23) turned
-# label-content-name-mismatch on, and it is only as good as the axe version. Same rule as axe: text in (parentheses) is ignored, then the
-# visible words must appear in the accessible name as whole words, in order. Covers a control whose aria-label replaces its text.
-NAMES = """(sel) => { const words = s => { let t = (s || '').normalize('NFKD').toLowerCase(), u; while ((u = t.replace(/\\([^()]*\\)/g, '')) !== t) t = u; return t.match(/[\\p{L}\\p{N}]+/gu) || []; }, bad = [];
-  for (const e of (document.querySelector(sel) || document).querySelectorAll('button[aria-label], [role=button][aria-label], a[href][aria-label], [role=tab][aria-label], summary[aria-label]')) {
-    if (!e.checkVisibility()) continue;
-    const vis = words([...e.childNodes].map(function f(n) { return n.nodeType === 3 ? n.textContent : n.nodeType === 1 && n.checkVisibility() ? [...n.childNodes].map(f).join('') : ''; }).join(' ')), nm = words(e.getAttribute('aria-label'));
-    if (vis.length && !nm.some((_, i) => vis.every((w, j) => nm[i + j] === w))) bad.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + [...e.classList].join('.')) + ' name="' + e.getAttribute('aria-label') + '" text="' + e.innerText.trim() + '"'); }
-  return bad; }"""
+from lib_nomi import LABEL_IN_NAME as NAMES  # noqa: E402  (WCAG 2.5.3 by hand, shared with e2e_flow_meta_grid)
 def axe_ok(pg, sel="body"):
     v = [x for x in pg.evaluate(RUN, sel) if x[0] not in KNOWN]; assert not v, v
     n = pg.evaluate(NAMES, sel); assert not n, ("label in name", n)
@@ -86,6 +78,21 @@ try:
             pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])"); axe_ok(pg)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300); assert pg.evaluate("document.querySelector('#paletta').hidden"), "Esc must close the search bar"
         step("axe: search bar opens with Ctrl+K and closes with Esc", search)
+        def minor_more():
+            # states the Data view pass does not open: nested side panels once shared the side pane's region name (landmark-unique), the reset dialog skipped a heading level, the help pop-up and the error line sat outside every landmark
+            def mn(what): v = pg.evaluate(RUN_MINOR); assert not v, (what, v)
+            for btn, tab in (("#np-addloss", "addloss"), ("#np-liste", "lists")):
+                pg.click(btn); wait_for_js(pg, f"!!document.querySelector('#sb-panel-{tab}')?.offsetParent"); mn(tab)
+                pg.click(btn); wait_for_js(pg, f"!document.querySelector('#sb-panel-{tab}')?.offsetParent")
+            pg.click("#newrun"); wait_for_js(pg, "!!document.querySelector('#resetdlg')?.open"); mn("reset dialog")
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#resetdlg')?.open")
+            pg.click(".hq[data-help=header]"); wait_for_js(pg, "!document.querySelector('#helppop').hidden"); mn("help pop-up")
+            h = pg.evaluate("[document.querySelector('#helppop').getAttribute('role'), document.querySelector('#helppop').getAttribute('aria-label')]"); assert h[0] == "dialog" and h[1], h
+            pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('#helppop').hidden")
+            pg.evaluate("fail('synthetic error')"); mn("error line")
+            assert pg.evaluate("document.querySelector('#err').getAttribute('role')") == "alert", "the error line must be announced (role=alert)"
+            pg.evaluate("fail(null)")
+        step("axe moderate/minor: side panels, reset dialog, help pop-up, error line", minor_more)
 
         def calc():
             pg.click("#stbar [data-cmd=addloss]"); wait_for_js(pg, "BARRA.isOpen('calc') && !!document.querySelector('#calcin').offsetParent"); axe_ok(pg, "#calcdlg")
@@ -97,9 +104,11 @@ try:
                 pg.evaluate(f"document.documentElement.setAttribute('data-theme','{th}')")
                 pg.click("#np-pt"); wait_for_js(pg, "document.querySelectorAll('#refbody .pt-c').length >= 118"); axe_ok(pg, "#refdlg")
                 n = pg.evaluate("document.querySelector('#refbody .pt-c[data-s=\"Cl\"]').getAttribute('aria-label')"); assert n.startswith("17, Cl, 34.9689, Chlorine"), n      # visible text first, in order
+                # «Build a formula» on: the row, the marked elements and the pattern (sticks beside their table) in place of the card
+                pg.click("#pt-fb"); pg.click('#refbody .pt-c[data-s="Zn"]'); pg.click('#refbody .pt-c[data-s="O"]'); wait_for_js(pg, "document.querySelectorAll('#pt-info .pt-pat tr').length > 3"); axe_ok(pg, "#refdlg")
                 pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#refdlg').open")
             pg.evaluate("document.documentElement.removeAttribute('data-theme')")
-        step("axe: periodic table dialog (light and dark, names contain the visible text in order)", ptable)
+        step("axe: periodic table dialog (light and dark, names contain the visible text in order; a formula being built with its pattern)", ptable)
         def integration():
             pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); wait_for_js(pg, "(()=>{const p=E.panels.find(p=>p.type==='xic');return !!(p&&p._a&&p._a.sr&&p._a.sr.length)})()")
             pg.evaluate("(()=>{const p=E.panels.find(p=>p.type==='xic');addInt(p,p._a.sr[0],13.9,14.6)})()"); wait_for_js(pg, "!!document.querySelector('#manint-h')", timeout=60000)

@@ -109,6 +109,11 @@ const AVVIO = (function () {
 
   const BOTTONI_RIGA = ["np-chrom", "np-spec", "np-map", "np-mrm"];
 
+  /** localStorage exists and may be touched: blocked storage (Safari private mode, cookies off) throws a SecurityError on the property itself. */
+  function storageOk() {
+    try { return typeof window !== "undefined" && !!window.localStorage; } catch (_) { return false; }
+  }
+
   function chiaveRiga() {
     return typeof window.NOMI !== "undefined" ? window.NOMI.KEY("session.row") : "mzlab.session.row";
   }
@@ -119,7 +124,7 @@ const AVVIO = (function () {
    * @param {{a?: number[], f?: string, fw?: number, s?: string} | null} riga a: which "+ panel" buttons, f: file selector label, fw: its width, s: side panel width
    */
   function segnaRiga(riga) {
-    if (typeof window === "undefined" || !window.localStorage || window.QQ_RESETTING) return;    // a reset just cleared it: the closing page must not write it back
+    if (!storageOk() || window.QQ_RESETTING) return;    // a reset just cleared it: the closing page must not write it back
     try {
       if (riga) window.localStorage.setItem(chiaveRiga(), JSON.stringify({ ...JSON.parse(window.localStorage.getItem(chiaveRiga()) || "{}"), ...riga }));
       else window.localStorage.removeItem(chiaveRiga());
@@ -166,7 +171,7 @@ const AVVIO = (function () {
   }
 
   function segnaSessione(attiva) {
-    if (typeof window === "undefined" || !window.localStorage) return;
+    if (!storageOk()) return;
     try {
       const k = typeof window.NOMI !== "undefined" ? window.NOMI.KEY("session") : "mzlab.session";
       if (attiva) { if (!window.QQ_RESETTING) window.localStorage.setItem(k, "1"); }    // pagehide of a reset must not re-create the marker: the next start would show «restoring» for nothing
@@ -175,7 +180,7 @@ const AVVIO = (function () {
   }
 
   function haSessione() {
-    if (typeof window === "undefined" || !window.localStorage) return false;
+    if (!storageOk()) return false;
     try {
       const k = typeof window.NOMI !== "undefined" ? window.NOMI.KEY("session") : "mzlab.session";
       return window.localStorage.getItem(k) === "1";

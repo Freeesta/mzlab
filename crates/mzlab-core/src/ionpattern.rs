@@ -1,6 +1,7 @@
 //! Unit-resolution isotope pattern of an ion (`api/ion_pattern`): the isotopologues of a formula plus an adduct of the catalogue, grouped by
 //! nominal mass offset (M, M+1, M+2...), each group with its total probability and probability-weighted m/z. Used by the spectrum view
 //! (simulated pattern) of the page, the app and `mzlab-cli ion pattern`; the fine structure of high resolution is `isoscore::fine_pattern`.
+//! With a total mass (`mass`) the formula is only the known part of the ion: the rest is filled with an average organic composition (`fill`).
 
 use crate::adduct_table::composition;
 use crate::elements::ELECTRON;
@@ -110,21 +111,123 @@ pub fn ion_counts(formula: &str, adduct: &str) -> Result<(BTreeMap<String, i64>,
     Ok((n, i32::from(z)))
 }
 
-/// `api/ion_pattern`: `{"schema","n":{element:count},"z":charge,"peaks":[{"off","mz","abundance_pct"}]}` for a formula and an adduct name.
-pub fn route(formula: &str, adduct: &str) -> Result<String> {
-    let (n, z) = ion_counts(formula, adduct)?;
-    let peaks = unit_pattern(&n, z)?;
-    let mut o = Out::default();
-    o.raw("{\"schema\":\"ion_pattern/1\",\"n\":{");
+/// Averagine (Senko, Beu and McLafferty 1995, J. Am. Soc. Mass Spectrom. 6, 229): atoms per unit, the composition `mzlab-feat::isotopes` groups with.
+const AVERAGINE: [(&str, f64); 5] = [
+    ("C", 4.9384),
+    ("H", 7.7583),
+    ("N", 1.3577),
+    ("O", 1.4773),
+    ("S", 0.0417),
+];
+
+/// Mass of the most abundant isotope of an element, from the table the pattern is computed with.
+fn main_mass(el: &str) -> Result<f64> {
+    let iso = isotopes_of(el).ok_or_else(|| Error::new("err.iso.element").with("symbol", el))?;
+    Ok(iso
+        .iter()
+        .fold((0.0, 0.0), |a, &i| if i.1 > a.1 { i } else { a })
+        .0)
+}
+
+/// Monoisotopic m/z of an ion given as element counts.
+fn mono_mz(n: &BTreeMap<String, i64>, z: i32) -> Result<f64> {
+    let mut m = 0.0;
+    for (el, &k) in n {
+        m += k as f64 * main_mass(el)?;
+    }
+    Ok((m - f64::from(z) * ELECTRON) / f64::from(z.abs()))
+}
+
+/// The formula is the known part of an ion whose monoisotopic m/z is `target`: the atoms of the unknown rest are added to `n` in averagine
+/// proportions (N, O and S rounded, then C with its share of H, the hydrogens closing the mass up to a saturated count). Returns the rest
+/// (elements in alphabetical order, none at zero) and the m/z shift that puts the monoisotopic stick on `target`.
+fn fill(
+    n: &mut BTreeMap<String, i64>,
+    z: i32,
+    target: f64,
+) -> Result<(Vec<(&'static str, i64)>, f64)> {
+    let known = mono_mz(n, z)?;
+    let room = (target - known) * f64::from(z.abs());
+    if room < -0.5 {
+        return Err(Error::new("err.iso.massLow").with("mz", format!("{known:.4}")));
+    }
+    let mut unit = 0.0;
+    for (el, x) in AVERAGINE {
+        unit += x * main_mass(el)?;
+    }
+    let (mut rest, mut left, mut bonds) = (vec![("C", 0), ("H", 0)], room, 3);
+    for (el, x) in &AVERAGINE[2..] {
+        let k = (x * room / unit).round() as i64;
+        left -= k as f64 * main_mass(el)?;
+        bonds += if *el == "N" { k } else { 0 };
+        rest.push((*el, k));
+    }
+    let (c, h) = (main_mass("C")?, main_mass("H")?);
+    let carbons = (left / (c + AVERAGINE[1].1 / AVERAGINE[0].1 * h))
+        .round()
+        .max(0.0) as i64;
+    let hydrogens = ((left - carbons as f64 * c) / h).round() as i64;
+    rest[0].1 = carbons;
+    rest[1].1 = hydrogens.clamp(0, 2 * carbons + bonds);
+    rest.retain(|r| r.1 > 0);
+    // through the reading of a formula, like the atoms of the adduct
+    let text: String = rest.iter().map(|(el, k)| format!("{el}{k}")).collect();
+    add_formula(n, &text, 1)?;
+    Ok((rest, target - mono_mz(n, z)?))
+}
+
+fn counts_json(o: &mut Out, n: &BTreeMap<String, i64>) {
+    o.raw("{");
     for (i, (el, k)) in n.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(el).raw(":").int(*k);
     }
-    o.raw("},\"z\":").int(i64::from(z)).raw(",\"peaks\":[");
+    o.raw("}");
+}
+
+/// `api/ion_pattern`: `{"schema","n":{element:count},"z":charge,"peaks":[{"off","mz","abundance_pct"}]}` for a formula and an adduct name.
+pub fn route(formula: &str, adduct: &str) -> Result<String> {
+    route_mass(formula, adduct, "")
+}
+
+/// `route` with the monoisotopic m/z of the whole ion (`mass`, empty = the formula is the whole ion): the answer gains `"mass"` and the `"rest"`
+/// that was filled in, `n` counts the rest too and the sticks are shifted onto the mass asked (four decimals: the rest is an estimate).
+pub fn route_mass(formula: &str, adduct: &str, mass: &str) -> Result<String> {
+    let (mut n, z) = ion_counts(formula, adduct)?;
+    let mut filled = None;
+    if !mass.trim().is_empty() {
+        let target = mass
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|m| m.is_finite() && *m > 0.0);
+        let target = target.ok_or_else(|| Error::new("err.iso.mass").with("mass", mass.trim()))?;
+        let (rest, shift) = fill(&mut n, z, target)?;
+        filled = Some((target, rest, shift));
+    }
+    let peaks = unit_pattern(&n, z)?;
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"ion_pattern/1\",\"n\":");
+    counts_json(&mut o, &n);
+    o.raw(",\"z\":").int(i64::from(z));
+    let shift = filled.as_ref().map_or(0.0, |f| f.2);
+    if let Some((target, rest, _)) = &filled {
+        o.raw(",\"mass\":").num(*target).raw(",\"rest\":{");
+        for (i, (el, k)) in rest.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).str(el).raw(":").int(*k);
+        }
+        o.raw("}");
+    }
+    o.raw(",\"peaks\":[");
     for (i, p) in peaks.iter().enumerate() {
-        o.raw(if i > 0 { ",{\"off\":" } else { "{\"off\":" })
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"off\":")
             .int(i64::from(p.off));
         o.raw(",\"mz\":")
-            .num(p.mz)
+            .num(if filled.is_some() {
+                ((p.mz + shift) * 1e4).round() / 1e4
+            } else {
+                p.mz
+            })
             .raw(",\"abundance_pct\":")
             .num(p.rel)
             .raw("}");
@@ -134,60 +237,5 @@ pub fn route(formula: &str, adduct: &str) -> Result<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn peaks(f: &str, a: &str) -> Vec<(i32, f64, f64)> {
-        let (n, z) = ion_counts(f, a).unwrap();
-        unit_pattern(&n, z)
-            .unwrap()
-            .iter()
-            .map(|p| (p.off, p.mz, p.rel))
-            .collect()
-    }
-
-    #[test]
-    fn protonated_glucose_has_m_plus_1_near_7_percent() {
-        let p = peaks("C6H12O6", "[M+H]+");
-        assert_eq!(p[0].0, 0);
-        assert!((p[0].1 - 181.0707).abs() < 1e-3);
-        assert!((p[1].2 - 6.9).abs() < 0.3, "{}", p[1].2);
-    }
-
-    #[cfg(feature = "isotopi-tutti")]
-    #[test]
-    fn a_metal_complex_with_nested_groups_has_a_pattern() {
-        let p = peaks("Zn(HCOO)(CH3CN)2", "[M]+");
-        assert!((p[0].1 - 190.979).abs() < 0.01, "{}", p[0].1);
-        // 64Zn 49 %, 66Zn 28 %: M+2 is above half of M
-        assert!(p.iter().find(|r| r.0 == 2).unwrap().2 > 50.0);
-        let (n, _) = ion_counts("Zn(HCOO)(CH3CN)2", "[M]+").unwrap();
-        assert_eq!((n["Zn"], n["C"], n["H"], n["N"], n["O"]), (1, 5, 7, 2, 2));
-    }
-
-    #[test]
-    fn chlorine_gives_a_third_of_m_plus_2() {
-        let p = peaks("C6H5Cl", "[M]+");
-        let m2 = p.iter().find(|r| r.0 == 2).unwrap();
-        assert!((m2.2 / 100.0 - 0.32).abs() < 0.03, "{}", m2.2);
-    }
-
-    #[test]
-    fn adduct_that_removes_too_much_is_refused() {
-        assert_eq!(
-            ion_counts("CH4", "[M-H-H2O]-").unwrap_err().key,
-            "err.iso.adductTooMany"
-        );
-        assert_eq!(
-            ion_counts("C", "[M+X]+").unwrap_err().key,
-            "err.adduct.unknown"
-        );
-    }
-
-    #[cfg(feature = "isotopi-tutti")]
-    #[test]
-    fn elements_beyond_the_formula_parser_are_in_the_table() {
-        assert!(element_dist("Fe").is_ok() && element_dist("Hg").is_ok());
-        assert_eq!(element_dist("Xx").unwrap_err().key, "err.iso.element");
-    }
-}
+#[path = "ionpattern_tests.rs"]
+mod tests;

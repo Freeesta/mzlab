@@ -65,7 +65,7 @@
     const h = document.createElement("h5"); h.innerHTML = `<span>${p.n}. ${esc(p.name || "unnamed")}</span>`; h.appendChild(st);
     const pic = document.createElement("div"); pic.className = "tpai-svg";
     box.append(h, pic); box.insertAdjacentHTML("beforeend", facts(p));
-    if (p.formula && G.TPMOL) G.TPMOL.svg(p.smiles, { mode: "structure", delta: "" }).then((/** @type {string | null} */ svg) => { if (svg) pic.innerHTML = svg; }).catch(() => undefined);
+    if (p.formula && G.TPMOL) G.TPMOL.svg(p.smiles, { mode: "plain", delta: "", label: `Proposal ${p.n}: ${p.name || p.smiles}` }).then((/** @type {string | null} */ svg) => { if (svg) pic.innerHTML = svg; }).catch(() => undefined);   // a whole structure: brackets would say «a change somewhere here»
     const bar = document.createElement("div"); bar.className = "tpai-bar";
     const btn = (/** @type {string} */ k, /** @type {string} */ t, /** @type {string} */ tip) => { const b = document.createElement("button"); b.type = "button"; b.dataset.ai = k; b.textContent = t; b.title = tip; bar.appendChild(b); return b; };
     const acc = btn("accept", "Accept", "Keep this structure as your choice for the row; the level stays yours");

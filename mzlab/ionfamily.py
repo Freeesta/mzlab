@@ -397,21 +397,31 @@ def detect_peaks(rt, y, snr: float = 5.0, min_scans: int = 3, baseline: str = "a
         mx = np.flatnonzero((c[1:-1] > c[:-2]) & (c[1:-1] >= c[2:]) & (c[1:-1] > 0)) + 1
         peaks_per_scale.append(mx)
     scale_noise = np.array([max(float(np.median(np.abs(C[i] - np.median(C[i]))) * 1.4826), 1e-12) for i in range(len(widths))])
+    # a maximum joins the oldest ridge that ended one or two scales below within max(1, w/2) scans, else starts one; ridges are
+    # bucketed by their last position so each lookup reads a few buckets instead of every ridge (same links, same order)
     ridges = []
     for i, mx in enumerate(peaks_per_scale):
+        tol = max(1.0, widths[i] / 2.0)
+        reach = int(math.floor(tol))
+        at = {}
+        for k, r in enumerate(ridges):
+            if r["last_scale"] == i - 1 or r["last_scale"] == i - 2:
+                at.setdefault(int(r["pos"][-1]), []).append(k)
         for pos in mx:
-            for r in ridges:
-                if r["last_scale"] == i - 1 or r["last_scale"] == i - 2:
-                    if abs(r["pos"][-1] - pos) <= max(1.0, widths[i] / 2.0):
-                        if r["last_scale"] == i:
-                            continue
-                        r["pos"].append(pos)
-                        r["val"].append(C[i, pos] / scale_noise[i])
-                        r["scale"].append(i)
-                        r["last_scale"] = i
-                        break
-            else:
+            p, best = int(pos), None
+            for q in range(p - reach, p + reach + 1):
+                ks = at.get(q)
+                if ks and (best is None or ks[0] < best[0]):
+                    best = (ks[0], ks)
+            if best is None:
                 ridges.append({"pos": [pos], "val": [C[i, pos] / scale_noise[i]], "scale": [i], "last_scale": i})
+                continue
+            best[1].pop(0)
+            r = ridges[best[0]]
+            r["pos"].append(pos)
+            r["val"].append(C[i, pos] / scale_noise[i])
+            r["scale"].append(i)
+            r["last_scale"] = i
     found, taken = [], []
     for r in ridges:
         if len(r["pos"]) < 3:

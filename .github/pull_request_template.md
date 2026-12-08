@@ -7,9 +7,12 @@
 - [ ] Parity: the function exists in the site (`.wasm` + OPFS) and in the app (native + CLI) with a byte-for-byte parity test, or the real technical limit is stated below
 - [ ] CLI route for agents: `--json` with stable keys, distinct exit codes, data on stdout and progress on stderr, listed in the agent catalogs
 - [ ] English only (code, comments, docs, tests, messages, commit and PR text); user-facing text through `lang/` keys
-- [ ] No real data and no forbidden surnames; synthetic data only
+- [ ] No real data and no forbidden surnames; synthetic data only; no value from `mzlab-dati` in code, tests, commits or this text
 - [ ] Generated files regenerated with their tool (never by hand)
 - [ ] Risks: this PR does NOT touch Cargo.toml/Cargo.lock, `.github/workflows/` (except `test.yml` and `stat-ci.yml`), `.wasm` files, the CSP, `crates/mzlab-desktop/` — or I listed them below
 
 ## Risks
 <!-- empty if none -->
+
+## Queue
+<!-- only for a task of docs/coda/CODA.md; this PR does not edit docs/coda/. Remove: <ID>. Add: one table row and the prompt text per follow-up -->

@@ -26,7 +26,7 @@ fn dir() -> PathBuf {
 fn xic_answers_of_many_files_are_integrated_in_one_call() {
     let d = dir();
     let mut sets = Vec::new();
-    for f in ["FullScan_t0.mzML", "FullScan_t5.mzML"] {
+    for f in ["FullScan-0min.mzML", "FullScan-5min.mzML"] {
         let out = d.join(format!("{f}.json"));
         let o = run(&[
             "trace",

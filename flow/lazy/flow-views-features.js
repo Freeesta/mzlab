@@ -72,7 +72,11 @@
     return made ? { label: made.label, text: await made.text() } : null;
   };
   /** the error line of a file the session refused @param {any} e */
-  const why = e => { const x = /** @type {any} */ (e), T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k); return x && x.key ? T(x.key, x.params) : String(x && x.message || x); };
+  const why = e => {
+    const x = /** @type {any} */ (e), bare = x && typeof x.message === "string" && /^(err|error)\.[\w.]+$/.test(x.message) ? x.message : "";
+    // an error that carries only its key as the message (a worker's) is still told in words
+    return (x && x.key || bare) && G.I18N ? G.I18N.err({ error_key: x.key || bare, params: x.params }).message : String(x && x.message || x);
+  };
   /** hands the links of the run (or the file picked beside the table, `item.links`) to the session; the line says which file and how many links, or why none is shown
    * (a file of another table: err.ms2links.table, and the table opens without links) @param {any} session @param {any} item @param {number} first a row id of the table @returns {Promise<string>} */
   const useLinks = async (session, item, first) => {
@@ -94,6 +98,40 @@
     } catch (e) { return T("flow.card.pil.slotFailed", { name: got.label }) + " " + why(e); }
   };
 
+  /** «Traces for phone»: the `row_traces_set/1` of every row from the .mzidx of the series (Rust: `table_row_traces_set` in this browser, `feat/table` `row_traces_set` in the app, the bytes of
+   * `mzlab-cli table row --id all --traces`). In this browser it is kept in OPFS beside the Flow's tables, where the phone viewer finds it without the picker; it is also downloaded
+   * @param {any} session @param {string[]} names @param {string} label the table's file name */
+  const tracesControl = (session, names, label) => {
+    const { el } = F, T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), name = label.replace(/\.mzfeat$/i, "") + ".mztraces";
+    const say = el("p", { class: "fl-note", role: "status", "data-traces": "say" });
+    let job = "", tick = 0;
+    const end = (/** @type {string} */ text) => { clearInterval(tick); job = ""; go.disabled = false; stop.hidden = true; say.textContent = text; };
+    const run = async () => {
+      const app = !!G.MZLAB_DESKTOP, pool = app ? await G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? await F.runners.web.kit.getPool() : null;
+      if (!pool) { say.textContent = T("phone.traces.noEngine"); return; }
+      const me = job = "traces:" + Date.now(), t0 = performance.now();
+      go.disabled = true; stop.hidden = false;
+      // the engine answers once, at the end: the line counts the seconds so that a long series shows it is still working
+      const tell = () => { say.textContent = T("phone.traces.working", { s: Math.round((performance.now() - t0) / 1000) }); };
+      tell(); tick = window.setInterval(tell, 1000);
+      try {
+        const text = await pool.rowTracesSet({ table: session.bytes, samples: session.samples, sha: session.sha, ids: [], ppm: 0, paths: names.map(n => "mzlab/idx/" + n + ".mzidx"), job: me });
+        if (job !== me) return;
+        const bytes = new TextEncoder().encode(text);
+        if (!app) await pool.fs.write("mzlab/flow/live/" + name, bytes.slice());
+        G.ATTRIBUTIO_CORE.download(name, bytes, "application/x-ndjson");
+        end(T(app ? "phone.traces.savedApp" : "phone.traces.saved", { name, n: JSON.parse(text.slice(0, text.indexOf("\n"))).rows }));
+      } catch (e) { if (job === me) end(T("phone.traces.fail") + " " + why(e)); }
+    };
+    const go = F.btn("export", T("phone.traces.tip"), run, T("phone.traces.save")), stop = el("button", { type: "button", class: "fl-b", hidden: true, text: T("phone.traces.stop"), onclick: async () => {
+      const me = job; if (!me) return;
+      end(T("phone.traces.stopped"));
+      if (!G.MZLAB_DESKTOP) (await F.runners.web.kit.getPool()).cancelJob(me);
+    } });
+    go.dataset.traces = "save"; stop.dataset.traces = "stop";
+    return el("div", { class: "flw-traces" }, go, stop, say);
+  };
+
   F.registerView({ id: "feattable", title: "Feature table", types: ["table"], accepts: (/** @type {any} */ item) => !!item.file && /\.mzfeat$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {
     const { el } = F, say = el("p", { class: "fl-note", role: "status" }), box = el("div", { class: "tp flw-feat" });
     host.append(say, box);
@@ -109,7 +147,7 @@
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
-      table = G.PIPET.mount(box, { ...hooks, session, names, gate: { ok: true, table: true }, say: (/** @type {any} */ e) => { say.textContent = String((e && (e.message || e.key)) || e); }, cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
+      table = G.PIPET.mount(box, { ...hooks, session, names, gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();
@@ -123,7 +161,7 @@
         const f = e.target.files && e.target.files[0]; if (!f) return;
         item.pillars = { label: f.name, text: await f.text() }; F.openResult(item);
       } });
-      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), F.legend({ levels: true })); F.watchRows(box, "feattable");
-    } catch (e) { say.textContent = "Feature table: " + ((/** @type {any} */ (e)).message || e); }
+      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), tracesControl(session, names, item.label), F.legend({ levels: true })); F.watchRows(box, "feattable");
+    } catch (e) { say.textContent = "Feature table: " + why(e); }
   } });
 })();

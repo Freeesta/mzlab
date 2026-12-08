@@ -311,7 +311,7 @@ def args():
     ap.add_argument("--rtt", type=int, default=0, help="latency added by the network profiles, ms")
     ap.add_argument("--out", required=True)
     ap.add_argument("--no-sw", action="store_true", help="block the service worker (no offline copy, no cross-origin isolation): the cost of the worker itself")
-    ap.add_argument("--example", default="FullScan_t15.mzML")
+    ap.add_argument("--example", default="FullScan-15min.mzML")
     return ap.parse_args()
 
 

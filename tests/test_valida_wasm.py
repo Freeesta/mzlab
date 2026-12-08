@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -29,7 +29,7 @@ def built(tmp_path_factory):
     run("python3", "tools/mzml_msconvert_synthetic.py", str(files / "good.mzML"), "--scans", "30", "--peaks1", "200", "--peaks2", "40")
     run("python3", "tools/mzml_msconvert_synthetic.py", str(files / "offsets.mzML"), "--scans", "30", "--peaks1", "200", "--peaks2", "40", "--variant", "indice_falso")
     good = (files / "good.mzML").read_bytes()
-    (files / "example.mzML").write_bytes((ROOT / "mzlab/web/esempi/FullScan_t10.mzML").read_bytes())
+    (files / "example.mzML").write_bytes((ROOT / "mzlab/web/esempi/FullScan-10min.mzML").read_bytes())
     at = good.index(b"MS:1000127")
     (files / "bad.mzML").write_bytes(good[:at] + b"MS:1999127" + good[at + 10:])
     (files / "cut.mzML").write_bytes(good[: len(good) // 2])
@@ -40,7 +40,7 @@ def built(tmp_path_factory):
 def test_same_bytes_as_the_command_line(built, name, codes):
     pkg, files = built
     f = files / name
-    cli = run("target/release/mzlab-cli", "file", "validate", str(f), "--json", ok=codes)
+    cli = run(str(cli_bin()), "file", "validate", str(f), "--json", ok=codes)
     assert cli, f"`file validate --json` of {name} printed nothing"
     assert run("node", "tests/valida_nodo.js", str(pkg / "mzlab_lettori_wasm.js"), str(f)) == cli
     assert ("\"valid\":true" in cli) == (codes == (0,)), cli[:200]

@@ -12,5 +12,9 @@
   "err.llm.inspection.settled": "CLI error of llm params: --budget or --hide-names given together with --inspection.",
   "err.llm.inputs.twice": "CLI error of llm inspect and llm params: the same file named twice; {path} = the path.",
   "err.llm.eval.case": "CLI error of llm eval: a case file that is not a llm-eval/1; {field} = the field that is missing or wrong.",
-  "err.llm.eval.loop": "CLI error of llm eval: the recording ends before the case is done."
+  "err.llm.eval.loop": "CLI error of llm eval: the recording ends before the case is done.",
+  "err.llm.log.secret": "Error of the assistant log; {seq} = entry number.",
+  "err.llm.router": "Invalid assistant setting; {field} = setting name.",
+  "err.llm.ledger": "Damaged spending record; {field} = field name.",
+  "err.llm.prices": "Invalid price list; {field} = field name."
 }

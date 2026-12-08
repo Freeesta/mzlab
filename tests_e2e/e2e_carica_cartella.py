@@ -50,7 +50,7 @@ try:
         step("the same file chosen again is ignored: notice «already loaded», its row lights up, no duplicate", twice)
         def fast():
             pg2.evaluate("document.querySelector('#flist [data-rm]').click()"); pg2.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===0", timeout=30000)
-            pg2.evaluate("""(async () => { const f = new File([new Uint8Array(await (await fetch('static/esempi/FullScan_t0.mzML')).arrayBuffer())], 'x_t0.mzML'); window.__ups = [upload([f], 'data'), upload([f], 'data')]; await Promise.all(window.__ups); })()""")
+            pg2.evaluate("""(async () => { const f = new File([new Uint8Array(await (await fetch('static/esempi/FullScan-0min.mzML')).arrayBuffer())], 'x_t0.mzML'); window.__ups = [upload([f], 'data'), upload([f], 'data')]; await Promise.all(window.__ups); })()""")
             pg2.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length>=1", timeout=90000); pg2.wait_for_timeout(1500)
             assert count(pg2) == 1, count(pg2)
         step("two quick requests for the same file read it once", fast)

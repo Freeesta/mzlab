@@ -10,7 +10,7 @@ r = Run(port=8900, wd="/tmp/wd_ms2clic")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        stage(pg, [str(ES / f"FullScan_t{t}.mzML") for t in (0, 5)] + [str(ES / f"MS2_t{t}.mzML") for t in (15, 60)])
+        stage(pg, [str(ES / f"FullScan-{t}min.mzML") for t in (0, 5)] + [str(ES / f"MS2-{t}min.mzML") for t in (15, 60)])
         pg.click("text=Load data"); ready(pg)
         # click rule: MS2 if a scan of that precursor exists, otherwise XIC
         def rule():

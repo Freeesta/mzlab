@@ -23,7 +23,7 @@
   const session = S => ({
     S, plan: S.plan, items: /** @type {any[]} */ ([]), ok: false, q: Promise.resolve(), seq: 0, sent: "", keys: new Map(), nodes: new Map(), info: new Map(), errors: new Map(), notes: new Map(), last: new Map(),
     running: new Map(), observing: new Map(), waitingInput: new Set(), memAsk: new Map(), allowed: new Set(), loading: new Map(), listeners: new Set(), log: /** @type {any[]} */ ([]), logFrom: 0,
-    waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, tick: new Map(), registry: null, drainSoon: 0,
+    waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, starting: /** @type {Promise<void> | null} */ (null), tick: new Map(), registry: null, drainSoon: 0,
   });
 
   /** @param {any} x @param {string} op @param {any} [body] one call to the scheduler; the calls go one after the other, and a change is followed by a read of the events */
@@ -206,17 +206,26 @@
     for (const [stem] of [...x.loading]) if (x.items.some((/** @type {any} */ i) => i.stem === stem && i.idx)) x.loading.delete(stem);
   };
 
+  /** the first plan of the session: a new scheduler @param {any} x @param {{ plan: any, items: any[], ids: Record<string, string> }} b @param {string} text */
+  const first = async (x, b, text) => {
+    if (!x.registry) x.registry = JSON.parse(JSON.stringify(x.S.reg.steps));
+    view()?.clear();
+    await call(x, "new", { plan: JSON.parse(text), registry: x.registry, version: String(G.MZLAB_VERSION || ""), identities: b.ids });
+    x.started = 1; x.sent = text; x.ok = true; x.ids = b.ids;
+    if (!following || held) await call(x, "pause");
+    for (const inst of b.plan.steps) emitWeb(x, { passo: inst.id, stato: "waiting", via: here(inst) ? "browser" : "computer", parte: 0, di: 0, mb: null, modo: null });
+  };
+
   /** @param {any} x @param {{ plan: any, items: any[], ids: Record<string, string> }} b */
   const send = async (x, b) => {
     x.plan = b.plan; x.items = b.items;
     const text = JSON.stringify(F.exportPlan(b.plan));
+    // one `new` per session: a second replan while the first `new` is in flight (Run and the debounced change of opening Flow) would start a second scheduler
+    // whose events count again from 0, below `x.seq`, so their reads would miss them (a step done in the scheduler but never reported done)
+    if (!x.started && x.starting) { await x.starting; return send(x, b); }
     if (!x.started) {
-      if (!x.registry) x.registry = JSON.parse(JSON.stringify(x.S.reg.steps));
-      view()?.clear();
-      await call(x, "new", { plan: JSON.parse(text), registry: x.registry, version: String(G.MZLAB_VERSION || ""), identities: b.ids });
-      x.started = 1; x.sent = text; x.ok = true; x.ids = b.ids;
-      if (!following || held) await call(x, "pause");
-      for (const inst of b.plan.steps) emitWeb(x, { passo: inst.id, stato: "waiting", via: here(inst) ? "browser" : "computer", parte: 0, di: 0, mb: null, modo: null });
+      x.starting = first(x, b, text);
+      try { await x.starting; } finally { x.starting = null; }
       return;
     }
     // a changed fingerprint (an index that was loading is now in OPFS) re-keys the jobs only at the next `update`, even when the plan text is the same

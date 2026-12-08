@@ -3,7 +3,7 @@
 How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent relies on.
 
 ## Cite mzLab (rule)
-- mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/Freeesta/mzlab`, `DOI: to be added`). There is no DOI yet and none is invented: when it exists, set `DOI` in that file and in `CITATION.cff` (the comment there says where); nothing else changes.
+- mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/Freeesta/mzlab`, `DOI: 10.5281/zenodo.24946752`, the Zenodo concept DOI). `DOI` in that file and `doi` in `CITATION.cff` stay the same.
 - Where the agent sees it: the footer of `mzlab-cli --help` and the output of `mzlab-cli --version`; a `"citation"` field in `mzlab-cli flow steps --json` (every step object) and in `mzlab-cli llm tools` (top level of the catalog); a top-level `"citation"` key in the `prov.json` that `flow run` writes (`report.json` and the `mzrun/2` of `flow record` do not: their schemas are shared with the page).
 - Data commands print NO banner: stdout stays pipe- and CSV-safe, stderr stays free for progress and errors, and `--json` output is never altered. The agent adds the citation to its own report (`CITATION.cff` has the reference).
 - The page and the `.wasm` write their records and catalogs without the key: the citation is a CLI-side field (a `prov.json` from the desktop app has it, because the app calls the same function).
@@ -62,9 +62,9 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 - `file info FILE...` answers in one call what a file holds (container, samples, `items/1`, `channels/1`, proposed kind). Then `trace chrom FILE --id ID [--n N] --format csv | peak auto-lr -`, `trace xic --mz M1,M2,.. --ppm P [--smooth 3|5] [--n N] [--dry-run]` (one XIC per ion, `trace-set/1` or a wide CSV), `spectrum get|list`: JSON starts with `"schema"`, CSV is `rt_min,intensity`; unknown channel or scan: exit 5. Wiff inventory: `file inventory`.
 
 ## Prebuilt binaries (no Rust needed)
-- A release carries `mzlab-cli` (profile `cli`) under fixed names, so `releases/latest/download/NAME` works: `mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64` (static musl), `mzlab-cli-macos-aarch64`, all in `SHA256SUMS`. The macOS binary is **unsigned and not notarized**; fetched with `curl` it runs. A draft is not reachable at `releases/latest` (404).
+- A release carries `mzlab-cli` (profile `cli`) under fixed names, so `releases/latest/download/NAME` works: `mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64` (static musl), `mzlab-cli-macos-aarch64`, `mzlab-cli-macos-x86_64` (Intel, macOS 10.12+), `mzlab-cli-windows-x86_64.exe` (Windows 10+, static C runtime), all in `SHA256SUMS`. The macOS and Windows binaries are **unsigned** (macOS not notarized); fetched with `curl` they run. A draft is not reachable at `releases/latest` (404).
 - Install: `curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh` (POSIX sh, no sudo): picks the OS/CPU binary, checks `SHA256SUMS`, installs to `~/.local/bin` (`--dir DIR`); `--version X.Y.Z` pins a release, `--dry-run` only prints the URLs. Exit codes 2-8: header of the script (5 no asset or no published release, 7 checksum).
-- By hand: fetch `mzlab-cli-<os>-<arch>` and `SHA256SUMS` from `https://github.com/Freeesta/mzlab/releases/latest/download/`, then `sha256sum --ignore-missing -c SHA256SUMS` (macOS: `shasum -a 256`), `chmod +x`.
+- By hand: fetch `mzlab-cli-<os>-<arch>` and `SHA256SUMS` from `https://github.com/Freeesta/mzlab/releases/latest/download/`, then `sha256sum --ignore-missing -c SHA256SUMS` (macOS: `shasum -a 256`), `chmod +x`. Windows (no `install.sh`): `curl.exe -LO` both, compare `Get-FileHash mzlab-cli-windows-x86_64.exe` with its `SHA256SUMS` line.
 - No Rust: `python3 tools/cli_prebuilt.py [--commit SHA] [--json]` fetches the Linux x86_64 build of a commit of main (default newest), checks its SHA-256 and does not run it (`--verify-run` does), into `target/cli-prebuilt/`; main, never your branch (`release.md`).
 - Every build is smoke-tested on its own architecture (`tools/cli_smoke.py`); the Linux x86_64 one is also compared byte for byte with a native glibc build.
 
@@ -85,13 +85,14 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 | 6 | output write or external source failure |
 | 7 | internal error (a bug) |
 | 8 | input still being written |
+| 9 | time limit |
 <!--/exits-->
   A bug never ends as signal 134 (the release profile aborts on a panic): `main` answers first with its own exit 7 (in no `exit_codes`: any command can end so), `err.run.internal` (the panic message and position in `params.detail`) and, under `--json`, one `error/1`; the test `no_command_panics_on_an_empty_or_garbage_input` runs every command on empty and garbage files. Bad or empty input is still exit 2 or 4 with its own key.
   Codes a command can end with: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`).
 
 ## Learn the CLI in one call
 - `mzlab-cli commands [--json] [PATH...]`: the `commands/1` catalog: per command its `synopsis` (the usage line of `--help`, from which `args` and `flags` are read, so help and catalog cannot differ), flags with type, unit, default and enum (null and false members left out), `stdout` (`format` json|csv|text, `schema` when there is one), `exit_codes` (meanings once at the top) and examples. `PATH...` narrows it (`commands --json flow`); unknown path: exit 5; `--find`: `commands-find/1`.
-  - The whole listing (no PATH) is compact (<34,000 B): what is shared or derivable is said once at the top or left to the usage line; `commands --json PATH...` gives each command in full. Every rule (shared `flag_help`/`flag_type`, derived `exit_codes`, `examples`, `stdout`, `stdin`, `args`, a flag's `required`/`repeat`/`enum`, implied `--json`/`--out`) and how to add a command: `docs/agenti/cli-catalog.md`.
+  - The whole listing (no PATH) is compact (<32,000 B): what is shared or derivable is said once at the top or left to the usage line; `commands --json PATH...` gives each command in full. Every rule (shared `flag_help`/`flag_type`, derived `exit_codes`, `examples`, `stdout`, `stdin`, `args`, a flag's `required`/`repeat`/`enum`, implied `--json`/`--out`) and how to add a command: `docs/agenti/cli-catalog.md`.
 - `mzlab-cli schema [--list | NAME]`: the JSON Schemas of `docs/schemi/` embedded in the binary (`error/1`, `mzflow/2`, `prov/1`, `samples/1`, `design/1`, ...); `--list` is `schemas/1`. `mzflow/2` is the plan the engine reads: `program` and input fingerprints are optional. Unknown name: exit 5.
 - `flow steps --compact` (`steps-compact/1`, <20 KB: ids, versions, titles, ports, parameter names; defaults omitted: `version` 1, port `type` = name, empty `params`/`algorithms`, `executable_native` true) and `llm tools --compact` (`tools-compact/1`) are the small forms; `llm tools` names the catalog in `cli_catalog`.
 
@@ -105,15 +106,16 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 4. `mzlab-cli flow run PLAN.json --in DIR --dry-run [--json]`: the same checks plus `--set` and the inputs, then what WOULD run (`flowdry/1`: inputs found, instances in order with canonical parameters); writes nothing, exit 3 for a wrong plan, 4 for a missing input.
 5. `mzlab-cli flow run PLAN.json --in DIR --out RUN [--json]`: the run; `--json` ends with `flowrun/1`; `RUN` is reused; a second run: exit 6, `err.cli.run.busy`.
 6. Read `RUN/prov.json`, `RUN/report.json` (`mzlab-cli flow report RUN`), the output files. `mzlab-cli flow record RUN --roles ROLES.json` writes the `mzrun/2` (roles from `mzlab-cli sample table FILE...`, or any `samples/1` whose empty `sha256` is taken from the run); `mzlab-cli flow verify RECORD [OTHER] --json` checks it; OTHER: same outputs (`digest`; `verify/1`, `docs/schemi/verify-1.json`; exit 0 ok, 3 mismatch or refusal; `err.mzrun.commit`: built without a commit, set `MZLAB_COMMIT`).
+7. `mzlab-cli flow archive RUN --in DIR --out RUN.zip --json`: one ZIP to keep with a thesis or paper, read without mzLab (inputs as indexed mzML, tables as CSV and mzTab-M, `prov.json`, schemas, `MANIFEST.sha256`, `README.txt`; `archive/1`, `archive.md`); `--vendor` adds the original vendor files; `--dry-run` lists it, exit 1 names what it left out.
 
 ## Commands with and without `--json`
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
 `table row|slots|kinetics|uv|polpair`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`
-`msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`
+`msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
-`table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
+`table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
 `features`, `peak split`, `ion formula`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->

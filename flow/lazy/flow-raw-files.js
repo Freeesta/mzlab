@@ -55,7 +55,7 @@
     const { el } = F;
     if (!document.getElementById("fl-rf-css")) { const s = el("style", { id: "fl-rf-css", text: CSS }); document.head.append(s); }
     const rows = rowsOf(), box = el("div", { class: "fl-rf" }), say = el("span", { class: "fl-note", role: "status" }), ex = el("div", { class: "fl-rf-ex", hidden: true });
-    if (!rows.length) return el("p", { class: "fl-note fl-data" }, el("span", { text: "No file loaded. " }), F.btn("import", "Go to the Data tab to open files", () => { const b = document.querySelector('#nav [data-v="data"]'); if (b) /** @type {HTMLElement} */ (b).click(); }, "Open Data"));
+    if (!rows.length) return el("p", { class: "fl-note fl-data" }, el("span", { text: "No file loaded. " }), F.btn("import", "Go to Data tab to open files", () => { const b = document.querySelector('#nav [data-v="data"]'); if (b) /** @type {HTMLElement} */ (b).click(); }, "Open Data"));
     let open = "";
     const tbody = el("tbody");
     const explore = (/** @type {any} */ r, /** @type {string} */ tab) => {

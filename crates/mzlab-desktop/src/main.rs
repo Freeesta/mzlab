@@ -11,7 +11,12 @@
 mod blocking;
 mod open;
 mod pick;
+mod selfupdate_app;
+mod smoke;
 mod startup;
+mod update_watch;
+#[cfg(target_os = "linux")]
+mod webkit_features;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -54,7 +59,7 @@ async fn save_mzml(
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-/// «Save the mzML files…»: folder dialog, then the ready mzML files go there (None if cancelled, else `{saved, kept, own}`), each under its entry of `names` (route `mzml_names`).
+/// «Save mzML files…»: folder dialog, then the ready mzML files go there (None if cancelled, else `{saved, kept, own}`), each under its entry of `names` (route `mzml_names`).
 #[tauri::command]
 async fn save_mzml_folder(
     app: tauri::AppHandle,
@@ -391,11 +396,17 @@ fn lib_cancel(cancel: tauri::State<'_, Cancel>) {
 }
 
 fn main() {
+    // the copy of the previous version, started by a self-update to watch the new one: no window
+    if let Some(code) = selfupdate_app::watch_mode() {
+        std::process::exit(code);
+    }
     let state = Arc::new(State::new());
     let for_protocol = state.clone();
-    let app = tauri::Builder::default()
+    let mut ctx = tauri::generate_context!();
+    let builder = tauri::Builder::default()
         .plugin(open::single_instance())
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+    let app = selfupdate_app::register(builder, &mut ctx)
         .manage(state.clone())
         .manage(Pending::default())
         .manage(Cancel(Arc::new(AtomicBool::new(false))))
@@ -408,8 +419,12 @@ fn main() {
             update_check,
             update_apply,
             update_restart,
+            update_watch::trial_report, update_watch::prev_state, update_watch::prev_restore,
             release_check,
             build_check,
+            selfupdate_app::selfupdate_check,
+            selfupdate_app::selfupdate_install,
+            selfupdate_app::selfupdate_ok,
             data_choose_dir,
             data_get_dir,
             data_list,
@@ -425,13 +440,15 @@ fn main() {
             open::take_opened,
             open::assoc_get,
             open::assoc_answer,
-            open::assoc_reset
+            open::assoc_reset,
+            smoke::smoke_report, smoke::smoke_mark
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
             let state = for_protocol.clone();
             // the engine can take long on a big file: never on the thread of the webview
             std::thread::spawn(move || {
+                let _busy = smoke::Engine::enter();
                 let uri = request.uri();
                 let r = handle_body(
                     &state,
@@ -449,7 +466,7 @@ fn main() {
                 );
             });
         })
-        .build(tauri::generate_context!())
+        .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
         open::run_event(handle, &event);

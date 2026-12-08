@@ -1,11 +1,11 @@
-//! `mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]` and `flow verify FILE [--json]`: the `mzrun/2` record of a finished run, and
+//! `mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions FILE] [--out FILE]` and `flow verify FILE [--json]`: the `mzrun/2` record of a finished run, and
 //! the check of its fingerprints (`mzlab_core::mzrun`, `docs/agenti/mzrun.md`). Exit 0 ok, 3 refused (no commit, a role that cannot be matched, a record
 //! that does not match itself), 2 usage. Roles without a SHA-256 take it from the run's own inputs, named on stderr.
 
 use std::path::Path;
 
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_core::mzrun::{build, results_digest, verify, Parts, Verdict};
+use mzlab_core::mzrun::{build, decisions, results_digest, verify, Parts, Verdict};
 use mzlab_core::samples;
 
 use crate::convert::Notice;
@@ -143,7 +143,7 @@ fn fill_roles(roles: &mut [samples::Sample], plan: &Value, log: &mut String) -> 
 pub fn record(args: Vec<String>) -> Outcome {
     let mut log = String::new();
     let go = |log: &mut String| -> Result<Vec<u8>, Fail> {
-        let (pos, got) = opts(args, &["--roles", "--out"])?;
+        let (pos, got) = opts(args, &["--roles", "--out", "--decisions"])?;
         let [dir] = &pos[..] else {
             return Err("one run folder only".into());
         };
@@ -153,12 +153,22 @@ pub fn record(args: Vec<String>) -> Outcome {
         let plan = parse(&read(&format!("{dir}/plan.json"))?).map_err(e)?;
         let mut roles = samples::from_json(&read(roles)?).map_err(e)?;
         fill_roles(&mut roles, &plan, log)?;
+        let mut list = Vec::new();
+        if let Some(p) = &got[2] {
+            let text = String::from_utf8(read(p)?).map_err(|_| format!("{p}: not UTF-8"))?;
+            let (d, skipped) = decisions(&text).map_err(refused)?;
+            log.push_str(&format!(
+                "decisions: {} taken from {p}, {skipped} other log lines left out\n",
+                d.len()
+            ));
+            list = d;
+        }
         let text = build(&Parts {
             plan: &plan,
             prov: &prov,
             roles: &roles,
             resources: Vec::new(),
-            decisions: Vec::new(),
+            decisions: list,
             limits: Vec::new(),
         })
         .map_err(refused)?;

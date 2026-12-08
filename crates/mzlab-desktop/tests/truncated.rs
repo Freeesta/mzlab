@@ -33,7 +33,7 @@ fn index_of(st: &State, path: &Path, name: &str) -> Value {
 #[test]
 fn the_index_of_a_truncated_mzml_reports_the_spectra_it_lacks() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let src = root.join("mzlab/web/esempi/HRMS_t000.mzML");
+    let src = root.join("mzlab/web/esempi/HRMS-0min.mzML");
     let whole = std::fs::read_to_string(&src).unwrap();
     // cut after the third spectrum: the list still declares them all
     let end = whole
@@ -47,6 +47,6 @@ fn the_index_of_a_truncated_mzml_reports_the_spectra_it_lacks() {
     let st = state(dir.path());
     let j = index_of(&st, &cut, "cut.mzML");
     assert!(j["missing"].as_u64().unwrap() > 0, "{j}");
-    let whole_j = index_of(&st, &src, "HRMS_t000.mzML");
+    let whole_j = index_of(&st, &src, "HRMS-0min.mzML");
     assert_eq!(whole_j["missing"], 0, "{whole_j}");
 }

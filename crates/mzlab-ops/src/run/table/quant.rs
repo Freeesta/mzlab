@@ -148,7 +148,7 @@ pub(super) fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a
 }
 
 pub(super) fn quoted(s: &str) -> String {
-    if s.contains([',', ';', '"', '\n']) {
+    if s.contains([',', ';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
         s.to_string()

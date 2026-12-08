@@ -42,7 +42,7 @@ try:
         step("Mac: compat.js installs the pinch", installed)
         def chart_pinch():
             with pg.expect_file_chooser() as fc: pg.evaluate("document.getElementById('pick').click()")
-            fc.value.set_files([str(EX / "FullScan_t0.mzML")])
+            fc.value.set_files([str(EX / "FullScan-0min.mzML")])
             wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1", 60000)
             pg.click("#opbtn"); ready(pg)
             wait_for_js(pg, "E.panels.some(q => q.type === 'chrom' && q._a && q._a.full && q.cv.width > 0)", 60000)

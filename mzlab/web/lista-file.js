@@ -2,6 +2,8 @@
 // The file list is the only control of what is shown: the box = the file is drawn, a click on the row = the active file (spectrum, scans, arrows),
 // Ctrl / Cmd + click = adds or removes the file, a double click on the name = only this file, Shift + click on a box = a range of boxes. (renderFileList in explore.js calls bindListaFile)
 // name, colour, group, visibility and order of the files are one undoable action (commands.js): the snapshot is the list of all the files
+// the box of a file row is drawn in the colour of its trace: the tick takes black or white, whichever reads better on it
+const fcOn = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return "#fff"; const v = [0, 2, 4].map(i => { const x = parseInt(m[1].slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] > .35 ? "#000" : "#fff"; };
 COMMANDS.handler("files.view", {
   // the panels are part of the snapshot: hiding a file closes the panels that only showed it, and the undo opens them again
   read: () => JSON.stringify({ f: E.files.map((/** @type {any} */ f) => [f.file, !!f.vis, f.label, f.color, !!f.colorSet, f.ugrp ?? null]), u: [E.ugBy ?? null, E.ugOrder ?? null, window.GROUPS?.stg() ?? null, E.ugNone ?? null],
@@ -177,9 +179,6 @@ function bindListaFile() {
   // when the click pair did the double click itself: the native dblclick that may follow is ignored
   L.ondblclick = e => {
     if (e.type === "dblclick" && e.timeStamp - dn < 600) return;      // only the native one: a click pair that does it itself is never blocked by the one before
-    // the colour square: the first click of a file that is not the active one rebuilds the list, so the handler lives here and not on the square
-    const sw = /** @type {Element} */ (e.target).closest(".fl:not(.pr) > i");
-    if (sw) { e.stopPropagation(); const g = fileOf(sw.parentElement?.querySelector(".nm"), ".nm"); if (g) pickFileColor(g); return; }
     const f = fileOf(e.target, ".fl:not(.pr) .nm"); if (f) { if (lrTog()) soloFile(f); else renameFile(f); } };
   // click 1 may rebuild the rows (a hidden file is shown): the browser then sends no dblclick, so the second click on the same name does it
   if (!L.dataset.cap) L.addEventListener("click", e => {

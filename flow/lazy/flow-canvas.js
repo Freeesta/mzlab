@@ -82,7 +82,7 @@
         onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ui.select(node.key); } else if ((e.key === "Delete" || e.key === "Backspace") && !node.locked && node.kind !== "input") { e.preventDefault(); ui.remove(node); } } },
       el("div", { class: "fln-top" }, el("span", { class: "fln-ic" }, icon(cat.icon, 20)), el("span", { class: "fln-tx" }, el("span", { class: "fln-t", text: node.title }), el("span", { class: "fln-s", text: F.summary(S, node) }))), chip, F.liveCard ? F.liveCard.build(node) : null);
       c.dataset.lbl = c.getAttribute("aria-label") || "";
-      if (node.kind !== "input") c.append(el("button", { type: "button", class: "fln-next", "aria-label": `Add a step after ${node.title}`, title: "Add a step after this one", onclick: (/** @type {Event} */ e) => { e.stopPropagation(); ui.next(node, /** @type {HTMLElement} */ (e.currentTarget)); } }, icon("plus", 14)));
+      if (node.kind !== "input") c.append(el("button", { type: "button", class: "fln-next", "aria-label": `Add step after ${node.title}`, title: "Add a step after this one", onclick: (/** @type {Event} */ e) => { e.stopPropagation(); ui.next(node, /** @type {HTMLElement} */ (e.currentTarget)); } }, icon("plus", 14)));
       return c;
     };
     /** @param {{nodes: any[], edges: [string, string][]}} model */

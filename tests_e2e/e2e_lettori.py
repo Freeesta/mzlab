@@ -75,9 +75,9 @@ try:
         step("a stub without fingerprints (an older copy) gives the same .mzidx, byte for byte", old_stub_without_fingerprints)
         def mzml_on_request():
             r = pg.evaluate("""async () => { const rb = await window.MZLAB_RUST_READY; const f = await rb.nativeToMzml("uno.mzML", 1 << 20, undefined, undefined); return (await f.text()); }""")
-            assert r.startswith("<?xml") and r.rstrip().endswith("</mzML>"), r[:80]
+            assert r.startswith("<?xml") and "<indexedmzML " in r[:400] and r.rstrip().endswith("</indexedmzML>"), r[:80]
             assert r.count("<spectrum ") == N, r.count("<spectrum ")
-        step("the mzML is written on request, one spectrum per scan", mzml_on_request)
+        step("the mzML is written on request, indexed, one spectrum per scan", mzml_on_request)
         def unknown():
             r = pg.evaluate(LOAD, [members, True]); assert not r["ok"] and r["key"] == "err.file.notAccepted", r
         step("a folder that no reader knows is an error with a key", unknown)

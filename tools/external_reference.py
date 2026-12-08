@@ -230,8 +230,13 @@ _SCAN = re.compile(r"(?:^|\s)scan=(\d+)$")
 
 
 def pair_spectra(mine: list, ref: list) -> list:
-    """Pairs by the vendor scan number (`scan=N` at the end of the native id) when every spectrum on both sides has
-    one, otherwise by position; an extra or missing scan then shows in `count` without shifting every later pair."""
+    """Pairs by the whole native id when both sides share ids, else by the vendor scan number (`scan=N` at the end
+    of the id) when every spectrum has one, else by position; an extra or missing scan then shows in `count`
+    without shifting every later pair."""
+    by = {s["id"]: s for s in mine}
+    if len(by) == len(mine) and any(b["id"] in by for b in ref):
+        return [(by[b["id"]], b) for b in ref if b["id"] in by]
+
     def nums(lst):
         out = [_SCAN.search(s["id"] or "") for s in lst]
         return None if not all(out) else [int(m.group(1)) for m in out]
@@ -253,7 +258,8 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
         if arrays and b["representation"] is not None:
             res.add("representation", a["representation"] == b["representation"],
                     f"{where}: {a['representation']} vs {b['representation']}")
-        res.add("rt", _close(a["rt"], b["rt"], tol["rt_min"]), f"{where}: {a['rt']} vs {b['rt']} min")
+        if b["rt"] is not None:  # msconvert leaves the start time out of a SCIEX scan at time zero
+            res.add("rt", _close(a["rt"], b["rt"], tol["rt_min"]), f"{where}: {a['rt']} vs {b['rt']} min")
         res.add("precursors", len(a["precursors"]) == len(b["precursors"]),
                 f"{where}: {len(a['precursors'])} vs {len(b['precursors'])}")
         for j, (pa, pb) in enumerate(zip(a["precursors"], b["precursors"])):
@@ -308,21 +314,23 @@ def _data_key(c: dict) -> tuple:
 def _q_class(a, b, tol: dict) -> str:
     if a is None or b is None:
         return "exact" if a is None and b is None else "missing"
-    d = abs(a - b)
+    d = abs(a - b) - 1e-9  # a reference rounded at half the last digit it prints still counts as exact
     return "exact" if d <= tol["q_exact"] else "rounded" if d <= tol["q_rounded"] else "wrong"
 
 
 def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None:
-    ref = [c for c in ref if c["ms"]]
+    seen = set()  # msconvert lists a transition that two scan events monitor twice, with the same points: one is compared
+    ref = [c for c in ref if c["ms"] and not ((k := (c["id"], _data_key(c))) in seen or seen.add(k))]
     mine = [c for c in mine if c["ms"]]
     res.add("chrom_count", len(mine) == len(ref), f"mzLab {len(mine)} vs reference {len(ref)} (SRM and SIM traces)")
     pool = {}
     for c in mine:
         pool.setdefault(_data_key(c), []).append(c)
     for b in ref:
+        # traces that are all zero pair among themselves, by their labels alone
         cands = pool.get(_data_key(b), [])
-        res.add("chrom_paired", bool(cands) and bool(_data_key(b)), f"{b['id']}: no mzLab trace with the same data")
-        if not cands or not _data_key(b):
+        res.add("chrom_paired", bool(cands), f"{b['id']}: no mzLab trace with the same data")
+        if not cands:
             continue
         # Among traces with equal data, the one whose labels are closest.
         a = min(cands, key=lambda c: abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0)))
@@ -347,16 +355,22 @@ def find_cli(given: str | None) -> Path:
 
 
 def convert(cli: Path, src: Path, sample: str | None, peaks: str, out: Path) -> Path:
-    arg = f"{src}@{sample}" if sample else str(src)
+    one = ["--sample", str(sample)] if sample else []
     rep = out / "report.json"
-    p = subprocess.run([str(cli), "file", "convert", arg, "--out", str(out), "--compression", "none", "--peaks", peaks,
+    p = subprocess.run([str(cli), "file", "convert", str(src), *one, "--out", str(out), "--compression", "none", "--peaks", peaks,
                         "--fresh", "--workers", "1", "--report", str(rep)], capture_output=True, text=True, timeout=1800)
-    rows = json.loads(rep.read_text()) if rep.exists() else []
-    good = [r for r in rows if r.get("uscita")]
+    rows = report_items(json.loads(rep.read_text())) if rep.exists() else []
+    good = [r for r in rows if r.get("output")]
     if p.returncode != 0 or not good:
-        cause = "; ".join(f"{r.get('errore')} {r.get('causa') or ''}".strip() for r in rows if r.get("errore"))
+        cause = "; ".join(f"{r.get('error')} {r.get('cause') or ''}".strip() for r in rows if r.get("error"))
         raise RuntimeError(f"convert exit {p.returncode}: {cause or p.stderr.strip()[-400:]}")
-    return Path(good[0]["uscita"])
+    return Path(good[0]["output"])
+
+
+def report_items(rep) -> list:
+    """The items of a `--report` file: `convert/1` is an object with `items`; a bare array is accepted too."""
+    rows = rep.get("items", []) if isinstance(rep, dict) else rep
+    return [r for r in rows if isinstance(r, dict)]
 
 
 def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
@@ -382,7 +396,7 @@ def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
         what = d.get("compare", ["spectra", "chromatograms"])
         nz = bool(d.get("nonzero_points"))
         if "spectra" in what:
-            rs = refd["spectra"]
+            rs = [b for b in refd["spectra"] if b["level"] is not None]  # not the UV or PDA spectra of other detectors
             if "arrays" in what and ref_arr:
                 rs = with_centroid_arrays(mine["spectra"], rs, read_mzml(ref_arr)["spectra"])
             compare_spectra(mine["spectra"], rs, tol, res, "arrays" in what, nz)

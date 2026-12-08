@@ -98,7 +98,7 @@
     root.querySelectorAll(".flx-res").forEach(n => n.remove());
     if (F.select) F.select(null, "results");
     const { el } = F, host = el("div", { class: "flx-res-body" }), head = el("h3", { tabindex: -1, text: `${view.title}: ${item.label}` });
-    const box = el("section", { class: "flx-res", "aria-label": "Results" }, el("div", { class: "fl-meta" }, head, F.btn("x", "Close the results", () => { box.remove(); /** @type {HTMLElement | null} */ (root.querySelector("#flx-run"))?.focus(); }, "Close")), host);
+    const box = el("section", { class: "flx-res", "aria-label": "Results" }, el("div", { class: "fl-meta" }, head, F.btn("x", "Close results", () => { box.remove(); /** @type {HTMLElement | null} */ (root.querySelector("#flx-run"))?.focus(); }, "Close")), host);
     root.append(box); head.focus({ preventScroll: false });
     try { await view.open(host, item); } catch (e) { host.append(el("p", { class: "fl-note", role: "alert", text: `The file could not be read: ${/** @type {any} */ (e) && /** @type {any} */ (e).message || e}` })); }
   };
@@ -131,7 +131,7 @@
         S.results[id] = [...(S.results[id] || []).filter((/** @type {any} */ r) => r.label !== f.name), item];
         F.openResult(item); if (S.redraw) S.redraw();
       } });
-      box.append(pick, F.btn("import", `Open a ${port.title} file from disk`, () => pick.click(), `Open a ${port.title.toLowerCase()} file…`));
+      box.append(pick, F.btn("import", `Open ${port.title} file from disk`, () => pick.click(), `Open ${port.title.toLowerCase()} file…`));
     }
     for (const f of F.extraResults) { const b = f(S, node); if (b) box.append(b); }
     return box;

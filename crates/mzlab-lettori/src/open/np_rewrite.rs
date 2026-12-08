@@ -103,8 +103,13 @@ pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
     Ok(Cow::Owned(out.into_bytes()))
 }
 
-/// One `<binaryDataArray>`; unchanged when it is not numpress.
+/// One `<binaryDataArray>`; unchanged when it is not numpress. Its own `arrayLength`, when it has one, overrides the `defaultArrayLength` of the spectrum.
 fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str>> {
+    let expected = b
+        .find('>')
+        .and_then(|e| attribute(&b[..e], "arrayLength"))
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(expected);
     // the cvParams of the array: (start, end, accession)
     let mut cv: Vec<(usize, usize, &str)> = Vec::new();
     let mut da = 0usize;
@@ -163,6 +168,10 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     out.push_str(&b[bin_f..]);
     Ok(Cow::Owned(out))
 }
+
+#[cfg(test)]
+#[path = "np_rewrite_tests.rs"]
+mod tests;
 
 #[cfg(test)]
 mod crafted {

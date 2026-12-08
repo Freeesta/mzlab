@@ -30,7 +30,7 @@ mzLab (program code, logo and icons) is licensed under the MIT licence (`LICENSE
 
 ## Example files
 
-The files in `mzlab/web/esempi/` (offered by «Try the example files») are anonymous synthetic data, created for teaching: they do not come from real samples or instruments. They can be used, copied and modified freely (**CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/).
+The files in `mzlab/web/esempi/` (offered by «Try example files») are anonymous synthetic data, created for teaching: they do not come from real samples or instruments. They can be used, copied and modified freely (**CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## In silico candidate package (PubChemLite)
 

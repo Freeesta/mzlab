@@ -52,7 +52,13 @@ pub fn run(args: Vec<String>) -> Outcome {
         let bytes = read(table)?;
         let names: Vec<&str> = ms2
             .iter()
-            .map(|f| f.rsplit('/').next().unwrap_or(f))
+            // the platform's separator, so a Windows path gives the file name too (as the app does)
+            .map(|f| {
+                std::path::Path::new(f)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or(f)
+            })
             .collect();
         if p.flag("--dry-run") {
             return mzlab_feat::flow_pfas::pfas_plan(&params, &bytes, &names);

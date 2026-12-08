@@ -51,7 +51,7 @@ fn check(p: &Value, s: &Spec, w: &mut Written) {
         super::pstr(p, "license"),
     );
     let mass = formula_mass(&formula);
-    let mut pk: Vec<(f64, f64)> = s.peaks.iter().copied().filter(|x| x.1 > 0.0).collect();
+    let pk: Vec<(f64, f64)> = s.peaks.iter().copied().filter(|x| x.1 > 0.0).collect();
     let e = &mut w.errors;
     if pk.is_empty() {
         e.push(err("err.export.peaks"));

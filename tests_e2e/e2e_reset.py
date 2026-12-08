@@ -57,7 +57,7 @@ try:
             if pg.evaluate("!!S.sess"): wait_for_js(pg, "E.files.length >= 2", 60000)          # a session left by the previous step resumes its files
             pg.evaluate("document.querySelectorAll('#tour-invito button').forEach(b => b.textContent.trim() === 'Not now' && b.click())")
             if not pg.evaluate("typeof E !== 'undefined' && E.files.length >= 2"):          # a page that resumed its session already has them
-                stage(pg, [EX / "FullScan_t0.mzML", EX / "FullScan_t30.mzML"])
+                stage(pg, [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"])
                 pg.click("#opbtn"); ready(pg)
             assert pg.evaluate("E.files.length") >= 2
             pg.evaluate(SEED)
@@ -156,7 +156,7 @@ try:
             pg.wait_for_timeout(1500)
             after = pg.evaluate(STATE)["mzlab"]; assert not any(k in n for n in after), ("the file and its index are freed", k, after)
             assert pg.evaluate("E.files.filter(f => !f.gone).length") >= 1
-        step("«Remove from session» also frees the file and its indexes in OPFS", remove_one)
+        step("Removing a file also frees the file and its indexes in OPFS", remove_one)
         def clear_all():
             pg.goto(base + "?reset=files"); pg.wait_for_function("!location.search.includes('reset')", timeout=30000); ready_start(pg)
             load_files()
@@ -166,7 +166,7 @@ try:
             s = pg.evaluate(STATE)
             assert s["files"] == 0 and not s["sess"] and s["mzlab"] == [], s                     # memory released: the files and their indexes are gone
             assert "librerie" in s["opfs"] and "mzlab.map" in s["ls"], s                         # the same as «Files»
-            stage(pg, [EX / "FullScan_t0.mzML"]); pg.click("#opbtn"); ready(pg); assert pg.evaluate("E.files.length") >= 1, "loading again works"
+            stage(pg, [EX / "FullScan-0min.mzML"]); pg.click("#opbtn"); ready(pg); assert pg.evaluate("E.files.length") >= 1, "loading again works"
         step("«Files»: empty list, memory released, loading again works", clear_all)
         def keep_work():
             # what the user made survives «Files»: the drawing, a saved list, a saved molecule; the loaded files and the open-files list do not
@@ -184,7 +184,7 @@ try:
             pg.evaluate("NB.keepProbe = 'unsaved'")
             # the dying page flushes once more right after the wipe (pagehide), as a real unload may: it must not bring the old notebook back
             pg.evaluate("(() => { const r = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { if (k === NOMI.KEY('sessione')) { NB.late = 1; dispatchEvent(new Event('pagehide')); } return r.call(this, k); }; })()")
-            pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]"); pg.click("#resetdlg [data-reset=files]")
+            pg.evaluate("QQRESET.run('files')")      # the dialog's «Files» is now «Remove all files» in the page; the wipe and reload route stays (?reset=files)
             pg.wait_for_function("location.search === '' && window.qqReady && typeof E !== 'undefined' && E.files.length === 0", timeout=60000)
             got = pg.evaluate("""(async () => { const db = await new Promise(ok => { const q = indexedDB.open(NOMI.DB); q.onsuccess = () => ok(q.result); });
               const one = (st, k) => new Promise(ok => { const g = db.transaction(st).objectStore(st).get(k); g.onsuccess = () => ok(g.result || null); }), all = st => new Promise(ok => { const g = db.transaction(st).objectStore(st).count(); g.onsuccess = () => ok(g.result); });
