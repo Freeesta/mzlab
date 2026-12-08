@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -29,7 +29,7 @@ def work(tmp_path_factory):
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "eng"), str(WASM / "mzlab_wasm.wasm"))
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_cromatogrammi.py"), str(d / "in")], check=True, capture_output=True)
     for n in PAIRS:
-        run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(d / "in" / f"{n}.wiff"), "--out", str(d / "cli"))
+        run(str(cli_bin()), "file", "convert", str(d / "in" / f"{n}.wiff"), "--out", str(d / "cli"))
         run("node", str(ROOT / "tests" / "mzml_nativo_node.js"), str(d / "eng"), str(d / f"{n}.mzML"), "0", str(d / "in" / f"{n}.wiff"), str(d / "in" / f"{n}.wiff.scan"))
     return d
 
@@ -83,7 +83,7 @@ def test_the_module_writes_the_mzml_of_convert(module, name):
     plan = module / f"plan-{name}.json"
     plan.write_text(json.dumps({"members": [{"name": p.name, "path": str(p)} for p in pair], "out": str(module / f"mod-{name}.mzML")}))
     run("node", str(ROOT / "tests" / "lettori_parita_node.js"), str(module / "mod"), str(plan))
-    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair[0]), "--out", str(module / f"cli-{name}"), "--fresh", "--workers", "1")
+    run(str(cli_bin()), "file", "convert", str(pair[0]), "--out", str(module / f"cli-{name}"), "--fresh", "--workers", "1")
     mod, cli = (module / f"mod-{name}.mzML").read_bytes(), (module / f"cli-{name}" / f"{name}.mzML").read_bytes()
     assert mod == cli
     got = [g.split(" ")[0] for g in ids(chroms(module / f"mod-{name}.mzML"))]

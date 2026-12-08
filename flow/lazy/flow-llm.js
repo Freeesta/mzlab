@@ -1,7 +1,7 @@
 // @ts-check
 // Flow (administrator mode): the panel of the assistant, to the right of the canvas. It shows the conversation, the level, the estimated cost, what will be sent, and the cards where the user
 // decides (L0 «Apply»/«Discard» of a proposed plan, L1 «Allow»/«Deny», L2 a register of the edits with «Undo»). The loop is llm/llm-agente.js (the state machine is Rust); the tools are flow-llm-tools.js.
-// Loaded by flow-shell.js when the assistant is on (profile «research», switched on in the settings, consent given), or after «Try the assistant» in the profile «demo» (fixed settings
+// Loaded by flow-shell.js when the assistant is on (profile «research», switched on in the settings, consent given), or after «Try assistant» in the profile «demo» (fixed settings
 // of llm/llm-demo.js, two script chips whose sent text is fixed so that a strict recording replays it in any language). English only, but for the chip labels (lang/ keys).
 (() => {
   "use strict";
@@ -43,10 +43,10 @@
     const sentBox = el("details", { class: "flx-llm-sent" }, el("summary", { text: "What will be sent" }), sent);
     const regList = el("ul", { class: "flx-llm-reg", "aria-label": "Edits made by the assistant" });
     const input = /** @type {HTMLTextAreaElement} */ (el("textarea", { id: "flx-llm-input", "aria-label": "Message to the assistant", placeholder: "Ask for a plan or a change…", rows: "2" }));
-    const send = btn("run", "Send the message", () => act.submit(), "Send");
-    const stop = btn("stop", "Stop the assistant", () => { act.stop(); }, "Stop"); stop.id = "flx-llm-stop"; stop.hidden = true;
-    const closeBtn = btn("x", "Close the assistant", () => act.close(), "Close");
-    const grow = btn("plus", "Make the panel wider", () => act.resize(40), ""), shrink = btn("minus", "Make the panel narrower", () => act.resize(-40), "");
+    const send = btn("run", "Send message", () => act.submit(), "Send");
+    const stop = btn("stop", "Stop assistant", () => { act.stop(); }, "Stop"); stop.id = "flx-llm-stop"; stop.hidden = true;
+    const closeBtn = btn("x", "Close assistant", () => act.close(), "Close");
+    const grow = btn("plus", "Make panel wider", () => act.resize(40), ""), shrink = btn("minus", "Make panel narrower", () => act.resize(-40), "");
     const grip = el("div", { class: "flx-llm-grip", role: "group", "aria-label": "Width of the panel" }, shrink, grow, el("span", { text: "Width" }));
     const chips = ctx.demo ? el("div", { class: "flx-llm-chips", role: "group", "aria-label": "Ready questions" }, ...ctx.demo.chips.map((/** @type {string[]} */ [k, text]) => {
       const label = I ? I.t(k) : text, b = btn("chat", label, () => act.chip(text), label); b.dataset.chip = k; return b;
@@ -56,7 +56,7 @@
     const panel = el("aside", { class: "flx-llm", id: "flx-llm", "aria-label": "Assistant", hidden: true, tabindex: "-1" },
       el("div", { class: "flx-llm-head" }, el("h3", { text: "Assistant" }), el("span", { class: "flx-llm-level", id: "flx-llm-level", text: level, title: level === "L0" ? "L0: proposes, never edits" : level === "L1" ? "L1: asks before each edit" : "L2: edits by itself within limits" }), closeBtn), note, cost, spend,
       log, regList, sentBox, chips, input, el("div", { class: "row" }, send, stop), grip);
-    const open = btn("chat", "Open the assistant", () => act.toggle(), "Assistant"); open.id = "flx-assistant"; open.setAttribute("aria-expanded", "false");
+    const open = btn("chat", "Open assistant", () => act.toggle(), "Assistant"); open.id = "flx-assistant"; open.setAttribute("aria-expanded", "false");
     const hold = ctx.bar.querySelector(".flx-asst-slot");
     if (hold) hold.replaceWith(open); else ctx.bar.insertBefore(open, ctx.bar.querySelector(".flx-run"));
     ctx.body.append(panel);
@@ -101,7 +101,7 @@
     /** the plan proposed by the model: the difference, then «Apply» (an entry of S.undo) or «Discard» @param {any} plan @param {string} note */
     const propose = async (plan, note) => {
       const diff = F.llmDiff(S.plan, plan);
-      const pick = await card("Proposed plan" + (note ? ": " + note : ""), diff.length ? diff.map((/** @type {any} */ d) => d.text) : ["No change to the plan."], [{ label: "Apply the plan to the canvas", name: "Apply", icon: "ok" }, { label: "Discard the proposed plan", name: "Discard", icon: "x" }]);
+      const pick = await card("Proposed plan" + (note ? ": " + note : ""), diff.length ? diff.map((/** @type {any} */ d) => d.text) : ["No change to the plan."], [{ label: "Apply plan to canvas", name: "Apply", icon: "ok" }, { label: "Discard proposed plan", name: "Discard", icon: "x" }]);
       if (pick !== "Apply") return false;
       S.plan = plan; S.refresh(null); ctx.redraw(); edited("Applied plan");
       return true;
@@ -173,7 +173,7 @@
         if (name === "flow_run" && F.runners.web && F.runners.web.available()) {
           try { const p = await F.runners.web.preflight(st.S); lines.push("Estimate: " + (p ? JSON.stringify(p).slice(0, 300) : "not available before the run")); } catch (_) { lines.push("Estimate: not available"); }
         }
-        const pick = await kit.card("The assistant asks to " + (name || "act"), lines, [{ label: "Allow this action", name: "Allow", icon: "ok" }, { label: "Deny this action", name: "Deny", icon: "x" }]);
+        const pick = await kit.card("The assistant asks to " + (name || "act"), lines, [{ label: "Allow action", name: "Allow", icon: "ok" }, { label: "Deny action", name: "Deny", icon: "x" }]);
         return pick === "Allow";
       },
       done: (/** @type {string} */ outcome) => {
@@ -214,7 +214,7 @@
     return { unavailable, onSpend };
   };
 
-  /** mounts the button and the panel; `ctx`: {S, bar, body, say, redraw, select, setTab, demo?, opener?} (`demo`: the profile «demo», after «Try the assistant») */
+  /** mounts the button and the panel; `ctx`: {S, bar, body, say, redraw, select, setTab, demo?, opener?} (`demo`: the profile «demo», after «Try assistant») */
   const llmMount = async ctx => {
     const S = ctx.S;
     // served from static/mzfinder/lazy/, the module from static/llm/ (a variable: the source tree has another layout)

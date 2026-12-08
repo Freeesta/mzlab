@@ -41,7 +41,7 @@
         close: async (/** @type {boolean} */ changed) => { rv.textContent = ""; box.hidden = false; if (changed) { Object.assign(c, await F.campaignRun(c.files, c.root)); draw(); } },
       });
     };
-    host.append(el("div", { class: "fl-meta" }, F.btn("ok", "Review the features that wait for a decision, one at a time", startReview, "Review"), F.btn("export", "Export the table as CSV", out("csv"), "CSV"), F.btn("export", "Export the table as XLSX", out("xlsx"), "XLSX"), exp, digest), say, rv, box);
+    host.append(el("div", { class: "fl-meta" }, F.btn("ok", "Review features waiting for decision, one by one", startReview, "Review"), F.btn("export", "Export table as CSV", out("csv"), "CSV"), F.btn("export", "Export table as XLSX", out("xlsx"), "XLSX"), exp, digest), say, rv, box);
     F.digestMount(digest, c, say);
     // the automatic 2b (off by default; any decision of the chemist overrules it): campaign.toml is rewritten in memory and the cascade runs again
     const ct = c.files.find((/** @type {any} */ f) => f.path === "campaign.toml");
@@ -121,6 +121,6 @@
       try { const dir = await W.showDirectoryPicker(), files = /** @type {{path: string, file: File}[]} */ ([]); await G.ATTRIBUTIO_CORE.walk(dir, "", files); await open(dir.name, files, dir, files.length >= G.ATTRIBUTIO_CORE.MAX_FILES ? cutNote(dir.name, null) : ""); }
       catch (err) { if (!(err && /** @type {any} */ (err).name === "AbortError")) say.textContent = "Attributio: " + ((/** @type {any} */ (err)).message || err); }
     };
-    return el("div", { class: "fl-results" }, pick, F.btn("import", "Open a campaign folder", choose, "Open a campaign folder…"), say, cutSay);
+    return el("div", { class: "fl-results" }, pick, F.btn("import", "Open campaign folder", choose, "Open campaign folder…"), say, cutSay);
   });
 })();

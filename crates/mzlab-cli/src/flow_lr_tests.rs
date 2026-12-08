@@ -1,4 +1,4 @@
-//! mzFlow against the Dig of mzFinder on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan_t*.mzML`, unit resolution): the base
+//! mzFlow against the Dig of mzFinder on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan-*.mzML`, unit resolution): the base
 //! chain gives the table of the page byte for byte and `tp.dig_lr` the JSON of `lr::dig` over it. `tp.link@2` reads the same table through the gates of `tp/2` in Da.
 
 #[path = "flow_lr_floor_tests.rs"]
@@ -19,11 +19,11 @@ use mzlab_feat::legacy::lr::{self, summary::summary};
 use mzlab_ops::run::feat::run;
 
 const NAMES: [&str; 5] = [
-    "FullScan_t0.mzML",
-    "FullScan_t5.mzML",
-    "FullScan_t10.mzML",
-    "FullScan_t15.mzML",
-    "FullScan_t30.mzML",
+    "FullScan-0min.mzML",
+    "FullScan-5min.mzML",
+    "FullScan-10min.mzML",
+    "FullScan-15min.mzML",
+    "FullScan-30min.mzML",
 ];
 const FORMULA: &str = "C14H13F4N3O2S";
 
@@ -70,6 +70,9 @@ fn rules_path(name: &str) -> PathBuf {
         .join(name)
 }
 
+/// The levels of the unit profile written in the plan (an explicit value wins over the measured one): the Dig looks for weak products, which a measured height drops.
+pub(crate) const LEVELS: &str = r#","params":{"floor":3000,"min_height":7000}"#;
+
 fn plan(tail: &str) -> String {
     let raw: Vec<String> = NAMES
         .iter()
@@ -79,11 +82,12 @@ fn plan(tail: &str) -> String {
     format!(
         r#"{{"format":"mzflow/2","inputs":[{},{{"name":"samples.json","type":"samples"}},{{"name":"parent.json","type":"structure"}}],"steps":[
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}},
-        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}}},
+        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}{levels}}},
         {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
-        {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}}}}{tail}]}}"#,
+        {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}},"params":{{"floor":3000}}}}{tail}]}}"#,
         raw.join(","),
-        src.join(",")
+        src.join(","),
+        levels = LEVELS
     )
 }
 
@@ -112,12 +116,18 @@ fn page_dig(d: &Path, settings: &str) -> (Vec<u8>, lr::LrDig, Vec<Vec<u8>>) {
         })
         .collect();
     let open = |k: usize| Index::open(idxs[k].clone(), idxs[k].len() as u64).unwrap();
-    let r = run::recipe_for("", &mut open(0)).unwrap();
+    // the Dig studies weak products, so its table is detected at the constants of the unit profile, as the plan writes them (`LEVELS`)
+    let r = run::recipe_for_fixed("", &mut open(0)).unwrap();
     let det: Vec<Vec<u8>> = NAMES
         .iter()
         .enumerate()
         .map(|(k, n)| {
-            run::detect(&mut open(k), n, &run::recipe_for("", &mut open(k)).unwrap()).unwrap()
+            run::detect(
+                &mut open(k),
+                n,
+                &run::recipe_for_fixed("", &mut open(k)).unwrap(),
+            )
+            .unwrap()
         })
         .collect();
     let (f, origin) = run::read_files(&det).unwrap();
@@ -176,7 +186,7 @@ fn the_base_chain_and_the_lr_dig_give_what_the_page_gives_on_the_demo_files() {
 /// 5 files, the Dig 4") and gives what the page gives on the same files and roles.
 #[test]
 fn a_plan_with_a_standard_digs_as_the_page_does() {
-    let d = fixture_with("dig_std", Some("FullScan_t30.mzML"), &[]);
+    let d = fixture_with("dig_std", Some("FullScan-30min.mzML"), &[]);
     let tail = r#",{"id":"dig","step":"tp.dig_lr@1","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"]}}"#;
     run_flow(&d, tail);
     let (_, dig) = page(&d);
@@ -204,10 +214,10 @@ fn a_plan_with_a_standard_digs_as_the_page_does() {
 #[test]
 fn two_series_in_one_plan_are_dug_on_one_table_as_the_page_does() {
     let series = [
-        ("FullScan_t5.mzML", "A"),
-        ("FullScan_t15.mzML", "A"),
-        ("FullScan_t10.mzML", "B"),
-        ("FullScan_t30.mzML", "B"),
+        ("FullScan-5min.mzML", "A"),
+        ("FullScan-15min.mzML", "A"),
+        ("FullScan-10min.mzML", "B"),
+        ("FullScan-30min.mzML", "B"),
     ];
     let d = fixture_with("dig_two", None, &series);
     let tail = r#",{"id":"dig","step":"tp.dig_lr@1","in":{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"]}}"#;

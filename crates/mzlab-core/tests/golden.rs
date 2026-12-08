@@ -180,9 +180,9 @@ fn check_file(name: &str, path: &Path) {
 #[test]
 fn examples_match_the_python_engine() {
     let ex = root().join("mzlab/web/esempi");
-    check_file("esempio_FullScan_t10", &ex.join("FullScan_t10.mzML"));
-    check_file("esempio_MS2_t15", &ex.join("MS2_t15.mzML"));
-    check_file("esempio_MRM_std_2.4ppm", &ex.join("MRM_std_2.4ppm.mzML"));
+    check_file("esempio_FullScan-10min", &ex.join("FullScan-10min.mzML"));
+    check_file("esempio_MS2-15min", &ex.join("MS2-15min.mzML"));
+    check_file("esempio_MRM-Std-2.4ppm", &ex.join("MRM-Std-2.4ppm.mzML"));
 }
 
 #[test]

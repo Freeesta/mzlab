@@ -51,15 +51,15 @@ Red-team run: ≈ 30 000 tokens in (prefix cached) + ≈ 800 out per case, ≈ $
 - Proposal not implemented: `mzlab-cli assist` for evaluations with a dedicated key (key from a 0600 file or from stdin, never in arguments) and a `refusal` that closes the turn with `err.llm.refusal` and the category, without retrying with another model.
 
 ## Public demo
-- Profile `corso` downloads nothing of the assistant; the demo lives only in the Flow, behind "Try the assistant", never in the course pages (Theory, Practice, Data).
+- Profile `corso` downloads nothing of the assistant; the demo lives only in the Flow, behind "Try assistant", never in the course pages (Theory, Practice, Data).
 - Script: HRMS example (4 Orbitrap DDA files) for reading, 2-3 closed questions and plan; Full Scan LR example only to show that at unit resolution a candidate is proposed and no TP.
 - Steps: consent with "What will be sent", Rust "Files" card before every call, chip "Explain these files", reading with evidence and confidence, `ask_user` (goal, matrix, blanks and QC), chip "Set up mzFlow for me", "Parameter" cards with `rule:R-*`, plan with "Apply" = one "Undo" entry, normal run without a model, network off leaving the Rust parts.
 - Expected cost of one run of the script ≈ $0.28 with the demo catalogue (prefix ≈ 8 000 tokens), worst case ≈ $0.50 = session cap; without the reduced catalogue ≈ $0.40. Check: from the second turn `cache_read` > 0 in `llmlog/1`.
 - Proposal not implemented: recording of the session in owner mode ("Record this session", `llmreg/1` with `fake::Replay::record_line`), replay without network or cost ("Play a recorded demo", files in `static/llm/demo/`) as a live fallback if the proxy does not answer, and an e2e that plays the recordings.
 
 ## External options (none active)
-- Copilot on PRs, mzLab MCP server, sandbox for generated JS, evaluations in the cloud: none is turned on from a chat. Before any use, a card of ≤ 10 lines goes to the Coordinator (task, data that leaves and to whom, account and cost, secrets, files touched, how to turn it off, duration); without an answer the option stays off.
-- MCP server: results would go to the client's provider without the proxy caps or the L0-L2 policy, and file names must be hidden by the server itself; route in use: `mzlab-cli` from the shell (`for-agents.md`).
+- Copilot on PRs, sandbox for generated JS, evaluations in the cloud: none is turned on from a chat. Before any use, a card of ≤ 10 lines goes to the Coordinator (task, data that leaves and to whom, account and cost, secrets, files touched, how to turn it off, duration); without an answer the option stays off.
+- MCP server (`mzlab-cli mcp`, owner's go 7 Dec 2026): results go to the client's provider, so `--share` fixes what a result may carry and the server hides file names itself; `docs/agenti/mcp.md`. It starts only when the user configures it in their client.
 - JS sandbox: only in the HR world and only if frequent chart questions remain without a named view; never in place of a calculation with parity (`llm-choices.md`).
 - Cloud evaluations: only on synthetic data, key as an environment secret; comparisons with the chemist and real data stay local.
 

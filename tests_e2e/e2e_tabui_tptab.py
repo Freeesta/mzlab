@@ -168,6 +168,28 @@ try:
             pg.click('#tt-host [data-chip="l3"]')
         step("«Export view»: only the filtered rows and the visible columns", export)
 
+        def accepted():
+            # a second small table with decisions (TPDEC): «Decided level» and «Note», and the accepted structure only when a row has one
+            pg.evaluate("""() => {
+              const host = document.createElement("div"); host.id = "tt-dec"; document.querySelector("#tp-right").appendChild(host);
+              window.__series = { files: ["a.mzML", "b.mzML"], formula: "C6H6" }; window.__key = r => TPDEC.rowKey(r.mz, r.rt);
+              localStorage.removeItem("qqq.tabui.decisions");
+              TPTAB.mount(host, { id: "tt-d", label: "Decisions table", esc: s => String(s), rowId: r => r.id, name: r => r.name, height: 300, exportName: "tabui-dec",
+                cols: [{ key: "level", label: "Lvl", cell: r => TPTAB.level(r.lv), text: r => "L" + r.lv }, { key: "name", label: "Name", cell: r => r.name }],
+                decide: { series: () => window.__series, key: window.__key, level: r => r.lv } }).setRows([{ id: 1, name: "one", lv: "3", mz: 95.05, rt: 5.4 }, { id: 2, name: "two", lv: "5", mz: 111.04, rt: 4.1 }]);
+              TPDEC.set(window.__series, "95.05@5.40", "nottp", "mine");
+            }""")
+            def csv():
+                pg.evaluate("() => { document.querySelector('#tt-dec .tpt-xm').open = true; }")
+                with pg.expect_download() as d: pg.click('#tt-dec [data-x="csv"]')
+                return [l for l in Path(d.value.path()).read_bytes().decode("utf-8").split("\r\n") if l][1:]
+            before = csv(); assert before == ["Lvl;Name;Decided level;Note", "not a TP;one;not a TP;mine", "L5;two;;"], before
+            pg.evaluate("() => TPDEC.setStructure(window.__series, '111.04@4.10', { smiles: 'Oc1ccccc1', name: 'phenol', from: 'assistant' })")
+            after = csv()
+            assert after == ["Lvl;Name;Decided level;Note;Accepted structure;Structure name;Structure origin", "not a TP;one;not a TP;mine;;;", "L5;two;;;Oc1ccccc1;phenol;assistant"], after
+            pg.evaluate("() => { TPDEC.setStructure(window.__series, '111.04@4.10', null); TPDEC.set(window.__series, '95.05@5.40', '', ''); document.querySelector('#tt-dec').remove(); }")
+        step("CARD-ACCEPTED-STRUCTURE: the export has the accepted structure beside the decided level, and no new column without one", accepted)
+
         def targets():
             bad = pg.evaluate("""() => [...document.querySelectorAll('#tt-host button, #tt-host summary, #tt-host label, #tt-host input.tpt-q')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.width < 24 || r.height < 24); }).map(e => e.outerHTML.slice(0, 80))""")
             assert not bad, bad

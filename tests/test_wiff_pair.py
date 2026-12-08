@@ -11,7 +11,7 @@ FILES = ["Run 1.wiff", "run 1.WIFF.SCAN", "B.WIFF", "B.wiff.scan", "b.Wiff.Scan"
 
 def cli_bin():
     cu.build("-p", "mzlab-cli")  # the prebuilt file in CI, else a release build
-    return ROOT / "target" / "release" / "mzlab-cli"
+    return cu.cli_bin()
 
 
 def test_site_and_engine_pair_the_same_files():

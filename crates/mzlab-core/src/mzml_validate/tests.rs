@@ -259,6 +259,10 @@ fn scan_start_time_in_seconds_by_unit_name_or_accession() {
     ] {
         assert_eq!(in_min(&rts(unit)), minutes, "{unit}");
     }
+    // milliseconds and hours as the parser reads them, not as minutes
+    let ms = rts("unitAccession=\"UO:0000028\" unitName=\"millisecond\"");
+    assert_eq!(ms[1], Some(1.5 / 60_000.0));
+    assert_eq!(rts("unitName=\"hour\"")[1], Some(90.0));
 }
 
 /// A numpress m/z array whose last point sits exactly where the line through the two before it puts it ends with a zero residual: only the declared

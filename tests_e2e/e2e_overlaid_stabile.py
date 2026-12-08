@@ -12,7 +12,7 @@ r = Run(port=8887, wd="/tmp/wd87")
 try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 950})
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t15.mzML")])
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-15min.mzML")])
         pg.click("#opbtn"); ready(pg)
         boxes = pg.locator("#flst .fl:not(.pr) > input[data-k]")
         def only_t0():

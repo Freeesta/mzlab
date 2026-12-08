@@ -127,7 +127,7 @@ try:
             }""")
             assert got == 1, got
             wait_for_js(pg, "window.__blk.querySelectorAll('button').length === 1")
-            assert pg.evaluate("window.__blk.querySelector('button').getAttribute('aria-label')") == "Open cu.json"
+            assert pg.evaluate("window.__blk.querySelector('button').title") == "Open cu.json"
             pg.evaluate("window.__blk.querySelector('button').click()"); pg.wait_for_selector(PANEL)
             assert len(pg.evaluate(PANELS)) == 2
         step("the document a web run kept in OPFS is a button on the node and opens the view", kept)
@@ -206,7 +206,7 @@ try:
           S.results = { it: mine ? [it] : [], cu: made ? [{ type: 'report', label: 'cu.json', text: async () => made }] : [] };
           await FLOW.openResult(it); }"""
         ROWS = ".flx-res [aria-label='Table responses.csv'] tbody tr"
-        LINKS = "() => [...document.querySelectorAll(\"" + ROWS + "\")].map(r => { const b = r.querySelector('[data-cal=link]'); return b ? [r.cells[1].textContent, b.dataset.analyte, b.getAttribute('aria-label')] : null; })"
+        LINKS = "() => [...document.querySelectorAll(\"" + ROWS + "\")].map(r => { const b = r.querySelector('[data-cal=link]'); return b ? [r.cells[1].textContent, b.dataset.analyte, b.title || b.dataset.tip] : null; })"
         HEADS = "() => [...document.querySelectorAll(\".flx-res [aria-label='Table responses.csv'] thead th\")].map(t => t.textContent).slice(-1)[0]"
         KEEP = """async ([doc]) => { let d = await navigator.storage.getDirectory(); for (const p of ['mzlab', 'flow']) d = await d.getDirectoryHandle(p, { create: true });
           if (doc === null) { await d.removeEntry('cu.json').catch(() => {}); return; } const w = await (await d.getFileHandle('cu.json', { create: true })).createWritable(); await w.write(doc); await w.close(); }"""

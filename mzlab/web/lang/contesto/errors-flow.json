@@ -63,5 +63,13 @@
   "err.flow.step.version": "Engine error message; {available} = available version, {step} = step, {version} = version.",
   "err.flow.type": "Engine error message; {from} = source type, {to} = target type.",
   "err.flow.unavailable": "Engine error message; {platform} = platform, {step} = step.",
-  "err.flow.step.native": "CLI error: a step with no native executor; {step} = step."
+  "err.flow.step.native": "CLI error: a step with no native executor; {step} = step.",
+  "err.flow.compare.step": "Engine error message; {step} = step name written in the flow.",
+  "err.flow.convert": "Engine error message; {detail} = technical detail.",
+  "err.flow.dig": "Engine error message; {detail} = technical detail.",
+  "err.flow.input.missing": "Engine error message; {input} = name of a flow input.",
+  "err.flow.input.sha": "Engine error message; {input} = name of a flow input.",
+  "err.flow.link.series": "Engine error message; {peaks} = number of peak tables, {index} = number of indexed files.",
+  "err.flow.read.big": "Engine error message; {name} = output file name.",
+  "err.flow.unknownStep": "Engine error message; {step} = step name."
 }

@@ -67,11 +67,13 @@
   const rankOf = f => Math.max(0, E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).map((/** @type {any} */ x) => x.k).sort((a, b) => a - b).indexOf(f.k));
   /** colour and line style of a trace of an MRM / SIM overlay. Rule: every ion has ITS OWN colour, PAL[place % PAL.length], where the place is that of the ion among ALL ions of the panel
    * (sortIons order), never among the ticked ones, so ticking, unticking, stacking or moving a file never recolours a trace. Samples are told apart by dash (the sample's rank picks the pattern, the first is solid) and
-   * each round of the palette (ion 12, 13... take the colours again) shifts the pattern by one, so (colour, dash) stays distinct for 48 ions. A lone ion keeps the colour of its sample.
+   * each round of the palette (ion 12, 13... take the colours again) shifts the pattern by one, so (colour, dash) stays distinct for 48 ions. A lone ion keeps the colour of its sample; with one sample the first ion takes the file colour.
    * @param {any} f the file @param {number} ci place of the ion among all of the panel @param {number} nCh ions of the panel @param {number} [rank] sample rank (0 = the swatch of the list: the solid line) */
   function style(f, ci, nCh, rank = rankOf(f)) {
     if (nCh <= 1) return { color: f.color, dash: fdash(f) };
-    return { color: PAL[ci % PAL.length], dash: DASHES[(rank + Math.floor(ci / PAL.length)) % DASHES.length] };
+    const col = PAL[ci % PAL.length], alone = E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).length === 1;
+    // a single sample: its first ion takes the colour of the file; the ion whose palette slot is the file's colour takes the first slot instead
+    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: DASHES[((rank % 4) + Math.floor(ci / PAL.length)) % DASHES.length] };
   }
 
   /** CSS background of a trace sample: the colour, or the dash pattern of the trace in that colour (as the legend draws it) @param {string} c @param {number[]} d */
@@ -128,8 +130,10 @@
    * @param {any} p @param {string[]} keys @param {any[]} mf the files @param {number} max cap of «every transition» @returns {boolean} */
   function ms2Look(p, keys, mf, max) {
     const sh = ms2Shown(p, max).join("|"), moved = sh !== p._shS; p._shS = sh;
-    return (!!mf.length && keep(p, Object.fromEntries(keys.map((k, i) => [k, lookOf(style(mf[0], i, keys.length, 0), keys.length, mf.length)])))) || moved;
+    return (!!mf.length && keep(p, Object.fromEntries(keys.map((k, i) => [k, ms2One(p, max, mf[0], k) ? lookOf(style(mf[0], 0, 1, 0), 1, mf.length) : lookOf(style(mf[0], i, keys.length, 0), keys.length, mf.length)])))) || moved;
   }
+  /** a lone drawn transition takes the colour of its file, like every other trace (several drawn ones are told apart by colour) @param {any} p @param {number} max @param {any} f @param {string} k */
+  const ms2One = (p, max, f, k) => { const sh = ms2Shown(p, max); return sh.length === 1 && sh[0] === k && !!f; };
   /** the transitions the MS2 select draws now: one, every one up to max, or none @param {any} p @param {number} max @returns {string[]} */
   const ms2Shown = (p, max) => !p.tr ? [] : p.tr === "__all" ? (p._trs || []).slice(0, max).map((/** @type {any} */ t) => t.key) : [p.tr];
   /** the square before the text of an option of the select, filled while its trace is drawn @param {any} p @param {string} key @param {number} max */
@@ -226,5 +230,5 @@
   AZIONI.register({ id: "mrm.estrai", group: "xic", views: ["chrom", "mrm"], visible: (/** @type {any} */ c) => c.p.kind !== "pda" && ions(c.p).length > 0,
     name: (/** @type {any} */ c) => I18N.t(ions(c.p).every(x => x.sim) ? "canali.sim.extract" : "canali.tr.extract"), submenu: (/** @type {any} */ c) => rows(c) });
 
-  window.SIMUI = { chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, rows, area, trKey, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
+  window.SIMUI = { chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, ms2One, rows, area, trKey, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
 })();

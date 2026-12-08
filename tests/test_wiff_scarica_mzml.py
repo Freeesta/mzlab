@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, run, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -28,7 +28,7 @@ def test_the_download_is_the_file_of_the_cli(work, stem, comp):
     pair = [work / "ref" / f"{stem}.wiff", work / "ref" / f"{stem}.wiff.scan"]
     site, out = work / f"{stem}.{comp}.mzML", work / f"{stem}.{comp}"
     run("node", str(ROOT / "tests" / "mzml_scarica_node.js"), str(work / "mod"), str(site), "0", comp, *map(str, pair))
-    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1", "--compression", comp)
+    run(str(cli_bin()), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1", "--compression", comp)
     cli = sorted(out.glob("*.mzML"))      # NAME.mzML, or NAME-ID.mzML per sample of a pair with several: sample 0 is the first
     assert cli and site.read_bytes() == cli[0].read_bytes(), cli
 
@@ -40,7 +40,7 @@ def test_sparse_counts_download_as_centroids_on_the_site_and_in_the_cli(work, st
     pair = [work / "ref" / f"{stem}.wiff", work / "ref" / f"{stem}.wiff.scan"]
     site, out = work / f"{stem}.auto.mzML", work / f"{stem}.auto"
     run("node", str(ROOT / "tests" / "mzml_scarica_node.js"), str(work / "mod"), str(site), "0", "standard", *map(str, pair))
-    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1")
+    run(str(cli_bin()), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1")
     cli = sorted(out.glob("*.mzML"))[0].read_bytes()
     assert site.read_bytes() == cli
     assert b"MS:1000127" in cli and b"MS:1000128" not in cli and b"mzLab spectrum type" in cli
@@ -53,7 +53,7 @@ def test_a_sample_of_the_readers_module_downloads_as_the_cli_writes_it(work, com
     pair = [work / "ref" / "mistopi.wiff", work / "ref" / "mistopi.wiff.scan"]
     site, out = work / f"mistopi.{comp}.mzML", work / f"mistopi.{comp}"
     run("node", str(ROOT / "tests" / "mzml_scarica_node.js"), str(work / "mod"), str(site), "1", comp, *map(str, pair))
-    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1", "--compression", comp)
+    run(str(cli_bin()), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1", "--compression", comp)
     cli = sorted(out.glob("*.mzML"))
     assert len(cli) == 2 and site.read_bytes() == cli[1].read_bytes(), cli
 
@@ -66,7 +66,7 @@ def test_a_sample_with_an_optical_detector_downloads_without_its_matrix(work, co
     site, load, out = work / f"dad.{comp}.mzML", work / "dad.load.mzML", work / f"dad.{comp}"
     run("node", str(ROOT / "tests" / "mzml_scarica_node.js"), str(work / "mod"), str(site), "0", comp, *map(str, pair))
     subprocess.run(["node", str(ROOT / "tests" / "mzml_scarica_node.js"), str(work / "mod"), str(load), "0", "standard", *map(str, pair)], check=True, env={**os.environ, "MZLAB_DAD": "1"})
-    run(str(ROOT / "target/release/mzlab-cli"), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1", "--compression", comp)
+    run(str(cli_bin()), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1", "--compression", comp)
     cli = sorted(out.glob("*.mzML"))
     assert cli and site.read_bytes() == cli[0].read_bytes(), cli
     uv = b'accession="MS:1000804"'      # electromagnetic radiation spectrum: one per instant of the detector

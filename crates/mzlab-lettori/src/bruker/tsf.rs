@@ -1,5 +1,6 @@
-//! `analysis.tsf` + `analysis.tsf_bin` (timsTOF fleX MALDI, TIMS off): one block per frame at `Frames.TimsId`, `u32` size of the profile, `u32` size of the line spectrum, then the line
-//! spectrum (zstd: `NumPeaks` `f64` TOF positions and as many `f32` intensities) and the profile (zstd: `DigitizerNumSamples` `u32` samples). Same tables and calibration as the TDF.
+//! `analysis.tsf` + `analysis.tsf_bin` (timsTOF fleX MALDI, TIMS off): one block per frame at `Frames.TimsId`, `u32` length of the whole block (header included, as in the TDF),
+//! `u32` size of the line spectrum, then the line spectrum (zstd: `NumPeaks` `f64` TOF positions and as many `f32` intensities) and the profile in the rest of the block
+//! (zstd: `DigitizerNumSamples` `u32` samples). Same tables and calibration as the TDF.
 
 use super::block::zstd;
 
@@ -20,6 +21,9 @@ pub struct Lines {
     pub profile: bool,
 }
 
+/// The two sizes in front of a block.
+const HEADER: u64 = 8;
+
 fn u32_le(b: &[u8]) -> u32 {
     u32::from_le_bytes([b[0], b[1], b[2], b[3]])
 }
@@ -37,8 +41,12 @@ pub fn read_frame(
         return Err(broken("block past the end of the file"));
     }
     d.read_at(pos, &mut h)?;
-    let (prof, row) = (u64::from(u32_le(&h)), u64::from(u32_le(&h[4..])));
-    if prof.saturating_add(row).saturating_add(pos + 8) > dim || prof.max(row) > limits.byte {
+    let (whole, row) = (u64::from(u32_le(&h)), u64::from(u32_le(&h[4..])));
+    // the first size is the block, header and line spectrum included: the profile is what is left of it
+    let Some(prof) = whole.checked_sub(HEADER + row) else {
+        return Err(broken("block length"));
+    };
+    if pos.saturating_add(whole) > dim || whole > limits.byte {
         return Err(broken("block length"));
     }
     let read = |d: &mut dyn ReadAt, da: u64, n: u64| -> Result<Vec<u8>> {
@@ -48,7 +56,7 @@ pub fn read_frame(
     };
     if row > 0 && peaks > 0 {
         let n = limits.ok_entries(peaks)?;
-        let z = read(d, pos + 8, row)?;
+        let z = read(d, pos + HEADER, row)?;
         return lines(&z, n, limits);
     }
     if prof == 0 {
@@ -59,7 +67,7 @@ pub fn read_frame(
         });
     }
     let n = limits.ok_entries(samples)?;
-    let z = read(d, pos + 8 + row, prof)?;
+    let z = read(d, pos + HEADER + row, prof)?;
     profilo(&z, n, limits)
 }
 
@@ -107,37 +115,5 @@ fn profilo(z: &[u8], n: usize, limits: &Limits) -> Result<Lines> {
 }
 
 #[cfg(test)]
-mod prove {
-    use super::*;
-
-    #[test]
-    fn block_past_the_end() {
-        let mut b = vec![0u8; 16];
-        b[0] = 0xff;
-        b[1] = 0xff;
-        assert!(read_frame(&mut b.clone(), 16, 0, 1, 1, &Limits::sito()).is_err());
-    }
-
-    /// A zstd frame of one raw block holding `d`.
-    fn raw_zstd(d: &[u8]) -> Vec<u8> {
-        let n = u32::try_from(d.len()).unwrap_or(0);
-        let mut z = vec![0x28, 0xb5, 0x2f, 0xfd, 0xa0];
-        z.extend(n.to_le_bytes());
-        z.extend(((n << 3) | 1).to_le_bytes()[..3].iter());
-        z.extend(d);
-        z
-    }
-
-    #[test]
-    fn a_profile_keeps_the_zero_on_each_side_of_its_signal() {
-        let v: Vec<u8> = [0u32, 0, 5, 0, 0, 0]
-            .iter()
-            .flat_map(|x| x.to_le_bytes())
-            .collect();
-        let l = profilo(&raw_zstd(&v), 6, &Limits::sito())
-            .map_err(|e| e.key)
-            .ok();
-        let l = l.map(|l| (l.tof, l.int, l.profile));
-        assert_eq!(l, Some((vec![1.0, 2.0, 3.0], vec![0.0, 5.0, 0.0], true)));
-    }
-}
+#[path = "tsf_tests.rs"]
+mod prove;

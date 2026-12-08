@@ -198,8 +198,8 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
     let slot = text(s, "slot").unwrap_or("");
     // a feature-uv/1 given with the page fills the UV-Vis slot, which the table alone never fills
     let uv = c.uv.as_ref().filter(|_| slot == "uv");
-    // and the structure of a feature-decisions/1 fills the Structure slot
-    let st = c.structure.as_ref().filter(|_| slot == "structure");
+    // and the structures of a feature-decisions/1 (the accepted one, the drawing of interp/1) fill the Structure slot
+    let st = (slot == "structure" && (c.accepted.is_some() || c.structure.is_some())).then_some(c);
     let state = if uv.is_some() || st.is_some() {
         "filled"
     } else {
@@ -217,11 +217,11 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
     });
     if let Some(u) = uv {
         uv::body(o, u);
-    } else if let Some(x) = st {
+    } else if let Some(c) = st {
         if let Some(e) = s.get("evidence").filter(|e| !e.is_null()) {
             facts(o, slot, e, c.row);
         }
-        decide::structure(o, x);
+        decide::structures(o, c.accepted.as_ref(), c.structure.as_ref());
     } else if state == "filled" {
         if let Some(e) = s.get("evidence") {
             facts(o, slot, e, c.row);

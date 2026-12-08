@@ -1,11 +1,11 @@
 {
-  "title": "mzLab: a browser-based teaching tool for LC-MS data analysis and the search for transformation products",
+  "title": "mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data",
   "upload_type": "software",
-  "description": "<p>mzLab is a free teaching program that runs entirely in the web browser. Students explore real LC-MS data from a triple quadrupole at unit resolution, and high-resolution Orbitrap and Q-TOF files, to search for the transformation products of a pollutant degraded by photocatalysis. The program shows the data and does not give the answers. It includes a chemical structure editor, and requires no installation, no account and no tracking: files never leave the user's computer.</p>",
+  "description": "<p>mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app, with the same results in all three. It reads low-resolution triple-quadrupole (ESI+) and high-resolution data from the main instrument makers, integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer.</p>",
   "creators": [
     {
       "name": "Cristaudo, Federico",
-      "affiliation": "Università degli Studi di Torino"
+      "orcid": "0009-0008-0718-6561"
     }
   ],
   "language": "eng",
@@ -14,9 +14,11 @@
   "keywords": [
     "mass spectrometry",
     "LC-MS",
-    "transformation products",
-    "chemical education",
+    "triple quadrupole",
+    "high-resolution mass spectrometry",
     "non-target screening",
+    "transformation products",
+    "reproducibility",
     "WebAssembly"
   ],
   "related_identifiers": [

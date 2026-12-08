@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mzlab_core::json::{parse, Value};
+use mzlab_core::json::parse;
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 
 use crate::execute;

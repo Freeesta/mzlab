@@ -1,7 +1,6 @@
 //! `mzlab-cli sample vars|group|table`: the name operations of `samples::route` (`variables`, `group_name`, `propose`), printing the JSON the page gets from
 //! `api/samples/<op>`; names one per line from a file or stdin. `sample list FILE...`: what the files hold, from their index alone (`samples_list/1`).
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
@@ -13,7 +12,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli sample: the samples of a set of files from their names (variables sample-vars/1, the sample table samples/1, roles, pairs, the design), as JSON.
 
-usage: mzlab-cli sample vars [--names FILE|-] [--pos N [--sep CHARS]] [--has a,b [--substring]]
+usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] [--has a,b [--substring]]
        mzlab-cli sample group NAME...
        mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text] [--out PATH] [--json]
        mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
@@ -22,7 +21,7 @@ usage: mzlab-cli sample vars [--names FILE|-] [--pos N [--sep CHARS]] [--has a,b
        mzlab-cli sample select FILE (--sample LIST | --default [--budget-mb N]) [--json]   (sample select --help)
        mzlab-cli sample design propose|validate|canonical ...   the experimental design (design/1)   (sample design --help)
 
-  --names FILE|-  one file name per line (default: the standard input)
+  --names FILE|-  one file name per line (default: the NAMEs given, else the standard input)
   --pos N         also the manual variable of the N-th token (1 = first, -1 = last), cut at --sep (default \"_-. \")
   --has a,b       also the manual variable of terms: a file goes to the first term equal to one of its tokens
   --substring     with --has: the term may be inside a token (O2 then catches H2O2)
@@ -38,23 +37,6 @@ usage: mzlab-cli sample vars [--names FILE|-] [--pos N [--sep CHARS]] [--has a,b
   A short mark that could be a role but is not read as one (`dk`, `dc`, a lone `d`, `bk`) is a `short: NAME \"dk\" at 4-6 could be dark (role kept: sample)` line; pick the role with --role or in the samples/1.
 example: mzlab-cli sample table s/*.mzML > samples.json, then the `samples` input of tp.dig_lr or tp.link (a file the samples lack takes the role of its name, logged).";
 
-fn names(src: &str) -> Result<Vec<String>, String> {
-    let mut text = String::new();
-    if src == "-" {
-        std::io::stdin()
-            .read_to_string(&mut text)
-            .map_err(|e| e.to_string())?;
-    } else {
-        text = std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"))?;
-    }
-    Ok(text
-        .lines()
-        .map(|l| l.trim_end_matches('\r'))
-        .filter(|l| !l.is_empty())
-        .map(String::from)
-        .collect())
-}
-
 fn list(names: &[String]) -> String {
     let mut o = Out::default();
     o.raw("[");
@@ -69,6 +51,8 @@ fn list(names: &[String]) -> String {
 fn variables_args(args: Vec<String>) -> Result<String, String> {
     let (mut src, mut pos, mut sep, mut has, mut substring) =
         ("-".to_string(), None, None, None, false);
+    // the names as words (`sample vars NAME...`, as its usage says), else the lines of --names or stdin
+    let mut given: Vec<String> = Vec::new();
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -80,6 +64,8 @@ fn variables_args(args: Vec<String>) -> Result<String, String> {
             "--sep" => sep = Some(it.next().ok_or("--sep needs characters")?),
             "--has" => has = Some(it.next().ok_or("--has needs terms")?),
             "--substring" => substring = true,
+            "--json" => {} // the answer is JSON already
+            o if !o.starts_with('-') => given.push(o.to_string()),
             o => return Err(format!("unknown option {o}")),
         }
     }
@@ -89,7 +75,15 @@ fn variables_args(args: Vec<String>) -> Result<String, String> {
     if (sep.is_some() && pos.is_none()) || (substring && has.is_none()) {
         return Err("--sep needs --pos, --substring needs --has".into());
     }
-    let files: Vec<String> = names(&src)?
+    if !given.is_empty() && src != "-" {
+        return Err("--names and NAME words do not go together".into());
+    }
+    let given = if given.is_empty() {
+        crate::argv::names(&src)?
+    } else {
+        given
+    };
+    let files: Vec<String> = given
         .iter()
         .map(|n| {
             let mut o = Out::default();
@@ -139,7 +133,7 @@ pub(crate) fn table(args: Vec<String>) -> Result<String, String> {
         named.push((name, sha));
     }
     if paths.is_empty() {
-        named = names(src.as_deref().unwrap_or("-"))?
+        named = crate::argv::names(src.as_deref().unwrap_or("-"))?
             .into_iter()
             .map(|n| (n, String::new()))
             .collect();
@@ -458,7 +452,9 @@ fn list_run(args: Vec<String>) -> Outcome {
 }
 
 /// The `sample-list/1` document: one `samples_list/1` per file, in the order given; a file the reader refuses has its `error/1` in its place.
+/// One JSON line: an `error/1` line ends with a newline, cut here.
 fn list_document(docs: &[String]) -> String {
+    let docs: Vec<&str> = docs.iter().map(|d| d.trim_end()).collect();
     format!(
         "{{\"schema\":\"sample-list/1\",\"files\":[{}]}}\n",
         docs.join(",")
@@ -474,7 +470,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Some("table") => return crate::samples_table::run(it.collect()),
         Some(w @ ("import" | "pair")) => return crate::samples_pair::route(w, it.collect()),
         Some("group") => {
-            let n: Vec<String> = it.collect();
+            let n: Vec<String> = it.filter(|a| a != "--json").collect();
             if let Err(e) = crate::argv::no_options(&n) {
                 return Outcome::fail_error(&e);
             }

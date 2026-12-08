@@ -73,18 +73,18 @@ fn overlapping_ranges_count_a_point_once_and_many_points_sort_as_few() {
 
 #[test]
 fn a_block_cut_by_the_end_of_the_file_is_told_apart() {
-    // TDF: blocks of 20 bytes (the length counts the header); TSF: 8 bytes of header and 12 of payload
+    // TDF and TSF: blocks of 20 bytes, the length counts the header; the TSF header also holds the size of its line spectrum
     let mut tdf = Vec::new();
     let mut tsf = Vec::new();
     for _ in 0..3 {
         tdf.extend(20u32.to_le_bytes());
         tdf.extend([0u8; 16]);
-        tsf.extend(4u32.to_le_bytes());
+        tsf.extend(20u32.to_le_bytes());
         tsf.extend(8u32.to_le_bytes());
         tsf.extend([0u8; 12]);
     }
     let pos = [0, 20, 40, -1];
-    for (b, t) in [(tdf, false), (tsf, true)] {
+    for (b, t) in [(tdf, "tdf"), (tsf, "tsf")] {
         for (dim, expected) in [
             (60, [false, false, false, true]),
             (59, [false, false, true, true]),
@@ -93,7 +93,7 @@ fn a_block_cut_by_the_end_of_the_file_is_told_apart() {
             (39, [false, true, true, true]),
         ] {
             let mut c = b[..dim].to_vec();
-            assert_eq!(cut_ones(&pos, &mut c, dim as u64, t), expected, "{t} {dim}");
+            assert_eq!(cut_ones(&pos, &mut c, dim as u64), expected, "{t} {dim}");
         }
     }
 }

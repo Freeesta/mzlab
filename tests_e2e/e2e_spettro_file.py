@@ -40,7 +40,7 @@ try:
         def tolta():
             pg.evaluate(f"(()=>{{E.files[{ks[1]}].vis=false;renderFileList();redrawAll()}})()"); wait_for_js(pg, f"{SPEC}.k==={ks[0]}")
             assert cur() == ks[0], cur()
-            assert opts() == [ks[0]], opts()
+            assert opts() == [], opts()      # one file ticked: no file menu (pannelli.js `idle`)
             assert not pg.evaluate("window.__errs&&window.__errs.length"), "errors"
         step("unticked file: the panel goes to the first ticked one", tolta)
     r.close()

@@ -63,8 +63,7 @@ impl State {
         };
         stage_inputs(&names, &p["files"], &held, &inputs)?;
         let fresh = p["fresh"].as_bool().unwrap_or(false);
-        let workers = std::thread::available_parallelism()
-            .map_or(1, |n| n.get().saturating_sub(1).clamp(1, 4));
+        let workers = mzlab_core::budget_auto::native_threads();
         let done = crate::flow_progress::start();
         let (_, prov) = mzlab_cli::flow::run_plan_notify(
             plan_text.as_bytes(),
@@ -122,7 +121,7 @@ fn read_out(dir: &Path, name: &str, base64: bool) -> Result<String> {
 }
 
 /// Standard base64 with padding (RFC 4648), written by hand to keep the app free of one more dependency.
-fn to_base64(bytes: &[u8]) -> String {
+pub(crate) fn to_base64(bytes: &[u8]) -> String {
     const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for c in bytes.chunks(3) {

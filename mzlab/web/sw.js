@@ -29,12 +29,23 @@ const navCache = () => navP || (navP = caches.match(NAVK, { cacheName: OPZ }).th
   if (r) console.info("[mzLab] sw: page loads cache first (?nav=cache; ?nav=network for network first)");
   return !!r;
 }).catch(() => false));
+/** Removes one switch; the cache goes when it holds none (no empty cache left behind). */
+const quitarOpz = async (/** @type {string} */ k) => {
+  const otra = k === NAVK ? LIGERA : NAVK;
+  if (await caches.match(otra, { cacheName: OPZ })) await (await caches.open(OPZ)).delete(k); else await caches.delete(OPZ);
+};
+// Light mode of the page (leggera.js): no background fill while it is on. Every page tells the worker at load and at each switch; the switch is kept
+// next to the page-load one, so a worker the browser restarted remembers it before any page speaks.
+const LIGERA = new URL(".light", BASE).href;
+/** @type {boolean | null} */
+let ligera = null;
+const ligeraDe = async () => ligera ?? (ligera = !!(await caches.match(LIGERA, { cacheName: OPZ }).catch(() => null)));
 /** `?nav=cache` / `?nav=network` of a page load sets the switch; navigation preload only serves the network-first mode. */
 const impostaNav = async (/** @type {boolean} */ on) => {
   if (await navCache() === on) return;                               // an address that keeps the query: nothing to write at every load
   navP = Promise.resolve(on);
   console.info("[mzLab] sw: page loads", on ? "cache first (?nav=cache)" : "network first (?nav=network)");
-  try { if (on) await (await caches.open(OPZ)).put(NAVK, new Response("1")); else await caches.delete(OPZ); } catch (_) { /* storage full: this run only */ }
+  try { if (on) await (await caches.open(OPZ)).put(NAVK, new Response("1")); else await quitarOpz(NAVK); } catch (_) { /* storage full: this run only */ }
   await preload(!on);
 };
 const preload = async (/** @type {boolean} */ on) => {
@@ -176,7 +187,7 @@ const llenar = async () => {
       for (let p = todo.pop(); p !== undefined; p = todo.pop()) {
         try {
           const req = new Request(new URL(p.split("/").map(encodeURIComponent).join("/"), BASE).href);
-          if (stale) { failed++; continue; }
+          if (stale || ligera) { failed++; continue; }                 // Light mode turned on during the fill: what is stored stays, the rest waits
           if (have.has(req.url)) continue;
           const prev = await heredado(req, man[p]);
           const { res, ok } = prev ? { res: prev, ok: true } : await traerFill(req, man[p]);
@@ -196,7 +207,8 @@ let filled = false, retry = FILL_RETRY_MS, notBefore = 0;
 /** Starts the fill FILL_AFTER_MS after the worker started, so the page's own requests go first. A fill with a failed file is started again by
  * the first request after a pause that doubles each time (it fetches only what is still missing): otherwise one dropped file left the cache
  * incomplete, and the site broken offline, for the whole life of the worker. */
-const arrancar = () => fill || (Date.now() < notBefore ? Promise.resolve() : (fill = new Promise(r => setTimeout(r, Math.max(0, FILL_AFTER_MS - (Date.now() - T0)))).then(llenar).then(done => {
+const arrancar = () => fill || (Date.now() < notBefore ? Promise.resolve() : (fill = new Promise(r => setTimeout(r, Math.max(0, FILL_AFTER_MS - (Date.now() - T0)))).then(ligeraDe).then(async l => /** @type {boolean | "light"} */ (l ? "light" : await llenar())).then(done => {
+  if (done === "light") { fill = null; return; }                     // Light mode: nothing fetched ahead; the switch to off starts it (ponerLigera)
   if (done) { filled = true; return; }
   notBefore = Date.now() + retry; retry = Math.min(retry * 2, FILL_RETRY_MAX_MS); fill = null;
 })));
@@ -213,7 +225,16 @@ sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil
   sw.skipWaiting();
   arrancar();                                                          // not awaited: the first page must not wait for it
 })()));
-sw.addEventListener("message", (/** @type {ExtendableMessageEvent} */ e) => { if (e.data && e.data.op === "sw-attiva") sw.skipWaiting(); });
+/** The page's Light mode: kept, and the fill resumes at once (no back-off) when it turns off. */
+const ponerLigera = async (/** @type {boolean} */ on) => {
+  const was = await ligeraDe(); ligera = on;
+  if (was !== on) try { if (on) await (await caches.open(OPZ)).put(LIGERA, new Response("1")); else await quitarOpz(LIGERA); } catch (_) { /* storage full: this run only */ }
+  if (!on && !filled && !stale) { notBefore = 0; retry = FILL_RETRY_MS; await arrancar(); }
+};
+sw.addEventListener("message", (/** @type {ExtendableMessageEvent} */ e) => {
+  if (e.data && e.data.op === "sw-attiva") sw.skipWaiting();
+  else if (e.data && e.data.op === "sw-light") e.waitUntil(ponerLigera(!!e.data.on));
+});
 sw.addEventListener("activate", (/** @type {ExtendableEvent} */ e) => e.waitUntil((async () => {
   const pfx = typeof NOMI !== "undefined" ? NOMI.CACHE_PREFIX : "mzlab-";
   for (const k of await caches.keys()) {

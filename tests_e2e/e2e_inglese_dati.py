@@ -51,7 +51,7 @@ try:
         def xic():
             open_xic(pg); pg.wait_for_selector("#xicdlg", state="visible"); assert pg.is_visible("#xicdlg")
             it = italian(pg); assert not it, it
-            assert "Extract ions (XIC)" in pg.inner_text("#xicdlg")
+            assert "Extract ion (XIC)" in pg.inner_text("#xicdlg")
             pg.click("#xic-no")
         step("XIC window", xic)
         def menus():
@@ -77,6 +77,7 @@ try:
             pg.fill("#xic-rows input >> nth=0", "250"); pg.click("#xic-go"); ready(pg); frames(pg, 3)
             it = italian(pg); assert not it, it
             n = pg.locator(".pnl").count(); last = pg.locator(".pnl").nth(n - 1)
+            last.scroll_into_view_if_needed(); frames(pg, 3)      # the new panel sits under the one it came from, here below the fold
             box = last.locator("canvas").first.bounding_box()
             pg.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5, button="right"); wait_for_js(pg, "!document.querySelector('#ctx').hidden && document.querySelector('#ctx').innerText.includes('Integrate')")
             it = italian(pg); assert not it, it

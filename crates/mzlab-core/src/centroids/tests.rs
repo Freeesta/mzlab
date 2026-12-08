@@ -402,7 +402,7 @@ fn a_profile_mzml_becomes_a_centroid_mzml_with_its_chromatograms() {
     .unwrap();
     assert!(did && last == (40, 40) && calls >= 2);
     let text = String::from_utf8(out.clone()).unwrap();
-    assert!(text.contains("MS:1000035") && text.contains("mzlab-centroidi"));
+    assert!(text.contains("MS:1000035") && text.contains("mzlab-centroids"));
     let run = crate::mzml::read(out.as_slice()).unwrap();
     assert_eq!(run.spectra.len(), 40);
     assert_eq!(run.chromatograms.len(), 1);

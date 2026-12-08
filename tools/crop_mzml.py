@@ -4,7 +4,7 @@
 Keeps the scans inside [rt0, rt1] plus the MS1 parent of every kept MS2, drops
 the chromatograms and the index, and removes sample names, paths, checksums and
 spectrum titles. Usage:
-    python3 tools/crop_mzml.py IN.mzML OUT.mzML --rt0 5.0 --rt1 6.4 [--id HRMS_t000]
+    python3 tools/crop_mzml.py IN.mzML OUT.mzML --rt0 5.0 --rt1 6.4 [--id HRMS-0min]
 """
 import argparse
 import re

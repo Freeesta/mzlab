@@ -13,9 +13,6 @@ import { createTicNativo } from "./tic-nativo.js";
 import { createIndexAhead } from "./rust-index-ahead.js";
 
 export const MAGIC = "mzlab/nat1";
-export const INDEX_ERROR = "err.file.index";              // the key the engines give when the index of a file cannot be built (idxbuild.rs of crates/mzlab-desktop)
-export const AXIS_ERROR = "err.flow.param.axis";          // the key the engines give for an m/z tolerance written in the unit of the other axis (ppm on a unit-resolution file, tol_da/dup_da at high resolution)
-export const MIX_ERRORS = ["err.flow.align.polarity", "err.flow.align.resolution"];  // the keys the engines give for a series to align that mixes polarities or resolutions (mzlab_feat::nature::one_kind_of)
 export const PREFIX = "nat~";                              // the members of a dataset in files/: nat~<key>~<path with ~ for />
 const TICK = 200;                                         // ms between two progress messages
 const PHASES = { 1: "sha", 4: "open", 2: "scans", 3: "chrom" };        // the phase numbers of build_mzidx_native -> the phases of W (nativo-fasi.js), in the order they run
@@ -151,6 +148,16 @@ function registroDi(stubOf, memberFiles, ext, jerr) {
 }
 
 
+const WHOLE = new Map();                                  // dataset key, name, size and date of a member copied in part -> Promise of the fingerprints of the user's whole File
+/** a member copied in part (zeros elsewhere): the index must record the fingerprints of the user's File, not of the copy, so the hash workers read the File once for all
+ *  the samples and the builder waits for them (`hashing`); nothing is awaited here */
+function whole(/** @type {any} */ impronte, /** @type {Map<string, string[]>} */ taken, /** @type {Map<string, Promise<string[] | null>> | undefined} */ hashing, /** @type {string} */ store, /** @type {Blob} */ blob) {
+  if (!hashing || taken.has(store) || hashing.has(store) || !impronte?.file) return;
+  const { key, name } = storeParts(store), id = [key, name, blob.size, /** @type {any} */ (blob).lastModified || 0].join("|");
+  let job = WHOLE.get(id);
+  if (!job) { const r = impronte.file(blob); if (!r) return; job = r.all.catch(() => null); WHOLE.set(id, job); job.then((/** @type {string[] | null} */ o) => { if (!o) WHOLE.delete(id); }); }
+  hashing.set(store, job.then((/** @type {string[] | null} */ o) => { if (o) taken.set(store, o); hashing.delete(store); return o; }));
+}
 /** one member copied to OPFS unless it is there (or being written for another sample); its fingerprints are taken in the same pass, or, for a member already there that this worker did not copy, read from a stub of another sample (`known`).
  *  With `hashing` the copy waits for the SHA-1 only (`free` of impronta.js): the rest of the hash goes on and `hashing` holds its promise until it ends */
 export async function copyMember(/** @type {{ ARCH: any, impronte?: { start: (size: number) => import("./impronta.js").Presa, free?: (size: number, source: Blob) => import("./impronta.js").Libera | null, file?: (file: Blob, onRead?: (n: number) => void) => { sha1: Promise<string | null>, all: Promise<string[] | null> } | null }, writing: Map<string, Promise<void>>, taken: Map<string, string[]>, hashing?: Map<string, Promise<string[] | null>>, known?: (store: string, size: number, mtime: number) => Promise<string[] | null>, sparse?: typeof putSparse, ready?: (store: string, blob: Blob) => boolean, counts?: { checked: number, ready: number } }} */ { ARCH, impronte, writing, taken, hashing, known, sparse = putSparse, ready, counts }, /** @type {Blob} */ blob, /** @type {string} */ store, /** @type {(n: number) => void} */ bump, /** @type {number[][] | undefined} */ ranges = undefined) {
@@ -158,9 +165,9 @@ export async function copyMember(/** @type {{ ARCH: any, impronte?: { start: (si
   if (counts) counts.checked++;
   const have = await ARCH.get("files", store);
   if (writing.has(store)) { await writing.get(store); bump(blob.size); return; }
-  if (have && have.size === blob.size) { bump(blob.size); if (!taken.has(store) && known) { const o = await known(store, blob.size, /** @type {any} */ (blob).lastModified || 0); if (o) taken.set(store, o); } return; }
-  // only some byte ranges are wanted (the sample chosen in a big .wiff.scan, `nat.ranges` of the engine's copy plan): a sparse file, no fingerprints taken from the copy
-  if (ranges) { const job = sparse("files", store, blob.size, ranges, async (/** @type {number} */ o, /** @type {number} */ n) => { const b = new Uint8Array(await blob.slice(o, o + n).arrayBuffer()); bump(b.length); return b; }).then(() => {}); writing.set(store, job); try { await job; } finally { writing.delete(store); } return; }
+  if (have && have.size === blob.size) { bump(blob.size); if (!taken.has(store) && known) { const o = await known(store, blob.size, /** @type {any} */ (blob).lastModified || 0); if (o) taken.set(store, o); } if (ranges) whole(impronte, taken, hashing, store, blob); return; }
+  // only some byte ranges are wanted (the sample chosen in a big .wiff.scan, `nat.ranges` of the engine's copy plan): a sparse file, whose fingerprints are those of the user's File (`whole`)
+  if (ranges) { const job = sparse("files", store, blob.size, ranges, async (/** @type {number} */ o, /** @type {number} */ n) => { const b = new Uint8Array(await blob.slice(o, o + n).arrayBuffer()); bump(b.length); return b; }).then(() => {}); writing.set(store, job); try { await job; } finally { writing.delete(store); } whole(impronte, taken, hashing, store, blob); return; }
   const free = hashing && impronte?.free ? impronte.free(blob.size, blob) : null, pass = free || (impronte ? impronte.start(blob.size) : null);      // each piece goes to the hash once written
   const job = putChunks("files", store, blob.size, async (/** @type {number} */ o, /** @type {number} */ n) => { const b = new Uint8Array(await blob.slice(o, o + n).arrayBuffer()); bump(b.length); return b; }, pass ? b => pass.add(b) : undefined)
     .then(async (/** @type {File} */ f) => {
@@ -220,7 +227,7 @@ async function known(/** @type {any} */ ARCH, /** @type {(n: string) => Promise<
 }
 /** the fingerprints of the members of `st` (flat, as `prints`) when the hash of one still goes on after its copy (`hashing`): a promise of them (null if one fails), else undefined */
 function pending(/** @type {Map<string, Promise<string[] | null>>} */ hashing, /** @type {Map<string, string[]>} */ taken, /** @type {Stub} */ st) {
-  if (!st.members.some(m => !m.sha256 && hashing.has(m.store))) return undefined;
+  if (!st.members.some(m => !m.sha256 && (hashing.has(m.store) || taken.has(m.store)))) return undefined;      // also a hash that ended after the stub was written (`taken`): the builder would take the fingerprints of the copy, wrong for a member copied in part
   return Promise.all(st.members.map(m => m.sha256 ? [m.sha256, m.sha1, m.probe] : hashing.get(m.store) || taken.get(m.store) || null))
     .then(all => all.every(o => o && o.length === 3 && o.every(Boolean)) ? /** @type {string[]} */ (all.flat()) : null);
 }

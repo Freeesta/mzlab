@@ -11,6 +11,7 @@ import ci_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 DUPLICATES = ["tests/test_guardie_memoria.py", "tests/test_feat_wasm.py", "tests/test_flow_determinismo.py"]
+# rust-wasm-guardie runs on main only (a pull request skips it: never red in 3 weeks), so these guard files are left out of the pull request pytest too whenever rust.yml runs; main runs them there
 
 
 def rust_gira(files: list[str]) -> bool:
@@ -19,7 +20,9 @@ def rust_gira(files: list[str]) -> bool:
 
 
 def to_skip(files: list[str]) -> list[str]:
-    return DUPLICATES if rust_gira(files) else []
+    if not rust_gira(files):
+        return []
+    return DUPLICATES
 
 
 def main(argv: list[str]) -> int:
@@ -27,7 +30,8 @@ def main(argv: list[str]) -> int:
     try:
         if argv and argv[0] and not re.fullmatch(r"0+", argv[0]):
             out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", argv[0], "HEAD"], check=True, capture_output=True, encoding="utf-8").stdout
-            skip = to_skip([f for f in out.split("\0") if f])
+            files = [f for f in out.split("\0") if f]
+            skip = to_skip(files)
     except (subprocess.CalledProcessError, OSError):
         skip = []
     line = "ignore=" + " ".join(f"--ignore={f}" for f in skip)

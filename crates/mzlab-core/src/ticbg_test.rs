@@ -265,3 +265,60 @@ fn the_rolling_baseline_follows_a_ramp_and_ignores_a_narrow_peak() {
     assert!((b[500] - 600.0).abs() < 30.0, "{}", b[500]);
     assert!((b[100] - 200.0).abs() < 30.0, "{}", b[100]);
 }
+
+/// The TIC and BPC as they were made when every bin was a whole trace: its baseline (zero when it is not background) taken off scan by scan.
+fn whole_traces(pts: &[(usize, f64, f64)], p: &Params, flags: &[i64]) -> (Vec<f64>, Vec<f64>) {
+    let (mut tic, mut bpc) = (vec![0.0; N], vec![0.0; N]);
+    let mut i = 0;
+    while i < pts.len() {
+        let id = p.bin(pts[i].1);
+        let mut x = vec![0.0; N];
+        while i < pts.len() && p.bin(pts[i].1) == id {
+            x[pts[i].0] += pts[i].2;
+            i += 1;
+        }
+        let base = if flags.binary_search(&id).is_ok() {
+            rolling_baseline(&x, p)
+        } else {
+            vec![0.0; N]
+        };
+        for j in 0..N {
+            let v = x[j] - base[j];
+            tic[j] += v;
+            if v > bpc[j] {
+                bpc[j] = v;
+            }
+        }
+    }
+    (tic, bpc)
+}
+
+#[test]
+fn a_bin_changes_only_its_scans_and_the_traces_keep_their_bits() {
+    let (mut pts, _) = synth(&peaks(), true, 3);
+    // two peaks of one bin in one scan, a negative one, a negative zero and a NaN, each in a bin that is not background
+    pts.extend([
+        (5, 250.0, -3.0),
+        (5, 250.01, 7.0),
+        (9, 333.0, -0.0),
+        (7, 400.3, f64::NAN),
+        (7, 400.3, 2.0),
+    ]);
+    pts.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    for hr in [false, true] {
+        let p = Params {
+            hr,
+            floor: false,
+            ..Params::default()
+        };
+        let mut feed =
+            |f: &mut dyn FnMut(usize, f64, f64)| pts.iter().for_each(|&(s, m, y)| f(s, m, y));
+        let flags = flagged(N, &p, &presence(N, &p, &mut feed), None);
+        assert_eq!(flags.is_empty(), hr, "background bins");
+        let c = clean(&rt(), &p, &flags, None, &mut feed);
+        let (tic, bpc) = whole_traces(&pts, &p, &flags);
+        assert_eq!(bits(&c.tic), bits(&tic), "TIC, hr {hr}");
+        assert_eq!(bits(&c.bpc), bits(&bpc), "BPC, hr {hr}");
+    }
+}

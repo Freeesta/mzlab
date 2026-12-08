@@ -2,7 +2,17 @@
 
 use super::Entry;
 
-// `flow recipe` (the crate root is at its line limit)
+// `flow recipe` and `flow archive` (the crate root is at its line limit)
+#[cfg(not(target_family = "wasm"))]
+#[path = "../archive_cmd.rs"]
+pub(crate) mod archive_cmd;
+// In the wasm build the command exists in the help but runs nowhere (it writes through `pack_cmd`, native only).
+#[cfg(target_family = "wasm")]
+mod archive_cmd {
+    pub fn run(_: Vec<String>) -> crate::Outcome {
+        crate::Outcome::fail("unknown command flow archive")
+    }
+}
 #[path = "../recipe_cmd.rs"]
 mod recipe_cmd;
 use crate::Outcome;
@@ -46,7 +56,8 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow tables", "mzlab-cli flow tables RUNDIR [--json]   feature tables of a run", crate::flow_report::tables::run).schema("tables/1").exits(&[0, 1, 2, 4]),
     Entry::new("flow defaults", "mzlab-cli flow defaults STEP[@V] [--json]   step parameters, defaults, limits", crate::flow_defaults::run).schema("step-params/1").exits(&[0, 2, 5]),
     Entry::new("flow report", "mzlab-cli flow report RUNDIR [--out FILE]   a run's report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
-    Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]   mzrun/2 record of a run", crate::flow_mzrun::record).schema("mzrun/2"),
+    Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions LOG] [--out FILE]   mzrun/2 record of a run", crate::flow_mzrun::record).schema("mzrun/2"),
+    Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   one ZIP of a run, readable without mzLab", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),
     Entry::new("flow verify", "mzlab-cli flow verify RECORD [OTHER]   do a record's fingerprints (and two runs' outputs) match", crate::flow_mzrun::check).schema("verify/1"),
     Entry::new("flow recipe", "mzlab-cli flow recipe [FILE] [--json]   worked plans: list, or print one", recipe_cmd::run).schema("recipes/1").exits(&[0, 2, 5]),
     Entry::new("flow command", "mzlab-cli flow command PLAN.json [--json]   rerun script", command).schema("flowcommand/1").exits(&[0, 2, 3, 4]),

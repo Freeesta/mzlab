@@ -25,7 +25,7 @@ def to_flow(pg):
     pg.evaluate("localStorage.setItem('mzlab.admin','1')"); pg.reload(); pg.wait_for_selector("#drop", timeout=120000)
     pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
     pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
-    (None if pg.locator('.flx-tpl.show').count() else pg.click('button[aria-label="Start from a template"]')); pg.click('.flx-tc[data-tpl="msn"]')
+    (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])')); pg.click('.flx-tc[data-tpl="msn"]')
     wait_for_js(pg, "document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow && document.querySelector('.flx-list').__flow.plan.steps.length === 3")
     pg.click('.fln[data-key^="file:"]'); wait_for_js(pg, "!!document.querySelector('.fl-insp .fl-data')")
 
@@ -69,7 +69,7 @@ try:
             assert pg.locator(".fl-rf-body").count() == 0
         step("one exploration at a time; a file without MSn has no Precursor tree tab", one_at_a_time)
         def export():
-            with pg.expect_download() as d: pg.click("button[aria-label='Export MSn_synth_t01.mzML as mzML']")
+            with pg.expect_download() as d: pg.click("button:is([title='Export MSn_synth_t01.mzML as mzML'],[data-tip='Export MSn_synth_t01.mzML as mzML'])")
             assert d.value.suggested_filename == "MSn_synth_t01.mzML", d.value.suggested_filename
             assert Path(d.value.path()).stat().st_size == INF.stat().st_size
         step("Export mzML downloads <stem>.mzML as it is", export)

@@ -3,7 +3,7 @@ use super::*;
 use crate::mzml;
 use sha1::{Digest as _, Sha1};
 
-pub(super) fn indexed_sample(steps: Vec<ProcStep>) -> (Vec<u8>, Vec<u8>) {
+pub(crate) fn indexed_sample(steps: Vec<ProcStep>) -> (Vec<u8>, Vec<u8>) {
     let h = Header {
         run: "x".into(),
         steps,

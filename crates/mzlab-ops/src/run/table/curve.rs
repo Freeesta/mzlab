@@ -197,7 +197,11 @@ impl<'a> Run<'a> {
         let Some(is) = istd else {
             return (sig, None, sig.ok_or("no_response"));
         };
-        let isig = self.peak(is, s).and_then(|r| r.signal);
+        // an internal-standard peak the user left out gives no ratio
+        let isig = (self
+            .peak(is, s)
+            .filter(|_| self.set.user_excluded(is, s).is_none()))
+        .and_then(|r| r.signal);
         let y = match (sig, isig) {
             (None, _) => Err("no_response"),
             (_, Some(i)) if i <= 0.0 => Err("no_istd"),
@@ -228,7 +232,7 @@ impl<'a> Run<'a> {
                 continue;
             }
             let x = t.conc.unwrap_or(0.0);
-            let (_, _, y) = self.response(a, istd, s);
+            let y = self.response(a, istd, s).2;
             let (state, sn) = self.value(a, s);
             let mut p = Point {
                 std: t,
@@ -239,14 +243,8 @@ impl<'a> Run<'a> {
                 state,
                 sn,
             };
-            let user = self
-                .set
-                .exclude
-                .iter()
-                .find(|(ea, es, _)| (ea == a || ea == "*") && es == s);
-            if let Some((_, _, why)) = user {
+            if let Some(why) = self.set.user_excluded(a, s) {
                 p.out = Some("excluded_by_user");
-                let why = why.clone();
                 self.note(a, s, "excluded", "excluded_by_user", &why);
             } else if let Some(reason) = p.out {
                 self.note(a, s, "excluded", reason, "");
@@ -304,46 +302,12 @@ impl<'a> Run<'a> {
             .filter(|p| p.0 > 0.0)
             .collect();
         self.limits(o, a, f, &sn_pts);
-        write_points(o, &points, f);
+        write_points(o, &points, f.map(|f| (f, range)));
         o.raw("}");
         for s in self.samples.clone() {
             self.row(csv, a, istd, s, (f, range, &points), &unit);
         }
         Ok(())
-    }
-
-    /// The calibrated range: from the lowest standard above zero (the LLOQ; a zero standard helps the fit but quantifies nothing) to the highest.
-    fn range(&mut self, a: &str, xs: &[f64], fitted: bool) -> (f64, f64) {
-        let min = |v: &mut dyn Iterator<Item = f64>| v.fold(f64::INFINITY, f64::min);
-        let lo = min(&mut xs.iter().copied().filter(|x| *x > 0.0));
-        let all = min(&mut xs.iter().copied());
-        let hi = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        if !lo.is_finite() {
-            return (all, hi);
-        }
-        if fitted && all < lo {
-            let note = format!("{lo}");
-            self.note(a, "", "range_lower", "lowest_nonzero_standard", &note);
-        }
-        (lo, hi)
-    }
-
-    /// LOD and LOQ by both conventions; an ICH value that cannot be computed says why in the log.
-    fn limits(&mut self, o: &mut Out, a: &str, f: Option<&Fit>, sn_pts: &[(f64, f64)]) {
-        let slope = f.map(|f| f.b).filter(|b| *b > 0.0);
-        if let Some(f) = f {
-            if f.s_yx.is_none() {
-                self.note(a, "", "limit_not_computed", "no_degrees_of_freedom", "ich");
-            }
-            if slope.is_none() {
-                let note = format!("{}", f.b);
-                self.note(a, "", "limit_not_computed", "slope_not_positive", &note);
-            }
-        }
-        let ich = |k: f64| f.and_then(|f| f.s_yx).zip(slope).map(|(s, b)| k * s / b);
-        let sn = |k: f64| f.and(sn_limit(sn_pts, k));
-        limits(o, "lod", ich(LOD_K), sn(LOD_SN), ["3.3", "3"]);
-        limits(o, "loq", ich(LOQ_K), sn(LOQ_SN), ["10", "10"]);
     }
 
     /// The row of one analyte in one sample: a standard says why it is out of the fit (its accuracy, not the range, is what it shows).
@@ -368,14 +332,21 @@ impl<'a> Run<'a> {
         let back = match (f, y) {
             (None, _) => Err("no_curve"),
             (_, Err(r)) => Err(r),
-            (Some(f), Ok(y)) => f.inverse(y).ok_or("no_root"),
+            (Some(f), Ok(y)) => f.inverse_on(y, range.0, range.1).ok_or("no_root"),
         };
         let left_out = points
             .iter()
             .find(|p| p.std.sample == s)
             .and_then(|p| p.out);
+        // a QC or unknown the user left out (even with no standards row): the number stays, the note and the log say it
+        let why = self.set.user_excluded(a, s);
+        let why = why.filter(|_| t.role != "standard");
+        if let Some(why) = &why {
+            self.note(a, s, "excluded", "excluded_by_user", why);
+        }
         let note = match back {
             Err(r) => r,
+            Ok(_) if why.is_some() => "excluded_by_user",
             Ok(_) if t.role == "standard" => left_out.unwrap_or("ok"),
             Ok(b) if b < range.0 => "below_range",
             Ok(b) if b > range.1 => "above_range",
@@ -426,11 +397,7 @@ pub fn curve_text(
     let stds = parse_standards(standards)?;
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     let mut o = Out::default();
-    let model = if run.set.model == Model::Linear {
-        "linear"
-    } else {
-        "quadratic"
-    };
+    let model = ["quadratic", "linear"][(run.set.model == Model::Linear) as usize];
     o.raw("{\"format\":\"calibration/1\",\"signal\":")
         .str(if run.set.by_height { "height" } else { "area" });
     o.raw(",\"model\":")
@@ -445,7 +412,7 @@ pub fn curve_text(
     let mut first = true;
     for a in run.analytes.clone() {
         if is_names.iter().any(|n| n == a) {
-            run.note(a, "", "not_fitted", "internal_standard", "");
+            run.log_is(a);
             continue;
         }
         if !first {
@@ -489,6 +456,8 @@ pub fn curve_text(
     Ok((o.0, csv, warnings))
 }
 
+#[path = "curve_limits.rs"]
+mod limits_of_run;
 #[cfg(test)]
 #[path = "curve_state_tests.rs"]
 mod state_tests;

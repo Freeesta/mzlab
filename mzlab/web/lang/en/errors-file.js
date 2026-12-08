@@ -1,4 +1,6 @@
 I18N.add("en", {
+  "err.file.unreadable": "The file could not be opened or read: check that it is there and complete, then try again.",
+  "err.file.write": "A file could not be written ({detail}): check that there is room and that the folder can be written to, then try again.",
   "err.file.notWiff": "{name} is not a valid .wiff file.",
   "err.file.wiffNoSource": "Comparing a .wiff needs the result first and at least one source after it: only one .wiff was given.",
   "err.file.wiffNoScan": "The .wiff.scan file of {name} is missing: both are needed, with the same name.",
@@ -31,7 +33,7 @@ I18N.add("en", {
   "err.store.write": "{name} could not be saved in the data folder of the app ({detail}). Nothing was changed: free some disk space or check that the folder can be written, then try again.",
   "err.store.read": "{name} could not be read from the data folder of the app ({detail}). Nothing was changed.",
   "err.store.damaged": "{name} in the data folder of the app could not be read, so it was set aside as {kept} (nothing was deleted) and a new, empty one starts now.",
-  "err.file.raw": "The .raw file (Thermo) or the .raw folder (Waters) cannot be read: the whole file is needed, with all its files ({detail}).",
+  "err.file.raw": "The file cannot be read: the whole dataset is needed, with all its files, such as the .wiff.scan beside a .wiff, or every file of a .raw, .D or .tdf folder ({detail}).",
   "err.file.rawTruncated": "The Thermo .raw file is cut short: it is {size} bytes long and the “{stage}” part needs at least {needed}, so no scan can be read. Copy the whole file again.",
   "err.file.rawUnfinished": "This .raw file (Thermo) holds no scans to read: either the acquisition stopped before the instrument closed the file, so no scan index was written, or the run recorded no scan. Nothing was opened and nothing was written. If the acquisition was still running, copy the file again once it has finished, or export or recover it again from the instrument PC.",
   "err.file.rawDamaged": "This .raw file (Thermo) is damaged: a part of it points outside the file or holds values that cannot be read, so nothing was opened. Copy the file again, or export it again from the instrument PC.",

@@ -1,6 +1,6 @@
 """Lab variant of the site (MZLAB_LAB=1): only Data and Draw, expiry page, no banner, noindex; the normal build is left alone.
 Builds both sites and serves them. Run from the repo root: python3 tests_e2e/e2e_lab.py  """
-import os, socket, subprocess, sys, tempfile
+import functools, http.server, os, socket, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -25,6 +25,21 @@ for u in (LAB, NORMAL):          # wait for the servers to listen (state, not a 
     while True:
         try: socket.create_connection(("127.0.0.1", port), timeout=1).close(); break
         except OSError: pass
+def slow_lab():
+    """The lab site from a server that sends the first 2 KB of the page, waits for the request of lab.js, sends the rest and only then answers lab.js:
+    the browser reads ahead what it has of the page while the guard is still on its way (no pause: each side waits for the other's step)."""
+    html = (tmp / "lab" / "index.html").read_bytes(); asked, sent = threading.Event(), threading.Event()
+    class H(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self):
+            if self.path.split("?")[0] != "/":
+                if "lab.js" in self.path: asked.set(); sent.wait(30)
+                return super().do_GET()
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(html))); self.end_headers()
+            self.wfile.write(html[:2048]); self.wfile.flush(); asked.wait(30); self.wfile.write(html[2048:]); self.wfile.flush(); sent.set()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(tmp / "lab"))); srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{srv.server_address[1]}/"
 ADMIN = "try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}"      # the administrator mode stays off in the lab; Tabui and mzFlow no longer depend on it
 CLOCK = "(()=>{const R=Date,t=R.parse('%s');class D extends R{constructor(...a){a.length?super(...a):super(t)}static now(){return t}};window.Date=D})()"      # fake clock
 NAV = "[...document.querySelectorAll('#nav button')].map(b => b.dataset.v)"
@@ -83,6 +98,12 @@ try:
             assert not [u for u in reqs if "carica.js" in u or "/wasm/" in u], reqs
             pg, _ = page(LAB, CLOCK % "2026-12-29T23:59:59Z"); pg.wait_for_selector("#drop", timeout=120000)      # the last day is still valid
         step("lab: expiry page after the date, no app loaded", expiry)
+        def expiry_slow():
+            pg, reqs = page(slow_lab(), CLOCK % "2026-12-30T00:00:00Z")
+            pg.wait_for_selector("main[role=alert]", timeout=30000)
+            assert pg.evaluate("document.querySelector('#drop')") is None and pg.evaluate("typeof E") == "undefined"
+            assert [u.rsplit("/", 1)[1] for u in reqs] == ["", "lab.js"], reqs      # the browser read the page ahead while lab.js was on its way and asked for nothing
+        step("lab: expiry page with the page in two pieces around a waiting lab.js, nothing asked but lab.js", expiry_slow)
         def noexamples():
             assert not (tmp / "lab" / "static" / "esempi").exists() and not list((tmp / "lab").rglob("*.mzML"))
             assert sorted(f.name for f in (tmp / "lab").rglob("esempio-*.png")) == ["esempio-frammentazione.png", "esempio-trasformazione.png"]      # only Draw's two example drawings
@@ -93,7 +114,7 @@ try:
             assert pg.evaluate("document.body.innerText.includes('example files')") is False
             assert pg.evaluate("TOUR.caricaEsempio.toString().includes('esempi')") is False
             assert not [u for u in reqs if "/esempi/" in u or "esempio-" in u], reqs
-            assert pg.evaluate("fetch('static/esempi/FullScan_t15.mzML').then(r => r.status)") == 404
+            assert pg.evaluate("fetch('static/esempi/FullScan-15min.mzML').then(r => r.status)") == 404
             # Draw's «See an example drawing» works: the dialog shows both drawings, loaded from the lab build
             assert pg.is_visible("#ex-link"), "example drawing link hidden"
             assert pg.inner_text("#ex-link").strip() == pg.evaluate("I18N.t('draw.example.link')")
@@ -104,14 +125,14 @@ try:
             assert srcs == ["static/esempio-trasformazione.png", "static/esempio-frammentazione.png"], srcs
             assert all(pg.evaluate("[...document.querySelectorAll('#bigbody img')].map(i => !!i.alt)"))
             pg.keyboard.press("Escape"); pg.wait_for_function("!document.querySelector('#bigdlg').open", timeout=5000)
-            assert not [u for u in reqs if "/esempi/" in u and not u.endswith("/esempi/FullScan_t15.mzML")], reqs      # only the 404 probe above
+            assert not [u for u in reqs if "/esempi/" in u and not u.endswith("/esempi/FullScan-15min.mzML")], reqs      # only the 404 probe above
         step("lab: no example files shipped and no example entry points; Draw's example drawings open", noexamples)
         def tour():
             pg, _ = page(LAB, ADMIN + CLOCK % "2026-10-29T12:00:00Z"); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
             ready(pg); wait_for_js(pg, "typeof TOUR !== 'undefined' && typeof setView === 'function'", 120000)
             pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=30000)
-            assert pg.inner_text("#uip-tour").strip() == "Take the tour", pg.inner_text("#uip-tour")
+            assert pg.inner_text("#uip-tour").strip() == "Take tour", pg.inner_text("#uip-tour")
             pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=30000)
             assert "Load a file to continue" in pg.inner_text("#tour-dialog"), pg.inner_text("#tour-dialog")
             assert "example file" not in pg.inner_text("body")
@@ -120,7 +141,7 @@ try:
             assert pg.is_visible("#tour-dialog")
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.getElementById('tour-dialog')")
             pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=30000)      # one file loaded: same label, the tour starts on the data at once
-            assert pg.inner_text("#uip-tour").strip() == "Take the tour"
+            assert pg.inner_text("#uip-tour").strip() == "Take tour"
             pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=30000)
             assert "Load a file to continue" not in pg.inner_text("#tour-dialog")
             assert not errs, errs

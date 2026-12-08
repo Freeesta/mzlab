@@ -1,5 +1,6 @@
 """Flow first screen on a tablet (iPad 1024x768 landscape and 768x1024 portrait, touch) and on a desktop window: the template card leaves the view buttons of
 the canvas (zoom, fit, 100 %) free to tap, and the form of the selected step is two columns, every label in the first one (a hidden ⓘ note leaves no gap), its «More (N)» summary at least 24 px tall.
+On a phone (390x844 portrait, after «Open anyway») no field of the form, the two boxes of a range included, is wider than the inspector.
 Run from the repo root: python3 tests_e2e/e2e_flow_tablet.py"""
 import socket, subprocess, sys, tempfile
 from pathlib import Path
@@ -18,6 +19,9 @@ HIDDEN = """() => [...document.querySelectorAll('.fl-zoom button')].filter(b => 
 # labels of the form that are not in its first column
 OFF = """() => [...document.querySelectorAll('.fl-insp .fl-form')].flatMap(f => { const x = f.getBoundingClientRect().left;
   return [...f.children].filter(e => e.tagName === 'LABEL' && e.offsetWidth).map(e => [e.textContent.trim(), Math.round(e.getBoundingClientRect().left - x)]).filter(([, d]) => Math.abs(d) > 1); })"""
+# fields of the form whose right edge is past the inspector's
+WIDE = """() => { const i = document.querySelector('.fl-insp'), r = i.getBoundingClientRect().right;
+  return [...i.querySelectorAll('.fl-form input, .fl-form select')].filter(e => e.offsetWidth).map(e => [e.id || e.getAttribute('aria-label'), Math.round(e.getBoundingClientRect().right - r)]).filter(([, d]) => d > 1); }"""
 
 tmp = Path(tempfile.mkdtemp()); site = tmp / "site"
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
@@ -30,16 +34,19 @@ errs = []
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for name, w, h, touch in (("iPad landscape", 1024, 768, True), ("iPad portrait", 768, 1024, True), ("desktop", 1400, 1000, False)):
+        for name, w, h, touch in (("iPad landscape", 1024, 768, True), ("iPad portrait", 768, 1024, True), ("desktop", 1400, 1000, False), ("phone portrait", 390, 844, True)):
             k = dict(viewport={"width": w, "height": h}, reduced_motion="reduce")
             if touch: k.update(has_touch=True, is_mobile=True)
             pg = b.new_context(**k).new_page()
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));sessionStorage.setItem('mzlab.coiReload','1');}catch(_){}")
-            pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
+            pg.goto(f"http://127.0.0.1:{PORT}/")
+            if w < 600: pg.wait_for_selector("#phopen", timeout=30000); pg.click("#phopen")
+            pg.wait_for_selector("#drop", timeout=120000)
             pg.click('#nav button[data-v="flow"]'); pg.wait_for_selector(".flx-tpl.show", timeout=30000)
             wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form label').length >= 3")
             def free(pg=pg):
+                pg.locator(".fl-zoom").scroll_into_view_if_needed()      # on a phone the canvas starts low and its view buttons are under the fold
                 hidden = pg.evaluate(HIDDEN)
                 assert pg.locator(".fl-zoom button").count() == 4 and not hidden, f"view buttons under the template card: {hidden}"
             step(f"{name}: the template card leaves the view buttons of the canvas free", free)
@@ -47,6 +54,10 @@ try:
                 off = pg.evaluate(OFF)
                 assert not off, f"form labels out of the label column: {off}"
             step(f"{name}: every label of the step form is in the label column", columns)
+            def inside(pg=pg):
+                wide = pg.evaluate(WIDE)
+                assert not wide, f"fields of the step form past the inspector's edge (px): {wide}"
+            step(f"{name}: no field of the step form is wider than the inspector", inside)
             def summary(pg=pg):
                 hs = pg.evaluate("[...document.querySelectorAll('.fl-insp details>summary')].filter(s => s.offsetWidth).map(s => [s.textContent.trim(), Math.round(s.getBoundingClientRect().height)])")
                 assert hs and all(h >= 24 for _, h in hs), f"summaries of the step form under 24 px: {hs}"

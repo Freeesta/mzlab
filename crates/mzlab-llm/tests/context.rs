@@ -127,6 +127,19 @@ fn the_schema_validator_checks_types_bounds_and_unknown_keys() {
     assert!(validate(&one, &j("\"x\"")).is_err(), "matches both");
 }
 
+#[test]
+fn the_schema_validator_checks_string_lengths() {
+    // the ask_user tool needs a question text of at least one character
+    let s = j("{\"type\":\"string\",\"minLength\":1,\"maxLength\":3}");
+    assert!(validate(&s, &j("\"ab\"")).is_ok());
+    assert!(
+        validate(&s, &j("\"\\u00e9\\u00e9\\u00e9\"")).is_ok(),
+        "length counts characters"
+    );
+    assert!(validate(&s, &j("\"\"")).is_err(), "empty");
+    assert!(validate(&s, &j("\"abcd\"")).is_err(), "too long");
+}
+
 fn result(i: usize, size: usize) -> Message {
     let id = format!("t{i}");
     Message {

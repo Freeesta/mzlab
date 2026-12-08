@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from cargo_util import cli_bin
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +39,7 @@ def run(folder, tmp, seed):
     assert r.returncode == 0, r.stderr[-2000:]
     # the CSV step does not write the table report: a report/2 left beside prov.json is included as it is
     (work / "report.json").write_text('{"schema":"report/2","rows":3}\n')
-    cli = [str(ROOT / "target/release/mzlab-cli"), "flow", "report", str(work)]
+    cli = [str(cli_bin()), "flow", "report", str(work)]
     a = subprocess.run(cli, capture_output=True, text=True)
     assert a.returncode == 0, a.stderr[-2000:]
     return a.stdout, subprocess.run(cli, capture_output=True, text=True).stdout

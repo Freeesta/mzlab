@@ -46,6 +46,9 @@ pub struct Recipe {
     /// Mode and width (decades) of the noise lump that `detect.min_height` was estimated from (`Recipe::for_index`); `None` = the canonical value.
     /// Not part of the text, so the `.mzfeatf` fingerprint is that of `detect.min_height` alone.
     pub min_height_basis: Option<(f64, f64)>,
+    /// Mode and width of the noise lump and the sigmas above the mode where `detect.floor` was put (unit resolution, `Recipe::for_index`); `None` = the constant.
+    /// Not part of the text, as `min_height_basis`.
+    pub floor_basis: Option<(f64, f64, f64)>,
     /// Algorithm `join` of `features.align` (`None` = the groups of `align`/`famalign`); with it the table has one row per ion whatever `mode` says.
     pub join: Option<crate::align_mzmine::JoinAlign>,
     /// Algorithm `peak_finder` of `features.gapfill` (`None` = the integration of `gapfill`).
@@ -98,6 +101,7 @@ impl Default for Recipe {
             weak_files: WEAK_FILES,
             ms2: crate::ms2spec::SpecOpts::default(),
             min_height_basis: None,
+            floor_basis: None,
             join: None,
             peak_finder: None,
             screen: crate::lrscreen::Screen::default(),

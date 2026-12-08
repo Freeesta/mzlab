@@ -35,5 +35,14 @@ I18N.add("en", {
   "phone.feature.links": "MS2 links from {name}: {n, plural, one {# link} other {# links}} in the MS2 slot.",
   "phone.feature.linksOther": "The MS2 links in {name} were not shown.",
   "phone.feature.pillars": "Pillars from {name}: {n, plural, one {# row} other {# rows}} in the link slot.",
-  "phone.feature.pillarsOther": "The pillars in {name} were not shown."
+  "phone.feature.pillarsOther": "The pillars in {name} were not shown.",
+  "phone.traces.save": "Traces for phone",
+  "phone.traces.tip": "Save XIC, MS1 and MS2 of every row as .mztraces file for phone viewer.",
+  "phone.traces.working": "Reading the traces of every row from the index files… {s} s",
+  "phone.traces.stop": "Stop",
+  "phone.traces.stopped": "Stopped: no traces file was written.",
+  "phone.traces.saved": "{name} saved: the traces of {n, plural, one {# row} other {# rows}}, kept in this browser for the phone viewer and downloaded.",
+  "phone.traces.savedApp": "{name} saved: the traces of {n, plural, one {# row} other {# rows}}. Copy it beside the table on the phone.",
+  "phone.traces.noEngine": "This page has no engine to read the traces.",
+  "phone.traces.fail": "The traces could not be read."
 });

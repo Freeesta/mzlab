@@ -5,7 +5,7 @@ import lib
 lib.AUTO_TIMES = False
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-NAMES = ["FullScan_t0", "FullScan_t5", "FullScan_t10", "FullScan_t15", "FullScan_t30"]
+NAMES = ["FullScan-0min", "FullScan-5min", "FullScan-10min", "FullScan-15min", "FullScan-30min"]
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -25,7 +25,7 @@ try:
             assert [tval(n) for n in NAMES] == ["0", "5", "10", "15", "30"], [tval(n) for n in NAMES]
             roles = pg.eval_on_selector_all("#flist select[data-k=type]", "els => els.map(e => e.value)")
             assert roles == ["sample"] * 5, roles                                   # the t0 is not a role
-            assert not pg.is_disabled(f"{row('FullScan_t0')} input[data-k=time]")
+            assert not pg.is_disabled(f"{row('FullScan-0min')} input[data-k=time]")
         step("the times 0/5/10/15/30 are in the rows (editable)", times_in_rows)
         def starts_at_once():
             assert pg.eval_on_selector("#flist", "e => e.querySelectorAll('input[aria-invalid=true]').length") == 0, "no cell marked invalid"
@@ -42,8 +42,8 @@ try:
             got = pg.evaluate("E.files.filter(f => !f.gone).map(f => [f.label, SAMPLES.kindOf(f), f.time])")
             assert all(g[1] == "sample" for g in got) and sorted(g[2] for g in got) == [0, 5, 10, 15, 30], got
             assert pg.evaluate("SUBREF.autoFile(E.tab).time") == 0                  # the reference chosen by «auto» is the sample at time 0
-            pg.evaluate("SAMPLES.apply([{file: E.files.find(f => f.label.endsWith('t5')).file, role: 'dark', time: 30}])")
-            f = pg.evaluate("(() => { const x = E.files.find(f => f.label.endsWith('t5')); return [SAMPLES.kindOf(x), x.time]; })()")
+            pg.evaluate("SAMPLES.apply([{file: E.files.find(f => f.label.endsWith('-5min')).file, role: 'dark', time: 30}])")
+            f = pg.evaluate("(() => { const x = E.files.find(f => f.label.endsWith('-5min')); return [SAMPLES.kindOf(x), x.time]; })()")
             assert f == ["dark", -30], f                                            # a positive number written in a dark is read as its negative
             assert pg.evaluate("SUBREF.autoFile(E.tab).time") == 0                  # the dark never becomes the first by time
             leg = pg.evaluate("SAMPLES.gradientLegend(E.files.filter(f => !f.gone))")

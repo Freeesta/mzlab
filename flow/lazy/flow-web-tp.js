@@ -62,7 +62,13 @@
         if (typeof t !== "string") throw fail("err.flow.input.missing", { input: n });
         return t;
       });
-      return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) }), imported) };
+      // the `isotopes` input (one raw-isotopes/1 record): the .wasm takes it as a list, none or one
+      const isotopes = F.refs(inst, "isotopes").map((/** @type {string} */ r) => String(r).replace(/^file:/, "")).map((/** @type {string} */ n) => {
+        const t = S.samplesJson && S.samplesJson[n];
+        if (typeof t !== "string") throw fail("err.flow.input.missing", { input: n });
+        return t;
+      });
+      return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) }), imported, isotopes) };
     } catch (e) { throw asError(e); }
   };
 

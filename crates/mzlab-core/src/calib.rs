@@ -114,6 +114,24 @@ impl Fit {
         };
         x.is_finite().then_some(x)
     }
+
+    /// `inverse` on the branch the standards lie on: of the two roots of a quadratic, the one where the slope b + 2c·x has the sign of
+    /// predict(hi) − predict(lo) over the calibrated span `lo..hi`. A convex curve with a small negative b (vertex just above zero) rises over its
+    /// standards, and the root of `inverse` would be the negative one; each root is written in the form that does not cancel.
+    pub fn inverse_on(&self, y: f64, lo: f64, hi: f64) -> Option<f64> {
+        let rise = self.predict(hi) - self.predict(lo);
+        if self.c == 0.0 || rise == 0.0 || (rise > 0.0) == (self.b > 0.0) {
+            return self.inverse(y);
+        }
+        let d = y - self.a;
+        let disc = self.b * self.b + 4.0 * self.c * d;
+        if disc < 0.0 {
+            return None;
+        }
+        let s = if rise > 0.0 { 1.0 } else { -1.0 };
+        let x = (s * disc.sqrt() - self.b) / (2.0 * self.c);
+        x.is_finite().then_some(x)
+    }
 }
 
 /// A column whose remaining norm after the earlier reflections is below this fraction of its own norm is a linear combination of them.

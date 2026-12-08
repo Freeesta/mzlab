@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, wasm_leg
+from cargo_util import build, cli_bin, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates/mzlab-feat/tests/data/official"
@@ -44,7 +44,7 @@ def test_import_is_the_same_in_wasm_and_native(built):
     root, wasm = built
     csv, side = DATA / "candidate-list.csv", DATA / "cas.tsv"
     out = root / "native.mzsus"
-    summary = run("target/release/mzlab-cli", "db", "normative", "import-official", "svhc", str(csv), str(side), str(out), "--file", "candidate-list.csv", "--date", "2026-10-30").stdout
+    summary = run(str(cli_bin()), "db", "normative", "import-official", "svhc", str(csv), str(side), str(out), "--file", "candidate-list.csv", "--date", "2026-10-30").stdout
     label = json.dumps({"file": "candidate-list.csv", "date": "2026-10-30"})
     env_f, lists_f = root / "wasm.env", root / "wasm.lists"
     run("node", str(root / "run.js"), str(wasm), "svhc", str(csv), str(side), label, str(env_f), str(lists_f))

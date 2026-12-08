@@ -26,15 +26,15 @@ try:
             s = sel(); assert "B_FullMass-t30 (2)" in s["t"], s
             assert s["w"] >= 220 and s["w"] <= 0.4 * 1280 + 2, s
             tw = pg.evaluate("(() => { const s = Q('#fsel'), g = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s); g.font = cs.fontSize + ' ' + cs.fontFamily; return g.measureText(s.options[s.selectedIndex].textContent).width; })()")
-            assert tw < s["w"] - 16, (tw, s["w"])
+            assert tw <= s["w"] - 56, (tw, s["w"])      # padding and border (dot, arrow) leave the whole name visible
         step("1280 px: the whole name is readable", name)
         def long():
             pg.evaluate("E.cur = tabFiles().find(f => /Campione/.test(f.label)).k; renderNav()")
             s = sel(); assert LONG.split(".")[0] in s["t"] and "…" not in s["t"], s      # the list holds the full name
             assert LONG in s["title"], s
             assert s["w"] <= 0.4 * 1280 + 2, s
-            mx = pg.evaluate("(() => { const s = Q('#fsel'), g = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s); g.font = cs.fontSize + ' ' + cs.fontFamily; return g.measureText('0'.repeat(28)).width + 36; })()")
-            assert s["w"] <= mx + 2, (s["w"], mx)      # capped near 28 characters; the closed menu ellipsises
+            mx = pg.evaluate("(() => { const s = Q('#fsel'), g = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s); g.font = cs.fontSize + ' ' + cs.fontFamily; return g.measureText('0'.repeat(36)).width + 66; })()")
+            assert s["w"] <= mx + 2, (s["w"], mx)      # capped near 36 characters; the closed menu ellipsises
             assert pg.evaluate("getComputedStyle(Q('#fsel')).textOverflow") == "ellipsis"
         step("a very long name: full name in the list and tooltip, width capped, ellipsis when closed", long)
         def colour():
@@ -63,6 +63,22 @@ try:
             # the only previous/next arrows left in the toolbar are the file arrows (SVG icons, named by their aria-label)
             assert pg.evaluate("[...document.querySelectorAll('#tools button')].filter(b => /previous|next/i.test(b.getAttribute('aria-label') || '')).map(b => b.id)") == ["fprev", "fnext"]
         step("side-panel icon for the file list", fold)
+        def carets():
+            # the scan/form groups have no entry outside HR data: a click, ArrowDown or Enter on them must open no empty menu and throw nothing
+            n0 = len([e for e in r.errs if e[0] == "pageerror"])
+            got = pg.evaluate("""(() => { const errs = []; const on = e => errs.push(String(e.message || e)); window.addEventListener('error', on); const out = [];
+              const key = (b, k) => b.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
+              for (const car of document.querySelectorAll('#stbar [data-cmd-car]')) {
+                car.click(); const m = Q('#stmenu'); out.push({id: car.dataset.cmdCar, menu: !!m, buttons: m ? m.querySelectorAll('button').length : 0}); if (m) m.remove();
+                const main = Q(`#stbar [data-cmd-main="${car.dataset.cmdCar}"]`); main.focus(); key(main, 'ArrowDown'); const m2 = Q('#stmenu');
+                out.push({id: car.dataset.cmdCar + ' ArrowDown', menu: !!m2, buttons: m2 ? m2.querySelectorAll('button').length : 0}); if (m2) m2.remove();
+                main.click();      // what Enter on the main button does
+              }
+              window.removeEventListener('error', on); return {out, errs}; })()""")
+            assert got["out"] and all(o["buttons"] > 0 for o in got["out"] if o["menu"]), got
+            assert not got["errs"], got
+            assert len([e for e in r.errs if e[0] == "pageerror"]) == n0, r.errs[-3:]
+        step("group carets: no empty menu, no page error (click, ArrowDown, Enter)", carets)
         def narrow():
             pg.set_viewport_size({"width": 700, "height": 900}); pg.wait_for_timeout(600)
             h = pg.evaluate("Q('#tools').offsetHeight"); s = sel()

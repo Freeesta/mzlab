@@ -28,7 +28,7 @@ function smooth(/** @type {number[]} */ y,/** @type {number} */ k){if(!k)return 
 const M={l:66,r:14,t:14,b:40};   // plot margins (px): room for tick labels and axis titles
 
 async function init(){try{await bootSession();await Promise.all(E.panels.map((/** @type {{ ready?: unknown }} */ p)=>p.ready).filter(Boolean)).catch(()=>{});
-  const d=await api("api/state");fail();window.qqReady=true;if(typeof AVVIO!=="undefined")AVVIO.segnaPronto();if(window.ldClearBootTimer)window.ldClearBootTimer();setTimeout(prefetchIdle,3000);const hasSess=!!(d.app||S.sess);if(typeof AVVIO!=="undefined")AVVIO.segnaSessione(!!S.sess);$("#newrun").hidden=!hasSess;if(!S.sess)showStart(d);else{if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();restoreRows(d);applyView();if(window.QQRESET)QQRESET.remind()}if(window.BARRA)BARRA.init()}catch(e){fail(e);if(typeof AVVIO!=="undefined")AVVIO.segnaFallito(e)}finally{if(!$("#loading").hidden)loading(false)}}
+  const d=await api("api/state");fail();window.qqReady=true;if(typeof AVVIO!=="undefined")AVVIO.segnaPronto();if(window.ldClearBootTimer)window.ldClearBootTimer();setTimeout(prefetchIdle,3000);if(typeof loadScript==="function")loadScript("leggera.js").catch(()=>{});const hasSess=!!(d.app||S.sess);if(typeof AVVIO!=="undefined")AVVIO.segnaSessione(!!S.sess);$("#newrun").hidden=!hasSess;if(!S.sess)showStart(d);else{if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();restoreRows(d);applyView();if(window.QQRESET)QQRESET.remind()}if(window.BARRA)BARRA.init()}catch(e){fail(e);if(typeof AVVIO!=="undefined")AVVIO.segnaFallito(e)}finally{if(!$("#loading").hidden)loading(false)}}
 
 // ------------------------------------------------------------------ views: Dati (landing, loading table or panels), Disegno
 let _addY=/** @type {number | null} */ (null),_wasAdd=false;
@@ -170,7 +170,7 @@ const idle=()=>UPBUSY>0?new Promise(ok=>IDLE.push(ok)):Promise.resolve();
 // sends a file and returns the JSON answer (progress callback: loaded, total); in the browser version there is no network: it goes to the worker
 const sendFile=(/** @type {string} */ url,/** @type {Blob} */ f,/** @type {(loaded: number, total: number) => void} */ onp)=>window.MZLAB_BROWSER?fetch(url,{method:"POST",body:f}).then(r=>{onp(1,1);return r.json()}):new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open("POST",url);
   x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded,e.total)};x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(_){}ok(j)};x.onerror=()=>ko(new Error(I18N.t("err.upload.network")));x.send(f)});
-const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].map(t=>`FullScan_t${t}.mzML`),ms2:[15,60].map(t=>`MS2_t${t}.mzML`),mrm:["0.6","2.4","7.2","18"].map(c=>`MRM_std_${c}ppm.mzML`),hrms:[0,5,10,30].map(t=>`HRMS_t${String(t).padStart(3,"0")}.mzML`)});
+const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].map(t=>`FullScan-${t}min.mzML`),ms2:[15,60].map(t=>`MS2-${t}min.mzML`),mrm:["0.6","2.4","7.2","18"].map(c=>`MRM-Std-${c}ppm.mzML`),hrms:[0,5,10,30].map(t=>`HRMS-${t}min.mzML`)});
 (()=>{const d=$("#demo");if(!d)return;
  const ch=$("#demochoice"),b=$("#demobtn");
  // the button only opens the choice; a set (Full Scan ~28 MB, MS2 ~10 MB, MRM ~2 MB, HRMS ~28 MB) is downloaded only when it is chosen: its rows are in the list at once (upload with `demo`)
@@ -257,7 +257,7 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
       if(want&&pick.prefetch&&!window.MZLAB_DESKTOP){try{for(const id of want.filter(i=>!s.some((/** @type {{ id: number, why?: string }} */ x)=>x.id===i&&(x.why==="empty"||x.why==="refused"))))own.set(id,(dlgPlans&&dlgPlans.get(id))||await WIFFCHOOSE.plan(rb,mem,id));if([...own.values()].some(g=>g.whole))own.clear()}catch(x2){own.clear();fail(x2)}if(!own.size)unpre(e)}      // a whole plan (a reader with no section positions) has nothing to copy apart: the pair is copied once, as before
       if(!own.size&&partial&&want&&!window.MZLAB_DESKTOP){try{const pl=await rb.nativePlan(mem,want.join(","));rangesTag=String(pl.tag||"");ranges=Object.fromEntries(pl.members.map((/** @type {{ name: string, ranges: number[][] }} */ m)=>[m.name,m.ranges]))}catch(x2){fail(x2)}}
       if(s.length>1&&!s.some((/** @type {{ id: number }} */ x)=>LB.has(e.row+"#"+x.id)))await labelSamples(s.filter((/** @type {{ id: number }} */ x)=>!want||want.includes(x.id)).map((/** @type {{ id: number, name?: string }} */ x)=>({k:e.row+"#"+x.id,file:e.wiff.name,id:x.id,sample:x.name||""})));
-      s.forEach((/** @type {{ id: number, name?: string, size?: number, why?: string, scans?: number }} */ x,/** @type {number} */ i)=>{if(want&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,s.length>1,taken,x.name,s.length>1?LB.get(e.row+"#"+x.id):null),cen=cenOn&&x.why!=="empty"&&x.why!=="refused",f=NATIVO.sample(nm,key,mem,i,x.id,cen,x.size);if(x.why!=="empty"&&x.why!=="refused")(res.notes=res.notes||[]).push(T(cen?"note.wiff.centroided":"note.wiff.profileKept",{name:nm,scans:x.scans||0}));const og=x.why==="empty"||x.why==="refused"?undefined:own.get(x.id);if(og){f.mzlabNat.ranges=og.ranges;f.mzlabNat.tag=og.tag}else if(ranges){f.mzlabNat.ranges=ranges;f.mzlabNat.tag=rangesTag}taken.push(nm);if(x.why)WHY.set(nm,x.why);if(pr)f.mzlabNat.probed=pr;res.files.push(f)})}      // the module's answer for the pair holds for its samples (moduloWants)
+      s.forEach((/** @type {{ id: number, name?: string, size?: number, why?: string, scans?: number }} */ x,/** @type {number} */ i)=>{if(want&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,s.length>1,taken,x.name,s.length>1?LB.get(e.row+"#"+x.id):null),cen=cenOn&&x.why!=="empty"&&x.why!=="refused",f=NATIVO.sample(nm,key,mem,i,x.id,cen,x.size);if(cen)(res.notes=res.notes||[]).push(T("note.wiff.centroided",{name:nm,scans:x.scans||0}));const og=x.why==="empty"||x.why==="refused"?undefined:own.get(x.id);if(og){f.mzlabNat.ranges=og.ranges;f.mzlabNat.tag=og.tag}else if(ranges){f.mzlabNat.ranges=ranges;f.mzlabNat.tag=rangesTag}taken.push(nm);if(x.why)WHY.set(nm,x.why);if(pr)f.mzlabNat.probed=pr;res.files.push(f)})}      // the module's answer for the pair holds for its samples (moduloWants)
     catch(x_){unpre(e);const x=/** @type {Lanciato} */(x_);const M=window.LETTORI_MOD,fam=M&&x.json?M.retriable(x.json.error||x.json.error_key):"";if(fam)res.files.push(M.stand(wiffName(e.stem,1,false,taken),[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],0,fam,undefined,e.wiff.name));
       // the pair cannot be read: the error stays on its row, with «Details» and the trace
       else{const er=x.json?I18N.err(x.json):x;CONVROWS.finish(e.row,"fail",{msg:er.message,diag:DIAG.da(er,{name:e.scan.name,size:e.wiff.size+e.scan.size})});continue}}
@@ -375,7 +375,7 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
   try{if(demo){files=await fetchDemo(demo,ctl.signal);files.forEach(f=>INFLIGHT.add(fkey(f)));mine=files}await upload0(files,into,box,ctl.signal);if(!demo&&into!=="dam"&&files.some(f=>/\.wiff(\.scan)?$/i.test(f.name)))loadScript("wiff-pair.js").then(()=>WIFFPAIR.offer(files)).catch(()=>{})}finally{
     // a row of the wait whose file entered under another name (converted) or not at all goes with the batch
-    pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});FILETAB.flush();LOADS.delete(ctl);mine.forEach(f=>INFLIGHT.delete(fkey(f)));(demo||[]).forEach(n=>INFLIGHT.delete(n));UPBUSY--;syncWork();if(!UPBUSY){CONVROWS.onCancel=null;CONVROWS.paint();IDLE.splice(0).forEach(ok=>ok());OPENNOW.note()}}}
+    pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});FILETAB.flush();LOADS.delete(ctl);mine.forEach(f=>INFLIGHT.delete(fkey(f)));(demo||[]).forEach(n=>INFLIGHT.delete(n));UPBUSY--;syncWork();if(!UPBUSY){CONVROWS.onCancel=null;CONVROWS.skip.clear();CONVROWS.paint();IDLE.splice(0).forEach(ok=>ok());OPENNOW.note()}}}
 // a file the user gives with "#" in its name enters with "_" (hashFree, conversione.js) and the notice says so, once per .wiff pair
 function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
   return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?hashFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n))rep.notes.push(I18N.t("load.note.hashRenamed",{from:f.name,to:n}));
@@ -386,7 +386,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
   if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
-    if(signal.aborted){CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}
+    if(signal.aborted||CONVROWS.skip.delete(f.name)){CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // also the × of its queued row (upload-rows.js)
     if(into&&isDam!==(into==="dam"))rep.moved[isDam?"dam":"data"].push(f.name);
     // a converted file: its index is the last phase of the bar of the conversion
     const pn=panel&&CONV.has(f.name)?panel:null,mono=()=>Math.floor(100*PROGRESSO.file(f.name));
@@ -483,11 +483,12 @@ document.querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=QICON.get(e.datas
 // after it, one step per idle moment: OpenChemLib ~340 kB; Ketcher is warmed by first-paint.js (one policy: low priority, once loaded and no file loading,
 // not with data saving on) or at once when the mouse goes on «Disegno»; the example files (~28 MB) only with their button.
 /** @param {string} [as] */ function prefetch(/** @type {string[]} */ urls,as){urls.forEach(u=>{const l=document.createElement("link");l.rel=as==="module"?"modulepreload":"prefetch";l.href=u;if(as&&as!=="module")l.as=as;document.head.appendChild(l)})}
+/** Light mode (leggera.js): nothing is fetched ahead */ const LIGHT=()=>!!(/** @type {any} */ (window).LEGGERA&&/** @type {any} */ (window).LEGGERA.on());
 function prefetchIdle(){const idle=/** @type {any} */ (window).requestIdleCallback;
-  const c=/** @type {any} */ (navigator).connection||{};if(c.saveData)return;
+  const c=/** @type {any} */ (navigator).connection||{};if(c.saveData||LIGHT())return;
   // one step per idle moment, in this order: Disegno (OpenChemLib) (the Dati scripts are all in carica.js's list; the other language is fetched only when chosen)
   const steps=[()=>prefetch(["static/vendor/openchemlib.js"],"module")];
-  const next=()=>{const f=steps.shift();if(!f)return;f();idle?idle(next,{timeout:8000}):setTimeout(next,2000)};
+  const next=()=>{const f=steps.shift();if(!f||LIGHT())return;f();idle?idle(next,{timeout:8000}):setTimeout(next,2000)};
   idle?idle(next,{timeout:8000}):setTimeout(next,2000)}
 {const b=document.querySelector('#nav button[data-v="draw"]');if(b){const warm=()=>{const w=/** @type {any} */ (window).MZLAB_WARM_KETCHER;if(w)w()};b.addEventListener("pointerenter",warm,{once:true});b.addEventListener("focus",warm,{once:true})}}
 // draw.js (Disegno, with OpenChemLib) is not even fetched on a phone

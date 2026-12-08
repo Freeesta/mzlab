@@ -6,6 +6,7 @@
   "err.mzrun.roleNone": "CLI flow record error. {file} = a file name in the roles file with no sha256, {inputs} = the file names of the run, comma separated.",
   "err.mzrun.roleSeveral": "CLI flow record error. Same as err.mzrun.roleNone, but several inputs of the run with different content have that file name.",
   "err.mzrun.roleMissing": "Run-log engine error. {alias} = alias of a scan input of the plan whose sha256 matches no role, {ids} = the file names in the roles file, comma separated.",
+  "err.mzrun.decision": "CLI flow record error. {item} = position of the entry in the decisions file (1 for the first), {detail} = the key that is missing or invalid (English text from the engine).",
   "err.mzrun.build": "Run-log engine error. {what} = part of the plan or of the files that is missing or invalid, {detail} = its name (English text from the engine).",
   "err.module.reply": "Site error: a reader module (wasm-lettori) answers with bytes the engine cannot decode; it is not the fault of the file type. {detail} = part of the reply (index, scan, protocol, module, samples, open).",
   "error.sdf.ion": "Error of the MOL/SDF export of the drawing; {ion} = name of the adduct asked for, not present in the table.",
@@ -195,5 +196,6 @@
   "note.spec.mean.sumHint": "spectrum get hint (stderr) in the mean mode of a window: --sum is the way to add the scans and see their number and ions; no placeholders.",
   "warn.export.precMismatch": "Warning in the MassBank record (dialog and spectrum export); {ppm} = difference in ppm, already formatted, between the exact mass of the formula plus the adduct and the precursor of the spectrum.",
   "warn.export.adductAssumed": "Warning of spectrum export when no adduct was given: {polarity} = positive or negative, {adduct} = the adduct written in its place.",
-  "warn.export.skipped": "Warning of the SIRIUS export: {n} = number of spectra left out."
+  "warn.export.skipped": "Warning of the SIRIUS export: {n} = number of spectra left out.",
+  "err.msnfigura.png.render": "Engine error message; {detail} = technical detail."
 }

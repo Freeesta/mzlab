@@ -78,7 +78,7 @@
       F.addFilesBox(S),
       el("h4", { text: "Metadata" }),
       el("p", { class: "fl-note", text: "Generate them from the files in Data, upload a CSV, TSV or XLSX table (first sheet; columns File, Role, Time, Series, Replicate), then fix what is missing in the table." }),
-      el("div", { class: "fl-meta" }, F.btn("import", "Upload a CSV, TSV or XLSX metadata table", () => upload.click(), "Upload table"), upload), say, table);
+      el("div", { class: "fl-meta" }, F.btn("import", "Upload CSV, TSV or XLSX metadata table", () => upload.click(), "Upload table"), upload), say, table);
     drawTable();
     return box;
   };
@@ -88,7 +88,7 @@
     const box = F.el("div", { class: "fl-meta" }), say = F.el("span", { class: "fl-note", role: "status" });
     // data-flow-open: the loaders of the Data tab open what they read (otherwise the files wait, unopened, in the loading table of Data and Flow sees none)
     const click = (/** @type {string} */ id) => { const n = document.getElementById(id); if (n) { n.dataset.flowOpen = "1"; n.click(); } else say.textContent = "The Data tab has no loader here."; };
-    box.append(F.btn("plus", "Add data files from the computer", () => click("pick"), "Add files"), F.btn("file", "Add a whole folder of data files", () => click("pickdir"), "Add a folder"), say);
+    box.append(F.btn("plus", "Add data files from computer", () => click("pick"), "Add files"), F.btn("file", "Add whole folder of data files", () => click("pickdir"), "Add folder"), say);
     let seen = F.dataFiles().join("\n");   // the Data loaders tell nobody: look for a change while the box is on the page
     const timer = setInterval(() => {
       if (!box.isConnected) { clearInterval(timer); return; }

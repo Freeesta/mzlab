@@ -18,7 +18,8 @@ const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"ra
 
 /// The example full scan with numpress arrays: the one open format `convert.mzml` takes without a vendor file.
 fn numpress_copy(to: &Path) {
-    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan_t10.mzML");
+    let ex =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let mut sample = mzlab_core::mzml::read(&std::fs::read(ex).unwrap()[..]).unwrap();
     let mut w = MzmlWriter::with_options(
         Vec::new(),

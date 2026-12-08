@@ -1,7 +1,7 @@
 // @ts-check
 // Room for a batch of files in the browser's storage, loaded on first use by shell.js upload0. The browser copies every file, with its index, into the
 // share of free disk it gives this site (about ROOM times the file while it loads; not the RAM; a plain mzML that does not fit is read in place, its index alone): a batch bigger than that asks once before copying
-// (`prima`), and the files refused for lack of room make ONE message with the count loaded / not loaded, «Retry the rest» and «Free space» (`nota`, `wire`, `libera`).
+// (`prima`), and the files refused for lack of room make ONE message with the count loaded / not loaded, «Retry remaining files» and «Free space» (`nota`, `wire`, `libera`).
 const ROOM = 1.8, MB = 1048576;
 const W = /** @type {any} */ (window);
 /** @type {{ files: any[], into: string | undefined }} */
@@ -62,7 +62,7 @@ function nota(/** @type {CaricaRep} */ rep, /** @type {(s: string) => string} */
     + `<details class="unopen-names"><summary>${esc(T("unopen.names"))}</summary><ul>${names.slice(0, 5).map((/** @type {string} */ n) => `<li>${esc(n)}</li>`).join("")}${names.length > 5 ? `<li class="muted">${esc(T("unopen.more", { n: names.length - 5 }))}</li>` : ""}</ul></details>`
     + `<div class="row"><button type="button" class="sec" data-a="quota-free">${esc(T("load.space.open"))}</button><button type="button" class="sec" data-a="quota-retry">${esc(T("load.quota.retry"))}</button></div></div>`;
 }
-/** «Retry the rest»: the files left out go in again (after the student removed some, the question tells how many fit now) */
+/** «Retry remaining files»: the files left out go in again (after the student removed some, the question tells how many fit now) */
 function wire(/** @type {HTMLElement} */ u) {
   const x = /** @type {HTMLElement | null} */ (u.querySelector("[data-a=quota-retry]"));
   if (x) x.onclick = () => { const { files, into } = last; closeUnopen(); upload(files, into); };

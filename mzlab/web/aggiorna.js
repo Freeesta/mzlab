@@ -9,7 +9,7 @@ window.DESKUPD = (() => {
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
   const mb = b => I18N.fix(b / 1e6, 1);
-  let box = null, busy = false, quiet = false, ver = "";     // quiet: the check in flight is the silent one
+  let box = null, busy = false, quiet = false, ver = "", prev = "";     // quiet: the check in flight is the silent one
 
   function show(html, buttons, title) {
     if (!box || !box.isConnected) {
@@ -31,7 +31,8 @@ window.DESKUPD = (() => {
     if (r.version) ver = r.version;
     if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [closeBtn()]); }
     else if (r.status === "available") {
-      show(EH(I18N.t("update.available", { files: r.files, size: mb(r.bytes) })), [["go", I18N.t("update.download")], closeBtn()], silent ? I18N.t("update.notice") : "");
+      if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
+      show(EH(I18N.t("update.notice")), [["go", I18N.t("update.download")], closeBtn()]);
     } else if (r.status === "newapp") {
       // no public download: text without the link
       const pub = SITO_PUBBLICO.scaricaApp;
@@ -75,13 +76,20 @@ window.DESKUPD = (() => {
     busy = false;
   }
 
+  // return to the previous version: lazy
+  const ctx = { show, closeBtn, setPrev: v => { prev = v; } };
+  const later = f => loadScript("aggiorna-indietro.js").then(() => DESKBACK[f](ctx), () => {});
+  const state = () => later("state"), back = () => later("back");
+  const lsGet = k => { try { return localStorage.getItem(NOMI.KEY(k)) || ""; } catch (_) { return ""; } };
+
   const ACT = { close, go, copy: () => DESKUPDERR.copy(), restart: () => T().core.invoke("update_restart") };
 
   // row of the settings popup (only in the desktop app)
-  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></div>`
+  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><span style="display:flex;gap:6px">${prev ? `<button id="uip-back" type="button">${I18N.t("update.back.button")}</button>` : ""}<button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></span></div>`
     + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
-    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); };
+    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
+    const bk = d.querySelector("#uip-back"); if (bk) bk.onclick = () => { d.remove(); back(); };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
       try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
@@ -103,26 +111,24 @@ window.DESKUPD = (() => {
     btn.onclick = () => { try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } d.remove(); };
     document.body.appendChild(d);
     if (window.avvisoAuto) avvisoAuto(d, { x: false });       // not marked as seen: it comes back at the next check
+    return d;
   }
 
-  // At most once a day per notice (qqq.<k>.last, written before asking); the answer, or null when skipped or on any error.
-  async function ask(k, cmd, force) {
+  // At most once a day per notice (qqq.<k>.last, written before asking)
+  function due(k, force) {
     let last = 0; try { last = +(localStorage.getItem(NOMI.KEY(k + ".last")) || 0); } catch (_) { /* optional */ }
-    if (!force && Date.now() - last <= DAY) return null;
+    if (!force && Date.now() - last <= DAY) return false;
     try { localStorage.setItem(NOMI.KEY(k + ".last"), String(Date.now())); } catch (_) { /* optional */ }
-    try { return JSON.parse(await T().core.invoke(cmd)); } catch (_) { return null; }     // offline, old binary without the command: no notice
+    return true;
   }
+  // null on any error (offline, old binary): no notice
+  async function call(cmd, args) { try { return JSON.parse(await T().core.invoke(cmd, args)); } catch (_) { return null; } }
+  const ask = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
   const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
 
-  // Newer release of the desktop app itself: the installers are not signed and nothing updates the binary, so the app only tells.
-  // The request is made by the native side (command release_check, GitHub's public releases API, nothing of the user in it).
-  // A notice closed for a version is not shown again for that version (qqq.rel.seen).
-  async function release(force) {
-    if (!live() || !SITO_PUBBLICO.scaricaApp) return;
-    const r = await ask("rel", "release_check", force);
-    if (!r || r.status !== "newer" || !r.version || r.version === seenOf("rel")) return;
-    corner("relbox", I18N.t("release.new", { version: r.version }), REL_LATEST, "rel.seen", r.version);
-  }
+  // Newer release of the app: aggiorna-app.js
+  const release = force => live() && SITO_PUBBLICO.scaricaApp && due("rel", force)
+    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, seenOf, mb, T, REL_LATEST }, force), () => {}) : Promise.resolve();
 
   // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side
   // (command build_check) compares the commit the binary was built from with the tiny asset of that pre-release; closed = qqq.build.seen.
@@ -136,11 +142,12 @@ window.DESKUPD = (() => {
 
   function auto() {
     if (!live()) return;
+    state();
     let last = 0; try { last = +(localStorage.getItem(KEY) || 0); } catch (_) { /* optional */ }
     if (Date.now() - last > DAY) setTimeout(() => check(true), 4000);
     setTimeout(() => release(false), 6000);
     setTimeout(() => build(false), 7000);
   }
   addEventListener("load", auto);
-  return { row, bind, check, release, build };
+  return { row, bind, check, release, build, state };
 })();

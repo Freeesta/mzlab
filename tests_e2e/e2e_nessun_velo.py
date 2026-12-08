@@ -14,12 +14,12 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.wait_for_selector("#start:not([hidden])", timeout=60000)
-        stage(pg, [str(EX / "FullScan_t0.mzML")])
+        stage(pg, [str(EX / "FullScan-0min.mzML")])
         open_first(pg)
         ready(pg)
         pg.evaluate("window.__veil = false; new MutationObserver(() => { if (!document.querySelector('#loading').hidden) window.__veil = true; }).observe(document.querySelector('#loading'), { attributes: true, attributeFilter: ['hidden'] })")
         def more_files():
-            pg.set_input_files("#pick", [str(EX / "MRM_std_0.6ppm.mzML"), str(EX / "MS2_t15.mzML"), str(EX / "FullScan_t5.mzML")])
+            pg.set_input_files("#pick", [str(EX / "MRM-Std-0.6ppm.mzML"), str(EX / "MS2-15min.mzML"), str(EX / "FullScan-5min.mzML")])
             # while the files are read nothing covers the page: the point at its centre is not the veil
             assert pg.evaluate("document.querySelector('#loading').hidden && !document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#loading')"), "the veil covers the page"
             loaded(pg)

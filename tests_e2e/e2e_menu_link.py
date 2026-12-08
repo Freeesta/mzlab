@@ -33,12 +33,13 @@ try:
                 try: wait_for_js(pg, "!document.querySelector('#ctx').hidden && !!document.querySelector('#ctx div[data-row=link-biotransformer]')", timeout=3000); break
                 except Exception: pass
             return pg.evaluate("[...document.querySelectorAll('#ctx div[data-row^=link-]')].map(d => [d.dataset.row, d.textContent, d.title])")
-        def click(row):
+        def click(row, copies=1):
             pg.evaluate("window._cp = []; window._open = []")
             par = pg.evaluate(f"document.querySelector('#ctx div[data-row={row}]').parentElement.previousElementSibling.dataset.row")
             pg.hover(f"#ctx div[data-row={par}]"); pg.locator(f"#ctx div[data-row={row}]").wait_for(state="visible", timeout=3000)
             pg.locator(f"#ctx div[data-row={row}]").click()
             wait_for_js(pg, "window._open.length === 1", timeout=5000)
+            if copies: wait_for_js(pg, f"window._cp.length >= {copies}", timeout=5000)      # the copy ends a moment after the tab opens (compat.js copyNow)
             return pg.evaluate("window._open[0]"), pg.evaluate("window._cp")
         def whole():
             rows = menu(None)
@@ -54,7 +55,7 @@ try:
         step("whole drawing: exact PubChem first, the click copies the SMILES and opens a new tab without opener", whole)
         def chebi():
             menu(None)
-            (url, tgt, feat), cp = click("link-chebi")
+            (url, tgt, feat), cp = click("link-chebi", copies=0)
             assert url.startswith("https://www.ebi.ac.uk/chebi/search?query=InChI%3D1S%2FC8H8FNO%2F") and "/" not in url.split("query=")[1], url
             assert feat == "noopener,noreferrer" and cp == [], (feat, cp)
         step("ChEBI: the InChI from Indigo, percent-encoded, nothing copied", chebi)

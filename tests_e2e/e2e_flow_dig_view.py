@@ -59,7 +59,7 @@ try:
             head = [h.strip() for h in pts.locator("thead th").all_inner_texts()]
             assert head == ["File", "Role", "Time", "Area", "S/N", "State", "Shape checks"], head
             miss = pts.locator("tbody tr[data-shape=missed]")
-            assert miss.count() == 1 and miss.get_attribute("data-file") == "FullScan_t15.mzML" and miss.get_attribute("data-state") == "forced"
+            assert miss.count() == 1 and miss.get_attribute("data-file") == "FullScan-15min.mzML" and miss.get_attribute("data-state") == "forced"
             checks = [t.strip() for t in miss.locator("li").all_inner_texts()]
             assert checks == ["Scans over half height 2 (at least 4): missed", "FWHM (s) 1.99 (off): passed", "Asymmetry 1.5 (at most 3): passed"], checks
             assert miss.locator("li[data-pass=false]").evaluate("e => getComputedStyle(e).fontWeight") == "700"

@@ -165,8 +165,8 @@ impl<'a> Walk<'a> {
                 cur.terms.push(acc);
             }
             ("scan", _, "MS:1000016") => {
-                let seconds = crate::mzml::is_seconds(a.get("unitName"), a.get("unitAccession"));
-                cur.spec.rt = value.map(|v| if seconds { v / 60.0 } else { v });
+                let per = crate::mzml::rt_minutes(a.get("unitName"), a.get("unitAccession"));
+                cur.spec.rt = value.map(|v| v * per);
             }
             ("selectedIon", _, "MS:1000744") => {
                 if let Some(p) = cur.spec.precursors.last_mut() {

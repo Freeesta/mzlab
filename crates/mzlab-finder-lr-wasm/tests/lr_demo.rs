@@ -1,4 +1,4 @@
-//! False positives of the low-resolution Dig on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan_t*.mzML`, flufenacet on TiO2):
+//! False positives of the low-resolution Dig on the five demo full-scan files of the site (`mzlab/web/esempi/FullScan-*.mzML`, flufenacet on TiO2):
 //! a parent that is not in the files and random parents (decoys) give no strong candidate and no proposed formula, and the right parent keeps its products.
 
 use mzlab_core::idxread::Index;
@@ -25,7 +25,7 @@ fn demo() -> &'static Demo {
     static D: OnceLock<Demo> = OnceLock::new();
     D.get_or_init(|| {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
-        let names: Vec<String> = TIMES.iter().map(|t| format!("FullScan_t{t}.mzML")).collect();
+        let names: Vec<String> = TIMES.iter().map(|t| format!("FullScan-{t}min.mzML")).collect();
         let idxs: Vec<Vec<u8>> = names.iter().map(|n| index_of_file(&dir.join(n))).collect();
         let files = serde_json::to_string(
             &names
@@ -35,11 +35,11 @@ fn demo() -> &'static Demo {
                 .collect::<Vec<_>>(),
         )
         .unwrap();
-        let r = run::recipe_for("", &mut open(&idxs[0])).unwrap();
+        let r = run::recipe_for_fixed("", &mut open(&idxs[0])).unwrap();
         let feats: Vec<Vec<u8>> = idxs
             .iter()
             .zip(&names)
-            .map(|(b, n)| run::detect(&mut open(b), n, &run::recipe_for("", &mut open(b)).unwrap()).unwrap())
+            .map(|(b, n)| run::detect(&mut open(b), n, &run::recipe_for_fixed("", &mut open(b)).unwrap()).unwrap())
             .collect();
         let (f, origin) = run::read_files(&feats).unwrap();
         let table = run::align(&f, &origin, &r, |k| Ok(open(&idxs[k]))).unwrap();
@@ -61,7 +61,7 @@ fn dig_set(neutral: &str, settings: &str) -> lr::LrDig {
     let parent = format!(r#"{{"name": "parent", "neutral": "{neutral}", "adduct": "[M+H]+"}}"#);
     let plan: Value =
         serde_json::from_str(&lr::plan::plan_json(&d.files, &parent).unwrap()).unwrap();
-    let r = run::recipe_for("", &mut open(&d.idxs[0])).unwrap();
+    let r = run::recipe_for_fixed("", &mut open(&d.idxs[0])).unwrap();
     let (feats, _) = run::read_files(&d.feats).unwrap();
     let rules = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),

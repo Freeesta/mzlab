@@ -138,6 +138,9 @@
     return t;
   };
 
+  /** base64 of bytes, built in pieces (one String.fromCharCode call per 32 KiB) @param {Uint8Array} b */
+  const base64Of = b => { let t = ""; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, Array.from(b.subarray(i, i + 0x8000))); return btoa(t); };
+
   /** the same session in the app: every call is the native route `feat/table` (the table the last step of the Pipeline holds in the app, named by its SHA-256), so the methods answer with a Promise */
   async function openNative(/** @type {any} */ a) {
     const bytes = /** @type {Uint8Array} */ (a.bytes), size = bytes.length, sha0 = await G.UNT.sha256Hex(bytes);
@@ -145,12 +148,14 @@
     const url = URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["feat-desktop-pool.js"]], { type: "text/javascript" }));
     const mod = await import(url), pool = mod.createDesktopPool();
     /** @type {(kind: string, p: Record<string, any>) => Promise<string>} */ const T = (kind, p) => pool.table(kind, p);       // its errors carry `key` and `params`
+    // a table the app did not build (a Flow result, a file from disk) is handed to it once, by its SHA-256; the table of the last Pipeline step is already there
+    if (!JSON.parse(await T("hold", { sha256: sha0 })).held) await T("hold", { sha256: sha0, base64: base64Of(bytes) });
     const proposed = await T("samples", { files: JSON.stringify({ files: a.names.map((/** @type {string} */ n, /** @type {number} */ i) => ({ name: n + ".mzML", sha256: (a.inputs[i] || {}).sha256 || "" })) }) });
     const samples = a.samples ? withRoles(proposed, a.samples) : proposed;
-    // the app holds the table with the interpretation block once it is built: later requests name that one
-    /** @type {(kind: string, spec: string, more?: Record<string, any>) => Promise<string>} */ const V = async (kind, spec, more) => { await gate; return T(kind, { samples, spec, sha256: sha, polarity: a.pol, ...more }); };
+    // the app holds the table with the interpretation block once it is built: later requests name that one, and the provenance still names the file (sha0), as on the site
+    /** @type {(kind: string, spec: string, more?: Record<string, any>) => Promise<string>} */ const V = async (kind, spec, more) => { await gate; return T(kind, { samples, spec, sha256: sha, table_sha256: sha0, polarity: a.pol, ...more }); };
     /** a table file: the app writes it to disk in pieces and the page reads it back in pieces (never one string) @type {(spec: string, kind: string) => Promise<AsyncGenerator<Uint8Array>>} */
-    const F = async (spec, kind) => { await gate; return mod.tableFile({ samples, spec, sha256: sha, polarity: a.pol, export_kind: kind }); };
+    const F = async (spec, kind) => { await gate; return mod.tableFile({ samples, spec, sha256: sha, table_sha256: sha0, polarity: a.pol, export_kind: kind }); };
     const s = {
       samples, sha: sha0, size, bytes,
       qc: async (/** @type {string} */ spec) => JSON.parse(await V("qc", spec)),

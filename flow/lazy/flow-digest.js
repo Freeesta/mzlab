@@ -25,12 +25,12 @@
         say.textContent = "";
         out.textContent = "";
         if (!d) { out.textContent = "No settings digest for this folder."; return; }
-        const copy = F.btn("copy", "Copy the settings digest", async () => {
+        const copy = F.btn("copy", "Copy settings digest", async () => {
           try { await navigator.clipboard.writeText(d.hash); say.textContent = "Digest copied."; } catch { say.textContent = "The browser did not allow copying."; }
         }, "Copy");
         out.append(el("span", {}, "Settings digest "), el("code", {}, d.hash), " ", copy, el("br"), el("span", { class: "fl-note" }, d.settings));
       } catch (e) { say.textContent = "Settings digest: " + ((/** @type {any} */ (e)).message || e); }
     };
-    host.append(F.btn("info", "Show the digest of the settings that made these levels", show, "Settings digest"), out);
+    host.append(F.btn("info", "Show digest of settings behind levels", show, "Settings digest"), out);
   };
 })();

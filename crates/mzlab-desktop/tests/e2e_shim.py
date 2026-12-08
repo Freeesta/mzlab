@@ -15,7 +15,7 @@ import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbid
 from pyref import PyRef  # noqa: E402
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 EX = ROOT / "mzlab" / "web" / "esempi"
-LR_FILES = [EX / "FullScan_t10.mzML", EX / "FullScan_t30.mzML", EX / "MS2_t15.mzML", EX / "MRM_std_2.4ppm.mzML"]
+LR_FILES = [EX / "FullScan-10min.mzML", EX / "FullScan-30min.mzML", EX / "MS2-15min.mzML", EX / "MRM-Std-2.4ppm.mzML"]
 from lib_hr import synth  # noqa: E402  (synthetic high-resolution DDA files)
 HR_FILES = [synth("shimhr") / "HR_DDA-Exploris-t30.mzML", synth("shimhr") / "HR_DDA-Fusion-t30.mzML"]
 import math  # noqa: E402
@@ -149,7 +149,7 @@ try:
         step("api/state and api/session: the JSON of the Python reference", state_same)
         def routes_same():
             names = ref["names"]; k = {n.split("#")[0]: i for i, n in reversed(list(enumerate(names)))}
-            full, full2, ms2, mrm = k["FullScan_t10.mzML"], k["FullScan_t30.mzML"], k["MS2_t15.mzML"], k["MRM_std_2.4ppm.mzML"]
+            full, full2, ms2, mrm = k["FullScan-10min.mzML"], k["FullScan-30min.mzML"], k["MS2-15min.mzML"], k["MRM-Std-2.4ppm.mzML"]
             urls = [f"api/chrom?k={full}&kind=tic&level=1", f"api/chrom?k={full}&kind=bpc&level=1&mz0=150&mz1=400", f"api/xic?k={full},{full2}&mz=364&tol=0.35&level=1",
                     f"api/filters?k={full}", f"api/scanlist?k={full}&level=1", f"api/nearest_scan?k={full}&rt=9&level=1", f"api/scaninfo?k={full}&sid=3",
                     f"api/spectrum?k={full}&rt0=14&rt1=14.7&level=1&bin=0.1", f"api/spectra?k={full}&i0=100&i1=104&level=1&bin=0.1", f"api/scan?k={full}&sid=300",
@@ -187,14 +187,14 @@ try:
             assert sorted(f["name"] for f in pg.evaluate(JSON, "api/state")["j"]["files"]) == sorted(f.name for f in LR_FILES)
         step("the files and the notebook are still there after a reload (the app's folder), as references to the files on the disk", persists)
         def dragged():                                           # a File that only exists in the page (not picked in the dialog): its bytes go to the app once
-            pg.set_input_files("#pick", [str(EX / "FullScan_t5.mzML")])
-            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => s.files.some(f => f.name === 'FullScan_t5.mzML'))", timeout=60000)
-            assert (DATA / "files" / "FullScan_t5.mzML").is_file()
-            pg.evaluate("fetch('api/remove', { method: 'POST', body: JSON.stringify({ name: 'FullScan_t5.mzML' }) })")
-            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => !s.files.some(f => f.name === 'FullScan_t5.mzML'))", timeout=30000)
-            assert not (DATA / "files" / "FullScan_t5.mzML").exists()
+            pg.set_input_files("#pick", [str(EX / "FullScan-5min.mzML")])
+            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => s.files.some(f => f.name === 'FullScan-5min.mzML'))", timeout=60000)
+            assert (DATA / "files" / "FullScan-5min.mzML").is_file()
+            pg.evaluate("fetch('api/remove', { method: 'POST', body: JSON.stringify({ name: 'FullScan-5min.mzML' }) })")
+            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => !s.files.some(f => f.name === 'FullScan-5min.mzML'))", timeout=30000)
+            assert not (DATA / "files" / "FullScan-5min.mzML").exists()
         step("a File of the page (no dialog) is sent to the app as bytes, and removing it removes the copy", dragged)
-        def demo():                                              # «Try the example files»: the page fetches the demo mzML from its own bundle and sends them to the app as bytes
+        def demo():                                              # «Try example files»: the page fetches the demo mzML from its own bundle and sends them to the app as bytes
             c3 = b.new_context(user_agent=ctx_ua); c3.add_init_script(FAKE_TAURI); c3.route(re.compile(r"http://mzlab\.localhost/.*"), native)
             pg3 = c3.new_page(); pg3.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))
             pg3.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html"); pg3.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true", timeout=120000)
@@ -262,7 +262,7 @@ try:
         def upd_available():
             upd_set({"status": "available", "version": "b", "files": 3, "bytes": 3000000})
             txt = gear_check()
-            assert t("update.available", files=3, size="3.0") in txt or "3" in txt, txt
+            assert t("update.notice") in txt, txt   # the notice says only «Update available» and offers Download (no file count)
             pg.click("#updbox button[data-a=go]")
             pg.wait_for_selector("#updbox button[data-a=restart]", timeout=10000)
             assert pg.evaluate("window.__UPD.calls") == ["update_check", "update_apply"]
@@ -298,7 +298,7 @@ try:
             pg.evaluate("() => { window.__UPD.delay = 1500; DESKUPD.check(true); }"); pg.wait_for_function("window.__UPD.calls.length === 1")
             open_upd()
             pg.wait_for_selector("#updbox button[data-a=go]", timeout=10000)
-            assert pg.evaluate("window.__UPD.calls.length") == 1, pg.evaluate("window.__UPD.calls"); assert t("update.notice") not in pg.inner_text("#updbox"), pg.inner_text("#updbox")
+            assert pg.evaluate("window.__UPD.calls.length") == 1, pg.evaluate("window.__UPD.calls"); assert t("update.notice") in pg.inner_text("#updbox"), pg.inner_text("#updbox")   # one text for the silent and the manual answer: «Update available» + Download
             pg.evaluate("window.__UPD.delay = 0")
         step("settings: a click during the silent check takes it over", upd_click_during_silent)
         step("silent check: nothing when up to date, a small notice when an update exists", upd_silent)
@@ -342,6 +342,7 @@ try:
             M = "E.panels.find(q=>q.type==='map')"
             q.wait_for_function(f"{M}._a && {M}._a.pda && {M}._a.mat && {M}._a.mat.nmz === 201", timeout=60000)
             UV = "E.panels.find(q=>q.type==='spec'&&q.uv)"
+            q.evaluate(f"{M}.cv.scrollIntoView({{block:'center'}})")      # the map may sit below the 900 px fold: a click there lands on nothing
             box = q.evaluate(f"(()=>{{const p={M},b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X(1.0),y:b.y+M.t+(a.H-M.t-M.b)/2}}}})()")
             q.mouse.dblclick(box["x"], box["y"])
             q.wait_for_function(f"!!({UV} && {UV}._a && {UV}._a.uvd)", timeout=60000)
@@ -426,6 +427,13 @@ try:
             assert s["files"] == 0 and "invented-work" not in s["opfs"], s
             assert "mzlab.map" not in s["ls"] and q.evaluate("localStorage.getItem('mzlab.bar.side')") != "l", s["ls"]        # the page writes its own defaults again
             assert q.evaluate("localStorage.getItem('mzlab.prefs')") == '{"theme":"dark"}', "settings stay"
+            # the indexes of the mzML of the closed run are kept (kept.rs): the same files picked again take them back, nothing is built; «Clear the cache» of the settings
+            held = lambda: sorted(x.name for x in (DATA / "mzidx-kept").glob("*.mzidx")); mine = sorted(f.name + ".mzidx" for f in LR_FILES); row = lambda n: f"/^{n} indexes, \\d\\.\\d GB of at most 4\\.0 GB$/.test(document.getElementById('uip-kept-st').textContent)"
+            assert [n for n in mine if n in held()] == mine, ("the cold start keeps the indexes", held()); inodes = sorted((DATA / "mzidx-kept" / n).stat().st_ino for n in mine)
+            q.click("#drop"); q.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(LR_FILES)}", timeout=120000)
+            assert not [n for n in mine if n in held()] and sorted((DATA / "mzidx" / n).stat().st_ino for n in mine) == inodes, ("the very files of the closed run: nothing was built", held())
+            q.click("#np-set"); q.wait_for_selector("#uipset"); q.evaluate("document.getElementById('uip-g-app').open = true"); q.wait_for_function(row("\\d+"), timeout=30000)
+            q.click("#uip-kept"); q.wait_for_function(row("0"), timeout=30000); assert not held(), ("«Clear the cache» empties the folder", held())
             c3.close()
         step("a new run of the app starts clean (files, session, working choices); a reload of the same run keeps them; settings stay", cold_start)
         def files_reset():

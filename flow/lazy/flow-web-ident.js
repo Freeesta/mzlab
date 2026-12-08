@@ -222,7 +222,7 @@
       say.textContent = `${f.name}: ${text.length} characters kept as ${input.name}.`;
       if (S.redraw) S.redraw();
     } }));
-    return el("div", { class: "fl-results" }, pick, F.btn("import", "Choose the library file", () => pick.click(), "Library file…"), say);
+    return el("div", { class: "fl-results" }, pick, F.btn("import", "Choose library file", () => pick.click(), "Library file…"), say);
   });
 
   F.webIdent = { ms2, lookup, match, tableMatch, ms1Formula, ms2Formula, level, textOf, STEPS };

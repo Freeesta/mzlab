@@ -132,8 +132,75 @@ def test_menu_labels_have_no_articles():
     errs: list = []
     c.check_menu_labels(cat, errs)
     flagged = {e.split(": ")[1] for e in errs}
-    assert flagged == {"ctx.resetZoom", "ctx.annotate.point", "int.menu.del"}, errs      # aria is a sentence; cmd.hdr.name is allow-listed
+    # the aria name of a menu entry follows the label style too; cmd.hdr.name is allow-listed
+    assert flagged == {"ctx.resetZoom", "ctx.annotate.point", "int.menu.del", "ctx.spec.xic.aria"}, errs
     assert all(k in c.MENU_ARTICLE_OK and c.MENU_ARTICLE_OK[k] for k in c.MENU_ARTICLE_OK)   # every exception has a reason
+
+
+def test_flow_buttons_have_no_articles():
+    """The Flow writes its button texts as literals: the same style, read from the scripts (docs/agenti/languages.md)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import controlla_menu as c
+    src = r"""
+      // btn("x", "Close the comment") is not code
+      const note = "btn('x', 'Close the string')", re = /"/g;
+      host.append(F.btn("x", "Close the results", () => { say.textContent = "The results are closed."; }, "Close"),
+        btn("run", `Run the plan of ${inst.id}`, go, "Run on this computer"), act("ok", "Accept proposal", "A", accept, "Accept"),
+        el("button", { type: "button", class: "fl-b", "aria-label": `Add a step after ${node.title}`, title: "Add a step after this one", onclick: () => add(el("p", { text: "A sentence." })) }, icon("plus")),
+        el("button", { type: "button", text: on ? "Hide the list" : "Show list" }), el("button", { type: "button" }, "Take the drawing"),
+        el("button", { type: "button" }, el("span", { text: "Show an example" })), el("p", { text: "Not a button." }),
+        F.btn("ok", T("flow.x.aria", { id }), split, T("flow.x.label")), F.btn("chat", T("flow.x.long"), open, "Assistant"));
+      pause.setAttribute("aria-label", held ? "Resume: start the waiting jobs" : "Pause: stop starting new jobs");
+      F.menu(b, [{ label: "Open a plan", run: open }, { label: "Download plan", line: "As a file", run() { save(); } }]);
+      card("Proposed plan", lines, [{ label: "Allow this action", name: "Allow", icon: "ok" }]);
+      const column = { id: "rt", label: "Time of the peak" };
+    """
+    cat = {"flow.x.aria": "Add a node of {id}", "flow.x.label": "One list per polarity", "flow.x.long": "Try the assistant " + "x" * 80}
+    errs: list = []
+    c.check_flow_buttons(cat, errs, {"flow/lazy/x.js": src})
+    flagged = {e.split("«")[2].split("»")[0] for e in errs}
+    assert flagged == {"Close the results", "Run the plan of  ", "Add a step after  ", "Hide the list", "Take the drawing", "Show an example",
+                       "Add a node of {id}", "Resume: start the waiting jobs", "Open a plan", "Allow this action"}, errs
+    assert all("flow/lazy/x.js" in e for e in errs) and any(": flow.x.aria: " in e for e in errs)
+    assert all(why for why in c.FLOW_ARTICLE_OK.values())
+
+
+def test_flow_buttons_of_the_repository_are_read():
+    """The check reads the real scripts: a renamed helper or a moved folder would empty it without a sign."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import controlla_i18n
+    import controlla_menu as c
+    texts = {t for p in sorted((ROOT / "flow").rglob("*.js")) for t in c.flow_button_texts(p.read_text(encoding="utf-8"))}
+    assert {"Close results", "Take drawing", "Take roles, times and data of files open in Data", "Run on this computer", "Download plan",
+            "Resume: start waiting jobs", "key:flow.union.split.aria"} <= texts, sorted(texts)[:40]
+    errs: list = []
+    c.check_flow_buttons(controlla_i18n.load_catalog("en"), errs)
+    assert not errs, errs
+
+
+def test_flow_button_names_start_with_their_text():
+    """WCAG 2.5.3 Label in Name (docs/agenti/accessibility.md): a Flow button that shows a text and has an aria-label starts the name with it."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import controlla_menu as c
+    src = r"""
+      F.btn = (icon, name, fn, text) => F.el("button", { title: name, "aria-label": name, onclick: fn }, F.icon(icon), text ? F.el("span", { text }) : null);
+      const tb = (name, text, fn) => F.el("button", { title: name, "aria-label": F.ariaName(name, text), onclick: fn, text });
+      el("button", { type: "button", "aria-label": "Add data files from computer" }, F.icon("plus"), el("span", { text: "Add files" }));
+      el("button", { type: "button", "aria-label": "Mark as final table: x" }, el("span", { text: "Mark as final" }));
+      el("button", { type: "button", "aria-label": T("flow.x.tip"), text: T("flow.x.short") });
+      el("button", { type: "button", "aria-label": "More", text: "⋯" }); el("button", { type: "button", "aria-label": `Remove ${f}` }, F.icon("x", 12));
+      el("button", { type: "button", "aria-label": "Download in-silico package (3 MB)", text: "Download (3 MB)" });
+    """
+    errs: list = []
+    c.check_flow_label_in_name({"flow.x.tip": "Save traces of every row", "flow.x.short": "Phone traces"}, errs, {"flow/lazy/x.js": src})
+    assert len(errs) == 3 and all("flow/lazy/x.js:" in e for e in errs), errs
+    assert "x.js:2:" in errs[0] and "F.ariaName" in errs[0], errs                     # a name known at run time: the helper decides
+    assert "«Add data files from computer» does not start with «Add files»" in errs[1] and "«Save traces of every row»" in errs[2], errs
+    assert c.label_words("Download (3 MB) now") == ["download", "now"]
+    errs = []
+    import controlla_i18n
+    c.check_flow_label_in_name(controlla_i18n.load_catalog("en"), errs)
+    assert not errs, errs
 
 
 def test_menu_label_key_families_are_recognised():
@@ -142,7 +209,9 @@ def test_menu_label_key_families_are_recognised():
     import controlla_menu as c
     cat = controlla_i18n.load_catalog("en")
     keys = c.menu_keys(cat)
-    for k in ("ctx.resetZoom", "ctx.chrom.xic", "int.menu.zoomSel", "ibk.menu.sub", "files.ctx.remove", "cmd.xic.name"):
+    for k in ("ctx.resetZoom", "ctx.chrom.xic", "int.menu.zoomSel", "ibk.menu.sub", "files.ctx.removeAll", "cmd.xic.name"):
         assert k in keys, k
-    assert not any(k.endswith((".aria", ".prompt")) for k in keys)
+    assert not any(k.endswith(".prompt") for k in keys)
+    assert all(k.startswith("ctx.") or k in c.BUTTON_KEYS for k in keys if k.endswith(".aria"))     # menu-entry and button names only
+    assert {"settings.close", "tour.invite.yes", "ctx.spec.copy.aria"} <= keys
     assert cat["ctx.resetZoom"] == "Reset zoom" and cat["int.menu.zoomSel"] == "Zoom to interval"      # the owner's examples

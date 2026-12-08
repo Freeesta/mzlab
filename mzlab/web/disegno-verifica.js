@@ -2,7 +2,7 @@
 // «Drawing check» card of Draw: sends the molfile of the canvas to the Rust check (`check` of the molkit .wasm, `check/1`; the app asks `feat/grafo`) and
 // lists its remarks, each with a text row (role=status, level written out, not only a colour), a click that selects its atoms on the canvas and a «Why?»
 // that opens the three parts (problem, why it matters, next step). It speaks of the drawing only; auto-run after each change is off by default.
-import { featManifest } from "./feat-manifesto.js";
+import { featModule } from "./feat-manifesto.js";
 import { molfileOf } from "./disegno-molfile.js";
 
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
@@ -11,23 +11,14 @@ let auto = false, timer = 0, run = 0;
 
 /** @type {Map<string, Promise<any>>} */ const modules = new Map();
 
-/** hex SHA-256 of some bytes */
-async function sha256(/** @type {ArrayBuffer} */ b) {
-  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
-}
-
-/** the .wasm `key` of the manifest (molkit: the kit of Draw, loaded on the first check; parentcard: the parent card of the Flow), checked against its SHA-256 and the bridge version `version` */
-function load(/** @type {string} */ key, /** @type {string} */ version) {
+/** the .wasm `key` of the manifest (molkit: the kit of Draw, loaded on the first check; parentcard: the parent card of the Flow; proofs: the hr module, for the BioTransformer exchange),
+ * checked against its SHA-256 and the bridge version `version` (null: the SHA-256 alone, as the Flow opens the hr module) */
+function load(/** @type {string} */ key, /** @type {string | null} */ version) {
   const seen = modules.get(key);
   if (seen) return seen;
   const loaded = (async () => {
-    const base = new URL("./wasm-feat/", import.meta.url), e = (await featManifest(base))[key];
-    if (!e) throw new Error(key);
-    const bytes = await (await fetch(new URL(e.wasm, base))).arrayBuffer();
-    if ((await sha256(bytes)) !== e.sha256) throw new Error("sha");
-    const mod = await import(new URL(e.js, base).href);
-    await mod.default({ module_or_path: bytes });
-    if (mod.version() !== version) throw new Error(key + " version");
+    const mod = await featModule(new URL("./wasm-feat/", import.meta.url), key);
+    if (version !== null && mod.version() !== version) throw new Error(key + " version");
     return mod;
   })();
   modules.set(key, loaded);
@@ -53,10 +44,12 @@ async function rpc(/** @type {string} */ kind, /** @type {string} */ request) {
   return x;
 }
 
-/** `check/1` (or, with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`) text of a request: the native engine in the app, the molkit .wasm on the site (the parentcard .wasm for the card) */
-export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent"} */ kind = "check") {
+/** `check/1` (or, with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`; with kind `biot`, the BioTransformer input file or `imported/1` of
+ * `mzlab-cli mol biot`) text of a request: the native engine in the app, the molkit .wasm on the site (the parentcard .wasm for the card, `tp_biot` of the hr .wasm for biot) */
+export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot"} */ kind = "check") {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return rpc(kind, request);
   if (kind === "parent") return (await load("parentcard", "parentcard/1")).parent(request);
+  if (kind === "biot") return (await load("proofs", null)).tp_biot(request);
   const mod = await loadWasm();
   return kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
 }

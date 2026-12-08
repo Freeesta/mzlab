@@ -10,7 +10,7 @@ use mzlab_ops::run::table::core;
 use crate::execute;
 use crate::tests::{mzml, page_table};
 
-const EXAMPLE: &str = "../../mzlab/web/esempi/FullScan_t10.mzML";
+const EXAMPLE: &str = "../../mzlab/web/esempi/FullScan-10min.mzML";
 
 fn example() -> String {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

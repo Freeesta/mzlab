@@ -25,8 +25,11 @@ try:
         def menu_spec():
             assert pg.evaluate("!document.querySelector('.pnl.spec [data-a=par]')"), "no ▾ button in the spectrum header in HR"
             xy = at("spec"); pg.mouse.click(xy["x"], xy["y"], button="right"); pg.wait_for_timeout(300)
+            if pg.evaluate("!!document.querySelector('#ctx [data-azione=\"menu.more\"]')"):      # the tail of a long menu is in one submenu: open it
+                pg.hover("#ctx [data-azione=\"menu.more\"]")
+                if pg.evaluate("document.querySelector('#ctx [data-azione=\"menu.more\"]').getAttribute('aria-expanded') !== 'true'"): pg.click("#ctx [data-azione=\"menu.more\"]")
             assert "Options…" in pg.inner_text("#ctx")
-            pg.click("#ctx >> text=Options…"); pg.wait_for_selector(".dsp", timeout=5000)
+            pg.click("#ctx [role^=menuitem]:not([data-azione='menu.more']):has-text('Options…')"); pg.wait_for_selector(".dsp", timeout=5000)
             t = pg.inner_text(".dsp"); assert "Decimals" in t and "Labels" in t and "at most" in t, t
             assert pg.evaluate("BARRA.curTab") == "disp" and pg.evaluate("document.querySelector('#sb-title').textContent") == "Display options"
         step("right click on a spectrum → Display options: decimals, labels (threshold, maximum)", menu_spec)

@@ -16,7 +16,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "typeof E !== 'undefined'")
-        pg.set_input_files("#pick", [str(EX / "FullScan_t0.mzML"), str(EX / "FullScan_t30.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 2")
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 2")
         pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, M + "._a")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("f"); wait_for_js(pg, M + ".el.classList.contains('max')"); ready(pg)
@@ -49,14 +49,14 @@ try:
         def selector():
             def sel(): return pg.locator(".pnl.map select[data-o=k]")
             assert sel().count() == 1 and sel().is_enabled()
-            assert [o for o in sel().locator("option").all_inner_texts()] == ["FullScan_t0", "FullScan_t30"], sel().locator("option").all_inner_texts()
-            sel().select_option(index=1); wait_for_js(pg, "E.files[" + M + ".k].label === 'FullScan_t30'"); ready(pg)
-            assert pg.evaluate(f"E.files[{M}.k].label") == "FullScan_t30"
+            assert [o for o in sel().locator("option").all_inner_texts()] == ["FullScan-0min", "FullScan-30min"], sel().locator("option").all_inner_texts()
+            sel().select_option(index=1); wait_for_js(pg, "E.files[" + M + ".k].label === 'FullScan-30min'"); ready(pg)
+            assert pg.evaluate(f"E.files[{M}.k].label") == "FullScan-30min"
             pg.evaluate(f"soloFile(E.files[{M}.k])"); wait_for_js(pg, 'E.browse'); ready(pg)           # one file shown: the map follows the bar, the selector still works
             assert sel().is_enabled()
-            sel().select_option(index=0); wait_for_js(pg, "E.files[" + M + ".k].label === 'FullScan_t0'"); ready(pg)
-            assert pg.evaluate("E.cur") == pg.evaluate(f"{M}.k") or pg.evaluate("E.files[E.cur].label") == "FullScan_t0", pg.evaluate("E.cur")
-            assert pg.evaluate(f"E.files[E.cur].label") == "FullScan_t0"
+            sel().select_option(index=0); wait_for_js(pg, "E.files[" + M + ".k].label === 'FullScan-0min'"); ready(pg)
+            assert pg.evaluate("E.cur") == pg.evaluate(f"{M}.k") or pg.evaluate("E.files[E.cur].label") == "FullScan-0min", pg.evaluate("E.cur")
+            assert pg.evaluate(f"E.files[E.cur].label") == "FullScan-0min"
             pg.evaluate("tabFiles().forEach(f=>{f.vis=true});renderFileList();renderNav();redrawAll()"); ready(pg)
         step("sample selector in the map panel (also when the map follows the bar)", selector)
         def mark_keeps_size():

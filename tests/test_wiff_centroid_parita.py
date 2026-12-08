@@ -1,6 +1,6 @@
 """The Centroid box of the `.wiff` load (docs/agenti/wiff-sample-choice.md): the mzML of a synthetic sample (tools/wiff_riferimento.py) that the site's engine writes with the box
 ticked (`native_to_mzml(.., centroid = true)`, through Node) is the same spectra bytes as `mzlab-cli file convert --peaks mzlab`, and with the box off it is the same as the plain
-`file convert` (profile kept). The two choices differ, and the centroided file has fewer points. Skipped without cargo, wasm-bindgen or node; in CI a missing tool fails."""
+`file convert` (profile kept). Both are indexedmzML the validator passes (offsets and SHA-1), as the CLI and the app write. The two choices differ, and the centroided file has fewer points. Skipped without cargo, wasm-bindgen or node; in CI a missing tool fails."""
 import os
 import re
 import subprocess
@@ -49,7 +49,7 @@ ARRAYS = re.compile(rb"<binaryDataArrayList.*?</binaryDataArrayList>", re.S)
 
 
 def spectra(b: bytes):
-    """Each spectrum's id, point count and data arrays: the CLI writes an indexedmzML around the same spectra the engine writes in a plain mzML, so the wrapper is not compared."""
+    """Each spectrum's id, point count and data arrays: the engine leaves out the run parameters `estesi` writes (rust-nativo.js `writerOf`), so only the spectra are compared."""
     return [(re.search(rb' id="[^"]*"', x).group(0), re.search(rb'defaultArrayLength="(\d+)"', x).group(1), ARRAYS.search(x).group(0)) for x in SPECTRUM.findall(b)]
 
 
@@ -68,6 +68,9 @@ def test_the_box_on_is_peaks_mzlab_and_off_is_the_plain_convert_byte_for_byte(wo
         if off is None or on is None:
             continue
         assert spectra(off) == spectra(plain), wiff.name
+        for f in (work / f"s0-{wiff.stem}.mzML", work / f"s1-{wiff.stem}.mzML"):
+            v = subprocess.run(cli_argv("file", "validate", str(f), "--json"), cwd=ROOT, capture_output=True, encoding="utf-8")
+            assert v.returncode == 0 and f.read_bytes().startswith(b"<?xml") and b"<indexedmzML " in f.read_bytes(), (f.name, v.stdout[-400:])
         assert spectra(on) == spectra(cen), wiff.name
         if points(plain) > 0:
             assert points(cen) < points(plain), wiff.name

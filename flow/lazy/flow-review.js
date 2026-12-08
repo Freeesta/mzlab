@@ -60,7 +60,7 @@
   const fragRows = rev => ((rev.proposal.evidence.view && rev.proposal.evidence.view.peaks) || []).filter((/** @type {any} */ x) => x.frag).map((/** @type {any} */ x) => [num(x.mz, 4), num(x.rel, 1), x.frag.formula, num(x.frag.ppm, 2), x.frag.loss]);
 
   /** an action button with its key shown @param {any} icon @param {string} name @param {string} k @param {() => void} fn @param {string} text */
-  const act = (icon, name, k, fn, text) => { const b = F.btn(icon, `${name} (${k})`, fn, text); b.append(F.el("kbd", { text: k })); return b; };
+  const act = (icon, name, k, fn, text) => { const b = F.btn(icon, `${name} (${k})`, fn, text); b.setAttribute("aria-keyshortcuts", k); b.append(F.el("kbd", { "aria-hidden": "true", text: k })); return b; };
 
   /** the review screen in `host` for the campaign `c`; `hooks.onSaved(text, path)` takes the new decisions file, `hooks.expert(list, index)` opens the Bench 2b, `hooks.close(changed)` goes back @param {HTMLElement} host @param {any} c @param {any} hooks */
   F.reviewMount = (host, c, hooks) => {
@@ -69,8 +69,8 @@
     const root = el("section", { class: "flw-rv", "aria-label": "Review", tabindex: -1 }), key = (/** @type {any} */ f) => f.pol + f.id;
     host.replaceChildren(root);
     const download = () => G.ATTRIBUTIO_CORE.download(st.path.split("/").pop() || "feature_decisions.csv", st.text, "text/csv;charset=utf-8");
-    const back = () => F.btn("flow", "Back to the table", () => hooks.close(!!st.text), "Back to the table");
-    const saved = () => (!st.text ? null : st.wrote ? F.el("span", { class: "mut", role: "status", text: `Saved in ${st.path}.` }) : F.btn("export", "Download the decisions file", download, "Download decisions"));
+    const back = () => F.btn("flow", "Back to table", () => hooks.close(!!st.text), "Back to table");
+    const saved = () => (!st.text ? null : st.wrote ? F.el("span", { class: "mut", role: "status", text: `Saved in ${st.path}.` }) : F.btn("export", "Download decisions file", download, "Download decisions"));
     // the next feature without a decision in the direction d, or -1
     const next = (/** @type {number} */ d) => { for (let k = 1; k <= list.length; k++) { const i = (st.at + d * k + list.length * k) % list.length; if (!done.has(key(list[i]))) return i; } return -1; };
     const go = (/** @type {number} */ d) => { const n = next(d); if (n >= 0 && n !== st.at) show(n); };
@@ -109,8 +109,8 @@
         el("p", {}, el("strong", { text: `Now L${cur.level}${cur.sub && cur.sub !== "a" ? cur.sub : ""}` }), ` ${cur.name || cur.identity || "no name"}. The program proposes: ${p.class} (level ${p.proposed}). The decision is yours.`),
         el("ul", {}, ...(p.reasons || []).slice(0, 4).map((/** @type {string} */ r) => el("li", { text: r }))),
         el("div", { class: "flw-rv-proofs" }, ...proofsOf(rev).map(([t, v]) => el("div", {}, el("b", { text: t }), v))),
-        el("div", { class: "flw-rv-bar flw-rv-acts" }, act("ok", "Accept the proposal", "A", accept, "Accept"), act("run", "Skip this feature", "S", () => go(1), "Skip"),
-          act("x", "Reject the identity", "R", reject, "Reject identity"), act("search", "Open the full Bench 2b", "E", expert, "Expert view"), back()),
+        el("div", { class: "flw-rv-bar flw-rv-acts" }, act("ok", "Accept proposal", "A", accept, "Accept"), act("run", "Skip feature", "S", () => go(1), "Skip"),
+          act("x", "Reject identity", "R", reject, "Reject identity"), act("search", "Open full Bench 2b", "E", expert, "Expert view"), back()),
         note, el("div", { class: "flw-rv-bar" }, el("label", {}, "Reviewer ", by), msg), el("div", { class: "flw-rv-bar" }, saved()));
       const frags = fragRows(rev);
       if (frags.length) F.drawTable(card, { caption: "Fragments explained", head: ["m/z", "%", "Fragment ion formula", "ppm", "Loss"], rows: frags, label: "Fragments explained" });
@@ -131,7 +131,7 @@
       root.replaceChildren(title, el("p", { role: "status", text: "Loading the proofs…" }));
       try { st.rev = await (await G.ATTRIBUTIO_CORE.pool()).attributioReview(c.files, c.root, f.pol, f.id); } catch (e) {
         const x = /** @type {any} */ (e);
-        root.replaceChildren(title, el("p", { class: "err", role: "alert", text: (x && x.params && x.params.detail) || (x && x.message) || String(e) }), F.btn("run", "Skip this feature", () => go(1), "Skip"), back()); return;
+        root.replaceChildren(title, el("p", { class: "err", role: "alert", text: (x && x.params && x.params.detail) || (x && x.message) || String(e) }), F.btn("run", "Skip feature", () => go(1), "Skip"), back()); return;
       }
       draw();
     };

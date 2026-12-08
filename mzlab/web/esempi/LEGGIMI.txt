@@ -5,34 +5,34 @@ più un file ad alta risoluzione.
 
 FULL SCAN: cinque file, campionati a 0, 5, 10, 15 e 30 minuti di trattamento.
 
-  FullScan_t0.mzML    tempo 0 min  (prima dell'irraggiamento)
-  FullScan_t5.mzML    tempo 5 min
-  FullScan_t10.mzML   tempo 10 min
-  FullScan_t15.mzML   tempo 15 min
-  FullScan_t30.mzML   tempo 30 min
+  FullScan-0min.mzML    tempo 0 min  (prima dell'irraggiamento)
+  FullScan-5min.mzML    tempo 5 min
+  FullScan-10min.mzML   tempo 10 min
+  FullScan-15min.mzML   tempo 15 min
+  FullScan-30min.mzML   tempo 30 min
 
 MS2 (ioni prodotto): due file, a 15 e 60 minuti di trattamento.
 
-  MS2_t15.mzML        tempo 15 min
-  MS2_t60.mzML        tempo 60 min
+  MS2-15min.mzML        tempo 15 min
+  MS2-60min.mzML        tempo 60 min
 
 MRM: quattro standard a concentrazione crescente (curva di taratura).
 
-  MRM_std_0.6ppm.mzML   0,6 ppm
-  MRM_std_2.4ppm.mzML   2,4 ppm
-  MRM_std_7.2ppm.mzML   7,2 ppm
-  MRM_std_18ppm.mzML    18 ppm
+  MRM-Std-0.6ppm.mzML   0,6 ppm
+  MRM-Std-2.4ppm.mzML   2,4 ppm
+  MRM-Std-7.2ppm.mzML   7,2 ppm
+  MRM-Std-18ppm.mzML    18 ppm
 
 HRMS (alta risoluzione): quattro file Orbitrap (ESI positivo, DDA): serie temporale di un inquinante degradato su TiO2
 a tempi crescenti di trattamento (0, 5, 10 e 30 minuti).
 Full Scan + MS2 (centroidi), ritagliati sulla finestra di RT 5,0-6,4 min. Dati di ricerca, pubblicati come esempio con il permesso dell'autore. Si aprono nella modalità ad alta risoluzione.
 
-  HRMS_t000.mzML   tempo 0 min   (prima dell'irraggiamento)
-  HRMS_t005.mzML   tempo 5 min
-  HRMS_t010.mzML   tempo 10 min
-  HRMS_t030.mzML   tempo 30 min
+  HRMS-0min.mzML        tempo 0 min   (prima dell'irraggiamento)
+  HRMS-5min.mzML        tempo 5 min
+  HRMS-10min.mzML       tempo 10 min
+  HRMS-30min.mzML       tempo 30 min
 
-Il numero dopo «t» nel nome è il tempo di trattamento in minuti, il numero prima di «ppm» la concentrazione: mzLab li legge da soli.
+Il numero prima di «min» nel nome è il tempo di trattamento in minuti, il numero prima di «ppm» la concentrazione: mzLab li legge da soli.
 Si aprono con il pulsante «Prova con i file di esempio» della pagina iniziale (si sceglie fra Full Scan, MS2, MRM e HRMS e si scarica solo il gruppo scelto), oppure scaricandoli e
 trascinandoli nella pagina (https://freeesta.github.io/mzlab/). I primi tre gruppi sono dati reali del laboratorio, pubblicati
 come esempio didattico (formato mzML convertito con ProteoWizard MSConvert).

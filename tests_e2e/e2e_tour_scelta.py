@@ -10,7 +10,7 @@ from lib import *
 r = Run(port=8896, wd="/tmp/wd96")
 steps = []
 OWN = "/tmp/Mio_FullScan.mzML"
-shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan_t15.mzML"), OWN)
+shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"), OWN)
 SCELTA = "document.querySelector('#tour-scelta #tour-scelta-dlg')"
 NOTHING_LEFT = """(() => !document.querySelector('#tour-dialog, #tour-spotlight, #tour-scelta, #tour-invito, #tour-live') && !TOUR.active)()"""
 
@@ -29,9 +29,9 @@ def fresh_start(pg):
 
 
 def example_tour(pg):
-    """Starts «Take the tour with an example file» from the gear on the empty start screen and waits for its first step."""
+    """Starts «Take tour with example file» from the gear on the empty start screen and waits for its first step."""
     pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
-    assert "Take the tour with an example file" in pg.inner_text("#uip-tour")
+    assert "Take tour with example file" in pg.inner_text("#uip-tour")
     pg.click("#uip-tour")
     pg.wait_for_selector("#tour-dialog", timeout=60000)
     wait_for_js(pg, "E.files.filter(f => !f.gone).length === 1")
@@ -110,7 +110,7 @@ with sync_playwright() as p:
         assert left == {"files": 0, "panels": 0, "rows": 0, "list": 0, "drop": True}, left
         assert pg.evaluate("fetch('api/session').then(r => r.json()).then(j => (j.session || []).length)") == 0, "the engine session is empty too"
         assert settings(pg) == before2, diff(before2, settings(pg))
-        wait_for_js(pg, "!Object.keys(localStorage).some(k => (localStorage.getItem(k) || '').includes('Esempio_FullScan'))")      # nothing stored still names the example
+        wait_for_js(pg, "!Object.keys(localStorage).some(k => (localStorage.getItem(k) || '').includes('Example-FullScan'))")      # nothing stored still names the example
         # a new file opens by itself as at the first visit (the example had switched that off)
         stage(pg, [OWN]); pg.click("text=Load data")
         wait_for_js(pg, "E.files.filter(f => !f.gone).length === 1 && document.querySelector('.pnl.chrom')", 90000)

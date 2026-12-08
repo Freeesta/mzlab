@@ -1,4 +1,6 @@
 I18N.add("en", {
+  "err.msnfigura.png.render": "The PNG of the MSn figure could not be drawn ({detail}).",
+  "error.noIndex": "This file has no index yet: open it again so that it is indexed.",
   "warn.export.precMismatch": "Note: formula and precursor differ by {ppm} ppm.",
   "warn.export.noCe": "The spectrum does not state the collision energy: the record will leave it out.",
   "warn.export.adductAssumed": "The adduct was not given: the {polarity} polarity of the spectrum gives {adduct}.",
@@ -29,6 +31,7 @@ I18N.add("en", {
   "err.mzrun.roleNone": "The roles file names {file}, and no input of the run has that name. The inputs of the run are: {inputs}.",
   "err.mzrun.roleSeveral": "The roles file names {file}, and several different inputs of the run have that name. The inputs of the run are: {inputs}.",
   "err.mzrun.roleMissing": "The scan input {alias} of the run has no role in the roles file. Roles file entries: {ids}.",
+  "err.mzrun.decision": "The decisions file has an entry that cannot go into the run record: entry {item}, {detail}.",
   "err.mzrun.build": "The run record could not be built: {what} ({detail}).",
   "err.upload.noWorkFolder": "No work folder.",
   "err.upload.tooLarge": "File too large.",
