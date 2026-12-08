@@ -73,9 +73,9 @@ pub(crate) fn spectrum_head_into(
     let _ = write!(s, "{index}\" id=\"");
     esc_into(s, &sp.id);
     let _ = write!(s, "\" defaultArrayLength=\"{}\">", sp.mz.len());
-    // level 0: the file does not say it, so neither the level nor the spectrum type is written
+    // level 0: the file does not say it, so neither the level nor the spectrum type is written; the userParam says so to the reader of the mzML
     match sp.level {
-        0 => {}
+        0 => s.push_str("<userParam name=\"mzlab.ms_level_unknown\" value=\"true\"/>"),
         1 => {
             cv_into(s, "MS:1000511", "ms level", 1);
             cv_into(s, "MS:1000579", "MS1 spectrum", "");
