@@ -513,6 +513,14 @@ function loadDam() {
   inp.click();
 }
 Q("#np-method").onclick = () => showMethod();
+// the reads of the window start when the pointer or the focus reaches the button: the answers are kept (lr-method.js), the click finds them ready or under way
+let methodAhead = "";
+Q("#np-method").onpointerenter = Q("#np-method").onfocus = () => {
+  const f = E.files[E.cur], key = f ? `${f.k}:${f.label}` : "";
+  if (!f || key === methodAhead) return;      // once per item: a pointer that comes back finds the answers kept
+  methodAhead = key;
+  for (const u of ["api/method?k=", "api/metodo?k=", "api/filemethod?k="]) J(u + f.k).catch(() => { methodAhead = ""; });
+};
 
 // ------------------------------------------------------------------ BioTransformer
 function openBT() { window.open("https://biotransformer.ca/new", "_blank", "noopener"); }
