@@ -31,7 +31,7 @@ function start() {
     const on = (/** @type {MessageEvent} */ e) => { if (!done && e.source === fr.contentWindow && e.data && e.data.type === "ketcher-ready") ready(); };
     addEventListener("message", on);
     const fail = () => { if (done) return; end(); reject(new Error(I18N.t("draw.error.ketcherNotStarted"))); };
-    const watch = () => { unwatch(); unwatch = watchLoad(fr, fail); };
+    const watch = (/** @type {boolean} */ renew = false) => { unwatch(); unwatch = watchLoad(fr, fail, renew); };
     const early = () => { try { mountTablet(/** @type {Document} */ (fr.contentDocument)); } catch (_) { /* not ready */ } }, loaded = () => { watch(); early(); };
     Q("#kload").hidden = false; Q("#kfail").hidden = true; dnote("");
     const dots = Q("#kld-dots");
@@ -44,8 +44,8 @@ function start() {
       }, 400);
     }
     // first-paint.js already started the frame on a direct #/draw address (and may have seen the ready message before this listener existed)
-    if (reload) { reload = false; restored = false; /** @type {any} */ (window).MZLAB_KETCHER_READY = false; guardStorage(); fr.src = "static/vendor/ketcher/index.html"; }   // «Try again»: the frame is loaded anew
-    else if (!fr.getAttribute("src")) fr.src = "static/vendor/ketcher/index.html";
+    if (reload) { reload = false; restored = false; /** @type {any} */ (window).MZLAB_KETCHER_READY = false; guardStorage(); fr.src = "static/vendor/ketcher/index.html"; watch(true); }   // «Try again»: the frame is loaded anew
+    else if (!fr.getAttribute("src")) { fr.src = "static/vendor/ketcher/index.html"; watch(true); }
     else queueMicrotask(watch);                            // started by first-paint.js: it may have failed already (looked at once `starting` holds this attempt)
     early(); fr.addEventListener("load", loaded, { once: true });   // before Ketcher focuses its clipboard textarea
     // a slow first download must not break the editor for good: after the wait the attempt is dropped and the next call (Quick draw, export, the tab) starts it again
