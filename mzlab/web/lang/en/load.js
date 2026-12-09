@@ -131,6 +131,7 @@ I18N.add("en", {
   "wiffpair.error": "Could not read the folder: {detail}",
   "load.pick.types": "Mass spectrometry data",
   "load.wiffWait": "Waiting for the other file of the pair (.wiff and .wiff.scan with the same name).",
+  "load.note.nameClash": "{from} opened as {to}: a different file with that name is already in the list.",
   "load.note.hashRenamed": "{from} opened as {to}: in the list the # character separates a file from its parts.",
   "load.note.movedToDam": "Methods put in box 2: {name}",
   "load.note.movedToData": "Data files put in box 1: {name}",
