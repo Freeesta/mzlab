@@ -26,7 +26,7 @@ I18N.add("en", {
   "settings.close": "Close settings",
   "bug.what.tip": "What you did and what happened",
   "bug.info.tip": "Shows the diagnostics added, with no file names",
-  "bug.open.tip": "New GitHub issue with this text",
+  "bug.open.tip": "New public GitHub issue with this text: anyone can read it",
   "bug.copy.tip": "Copies the whole report",
   "sug.title.empty": "describe the idea",
   "sug.what": "What would you like to see improved?",

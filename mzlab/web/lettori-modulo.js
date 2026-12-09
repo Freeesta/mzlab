@@ -14,7 +14,7 @@ const NUMPRESS = /accession="MS:(1002312|1002313|1002314|1002746|1002747|1002748
 const HEAD = 65536, HEAD_MAX = 16 << 20;
 /** @type {Worker | null} */ let worker = null;
 let seq = 0;
-/** @type {Map<number, { ok: (r: any) => void, no: (e: any) => void, tell?: (p: any) => void }>} */
+/** @type {Map<number, { ok: (r: any) => void, no: (e: any) => void, tell?: (p: any) => void, msg: any }>} */
 const wait = new Map();
 
 function start() {
@@ -38,9 +38,9 @@ function fail(/** @type {Worker} */ w) {
   for (const p of wait.values()) p.no(e);
   wait.clear();
 }
-function ask(/** @type {any} */ msg, /** @type {((p: any) => void) | undefined} */ tell = undefined) {
-  const w = start(), id = ++seq;
-  return new Promise((ok, no) => { wait.set(id, { ok, no, tell }); w.postMessage({ ...msg, id }); });
+function ask(/** @type {any} */ msg, /** @type {((p: any) => void) | undefined} */ tell = undefined, /** @type {number} */ id = ++seq) {
+  const w = start();
+  return new Promise((ok, no) => { wait.set(id, { ok, no, tell, msg }); w.postMessage({ ...msg, id }); });
 }
 /** the engine's budget in MB (rust-bridge.js), the cap of a conversion held in memory when there is no OPFS; 0 = not known yet */
 const engineMb = () => { const b = /** @type {any} */ (window).MZLAB_RUST; return (b && (b.budgetMb || (b.choice && b.choice.mb))) || 0; };
@@ -92,16 +92,23 @@ const LETTORI_MOD = {
    * of «Download .mzML» (`to_mzml_with`; dadDelay: "" off, "auto" or minutes, `file convert --dad-delay`), without it the form of the loading */
   async toMzml(/** @type {string} */ fam, /** @type {Member[]} */ members, /** @type {number} */ c, /** @type {string} */ dest, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, /** @type {{ dad: boolean, compression: string, dadDelay?: string } | undefined} */ opts) {
     if (signal && signal.aborted) throw cancelled();
-    const w = start(), drop = async () => {
+    const id = ++seq, drop = async () => {
       // the terminated worker may still hold the file for a moment: try again a few times
       for (let k = 0; k < 3; k++) {
         try { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab"); await (await d.getDirectoryHandle("conv")).removeEntry(dest); return; } catch (e) { if (/** @type {any} */ (e).name === "NotFoundError") return; await new Promise(r => setTimeout(r, 100 * (k + 1))); }
       }
     };
-    const onAbort = () => { w.postMessage({ op: "cancel" }, []); w.terminate(); if (w === worker) worker = null; const e = cancelled(); for (const p of wait.values()) p.no(e); wait.clear(); drop(); };
+    // only this request ends: the worker is replaced, and what the others asked of it is asked again of the new one
+    const onAbort = () => {
+      const mine = wait.get(id), w = worker;
+      if (!mine || !w) return;
+      w.postMessage({ op: "cancel" }, []); w.terminate(); worker = null;
+      wait.delete(id); mine.no(cancelled()); drop();
+      if (wait.size) { const nw = start(); for (const [i, p] of wait) nw.postMessage({ ...p.msg, id: i }); }
+    };
     if (signal) signal.addEventListener("abort", onAbort, { once: true });
     try {
-      const r = await ask({ op: "toMzml", fam, members, c, dest, cap: engineMb(), ...opts }, onProgress);
+      const r = await ask({ op: "toMzml", fam, members, c, dest, cap: engineMb(), ...opts }, onProgress, id);
       const out = r.file || new Blob(r.parts, { type: "application/xml" });
       // the spectra a truncated file lacked: the converted mzML is whole, so the row of the loading learns it from here (`lr.js` adds it to the index's)
       if (r.missing) Object.defineProperty(out, "mzlabMissing", { value: r.missing });
