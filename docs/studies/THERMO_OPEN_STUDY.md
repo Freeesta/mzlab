@@ -24,16 +24,16 @@ Cloud container, 4 vCPU, page cache warm, `raw_times` example (`release` profile
 | table + `.mzidx` | 0.30 s before PR 4515, 0.13 s after | |
 | SHA-256 of the file | 0.03 s | in parallel on the desktop |
 
-The same phases on the owner's Mac with a 1.6 GB Orbitrap file on a USB SSD (measured by the chat of PR 4502): 4.5 s warm (index 3.1 s, `lr_entry` 1.3 s), 8 to 27 s cold with 5.7 s of CPU, while the disk reads the whole file in a row in 4.4 s. Nothing is drawn before the index is done except the progress of PR 4502.
+The same phases on the owner's Mac with a 1.6 GB Orbitrap file on a USB SSD (measured by the chat of PR 4502): 4.5 s warm (index 3.1 s, `lr_entry` 1.3 s), 8 to 27 s cold with 5.7 s of CPU, while the disk reads the whole file in a row in 4.4 s. The site already draws a provisional TIC from the file's scan index while it copies the file (`native_early_tic`); the app gets the same with PR 4502 and the panel of PR 4516.
 
-So today the time to the first TIC is the whole index; it could be the first row of the table above. An index kept from an earlier run is already taken back without building (`crates/mzlab-desktop/src/kept.rs`, `kept_nat.rs`: size, date and a probe of both ends, no full hash): the plan is about the first opening of a file.
+So in the app on `main` the time to the first TIC is the whole index; with those two PRs it is the first row of the table above. An index kept from an earlier run is already taken back without building (`crates/mzlab-desktop/src/kept.rs`, `kept_nat.rs`: size, date and a probe of both ends, no full hash): the plan is about the first opening of a file.
 
 ## 3. Plan
 
 | step | row | what the user sees | expected |
 |---|---|---|---|
 | 1 | THERMO-TABLE-FAST (PR 4515) | index built in half the time | done: −56 % on an Orbitrap DDA file |
-| 2 | RAW-OPEN-PREVIEW | TIC, base peak trace and scan list at once, from the file's own index, while the index builds | first TIC in about 0.02 s per 7000 scans instead of the whole index; cold, only the index region of the file is read |
+| 2 | PRs 4502 and 4516 (other chats), then RAW-OPEN-PREVIEW | the TIC at once, from the file's own index, in the chromatogram panel, while the index builds; the row makes it earlier (scan index alone, before hashing) and adds the CLI leg | first TIC in about 0.03 s per 7000 scans instead of the whole index; opening reads about 1 KB per scan at the end of the file today, the scan index is a tenth of that |
 | 3 | RAW-SCAN-BEFORE-INDEX | a click on the TIC shows the spectrum before the index is ready | one seek and one decode: milliseconds |
 | 4 | RAW-XIC-BEFORE-INDEX | an XIC asked before the index is ready is answered straight from the file, on every core, drawn as it fills | about the «decode every scan» time divided by the cores |
 | 5 | APP-COLD-READ-EXTERNAL | first opening from a USB or network disk | cold opening within 1.5 times the time to read the file in a row |
