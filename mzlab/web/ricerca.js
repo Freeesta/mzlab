@@ -113,7 +113,7 @@ function ricTableHits(feats, q, hr) {
   const dist = (/** @type {any} */ f) => {
     if (q.id != null) return String(f.id) === q.id ? 0 : -1;
     const targets = q.mzs || (q.mz != null ? [q.mz] : []);
-    if (targets.length) { const d = Math.min(...targets.map(m => Math.abs(f.mz - m))); return d <= (hr ? f.mz * 5e-6 : 0.5) ? d : -1; }
+    if (targets.length) { const d = targets.reduce((a, m) => Math.min(a, Math.abs(f.mz - m)), Infinity); return d <= (hr ? f.mz * 5e-6 : 0.5) ? d : -1; }
     if (q.rt != null) { const d = Math.abs(f.rt - q.rt); return d <= 0.1 ? d : -1; }
     return -1;
   };
