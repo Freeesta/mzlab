@@ -159,7 +159,14 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
     if s.is_empty() {
         return Err(Error::new("err.formula.empty"));
     }
-    let c: Vec<char> = s.chars().collect();
+    let mut c: Vec<char> = s.chars().collect();
+    // a group still open at the end is closed there (`(ZnO` = ZnO, `Ca(OH` = Ca(OH)): the text is being typed
+    let open = c.iter().fold(0usize, |d, &ch| match ch {
+        '(' => d + 1,
+        ')' => d.saturating_sub(1),
+        _ => d,
+    });
+    c.resize(c.len() + open, ')');
     let unreadable = || Error::new("err.formula.unreadable").with("formula", &s);
     let mut stack: Vec<Formula> = vec![vec![]];
     let mut i = 0;
@@ -194,13 +201,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
             return Err(unreadable());
         }
     }
-    // a group still open at the end is closed there (`(ZnO` = ZnO, `Ca(OH` = Ca(OH)): the text is being typed
-    while stack.len() > 1 {
-        for (el, n) in stack.pop().unwrap() {
-            add(stack.last_mut().unwrap(), &el, n);
-        }
-    }
-    if stack[0].is_empty() {
+    if stack.len() != 1 || stack[0].is_empty() {
         return Err(unreadable());
     }
     Ok(stack.pop().unwrap())
