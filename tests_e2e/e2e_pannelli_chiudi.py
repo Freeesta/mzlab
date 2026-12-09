@@ -14,7 +14,9 @@ OUT = """() => E.panels.map(p => { const x = p.el.querySelector('.hd .x'); if (!
   return a.width > 0 && a.left >= b.left && a.right <= b.right + 1 ? null : [p.id, p.type, 'X outside the panel by ' + Math.round(a.right - b.right) + ' px'] }).filter(Boolean)"""
 def narrow_and_close(pg, label):
     for w in (700, 520, 440):   # 440 px: the narrowest a panel is drawn side by side (minW in pannelli.js)
-        pg.evaluate(CHECK, w); pg.wait_for_timeout(700)
+        pg.evaluate(CHECK, w)
+        try: wait_for_js(pg, "(" + OUT + ")().length === 0", 5000)   # the header fits on the next frame or two
+        except Exception: pass
         bad = pg.evaluate(OUT)
         assert not bad, f"{label} at {w} px: {bad}"
     n = pg.evaluate("E.panels.length"); assert n, f"{label}: no panel"
