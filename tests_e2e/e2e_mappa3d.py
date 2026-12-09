@@ -39,6 +39,22 @@ def honest(pg):
     assert pg.evaluate("document.querySelector('.m3d-read').title").startswith("Height reference"), "the reference is logged"
 
 
+def typed_step(pg, tag, hr):
+    def typed():
+        # typed like a person: click, select all, type, Tab; then Apply; the grid must follow both ranges
+        r = pg.evaluate("window.__m3d.V.rt"); z = pg.evaluate("window.__m3d.V.mz")
+        want = [r[0] + (r[1] - r[0]) * 0.25, r[0] + (r[1] - r[0]) * 0.75, z[0] + (z[1] - z[0]) * 0.25, z[0] + (z[1] - z[0]) * 0.75]
+        for k, v in zip(["rt0", "rt1", "mz0", "mz1"], want):
+            f = pg.locator(f"dialog.m3d [data-m={k}]"); f.click(); pg.keyboard.press("Control+A"); pg.keyboard.type(f"{v:.3f}"); pg.keyboard.press("Tab")
+        pg.locator("dialog.m3d [data-m=apply]").click()
+        wait_for_js(pg, f"Math.abs(window.__m3d.V.g.mz0-{want[2]})<1e-3*{want[2]}+0.6 && !document.querySelector('.m3d-msg')?.textContent")
+        got = pg.evaluate("[window.__m3d.V.rt, window.__m3d.V.mz, window.__m3d.V.g.mz0, window.__m3d.V.g.mz1]")
+        assert abs(got[1][0] - want[2]) < 1e-3 and abs(got[1][1] - want[3]) < 1e-3, (want, got)
+        assert pg.evaluate("[+document.querySelector('dialog.m3d [data-m=mz0]').value, +document.querySelector('dialog.m3d [data-m=mz1]').value]") == [round(want[2], 3 if not hr else 4), round(want[3], 3 if not hr else 4)]
+        pg.locator("dialog.m3d [data-m=sync]").click(); wait_for_js(pg, f"Math.abs(window.__m3d.V.mz[0]-{z[0]})<1e-6")
+    step(f"{tag}: typed RT and m/z ranges followed by Apply are both applied", typed)
+
+
 def viewer(pg, tag, hr):
     def opens():
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
@@ -110,6 +126,7 @@ def viewer(pg, tag, hr):
         assert pg.evaluate("window.__m3d.V.cur.i") == 5
     step(f"{tag}: arrows and the time slider move the cursor and the plane", keys)
     data_step(pg, tag)
+    typed_step(pg, tag, hr)
     def closes():
         pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')")
         assert pg.evaluate("!document.querySelector('dialog.m3d')")
