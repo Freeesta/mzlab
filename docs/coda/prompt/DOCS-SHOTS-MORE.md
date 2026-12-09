@@ -8,7 +8,7 @@ Read docs/coda/BRIEF.md.
 
 **Measures.** Each new function of `SHOTS` makes its picture from the built site (`python3 tools/prepara_sito.py`), 1400 px wide, scale 1; total size of `docs/manual/img/` stays under 3 MB (say the size in the PR body).
 
-**Done means.** (1) The new pictures exist and are referenced by their pages with a caption. (2) `python3 tools/build_manual.py --check` and `tests/test_manual.py` pass. (3) Running `python3 tools/manual_shots.py` twice gives pictures that look the same (no timing-dependent state).
+**Done means.** (1) The new pictures exist and are referenced by their pages with a caption. (2) `python3 tools/build_manual.py --check` and `tests/test_manual.py` pass. (3) Every picture, old and new, made again with the default theme of the day (Slate once it is the default). (4) Running `python3 tools/manual_shots.py` twice gives pictures that look the same (no timing-dependent state).
 
 **Follow-ups.** Closing step of the brief.
 
