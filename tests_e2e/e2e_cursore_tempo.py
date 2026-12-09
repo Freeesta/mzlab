@@ -41,6 +41,7 @@ try:
         step("XIC: the same, no m/z next to the time", xic)
         def on_tick():
             # «Go to RT 18» from the search: the cursor is at exactly 18 (no snap to a scan) and its line sits on the pixel of the 18 tick, with a fractional zoom too
+            pg.evaluate("loadScript('ricerca.js')"); wait_for_js(pg, "typeof ricGoRt==='function'")      # the search part loads on its first use
             for z in ("null", "[17.3, 19.1]"):
                 d = pg.evaluate(f"(()=>{{const p=E.panels.find(p=>p.type==='chrom');if({z})zoomTo(p,...{z});else{{p.zoom=null;draw(p)}};ricGoRt(18);const a=p._a,cv=p.cv.getBoundingClientRect(),l=p.cl.getBoundingClientRect();return {{cur:p.cur,line:l.left-cv.left,tick:Math.round(a.X(18))}}}})()")
                 assert d["cur"] == 18, d
