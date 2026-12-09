@@ -30,13 +30,8 @@ fn long_srm(n: usize) -> (std::path::PathBuf, String) {
 fn n_thins_an_srm_trace_and_logs_the_points_kept_and_dropped() {
     let (d, p) = long_srm(20_000);
     let id = "srm:364.1>194.1";
-    let whole = run(&["trace", "chrom", &p, "--id", id]);
-    // a whole trace keeps its bytes and gets the hint on the standard error only
-    assert!(
-        whole.stderr.contains("20000 points; --n N"),
-        "{}",
-        whole.stderr
-    );
+    let whole = run(&["trace", "chrom", &p, "--id", id, "--whole"]);
+    assert_eq!(whole.stderr, "");
     let whole = text(whole);
     assert!(!whole.contains("\"thinning\""));
     let all = doc_points(&whole);
@@ -90,5 +85,51 @@ fn n_thins_an_srm_trace_and_logs_the_points_kept_and_dropped() {
     ]);
     assert_eq!(String::from_utf8(csv.stdout).unwrap().lines().count(), 1001);
     assert_eq!(run(&["trace", "chrom", &p, "--id", id, "--n", "0"]).code, 2);
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_trace_under_the_default_cap_keeps_its_bytes() {
+    let (d, p) = long_srm(3000);
+    let id = "srm:364.1>194.1";
+    let dflt = run(&["trace", "chrom", &p, "--id", id]);
+    assert_eq!(dflt.stderr, "");
+    let dflt = text(dflt);
+    assert!(!dflt.contains("\"thinning\""));
+    assert_eq!(
+        dflt,
+        text(run(&["trace", "chrom", &p, "--id", id, "--whole"]))
+    );
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn the_default_cap_thins_logs_and_gives_way_to_whole() {
+    let (d, p) = long_srm(20_000);
+    let id = "srm:364.1>194.1";
+    // no flag: the default cap thins, logs it in the evidence and on the standard error, and names the way out
+    let dflt = run(&["trace", "chrom", &p, "--id", id]);
+    assert!(
+        dflt.stderr.contains(
+            "trace chrom: default cap 2000 kept 4000 of 20000 points (16000 dropped); --whole keeps every point"
+        ),
+        "{}",
+        dflt.stderr
+    );
+    let dflt = text(dflt);
+    assert!(
+        dflt.contains("\"thinning\":{\"max_points_per_extreme\":2000,\"points_before\":20000,\"points_kept\":4000,\"points_dropped\":16000,\"cap\":\"default\"}"),
+        "{}",
+        &dflt[dflt.len().saturating_sub(400)..]
+    );
+    assert_eq!(doc_points(&dflt).len(), 4000);
+    let whole = run(&["trace", "chrom", &p, "--id", id, "--whole"]);
+    assert_eq!(whole.stderr, "");
+    assert_eq!(doc_points(&text(whole)).len(), 20_000);
+    // --n and --whole exclude each other
+    assert_eq!(
+        run(&["trace", "chrom", &p, "--id", id, "--whole", "--n", "5"]).code,
+        2
+    );
     let _ = std::fs::remove_dir_all(d);
 }
