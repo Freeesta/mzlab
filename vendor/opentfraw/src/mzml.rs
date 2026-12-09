@@ -1417,6 +1417,12 @@ mod tests {
         ]);
         assert_eq!(sps_masses(&p), vec![410.21, 520.33, 633.40]);
         assert_eq!(trailer(&[]).faims_cv(), None);
+        // an instrument without FAIMS writes the voltage off and a compensation voltage of 0: no voltage
+        use crate::generic_data::GenericValue::Bool;
+        let cv = |on: bool| {
+            trailer(&[("FAIMS Voltage On:", Bool(on)), ("FAIMS CV:", Float32(0.0))]).faims_cv()
+        };
+        assert_eq!((cv(false), cv(true)), (None, Some(0.0)));
     }
 
     #[test]

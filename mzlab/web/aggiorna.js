@@ -67,7 +67,8 @@ window.DESKUPD = (() => {
     try {
       if (T().event) un = await T().event.listen("update-progress", ev => {
         const p = ev.payload || {};
-        show(EH(I18N.t("update.progress", { done: p.done, total: p.total, size: mb(p.bytes || 0) })), []);
+        const all = p.total_bytes || 0, pct = all ? Math.min(100, Math.floor(100 * (p.bytes || 0) / all)) : 0;
+        show(EH(I18N.t("update.progress", { pct, size: mb(p.bytes || 0), total: mb(all) })), []);
       });
       const r = JSON.parse(await T().core.invoke("update_apply"));
       if (r.status === "ready") show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);

@@ -45,10 +45,10 @@ fn short(v: &Value, k: &str, field: &'static str, max: usize) -> Result<()> {
     }
 }
 
-/// The picture of `v` goes into the page as it is: only what `safe_svg` lets through.
+/// The picture of `v` goes into the page as it is: only what the allowlist of `safe.rs` lets through.
 fn picture(v: &Value, field: &'static str) -> Result<()> {
     short(v, "svg", "svg", 1 << 20)?;
-    if text(v, "svg").is_some_and(|x| !safe_svg(x)) {
+    if text(v, "svg").is_some_and(|x| !super::safe::svg_ok(x)) {
         return Err(bad(field, "not a drawing of mol draw"));
     }
     Ok(())
@@ -100,41 +100,6 @@ pub fn read(t: &str) -> Result<Option<Value>> {
         picture(a, "accepted.svg")?;
     }
     Ok(Some(d))
-}
-
-/// The picture goes into the page as it is: only a bare `<svg>` without script, foreign content, links or event attributes (what `mol draw` writes).
-fn safe_svg(s: &str) -> bool {
-    let low = s.to_ascii_lowercase();
-    let b = low.as_bytes();
-    // `on` + letters + `=` after whitespace or `/` (any attribute separator), spaces allowed before `=`: an event attribute
-    let handler = (1..b.len().saturating_sub(2)).any(|i| {
-        let n = b[i + 2..]
-            .iter()
-            .take_while(|c| c.is_ascii_alphabetic())
-            .count();
-        let gap = b[i + 2 + n..]
-            .iter()
-            .take_while(|c| c.is_ascii_whitespace())
-            .count();
-        (b[i - 1].is_ascii_whitespace() || b[i - 1] == b'/')
-            && &b[i..i + 2] == b"on"
-            && n > 0
-            && b.get(i + 2 + n + gap) == Some(&b'=')
-    });
-    low.starts_with("<svg ")
-        && low.trim_end().ends_with("</svg>")
-        && ![
-            "<script",
-            "<foreignobject",
-            "href",
-            "javascript:",
-            "<style",
-            "<iframe",
-            "<image",
-        ]
-        .iter()
-        .any(|w| low.contains(w))
-        && !handler
 }
 
 /// The document of the row with `id` (`None` when empty); another row's is refused, it would put another decision on this page.

@@ -145,3 +145,17 @@ fn a_run_with_no_level_above_has_no_parents_in_one_pass() {
     let rows: Vec<_> = (0..50_000).map(|_| row(2)).collect();
     assert!(super::parents(&rows).iter().all(Option::is_none));
 }
+
+/// Two survey scans in a row, then the scans each one triggered: the trailer names the true master, which is not the last survey scan seen.
+#[test]
+fn the_master_the_trailer_names_is_the_parent_when_it_can_be_one() {
+    let rows: Vec<_> = [1, 1, 2, 2, 3].iter().map(|&l| row(l)).collect();
+    // scan numbers start at 1: scan 3 (row 2) was triggered by scan 1 (row 0), not by the survey scan just before it
+    assert_eq!(super::named_parent(&rows, 2, Some(1), 1), Some(0));
+    assert_eq!(super::parents(&rows)[2], Some(1));
+    assert_eq!(super::named_parent(&rows, 4, Some(4), 1), Some(3));
+    // no number, zero, a later scan, a scan of the same level: the rule of the last scan one level up stays
+    for master in [None, Some(0), Some(5), Some(4)] {
+        assert_eq!(super::named_parent(&rows, 3, master, 1), None, "{master:?}");
+    }
+}
