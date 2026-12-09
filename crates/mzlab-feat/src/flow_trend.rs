@@ -46,12 +46,15 @@ fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
         pseudo: number(params, "pseudocount"),
     };
     let bad = (o.quantity != "area" && o.quantity != "height")
-        || !(o.min_fold > 1.0)
+        || o.min_fold.is_nan()
+        || o.min_fold <= 1.0
         || o.min_fit < 2
-        || !(o.full_fold > 1.0)
-        || o.w.iter().any(|w| !(*w >= 0.0))
-        || !(o.floor >= 0.0)
-        || o.pseudo.is_some_and(|p| !(p >= 0.0));
+        || o.full_fold.is_nan()
+        || o.full_fold <= 1.0
+        || o.w.iter().any(|w| w.is_nan() || *w < 0.0)
+        || o.floor.is_nan()
+        || o.floor < 0.0
+        || o.pseudo.is_some_and(|p| p.is_nan() || p < 0.0);
     if bad {
         return Err(Error::new("err.compare.param").with("detail", "quantity must be area or height, min_fold and full_fold > 1, min_fit >= 2, the weights, the floor and the pseudocount >= 0"));
     }
