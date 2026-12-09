@@ -49,7 +49,7 @@ def rows(pg): return pg.evaluate("Array.from(document.querySelectorAll('#cartbod
 def add_page(pg):
     """Once a file is shown the work area is the panels and the folder list is not on screen: the «+» page (STATO.aggiunta) brings the list back, as the sidebar's add button does."""
     pg.evaluate("STATO.aggiunta(true, 'test'); applyView()"); pg.wait_for_selector("#cartbody .cprow")
-def names(pg): return pg.evaluate("Array.from(document.querySelectorAll('#flist tr:not(.grp)')).slice(1).map(tr=>tr.children[1].textContent.trim().split(' ')[0].replace(/\.mzml$/i,''))")
+def names(pg): return pg.evaluate("Array.from(document.querySelectorAll('#flist tr:not(.grp)')).slice(1).map(tr=>tr.children[1].textContent.trim().split(' ')[0].replace(/\\.mzml$/i,''))")
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(**({"executable_path": os.environ["MZLAB_CHROMIUM"]} if os.environ.get("MZLAB_CHROMIUM") else {}))

@@ -310,3 +310,20 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         states,
     })
 }
+
+impl Settings {
+    /// The user's reason for leaving this analyte in this sample out (`*` = every analyte), when they did.
+    pub(super) fn user_excluded(&self, a: &str, s: &str) -> Option<String> {
+        let hit = self
+            .exclude
+            .iter()
+            .find(|(ea, es, _)| (ea == a || ea == "*") && es == s);
+        hit.map(|(_, _, why)| why.clone())
+    }
+
+    /// The samples the user left out for exactly this analyte, with their reasons (for an analyte that is not fitted).
+    pub(super) fn exclusions_of(&self, a: &str) -> Vec<(String, String)> {
+        let hits = self.exclude.iter().filter(|(ea, _, _)| ea == a);
+        hits.map(|(_, s, why)| (s.clone(), why.clone())).collect()
+    }
+}

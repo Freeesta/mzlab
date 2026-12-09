@@ -114,6 +114,30 @@ fn select(sel: &str, names: &[String], cols: &[Col], has_meta: bool) -> R<Vec<us
     Ok(found)
 }
 
+/// The reference when `--ref` is not given: the columns with the role `t0`, else those at time 0 (the samples document, else the time parsed from the name).
+fn default_reference(names: &[String], cols: &[Col]) -> R<Vec<usize>> {
+    let pick = |f: &dyn Fn(usize) -> bool| (0..names.len()).filter(|&i| f(i)).collect::<Vec<_>>();
+    let mut found = pick(&|i| cols[i].role.as_deref() == Some("t0") || cols[i].time == Some(0.0));
+    if found.is_empty() {
+        found = pick(&|i| crate::samples::role_and_minutes(&names[i]).1 == Some(0.0));
+    }
+    if found.is_empty() {
+        let list = names
+            .iter()
+            .take(40)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        return user(
+            "err.compare.selector",
+            &format!(
+                "no time 0 column is the default reference; give --ref; the columns are: {list}"
+            ),
+        );
+    }
+    Ok(found)
+}
+
 /// The time of every column: from the samples document, else parsed from the names by the one name parser of `sample table` (`samples::role_and_minutes`: no series, no replicate logic).
 fn columns(inp: &CmpIn) -> Vec<Col> {
     match inp.meta {
@@ -238,8 +262,21 @@ pub(crate) fn plan_of(inp: &CmpIn, o: &CmpOpts) -> R<Plan> {
     }
     let cols = columns(inp);
     let has_meta = inp.meta.is_some();
-    let reference = select(&o.ref_sel, inp.names, &cols, has_meta)?;
-    let blank = select(&o.blank_sel, inp.names, &cols, has_meta)?;
+    let reference = if o.ref_sel.trim().is_empty() {
+        let found = default_reference(inp.names, &cols)?;
+        let why = "default; the columns with the role t0, else at time 0 (samples file, else the file names)";
+        choices.push(choice("reference", names_of(inp, &found), why));
+        found
+    } else {
+        select(&o.ref_sel, inp.names, &cols, has_meta)?
+    };
+    let blank = if o.blank_sel.trim().is_empty() {
+        let why = "no --blank: the blank fields are null and the blank rule is skipped";
+        choices.push(choice("blank", text("none"), why));
+        Vec::new()
+    } else {
+        select(&o.blank_sel, inp.names, &cols, has_meta)?
+    };
     if let Some(&i) = reference.iter().find(|i| blank.contains(i)) {
         let text = format!("the column '{}' is in both --ref and --blank", inp.names[i]);
         return user("err.compare.overlap", &text);

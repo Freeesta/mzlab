@@ -50,10 +50,10 @@
     ["xic", ["chrom", "xic", "map"], "x", "ctx.chrom.xic", "", c => c.p.kind === "pda" ? "XWC" : "XIC", "bt", { available: c => !MS(c) && (c.p.kind === "pda" || !!window.hasScanData?.()), gone: c => c.p.kind === "pda" && c.p._xwHas === false, ti0: c => T(c.p.kind === "pda" ? "panel.wl.title" : MS(c) ? "panel.xic.off" : "ctx.chrom.xic"), run: c => c.p.kind === "pda" ? xw(c) : AZIONI.run("data.xic", { ...c, view: "data" }) }],
     ["xwcl", ["chrom"], "x", "xwc.pop.open", "=", "▾", "bt xbl", { pop: 1, at: B + P, gone: c => !c.p._xwHas, run: pop }],
     ["ticbg", ["chrom"], "tb", "ctl.ticbg.on", "=", "", "bt tgl", { pop: 1, toggle: 1, at: B + P, available: c => W("TICBG")?.applies(c.p), checked: c => !!W("TICBG")?.on(c.p), tip: c => T(W("TICBG")?.on(c.p) ? "ctl.ticbg.off" : "ctl.ticbg.on"), tx: () => W("TICBG")?.icon || "", bind: (c, b) => W("TICBG")?.wire(c.p, b), run: c => W("TICBG").press(c.p) }],
-    ["dl", ALL, "o", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],
     ["xicp", ["spec"], "xp", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => !!UIP.xicLens && lens(c), available: lens, run: () => XICBTN.setLens(!UIP.xicLens) }],
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
     ["more", ALL, "e", "panel.more.title", "=", "⋯", "bt hmb", { at: B + ' hidden aria-haspopup="true" aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
+    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
     ["max", ALL, "e", "panel.max.title", "", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],
     ["close", ALL, "e", "panel.close", "", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
   ];
@@ -98,7 +98,7 @@
     return true;
   };
   /** the bar button `id` while the bar shows `p`, else null @param {any} p @param {string} id @returns {HTMLElement | null} */
-  AZIONI.btn = (p, id) => window.PBAR?.btn(p, id) || null;
+  AZIONI.btn = (p, id) => window.PBAR?.btn(p, id) || p?.el?.querySelector(`.hd [data-a="${id}"]`) || null;      // download and expand live in the panel header
   /** a popover opens or closes: aria-expanded is kept in p._xo @param {any} p @param {string} id @param {boolean} on */
   AZIONI.expanded = (p, id, on) => { (p._xo ||= {})[id] = !!on; AZIONI.refresh({ view: p.type, p }); };
   /** draws the state of p into the bar buttons (no-op while the bar shows another panel) @param {Ctx} c {view, p} */

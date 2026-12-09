@@ -321,9 +321,7 @@ pub fn qc_cv_percent(t: &Aligned, row: usize, qc: &[usize]) -> Option<f64> {
         .iter()
         .map(|&k| measured(t, row, k).unwrap_or(0.0))
         .collect();
-    let mean = a.iter().sum::<f64>() / a.len() as f64;
-    let var = a.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (a.len() - 1) as f64;
-    (mean > 0.0).then(|| 100.0 * var.sqrt() / mean)
+    crate::qc_rsd::cv_percent(&a)
 }
 
 const QUANTITY: [(&str, Quantity); 3] = [

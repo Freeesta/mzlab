@@ -104,7 +104,12 @@ def wait_cache(pg, app, timeout=150):
             }
             fetch('static/version.js').then(r => r.text());
             return false; }""", app): return
-    raise AssertionError("the cache of " + app + " was not filled in time")
+    # what is missing tells a slow fill from one that stopped: the files of the manifest the cache does not hold, and what the worker said
+    why = pg.evaluate("""async app => { const j = await (await fetch('static/sw-manifest.json', {cache: 'no-store'})).json(), k = await caches.keys(), n = 'mzlab-app-' + app;
+        const have = k.includes(n) ? new Set((await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)) : new Set();
+        const miss = Object.keys(j.files).filter(f => !have.has(new URL(f, location.href).pathname));
+        return {caches: k, manifest_app: j.app, stored: have.size, of: Object.keys(j.files).length, missing: miss.slice(0, 8)}; }""", app)
+    raise AssertionError("the cache of " + app + " was not filled in time: " + json.dumps(why))
 
 
 SKIP = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"

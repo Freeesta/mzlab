@@ -39,7 +39,12 @@ fn load(v: &Value) -> Result<String> {
         Some(Ok(ms)) => Some(ms),
         None => None,
     };
+    let lists = v.get("lists").map(super::names::entries_of);
     Ok(con(|a| {
+        if let Some(l) = lists {
+            a.lists = l;
+            a.names = None;
+        }
         a.catalog = cat.unwrap_or(std::mem::take(&mut a.catalog));
         a.others = others.unwrap_or(std::mem::take(&mut a.others));
         a.update();
@@ -60,8 +65,22 @@ fn search_hits(v: &Value) -> String {
         .map_or(8, |x| x as usize);
     let ppm = v.get("ppm").and_then(|x| x.f64()).unwrap_or(10.0);
     let wide = v.get("wide").is_some_and(|x| x.bool() == Some(true));
+    let names = v.get("names").is_some_and(|x| x.bool() == Some(true));
     let levels = v.get("levels").is_some_and(|x| x.bool() == Some(true));
     con(|a| {
+        if names {
+            let idx = a
+                .names
+                .get_or_insert_with(|| super::Names::build(&a.all, &a.lists));
+            let rows = super::search_names(idx, &a.all, &a.lists, q, limit, ppm);
+            return format!(
+                "[{}]",
+                rows.iter()
+                    .map(|o| o.0.as_str())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            );
+        }
         let hits = if wide {
             search_wide(&a.all, q, limit, ppm)
         } else {
@@ -143,7 +162,7 @@ fn bad(op: &str) -> Error {
     Error::new("error.badMolecules").with("op", op)
 }
 
-/// `op` is `load` (`{"catalog": csv, "user": document}`, each optional: what is missing stays), `search` (`{"q","limit","ppm","wide","levels"}`), `ion` (`{"q","adduct"}`), `adducts` (the names of the adduct table), `get` (`{"id"}`), `list` (`{"collection","adducts"}`),
+/// `op` is `load` (`{"catalog": csv, "user": document}`, each optional: what is missing stays), `search` (`{"q","limit","ppm","wide","levels","names"}`; `names` is the one name search over the molecules and the loaded contaminant lists, `load` takes `lists`), `ion` (`{"q","adduct"}`), `adducts` (the names of the adduct table), `get` (`{"id"}`), `list` (`{"collection","adducts"}`),
 /// `from_csv` (`{"csv","file","level","collection"}` to a document), `validate` (`{"csv"}`), or, on a `molecules/1` document, `to_csv`, `to_json`, `digest`.
 pub fn route(op: &str, input: &str) -> Result<String> {
     let v = || parse(input.as_bytes()).map_err(|_| bad(op));

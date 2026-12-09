@@ -1,8 +1,6 @@
 //! `mzlab-cli mol sel REQUEST.json|- [--out PATH]`: the `selection/1` of a selection or of the whole drawing (formula, charge, monoisotopic and average
 //! mass, m/z, heavy atoms, rings and aromatic rings), byte for byte what the Info of the Draw right-click menu shows in the page and the app.
 
-use std::path::PathBuf;
-
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol sel: formula, charge, masses, heavy atoms, rings and aromatic rings of a drawn structure, as JSON (selection/1).
@@ -17,38 +15,9 @@ The answer is {\"schema\": \"selection/1\", \"part\", \"label\": {formula, text,
 \"heavy\", \"atoms\", \"pieces\", \"rings\", \"aromaticAtoms\", \"aromaticRings\"}.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out) = (Vec::new(), None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
-        return Outcome::fail("mol sel needs one request file (or - for the standard input)");
-    };
-    let text = if src == "-" {
-        let mut t = String::new();
-        if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut t) {
-            return Outcome::fail(&e.to_string());
-        }
-        t
-    } else {
-        match std::fs::read_to_string(src) {
-            Ok(t) => t,
-            Err(e) => return Outcome::fail(&format!("{src}: {e}")),
-        }
-    };
-    match mzlab_feat::chem::sel::sel_json(&text) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
-        Err(e) => Outcome::fail(&e.to_string()),
-    }
+    crate::emit::request(args, HELP, "mol sel", |text| {
+        mzlab_feat::chem::sel::sel_json(text).map_err(|e| Outcome::fail(&e.to_string()))
+    })
 }
 
 #[cfg(test)]

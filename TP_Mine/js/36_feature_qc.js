@@ -108,7 +108,7 @@
       samples, sha, size, bytes,
       qc: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_qc(read, size, samples, spec))),
       view: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_view(read, size, samples, spec))),
-      rows: async (/** @type {string} */ spec) => JSON.parse(await sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows", w)).text()).hojas[0].filas,
+      rows: async (/** @type {string} */ spec) => JSON.parse(await sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows_qc", w)).text()).hojas[0].filas,
       report: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_report(read, size, samples, spec, sha))),
       row: (/** @type {number} */ id) => JSON.parse(run(() => m.table_row(read, size, samples, id, a.links || ""))),
       slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || "", a.pillars || ""))); },   // its own .wasm, fetched at the first Slots tab
@@ -117,7 +117,7 @@
       // feature-card/1: the table's side from `slots`, the page drawn by `msnfigura` (the bytes of the app and of `mzlab-cli table card`); `uv` is the feature-uv/1 of Show ('' none),
       // `dec` the feature-decisions/1 ('' none), whose structure `molkit` draws (loaded only then)
       card: async (/** @type {number} */ id, uv = "", dec = "") => { const tr = await cardTraces(a, bytes, samples, id), sl = await engine(a.base, "slots"), fig = await engine(a.base, "msnfigura"), mk = dec ? await engine(a.base, "molkit") : null;
-        return run(() => fig.card_page(sl.table_card_docs(read, size, samples, id, a.output || "", a.links || ""), tr, uv || undefined, mk ? mk.card_decisions(dec) : undefined, a.output || "", sha)); },
+        return run(() => fig.card_page(sl.table_card_docs(read, size, samples, id, a.output || "", a.links || ""), tr, uv || undefined, mk ? mk.card_decisions(dec) : undefined, a.output || "", sha, window.MZLAB_BUILD || "")); },
       // the assistant's structure proposals (TP_Mine/lazy/struct-ai.js): the card's docs (`slots`), the task and the checked answer (`molkit`, the bytes of the app and of `llm context`)
       cardDocs: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_card_docs(read, size, samples, id, a.output || "", a.links || "")); },
       structure: async (/** @type {"structure_task" | "structure_proposals"} */ kind, /** @type {string} */ req) => { const mk = await engine(a.base, "molkit"); return run(() => mk[kind](req)); },
@@ -160,7 +160,7 @@
       samples, sha: sha0, size, bytes,
       qc: async (/** @type {string} */ spec) => JSON.parse(await V("qc", spec)),
       view: async (/** @type {string} */ spec) => JSON.parse(await V("view", spec)),
-      rows: async (/** @type {string} */ spec) => JSON.parse(await (await G.PIPEX.blobOf(await F(spec, "xlsx_rows"))).text()).hojas[0].filas,
+      rows: async (/** @type {string} */ spec) => JSON.parse(await (await G.PIPEX.blobOf(await F(spec, "xlsx_rows_qc"))).text()).hojas[0].filas,
       report: async (/** @type {string} */ spec) => JSON.parse(await V("report", spec)),
       row: async (/** @type {number} */ id) => JSON.parse(await V("row", "", { id, links: a.links || "" })),
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "" })),
