@@ -2,7 +2,7 @@ Read docs/coda/BRIEF.md.
 
 # RELEASE-CHECKLIST-MINOR: hand checklist only for minor and major releases
 
-**Goal.** `tools/gate_release.py` requires `docs/release/CHECKLIST-vX.Y.Z.md` with ticked boxes only when `Z == 0` (1.1.0, 2.0.0). A patch release (1.1.3) passes on the automatic checks alone.
+**Goal.** `tools/gate_release.py` requires a `CHECKLIST-vX.Y.Z.md` in `docs/release/` with ticked boxes only when `Z == 0` (1.1.0, 2.0.0). A patch release (1.1.3) passes on the automatic checks alone.
 
 **Why.** Weekly releases (owner decision, 8 Dec 2026) make a hand checklist per patch a step that checks nothing the gate does not already check, and it blocks unattended releases.
 

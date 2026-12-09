@@ -70,7 +70,7 @@ fn unit() -> Option<PathBuf> {
         .flatten()
 }
 
-fn dir(app: &AppHandle) -> Option<PathBuf> {
+pub(crate) fn dir(app: &AppHandle) -> Option<PathBuf> {
     app.path()
         .app_data_dir()
         .ok()

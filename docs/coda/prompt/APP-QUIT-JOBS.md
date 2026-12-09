@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Why.** Owner (9 Dec 2026): the app must handle unsaved work well. The Draw case is done (`quit_guard.rs`, `disegno-pulito.js`); a running job lost at close is the next case.
 
-**Read first.** `crates/mzlab-desktop/src/quit_guard.rs` (the hold of `ExitRequested` and the `quit-requested` event), `disegno-pulito.js` `mount` (the page side), `smoke.rs` `Engine::enter` (busy counter), `conv_queue.rs`, `flow_live.rs`.
+**Read first.** `crates/mzlab-desktop/src/quit_guard.rs` (the hold of `ExitRequested` and the `quit-requested` event), `disegno-pulito.js` `mount` (the page side), `busy.rs` (the jobs an update already waits for), `conv_queue.rs`, `flow_live.rs`.
 
 **Scope.**
 - Reuse `quit_guard.rs`: one guard with several reasons (drawing, job). Do not add a second exit hook.
