@@ -625,8 +625,8 @@ impl ScanEvent {
     }
 
     /// An event that gives its own length: counted reactions, scan windows, coefficients and, last, the voltages the scan was taken at
-    /// (source fragmentation, FAIMS compensation), then closing words. Every table before v66 is made of these; a v66 one (`wide`) pads each
-    /// reaction to `COUNTED_STEP` bytes and closes with one more word. The voltages are skipped: read as two plain words, an event with one
+    /// (source fragmentation, FAIMS compensation), then a closing word. Every table before v66 is made of these; a v66 one (`wide`) pads each
+    /// reaction to `COUNTED_STEP` bytes and ends with the counted name of the event. The voltages are skipped: read as two plain words, an event with one
     /// shifted every event after it.
     fn read_described<R: Read + Seek>(
         r: &mut BinaryReader<R>,
@@ -657,7 +657,13 @@ impl ScanEvent {
         }
         let n_voltages = r.read_u32()?;
         r.check_count(n_voltages as u64, 8)?;
-        r.skip(n_voltages as usize * 8 + if wide { 8 } else { 4 })?;
+        r.skip(n_voltages as usize * 8 + 4)?;
+        if wide {
+            // the name of the event (a targeted scan carries its compound's), UTF-16
+            let name = r.read_u32()?;
+            r.check_count(name as u64, 2)?;
+            r.skip(name as usize * 2)?;
+        }
 
         Ok(Self {
             preamble,
@@ -737,6 +743,7 @@ pub(crate) mod described_tests {
         precursors: &[f64],
         coefficients: u32,
         voltages: &[f64],
+        name: &str,
     ) -> Vec<u8> {
         let mut b = vec![0u8; ScanEventPreamble::size_for_version(version)];
         b[6] = power;
@@ -757,7 +764,11 @@ pub(crate) mod described_tests {
         for v in voltages {
             b.extend(v.to_le_bytes());
         }
-        b.extend(vec![0u8; if version >= 66 { 8 } else { 4 }]);
+        b.extend([0u8; 4]);
+        if version >= 66 {
+            b.extend((name.len() as u32).to_le_bytes());
+            b.extend(name.encode_utf16().flat_map(u16::to_le_bytes));
+        }
         b
     }
 
@@ -765,8 +776,8 @@ pub(crate) mod described_tests {
     /// two plain words, the voltage shifted every later event by 8 bytes).
     #[test]
     fn a_voltage_after_the_coefficients_keeps_the_next_event_aligned() {
-        let mut bytes = described_event(64, 1, &[], 7, &[10.0]);
-        bytes.extend(described_event(64, 2, &[321.5], 0, &[10.0]));
+        let mut bytes = described_event(64, 1, &[], 7, &[10.0], "");
+        bytes.extend(described_event(64, 2, &[321.5], 0, &[10.0], ""));
         let end = bytes.len() as u64;
         let mut r = BinaryReader::new(Cursor::new(bytes));
         let first = ScanEvent::read(&mut r, 64, [0, 0, 0]).unwrap();

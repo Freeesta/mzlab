@@ -2710,14 +2710,16 @@ mod tests {
     }
 
     /// A v66 table of events that give their own lengths (a FAIMS voltage in each, an MS3 with two reactions) fits no fixed layout: it is read
-    /// event by event, each with its level and its reactions. The same holds when the lengths happen to average a whole number.
+    /// event by event, each with its level and its reactions. The same holds when the lengths happen to average a whole number, and for an
+    /// event that ends with its name.
     #[test]
     fn a_table_of_events_that_give_their_own_lengths_is_read_event_by_event() {
         use crate::scan_event::{described_tests::described_event, DESCRIBED_BODY};
-        let ms1 = described_event(66, 1, &[], 7, &[-45.0]);
-        let ms2 = described_event(66, 2, &[512.25], 0, &[-45.0]);
-        let ms3 = described_event(66, 3, &[512.25, 301.5], 7, &[-45.0]);
-        for events in [vec![&ms1, &ms2, &ms3], vec![&ms2, &ms3]] {
+        let ms1 = described_event(66, 1, &[], 7, &[-45.0], "");
+        let ms2 = described_event(66, 2, &[512.25], 0, &[-45.0], "");
+        let ms3 = described_event(66, 3, &[512.25, 301.5], 7, &[-45.0], "");
+        let named = described_event(66, 2, &[512.25], 0, &[], "target one");
+        for events in [vec![&ms1, &ms2, &ms3], vec![&ms2, &ms3], vec![&named, &ms2]] {
             let n = events.len() as u64;
             let levels: Vec<(u8, usize)> =
                 events.iter().map(|e| (e[6], e[6] as usize - 1)).collect();
