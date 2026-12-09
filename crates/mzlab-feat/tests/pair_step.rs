@@ -1,6 +1,8 @@
 //! `features.pair@1` on two synthetic tables (invented neutral masses: two known pairs, an RT decoy at the mass of a third species, a mass decoy at the
 //! right RT and one positive row alone): the pairs and the `pair/1` are the ones of `mzlab_feat::polarity_pair`, every row is listed as paired or unmatched
 //! and the bytes are the same on every call.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::pair::pair_text;
@@ -127,7 +129,7 @@ fn the_golden_text_is_the_engine_text() {
     if std::env::var_os("MZLAB_UPDATE_PAIR").is_some() {
         std::fs::create_dir_all(&dir).unwrap();
         for (n, b) in tables() {
-            std::fs::write(dir.join(n), b).unwrap();
+            std::fs::write(dir.join(n), version_free(&b)).unwrap();
         }
         std::fs::write(dir.join("pair.csv"), &m.csv).unwrap();
         std::fs::write(dir.join("pair.json"), &m.doc).unwrap();
@@ -136,7 +138,7 @@ fn the_golden_text_is_the_engine_text() {
     for (n, b) in tables() {
         assert_eq!(
             read(n),
-            b,
+            version_free(&b),
             "the committed tables are the synthetic ones of this test"
         );
     }

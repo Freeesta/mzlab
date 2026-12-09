@@ -3,7 +3,7 @@
 //! FOLDER` prints the block for `claude_desktop_config.json` with the path of this very program. Nothing is added to the PATH.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The arguments after `cli`, when the program was started as `mzlab cli ...`.
 pub fn cli_args(args: &[OsString]) -> Option<&[OsString]> {
@@ -47,12 +47,21 @@ fn config_answer(exe: &Path, rest: &[OsString]) -> Result<String, String> {
     Ok(mcp_config(exe, &root, &share))
 }
 
+/// The program an assistant must start: inside an AppImage the running binary sits in a temporary mount that vanishes
+/// at exit, so the AppImage file itself (`$APPIMAGE`) is the path to keep.
+fn program_path() -> PathBuf {
+    std::env::var_os("APPIMAGE")
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .unwrap_or_else(|| std::env::current_exe().unwrap_or_default())
+}
+
 /// Runs `mzlab cli ...` when the arguments ask for it; returns the exit code, or None for the normal window start.
 pub fn dispatch(args: &[OsString]) -> Option<u8> {
     let rest = cli_args(args)?;
     attach_console();
     if rest.first().is_some_and(|a| a == "--mcp-config") {
-        let exe = std::env::current_exe().unwrap_or_default();
+        let exe = program_path();
         return Some(match config_answer(&exe, rest) {
             Ok(t) => {
                 println!("{t}");

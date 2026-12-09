@@ -232,3 +232,11 @@ fn install_unit_per_system() {
         );
     }
 }
+
+#[test]
+fn macos_app_installs_in_place_although_the_bundler_stamps_nothing() {
+    // the first macOS releases carried the unstamped placeholder, so the updater was off there
+    assert!(bundle_installs(true, ""));
+    assert!(bundle_installs(false, "appimage") && bundle_installs(false, "nsis"));
+    assert!(!bundle_installs(false, "") && !bundle_installs(false, "deb"));
+}

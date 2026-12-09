@@ -129,3 +129,24 @@ fn sim_sic_id_without_q1_is_still_a_transition_with_no_q3() {
         ("srm", None, None)
     );
 }
+
+#[test]
+fn an_ft_icr_cell_reads_as_ftms_also_behind_a_quadrupole() {
+    let ft_icr = "fourier transform ion cyclotron resonance mass spectrometer".to_string();
+    assert_eq!(
+        analyzer_from_components(&["quadrupole".to_string(), ft_icr.clone()]),
+        "FTMS"
+    );
+    assert_eq!(
+        analyzer_from_components(&[
+            "radial ejection linear ion trap".to_string(),
+            ft_icr.clone()
+        ]),
+        "FTMS"
+    );
+    assert_eq!(analyzer_from_components(&[ft_icr]), "FTMS");
+    assert_eq!(
+        analyzer_from_components(&["quadrupole".to_string()]),
+        "SQMS"
+    );
+}

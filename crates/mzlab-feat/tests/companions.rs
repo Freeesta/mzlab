@@ -1,6 +1,8 @@
 //! `features.companions@1` on a synthetic unit-mass table (invented masses): a compound M with its M+1 at 11 % (10 carbons), an in-source loss of 18 Da and
 //! an NH4 adduct; an unrelated ion at M2+1 with another time profile; a co-eluting ion with no mass relation. Edges need the correlation, never the mass
 //! alone; no row is removed; the text is the same bytes on every call.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::companions::{companions_text, WARN_CORR_FILES};
@@ -199,7 +201,7 @@ fn the_golden_text_is_the_engine_text() {
     let text = companions_text(&[], &table(5)).unwrap().text;
     if std::env::var_os("MZLAB_UPDATE_COMPANIONS").is_some() {
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("table.mzfeat"), table(5)).unwrap();
+        std::fs::write(dir.join("table.mzfeat"), version_free(&table(5))).unwrap();
         std::fs::write(dir.join("companions.json"), &text).unwrap();
     }
     let bytes = std::fs::read(dir.join("table.mzfeat")).unwrap();
@@ -211,7 +213,7 @@ fn the_golden_text_is_the_engine_text() {
     );
     assert_eq!(
         bytes,
-        table(5),
+        version_free(&table(5)),
         "the committed table is the synthetic one of this test"
     );
 }

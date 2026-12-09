@@ -75,8 +75,8 @@ try:
             pg = c.new_page(); pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
             fs = pg.evaluate("parseFloat(getComputedStyle(document.getElementById('fsel')).fontSize)")
             assert fs < 16, f"with a mouse the file field grew to {fs} px"
-            pg.click('#nav button[data-v="draw"]'); wait_for_js(pg, "!!document.getElementById('ex-png')", 60000)
-            hh = pg.evaluate("document.getElementById('ex-png').getBoundingClientRect().height")
+            pg.click('#nav button[data-v="draw"]'); wait_for_js(pg, "!!document.getElementById('ex-open')", 60000)
+            hh = pg.evaluate("document.getElementById('ex-open').getBoundingClientRect().height")
             assert hh < 40, f"with a mouse the PNG button grew to {hh} px"
             c.close()
         step("mouse: the fields and buttons keep their own size", mouse)
