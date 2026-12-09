@@ -57,6 +57,13 @@ pub fn install_unit(exe: &Path, appimage: Option<&Path>) -> Option<PathBuf> {
     appimage.filter(|p| p.is_file()).map(Path::to_path_buf)
 }
 
+/// Can this build replace itself in place? `kind` is the bundle type the Tauri bundler stamped into the binary (`appimage`, `nsis`, ...;
+/// `""` when none). The bundler stamps only Linux and Windows packages: a macOS `.app` always carries the unstamped placeholder, so there
+/// the platform decides (the `.app` is found from the executable path by `install_unit`).
+pub fn bundle_installs(macos: bool, kind: &str) -> bool {
+    macos || matches!(kind, "appimage" | "nsis")
+}
+
 /// The program to run inside a unit or its copy: the binary inside a bundle, else the unit itself.
 pub fn program_in(unit: &Path, exe_name: &str) -> PathBuf {
     if unit.extension().is_some_and(|e| e == "app") {

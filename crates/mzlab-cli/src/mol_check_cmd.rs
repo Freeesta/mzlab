@@ -1,8 +1,6 @@
 //! `mzlab-cli mol check REQUEST.json|- [--out PATH]`: the `check/1` of a drawing (what is wrong in it: valence, charge, isotope, wedges,
 //! aromatic rings, query atoms, separate pieces), byte for byte what the Check panel of Draw shows on the page and in the app.
 
-use std::path::PathBuf;
-
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol check: what is wrong in a drawing (valence, charge, isotope, wedges, aromatic rings, query atoms), as JSON (check/1).
@@ -17,30 +15,9 @@ valenceCharge, charge, isotope, kekule, wedgeMultiple, wedgeNoCentre, wedgeUndec
 atoms are 0-based in the order of the molfile. The check speaks of the drawing only, never of data.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out) = (Vec::new(), None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
-        return Outcome::fail("mol check needs one request file (or - for the standard input)");
-    };
-    let text = match crate::emit::text_in(src) {
-        Ok(t) => t,
-        Err(e) => return Outcome::fail(&e),
-    };
-    match mzlab_feat::chem::check::check_json(&text) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
-        Err(e) => Outcome::fail_error(&e),
-    }
+    crate::emit::request(args, HELP, "mol check", |text| {
+        mzlab_feat::chem::check::check_json(text).map_err(|e| Outcome::fail_error(&e))
+    })
 }
 
 #[cfg(test)]

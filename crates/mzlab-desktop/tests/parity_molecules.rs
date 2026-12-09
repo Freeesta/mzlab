@@ -260,3 +260,99 @@ fn a_user_molecule_gives_the_same_bytes_in_the_app_and_the_wasm() {
         );
     }
 }
+
+/// The one name search over the catalogue and the contaminant lists (`names`): typos, a Greek letter, a bracket name, a formula, a mass.
+const NAME_QUERIES: &[&str] = &[
+    "cafeine",
+    "dimethomorf",
+    "alpha-pinene",
+    "α pinene",
+    "DBP",
+    "dibutyl phtalate",
+    "polyethylene glycol",
+    "C21H22ClNO4",
+    "387.1237",
+    "zzzzqq",
+];
+const LISTS: &str = include_str!("../../../mzlab/web/contaminanti.json");
+
+fn names_load() -> String {
+    let lists: Value = serde_json::from_str(LISTS).unwrap();
+    json!({ "catalog": CATALOGUE, "user": {"schema": "molecules/1", "molecules": []}, "lists": lists }).to_string()
+}
+
+fn names_ask(q: &str) -> String {
+    json!({"q": q, "limit": 8, "ppm": 10, "names": true}).to_string()
+}
+
+#[test]
+fn the_name_search_is_the_same_bytes_in_the_core_the_app_and_the_cli() {
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let st = State::new();
+    on_core("load", &names_load()).unwrap();
+    on_app(&st, "load", &names_load()).unwrap();
+    let mut found = 0;
+    for q in NAME_QUERIES {
+        let core = on_core("search", &names_ask(q));
+        assert_eq!(on_app(&st, "search", &names_ask(q)), core, "app {q}");
+        let args: Vec<String> = ["mol", "find", q, "--set", "limit=8", "--set", "names=1"]
+            .map(String::from)
+            .to_vec();
+        let o = mzlab_cli::execute(&args);
+        assert_eq!(o.code, 0, "cli {q}: {}", o.stderr);
+        assert_eq!(
+            String::from_utf8(o.stdout).unwrap(),
+            format!(
+                "{{\"schema\":\"mol-find/1\",\"query\":{q:?},\"hits\":{}}}\n",
+                core.as_ref().unwrap()
+            ),
+            "cli {q}"
+        );
+        found += (core.unwrap() != "[]") as usize;
+    }
+    assert!(found >= 7, "the names that exist are found ({found})");
+}
+
+#[test]
+fn the_name_search_gives_the_same_bytes_in_the_app_and_the_wasm() {
+    let Ok(pkg) = std::env::var("MZLAB_WASM_PKG") else {
+        return;
+    };
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut plan = vec![json!({"op": "lr_molecules", "mop": "load", "body": names_load()})];
+    let bodies: Vec<String> = NAME_QUERIES.iter().map(|q| names_ask(q)).collect();
+    plan.extend(
+        bodies
+            .iter()
+            .map(|b| json!({"op": "lr_molecules", "mop": "search", "body": b})),
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("plan.json");
+    std::fs::write(&file, serde_json::to_string(&plan).unwrap()).unwrap();
+    let empty = dir.path().join("empty");
+    std::fs::write(&empty, b"").unwrap();
+    let out = Command::new("node")
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/rotte_wasm_node.js"))
+        .arg(&pkg)
+        .arg(&empty)
+        .arg(&empty)
+        .arg(&file)
+        .output()
+        .expect("node runs");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let wasm: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(wasm[0]["s"].is_string(), "load: {}", wasm[0]);
+    let st = State::new();
+    on_app(&st, "load", &names_load()).unwrap();
+    for (body, w) in bodies.iter().zip(&wasm[1..]) {
+        assert_eq!(
+            on_app(&st, "search", body),
+            Ok(w["s"].as_str().unwrap().to_string()),
+            "{body}"
+        );
+    }
+}

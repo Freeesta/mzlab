@@ -163,3 +163,26 @@ fn failed_qualifier_is_not_hidden_by_a_missing_one() {
     assert_eq!(ok(0).and_then(Value::bool), Some(true));
     assert_eq!(ok(2).and_then(Value::bool), Some(false));
 }
+
+#[test]
+fn eu_tolerance_follows_the_relative_intensity() {
+    use mzlab_feat::legacy::lr::mrm::eu_tol;
+    assert_eq!(
+        [0.8, 0.5, 0.3, 0.2, 0.15, 0.1, 0.05].map(eu_tol),
+        [0.20, 0.25, 0.25, 0.30, 0.30, 0.50, 0.50]
+    );
+    // reference ratios 0.4 and 0.15: ±25 % and ±30 % in the table, the fixed ±30 % stays beside them
+    let files = [
+        file3("s1", "standard", [Some(1000.0), Some(400.0), Some(150.0)]),
+        file3("s2", "standard", [Some(2000.0), Some(800.0), Some(300.0)]),
+        // first qualifier at 0.4 * 1.28: inside the fixed 30 %, outside the 25 % of its band
+        file3("x", "sample", [Some(1000.0), Some(512.0), Some(150.0)]),
+    ];
+    let v = json::parse(analyse(&files, 0.25).unwrap().as_bytes()).unwrap();
+    let tol = v.get("ratio_tol_eu").unwrap();
+    assert_eq!(tol.get("300>200").and_then(Value::f64), Some(0.25));
+    assert_eq!(tol.get("300>250").and_then(Value::f64), Some(0.30));
+    let row = &v.get("rows").map(Value::arr).unwrap()[2];
+    assert_eq!(row.get("ratio_ok").and_then(Value::bool), Some(true));
+    assert_eq!(row.get("ratio_ok_eu").and_then(Value::bool), Some(false));
+}

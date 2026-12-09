@@ -34,7 +34,7 @@ try:
         def helpq():
             assert pg.locator(".hq:visible").count() == 1, "only the general (i) is left"
             pg.locator('button.hq[data-help=header]').click(); shown("#helppop")
-            tx = pg.inner_text("#helppop"); assert pg.is_visible("#helppop") and "fedecrista@gmail.com" in tx, tx[:200]
+            tx = pg.inner_text("#helppop"); assert pg.is_visible("#helppop") and "free, open-source LC-MS tool" in tx, tx[:200]
             pg.screenshot(path=SH + "71_help.png")
             pg.keyboard.press("Escape"); gone("#helppop"); assert not pg.is_visible("#helppop")
             tt = pg.evaluate("document.querySelector('.pnl.chrom .ttl').title"); assert pg.evaluate("I18N.t('panel.rename.hint')") in tt and "F2" in tt, tt
@@ -180,16 +180,15 @@ try:
             corner = """async()=>{const b=await TPDraw.image('png');const i=await createImageBitmap(b);const c=document.createElement('canvas');c.width=i.width;c.height=i.height;
                 const g=c.getContext('2d');g.drawImage(i,0,0);return Array.from(g.getImageData(2,2,1,1).data)}"""
             assert pg.evaluate(corner) == [255, 255, 255, 255], "default: white background"
-            assert pg.is_enabled("#ex-jpg")
-            pg.check("#ex-nobg"); wait_for_js(pg, "document.getElementById('ex-jpg').disabled")
-            assert not pg.is_enabled("#ex-jpg"), "JPEG must be off without background"
+            pg.click("#ex-open"); pg.select_option("#ex-fmt", "jpg"); assert not pg.is_visible("#ex-nobg"), "JPEG has no Transparent option"
+            pg.select_option("#ex-fmt", "png"); pg.check("#ex-nobg"); pg.click("#ex-cancel")
             assert pg.evaluate(corner)[3] == 0, "transparent PNG"
-            with pg.expect_download() as d: pg.click("#ex-svg")
+            with pg.expect_download() as d: export_click(pg, "svg")
             svg = open(d.value.path(), encoding="utf-8").read()
             assert "rgb(100%, 100%, 100%)" not in svg and "<text" in svg, "SVG: no background rectangle, labels kept"
-            pg.uncheck("#ex-nobg"); wait_for_js(pg, "!document.getElementById('ex-jpg').disabled")
-            assert pg.is_enabled("#ex-jpg") and pg.evaluate(corner) == [255, 255, 255, 255]
-        step("\"without background\": transparent PNG and SVG, JPEG disabled; off = white", nobg)
+            pg.click("#ex-open"); pg.select_option("#ex-fmt", "png"); pg.uncheck("#ex-nobg"); pg.click("#ex-cancel")
+            assert pg.evaluate(corner) == [255, 255, 255, 255]
+        step("\"without background\": transparent PNG and SVG, no option for JPEG; off = white", nobg)
         def ion_choice():
             pg.evaluate(KQ + ".setMolecule('CC(=O)[NH2+]c1ccc(O)cc1')"); lbl(["C8H10NO2+", "m/z 152"])       # the charge drawn by the student gives the ion label (there is no Ion menu any more)
             t = pg.evaluate(LBL); assert " ".join(t) == "C8H10NO2+ m/z 152", t
@@ -226,16 +225,12 @@ try:
             pg.screenshot(path=SH + "68_arrow.png")
             ket = pg.evaluate("(async()=>{const k=%s;return k.getKet()})()" % KQ); assert "\u0394m" not in ket and "+16" not in ket
         step("arrow label shows the change (+O, +16)", arrow)
-        def smiles_and_examples():
+        def smiles_warning():
             pg.fill("#ex-smi", "not a smiles((("); pg.click("#ex-load"); shown("#smi-warn")
             assert pg.is_visible("#smi-warn") and "SMILES" in pg.inner_text("#smi-warn"), "warning line missing"
             pg.fill("#ex-smi", "Nc1ccc(O)cc1"); pg.click("#ex-load"); gone("#smi-warn")
             assert not pg.is_visible("#smi-warn"), "warning should disappear after a valid SMILES"
-            pg.click("#ex-link"); wait_for_js(pg, "(l => l.length >= 2 && l.every(i => i.naturalWidth > 500))([...document.querySelectorAll('#bigbody img')])")
-            w = pg.evaluate("[...document.querySelectorAll('#bigbody img')].map(i=>[i.getAttribute('src'),i.naturalWidth])")
-            assert [x[0] for x in w] == ["static/esempio-trasformazione.png", "static/esempio-frammentazione.png"] and all(x[1] > 500 for x in w), w
-            pg.screenshot(path=SH + "69_examples.png"); pg.click("#bigx"); wait_for_js(pg, "!document.getElementById('bigdlg').open")
-        step("invalid SMILES warning line; example link shows the two schemes", smiles_and_examples)
+        step("invalid SMILES warning line", smiles_warning)
         def macro():
             n = pg.evaluate("[...document.getElementById('kframe').contentDocument.querySelectorAll('[data-testid=polymer-toggler]')].filter(e=>e.getBoundingClientRect().width>0).length")
             assert n == 0, n
@@ -255,7 +250,7 @@ try:
         def export():
             ket = pg.evaluate("(async()=>{const k=%s;return k.getKet()})()" % KQ)
             assert '"text"' not in ket, "label leaked into the drawing"
-            with pg.expect_download() as d: pg.click("#ex-png")
+            with pg.expect_download() as d: export_click(pg, "png")
             d.value.save_as(SH + "64_export.png")
         step("labels exported but not stored in the drawing", export)
 finally:

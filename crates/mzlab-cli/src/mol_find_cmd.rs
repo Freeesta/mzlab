@@ -10,6 +10,9 @@ use mzlab_core::molecules::{from_csv, from_json, route, to_json, RowError};
 
 use crate::Outcome;
 
+/// The contaminant lists of the pages (`contaminanti.json`), searched together with the catalogue by `--set names=1`.
+const LISTS: &str = include_str!("../../../mzlab/web/contaminanti.json");
+
 /// The catalogue of the pages (`mzlab/web/molecules/catalogue.csv`), the one list of the site, the app and the CLI.
 const CATALOGUE: &str = include_str!("../../../mzlab/web/molecules/catalogue.csv");
 
@@ -24,6 +27,9 @@ usage: mzlab-cli mol find QUERY [--db CSV|-] [--user FILE] [--set NAME=VALUE...]
   --set limit   at most this many answers (1-1000, default 8)
   --set ppm     the window of a mass search in ppm (default 10)
   --set wide    1 = also whole InChIKeys, their first block, and names one letter away (default 0)
+  --set names   1 = one tolerant name search over the catalogue AND the contaminant lists (a typo is found: cafeine finds caffeine; accents, Greek letters, hyphen
+                and space do not matter). Hits then carry {adduct, formula, id, kind, mass, mz, name, score, similarity, smiles, source}: kind is molecule or list,
+                source is the level or the list name, score 0-3 as below and 4 for a similarity-only match (default 0)
   --out PATH    write there instead of the standard output
 
 The answer is a `mol-find/1` document {schema, query, hits}; hits is a JSON array, best first, of {id, name, formula, charge, mass, smiles, adducts, score}: the score is 0 for an equal name or
@@ -86,6 +92,7 @@ fn setting(
     limit: &mut u32,
     ppm: &mut String,
     wide: &mut bool,
+    names: &mut bool,
 ) -> Result<(), String> {
     match kv.and_then(|kv| kv.split_once('=')) {
         Some(("limit", v)) => *limit = number(v, "limit", 1, 1000)?,
@@ -94,15 +101,44 @@ fn setting(
             _ => return Err(format!("--set ppm needs a positive number, not {v:?}")),
         },
         Some(("wide", v)) => *wide = number(v, "wide", 0, 1)? == 1,
-        Some((k, _)) => return Err(format!("unknown setting {k} (limit, ppm, wide)")),
+        Some(("names", v)) => *names = number(v, "names", 0, 1)? == 1,
+        Some((k, _)) => return Err(format!("unknown setting {k} (limit, ppm, wide, names)")),
         None => return Err("--set needs NAME=VALUE".to_string()),
     }
     Ok(())
 }
 
+/// The two bodies of the routes: `load` (catalogue, the user's molecules, the contaminant lists when `names`) and `search`.
+fn bodies(
+    query: &str,
+    db: Option<&str>,
+    user: Option<&str>,
+    (limit, ppm, wide, names): (u32, &str, bool, bool),
+) -> Result<(String, String), Outcome> {
+    let csv = catalogue_text(db)?;
+    let mut load = Out::default();
+    load.raw("{\"catalog\":").str(&csv);
+    // Always sent, empty without `--user`: the engine keeps the last user list between calls of one process.
+    let doc = match user {
+        Some(path) => user_document(path)?,
+        None => to_json(&[]),
+    };
+    load.raw(",\"user\":").str(&doc);
+    // Always sent, empty without `names`: the engine keeps the last lists between calls of one process.
+    load.raw(",\"lists\":")
+        .raw(if names { LISTS } else { "[]" });
+    load.raw("}");
+    let mut ask = Out::default();
+    ask.raw("{\"q\":").str(query).raw(&format!(
+        ",\"limit\":{limit},\"ppm\":{ppm},\"wide\":{wide},\"levels\":{},\"names\":{names}}}",
+        user.is_some()
+    ));
+    Ok((load.0, ask.0))
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let (mut pos, mut out, mut db, mut user) = (Vec::new(), None, None, None);
-    let (mut limit, mut ppm, mut wide) = (8u32, "10".to_string(), false);
+    let (mut limit, mut ppm, mut wide, mut names) = (8u32, "10".to_string(), false, false);
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -120,7 +156,13 @@ pub fn run(args: Vec<String>) -> Outcome {
                 None => return Outcome::fail("--out needs a path"),
             },
             "--set" => {
-                if let Err(e) = setting(it.next().as_deref(), &mut limit, &mut ppm, &mut wide) {
+                if let Err(e) = setting(
+                    it.next().as_deref(),
+                    &mut limit,
+                    &mut ppm,
+                    &mut wide,
+                    &mut names,
+                ) {
                     return Outcome::fail(&e);
                 }
             }
@@ -131,32 +173,20 @@ pub fn run(args: Vec<String>) -> Outcome {
     let [query] = pos.as_slice() else {
         return Outcome::fail("mol find needs one query (a name, a formula or a mass)");
     };
-    let csv = match catalogue_text(db.as_deref()) {
-        Ok(c) => c,
+    let (load, ask) = match bodies(
+        query,
+        db.as_deref(),
+        user.as_deref(),
+        (limit, &ppm, wide, names),
+    ) {
+        Ok(b) => b,
         Err(o) => return o,
     };
-    let mut load = Out::default();
-    load.raw("{\"catalog\":").str(&csv);
-    // Always sent, empty without `--user`: the engine keeps the last user list between calls of one process.
-    let doc = match &user {
-        Some(path) => match user_document(path) {
-            Ok(doc) => doc,
-            Err(o) => return o,
-        },
-        None => to_json(&[]),
-    };
-    load.raw(",\"user\":").str(&doc);
-    load.raw("}");
-    let mut ask = Out::default();
-    ask.raw("{\"q\":").str(query).raw(&format!(
-        ",\"limit\":{limit},\"ppm\":{ppm},\"wide\":{wide},\"levels\":{}}}",
-        user.is_some()
-    ));
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner()); // the archive of the engine is one per process
-    if let Err(e) = route("load", &load.0) {
+    if let Err(e) = route("load", &load) {
         return Outcome::fail_error(&e);
     }
-    match route("search", &ask.0) {
+    match route("search", &ask) {
         // the route's array rides as `hits` of a `mol-find/1` document (`docs/schemi/mol-find-1.json`); the route itself still answers the bare array
         Ok(j) => {
             let mut doc = Out::default();

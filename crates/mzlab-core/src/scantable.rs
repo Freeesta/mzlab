@@ -343,7 +343,9 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
         .collect::<Vec<_>>()
         .join(" ");
     let n_q = low.matches("quadrupole").count();
-    if low.contains("orbitrap") {
+    // an FT-ICR cell (MS:1000079 "fourier transform ion cyclotron resonance mass spectrometer") is high resolution like the Orbitrap,
+    // also behind a quadrupole (Q-FT-ICR) or a linear trap
+    if low.contains("orbitrap") || low.contains("cyclotron") {
         "FTMS"
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS"

@@ -27,7 +27,7 @@ try:
         def drawing():
             pg.evaluate("setView('draw')"); wait_for_js(pg, "TPDraw.ready()", 60000)
             pg.evaluate(f"document.getElementById('kframe').contentWindow.ketcher.setMolecule('{MOL}')"); frames(pg, 30)
-            with pg.expect_download(timeout=60000) as d: pg.click("#ex-png")
+            with pg.expect_download(timeout=60000) as d: export_click(pg, "png")
             w, h = dims(d.value.path())
             assert not pg.evaluate("window.__troppo"), f"a canvas over the cap: {pg.evaluate('window.__troppo')}"
             assert w * h <= MAX and w * h > MAX * 0.9, f"PNG {w} x {h}: not just under the cap"
