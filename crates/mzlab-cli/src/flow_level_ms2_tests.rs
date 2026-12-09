@@ -103,7 +103,6 @@ fn library() -> String {
 
 /// What a set of queries gives: per query id (best entropy score, decoy q, level, failing gates).
 struct Row {
-    id: String,
     score: f64,
     q: Option<f64>,
     level: String,
@@ -145,7 +144,6 @@ fn measure(tag: &str, queries: &str) -> Vec<Row> {
             q: first.and_then(|h| h.get("decoy_q")).and_then(Value::f64),
             level: r.get("level").unwrap().str().unwrap().to_string(),
             failed,
-            id,
         }
     });
     let out = rows.collect();

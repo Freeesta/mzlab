@@ -34,17 +34,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | WIN7-LAB-PCS | `docs/coda/prompt/WIN7-LAB-PCS.md` | needs owner decision: support Windows 7/8.1 instrument PCs with a tier-3 CLI build, or not | OLD-PC-REQUIREMENTS follow-up: Windows 7/8.1 is below every floor (Rust, WebView2, browsers) |
 | CLI-MAX-RUNTIME | `docs/coda/prompt/CLI-MAX-RUNTIME.md` | - | mzmine 4.11 `--max-runtime`: opt-in time limit for long CLI runs, clean stop at a step boundary, own exit code, resume from the cache |
 | NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | mzmine 4.11 standard normaliser: several internal standards by nearest RT, median-centred factors, read-only standard proposal; `istd` bytes unchanged |
-| THREADS-ALL-CORES | `docs/coda/prompt/THREADS-ALL-CORES.md` | - | desktop and CLI thread caps ("cores - 1, at most 4") follow the cores and the memory budget; measure on 8+ cores |
 | APP-TIMES-REAL-WINDOW | `docs/coda/prompt/APP-TIMES-REAL-WINDOW.md` | - | start and open times of the real window printed on every OS by the smoke test |
-| INDEX-KEEP-NATIVE | `docs/coda/prompt/INDEX-KEEP-NATIVE.md` | - | follow-up of PR 4239: kept indexes also for samples of vendor files |
 | INDEX-ONE-FILE-PARALLEL | `docs/coda/prompt/INDEX-ONE-FILE-PARALLEL.md` | - | study, then build: one large file indexed on several cores, same `.mzidx` bytes |
-| VERSION-FREE-FIXTURES | `docs/coda/prompt/VERSION-FREE-FIXTURES.md` | - | release cadence: a version bump touches only the version files, no fixture regenerated |
 | RELEASE-NOTES-FROM-PRS | `docs/coda/prompt/RELEASE-NOTES-FROM-PRS.md` | - | release cadence: `## Changelog` line in each PR, notes and next version built from merged PRs (read PR 4319 first) |
 | RELEASE-CHECKLIST-MINOR | `docs/coda/prompt/RELEASE-CHECKLIST-MINOR.md` | - | release cadence: hand checklist only for X.Y.0, patches pass on the automatic gate |
-| VERSION-DEV-SUFFIX | `docs/coda/prompt/VERSION-DEV-SUFFIX.md` | - | release cadence: dev builds print `X.Y.Z+commit` in citation, reports, `--version --json`, About; `.wasm` bytes unchanged |
-| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | VERSION-FREE-FIXTURES, RELEASE-NOTES-FROM-PRS, RELEASE-CHECKLIST-MINOR | release cadence: Monday release if new PRs and the night is green, bump PR from a scheduled Claude session |
+| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | RELEASE-NOTES-FROM-PRS, RELEASE-CHECKLIST-MINOR | release cadence: Monday release if new PRs and the night is green, bump PR from a scheduled Claude session |
 | SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | RELEASE-NOTES-FROM-PRS | release cadence: Software Heritage save request after each published release |
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` to the paper in CITATION.cff and the citation line |
-| APP-UPDATE-STATUS-CHIP | `docs/coda/prompt/APP-UPDATE-STATUS-CHIP.md` | - | app update: lasting "New version available" chip at the bottom (interface) |
-| APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | APP-UPDATE-STATUS-CHIP | app update: wait for running jobs, reopen the same files after relaunch |
+| APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | - | app update: wait for running jobs, reopen the same files after relaunch |
 | APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | APP-UPDATE-SAFE-RELAUNCH | app update: optional install on close, off by default |

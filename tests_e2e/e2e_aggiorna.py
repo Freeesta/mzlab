@@ -124,7 +124,7 @@ try:
             assert rel_calls() == ["release_check"]
         step("the release check runs at most once a day", release_daily)
         def su(check, install=None, force=True, extra=None):
-            pg.evaluate("['relbox','rolledbox'].forEach(i => document.getElementById(i)?.remove())")
+            pg.evaluate("['relbox','rolledbox','updchip'].forEach(i => document.getElementById(i)?.remove())")
             pg.evaluate("([a,b,x])=>{window.__calls=[];window.__reply=Object.assign({selfupdate_check:a,selfupdate_install:b,release_check:{status:'newer',version:'7.0.0'}},x||{})}", [check, install, extra])
             pg.evaluate(f"DESKUPD.release({str(force).lower()})")
         def self_install():
@@ -153,6 +153,20 @@ try:
             assert "selfupdate_prefetch" not in pg.evaluate("__calls") and "Ready to install" not in pg.inner_text("#relbox")
             pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
         step("with the switch off nothing is downloaded before the click", self_background_off)
+        def chip_stays():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.rel.box.seen'); localStorage.setItem('mzlab.bg.off','1')")
+            su({"status": "newer", "version": "8.1.0"}); pg.wait_for_selector("#relbox")
+            assert pg.query_selector("#updchip") is None
+            pg.click("#relbox button:last-child"); assert pg.query_selector("#relbox") is None
+            c = pg.wait_for_selector("#updchip"); assert c.get_attribute("aria-label") and "New version available" in c.inner_text()
+            assert pg.evaluate("localStorage.getItem('mzlab.rel.pending')") == "8.1.0"
+            c.focus(); pg.keyboard.press("Enter"); pg.wait_for_selector("#relbox"); assert pg.query_selector("#updchip") is None
+            pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
+            su({"status": "newer", "version": "8.1.0"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "box seen: next start shows the chip"
+            su({"status": "none"}); pg.evaluate("new Promise(r => setTimeout(r, 100))")
+            assert pg.query_selector("#updchip") is None and pg.evaluate("localStorage.getItem('mzlab.rel.pending')") is None
+            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
+        step("closing the update box leaves a chip that reopens it and goes once the version is installed", chip_stays)
         def self_error():
             su({"status": "newer", "version": "8.0.0"}, {"status": "error", "detail": "signature mismatch"}); pg.wait_for_selector("#relbox")
             pg.click("#relbox button"); pg.wait_for_function("document.getElementById('relbox').innerText.includes('signature mismatch')")

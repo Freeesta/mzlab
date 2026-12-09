@@ -69,7 +69,7 @@ try:
             assert s == "2 calibration lines (0 not fitted); signal area, model linear, weight 1/x, through the origin: no; 1 standards excluded, 0 without a response.", s
             # the line is drawn from a and b alone: std7 of A (residual -6.8e-5) sits on it, within a pixel of the line interpolated at its concentration
             off = pg.evaluate("""() => { const f = document.querySelector('.flx-res [data-cal=panel]'), pl = f.querySelector('[data-cal=line]').getAttribute('points').trim().split(' ').map(s => s.split(',').map(Number));
-              const g = [...f.querySelectorAll('[data-part=point]')][6], [px, py] = g.getAttribute('transform').match(/[-\d.]+/g).map(Number);
+              const g = [...f.querySelectorAll('[data-part=point]')][6], [px, py] = g.getAttribute('transform').match(/[-\\d.]+/g).map(Number);
               const i = pl.findIndex(q => q[0] >= px), [x0, y0] = pl[i - 1], [x1, y1] = pl[i]; return [pl.length, Math.abs(y0 + (y1 - y0) * (px - x0) / (x1 - x0) - py)]; }""")
             assert off[0] == 81 and off[1] < 1, off
         step("the committed curves open as one chart per analyte: standards, line, residuals, LOD/LOQ marks; equation, R², limits with method in the caption", charts)

@@ -1,0 +1,4 @@
+{
+  "selfupdate.chip": "Label of the small pill at the bottom right of the desktop app while a newer version waits to be installed; clicking it reopens the update box.",
+  "selfupdate.chip.aria": "Accessible name of that pill."
+}
