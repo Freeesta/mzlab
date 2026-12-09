@@ -7,10 +7,12 @@
 // Only measures are shown here: no automatic labels, no candidates.
 /** @param {string} k @param {Record<string, any>} [o] */
 const T = (k, o) => I18N.t(k, o);
+import { scansIn, holdScans, floorAxis, blur } from "./mappa3d-data.js";
 const PREF_KEY = "d3";                                   // inside MAPPA.prefs ("qqq.map")
 const REDUCED = () => FRAME.calm();
 const SMALL = () => !!(window.MZLAB_PHONE || (matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 900) || (/** @type {any} */ (navigator).deviceMemory && /** @type {any} */ (navigator).deviceMemory <= 4));
 const GRID = () => SMALL() ? 512 : 1024;                 // cells per side
+const AUTOQ = 0.9;
 const STICKS = () => SMALL() ? 50000 : 200000;           // most points drawn as sticks
 const DEF = { mode: "surf", hs: "sqrt", ex: 1, asp: 1.6, lt: true, fl: false, sig: /** @type {number | null} */ (null), side: true, thr: /** @type {number | null} */ (null), pal: /** @type {string | null} */ (null), bg: /** @type {boolean | null} */ (null) };
 
@@ -189,15 +191,6 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
 <div class="rw"><button data-m="reset">${T("m3d.reset")} (R)</button><button data-m="png">${T("m3d.png")}</button></div></details></aside>`;
 }
 
-function blur(/** @type {Float32Array} */ Z, /** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ s) {
-  const r = Math.ceil(3 * s), k = new Float32Array(2 * r + 1); let sum = 0;
-  for (let i = -r; i <= r; i++) { k[i + r] = Math.exp(-i * i / (2 * s * s)); sum += k[i + r]; } for (let i = 0; i < k.length; i++) k[i] /= sum;
-  const t = new Float32Array(Z.length), o = new Float32Array(Z.length);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let acc = 0; for (let d = -r; d <= r; d++) acc += k[d + r] * Z[i * ny + clamp(j + d, 0, ny - 1)]; t[i * ny + j] = acc; }
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let acc = 0; for (let d = -r; d <= r; d++) acc += k[d + r] * t[clamp(i + d, 0, nx - 1) * ny + j]; o[i * ny + j] = acc; }
-  return o;
-}
-
 /** @param {HTMLCanvasElement} c @param {null} xs @param {ArrayLike<number>} ys @param {number} cx @param {string} label @param {string[]} xlab */
 function plot(c, xs, ys, cx, label, xlab) {
   const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.round((r.width || 260) * d), H = Math.round((r.height || 104) * d);
@@ -221,11 +214,11 @@ export function open(p, opener) {
   const prefs = MAPPA.prefs, P = Object.assign({}, DEF, prefs[PREF_KEY] || {});
   const savePrefs = () => { prefs[PREF_KEY] = { mode: P.mode, hs: P.hs, ex: P.ex, asp: P.asp, lt: P.lt, fl: P.fl, sig: P.sig, side: P.side, thr: P.thr, pal: P.pal, bg: P.bg }; MAPPA.prefSave(); };
   const f = a.f, lv = f.lv || 1, hr = !a.pda && !!(window.HR && HR.isHr(f, lv));      // a DAD map is optical: axes in nm, no high-resolution mode
-  prefs.bg = P.bg ?? (hr ? p.corr === "auto" : true); const palName = () => P.pal ?? (prefs.pal === "viridis" || prefs.pal === "cividis" ? prefs.pal : "slate");
+  prefs.bg = P.bg ?? true; const palName = () => P.pal ?? (prefs.pal === "viridis" || prefs.pal === "cividis" ? prefs.pal : "slate");
   /** @type {any} */
   const V = {                                               // the state of the viewer
     pda: !!a.pda, k: f.k, ref: a.ref ? a.ref.k : null, norm: p.norm || "abs", lv, hr, rt: [a.x0, a.x1], mz: [a.y0, a.y1],
-    g: null, raw: null, Z: null, zmin: 0, zmax: 1, refv: 1, q995: 1, ticks: /** @type {{ v: number, z: number }[]} */ ([]), signed: false, pts: null, cur: null, hover: false, plane: false, playing: 0,
+    g: null, raw: null, Z: null, sc: /** @type {Record<number, Promise<number[] | null>>} */ ({}), held: 0, auto: /** @type {number | null} */ (null), zmin: 0, zmax: 1, refv: 1, q995: 1, ticks: /** @type {{ v: number, z: number }[]} */ ([]), signed: false, pts: null, cur: null, hover: false, plane: false, playing: 0,
     cam: { az: 35, el: 32, d: 3, t: [0, 0, 0] }, dirty: true, W: 1, H: 1, gen: 0
   };
   if (P.sig == null) P.sig = hr ? 0 : 1;
@@ -293,13 +286,15 @@ export function open(p, opener) {
     const gen = ++V.gen, N = GRID(), [rt0, rt1] = V.rt, [mz0, mz1] = V.mz;
     if (!(rt1 > rt0 && mz1 > mz0 && mz0 > 0)) { msg(T("m3d.err.range")); return; }
     msg(T("m3d.loading"));
-    const nrt = Math.min(N, Math.max(2, Math.ceil((rt1 - rt0) / Math.max(scanStep(), 1e-4))));
+    // high resolution: the scan times of this level size the RT rows and tell which rows hold no scan (mappa3d-data.js)
+    const sc = hr && V.ref == null ? await (V.sc[V.k] ||= J(`api/scanlist?k=${V.k}&level=${V.lv}`).then((/** @type {{ rt: number[] }} */ r) => r.rt, () => null)) : null; if (gen !== V.gen) return;
+    const nrt = Math.min(N, Math.max(2, sc ? scansIn(sc, rt0, rt1) : Math.ceil((rt1 - rt0) / Math.max(scanStep(), 1e-4))));
     const q = `api/map?k=${V.k}&level=${V.lv}&rt0=${rt0}&rt1=${rt1}&mz0=${mz0}&mz1=${mz1}&nrt=${nrt}&nmz=${hr ? N : Math.min(N, Math.max(2, Math.ceil(mz1 - mz0)))}&mzscale=${hr ? "log" : "lin"}${prefs.bg ? "&bg=1" : ""}` +
       (V.ref != null ? `&ref=${V.ref}&norm=${V.norm}&rttol=${MAPPA.diffOpt().rttol}` : "&agg=max");
     let j; try { j = V.pda ? await (await import("./mappa-dad.js")).grid(V, p) : decode(await J(q)); } catch (e_) { const e = /** @type {Lanciato} */ (e_); msg(e && e.message ? e.message : T("m3d.err.load")); return; }
     if (gen !== V.gen) return;
     if (j.nrt < 2 || j.nmz < 2) { msg(T("m3d.err.small")); return; }
-    V.g = j; V.raw = j.m; V.signed = V.ref != null; V.pts = null;
+    V.g = j; V.raw = j.m; V.signed = V.ref != null; V.pts = null; V.held = sc ? holdScans(j.m, j.nrt, j.nmz, sc, rt0, rt1) : 0;
     Q("res").textContent = T("m3d.res", { nrt: j.nrt, nmz: j.nmz }) + (j.log ? " · " + T("m3d.res.log") : "");
     const ti = Q("ti"); ti.max = String(j.nrt - 1); if (V.cur == null || V.cur.i >= j.nrt || V.cur.j >= j.nmz) V.cur = { i: Math.floor(j.nrt / 2), j: Math.floor(j.nmz / 2) };
     Q("rt0").value = +rt0.toFixed(3); Q("rt1").value = +rt1.toFixed(3); Q("mz0").value = +mz0.toFixed(hr ? 4 : 1); Q("mz1").value = +mz1.toFixed(hr ? 4 : 1);
@@ -320,12 +315,14 @@ export function open(p, opener) {
   function msg(/** @type {string} */ t) { let m = main.querySelector(".m3d-msg"); if (!t) { if (m) m.remove(); return; } if (!m) { m = document.createElement("div"); m.className = "m3d-msg"; m.setAttribute("role", "status"); main.appendChild(m); } m.textContent = t; }
 
   const scaleT = (/** @type {number} */ r) => P.hs === "lin" ? r : P.hs === "log" ? Math.log10(1 + 1000 * r) / 3 : Math.sqrt(r);
-  const thr = () => P.thr ?? clamp((prefs.thr ?? (V.signed ? 0.02 : 0.004)) * V.q995 / V.refv, 1e-6, 0.99);
+  const thr = () => P.thr ?? V.auto ?? clamp((prefs.thr ?? (V.signed ? 0.02 : 0.004)) * V.q995 / V.refv, 1e-6, 0.99);
   function process() {
     const g = V.g, raw = V.raw, n = raw.length, st = Math.max(1, n >> 17), nz = new Float32Array(Math.ceil(n / st));   // raw is a Float32Array: the sample sorts natively, the same values in the same order
     let m = 0; for (let i = 0; i < n; i += st) { const x = Math.abs(raw[i]); if (x > 0) nz[m++] = x; }
     nz.subarray(0, m).sort();
     V.q995 = m ? nz[Math.min(m - 1, Math.floor(m * 0.995))] : 1; let mx = 0; for (let i = 0; i < n; i++) { const x = Math.abs(raw[i]); if (x > mx) mx = x; }
+    // high resolution with a carpet of small signals (over 5 % of the cells hold one): the default threshold is their 90th percentile, logged in the read-out tooltip
+    V.auto = hr && !V.signed && mx > 0 && m > 0.05 * nz.length ? Math.min(0.5, nz[Math.floor(m * AUTOQ)] / mx) : null;
     V.refv = mx || 1;   // the true maximum, no clipping; the threshold is a fraction of it (default: the old 99.5th-percentile default, converted)
     const Z = new Float32Array(n), th = thr();
     for (let i = 0; i < n; i++) { const x = raw[i], r = Math.min(1, Math.abs(x) / V.refv); Z[i] = r < th ? 0 : (x < 0 ? -1 : 1) * scaleT(r); }
@@ -357,8 +354,11 @@ export function open(p, opener) {
     const pt = V.pts, g = V.g, th = thr(), a = new Float32Array(pt.n * 3); let n = 0;
     const lo = Math.log(V.mz[0]), span = Math.log(V.mz[1] / V.mz[0]);
     for (let i = 0; i < pt.n; i++) {
-      const r = Math.min(1, pt.y[i] / V.refv); if (r < th) continue;
-      a[n * 3] = (pt.rt[i] - V.rt[0]) / (V.rt[1] - V.rt[0]); a[n * 3 + 1] = (Math.log(pt.mz[i]) - lo) / span; a[n * 3 + 2] = scaleT(r); n++;
+      a[n * 3] = (pt.rt[i] - V.rt[0]) / (V.rt[1] - V.rt[0]); a[n * 3 + 1] = (Math.log(pt.mz[i]) - lo) / span;
+      // background removed: a point is at most as high as its cell is after the removal, so the sticks and the surface tell the same story
+      const cell = Math.min(g.nrt - 1, Math.floor(a[n * 3] * g.nrt)) * g.nmz + Math.min(g.nmz - 1, Math.max(0, Math.floor(a[n * 3 + 1] * g.nmz)));
+      const r = Math.min(1, (prefs.bg ? Math.min(pt.y[i], V.raw[cell]) : pt.y[i]) / V.refv); if (r < th) continue;
+      a[n * 3 + 2] = scaleT(r); n++;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, bufs.stick); gl.bufferData(gl.ARRAY_BUFFER, a.subarray(0, n * 3), gl.STATIC_DRAW); nStick = n; V.dirty = true;
   }
@@ -459,17 +459,9 @@ export function open(p, opener) {
     // axes: RT on the edge nearest the viewer along x, m/z on the nearest edge along z; limited to a few ticks so labels never overlap
     const zn = e[2] > 0 ? b.z / 2 : -b.z / 2, xn = e[0] > 0 ? b.x / 2 : -b.x / 2;
     const lab = (/** @type {string} */ txt, /** @type {number[]} */ q, /** @type {number} */ dx, /** @type {number} */ dy, /** @type {CanvasTextAlign} */ al) => { c.textAlign = al; c.fillStyle = strong; c.fillText(txt, q[0] + dx, q[1] + dy); };
-    /** @template {{ s: number }} Pl @param {Pl[]} list @returns {Pl[]} */
-    const place = list => { let last = -1e9; return list.filter(t => { if (t.s - last < 46) return false; last = t.s; return true; }); };
-    const rtT = /** @type {number[]} */ (nice(rtAt(0), rtAt(g.nrt - 1), 6)).filter((/** @type {number} */ t) => t >= rtAt(0) && t <= rtAt(g.nrt - 1)).map((/** @type {number} */ t) => ({ t, i: iOf(t) })).map((/** @type {{ t: number, i: number }} */ o) => ({ ...o, q: project(px(o.i), 0, zn), s: 0 }));
-    rtT.forEach((/** @type {{ s: number, q: number[] }} */ o) => { o.s = o.q[0]; });
-    rtT.sort((u, v) => u.s - v.s);
-    for (const o of place(rtT)) { const q2 = project(px(o.i), 0, zn * 1.06); c.beginPath(); c.moveTo(o.q[0], o.q[1]); c.lineTo(q2[0], q2[1]); c.stroke(); lab(String(+o.t.toFixed(2)), q2, 0, 13, "center"); }
-    const tm = project(0, 0, zn * 1.2); lab("RT (min)", tm, 0, 26, "center");
-    const mzT = /** @type {number[]} */ (nice(mzAt(0), mzAt(g.nmz - 1), 6)).filter((/** @type {number} */ t) => t >= mzAt(0) && t <= mzAt(g.nmz - 1)).map((/** @type {number} */ t) => { const j = jOf(t), q = project(xn, 0, pz(j)); return { t, j, q, s: q[1] }; });
-    mzT.sort((u, v) => u.s - v.s);
-    for (const o of place(mzT)) { const q2 = project(xn * 1.06, 0, pz(o.j)); c.beginPath(); c.moveTo(o.q[0], o.q[1]); c.lineTo(q2[0], q2[1]); c.stroke(); lab(hr ? String(+o.t.toFixed(o.t > 1000 ? 1 : 2)) : String(Math.round(o.t)), q2, xn > 0 ? 4 : -4, 4, xn > 0 ? "left" : "right"); }
-    const tz = project(xn * 1.22, 0, 0); lab(V.pda ? "nm" : "m/z", tz, 0, 4, "center");
+    const inside = (/** @type {number[]} */ ts, /** @type {number} */ lo, /** @type {number} */ hi) => ts.filter(t => t >= lo && t <= hi);
+    floorAxis(c, inside(nice(rtAt(0), rtAt(g.nrt - 1), 6), rtAt(0), rtAt(g.nrt - 1)).map(t => { const x = px(iOf(t)); return { txt: String(+t.toFixed(2)), q: project(x, 0, zn), q2: project(x, 0, zn * 1.06) }; }), "RT (min)", project(0, 0, zn), project(0, 0, zn * 1.06), strong);
+    floorAxis(c, inside(nice(mzAt(0), mzAt(g.nmz - 1), 6), mzAt(0), mzAt(g.nmz - 1)).map(t => { const z = pz(jOf(t)); return { txt: hr ? String(+t.toFixed(t > 1000 ? 1 : 2)) : String(Math.round(t)), q: project(xn, 0, z), q2: project(xn * 1.06, 0, z) }; }), V.pda ? "nm" : "m/z", project(xn, 0, 0), project(xn * 1.06, 0, 0), strong);
     // the vertical axis, with the intensity of a few heights
     const cx = e[0] > 0 ? -b.x / 2 : b.x / 2, cz = e[2] > 0 ? -b.z / 2 : b.z / 2, top = 1;   // the axis runs up to the maximum, also when smoothing lowers the peaks
     const a0 = project(cx, 0, cz), a1 = project(cx, b.y * top, cz); c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.stroke();
@@ -527,7 +519,7 @@ export function open(p, opener) {
     const g = V.g, { i, j } = V.cur, v = V.raw[i * g.nmz + j], rt = rtAt(i), mz = mzAt(j);
     const cell = !hr && !V.pda && g.dmz >= 0.9 ? T("m3d.read.nom", { n: Math.round(g.mz0 + j * g.dmz + 0.2) }) : "";
     rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${f.label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmt(v)}` + ASSE.tag();
-    const auto = [P.bg == null && prefs.bg && !hr ? T("m3d.auto.bg") : "", P.pal == null && palName() === "slate" ? T("m3d.auto.pal") : ""].filter(Boolean); rd.title = T("m3d.read.ref", { v: fmt(V.refv) }) + (auto.length ? " · " + T("m3d.read.auto", { l: auto.join(", ") }) : "");
+    const auto = [P.bg == null && prefs.bg ? T("m3d.auto.bg") : "", V.held ? T("m3d.auto.hold", { n: V.held }) : "", P.thr == null && V.auto != null ? T("m3d.auto.thr") : "", P.pal == null && palName() === "slate" ? T("m3d.auto.pal") : ""].filter(Boolean); rd.title = T("m3d.read.ref", { v: fmt(V.refv) }) + (auto.length ? " · " + T("m3d.read.auto", { l: auto.join(", ") }) : "");
     Q("ti").value = String(i); Q("tt").textContent = `RT ${rt.toFixed(2)}`;
     mini();
   }

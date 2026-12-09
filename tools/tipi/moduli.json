@@ -136,6 +136,7 @@
     "../../mzlab/web/decima.js",
     "../../mzlab/web/empty-hint.js",
     "../../mzlab/web/mappa3d.js",
+    "../../mzlab/web/mappa3d-data.js",
     "../../mzlab/web/migra.js",
     "../../mzlab/web/export-pezzi.js",
     "../../mzlab/web/origine.js",
