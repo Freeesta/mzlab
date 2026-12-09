@@ -101,8 +101,24 @@ pub fn identities(
             note,
         });
     }
-    // a pair whose readings all lost the per-row vote (a monomer and its dimer: [M+H]+ / [2M+H]+ and [M+2H]2+ / [M+H]+ fit the same masses, each
-    // species has one partner) still gets one edge: the reading whose charges agree with the isotope envelopes, then the lower charge, then library order
+    tie_edges(t, p, charge, &cands, &support, &mut edges, ion, neutral);
+    edges
+}
+
+/// A pair whose readings all lost the per-row vote (a monomer and its dimer: `[M+H]+`/`[2M+H]+` and `[M+2H]2+`/`[M+H]+` fit the same masses, each
+/// species has one partner) still gets one edge: the reading whose charges agree with the isotope envelopes, then the lower charge, then library order.
+#[allow(clippy::too_many_arguments)]
+fn tie_edges(
+    t: &Aligned,
+    p: &Params,
+    charge: &[i8],
+    cands: &[Cand],
+    support: &[u32],
+    edges: &mut Vec<Edge>,
+    ion: &mut [Option<usize>],
+    neutral: &mut [f64],
+) {
+    let ni = p.ions.len();
     let mut i = 0;
     while i < cands.len() {
         let j = i + cands[i..]
@@ -157,7 +173,6 @@ pub fn identities(
             note,
         });
     }
-    edges
 }
 
 /// Union-find roots; the group ids are numbered by the first row of each group (1-based).
