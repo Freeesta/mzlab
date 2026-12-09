@@ -87,7 +87,12 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
 }
 
 /// The index of `file` (of its sample `id`, labelled `NAME@ID` as `dad` and `trace` label it; none: the first), the id checked first (exit 5).
-fn index(file: &Path, id: Option<u32>, tmp: &Path, k: u32) -> Result<Routes<std::fs::File>> {
+pub(crate) fn index(
+    file: &Path,
+    id: Option<u32>,
+    tmp: &Path,
+    k: u32,
+) -> Result<Routes<std::fs::File>> {
     let idx = tmp.join(format!("{k}.mzidx"));
     let label = match id {
         Some(i) => {

@@ -55,7 +55,7 @@ export async function engineRoute(path, q, env) {
   if (path === "/api/subxic") return await subxicRoute(q, env);
   if (path === "/api/qaqc") return await qaqcRoute(q, env);
   if (path === "/api/tic_background") return await ticBackgroundRoute(q, env);
-  if (/^\/api\/map(snap|punti|punti3d|tiles)?$/.test(path)) return await mapRoute(path, q, env);
+  if (/^\/api\/map(snap|punti|punti3d|tiles|cascade)?$/.test(path)) return await mapRoute(path, q, env);
   return undefined;
 }
 

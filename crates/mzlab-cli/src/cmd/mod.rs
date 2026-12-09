@@ -10,6 +10,7 @@ pub(crate) use features::card_docs_of;
 mod file;
 mod flow;
 mod ion;
+mod mapview;
 mod mcp;
 mod msn;
 mod peak;
@@ -118,6 +119,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ion mz",
     "ion match",
     "trace background",
+    "trace cascade",
     "db ref-list",
     "peak edges",
     "peak auto",
@@ -187,11 +189,12 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 10] = [
+static FAMILIES: [&[Entry]; 11] = [
     features::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,
+    mapview::TABLE,
     peak::TABLE,
     msn::TABLE,
     ion::TABLE,

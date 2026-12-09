@@ -1,0 +1,9 @@
+//! The `trace cascade` command: the RT x m/z map as one chromatogram per strong m/z (its own table so `file.rs` stays short).
+
+use super::Entry;
+
+pub(crate) static TABLE: &[Entry] = &[Entry::new(
+    "trace cascade",
+    "mzlab-cli trace cascade FILE   the map as one trace per strong m/z",
+    crate::plain::cascade_cmd::run,
+)];

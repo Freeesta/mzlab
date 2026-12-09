@@ -235,6 +235,49 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
     Ok(Some(crate::jsonb::write(&o.put("data", f32s(&m)).done())))
 }
 
+/// `api/mapcascade`: the chromatogram cascade of file `k`: the top `n` m/z columns of its map (background taken away unless `bg=0`), each with its trace over RT.
+/// Same grid, region and cells as `api/map` (`rt0..mz1`, `nrt`, `nmz`, `mzscale`, `agg`), so the channels are the ridges of the map the person sees.
+fn cascade<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
+    let Some(k) = index(q, "k") else { return Ok(None) };
+    let Some(mut a) = parse_ask(q, false) else { return Ok(None) };
+    a.bg = q.get("bg") != Some("0");
+    let n = match q.some("n").map_or(Some(15), |v| v.parse::<usize>().ok()) {
+        Some(n) if (1..=100).contains(&n) => n,
+        _ => return Ok(None),
+    };
+    let Some(r) = route(items, routes, k) else { return Ok(None) };
+    let hr = group_is_hr(&r.idx.scans, a.level == 1);
+    let (g, mz1) = match a.region {
+        Some((rt0, rt1, mz0, mz1, nrt, nmz)) => {
+            a.log &= hr;
+            let (m0, m1, c) = if hr { (mz0, mz1, map_cells_hr(mz0, mz1, nmz, a.log)) } else { map_cells(mz0, mz1, nmz) };
+            (Grid { rt0, rt1, nrt, mz0: m0, dmz: (m1 - m0) / c as f64, nmz: c }, m1)
+        }
+        None => {
+            a.log = false;
+            let g = grid_of(items, routes, a.level)?;
+            (g, g.mz0 + g.nmz as f64 * g.dmz)
+        }
+    };
+    let Some(r) = route(items, routes, k) else { return Ok(None) };
+    let m = one_map(r, &a, &g, mz1)?;
+    // cells of a high-resolution file are narrow: a peak covers a few of them, so two channels must be 3 cells apart
+    let sep = if hr { 2 } else { 0 };
+    let picks = crate::mapcascade::pick(&m, g.nrt, g.nmz, n, sep);
+    let dlog = if a.log { libm::log(mz1 / g.mz0) / g.nmz as f64 } else { 0.0 };
+    let centre = |j: usize| if a.log { g.mz0 * libm::exp((j as f64 + 0.5) * dlog) } else { g.mz0 + (j as f64 + 0.5) * g.dmz };
+    let dt = (g.rt1 - g.rt0) / g.nrt as f64;
+    let chans: Vec<Value> = picks
+        .iter()
+        .map(|p| {
+            let trace: Vec<f32> = (0..g.nrt).map(|i| m[i * g.nmz + p.col]).collect();
+            Obj::new().n("mz", centre(p.col)).n("height", p.height as f64).n("rt_apex", g.rt0 + (p.row as f64 + 0.5) * dt).i("col", p.col as i64).put("data", f32s(&trace)).done()
+        })
+        .collect();
+    let o = map_head(&a, &g, mz1, hr).i("n", n as i64).i("sep", sep as i64).put("channels", Value::Arr(chans));
+    Ok(Some(crate::jsonb::write(&o.done())))
+}
+
 /// `api/mapsnap`: the local maximum near a click, `{}` when there is none.
 fn snap<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
     let (Some(k), Some(rt), Some(mz)) = (index(q, "k"), number(q, "rt"), number(q, "mz")) else { return Ok(None) };
@@ -343,7 +386,7 @@ fn tiles<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Res
 
 /// Answer for one of the map routes, or `None` when Python must answer.
 pub fn map_route<R: ReadAt>(path: &str, items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
-    if !matches!(path, "/api/map" | "/api/mapsnap" | "/api/mappunti" | "/api/mappunti3d" | "/api/maptiles") || !indexed(items, routes) {
+    if !matches!(path, "/api/map" | "/api/mapsnap" | "/api/mappunti" | "/api/mappunti3d" | "/api/maptiles" | "/api/mapcascade") || !indexed(items, routes) {
         return Ok(None);
     }
     match path {
@@ -351,6 +394,7 @@ pub fn map_route<R: ReadAt>(path: &str, items: &[ItemMeta], routes: &mut Table<R
         "/api/mapsnap" => snap(items, routes, q),
         "/api/mappunti" => marked(items, routes, q),
         "/api/maptiles" => tiles(items, routes, q),
+        "/api/mapcascade" => cascade(items, routes, q),
         _ => sticks(items, routes, q),
     }
 }

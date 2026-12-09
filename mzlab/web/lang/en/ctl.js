@@ -74,6 +74,8 @@ I18N.add("en", {
   "ctl.map.grp.tools": "Map tools",
   "ctl.map.level.title": "MS1: full scan; MS2: product ions",
   "ctl.map.open3d": "3D",
+  "ctl.map.cascade": "Cascade",
+  "ctl.map.cascade.title": "Opens one chromatogram per strong m/z of this region, stacked",
   "ctl.map.open3d.title": "Opens the full-screen 3D viewer with the file and region of this map",
   "ctl.map.follow": "Follows the file chosen in the bar: changing it here changes it there too",
   "ctl.map.file": "File to show",

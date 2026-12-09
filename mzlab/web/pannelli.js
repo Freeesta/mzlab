@@ -757,6 +757,7 @@ function ctl(/** @type {Pannello} */ p) {
     else if (k === "pdaAlign") x.onchange = () => { COMMANDS.run("spec.display", p, () => { p.pdaAlign = x.checked; }); draw(p); uiSave(); };
     else if (k === "xlo" || k === "xhi") window.XICBORDI?.wire(p, x);  // xic-bordi.js: absolute m/z edges
     else if (k === "view") x.onclick = () => MAPPA.open3d(p, x);  // mappa.js: the 3D viewer (mappa3d.js), a modal over the page
+    else if (k === "cascade") x.onclick = async () => { try { (await import("./mappa-cascade.js")).open(p, x); } catch (e) { console.error(e); } };  // mappa-cascade.js: the chromatogram cascade of the map
     else if (k === "split") x.onclick = () => splitPanel(p);
     else if (k === "rt0" || k === "rt1" || k === "mz0" || k === "mz1") window.XICBORDI?.range(p, x);  // xic-bordi.js: the pairs of the «Range» popover
     else if (k === "corrf") { /* wired by the Correzione button just below */ }

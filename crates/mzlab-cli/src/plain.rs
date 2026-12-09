@@ -4,6 +4,8 @@
 pub(crate) mod background_cmd;
 #[path = "background_flag.rs"]
 pub(crate) mod background_flag;
+#[path = "cascade_cmd.rs"]
+pub(crate) mod cascade_cmd;
 #[path = "dda_window_cmd.rs"]
 pub(crate) mod dda_window_cmd;
 #[path = "elements_cmd.rs"]
