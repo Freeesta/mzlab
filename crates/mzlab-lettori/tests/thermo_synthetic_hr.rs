@@ -221,7 +221,9 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
     }
     let got = hex(&h.finalize());
     // the method document: the trailer passes (the field ranges and the series) are in it
-    let method = hex(&Sha256::digest(l.method(0).expect("method").as_bytes()));
+    // the crate version is in it: held as a placeholder so a release does not break the pin
+    let text = l.method(0).expect("method").replace(env!("CARGO_PKG_VERSION"), "@VERSION@");
+    let method = hex(&Sha256::digest(text.as_bytes()));
     eprintln!("file {file} decoded {got} method {method}");
     assert_eq!(method, METHOD_SHA256, "the method document changed");
     assert_eq!(
@@ -232,7 +234,7 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
 }
 
 const FILE_SHA256: &str = "e2d77e897f6c86a56a78d0f149acaf0026904a250e9d5e23f49b554c5482099f";
-const METHOD_SHA256: &str = "0b5f5b225c1671de4094f906610a7bca67f1feabcc63b2bf94c96c05de4f2b50";
+const METHOD_SHA256: &str = "e42fb2d3c182e22a2c4438fca7a4b19bd34f4b704ebed9af17da4bbfb7891470";
 const DECODED_SHA256: &str = "e261d343d99bf77b0137844eb261914460852073efd3f7a4efac23b241666ddb";
 
 #[test]
