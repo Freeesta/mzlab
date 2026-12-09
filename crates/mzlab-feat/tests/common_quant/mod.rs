@@ -1,9 +1,6 @@
 //! The synthetic mzML of the `quant.targets` tests (engine and CLI): MS1 centroid scans every 0.05 min, Gaussian ions on a 100 +- 20 baseline
 //! from a fixed-seed generator, so every run writes the same bytes; `sparse` gives whole ion counts with empty scans (weak low-resolution data).
 
-// each test file that includes this module uses its own part of it
-#![allow(dead_code)]
-
 pub const SCANS: usize = 200;
 /// Minutes per scan.
 pub const STEP: f64 = 0.05;
