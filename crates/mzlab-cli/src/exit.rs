@@ -40,6 +40,7 @@ const INPUT_KEYS: &[&str] = &[
     "err.compare.duplicate",
     "err.pfas.input",
     "err.kinclass.noTreated",
+    "err.trend.points",
     "err.quant.targets.table",
     "err.quant.targets.empty",
     "err.quant.targets.noFiles",
