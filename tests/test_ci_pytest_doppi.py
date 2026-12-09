@@ -39,3 +39,11 @@ def test_a_pull_request_never_runs_the_wasm_jobs_and_main_always_does():
     rust = (ROOT / ".github/workflows/rust.yml").read_text(encoding="utf-8")
     assert 'if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi' in rust
     assert not re.search(r'wasm=\$PRW" >> "\$GITHUB_OUTPUT"; else', rust)
+
+
+def test_the_determinism_test_stays_in_pytest_when_a_pull_request_skips_rust_det():
+    """rust-det is skipped when a pull request cannot reach mzlab-cli (`det` of tools/ci_inputs.py): the file is then left to the pytest selection, never to nobody."""
+    assert ci.to_skip(["crates/mzlab-desktop/src/main.rs"], pr=True) == [f for f in ci.DUPLICATES if f != ci.DET]
+    assert ci.to_skip(["crates/mzlab-wasm/src/lib.rs"], pr=True) == [f for f in ci.DUPLICATES if f != ci.DET]
+    assert ci.to_skip(["crates/mzlab-cli/src/main.rs"], pr=True) == ci.DUPLICATES == ci.to_skip(["crates/mzlab-desktop/src/main.rs"], pr=False)
+    assert ci.DET in ci.DUPLICATES

@@ -103,6 +103,8 @@ def test_an_empty_diff_and_a_git_failure_are_handled(capsys):
     assert "rust=true" in capsys.readouterr().out  # an unknown commit runs every Rust job
     assert ci.main(["site", "nope", "nope"]) == 0
     assert "run=true" in capsys.readouterr().out
+    for kind, line in (("jobs", "feat=true\ndet=true"), ("shim", "shim=true")):
+        assert ci.main([kind, "nope", "nope"]) == 0 and line in capsys.readouterr().out
     assert ci.main(["bogus"]) == 2
 
 
@@ -141,3 +143,103 @@ def test_a_moved_file_counts_at_its_old_and_its_new_path(tmp_path):
         assert sorted(ci.changed(base, "HEAD")) == ["crates/x/src/lib.rs", "docs/lib.rs"]
     finally:
         os.chdir(cwd)
+
+
+def path_deps() -> dict[str, set[str]]:
+    """Workspace crate -> the crates of crates/ its manifest names by path (any dependency table)."""
+    import tomllib
+    out = {}
+    for m in sorted((ROOT / "crates").glob("*/Cargo.toml")):
+        man = tomllib.loads(m.read_text(encoding="utf-8"))
+        tables = [man.get(k, {}) for k in ("dependencies", "dev-dependencies", "build-dependencies")]
+        tables += [t.get(k, {}) for t in man.get("target", {}).values() for k in ("dependencies", "dev-dependencies", "build-dependencies")]
+        out[m.parent.name] = {Path(v["path"]).name for t in tables for v in t.values() if isinstance(v, dict) and "path" in v}
+    return {c: d & set(out) for c, d in out.items()}   # vendor/ packages are build inputs of every job
+
+
+def closure(crate: str) -> set[str]:
+    deps, seen, todo = path_deps(), set(), [crate]
+    while todo:
+        c = todo.pop()
+        if c not in seen:
+            seen.add(c)
+            todo += deps.get(c, ())
+    return seen
+
+
+def test_the_crate_lists_of_the_narrowed_jobs_are_cargos_graph():
+    """`rust` builds mzlab-feat, `rust-det` builds mzlab-cli: a crate they depend on that is missing from the list would skip the job on its change."""
+    assert set(ci.FEAT_CRATES) == closure("mzlab-feat") and set(ci.CLI_CRATES) == closure("mzlab-cli")
+    assert len(path_deps()) > 40 and "mzlab-core" in closure("mzlab-desktop")
+
+
+def test_no_crate_depends_on_the_desktop_app():
+    """The leaf rule of DESKTOP_NATIVE (site filter, pytest selection) holds only while the app is a leaf of the workspace."""
+    assert [c for c, d in path_deps().items() if "mzlab-desktop" in d] == []
+    assert ci.DESKTOP_NATIVE.match("crates/mzlab-desktop/src/main.rs") and ci.DESKTOP_NATIVE.match("crates/mzlab-desktop/build.rs")
+    for f in ("crates/mzlab-desktop/tauri.conf.json", "crates/mzlab-desktop/DESKTOP_MIN", "crates/mzlab-desktop/shim/desktop-titlebar.css", "crates/mzlab-desktop/Cargo.toml",
+              "crates/mzlab-desktop/prepare.py", "crates/mzlab-cli/src/main.rs"):
+        assert not ci.DESKTOP_NATIVE.match(f), f
+
+
+def test_feat_and_det_follow_the_crates_their_jobs_build_on_a_pull_request_only():
+    def flags(f):
+        return ci.job_flags([f], True)
+    assert flags("crates/mzlab-desktop/src/main.rs") == {"feat": "false", "det": "false"}
+    assert flags("crates/mzlab-wasm/src/lib.rs") == {"feat": "false", "det": "false"}
+    assert flags("crates/mzlab-cli/src/main.rs") == {"feat": "false", "det": "true"}
+    assert flags("crates/mzlab-feat/src/lib.rs") == {"feat": "true", "det": "true"} == flags("crates/mzlab-core/src/lib.rs")
+    assert flags("tests/golden/feat/cinetica_v1.json")["feat"] == "true"  # mzlab-core reads it
+    for f in ("Cargo.lock", "rust-toolchain.toml", "vendor/x/lib.rs", ".github/workflows/rust.yml", "tools/ci_inputs.py", "tools/ci_binari_test.py"):
+        assert flags(f) == {"feat": "true", "det": "true"}, f
+    assert flags("tests/test_flow_determinismo.py")["det"] == "true"
+    assert ci.job_flags(["crates/mzlab-desktop/src/main.rs"], False) == {"feat": "true", "det": "true"}  # main runs both
+
+
+def test_the_native_sources_of_the_app_run_the_site_checks_on_main_only():
+    f = ["crates/mzlab-desktop/src/main.rs", "crates/mzlab-desktop/tests/dad.rs", "docs/agenti/ci-fast.md"]
+    assert ci.site_flags(f, True) == {"run": "false"} and ci.site_flags(f, False) == {"run": "true"}
+    for one in ("crates/mzlab-desktop/tauri.conf.json", "crates/mzlab-desktop/DESKTOP_MIN", "crates/mzlab-desktop/shim/desktop-titlebar.css", "crates/mzlab-cli/src/main.rs", "mzlab/web/app.css"):
+        assert ci.site_flags(f + [one], True) == {"run": "true"}, one
+
+
+# the site-side sources (tests_e2e/, the tools of the sito-rust steps) that name the app, and what they read of it: none of it is under DESKTOP_NATIVE.
+# A new name here means a look at what it reads before it joins the list.
+SITE_NAMES_APP = {
+    "tests_e2e/e2e_dad_centroid_twin.py", "tests_e2e/formati_aperti.py",   # docstrings only
+    "tests_e2e/e2e_draw_app_csp.py", "tools/versione.py", "tools/gate_release.py",   # tauri.conf.json
+    "tests_e2e/e2e_sidebar_button_fixed.py",   # shim/desktop-titlebar.css
+    "tools/build_site.py",   # DESKTOP_MIN
+    "tools/controlla_i18n.py", "tools/indice.py",   # crate names in a list
+    "tools/ci_inputs.py", "tools/ci_pytest_aree.py",   # this filter
+}
+
+
+def test_the_site_sources_that_name_the_app_are_known():
+    sources = sorted(tracked("tests_e2e")) + sorted(ci.tool_closure())
+    named = {f for f in sources if f.endswith((".py", ".sh")) and re.search(r"mzlab[-_]desktop", (ROOT / f).read_text(encoding="utf-8", errors="replace"))}
+    assert named == SITE_NAMES_APP
+
+
+def test_the_shim_runs_for_the_engine_the_page_files_that_know_the_app_and_its_own_sources():
+    def shim(*f):
+        return ci.shim_flags(list(f), True)["shim"] == "true"
+    for f in ("crates/mzlab-core/src/lib.rs", "crates/mzlab-desktop/shim/x.js", "Cargo.lock", "mzlab/web/esempi/FullScan-10min.mzML", "mzlab/web/nativo.js", "mzlab/web/carica.js",
+              "mzlab/web/deleted-file.js", "tools/build_site.py", "tools/prepara_sito.py", ".github/workflows/desktop.yml", "tests_e2e/lib.py", "tests_e2e/pyref.py",
+              "tools/wiff_riferimento.py", "tools/ci_inputs.py", *ci.SHIM_TESTS):
+        assert shim(f), f
+    assert not shim("mzlab/web/pbar.js", "tests_e2e/e2e13.py", "docs/agenti/ci-fast.md", "tests/test_ci_inputs.py")
+    assert ci.shim_flags(["docs/agenti/ci-fast.md"], False) == {"shim": "true"}  # called by a release, app-main or the night: always
+    assert all((ROOT / t).is_file() for t in ci.SHIM_TESTS) and {"tests_e2e/lib.py", "tests_e2e/pyref.py"} <= ci.shim_closure()
+    wf = (WORKFLOWS / "desktop.yml").read_text(encoding="utf-8")
+    assert "python3 tools/ci_inputs.py shim HEAD^1 HEAD" in wf and all(f"python {t}" in wf for t in ci.SHIM_TESTS)
+    assert "sparse-checkout" not in wf[wf.index("\n  plan:"):wf.index("\n  build:")]  # the tool reads the crates and the page
+
+
+def test_rust_ok_accepts_a_skipped_job_only_when_its_flag_is_false():
+    rs = (WORKFLOWS / "rust.yml").read_text(encoding="utf-8")
+    assert 'python3 tools/ci_inputs.py jobs "$BASE" "$GITHUB_SHA"' in rs and 'echo "feat=true" >> "$GITHUB_OUTPUT"; echo "det=true" >> "$GITHUB_OUTPUT"' in rs
+    assert "if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.feat == 'true'" in rs and "if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.det == 'true'" in rs
+    for flag, job in (("FEAT", "rust"), ("DET", "rust-det")):
+        assert f'if [ "${flag}_DIFF" = "true" ]; then [ "${flag}" = "success" ] || exit 1; else [ "${flag}" = "skipped" ] || exit 1; fi' in rs
+        assert f"{flag}: ${{{{ needs.{job}.result }}}}" in rs
