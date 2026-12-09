@@ -343,3 +343,49 @@ fn db_normative_keeps_its_own_cache_flag() {
     assert!(!Path::new(&c).exists(), "no index cache folder");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `--json` (and `--cache DIR`) before the command name give the bytes and the exit code the same flags after it give.
+#[test]
+fn global_flags_before_the_command_give_the_same_answer_as_after_it() {
+    let (dir, f) = scratch("global");
+    let f = f.display().to_string();
+    let c = dir.join("c").display().to_string();
+    let same = |before: &[&str], after: &[&str]| {
+        let (a, b) = (execute(&args(before)), execute(&args(after)));
+        assert_eq!(a.code, b.code, "{before:?}: {}", a.stderr);
+        assert_eq!(a.stdout, b.stdout, "{before:?}");
+        a
+    };
+    let o = same(
+        &["--json", "file", "info", &f],
+        &["file", "info", &f, "--json"],
+    );
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(String::from_utf8_lossy(&o.stdout).starts_with("{\"schema\""));
+    same(
+        &["--json", "file", "items", &f],
+        &["file", "items", &f, "--json"],
+    );
+    same(&["--json", "version"], &["version", "--json"]);
+    // an error under --json is the JSON error of the command, in both orders
+    let bad = same(
+        &["--json", "file", "info", "/nonexistent/x.mzML"],
+        &["file", "info", "/nonexistent/x.mzML", "--json"],
+    );
+    assert_ne!(bad.code, 0);
+    assert!(String::from_utf8_lossy(&bad.stdout).contains("\"schema\":\"error/1\""));
+    let unknown = same(&["--json", "nosuch"], &["nosuch", "--json"]);
+    assert_eq!(unknown.code, 2);
+    // both global flags together, in either order, and again after the command
+    let want = execute(&args(&["file", "items", &f, "--json", "--cache", &c]));
+    for pre in [
+        ["--json", "--cache", c.as_str()],
+        ["--cache", c.as_str(), "--json"],
+    ] {
+        let mut a: Vec<&str> = pre.to_vec();
+        a.extend(["file", "items", &f]);
+        let o = execute(&args(&a));
+        assert_eq!((o.code, &o.stdout), (want.code, &want.stdout), "{pre:?}");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}

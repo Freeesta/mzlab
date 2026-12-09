@@ -33,7 +33,7 @@ I18N.add("en", {
   "update.checking": "Checking for updates…",
   "update.uptodate": "The program is up to date.",
   "update.download": "Download",
-  "update.progress": "Downloading file {done} of {total} ({size} MB)…",
+  "update.progress": "Updating… {pct}% ({size} of {total} MB)",
   "update.ready": "Update ready: restart the program to use it.",
   "update.restart": "Restart now",
   "update.back.button": "Previous version",

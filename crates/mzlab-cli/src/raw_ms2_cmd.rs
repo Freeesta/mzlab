@@ -16,6 +16,10 @@ use crate::raw_xic_ask::enc;
 use crate::raw_xic_cmd::{choices_of, entry_json};
 use crate::Outcome;
 
+// `raw where` shares the route of `raw ms2` (`op=where`); declared here so that the crate root and `raw_cmd.rs` keep their line counts
+#[path = "raw_where_cmd.rs"]
+pub(crate) mod whr;
+
 pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a file, by precursor. JSON (raw-ms2/1).
   list      the precursors fragmented: m/z (median, min, max), channel, code (EPI, MS2, ...), dd, CE, scans, rt range, median TIC
   spectrum  the mean product spectrum of one precursor's scans only, per bin, highest first: share of the base peak, loss from the precursor
