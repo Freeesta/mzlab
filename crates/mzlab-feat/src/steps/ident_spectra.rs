@@ -366,6 +366,7 @@ pub(super) fn insilico() -> Step {
                 .min(0.0)
                 .default_num(5.0)
                 .unit("ppm")
+                .tip("The precursor is read as [M+H]+ or [M-H]-; candidates must fall within this window, other ions are not converted.")
                 .doc("Candidates within this of the neutral mass of the precursor, read as [M+H]+ (positive) or [M-H]- (negative); other ions are not converted"),
             Param::number("frag_ppm", "Fragment tolerance")
                 .min(0.0)
