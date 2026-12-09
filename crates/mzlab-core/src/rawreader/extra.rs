@@ -2,7 +2,7 @@
 
 use opentfraw::extra::scan_extras_with;
 use opentfraw::mzml::scan_metadata_with;
-use opentfraw::{Activation, ExtraFields};
+use opentfraw::{Activation, ExtraFields, ScanParams};
 
 use super::{field, header_fields, raw_error, Field, RawReader, Stream};
 use crate::error::Result;
@@ -111,11 +111,45 @@ fn precursors(
 }
 
 /// `Lettore::scan_extra` of the `.raw`: nothing when the sample cannot be opened, the plain precursor of the spectrum when the scan cannot be read.
-pub(super) fn di_scansione(l: &mut RawReader, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+/// `row`: `Lettore::row_extra`, the same without the userParams no row of the scan table reads.
+pub(super) fn di_scansione(
+    l: &mut RawReader,
+    c: usize,
+    k: usize,
+    s: &Spectrum,
+    row: bool,
+) -> SpectrumExtra {
     if l.one(c).is_err() {
         return SpectrumExtra::default();
     }
-    scan_extra(l, k, s).unwrap_or_default()
+    scan_extra(l, k, s, row).unwrap_or_default()
+}
+
+/// The trailer labels past which a row is read from the whole header: `spechead` keeps a bounded number of terms, so a header that long could lose
+/// a term the row reads, and only the whole of it says which.
+const ROW_TRAILER_MAX: usize = 1024;
+
+/// The userParams of a scan. For a row of the scan table (`row`) only the one a row reads, `opentfraw.resolution`, from the trailer value
+/// `scan_extras_with` takes it from: the trailer of an Orbitrap scan has dozens of labels, each a text built and never read.
+fn user_params(
+    raw: &RawFileReader,
+    params: Option<ScanParams<'_>>,
+    m: &opentfraw::mzml::ScanMetadata,
+    row: bool,
+) -> Vec<(String, String)> {
+    let short = params
+        .as_ref()
+        .is_none_or(|p| p.record().values.len() <= ROW_TRAILER_MAX);
+    if row && short {
+        return params
+            .and_then(|p| p.orbitrap_resolution())
+            .map(|v| ("opentfraw.resolution".to_string(), v.to_string()))
+            .into_iter()
+            .collect();
+    }
+    scan_extras_with(raw, params, m, &ExtraFields::All)
+        .into_iter()
+        .collect()
 }
 
 /// The row of the parent of every row: the last row before it whose level is one below (none for level 1 or when no such row came before). One pass,
@@ -137,7 +171,7 @@ pub(super) fn parents(index: &[ScanEntry]) -> Vec<Option<u32>> {
 
 /// What the mzML says of scan `k` besides its points. The parent of an MSn scan is the last scan of the level above that came before it (the "Master
 /// Index" of the trailer is not a scan number). `None` when the scan cannot be read: the writer then falls back to the plain precursor of the spectrum.
-fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum) -> Option<SpectrumExtra> {
+fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<SpectrumExtra> {
     let idx = l.row(k).ok()?;
     let first = l.raw.run_header.sample_info.first_scan_number;
     let params = l.raw.scan_params(&mut l.src, first + idx);
@@ -164,9 +198,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum) -> Option<SpectrumExtra
         let parent = l.parents.get(k)?.map(|j| l.indice[j as usize].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
     }
-    e.params = scan_extras_with(&l.raw, params, &m, &ExtraFields::All)
-        .into_iter()
-        .collect();
+    e.params = user_params(&l.raw, params, &m, row);
     Some(e)
 }
 

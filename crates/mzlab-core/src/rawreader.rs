@@ -410,7 +410,10 @@ impl Reader for RawReader {
     }
 
     fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
-        extra::di_scansione(self, c, k, s)
+        extra::di_scansione(self, c, k, s, false)
+    }
+    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        extra::di_scansione(self, c, k, s, true)
     }
 }
 
