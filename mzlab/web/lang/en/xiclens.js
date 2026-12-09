@@ -1,6 +1,6 @@
 I18N.add("en", {
   "xiclens.say": "XIC of {ion}: maximum at RT {rt} min, intensity {y}",
-  "xiclens.keys": "Enter opens the XIC panel, T the data table, Esc closes",
+  "xiclens.keys": "Enter opens the XIC panel, F zooms, T the data table, Esc closes",
   "xiclens.toggle": "XIC preview on/off",
   "xiclens.full": "Show the whole run",
   "xiclens.zoom": "Zoom on the peak",

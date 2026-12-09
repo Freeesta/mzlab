@@ -26,20 +26,21 @@
     if (s) return s;
     const el = document.createElement("div");
     el.className = "xl"; el.hidden = true; el.tabIndex = 0; el.setAttribute("role", "button");
-    el.innerHTML = '<canvas aria-hidden="true"></canvas><button type="button" class="xl-z" aria-pressed="false"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 8h12M2 8l3-3M2 8l3 3M14 8l-3-3M14 8l-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-    const zb = /** @type {HTMLButtonElement} */ (el.querySelector(".xl-z"));
-    zb.addEventListener("click", e => { e.stopPropagation(); full = !full; const s = ST.get(p); if (s && s.tr) paint(p, s); });
-    zb.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
+    el.innerHTML = '<canvas aria-hidden="true"></canvas><span class="xl-z" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M2 8h12M2 8l3-3M2 8l3 3M14 8l-3-3M14 8l-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    const zb = /** @type {HTMLElement} */ (el.querySelector(".xl-z"));      // a mouse target only (a button inside the lens would be nested interactive content): the key F does the same
+    zb.addEventListener("click", e => { e.stopPropagation(); zoomOf(p); });
     const cv = /** @type {HTMLCanvasElement} */ (el.querySelector("canvas")), dpr = window.devicePixelRatio || 1;
     s = { h: 0, el, cv, m: null, key: "", dis: null, sticky: false, scan: "", tr: null, raf: 0, said: "", wired: false, text: "", file: "", color: "", w: 0, ptr: null };
     ST.set(p, s); fit(s, W); fitH(s, H);
     p.cv.after(el);
     el.addEventListener("click", () => commitOf(p));
-    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); commitOf(p); } });
+    el.addEventListener("keydown", e => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); zoomOf(p); return; } if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); commitOf(p); } });
     el.addEventListener("mouseleave", e => { if (!s.sticky && !(e.relatedTarget instanceof Node && p.cv.contains(e.relatedTarget)) && e.relatedTarget !== p.cv) close(p); });
     TDATI.attach(el, () => tableOf(s));
     return s;
   }
+  /** window around the peak <-> whole run @param {any} p */
+  function zoomOf(p) { full = !full; const s = ST.get(p); if (s && s.tr) paint(p, s); }
   /** the width of the lens and of its canvas (the whole plot width on a narrow plot) @param {any} s @param {number} w */
   function fit(s, w) {
     if (s.w === w && s.cv.width) return;
@@ -118,7 +119,7 @@
     s.cv.title = "";
     if (!t.rt.length) { g.clearRect(0, 0, s.w, s.h); g.fillStyle = ecss("--muted"); g.font = "10px sans-serif"; g.fillText(T("xiclens.empty"), 6, s.h / 2); return; }
     const label = clearPeak(t, b), win = full ? null : XICDRAW.peakWindow(t, b), zb = s.el.querySelector(".xl-z");
-    if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b); zb.setAttribute("aria-pressed", String(full)); zb.title = T(full ? "xiclens.zoom" : "xiclens.full"); zb.setAttribute("aria-label", zb.title); }
+    if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b); zb.title = T(full ? "xiclens.zoom" : "xiclens.full"); }
     XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, nl: true, line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: scanRt(p), label });
     if (label) s.cv.title = T("xiclens.rt");
     const msg = T("xiclens.say", { ion: withFile(s), rt: t.rt[b].toFixed(2), y: fmt(t.y[b]) });
