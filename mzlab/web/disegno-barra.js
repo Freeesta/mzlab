@@ -21,17 +21,17 @@ export const GROUPS = [
     { id: "radical", tip: "draw.bar.radical", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="3" y="19" font-size="16" font-family="sans-serif" fill="currentColor">C</text><circle cx="18" cy="6" r="2.6" fill="currentColor"/></svg>' }] },
 ];
 
-const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:#d6e6ff;--tpb-focus:#0b57d0}
+const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#ecedf0);--tpb-focus:#0b57d0}
 [class*="LeftToolbar-module_root"]{overflow:visible!important}
-#tp-bar{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;margin-top:8px;position:relative;z-index:5;background:var(--tpb-bg);border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+#tp-bar{display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px;width:36px;margin-top:6px;align-self:flex-start;box-sizing:border-box;position:relative;z-index:5;background:var(--tpb-bg);border-radius:4px;box-shadow:0 2px 5px rgba(103,104,132,.15)}   /* the same box as Ketcher's own groups (padding, radius, shadow, 28 px buttons) so the columns line up */
 #tp-bar[hidden],#tp-bar .tpb-g[hidden]{display:none}
 #tp-bar .tpb-g{position:relative}
-#tp-bar button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1px;min-width:32px;min-height:32px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
-#tp-bar button:hover{background:#eef1f5}
+#tp-bar button{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
+#tp-bar button:hover{background:var(--k-tint,#ecedf0);color:var(--k-acc,#4a4f5a)}
 #tp-bar button.tp-sel{background:var(--tpb-sel)}
 #tp-bar button:focus-visible{outline:2px solid var(--tpb-focus);outline-offset:1px}
 #tp-bar button svg{width:24px;height:24px;flex:none}
-#tp-bar .tpb-caret{width:6px!important;height:6px!important;opacity:.6}
+#tp-bar .tpb-caret{position:absolute;right:1px;bottom:1px;width:7px!important;height:7px!important}   /* the corner triangle of Ketcher's own menus */
 #tp-bar [role=menu]{position:absolute;left:100%;top:0;margin-left:4px;display:grid;gap:2px;padding:4px;background:var(--tpb-bg);border:1px solid var(--tpb-line);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #tp-bar [role=menu][hidden]{display:none}
 @media (pointer:coarse){#tp-bar button{min-width:calc(40px / var(--ksz,1));min-height:calc(40px / var(--ksz,1))}}
@@ -103,8 +103,8 @@ export function mountBar(d, t, own = {}) {
       const mine = v.g.items.findIndex(it => !!it.icon && on(it)), sel = mine >= 0 ? mine : v.g.items.findIndex(on);   // a tool of mzLab that is on wins
       if (sel >= 0) v.cur = sel;
       v.btn.replaceChildren(icon(v.g.items[v.cur]));
-      const caret = d.createElementNS("http://www.w3.org/2000/svg", "svg"); caret.setAttribute("viewBox", "0 0 6 6"); caret.setAttribute("class", "tpb-caret"); caret.setAttribute("aria-hidden", "true");
-      caret.innerHTML = '<path d="M0 1l3 4 3-4z" fill="currentColor"/>'; v.btn.appendChild(caret);
+      const caret = d.createElementNS("http://www.w3.org/2000/svg", "svg"); caret.setAttribute("viewBox", "0 0 1000 1000"); caret.setAttribute("class", "tpb-caret"); caret.setAttribute("aria-hidden", "true");
+      caret.innerHTML = '<path d="M876 751c0 71-58 129-129 129H201c-71 0-129-58-129-129L748 76c71 0 129 58 129 129v546z" fill="currentColor"/>'; v.btn.appendChild(caret);
       v.btn.classList.toggle("tp-sel", sel >= 0); v.btn.setAttribute("aria-pressed", String(sel >= 0));
       v.items.forEach((b, i) => b.classList.toggle("tp-sel", i === sel));
     }
