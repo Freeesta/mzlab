@@ -29,9 +29,10 @@ try:
             assert not pg.evaluate(NOSIDE), "shown by hand in a narrow window: the width leaves it"
         step("shown by hand in a narrow window stays shown", forced)
         def reload():
-            size(1000); pg.reload(); pg.wait_for_timeout(1500)
-            wait_for_js(pg, "!!window.TPDraw && TPDraw.ready()", 60000)
+            size(1000); pg.reload()
+            wait_for_js(pg, "!!document.querySelector('#nav button[data-v=draw]')", 60000)
             if pg.evaluate("document.getElementById('v-draw').hidden"): pg.click("#nav button[data-v=draw]")
+            wait_for_js(pg, "!document.getElementById('v-draw').hidden && !!window.TPDraw && TPDraw.ready()", 60000)
             frames(pg, 4)
         step("reload in a narrow window does not crash", reload)
     r.close()
