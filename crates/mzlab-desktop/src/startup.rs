@@ -29,6 +29,20 @@ fn leave(url: &str) -> bool {
     }
 }
 
+/// The main window before the per-system title bar: title, sizes, and the rule of the outside links. The window shows only the app:
+/// a link to the outside goes to the system browser, anything else foreign is refused (`links.rs`).
+fn base_window(app: &mut App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+        .title("mzlab")
+        .inner_size(1400.0, 900.0)
+        .min_inner_size(900.0, 600.0)
+        .on_navigation(|url| leave(url.as_str()))
+        .on_new_window(|url, _features| {
+            leave(url.as_str());
+            tauri::webview::NewWindowResponse::Deny
+        })
+}
+
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     open::queue_command_line(app.handle());
     // the indexes (.mzidx) built natively live in the cache folder of the app, where the system may clear them (they are rebuilt)
@@ -62,10 +76,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         update::recover_for(&d, NATIVE, &embedded);
         d.join("web")
     });
-    let mut win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("mzlab")
-        .inner_size(1400.0, 900.0)
-        .min_inner_size(900.0, 600.0);
+    let mut win = base_window(app);
     // macOS: the toolbar of the page sits on the title bar line, next to the traffic lights (desktop-titlebar.css)
     #[cfg(target_os = "macos")]
     {
@@ -80,13 +91,6 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     {
         win = win.decorations(false);
     }
-    // the window shows only the app: a link to the outside goes to the system browser, anything else foreign is refused (`links.rs`)
-    win = win
-        .on_navigation(|url| leave(url.as_str()))
-        .on_new_window(|url, _features| {
-            leave(url.as_str());
-            tauri::webview::NewWindowResponse::Deny
-        });
     win = win.on_web_resource_request(move |request, response| {
         let path = request.uri().path();
         if let Some(csp) = update::frame_csp(path) {
