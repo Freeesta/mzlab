@@ -13,7 +13,7 @@ New look, search and command-line features, and many reader and writer fixes sin
 ### Added
 - Light theme «Luce» by default, with soft tints in Settings (Daylight, Paper, Sage, Lavender); light mode follows fixed rules and has no setting. The header is like a side bar app, with a fixed panels button, and Drawing panels sit on the left.
 - Search box: jump to an m/z or a retention time, extract the ions of a formula, show the isotope pattern and the PubChem and BioTransformer rows under a formula, and one tolerant name search over the molecules and the contaminant lists.
-- Desktop app: a lasting «New version available» chip, and updates download in the background. The site has a visible Download button with the SignPath Foundation credit.
+- Desktop app: a lasting «New version available» chip, and updates download in the background. The site has a visible Download button.
 - `mzlab-cli mcp`: a stdio MCP server over the command line for Claude Desktop; the desktop app is also the CLI and MCP server (`mzlab cli ...`). The app and the CLI can share one index store (`--cache app`).
 - Map: feature-table rows as markers, linked both ways with the table. QC RSD columns on every feature row. `estimate --optimize` scores a grid of parameter variants; `flow record --decisions` records the decisions and who made them.
 - MRM ion ratios: tolerance by relative intensity (EU 2021/808) beside the fixed 30 %. Measured noise floor and minimum height are the defaults at unit resolution.

@@ -63,6 +63,11 @@ def asked(pg):
     for b in ("#tour-sc-resta", "#tour-sc-via"):
         assert len(pg.get_attribute(b, "title")) <= 60, (b, pg.get_attribute(b, "title"))
     assert pg.evaluate("document.activeElement.id") == "tour-sc-resta", "focus starts on the choice that destroys nothing"
+    # Both buttons are centred in the dialog and have the same width.
+    d, r1, r2 = (pg.locator(x).bounding_box() for x in ("#tour-scelta-dlg", "#tour-sc-resta", "#tour-sc-via"))
+    assert abs(r1["width"] - r2["width"]) < 1.5, (r1, r2)
+    for r in (r1, r2):
+        assert abs((r["x"] + r["width"] / 2) - (d["x"] + d["width"] / 2)) < 1.5, (r, d)
 
 
 with sync_playwright() as p:
