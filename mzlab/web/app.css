@@ -358,7 +358,7 @@ dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:15px}.exd
 /* skip link to Quick draw: out of the grid flow, visible only while focused */
 .tp-skip{position:absolute;left:-9999px;top:0;z-index:10001;padding:8px 14px;min-height:40px;background:var(--panel);color:var(--accent);border:2px solid var(--accent);border-radius:6px;font:inherit;font-weight:600;cursor:pointer}.tp-skip:focus{left:8px;top:8px;position:fixed}
 /* touch: labels, summaries and links of the Draw cards 40 px high, checkboxes and radios 20 px, context-menu rows 44 px (24 px at least, WCAG 2.5.8) */
-@media (pointer:coarse){#v-draw aside label,#v-draw aside #ex-link{display:inline-flex;align-items:center;gap:6px;min-height:40px;box-sizing:border-box}#v-draw aside summary{min-height:40px;box-sizing:border-box;padding-block:11px}#v-draw aside input[type=radio]{width:20px;height:20px;min-width:20px;min-height:20px;margin:0 4px 0 0}
+@media (pointer:coarse){#v-draw aside label{display:inline-flex;align-items:center;gap:6px;min-height:40px;box-sizing:border-box}#v-draw aside summary{min-height:40px;box-sizing:border-box;padding-block:11px}#v-draw aside input[type=radio]{width:20px;height:20px;min-width:20px;min-height:20px;margin:0 4px 0 0}
 #ctx [role=menuitem],#ctx .mrow>div{min-height:44px;box-sizing:border-box;display:flex;align-items:center}#ctx .ck{margin-left:auto;float:none}#ctx [data-key]::after{margin-left:auto;float:none}#ctx div:has(.ck)[data-key]::after{margin-left:14px}#ctx .mrow>div{justify-content:center}}
 .sm{font-size:12px}
 #refdlg{max-width:min(1100px,96vw);width:96vw;max-height:92vh}#refbody{max-height:80vh;overflow:auto;margin:-3px;padding:3px}#refdlg h4{margin:12px 0 4px}
@@ -739,7 +739,6 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #v-draw input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:24px;height:24px;margin:0 4px 0 0;vertical-align:middle;border:0;background:none;cursor:pointer}#v-draw input[type=checkbox]::before{content:"";position:absolute;inset:4px;box-sizing:border-box;border:1.5px solid var(--muted);border-radius:3px;background:var(--panel)}#v-draw input[type=checkbox]:checked::before{background:var(--accent);border-color:var(--accent)}#v-draw input[type=checkbox]:checked::after{content:"";position:absolute;left:8.5px;top:5px;width:4px;height:8px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}#v-draw input[type=checkbox]:disabled{cursor:default;opacity:.5}#v-draw input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #v-draw #ex-smi{min-width:0;min-height:32px;box-sizing:border-box;padding:6px 8px;font:inherit}#v-draw .card>.rq-h{margin:0}#v-draw .rq-b{margin-top:6px}#v-draw .rq-tg,#v-draw .rq-s{display:flex;align-items:center;gap:6px;width:100%;min-height:24px;box-sizing:border-box;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;list-style:none}#v-draw .rq-s::-webkit-details-marker{display:none}#v-draw .rq-chev{margin-left:auto;flex:none}#v-draw .rq-tg[aria-expanded=false] .rq-chev,#v-draw details.card:not([open])>.rq-s .rq-chev{transform:rotate(-90deg)}#v-draw .rq-tg:focus-visible,#v-draw .rq-s:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media (pointer:coarse){#v-draw .rq-tg,#v-draw .rq-s{min-height:40px}}   /* Draw cards fold one by one (disegno-riquadri.js) */
 #v-draw aside>.card:not(#exp-card){border-color:transparent;background:none;padding-inline:2px}#v-draw .rq-grp{border:1px solid var(--line);border-radius:8px;margin-bottom:var(--sp-4);overflow:hidden}#v-draw .rq-gh{padding:8px 10px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}#v-draw .rq-grp>.card{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:7px 10px;background:none}   /* Draw column: few cards in view, the analysis tools and the editor settings as compact lists */
-#v-draw aside #ex-link{color:var(--accent);text-decoration:underline}#v-draw aside #ex-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #v-draw summary{min-height:24px;display:list-item}
 header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #kframe{scroll-margin-top:var(--hh,48px)}
@@ -788,7 +787,9 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar[hidden]{display:none}
 #pbar .pbchip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}#pbar .pbhint{color:var(--muted)}
 #pbar .pbread{flex:none;box-sizing:content-box;min-width:28ch;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
-#pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0;margin-left:auto}      /* right edge: the tools stay put when the file name or the cursor reading appears on their left */#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
+/* the slot of the reading stays reserved while no reading shows: the tools do not jump when it appears (no layout shift) */
+#pbar:not([data-more]) .pbchip+.pbtools::before{content:"";flex:none;width:calc(28ch + 15px)}
+#pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
 #pbar .tbg[hidden]{display:none}
 #pbar .bt{min-height:24px;min-width:24px}#pbar button:focus-visible,#pbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (pointer:coarse){#pbar{min-height:44px}#pbar .bt,#pbar select{min-height:44px;min-width:44px}}
@@ -798,6 +799,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 @media (max-width:599px){
 #pbar{gap:4px;padding:0 4px;min-height:44px}
 #pbar .pbchip{max-width:22%}#pbar .pbread{padding:0 4px;font-size:12px;min-width:24ch}
+#pbar:not([data-more]) .pbchip+.pbtools::before{width:calc(24ch + 11px);font-size:12px}
 #pbar .bt,#pbar select{min-height:44px;min-width:44px}
 #pbar.phone .pbtools{gap:2px}#pbar.phone .tbg{display:contents}
 #pbar.phone .pbtools [data-a]{order:var(--po,0)}
@@ -825,7 +827,7 @@ header .logo{order:-2;margin-left:6px}#nav{order:-1;min-width:0;margin-left:8px;
 header .wm{order:-2;display:none;margin-left:-2px;font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap}header .wm::after{content:var(--app-name)}html:is(.desk-mac,.desk-custom) header :is(.logo,.wm){display:none!important}@media(min-width:900px){html:not(.phone) header .wm{display:inline}}   /* the name beside the logo (appname.js sets --app-name) */
 html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) header .logo{order:-2}html:not(.phone) #nav{order:-1;min-width:0}   /* the narrow-screen rules above renumber these; the button and the tabs stay first at every width */
 #drop-all{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:22px;font-weight:600;color:var(--accent);border:4px dashed var(--accent);background:color-mix(in srgb,var(--panel) 82%,transparent)}#drop-all[hidden]{display:none}#drop-all.bad{color:var(--ink);border-color:var(--line)}
-#fl-dl{display:none;margin:0 12px 14px;text-align:center}#fl-hint:not([hidden])~#fl-dl{display:block}.fl-dl-b{display:inline-block;min-height:32px;line-height:32px;padding:0 14px;border:1px solid var(--accent);border-radius:6px;color:var(--accent);text-decoration:none;font-weight:600}.fl-dl-b:hover{background:var(--accent);color:var(--on-accent)}#fl-dl p{margin:6px 0 0}
+.dl-b{display:inline-flex;align-items:center;gap:8px;padding:var(--ctl-py) 14px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:6px;font-weight:500;background:transparent;min-height:32px;box-sizing:border-box}.dl-b:hover{background:var(--sel)}#dlrow{margin-top:0}
 @media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}
 /* «Open folder» is a second way into the drop zone: a text link right under it, like «browse» */
