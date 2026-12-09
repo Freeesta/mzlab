@@ -15,7 +15,7 @@ const BARRA = (() => {
   const K_HR = NOMI.KEY("bar.hr");
   const K_SIDE = NOMI.KEY("bar.side");
   const K_HINT = NOMI.KEY("bar.hint");   // first-visit hint under the toolbar: shown once per browser
-  const HR_PANELS = ["hdr", "lst", "fil", "alb", "gra", "cmp", "iso", "idn", "disp"];
+  const HR_PANELS = ["hdr", "lst", "alb", "gra", "cmp", "iso", "idn", "disp"];
   const MIN_W = 280, MAX_W = 560;
   const SHEET = 900;                // below this width the panel is a sheet that replaces the workspace
   const AUTO_W = 1100;              // below this width the panel hides by itself (the first thing to go, before the charts); a tool button brings it back
@@ -106,13 +106,14 @@ const BARRA = (() => {
     
     { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => window.QQQRef && QQQRef.open("pt") },
     // HR only (after a separator): two menus and one direct button
-    { id: "scan", hr: true, items: ["hdr", "lst", "fil", "alb", "gra"], ic: () => ICONS[_last.scan] },
+    { id: "scan", hr: true, items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
     { id: "form", hr: true, items: ["cmp", "iso"], ic: () => ICONS[_last.form] },
     { id: "idn", hr: true, ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
-    { id: "fil", item: "scan", ic: () => ICONS.fil, panel: "fil", run: () => pick("scan", "fil") }, { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
+    { id: "fil", hr: true, bar: false, group: "hr", ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
+    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
     { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", visible: () => !!window.INF && INF.single(), run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     { id: "iso", item: "form", ic: () => ICONS.iso, panel: "iso", run: () => pick("form", "iso") },
@@ -186,7 +187,7 @@ const BARRA = (() => {
     _landOpen = typeof s.open === "boolean" ? s.open : undefined;
     if (landing()) _open = !sheet();
     if (s.last && typeof s.last === "object") {
-      if (["hdr", "lst", "fil", "alb", "gra"].includes(s.last.scan)) _last.scan = s.last.scan;
+      if (["hdr", "lst", "alb", "gra"].includes(s.last.scan)) _last.scan = s.last.scan;
       if (["cmp", "iso"].includes(s.last.form)) _last.form = s.last.form;
     }
     let side = null;

@@ -43,7 +43,6 @@ I18N.add("en", {
   "bn.treeOnly": "The MSn tree needs a file with MS2 or higher scans.",
   "bn.i9.hdr": "Header of the scan",
   "bn.i9.lst": "List of the scans",
-  "bn.i9.fil": "File and instrument",
   "bn.i9.cmp": "Elemental composition (candidate formulas)",
   "bn.i9.disp": "Display options",
   "bn.iso.conc": "Conc. (%)",
