@@ -122,7 +122,12 @@ impl Rec {
         for seg in line.split(';') {
             let b = seg.as_bytes();
             let mut pos = 0;
-            if let (Some(m), Some(i)) = (next_number(b, &mut pos), next_number(b, &mut pos)) {
+            // «100,5 10,2»: decimals with a comma, when the two values are told apart by a space
+            let comma = seg.split_whitespace().count() == 2 && decimal_comma(b);
+            if let (Some((_, m)), Some((_, i))) = (
+                find_number_c(b, &mut pos, comma),
+                find_number_c(b, &mut pos, comma),
+            ) {
                 self.peak(m, i);
             }
         }
