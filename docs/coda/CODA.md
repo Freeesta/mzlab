@@ -136,3 +136,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
+| ABOUT-LEGAL-LINE | `docs/coda/prompt/ABOUT-LEGAL-LINE.md` | - | legal audit: intended use and LEGAL.md link in the About box and `--version` (after PRs 4405, 4406, 4416) |
+| THIRD-PARTY-FULL | `docs/coda/prompt/THIRD-PARTY-FULL.md` | - | legal audit: generated notices of all crates and Ketcher npm packages in site, app, CLI |
+| LIB-UNITO-LABEL | `docs/coda/prompt/LIB-UNITO-LABEL.md` | needs owner decision: keep or rename the UniTO standards package | legal audit: institution name in the library package |
