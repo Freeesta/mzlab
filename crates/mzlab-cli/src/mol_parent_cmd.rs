@@ -3,12 +3,10 @@
 //! `mzlab_feat::chem::parent_card::parent_json`, which the parentcard `.wasm` and the Flow input of the site call too. A structure file is read
 //! through `open/1`, as the file control of the Flow card reads it.
 
-use std::path::PathBuf;
-
 use mzlab_core::error::Error;
 use mzlab_core::json::{self, Out, Value};
 
-use crate::plain::mol_draw_cmd::{read_db, resolve, PREFIXES};
+use crate::plain::mol_draw_cmd::{parse_common, read_db, resolve, MolArgs, PREFIXES};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol parent: the card of the parent compound (parent/1) from a structure.
@@ -34,11 +32,9 @@ The card is also a valid parent file for the steps that take one (formula, smile
 each ionisable group, from a table) are predictions and are marked so; every automatic choice is listed in `choices`.
 Exit codes: 1 a formula the adduct table cannot read (isotopes), over 2000 atoms; 2 bad SMILES, option, adduct, ms2 or sample; 4 missing file or db; 5 not in the db; 6 --out.";
 
+/// The options of `mol parent` besides the shared ones.
 #[derive(Default)]
-struct Args {
-    pos: Vec<String>,
-    out: Option<PathBuf>,
-    json: bool,
+struct Extra {
     ms2: Option<String>,
     card: Option<String>,
     scan: Option<u64>,
@@ -47,54 +43,47 @@ struct Args {
     set: Vec<(String, String)>,
 }
 
+struct Args {
+    base: MolArgs,
+    x: Extra,
+}
+
 /// The options; `Err` is the outcome to return at once (the help text or a usage error).
 fn parse(args: Vec<String>) -> Result<Args, Outcome> {
-    let mut r = Args::default();
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Err(Outcome::ok(format!("{HELP}\n").into_bytes())),
-            "--json" => r.json = true,
-            "--out" => match it.next() {
-                Some(p) => r.out = Some(PathBuf::from(p)),
-                None => return Err(Outcome::fail("--out needs a path")),
-            },
-            "--card" => match it.next() {
-                Some(p) => r.card = Some(p),
-                None => return Err(Outcome::fail("--card needs a file")),
-            },
-            "--ms2" => match it.next() {
-                Some(p) => r.ms2 = Some(p),
-                None => return Err(Outcome::fail("--ms2 needs a file")),
-            },
+    let mut r = Extra::default();
+    let base = parse_common(args, HELP, |o, it| {
+        Some(match o {
+            "--card" => it
+                .next()
+                .map(|p| r.card = Some(p))
+                .ok_or_else(|| Outcome::fail("--card needs a file")),
+            "--ms2" => it
+                .next()
+                .map(|p| r.ms2 = Some(p))
+                .ok_or_else(|| Outcome::fail("--ms2 needs a file")),
             "--scan" => match it.next().map(|s| s.parse::<u64>()) {
-                Some(Ok(n)) => r.scan = Some(n),
-                _ => return Err(Outcome::fail("--scan needs a whole number, 0 or more")),
+                Some(Ok(n)) => Ok(r.scan = Some(n)),
+                _ => Err(Outcome::fail("--scan needs a whole number, 0 or more")),
             },
             "--sample" => match it.next().map(|s| s.parse::<u32>()) {
-                Some(Ok(n)) => r.sample = Some(n),
-                _ => {
-                    return Err(Outcome::fail(
-                        "--sample needs a sample id (sample list FILE)",
-                    ))
-                }
+                Some(Ok(n)) => Ok(r.sample = Some(n)),
+                _ => Err(Outcome::fail(
+                    "--sample needs a sample id (sample list FILE)",
+                )),
             },
             "--set" => match it.next().as_deref().and_then(|kv| kv.split_once('=')) {
-                Some(("db", v)) => r.db = Some(v.to_string()),
+                Some(("db", v)) => Ok(r.db = Some(v.to_string())),
                 Some((k @ ("name" | "adduct" | "rt"), v)) => {
-                    r.set.push((k.to_string(), v.to_string()))
+                    Ok(r.set.push((k.to_string(), v.to_string())))
                 }
-                Some((k, _)) => {
-                    return Err(Outcome::fail(&format!(
-                        "unknown --set name {k} (db, name, adduct, rt)"
-                    )))
-                }
-                None => return Err(Outcome::fail("--set needs NAME=VALUE")),
+                Some((k, _)) => Err(Outcome::fail(&format!(
+                    "unknown --set name {k} (db, name, adduct, rt)"
+                ))),
+                None => Err(Outcome::fail("--set needs NAME=VALUE")),
             },
-            o if o.starts_with("--") => return Err(Outcome::fail(&format!("unknown option {o}"))),
-            _ => r.pos.push(a),
-        }
-    }
+            _ => return None,
+        })
+    })?;
     if r.ms2.is_some() != r.scan.is_some() {
         return Err(Outcome::fail("--ms2 and --scan go together"));
     }
@@ -110,7 +99,7 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
             "--sample is for a vendor file with several samples, not an mzML",
         ));
     }
-    Ok(r)
+    Ok(Args { base, x: r })
 }
 
 /// The request of `parent_json`: the spec, the database, the settings and the reference MS2 (file name, SHA-256 of its bytes, scan, sample if given).
@@ -124,17 +113,17 @@ fn request(a: &Args, spec: &Source) -> Result<String, Outcome> {
             &mut req
         }
     };
-    if let Some(d) = a.db.as_deref().map(read_db).transpose()? {
+    if let Some(d) = a.x.db.as_deref().map(read_db).transpose()? {
         req.raw(",\"db\":").str(&d);
     }
-    for (k, v) in &a.set {
+    for (k, v) in &a.x.set {
         req.raw(",").str(k).raw(":");
         match (k.as_str(), v.parse::<f64>()) {
             ("rt", Ok(n)) => req.num(n),
             _ => req.str(v),
         };
     }
-    if let (Some(file), Some(scan)) = (&a.ms2, a.scan) {
+    if let (Some(file), Some(scan)) = (&a.x.ms2, a.x.scan) {
         let missing =
             || Outcome::fail_error(&Error::new("err.cli.file").with("path", file.as_str()));
         let sha = if std::path::Path::new(file).is_dir() {
@@ -159,7 +148,7 @@ fn request(a: &Args, spec: &Source) -> Result<String, Outcome> {
             .raw(",\"sha256\":")
             .str(&sha);
         req.raw(",\"scan\":").int(scan as i64);
-        if let Some(id) = a.sample {
+        if let Some(id) = a.x.sample {
             req.raw(",\"sample\":").int(i64::from(id));
         }
         req.raw("}");
@@ -195,7 +184,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(a) => a,
         Err(o) => return o,
     };
-    let (spec, opened) = match (a.pos.as_slice(), &a.card) {
+    let (spec, opened) = match (a.base.pos.as_slice(), &a.x.card) {
         ([], Some(c)) => (card_of(c), String::new()),
         ([spec], None) => match opened(spec) {
             Some((text, notes)) => (Ok(Source::Spec(text)), notes),
@@ -213,14 +202,14 @@ pub fn run(args: Vec<String>) -> Outcome {
     };
     match mzlab_feat::chem::parent_card::parent_json(&req) {
         Ok(card) => {
-            let mut o = if a.json {
-                crate::emit(format!("{card}\n"), &a.out)
+            let mut o = if a.base.json {
+                crate::emit(format!("{card}\n"), &a.base.out)
             } else {
-                crate::emit(text(&card), &a.out)
+                crate::emit(text(&card), &a.base.out)
             };
             if o.code == 0 {
                 o.stderr = opened + &o.stderr;
-                if !a.json {
+                if !a.base.json {
                     o.stderr += &lines(&card);
                 }
             }
