@@ -1,6 +1,6 @@
 # mzLab
 
-A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole (ESI+) data and high-resolution non-targeted screening, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
+A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole data and high-resolution non-targeted screening, reading mzML, Thermo `.raw` and SCIEX `.wiff`/`.wiff.scan` files directly, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
 
 ## Use
 
