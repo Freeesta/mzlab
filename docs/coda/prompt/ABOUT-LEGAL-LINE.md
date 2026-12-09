@@ -11,6 +11,8 @@ Read docs/coda/BRIEF.md.
 - CLI: `mzlab-cli --version --json` (`version/1`, `crates/mzlab-cli/src/citation.rs`) gains `license: "MIT"` and `legal: "<url of LEGAL.md>"` if absent; the plain `--version` gets one short line. Update the schema and the catalogs as the rules ask; pin the keys in a test.
 - `tests_e2e/e2e_header.py` counts the paragraphs and links of the box: update its counts to the new line and link, do not loosen the other asserts.
 
+**Relation to LEGAL-NOTICES.** That row (PR 4420) asked for the same notice page; `LEGAL.md` is that page, at the root so the site copies it. If LEGAL-NOTICES is still in the queue, this PR removes it too and lists in its body the endorsement-phrase check it asked for (done in PR 4427: none found).
+
 **Before you start.** PRs 4405 (logo in the box), 4406 (version line) and 4416 (SignPath removal, drops the "Code signing policy" link) touch the same box and test: start from a `main` that has them, or wait.
 
 **Done means.** The box shows the line and the link in site and desktop app; `--version --json` has the two keys; `python3 tools/controlla_i18n.py` and `python3 tools/pre_pr.py` green; `e2e_header` passes by name.
