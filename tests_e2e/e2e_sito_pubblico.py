@@ -16,11 +16,11 @@ try:
         pg = r.page(p)
         def served():
             html = urllib.request.urlopen(U).read().decode("utf-8")
-            for bad in ("releases", 'data-v="theory"', 'id="tframe"', "static/teoria"):
+            for bad in ("releases/tag", 'data-v="theory"', 'id="tframe"', "static/teoria"):
                 assert bad not in html, bad
             import re
             assert not re.search(r'<a [^>]*href="[^"]*(teoria|BasePeak)', html), "link to the Teoria"
-        step("the served page has no link to releases or the Teoria", served)
+        step("the served page has no link to the rolling build or the Teoria (the releases page is linked by the download button)", served)
         def values():
             assert pg.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":false}'
         step("production values are off", values)
@@ -31,9 +31,17 @@ try:
         step("no button, link or frame leads to a Teoria in the DOM", dom)
         def help_():
             pg.click("button.hq[data-help=header]"); pg.wait_for_timeout(400)
-            html = pg.evaluate("document.body.innerHTML")
-            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "SignPath Foundation" in html
-        step("the help links the latest release (not the rolling build) with the SignPath credit", help_)
+            html = pg.evaluate("(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(s => s.remove()); return c.innerHTML; })()")   # the start-up packs put script text in the body (#4236): only the markup counts
+            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "code-signing-policy.md" in html
+        step("the help links the latest release (not the rolling build) with the code signing policy link", help_)
+        def desktop_no_download():
+            q = r.b.new_page(); q.add_init_script("window.MZLAB_DESKTOP = true"); q.goto(U); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
+            assert q.query_selector("#dlrow") is None, "inside the desktop app the page has no download button"
+            q.close()
+            q = r.b.new_page(); q.goto(U); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
+            assert q.query_selector("#dlrow a[href$='/releases']") is not None, "the site shows the download button"
+            q.close()
+        step("the download button is on the site and not in the desktop app", desktop_no_download)
         def hashes():
             for h in ("#/theory", "#/theory/5", "#/practice"):
                 q = r.b.new_page(); q.goto(U + h); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)

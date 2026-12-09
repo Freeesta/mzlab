@@ -288,6 +288,7 @@ const NO_FILE: &[&str] = &[
     "mol search",
     "mol find",
     "help-md",
+    "mcp",
     "commands",
     "schema",
     "completions bash",

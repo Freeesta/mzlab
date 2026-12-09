@@ -9,20 +9,8 @@ const FRAME_PAGE = "ketcher/index.html";
 const done = new WeakSet();
 let iv = /** @type {number | undefined} */ (undefined);
 
-/** @param {any} w the frame window */
-function guard(w) {
-  const P = w.Storage && w.Storage.prototype, mem = new WeakMap();
-  if (!P) return;
-  const bag = (/** @type {object} */ s) => { let m = mem.get(s); if (!m) { m = Object.create(null); mem.set(s, m); } return m; };
-  const get = P.getItem, set = P.setItem, del = P.removeItem;
-  P.getItem = function (/** @type {string} */ k) { const m = bag(this); if (k in m) return m[k]; try { return get.call(this, k); } catch (_) { return null; } };
-  P.setItem = function (/** @type {string} */ k, /** @type {unknown} */ v) { try { set.call(this, k, v); delete bag(this)[k]; } catch (_) { bag(this)[k] = String(v); } };
-  P.removeItem = function (/** @type {string} */ k) { delete bag(this)[k]; try { del.call(this, k); } catch (_) { /* nothing stored */ } };
-  try { void w.localStorage; } catch (_) {          // the property itself throws (storage blocked): an in-memory stand-in
-    const m = bag(w), store = { getItem: (/** @type {string} */ k) => (k in m ? m[k] : null), setItem: (/** @type {string} */ k, /** @type {unknown} */ v) => { m[k] = String(v); }, removeItem: (/** @type {string} */ k) => { delete m[k]; }, clear: () => { for (const k of Object.keys(m)) delete m[k]; }, key: (/** @type {number} */ i) => Object.keys(m)[i] || null, get length() { return Object.keys(m).length; } };
-    Object.defineProperty(w, "localStorage", { configurable: true, get: () => store });
-  }
-}
+/** @param {any} w the frame window; the guard itself is in first-paint.js (a direct #/draw address starts the frame there) */
+function guard(w) { const g = /** @type {any} */ (window).MZLAB_STORAGE_GUARD; if (g) g(w); }
 
 /** Polls (4 ms) for the Ketcher document of the frame and guards it once; stops when the editor exists or after 90 s. A new call replaces the poller. */
 export function guardStorage() {

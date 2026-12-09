@@ -111,17 +111,9 @@ pub fn run(args: Vec<String>) -> Outcome {
             "unknown --set name {k} (bonds, mode, cation, gap)"
         ));
     }
-    let text = if src == "-" {
-        let mut t = String::new();
-        if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut t) {
-            return Outcome::fail(&e.to_string());
-        }
-        t
-    } else {
-        match std::fs::read_to_string(src) {
-            Ok(t) => t,
-            Err(e) => return Outcome::fail(&format!("{src}: {e}")),
-        }
+    let text = match crate::emit::text_in(src) {
+        Ok(t) => t,
+        Err(e) => return Outcome::fail(&e),
     };
     let req = match request(&text, &sets) {
         Ok(r) => r,

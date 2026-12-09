@@ -23,5 +23,6 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("schemas/1")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli schema mzflow/2"]),
+    Entry::new("mcp", "", super::mcp::run),
     Entry::new("help-md", "", run).exits(&[0, 2]),
 ];

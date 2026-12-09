@@ -115,3 +115,35 @@ fn the_registry_logs_the_rows_a_list_leaves_out() {
         "{\"lists\":1,\"rows\":6,\"kept\":3,\"skipped\":[{\"list\":0,\"line\":2,\"reason\":\"query\"},{\"list\":0,\"line\":6,\"reason\":\"no_formula_or_mass\"},{\"list\":0,\"line\":7,\"reason\":\"formula\"}]}"
     );
 }
+
+#[test]
+fn a_provenance_that_is_part_of_another_is_still_kept() {
+    let rules = Rules::parse(&std::fs::read(root().join("TP_Mine/data/regole_tp_3.json")).unwrap())
+        .unwrap();
+    let it = |name: &str, prov: &str| Imported {
+        name: name.into(),
+        formula: "C12H17ClN2O4S".into(),
+        mass: None,
+        provenance: prov.into(),
+    };
+    let imported: &'static [Imported] = Box::leak(Box::new([
+        it("a", "BioTransformer; reaction=Hydroxylation; precursor=12"),
+        it("b", "BioTransformer; reaction=Hydroxylation; precursor=1"),
+    ]));
+    let inp = Inputs {
+        parent: "C12H17ClN2O3S",
+        suspects: None,
+        families: &[],
+        imported,
+        fragments: &[],
+        groups: None,
+    };
+    let text = generate(&rules, &inp, &HypoParams::default())
+        .unwrap()
+        .to_json();
+    // the second origin is a substring of the first, yet it is another precursor and must not be lost
+    assert!(
+        text.contains("precursor=12 | BioTransformer; reaction=Hydroxylation; precursor=1\""),
+        "{text}"
+    );
+}

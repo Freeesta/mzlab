@@ -2,6 +2,8 @@
 //! the mean of 10 equal logs misses the value by one rounding step): the row has t 0 and p 1, no F, and the
 //! other rows keep their statistics. The committed table, samples, design and `stat/1` text are the shared golden of the engine, the `flowstat` `.wasm`
 //! (`tests/test_flowstat_zero_wasm.py`) and the CLI.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_core::design::{self, Condition, Design, DesignComparison};
 use mzlab_core::json::{parse, Value};
@@ -112,7 +114,7 @@ fn the_golden_text_is_the_engine_text() {
     let text = stats_text(&[], &table(), &samples(), &design_json()).unwrap();
     if std::env::var_os("MZLAB_UPDATE_STATS_ZERO").is_some() {
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("table.mzfeat"), table()).unwrap();
+        std::fs::write(dir.join("table.mzfeat"), version_free(&table())).unwrap();
         std::fs::write(dir.join("samples.json"), samples()).unwrap();
         std::fs::write(dir.join("design.json"), design_json()).unwrap();
         std::fs::write(dir.join("stats.json"), &text).unwrap();
@@ -120,7 +122,7 @@ fn the_golden_text_is_the_engine_text() {
     let read = |n: &str| std::fs::read(dir.join(n)).unwrap();
     assert_eq!(
         read("table.mzfeat"),
-        table(),
+        version_free(&table()),
         "the committed table is the synthetic one"
     );
     assert_eq!(read("samples.json"), samples());

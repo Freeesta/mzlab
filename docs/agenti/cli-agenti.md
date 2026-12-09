@@ -85,6 +85,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 | 6 | output write or external source failure |
 | 7 | internal error (a bug) |
 | 8 | input still being written |
+| 9 | time limit |
 <!--/exits-->
   A bug never ends as signal 134 (the release profile aborts on a panic): `main` answers first with its own exit 7 (in no `exit_codes`: any command can end so), `err.run.internal` (the panic message and position in `params.detail`) and, under `--json`, one `error/1`; the test `no_command_panics_on_an_empty_or_garbage_input` runs every command on empty and garbage files. Bad or empty input is still exit 2 or 4 with its own key.
   Codes a command can end with: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`).
@@ -99,7 +100,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 0. A plan with `table.stats@1` or `table.drift@1` needs `samples` and `design` inputs: `sample table FILE... > samples.json`, `sample design propose --samples samples.json --out design.json`, `sample design validate design.json --samples samples.json` (exit 3 names each bad key); `design-cli.md`.
 1. `mzlab-cli flow steps --compact`, then `--json --id ID[@V]`: the `step/1` descriptors of this binary (`params` is a JSON Schema; `executable_native` says whether `flow run` runs it).
 1b. `mzlab-cli flow defaults STEP[@V] [--json]`: every parameter with its default, limits, unit and `--set` key (`step-params/1`); `default: null` with `when_empty` `off` is a rule not applied until set, `estimated` is measured by the step; unknown step: exit 5, closest ids.
-1c. `mzlab-cli estimate FILE... --json [--emit-set PLAN.json]`: parameters the data suggest (`estimate/1`); exit 1 if a file gave none or no value has a median. `estimate.md`.
+1c. `mzlab-cli estimate FILE... --json [--emit-set PLAN.json]`: parameters the data suggest (`estimate/1`); exit 1 if a file gave none or no value has a median. `--optimize` scores a grid of variants (`estimate-opt/1`, `--budget` exit 9). `estimate.md`.
 2. `mzlab-cli flow steps --id STEP[@V] --template`: a one-step `mzflow/2` plan to start from (file inputs named after the ports, instance named after the step, every parameter at its default); write the plan with the differences from the defaults only. A plan is `{"format":"mzflow/2","inputs":[{"name":"a.mzML"}],"steps":[{"id","step":"id@V","in":{PORT:"file:NAME"|"INSTANCE.PORT"|[...]},"params":{NAME:VALUE}}]}`. No step: `err.flow.empty` (exit 3) on `flow check`/`run`; the page's editor check accepts an empty canvas.
 3. `mzlab-cli flow check PLAN.json [--set INSTANCE.NAME=VALUE] --json`: validates without the input files (`flowcheck/1`; exit 3 with the problems listed). The reader is strict: a key outside the format (`schema`, `param`), a value of the wrong JSON type, no `steps` or an empty one, an unknown step, parameter or port, a missing port or a mistyped value is exit 3, each problem with its `path` (`steps[1].params`, `det.params.min_height`, `det.in.index`) and its values; a typo is never taken for a default.
 4. `mzlab-cli flow run PLAN.json --in DIR --dry-run [--json]`: the same checks plus `--set` and the inputs, then what WOULD run (`flowdry/1`: inputs found, instances in order with canonical parameters); writes nothing, exit 3 for a wrong plan, 4 for a missing input.
@@ -112,11 +113,11 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
 `table row|slots|kinetics|uv|polpair`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`
-`msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`
+`msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|formula|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
 `table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
-`features`, `peak split`, `ion formula`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
+`features`, `peak split`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->
 - `features` has no `--json`; `--dry-run` prints `features-plan/1` (what would be centroided, nothing detected or written; exit 5 for an unknown `--sample`) and `--report PATH` writes `features-report/1` (what each file went through: `mzfeat-lr.md`). Its other machine-readable side channel is `features-notes/1` written at `--notes PATH`, or beside `--out` (`features-notes.json` in a folder, `NAME.notes.json` beside `NAME.csv`; one entry per file with the notices the stderr lines carry; `cli-passi.md`).
   `--sample` notes: stderr only, label in `column` of the plan and report (`wiff-sample-choice.md`).

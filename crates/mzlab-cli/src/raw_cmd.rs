@@ -320,34 +320,17 @@ fn offset_note(name: &str, members: &str, asked: Option<(f64, Option<f64>)>) -> 
 
 /// `raw-plan/1`: the resolved query and each file with its cache status; no peak is read.
 fn plan(p: &Parsed, a: &Ask) -> Outcome {
-    let dir = crate::idx_cache::dir();
-    let mut rows = Vec::new();
-    for f in &a.files {
-        let label = match p.sample(f) {
-            Ok(s) => s.map_or(String::new(), |id| format!("{}@{id}", name_of(f))),
-            Err(m) => return Outcome::fail(&m),
-        };
-        let cache = match &dir {
-            None => "none".to_string(),
-            Some(d) => match crate::idx_cache::peek(d, f, &label) {
-                Ok((st, _, _)) => st.to_string(),
-                Err(e) => return crate::sample_select::fail(&e),
-            },
-        };
-        let size = std::fs::metadata(f).ok().map(|m| m.len());
-        rows.push(format!(
-            "{{\"file\":{},\"size_bytes\":{},\"cache\":\"{cache}\"}}",
-            jstr(&name_of(f)),
-            size.map_or("null".into(), |n| n.to_string())
-        ));
-    }
+    let rows = match crate::raw_plan::file_rows(p, &a.files) {
+        Ok(r) => r,
+        Err(o) => return o,
+    };
     let mut o = Out::default();
     o.raw("{\"schema\":\"raw-plan/1\",\"command\":\"raw info\",\"query\":{\"probe\":")
         .int(a.probe as i64);
     o.raw(",\"offset_ion\":").raw(&offset_json(a.offset));
     o.raw(",\"sample\":")
         .raw(&p.get("--sample").map_or("null".into(), jstr));
-    o.raw("},\"files\":[").raw(&rows.join(",")).raw("]}\n");
+    o.raw("},\"files\":[").raw(&rows).raw("]}\n");
     crate::emit(o.0, &p.out())
 }
 

@@ -39,6 +39,7 @@ impl State {
     /// `{plan: "<mzflow/2 text>", fresh?: bool, files?: {name: text}}` (`files`: inputs the page holds as text, the sample lists, which need no registering; `llm`: `{log_sha256, turn, provider, model, level}` when the assistant launched the run) -> `{prov: "<prov/1 text>", dir: "<folder of the outputs>"}`; the steps of the last runs whose key is
     /// unchanged are taken again (`cached` in `prov/1`) unless `fresh`. A file the plan names that is not registered is `err.flow.input.missing`.
     pub(crate) fn flow_run(&self, p: &Value) -> Result<Answer> {
+        let _busy = crate::busy::hold(crate::busy::Kind::Flow);
         let plan_text = p["plan"]
             .as_str()
             .ok_or_else(|| Error::new("err.flow.json"))?;
@@ -63,8 +64,7 @@ impl State {
         };
         stage_inputs(&names, &p["files"], &held, &inputs)?;
         let fresh = p["fresh"].as_bool().unwrap_or(false);
-        let workers = std::thread::available_parallelism()
-            .map_or(1, |n| n.get().saturating_sub(1).clamp(1, 4));
+        let workers = mzlab_core::budget_auto::native_threads();
         let done = crate::flow_progress::start();
         let (_, prov) = mzlab_cli::flow::run_plan_notify(
             plan_text.as_bytes(),

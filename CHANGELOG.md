@@ -6,6 +6,35 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-09
+
+New look, search and command-line features, and many reader and writer fixes since 1.0.1.
+
+### Added
+- Light theme «Luce» by default, with soft tints in Settings (Daylight, Paper, Sage, Lavender); light mode follows fixed rules and has no setting. The header is like a side bar app, with a fixed panels button, and Drawing panels sit on the left.
+- Search box: jump to an m/z or a retention time, extract the ions of a formula, show the isotope pattern and the PubChem and BioTransformer rows under a formula, and one tolerant name search over the molecules and the contaminant lists.
+- Desktop app: a lasting «New version available» chip, and updates download in the background. The site has a visible Download button with the SignPath Foundation credit.
+- `mzlab-cli mcp`: a stdio MCP server over the command line for Claude Desktop; the desktop app is also the CLI and MCP server (`mzlab cli ...`). The app and the CLI can share one index store (`--cache app`).
+- Map: feature-table rows as markers, linked both ways with the table. QC RSD columns on every feature row. `estimate --optimize` scores a grid of parameter variants; `flow record --decisions` records the decisions and who made them.
+- MRM ion ratios: tolerance by relative intensity (EU 2021/808) beside the fixed 30 %. Measured noise floor and minimum height are the defaults at unit resolution.
+- Thermo `.raw` to mzML: serial number, Xcalibur version, source and detectors in the header, and a PSI-MS term for every instrument model the reader names. FT-ICR analyzers are read as high resolution. The Method window shows the file and instrument (HR).
+- Builds that are not a release print `X.Y.Z+commit`; the Info box has a «How to cite» button and no e-mail.
+
+### Changed
+- Isotope score: each theoretical peak takes the closest observed peak.
+- Fast RT-m/z map with many open files: the other files send their extent only; mzML scan tables read spectrum headers on bytes; the rolling baseline reuses its buffers.
+- Choose samples: the file name is in the title and one dialog covers a whole folder. Draw has one Export button with a format dialog. Table compare takes time 0 as the default reference and the blank is optional.
+- Rule `ring_opening_minus_co` of the TP rules is now −CO.
+- MRM and SIM: two more dash patterns, 48 distinct colour and dash pairs; with one sample the first ion takes the file colour.
+
+### Fixed
+- mzML writer: tab and line breaks written as character references; English names for the trace unit and the centroid software; negative SCIEX collision energies written without the minus sign; the SCIEX start mass cut to 0.001 like msconvert; Agilent scans without peaks counted in the warnings; the unknown-level mzML fixed.
+- `features.ms2_link` links only the MS2 scans of the table's polarity. `quant.curve`: an exclusion on a QC or unknown sample is marked and logged, not ignored. MRM ion ratios: a failed qualifier is no longer reported as unknown.
+- Duplicates filter: rejected rows no longer hide neighbours. HR Dig names mixed formula changes with both signs (−H2+O). `tp.generate` keeps an imported origin that is a substring of another.
+- App: dropping files on the window works after the loading screen too; temporary mzML files left by a crashed run are removed; Draw starts in the 1.0.0 app (no eval when Ketcher loads) and on a direct `#/draw` address; macOS keeps room for the traffic lights.
+- Interface: one border on file colours, steady Drawing icons, no Flow flash, readable bar reading, Reset zoom and Subtract file selector; no dashed line at an ion with no peak in the scan; the TIC cursor stays thin under a parked mouse; phone panel headers wrap so the close button stays reachable; accessible names for the file visibility checkboxes and the map kind select.
+- The Convert help on vendor files, and CLI audit fixes (ion formula takes `--json`, `--mcp-config` keeps the AppImage path).
+
 ## [1.0.1] - 2026-12-07
 
 Fixes for the desktop app of 1.0.0 and small interface changes.
