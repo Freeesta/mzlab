@@ -48,6 +48,11 @@ try:
         def fil():
             tab("fil"); t = body(); assert "Orbitrap Exploris 120" in t and "Scans by type" in t, t[:300]
         step("tab 3: file and instrument as the mzML says them", fil)
+        def meth():
+            pg.evaluate("showMethod()"); pg.wait_for_function("document.querySelector('#bigdlg').open && document.querySelector('#bigdlg').innerText.includes('Orbitrap Exploris 120')", timeout=15000)
+            t = pg.inner_text("#bigdlg"); assert "File and instrument" in t and "Scans by type" in t, t[:400]
+            pg.evaluate("document.querySelector('#bigdlg').close()")
+        step("the Method window carries the same file and instrument section", meth)
         def launchers():
             tab("cmp"); pg.wait_for_selector("#cx-mz", timeout=10000); pg.click("#cx-exp"); pg.wait_for_selector("#cmp-mz", timeout=10000); pg.evaluate("document.querySelector('#bigdlg').close()")
             tab("iso"); pg.fill("#hri-f", "C13H24N4O3S"); pg.fill("#hri-r", "35000"); pg.click("#hri-go"); pg.wait_for_timeout(1500)

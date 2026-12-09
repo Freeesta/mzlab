@@ -388,6 +388,7 @@ impl State {
 
     /// The routes of mzFinder (`feat/*`, `finder/*`).
     pub(crate) fn op_feat(&self, op: &str, p: &Value) -> Result<Answer> {
+        let _busy = crate::busy::for_op(op); // long calls hold a mark: an app update waits for them
         match op {
             "feat/detect" => self.feat_detect(p),
             "feat/estimate_detect" => self.feat_estimate_detect(p),

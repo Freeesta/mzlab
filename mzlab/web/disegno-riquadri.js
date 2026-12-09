@@ -83,7 +83,7 @@ export function mountCards() {
   const side = document.querySelector("#v-draw aside");
   if (!side || side.hasAttribute("data-rq")) return;
   side.setAttribute("data-rq", "1");
-  side.querySelectorAll(":scope > .card").forEach((/** @type {Element} */ c) => { if (c instanceof HTMLElement) enhance(c); });
+  side.querySelectorAll(".card").forEach((/** @type {Element} */ c) => { if (c instanceof HTMLElement) enhance(c); });
   side.addEventListener("click", (/** @type {Event} */ e) => {
     const b = e.target instanceof Element && e.target.closest(".rq-tg"), c = b && b.closest(".card");
     if (c) setOpen(c, !isOpen(c), true);

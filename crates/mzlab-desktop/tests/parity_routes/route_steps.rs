@@ -4,6 +4,16 @@
 use serde_json::{json, Value};
 use std::path::Path;
 
+/// The whole-grid map of slot 0 with `extent=1` (the head and where the file has data, no map built or sent), then the statistics routes.
+pub fn map_stat_steps(name: &str) -> Vec<Value> {
+    let items = json!([{"slot": 0, "label": name, "time": 0.0, "full": true}]).to_string();
+    let mut out = vec![
+        json!({"op": "map", "path": "/api/map", "items": items, "query": "?k=0&level=1&extent=1"}),
+    ];
+    out.extend(stat_steps());
+    out
+}
+
 /// The experimental design (`design/1`) rides the `samples` route: proposed from a table, checked against it, canonical, digest and a bad input.
 pub fn design_steps() -> Vec<Value> {
     let files: Vec<Value> = [

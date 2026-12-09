@@ -75,6 +75,16 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     fold = (nat / "full_fold.csv").read_text().splitlines()
     assert len(fold) == len(full) and fold[0] == full[0] + ",blank_fold"
     assert all(b.startswith(a + ",") for a, b in zip(full[1:], fold[1:]))
+    # `qc_rsd` kind: the default file with the QC columns at the end of every row (`qc_rsd_norm` only when the view normalises)
+    qc = (nat / "full_qc.csv").read_text().splitlines()
+    assert len(qc) == len(full) and qc[0].startswith(full[0] + ",qc_rsd_area,qc_rsd_height,") and qc[0].endswith(",qc_n")
+    assert all(b.startswith(a + ",") for a, b in zip(full[1:], qc[1:]))
+    # the sheet with the QC columns: the plain sheet with the extra cells at the end of every row
+    plain_rows = json.loads((nat / "features.rows.json").read_text())["hojas"][0]["filas"]
+    rows_qc = json.loads((nat / "features.rows_qc.json").read_text())["hojas"][0]["filas"]
+    assert rows_qc[0][-1] == "qc_n" and len(rows_qc) == len(plain_rows)
+    k = len(plain_rows[0])
+    assert all(a == b[:k] for a, b in zip(plain_rows, rows_qc))
     # the opt-in state columns: the default file has none, the other one only appends them
     assert "opt_assay" not in (nat / "export.mzTab").read_text()
     assert "opt_assay[1]_cell_state" in (nat / "export_state.mzTab").read_text()

@@ -139,6 +139,7 @@ mod post;
 pub mod prof;
 mod prog;
 pub mod qc;
+pub mod qc_rsd;
 pub mod quality;
 pub mod quant_targets;
 pub mod recipe;

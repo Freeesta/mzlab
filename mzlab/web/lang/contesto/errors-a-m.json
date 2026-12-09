@@ -198,6 +198,7 @@
   "err.cli.tracexic.needsIons": "CLI usage error of trace xic: a method value of the ion scale or --scan-type was given without --ions.",
   "err.cli.estimate.needsFile": "CLI usage error of estimate: no file was given.",
   "err.conv.dadDelay": "Conversion parameter dad_delay (file convert --dad-delay) not valid; {value} = the text given.",
+  "err.cli.estimate.optCenter": "CLI error of estimate --optimize: the files taken gave no measured floor or minimum height to make the grid around.",
   "err.cli.estimate.axis": "CLI usage error of estimate; {value} = the word given after --axis.",
   "err.cli.estimate.drift": "CLI usage error of estimate; {option} = --moved or --search, {value} = the word given after it.",
   "err.cli.estimate.bandWidth": "CLI usage error of estimate; {value} = the word given after --band-width.",

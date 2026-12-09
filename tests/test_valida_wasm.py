@@ -36,7 +36,7 @@ def built(tmp_path_factory):
     return pkg, files
 
 
-@pytest.mark.parametrize("name,codes", [("good.mzML", (0,)), ("offsets.mzML", (1,)), ("bad.mzML", (1,)), ("example.mzML", (0, 1)), ("cut.mzML", (0, 1, 2))])
+@pytest.mark.parametrize("name,codes", [("good.mzML", (0,)), ("offsets.mzML", (1,)), ("bad.mzML", (1,)), ("example.mzML", (0,)), ("cut.mzML", (0, 1, 2))])
 def test_same_bytes_as_the_command_line(built, name, codes):
     pkg, files = built
     f = files / name

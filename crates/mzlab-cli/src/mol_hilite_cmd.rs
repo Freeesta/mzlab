@@ -1,8 +1,6 @@
 //! `mzlab-cli mol hilite REQUEST.json|- [--out PATH]`: the `highlight/1` of a drawing (the atoms and bonds a piece of evidence points at, layer by
 //! layer), byte for byte what the evidence colours of Draw show on the page and in the app.
 
-use std::path::PathBuf;
-
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol hilite: the atoms and bonds of a drawing that a piece of evidence points at, as JSON (highlight/1).
@@ -18,30 +16,9 @@ bonds: [[a, b]]} (numbered from 0 on that SMILES, carried onto the drawing throu
 tooBig) says why a layer is empty. In the LR world only the selected atoms are kept. A coloured atom is where the evidence points, not a proof.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out) = (Vec::new(), None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
-        return Outcome::fail("mol hilite needs one request file (or - for the standard input)");
-    };
-    let text = match crate::emit::text_in(src) {
-        Ok(t) => t,
-        Err(e) => return Outcome::fail(&e),
-    };
-    match mzlab_feat::chem::hilite::hilite_json(&text) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
-        Err(e) => Outcome::fail(&e.to_string()),
-    }
+    crate::emit::request(args, HELP, "mol hilite", |text| {
+        mzlab_feat::chem::hilite::hilite_json(text).map_err(|e| Outcome::fail(&e.to_string()))
+    })
 }
 
 #[cfg(test)]

@@ -141,6 +141,7 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         &links_of(j.uv.as_deref())?,
         &decisions,
         &mzlab_core::budget::sha256_hex(&table),
+        &crate::citation::build(),
     )?;
     Ok((page, proposed))
 }

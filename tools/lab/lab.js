@@ -52,7 +52,7 @@
   } catch (e) { /* no storage: nothing to hide */ }
 
   // no example files in the lab (the build does not ship them either): the example-set chooser of Data and the tour's example loader are hidden /
-  // inert. #demo stays in the DOM (shell.js binds it), hidden by CSS and `hidden`. Draw's example-drawings link (#ex-link) works: its two images ship.
+  // inert. #demo stays in the DOM (shell.js binds it), hidden by CSS and `hidden`.
   try {
     var css = document.createElement("style");
     css.textContent = "#demo{display:none!important}#nav{min-width:0!important}";      // #nav keeps room for four tabs; with two it would leave a wide gap before the panels button
