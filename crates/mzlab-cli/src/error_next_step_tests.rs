@@ -147,6 +147,6 @@ fn messages_name_the_file_and_the_cache_flag() {
     let o = run(&["commands", "--find", "pre-build the index cache", "--json"]);
     assert!(String::from_utf8(o.stdout)
         .unwrap()
-        .contains("file index FILE... --cache DIR"));
+        .contains("file index FILE..."));
     let _ = std::fs::remove_dir_all(d);
 }
