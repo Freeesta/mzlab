@@ -44,10 +44,9 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         update::recover_for(&d, NATIVE, &embedded);
         d.join("web")
     });
-    let mut win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("mzlab")
-        .inner_size(1400.0, 900.0)
-        .min_inner_size(900.0, 600.0);
+    // size, place and state as the window was closed (window.json), or the first-start size
+    let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).title("mzlab");
+    let (mut win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
     // macOS: the toolbar of the page sits on the title bar line, next to the traffic lights (desktop-titlebar.css)
     #[cfg(target_os = "macos")]
     {
@@ -83,6 +82,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     let win = win.build()?;
+    crate::window_keep::start(&win, plan);
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
     crate::update_watch::start(&win);
     crate::selfupdate_app::probe(app.handle(), &win);
