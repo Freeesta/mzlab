@@ -19,6 +19,8 @@ let AP = /** @type {any} */ (null);                       // clipboard and molec
 let K = /** @type {DrawKet} */ (null), starting = /** @type {Promise<DrawKet> | null} */ (null), restored = false, timer = /** @type {number | undefined} */ (undefined), startTimeout = /** @type {number | undefined} */ (undefined), reload = false, attempt = 0;
 let onReady = () => {}; const everReady = /** @type {Promise<void>} */ (new Promise(r => { onReady = r; }));   // the first good start, whatever attempt it was
 
+let fitOnShow = false;                                     // Ketcher started while Draw was hidden: its zoom is fitted once more when the page is shown
+new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden || !fitOnShow) return; fitOnShow = false; if (K) setTimeout(() => { try { if (kFit) kFit(); fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
 let kldTimer = /** @type {number | undefined} */ (undefined), kldN = 0, retried = false;
 function start() {
   if (starting) return starting;
@@ -33,6 +35,8 @@ function start() {
     const fail = () => { if (done) return; end(); reject(new Error(I18N.t("draw.error.ketcherNotStarted"))); };
     const watch = () => { unwatch(); unwatch = watchLoad(fr, fail); };
     const early = () => { try { mountTablet(/** @type {Document} */ (fr.contentDocument)); } catch (_) { /* not ready */ } }, loaded = () => { watch(); early(); };
+    if (Q("#v-draw").hidden) fitOnShow = true;
+    Q("#v-draw").classList.add("kpre");                    // while the page is hidden it is laid out off screen at full size (app.css): Ketcher fits its bars to a real size
     Q("#kload").hidden = false; Q("#kfail").hidden = true; dnote("");
     const dots = Q("#kld-dots");
     if (dots) {
@@ -68,7 +72,7 @@ function start() {
   // a failure before or after Ketcher is ready: the next start() is a new attempt on a frame loaded anew, so «Try again» always does something
   whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; Q("#kfail").hidden = false; if (retried) Q("#kfail-retry").focus(); retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
   whole.then(() => FRAME.next(() => FRAME.next(() => fr.classList.remove("kwait"))), () => {});
-  whole.finally(() => FRAME.next(() => FRAME.next(() => { if (me === attempt) Q("#kload").hidden = true; }))).catch(() => {});
+  whole.finally(() => FRAME.next(() => FRAME.next(() => { if (me === attempt) { Q("#kload").hidden = true; Q("#v-draw").classList.remove("kpre"); } }))).catch(() => {});
   return whole;
 }
 // Ketcher's macromolecule mode (peptides, RNA, DNA) is not needed here and confuses: its switch is hidden
