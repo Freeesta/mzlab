@@ -78,6 +78,13 @@ try:
             pg.click("#ex-host .tpt-tabs button[data-tab=samples]")
             lib.wait_for_js(pg, "!/family of row/.test(document.querySelector('#ex-host .tpt-body').textContent)")
         step("an extra tab opens in the row with the row, the built-in tabs still work", tab)
+        def bridge():
+            pg.evaluate("() => { window.__ev = []; addEventListener('featmap:open', e => window.__ev.push(e.detail)); }")
+            f = pg.evaluate("() => ({ alive: window.FEATMAP.alive(), names: window.FEATMAP.names, rows: window.FEATMAP.rows().map(r => [r.id, r.mz, r.rt, r.states.join()]) })")
+            assert f["alive"] and f["names"] == ["a"] and f["rows"] == [[1, 301.1, 5.0, "detected"], [2, 302.1, 6.0, "detected"]], f
+            pg.evaluate("() => window.FEATMAP.open(2)"); pg.wait_for_selector("#ex-host .tpt-tabs", timeout=20000)
+            lib.wait_for_js(pg, "window.FEATMAP.openId() === 2 && window.__ev.includes(2)")
+        step("the table publishes its rows and the open row for the 2D map (FEATMAP)", bridge)
         step("no page error", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
         b.close()
 finally:

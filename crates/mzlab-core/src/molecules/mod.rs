@@ -3,16 +3,20 @@
 //! for every wrong row, canonical JSON), `levels.rs` joins catalogue < imported < user, `search.rs` is the one search, `routes.rs` the bindings.
 
 mod csv;
+mod fold;
 mod ion;
 mod json;
 mod levels;
+mod names;
 mod routes;
 mod search;
 
 pub use csv::{delimiter, from_csv, table, to_csv};
+pub use fold::fold;
 pub use ion::ion_of;
 pub use json::{digest, errors_json, from_json, hits_json, record_json, to_json};
 pub use levels::merge;
+pub use names::{search as search_names, ListEntry, Names};
 pub use routes::route;
 pub use search::{search, search_wide};
 

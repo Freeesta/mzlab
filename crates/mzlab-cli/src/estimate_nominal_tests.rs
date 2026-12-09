@@ -1,5 +1,5 @@
 //! The nominal-resolution hint of `estimate` and of `features --report` on synthetic unit-resolution series: a parent compound with companions and, with
-//! products, three low-mass products a few thousand counts high; no random peaks, so the rows counted are the compounds.
+//! products, three low-mass products a few thousand counts high; a noise lump below every height that counts, so the rows counted are the compounds.
 
 use super::{run, Value};
 use crate::execute;
@@ -43,6 +43,21 @@ fn mzml(products: bool, jit: f64, seed: u64, hr: bool) -> Vec<u8> {
             })
             .filter(|p| p.1 > 50.0)
             .collect();
+        // a noise lump of a few hundred counts, as a unit-resolution file has: the measured levels then land on the profile's constants (7,000), not on the tail of the synthetic peaks
+        if !hr {
+            // its own generator, so the jitter of the compounds is the one the tests were written with
+            let mut z = seed ^ (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+            let mut next = move || {
+                z = z
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                (z >> 11) as f64 / (1u64 << 53) as f64
+            };
+            for _ in 0..40 {
+                let (u, v) = (next(), next());
+                peaks.push((60.0 + 340.0 * u, (400.0 * (0.8 * v).exp()) as f32));
+            }
+        }
         peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
         w.spectrum(&Spectrum {
             index: i,

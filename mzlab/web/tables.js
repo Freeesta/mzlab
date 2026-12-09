@@ -19,7 +19,7 @@
 
   // periodic table: markup, layout and behaviour live in tavola-periodica.js, loaded when the dialog first opens (not in the start-up list)
   /** @type {any} */ let PT = null;
-  const ptLoad = async () => { if (!PT) { await loadScript("tavola-periodica.js"); const data = await (await fetch("api/elements")).json(); PT = TAVOLA.create({ data, t: (/** @type {string} */ k, /** @type {Bag | undefined} */ p) => I18N.t(k, p), ions: ADD.map(a => a.n), ask: J }); } return PT; };
+  const ptLoad = async () => { if (!PT) { await Promise.all([loadScript("tavola-periodica.js"), loadScript("ricerca.js")]); const data = await (await fetch("api/elements")).json(); PT = TAVOLA.create({ data, t: (/** @type {string} */ k, /** @type {Bag | undefined} */ p) => I18N.t(k, p), ions: ADD.map(a => a.n), ask: J, read: (/** @type {string} */ q) => RICERCA.ion(q) }); } return PT; };
   const periodic = () => PT.periodic(), bindPeriodic = (/** @type {HTMLElement} */ root) => PT.bindPeriodic(root);
 
 

@@ -31,6 +31,14 @@ def test_manifest_lists_every_file_with_sha256_and_size(tmp_path):
     assert re.fullmatch(r"\d+\.\d+\.\d+", m["desktop_min"])
 
 
+def test_manifest_leaves_the_startup_packs_out(tmp_path):
+    out = fake_site(tmp_path)
+    (out / "static" / "startup-pack-0123456789abcdef.json").write_text("[]", encoding="utf-8")
+    bs.write_manifest(out, "x")
+    files = json.loads((out / "static" / "manifest.json").read_text(encoding="utf-8"))["files"]
+    assert "static/a.js" in files and not [f for f in files if "startup-pack-" in f]   # the app's loader never reads them
+
+
 def test_desktop_min_is_not_newer_than_the_binary():
     cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
     native = tuple(int(x) for x in re.search(r'^version = "(\d+)\.(\d+)\.(\d+)"', cargo, re.M).groups())
