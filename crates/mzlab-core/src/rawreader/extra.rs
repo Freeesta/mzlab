@@ -135,8 +135,22 @@ pub(super) fn parents(index: &[ScanEntry]) -> Vec<Option<u32>> {
         .collect()
 }
 
-/// What the mzML says of scan `k` besides its points. The parent of an MSn scan is the last scan of the level above that came before it (the "Master
-/// Index" of the trailer is not a scan number). `None` when the scan cannot be read: the writer then falls back to the plain precursor of the spectrum.
+/// The row of the scan the trailer of row `k` names as its master (`master`, a scan number; `first` is the number of row 0): only an earlier row of
+/// a lower level, else none (the number is absent, zero on a scan with no master, or names a scan that cannot be a parent).
+pub(super) fn named_parent(
+    index: &[ScanEntry],
+    k: usize,
+    master: Option<i32>,
+    first: u32,
+) -> Option<usize> {
+    usize::try_from(i64::from(master?) - i64::from(first))
+        .ok()
+        .filter(|&j| j < k && index[j].livello < index[k].livello)
+}
+
+/// What the mzML says of scan `k` besides its points. The parent of an MSn scan is the scan its trailer names ("Master Scan Number", when that is an
+/// earlier scan of a lower level), else the last scan of the level above that came before it (the "Master Index" of older trailers is not a scan
+/// number). `None` when the scan cannot be read: the writer then falls back to the plain precursor of the spectrum.
 fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum) -> Option<SpectrumExtra> {
     let idx = l.row(k).ok()?;
     let first = l.raw.run_header.sample_info.first_scan_number;
@@ -161,7 +175,12 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum) -> Option<SpectrumExtra
         );
     }
     if let Some(p) = &m.precursor {
-        let parent = l.parents.get(k)?.map(|j| l.indice[j as usize].id.clone());
+        let master = params
+            .as_ref()
+            .and_then(|t| t.0.get_i32("Master Scan Number:"));
+        let parent = named_parent(&l.indice, k, master, first)
+            .or(l.parents.get(k)?.map(|j| j as usize))
+            .map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
     }
     e.params = scan_extras_with(&l.raw, params, &m, &ExtraFields::All)

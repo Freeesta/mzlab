@@ -1,6 +1,6 @@
 # Download the latest app
 
-The desktop app built from the newest `main`, for Mac, Windows and Linux, is on one page that is replaced on every change:
+The desktop app built from the newest `main`, for Mac, Windows and Linux, is on one page that is rebuilt up to three times a day (06:07, 12:07 and 18:07 UTC) when the app changed:
 <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>
 
 It is a pre-release called `app-prebuilt`: **not a release of mzLab** and never "latest". Numbered versions (1.0.0 and later) are on the [Releases](https://github.com/Freeesta/mzlab/releases) page. Its notes say which commit and which date the files come from. The web part of an installed app also refreshes itself from the site; only the native part needs a new download. To hear when a newer build exists, turn on "Tell me about newer builds" in the app's Settings (once a day, nothing is downloaded by itself).
@@ -21,8 +21,6 @@ The files are not signed or notarised yet, so the system warns the first time. Y
 ## Windows and Linux
 - Windows: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
 - Linux: `chmod +x mzLab-latest-Linux.AppImage`, then run it; or install the `.deb` with your package manager.
-
-Code signing policy: [`code-signing-policy.md`](code-signing-policy.md) (Windows installers of published releases only; free signing by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org)).
 
 ## Check the download (optional)
 `SHA256SUMS` on the same page lists the checksum of each file: `shasum -a 256 -c SHA256SUMS` on a Mac or Linux.
