@@ -64,27 +64,54 @@ fn an_msn_chain_gives_one_precursor_per_step_with_the_trailer_ion_on_the_first()
     assert_eq!(v[1].iso_target, Some(800.0));
     assert_eq!(v[1].energy.as_ref().map(|e| e.1), Some(35.0));
     assert!(v[1].spectrum_ref.is_none());
+    // each step says the level it was isolated at
+    assert_eq!((v[0].ms_level, v[1].ms_level), (Some(2), Some(1)));
+}
+
+/// The layout msconvert gives an SPS-MS3: the SPS ions from the last of the list to the first, the final step, the MS2 precursor.
+#[test]
+fn the_sps_ions_the_final_step_and_the_ms2_precursor_are_written_in_that_order() {
+    let p = PrecursorInfo {
+        target_mz: Some(520.3344),
+        reactions: vec![
+            rx(599.8, Some(27.0), None, false),
+            rx(520.3344, Some(33.0), Some(2.0), false),
+        ],
+        // sorted by m/z, as the newer instruments list them: the final target is not the first
+        sps_mz: vec![410.2, 520.33, 633.4],
+        ..Default::default()
+    };
+    let v = precursors(&p, None, Some("scan=7".into()));
+    let mz: Vec<_> = v.iter().map(|q| q.iso_target).collect();
+    // the ion that is the final target is written once, with the target's own digits, and no ion of the list is lost
+    assert_eq!(mz, [Some(633.4), Some(410.2), Some(520.3344), Some(599.8)]);
+    let levels: Vec<_> = v.iter().map(|q| q.ms_level).collect();
+    assert_eq!(levels, [Some(2), Some(2), Some(2), Some(1)]);
+    // what was isolated from the MS2 shares the final step's window, energy and parent scan; the MS2 precursor has none of them
+    assert!(v[..3].iter().all(|q| q.iso_lower == Some(1.0)
+        && q.energy.as_ref().map(|e| e.1) == Some(33.0)
+        && q.spectrum_ref.as_deref() == Some("scan=7")));
+    assert_eq!(v[0].selected_mz, Some(633.4));
+    assert_eq!((v[3].iso_lower, v[3].spectrum_ref.as_deref()), (None, None));
+    assert_eq!(v[3].energy.as_ref().map(|e| e.1), Some(27.0));
 }
 
 #[test]
-fn the_sps_ions_are_the_final_step_of_an_ms3() {
+fn an_sps_list_that_does_not_repeat_the_final_target_is_kept_whole() {
     let p = PrecursorInfo {
-        target_mz: Some(677.3),
+        target_mz: Some(700.5),
         reactions: vec![
             rx(599.8, Some(27.0), None, false),
-            rx(677.3, Some(33.0), Some(2.0), false),
+            rx(700.5, Some(33.0), Some(2.0), false),
         ],
-        sps_mz: vec![410.2, 520.3, 633.4],
+        sps_mz: vec![410.2, 520.33],
         ..Default::default()
     };
-    let v = precursors(&p, None, None);
-    let mz: Vec<_> = v.iter().map(|q| q.iso_target).collect();
-    assert_eq!(mz, [Some(410.2), Some(520.3), Some(633.4), Some(599.8)]);
-    // a notch has no window the file gives
-    assert!(v[..3].iter().all(|q| q.iso_lower.is_none()));
-    assert!(v[..3]
+    let mz: Vec<_> = precursors(&p, None, None)
         .iter()
-        .all(|q| q.energy.as_ref().map(|e| e.1) == Some(33.0)));
+        .map(|q| q.iso_target)
+        .collect();
+    assert_eq!(mz, [Some(520.33), Some(410.2), Some(700.5), Some(599.8)]);
 }
 
 #[test]
