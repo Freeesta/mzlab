@@ -94,17 +94,26 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
     Ok(())
 }
 
-/// `--cache DIR` written before the command name moves to just after it, where `take_flag` reads it; anything else is returned as it is.
+/// The global flags written before the command name (`--json`, `--cache DIR`) move to just after it, where every command reads them: the answer is
+/// the one the same flags after the command give. Anything else is returned as it is.
 pub(crate) fn hoist(args: &[String]) -> Vec<String> {
-    if args.len() < 3 || args[0] != "--cache" || args[1].starts_with("--") {
+    let (mut globals, mut i) = (Vec::new(), 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            "--json" => i += 1,
+            "--cache" if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) => i += 2,
+            _ => break,
+        }
+        globals.extend(args[globals.len()..i].iter().cloned());
+    }
+    let rest = &args[i..];
+    if globals.is_empty() || rest.is_empty() {
         return args.to_vec();
     }
-    let rest = &args[2..];
-    let Some((_, n)) = crate::cmd::find(rest) else {
-        return rest.to_vec();
-    };
+    // an unknown command keeps the flags after it, so its error is still the JSON one under --json
+    let n = crate::cmd::find(rest).map_or(rest.len(), |(_, n)| n);
     let mut v = rest[..n].to_vec();
-    v.extend(args[..2].iter().cloned());
+    v.extend(globals);
     v.extend(rest[n..].iter().cloned());
     v
 }

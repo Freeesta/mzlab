@@ -1,6 +1,6 @@
 //! Untargeted screening at unit resolution across samples: the three switches of the recipe (`centroid` of `features.detect`, `recenter` of
-//! `features.align`, `dedup` of `features.gapfill`), the decision to centroid a file, and the evidence the steps leave for a report. They act only on
-//! the unit axis; a high-resolution recipe ignores them and its text and bytes do not change. Details in `docs/agenti/mzfeat-lr.md`.
+//! `features.align`, `dedup` of `features.gapfill`), the decision to centroid a file, and the evidence the steps leave for a report. `recenter` and
+//! `dedup` act only on the unit axis; `centroid` also on a high-resolution profile file (one ion cut in ppm channels). Details in `docs/agenti/mzfeat-lr.md`.
 
 use std::sync::{Arc, Mutex};
 
@@ -230,14 +230,14 @@ impl Recipe {
         self.detect.axis.is_da()
     }
 
-    /// The part of the file text the switch adds: on the unit axis, `centroid=on` when forced and `centroid=auto` when it centroided the profile scans
-    /// (the cache of a file made on the profile points must not answer for its centroids). Nothing for `off`, for a file that needed no centroiding, and
-    /// for the high-resolution axis. `recenter` and `dedup` act on the table only, so they add nothing to the text of a file.
+    /// The part of the file text the switch adds: `centroid=on` when forced (high resolution: only when it centroided) and `centroid=auto` when it
+    /// centroided the profile scans (the cache of a file made on the profile points must not answer for its centroids). Nothing for `off` and for a
+    /// file that needed no centroiding, so a centroid high-resolution file keeps its text and bytes. `recenter` and `dedup` act on the table only, so they add nothing to the text of a file.
     pub(crate) fn screen_file_text(&self) -> String {
         let s = &self.screen;
         match s.centroid {
-            Switch::On if self.is_lr() => "\ncentroid=on".into(),
-            Switch::Auto if self.is_lr() && s.centroided => "\ncentroid=auto".into(),
+            Switch::On if self.is_lr() || s.centroided => "\ncentroid=on".into(),
+            Switch::Auto if s.centroided => "\ncentroid=auto".into(),
             _ => String::new(),
         }
     }
@@ -316,12 +316,9 @@ fn probed<R: ReadAt>(index: &mut Index<R>, profile: usize, scans: usize) -> Opti
     })
 }
 
-/// Whether `r` centroids this file before detecting: the unit axis, and `on`, or `auto` with at least half of the MS1 scans labelled profile whose
+/// Whether `r` centroids this file before detecting, at either resolution: `on`, or `auto` with at least half of the MS1 scans labelled profile whose
 /// points are not sparse ion counts (the label alone never decides: centroiding counts that are centroids already costs time and counts).
 pub fn centroid_wanted<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> bool {
-    if !r.is_lr() {
-        return false;
-    }
     match r.screen.centroid {
         Switch::Off => false,
         Switch::On => true,
@@ -374,8 +371,7 @@ fn centroids_built<R: ReadAt>(index: &mut Index<R>) -> Result<Option<Centroids>>
 /// `r` for the centroids of the file when it is centroided: the channel defect and the floors come from the centroid points (a per-point floor of a
 /// profile file would cut the centroid areas), unless the recipe holds a value of its own. The same recipe is used to detect, to fill and to rebuild.
 pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe> {
-    if r.is_lr()
-        && r.screen.centroid == Switch::Auto
+    if r.screen.centroid == Switch::Auto
         && let Some(c) = label_check(index).filter(|c| c.sparse)
     {
         choose(&r, "centroid", "off", label_reason(&c));
@@ -412,6 +408,19 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
     }
     if r.fill.floor == was.fill.floor {
         r.fill.floor = now.fill.floor;
+    }
+    // high resolution: a minimum height estimated on the profile noise is estimated again on the centroids, like the levels of the unit axis above
+    if !r.is_lr()
+        && r.min_height_basis.is_some()
+        && let Some(si) = c.section_of(1, pol)
+        && let Some((h, n)) = crate::params_height::estimated_min_height(&mut c, si)?
+        && Recipe::for_index_estimated_in(index, pol)?
+            .detect
+            .min_height
+            == r.detect.min_height
+    {
+        r.detect.min_height = h;
+        r.min_height_basis = Some((n.mode, n.sigma));
     }
     Ok(r)
 }
