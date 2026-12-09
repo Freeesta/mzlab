@@ -157,15 +157,15 @@ fn cell(a: &[f64], s: &Series, o: &Opts, pc: f64) -> Cell {
     let mean: Vec<f64> = s.points.iter().map(|p| mean_of(a, &p.1)).collect();
     let n = s.points.iter().map(|p| p.1.len() as i64).collect();
     let k = mean.len();
-    let log2fc = (k >= 2).then(|| ((mean[k - 1] + pc) / (mean[0] + pc)).log2());
+    let log2fc = (k >= 2).then(|| libm::log2((mean[k - 1] + pc) / (mean[0] + pc)));
     let rho = spearman(&times, &mean);
-    let logs: Vec<f64> = mean.iter().map(|v| (v + pc).log2()).collect();
+    let logs: Vec<f64> = mean.iter().map(|v| libm::log2(v + pc)).collect();
     let fit = if k >= o.min_fit {
         line(&times, &logs)
     } else {
         None
     };
-    let cut = o.min_fold.log2();
+    let cut = libm::log2(o.min_fold);
     let direction = match log2fc {
         Some(f) if f >= cut => "rising",
         Some(f) if f <= -cut => "falling",
@@ -177,7 +177,7 @@ fn cell(a: &[f64], s: &Series, o: &Opts, pc: f64) -> Cell {
     } else {
         1.0
     };
-    let size = log2fc.map_or(0.0, |f| (f.abs() / o.full_fold.log2()).min(1.0));
+    let size = log2fc.map_or(0.0, |f| (f.abs() / libm::log2(o.full_fold)).min(1.0));
     let max = mean.iter().fold(0.0f64, |m, v| m.max(*v));
     Cell {
         times,
@@ -298,7 +298,7 @@ pub fn trend_text(
                     .map(|x| x.1.as_str())
             });
             let inten = if top_max > 0.0 {
-                (1.0 + cs[best].max).log10() / (1.0 + top_max).log10()
+                libm::log10(1.0 + cs[best].max) / libm::log10(1.0 + top_max)
             } else {
                 0.0
             };
