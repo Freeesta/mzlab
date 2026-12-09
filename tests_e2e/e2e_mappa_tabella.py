@@ -11,6 +11,8 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+_man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
+if not (_man.is_file() and '"feat"' in _man.read_text(encoding="utf-8")): build_feat(ROOT / "site" / "static")   # the .wasm of mzFinder the Flow runner of the page loads (built once in the shared site)
 r = Run(port=8897, wd="/tmp/wd_mappa_tabella")
 M = "E.panels.find(q=>q.type==='map')"
 FT = M + "._mz.ft"

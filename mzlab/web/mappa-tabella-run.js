@@ -92,7 +92,7 @@ async function run(/** @type {any} */ p) {
     try { await F.viewFor("table", item).open(host, item); } finally { F.current = prev; }
     if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
     MAPPA.redraw(p); say.textContent = T("mapft.done");
-  } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: F.message ? F.message(/** @type {any} */ (e)) : String(e && /** @type {any} */ (e).message || e) }); }
+  } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }
   document.removeEventListener("flow:web-step", on);
   z.busy = false; bt.disabled = false; cn.disabled = true; MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
 }
