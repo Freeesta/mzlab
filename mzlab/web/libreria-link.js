@@ -13,14 +13,13 @@ export const LINKS = [
   { id: "msdial", name: "MS-DIAL public MS/MS", url: "https://zenodo.org/records/10951913", format: "MSP", license: "CC BY 4.0", best: false }
 ];
 
-const E = (/** @type {unknown} */ s) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const t = (/** @type {string} */ k) => /** @type {any} */ (globalThis).I18N.t(k);
 const OUT = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg>';
 
 /** The list, recommended first, in `box`. @param {HTMLElement} box */
 export function mount(box) {
-  const rows = [...LINKS].sort((a, b) => +b.best - +a.best).map(l => `<li class="lib-web-it${l.best ? " best" : ""}" data-web="${l.id}">
-    <a href="${E(l.url)}" target="_blank" rel="noopener noreferrer">${E(l.name)} ${OUT}</a>${l.best ? ` <span class="lib-best">${E(t("lib.web.best"))}</span>` : ""}
-    <div class="sm muted">${E(t(`lib.web.why.${l.id}`))} · ${E(l.format)} · ${E(l.license)}</div></li>`);
-  box.innerHTML = `<p class="sm muted lib-web-intro">${E(t("lib.web.intro"))}</p><ul class="lib-web">${rows.join("")}</ul>`;
+  const rows = [...LINKS].sort((a, b) => +b.best - +a.best).map(l => h`<li class="lib-web-it${l.best ? " best" : ""}" data-web="${l.id}">
+    <a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.name} ${raw(OUT)}</a>${raw(l.best ? h` <span class="lib-best">${t("lib.web.best")}</span>` : "")}
+    <div class="sm muted">${t(`lib.web.why.${l.id}`)} · ${l.format} · ${l.license}</div></li>`);
+  box.innerHTML = h`<p class="sm muted lib-web-intro">${t("lib.web.intro")}</p><ul class="lib-web">${raw(rows.join(""))}</ul>`;
 }
