@@ -29,7 +29,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MASSACC-LOCK-MASS | `docs/coda/prompt/MASSACC-LOCK-MASS.md` | - | HRMS audit B3: lock mass read under dead Italian keys |
 | INSILICO-ADDUCT | `docs/coda/prompt/INSILICO-ADDUCT.md` | - | HRMS audit A: in silico reads every precursor as [M+H]+/[M-H]- |
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
-| QUANT-CURVE-EXCLUDE | `docs/coda/prompt/QUANT-CURVE-EXCLUDE.md` | - | suspect of 7 Dec: exclude ignored for rows absent from the log |
 | APP-FILE-GONE-SAFE | `docs/coda/prompt/APP-FILE-GONE-SAFE.md` | - | desktop study: an open file that shrinks or whose disk goes away ends the app |
 | RAW-UNKNOWN-EVENT-WARN | `docs/coda/prompt/RAW-UNKNOWN-EVENT-WARN.md` | - | Orbitrap study: unknown event layout writes MS2/MS3 as MS1 silently |
 | RAW-FAIMS-FILTER | `docs/coda/prompt/RAW-FAIMS-FILTER.md` | - | Orbitrap study: FAIMS CV=0 without FAIMS, filter tokens lost |
@@ -40,14 +39,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | AGILENT-EMPTY-WRITE | `docs/coda/prompt/AGILENT-EMPTY-WRITE.md` | - | write Agilent scans without peaks as empty spectra, like msconvert |
 | AGILENT-QQQ-META | `docs/coda/prompt/AGILENT-QQQ-META.md` | - | Agilent QqQ model name and SRM polarity (AG-09) |
 | SITE-RESTORE-VALIDATE | `docs/coda/prompt/SITE-RESTORE-VALIDATE.md` | - | bug hunt 7 Dec: restored colours and lookups unchecked |
-| SITE-STALE-KEYS | `docs/coda/prompt/SITE-STALE-KEYS.md` | - | bug hunt 7 Dec: `annota`/`annotate`, Italian keys in the export filter |
-| CARD-SVG-ALLOWLIST | `docs/coda/prompt/CARD-SVG-ALLOWLIST.md` | - | bug hunt 7 Dec: card SVG checked by a denylist |
 | SITE-CANCEL-REST | `docs/coda/prompt/SITE-CANCEL-REST.md` | - | bug hunt 7 Dec: Cancel leftovers; start after the worker Cancel PR merges |
 | SITE-NAME-SUSPECTS | `docs/coda/prompt/SITE-NAME-SUSPECTS.md` | - | bug hunt 7 Dec: two suspected file-name bugs |
 | DRAW-FAIL-FAST | `docs/coda/prompt/DRAW-FAIL-FAST.md` | - | Ketcher report: start failure shown after 60 s |
 | DRAW-HIDDEN-START | `docs/coda/prompt/DRAW-HIDDEN-START.md` | - | Ketcher report: lazy frame when Draw is hidden |
 | DRAW-RETRY-LEAKS | `docs/coda/prompt/DRAW-RETRY-LEAKS.md` | - | Ketcher report: doubles after Try again |
-| EXAMPLE-VALIDATE | `docs/coda/prompt/EXAMPLE-VALIDATE.md` | - | CLI audit: the public FullScan example fails `file validate` |
 | NIGHT-FLAKES-RECHECK | `docs/coda/prompt/NIGHT-FLAKES-RECHECK.md` | - | night-only reds named in PRs 4225, 4242, 4281 |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | - | `row_traces/2` 5 ppm vs 15 ppm of `row/2` summaries (owner rule 9 Dec: aligning bytes allowed) |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | - | detection proof names each file (owner rule 9 Dec) |
