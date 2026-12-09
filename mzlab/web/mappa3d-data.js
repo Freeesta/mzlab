@@ -59,3 +59,11 @@ export function floorAxis(c, ticks, title, m, m2, ink) {
   const d = dir(m, m2); text(title, m2, d, 14 + (wide + 8) * Math.abs(d[0]) + 10 * Math.abs(d[1]));
   c.textBaseline = "alphabetic";
 }
+
+/** The cell of the highest absolute value of a `nrt x nmz` grid (row i = RT, column j = m/z): where the read-out cursor starts; the middle when the grid is empty.
+ * @param {ArrayLike<number>} m @param {number} nmz @returns {{ i: number, j: number }} */
+export function topCell(m, nmz) {
+  let b = -1, v = 0;
+  for (let k = 0; k < m.length; k++) { const x = Math.abs(m[k]); if (x > v) { v = x; b = k; } }
+  return b < 0 ? { i: Math.floor(m.length / nmz / 2), j: Math.floor(nmz / 2) } : { i: Math.floor(b / nmz), j: b % nmz };
+}
