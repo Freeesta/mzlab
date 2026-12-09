@@ -22,6 +22,7 @@ def _prepare(tmp_path):
         (site / "static" / n).write_text((ROOT / "mzlab/web" / n).read_text(encoding="utf-8"), encoding="utf-8")
     (site / "static" / "browser.js").write_text("", encoding="utf-8")
     (site / "static" / "sw.js").write_text("", encoding="utf-8")
+    (site / "static" / "startup-pack-0123456789abcdef.json").write_text("[]", encoding="utf-8")
     dist = tmp_path / "dist"
     mod.prepare(site, dist)
     return dist
@@ -71,3 +72,7 @@ def test_lights_are_centred_on_the_header_line():
     h = int(re.search(r"html\.desk-mac header\{[^}]*min-height:(\d+)px", CSS).group(1))
     assert abs(int(m.group(2)) + 7 - h / 2) <= 1, "the 14 px lights are centred on the header"
     assert int(m.group(1)) + 3 * 12 + 2 * 8 + 16 <= int(re.search(r"html\.desk-mac header\{padding-left:(\d+)px", CSS).group(1)), "a gap after the lights"
+
+
+def test_desktop_dist_has_no_startup_packs(tmp_path):
+    assert not list((_prepare(tmp_path) / "static").glob("startup-pack-*.json"))   # its loader never reads them

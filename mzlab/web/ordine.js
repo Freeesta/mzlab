@@ -47,8 +47,8 @@ function hrGroup(f) { return f.ugrp ? "u:" + f.ugrp : f.infusion ? "infusion" : 
 const fileBase = name => String(name).split("#")[0];
 
 // time in minutes <-> value shown in a unit
-const timeShown = (min, unit) => min == null ? null : +(min / (TIME_UNITS[unit] || 1)).toPrecision(6);
-const timeStored = (val, unit) => val == null ? null : +(val * (TIME_UNITS[unit] || 1)).toPrecision(12);
+const timeShown = (min, unit) => min == null ? null : +(min / (Object.hasOwn(TIME_UNITS, unit) ? TIME_UNITS[unit] : 1)).toPrecision(6);
+const timeStored = (val, unit) => val == null ? null : +(val * (Object.hasOwn(TIME_UNITS, unit) ? TIME_UNITS[unit] : 1)).toPrecision(12);
 // download a Blob as a file (the object URL is released after `wait` ms)
 function saveBlob(blob, name, wait = 4000) {
   const a = document.createElement("a"), u = URL.createObjectURL(blob);
@@ -70,11 +70,11 @@ const darkTime = v => (v == null || Number.isNaN(v) || v === 0 ? v : -Math.abs(v
 // the unit chosen by the student (localStorage "qqq.tunit"; in memory if the storage is not available); a time is shown only when the file name gave one
 let _tunit = "min";
 function tunitGet() {
-  try { const u = localStorage.getItem(NOMI.KEY("tunit")); if (u && TIME_UNITS[u]) _tunit = u; } catch (_) { /* no storage */ }
+  try { const u = localStorage.getItem(NOMI.KEY("tunit")); if (u && Object.hasOwn(TIME_UNITS, u)) _tunit = u; } catch (_) { /* no storage */ }
   return _tunit;
 }
 function tunitSet(u) {
-  if (!TIME_UNITS[u]) return;
+  if (!Object.hasOwn(TIME_UNITS, u)) return;
   _tunit = u;
   try { localStorage.setItem(NOMI.KEY("tunit"), u); } catch (_) { /* no storage */ }
 }

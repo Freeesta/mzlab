@@ -71,11 +71,14 @@ const DESKUPDAPP = (() => {
   // Download (progress), check of the signature, copy of this version, install; the app closes and the new version starts.
   /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go */
   async function install(c, msg, go) {
-    go.disabled = true; msg.textContent = I18N.t("update.checking");
+    const orig = msg.textContent; go.disabled = true; msg.textContent = I18N.t("update.checking");
     const ev = c.T().event;
     const un = ev ? await ev.listen("selfupdate-progress", (/** @type {Bag} */ e) => { msg.textContent = I18N.t("selfupdate.progress", { size: c.mb((e.payload || {}).bytes || 0) }); }) : null;
-    const r = await c.call("selfupdate_install");
+    const busy = await c.call("selfupdate_busy");    // jobs running: ask before the install cuts them («Later» restores the box itself)
+    const cmd = busy && busy.total > 0 ? (await loadScript("aggiorna-lavori.js"), await DESKUPDBUSY.choose(c, msg, go, busy, orig)) : "selfupdate_install";
+    const r = cmd ? await c.call(cmd) : { status: "cancelled" };
     if (un) un();
+    if (r && r.status === "cancelled") return;
     if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
     msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.remove();
   }

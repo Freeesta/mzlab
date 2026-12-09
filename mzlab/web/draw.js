@@ -583,14 +583,6 @@ document.addEventListener("nbloaded", () => {      // older notebooks only have 
   Q("#ex-ion").value = NB.drawIon || "none"; if (!Q("#ex-ion").value) Q("#ex-ion").value = "none";   // an unknown saved ion falls back to none
   drawLabels();
 });
-// the two example drawings (made with this very tab: see tests_e2e/make_examples.py)
-Q("#ex-link").onclick = (/** @type {Event} */ e) => {
-  e.preventDefault();
-  const fig = (/** @type {string} */ src, /** @type {string} */ alt, /** @type {string} */ cap) => `<figure style="margin:0 0 14px"><img src="static/${src}" alt="${alt}" style="max-width:100%;height:auto"><figcaption class="muted sm">${cap}</figcaption></figure>`;
-  window.big(I18N.t("draw.examples.title"),
-    fig("esempio-trasformazione.png", EH(I18N.t("draw.examples.transform.alt")), I18N.t("draw.examples.transform.caption")) +
-    fig("esempio-frammentazione.png", EH(I18N.t("draw.examples.fragment.alt")), I18N.t("draw.examples.fragment.caption")));
-};
 
 // Labels of the exported image as real SVG text (subscripts and superscripts shifted with dy, like the old caption did).
 // Ketcher turns text objects into glyph outlines and spaces Unicode subscripts badly, so the export is made WITHOUT text objects:

@@ -225,16 +225,12 @@ try:
             pg.screenshot(path=SH + "68_arrow.png")
             ket = pg.evaluate("(async()=>{const k=%s;return k.getKet()})()" % KQ); assert "\u0394m" not in ket and "+16" not in ket
         step("arrow label shows the change (+O, +16)", arrow)
-        def smiles_and_examples():
+        def smiles_warning():
             pg.fill("#ex-smi", "not a smiles((("); pg.click("#ex-load"); shown("#smi-warn")
             assert pg.is_visible("#smi-warn") and "SMILES" in pg.inner_text("#smi-warn"), "warning line missing"
             pg.fill("#ex-smi", "Nc1ccc(O)cc1"); pg.click("#ex-load"); gone("#smi-warn")
             assert not pg.is_visible("#smi-warn"), "warning should disappear after a valid SMILES"
-            pg.click("#ex-link"); wait_for_js(pg, "(l => l.length >= 2 && l.every(i => i.naturalWidth > 500))([...document.querySelectorAll('#bigbody img')])")
-            w = pg.evaluate("[...document.querySelectorAll('#bigbody img')].map(i=>[i.getAttribute('src'),i.naturalWidth])")
-            assert [x[0] for x in w] == ["static/esempio-trasformazione.png", "static/esempio-frammentazione.png"] and all(x[1] > 500 for x in w), w
-            pg.screenshot(path=SH + "69_examples.png"); pg.click("#bigx"); wait_for_js(pg, "!document.getElementById('bigdlg').open")
-        step("invalid SMILES warning line; example link shows the two schemes", smiles_and_examples)
+        step("invalid SMILES warning line", smiles_warning)
         def macro():
             n = pg.evaluate("[...document.getElementById('kframe').contentDocument.querySelectorAll('[data-testid=polymer-toggler]')].filter(e=>e.getBoundingClientRect().width>0).length")
             assert n == 0, n

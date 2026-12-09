@@ -136,6 +136,22 @@ try:
             bs[0].click(); pg.wait_for_function("document.getElementById('relbox').innerText.includes('opens again by itself')")
             assert "selfupdate_install" in pg.evaluate("__calls")
         step("where the app can update itself the notice installs the new version and says it restarts", self_install)
+        def self_busy():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.setItem('mzlab.bg.off','1')")
+            busy = {"selfupdate_busy": {"total": 2, "what": "2 conversions"}, "selfupdate_install_when_idle": {"status": "restarting"}, "selfupdate_install_now": {"status": "restarting"}}
+            def open_box():
+                su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}, extra=busy); pg.wait_for_selector("#relbox")
+                pg.click("#relbox button"); pg.wait_for_function("document.getElementById('relbox').innerText.includes('2 conversions')")
+            open_box()
+            labels = pg.eval_on_selector_all("#relbox button", "b => b.map(x => x.innerText)")
+            assert labels[:3] == ["Wait and install when done", "Install now (stops 2 jobs)", "Later"], labels
+            assert "selfupdate_install" not in pg.evaluate("__calls"), "nothing installs before a choice"
+            pg.click("text=Wait and install when done"); pg.wait_for_function("__calls.includes('selfupdate_install_when_idle')")
+            open_box(); pg.click("text=Install now"); pg.wait_for_function("__calls.includes('selfupdate_install_now')")
+            open_box(); pg.click("#relbox >> text=Later"); pg.wait_for_function("__calls.includes('selfupdate_wait_cancel')")
+            assert not any(c.startswith("selfupdate_install") for c in pg.evaluate("__calls")), "Later installs nothing"
+            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
+        step("with jobs running the install offers wait, install now or later and installs only as chosen", self_busy)
         def self_background():
             pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.bg.off')")
             su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}, extra={"selfupdate_prefetch": {"status": "ready", "version": "8.0.0"}})
