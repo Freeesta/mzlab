@@ -1,6 +1,8 @@
 //! The contaminant columns of the target list of `features.union` / `quant union` (`contaminant::flag_targets`): a synthetic blank table (two blanks, two
 //! samples; invented masses) beside the list of `tests/data/union` gives one contaminant, one clean target, one blank-free target and one `unknown`;
 //! no row is removed and every byte of the plain list is kept in front of the new columns.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_feat::contaminant::{flag_list, DEFAULT_FOLD};
 use mzlab_feat::recipe::Recipe;
@@ -119,12 +121,16 @@ fn the_golden_files_are_the_synthetic_ones() {
     let (t, s) = blanks();
     let flagged = flag_list(&plain(), &t, &s, DEFAULT_FOLD, 0.0).unwrap();
     if std::env::var_os("MZLAB_UPDATE_UNION").is_some() {
-        std::fs::write(dir().join("blanks.mzfeat"), &t).unwrap();
+        std::fs::write(dir().join("blanks.mzfeat"), version_free(&t)).unwrap();
         std::fs::write(dir().join("blanks.samples.json"), &s).unwrap();
         std::fs::write(dir().join("union_flagged.csv"), &flagged).unwrap();
     }
     let read = |n: &str| std::fs::read(dir().join(n)).unwrap();
-    assert_eq!(read("blanks.mzfeat"), t, "MZLAB_UPDATE_UNION=1 rewrites it");
+    assert_eq!(
+        read("blanks.mzfeat"),
+        version_free(&t),
+        "MZLAB_UPDATE_UNION=1 rewrites it"
+    );
     assert_eq!(read("blanks.samples.json"), s);
     assert_eq!(read("union_flagged.csv"), flagged.into_bytes());
 }

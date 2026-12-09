@@ -8,7 +8,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `crates/mzlab-cli/src/exit.rs`; the filter report; `mzlab/web/lang/en/`.
 
-**Done means.** Get the owner's word first through the coordinator (a saved key changes bytes): rename with a reader that still accepts the old keys, schema and tests updated, e2e selectors follow. `python3 tools/controlla_coda.py` and `python3 tools/pre_pr.py` green.
+**Done means.** Rename (the owner's rule of 9 Dec 2026 allows saved bytes that align with the rules) with a reader that still accepts the old keys, schema and tests updated, e2e selectors follow. `python3 tools/controlla_coda.py` and `python3 tools/pre_pr.py` green.
 
 **Out of scope.** Anything outside this finding.
 

@@ -25,6 +25,11 @@ try:
             nav = pg.evaluate("document.getElementById('nav').getBoundingClientRect().left")
             assert nav > ref["box"][0] + ref["box"][2], "the tabs sit to the right of the button"
         step("the Data | Drawing tabs are right of the button", tabs_after)
+        def name():
+            assert pg.is_visible("header .logo") and pg.evaluate("getComputedStyle(document.querySelector('header .wm'),'::after').content") == '"mzLab"', "the site keeps its logo and name"
+            pg.mouse.move(700, 500); frames(pg, 3)
+            assert pg.evaluate("getComputedStyle(document.getElementById('sb-toggle')).backgroundColor") == "rgba(0, 0, 0, 0)", "a plain icon, no box"
+        step("site: logo and name beside the plain panel icon", name)
         def draw():
             pg.click("#nav button[data-v=draw]"); wait_for_js(pg, "!document.getElementById('v-draw').hidden && !!window.TPDraw && TPDraw.ready()", 60000); frames(pg, 3)
             assert pg.is_visible("#sb-toggle") and pg.evaluate(BOX) == ref["box"], "same place in Drawing"
@@ -39,11 +44,12 @@ try:
             css = (ROOT / "crates/mzlab-desktop/shim/desktop-titlebar.css").read_text()
             pg.evaluate("document.documentElement.classList.add('desk-mac')"); pg.add_style_tag(content=css); frames(pg, 3)
             b0 = pg.evaluate(BOX); assert b0[0] >= 78, "clear of the traffic lights: " + str(b0)
+            assert not pg.is_visible("header .logo") and not pg.is_visible("header .wm"), "the app has no logo in its title bar (like the Claude app)"
             pg.click("#nav button[data-v=data]"); wait_for_js(pg, "document.getElementById('v-draw').hidden"); frames(pg, 3)
             assert pg.evaluate(BOX)[0] == b0[0]
             pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('sb-toggle').getAttribute('aria-pressed') === 'false'"); frames(pg, 3)
             assert pg.evaluate(BOX)[0] == b0[0] and pg.evaluate(BOX)[1] == b0[1]
-        step("macOS: the button stays clear of the traffic lights and does not move when the column closes", mac)
+        step("macOS: no logo, the button stays clear of the traffic lights and does not move when the column closes", mac)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

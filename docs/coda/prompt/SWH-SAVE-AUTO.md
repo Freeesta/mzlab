@@ -10,7 +10,7 @@ Read docs/coda/BRIEF.md.
 
 **Scope.**
 - A last job in `release.yml`, after publication only: one POST with retries and backoff, then prints the request id and status. Never fails the release: a failure is a warning annotation with the reason.
-- `tools/swh_save.py` holding the call (`--json` with `status`, `request_id`; `--dry-run` prints the URL; exit 0 accepted, 4 network, 6 refused), tested with a recorded answer.
+- a new `swh_save.py` in `tools/` holding the call (`--json` with `status`, `request_id`; `--dry-run` prints the URL; exit 0 accepted, 4 network, 6 refused), tested with a recorded answer.
 - Remove step 5 from the owner's list; doc line on where to find the SWHID.
 
 **Done means.** Dry run in CI shows the request; tool tests green; `python3 tools/pre_pr.py` green.
