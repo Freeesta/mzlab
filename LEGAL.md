@@ -1,0 +1,27 @@
+# Legal notes
+
+Plain statements on what mzLab is, what it is not and what it sends. The licence of the code is in [`LICENSE`](LICENSE) (MIT); third-party material and its licences are in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md).
+
+## Intended use and no warranty
+- mzLab is research and teaching software. It is not a medical device and is not meant for diagnostic, clinical or forensic decisions, nor as the sole basis of a regulatory or legal compliance decision.
+- It is provided "as is", without warranty of any kind, as the MIT licence states. Check important results against the instrument software or another validated method; which readers have been compared with an independent converter is in [`docs/reader-coverage.md`](docs/reader-coverage.md).
+- The regulatory lists in `normative/` are copies of public texts for convenience: only the official publications are authoritative.
+
+## Independence and trademarks
+mzLab is an independent project. It is not affiliated with, endorsed by or sponsored by any instrument maker, software company or data provider named in the program or in this repository.
+
+Thermo Fisher Scientific, Thermo, Orbitrap and Xcalibur; SCIEX, QTRAP and Analyst; Agilent and MassHunter; Waters and MassLynx; Bruker and timsTOF; Shimadzu; Microsoft, Windows, Excel and Edge; Apple, macOS and Safari; Google and Chrome; Mozilla and Firefox; GitHub; Anthropic and Claude; and every other product or company name used here are trademarks or registered trademarks of their owners. They are used only to say which files, instruments or programs mzLab works with or was compared with.
+
+## Instrument file formats
+- The readers of instrument files are written for interoperability from the observation of files and of public documentation. They contain no code, library or SDK of an instrument maker, and none is distributed with mzLab.
+- Vendor libraries (for example through ProteoWizard msconvert) are used only outside the product, on the maintainer's computer under their own licences, to produce reference files for comparison. They never enter this repository, the site, the desktop app or the CI.
+- Formats protected by encryption (for example SCIEX `.wiff2`) are not read and no protection is circumvented: such files must be exported to an open format with the instrument software.
+
+## Privacy
+Your files are opened and analysed on your computer and sent nowhere; there is no account, no analytics and no tracking cookie. What stays in the browser, what GitHub Pages (the host) may log and what the desktop app connects to are in [`docs/users/privacy.md`](docs/users/privacy.md). Network functions you start yourself: library and list packages downloaded from the same site; links that open external sites (PubChem, BioTransformer and similar) with your search in the address; a bug report, which opens a public GitHub issue that you read and submit yourself. The optional assistant is off by default and sends a request only after you turn it on and give consent; raw files are never sent.
+
+## Spectral libraries and data
+Library packages keep the licence and the attribution of every record (MassBank records under CC0, CC BY or CC BY-SA; records with a non-commercial licence are left out). Packages from PubChemLite, NORMAN SusDat and PubChem Transformations carry their CC BY 4.0 attribution. Details in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md). The example files in `mzlab/web/esempi/` are synthetic (CC0 1.0).
+
+## Contact
+A rights holder who thinks something here is wrong can open an issue in the repository or write through [`SECURITY.md`](SECURITY.md); it will be looked at and corrected promptly.

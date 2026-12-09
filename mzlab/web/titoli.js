@@ -22,7 +22,7 @@
         const a = fnm(p.mz0), b = p.mz1 != null && Math.abs(p.mz1 - p.mz0) > 1e-9 ? fnm(p.mz1) : null;
         return T("panel.title.pda", { nm: b ? `${a}–${b}` : a });
       }
-      const K = kind === "bpc" ? "BPC" : kind === "tic" ? "TIC" : null;
+      const K = kind === "bpc" ? T("ctl.kind.bpc") : kind === "tic" ? "TIC" : null;
       if (!K) return T(`ctl.kind.${kind}`) === `ctl.kind.${kind}` ? String(kind).toUpperCase() : T(`ctl.kind.${kind}`);
       if (p.tab === MS2) {
         const ms = "MS" + SUP[Math.min(ctx.lv ?? 2, 3)];

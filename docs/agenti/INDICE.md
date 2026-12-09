@@ -79,7 +79,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | experiment groups in Tabui: conditions, `groups/1`, `crates/mzlab-feat/src/groups/`; "Compare conditions" view (`TP_Mine/lazy/groups-view.js`: TP × condition matrix, UpSet, charts, exports) and graft into Tabui LR | `docs/agenti/groups.md` |
 | header (full screen, logo, (i)), loading area and table, progressive startup (`AVVIO`), "interface at once" rule; page audit (CLS, shifting panels, memory, errors; `tests_e2e/audit_pagine.py`, `e2e_giro_intestazione`) | `docs/agenti/header.md` |
 | statistics in HR: feature table, blank, difference from the reference, PCA; `table pfas` (`pfas/1`), `table compare` (each feature vs reference and blank, candidate products, `compare/1`), `table.kinetic_class` (classes, `kinetic-class/1`) | `docs/agenti/high-resolution-statistics.md` |
-| HR world: Banco, formulas, isotopes, libraries, MSn tree | `docs/agenti/high-resolution.md` |
+| HR world: Banco, formulas, isotopes, libraries, MSn tree; study of the isotope pattern over the spectrum: `docs/studies/ISOTOPE_OVERLAY_STUDY.md` | `docs/agenti/high-resolution.md` |
 | registry of state-changing actions (`commands.js`, generated `docs/actions.md`), undo/redo, "removed" entries (remove a file, close a panel, clear marks: no warning, `HISTORY` entries) | `docs/agenti/history-removed.md` |
 | fill time per scan (`MS:1000927`): `.mzidx` version 4 column 23, version 3 still read, the ions of `spectrum get --sum` without `--fill-ms`, rebuild hint (`specsum.rs`, `idxread::Scan::fill_ms`) | `docs/agenti/idx-fill-time.md` |
 | "XIC" button and XIC lens off on infusion files, `infusion.rs` data rule (keys, blocks, name), `infusion_diagnosis` command, drawing traces from the window (`decima.js`); "Fragmentation graph" tab in the Data view | `docs/agenti/infusion-graph.md` |
@@ -91,7 +91,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | texts, `lang/`, `help.js`, English only; marked-up texts (italic m/z, superscript MS2) written once, before first paint | `docs/agenti/languages.md` |
 | identification levels (Schymanski scale 2a/2b/3a/3b, prediction scale, "L3" and "Prev. 2" labels, Tabui, Attributio, untargeted) | `docs/agenti/levels.md` |
 | `.mzlib` format, library parsers, indexes and scores (`crates/mzlab-lib`) | `docs/agenti/libraries.md` |
-| Light mode (no setting: on by itself on battery, save-data, reduced motion, 2 GB or 2 cores): no background warm-up, cache fill or modules fetched ahead (`leggera.js`, `LEGGERA`, `light_mode` log entry) | `docs/agenti/light-mode.md` |
+| Light mode (no setting: on by itself on a low battery, save-data, 2 GB or 2 cores): no background warm-up, cache fill or modules fetched ahead (`leggera.js`, `LEGGERA`, `light_mode` log entry) | `docs/agenti/light-mode.md` |
 | user lists (transformations, adducts, suspects: CSV with per-row errors, `liste/1`, SHA-256 for `prov/1`) | `docs/agenti/lists.md` |
 | LLM assistant and external agents: principles, choices, risks, unrealized proposals | `docs/agenti/llm-choices.md` |
 | LLM assistant evaluation: case sets (G/U/R/smoke), metrics, thresholds, `mzlab-cli llm eval`, red-team attack classes (`tests/data/assist/`) | `docs/agenti/llm-eval.md` |
@@ -172,7 +172,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | `qc.mass_accuracy` (mass accuracy, table correction, calibration check from the TIC right-click `masscal.js`: `crates/mzlab-feat/src/massacc/`, `flow_massacc.rs`, `flow-web-qc.js`, `flow-views-qc.js`) | `docs/agenti/qc-mass.md` |
 | target list over many files (`quant.targets`, `quant targets`: one sweep per file, `peak auto-lr` engine, flags, `--offset auto`, `--rt-ref`, `quant-targets-log/1`; `quant union` and step `features.union`: one list for many series, `union/1`, `rt_warp`, AU-4) | `docs/agenti/quant-targets.md` |
 | `raw info` / `cache` / `xic` / `scan` / `isotopes` / `companions`: what a raw file holds, a peak, a window, M+1/M+2 vs a formula, companions (`raw-*/1`; routes `/api/rawinfo`, `rawxic`, `rawscan`, `rawiso`, `rawcomp`) | `docs/agenti/raw-access.md` |
-| `raw ms2` (list, spectrum, xic): MS2 scans by precursor, the mean product spectrum with named losses, a product XIC (`raw-ms2/1`, route `/api/rawms2`, lazy `.wasm` `rawms2`) | `docs/agenti/raw-ms2.md` |
+| `raw ms2` (list, spectrum, xic: MS2 by precursor, product spectrum with losses, product XIC) and `raw where` (where an m/z is, search box "In the open files"); `raw-ms2/1`, `raw-where/1`, route `/api/rawms2`, lazy `.wasm` `rawms2` | `docs/agenti/raw-ms2.md` |
 | `.raw` → mzML conversion: bench `raw_mzml_bench`, `tools/bench/raw_mzml.py`, T_min, starting points V1-V9, causes of D8 and D11, synthetic dense case, parallel encoding (`convert_times`) | `docs/agenti/raw-mzml.md` |
 | register of raw-file fields: extracted or declared ("no loss" rule) | `docs/agenti/raw-not-extracted.md` |
 | `raw profile`: a mass over time per series, its shape class (rise, decay, ...) and `--figure` SVG (`raw-profile/1`, op and lazy `.wasm` `rawprofile`) | `docs/agenti/raw-profile.md` |
@@ -192,6 +192,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | native mzFinder (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-desktop-finder.md` |
 | desktop app installs a new version of itself: Tauri updater, updater key and secrets, `latest.json` (`tools/updater_manifest.py`), safety net and return to the previous version (`selfupdate.rs`, `crates/mzlab-desktop/tests/e2e_selfupdate.py`) | `docs/agenti/rust-desktop-selfupdate.md` |
 | desktop app update of the web part: manifest, changed files only, swap, trial after an update, return to the previous version (`update.rs`, `update_trial.rs`, `update_watch.rs`, `aggiorna.js`) | `docs/agenti/rust-desktop-update.md` |
+| desktop app window opens as it was closed: size, place, maximised, first-start size, off-screen rescue (`window_state.rs`, `window_keep.rs`, `window.json`) | `docs/agenti/rust-desktop-window-state.md` |
 | desktop (area: Rust engine (`crates/`, golden data `tools/golden.py`)); study of desktop manners: `docs/studies/DESKTOP_UX_STUDY.md` | `docs/agenti/rust-desktop.md` |
 | `mzflow/2` plans, check and `prov/1` (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-flow.md` |
 | mzidx (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-mzidx.md` |

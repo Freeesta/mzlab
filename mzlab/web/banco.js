@@ -8,7 +8,7 @@
 // The active cell (the last one clicked) has an outline. Nothing here exists in the low-resolution world: the functions return at once.
 const BANCO = (() => {
   const st = document.createElement("style");
-  st.textContent = `.hrw .pnl.act:not([data-pair]){box-shadow:inset 3px 0 0 var(--accent),0 1px 4px rgba(60,50,20,.08)}
+  st.textContent = `.hrw .pnl.act:not([data-pair]){--bar:inset 3px 0 0 var(--accent)}
 .bfw{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.bfw select{max-width:21em;min-width:9em}.bfw .pin{padding:2px 5px}.bfw .pin.on{background:var(--sel);color:var(--accent);border-color:var(--accent)}
 .hrw #g-add{display:none}
 #hrbar{display:inline-flex;align-items:center;gap:var(--sp-4)}#hrbar[hidden]{display:none}
@@ -296,7 +296,7 @@ const BANCO = (() => {
   // ---------------------------------------------------------------- the toolbar of the bench (WP-H3b, master-prompt §3.3): in the place of the tabs of the experiments
   const svg = d => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
-    add: svg('<path d="M8 3v10M3 8h10"/>'), type: svg('<path d="M3 5h8M3 11h8"/><path d="M9 3l2 2-2 2M7 9l-2 2 2 2"/>'), lib: svg('<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>'), tree: svg('<path d="M8 2v4M8 6H4v3M8 6h4v3M4 9v3M12 9v3"/>'),
+    add: svg('<path d="M8 3v10M3 8h10"/>'), chrom: svg('<path d="M2 13l3-1 2-8 2 8 5 1"/>'), spec: svg('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), map: svg('<path d="M3 3h10v10H3zM3 8h10M8 3v10"/>'), lib: svg('<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>'), tree: svg('<path d="M8 2v4M8 6H4v3M8 6h4v3M4 9v3M12 9v3"/>'),
   };
   const act = () => (E.active && E.panels.includes(E.active) ? E.active : E.panels[0] || null);
   const tabOfAct = () => (act() && act().tab) || E.tab;
@@ -324,14 +324,6 @@ const BANCO = (() => {
     relayout(); fitHost(); setActive(n); n.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); uiSave();
   }
   function subXicCell() { let a = act(); if (!a || a.type !== "chrom") { addCell("chrom"); a = act(); } if (a && a.type === "chrom") subXic(a); }
-  function retype(type) {
-    const o = act(); if (!o || o.type === type) return;
-    if (!["chrom", "spec", "map"].includes(type) || !["chrom", "spec", "map", "xic"].includes(o.type)) return info(I18N.t("bn.noRetype"));
-    const f = tabFiles(o.tab)[0]; if (!f) return;
-    const g = { tab: o.tab, x: o.x, y: o.y, w: o.w, h: o.h, full: o.full };
-    const n = type === "spec" ? addPanel("spec", { ...g, k: o.k ?? f.k, level: o.level ?? (f.lv || 1) }) : addPanel(type, g);
-    o.el.querySelector(".x").click(); setActive(n); relayout(); fitHost(); uiSave();
-  }
   const FN = {
     tree: () => { const f = tabFiles("ms2")[0]; if (f && window.COMP) COMP.tree(f.k); else info(I18N.t("bn.treeOnly")); },
   };
@@ -556,7 +548,7 @@ const BANCO = (() => {
     renderInfo();
   }
   // one row: when the bench buttons do not fit, first the words go, then the last buttons move into «⋯», each with its name
-  const DROP = ["tree", "type", "add"];
+  const DROP = ["tree", "map", "spec", "chrom", "add"];
   // the MSn tree is one tool for every file with MS2 or higher scans (infusion or chromatographic); an MS1-only file has none, so the button is not there
   const hasMsn = () => tabFiles("ms2").length > 0;
   const noTree = x => x.dataset.hb === "tree" && !hasMsn();
@@ -586,7 +578,7 @@ const BANCO = (() => {
       // one row: the buttons of the bench sit in #tools, between the file arrows and «Method»
       const sp = host.querySelector(":scope > .sp"); host.insertBefore(b, sp);
       b.innerHTML = h`${raw(
-        `<span class="hg">${barBtn("add", I18N.t("bn.bar.addcell"), ICON.add, null, I18N.t("bn.cell"))}${barBtn("type", I18N.t("bn.bar.type"), ICON.type, null, I18N.t("bn.lab.type"))}</span>` +
+        `<span class="hg">${barBtn("add", I18N.t("bn.bar.addcell"), ICON.add, null, I18N.t("bn.cell"))}${barBtn("chrom", I18N.t("bn.bar.addchrom"), ICON.chrom, null, I18N.t("bn.btn.chrom"))}${barBtn("spec", I18N.t("bn.bar.addspec"), ICON.spec, null, I18N.t("bn.btn.spec"))}${barBtn("map", I18N.t("bn.bar.addmap"), ICON.map, null, I18N.t("bn.btn.map"))}</span>` +
         `<span class="hg">${barBtn("tree", I18N.t("bn.bar.tree"), ICON.tree, null, I18N.t("bn.lab.tree"))}</span>` +
         `<span class="hg" id="hr-moreg" hidden><button type="button" id="hr-more" aria-haspopup="menu" title="${EH(I18N.t("bn.more"))}" aria-label="${EH(I18N.t("bn.more"))}">\u22EF</button></span>`)}`;
       b.querySelectorAll("button[data-hb]").forEach(x => {
@@ -594,7 +586,7 @@ const BANCO = (() => {
         x.onclick = e => {
           e.stopPropagation();
           if (id === "add") return menu(e, [["chrom", I18N.t("bn.m.chrom")], ["spec", I18N.t("bn.m.spec")], ["map", I18N.t("bn.m.map")], ["xic", I18N.t("bn.m.xic")], ["sub", I18N.t("bn.m.sub")]].map(([t, l]) => ({ label: l, fn: () => (t === "xic" ? openXic() : t === "sub" ? subXicCell() : addCell(t)) })));
-          if (id === "type") return menu(e, [["chrom", I18N.t("bn.m.chrom")], ["spec", I18N.t("bn.m.spec")], ["map", I18N.t("bn.m.map")]].map(([t, l]) => ({ label: l, fn: () => retype(t) })));
+          if (id === "chrom" || id === "spec" || id === "map") return addCell(id);  // direct buttons: the three kinds of cell without a menu
           if (FN[id]) FN[id]();
         };
       });

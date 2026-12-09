@@ -1,10 +1,10 @@
-//! The `msn` group: fragmentation graph of an MSn infusion, the library of MSn trees and the fragmentation rules.
+//! The `msn` group: graph of an MSn infusion, the library of MSn trees and the fragmentation rules.
 
 use super::{pre, Entry};
 
 pub(crate) static TABLE: &[Entry] = &[
-    Entry::new("msn graph", "mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragmentation graph of an MSn infusion", |a| crate::msn_graph::cmd(a.into_iter())).schema("msn-graph/1").exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("msn complete", "mzlab-cli msn complete GRAPH.json ...   graph completed with the missing nodes", |a| crate::msn_graph::cmd(pre("complete", a).into_iter())).exits(&[0, 1, 2, 4, 6]),
+    Entry::new("msn graph", "mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   graph of an MSn infusion", |a| crate::msn_graph::cmd(a.into_iter())).schema("msn-graph/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("msn complete", "mzlab-cli msn complete GRAPH.json ...   graph with the missing nodes", |a| crate::msn_graph::cmd(pre("complete", a).into_iter())).exits(&[0, 1, 2, 4, 6]),
     Entry::new("msn compare", "mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side", |a| crate::msn_graph::cmd(pre("compare", a).into_iter())).exits(&[0, 1, 2, 4, 6]),
     Entry::new("msn figure", "mzlab-cli msn figure GRAPH.json ...   figure of a graph", |a| crate::msn_graph::cmd(pre("figure", a).into_iter())).schema("msn-figures/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("msn lib add", "mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add an infusion to the MSn library", |a| crate::msn_lib::cmd(pre("add", a))).schema("msn-lib-op/1").exits(&[0, 1, 2, 4, 6]),
