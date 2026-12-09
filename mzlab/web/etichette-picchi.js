@@ -54,6 +54,14 @@ function texts(l, s) {
   return { label: rt, withUnit: `${rt} min`, tip: s && s.ys[l.apex] != null ? T("etpk.tip.int", { y: fmt(s.ys[l.apex]) }) : "" };
 }
 
+/** The highest value (in plotted units) of trace `s` between times r0 and r1, at least `v0` (the apex). @param {any} s @param {(s: any, v: number) => number} U @param {number} r0 @param {number} r1 @param {number} v0 */
+function traceMax(s, U, r0, r1, v0) {
+  let m = U(s, v0); const n = s.x.length;
+  const DC = /** @type {any} */ (window).DECIMA; let i = 0; if (DC && DC.isSorted(s.x)) i = Math.max(0, DC.windowIdx(s.x, r0, r1)[0] - 1);
+  for (; i < n && s.x[i] <= r1; i++) if (s.x[i] >= r0 && s.ys[i] != null) m = Math.max(m, U(s, s.ys[i]));
+  return m;
+}
+
 /**
  * Draws the labels of the main peaks of the visible traces of panel `p` (called by drawLines, inside the export too). They are placed above the apex, never
  * over another label (the area labels of the integrations included) and follow the zoom: the engine's candidates inside the view, tallest first.
@@ -71,14 +79,16 @@ function draw(p, g, sr, c) {
       const { label, tip } = texts(l, s), w = g.measureText(label).width + 6, ys = s.ys[l.apex];
       if (ys == null) continue;
       const x = Math.max(M.l + w / 2 + 2, Math.min(c.W - M.r - w / 2 - 2, c.X(l.rt)));
-      let top = Math.max(M.t + 2, c.Y(c.U(s, ys)) - 5 - h), box = null;
-      for (let k = 0; k < 3 && !box; k++, top -= h + 2) {
+      // just over the highest point of the trace under the label's width (a neighbouring flank counts), so it never covers the line and stays by its own peak;
+      // if another label is in the way it goes up once, else it is left out (a label far from its peak is worse than none)
+      const kx = (c.X(c.x1) - c.X(c.x0)) / (c.x1 - c.x0) || 1, hi = traceMax(s, c.U, l.rt + (x - w / 2 - c.X(l.rt)) / kx, l.rt + (x + w / 2 - c.X(l.rt)) / kx, ys);
+      let top = c.Y(hi) - 4 - h, box = null;
+      for (let k = 0; k < 2 && !box; k++, top -= h + 2) {
         const b = { x: x - w / 2, y: top, w, h };
         if (top >= M.t && !lbls.some((/** @type {any} */ o) => b.x < o.x + o.w + GAP && o.x < b.x + b.w + GAP && b.y < o.y + o.h && o.y < b.y + b.h)) box = b;
       }
       if (!box) continue;
-      // a background of the plot colour and the strongest text colour: the dashed cursor passes behind it (cursorLine leaves a gap)
-      g.fillStyle = ecss("--panel"); g.fillRect(box.x, box.y, box.w, box.h);
+      // no background: the trace stays visible; only a thin halo of the plot colour keeps the text readable (the dashed cursor leaves a gap)
       g.strokeStyle = ecss("--panel"); g.strokeText(label, x, box.y + h - 4); g.fillStyle = ecss("--ink"); g.fillText(label, x, box.y + h - 4);
       lbls.push({ ...box, tip, text: label, etpk: true, rt: l.rt, ax: c.X(l.rt), ay: c.Y(c.U(s, ys)) });
     }

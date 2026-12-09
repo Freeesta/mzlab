@@ -53,7 +53,7 @@ export function full(I, p, g, X, Y, W, c) {
     idxs.sort((/** @type {number} */ u, /** @type {number} */ v) => Math.abs(D.rt[u] - rt0) - Math.abs(D.rt[v] - rt0));
     if (seen("n" + idxs[0])) { g.save(); g.strokeStyle = muted; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.stroke(); g.restore(); }
     const tip = `<b>${T("dda.near.title")}</b><div class="sm">${T("dda.near.line", { n: idxs.length, min: I.NEAR_MIN, prec: (D.prec[idxs[0]]).toFixed(q2.dec) })}</div><div class="sm">${T("dda.near.hint")}</div>`;
-    p._a.lbls.push({ nb: idxs, ion: D.prec[idxs[0]], x: px - 12, y: py - MARK - 16, w: 24, h: MARK + 18, tip });
+    p._a.lbls.push({ nb: idxs, ion: D.prec[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
   });
   kids.forEach((/** @type {number} */ j, /** @type {number} */ n) => {
     const m = D.tgt[j] ?? D.prec[j]; if (m == null || m < p._a.x0 || m > p._a.x1) return;
@@ -65,7 +65,7 @@ export function full(I, p, g, X, Y, W, c) {
     if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
     const tip = `<b>${T("dda.kid.title", { i: n + 1, n: kids.length })}</b><div class="sm">${T("dda.kid.prec", { prec: (D.prec[j] ?? m).toFixed(q2.dec) })}${D.act[j] ? " · " + D.act[j] : ""}${D.ce[j] != null ? " · " + (D.nce ? "NCE " + I.fmt1(D.ce[j]) : "CE " + I.fmt1(D.ce[j]) + " eV") : ""}</div><div class="sm">${T("dda.kid.hint")}</div>`;
     p._a.flags.push({ j, px, py });
-    p._a.lbls.push({ fl: j, ion: D.prec[j], x: px - 12, y: py - MARK - 16, w: 24, h: MARK + 18, tip });
+    p._a.lbls.push({ fl: j, ion: D.prec[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
   });
   g.restore();
 }
@@ -94,7 +94,7 @@ function averaged(I, p, g, X, Y, D, d0, f, s2) {
     if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
     const tip = `<b>${T("dda.grp.title", { i: n + 1, n: gr.length })}</b><div class="sm">${T("dda.grp.line", { prec: m.toFixed(dec), n: q.sid.length })}</div><div class="sm">${T("dda.grp.hint")}</div>`;
     p._a.flags.push({ j, px, py });
-    p._a.lbls.push({ fl: j, keep: true, ion: m, x: px - 12, y: py - MARK - 16, w: 24, h: MARK + 18, tip });
+    p._a.lbls.push({ fl: j, keep: true, ion: m, x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
   });
   g.restore();
 }
@@ -144,7 +144,10 @@ export function ms2(I, p, g, X, Y, W) {
   const ac = css("--accent"), D = I.ready(p.k), i = D && D.idx.get(p.sid), m = (D && D.prec[i]) ?? j.prec;
   if (m < p._a.x0 || m > p._a.x1) return;
   g.save(); g.strokeStyle = ac; g.fillStyle = ac; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(m), p._a.H - M.b); g.lineTo(X(m), M.t + 14); g.stroke(); g.setLineDash([]);
-  g.font = fpx(9.5); g.textAlign = "center"; g.fillText(T("dda.precursor"), Math.max(M.l + 26, Math.min(W - M.r - 26, X(m))), M.t + 11); g.restore();
+  // the word sits beside the line (never over it or over the tall stick of the precursor peak), in the ink colour on a panel-colour halo so it reads on any trace
+  const t = T("dda.precursor"), px = X(m); g.font = fpx(11); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = css("--panel"); g.fillStyle = css("--ink");
+  const right = px + 6 + g.measureText(t).width <= W - M.r; g.textAlign = right ? "left" : "right"; const tx = right ? px + 6 : px - 6;
+  g.strokeText(t, tx, M.t + 28); g.fillText(t, tx, M.t + 28); g.restore();
 }
 /** The MS2 of the peak clicked at m/z `m`: one started by the scan shown (the closest precursor), else the closest in time of that ion within
  * ±NEAR_MIN min (`near`), else on an average the most intense of its group (`keep`: the average stays). @param {Bag} I @param {Bag} p @param {number} m

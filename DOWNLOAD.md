@@ -12,8 +12,5 @@ mzLab runs in the browser with nothing to install: <https://freeesta.github.io/m
 ## Command line
 `mzlab-cli-<system>` for Linux, macOS and Windows, on the same release page.
 
-## Code signing
-The project uses the [SignPath Foundation](https://signpath.org) for code signing of the Windows installer. Free code signing is provided by [SignPath.io](https://signpath.io), certificate by the SignPath Foundation. The 1.0.0 installer was published before signing was set up and is not signed; signing starts with the first release after the approval. Policy, roles and privacy: [`docs/code-signing-policy.md`](docs/code-signing-policy.md).
-
 ## Source and licence
 <https://github.com/Freeesta/mzlab>, MIT licence. Cite mzLab with the DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752).
