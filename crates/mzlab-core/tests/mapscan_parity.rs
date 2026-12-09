@@ -187,3 +187,39 @@ fn warm_builds_the_table_and_sends_nothing() {
     assert_eq!(a, "{\"warm\":true}");
     assert_eq!(files[&1].cell_tables(), 1);
 }
+
+#[test]
+fn extent_only_is_the_whole_answer_without_the_map() {
+    for hr in [false, true] {
+        for q in ["k=0&level=1", "k=2&level=1", "k=1&level=1&bg=1"] {
+            let (mut files, items) = session(hr, true);
+            let ask = |files: &mut HashMap<u32, Routes<Vec<u8>>>, q: &str| {
+                let s = map_route("/api/map", &items, files, &Query::parse(q))
+                    .unwrap()
+                    .unwrap();
+                serde_json::from_str::<serde_json::Value>(&s).unwrap()
+            };
+            let only = ask(&mut files, &format!("{q}&extent=1"));
+            assert_eq!(
+                files.values().map(|r| r.cell_tables()).sum::<usize>(),
+                0,
+                "hr={hr} {q}: no map is built"
+            );
+            let mut whole = ask(&mut files, q);
+            whole.as_object_mut().unwrap().remove("data");
+            assert_eq!(only, whole, "hr={hr} {q}");
+            assert!(only["extent"]["rt"].is_array(), "hr={hr} {q}: {only}");
+        }
+        // a region or a reference ignores the flag: the map is sent
+        let (mut files, items) = session(hr, true);
+        for q in [
+            "k=0&level=1&ref=1&extent=1",
+            "k=0&level=1&rt0=1&rt1=9&mz0=150&mz1=400&nrt=64&nmz=128&extent=1",
+        ] {
+            let s = map_route("/api/map", &items, &mut files, &Query::parse(q))
+                .unwrap()
+                .unwrap();
+            assert!(s.contains("\"data\""), "hr={hr} {q}");
+        }
+    }
+}

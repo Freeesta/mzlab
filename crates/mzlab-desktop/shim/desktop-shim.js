@@ -5,6 +5,9 @@
   const T = window.__TAURI__;
   if (!T || !T.core) return;
   window.MZLAB_DESKTOP = true;
+  // the system class first of all: the header room for the macOS traffic lights (desktop-titlebar.css) must not depend on anything below
+  const mac = /Macintosh/.test(navigator.userAgent);
+  document.documentElement.classList.add(mac ? "desk-mac" : "desk-custom");
   const R = window.MZRESET || window.QQRESET;
   if (R && R.cold()) return;
   const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
@@ -59,8 +62,7 @@
   // The page's header is the title bar on every system. macOS: overlay title bar, the traffic lights sit at its left (desktop-titlebar.css), room is given back in full screen.
   // Windows and Linux: no system bar; minimise / maximise / close are drawn at the right end of the header. Everywhere the empty part of the header drags the window, a double click zooms it.
   {
-    const de = document.documentElement, W = T.window && T.window.getCurrentWindow(), mac = /Macintosh/.test(navigator.userAgent);
-    de.classList.add(mac ? "desk-mac" : "desk-custom");
+    const de = document.documentElement, W = T.window && T.window.getCurrentWindow();
     if (mac) {
       const fs = async () => {
         let on = !!document.fullscreenElement;

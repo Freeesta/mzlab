@@ -21,6 +21,11 @@ use crate::rpc::{text, Answer};
 /// How many index builds of Data are running: the queue waits for them to end.
 static INDEXING: AtomicUsize = AtomicUsize::new(0);
 
+/// How many index builds are running now.
+pub(crate) fn indexing() -> usize {
+    INDEXING.load(Ordering::SeqCst)
+}
+
 /// Held while an index is built (`IdxBuilder::write`): the queue leaves the cores to it.
 pub(crate) struct Indexing;
 
@@ -411,6 +416,16 @@ impl Queue {
             .then(|| file_of(j, id))
             .flatten()
             .filter(|f| f.is_file())
+    }
+
+    /// Conversions waiting or running: what an update would cut.
+    pub(crate) fn pending(&self) -> usize {
+        lock(&self.inner)
+            .jobs
+            .iter()
+            .filter(|j| matches!(j.phase, Phase::Queued | Phase::Running))
+            .map(|j| j.names.len().max(1))
+            .sum()
     }
 
     pub(crate) fn list(&self) -> Value {

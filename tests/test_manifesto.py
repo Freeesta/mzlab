@@ -50,7 +50,7 @@ def test_cleaning_removes_only_derived_files_of_an_older_format_and_fills_the_ma
   const lists = { files: [], idx: ["old", "ok", "new"].map(n => ({ name: n + ".mzidx", size: 1, lastModified: Date.now() })), feat: ["old", "ok"].map(n => ({ name: n + ".mzfeatf", size: 1, lastModified: Date.now() })).concat([{ name: "junk", size: 1, lastModified: Date.now() }]) };
   const gone = [], noted = [];
   await out(async () => { await limpia({ list: async k => lists[k], remove: async (k, n) => { gone.push(k + "/" + n); }, manifest: async () => [],
-    info: async (k, n) => infoDi(k, blobs[k + "/" + n]), annota: async (k, e, i) => { noted.push(k + "/" + e.name + ":" + i.versione_formato); } });
+    info: async (k, n) => infoDi(k, blobs[k + "/" + n]), annotate: async (k, e, i) => { noted.push(k + "/" + e.name + ":" + i.versione_formato); } });
     return [gone.sort(), noted.sort()]; });""")
     assert got[0] == ["feat/old.mzfeatf", "idx/old.mzidx"]
     assert got[1] == ["feat/ok.mzfeatf:3", "idx/new.mzidx:9", "idx/ok.mzidx:3"]

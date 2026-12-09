@@ -3,6 +3,7 @@
 // into globali.d.ts and globali-nomi.d.ts by genera_globali.py.
 declare var APP_NAME: string;
 declare var MZLAB_VERSION: string;
+declare var MZLAB_BUILD: string;
 declare var MZLAB_COMMIT: string;
 declare var canvasScale: (w: number, h: number, s: number) => number;
 declare var MZLAB_PHONE: boolean;

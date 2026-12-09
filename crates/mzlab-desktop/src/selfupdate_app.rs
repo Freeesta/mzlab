@@ -58,17 +58,19 @@ fn prepare(ctx: &mut tauri::Context) -> bool {
 
 /// The bundles that install a new version in place: the `.app` (macOS), the AppImage and the NSIS installer (Windows).
 fn unit() -> Option<PathBuf> {
-    let ok = matches!(
-        tauri::utils::platform::bundle_type(),
-        Some(BundleType::App | BundleType::AppImage | BundleType::Nsis)
-    );
+    let kind = match tauri::utils::platform::bundle_type() {
+        Some(BundleType::AppImage) => "appimage",
+        Some(BundleType::Nsis) => "nsis",
+        _ => "",
+    };
+    let ok = selfupdate::bundle_installs(cfg!(target_os = "macos"), kind);
     let exe = std::env::current_exe().ok()?;
     let img = std::env::var_os("APPIMAGE").map(PathBuf::from);
     ok.then(|| selfupdate::install_unit(&exe, img.as_deref()))
         .flatten()
 }
 
-fn dir(app: &AppHandle) -> Option<PathBuf> {
+pub(crate) fn dir(app: &AppHandle) -> Option<PathBuf> {
     app.path()
         .app_data_dir()
         .ok()
