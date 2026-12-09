@@ -199,7 +199,7 @@ async function ricPatternRows(f, ad, run) {
   const hr = ricHrNow();
   const list = pk.map((/** @type {any} */ p) => `${hr ? Number(p.mz).toFixed(4) : Math.round(p.mz)} (${p.abundance_pct.toFixed(p.abundance_pct < 10 ? 1 : 0)}%)`).join(", ");
   // a small stick spectrum, one slot per mass step: sticks as high as the abundance, the % above, M, M+1, M+2… and the m/z below
-  const m0 = Number(pk[0].mz), SW = 66, slots = Math.max(3, ...pk.map((/** @type {any} */ p) => Math.round(Number(p.mz) - m0) + 1)), H0 = 40, TOP = 14;
+  const m0 = Number(pk[0].mz), SW = 66, slots = pk.reduce((/** @type {number} */ m, /** @type {any} */ p) => Math.max(m, Math.round(Number(p.mz) - m0) + 1), 3), H0 = 40, TOP = 14;
   const sticks = pk.map((/** @type {any} */ p) => {
     const k = Math.max(0, Math.round(Number(p.mz) - m0)), x = k * SW + SW / 2, a = p.abundance_pct, h = Math.max(2, Math.round(H0 * a / 100)), y = TOP + H0 - h;
     const mzt = hr ? Number(p.mz).toFixed(4) : String(Math.round(p.mz));
