@@ -10,6 +10,5 @@ export function sideAutoHide(isHidden, apply) {
     if (innerWidth < SIDE_AUTO_W) { if (!hidden && !shown) { apply(true, true); byWidth = true; } }
     else { shown = false; if (byWidth && hidden) apply(false, true); byWidth = false; }
   };
-  addEventListener("resize", update);
-  return { update, byPerson(/** @type {boolean} */ hidden) { byWidth = false; shown = !hidden && innerWidth < SIDE_AUTO_W; } };
+  return { start() { addEventListener("resize", update); update(); }, byPerson(/** @type {boolean} */ hidden) { byWidth = false; shown = !hidden && innerWidth < SIDE_AUTO_W; } };
 }

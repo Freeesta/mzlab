@@ -801,7 +801,7 @@ function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = 
 Q("#side-toggle").onclick = () => sideApply(!Q("#v-draw").classList.contains("noside"));
 const sideAuto = sideAutoHide(() => Q("#v-draw").classList.contains("noside"), sideApply);
 try { if (localStorage.getItem(SKEY) === "0") { Q("#v-draw").classList.add("noside"); Q("#side-toggle .tl").textContent = I18N.t("draw.side.show"); Q("#side-toggle").setAttribute("aria-label", I18N.t("draw.side.show")); Q("#side-corner").appendChild(Q("#side-toggle")); } } catch (_) { /* default: visible */ }
-sideAuto.update();
+everReady.then(() => sideAuto.start());       // after the first good start: the catalog is complete, the button texts are real
 // ------------------------------------------------------------------ trackpad: a two-finger swipe sideways moves the drawing; it must not go back in the page history
 function frameExtras(/** @type {HTMLIFrameElement} */ fr) {
   const d = fr.contentDocument; if (!d) return;
