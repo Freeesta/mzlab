@@ -8,7 +8,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `run_meta.rs` (`recipe_of`, `Meta`), `crates/mzlab-core/src/flow/run.rs` (`per_file_values`), `docs/agenti/rust-flow.md`.
 
-**Done means.** 1. `features.detect` proofs name the file it was measured on (text without a file name, so single-file bytes are decided with the owner). 2. Same `prov/1` bytes on the site (.wasm), the app and the CLI, the wasm leg failing in CI. 3. Align and gapfill keep "first file". 4. Regenerate nothing by hand; itemise every test change.
+**Done means.** 1. `features.detect` proofs name the file it was measured on (single-file bytes change too: allowed by the owner's rule of 9 Dec 2026, list them). 2. Same `prov/1` bytes on the site (.wasm), the app and the CLI, the wasm leg failing in CI. 3. Align and gapfill keep "first file". 4. Regenerate nothing by hand; itemise every test change.
 
 **Out of scope.** The per-file recipe itself; `flow record`.
 

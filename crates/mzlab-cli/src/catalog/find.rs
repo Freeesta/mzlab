@@ -113,9 +113,20 @@ fn item(
 /// Every listed command and every Flow step (its highest version), in catalog order.
 pub(crate) fn items() -> Vec<Item> {
     let mut v: Vec<Item> = entries()
-        .filter(|e| !e.help.is_empty())
+        // a hidden command (no line in the catalog) is found when a row of `related_rows.rs` names it; its summary is the first line of its own help
+        .filter(|e| {
+            !e.help.is_empty()
+                || super::related_rows::RELATED
+                    .iter()
+                    .any(|r| r.name == e.name)
+        })
         .map(|e| {
-            let u = super::usage_of(e);
+            let mut u = super::usage_of(e);
+            if u.summary.is_empty() {
+                let help = crate::cmd::own_help(e).unwrap_or_default();
+                let first = help.lines().next().unwrap_or("");
+                u.summary = first.split_once(": ").map_or(first, |(_, t)| t).to_string();
+            }
             let ex = e
                 .examples
                 .first()
@@ -123,6 +134,15 @@ pub(crate) fn items() -> Vec<Item> {
             item("command", e.name, &u.summary, "", ex, true)
         })
         .collect();
+    // a global flag that has no command of its own: the answer to "which build is this, how do I cite it"
+    v.push(item(
+        "command",
+        "--version",
+        "version of this build with its commit and the citation line",
+        "",
+        "mzlab-cli --version --json".to_string(),
+        true,
+    ));
     let reg = crate::flow::steps();
     for s in &reg {
         if reg.iter().any(|o| o.id == s.id && o.version > s.version) {

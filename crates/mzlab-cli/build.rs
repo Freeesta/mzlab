@@ -1,5 +1,5 @@
 //! Build identity of the CLI: the full commit this binary is built from, for `flow run` (`prov/1` agent) and `flow record`.
-//! `MZLAB_COMMIT` wins, else `git rev-parse HEAD`, else none. A per-crate `rustc-env`: the engine and the `.wasm` never see it.
+//! `MZLAB_COMMIT` wins, else `git rev-parse HEAD`, else none; `MZLAB_RELEASE=1` marks a release build. A per-crate `rustc-env`: the engine and the `.wasm` never see it.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -16,6 +16,7 @@ fn is_commit(s: &str) -> bool {
 
 fn main() {
     println!("cargo:rerun-if-env-changed=MZLAB_COMMIT");
+    println!("cargo:rerun-if-env-changed=MZLAB_RELEASE");
     println!("cargo:rerun-if-changed=build.rs");
     let forced = std::env::var("MZLAB_COMMIT").ok().map(|c| c.to_lowercase());
     let commit = forced
@@ -41,6 +42,12 @@ fn main() {
             println!("cargo:rerun-if-changed={}", path.display());
         }
     }
+    // `release.yml` sets MZLAB_RELEASE=1: a release build prints the plain version, any other build `X.Y.Z+commit`
+    let release = std::env::var("MZLAB_RELEASE").is_ok_and(|v| v == "1");
+    println!(
+        "cargo:rustc-env=MZLAB_CLI_RELEASE={}",
+        if release { "1" } else { "0" }
+    );
     println!(
         "cargo:rustc-env=MZLAB_CLI_COMMIT={}",
         commit.unwrap_or_default()

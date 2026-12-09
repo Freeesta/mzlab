@@ -33,7 +33,7 @@ fn a_plan_with_shape_gates_gives_the_bytes_of_the_page() {
 fn a_gate_out_of_range_is_refused_with_its_key_and_exit_2() {
     let d = fixture_with("dig_gates_bad", None, &[]);
     let bad = DIG.replace(r#""max_asym":3"#, r#""max_asym":0.5"#);
-    let (run, prov) =
+    let (_, prov) =
         crate::flow::run_plan(plan(&bad).as_bytes(), &d, &d.join("work"), 2, None).unwrap();
     assert!(!d.join("work/dig.json").exists());
     assert!(prov.contains("err.peak.shapeGate"), "{prov}");

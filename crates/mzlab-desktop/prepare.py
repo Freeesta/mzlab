@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepares the web folder of the desktop app: `python3 tools/build_site.py` first, then `python3 crates/mzlab-desktop/prepare.py`.
 Copies site/ (the page as published) to crates/mzlab-desktop/dist/ and changes only a few things there: the CSP of index.html allows the
-mzlab:// protocol, static/rust-worker.js is the native one and static/desktop-shim.js is loaded before browser.js, desktop-titlebar.css after app.css.
+mzlab:// protocol, static/rust-worker.js is the native one and static/desktop-shim.js is loaded before browser.js, desktop-titlebar.css after app.css; the start-up packs are left out.
 Nothing of mzlab/web or tools/ is touched. Stdlib only."""
 import re
 import shutil
@@ -37,6 +37,8 @@ def prepare(site: Path = SITE, dist: Path = DIST) -> None:
     shutil.copy(HERE / "shim" / "desktop-worker.js", static / "rust-worker.js")
     shutil.copy(HERE / "shim" / "desktop-shim.js", static / "desktop-shim.js")
     shutil.copy(HERE / "shim" / "desktop-titlebar.css", static / "desktop-titlebar.css")
+    for pack in static.glob("startup-pack-*.json"):   # the app's loader never reads them (no `__TAURI__` pack path) and its update manifest leaves them out
+        pack.unlink()
     (static / "sw.js").unlink(missing_ok=True)   # the app is on disk: no service worker (it cannot register on a custom scheme)
     print(f"desktop dist ready: {dist}")
 

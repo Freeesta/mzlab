@@ -51,6 +51,10 @@ pub(crate) fn esc_into(out: &mut String, s: &str) {
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
+            // a parser turns a raw tab or line break of an attribute into a space
+            '\t' => out.push_str("&#9;"),
+            '\n' => out.push_str("&#10;"),
+            '\r' => out.push_str("&#13;"),
             c if !xml_char(c) => out.push('\u{FFFD}'),
             c => out.push(c),
         }

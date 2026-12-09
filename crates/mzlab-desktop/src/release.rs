@@ -109,6 +109,11 @@ pub fn binary_commit() -> Option<&'static str> {
     option_env!("GITHUB_SHA").filter(|c| full_commit(c))
 }
 
+/// The version this binary prints for citation: `X.Y.Z` for a release build (`MZLAB_RELEASE` set when `release.yml` compiles it), else `X.Y.Z+<7 hex commit>`.
+pub fn build() -> String {
+    mzlab_core::cite::build_version(binary_commit(), option_env!("MZLAB_RELEASE").is_some())
+}
+
 /// `(commit, date)` of the published build when it is a valid commit different from `current` (the build of main is always the newest)
 /// and its date is `YYYY-MM-DD`; anything else is no news.
 pub fn newer_build(body: &[u8], current: Option<&str>) -> Option<(String, String)> {

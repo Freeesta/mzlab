@@ -170,7 +170,7 @@ fn map_head(a: &Ask, g: &Grid, mz1: f64, hr: bool) -> Obj {
     o.b("bg", a.bg || a.stretch.is_some()).put("bgstretch", a.stretch.map_or(Value::Null, |s| floats(&[s.0, s.1]))).b("hr", hr)
 }
 
-/// `api/map`: grid of the session or a region, optionally minus a reference file.
+/// `api/map`: grid of the session or a region, optionally minus a reference file; `extent=1` (whole grid, no reference) gives the head and the extent only.
 fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
     let (Some(k), refk) = (index(q, "k"), index(q, "ref")) else { return Ok(None) };
     if q.some("ref").is_some() && refk.is_none() {
@@ -199,6 +199,11 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
         }
     };
     let Some(r) = route(items, routes, k) else { return Ok(None) };
+    if q.get("extent") == Some("1") && a.region.is_none() && refk.is_none() {
+        // the page fixes the whole view from where every open file has data: the head and the extent only, no map is built or sent
+        let o = map_head(&a, &g, mz1, hr).put("extent", extent_value(r.data_extent(a.level)?, declared_survey_window(r, a.level)));
+        return Ok(Some(crate::jsonb::write(&o.done())));
+    }
     let mut m = one_map(r, &a, &g, mz1)?;
     let mut o = map_head(&a, &g, mz1, hr);
     if a.region.is_none() {

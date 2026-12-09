@@ -642,7 +642,7 @@ class Run:
 
     def chromatogram_unit(self, i: int) -> str:
         """The unit of chromatogram i: the unitName of its intensity array or, when that is missing or only the generic ``number of detector counts``
-        (what our own mzML writer puts on every trace but the TIC), the unit kept in the userParam ``unità`` of the chromatogram; '' when there is none."""
+        (what our own mzML writer puts on every trace but the TIC), the unit kept in the userParam ``unit`` of the chromatogram; '' when there is none."""
         d = self.chromatograms()[i]
         chunk = bytes(self._mm[d["start"]:d["end"]])
         unit = ""
@@ -654,7 +654,7 @@ class Run:
                 unit = m.group(1)
                 break
         if unit in ("", "number of detector counts"):
-            m = re.search(r'<userParam name="unità" value="([^"]*)"', chunk[:chunk.find(b"<binaryDataArrayList")].decode("utf-8", "replace"))
+            m = re.search(r'<userParam name="unit(?:\u00e0)?" value="([^"]*)"', chunk[:chunk.find(b"<binaryDataArrayList")].decode("utf-8", "replace"))
             if m:
                 return m.group(1).replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&amp;", "&")
         return unit

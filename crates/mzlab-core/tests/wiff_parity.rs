@@ -195,7 +195,7 @@ fn the_mzml_of_a_sample_reads_back_the_same() {
     }
 }
 
-/// With `centroid` the same spectra (ids, times, levels) are written as centroids: not profile, fewer points, the processing step MS:1000035 by mzLab centroidi.
+/// With `centroid` the same spectra (ids, times, levels) are written as centroids: not profile, fewer points, the processing step MS:1000035 by mzLab centroids.
 #[test]
 fn the_centroid_mzml_keeps_the_scans_and_reduces_the_points() {
     let Some((dir, _)) = reference() else { return };
@@ -205,7 +205,7 @@ fn the_centroid_mzml_keeps_the_scans_and_reduces_the_points() {
     let ci = samples(&ole).iter().position(|&s| s == 1).unwrap();
     let xml = conv_help::mzml_wiff(&dir, "serie", ci, true);
     let text = String::from_utf8_lossy(&xml);
-    assert!(text.contains("MS:1000035") && text.contains("mzLab centroidi"));
+    assert!(text.contains("MS:1000035") && text.contains("mzLab centroids"));
     let got = mzml::read(&xml[..]).unwrap();
     assert_eq!(got.spectra.len(), want.spectra.len());
     let (mut before, mut after) = (0, 0);

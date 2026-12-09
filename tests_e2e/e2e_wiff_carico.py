@@ -29,7 +29,7 @@ for _ in range(50):
     except Exception: __import__("threading").Event().wait(0.2)      # the server is starting
 # what the student sees of the loading: the rows of the side list, the list of the ended ones; the bar of PROGRESSO; the rows of CONVROWS
 LOOK = """JSON.stringify({see: [...document.querySelectorAll('#fl-up [data-up], #flist [data-cvrow], #up .loadbar')].map(e => e.innerText + ' ' + e.title).join('|'), pc: PROGRESSO.state().pc, busy: UPBUSY,
-  rows: CONVROWS.rows.map(r => [r.name, r.state]), files: ST.files.map(f => f.name)})"""
+  rows: CONVROWS.rows.map(r => [r.name, r.state]), trace: CONVROWS.rows.map(r => (r.tr || []).map(x => x.split(' ')[2])), files: ST.files.map(f => f.name)})"""
 
 def follow(pg, until, limit=300):
     """polls the page every 250 ms until `until(state)`; gives the states and the longest time the visible text stayed the same"""
@@ -57,7 +57,8 @@ try:
             assert states[-1]["busy"] == 0 and sorted(states[-1]["files"]) == [f"lotto_s{i}.mzML" for i in range(1, 5)], states[-1]
         step("the bar only goes forward and the loading ends with the 4 samples in the list", bar)
         def rows():
-            phases = {st for s in states for _, st in s["rows"]}
+            # the phases a row went through come from its own trace: a phase of a few ms falls between two polls of 250 ms on a fast engine
+            phases = {st for s in states for _, st in s["rows"]} | {st for tr in states[-1]["trace"] for st in tr}
             assert {"nread"} <= phases and all(st == "done" for _, st in states[-1]["rows"]), (phases, states[-1]["rows"])
             assert any("Reading" in s["see"] for s in states) and any("700 scans" in s["see"] for s in states), "the row shows the reading and ends with the scans of its sample"
         step("each sample has its row with its phases and the scans done", rows)

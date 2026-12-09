@@ -46,8 +46,8 @@ try:
         step("Log: right-hand button, out of the popover", log)
         def order():
             bar_loc(pg, X, "smooth"); n = pg.evaluate("[...document.querySelectorAll('#pbar [data-a]')].map(b=>b.dataset.a).join()")
-            assert "smooth,log" in n and n.index("smooth") < n.index("iauto") < n.index("dl") and n.index("log") < n.index("dl"), n   # groups: View (…, Smoothing, Log), Analyse (integration), Output (download)
-        step("order: View (Smoothing, Log), Analyse (integration), Output (download)", order)
+            assert "smooth,log" in n and n.index("smooth") < n.index("iauto") and "dl" not in n, n   # groups: View (…, Smoothing, Log), Analyse (integration); download is in the panel header
+        step("order: View (Smoothing, Log), Analyse (integration); download in the header", order)
         def rng():
             b = pg.locator(f'{X} [data-a=cpar]'); assert b.inner_text().strip() == "Range" and "on" not in b.get_attribute("class").split()
             assert pg.locator(f'{X} [data-a=rngx]').count() == 0

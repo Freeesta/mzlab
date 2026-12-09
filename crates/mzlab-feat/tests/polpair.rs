@@ -1,5 +1,7 @@
 //! The proof "same neutral mass in the other polarity" (`polpair`): synthetic positive and negative tables of the same files; the pairs of the
 //! `polarity_pairs` of the untargeted import (without the filter on the course); decoys with the neutral mass of the negative table moved.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_feat::legacy::identity::polarity_pairs;
 use mzlab_feat::polpair::{cross_polarity, pairs, PolParams};
@@ -267,13 +269,17 @@ fn the_golden_text_is_the_engine_text() {
     .unwrap();
     if std::env::var_os("MZLAB_UPDATE_POLPAIR").is_some() {
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(np), &bp).unwrap();
-        std::fs::write(dir.join(nn), &bn).unwrap();
+        std::fs::write(dir.join(np), version_free(&bp)).unwrap();
+        std::fs::write(dir.join(nn), version_free(&bn)).unwrap();
         std::fs::write(dir.join("polpair.json"), &doc).unwrap();
     }
     let read = |n: &str| std::fs::read(dir.join(n)).unwrap();
-    assert_eq!(read(np), bp, "the committed tables are those of this test");
-    assert_eq!(read(nn), bn);
+    assert_eq!(
+        read(np),
+        version_free(&bp),
+        "the committed tables are those of this test"
+    );
+    assert_eq!(read(nn), version_free(&bn));
     assert_eq!(
         doc.as_bytes(),
         read("polpair.json"),

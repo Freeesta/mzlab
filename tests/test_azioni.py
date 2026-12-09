@@ -227,10 +227,10 @@ def hidden(html):
 
 
 @pytest.mark.parametrize("view", sorted(TOOLS))
-def test_header_keeps_only_expand_overflow_and_close(view):
+def test_header_keeps_only_download_expand_overflow_and_close(view):
     r = bar(view)
     ids = re.findall(r'data-a="(\w+)"', r["html"]) + (["close"] if 'class="x"' in r["html"] else [])
-    assert ids == ["more", "max", "close"], "no hidden copy of a tool button in the header"
+    assert ids == ["more", "dl", "max", "close"], "no hidden copy of a tool button in the header; download just left of expand (owner, 8 Dec)"
     assert sorted(i[len("panel."):] for i in r["ids"]) == sorted(TOOLS[view].split() + BAR_ONLY.get(view, "").split())
     assert all(i.startswith("panel.") for i in r["ids"])
 

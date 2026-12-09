@@ -37,12 +37,18 @@ pub struct Archive {
     pub others: Vec<Molecule>,
     /// `merge(catalog, others)`.
     pub all: Vec<Molecule>,
+    /// The entries of the contaminant lists the page or the CLI handed over (`load` with `lists`).
+    pub lists: Vec<super::names::ListEntry>,
+    /// The name index of `all` and `lists`, built at the first name search after a change.
+    pub names: Option<super::names::Names>,
 }
 
 pub static ARCHIVE: Mutex<Archive> = Mutex::new(Archive {
     catalog: Vec::new(),
     others: Vec::new(),
     all: Vec::new(),
+    lists: Vec::new(),
+    names: None,
 });
 
 /// Runs `f` on the archive (a lock left by a panic is not an error).
@@ -53,5 +59,6 @@ pub fn con<R>(f: impl FnOnce(&mut Archive) -> R) -> R {
 impl Archive {
     pub fn update(&mut self) {
         self.all = merge(&self.catalog, &self.others);
+        self.names = None;
     }
 }

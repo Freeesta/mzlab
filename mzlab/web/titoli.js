@@ -35,7 +35,7 @@
       if (p.uv) return T("panel.title.uv");
       const ms = "MS" + SUP[Math.min(p.level, 3)];
       if (p.level > 1) return prec != null ? T("panel.title.productOf", { ms, prec }) : ms;
-      return "MS¹";
+      return T("panel.title.spectrum");      // a plain spectrum: «Spectrum · 14.33 min» reads better than «MS¹» (owner, 8 Dec); MS² and up keep their level
     }
     if (p.type === "xic") return (p.traces || []).length === 1 ? T("panel.title.xicOne", { label: p.traces[0].label }) : T("panel.title.xic");
     if (isMrm(p)) {
