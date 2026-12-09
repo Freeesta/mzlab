@@ -198,6 +198,12 @@ impl Rows {
     pub(crate) fn last_hr(&self) -> bool {
         self.rows.last().is_some_and(|r| super::is_hr(&[r]))
     }
+
+    /// Level, polarity, time, analyzer and resolving power of the row added last: what an XIC read straight from the scans needs of it (`readerxic`).
+    pub(crate) fn last_facts(&self) -> Option<(u8, i8, f64, &'static str, Option<f64>)> {
+        let r = self.rows.last()?;
+        Some((r.level, r.polarity, r.rt, r.an, r.res))
+    }
 }
 
 impl Rows {

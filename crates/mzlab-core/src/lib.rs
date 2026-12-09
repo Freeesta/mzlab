@@ -181,6 +181,9 @@ pub mod ionstat;
 pub mod ionstat_ions;
 pub mod rawinfo;
 pub mod rawxic;
+pub mod readerxic;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod readerxic_par;
 pub mod rawprofile;
 pub mod rawprofile_fig;
 pub mod shape_gates;

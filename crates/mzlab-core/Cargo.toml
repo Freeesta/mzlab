@@ -55,6 +55,10 @@ name = "raw2mzml"
 required-features = ["thermo"]
 
 [[example]]
+name = "raw_xic_times"
+required-features = ["thermo"]
+
+[[example]]
 name = "raw_reference"
 required-features = ["thermo"]
 

@@ -1,0 +1,187 @@
+//! An XIC read straight from the scans of a vendor file while its `.mzidx` is still being built (`docs/agenti/xic-before-index.md`): the numbers
+//! `Routes::xic_raw` gives once the index exists, bit for bit. A scan belongs to the level and polarity its table row says (the row the index
+//! builder makes, `mzidx_reader::row`), its points are the ones the builder takes (`mzidx_reader::cut`), a survey scan of a high-resolution
+//! file is narrowed to `f32` as its section stores it, and the points of a window are summed in the order of their stored m/z.
+//! The scans are read in pieces (`piece`) that any number of readers may work on; `Trace` joins them in file order, so a partial answer is a prefix.
+
+use crate::error::Result;
+use crate::mzidx_reader::{cut, empty_rows, row};
+use crate::mzml::Spectrum;
+use crate::readers::{Reader, Skips};
+use crate::scantable::hr_of;
+
+/// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
+/// mixed file (`Routes::pol`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ask {
+    pub windows: Vec<(f64, f64)>,
+    pub level: u8,
+    pub pol: Option<i8>,
+}
+
+/// The scans `k0..k1` of the file as the question sees them: one time per scan of the section and, per scan and window, the sum over the points
+/// as `f64` and (survey level only) as the `f32` of a high-resolution section; which of the two is the answer is known when every survey row is.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Piece {
+    pub k0: usize,
+    pub k1: usize,
+    rt: Vec<f64>,
+    wide: Vec<f64>,
+    narrow: Vec<f64>,
+    /// Analyzer and resolving power of every survey row of the piece, whatever its polarity (`scantable::hr_of`).
+    survey: Vec<(&'static str, Option<f64>)>,
+}
+
+/// The stored m/z and intensity of point `j` (`mzidx::Group::put`).
+#[inline]
+fn stored(s: &Spectrum, j: usize, narrow: bool) -> (f64, f64) {
+    let (mz, it) = (s.mz.get(j).copied().unwrap_or(0.0), s.intensity_f64(j));
+    if narrow {
+        (f64::from(mz as f32), f64::from(it as f32))
+    } else {
+        (mz, it)
+    }
+}
+
+/// The sum of the points of `s` whose stored m/z lies in `lo..=hi`, added in the order the index holds them (stored m/z ascending, equal m/z in
+/// the order of the scan); `sorted`: the m/z of the scan ascend, so the window is one run of it.
+fn sum(s: &Spectrum, (centre, tol): (f64, f64), narrow: bool, sorted: bool) -> f64 {
+    let (mut lo, mut hi) = (centre - tol, centre + tol);
+    if narrow {
+        (lo, hi) = (f64::from(lo as f32), f64::from(hi as f32));
+    }
+    let n = s.mz.len();
+    let mut y = 0.0;
+    if sorted {
+        let at = |v: f64, right: bool| {
+            let (mut a, mut b) = (0, n);
+            while a < b {
+                let mid = a + (b - a) / 2;
+                let x = stored(s, mid, narrow).0;
+                if if right { x <= v } else { x < v } {
+                    a = mid + 1;
+                } else {
+                    b = mid;
+                }
+            }
+            a
+        };
+        for j in at(lo, false)..at(hi, true) {
+            y += stored(s, j, narrow).1;
+        }
+        return y;
+    }
+    let mut inside: Vec<(f64, f64)> = (0..n)
+        .map(|j| stored(s, j, narrow))
+        .filter(|p| p.0 >= lo && p.0 <= hi)
+        .collect();
+    inside.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for p in inside {
+        y += p.1;
+    }
+    y
+}
+
+/// The scans `k0..k1` of sample `c` for `ask`. A scan whose index entry names another level is not decoded (the entry and the scan of a reader
+/// say one level); a scan whose data do not decode has no points, as in the index.
+pub fn piece(l: &mut dyn Reader, c: usize, ask: &Ask, k0: usize, k1: usize) -> Result<Piece> {
+    let levels: Vec<u8> = l.index_without_tic(c)?.iter().map(|e| e.livello).collect();
+    let k1 = k1.min(levels.len());
+    let mut p = Piece { k0, k1, ..Piece::default() };
+    let mut rows = empty_rows(l, c)?;
+    let mut skips = Skips::default();
+    for (k, &declared) in levels.iter().enumerate().take(k1).skip(k0) {
+        if declared != 0 && declared != ask.level {
+            continue;
+        }
+        let s = l.scan(c, k);
+        let s = cut(skips.take(l, (c, k), s)?)?;
+        row(&mut rows, l, (c, k), &s, None)?;
+        let Some((level, pol, rt, an, res)) = rows.last_facts() else {
+            continue;
+        };
+        if level != ask.level {
+            continue;
+        }
+        if level == 1 {
+            p.survey.push((an, res));
+        }
+        let member = match ask.pol {
+            None => true,
+            Some(q @ (1 | -1)) => pol == q || pol == 0,
+            Some(_) => false,
+        };
+        if !member {
+            continue;
+        }
+        p.rt.push(rt);
+        let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
+        for &w in &ask.windows {
+            p.wide.push(sum(&s, w, false, sorted));
+            if level == 1 {
+                p.narrow.push(sum(&s, w, true, sorted));
+            }
+        }
+    }
+    Ok(p)
+}
+
+/// The pieces of one question joined in file order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Trace {
+    windows: usize,
+    /// Scans of the file covered so far (`0..upto`).
+    pub upto: usize,
+    rt: Vec<f64>,
+    wide: Vec<f64>,
+    narrow: Vec<f64>,
+    survey: Vec<(&'static str, Option<f64>)>,
+}
+
+impl Trace {
+    pub fn new(ask: &Ask) -> Trace {
+        Trace { windows: ask.windows.len(), ..Trace::default() }
+    }
+
+    /// Adds the piece that starts where the trace ends; any other piece is refused (`false`) and changes nothing.
+    pub fn push(&mut self, p: Piece) -> bool {
+        if p.k0 != self.upto {
+            return false;
+        }
+        self.upto = p.k1;
+        self.rt.extend(p.rt);
+        self.wide.extend(p.wide);
+        self.narrow.extend(p.narrow);
+        self.survey.extend(p.survey);
+        true
+    }
+
+    /// Scans of the section read so far.
+    pub fn len(&self) -> usize {
+        self.rt.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rt.is_empty()
+    }
+
+    /// Whether the survey scans read so far make the file high-resolution (`Table::hr1`): their sums are then the `f32` ones.
+    pub fn hr(&self) -> bool {
+        hr_of(&self.survey)
+    }
+
+    /// The time of every scan read so far and the trace of window `w`, not rounded: `Routes::xic_raw` of the scans covered.
+    pub fn raw(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
+        let from = if self.hr() && !self.narrow.is_empty() { &self.narrow } else { &self.wide };
+        let y = from.iter().skip(w).step_by(self.windows.max(1)).copied().collect();
+        (self.rt.clone(), y)
+    }
+
+    /// `[rt(n), y(n)]` of window `w` rounded as `Routes::xic_into` rounds them (the numbers of `api/xicbin`).
+    pub fn rounded(&self, w: usize) -> Vec<f64> {
+        let (rt, y) = self.raw(w);
+        let mut out: Vec<f64> = rt.iter().map(|&x| crate::json::round(x, 4)).collect();
+        out.extend(y.iter().map(|&v| crate::json::round(v, 1)));
+        out
+    }
+}

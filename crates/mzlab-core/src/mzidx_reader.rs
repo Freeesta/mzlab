@@ -67,7 +67,7 @@ fn table(l: &mut dyn Reader, c: usize, mut before: Option<&mut First<'_>>) -> Re
 }
 
 /// The rows of a table with no scan yet, from the header of the reader.
-fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
+pub(crate) fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
     let h = readers_mzml::table_header(l, c)?;
     Ok(match Rows::da_testata(&h) {
         Some(r) => r,
@@ -76,7 +76,7 @@ fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
 }
 
 /// The row of scan `k` (`s`), and the scan given to the groups of the builder.
-fn row(
+pub(crate) fn row(
     rows: &mut Rows,
     l: &mut dyn Reader,
     (c, k): (usize, usize),
