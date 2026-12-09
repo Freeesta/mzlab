@@ -75,6 +75,7 @@ embed!(
     "insilico-1.json",
     "inspection-1.json",
     "interp-1.json",
+    "iso-fit-1.json",
     "ion_mz-1.json",
     "ion_pattern-1.json",
     "index-build-1.json",

@@ -23,6 +23,7 @@ pub const GROWING: u8 = 8;
 pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.iso.fit.input",
     "err.cli.input.missing",
     "err.cli.rawcomp.list",
     "err.export.read",

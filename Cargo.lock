@@ -2652,6 +2652,7 @@ name = "mzlab-lib-wasm"
 version = "1.0.2"
 dependencies = [
  "js-sys",
+ "mzlab-core",
  "mzlab-lib",
  "serde_json",
  "wasm-bindgen",
