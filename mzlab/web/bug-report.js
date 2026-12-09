@@ -66,7 +66,7 @@ export async function mount(host, kind = "bug") {
 <label for="${p}-what" class="sr-only"></label>
 <textarea id="${p}-what" rows="4"></textarea>
 <details><summary data-i18n="bug.info.btn" data-i18n-title="bug.info.tip"></summary><div id="${p}-diagtxt"></div></details>
-${FEEDBACK_URL ? `<details><summary data-i18n="bug.prev.btn"></summary><pre id="${p}-prev"></pre></details>` : ""}
+${FEEDBACK_URL ? `<details><summary data-i18n="bug.prev.btn"></summary><pre id="${p}-out"></pre></details>` : ""}
 <div class="bg-act">${FEEDBACK_URL ? `<button type="button" id="${p}-send" class="bg-go" data-i18n-title="bug.send.tip">${ICO.send}<span data-i18n="bug.send"></span></button>` : ""}<a id="${p}-go"${FEEDBACK_URL ? "" : ' class="bg-go"'} target="_blank" rel="noopener noreferrer" href="#" data-i18n-title="bug.open.tip">${ICO.gh}<span data-i18n="bug.open"></span></a><button type="button" id="${p}-copy" data-i18n-title="bug.copy.tip">${ICO.copy}<span data-i18n="bug.copy"></span></button></div>
 <div class="bg-st" id="${p}-st" role="status" aria-live="polite"></div></div>`;
   // the keys of the kind are set here (written whole in KEYS), not in the template: the tooltip inventory reads literal keys only
@@ -116,7 +116,7 @@ function aggiorna(kind) {
   if (!f || !f.host.isConnected) return;
   const what = q(f, `#${f.p}-what`).value, body = rapporto({ what, kind, diag: righe(f.fields, f.off) }, t);
   f.corpo = body;
-  const prev = q(f, `#${f.p}-prev`);
+  const prev = q(f, `#${f.p}-out`);
   if (prev) { const c = carico(kind); prev.textContent = c.title + "\n\n" + c.body; }
   const tp = TIPI[/** @type {keyof typeof TIPI} */ (kind)];
   const u = urlIssue({ kind, title: titolo(what, t(KEYS[/** @type {keyof typeof KEYS} */ (kind)].empty), tp.prefix), body, ambiente: kind === "bug" ? navigator.userAgent : undefined, cut: "\n\n" + t("bug.cut") });

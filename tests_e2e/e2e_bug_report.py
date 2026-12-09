@@ -78,7 +78,7 @@ try:
                 posts.append(route.request.post_data_json); route.fulfill(status=201, content_type="application/json", headers={"access-control-allow-origin": "*"}, body='{"number": 77}')
             pg.route("https://mzlab-feedback.*/**", fake)
             pg.fill("#bug-what", "Send test"); assert not posts, "nothing is sent before the press"
-            prev = pg.inner_text("#bug-prev"); assert prev.startswith("[Bug] Send test") and "## Diagnostics" in prev, "the preview is the text that goes out"
+            prev = pg.text_content("#bug-out"); assert prev.startswith("[Bug] Send test") and "## Diagnostics" in prev, "the preview is the text that goes out"
             pg.click("#bug-send"); wait_for_js(pg, "document.querySelector('#bug-st').textContent.includes('#77')")
             assert len(posts) == 1 and set(posts[0]) == {"kind", "title", "body"} and posts[0]["kind"] == "bug" and posts[0]["body"] == report() and prev == posts[0]["title"] + "\n\n" + posts[0]["body"]
             assert pg.input_value("#bug-what") == "", "the field is emptied after a send"
