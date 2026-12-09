@@ -71,7 +71,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
         /** @type {Bag} */ (a.el)._pairBound = true;
         const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
-        a.el.addEventListener("mouseenter", () => lit(true)); a.el.addEventListener("mouseleave", () => lit(false));
+        a.el.addEventListener("pointermove", e => { if (e.movementX || e.movementY) lit(true); }); a.el.addEventListener("mouseleave", () => lit(false));      // a real move, not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
         a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
       }
       a._mate = b;
@@ -939,7 +939,8 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   };
   host.innerHTML = ""; err.textContent = "";
   const first = pre.formula ? { text: pre.formula, adduct: pre.adduct } : pre.mz != null ? { text: fmz(pre.mz), obs: !!pre.obs } : {};
-  addRow(first); addRow();
+  addRow(first);
+  if (pre.formula && pre.adducts && pre.adducts.length > 1) pre.adducts.slice(1, XIC_MAXROWS).forEach((/** @type {string} */ a) => addRow({ text: pre.formula, adduct: a })); else addRow();      // pre.adducts: one row per adduct of the same formula (Search)
   addB.onclick = () => { if (rows.length < XIC_MAXROWS) addRow().inp.focus(); };
   const ff = scanFiles(tabFiles(nt));
   fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join("");

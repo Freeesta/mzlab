@@ -471,6 +471,7 @@ fn card_route_draws_the_accepted_structure_as_the_cli_does() {
             "",
             &drawn,
             &digest,
+            &mzlab_desktop::release::build(),
         )
         .unwrap()
     };

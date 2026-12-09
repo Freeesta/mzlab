@@ -472,7 +472,8 @@ pub fn analyzer_from_components(names: &[String]) -> String {
         .collect::<Vec<_>>()
         .join(" ");
     let n_q = low.matches("quadrupole").count();
-    if low.contains("orbitrap") {
+    // FT-ICR (MS:1000079) reads as FTMS like the Orbitrap, also behind a quadrupole or a linear trap
+    if low.contains("orbitrap") || low.contains("cyclotron") {
         "FTMS".into()
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS".into()

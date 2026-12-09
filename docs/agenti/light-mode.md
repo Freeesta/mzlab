@@ -2,11 +2,20 @@
 
 While Light mode is on, mzLab does no work the user did not ask for; everything still runs when the user asks for it. Owner decision of 6 Dec 2026 (permacomputing: "not doing", "care for hardware").
 
-- **Preference**: settings gear, "Light mode" (Auto, On, Off), the `IMPCOMP` radiogroup `uip-light` with one `role=status` line (`#uip-light-st`). Stored in `localStorage` `mzlab.light` (`on` / `off`; no key = Auto). Same JS and key in the site and the desktop app; the engine is unchanged.
-- **Auto**: on while `navigator.getBattery()` says not charging, or `navigator.connection.saveData` is true; off on mains. A browser with neither signal (Safari, Firefox, the macOS app's WebKit) keeps Auto off and the status line says why (`light.nosignal`). On always works.
+- **No setting**: Light mode follows fixed rules and has no option (removed 8 Dec 2026). An old `localStorage` `mzlab.light` value is deleted at load, silently. Same JS in the site and the desktop app; the engine is unchanged.
+- **Rules**: on when the first of these holds, read in this order (`read()` in `leggera.js`); each is re-read when its signal changes.
+
+  | Signal | `signal` | Source |
+  |---|---|---|
+  | browser asks to save data | `save-data` | `navigator.connection.saveData` |
+  | laptop on battery (not charging) | `battery` | `navigator.getBattery()` |
+  | 2 GB of memory or less | `low-memory` | `navigator.deviceMemory` (Chrome, Edge) |
+  | 2 cores or fewer | `few-cores` | `navigator.hardwareConcurrency` |
+
+  Off (`mains`) when the browser gives a signal and none holds; `none` (off) when it gives no battery or data-saving signal and no other rule holds (Safari, Firefox, the macOS app's WebKit). Memory and cores are only read when the browser reports them. Reduced motion is deliberately not a rule: it is an accessibility preference, not a measure of the machine, and with it the Flow bar and its late modules loaded on first use broke two header-walk tests.
 - **Loading**: `leggera.js` is lazy (the start-up list has no room, `tests/test_peso_avvio.py`): `shell.js` loads it when the engine is ready and `riscalda.js` loads it and waits for `LEGGERA.known` (battery read) before its first request, so a warm-up never starts on battery by a race.
-- **API**: `LEGGERA.on()`, `LEGGERA.state()` (`{on, mode, signal}`; `signal` is `battery`, `save-data`, `mains`, `none`, or the forced `on` / `off`), `LEGGERA.known`, `row()` / `bind()` for the settings. A switch fires `mzlab-light` (`detail.on`, `detail.signal`).
-- **Operation log**: every switch is a `light_mode` entry (`mode`, `signal`, `state`; the entry carries `t`) through `WORKFLOW.logOp`, actor `auto` for a signal, `user` for the preference (`actor.md`). Not in `KNOWN_OPS`: nothing to re-apply.
+- **API**: `LEGGERA.on()`, `LEGGERA.state()` (`{on, signal}`), `LEGGERA.known`. A switch fires `mzlab-light` (`detail.on`, `detail.signal`).
+- **Operation log**: every switch is a `light_mode` entry (`signal`, `state`; the entry carries `t`) through `WORKFLOW.logOp`, actor `auto` (`actor.md`). Not in `KNOWN_OPS`: nothing to re-apply.
 
 ## What it holds
 - Warm-up of the pointed folder (`riscalda.js`, `data-folder.md`): no `api/warm` request; the queue is kept and offered again when Light mode turns off; `#cartinfo` shows `light.deferred` once, only when no other notice is there (`RISCALDA.held()`).
@@ -16,4 +25,4 @@ While Light mode is on, mzLab does no work the user did not ask for; everything 
 - CLI: never works in the background (`cli.md`), no flag.
 
 ## Tests
-`tests_e2e/e2e_leggera.py` (battery and save-data faked: no warm-up request on battery, the hint, the log entry, resumed on mains; On and Off override Auto; no signal = off with the reason; keyboard, axe, 390 px), `tests/test_riscalda.py` (held queue, resumed), `tests/sw_cache_node.mjs` (no fill while on, remembered by a restarted worker, resumed when off).
+`tests_e2e/e2e_leggera.py` (signals faked: no warm-up request on battery, the folder hint, the log entry, resumed on mains; save-data, memory and cores each turn it on; no signal = off; no setting and a stored value dropped), `tests/test_riscalda.py` (held queue, resumed), `tests/sw_cache_node.mjs` (no fill while on, remembered by a restarted worker, resumed when off).

@@ -149,10 +149,10 @@ try:
         def gap():
             GAP = "() => { const b = [...document.querySelectorAll('#nav button')].filter(x => x.offsetParent)[0].getBoundingClientRect(), t = document.getElementById('sb-toggle').getBoundingClientRect(); return b.left - t.right }"
             pg, _ = page(LAB, CLOCK % "2026-10-29T12:00:00Z"); ready(pg, "#sb-toggle"); pg.wait_for_function("typeof setView === 'function'", timeout=120000)
-            g = pg.evaluate(GAP); assert 0 <= g < 80, g
+            g = pg.evaluate(GAP); assert 0 <= g < 140, g
             pg.set_viewport_size({"width": 390, "height": 800}); pg.evaluate("n => new Promise(ok => { const f = () => (--n > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f) })", 3)
             h = pg.evaluate("(() => { const h = document.querySelector('header'); return [h.scrollWidth, h.clientWidth] })()"); assert h[0] <= h[1] + 2, ("header clipped at phone width", h)
-        step("lab: the panels button sits left of the first tab (gap < 80 px, the logo between), phone width fits", gap)
+        step("lab: the panels button sits left of the first tab (gap < 140 px, the logo and name between), phone width fits", gap)
         def normal():
             pg, reqs = page(NORMAL, ""); ready(pg)
             assert pg.evaluate("document.querySelector('#lab-banner')") is None and pg.evaluate("typeof MZLAB_LAB") == "undefined"
