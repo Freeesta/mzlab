@@ -65,6 +65,10 @@ A peak at S/N 3 to 5 with a one-scan blip shape was `detected` in matrix control
 
 ## `blank_fold` column (opt-in, default off)
 - `export.table_csv` `blank_fold` (`full`, `full_mzmine`, with or without `na_state`; page kinds with the suffix `_fold`, e.g. `full_fold`): one last column `blank_fold`, per row the fold of the first blank rule of the view (`View::blank_folds`, the value of `counts.blank` evidence); empty without a blank rule, without a view or with no blank level above 0. Off: every byte stays. Tests: `export_fold.rs`, `flow_export_tests.rs`, `test_feat_table_wasm.py`.
+- `export.table_csv` `qc_rsd` (page kinds with the suffix `_qc`, e.g. `full_fold_qc`): last columns `qc_rsd_area`, `qc_rsd_height`, `qc_rsd_norm` (only when the view
+  normalises) and `qc_n`: the RSD (%) over the `qc` files and the QC files with a peak. `qc_rsd::cv_percent` serves them and the `qc_cv_max` rule, so they agree;
+  empty with fewer than 2 QC peaks; off: every byte stays. The sheet kind `xlsx_rows_qc` gives the table view the same cells (columns off by default).
+  Tests: `export_qc_rsd.rs`, `flow_export_tests.rs`, `feat_export_tests.rs`, `test_feat_table_wasm.py`.
 
 ## Not yet (follow-ups of AU-3)
 - Gates elsewhere: the Dig has `min_snr`, `max_fwhm_s`, `min_points` (`peakchk`); `chrom.transitions` has no shape gate. `peak auto-lr` (`--set min_half|max_fwhm|max_asym`, page `lr_auto_integrate` slots 7-9) and `peak table --auto` (`--params` keys, the page's `api/manauto`, the app op `auto`) judge every peak through `ShapeGates::lr_checks` (off = bytes unchanged).

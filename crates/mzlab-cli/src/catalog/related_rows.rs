@@ -9,6 +9,8 @@ const PEAK_BULK: &str = "mzlab-cli peak table FILE... --auto: every peak of ever
 pub(crate) static RELATED: &[Rel] = &[
     r("mcp", "claude desktop cowork assistant mcp model context protocol server stdio without a shell connect", &["flow check", "flow steps"])
         .ex("mzlab-cli mcp --root FOLDER --share summary"),
+    r("--version", "version commit build release dev cite citation provenance which build is this how to cite a dev build", &["commands"])
+        .ex("mzlab-cli --version --json"),
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),
@@ -35,7 +37,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("sample pair", "roles of a table check preview which files left out proposed from the name dark control standard samples.json tp.dig_lr tp.link tp.network pairing tp-pairing notes of the link", &["sample table", "sample import", "tp.dig_lr"]),
     r("features", "non-targeted untargeted feature table csv peak picking all files many shift offset calibrate calibration correct mz-offset per-polarity polarity positive negative duplicate rows near duplicates same peak twice products lost nominal resolution triple quadrupole qtrap profile preset", &["features.table", "features.gapfill", "features.detect", "estimate", "flow run"])
         .ex("mzlab-cli features a.mzML b.mzML --report report.json --out table.csv"),
-    r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp dead time dead volume void centwave level per mass band noisy low mass region", &["flow defaults", "features", "flow run"]),
+    r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp dead time dead volume void centwave level per mass band noisy low mass region optimize optimise try variants grid trials best score", &["flow defaults", "features", "flow run"]),
     r("llm context", "assistant ai propose candidate structures smiles for one feature card structure task check the model answer proposals actor agent", &["table card", "mol check"]),
     r("llm params", "rule proposals plan parameters folder of files rule confidence signals measured estimate quoted next to the proposal set lines apply to a plan emit-set", &["estimate", "flow defaults", "flow check", "flow recipe"]),
     r("quant.targets", "target list every file integrate area snr state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["quant targets", "features.union", "quant.curve"]),
@@ -116,7 +118,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
     r("tp.pillars", "three pillars link parent product evidence ms2 cosine shared fragments neutral losses rt shift direction earlier later polar kinetics rises parent decays tmax half life supports against", &["tp.link", "table.kinetic_class", "tp.network", "table slots"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
-    r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon", &["export.mztab", "features"]),
+    r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon qc rsd", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),
     r("quant.curve", "calibration curve quantification lod loq accepted states", &["quant.calibrate", "peak table", "chrom.transitions"]),
     r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),

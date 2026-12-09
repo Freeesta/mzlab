@@ -1,5 +1,7 @@
 //! A file with no normalisation factor (NaN) is never read or written as area 0: the exports leave its cell empty, the blank rule and the
 //! subtraction leave an unscaled blank out and the counts name every unscaled file. Table: two samples and a blank without the standard.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_feat::export::{csv_full, csv_semicolon, quant, Ctx};
 use mzlab_feat::filters::Rule;
@@ -138,12 +140,20 @@ fn the_committed_table_is_the_one_of_these_tests() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
-            mzlab_feat::store::write_table(&t, &Recipe::default(), &Origin::default()),
+            version_free(&mzlab_feat::store::write_table(
+                &t,
+                &Recipe::default(),
+                &Origin::default(),
+            )),
         )
         .unwrap();
     }
     assert_eq!(
         std::fs::read(&path).unwrap(),
-        mzlab_feat::store::write_table(&t, &Recipe::default(), &Origin::default())
+        version_free(&mzlab_feat::store::write_table(
+            &t,
+            &Recipe::default(),
+            &Origin::default()
+        ))
     );
 }

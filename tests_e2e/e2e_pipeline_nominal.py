@@ -53,8 +53,12 @@ subprocess.run([sys.executable, "tools/lr_synthetic.py", str(ser), "--jitter", "
 SIG = sorted(ser.glob("LR_bench-s*.mzML"))[0]
 sig_key = json.loads(cli("file", "index", "--cache", str(tmp / "cache"), str(SIG)).stdout)["files"][0]["key"]
 shutil.copy2(tmp / "cache" / sig_key, data / "sig_file.mzidx")
+# the quiet unit-resolution file: the same benchmark with its noise lump and no compound above it. The drift series has no noise lump, so the levels measured on it (#4303) land on the tail of its peaks and give a hint
+QUIET = sorted(ser.glob("LR_bench-noise-s*.mzML"))[0]
+quiet_key = json.loads(cli("file", "index", "--cache", str(tmp / "cache"), str(QUIET)).stdout)["files"][0]["key"]
+shutil.copy2(tmp / "cache" / quiet_key, data / "quiet_file.mzidx")
 CLI_NOMINAL = json.loads(cli("estimate", str(SIG), "--json").stdout)["files"][0]["nominal"]
-CLI_QUIET = json.loads(cli("estimate", str(mzml[0]), "--json").stdout)["files"][0]["nominal"]
+CLI_QUIET = json.loads(cli("estimate", str(QUIET), "--json").stdout)["files"][0]["nominal"]
 STEPS = json.loads((ROOT / "docs/schemi/steps-1.json").read_text(encoding="utf-8"))
 NOM = next(s for s in STEPS if s["id"] == "features.detect")["presets"]["nominal"]
 
@@ -80,9 +84,9 @@ try:
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
         pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.PIPE && window.UNTUI", timeout=120000)
-        pg.evaluate(PUT, ["hr_file.mzidx", "lr_file.mzidx", "sig_file.mzidx"])
+        pg.evaluate(PUT, ["hr_file.mzidx", "lr_file.mzidx", "sig_file.mzidx", "quiet_file.mzidx"])
         pg.evaluate("PIPE.open()"); pg.wait_for_selector("#pipe[open]")
-        pg.wait_for_function("document.querySelectorAll('#pipe-file option').length === 3", timeout=60000)
+        pg.wait_for_function("document.querySelectorAll('#pipe-file option').length === 4", timeout=60000)
 
         def preview(name):
             pg.select_option("#pipe-file", name); pg.click("#pipe-go")
@@ -162,7 +166,7 @@ try:
         step("switching the profile on removes the line, off brings it back", hint_follows_the_switch)
 
         def no_hint_without_signature():
-            preview("lr_file.mzidx")
+            preview("quiet_file.mzidx")
             assert pg.locator("#pipe-nom").is_visible() and pg.locator("#pipe-nominal-hint").is_hidden() and pg.inner_text("#pipe-nominal-hint") == ""
             preview("sig_file.mzidx"); pg.wait_for_selector("#pipe-nominal-hint:not([hidden])", timeout=60000)
             preview("hr_file.mzidx"); assert pg.locator("#pipe-nominal-hint").is_hidden()

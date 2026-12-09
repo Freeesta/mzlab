@@ -3,7 +3,6 @@
 //! "Pipeline"), the steps are `run::detect` and `run::align`, and the CSV is the export "full" of the table (`core::table_file`), so the numbers are the ones of the page.
 
 use mzlab_core::error::Error;
-
 mod argv;
 mod catalog;
 #[cfg(test)]
@@ -34,6 +33,7 @@ mod dad_ms;
 mod dad_msat;
 mod design_cmd;
 mod emit;
+pub mod entry;
 pub mod error_text;
 #[cfg(test)]
 mod json_stdout_tests;

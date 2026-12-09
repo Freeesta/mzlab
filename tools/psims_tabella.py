@@ -62,6 +62,10 @@ def stanzas(text: str):
         yield cur
 
 
+# `UO:` units that real files carry on a term the obo gives no `has_units` (msconvert writes UO:0000186 on its non-standard arrays).
+EXTRA_UNIT_NAMES = {"UO:0000186": "dimensionless unit"}
+
+
 def build(obo: bytes) -> dict:
     terms, units, unit_names, parents = {}, {}, {}, {}
     for st in stanzas(obo.decode("utf-8")):
@@ -102,7 +106,7 @@ def build(obo: bytes) -> dict:
         "obo_sha256": OBO_SHA256,
         "terms": [[a, terms[a][0], terms[a][1]] for a in sorted(terms)],
         "units": {a: sorted(set(u)) for a, u in sorted(units.items())},
-        "unit_names": dict(sorted(unit_names.items())),
+        "unit_names": dict(sorted({**unit_names, **EXTRA_UNIT_NAMES}.items())),
         "classes": classes,
     }
 

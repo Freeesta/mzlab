@@ -106,10 +106,10 @@ try:
             pg.evaluate("(()=>{const k=document.getElementById('kframe').contentWindow.ketcher;k.setMolecule('Oc1ccc(cc1)C(=O)[NH3+]')})()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(LB); print("ION:", t); assert t == ["C7H8NO2+", "m/z 138"], t
             pg.screenshot(path=SH + "54_ion.png")
-            with pg.expect_download() as d: pg.click("#ex-svg")
+            with pg.expect_download() as d: export_click(pg, "svg")
             svg = open(d.value.path(), encoding="utf-8").read()
             assert "m/z" in svg and "138" in svg and 'font-style="italic"' in svg and "<tspan" in svg and "TP1" not in svg, svg[-500:]
-            with pg.expect_download() as d: pg.click("#ex-png")
+            with pg.expect_download() as d: export_click(pg, "png")
             import os; sz = os.path.getsize(d.value.path()); print("png bytes", sz); assert sz > 5000
             open(SH + "55_ion.png", "wb").write(open(d.value.path(), "rb").read())
         step("drawing: no helper boxes, drawn charge gives the ion label (canvas, svg, png)", draw_ion)

@@ -695,7 +695,7 @@
           {
             "properties":{
               "step":{"const":"export.table_csv@1"},
-              "name":{"enum":["kind","na_state","blank_fold"]},
+              "name":{"enum":["kind","na_state","blank_fold","qc_rsd"]},
               "value":{
                 "anyOf":[
                   {
@@ -712,6 +712,11 @@
                     "type":"boolean",
                     "default":false,
                     "description":"full and full_mzmine: adds the column blank_fold, the fold of the first blank rule; off: unchanged"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"full and full_mzmine: adds qc_rsd_area, qc_rsd_height, qc_rsd_norm (with a normalisation) and qc_n over the qc files; off: unchanged"
                   }
                 ]
               }

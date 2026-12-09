@@ -121,6 +121,7 @@ I18N.add("en", {
   "err.cli.estimate.needsFile": "estimate needs at least one file: mzlab-cli estimate FILE... (mzlab-cli estimate --help).",
   "err.cli.estimate.axis": "--axis takes da or ppm, not \u201c{value}\u201d.",
   "err.cli.estimate.drift": "{option} takes a number of minutes above 0, not \u201c{value}\u201d.",
+  "err.cli.estimate.optCenter": "--optimize needs a measured noise floor and minimum height on the files it takes: none of them gave one (mzlab-cli estimate FILE... shows why).",
   "err.cli.estimate.bandWidth": "--band-width takes a width in Da from 1 to 1000, not \u201c{value}\u201d.",
   "err.cli.estimate.polarity": "--polarity takes + or - (1 and -1 also work), not \u201c{value}\u201d.",
   "err.cli.rawiso.needsFile": "raw isotopes needs at least one file: mzlab-cli raw isotopes FILE... --mz M --rt A,B (mzlab-cli raw isotopes --help).",

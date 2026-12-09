@@ -51,12 +51,12 @@ try:
         step("font and high contrast are applied and remembered", gear)
         def draw():
             tab = pg.locator("text=Drawing").first; tab.click(); pg.wait_for_timeout(800)
-            assert pg.evaluate("!!document.querySelector('#v-draw aside #side-toggle')")
+            assert pg.is_visible("#sb-toggle") and pg.is_visible("#v-draw aside"), "the header button owns the panels column, no pill in the canvas"
             assert pg.evaluate("document.querySelector('#kframe').offsetTop") == 0 or pg.evaluate("document.querySelector('#kframe').getBoundingClientRect().top - document.querySelector('#kframe').parentElement.getBoundingClientRect().top") < 2
-            pg.click("#side-toggle"); pg.wait_for_timeout(300)
-            assert pg.evaluate("!!document.querySelector('#side-corner #side-toggle')") and pg.is_visible("#side-toggle")
-            pg.click("#side-toggle"); pg.wait_for_timeout(300)
-            assert pg.evaluate("!!document.querySelector('#v-draw aside #side-toggle')")
+            pg.click("#sb-toggle"); pg.wait_for_timeout(300)
+            assert not pg.is_visible("#v-draw aside") and pg.evaluate("document.getElementById('v-draw').classList.contains('noside')")
+            pg.click("#sb-toggle"); pg.wait_for_timeout(300)
+            assert pg.is_visible("#v-draw aside")
             src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mzlab", "web", "draw.js"), encoding="utf-8").read()
             assert "isDark" not in src
             assert contrast("#3b3b3b", "#ffffff") >= 4.5 and contrast("#2b5c8a", "#ffffff") >= 4.5

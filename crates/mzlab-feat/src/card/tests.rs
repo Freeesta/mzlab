@@ -1,6 +1,19 @@
 //! The page of a synthetic row: every slot in its order, the empty ones name what fills them, the charts follow the documents given, no clock, and the citation.
 
+use super::page as page_build;
 use super::*;
+
+/// `page` with the plain version of the build (an empty display version).
+fn page(
+    docs: &str,
+    traces: &str,
+    uv: &str,
+    decisions: &str,
+    table: &str,
+    sha: &str,
+) -> Result<String> {
+    page_build(docs, traces, uv, decisions, table, sha, "")
+}
 
 const SLOTS: &str = r#"{"schema":"feature-slots/1","id":7,"mz":200.1,"rt":5.4,"output":"t.mzfeat","slots":[
 {"slot":"structure","state":"na","reason":"no_identity","evidence":null,"source":null,"fill":{"step":"tp.generate","command":null}},
@@ -276,5 +289,18 @@ fn decisions_of_another_row_or_unsafe_or_unknown_are_refused() {
     assert_eq!(
         key(&DEC.replace("seen <in> MS3", &"x".repeat(201))),
         ("err.card.decisions", "note".into())
+    );
+}
+
+#[test]
+fn a_dev_build_names_its_commit_in_the_footer_and_the_generator() {
+    let (docs, v) = (docs_text(), "9.9.9+abc1234");
+    let h = page_build(&docs, "", "", "", "t.mzfeat", "cd", v).unwrap();
+    assert!(h.contains(&mzlab_core::cite::text_for(v)));
+    assert!(h.contains("content=\"mzLab 9.9.9+abc1234\""));
+    // an empty display version is the plain one, the bytes of a release
+    assert_eq!(
+        page_of(""),
+        page(&docs, "", "", "", "t.mzfeat", "cd").unwrap()
     );
 }
