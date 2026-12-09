@@ -119,7 +119,7 @@ struct NoiseUse<'a> {
 fn noise_reason(n: &NoiseUse) -> String {
     let mut v: Vec<f64> = n.row_pc.to_vec();
     // total order on finite values only (the pseudocounts are floored numbers)
-    v.sort_by(f64::total_cmp);
+    crate::sortc::slice_by(&mut v, f64::total_cmp);
     let (lo, hi) = (
         v.first().copied().unwrap_or(0.0),
         v.last().copied().unwrap_or(0.0),

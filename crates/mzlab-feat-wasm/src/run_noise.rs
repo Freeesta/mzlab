@@ -15,6 +15,7 @@ use crate::{js_err, JsReader};
 /// `compare` or `kinetic_class`; `names_json` the file names in the order of the indexes; `index_read(k, offset, length)` serves index `k` of `index_sizes[k]` bytes;
 /// `samples` is the `samples/1` document (empty for none).
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub fn flow_row_noise(
     kind: &str,
     params_json: &str,

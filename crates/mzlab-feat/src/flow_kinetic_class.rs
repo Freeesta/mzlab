@@ -183,16 +183,16 @@ pub(crate) fn classify(
         None => noise_pseudocount(values(&of_role("blank")), values(&of_role("t0")), o.floor),
     };
     let mut row_pc = None;
-    if o.pseudo.is_none() {
-        if let Some((areas, note)) = crate::presence_noise::from_params(params)? {
-            if areas.len() != l.ids.len() {
-                return Err(Error::new("err.compare.param")
-                    .with("detail", "row_noise does not have one value per row"));
-            }
-            if let Some((typical, per_row)) = noise_rule(&areas, o.floor) {
-                pc = (typical, "noise");
-                row_pc = Some((per_row, note));
-            }
+    if o.pseudo.is_none()
+        && let Some((areas, note)) = crate::presence_noise::from_params(params)?
+    {
+        if areas.len() != l.ids.len() {
+            return Err(Error::new("err.compare.param")
+                .with("detail", "row_noise does not have one value per row"));
+        }
+        if let Some((typical, per_row)) = noise_rule(&areas, o.floor) {
+            pc = (typical, "noise");
+            row_pc = Some((per_row, note));
         }
     }
     let cells = l

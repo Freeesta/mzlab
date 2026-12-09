@@ -165,7 +165,7 @@ fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
     );
     assert_eq!(cl[5], "no_signal", "a row at the noise stays out: {cl:?}");
     let (pc, why) = pseudocount_choice(&noisy);
-    assert!(pc < 1e5 && pc >= 1000.0, "{pc}");
+    assert!((1000.0..1e5).contains(&pc), "{pc}");
     assert!(
         why.contains("noise area")
             && why.contains("rows change class against the rule of the time-0 median"),

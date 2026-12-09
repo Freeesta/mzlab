@@ -2,7 +2,7 @@
 //! time-0 file. Here the noise area of every row is measured on the `.mzidx` of the time-0 files (`ionstat::measure` on the XIC of the row, window apart);
 //! `table.compare` and `table.kinetic_class` take the text as the parameter `row_noise`, so site, app and CLI judge the same numbers.
 
-use crate::flow_compare::{number, param, reference_of};
+use crate::flow_compare::{number, param, reference_of, Reference};
 use crate::flow_kinetic_class_cells::columns;
 use crate::sortc;
 use crate::sweep::{ppm_ranges, windows};
@@ -132,7 +132,7 @@ fn reference(
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
-) -> Result<(Vec<(f64, f64)>, Vec<String>, bool)> {
+) -> Result<Reference> {
     if kind == Kind::Compare {
         return reference_of(params, name, table, samples);
     }

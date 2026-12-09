@@ -180,8 +180,8 @@ fn answer(j: &Job) -> Result<String> {
             .len();
         Ok((Box::new(f), size))
     };
-    if !j.dry {
-        if let Some(t) = mzlab_feat::presence_noise::row_noise_text(
+    if !j.dry
+        && let Some(t) = mzlab_feat::presence_noise::row_noise_text(
             mzlab_feat::presence_noise::Kind::Compare,
             &params,
             &name,
@@ -189,9 +189,9 @@ fn answer(j: &Job) -> Result<String> {
             samples.as_deref(),
             &names,
             &mut open,
-        )? {
-            params.push(("row_noise".into(), text(&t)));
-        }
+        )?
+    {
+        params.push(("row_noise".into(), text(&t)));
     }
     let params = params;
     if j.dry {

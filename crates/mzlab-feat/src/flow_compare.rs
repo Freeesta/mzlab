@@ -252,13 +252,16 @@ fn run(
     })
 }
 
+/// The rows (m/z, RT) of a table, the names of its reference columns and whether it has a blank.
+pub(crate) type Reference = (Vec<(f64, f64)>, Vec<String>, bool);
+
 /// The rows (m/z, RT) of the table, the names of its reference columns and whether it has a blank, as `table.compare` reads them: what the noise rule needs.
 pub(crate) fn reference_of(
     params: &[(String, Value)],
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
-) -> Result<(Vec<(f64, f64)>, Vec<String>, bool)> {
+) -> Result<Reference> {
     with_inputs(params, name, table, samples, |inp, opts| {
         let (cols, blank) = reference_and_blank(inp, opts).map_err(stat_error)?;
         let rows = inp.mz.iter().copied().zip(inp.rt.iter().copied()).collect();
