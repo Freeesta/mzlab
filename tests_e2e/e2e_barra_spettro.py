@@ -22,9 +22,9 @@ try:
         OV = f"{SPEC}.el.querySelector('input[data-o=all]')"
         def title():
             t = pg.evaluate(f"(()=>{{const e={SPEC}.el.querySelector('.ttl');return [e.innerHTML,e.textContent,e.getAttribute('aria-label'),{SPEC}.el.querySelector('.rtl').textContent,{SPEC}.el.querySelector('.rtl').title]}})()"); print(t)
-            assert t[0] == "MS<sup>1</sup>" and t[1] == "MS1" and t[2] == TT("ctl.spec.lv", "{n:1}"), t
+            assert t[0] == "Spectrum" and t[1] == "Spectrum" and t[2] is None, t      # level 1: the word, no «MS¹» (owner, 8 Dec)
             assert "RT" not in t[3] and t[3].endswith(" min") and t[4] == TT("ctl.spec.rt"), t
-        step("title is MS¹ (copied as MS1, aria-label MS level 1), time without RT with its tooltip", title)
+        step("title is «Spectrum» (no MS¹), time without RT with its tooltip", title)
         def overlay_toggle():
             b = pg.evaluate(f"(()=>{{const i={OV},l=i.closest('label');return [i.disabled,i.checked,l.className,l.title]}})()"); print(b)
             assert b[0] is False and b[1] is False and "on" not in b[2].split() and b[3] == TT("ctl.spec.overlay"), b

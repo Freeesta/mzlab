@@ -25,6 +25,7 @@
     "chromatograms"
    ],
    "expected": {
+    "precursors": "RE-5",
     "isolation": "TH-10"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/090701-LTQVelos-unittest-01-centroid.mzML",
@@ -84,7 +85,8 @@
     "chromatograms"
    ],
    "expected": {
-    "isolation": "TH-05"
+    "isolation": "TH-05",
+    "selected_ion": "RE-6"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/FT-HCD-MSX-centroid.mzML"
   },
@@ -143,8 +145,7 @@
     "level": "TH-01",
     "polarity": "TH-01",
     "isolation": "TH-01",
-    "selected_ion": "TH-01",
-    "precursors": "TH-01"
+    "selected_ion": "TH-01"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/source_cid_test_3scans-centroid.mzML"
   },
@@ -282,7 +283,6 @@
    ],
    "expected": {
     "count": "RE-1",
-    "isolation": "BR-01",
     "activation": "RE-3"
    }
   },
@@ -405,6 +405,8 @@
   "RE-1": "Bruker TDF: the last MS1 frame that msconvert writes is absent from the conversion (14 of 15 spectra).",
   "RE-2": "Waters MSMS/MRM: activation written as CID (MS:1000133) and no collision energy, where msconvert writes beam-type CID (MS:1000422) with the energy of the function.",
   "RE-3": "Bruker PASEF/MRM: no dissociation-method term in <activation>, where msconvert writes CID (MS:1000133).",
-  "RE-4": "Thermo FT scans that store profile and vendor centroids: --peaks file writes the centroids, msconvert without filters writes the profile (a choice to state, not a decoding error)."
+  "RE-4": "Thermo FT scans that store profile and vendor centroids: --peaks file writes the centroids, msconvert without filters writes the profile (a choice to state, not a decoding error).",
+    "RE-5": "Thermo MS3 (ion trap): mzLab writes one precursor per step of the chain, the final step first (the second without a spectrumRef); msconvert writes only the last step, the direct parent. A choice to state: the chain keeps the whole path of the scan.",
+    "RE-6": "Thermo MSX: mzLab lists the precursors in the order of the filter text; msconvert writes them in the reverse order. The set is the same; the order of precursors of one spectrum carries no meaning."
  }
 }

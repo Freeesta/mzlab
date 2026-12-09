@@ -4,8 +4,8 @@
 //  - an index (`idx/`) whose source is no longer in `files/` and that has not been used for a week (an orphan). The files of the pipeline (`feat/`) are not
 //    orphaned by this: they are cleaned only of their `.part`.
 //  - a derived file (`idx/`, `feat/`) written in a format older than the current one (manifesto.js: it is made again from the source); a newer or unknown format stays.
-// The derived files whose manifest row does not know the version yet get it from the file (`annota`).
-// io: { list(kind) -> [{ name, size, lastModified }], remove(kind, name), manifest() -> [{ path, usato, creato, versione_formato }], info?(kind, name) -> {versione_formato, ...}, annota?(kind, entry, info) }, now in ms. Returns the paths removed.
+// The derived files whose manifest row does not know the version yet get it from the file (`annotate`).
+// io: { list(kind) -> [{ name, size, lastModified }], remove(kind, name), manifest() -> [{ path, usato, creato, versione_formato }], info?(kind, name) -> {versione_formato, ...}, annotate?(kind, entry, info) }, now in ms. Returns the paths removed.
 import { vecchio } from "./manifesto.js";
 export const HOUR = 3600e3, WEEK = 7 * 24 * HOUR;
 
@@ -20,7 +20,7 @@ export async function limpia(io, now = Date.now()) {
         const info = await io.info(kind, e.name);
         if (vecchio(kind, info)) { await io.remove(kind, e.name); gone.push(path); continue; }
         const row = rows.get(path);
-        if (info && io.annota && (!row || row.versione_formato == null)) await io.annota(kind, e, info);
+        if (info && io.annotate && (!row || row.versione_formato == null)) await io.annotate(kind, e, info);
       }
       if (kind !== "idx") continue;
       const stem = e.name.replace(/\.mzidx$/, "");

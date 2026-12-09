@@ -2,8 +2,6 @@
 //! rotatable bonds, average weight and the `analysis/1` of the formula), the bytes of `mzlab_feat::chem::descriptors::descriptors_json`, the
 //! function mzDraw, the molkit `.wasm` and the app call.
 
-use std::path::PathBuf;
-
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol measure: logP, MR, TPSA, H-bond donors and acceptors, rotatable bonds, average weight and the formula analysis of a drawn structure, as JSON (descriptors/1).
@@ -19,30 +17,9 @@ Over 2000 atoms is exit 1 (error.descr.tooBig); a file that is no molfile is exi
 nothing is fitted to data.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out) = (Vec::new(), None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
-        return Outcome::fail("mol measure needs one request file (or - for the standard input)");
-    };
-    let text = match crate::emit::text_in(src) {
-        Ok(t) => t,
-        Err(e) => return Outcome::fail(&e),
-    };
-    match mzlab_feat::chem::descriptors::descriptors_json(&text) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
-        Err(e) => Outcome::fail_error(&e),
-    }
+    crate::emit::request(args, HELP, "mol measure", |text| {
+        mzlab_feat::chem::descriptors::descriptors_json(text).map_err(|e| Outcome::fail_error(&e))
+    })
 }
 
 #[cfg(test)]

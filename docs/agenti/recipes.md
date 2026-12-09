@@ -28,7 +28,7 @@ Variants: SIM/SRM files stored as chromatograms give `no_scans` rows in `quant.t
 
 ## TP study (unit resolution, ESI+, one parent, files with a sample list)
 Template: `docs/recipes/tp-study.mzflow.json`; the "TP study" card of the Flow templates builds the same plan. Inputs: the raw files, `samples.json` (`sample table`) and `parent.json` (a `mol parent` card or `{"formula": ...}`); replace `inputs` and `idx.in.source` with your files. Check, dry-run and run as chain 4 above.
-- A direct: `index.mzidx@1` → `features.detect@2` → `features.align@1` → `features.gapfill@1`.
+- A direct: `index.mzidx@1` → `features.detect@2` → `features.align@1` → `features.gapfill@1`. The template writes the constants of the unit profile (`floor` 3000, `min_height` 7000; gap-fill `floor` 3000) in `det` and `gap`, so a weak rising product is not lost under a height measured on the file (the default elsewhere); delete those params to measure the levels instead.
 - B class: `table.kinetic_class@1` (a kinetic class per row and condition, bell, rising, decreasing or background, never removes one); its route is `flow run` (settings with `--set`).
 - C suspect: `tp.generate@1` → `tp.link@2` → `tp.filter@2`, and `tp.dig_lr@1` for the parent's k per condition.
 - C table: `tp.suspects@1` (one row per hypothesis; `rt`, `rt_win` set the window).

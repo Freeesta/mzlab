@@ -29,7 +29,7 @@ def analyzer_from_components(names: list[str]) -> str:
     Two quadrupoles (the QTRAP: Q1, q2 and Q3 as a trap) are a triple quadrupole whatever else is there: it keeps today's behaviour."""
     low = " ".join(n.lower() for n in names)
     n_q = low.count("quadrupole")
-    if "orbitrap" in low:
+    if "orbitrap" in low or "cyclotron" in low:                   # FT-ICR (MS:1000079) is FTMS too, also behind a quadrupole
         return "FTMS"
     if "time-of-flight" in low or "time of flight" in low:
         return "TOFMS"

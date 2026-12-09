@@ -109,7 +109,7 @@ const CartPuntVista = (() => {
     const cg = box.querySelector("#cartgo"); if (cg) cg.onclick = async () => {
       if (S.opening) return;
       S.opening = true; cg.disabled = true;
-      try { for (const x of todo) await CartPunt.open(x); } finally { S.opening = false; render(); }
+      try { await CartPunt.openMany(todo); } finally { S.opening = false; render(); }
     };
     box.querySelector("#cartforget").onclick = () => CartPunt.forget(); box.querySelector("#cartrefresh").onclick = () => CartPunt.rescan();
     const g = box.querySelector("#cartgrant"); if (g) g.onclick = () => CartPunt.grant();
@@ -129,20 +129,28 @@ const CartPuntVista = (() => {
 const CartPuntApri = (() => {
   const { pairScan, S } = CartPP;
   async function fileOf(x) { return S.native ? S.native.fileOf(x) : x.h.getFile(); }
-  async function open(x) {
-    const T = (k, p) => I18N.t(k, p);
-    try {
-      if (riscaldaDi()) await riscaldaDi().claim(x.path);       // a warm-up of this very file under way finishes first; one waiting for its turn is dropped
-      if (x.bundle && !S.native) await CartCarica.fromHandle(x.h, x.dir);      // folder dataset: the drop path (walk + load) reads it; the desktop app gets it as a stub like a dropped one
-      else {
-      const f = CartCarica.setDir(await fileOf(x), x.dir);
-      const sc = /\.wiff$/i.test(x.name) ? pairScan(S.items, x) : null;
-      await upload(sc ? [f, CartCarica.setDir(await fileOf(sc), x.dir)] : [f], "data");
-      }
-      S.opened.add(x.path);
-    } catch (e_) { const e = /** @type {Lanciato} */ (e_); CartCarica.note(T("cartp.error", { name: x.name, message: String(e.message || e) })); }
+  // one or more items of the folder in ONE loading: a folder of several multi-sample .wiff asks «Choose samples» once, not once per file
+  async function openMany(items) {
+    const T = (k, p) => I18N.t(k, p), batch = [], took = [];
+    for (const x of items) {
+      try {
+        if (riscaldaDi()) await riscaldaDi().claim(x.path);       // a warm-up of this very file under way finishes first; one waiting for its turn is dropped
+        if (x.bundle && !S.native) { await CartCarica.fromHandle(x.h, x.dir); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gets it as a stub like a dropped one
+        else {
+          batch.push(CartCarica.setDir(await fileOf(x), x.dir));
+          const sc = /\.wiff$/i.test(x.name) ? pairScan(S.items, x) : null;
+          if (sc) batch.push(CartCarica.setDir(await fileOf(sc), x.dir));
+          took.push(x);
+        }
+      } catch (e_) { const e = /** @type {Lanciato} */ (e_); CartCarica.note(T("cartp.error", { name: x.name, message: String(e.message || e) })); }
+    }
+    if (batch.length) {
+      try { await upload(batch, "data"); took.forEach(x => S.opened.add(x.path)); }
+      catch (e_) { const e = /** @type {Lanciato} */ (e_); CartCarica.note(T("cartp.error", { name: took.map(x => x.name).join(", "), message: String(e.message || e) })); }
+    }
     CartPuntVista.render();
   }
+  const open = x => openMany([x]);
 
   // the mzML of the folder are prepared in the background once the list is shown and the access is granted (riscalda.js, loaded here on first use)
   function warm() {
@@ -150,7 +158,7 @@ const CartPuntApri = (() => {
     const items = CartPP.visible(S.items).filter(x => x.kind === "data" && /\.mzml$/i.test(x.name)).map(x => ({ key: x.path, name: x.name, size: (S.stats.get(x.path) || {}).size, get: () => fileOf(x) }));
     if (items.length && typeof loadScript === "function") loadScript("m:riscalda.js").then(() => riscaldaDi().offer(items)).then(() => { const n = document.getElementById("cartinfo"); if (riscaldaDi().held() && n && !n.textContent) CartCarica.note(I18N.t("light.deferred")); }).catch(() => {});      // Light mode: one quiet line, never over another notice
   }
-  return { open, warm };
+  return { open, openMany, warm };
 })();
 
 // permission and scan of the folder (the native side of the desktop app scans on its own)
@@ -245,6 +253,6 @@ const CartPunt = (() => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden && S.handle) rescan(); });
     addEventListener("focus", () => { if (S.handle && !S.obs) rescan(); });
   }
-  return { kindOf, collect, pairScan, visible, sameList, state: S, start, choose, forget, rescan, grant, render, open: CartPuntApri.open };
+  return { kindOf, collect, pairScan, visible, sameList, state: S, start, choose, forget, rescan, grant, render, open: CartPuntApri.open, openMany: CartPuntApri.openMany };
 })();
 if (typeof module !== "undefined") module.exports = CartPunt;
