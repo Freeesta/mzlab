@@ -139,4 +139,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-QUIT-JOBS | `docs/coda/prompt/APP-QUIT-JOBS.md` | - | app close: ask before quitting while a conversion, feature run, Flow run or export is running |
 | APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
 | APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
-| APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window, hand check for Cmd+Q |
+| APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
