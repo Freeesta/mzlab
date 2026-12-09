@@ -261,7 +261,8 @@ fn crowded(seed: u64, n: usize) -> Aligned {
 fn the_bytes_stay_on_a_crowded_table() {
     // sha256 of the ionnet/1 text, frozen from the engine before the sorted lookup of linked pairs; refrozen when the isotope charge became one per
     // envelope (seed 7: only the notes of the +1 edges changed; seeds 99 and 2026: also the 20 and 42 rows of z=1 compounds that read as z=2); refrozen when the +2 step
-    // took the halogen cap of the per-file grouping in place of a flat 1.2 (same edge counts per kind, other readings of the random +2 pairs)
+    // took the halogen cap of the per-file grouping in place of a flat 1.2 (same edge counts per kind, other readings of the random +2 pairs); refrozen
+    // when tied pairs kept one reading (`untie`: ion edges 119/771/2379 -> 121/792/2437, the same isotope edges, notes name the other reading)
     let mut got = Vec::new();
     for (seed, n) in [(7u64, 40), (99, 300), (2026, 900)] {
         let t = crowded(seed, n);
@@ -288,7 +289,7 @@ fn the_bytes_stay_on_a_crowded_table() {
 }
 
 const GOLD: [&str; 3] = [
-    "baeb0dff7dcf9a558295e1df178e3b214203eba343289b0ec80f46744d647f9f",
-    "11c330540eb1692e402c71d88325ca290337760225395e6284e86758079e0f9c",
-    "98dfe41d0803165084bb1d1f651d9444fce7d33dbc33cd32f13291d8b0ec043b",
+    "66de1b4bbf8826a7ab98b8b58aa0d57caa75f565359545d06f4fe96d5d752e85",
+    "21861b274590209d4d4cf6bdeff84cda03fdb358a7893a128372748ddf83521a",
+    "792add1a08b84bbaf33ce79649e313022e3d0caf55b7027c650420e6566f406c",
 ];
