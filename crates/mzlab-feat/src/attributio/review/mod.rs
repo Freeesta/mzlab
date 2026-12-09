@@ -13,6 +13,7 @@ mod fields;
 pub use crate::chem::fragmenter;
 pub mod isotopes;
 pub mod libraries;
+pub mod losses;
 pub mod matching;
 pub mod proposal;
 pub mod propose;
