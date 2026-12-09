@@ -23,7 +23,7 @@ const HELP = {
   "liste": [I18N.t("help.liste.title"), I18N.t("help.liste.body")],
   "losses": [I18N.t("help.losses.title"), I18N.t("help.losses.body")],
   // the build line: version, short commit and commit date (a build of main says which main it is), then the minimum computer (docs/agenti/requirements.md)
-  "header": ["", I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted" title="${I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) })}">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" })}</p><div class="hp-row">${window.MZLAB_DESKTOP ? "" : I18N.t("help.header.download")}${I18N.t("help.header.policy")}${SITO_PUBBLICO.scaricaApp && !window.MZLAB_DESKTOP ? `<a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}<button type="button" class="sec" data-cite title="${I18N.t("help.header.cite.tip")}">${I18N.t("help.header.cite")}</button></div>`],
+  "header": ["", I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted" title="${I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) })}">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" })}</p><div class="hp-row">${window.MZLAB_DESKTOP ? "" : I18N.t("help.header.download")}${I18N.t("help.header.policy")}${SITO_PUBBLICO.scaricaApp && !window.MZLAB_DESKTOP ? `<a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}<button type="button" class="sec" data-cite="text" title="${I18N.t("help.header.cite.tip")}">${I18N.t("help.header.cite")}</button><button type="button" class="sec" data-cite="bibtex" title="${I18N.t("help.header.bibtex.tip")}">${I18N.t("help.header.bibtex")}</button></div>`],
 };
 
 (() => {
@@ -31,9 +31,9 @@ const HELP = {
   document.body.appendChild(pop);
   let cur = null;
   const close = () => { pop.hidden = true; cur = null; };
-  // How to cite: the same line as `mzlab-cli --version` (version, address, concept DOI), copied in one click
+  // How to cite: the full reference (or BibTeX) with the version in use, copied in one click; the wording lives in the lang keys
   pop.addEventListener("click", async e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-cite]")); if (!b) return;
-    try { await clipboardCopy({ "text/plain": `mzLab ${window.MZLAB_VERSION || "?"}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752` }); const t = b.textContent; b.textContent = I18N.t("help.header.copied"); setTimeout(() => { b.textContent = t; }, 1500); } catch (_) { /* no clipboard: nothing to say */ } });
+    try { await clipboardCopy({ "text/plain": I18N.t(b.dataset.cite === "bibtex" ? "help.header.bibtex.text" : "help.header.cite.text", { version: window.MZLAB_VERSION || "?", lb: "{", rb: "}" }) }); const t = b.textContent; b.textContent = I18N.t("help.header.copied"); setTimeout(() => { b.textContent = t; }, 1500); } catch (_) { /* no clipboard: nothing to say */ } });
   document.addEventListener("click", e => {
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest(".hq[data-help]"));
     if (!b) { if (!pop.contains(/** @type {Node} */ (e.target))) close(); return; }
