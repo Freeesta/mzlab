@@ -16,6 +16,7 @@ mod selfupdate_wait;
 mod smoke;
 mod startup;
 mod update_watch;
+mod zoom_app;
 #[cfg(target_os = "linux")]
 mod webkit_features;
 
@@ -396,6 +397,23 @@ fn lib_cancel(cancel: tauri::State<'_, Cancel>) {
     cancel.0.store(true, Ordering::Relaxed);
 }
 
+/// One `mzlab://` request, answered by the engine off the thread of the webview.
+fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
+    std::thread::spawn(move || {
+        let _busy = smoke::Engine::enter();
+        let uri = request.uri();
+        let r = handle_body(&state, uri.path(), uri.query().unwrap_or(""), request.body());
+        responder.respond(
+            Response::builder()
+                .status(r.status)
+                .header(header::CONTENT_TYPE, r.content_type)
+                .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                .body(r.body)
+                .unwrap_or_default(),
+        );
+    });
+}
+
 fn main() {
     // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
     if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
@@ -442,30 +460,14 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            smoke::smoke_report, smoke::smoke_mark
+            smoke::smoke_report, smoke::smoke_mark, zoom_app::ui_zoom
         ])
         .setup(startup::setup)
+        .on_menu_event(zoom_app::on_menu)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
             let state = for_protocol.clone();
             // the engine can take long on a big file: never on the thread of the webview
-            std::thread::spawn(move || {
-                let _busy = smoke::Engine::enter();
-                let uri = request.uri();
-                let r = handle_body(
-                    &state,
-                    uri.path(),
-                    uri.query().unwrap_or(""),
-                    request.body(),
-                );
-                responder.respond(
-                    Response::builder()
-                        .status(r.status)
-                        .header(header::CONTENT_TYPE, r.content_type)
-                        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
-                        .body(r.body)
-                        .unwrap_or_default(),
-                );
-            });
+            serve(state, request, responder);
         })
         .build(ctx)
         .expect("mzlab: the window could not start");

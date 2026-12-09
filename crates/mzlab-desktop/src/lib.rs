@@ -66,6 +66,7 @@ pub mod selfupdate_pending;
 pub mod store;
 mod temp_mzml;
 pub mod update;
+pub mod zoom_level;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};
