@@ -87,33 +87,35 @@ fn text_member<'a>(v: &'a Value, k: &'static str) -> Result<Option<&'a str>> {
 
 /// The numeric members of a request into `p`; `given` gains the name of each one present.
 fn numbers(v: &Value, hr: bool, p: &mut Params, given: &mut Vec<&'static str>) -> Result<()> {
-    for name in PARAMS {
+    // by place in PARAMS (comparing the names again would be ten string comparisons in the `.wasm`): 7 is r200, 7-9 are the widths
+    let mut widths = 0;
+    for (i, name) in PARAMS.into_iter().enumerate() {
         let Some(x) = v.get(name) else { continue };
         // the resolving power may be 0 (the whole fine structure); every other value is above zero
         let n = x
             .f64()
-            .filter(|n| n.is_finite() && (*n > 0.0 || (name == "r200" && *n == 0.0)));
+            .filter(|n| n.is_finite() && (*n > 0.0 || (i == 7 && *n == 0.0)));
         let n = n.ok_or_else(|| value(name))?;
         given.push(name);
-        match name {
-            "min_rel" => p.min_rel = n,
-            "tol_da" => p.tol_da = n,
-            "tol_ppm" => p.tol_ppm = n,
-            "margin" => p.margin = n,
-            "sigma_da" => p.sigma_da = n,
-            "sigma_ppm" => p.sigma_ppm = n,
-            "sigma_int" => p.sigma_int = n,
-            "r200" if n > 0.0 => p.width = Width::R200(n),
-            "r200" => p.width = Width::None,
-            "width_da" => p.width = Width::Da(n),
+        widths += usize::from(i >= 7);
+        match i {
+            0 => p.min_rel = n,
+            1 => p.tol_da = n,
+            2 => p.tol_ppm = n,
+            3 => p.margin = n,
+            4 => p.sigma_da = n,
+            5 => p.sigma_ppm = n,
+            6 => p.sigma_int = n,
+            7 if n > 0.0 => p.width = Width::R200(n),
+            7 => p.width = Width::None,
+            8 => p.width = Width::Da(n),
             _ => p.width = Width::Ppm(n),
         }
     }
-    let widths = ["r200", "width_da", "width_ppm"];
-    if given.iter().filter(|g| widths.contains(g)).count() > 1 {
+    if widths > 1 {
         return Err(value("width_da"));
     }
-    if !hr && given.iter().any(|g| widths.contains(g)) {
+    if !hr && widths > 0 {
         return Err(value("mode"));
     }
     if p.min_rel > 100.0 {

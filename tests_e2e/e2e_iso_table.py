@@ -77,7 +77,7 @@ try:
             for s, row in zip(f["sticks"], ln[1:]):
                 q = row.split(","); assert float(q[1]) == s["mz_theo"] and float(q[5]) == s["rel_theo"] and q[8] == ("yes" if s["found"] else "no"), (row, s)
                 if s["found"]: assert float(q[2]) == s["mz_obs"] and float(q[7]) == s["d_rel"], (row, s)
-            assert f"formula,{LR}" in ln and f"score,{f['score']['value']}" in ln and any(x.startswith("spectrum,") and "B_FullMass" in x for x in ln), ln[-14:]
+            assert f'formula,"{LR}"' in ln and f"score,{f['score']['value']}" in ln and any(x.startswith("spectrum,") and "B_FullMass" in x for x in ln), ln[-14:]
             assert "10.5281/zenodo." in ln[-2] and ln[-1] == "", ln[-2:]                               # the citation closes the file
             same = pg.evaluate(f"(async()=>{{const p={SPEC};return ISOTAB.csv(p)}})()"); assert same == t, "the download is the engine's text"
             ctx(); names = pg.evaluate("AZIONI.downloads(__c).map(d=>d.label)"); assert "Isotope comparison (CSV)" in names, names       # also in the download menu of the panel

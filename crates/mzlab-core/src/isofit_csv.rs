@@ -6,17 +6,15 @@ use crate::isofit::Fit;
 use crate::isofit_json::{how_text, terms, Request};
 use crate::json::{round, Out};
 
-/// A CSV field: quoted when it holds a comma, a quote or a line break.
+/// `lead`, then a text field, always quoted (a formula, an adduct or a label may hold a comma or a quote; one rule is less code than a test).
 fn field(t: &mut Out, lead: &str, s: &str) {
-    let quote = s.bytes().any(|b| matches!(b, b',' | b'"' | b'\n' | b'\r'));
-    t.raw(lead).raw(if quote { "\"" } else { "" });
-    for c in s.chars() {
-        if c == '"' {
-            t.0.push('"');
-        }
-        t.0.push(c);
+    t.raw(lead).raw("\"");
+    let mut parts = s.split('"');
+    t.raw(parts.next().unwrap_or(""));
+    for part in parts {
+        t.raw("\"\"").raw(part);
     }
-    t.raw(if quote { "\"" } else { "" });
+    t.raw("\"");
 }
 
 /// `lead`, then a number as `iso-fit/1` writes it (same rounding, same text), nothing when there is none. Out of line: one copy in the `.wasm`.

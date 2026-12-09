@@ -137,5 +137,5 @@ fn format_csv_prints_the_table_of_the_function() {
     ))
     .unwrap();
     assert_eq!(String::from_utf8(o.stdout).unwrap(), want);
-    assert!(want.contains("\nspectrum,run 1\n"));
+    assert!(want.contains("\nspectrum,\"run 1\"\n"));
 }
