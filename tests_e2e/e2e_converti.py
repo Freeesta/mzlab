@@ -93,6 +93,12 @@ try:
             pg.set_input_files("#pick", [blob("w.wiff2"), blob("w.xyz")]); pg.wait_for_function("document.querySelector('#unopen').innerText.includes('SCIEX .wiff2')", timeout=10000)
             t = pg.inner_text("#unopen"); assert "SCIEX .wiff2 file: recognised, not supported yet" in t and "ignored, not a mass-spectrometry file we know: w.xyz" in t, t
         step("English text", en)
+        def zips():
+            pg.set_input_files("#pick", [blob("a.zip"), blob("b.ZIP"), blob("c.xyz")]); pg.wait_for_function("document.querySelector('#unopen').innerText.includes('.zip archives')", timeout=10000)
+            t = pg.inner_text("#unopen"); assert "2 .zip archives not opened: a.zip, b.ZIP. Unzip them and drop the files or the folder here." in t and "ignored, not a mass-spectrometry file we know: c.xyz" in t, t
+            pg.set_input_files("#pick", [blob("solo.zip")]); pg.wait_for_function("document.querySelector('#unopen').innerText.includes('solo.zip is a .zip archive')", timeout=10000)
+            assert "not a mass-spectrometry file" not in pg.inner_text("#unopen")
+        step("a .zip gets its own notice", zips)
         def contrast():
             for th in ("light", "dark"):
                 pg.evaluate(f"document.documentElement.dataset.theme='{th}'")
