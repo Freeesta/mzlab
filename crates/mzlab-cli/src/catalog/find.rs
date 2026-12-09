@@ -134,6 +134,15 @@ pub(crate) fn items() -> Vec<Item> {
             item("command", e.name, &u.summary, "", ex, true)
         })
         .collect();
+    // a global flag that has no command of its own: the answer to "which build is this, how do I cite it"
+    v.push(item(
+        "command",
+        "--version",
+        "version of this build with its commit and the citation line",
+        "",
+        "mzlab-cli --version --json".to_string(),
+        true,
+    ));
     let reg = crate::flow::steps();
     for s in &reg {
         if reg.iter().any(|o| o.id == s.id && o.version > s.version) {

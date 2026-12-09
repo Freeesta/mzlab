@@ -30,6 +30,8 @@ concurrency:
 # production builds: tools/wasm_opt.sh fails closed here, so no .wasm is tested or published without wasm-opt and its size gate
 env:
   MZLAB_WASM_OPT_STRICT: "1"
+  # a release build prints the plain version in the citation; every other build prints X.Y.Z+commit (crates/mzlab-core/src/cite.rs)
+  MZLAB_RELEASE: "1"
 
 jobs:
   controllo:
@@ -104,7 +106,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Build the site
-        run: python tools/build_site.py
+        run: python tools/build_site.py --release
       - name: Toolchain (version pinned in rust-toolchain.toml)
         run: rustup show
       # the identity of the build for option_env! (prov/1, run-report/2): rustc, SHA-256 of Cargo.lock, target; never the commit, so the .wasm bytes do not change at every commit

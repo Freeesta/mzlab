@@ -75,10 +75,11 @@ Machine: the same container, WebKitGTK 2.52.6, app built with `--profile desktop
 | System (window) | Page ready | 4 files open | Engine busy in it | Runs |
 |---|---|---|---|---|
 | Linux, 4 vCPU cloud (WebKitGTK 2.52) | 1.67 s | 1.55 s | 0.13 s | median of 3 |
-| Windows runner (WebView2) | from the first `desktop.yml` run of this change | | | |
-| macOS runner (WKWebView) | from the first release-build run | | | |
+| Windows runner (WebView2) | 3.29 s | 0.69 s | 0.20 s | 1 (`desktop.yml` run 48086818143) |
+| macOS runner (WKWebView) | 5.96 s | 2.98 s | 0.34 s | 1 (same run) |
+| Linux runner (WebKitGTK), same run | 5.67 s | 1.10 s | 0.17 s | 1 |
 
-Linux: about 90 % of the open time is outside the engine (page, files list, drawing), so the custom protocol is not the bottleneck there; the other two rows decide whether it is anywhere (a system with more than twice the engine time outside it gets a queue row with this evidence).
+On every system most of the open time is outside the engine (Linux 6.7 times the engine time, Windows 3.4, macOS 8.7): page, files list and drawing, not the transport. One run each on shared runners is too coarse to tell the custom protocol from the page work, so no transport change is proposed; the engine itself never exceeds 0.35 s.
 
 ## Gaps (follow-up rows, not raised silently)
-- `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; owner decision.
+- `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; the owner said no (9 Dec 2026).

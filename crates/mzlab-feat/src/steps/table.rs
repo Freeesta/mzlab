@@ -382,7 +382,10 @@ pub(super) fn export_csv() -> Step {
         .doc("full and full_mzmine: a cell the file did not measure is NA instead of UNKNOWN; off: the file is unchanged"),
     Param::boolean("blank_fold", "Blank fold column")
         .default_bool(false)
-        .doc("full and full_mzmine: adds the column blank_fold, the fold of the first blank rule; off: unchanged")];
+        .doc("full and full_mzmine: adds the column blank_fold, the fold of the first blank rule; off: unchanged"),
+    Param::boolean("qc_rsd", "QC RSD columns")
+        .default_bool(false)
+        .doc("full and full_mzmine: adds qc_rsd_area, qc_rsd_height, qc_rsd_norm (with a normalisation) and qc_n over the qc files; off: unchanged")];
     Step {
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),

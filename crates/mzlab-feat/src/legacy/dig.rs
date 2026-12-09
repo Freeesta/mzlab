@@ -127,25 +127,24 @@ pub fn weights(p: &PointsTable) -> [f64; 10] {
     w
 }
 
-/// `+X` or `-X`: the atoms gained or lost from the parent.
+/// The atoms gained or lost from the parent: `+X`, `-X`, or `+Y-X` when some elements go up and others down (`+O-H2`, `+H-Cl`), the same writing as the LR Dig.
 fn delta(f: &Formula, parent: &Formula) -> String {
     let els: BTreeSet<&str> = f.iter().chain(parent).map(|e| e.0.as_str()).collect();
     let n = |g: &Formula, e: &str| g.iter().find(|x| x.0 == e).map_or(0, |x| x.1 as i64);
-    let d: Vec<(&str, i64)> = els
-        .into_iter()
-        .map(|e| (e, n(f, e) - n(parent, e)))
-        .collect();
-    let sign = if d.iter().map(|x| x.1).sum::<i64>() < 0 {
-        "-"
-    } else {
-        "+"
-    };
-    let abs: Formula = d
-        .iter()
-        .filter(|x| x.1 != 0)
-        .map(|x| (x.0.to_string(), x.1.unsigned_abs()))
-        .collect();
-    format!("{sign}{}", fmt(&abs))
+    let (mut lost, mut gained) = (Formula::new(), Formula::new());
+    for e in els {
+        let d = n(f, e) - n(parent, e);
+        if d < 0 {
+            lost.push((e.to_string(), d.unsigned_abs()));
+        } else if d > 0 {
+            gained.push((e.to_string(), d.unsigned_abs()));
+        }
+    }
+    match (lost.is_empty(), gained.is_empty()) {
+        (true, _) => format!("+{}", fmt(&gained)),
+        (false, true) => format!("-{}", fmt(&lost)),
+        (false, false) => format!("+{}-{}", fmt(&gained), fmt(&lost)),
+    }
 }
 
 /// The parent row: the row nearest in RT to the one the user gave, else the one of the TP view when the table has one (an empty `tp/2` block says

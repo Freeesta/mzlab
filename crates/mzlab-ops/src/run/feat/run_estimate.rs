@@ -88,7 +88,7 @@ pub fn recipe_of<R: ReadAt>(
         }
         None => Recipe::default().detect.polarity,
     };
-    let mut recipe = Recipe::for_index_estimated_in(index, polarity)?;
+    let mut recipe = Recipe::for_index_estimated_measured_in(index, polarity)?;
     if recipe.detect.axis.is_da() && !written("axis") {
         estimates.push(estimate(
             "axis",

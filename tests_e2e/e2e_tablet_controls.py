@@ -61,7 +61,7 @@ try:
             step(f"{name}: the fields of Settings are 16 px, its buttons 40 px tall", settings)
             def draw(pg=pg):
                 pg.tap('#nav button[data-v="draw"]'); wait_for_js(pg, "!!document.querySelector('#v-draw .bar button') && document.querySelector('#v-draw .bar button').getClientRects().length > 0", 60000)
-                low = pg.evaluate(LOW, ["#side-toggle, #v-draw .bar button", 40])
+                low = pg.evaluate(LOW, ["#sb-toggle, #v-draw .bar button", 40])
                 assert not low, f"Drawing buttons under 40 px: {low}"
             step(f"{name}: the buttons of the Drawing cards are 40 px tall", draw)
             def flow(pg=pg):
@@ -75,8 +75,8 @@ try:
             pg = c.new_page(); pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
             fs = pg.evaluate("parseFloat(getComputedStyle(document.getElementById('fsel')).fontSize)")
             assert fs < 16, f"with a mouse the file field grew to {fs} px"
-            pg.click('#nav button[data-v="draw"]'); wait_for_js(pg, "!!document.getElementById('ex-png')", 60000)
-            hh = pg.evaluate("document.getElementById('ex-png').getBoundingClientRect().height")
+            pg.click('#nav button[data-v="draw"]'); wait_for_js(pg, "!!document.getElementById('ex-open')", 60000)
+            hh = pg.evaluate("document.getElementById('ex-open').getBoundingClientRect().height")
             assert hh < 40, f"with a mouse the PNG button grew to {hh} px"
             c.close()
         step("mouse: the fields and buttons keep their own size", mouse)

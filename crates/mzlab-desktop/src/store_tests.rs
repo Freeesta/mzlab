@@ -54,7 +54,8 @@ fn the_reset_files_keeps_the_drawing_and_forgets_the_files() {
     s.clear_files(
         &["cartella.puntata"],
         &["session", "ui", "sampleCols", "sampleEx"],
-    );
+    )
+    .unwrap();
     let mut t = Store::default();
     t.set_dir(d.path().join("data"));
     assert!(t.list().unwrap().is_empty(), "no file in the list");

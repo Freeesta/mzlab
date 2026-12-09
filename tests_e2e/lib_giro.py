@@ -26,11 +26,22 @@ def moved(a, b):
     return {k: (a.get(k), b.get(k)) for k in set(a) | set(b) if a.get(k) is None or b.get(k) is None or max(abs(x - y) for x, y in zip(a[k], b[k])) > MOVE_PX}
 
 
+def settle(pg, ok, timeout=10.0):
+    """True once ok(OPEN state) holds, polled until `timeout` s: on a slow runner a dialog (the periodic table needs 6 s at CPU x6) opens or closes long after the click or the Esc that asked for it."""
+    import time
+    t0 = time.time()
+    while True:
+        if ok(pg.evaluate(OPEN)): return True
+        if time.time() - t0 > timeout: return False
+        hold(pg, 50)
+
+
 def back_to(pg, base):
     """Esc, then the side panel as it was: what a user does to get rid of what a click opened."""
     for _ in range(2):
         if pg.evaluate(OPEN) == base: return
         pg.keyboard.press("Escape"); frames(pg, 3)
+        settle(pg, lambda st: st == base)
     if pg.evaluate("!!document.fullscreenElement"): pg.evaluate("document.exitFullscreen()"); wait_for_js(pg, "!document.fullscreenElement")
     if pg.evaluate(OPEN)["sb"] != base["sb"]:
         pg.evaluate("sb => { if (sb) BARRA.show(sb, {noFocus: true, instant: true}); else BARRA.close(); }", base["sb"]); frames(pg, 3)
@@ -56,10 +67,13 @@ def walk(pg, where):
             if m: bad.append(f"{sel}: moved {m}")
             continue
         pg.click(sel); frames(pg, 3); ready(pg, settle=200)
+        settle(pg, lambda st: st != base)              # a window that loads its content first (the periodic table) opens after ready() saw nothing in flight
         st = pg.evaluate(OPEN)
         if st == base: bad.append(f"{sel}: nothing opened")
         else:
             pg.keyboard.press("Escape"); frames(pg, 3)
+            if sel not in ("#np-pt", "#newrun", "#np-set", "#tb-search"):
+                settle(pg, lambda st: st == base, 2.0)
             if pg.evaluate(OPEN) != base and sel not in ("#np-pt", "#newrun", "#np-set", "#tb-search"):
                 pg.click(sel); frames(pg, 3)
             # leaving full screen is asynchronous (exitFullscreen resolves later): wait for it, bounded, before reading what is left
@@ -98,7 +112,7 @@ def floating_outside_data(pg, v):
         base = pg.evaluate(OPEN)
         if sel in TO_DATA: to_data(pg, sel, base); continue
         pg.click(sel); frames(pg, 3)
-        if pg.evaluate(OPEN) == base: dead.append(sel)
+        if not settle(pg, lambda st: st != base): dead.append(sel)
         back_to(pg, base)
     assert not dead, f"dead buttons in {v}: {dead}"
 
