@@ -40,10 +40,17 @@ impl IdxBuilder {
             upload::with_parallel_prints(
                 move || natives::fileset(&members),
                 |impronte| {
+                    // the SHA-1 of the members, taken with the other fingerprints, is kept for the readers opened after the build
+                    let mut sha1 = Vec::new();
+                    let mut prints = || {
+                        let v = impronte()?;
+                        sha1 = v.iter().map(|f| (f.dim, f.sha1.clone())).collect();
+                        Ok(v)
+                    };
                     let (mut st, _) = upload::index_reader_with(
                         &mut l,
                         nat.c,
-                        impronte,
+                        &mut prints,
                         name,
                         out,
                         peaks,
@@ -53,6 +60,7 @@ impl IdxBuilder {
                     // the spectra the file declares beyond the ones read, and why (`Reader::losses`)
                     let lost = l.losses(nat.c)?;
                     (st.missing, cause) = (lost.lost(), lost.cause);
+                    natives::remember_sha1(&nat.members, &sha1);
                     Ok(st)
                 },
             )
