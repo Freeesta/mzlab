@@ -7,7 +7,7 @@
 // common adducts; with a feature table open (TABELLA) a number, a jump, a formula, a name of the lists or «feature 12» also lists the features of the table
 // that fit (click: the time profile of the row); a word that is one name of the contaminant lists offers its XIC (the commands of the palette answer the other words). The tables are the ones of the panels (LOSSES, QADD, QADD_VIEW, api/contaminants): nothing is copied here.
 
-/** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void}} RicRow */
+/** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void, expand?: RicRow[]}} RicRow */
 /** @typedef {{id: string, title: string, rows: RicRow[]}} RicGroup */
 
 const ricT = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
@@ -18,6 +18,7 @@ const RIC_ICON = {
   cont: RIC_IC('<path d="M6 2.5h4M7 2.5v4L3.5 12.5a1 1 0 0 0 .9 1.5h7.2a1 1 0 0 0 .9-1.5L9 6.5v-4"/>'),
   xic: RIC_IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'),
   rt: RIC_IC('<path d="M8 2v12M3 6l-1 2 1 2M13 6l1 2-1 2"/>'),
+  pattern: RIC_IC('<path d="M3 13V4M6.5 13V8M10 13V10.5M13.5 13v-1.5"/>'),
   feature: RIC_IC('<path d="M2.5 3h11v10h-11zM2.5 6.5h11M6.5 3v10"/>'),
   formula: RIC_IC('<circle cx="8" cy="8" r="2"/><path d="M8 2v3M8 11v3M2.5 5l2.6 1.5M10.9 9.5l2.6 1.5M2.5 11l2.6-1.5M10.9 6.5l2.6-1.5"/>')
 };
@@ -47,6 +48,14 @@ function ricClassify(q) {
 
 const ricHrNow = () => (typeof window.TBL_HR === "function" ? !!window.TBL_HR() : true);
 const ricSub = (/** @type {string} */ f) => EH(f).replace(/(\d+)/g, "<sub>$1</sub>");
+// ion names with the subscript counts and the charge as a superscript, the one formatter of the page (fmtAdduct, explore.js)
+const ricAd = (/** @type {string} */ a) => (typeof window.fmtAdduct === "function" ? window.fmtAdduct(a) : EH(a));
+const ricF = (/** @type {string} */ f) => (typeof window.fmtFormula === "function" ? window.fmtFormula(f) : EH(f));
+/** A message whose values are already html (formulas, ions): the text around them is escaped, the values are put in after. */
+function ricTH(/** @type {string} */ k, /** @type {Record<string, string>} */ vals) {
+  const keys = Object.keys(vals), ph = Object.fromEntries(keys.map((x, i) => [x, `\u0001${i}\u0002`]));
+  return EH(ricT(k, ph)).replace(/\u0001(\d+)\u0002/g, (_, i) => vals[keys[+i]]);
+}
 const ricSg = (/** @type {number} */ x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(4);
 
 // ------------------------------------------------------------------ the contaminant list (api/contaminants), read once
@@ -85,7 +94,7 @@ function ricJumpRows(j) {
 /** XIC of a formula: the adducts of the polarity of the files (or the typed adduct) in one panel. */
 function ricXicRows(/** @type {string} */ formula, /** @type {string[]} */ adducts) {
   if (!ricHasScans() || !formula || !adducts.length) return [];
-  return [{ ic: RIC_ICON.xic, chip: ricT("pal.k.xic"), html: EH(ricT("pal.go.xic", { f: formula, ad: adducts.join(", ") })), detail: "", run: () => openXic(null, { formula, adduct: adducts[0], adducts, diretto: true }) }];
+  return [{ ic: RIC_ICON.xic, chip: ricT("pal.k.xic"), html: ricTH("pal.go.xic", { f: ricF(formula), ad: adducts.map(ricAd).join(", ") }), detail: "", run: () => openXic(null, { formula, adduct: adducts[0], adducts, diretto: true }) }];
 }
 /** The jump rows of what was typed (a jump, a number) and the XIC of a name of the lists. */
 async function ricForJump(/** @type {string} */ q) {
@@ -173,7 +182,7 @@ async function ricForNumber(x, q) {
     const it = items[+h.id] || {};
     const nm = it.name || "";
     const mz = hr ? Number(it.mz).toFixed(4) : String(Math.round(it.mz));
-    return { ic: RIC_ICON.cont, chip: ricT("pal.k.cont"), html: EH(nm) + ` <span class="pal-d">${EH(it.adduct || "")} m/z ${mz}</span>`, detail: d, run: () => RIC_GO.cont(x) };
+    return { ic: RIC_ICON.cont, chip: ricT("pal.k.cont"), html: EH(nm) + ` <span class="pal-d">${ricAd(it.adduct || "")} m/z ${mz}</span>`, detail: d, run: () => RIC_GO.cont(x) };
   });
   if (r.more > 0) rows.push({ ic: RIC_ICON.cont, chip: ricT("pal.k.cont"), html: EH(ricT("pal.more", { n: r.more })), detail: "", run: () => RIC_GO.cont(x) });
   return rows.length ? [{ id: "compat", title: ricT("pal.res.compat"), rows }] : [];
@@ -188,12 +197,16 @@ async function ricPatternRows(f, ad, run) {
   const j = await r.json();
   const pk = j && !j.error && Array.isArray(j.peaks) ? j.peaks.filter((/** @type {any} */ p) => p.abundance_pct >= 0.5).slice(0, 8) : [];
   if (!pk.length) return [];
-  const hr = ricHrNow(), W = 14, H = 16;
+  const hr = ricHrNow();
   const list = pk.map((/** @type {any} */ p) => `${hr ? Number(p.mz).toFixed(4) : Math.round(p.mz)} (${p.abundance_pct.toFixed(p.abundance_pct < 10 ? 1 : 0)}%)`).join(", ");
-  const bars = pk.map((/** @type {any} */ p, /** @type {number} */ i) => { const h = Math.max(1, Math.round(H * p.abundance_pct / 100)); return `<rect x="${i * W / 2 + 1}" y="${H - h}" width="4" height="${h}"/>`; }).join("");
-  const svg = `<svg width="${pk.length * W / 2 + 2}" height="${H}" fill="currentColor" role="img" aria-label="${EH(ricT("pal.iso.label", { list }))}">${bars}</svg>`;
+  // one chip per peak, its fill as long as the abundance: the numbers are text (readable, copyable), the fill is the shape of the pattern
+  const chips = pk.map((/** @type {any} */ p) => {
+    const a = p.abundance_pct, pc = Math.max(3, Math.round(a)), mzt = hr ? Number(p.mz).toFixed(4) : String(Math.round(p.mz));
+    return `<span class="pal-pk" style="--a:${pc}%"><b>${mzt}</b> ${a.toFixed(a < 10 ? 1 : 0)}%</span>`;
+  }).join("");
   const mz = hr ? Number(pk[0].mz).toFixed(4) : String(Math.round(pk[0].mz));
-  return [{ ic: RIC_ICON.formula, chip: ricT("pal.k.iso"), html: `${svg} ${EH(ad)} <span class="pal-d">m/z ${mz} · ${EH(ricT("pal.iso.peaks", { n: pk.length }))}</span>`, detail: list, run }];
+  const html = `<span class="pal-iso" role="group" aria-label="${EH(ricT("pal.iso.label", { list }))}">${ricAd(ad)} <span class="pal-d">· m/z ${mz} · ${EH(ricT("pal.iso.peaks", { n: pk.length }))}</span><span class="pal-pks" aria-hidden="true">${chips}</span></span>`;
+  return [{ ic: RIC_ICON.pattern, chip: ricT("pal.k.iso"), html, detail: "", run }];
 }
 /** The actions on the compound: the two web pages, opened only when chosen (nothing is sent before).
  * @param {string} f  @returns {RicRow[]} */
@@ -237,8 +250,8 @@ async function ricForFormula(q) {
     if (j && j.adduct) {
       const mz = hr ? Number(j.mz).toFixed(4) : String(j.mz0);
       const d = ricT("pal.formula.ion", { adduct: j.adduct });
-      rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.ion"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(j.adduct || "")}</span> · m/z <b>${mz}</b>`, detail: d, run: go(j.formula) });
-      rows.push(...ricXicRows(text, ["none"]).map(r => ({ ...r, html: EH(ricT("pal.go.ion", { f: j.formula, ad: j.adduct || "" })) })));
+      rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.ion"), html: `${ricSub(j.formula)} <span class="pal-d">${ricAd(j.adduct || "")}</span> · m/z <b>${mz}</b>`, detail: d, run: go(j.formula) });
+      rows.push(...ricXicRows(text, ["none"]).map(r => ({ ...r, html: ricTH("pal.go.ion", { f: ricF(j.formula), ad: ricAd(j.adduct || "") }) })));
       rows.push(...await ricPatternRows(j.formula, j.adduct || "", go(j.formula)), ...ricLinkRows(j.formula));
       return [{ id: "formula", title: ricT("pal.res.formula"), rows }, ...ricForTable({ mz: Number(j.mz) }, j.formula)];
     }
@@ -249,9 +262,11 @@ async function ricForFormula(q) {
   rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.formula"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(ricT("pal.formula.mass", { m: M }))}</span>`, detail: "", run: go(j.formula) });
   const view = (await CALCADD.table(j.formula, "", "", "")).rows.map(a => ({ ...a, mz: hr ? String(a.mz4) : String(a.nominal) }));
   const pol = typeof E !== "undefined" && E.files.some((/** @type {any} */ f) => !f.gone && f.polarity === "negative") && !E.files.some((/** @type {any} */ f) => !f.gone && f.polarity === "positive") ? -1 : 1;
-  view.filter((/** @type {any} */ a) => a.common && a.pol === pol).slice(0, RIC_MAX_ADDUCTS).forEach((/** @type {any} */ a) => {
-    rows.push({ ic: RIC_ICON.adduct, chip: ricT("pal.k.ion"), html: `${EH(a.n)} · m/z <b>${a.mz}</b>`, detail: "", run: go(j.formula) });
-  });
+  // the ion of the active polarity first ([M+H]+ in ESI+); the other common ones stay behind one row, shown when it is chosen
+  const ionRow = (/** @type {any} */ a) => ({ ic: RIC_ICON.adduct, chip: ricT("pal.k.ion"), html: `${ricAd(a.n)} · m/z <b>${a.mz}</b>`, detail: "", run: go(j.formula) });
+  const common = view.filter((/** @type {any} */ a) => a.common && a.pol === pol).slice(0, RIC_MAX_ADDUCTS);
+  if (common.length) rows.push(ionRow(common[0]));
+  if (common.length > 1) rows.push({ ic: RIC_ICON.adduct, chip: "", html: `<span class="pal-d">${EH(ricT("pal.more.ions", { n: common.length - 1 }))}</span>`, detail: "", run: () => { /* replaced by the rows below */ }, expand: common.slice(1).map(ionRow) });
   const ok = typeof XIC_ADDUCTS !== "undefined" ? XIC_ADDUCTS : [];
   rows.push(...ricXicRows(j.formula, view.filter((/** @type {any} */ a) => a.common && a.pol === pol && ok.includes(a.n)).slice(0, RIC_MAX_ADDUCTS).map((/** @type {any} */ a) => a.n)));
   const first = view.find((/** @type {any} */ a) => a.common && a.pol === pol);

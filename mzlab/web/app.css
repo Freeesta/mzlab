@@ -164,6 +164,7 @@ header .hq:focus-visible{outline-offset:1px}header .hq[data-help=header]{border-
 #pal-l .pal-i{display:inline-flex;color:var(--accent);flex:none}#pal-l .pal-t{flex:1 1 11em;min-width:0}#pal-l .pal-g{font-size:11px;color:var(--muted);flex:none}#pal-l .pal-k{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--muted);flex:none}
 #pal-l li.pal-h{display:block;min-height:0;padding:6px 12px 2px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:default}
 #pal-l .pal-c{font-size:11px;flex:none;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--ink)}
+#pal-l .pal-pks{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px}#pal-l .pal-pk{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 7px;background:linear-gradient(to right,var(--tint) var(--a),transparent var(--a))}#pal-l .pal-pk b{color:var(--ink);font-weight:600}
 #pal-l .pal-d{color:var(--muted);font-size:12px}#pal-l .pal-t b{font-weight:600}
 #pal-e{color:var(--muted);padding:8px 12px;font-size:.9em}#pal-e:empty{display:none}
 .pal-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
