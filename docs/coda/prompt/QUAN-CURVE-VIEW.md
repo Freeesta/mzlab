@@ -15,6 +15,8 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** On a synthetic series of five standards and three samples the view shows the same curve and amounts as the CLI; `python3 tools/pre_pr.py` green.
 
+**Owner decision.** 9 Dec 2026: yes, the view goes in the Data tab while Flow stays hidden.
+
 **Out of scope.** Showing Flow; regulatory audit trail.
 
 **Follow-ups.** Closing step of the brief.
