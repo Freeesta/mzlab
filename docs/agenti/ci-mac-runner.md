@@ -2,6 +2,8 @@
 
 The owner's Mac (Apple silicon) can take the macOS universal build of `app-main.yml` (label `mzlab-mac`), so that job leaves the GitHub queue (owner's choice, 9 Dec 2026). When the Mac is off, asleep or on battery, GitHub's `macos-latest` builds it as before; nothing else changes.
 
+**Not installed** (owner, 9 Dec 2026): a trial on the owner's MacBook (8 cores, 16 GB, disk 97 % full) ran out of memory linking `mzlab-feat` in an 8 GB Docker VM and was worth less than one GitHub runner. The scripts stay for a bigger machine; with no runner the variable is never fresh and every build stays on GitHub.
+
 ## How a job reaches the Mac
 - `app-main.yml` calls `desktop.yml` with `mac_runner: true`; no other caller sets it (a release never runs on the Mac: `release.yml` builds on clean GitHub runners).
 - The `plan` job of `desktop.yml` puts `runner: [self-hosted, macOS, mzlab-mac]` into the macOS matrix row only on `refs/heads/main`, not a pull request, and only when the repository variable `MZLAB_MAC_SEEN` (Unix time) is under 600 s old; the log line says so. `build` uses `runs-on: ${{ matrix.runner || matrix.os }}`.
