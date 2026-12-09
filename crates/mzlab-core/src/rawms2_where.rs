@@ -1,6 +1,6 @@
-//! `raw ms2 op=where` (`raw where`, `docs/agenti/raw-ms2.md`): where is this m/z in a sample? One pass of the XIC extractor (`sweep_matrix`, the one
-//! `raw xic` uses) gives the MS1 trace; its apex, the scans above the noise and the MS2 scans whose precursor lies within the tolerance are the row.
-//! A trace whose top does not pass the noise is `found: false`, never hidden. Nothing is read twice: the MS1 intensities come from the sweep, the
+//! `raw ms2 op=where` (`raw where`, `docs/agenti/raw-ms2.md`): where is this m/z in a sample? One pass over the MS1 peaks (`ms1_trace`, the reader
+//! of `raw ms2 xic`) gives the MS1 trace; its apex, the scans above the noise and the MS2 scans whose precursor lies within the tolerance are the row.
+//! A trace whose top does not pass the noise is `found: false`, never hidden. Nothing is read twice: the MS1 intensities come from that one trace, the
 //! precursors from the scan table of the MS2 section.
 
 use crate::error::Result;
@@ -57,15 +57,11 @@ impl<R: ReadAt> Routes<R> {
         };
         let tol = tolerance(ask, analyzer);
         let half = tol.tol.at(mz);
-        let n = self.xic_len(1);
-        let (mut rt, mut y) = (Vec::new(), Vec::new());
-        if n > 0 {
-            let m = self.sweep_matrix(&[mz], &[half], 1, None)?;
-            rt = m.rt.clone();
-            y = m.y.first().cloned().unwrap_or_default();
-            drop(m);
-            self.forget_sweep();
-        }
+        // one pass over the peaks of the MS1 section (the reader `raw ms2 xic` uses for the MS1 trace of a precursor)
+        let (rt, y) = self
+            .ms1_trace(mz, half, (f64::NEG_INFINITY, f64::INFINITY))?
+            .unwrap_or_default();
+        let n = rt.len();
         // the floor: the median of the non-zero points at or under half of the top (the top itself when a trace has none: a flat line is no peak)
         let max = y.iter().copied().fold(0.0, f64::max);
         let mut base: Vec<f64> = y
@@ -87,57 +83,15 @@ impl<R: ReadAt> Routes<R> {
         let above = y.iter().filter(|&&v| v > threshold).count();
         let apex = top.map(|(i, v)| (rt[i], v));
         let ms2 = self.ms2_near(mz, half, apex.map(|a| a.0))?;
-        let mut m = Out::default();
-        m.raw("\"op\":\"where\",\"mz\":")
-            .num(mz)
-            .raw(",\"ms_level\":1,\"n_level_scans\":")
-            .int(n as i64)
-            .raw(",\"tolerance\":");
-        tol.json(&mut m);
-        m.raw(",\"noise\":{\"rule\":\"median of the non-zero points at or under half of the top\",\"value\":")
-            .num(round(noise, 3))
-            .raw(",\"factor\":")
-            .num(NOISE_FACTOR)
-            .raw(",\"threshold\":")
-            .num(round(threshold, 3))
-            .raw("}");
-        let verdict = match (n, found) {
-            (0, _) => "no_ms1",
-            (_, true) => "found",
-            _ => "not_found",
+        let t = Trace {
+            n,
+            noise,
+            threshold,
+            found,
+            above,
+            apex,
         };
-        let mut s = Out::default();
-        s.raw("{\"verdict\":")
-            .str(verdict)
-            .raw(",\"found\":")
-            .raw(if found { "true" } else { "false" })
-            .raw("}");
-        let mut r = Out::default();
-        r.raw("{\"found\":")
-            .raw(if found { "true" } else { "false" })
-            .raw(",\"apex_rt\":")
-            .opt(apex.map(|a| round(a.0, 4)))
-            .raw(",\"apex_intensity\":")
-            .opt(apex.map(|a| round(a.1, 1)))
-            .raw(",\"n_scans_above\":")
-            .int(above as i64)
-            .raw(",\"n_ms1_scans\":")
-            .int(n as i64);
-        r.raw(",\"ms2_count\":")
-            .int(ms2.n as i64)
-            .raw(",\"ms2_first_rt\":")
-            .opt(ms2.first.map(|t| round(t, 4)))
-            .raw(",\"ms2_nearest_rt\":")
-            .opt(ms2.nearest.map(|t| round(t.0, 4)))
-            .raw(",\"ms2_nearest_precursor\":")
-            .opt(ms2.nearest.map(|t| round(t.1, 4)))
-            .raw("}");
-        Ok(ScanOut {
-            members: m.0,
-            summary: s.0,
-            n_bins: 1,
-            rows: vec![r.0],
-        })
+        Ok(answer(mz, &tol, &t, &ms2))
     }
 
     /// The MS2 scans whose precursor is within `half` of `mz`: their number, first RT and the one nearest to `apex` (RT, precursor; the first without an apex).
@@ -171,5 +125,72 @@ impl<R: ReadAt> Routes<R> {
             }
         }
         Ok(o)
+    }
+}
+
+/// What the MS1 trace of the mass says: its scans, the noise and threshold, whether the top passes, the scans above and the apex (RT, intensity).
+struct Trace {
+    n: usize,
+    noise: f64,
+    threshold: f64,
+    found: bool,
+    above: usize,
+    apex: Option<(f64, f64)>,
+}
+
+/// The members, summary and row of the answer.
+fn answer(mz: f64, tol: &TolUsed, t: &Trace, ms2: &Ms2) -> ScanOut {
+    let (n, noise, threshold, found, above, apex) =
+        (t.n, t.noise, t.threshold, t.found, t.above, t.apex);
+    let mut m = Out::default();
+    m.raw("\"op\":\"where\",\"mz\":")
+        .num(mz)
+        .raw(",\"ms_level\":1,\"n_level_scans\":")
+        .int(n as i64)
+        .raw(",\"tolerance\":");
+    tol.json(&mut m);
+    m.raw(",\"noise\":{\"rule\":\"median of the non-zero points at or under half of the top\",\"value\":")
+        .num(round(noise, 3))
+        .raw(",\"factor\":")
+        .num(NOISE_FACTOR)
+        .raw(",\"threshold\":")
+        .num(round(threshold, 3))
+        .raw("}");
+    let verdict = match (n, found) {
+        (0, _) => "no_ms1",
+        (_, true) => "found",
+        _ => "not_found",
+    };
+    let mut s = Out::default();
+    s.raw("{\"verdict\":")
+        .str(verdict)
+        .raw(",\"found\":")
+        .raw(if found { "true" } else { "false" })
+        .raw("}");
+    let mut r = Out::default();
+    r.raw("{\"found\":")
+        .raw(if found { "true" } else { "false" })
+        .raw(",\"apex_rt\":")
+        .opt(apex.map(|a| round(a.0, 4)))
+        .raw(",\"apex_intensity\":")
+        .opt(apex.map(|a| round(a.1, 1)))
+        .raw(",\"n_scans_above\":")
+        .int(above as i64)
+        .raw(",\"n_ms1_scans\":")
+        .int(n as i64);
+    r.raw(",\"ms2_count\":")
+        .int(ms2.n as i64)
+        .raw(",\"ms2_first_rt\":")
+        .opt(ms2.first.map(|t| round(t, 4)))
+        .raw(",\"ms2_nearest_rt\":")
+        .opt(ms2.nearest.map(|t| round(t.0, 4)))
+        .raw(",\"ms2_nearest_precursor\":")
+        .opt(ms2.nearest.map(|t| round(t.1, 4)))
+        .raw("}");
+    ScanOut {
+        members: m.0,
+        summary: s.0,
+        n_bins: 1,
+        rows: vec![r.0],
     }
 }

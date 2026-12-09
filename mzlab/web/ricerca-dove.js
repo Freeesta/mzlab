@@ -35,7 +35,7 @@ const RICDOVE = (() => {
   }
   /** @param {number} mz  @returns {Promise<{id: string, title: string, rows: DoveRow[]}[]>} */
   async function groups(mz) {
-    const files = E.files.filter((/** @type {any} */ f) => !f.gone && f.kind !== "mrm");
+    const files = scanFiles(E.files.filter((/** @type {any} */ f) => !f.gone));
     const got = await Promise.all(files.map((/** @type {any} */ f) => ask(f, mz)));
     /** @type {DoveRow[]} */
     const rows = [];
