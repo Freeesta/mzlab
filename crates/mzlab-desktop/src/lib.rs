@@ -13,6 +13,7 @@ pub mod conv_save;
 mod conv_stamp;
 #[cfg(feature = "app")]
 pub mod dialog;
+mod early;
 pub mod download;
 pub mod download_sources;
 pub mod engine;
