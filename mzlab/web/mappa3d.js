@@ -12,7 +12,7 @@ const REDUCED = () => FRAME.calm();
 const SMALL = () => !!(window.MZLAB_PHONE || (matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 900) || (/** @type {any} */ (navigator).deviceMemory && /** @type {any} */ (navigator).deviceMemory <= 4));
 const GRID = () => SMALL() ? 512 : 1024;                 // cells per side
 const STICKS = () => SMALL() ? 50000 : 200000;           // most points drawn as sticks
-const DEF = { mode: "surf", hs: "sqrt", ex: 1, asp: 1.6, lt: true, fl: true, sig: /** @type {number | null} */ (null), side: true, thr: /** @type {number | null} */ (null) };
+const DEF = { mode: "surf", hs: "sqrt", ex: 1, asp: 1.6, lt: true, fl: false, sig: /** @type {number | null} */ (null), side: true, thr: /** @type {number | null} */ (null), pal: /** @type {string | null} */ (null), bg: /** @type {boolean | null} */ (null) };
 
 // ---------------------------------------------------------------- small maths (column-major 4x4)
 const m4 = {
@@ -157,8 +157,8 @@ export function diagnose(gl, extra) {
   return d;
 }
 // the markup of the dialog: the viewer on the left, the sidebar with the groups of controls on the right (the handlers are bound in open())
-/** @param {{ f: MzFile, lv: number, hr: boolean, files: MzFile[], others: MzFile[], V: Record<string, any>, P: Record<string, any>, prefs: Record<string, any>, opt: (k: string | number, cur: any, label: string, on?: boolean) => string }} a */
-function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt }) {
+/** @param {{ f: MzFile, lv: number, hr: boolean, files: MzFile[], others: MzFile[], V: Record<string, any>, P: Record<string, any>, prefs: Record<string, any>, pal: string, opt: (k: string | number, cur: any, label: string, on?: boolean) => string }} a */
+function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
   return `<div class="m3d-main"><canvas class="m3d-gl" tabindex="0" aria-label="${T("m3d.canvas")}"></canvas><canvas class="m3d-ov" aria-hidden="true"></canvas>
 <div class="m3d-read" aria-live="polite"></div><div class="m3d-help">${T("m3d.help")}</div>
 <div class="m3d-mini"><canvas class="m3d-xic" aria-label="${T("m3d.xic.aria")}"></canvas><canvas class="m3d-spc" aria-label="${T("m3d.spc.aria")}"></canvas></div>
@@ -178,7 +178,7 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt }) {
 <div class="rw"><label>${T("m3d.h")} <select data-m="hs" aria-label="${T("m3d.h")}">${opt("lin", P.hs, T("m3d.h.lin"))}${opt("sqrt", P.hs, T("m3d.h.sqrt"))}${opt("log", P.hs, T("m3d.h.log"))}</select></label></div>
 <div class="rw"><label>${T("m3d.ex")} <input type="range" data-m="ex" min="0.2" max="4" step="0.1" value="${P.ex}" aria-label="${T("m3d.ex")}"></label></div>
 <div class="rw"><label>${T("m3d.asp")} <input type="range" data-m="asp" min="0.5" max="3" step="0.1" value="${P.asp}" aria-label="${T("m3d.asp")}"></label></div>
-<div class="rw"><label>${T("m3d.pal")} <select data-m="pal" aria-label="${T("m3d.pal")}">${opt("viridis", mapPal(), T("mappa.pal.viridis"))}${opt("cividis", mapPal(), T("mappa.pal.cividis"))}</select></label></div>
+<div class="rw"><label>${T("m3d.pal")} <select data-m="pal" aria-label="${T("m3d.pal")}">${opt("slate", pal, T("m3d.pal.slate"))}${opt("viridis", pal, T("mappa.pal.viridis"))}${opt("cividis", pal, T("mappa.pal.cividis"))}</select></label></div>
 <div class="rw"><label><input type="checkbox" data-m="lt"${P.lt ? " checked" : ""}> ${T("m3d.light")}</label><label><input type="checkbox" data-m="fl"${P.fl ? " checked" : ""}> ${T("m3d.floor")}</label><label><input type="checkbox" data-m="pl"> ${T("m3d.plane")}</label></div></details>
 <details open><summary>${T("m3d.g.bg")}</summary>
 <div class="rw"><label>${T("mappa.thr")} <input class="mzf" data-m="thr" data-num="0:99" inputmode="decimal" aria-label="${T("m3d.thr.title")}" title="${T("m3d.thr.title")}"> %</label><label><input type="checkbox" data-m="bg"${prefs.bg ? " checked" : ""}> ${T("mappa.bg")}</label></div>
@@ -219,10 +219,9 @@ export function open(p, opener) {
   try { const x = c0.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) { /* the browser will collect it */ }
   if (!document.getElementById("m3d-css")) { const s = document.createElement("style"); s.id = "m3d-css"; s.textContent = CSS; document.head.appendChild(s); }
   const prefs = MAPPA.prefs, P = Object.assign({}, DEF, prefs[PREF_KEY] || {});
-  // the 3D takes the background of the 2D panel it was opened from (its own switch stays in the sidebar)
-  prefs.bg = p.corr === "auto";
-  const savePrefs = () => { prefs[PREF_KEY] = { mode: P.mode, hs: P.hs, ex: P.ex, asp: P.asp, lt: P.lt, fl: P.fl, sig: P.sig, side: P.side, thr: P.thr }; MAPPA.prefSave(); };
+  const savePrefs = () => { prefs[PREF_KEY] = { mode: P.mode, hs: P.hs, ex: P.ex, asp: P.asp, lt: P.lt, fl: P.fl, sig: P.sig, side: P.side, thr: P.thr, pal: P.pal, bg: P.bg }; MAPPA.prefSave(); };
   const f = a.f, lv = f.lv || 1, hr = !a.pda && !!(window.HR && HR.isHr(f, lv));      // a DAD map is optical: axes in nm, no high-resolution mode
+  prefs.bg = P.bg ?? (hr ? p.corr === "auto" : true); const palName = () => P.pal ?? (prefs.pal === "viridis" || prefs.pal === "cividis" ? prefs.pal : "slate");
   /** @type {any} */
   const V = {                                               // the state of the viewer
     pda: !!a.pda, k: f.k, ref: a.ref ? a.ref.k : null, norm: p.norm || "abs", lv, hr, rt: [a.x0, a.x1], mz: [a.y0, a.y1],
@@ -235,7 +234,7 @@ export function open(p, opener) {
   const opt = (v, cur, lab, dis) => `<option value="${v}"${String(cur) === String(v) ? " selected" : ""}${dis ? " disabled" : ""}>${EH(lab)}</option>`;
   const files = a.pda ? tabFiles(p.tab).filter((/** @type {MzFile} */ x) => x.pda) : scanFiles(tabFiles(p.tab)).filter((/** @type {MzFile} */ x) => x.lv === lv);
   const others = files.filter((/** @type {MzFile} */ x) => x.k !== f.k);
-  dlg.innerHTML = dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt });
+  dlg.innerHTML = dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal: palName() });
   document.body.appendChild(dlg);
   /** @typedef {any} Ctl3d  any control of the sidebar (input, select, canvas, button), found by its data-m; its kind is known only by the markup */
   /** @typedef {{ rt: number, mz: number }} Pt3d  a marked map point */
@@ -336,7 +335,8 @@ export function open(p, opener) {
     Q("thr").value = +(th * 100).toPrecision(2);
     hist(); upload(); V.dirty = true;
   }
-  const palData = () => V.signed ? LUT_DIV : lutSeq(mapPal());
+  const SLATE = [[206, 214, 225], [150, 166, 186], [96, 117, 143], [53, 74, 100], [24, 38, 58]], slateLut = /** @type {Record<string, Uint8ClampedArray>} */ ({});
+  const palData = () => { if (V.signed) return LUT_DIV; const n = palName(); if (n !== "slate") return lutSeq(n); const b = bgCol(), dk = b[0] * 0.3 + b[1] * 0.6 + b[2] * 0.1 < 0.5, k = dk ? "d" : "l"; return slateLut[k] || (slateLut[k] = lut((dk ? SLATE.slice().reverse() : SLATE).map((c, i, a) => [i / (a.length - 1), c]))); };
   function upload() {
     const g = V.g, F = { internal: gl.R32F, format: gl.RED };
     mkTex("h", g.nmz, g.nrt, F, gl.FLOAT, V.Z, gl.NEAREST);
@@ -527,7 +527,7 @@ export function open(p, opener) {
     const g = V.g, { i, j } = V.cur, v = V.raw[i * g.nmz + j], rt = rtAt(i), mz = mzAt(j);
     const cell = !hr && !V.pda && g.dmz >= 0.9 ? T("m3d.read.nom", { n: Math.round(g.mz0 + j * g.dmz + 0.2) }) : "";
     rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${f.label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmt(v)}` + ASSE.tag();
-    rd.title = T("m3d.read.ref", { v: fmt(V.refv) });
+    const auto = [P.bg == null && prefs.bg && !hr ? T("m3d.auto.bg") : "", P.pal == null && palName() === "slate" ? T("m3d.auto.pal") : ""].filter(Boolean); rd.title = T("m3d.read.ref", { v: fmt(V.refv) }) + (auto.length ? " · " + T("m3d.read.auto", { l: auto.join(", ") }) : "");
     Q("ti").value = String(i); Q("tt").textContent = `RT ${rt.toFixed(2)}`;
     mini();
   }
@@ -651,12 +651,12 @@ export function open(p, opener) {
   on("hs", "change", e => { P.hs = e.target.value; savePrefs(); process(); });
   on("ex", "input", e => { P.ex = +e.target.value; savePrefs(); contours(); V.dirty = true; });
   on("asp", "input", e => { P.asp = +e.target.value; savePrefs(); contours(); V.dirty = true; });
-  on("pal", "change", e => { prefs.pal = e.target.value; MAPPA.prefSave(); upload(); V.dirty = true; });
+  on("pal", "change", e => { P.pal = e.target.value; savePrefs(); upload(); V.dirty = true; });
   on("lt", "change", e => { P.lt = e.target.checked; savePrefs(); V.dirty = true; });
   on("fl", "change", e => { P.fl = e.target.checked; savePrefs(); V.dirty = true; });
   on("pl", "change", e => { V.plane = e.target.checked; V.dirty = true; });
   on("thr", "change", e => { const v = num(e.target); if (v != null && v >= 0 && v < 100) { P.thr = v / 100; savePrefs(); process(); if (V.pts) uploadSticks(); } });
-  on("bg", "change", e => { prefs.bg = e.target.checked; MAPPA.prefSave(); load(); });
+  on("bg", "change", e => { P.bg = prefs.bg = e.target.checked; savePrefs(); load(); });
   on("sig", "input", e => { P.sig = +e.target.value; savePrefs(); process(); });
   on("hist", "click", e => { const r = e.target.getBoundingClientRect(), t = Math.pow(10, (e.clientX - r.left) / r.width * 6 - 6); P.thr = +Math.min(0.99, t).toPrecision(2); savePrefs(); process(); if (V.pts) uploadSticks(); });
   [1, 2, 3, 4].forEach(n => on("v" + n, "click", () => setView(n))); on("reset", "click", reset);
