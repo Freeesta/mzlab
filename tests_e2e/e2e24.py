@@ -59,7 +59,6 @@ try:
             for fmt in ("png", "svg", "jpg", "ket"):
                 with pg.expect_download() as d: export_click(pg, fmt)
             same("exports")
-            pg.click("#ex-link"); pg.wait_for_timeout(600); pg.click("#bigx"); pg.wait_for_timeout(300); same("examples link")
             pg.click("#nav button[data-v=explore]") if pg.locator("#nav button[data-v=explore]").count() else pg.click("#nav button[data-v=data]")
             pg.wait_for_timeout(500); pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(1500); same("tab switch")
             pg.set_viewport_size({"width": 900, "height": 1400}); pg.wait_for_timeout(600); pg.set_viewport_size({"width": 1500, "height": 2200}); pg.wait_for_timeout(600); same("resize")

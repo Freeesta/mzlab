@@ -262,10 +262,6 @@ def write_build_json(out: Path, version: str, commit: str | None = None) -> None
     (static / "build.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
 
 
-# the example drawings the lab build keeps: the two figures of Draw's example link (draw.js, #ex-link)
-LAB_DRAWINGS = ("esempio-trasformazione.png", "esempio-frammentazione.png")
-
-
 def lab_expiry() -> str | None:
     """The expiry date (YYYY-MM-DD, UTC) of the lab variant, or None for the normal build. A lab build without a valid date is refused."""
     if os.environ.get("MZLAB_LAB") != "1":
@@ -285,7 +281,7 @@ _CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"
 
 def lab_variant(html: str, out: Path, static: Path, lab: str) -> str:
     """The lab build: lab.js first in the head (before anything runs), not indexed, no link preview nor canonical address pointing at the main site;
-    no example data files (lab.js hides their entry points), and of the example drawings only the two Draw's «See an example drawing» opens (draw.js)."""
+    no example data files (lab.js hides their entry points)."""
     head = '<head><meta charset="utf-8">'
     assert head in html
     # the policy <meta> moves right behind lab.js: a browser that reads ahead while lab.js loads sends no request found after a policy the parser
@@ -297,9 +293,6 @@ def lab_variant(html: str, out: Path, static: Path, lab: str) -> str:
     (static / "lab.js").write_text((ROOT / "tools" / "lab" / "lab.js").read_text(encoding="utf-8").replace("__LAB_EXPIRES__", lab), encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     shutil.rmtree(static / "esempi")
-    for png in static.glob("esempio-*.png"):
-        if png.name not in LAB_DRAWINGS:
-            png.unlink()
     return html
 
 
