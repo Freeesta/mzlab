@@ -2087,16 +2087,8 @@ impl<'a> ScanParams<'a> {
     /// 4. `"HCD Energy eV:"` - eV variant
     /// 5. `"Collision Energy (eV):"` - ITMS CID eV
     pub fn activation_energy(&self) -> Option<f64> {
-        // NCE labels: preferred because they match the user-set method value.
-        // Skip 0.0 (sentinel for "not set").
-        for label in &["HCD Energy:", "HCD Energy V:", "CE:"] {
-            if let Some(s) = self.0.get_string(label) {
-                if let Ok(v) = s.trim().trim_end_matches('%').parse::<f64>() {
-                    if v > 0.0 {
-                        return Some(v);
-                    }
-                }
-            }
+        if let Some(v) = self.nce() {
+            return Some(v);
         }
         if let Some(v) = self
             .0
@@ -2115,6 +2107,22 @@ impl<'a> ScanParams<'a> {
         self.0
             .get_f64("Collision Energy (eV):")
             .filter(|&v| v > 0.0)
+    }
+
+    /// The NCE the method set, from the NCE labels (0 means "not set" and is skipped): the single value, or for a stepped NCE (`"20,35,60"`) the
+    /// mean of its steps, which is the energy the instrument writes in the scan filter. Without it a stepped scan fell to the eV label.
+    fn nce(&self) -> Option<f64> {
+        ["HCD Energy:", "HCD Energy V:", "CE:"]
+            .iter()
+            .filter_map(|label| self.0.get_string(label))
+            .find_map(|s| {
+                let steps: Vec<f64> = s
+                    .split([',', ';', '/', ' '])
+                    .filter_map(|t| t.trim().trim_end_matches('%').parse().ok())
+                    .collect();
+                let mean = steps.iter().sum::<f64>() / steps.len() as f64;
+                (mean > 0.0).then_some(mean)
+            })
     }
 
     /// Every step of a stepped NCE (`"20,35,60"`) in the NCE labels; empty for a single value, which `activation_energy` reads.
@@ -2141,15 +2149,8 @@ impl<'a> ScanParams<'a> {
     /// (`HCD Energy:`, `HCD Energy V:`, `CE:`, or `Normalized Collision Energy:`).
     /// Returns `false` when only eV labels were present or no energy was found.
     pub fn activation_energy_is_nce(&self) -> bool {
-        // Returns true if activation_energy() took the NCE path.
-        for label in &["HCD Energy:", "HCD Energy V:", "CE:"] {
-            if let Some(s) = self.0.get_string(label) {
-                if let Ok(v) = s.trim().trim_end_matches('%').parse::<f64>() {
-                    if v > 0.0 {
-                        return true;
-                    }
-                }
-            }
+        if self.nce().is_some() {
+            return true;
         }
         self.0
             .get_f64("Normalized Collision Energy:")
@@ -2707,6 +2708,34 @@ mod tests {
             Err(Error::EventTableMisfit { events, bytes }) => assert_eq!((events, bytes), (3, n)),
             other => panic!("not refused: {other:?}"),
         }
+    }
+
+    /// A stepped NCE is the mean of its steps and stays an NCE, the eV label beside it is not taken; a single value reads as before, a zero is
+    /// "not set" and the eV label is the energy.
+    #[test]
+    fn a_stepped_nce_is_the_mean_of_its_steps() {
+        use crate::generic_data::{GenericRecord, GenericValue};
+        let params = |nce: &str| {
+            ScanParams(std::borrow::Cow::Owned(GenericRecord {
+                values: vec![
+                    ("HCD Energy:".into(), GenericValue::String(nce.into())),
+                    ("HCD Energy eV:".into(), GenericValue::Float64(12.5)),
+                ],
+                index: None,
+            }))
+        };
+        let read = |nce: &str| {
+            let p = params(nce);
+            (p.activation_energy(), p.activation_energy_is_nce())
+        };
+        assert_eq!(read("20.00,40.00,90.00"), (Some(50.0), true));
+        assert_eq!(read("35.00"), (Some(35.0), true));
+        assert_eq!(read("0"), (Some(12.5), false));
+        assert_eq!(read(""), (Some(12.5), false));
+        assert_eq!(
+            params("20.00,40.00,90.00").activation_energy_steps(),
+            [20.0, 40.0, 90.0]
+        );
     }
 
     /// A v66 table of events that give their own lengths (a FAIMS voltage in each, an MS3 with two reactions) fits no fixed layout: it is read
