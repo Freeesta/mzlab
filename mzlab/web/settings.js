@@ -3,6 +3,7 @@
 // Settings gear: one flat list (theme, font, chart colours, contrast, motion, XIC lens), then data and app groups. Classic script, loaded after explore.js/tabs.js
 // (uses UIP, PALS, setPal, paintFiles, Q, redrawAll from there). Everything is stored in localStorage inside try/catch: it may be blocked
 // (private window, strict settings) and the page must work without it.
+const UIP_TONES = ["paper", "sage", "lavender"];      // the light tints besides the default Daylight ("")
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
@@ -13,7 +14,7 @@ function a11yApply(o) {
   if (o.font) r.setAttribute("data-a11y-font", o.font); else r.removeAttribute("data-a11y-font");
   if (o.bg === "hc") r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
   const rm = /** @type {any} */ (window).matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (o.motion === "always" || (rm && o.motion !== "never")) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");
+  if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
 }
 function a11yWrite(o) {
   try { localStorage.setItem(NOMI.KEY("a11y"), JSON.stringify(o)); } catch (e) { /* storage blocked: the setting applies now and is not remembered */ }
@@ -31,21 +32,21 @@ function stdColor(u) {                                       // u in 0..1
 }
 function uipLoad() {
   QA11Y.apply(QA11Y.read());
-  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (PALS[o.pal]) UIP.pal = o.v >= 2 || o.pal !== "time" ? o.pal : "file";   /* before v2 "time" was the default, not a choice */ if (o.xicLens === false) UIP.xicLens = false;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
+  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (UIP_TONES.includes(o.tone)) UIP.tone = o.tone; if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal)) UIP.pal = o.v >= 2 || o.pal !== "time" ? o.pal : "file";   /* before v2 "time" was the default, not a choice */ if (o.xicLens === false) UIP.xicLens = false;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
   setPal(UIP.pal);
 }
 function uipSave() {
   const o = { v: 2, theme: UIP.theme, pal: UIP.pal };
-  if (!UIP.xicLens) o.xicLens = false;
+  if (!UIP.xicLens) o.xicLens = false; if (UIP.tone) o.tone = UIP.tone;
   if (UIP.hrPpm !== 5) o.hrPpm = UIP.hrPpm; if (UIP.hrDec !== 4) o.hrDec = UIP.hrDec;         // high resolution: only what differs from the defaults
   uipWrite(UIP_KEY, JSON.stringify(o));
 }
 // the preferences (theme, colours, reading, high-resolution options) are one undoable action (commands.js)
 COMMANDS.handler("app.settings", {
-  read: () => JSON.stringify([UIP.theme, UIP.pal, UIP.hrPpm, UIP.hrDec, QA11Y.read(), UIP.xicLens]),
+  read: () => JSON.stringify([UIP.theme, UIP.pal, UIP.hrPpm, UIP.hrDec, QA11Y.read(), UIP.xicLens, UIP.tone]),
   apply: (_p, snap) => {
-    const [theme, pal, hrPpm, hrDec, a11y, xicLens] = JSON.parse(snap);
-    Object.assign(UIP, { theme, pal, hrPpm, hrDec, xicLens: xicLens !== false }); QA11Y.write(a11y); uipSave(); uipApply();
+    const [theme, pal, hrPpm, hrDec, a11y, xicLens, tone] = JSON.parse(snap);
+    Object.assign(UIP, { theme, pal, hrPpm, hrDec, xicLens: xicLens !== false, tone: tone || "" }); QA11Y.write(a11y); uipSave(); uipApply();
     CACHE.clear(); SC.m.clear(); SC.n.clear();
     const open = Q("#uipset"), btn = Q("#np-set"); if (open && btn) { open.remove(); uipOpen(btn); }
   },
@@ -55,6 +56,7 @@ const uipDo = f => COMMANDS.run("app.settings", COMMANDS.GLOBAL, f);
 function uipApply() {
   const r = document.documentElement;
   if (UIP.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", UIP.theme);
+  if (UIP.tone) r.setAttribute("data-tone", UIP.tone); else r.removeAttribute("data-tone");
   if (typeof setPal === "function") setPal(UIP.pal);
   if (typeof paintFiles === "function" && typeof E !== "undefined") {
     paintFiles();
@@ -123,7 +125,7 @@ function uipContOn() { try { return localStorage.getItem(NOMI.KEY("contaminants.
 const UIP_GROUP_KEY = id => NOMI.KEY("set." + id);
 function uipGroupOpen(id, dflt) { try { const v = localStorage.getItem(UIP_GROUP_KEY(id)); return v === null ? dflt : v === "1"; } catch (_) { return dflt; } }
 function uipRestore() {            // theme, colours, reading and high-resolution options go back to the factory values; files and sessions are never touched
-  uipDo(() => { Object.assign(UIP, { theme: "light", pal: "file", hrPpm: 5, hrDec: 4, xicLens: true }); QA11Y.write({}); });
+  uipDo(() => { Object.assign(UIP, { theme: "light", tone: "", pal: "file", hrPpm: 5, hrDec: 4, xicLens: true }); QA11Y.write({}); });
   uipSave(); uipApply();
 }
 function uipOpen(btn) {
@@ -136,11 +138,12 @@ function uipOpen(btn) {
   const fld = (label, tip, inner) => `<div class="imp-fld" title="${esc(tip)}"><span>${label}</span>${inner}</div>`;
   // One flat list (no group headings), in order of use: Theme and Font as tile groups (radiogroups with a visible label), then rows with the control on the right.
   const theme = C.section(T("settings.theme"), C.opts("seg3", C.radios("uip-th", [["auto", T("settings.theme.auto")], ["light", T("settings.theme.light")], ["dark", T("settings.theme.dark")]], UIP.theme, "seg"), T("settings.theme.tip"), "uip-th-l"), "uip-th-l");
+  const tone = C.section(T("settings.tone"), C.opts("f4", C.radios("uip-tone", [["", T("settings.tone.day")], ["paper", T("settings.tone.paper")], ["sage", T("settings.tone.sage")], ["lavender", T("settings.tone.lavender")]], UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
   const font = C.section(T("settings.font.label"), C.opts("f3", C.radios("uip-font", [["", T("settings.font.default"), T("settings.font.default.tip")], ["atkinson", T("settings.font.atkinson"), T("settings.font.atkinson.tip")], ["dyslexic", T("settings.font.dyslexic"), T("settings.font.dyslexic.tip")]], a11y.font || "", "font"), "", "uip-font-l"), "uip-font-l");
   const rows = `<div class="imp-fld imp-pal" title="${esc(T("settings.pal.title"))}"><label for="uip-pal"><span class="ic">${C.GICON.pal}</span>${T("settings.pal.label")}</label><select id="uip-pal">${pals}</select></div>`
-    + C.sw(T("settings.hc.label"), T("settings.hc.tip"), 'id="uip-hc"', a11y.bg === "hc", "hc") + C.sw(T("settings.motion"), T("settings.motion.title"), 'id="uip-motion"', a11y.motion === "always", "motion")
+    + C.sw(T("settings.hc.label"), T("settings.hc.tip"), 'id="uip-hc"', a11y.bg === "hc", "hc")
     + (hr1 ? C.sw(T("settings.xiclens"), T("settings.xiclens.title"), 'id="uip-xiclens"', UIP.xicLens, "side") : "");      // the lens exists only on MS1 spectra of high-resolution files (same level-1 test as lens.ok in xic-spettro.js); the stored choice is kept while hidden
-  const list = `<div class="imp-list" id="uip-list">${theme}${font}<div class="imp-rows">${rows}</div></div>`;
+  const list = `<div class="imp-list" id="uip-list">${theme}${tone}${font}<div class="imp-rows">${rows}</div></div>`;
   const cen = window.MZLAB_BROWSER && typeof centroidTargets === "function" && centroidTargets().length
     ? `<div class="imp-fld"><button id="uip-cen" type="button" title="${esc(T("settings.cen.title"))}">${T("settings.cen.btn")}</button><button id="uip-cen-x" type="button" title="${esc(T("settings.cen.stop.tip"))}" hidden>${T("settings.cen.stop")}</button></div><div class="hint" id="uip-cen-st" role="status" aria-live="polite"></div>` : "";
   const dataItems = [
@@ -149,7 +152,7 @@ function uipOpen(btn) {
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
   const tourOn = !(window.BANCO && BANCO.on());
   const prof = uipProfile();
-  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.LEGGERA ? LEGGERA.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : "",
+  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : "",
     // desktop app: the indexes kept between runs (crates/mzlab-desktop/src/kept.rs), their size and a button that removes them
     window.MZLAB_DESKTOP ? fld(T("settings.kept"), T("settings.kept.title"), `<button id="uip-kept" type="button">${T("settings.kept.btn")}</button>`) + '<div class="hint" id="uip-kept-st" role="status" aria-live="polite"></div>' : ""];
   const tour = tourOn ? `<div class="imp-fld imp-solo"><button id="uip-tour" type="button" title="${esc(T("settings.tour.tip"))}"><span class="ic">${C.GICON.play}</span>${T(window.MZLAB_LAB ? "tour.settings.do" : files.length ? "tour.settings.redo" : "tour.settings.example")}</button></div>` : "";
@@ -170,7 +173,6 @@ function uipOpen(btn) {
   };
   if (keptSt) { keptAsk(false); /** @type {HTMLElement} */ (d.querySelector("#uip-kept")).onclick = () => keptAsk(true); }
   if (window.DESKDEF) DESKDEF.bind(d);
-  if (window.LEGGERA) LEGGERA.bind(d);
   if (mem) mem.bind(d);
   const on = (/** @type {string} */ sel, /** @type {string} */ ev, /** @type {(e: any) => void} */ fn) => { const el = d.querySelector(sel); if (el) el.addEventListener(ev, fn); };
   const radio = (/** @type {string} */ name, /** @type {(v: string) => void} */ fn) => d.querySelectorAll(`input[name="${name}"]`).forEach(r => r.addEventListener("change", e => { if (/** @type {HTMLInputElement} */ (e.target).checked) fn(/** @type {HTMLInputElement} */ (e.target).value); }));
@@ -184,9 +186,9 @@ function uipOpen(btn) {
     else on("#llm-on", "change", e => { if (e.target.checked) go(true); });
   }
   radio("uip-th", v => { uipDo(() => { UIP.theme = v; }); uipSave(); TEMASOFT.run(uipApply); });
+  radio("uip-tone", v => { uipDo(() => { UIP.tone = v; }); uipSave(); TEMASOFT.run(uipApply); });
   radio("uip-font", v => { const c = QA11Y.read(); c.font = v; uipDo(() => QA11Y.write(c)); });
   on("#uip-hc", "change", e => { const c = QA11Y.read(); c.bg = e.target.checked ? "hc" : ""; uipDo(() => QA11Y.write(c)); if (typeof redrawAll === "function") redrawAll(); });
-  on("#uip-motion", "change", e => { const c = QA11Y.read(); c.motion = e.target.checked ? "always" : "auto"; uipDo(() => QA11Y.write(c)); });
   const pal = /** @type {HTMLSelectElement} */ (d.querySelector("#uip-pal")); pal.value = UIP.pal;
   pal.onchange = () => { uipDo(() => setPal(pal.value)); uipSave(); uipApply(); };              // applied at once: file colours, lists, legends, every graph
   on("#uip-xiclens", "change", e => { uipDo(() => { UIP.xicLens = e.target.checked; }); uipSave(); if (window.XICBTN) XICBTN.setLens(UIP.xicLens); });

@@ -17,8 +17,8 @@ try:
                 pg.set_viewport_size({"width": w, "height": 900}); pg.reload()
                 wait_for_js(pg, "document.querySelector('#stbar .tb') && !document.documentElement.classList.contains('i18n-wait')"); frames(pg, 5)
                 d = pg.evaluate(JS)
-                assert d["w"] > 0 and abs(d["dy"]) < 20 and 0 <= d["gap"] <= 70, (w, d)
-            step(f"{w} px: the panels button sits left of the first tab (logo between)", chk)
+                assert d["w"] > 0 and abs(d["dy"]) < 20 and 0 <= d["gap"] <= 130, (w, d)
+            step(f"{w} px: the panels button sits left of the first tab (logo and name between)", chk)
         def fits():
             pg.set_viewport_size({"width": 390, "height": 800}); pg.reload()
             wait_for_js(pg, "document.querySelector('#stbar .tb') && !document.documentElement.classList.contains('i18n-wait')"); frames(pg, 5)

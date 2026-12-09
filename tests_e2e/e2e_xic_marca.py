@@ -36,6 +36,16 @@ try:
             assert pg.evaluate(f"(() => {{ const b = AZIONI.btn({LR}, 'xicl'); return !!b && !b.hidden && !!b.textContent; }})()"), "the choice is not named by the XIC button label"
             assert not has_dot(a), ("low resolution: the chosen-peak dot is drawn", a)
         step("low resolution: the chosen peak has no dot, the choice stays in the button label", lr)
+        def no_stray_line():
+            # an ion chosen at an m/z with no peak in the scan shown draws no vertical dashed line (it looked like a stray cursor once the scan changed)
+            pg.evaluate(f"(() => {{ const d = {LR}._a.data[0].d; let m = 0, g = 0; for (let i = 1; i < d.mz.length; i++) if (d.mz[i] - d.mz[i - 1] > g) {{ g = d.mz[i] - d.mz[i - 1]; m = (d.mz[i] + d.mz[i - 1]) / 2; }} window.__gap = m; XICBTN.commit({LR}, m); }})()")
+            ready(pg); frames(pg, 3)
+            n = pg.evaluate(f"""(() => {{ const p = {LR}, a = p._a, k = p.cv.width / p.cv.clientWidth, g = p.cv.getContext('2d'), x = Math.round(a.X(window.__gap) * k), c = document.createElement('canvas').getContext('2d');
+                c.fillStyle = ecss('--accent'); c.fillRect(0, 0, 1, 1); const ac = c.getImageData(0, 0, 1, 1).data; let n = 0;
+                for (let y = Math.round((M.t + 4) * k); y < Math.round((a.H - M.b - 4) * k); y++) {{ const q = g.getImageData(x - 1, y, 3, 1).data; for (let i = 0; i < 3; i++) if (Math.abs(q[i * 4] - ac[0]) < 24 && Math.abs(q[i * 4 + 1] - ac[1]) < 24 && Math.abs(q[i * 4 + 2] - ac[2]) < 24) {{ n++; break; }} }}
+                return n; }})()""")
+            assert n < 8, ("a dashed line is drawn at an ion without a peak", n)
+        step("an ion without a peak in the scan draws no dashed line", no_stray_line)
         pg2 = r.page(p)
         load(pg2, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2); pg2.evaluate("setTab('full')"); ready(pg2)
         HR = "E.panels.find(p=>p.type==='spec'&&p.level===1)"
