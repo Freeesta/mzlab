@@ -29,6 +29,10 @@ ASKS = [
     (["spectrum", "--precursor", "305", "--bin", "0.1", "--top", "0", "--ce", "10", "--limit", "100000"], "op=spectrum&precursor=305&bin=0.1&top=0&ce=10"),
     (["xic", "--precursor", "229.1", "--product", "171.2,211.1", "--rt", "6.5,7.6"], "op=xic&precursor=229.1&product=171.2,211.1&rt=6.5,7.6"),
     (["xic", "--precursor", "229.1", "--product", "171.2", "--rt", "6.5,7.6", "--da", "0.3", "--set", "min_sn=2,alpha=0.01"], "op=xic&precursor=229.1&product=171.2&rt=6.5,7.6&da=0.3&min_sn=2&alpha=0.01"),
+    # find: the CLI asks the route for every match (`limit=0`) and cuts the rows itself
+    (["find", "--product", "171.2", "--rt", "6.5,7.6", "--limit", "100000"], "op=find&frag=171.2&rt=6.5,7.6&limit=0"),
+    (["find", "--product", "171.2", "--loss", "58", "--set", "min_rel=1", "--limit", "100000"], "op=find&frag=171.2&loss=58&min_rel=1&limit=0"),
+    (["find", "--loss", "CO2", "--ppm", "20", "--limit", "100000"], "op=find&loss=CO2&ppm=20&limit=0"),
 ]
 # questions both refuse: the same error key and its exit code in the CLI
 BAD = [
@@ -36,6 +40,8 @@ BAD = [
     (["spectrum", "--precursor", "229.1", "--bin", "0.2"], "op=spectrum&precursor=229.1&bin=0.2", "err.raw.ms2.param", 2),
     (["xic", "--precursor", "229.1", "--product", "171.2"], "op=xic&precursor=229.1&product=171.2", "err.raw.xic.param", 2),
     (["spectrum", "--precursor", "400"], "op=spectrum&precursor=400", "err.raw.ms2.precursor", 5),
+    (["find"], "op=find", "err.raw.ms2.param", 2),
+    (["find", "--product", "C7H7"], "op=find&frag=C7H7", "err.raw.ms2.param", 2),
 ]
 
 
@@ -115,6 +121,9 @@ def test_the_two_precursors_are_listed_and_the_spectrum_has_rows(work):
     assert [r["precursor_mz"] for r in rows] == [229.1, 305]
     spec = json.loads(got[1]["s"])
     assert spec["rows"][0]["share"] == 100 and spec["summary"]["n_scans"] > 0
+    # find: the planted product 171.2 of 229.1 is found, with the loss of 58 Da read from the same peak
+    both = json.loads(answers(work, "MS2.mzML", [ASKS[7][1]])[0]["s"])
+    assert both["summary"]["n_matches"] > 0 and {h["kind"] for h in both["rows"][0]["hits"]} == {"frag", "loss"}
 
 
 def test_the_cli_documents_respect_the_schema(work):

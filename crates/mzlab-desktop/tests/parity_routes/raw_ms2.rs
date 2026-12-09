@@ -74,10 +74,14 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=spectrum&precursor=320.1&bin=0.1&top=0&ce=10"),
         route("?op=xic&precursor=250.3&product=232.3,302.1&rt=2.8,3.2&min_sn=2"),
         route("?op=spectrum&precursor=400"),
+        route("?op=find&frag=232.3&rt=2.8,3.2"),
+        route("?op=find&frag=232.3&loss=18&min_rel=1&limit=0"),
+        route("?op=find&q=frag%20232.3%20loss%20H2O&limit=3"),
+        route("?op=find&frag=C7H7%2B"),
     ];
     let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);
-    compare(&st, fid, &plan, &wasm, &[1, 2, 3, 4, 5]);
+    compare(&st, fid, &plan, &wasm, &[1, 2, 3, 4, 5, 7, 8, 9, 10]);
     let text = |k: usize| match from_wasm(&wasm[k]) {
         Got::Text(t) => t,
         other => panic!("step {k}: {other:?}"),
@@ -86,6 +90,11 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
     assert!(text(1).contains("\"n_precursors\":2"), "{}", text(1));
     assert!(text(3).contains("\"loss_name\":\"H2O\""), "{}", text(3));
     assert!(text(5).contains("\"verdict\":\"peak\""), "{}", text(5));
+    // `find`: the planted product is found (not an empty equality), a loss of water is the same peak, and an ion no scan holds lists nothing
+    assert!(text(7).contains("\"kind\":\"frag\""), "{}", text(7));
+    assert!(text(8).contains("\"kind\":\"loss\""), "{}", text(8));
+    assert!(text(9).contains("\"n_shown\":3"), "{}", text(9));
+    assert!(text(10).contains("\"n_matches\":0"), "{}", text(10));
 }
 
 /// `spectrum get --sum --id CHANNEL` (`/api/specsum?channel=`): the engine resolves the channel to scan ranges (`/api/channel_scans`) and the lazy `rawxic`

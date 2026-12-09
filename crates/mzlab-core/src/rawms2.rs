@@ -58,6 +58,7 @@ pub enum Op {
     List,
     Spectrum,
     Xic,
+    Find,
 }
 
 /// The question of `raw ms2` as the route reads it; `xic` keeps the question of `raw xic` (products as `mz`, its window and thresholds).
@@ -72,6 +73,8 @@ pub struct Ask {
     pub top: usize,
     pub bin: crate::rawscan::Bin,
     pub xic: Option<crate::rawxic::Ask>,
+    /// `op=find`: the fragments and losses looked for.
+    pub find: Option<crate::rawms2_find::Find>,
 }
 
 /// `a,b` as two finite numbers, `a < b`.
@@ -87,7 +90,7 @@ fn pair(k: &str, v: &str) -> Result<(f64, f64)> {
 }
 
 impl Ask {
-    /// `op=list|spectrum|xic[&rt=A,B][&tol=DA|&ppm=P][&precursor=P][&ce=E][&top=N][&bin=nominal|0.1][&product=LIST&da=D&min_sn=..]`.
+    /// `op=list|spectrum|xic|find[&rt=A,B][&tol=DA|&ppm=P][&precursor=P][&ce=E][&top=N][&bin=nominal|0.1][&product=LIST&da=D&min_sn=..]`.
     pub fn of(q: &Query) -> Result<Ask> {
         let num = |k: &str, lo: f64, hi: f64| -> Result<Option<f64>> {
             match q.some(k) {
@@ -105,6 +108,7 @@ impl Ask {
             Some("list") => Op::List,
             Some("spectrum") => Op::Spectrum,
             Some("xic") => Op::Xic,
+            Some("find") => Op::Find,
             v => return Err(bad("op", v.unwrap_or(""))),
         };
         let tol = match (num("tol", 1e-6, 5.0)?, num("ppm", 1e-3, 1e4)?) {
@@ -114,7 +118,7 @@ impl Ask {
             (None, None) => None,
         };
         let precursor = num("precursor", 1e-6, 1e6)?;
-        if op != Op::List && precursor.is_none() {
+        if !matches!(op, Op::List | Op::Find) && precursor.is_none() {
             return Err(bad("precursor", ""));
         }
         let bin = match q.some("bin") {
@@ -137,6 +141,9 @@ impl Ask {
         } else {
             None
         };
+        let find = (op == Op::Find)
+            .then(|| crate::rawms2_find::Find::of(q))
+            .transpose()?;
         Ok(Ask {
             op,
             rt: q.some("rt").map(|v| pair("rt", v)).transpose()?,
@@ -146,6 +153,7 @@ impl Ask {
             top,
             bin,
             xic,
+            find,
         })
     }
 }
@@ -218,6 +226,7 @@ impl<R: ReadAt> Routes<R> {
             Op::List => self.ms2_list(ask),
             Op::Spectrum => self.ms2_spectrum(ask),
             Op::Xic => self.ms2_xic(ask),
+            Op::Find => self.ms2_find(ask),
         }
     }
 
@@ -325,7 +334,7 @@ impl<R: ReadAt> Routes<R> {
 }
 
 /// The tolerance of the question, else 10 ppm when the analyzer is a high-resolution one, else 0.5 Da.
-fn tol_used(ask: &Ask, analyzer: Option<String>) -> TolUsed {
+pub(crate) fn tol_used(ask: &Ask, analyzer: Option<String>) -> TolUsed {
     let hr = analyzer.as_deref().is_some_and(|a| {
         let a = a.to_ascii_lowercase();
         HR_WORDS.iter().any(|w| a.contains(w))
@@ -349,6 +358,7 @@ pub(crate) fn members_head(ask: &Ask, g: &Groups) -> String {
         Op::List => "list",
         Op::Spectrum => "spectrum",
         Op::Xic => "xic",
+        Op::Find => "find",
     });
     o.raw(",\"ms_level\":")
         .int(i64::from(LEVEL))

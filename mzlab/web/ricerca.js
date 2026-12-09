@@ -35,6 +35,8 @@ function ricJumpOf(q) {
   return a ? { mz: num(a[1]) } : b ? { rt: num(b[1] || b[2]) } : null;
 }
 
+// «frag 91.0542», «nl CO2», «product C7H7+ 65.0386»: the MS2 scans that hold a fragment or lose a neutral mass (ricerca-frammento.js, lazy)
+const RIC_FRAG = /^\s*(?:frag(?:ment)?s?|product|nl|loss(?:es)?)\s+\S/i;
 /** @param {string} q  @returns {"number" | "formula" | "jump" | "word" | "empty"} */
 function ricClassify(q) {
   const s = q.trim();
@@ -267,6 +269,7 @@ async function ricRisultati(q) {
   const kind = ricClassify(q);
   try {
     const idm = RIC_FEAT_ID.exec(q.trim());
+    if (RIC_FRAG.test(q) && ricHasScans()) { await loadScript("ricerca-frammento.js"); return { kind: "jump", groups: await RICFRAG.groups(q) }; }
     if (idm) return { kind: "word", groups: ricForTable({ id: idm[1] }) };      // «feature 12», «#12», «id 12»: before the guess of the kind
     if (kind === "number") {
       const x = Number(q.trim().replace(/\s+/g, "").replace(",", ".").replace("−", "-"));

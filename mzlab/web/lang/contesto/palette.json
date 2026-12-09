@@ -16,5 +16,14 @@
   "pal.iso.label": "Screen-reader text of the small isotope bar chart in Search; {list} = the m/z values with their percent of the highest peak.",
   "pal.iso.peaks": "Count of isotope peaks drawn in a Search row; {n} = number.",
   "pal.go.pubchem": "Search row: open PubChem for the typed formula; {f} = the formula.",
-  "pal.go.bio": "Search row: open BioTransformer to predict metabolites; {f} = the formula."
+  "pal.go.bio": "Search row: open BioTransformer to predict metabolites; {f} = the formula.",
+  "pal.k.frag": "Search row chip: the row is an MS2 scan.",
+  "pal.res.frag": "Search group title: MS2 scans with the fragment or neutral loss typed; {tol} = the tolerance used, {rel} = least percent of the base peak.",
+  "pal.frag.hit": "Search row detail: a fragment found in an MS2 scan; {t} = the m/z asked, {mz} = the peak found, {ppm} = signed error, {rel} = percent of the base peak.",
+  "pal.frag.loss": "Search row detail: a neutral loss found in an MS2 scan; {t} = the loss asked in Da, {mz} = the peak found, {ppm} = signed error, {rel} = percent of the base peak.",
+  "pal.frag.prec": "Search row: the precursor of an MS2 scan; {mz} = its m/z.",
+  "pal.frag.params": "Search row under the MS2 scans found: the tolerance used ({tol}, with its unit) and the least percent of the base peak ({rel}).",
+  "pal.frag.none": "Search row when no MS2 scan holds the fragment or loss typed.",
+  "pal.frag.more": "Search row: more MS2 scans than listed; {n} = how many.",
+  "pal.go.fragxic": "Search row: extract the ion chromatograms of the precursors of the scans found; {n} = how many precursors."
 }

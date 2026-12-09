@@ -16,5 +16,14 @@ I18N.add("en", {
   "pal.iso.label": "Isotope pattern, m/z (% of the highest): {list}",
   "pal.iso.peaks": "{n, plural, one {# peak} other {# peaks}}",
   "pal.go.pubchem": "Look up {f} in PubChem",
-  "pal.go.bio": "Predict metabolites of {f} in BioTransformer"
+  "pal.go.bio": "Predict metabolites of {f} in BioTransformer",
+  "pal.k.frag": "MS2",
+  "pal.res.frag": "MS2 scans with this fragment or loss · tolerance {tol} · from {rel} % of the base peak",
+  "pal.frag.hit": "{t} → {mz} ({ppm} ppm) · {rel} %",
+  "pal.frag.loss": "loss {t} → {mz} ({ppm} ppm) · {rel} %",
+  "pal.frag.prec": "precursor {mz}",
+  "pal.frag.params": "Tolerance {tol}, peaks from {rel} % of the base peak",
+  "pal.frag.none": "No MS2 scan of the open files holds it",
+  "pal.frag.more": "{n, plural, one {# more scan} other {# more scans}}",
+  "pal.go.fragxic": "XIC of the {n, plural, one {# precursor} other {# precursors}}"
 });

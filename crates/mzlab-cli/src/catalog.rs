@@ -68,6 +68,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--row", "row id"),
     ("--file", "MS2 file name"),
     ("--precursor", "m/z"),
+    ("--loss", "Da or formula"),
     ("--unlink", "remove links"),
     ("--summary", "numbers only, msn-summary/1"),
     ("--strict", "also check hashes"),
