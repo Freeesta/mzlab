@@ -162,19 +162,51 @@ pub fn refine(exps: Vec<V>, settings: &[Setting]) -> Vec<V> {
 
 /// The solvents of the LC script: `PumpModule.Pump.%A1_Equate: "Water + 0.1% FA"` → channel `A`, name (the digit after the letter is the position of the bottle).
 pub fn solvents(pairs: &[super::script::Pair]) -> Option<V> {
-    let rows: Vec<V> = pairs
-        .iter()
-        .filter(|(t, k, _, _)| t.is_none() && k.ends_with("_Equate"))
-        .filter_map(|(_, k, v, _)| {
-            let ch = k.rsplit('.').next()?.strip_prefix('%')?.chars().next()?;
-            ch.is_ascii_alphabetic().then_some(())?;
-            obj(vec![
-                ("channel", text(&ch.to_ascii_uppercase().to_string())),
-                ("name", text(v)),
-            ])
-        })
-        .collect();
+    let mut seen: Vec<(char, String)> = Vec::new();
+    let mut rows: Vec<V> = Vec::new();
+    for (t, k, v, _) in pairs {
+        if t.is_some() || !k.ends_with("_Equate") {
+            continue;
+        }
+        let Some(ch) = k
+            .rsplit('.')
+            .next()
+            .and_then(|x| x.strip_prefix('%'))
+            .and_then(|x| x.chars().next())
+            .filter(char::is_ascii_alphabetic)
+            .map(|c| c.to_ascii_uppercase())
+        else {
+            continue;
+        };
+        let name = clean_solvent(v);
+        // an unnamed bottle (only its own "%B1" tag) or a repeat of the same name on the channel is not a solvent to show
+        if name.is_empty() || seen.contains(&(ch, name.clone())) {
+            continue;
+        }
+        seen.push((ch, name.clone()));
+        rows.extend(obj(vec![
+            ("channel", text(&ch.to_string())),
+            ("name", text(&name)),
+        ]));
+    }
     (!rows.is_empty()).then_some(V::Arr(rows))
+}
+
+/// The solvent name without the bottle tag the method repeats in front of it ("%A1 Water" → "Water"; "%B1" alone → "").
+fn clean_solvent(v: &str) -> String {
+    let v = v.trim();
+    let tag = |w: &str| {
+        let mut c = w.chars();
+        c.next() == Some('%')
+            && c.next().is_some_and(|l| l.is_ascii_alphabetic())
+            && c.all(|d| d.is_ascii_digit())
+    };
+    let (first, rest) = v.split_once(char::is_whitespace).unwrap_or((v, ""));
+    if tag(first) {
+        rest.trim().to_string()
+    } else {
+        v.to_string()
+    }
 }
 
 #[cfg(test)]
