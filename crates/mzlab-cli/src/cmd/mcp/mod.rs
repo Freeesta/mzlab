@@ -132,8 +132,7 @@ pub(crate) fn serve(server: &mut Server, mut input: impl BufRead, out: &mut impl
         let too_long = raw.len() as u64 > MAX_LINE;
         if too_long {
             // drop the rest of the line without keeping it
-            loop {
-                let Ok(buf) = input.fill_buf() else { break };
+            while let Ok(buf) = input.fill_buf() {
                 if buf.is_empty() {
                     break;
                 }
