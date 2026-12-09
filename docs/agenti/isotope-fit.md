@@ -10,6 +10,7 @@ One function, `mzlab_core::isofit::fit_text(request)`, answers the same bytes in
 
 ## Request
 `{"formula","adduct","mz":[..],"y":[..]}` or `"points":[[mz,y],..]`, plus any of: `mode` `unit` (default) | `hr`; `kind` `auto` (default) | `profile` | `centroid`; `scale` `fit` (default) | `mono`; numbers above zero `min_rel` 1, `tol_da` 0.5, `tol_ppm` 5, `margin` 1.5 (unit) or 0.5 (hr), `sigma_da` 0.2, `sigma_ppm` 3, `sigma_int` 0.1; in `hr` at most one width: `r200` (0, the default, = the whole fine structure), `width_da`, `width_ppm`.
+`format` `json` (default) | `csv` answers the table below instead of the document; `label` (text) names the spectrum in that table.
 An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missing or unreadable points `err.iso.fit.input`, no formula or adduct `err.iso.fit.ion`. The CLI gives every member but the points with `--set` (`err.iso.fit.set`).
 
 ## What it does (`isofit.rs`, `isofit_peaks.rs`, `isofit_json.rs`)
@@ -22,6 +23,14 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 6. **Window** (`mz0`, `mz1`, `y_top`): what an interface zooms on, so site and app zoom alike.
 7. **Score** 0-1, evidence and not a verdict: the mean over sticks and unexplained peaks of mass term x intensity term (Gaussian in Da x |z| or in ppm; log-normal in intensity, the form of `isoscore`), 0 for a stick not found and for an unexplained peak; `mass` and `intensity` are the means of each term over the sticks found.
 8. **Warnings** (`warn.iso.fit.noMono`, `warn.iso.fit.fewSticks`) in the document and, from the CLI, on stderr; never an error. `params` lists every parameter of the mode with its value and `source` (`given` | `default`).
+
+## The table (`"format":"csv"`, `isofit_csv.rs`)
+- Same request, same numbers and rounding as `iso-fit/1`, as text: header `stick,mz_theoretical,mz_observed,delta_mz_da,delta_mz_ppm,rel_theoretical_pct,rel_observed_pct,delta_rel_points,found`, one row per stick (`M`, `M+1`, ...; `found` `yes` | `no`, empty cells without a peak), one `unexplained` row per unexplained peak, a blank line, then `name,value` rows (`formula`, `adduct`, `mode`, `scale`, `scale_factor`, `score`, `score_mass`, `score_intensity`, `sticks_found`, `unexplained`, `spectrum` = `label`) and the citation line. Decimal point, `\n` line ends, no BOM.
+- CLI: `ion fit SPEC.json --set 'formula=F,adduct=A,format=csv,label=sample 6.5 min' > table.csv` (stdout is the table, warnings stay on stderr). Site and app: the same bytes from `iso_fit` / rpc `isofit` (parity test above).
+- Page (`mzlab/web/iso-table.js`, loaded on first use; `ISOTAB`): "Isotope comparison table" of the right-click menu (`spec.isoTable`, only with a pattern drawn) opens a small window in the panel with the rows of `p._isoFit` (m/z with 2 decimals and Δ in Da at unit resolution, 4 decimals and ppm at high resolution; one table per adduct of the form).
+  A click or Enter on a row zooms on that stick (±1.5 Da, ±0.1 Da at high resolution; one undo step). "Download CSV", also "Isotope comparison (CSV)" in the panel's download menu (`spec.isoCsv`), asks the engine for the table of the request drawn with `label` = file · retention time and saves `<panel>_isotopes.csv` (a BOM is added for spreadsheets).
+  Esc closes the table before the pattern (`ESC` entry `isotab`, priority 26); it follows the scan and closes when the pattern goes.
+- Test: `tests_e2e/e2e_iso_table.py`.
 
 ## The overlay on the spectrum panel (`mzlab/web/iso-overlay.js`, loaded on first use; `ISOOVER`)
 - `p.iso` = `{formula, ad}` (plus the fields of the Bench form: `adds`, `R`, `fw`, `def`, `style`, `pts`; `view` `overlay` | `mirror`; `scale` `fit` | `mono`; `mark` `bar` | `marker`). Set by the form (below) through `ISOOVER.set(p, iso)`: one undo step (`spec.isotopes`: pattern, zoom, intensity zoom) that zooms on `window` of the answer.
@@ -43,4 +52,5 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 - The spectrum of a raw file in the same call (`ion fit FILE --rt A,B`): today `spectrum get FILE --rt A,B | ion fit - --set ...`.
 - Several adducts in one answer (the Bench form): one request per ion. A charge distribution (ions of charge above the named adducts): no request can name them yet.
 - A saturated detector is not detected (the points carry no flag for it).
+- The table as `.xlsx` and a figure of the comparison from the CLI (`--figure`): CSV only for now.
 - `--dry-run`: the function reads no file and runs in microseconds; a bad request is refused with its key before any work.

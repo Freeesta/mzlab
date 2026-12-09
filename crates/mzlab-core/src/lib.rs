@@ -74,6 +74,7 @@ pub mod idxwalk;
 pub mod ionpattern;
 pub mod isofine;
 pub mod isofit;
+pub mod isofit_csv;
 pub mod isofit_json;
 pub mod isofit_peaks;
 pub mod isoscore;

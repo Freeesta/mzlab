@@ -23,6 +23,7 @@ I18N.add("en", {
   "ctx.spec.iso": "Isotope pattern of formula…",
   "ctx.ask.sug.label": "Contaminants of the list",
   "ctx.ask.sug.n": "{n} names suggested",
+  "ctx.spec.isoTable": "Isotope comparison table",
   "ctx.spec.isoOff": "Remove isotope pattern",
   "ctx.spec.isoMirror": "Mirror isotope pattern",
   "ctx.spec.isoOver": "Overlay isotope pattern",

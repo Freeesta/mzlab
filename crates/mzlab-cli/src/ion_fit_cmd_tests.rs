@@ -120,3 +120,22 @@ fn each_failure_has_its_exit_code() {
     }
     assert_eq!(run(&["ion", "fit", "--help"]).code, 0);
 }
+
+#[test]
+fn format_csv_prints_the_table_of_the_function() {
+    let f = Spec::new("csv", &format!("{{\"points\":{POINTS}}}"));
+    let o = run(&[
+        "ion",
+        "fit",
+        f.path(),
+        "--set",
+        "formula=C12H17N3O2,adduct=[M+H]+,format=csv,label=run 1",
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let want = mzlab_core::isofit::fit_text(&format!(
+        "{{\"points\":{POINTS},\"formula\":\"C12H17N3O2\",\"adduct\":\"[M+H]+\",\"format\":\"csv\",\"label\":\"run 1\"}}"
+    ))
+    .unwrap();
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), want);
+    assert!(want.contains("\nspectrum,run 1\n"));
+}

@@ -12,7 +12,7 @@
 
 // TAB-BEGIN
 const COMMANDS_TAB = [
-  { id: "view.zoom", name: "history.zoom", module: "eventi.js", where: ["eventi.js", "mappa.js", "pannelli.js", "banco.js", "dda.js", "spettro.js", "azioni-tasti.js", "scroll.js", "tabs.js", "grafici.js", "xic-bordi.js", "zoom-reset.js", "azioni-barra.js", "iso-overlay.js", "iso-form.js"], fields: ["zoom", "zoomY", "lock"],
+  { id: "view.zoom", name: "history.zoom", module: "eventi.js", where: ["eventi.js", "mappa.js", "pannelli.js", "banco.js", "dda.js", "spettro.js", "azioni-tasti.js", "scroll.js", "tabs.js", "grafici.js", "xic-bordi.js", "zoom-reset.js", "azioni-barra.js", "iso-overlay.js", "iso-form.js", "iso-table.js"], fields: ["zoom", "zoomY", "lock"],
     params: "m/z or RT interval, intensity interval", key: "wheel, Backspace, double click, Shift+drag", merge: "a burst of wheel steps, a drag and a pan are one step", undo: "snapshot" },
   { id: "peaks.integration", name: "history.int", module: "picchi.js", where: ["picchi.js", "eventi.js", "xic-spettro.js", "pannelli.js", "panels-undo.js", "integra-estremi.js", "integra-valli.js", "integra-tutti.js", "integra-clic.js"], fields: ["ints", "isel"],
     params: "limits of the integrated peak", key: "I, Del", merge: "an edge drag is one step", undo: "snapshot" },

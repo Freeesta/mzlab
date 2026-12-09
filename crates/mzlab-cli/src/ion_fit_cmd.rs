@@ -36,8 +36,10 @@ The pattern is never moved onto the peaks: a shifted mass scale shows as d_mz_da
 Exit 1 an ion that cannot be (the adduct removes more atoms than there are, an element without isotope data); 2 a bad formula, adduct name
 or parameter; 4 an unreadable spectrum. A spectrum with no peak of the pattern is an answer (exit 0) with its warnings.";
 
-/// The text members of a request.
-const TEXTS: [&str; 5] = ["formula", "adduct", "mode", "kind", "scale"];
+/// The text members of a request (`format=csv` prints the table instead of `iso-fit/1`, `label` names the spectrum in it).
+const TEXTS: [&str; 7] = [
+    "formula", "adduct", "mode", "kind", "scale", "format", "label",
+];
 
 /// `"mz":[..],"y":[..]` of a spectrum document (`points`, or `mz` and `y`), or `None` when it holds neither.
 fn points(doc: &Value) -> Option<String> {
@@ -154,6 +156,8 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
     req.raw("}");
     match mzlab_core::isofit::fit_text(&req.0) {
+        // the CSV table ends its own lines and carries no warnings to repeat
+        Ok(t) if !t.starts_with('{') => Outcome::ok(t.into_bytes()),
         Ok(j) => {
             let mut o = Outcome::ok(format!("{j}\n").into_bytes());
             o.stderr += &notes(&j);

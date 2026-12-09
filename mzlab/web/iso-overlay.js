@@ -6,15 +6,16 @@
 // Loaded on first use (picchi.js, spettro.js, banco.js); window.ISOOVER.
 const isoT = (/** @type {string} */ k, /** @type {any} */ o) => I18N.t(k, o);
 const ISO_APP = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/", isoRedraw = /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw));
-/** The `iso-fit/1` document of one request. @param {string} request */
-async function isoEngine(request) {
+/** The engine's answer to one request, as text: the `iso-fit/1` document, or the CSV table of a request with `"format":"csv"`. @param {string} request @returns {Promise<string>} */
+async function isoText(request) {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) {
     const r = await fetch(ISO_APP + "rpc", { method: "POST", body: JSON.stringify({ op: "isofit", request }) }), x = await r.text();
     if (r.status !== 200) { let j = null; try { j = JSON.parse(x); } catch (_) { /* plain text */ } throw j ? I18N.err(j) : new Error(x); }
-    return JSON.parse(x);
+    return x;
   }
-  return JSON.parse((await LIB.call("isofit", { request })).text);
+  return (await LIB.call("isofit", { request })).text;
 }
+const isoEngine = async (/** @type {string} */ request) => JSON.parse(await isoText(request));
 /** The request members that are not the ion or the points: at high resolution the tolerance of the file's profile and the peak width of the simulation. */
 function isoParams(/** @type {any} */ iso, /** @type {any} */ f, /** @type {number} */ level, /** @type {boolean} */ hrp) {
   /** @type {Record<string, any>} */ const o = {};
@@ -108,5 +109,5 @@ function isoPaint(p, g, list) {
   g.restore(); g.font = fpx(12);
   return notes.map(n => `<span title="${EH(isoT("iso.fit.labels", null))}"><i style="background:${col}"></i><bdi>${n}</bdi></span>`).join("");
 }
-const ISOOVER = { fits: isoFits, set: isoSet, draw: isoPaint, engine: isoEngine };
+const ISOOVER = { fits: isoFits, set: isoSet, draw: isoPaint, engine: isoEngine, text: isoText };
 /** @type {any} */ (window).ISOOVER = ISOOVER;

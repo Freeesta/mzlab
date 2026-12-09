@@ -1,5 +1,5 @@
 //! `ion fit` in the app (`rpc.rs` op `isofit`), in the CLI and in the site: the app's rpc, `mzlab_core::isofit::fit_text` (what the library `.wasm` exports as
-//! `iso_fit`) and the bytes of `mzlab-cli ion fit` give the same `iso-fit/1` text, and the `.wasm` too when `MZLAB_ISOFIT_WASM_PKG` names its package
+//! `iso_fit`) and the bytes of `mzlab-cli ion fit` give the same `iso-fit/1` text and the same CSV table (`format` `csv`), and the `.wasm` too when `MZLAB_ISOFIT_WASM_PKG` names its package
 //! (`tests/test_iso_fit_wasm.py`). A request the function refuses has the same error key everywhere. Formulas and points are invented.
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
@@ -134,6 +134,27 @@ fn iso_fit_matches_across_app_cli_and_wasm() {
         if let Some(w) = wasm(dir.path(), &req) {
             assert_eq!(w["s"].as_str(), Some(want.as_str()), "{formula}: {w}");
         }
+        // the CSV table of the same comparison: the same bytes from the three
+        let req_csv = request(formula, adduct, &pts, &format!("{more},\"format\":\"csv\""));
+        let want_csv = mzlab_core::isofit::fit_text(&req_csv).unwrap();
+        let app_csv = text(st.rpc("isofit", &json!({"request": req_csv}), &[]).unwrap());
+        assert_eq!(app_csv, want_csv, "{formula} csv");
+        a.extend(["--set".to_string(), "format=csv".to_string()]);
+        let o = mzlab_cli::execute(&a);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert_eq!(
+            String::from_utf8(o.stdout).unwrap(),
+            want_csv,
+            "{formula} csv"
+        );
+        if let Some(w) = wasm(dir.path(), &req_csv) {
+            assert_eq!(
+                w["s"].as_str(),
+                Some(want_csv.as_str()),
+                "{formula} csv: {w}"
+            );
+        }
+        assert!(want_csv.starts_with("stick,") && want_csv.contains("\nscore,"));
         let v: serde_json::Value = serde_json::from_str(&want).unwrap();
         assert_eq!(v["schema"], "iso-fit/1");
         assert!(

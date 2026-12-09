@@ -213,6 +213,8 @@ function scanLine(p, data, d0) {
     run: /** @param {any} c */ async c => { const v = await ask(T("ctx.spec.annotate.prompt", { mz: c.lab }), ""); if (v) { COMMANDS.run("spec.annotation", c.p, () => c.p.anns.push({ x: c.m, text: v })); draw(c.p); } } });
   reg({ id: "spec.iso", group: "tools", name: () => T("ctx.spec.iso"), run: /** @param {any} c */ c => isoAsk(c.p, c.e) });
   reg({ id: "spec.isoView", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only, name: /** @param {any} c */ c => T(c.p.iso && c.p.iso.view === "mirror" ? "ctx.spec.isoOver" : "ctx.spec.isoMirror"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso.view = c.p.iso.view === "mirror" ? "overlay" : "mirror"; }); draw(c.p); } });
+  reg({ id: "spec.isoTable", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only && !!c.p._isoFit, name: () => T("ctx.spec.isoTable"), run: /** @param {any} c */ async c => { await loadScript("iso-table.js"); ISOTAB.open(c.p); } });
+  reg({ id: "spec.isoCsv", group: "tools", menu: false, download: true, available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only && !!c.p._isoFit, name: () => T("iso.tab.dl"), run: /** @param {any} c */ async c => { await loadScript("iso-table.js"); await ISOTAB.save(c.p); } });
   reg({ id: "spec.isoOff", group: "tools", available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoOff"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso = null; }); draw(c.p); } });
   // a spectrum that follows its chromatogram can be frozen; a frozen one can follow it again
   /** @param {any} p */

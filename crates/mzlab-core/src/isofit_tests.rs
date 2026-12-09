@@ -2,6 +2,7 @@
 //! M+2, a peak the formula does not explain, a missing M, a shifted unit-resolution profile, a high-resolution scan, and the refused requests.
 
 use super::*;
+use crate::ionpattern::unit_pattern;
 use crate::isofit_json::{fit_text, read};
 use crate::json::{parse, Value};
 
@@ -281,4 +282,85 @@ fn a_bad_request_names_what_is_wrong() {
             .key,
         "err.adduct.unknown"
     );
+}
+
+#[test]
+fn the_csv_table_holds_the_numbers_of_the_answer_and_the_citation() {
+    let (mz, y) = ([236.1397, 237.1425, 236.9], [5000.0, 690.0, 400.0]);
+    let more = ",\"mode\":\"hr\",\"tol_ppm\":8,\"min_rel\":0.5";
+    let json: serde_json::Value =
+        serde_json::from_str(&fit_text(&request("C12H17N3O2", &mz, &y, more)).unwrap()).unwrap();
+    let csv = fit_text(&request(
+        "C12H17N3O2",
+        &mz,
+        &y,
+        &format!("{more},\"format\":\"csv\",\"label\":\"run 1, RT 6.2\""),
+    ))
+    .unwrap();
+    let lines: Vec<&str> = csv.lines().collect();
+    assert!(lines[0].starts_with("stick,mz_theoretical,mz_observed,"));
+    let s0 = &json["sticks"][0];
+    assert_eq!(
+        lines[1],
+        format!(
+            "M,{},{},{},{},{},{},{},yes",
+            s0["mz_theo"],
+            s0["mz_obs"],
+            s0["d_mz_da"],
+            s0["d_mz_ppm"],
+            s0["rel_theo"],
+            s0["rel_obs"],
+            s0["d_rel"]
+        )
+    );
+    assert!(lines.iter().any(|l| l.starts_with("unexplained,,236.9,")));
+    assert!(lines.contains(&format!("score,{}", json["score"]["value"]).as_str()));
+    assert!(lines.contains(&"spectrum,\"run 1, RT 6.2\""));
+    assert!(lines.last().unwrap().contains("mzLab") && lines.last().unwrap().contains("DOI"));
+    let bad = fit_text(&request("C12H17N3O2", &mz, &y, ",\"format\":\"xls\""));
+    assert_eq!(bad.unwrap_err().key, "err.iso.fit.value");
+}
+
+#[test]
+fn the_unit_sticks_are_the_ones_of_ion_pattern() {
+    // one convolution (the fine structure) serves both resolutions: summed per nominal mass it must give the pattern `ion pattern` computes
+    let mut p = Params::defaults(false);
+    p.min_rel = 0.05;
+    for formula in [
+        "C12H17N3O2",
+        CL2,
+        "C8H9Br2NS",
+        "C6H13O9PS2",
+        "C7H5Cl3FIO",
+        "C14H9Br4KO2",
+        "C18H35NaO2S3",
+        "C60H98N16O22",
+    ] {
+        for adduct in ["[M+H]+", "[M+2H]2+", "[M-H]-"] {
+            let (n, z) = ion_counts(formula, adduct).unwrap();
+            let (ours, theirs) = (sticks(&n, z, &p).unwrap(), unit_pattern(&n, z).unwrap());
+            assert_eq!(ours.len(), theirs.len(), "{formula} {adduct}");
+            for (a, b) in ours.iter().zip(&theirs) {
+                assert_eq!(a.off, b.off, "{formula} {adduct}");
+                assert!(
+                    (a.mz - b.mz).abs() < 2e-6,
+                    "{formula} {adduct} M+{}: {} {} against {} {}",
+                    a.off,
+                    a.mz,
+                    a.rel,
+                    b.mz,
+                    b.rel
+                );
+                assert!(
+                    (a.rel - b.rel).abs() < 2e-4,
+                    "{formula} {adduct} M+{}: {} {} against {} {}",
+                    a.off,
+                    a.mz,
+                    a.rel,
+                    b.mz,
+                    b.rel
+                );
+            }
+        }
+    }
 }
