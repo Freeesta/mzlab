@@ -303,7 +303,7 @@ function groupCtx(/** @type {any} */ e, /** @type {string} */ n) {
 /** Header of a user group: the markup of the automatic headers of renderFileList, plus the name for its menu (right click, Menu key, Shift+F10) and rename (double click, F2). */
 function ugHead(/** @type {{ g: string, fs: any[] }} */ G, /** @type {boolean} */ open) {
   const n = G.g.slice(2);
-  return `<div class="fgh" data-gt="${EH(G.g)}" data-ug="${EH(n)}" style="cursor:pointer"><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every(f => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}"><span class="chv${open ? " on" : ""}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${EH(I18N.t("files.ugrp.toggle", { g: n }))}"></span><span>${EH(n)}</span><em>${G.fs.length}</em></div>`;
+  return `<div class="fgh" data-gt="${EH(G.g)}" data-ug="${EH(n)}" style="cursor:pointer"><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every(f => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}" aria-label="${I18N.t("files.showHideGroup")}"><span class="chv${open ? " on" : ""}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${EH(I18N.t("files.ugrp.toggle", { g: n }))}"></span><span>${EH(n)}</span><em>${G.fs.length}</em></div>`;
 }
 /** Side bar width that holds the longest file name (label + box, colour square and padding); the default width when no file is open. */
 let _nameCtx = /** @type {CanvasRenderingContext2D | null} */ (null);

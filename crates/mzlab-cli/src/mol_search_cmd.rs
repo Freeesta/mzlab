@@ -29,14 +29,8 @@ many hydrogens and have no column. With --db the answer is {\"schema\": \"substr
 
 /// The text of an argument: a file when one exists at that path, the standard input for -, else the argument itself.
 fn text(arg: &str) -> Result<String, String> {
-    if arg == "-" {
-        let mut t = String::new();
-        std::io::Read::read_to_string(&mut std::io::stdin(), &mut t).map_err(|e| e.to_string())?;
-        return Ok(t);
-    }
-    let p = std::path::Path::new(arg);
-    if p.is_file() {
-        return std::fs::read_to_string(p).map_err(|e| format!("{arg}: {e}"));
+    if arg == "-" || std::path::Path::new(arg).is_file() {
+        return crate::emit::text_in(arg);
     }
     Ok(arg.to_string())
 }

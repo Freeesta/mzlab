@@ -483,3 +483,15 @@ fn a_cap_keeps_the_best_level_cuts_the_rest_and_a_cut_formula_does_not_come_back
     }
     assert!(capped.to_json().contains("\"max_per_generation\":5"));
 }
+
+/// A rule named after the atoms it loses has that change: `ring_opening_minus_co` is -CO (it was -C+O).
+#[test]
+fn ring_opening_minus_co_loses_co() {
+    let r = rules();
+    let rule = r
+        .rules
+        .iter()
+        .find(|x| x.id == "ring_opening_minus_co")
+        .unwrap();
+    assert_eq!(rule.delta_text, "-CO");
+}

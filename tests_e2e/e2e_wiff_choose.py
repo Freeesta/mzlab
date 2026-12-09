@@ -45,6 +45,8 @@ try:
             assert ticked(pg) == 3, ticked(pg)
             assert pg.get_attribute("#wiffchoose", "aria-labelledby") == "wc-title" and pg.evaluate("document.querySelector('#wiffchoose').matches(':modal')")
             assert pg.get_attribute("#wiffchoose .wc-sel", "role") == "status" and pg.evaluate("document.querySelectorAll('#wiffchoose tbody input[aria-label]').length") == 3
+            assert pg.inner_text("#wiffchoose h2") == "Choose samples of multi.wiff", pg.inner_text("#wiffchoose h2")      # the title names the file
+            assert "profile points are kept" not in pg.inner_text("#wiffchoose") and pg.inner_text("#wiffchoose .wc-cen").strip() == "Centroid"      # the box has no explanation text
             assert pg.inner_text("#wiffchoose .wc-sel") == "3/3" and pg.get_attribute("#wiffchoose .wc-sel", "aria-label") == "3 of 3 samples ticked", pg.inner_text("#wiffchoose .wc-sel")
             # the simple layout: no number box, no Cancel, no "No." column; X at the top right; Open selected centred at the bottom
             assert not pg.query_selector("#wiffchoose .wc-intro") and "Ticked samples start loading" not in pg.inner_text("#wiffchoose")      # no line about the loading
@@ -78,6 +80,16 @@ try:
         def cancel():
             pg.keyboard.press("Escape"); settle(pg); assert rows(pg) == 0, rows(pg)
         step("Escape cancels: nothing is opened", cancel)
+        def two_files():
+            # two files in one loading (a dropped folder): ONE dialog, a table per file with its own All / None, one Centroid box, one Open selected
+            pg.set_input_files("#pick", pair("multi") + pair("pre")); dlg(pg)
+            assert pg.evaluate("document.querySelectorAll('dialog#wiffchoose').length") == 1 and pg.inner_text("#wiffchoose h2") == "Choose samples"
+            assert pg.evaluate("document.querySelectorAll('#wiffchoose caption').length") == 2 and pg.evaluate("document.querySelectorAll('#wiffchoose #wc-cen').length") == 1 and pg.evaluate("document.querySelectorAll('#wiffchoose button.go').length") == 1
+            n = ticked(pg); assert n == 7, n
+            pg.click("#wiffchoose button[aria-label='Select no samples of multi.wiff']"); assert ticked(pg) == 4 and pg.inner_text("#wiffchoose .wc-sel") == "4/7"
+            pg.click("#wiffchoose button[aria-label='Select all samples of multi.wiff']"); assert ticked(pg) == 7
+            pg.keyboard.press("Escape"); settle(pg)
+        step("two files in one loading: one dialog with a table per file and per-file All / None", two_files)
         def close_x():
             pg.set_input_files("#pick", pair("multi")); dlg(pg)
             pg.click("#wiffchoose .wc-x"); settle(pg); assert rows(pg) == 0, rows(pg)

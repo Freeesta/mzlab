@@ -63,7 +63,7 @@ try:
         step("the copy is a centroid file (no label), the original is still a profile file", modes)
         def copy_text():
             t = pg.evaluate("""async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('files'); const f = await (await d.getFileHandle('prof.centroidi.mzML')).getFile(); return [f.size, await f.text()]; }""")
-            assert "MS:1000035" in t[1] and "mzlab-centroidi" in t[1] and t[0] < size0, (t[0], size0)
+            assert "MS:1000035" in t[1] and "mzlab-centroids" in t[1] and t[0] < size0, (t[0], size0)
         step("the copy says it was centroided by mzLab and is smaller", copy_text)
         def original_kept():
             n = pg.evaluate("""async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('files'); return (await (await d.getFileHandle('prof.mzML')).getFile()).size; }""")

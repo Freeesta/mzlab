@@ -31,7 +31,7 @@ try:
             h = pg.inner_text("header")
             for w in ("Adducts & losses", "Contaminants", "Periodic table", "Search"): assert w in h, (w, h)
             assert pg.locator("#np-ad").count() == 0 and pg.get_attribute("#np-pt", "aria-label") == "Periodic table"
-            assert "PubChem" in open_search(pg) and pg.evaluate("I18N.t('cmd.pubchem.tip')").startswith("Look up the compound")
+            assert "PubChem" not in open_search(pg), "PubChem is not in Search"
             pg.keyboard.press("Escape")
             assert pg.get_attribute("header .hq", "title") == "About mzLab", pg.get_attribute("header .hq", "title")
         step("header in English", header)
@@ -75,7 +75,7 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uip-list")
             pg.evaluate("document.querySelectorAll('#uipset details.imp-g').forEach(g => g.open = true)")       # the folding groups (assistant, diagnostics) open
             t = pg.inner_text("#uipset")
-            for w in ("Settings", "Theme", "System", "Chart colors", "Reduce motion"): assert w.lower() in t.lower(), (w, t)
+            for w in ("Settings", "Theme", "System", "Chart colors", "High contrast"): assert w.lower() in t.lower(), (w, t)
             assert "By file" in pg.evaluate("[...document.querySelectorAll('#uip-pal option')].map(o => o.textContent)"), "palette names"
         step("gear in English", gear)
         def phrase():

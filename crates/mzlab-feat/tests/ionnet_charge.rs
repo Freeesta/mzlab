@@ -1,6 +1,8 @@
 //! `features.group@1` charge of the isotope envelopes: one charge per envelope, never per pair. Synthetic envelopes (invented masses, rows that rise and
 //! fall together over the files, +-2 ppm of jitter): a doubly charged M, M+0.5017, M+1.0034 is charge 2, 2, 2 with isotope index 0, 1, 2; a singly
 //! charged M, M+1.0034, M+2.0067 and a lone +1.0034 pair stay charge 1; the +2 steps of Cl and Br keep their answer; a triply charged envelope is read at 3.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_core::budget::MemBudget;
 use mzlab_core::json::{parse, Value};
@@ -321,14 +323,14 @@ fn the_golden_text_is_the_engine_text() {
     let three = vec![("max_charge".to_string(), Value::Num(3.0))];
     if std::env::var_os("MZLAB_UPDATE_GROUP").is_some() {
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("z2.mzfeat"), &bytes).unwrap();
+        std::fs::write(dir.join("z2.mzfeat"), version_free(&bytes)).unwrap();
         std::fs::write(dir.join("z2.json"), text(&[])).unwrap();
         std::fs::write(dir.join("z2_max3.json"), text(&three)).unwrap();
     }
     let read = |n: &str| std::fs::read(dir.join(n)).unwrap();
     assert_eq!(
         read("z2.mzfeat"),
-        bytes,
+        version_free(&bytes),
         "the committed table is the synthetic one of this test"
     );
     assert_eq!(

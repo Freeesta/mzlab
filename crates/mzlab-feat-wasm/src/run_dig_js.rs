@@ -54,7 +54,7 @@ pub fn tp_dig_inputs(
         };
         let mut indexes = crate::open_all(&index_read, &index_sizes)?;
         let mut recipe = match indexes.first_mut() {
-            Some(first) => run::recipe_for(recipe, first)?,
+            Some(first) => run::recipe_for_fixed(recipe, first)?,
             None => run::recipe_from_json(recipe)?,
         };
         let mut src = crate::JsStored { files: peaks };

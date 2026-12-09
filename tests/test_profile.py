@@ -38,6 +38,9 @@ def test_most_frequent_analyzer_wins():
 
 def test_analyzer_from_instrument_components():
     assert analyzer_from_components(["quadrupole", "orbitrap"]) == "FTMS"
+    # Q-FT-ICR and a lone FT-ICR cell: high resolution, never a single quadrupole
+    ft_icr = "fourier transform ion cyclotron resonance mass spectrometer"
+    assert analyzer_from_components(["quadrupole", ft_icr]) == "FTMS" and analyzer_from_components([ft_icr]) == "FTMS"
     assert analyzer_from_components(["quadrupole", "radial ejection linear ion trap"]) == "ITMS"
     assert analyzer_from_components(["quadrupole", "time-of-flight"]) == "TOFMS"
     # the 3200 QTRAP: two quadrupoles and an axial ejection ion trap = triple quadrupole, NOT an ion trap

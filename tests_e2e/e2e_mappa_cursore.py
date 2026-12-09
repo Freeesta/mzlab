@@ -95,7 +95,7 @@ try:
             for theme in ("light", "dark"):
                 pg.evaluate(f"document.documentElement.dataset.theme='{theme}'")
                 pg.wait_for_function("document.fonts.status==='loaded'")
-                g = pg.evaluate(f"""(()=>{{const e={M}.el,bs=[...e.querySelectorAll('.mzbt button')],d=e.querySelector('[data-o=view][data-v="3d"]'),sg=e.querySelector('.mzbt');
+                g = pg.evaluate(f"""(()=>{{const e={M}.el,bs=[...e.querySelectorAll('.mzbt button:not([hidden])')],d=e.querySelector('[data-o=view][data-v="3d"]'),sg=e.querySelector('.mzbt');
                   for(const b of bs)if(b.dataset.mz!=='mark'){{ if(!b.classList.contains('on'))b.click(); }}
                   const rc=x=>x.getBoundingClientRect(),cs=x=>getComputedStyle(x);
                   return {{bs:bs.map(b=>({{on:b.classList.contains('on'),top:rc(b).top,bot:rc(b).bottom,l:rc(b).left,r:rc(b).right,bg:cs(b).backgroundColor,fg:cs(b).color}})),seg:{{top:rc(sg).top,bot:rc(sg).bottom}},d:{{top:rc(d).top,bot:rc(d).bottom}}}}}})()""")

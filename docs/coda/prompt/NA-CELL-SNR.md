@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Why.** `na_state` (done) separates `na` from `absent`, but a reader still cannot tell a clean peak from a marginal one in the CSV.
 
-**Owner decision needed.** Whether the `.mzfeat` table store gets a new per-cell column; it changes the format (version, older readers).
+**Owner's yes (9 Dec 2026).** The `.mzfeat` table store gets the per-cell column: bump the format version and keep older files readable.
 
 **Read first.** `docs/agenti/value-states.md`, `docs/agenti/mzfeat-table.md`, `crates/mzlab-feat/src/export.rs`, `crates/mzlab-feat/src/store/`.
 

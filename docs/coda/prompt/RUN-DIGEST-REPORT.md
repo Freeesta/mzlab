@@ -8,7 +8,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `docs/agenti/mzrun.md` "Comparing two records"; `crates/mzlab-core/src/flow/run_report.rs`; `crates/mzlab-cli/src/flow_mzrun.rs` (`run_digest`).
 
-**Done means.** Owner decision first (new bytes in `report.json`). Then a `digest` in `run-report/2`, the same value as `flowrun/1`, written by site and app alike with a parity test; `flow verify` accepts a `report.json`; schema and docs updated.
+**Done means.** A `digest` in `run-report/2`, the same value as `flowrun/1`, written by site and app alike with a parity test; `flow verify` accepts a `report.json`; schema and docs updated.
 
 **Out of scope.** `prov.json` bytes; removing `ms` anywhere.
 

@@ -84,6 +84,7 @@ def test_the_archive_reads_without_mzlab(tmp_path):
     readme = z.read("README.txt").decode()
     assert "sha256sum -c MANIFEST.sha256" in readme and all(n in readme for n in names[2:])
     json.loads(z.read("schemas/archive-1.json"))
+    z.close()  # Windows cannot replace a file that is still open (os error 32)
 
     cli("flow", "archive", str(run), "--in", str(data), "--out", str(zf), code=6)
     cli("flow", "archive", str(run), "--in", str(data), "--out", str(zf), "--force")
