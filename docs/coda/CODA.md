@@ -34,7 +34,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | WIN7-LAB-PCS | `docs/coda/prompt/WIN7-LAB-PCS.md` | needs owner decision: support Windows 7/8.1 instrument PCs with a tier-3 CLI build, or not | OLD-PC-REQUIREMENTS follow-up: Windows 7/8.1 is below every floor (Rust, WebView2, browsers) |
 | CLI-MAX-RUNTIME | `docs/coda/prompt/CLI-MAX-RUNTIME.md` | - | mzmine 4.11 `--max-runtime`: opt-in time limit for long CLI runs, clean stop at a step boundary, own exit code, resume from the cache |
 | NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | mzmine 4.11 standard normaliser: several internal standards by nearest RT, median-centred factors, read-only standard proposal; `istd` bytes unchanged |
-| THREADS-ALL-CORES | `docs/coda/prompt/THREADS-ALL-CORES.md` | - | desktop and CLI thread caps ("cores - 1, at most 4") follow the cores and the memory budget; measure on 8+ cores |
 | APP-TIMES-REAL-WINDOW | `docs/coda/prompt/APP-TIMES-REAL-WINDOW.md` | - | start and open times of the real window printed on every OS by the smoke test |
 | INDEX-ONE-FILE-PARALLEL | `docs/coda/prompt/INDEX-ONE-FILE-PARALLEL.md` | - | study, then build: one large file indexed on several cores, same `.mzidx` bytes |
 | VERSION-FREE-FIXTURES | `docs/coda/prompt/VERSION-FREE-FIXTURES.md` | - | release cadence: a version bump touches only the version files, no fixture regenerated |
