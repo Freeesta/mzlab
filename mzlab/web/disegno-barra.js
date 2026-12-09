@@ -23,7 +23,7 @@ export const GROUPS = [
 
 const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#ecedf0);--tpb-focus:#0b57d0}
 [class*="LeftToolbar-module_root"]{overflow:visible!important}
-#tp-bar{display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px;width:36px;margin-top:6px;align-self:flex-start;box-sizing:border-box;position:relative;z-index:5;background:var(--tpb-bg);border-radius:4px;box-shadow:0 2px 5px rgba(103,104,132,.15)}   /* the same box as Ketcher's own groups (padding, radius, shadow, 28 px buttons) so the columns line up */
+#tp-bar{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 2px;width:36px;margin-top:6px;align-self:flex-start;box-sizing:border-box;position:relative;z-index:5;background:var(--tpb-bg);border-radius:4px;box-shadow:0 2px 5px rgba(103,104,132,.15)}   /* the same box as Ketcher's own groups (padding, radius, shadow, 28 px buttons) so the columns line up */
 #tp-bar[hidden],#tp-bar .tpb-g[hidden]{display:none}
 #tp-bar .tpb-g{position:relative}
 #tp-bar button{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
