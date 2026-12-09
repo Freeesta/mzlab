@@ -1,0 +1,23 @@
+# User documentation (`docs/manual/`)
+
+The public documentation of mzLab, one page per function, published beside the program at https://freeesta.github.io/mzlab/docs/. English, plain Markdown, no script.
+
+## Files
+- `docs/manual/SUMMARY.md`: sections and page order of the sidebar; every page is listed once (the build fails otherwise).
+- `docs/manual/<area>/<page>.md`: the pages (`start/`, `data/`, `hr/`, `tools/`, `files/`, `cli/`, `about/`); `index.md` is the overview that lists everything.
+- `docs/manual/manual.css`: the Slate theme colours of the site (light) and its dark colours; no web font.
+- `docs/manual/img/*.png`: screenshots, only from `tools/manual_shots.py` (synthetic example files of `mzlab/web/esempi/`, 1400 px, scale 1). Never drawn or edited by hand.
+
+## Build
+- `python3 tools/build_manual.py --out site/docs` (step "Build the documentation" of the `assemble` job of `pages.yml`, after the manifest check: the docs are not in `static/manifest.json`, so neither the offline copy nor the app updater carry them). `--check` writes nothing.
+- Markdown subset (`tools/manual_md.py`): headings, paragraphs, `-`/`1.` lists of one level, fenced code, pipe tables, `>` notes, a line with only an image = figure with caption, inline code, bold, italic, links. Raw HTML is escaped. Links are written to the `.md` source and served as `.html`.
+- Checks (also `tests/test_manual.py`, in the docs-only selection of `tools/ci_solo_doc.py`): pages vs `SUMMARY.md`, links and `#anchors` between pages, images present, and `WORDS`: the hidden Flow interface, SignPath, the university name, comparisons with other software ("better than"). Never weaken the list to make a page pass.
+- `pages.yml` builds on a push that touches `docs/manual/**`.
+
+## Content rules
+- Describe what the interface and `mzlab-cli` do now, in the words of the interface (`mzlab/web/lang/en/`). No real data: m/z, RT and formulas in examples are invented and say so.
+- Flow (mzFlow) stays out until the owner turns it back on.
+- A new user-visible function gets its page or its line in the right page, and a line in `index.md`.
+
+## Links from the program
+The «i» popup (`help.js`, key `help.header.docs`) and the start page row `#dlrow` (`files.docs.btn`) open the absolute URL, also from the desktop app and the lab copy.

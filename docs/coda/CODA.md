@@ -163,3 +163,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
 | APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
 | APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
+| DOCS-SHOTS-MORE | `docs/coda/prompt/DOCS-SHOTS-MORE.md` | - | user docs: scripted screenshots for integration, isotopes, Draw, contaminants, MRM table |
+| DOCS-SEARCH | `docs/coda/prompt/DOCS-SEARCH.md` | - | user docs: a search box over all pages, small static index, no network |
+| DOCS-CLI-REFERENCE | `docs/coda/prompt/DOCS-CLI-REFERENCE.md` | - | user docs: one generated reference page per mzlab-cli command family |
+| DOCS-COVERAGE-CHECK | `docs/coda/prompt/DOCS-COVERAGE-CHECK.md` | DOCS-CLI-REFERENCE | user docs: check that every tool of the toolbar and of Search is documented |
+| DOCS-HR-VIEWS | `docs/coda/prompt/DOCS-HR-VIEWS.md` | - | user docs: pages for the high-resolution views reachable in the interface (blank, PCA, PFAS, MSn tree) |
+| DOCS-DRAW-TOOLS | `docs/coda/prompt/DOCS-DRAW-TOOLS.md` | - | user docs: Draw tools in depth (checks, CIP, substructure, evidence, fragments) |
