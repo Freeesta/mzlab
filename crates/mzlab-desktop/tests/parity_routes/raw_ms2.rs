@@ -90,7 +90,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
     assert!(text(3).contains("\"loss_name\":\"H2O\""), "{}", text(3));
     assert!(text(5).contains("\"verdict\":\"peak\""), "{}", text(5));
     assert!(text(7).contains("\"op\":\"where\""), "{}", text(7));
-    assert!(text(8).contains("\"ms2_count\":50"), "{}", text(8));
+    assert!(text(8).contains("\"ms2_count\":100"), "{}", text(8));
 }
 
 /// `spectrum get --sum --id CHANNEL` (`/api/specsum?channel=`): the engine resolves the channel to scan ranges (`/api/channel_scans`) and the lazy `rawxic`
