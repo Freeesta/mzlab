@@ -49,8 +49,10 @@ try:
         def active():
             pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))")
             st = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e); return [c.outlineStyle, c.borderLeftStyle, c.borderLeftWidth]; })()")
-            # the side bar of the active (or paired) panel is its own 2 px left border, which follows the corner radius; no frame around the panel
-            assert st[0] == "none" and st[1] == "solid" and st[2] == "2px", st
+            # the side bar of the active (or paired) panel is a strip clipped by the card's rounded corners over a uniform 1 px border; no frame around the panel
+            assert st[0] == "none" and st[1] == "solid" and st[2] == "1px", st
+            bar = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e, '::before'); return [c.width, c.position]; })()")
+            assert bar == ["2px", "absolute"], bar
         step("the active panel has no frame, a bar on the left", active)
 finally:
     r.close()
