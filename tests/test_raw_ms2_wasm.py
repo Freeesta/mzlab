@@ -32,7 +32,7 @@ ASKS = [
     # find: the CLI asks the route for every match (`limit=0`) and cuts the rows itself
     (["find", "--product", "171.2", "--rt", "6.5,7.6", "--limit", "100000"], "op=find&frag=171.2&rt=6.5,7.6&limit=0"),
     (["find", "--product", "171.2", "--loss", "58", "--set", "min_rel=1", "--limit", "100000"], "op=find&frag=171.2&loss=58&min_rel=1&limit=0"),
-    (["find", "--loss", "CO2", "--ppm", "20", "--limit", "100000"], "op=find&loss=CO2&ppm=20&limit=0"),
+    (["find", "--loss", "43.99", "--ppm", "20", "--limit", "100000"], "op=find&loss=43.99&ppm=20&limit=0"),
 ]
 # questions both refuse: the same error key and its exit code in the CLI
 BAD = [
@@ -41,7 +41,7 @@ BAD = [
     (["xic", "--precursor", "229.1", "--product", "171.2"], "op=xic&precursor=229.1&product=171.2", "err.raw.xic.param", 2),
     (["spectrum", "--precursor", "400"], "op=spectrum&precursor=400", "err.raw.ms2.precursor", 5),
     (["find"], "op=find", "err.raw.ms2.param", 2),
-    (["find", "--product", "C7H7"], "op=find&frag=C7H7", "err.raw.ms2.param", 2),
+    (["find", "--product", "C7H7+"], "op=find&frag=C7H7%2B", "err.raw.ms2.param", 2),
 ]
 
 

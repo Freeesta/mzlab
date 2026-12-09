@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// Search box, «frag 91.0542», «nl CO2», «product C7H7+ 65.0386»: the MS2 scans of the open files that hold a fragment or lose a neutral mass (Rust, api/rawms2
+// Search box, «frag 91.0542», «nl 43.99», «product 91.05 65.04»: the MS2 scans of the open files that hold a fragment or lose a neutral mass (Rust, api/rawms2
 // op=find: the text is read there too). Rows by the weakest peak, click = that MS2 spectrum with the fragment marked, one more row = the XIC of the precursors.
 // Lazy (loadScript from ricerca.js); the tolerance and the least share of the base peak are the engine's and are printed in the title.
 

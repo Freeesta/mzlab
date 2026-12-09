@@ -35,7 +35,7 @@ function ricJumpOf(q) {
   return a ? { mz: num(a[1]) } : b ? { rt: num(b[1] || b[2]) } : null;
 }
 
-// «frag 91.0542», «nl CO2», «product C7H7+ 65.0386»: the MS2 scans that hold a fragment or lose a neutral mass (ricerca-frammento.js, lazy)
+// «frag 91.0542», «nl 43.99», «product 91.05 65.04»: the MS2 scans that hold a fragment or lose a neutral mass (ricerca-frammento.js, lazy)
 const RIC_FRAG = /^\s*(?:frag(?:ment)?s?|product|nl|loss(?:es)?)\s+\S/i;
 /** @param {string} q  @returns {"number" | "formula" | "jump" | "word" | "empty"} */
 function ricClassify(q) {

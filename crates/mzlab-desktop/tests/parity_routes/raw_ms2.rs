@@ -76,8 +76,8 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=spectrum&precursor=400"),
         route("?op=find&frag=232.3&rt=2.8,3.2"),
         route("?op=find&frag=232.3&loss=18&min_rel=1&limit=0"),
-        route("?op=find&q=frag%20232.3%20loss%20H2O&limit=3"),
-        route("?op=find&frag=C7H7%2B"),
+        route("?op=find&q=frag%20232.3%20loss%2018&limit=3"),
+        route("?op=find&frag=91.0542"),
     ];
     let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);

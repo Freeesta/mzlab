@@ -216,7 +216,7 @@ fn find_lists_the_scans_with_the_fragment_and_the_loss() {
     assert!(all.get("n_total").unwrap().f64().unwrap() >= rows.len() as f64);
     assert_eq!(all.get("rows").unwrap().arr().len(), 5);
     assert_eq!(all.get("truncated").unwrap().bool(), Some(true));
-    // nothing to look for, or a target that is not a number or a formula: usage
+    // nothing to look for, or a target that is not a number: usage
     for bad in [
         vec!["raw", "ms2", "find", &f],
         vec!["raw", "ms2", "find", &f, "--product", "x?"],

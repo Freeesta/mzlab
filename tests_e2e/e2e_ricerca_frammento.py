@@ -51,8 +51,8 @@ try:
             opn(); typ(f"frag {frag} 12.3456", "No MS2 scan")
         step("a fragment no scan holds says so", two)
         def formula():
-            opn(); typ("product C7H7+", "MS2 scan"); assert "Tolerance" in txt() or "No MS2 scan" in txt(), txt()
-        step("an ion formula is read (C7H7+)", formula)
+            opn(); typ(f"product {frag} loss {round(info['t'] - frag, 4)}", "Tolerance")
+        step("a fragment and a loss together", formula)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:
     r.close()

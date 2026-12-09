@@ -1,6 +1,6 @@
 //! `raw ms2 find` (`rawms2`, `docs/agenti/raw-ms2.md`): which product-ion scans hold a given fragment (a peak within the tolerance) or a given neutral
 //! loss (precursor minus peak), each peak at least `min_rel` % of its scan's base peak. Several targets are all required in the same scan. The text
-//! form (`frag 91.0542 65.0386`, `nl 43.9898`, `loss CO2`, `fragment C7H7+`) is read here, so the site, the app and the CLI read one grammar.
+//! form (`frag 91.0542 65.0386`, `nl 43.9898`, `product 91.05 loss 18.01`) is read here, so the site, the app and the CLI read one grammar.
 
 use crate::error::Result;
 use crate::json::{round, Out};
@@ -21,7 +21,7 @@ pub struct Find {
     pub limit: usize,
 }
 
-/// A comma list: each item is a number or, for a fragment, an ion formula with its charge and, for a loss, a neutral formula.
+/// A comma list of positive finite numbers.
 fn list(k: &str, v: &str, one: fn(&str) -> Result<f64>) -> Result<Vec<f64>> {
     v.split(',')
         .map(|t| {
@@ -35,35 +35,25 @@ fn list(k: &str, v: &str, one: fn(&str) -> Result<f64>) -> Result<Vec<f64>> {
         .collect()
 }
 
-/// A fragment word of the text form: a number or an ion formula with its charge (`C7H7+`).
+/// A fragment word of the text form: a number (m/z).
 fn frag_of(t: &str) -> Result<f64> {
     match t.replace(',', ".").parse::<f64>() {
         Ok(x) if x.is_finite() && x > 0.0 => Ok(x),
         Ok(_) => Err(bad("frag", t)),
-        Err(_) => crate::elements::ion_text_mz(t)
-            .map(|x| x.0)
-            .map_err(|_| bad("frag", t)),
+        Err(_) => Err(bad("frag", t)),
     }
 }
 
-/// A loss word of the text form: a number (Da) or a neutral formula (`CO2`).
+/// A loss word of the text form: a number (Da). Formula words wait for the common text reader (TEXT-READ-CORE).
 fn loss_of(t: &str) -> Result<f64> {
     match t.replace(',', ".").parse::<f64>() {
         Ok(x) if x.is_finite() && x > 0.0 => Ok(x),
         Ok(_) => Err(bad("loss", t)),
-        Err(_) => {
-            let f = crate::elements::parse_formula(t).map_err(|_| bad("loss", t))?;
-            let m = crate::elements::mass(&f);
-            if m > 0.0 {
-                Ok(m)
-            } else {
-                Err(bad("loss", t))
-            }
-        }
+        Err(_) => Err(bad("loss", t)),
     }
 }
 
-/// `frag 91.0542 65.0386 nl CO2`: the words after `frag`/`fragment`/`product` are fragments, after `nl`/`loss` neutral losses; a text with no keyword is refused.
+/// `frag 91.0542 65.0386 nl 43.99`: the words after `frag`/`fragment`/`product` are fragments, after `nl`/`loss` neutral losses; a text with no keyword is refused.
 pub fn read_text(text: &str) -> Result<(Vec<f64>, Vec<f64>)> {
     let (mut frag, mut loss) = (Vec::new(), Vec::new());
     let mut mode = 0u8;
@@ -86,7 +76,7 @@ pub fn read_text(text: &str) -> Result<(Vec<f64>, Vec<f64>)> {
 }
 
 impl Find {
-    /// `frag=A,B` and/or `loss=X` (numbers or formulas: `C7H7+`, `CO2`), or the text `q=frag 91.05 nl CO2`; `min_rel=P` (0..100, default 5) and `limit=N` (default 200, 0 keeps every scan).
+    /// `frag=A,B` and/or `loss=X`, or the text `q=frag 91.05 nl 43.99`; `min_rel=P` (0..100, default 5) and `limit=N` (default 200, 0 keeps every scan).
     pub fn of(q: &Query) -> Result<Find> {
         let (mut frag, mut loss) = (Vec::new(), Vec::new());
         if let Some(t) = q.some("q") {

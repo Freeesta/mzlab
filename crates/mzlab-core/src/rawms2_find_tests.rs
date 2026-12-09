@@ -135,22 +135,16 @@ fn a_loss_is_the_precursor_minus_the_peak() {
 }
 
 #[test]
-fn the_text_form_reads_numbers_formulas_and_ions() {
-    assert_eq!(
-        scan_ids(&route("op=find&frag=C7H7%2B,65.0386").unwrap()),
-        vec![0]
-    );
-    assert_eq!(scan_ids(&route("op=find&loss=CO2").unwrap()), vec![0, 2]);
+fn the_text_form_reads_numbers() {
     let a = route("op=find&q=frag%2091.0542%2065.0386").unwrap();
     assert_eq!(scan_ids(&a), vec![0]);
-    let b = route("op=find&q=nl%20CO2").unwrap();
+    let b = route("op=find&q=nl%2043.98983").unwrap();
     assert_eq!(scan_ids(&b), vec![0, 2]);
-    // C7H7+ is the tropylium ion: 91.0542 once the electron is taken off
-    let c = route("op=find&q=fragment%20C7H7%2B").unwrap();
-    assert_eq!(scan_ids(&c), vec![1, 0]);
     let d = route("op=find&q=product%2091.0542%20loss%2043.98983").unwrap();
     assert_eq!(scan_ids(&d), vec![0]);
     assert_eq!(read_text("frag 91,0542").unwrap().0, vec![91.0542]);
+    // a formula word is not read here: refused, never guessed
+    assert!(read_text("loss CO2").is_err() && read_text("frag C7H7+").is_err());
 }
 
 #[test]
@@ -179,7 +173,7 @@ fn a_question_with_nothing_to_look_for_is_refused() {
         "op=find&frag=abc",
         "op=find&frag=-5",
         "op=find&q=91.0542",
-        "op=find&q=frag%20xyz%2B%2B",
+        "op=find&q=frag%20xyz",
         "op=find&frag=91&min_rel=150",
         "op=find&frag=91&q=frag%2092",
     ] {
