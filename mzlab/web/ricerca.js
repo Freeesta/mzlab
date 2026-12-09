@@ -140,6 +140,32 @@ async function ricForNumber(x, q) {
   return rows.length ? [{ id: "compat", title: ricT("pal.res.compat"), rows }] : [];
 }
 
+// ------------------------------------------------------------------ isotope pattern and compound links
+const RIC_EXT = RIC_IC('<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/>');
+/** The unit-resolution pattern of the ion (Rust, ion_pattern/1) as one row: a small bar chart, its numbers in the label for readers and the data table.
+ * @param {string} f neutral formula  @param {string} ad adduct name  @param {() => void} run  @returns {Promise<RicRow[]>} */
+async function ricPatternRows(f, ad, run) {
+  const r = await fetch(`api/ion_pattern?f=${encodeURIComponent(f)}&adduct=${encodeURIComponent(ad)}`);
+  const j = await r.json();
+  const pk = j && !j.error && Array.isArray(j.peaks) ? j.peaks.filter((/** @type {any} */ p) => p.abundance_pct >= 0.5).slice(0, 8) : [];
+  if (!pk.length) return [];
+  const hr = ricHrNow(), W = 14, H = 16;
+  const list = pk.map((/** @type {any} */ p) => `${hr ? Number(p.mz).toFixed(4) : Math.round(p.mz)} (${p.abundance_pct.toFixed(p.abundance_pct < 10 ? 1 : 0)}%)`).join(", ");
+  const bars = pk.map((/** @type {any} */ p, /** @type {number} */ i) => { const h = Math.max(1, Math.round(H * p.abundance_pct / 100)); return `<rect x="${i * W / 2 + 1}" y="${H - h}" width="4" height="${h}"/>`; }).join("");
+  const svg = `<svg width="${pk.length * W / 2 + 2}" height="${H}" fill="currentColor" role="img" aria-label="${EH(ricT("pal.iso.label", { list }))}">${bars}</svg>`;
+  const mz = hr ? Number(pk[0].mz).toFixed(4) : String(Math.round(pk[0].mz));
+  return [{ ic: RIC_ICON.formula, chip: ricT("pal.k.iso"), html: `${svg} ${EH(ad)} <span class="pal-d">m/z ${mz} · ${EH(ricT("pal.iso.peaks", { n: pk.length }))}</span>`, detail: list, run }];
+}
+/** The actions on the compound: the two web pages, opened only when chosen (nothing is sent before).
+ * @param {string} f  @returns {RicRow[]} */
+function ricLinkRows(f) {
+  const link = (/** @type {string} */ k, /** @type {() => void} */ run) => ({ ic: RIC_EXT, chip: ricT("pal.k.link"), html: EH(ricT(k, { f })), detail: "", run });
+  return [
+    link("pal.go.pubchem", () => { window.open(`https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(f)}`, "_blank", "noopener"); }),
+    link("pal.go.bio", () => { if (window.openBT) window.openBT(); })
+  ];
+}
+
 // ------------------------------------------------------------------ formula
 /** @param {string} q  @returns {Promise<RicGroup[]>} */
 async function ricForFormula(q) {
@@ -165,6 +191,7 @@ async function ricForFormula(q) {
       const d = ricT("pal.formula.ion", { adduct: j.adduct });
       rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.ion"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(j.adduct || "")}</span> · m/z <b>${mz}</b>`, detail: d, run: go(j.formula) });
       rows.push(...ricXicRows(text, ["none"]).map(r => ({ ...r, html: EH(ricT("pal.go.ion", { f: j.formula, ad: j.adduct || "" })) })));
+      rows.push(...await ricPatternRows(j.formula, j.adduct || "", go(j.formula)), ...ricLinkRows(j.formula));
       return [{ id: "formula", title: ricT("pal.res.formula"), rows }];
     }
   }
@@ -179,6 +206,9 @@ async function ricForFormula(q) {
   });
   const ok = typeof XIC_ADDUCTS !== "undefined" ? XIC_ADDUCTS : [];
   rows.push(...ricXicRows(j.formula, view.filter((/** @type {any} */ a) => a.common && a.pol === pol && ok.includes(a.n)).slice(0, RIC_MAX_ADDUCTS).map((/** @type {any} */ a) => a.n)));
+  const first = view.find((/** @type {any} */ a) => a.common && a.pol === pol);
+  if (first) rows.push(...await ricPatternRows(j.formula, first.n, go(j.formula)));
+  rows.push(...ricLinkRows(j.formula));
   return [{ id: "formula", title: ricT("pal.res.formula"), rows }];
 }
 

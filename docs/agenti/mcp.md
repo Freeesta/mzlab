@@ -15,7 +15,7 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
 ## From the desktop app (nothing else to install)
 - The app program runs the same CLI with no window: `mzlab cli mcp --root FOLDER`, `mzlab cli commands --json`, any command of the table. `cli_mode.rs` in `crates/mzlab-desktop/src` calls `mzlab_cli::entry::run_os`: same bytes and exit codes as `mzlab-cli`.
 - `mzlab cli --mcp-config --root FOLDER [--share none|summary|tables]` prints the block for `claude_desktop_config.json` with the path of the running program (`command` = the app, `args` = `cli mcp ...`). Paste it as above.
-- The program is `Contents/MacOS/mzlab` inside `mzLab.app` on macOS, `mzlab.exe` in the install folder on Windows, the AppImage or `mzlab` on Linux.
+- The program is `Contents/MacOS/mzlab` inside `mzlab.app` on macOS, `mzlab.exe` in the install folder on Windows, the AppImage or `mzlab` on Linux.
 - The app never changes the PATH. To type `mzlab` in a terminal, link it yourself (`ln -s .../mzlab /usr/local/bin/mzlab`, or add its folder to PATH on Windows).
 - Windows: the app has no console of its own; it joins the one of the terminal that started it, or uses the pipes of its parent (Claude Desktop).
 - Test: `crates/mzlab-desktop/tests/cli_mode.rs`; the step "App as command line" of `desktop.yml` runs the built app on every system.
