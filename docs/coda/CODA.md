@@ -177,3 +177,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
 | APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
 | DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |
+| SLD-READ-CORE | `docs/coda/prompt/SLD-READ-CORE.md` | - | Thermo study: read the Xcalibur sequence `.sld` into a `sequence/1` document |
+| SLD-SURFACES | `docs/coda/prompt/SLD-SURFACES.md` | SLD-READ-CORE | Thermo study: show the sequence in site, app and CLI (`file sequence`), parity |
+| METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | needs owner decision: upload a real `.meth` per instrument family to the private library | Thermo study: open a standalone `.meth` through the `.raw` method decoder |
