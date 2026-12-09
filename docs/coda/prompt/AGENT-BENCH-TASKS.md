@@ -8,7 +8,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `docs/agenti/for-agents.md`, `docs/agenti/cli-agenti.md`, `docs/agenti/mzrun.md`, `docs/studies/AGENT_USE_STUDY.md`, `.claude/skills/cli-audit/SKILL.md`.
 
-**Done means.** 1. `docs/studies/AGENT_BENCH_PROTOCOL.md` written first: tasks, scoring, at least three models from two vendors, five repeats. 2. Tasks and scorers tested without any model (a scripted agent that gets full marks). 3. The runner takes the model call as a plug-in; no API key in the repository. 4. Same records, same scores.
+**Done means.** 1. `AGENT_BENCH_PROTOCOL.md` (new, in `docs/studies/`) written first: tasks, scoring, at least three models from two vendors, five repeats. 2. Tasks and scorers tested without any model (a scripted agent that gets full marks). 3. The runner takes the model call as a plug-in; no API key in the repository. 4. Same records, same scores.
 
 **Out of scope.** Running the measurement, comparing with mzmine.
 

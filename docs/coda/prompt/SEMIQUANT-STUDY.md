@@ -2,7 +2,7 @@ Read docs/coda/BRIEF.md.
 
 # SEMIQUANT-STUDY: study: standard-free semi-quantification
 
-**Goal.** First of the semi-quantification rows (ionisation efficiency, MS2Quant-like): estimate a concentration without the standard, error about 2-5 times. Study only: which published model and training data (licences), which descriptors mzLab can compute in Rust, how to validate on public data, and how the output shows its uncertainty so nobody reads it as exact. Write `docs/studies/SEMIQUANT_STUDY.md` and the next rows of the queue. One of the ten proposals of the external HRMS audit (A) of December 2026 (`docs/studies/HRMS_AUDIT_2026_12.md`); owner's yes of 9 December 2026.
+**Goal.** First of the semi-quantification rows (ionisation efficiency, MS2Quant-like): estimate a concentration without the standard, error about 2-5 times. Study only: which published model and training data (licences), which descriptors mzLab can compute in Rust, how to validate on public data, and how the output shows its uncertainty so nobody reads it as exact. Write `SEMIQUANT_STUDY.md` (in `docs/studies/`, written by SEMIQUANT-STUDY) and the next rows of the queue. One of the ten proposals of the external HRMS audit (A) of December 2026 (`docs/studies/HRMS_AUDIT_2026_12.md`); owner's yes of 9 December 2026.
 
 **Read first.** `docs/studies/HRMS_AUDIT_2026_12.md`, `docs/studies/FLOW_GAPS.md`, `docs/agenti/calibration.md`.
 

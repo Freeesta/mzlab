@@ -2,7 +2,7 @@ Read docs/coda/BRIEF.md.
 
 # QUANT-COMPARE: mzLab MRM areas and curves against Skyline and the instrument software
 
-**Goal.** `tools/valida/quant_compare.py` reads an mzLab quantitation export and a reference export (a Skyline report CSV from a Panorama Public document, or a MultiQuant/Analyst results table), matches peaks by sample and transition, and writes: area ratio per peak, median and 95% range of the relative difference, a Bland-Altman table, the calibration curve of both, back-calculated standard concentrations with accuracy, and the peaks found by only one side.
+**Goal.** `quant_compare.py` (new, in a `valida` folder of `tools/`) reads an mzLab quantitation export and a reference export (a Skyline report CSV from a Panorama Public document, or a MultiQuant/Analyst results table), matches peaks by sample and transition, and writes: area ratio per peak, median and 95% range of the relative difference, a Bland-Altman table, the calibration curve of both, back-calculated standard concentrations with accuracy, and the peaks found by only one side.
 
 **Why.** Stage 3 of `docs/studies/PUBLICATION_ROADMAP.md`. Criteria: median area difference under 5%, back-calculated standards within 15% (20% at the LLOQ, ICH M10), each large difference explained (peak bounds, smoothing, baseline).
 

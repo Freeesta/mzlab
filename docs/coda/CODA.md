@@ -123,13 +123,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | WIFF-HEADERS-REF-PUBLIC | `docs/coda/prompt/WIFF-HEADERS-REF-PUBLIC.md` | needs owner decision: run on the owner's Mac (public SCIEX IDA, PI, EPI files) | four open SCIEX header items of PR 4270 |
 | COVERAGE-MORE-FILES | `docs/coda/prompt/COVERAGE-MORE-FILES.md` | needs owner decision: run on the owner's Mac (downloads from data sites) | public files for the gaps of the coverage table |
 | THREADS-CORES-MEASURE | `docs/coda/prompt/THREADS-CORES-MEASURE.md` | needs owner decision: run on the owner's Mac (8+ cores) or a larger runner | measure the thread pools of PR 4249 |
-| MAP-CASCADE | `docs/coda/prompt/MAP-CASCADE.md` | needs owner decision: a new «chromatogram cascade» view of the map | 3D study |
-| NAV-CACHE-DEFAULT | `docs/coda/prompt/NAV-CACHE-DEFAULT.md` | needs owner decision: a new site version shows one load later, for a page served from cache | site opening roadmap |
-| AGENT-BENCH-TASKS | `docs/coda/prompt/AGENT-BENCH-TASKS.md` | needs owner decision: start of paper B (planned March 2027) | tasks with known answers for AI agents |
-| NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | needs owner decision: a per-cell S/N column changes the `.mzfeat` store format | AU-3 |
-| TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | needs owner decision: a default `--n` cuts `trace chrom` output without opt-in | BIG-ANSWERS follow-up |
-| WIN7-LAB-PCS | `docs/coda/prompt/WIN7-LAB-PCS.md` | needs owner decision: support Windows 7/8.1 lab PCs with a tier-3 CLI build, or not | old PCs |
-| AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | needs owner decision: which parked item, one at a time | packages 5-12 of `UI_MENUS_STUDY.md` |
+| MAP-CASCADE | `docs/coda/prompt/MAP-CASCADE.md` | - | 3D study: chromatogram cascade view of the map, an extra view (owner yes 9 Dec) (UI) |
+| AGENT-BENCH-TASKS | `docs/coda/prompt/AGENT-BENCH-TASKS.md` | needs owner decision: not before March 2027 (owner 9 Dec) | tasks with known answers for AI agents (paper B) |
+| NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | - | AU-3: per-cell S/N in the aligned CSV and the `.mzfeat` store (owner yes 9 Dec) |
+| TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | - | default point cap of `trace chrom`, a flag for the whole trace (owner yes 9 Dec) |
+| AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | - | packages 5-12 of `UI_MENUS_STUDY.md`, one per chat, most-used menus first (owner 9 Dec) |
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` in CITATION.cff |
 | WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after SignPath approves the project | signature check in the Windows job |
 | APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | sign the Mac app |

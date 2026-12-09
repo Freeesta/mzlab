@@ -2,7 +2,7 @@ Read docs/coda/BRIEF.md.
 
 # WIFF-PUBLIC-SET: A list of public QTRAP .wiff datasets, with checksums and a download script
 
-**Goal.** `tools/valida/wiff_public.json` lists public SCIEX `.wiff`/`.wiff.scan` files from QTRAP instruments other than the 3200 (4000, 4500, 5500, 6500, 7500): repository, accession, file name, instrument model, scan modes (MRM, full scan, product ion, EPI), size, licence, SHA-256. `tools/valida/wiff_public.py --out DIR` downloads them and checks the hashes; `--dry-run` prints the plan.
+**Goal.** `wiff_public.json` (new, in a `valida` folder of `tools/`) lists public SCIEX `.wiff`/`.wiff.scan` files from QTRAP instruments other than the 3200 (4000, 4500, 5500, 6500, 7500): repository, accession, file name, instrument model, scan modes (MRM, full scan, product ion, EPI), size, licence, SHA-256. `tools/valida/wiff_public.py --out DIR` downloads them and checks the hashes; `--dry-run` prints the plan.
 
 **Why.** Stage 2 of `docs/studies/PUBLICATION_ROADMAP.md` needs at least 30 files from at least 3 models. Panorama Public, MetaboLights, PRIDE and MassIVE host such files. Cloud sessions cannot reach these sites; the download runs on the owner's computer through Remote Control, after the owner approves.
 
