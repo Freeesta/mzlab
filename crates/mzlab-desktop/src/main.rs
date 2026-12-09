@@ -11,6 +11,7 @@
 mod blocking;
 mod open;
 mod pick;
+mod quit_guard;
 mod selfupdate_app;
 mod selfupdate_wait;
 mod smoke;
@@ -438,7 +439,7 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened,
+            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
@@ -470,7 +471,7 @@ fn main() {
         .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
-        open::run_event(handle, &event);
+        open::run_event(handle, &event); quit_guard::run_event(handle, &event);
         if let RunEvent::Exit = event {
             state.cleanup();
         }
