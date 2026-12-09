@@ -90,11 +90,11 @@ function drawMeas(p, g, X, Y, W) {
   const ac = ecss("--accent"), x0 = M.l, x1 = W - M.r, hr = !!(p._a && p._a.hrp), lh = 13 * fz();
   g.save(); g.beginPath(); g.rect(x0, M.t - 1, x1 - x0, 400); g.clip();
   g.strokeStyle = g.fillStyle = ac; g.lineWidth = 1; g.font = fpx(12); g.textAlign = "center";
-  const refIn = m.ref != null && X(m.ref) >= x0 && X(m.ref) <= x1, refW = g.measureText("rif.").width;
+  const refIn = m.ref != null && X(m.ref) >= x0 && X(m.ref) <= x1, refW = g.measureText("ref.").width;
   // the labels of the peaks (already drawn) keep their place; the ruler looks for free ones
   const items = m.list.map((/** @type {Record<string, any>} */ q) => {
     const dd = Math.abs(q.b - q.a), ap = adductPair(dd, hr, specPol(p));
-    const num = dd.toFixed(hr ? p._a.dec : 1) + (hr ? ` (${(dd * 1000).toFixed(1)} mDa)` : "");
+    const num = dd.toFixed(hr ? p._a.dec : 1);
     // «m/z» is a symbol of a quantity: italic, with the Δ and the number upright
     /** @type {[string, string][]} */ const parts = ap ? [[ap.short, ""]] : [["Δ", ""], ["m/z", "italic "], [" " + num, ""]];
     const ws = parts.map(([t, st]) => { g.font = fpx(12, st); return g.measureText(t).width; });
@@ -106,7 +106,7 @@ function drawMeas(p, g, X, Y, W) {
   const vert = (/** @type {number} */ x, /** @type {[number, number][]} */ segs) => { g.beginPath(); for (const [a, b] of segs) { g.moveTo(x, a); g.lineTo(x, b); } g.stroke(); };
   if (refIn && L.ref) {
     g.setLineDash([4, 3]); vert(X(m.ref), RIGHELLO.pieces(X(m.ref), M.t + 2, Y(0), obs)); g.setLineDash([]);
-    g.textAlign = "left"; g.fillText("rif.", L.ref.x, L.ref.y);
+    g.textAlign = "left"; g.fillText("ref.", L.ref.x, L.ref.y);
   }
   items.forEach((it, i) => {
     const q = it.q, xa = X(q.a), xb = X(q.b), { y, bx, va, vb } = L.items[i];

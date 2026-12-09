@@ -37,8 +37,6 @@ pub struct FileMeasure {
     /// References that could be looked for in this file (their polarity is in it).
     pub searched: usize,
     pub traces: Vec<Trace>,
-    /// What the method of the file says of its lock mass, when the index carries it.
-    pub lock_mass: Option<Value>,
 }
 
 /// The MS1 group of a polarity: its position and its scans.
@@ -47,15 +45,15 @@ fn group<R: ReadAt>(index: &Index<R>, pol: Option<i8>) -> Option<(usize, usize)>
     Some((si, index.sections[si].n_scans))
 }
 
-/// The lock-mass description of the method (`ms.calibrazione.lock_mass`) when the index holds the method; it is read, never applied.
-fn lock_mass<R: ReadAt>(index: &Index<R>) -> Option<Value> {
-    [&index.run, &index.source].into_iter().find_map(|v| {
-        v.get("metodo")?
-            .get("calibrazione")?
-            .get("lock_mass")
-            .filter(|l| !l.is_null())
-            .cloned()
-    })
+/// The lock mass the method record of a file declares (`method/1`, `ms.calibration.lock_mass`, as the Thermo and Waters readers write it); `None` when the text is empty, is not
+/// JSON or has no lock mass. It is reported, never applied.
+pub fn lock_mass(method: &str) -> Option<Value> {
+    let doc = mzlab_core::json::parse(method.trim().as_bytes()).ok()?;
+    doc.get("ms")?
+        .get("calibration")?
+        .get("lock_mass")
+        .filter(|l| !l.is_null())
+        .cloned()
 }
 
 /// The trace of one reference in the group `si` of `n_scans` scans (`rt` = their times), if it has enough scans over the intensity floor.
@@ -153,7 +151,6 @@ pub fn measure<R: ReadAt>(
     let main = main_group(pos, neg, all);
     let mut out = FileMeasure {
         sha256: crate::series::source_sha256(index),
-        lock_mass: lock_mass(index),
         ..FileMeasure::default()
     };
     let Some(((_, n_main), pol)) = main else {
