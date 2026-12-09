@@ -788,7 +788,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar[hidden]{display:none}
 #pbar .pbchip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}#pbar .pbhint{color:var(--muted)}
 #pbar .pbread{flex:none;box-sizing:content-box;min-width:28ch;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
-#pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
+#pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0;margin-left:auto}      /* right edge: the tools stay put when the file name or the cursor reading appears on their left */#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
 #pbar .tbg[hidden]{display:none}
 #pbar .bt{min-height:24px;min-width:24px}#pbar button:focus-visible,#pbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (pointer:coarse){#pbar{min-height:44px}#pbar .bt,#pbar select{min-height:44px;min-width:44px}}
