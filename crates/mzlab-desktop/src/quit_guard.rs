@@ -27,7 +27,12 @@ fn must_hold(guard: bool, confirmed: bool, user_quit: bool, windows: usize) -> b
 pub fn run_event(app: &AppHandle, event: &RunEvent) {
     if let RunEvent::ExitRequested { code, api, .. } = event {
         let n = app.webview_windows().len();
-        if must_hold(GUARD.load(Ordering::SeqCst), CONFIRMED.load(Ordering::SeqCst), code.is_none(), n) {
+        if must_hold(
+            GUARD.load(Ordering::SeqCst),
+            CONFIRMED.load(Ordering::SeqCst),
+            code.is_none(),
+            n,
+        ) {
             api.prevent_exit();
             let _ = app.emit("quit-requested", ());
         }
@@ -42,7 +47,10 @@ mod tests {
         assert!(must_hold(true, false, true, 1));
         assert!(!must_hold(false, false, true, 1), "nothing unsaved");
         assert!(!must_hold(true, true, true, 1), "the user already answered");
-        assert!(!must_hold(true, false, false, 1), "a coded exit (update restart) is never held");
+        assert!(
+            !must_hold(true, false, false, 1),
+            "a coded exit (update restart) is never held"
+        );
         assert!(!must_hold(true, false, true, 0), "no window left to ask in");
     }
 }
