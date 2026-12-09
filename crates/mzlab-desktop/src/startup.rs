@@ -53,7 +53,9 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     {
         win = win
             .title_bar_style(tauri::TitleBarStyle::Overlay)
-            .hidden_title(true);
+            .hidden_title(true)
+            // the three lights sit on the middle line of the 52 px header (desktop-titlebar.css), 20 px from the edge
+            .traffic_light_position(tauri::LogicalPosition::new(20.0, 19.0));
     }
     // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js)
     #[cfg(not(target_os = "macos"))]

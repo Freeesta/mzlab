@@ -176,7 +176,7 @@ const TOUR = (() => {
     { id: "d_labels", prep: openCard("#lb-f"), target: () => card("#lb-f") },
     { id: "d_properties", prep: openCard("#prop-body"), target: () => document.getElementById("prop-card") },
     { id: "d_partial", target: () => document.getElementById("kframe") },
-    { id: "d_export", prep: openCard("#ex-png"), target: () => card("#ex-png") }
+    { id: "d_export", prep: openCard("#ex-open"), target: () => card("#ex-open") }
   ];
   let cap1 = STEPS_CAP1, cap2 = STEPS_CAP2;
   const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? STEPS_D : cap2;

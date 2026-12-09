@@ -139,6 +139,10 @@ def element(line, pos, cat):
     if end > 0:
         nxt = line.find("<", end + 1)
         inner = line[end + 1:nxt if nxt > 0 else len(line)]
+        if not inner.strip() and nxt > 0:   # the text sits after an icon or inside a span: read the whole element, tags dropped
+            close = line.find("</" + st.group(1), end)
+            whole = re.sub(r"<svg\b.*?</svg>|<[^>]+>", "", line[end + 1:close if close > 0 else len(line)])
+            inner = whole if close > 0 else inner
     txt = []
     for frag in re.split(r"(\$\{[^}]*\})", inner):
         if frag.startswith("${"):

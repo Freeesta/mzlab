@@ -17,7 +17,7 @@
 .impset .imp-rows{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}
 .impset .imp-solo{margin-top:10px}
 /* the tour, bug and suggestion buttons share one row and wrap on a narrow screen */
-.impset .imp-acts{display:flex;flex-wrap:wrap;gap:0 8px}.impset .imp-acts .imp-solo{flex:0 1 auto;min-width:0}.impset .imp-acts button[aria-pressed=true] .ic{color:inherit}.impset .imp-acts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}.impset .imp-acts button{font-size:calc(13px*var(--tz,1));padding-left:8px;padding-right:8px}
+.impset .imp-acts{display:flex;flex-wrap:wrap;gap:0 8px}.impset .imp-acts .imp-solo{flex:0 1 auto;min-width:0}.impset .imp-acts button[aria-pressed=true] .ic{color:inherit}.impset .imp-acts button[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent);font-weight:600}.impset .imp-acts button{font-size:calc(13px*var(--tz,1));padding-left:8px;padding-right:8px}
 .impset .ic{display:inline-flex;vertical-align:middle;margin-right:6px;color:var(--accent)}
 .impset .hint{margin:4px 0 0;font-size:calc(13px*var(--tz,1));color:var(--muted)}
 .impset .imp-fld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
@@ -37,8 +37,8 @@
 .impset .bg{padding-top:8px}
 .impset .chip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--muted);background:var(--c,var(--bg));color:transparent}
 .impset .chip[data-v=""]{background:linear-gradient(135deg,var(--bg) 50%,var(--panel) 50%)}
-.impset .chip[data-v=cream]{--c:#faf3e0}.impset .chip[data-v=blue]{--c:#e8f1f8}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
-:root[data-theme=dark] .impset .chip[data-v=cream]{--c:#1e1b16}:root[data-theme=dark] .impset .chip[data-v=blue]{--c:#14212b}
+.impset .chip.tone{background:var(--c)}.impset .chip.tone[data-v=""]{--c:#4a4f5a}.impset .chip[data-v=paper]{--c:#5c4a3d}.impset .chip[data-v=sage]{--c:#3d6b5c}.impset .chip[data-v=lavender]{--c:#5a5294}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
+
 .impset .opt:has(input:checked) .chip{border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
 .impset .opt:has(input:checked) .chip .tick{background:var(--accent);border-radius:50%;padding:3px;width:18px;height:18px}
 .impset .swrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:2px 0;cursor:pointer}

@@ -12,7 +12,7 @@ const REDUCED = () => FRAME.calm();
 const SMALL = () => !!(window.MZLAB_PHONE || (matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 900) || (/** @type {any} */ (navigator).deviceMemory && /** @type {any} */ (navigator).deviceMemory <= 4));
 const GRID = () => SMALL() ? 512 : 1024;                 // cells per side
 const STICKS = () => SMALL() ? 50000 : 200000;           // most points drawn as sticks
-const DEF = { mode: "surf", hs: "lin", ex: 1, asp: 1.6, lt: true, fl: true, sig: /** @type {number | null} */ (null), side: true };
+const DEF = { mode: "surf", hs: "sqrt", ex: 1, asp: 1.6, lt: true, fl: true, sig: /** @type {number | null} */ (null), side: true, thr: /** @type {number | null} */ (null) };
 
 // ---------------------------------------------------------------- small maths (column-major 4x4)
 const m4 = {
@@ -181,7 +181,7 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt }) {
 <div class="rw"><label>${T("m3d.pal")} <select data-m="pal" aria-label="${T("m3d.pal")}">${opt("viridis", mapPal(), T("mappa.pal.viridis"))}${opt("cividis", mapPal(), T("mappa.pal.cividis"))}</select></label></div>
 <div class="rw"><label><input type="checkbox" data-m="lt"${P.lt ? " checked" : ""}> ${T("m3d.light")}</label><label><input type="checkbox" data-m="fl"${P.fl ? " checked" : ""}> ${T("m3d.floor")}</label><label><input type="checkbox" data-m="pl"> ${T("m3d.plane")}</label></div></details>
 <details open><summary>${T("m3d.g.bg")}</summary>
-<div class="rw"><label>${T("mappa.thr")} <input class="mzf" data-m="thr" data-num="0:99" inputmode="decimal" aria-label="${T("mappa.thr.title")}"> %</label><label><input type="checkbox" data-m="bg"${prefs.bg ? " checked" : ""}> ${T("mappa.bg")}</label></div>
+<div class="rw"><label>${T("mappa.thr")} <input class="mzf" data-m="thr" data-num="0:99" inputmode="decimal" aria-label="${T("m3d.thr.title")}" title="${T("m3d.thr.title")}"> %</label><label><input type="checkbox" data-m="bg"${prefs.bg ? " checked" : ""}> ${T("mappa.bg")}</label></div>
 <canvas class="m3d-hist" data-m="hist" aria-label="${T("m3d.hist.aria")}" title="${T("m3d.hist.title")}"></canvas>
 <div class="rw"><label>${T("m3d.sig")} <input type="range" data-m="sig" min="0" max="4" step="0.5" value="${P.sig}" aria-label="${T("m3d.sig")}"></label></div></details>
 <details open><summary>${T("m3d.g.views")}</summary>
@@ -221,12 +221,12 @@ export function open(p, opener) {
   const prefs = MAPPA.prefs, P = Object.assign({}, DEF, prefs[PREF_KEY] || {});
   // the 3D takes the background of the 2D panel it was opened from (its own switch stays in the sidebar)
   prefs.bg = p.corr === "auto";
-  const savePrefs = () => { prefs[PREF_KEY] = { mode: P.mode, hs: P.hs, ex: P.ex, asp: P.asp, lt: P.lt, fl: P.fl, sig: P.sig, side: P.side }; MAPPA.prefSave(); };
+  const savePrefs = () => { prefs[PREF_KEY] = { mode: P.mode, hs: P.hs, ex: P.ex, asp: P.asp, lt: P.lt, fl: P.fl, sig: P.sig, side: P.side, thr: P.thr }; MAPPA.prefSave(); };
   const f = a.f, lv = f.lv || 1, hr = !a.pda && !!(window.HR && HR.isHr(f, lv));      // a DAD map is optical: axes in nm, no high-resolution mode
   /** @type {any} */
   const V = {                                               // the state of the viewer
     pda: !!a.pda, k: f.k, ref: a.ref ? a.ref.k : null, norm: p.norm || "abs", lv, hr, rt: [a.x0, a.x1], mz: [a.y0, a.y1],
-    g: null, raw: null, Z: null, zmin: 0, zmax: 1, refv: 1, signed: false, pts: null, cur: null, hover: false, plane: false, playing: 0,
+    g: null, raw: null, Z: null, zmin: 0, zmax: 1, refv: 1, q995: 1, ticks: /** @type {{ v: number, z: number }[]} */ ([]), signed: false, pts: null, cur: null, hover: false, plane: false, playing: 0,
     cam: { az: 35, el: 32, d: 3, t: [0, 0, 0] }, dirty: true, W: 1, H: 1, gen: 0
   };
   if (P.sig == null) P.sig = hr ? 0 : 1;
@@ -321,18 +321,19 @@ export function open(p, opener) {
   function msg(/** @type {string} */ t) { let m = main.querySelector(".m3d-msg"); if (!t) { if (m) m.remove(); return; } if (!m) { m = document.createElement("div"); m.className = "m3d-msg"; m.setAttribute("role", "status"); main.appendChild(m); } m.textContent = t; }
 
   const scaleT = (/** @type {number} */ r) => P.hs === "lin" ? r : P.hs === "log" ? Math.log10(1 + 1000 * r) / 3 : Math.sqrt(r);
-  const thr = () => (prefs.thr ?? (V.signed ? 0.02 : 0.004));
+  const thr = () => P.thr ?? clamp((prefs.thr ?? (V.signed ? 0.02 : 0.004)) * V.q995 / V.refv, 1e-6, 0.99);
   function process() {
     const g = V.g, raw = V.raw, n = raw.length, st = Math.max(1, n >> 17), nz = new Float32Array(Math.ceil(n / st));   // raw is a Float32Array: the sample sorts natively, the same values in the same order
     let m = 0; for (let i = 0; i < n; i += st) { const x = Math.abs(raw[i]); if (x > 0) nz[m++] = x; }
     nz.subarray(0, m).sort();
-    V.refv = m ? nz[Math.min(m - 1, Math.floor(m * 0.995))] : 1;
+    V.q995 = m ? nz[Math.min(m - 1, Math.floor(m * 0.995))] : 1; let mx = 0; for (let i = 0; i < n; i++) { const x = Math.abs(raw[i]); if (x > mx) mx = x; }
+    V.refv = mx || 1;   // the true maximum, no clipping; the threshold is a fraction of it (default: the old 99.5th-percentile default, converted)
     const Z = new Float32Array(n), th = thr();
     for (let i = 0; i < n; i++) { const x = raw[i], r = Math.min(1, Math.abs(x) / V.refv); Z[i] = r < th ? 0 : (x < 0 ? -1 : 1) * scaleT(r); }
     V.Z = P.sig > 0.05 ? blur(Z, g.nrt, g.nmz, P.sig) : Z;
     let lo = 0, hi = 0; for (let i = 0; i < n; i++) { const z = V.Z[i]; if (z < lo) lo = z; if (z > hi) hi = z; }
     V.zmin = lo; V.zmax = hi || 1;
-    Q("thr").value = +(th * 100).toFixed(2);
+    Q("thr").value = +(th * 100).toPrecision(2);
     hist(); upload(); V.dirty = true;
   }
   const palData = () => V.signed ? LUT_DIV : lutSeq(mapPal());
@@ -387,10 +388,10 @@ export function open(p, opener) {
     if (!V.raw) return;
     const c = Q("hist"), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); c.width = Math.max(10, Math.round((r.width || 280) * d)); c.height = Math.round(46 * d);
     const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")), W = c.width, H = c.height, nb = 64, h = new Float64Array(nb), raw = V.raw;
-    for (let i = 0; i < raw.length; i += Math.max(1, raw.length >> 18)) { const x = Math.abs(raw[i]) / V.refv; if (x > 0) h[clamp(Math.floor((Math.log10(Math.min(1, x)) + 4) / 4 * nb), 0, nb - 1)]++; }
+    for (let i = 0; i < raw.length; i += Math.max(1, raw.length >> 18)) { const x = Math.abs(raw[i]) / V.refv; if (x > 0) h[clamp(Math.floor((Math.log10(Math.min(1, x)) + 6) / 6 * nb), 0, nb - 1)]++; }
     let mx = 1; for (let i = 0; i < nb; i++) mx = Math.max(mx, Math.log1p(h[i])); g.clearRect(0, 0, W, H); g.fillStyle = css("--muted");
     for (let i = 0; i < nb; i++) { const bh = Math.log1p(h[i]) / mx * (H - 4); g.fillRect(i * W / nb + 1, H - bh, W / nb - 1, bh); }
-    const th = thr(), xx = clamp((Math.log10(Math.max(th, 1e-4)) + 4) / 4, 0, 1) * W; g.strokeStyle = css("--accent"); g.lineWidth = 2 * d; g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H); g.stroke();
+    const th = thr(), xx = clamp((Math.log10(Math.max(th, 1e-6)) + 6) / 6, 0, 1) * W; g.strokeStyle = css("--accent"); g.lineWidth = 2 * d; g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H); g.stroke();
   }
 
   // ---- drawing
@@ -470,10 +471,10 @@ export function open(p, opener) {
     for (const o of place(mzT)) { const q2 = project(xn * 1.06, 0, pz(o.j)); c.beginPath(); c.moveTo(o.q[0], o.q[1]); c.lineTo(q2[0], q2[1]); c.stroke(); lab(hr ? String(+o.t.toFixed(o.t > 1000 ? 1 : 2)) : String(Math.round(o.t)), q2, xn > 0 ? 4 : -4, 4, xn > 0 ? "left" : "right"); }
     const tz = project(xn * 1.22, 0, 0); lab(V.pda ? "nm" : "m/z", tz, 0, 4, "center");
     // the vertical axis, with the intensity of a few heights
-    const cx = e[0] > 0 ? -b.x / 2 : b.x / 2, cz = e[2] > 0 ? -b.z / 2 : b.z / 2, top = V.zmax;
+    const cx = e[0] > 0 ? -b.x / 2 : b.x / 2, cz = e[2] > 0 ? -b.z / 2 : b.z / 2, top = 1;   // the axis runs up to the maximum, also when smoothing lowers the peaks
     const a0 = project(cx, 0, cz), a1 = project(cx, b.y * top, cz); c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.stroke();
-    const inv = (/** @type {number} */ z) => { const r = P.hs === "lin" ? z : P.hs === "log" ? (Math.pow(10, z * 3) - 1) / 1000 : z * z; return r * V.refv; };
-    let lastY = 1e9; for (let k = 4; k >= 1; k--) { const z = top * k / 4, q = project(cx, b.y * z, cz); if (lastY - q[1] < 24) continue; lastY = q[1]; c.beginPath(); c.moveTo(q[0] - 3, q[1]); c.lineTo(q[0] + 3, q[1]); c.stroke(); lab(fmt(inv(z)), q, e[0] > 0 ? -6 : 6, 3, e[0] > 0 ? "right" : "left"); }
+    const mxv = V.refv, vals = [0, ...nice(0, mxv, 4).filter((/** @type {number} */ t) => t > 0 && t < mxv * 0.9), mxv];
+    V.ticks = vals.map(v => ({ v, z: scaleT(v / mxv) })); let lastY = 1e9; for (let k = vals.length - 1; k >= 0; k--) { const { v, z } = V.ticks[k], q = project(cx, b.y * z, cz); if (k < vals.length - 1 && Math.abs(lastY - q[1]) < 24) continue; lastY = q[1]; c.beginPath(); c.moveTo(q[0] - 3, q[1]); c.lineTo(q[0] + 3, q[1]); c.stroke(); lab(v === 0 ? "0" : fmt(v), q, e[0] > 0 ? -6 : 6, 3, e[0] > 0 ? "right" : "left"); }
     // the marked points (the same list as the 2D map) that fall in the region
     try {
       MAPPA.pts(p).forEach((/** @type {Pt3d} */ s, /** @type {number} */ n) => {
@@ -526,6 +527,7 @@ export function open(p, opener) {
     const g = V.g, { i, j } = V.cur, v = V.raw[i * g.nmz + j], rt = rtAt(i), mz = mzAt(j);
     const cell = !hr && !V.pda && g.dmz >= 0.9 ? T("m3d.read.nom", { n: Math.round(g.mz0 + j * g.dmz + 0.2) }) : "";
     rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${f.label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmt(v)}` + ASSE.tag();
+    rd.title = T("m3d.read.ref", { v: fmt(V.refv) });
     Q("ti").value = String(i); Q("tt").textContent = `RT ${rt.toFixed(2)}`;
     mini();
   }
@@ -653,10 +655,10 @@ export function open(p, opener) {
   on("lt", "change", e => { P.lt = e.target.checked; savePrefs(); V.dirty = true; });
   on("fl", "change", e => { P.fl = e.target.checked; savePrefs(); V.dirty = true; });
   on("pl", "change", e => { V.plane = e.target.checked; V.dirty = true; });
-  on("thr", "change", e => { const v = num(e.target); if (v != null && v >= 0 && v < 100) { prefs.thr = v / 100; MAPPA.prefSave(); process(); if (V.pts) uploadSticks(); } });
+  on("thr", "change", e => { const v = num(e.target); if (v != null && v >= 0 && v < 100) { P.thr = v / 100; savePrefs(); process(); if (V.pts) uploadSticks(); } });
   on("bg", "change", e => { prefs.bg = e.target.checked; MAPPA.prefSave(); load(); });
   on("sig", "input", e => { P.sig = +e.target.value; savePrefs(); process(); });
-  on("hist", "click", e => { const r = e.target.getBoundingClientRect(), t = Math.pow(10, (e.clientX - r.left) / r.width * 4 - 4); prefs.thr = +Math.min(0.99, t).toFixed(4); MAPPA.prefSave(); process(); if (V.pts) uploadSticks(); });
+  on("hist", "click", e => { const r = e.target.getBoundingClientRect(), t = Math.pow(10, (e.clientX - r.left) / r.width * 6 - 6); P.thr = +Math.min(0.99, t).toPrecision(2); savePrefs(); process(); if (V.pts) uploadSticks(); });
   [1, 2, 3, 4].forEach(n => on("v" + n, "click", () => setView(n))); on("reset", "click", reset);
   on("ti", "input", e => { V.plane = true; dlg.querySelector('[data-m="pl"]').checked = true; if (V.cur) setCur(+e.target.value, V.cur.j); });
   const playBtn = Q("play");

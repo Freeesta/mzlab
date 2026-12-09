@@ -136,13 +136,19 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"
 
 
+@pytest.fixture(autouse=True)
+def cli_build(monkeypatch):
+    """The display version the CLI prints (`X.Y.Z+commit` in a dev build): the site passes its own `MZLAB_BUILD`, which must give the same card bytes."""
+    monkeypatch.setenv("MZLAB_TEST_BUILD", json.loads(cli("--version", "--json").stdout)["build"])
+
+
 NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv, dec, mol] = process.argv.slice(2);
 const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msnfigura_wasm.js'), fs = require('fs');
 // the user's feature-decisions/1, its structure drawn by molkit as 36_feature_qc.js does
 const drawn = dec && dec !== '-' ? require(mol + '/mzlab_mol_wasm.js').card_decisions(fs.readFileSync(dec, 'utf8')) : undefined;
 const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
 let out; try { const docs = table_card_docs((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output);
-  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), uv && uv !== '-' ? fs.readFileSync(uv, 'utf8') : undefined, drawn, output, sha) }; } catch (x) { out = { e: String(x) }; }
+  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), uv && uv !== '-' ? fs.readFileSync(uv, 'utf8') : undefined, drawn, output, sha, process.env.MZLAB_TEST_BUILD) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
 
 

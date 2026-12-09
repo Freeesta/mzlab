@@ -142,7 +142,7 @@ const BARRA = (() => {
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
-    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, listed by Search under "Not in the bar"
+    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, kept out of Search
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
     { id: "labcont", feature: "lists", search: true, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
@@ -1060,7 +1060,7 @@ const BARRA = (() => {
     hintClose,
     commands: CMD,
     // the commands that are not a button of the bar at this width: the two web links and the tools that fit() dropped; Search lists them first
-    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && (c.link || _dropped.has(c.id))),
+    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && _dropped.has(c.id)),
     late: lateCmds,
     setTab: show,
     show,

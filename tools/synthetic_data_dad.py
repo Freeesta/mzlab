@@ -1,7 +1,7 @@
 """Synthetic UV (DAD / PDA) matrix 200-400 nm for the Full Scan demos `FullScan-{0,5,10,15,30}min.mzML` and for the synthetic Full Scan files.
 
 The matrix sits in the PDA `<chromatogram id="TWC">` as one extra `<binaryDataArray>` (`MS:1000786` `dad_matrix`, f32 little-endian, zlib, row-major
-rows x wavelengths, axes in `userParam`s) that `crates/mzlab-core/src/mzml_dad.rs` reads. Spectra and the 1D arrays are not touched; the offsets of the
+rows x wavelengths, axes in `userParam`s, its own `arrayLength` because it is longer than the 1D arrays) that `crates/mzlab-core/src/mzml_dad.rs` reads. Spectra and the 1D arrays are not touched; the offsets of the
 `<indexList>` and the checksum are recomputed. Every number is invented: bands and kinetics follow the compounds of `full_scan` in dati_sintetici.py.
 
     python3 tools/synthetic_data_dad.py --esempi          # adds the matrix to the five demos in mzlab/web/esempi/ (idempotent)
@@ -61,10 +61,10 @@ def build_dad_matrix(t_min: float, rt_grid) -> tuple[np.ndarray, dict]:
 def dad_array_xml(mat: np.ndarray, p: dict) -> str:
     users = "".join(f'<userParam name="{k}" value="{v!r}"/>' if isinstance(v, float) else f'<userParam name="{k}" value="{v}"/>' for k, v in p.items())
     data = base64.b64encode(zlib.compress(np.asarray(mat, "<f4").tobytes(), 9)).decode()
-    return ('<binaryDataArray encodedLength="%d"><cvParam cvRef="MS" accession="MS:1000521" name="32-bit float" value=""/>'
+    return ('<binaryDataArray arrayLength="%d" encodedLength="%d"><cvParam cvRef="MS" accession="MS:1000521" name="32-bit float" value=""/>'
             '<cvParam cvRef="MS" accession="MS:1000574" name="zlib compression" value=""/>'
             '<cvParam cvRef="MS" accession="MS:1000786" name="non-standard data array" value="dad_matrix"/>%s<binary>%s</binary></binaryDataArray>'
-            % (len(data), users, data))
+            % (mat.size, len(data), users, data))
 
 
 def _twc_times(chrom: bytes) -> np.ndarray:

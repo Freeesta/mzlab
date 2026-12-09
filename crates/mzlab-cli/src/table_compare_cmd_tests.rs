@@ -455,7 +455,11 @@ fn a_features_csv_and_the_mzfeat_of_the_same_run_give_the_same_rows() {
 #[test]
 fn the_output_on_the_invented_table_is_the_golden_file() {
     let d = dir("golden");
-    std::fs::write(d.join("feats.mzfeat"), mzfeat()).unwrap();
+    std::fs::write(
+        d.join("feats.mzfeat"),
+        crate::tests::version_free::version_free(&mzfeat()),
+    )
+    .unwrap();
     let (code, out, err) = run(&[
         &["table", "compare", d.join("feats.mzfeat").to_str().unwrap()][..],
         &SEL,
