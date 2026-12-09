@@ -269,6 +269,12 @@ window.MAPPA = (() => {
     const key = specKeyAt(c); if (s.spec && s.spec.key === key) return s.spec;
     const sp = SIGHT.get(key); if (sp) s.spec = sp; return sp || null;
   }
+  // HR: stick to the most intense peak of the nearest MS1 scan within 6 px (at least the XIC window) of the pointer, else `none` (LR, differences, DAD: pointer m/z)
+  function aim(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
+    const a = p._a, sp = pt && a && !a.pda && !a.ref && isHrF(a.f) ? specFor(p, pt) : null; if (!sp) return pt;
+    const half = Math.max(6 * Math.abs(a.y1 - a.y0) / Math.max(1, p.cv.clientHeight - M.t - M.b), xicTol(a.f, pt.mz)), i = MIRINO.aim(sp.mz, sp.y, pt.mz, half);
+    return i < 0 ? { ...pt, none: true } : { ...pt, mz: sp.mz[i], aimed: pt.mz };
+  }
   function xicFor(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
     const s = st(p), a = p._a, f = a && a.f; if (!f || !pt) return null;
     const key = xicKey(f, a, pt.mz); if (s.xic && s.xic.key === key) return s.xic;
@@ -335,12 +341,12 @@ window.MAPPA = (() => {
   // exact where the page has it, a preview for the rest
   function show(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
     const s = st(p); if (s.sp.hidden && s.xc.hidden) return;
-    const uv = !!(p._a && p._a.pda), sp = uv ? null : specFor(p, pt), xi = uv ? null : xicFor(p, pt), pv = uv || !sp || !xi ? preview(p, pt) : null;      // a DAD map: UV spectrum and trace read from its matrix (exact), never the MS routes
+    const uv = !!(p._a && p._a.pda), sp = uv ? null : specFor(p, pt), pa = uv ? pt : aim(p, pt), xi = uv ? null : pa.none ? null : xicFor(p, pa), pv = uv || !sp || !xi ? preview(p, pt) : null;      // a DAD map: UV spectrum and trace read from its matrix (exact), never the MS routes
     if (uv && p.stripMs === "ms" && window.MAPDAD) return window.MAPDAD.ms(p, pt, { st, canvasOf, M, ecss, fpx, XICDRAW, MAPMARGINI, MAPCURSORE, MIRINO, axisWait, getScan }); if (MEAS && pv) window.__mirPrev = (window.__mirPrev || 0) + 1;
     // what the two plots hold (read by e2e_mappa_mirino)
     s.shown = { pt, sp: sp ? sp.key : null, xi: xi ? xi.key : null, uv: uv ? pv : null };
-    drawSide(p, pt, sp || (pv && pv.spec) || s.spec, !sp && !uv); drawBottom(p, pt, xi || (pv && pv.xic) || s.xic, !xi && !uv);
-    return uv || (sp && xi);
+    drawSide(p, pa, sp || (pv && pv.spec) || s.spec, !sp && !uv); drawBottom(p, pa, pa.none ? null : xi || (pv && pv.xic) || s.xic, !xi && !uv);
+    return uv || (sp && (xi || pa.none));
   }
   const ask = MIRINO.latest(() => { const p = ask.panel; return p ? exact(p) : null; });
   const ticKey = (/** @type {Record<string, any>} */ a) => `${a.f.k}|${a.ref ? a.ref.k : ""}|${a.f.lv || 1}`;
@@ -356,7 +362,7 @@ window.MAPPA = (() => {
   async function exact(/** @type {Pannello} */ p) {
     const q = point(p); if (!q) return;
     const s = st(p), t1 = performance.now();
-    if (!(p._a && p._a.pda)) await Promise.all([fetchSpec(p, q.rt), fetchXic(p, q.mz), fetchTic(p)]);
+    if (!(p._a && p._a.pda)) { await Promise.all([fetchSpec(p, q.rt), fetchTic(p)]); const u = aim(p, q); if (!u.none) await fetchXic(p, u.mz); }
     const t2 = performance.now(), r = point(p); if (!r || !p._a) return;
     // an answer for a point the sight has left is not drawn: the newest point is already queued
     const done = show(p, r); readout(p);
@@ -473,7 +479,7 @@ window.MAPPA = (() => {
     const X = (/** @type {number} */ v) => ml + (v - a.x0) / (a.x1 - a.x0) * pw;
     g.beginPath(); g.moveTo(ml, H - mb + .5); g.lineTo(mr, H - mb + .5); g.stroke();
     XICDRAW.axis(g, X, a.x0, a.x1, { base: H - mb, labelY: H - mb + 13, lo: 1, hi: W - 1, color: ink, font: fpx(11) });
-    if (!xi || !pt) { g.textAlign = "left"; g.fillText(T("mappa.bot.title"), ml + 4, mt + 8); return; }
+    if (!xi || !pt) { g.textAlign = "left"; g.fillText(pt && pt.none ? T("mappa.bot.nopeak") : T("mappa.bot.title"), ml + 4, mt + 8); return; }
     let tr = xi.tr || [], ymax = 0, sg = false;
     // preview of a difference: the matrix already holds A − B
     if (a.ref && xi.signed) sg = true;

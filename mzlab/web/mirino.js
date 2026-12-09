@@ -4,6 +4,7 @@
 // Sight of the RT x m/z map, the parts that do not touch the page (classic script, loaded before mappa.js; node loads it with require).
 // The same code serves the Python engine (Pyodide) and the Rust one: it only decides WHAT is asked and WHEN, never how the engine answers.
 //   nearest(rts, rt)      index of the scan closest to rt in a sorted RT axis (ties: the earlier scan, like np.argmin in Item.nearest_scan)
+//   aim(mz, y, c, half)   index of the most intense peak of a scan within c ± half (the first on a tie), -1 when none: the sight sticks to real data
 //   latest(fn, schedule)  coalescing: ask(v) any number of times, fn runs for the newest v only, one at a time, at most once per frame
 //   lru(maxBytes)         cache with a memory budget; the least recently used entries leave first
 //   diffPeaks / diffTrace  A − B of two spectra (peak by peak within a tolerance) and of two traces (B interpolated on the RT of A)
@@ -14,6 +15,12 @@
     let lo = 0, hi = n - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (rts[mid] <= rt) lo = mid; else hi = mid; }
     return Math.abs(rts[hi] - rt) < Math.abs(rts[lo] - rt) ? hi : lo;
+  }
+
+  function aim(mz, y, c, half) {
+    let best = -1;
+    for (let i = 0; i < mz.length; i++) if (Math.abs(mz[i] - c) <= half && y[i] > 0 && (best < 0 || y[i] > y[best])) best = i;
+    return best;
   }
 
   function latest(fn, schedule) {
@@ -96,7 +103,7 @@
     return { rt: Array.from(rta), y };
   }
 
-  const MIRINO = { nearest, latest, lru, budget, trace, column, diffPeaks, diffTrace };
+  const MIRINO = { nearest, aim, latest, lru, budget, trace, column, diffPeaks, diffTrace };
   if (typeof window !== "undefined") window.MIRINO = MIRINO;
   if (typeof module !== "undefined") module.exports = MIRINO;
 })();

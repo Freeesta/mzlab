@@ -14,6 +14,7 @@ I18N.add("en", {
   "mappa.uv.botDiff": "UV trace A − B {lo}–{hi} nm · max {max}",
   "mappa.side.title": "spectrum of the scan",
   "mappa.side.empty": "no peak in this m/z range",
+  "mappa.bot.nopeak": "no peak nearby in this scan: move the sight onto a peak",
   "mappa.bot.title": "XIC of the m/z under the sight",
   "mappa.side.diff": "difference spectrum A − B of the scan",
   "mappa.bot.tic": "TIC A − B (own scale)",
