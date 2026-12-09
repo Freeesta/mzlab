@@ -85,6 +85,7 @@
   "err.formula.offset": "Engine error message; {offset} = the offset written by the user, with its sign.",
   "err.formula.mzLow": "Engine error message; {mz} = m/z (below 1) that would give the offset written.",
   "err.formula.noIon": "Engine error message; {formula} = formula.",
+  "err.detect.mixedPolarity": "Engine error message; {positive} and {negative} = counts of MS1 scans of each polarity.",
   "err.formulaId.finder": "Engine error message; {why} = reason.",
   "err.formulaId.param": "Engine error message; {param} = parameter name.",
   "err.fragrules.badFormat": "Engine error message; {detail} = technical detail.",

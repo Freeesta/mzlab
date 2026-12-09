@@ -227,6 +227,7 @@ I18N.add("en", {
   "err.formula.offset": "The shift {offset} is not a number: after the m/z or the formula write a sign and a number, e.g. +16 or -18.",
   "err.formula.mzLow": "With the shift the m/z becomes {mz}, which is not an ion: for an m/z range write the lower edge first, e.g. 250.8-251.5.",
   "err.formula.noIon": "The formula {formula} cannot be an ion of this type: check the charge and the adduct.",
+  "err.detect.mixedPolarity": "This file has {positive} positive and {negative} negative MS1 scans: choose a polarity (1 or -1) so that the two are not mixed.",
   "err.formulaId.finder": "The formula search could not run ({why}).",
   "err.formulaId.param": "The parameter {param} of the formula search is not valid.",
   "err.design.hint": "Fix the keys listed in `problems`: mzlab-cli schema design/1 describes the document.",
