@@ -786,12 +786,12 @@ const LISTE = (() => {
     // Bind event listeners
     elQ.oninput = (/** @type {Event} */ e) => { state.q = /** @type {HTMLInputElement} */ (e.target).value; if (tolView) CALCQUI.sync(tolView); render(); };
 
-    ready().then(() => {
+    const drawn = ready().then(() => {
       renderSourceChecks();
-      render();
+      return render();
     });
 
-    return { render, state };
+    return { render, state, drawn };               // `drawn`: the table is in place (the drawer holds the panel unpainted until then)
   }
 
   // Opens the reference lists: the Liste panel of the drawer in the Dati view, the large reference dialog #refdlg elsewhere

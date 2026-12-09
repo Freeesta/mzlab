@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js; from lib_sito import add_wasm  # noqa: E402
+from lib_export import export_click  # noqa: E402
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -102,7 +103,7 @@ try:
                 if k == "Control+e": assert not pg.evaluate("!!document.querySelector('dialog[open]')"), "Ctrl/⌘+E with no file: no dialog " + pg.evaluate("[...document.querySelectorAll('dialog[open]')].map(d => d.innerText).join()")
             back(view); pg.keyboard.press("Alt+2" if view == "data" else "Alt+1"); wait_for_js(pg, "S.view === " + repr("draw" if view == "data" else "data")); back(view); check(f"{view}: Alt+1/2")
         def data():
-            pg.evaluate("setView('data')"); walk("data"); commands("data"); keys("data")
+            pg.evaluate("setView('data')"); back("data"); plain["data"] = {c["k"] for c in pg.evaluate(CONTROLS, "body")}; walk("data"); commands("data"); keys("data")
             assert len(used) >= 40, ("the walk reached too few controls", len(used), used)
         step("data with no file: every control, every side-bar command and what it opens, every shortcut, no error", data)
         def hint():
@@ -119,7 +120,7 @@ try:
         def draw():
             pg.evaluate("setView('draw')"); wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready())", 120000)
             K = "document.querySelector('#kframe').contentWindow.ketcher"
-            walk("draw", root="#v-draw")
+            back("draw"); plain["draw"] = {c["k"] for c in pg.evaluate(CONTROLS, "#v-draw")}; walk("draw", root="#v-draw")
             pg.evaluate("document.querySelectorAll('#v-draw .rq-tg[aria-expanded=false]').forEach(b => b.click())")    # the walk above clicked the fold buttons of the cards: open them again
             where[0] = "draw: export of the empty canvas"; pg.evaluate(f"{K}.setMolecule('')"); wait_for_js(pg, f"{K}.editor.struct().isBlank()")
             export_click(pg, "png"); wait_for_js(pg, "!document.getElementById('ex-warn').hidden"); assert pg.get_attribute("#ex-warn", "role") == "status"

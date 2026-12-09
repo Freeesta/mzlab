@@ -88,6 +88,7 @@ try:
             assert pg.evaluate(f"{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-150.1)<0.01)"), "pinned"
             pg.evaluate(f"PEAKINFO.toggle({S2}, 212.2)"); frames(pg, 4)
             assert pg.evaluate(f"!{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-212.2)<0.01)"), "removed"
+            assert pg.evaluate(f"{S2}.lbBox.hidden"), "no empty hover frame left where the label was"
             pg.evaluate(f"COMMANDS.undo ? COMMANDS.undo() : 0")
         step("a click leaves the labels alone; Enter on a focused peak pins a small one and removes a labelled one", pin)
         def msn3():

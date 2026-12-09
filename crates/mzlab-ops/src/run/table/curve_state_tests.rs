@@ -110,3 +110,20 @@ fn an_excluded_internal_standard_peak_gives_no_ratio_and_is_logged() {
     });
     assert!(logged, "the exclusion of the IS peak is in the log");
 }
+
+#[test]
+fn an_exclusion_of_a_row_with_no_response_is_still_logged() {
+    let (r, mut s) = exact();
+    // u4 is in the standards table but has no response row; `*` names every analyte
+    s += "u4;;;;sample\n";
+    let (doc, csv, warn) = run(&[("exclude", "A|u4|no injection;*|u1|bad vial")], &r, &s);
+    for id in ["u4", "u1"] {
+        let logged = doc.get("log").unwrap().arr().iter().filter(|l| {
+            l.get("reason").and_then(Value::str) == Some("excluded_by_user")
+                && l.get("sample").and_then(Value::str) == Some(id)
+        });
+        assert_eq!(logged.count(), 1, "{id}");
+    }
+    assert_eq!(note_of(line(&csv, "A,u1,")), "excluded_by_user");
+    assert!(warn.contains(&"warn.flow.curve.excluded".to_string()));
+}
