@@ -4,6 +4,7 @@
 // The engine's worker answers op "natxic" with what has been read so far, a prefix of the whole trace: [state, scans read, scans, n, rt(n), y(n)] as doubles, the bytes
 // the app's `natxic` answers; null once the sample is no longer loading (its index answers from then on).
 
+/** @typedef {{ name: string, job: string, points: Float64Array | null, error: string, done: boolean, used: number }} Job one question: its pool job, the points so far */
 /** Questions kept at once, running or answered: the one asked longest ago goes when one more arrives. */
 const KEPT = 8;
 
@@ -11,7 +12,7 @@ const KEPT = 8;
 export function createXicNativo(pool) {
   /** @type {Map<string, any>} the samples being loaded: name -> the `nat` of their lr_put */
   const nats = new Map();
-  /** @type {Map<string, { name: string, job: string, points: Float64Array | null, error: string, done: boolean, used: number }>} */
+  /** @type {Map<string, Job>} */
   const jobs = new Map();
   let tick = 0;
   const stop = (/** @type {string} */ k) => { const j = jobs.get(k); if (!j) return; jobs.delete(k); if (!j.done) pool().cancel(j.job); };
@@ -28,7 +29,8 @@ export function createXicNativo(pool) {
         const nat = nats.get(m.name);
         if (!nat) return null;
         if (jobs.size >= KEPT) stop([...jobs].sort((a, b) => a[1].used - b[1].used)[0][0]);
-        const mine = j = { name: m.name, job: "xic~" + k, points: null, error: "", done: false, used: 0 };
+        /** @type {Job} */ const mine = { name: m.name, job: "xic~" + k, points: null, error: "", done: false, used: 0 };
+        j = mine;
         jobs.set(k, mine);
         const msg = { op: "xic", names: nat.members.map((/** @type {{ name: string }} */ x) => x.name), files: nat.members.map((/** @type {{ blob: Blob }} */ x) => x.blob), c: nat.c, centroid: !!nat.centroid, mz: +m.mz, tol: +m.tol, level: m.level | 0, pol: m.pol | 0 };
         pool().build({ name: mine.job, msg, side: true, onProgress: (/** @type {any} */ p) => { if (p.points) mine.points = p.points; } }).then(r => {

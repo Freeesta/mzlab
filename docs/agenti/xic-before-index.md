@@ -1,6 +1,6 @@
 # XIC before the index: a mass chromatogram read straight from the scans of a vendor file
 
-While the `.mzidx` of a vendor file (`.raw`, `.wiff`, `.d`, ...) is still being built, an XIC is answered from the reader: the scans of the wanted level are decoded, the points inside each window are summed per scan, and the trace fills from the left. The numbers are those of the index, bit for bit, so when the index is ready the view asks the index and nothing moves. Study: `docs/studies/THERMO_OPEN_STUDY.md`.
+While the `.mzidx` of a vendor file (`.raw`, `.wiff`, `.d`, ...) is still being built, an XIC is answered from the reader: the scans of the wanted level are decoded, the points inside each window are summed per scan, and the trace fills from the left. The numbers are those of the index, bit for bit, so when the index is ready the view asks the index and nothing moves. Study: the Thermo open study (9 December 2026).
 
 ## Why the numbers are the index's
 - `mzlab_core::readerxic` (`Walker`, `piece`, `Trace`) builds every row with the row code of the index builder (`mzidx_reader::row`, `cut`, `Skips`), so level, polarity and time are the row's, not the scan's. A scan whose index entry names another level is not decoded.
