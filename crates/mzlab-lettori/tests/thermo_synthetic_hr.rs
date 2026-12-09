@@ -222,7 +222,10 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
     let got = hex(&h.finalize());
     // the method document: the trailer passes (the field ranges and the series) are in it
     // the crate version is in it: held as a placeholder so a release does not break the pin
-    let text = l.method(0).expect("method").replace(env!("CARGO_PKG_VERSION"), "@VERSION@");
+    let text = l
+        .method(0)
+        .expect("method")
+        .replace(env!("CARGO_PKG_VERSION"), "@VERSION@");
     let method = hex(&Sha256::digest(text.as_bytes()));
     eprintln!("file {file} decoded {got} method {method}");
     assert_eq!(method, METHOD_SHA256, "the method document changed");
