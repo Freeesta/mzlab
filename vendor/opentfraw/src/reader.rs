@@ -2196,8 +2196,12 @@ impl<'a> ScanParams<'a> {
         None
     }
 
-    /// FAIMS compensation voltage in V (Orbitrap Fusion/Lumos with FAIMS Pro).
+    /// FAIMS compensation voltage in V (Orbitrap Fusion/Lumos with FAIMS Pro); none when the trailer says the FAIMS voltage is off: an
+    /// instrument without the device still writes a compensation voltage of 0.
     pub fn faims_cv(&self) -> Option<f64> {
+        if self.faims_voltage_on() == Some(false) {
+            return None;
+        }
         self.0
             .get_f64("FAIMS CV:")
             .or_else(|| self.0.get_f32("FAIMS CV:").map(f64::from))
