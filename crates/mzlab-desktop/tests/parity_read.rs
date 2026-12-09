@@ -124,7 +124,10 @@ fn the_fixture_holds_the_answer_of_the_core_for_every_body() {
         std::fs::write(&path, serde_json::to_string_pretty(&doc).unwrap() + "\n").unwrap();
     }
     let have: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    assert_eq!(have, doc, "run with MZLAB_BLESS_READ=1 after an intended change");
+    assert_eq!(
+        have, doc,
+        "run with MZLAB_BLESS_READ=1 after an intended change"
+    );
 }
 
 #[test]
