@@ -37,7 +37,7 @@
 .impset .bg{padding-top:8px}
 .impset .chip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--muted);background:var(--c,var(--bg));color:transparent}
 .impset .chip[data-v=""]{background:linear-gradient(135deg,var(--bg) 50%,var(--panel) 50%)}
-.impset .chip.tone{background:var(--c)}.impset .chip.tone[data-v=""]{--c:#4a4f5a}.impset .chip[data-v=paper]{--c:#5c4a3d}.impset .chip[data-v=sage]{--c:#3d6b5c}.impset .chip[data-v=lavender]{--c:#5a5294}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
+.impset .chip.tone{background:var(--c)}.impset .chip.tone[data-v=""]{--c:#1f5f6d}.impset .chip[data-v=paper]{--c:#5c4a3d}.impset .chip[data-v=sage]{--c:#3d6b5c}.impset .chip[data-v=lavender]{--c:#5a5294}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
 
 .impset .opt:has(input:checked) .chip{border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
 .impset .opt:has(input:checked) .chip .tick{background:var(--accent);border-radius:50%;padding:3px;width:18px;height:18px}
