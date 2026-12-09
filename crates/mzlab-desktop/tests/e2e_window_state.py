@@ -1,5 +1,5 @@
 """The REAL app window on Linux remembers how it was closed: the built binary under xvfb and a window manager, driven through tauri-driver.
-First start: centred, 80 % of the screen (at most 1400 x 900). Then: resized and moved, closed, reopened at the same size and place; maximised,
+First start: maximised, with 80 % of the screen (at most 1400 x 900), centred, underneath. Then: resized and moved, closed, reopened at the same size and place; maximised,
 closed, reopened maximised with the earlier size underneath; a saved place that is on no screen comes back onto the screen.
 
     python3 crates/mzlab-desktop/tests/e2e_window_state.py [--app target/desktop/mzlab] [--driver tauri-driver] [--timeout 180]
@@ -85,13 +85,19 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
         kept = home / "data" / "io.github.freeesta.mzlab" / "window.json"
         a = None
         try:
-            # 1. first start: 80 % of the screen, centred
+            # 1. first start: maximised; restored, it is 80 % of the screen, centred
             a = App(app, driver, env, timeout)
+            if not a.maximized():
+                fails.append(f"first start not maximised: {a.rect()}")
+            else:
+                a.d.js("document.getElementById('win-max').click()")
+                a.settle(False, a.maximized, "the first window did not come back from maximised")
+                time.sleep(0.5)
             first = a.rect()
             want = [SCREEN[0] // 10, SCREEN[1] // 10, SCREEN[0] * 8 // 10, SCREEN[1] * 8 // 10]
             if not near(first, want, 4):
-                fails.append(f"first start: wanted about {want}, got {first}")
-            print(f"first start at {first}", file=sys.stderr)
+                fails.append(f"first start restored: wanted about {want}, got {first}")
+            print(f"first start maximised; restored to {first}", file=sys.stderr)
             # 2. resized and moved, closed, reopened: the same rectangle
             mine = [233, 77, 1011, 693]
             a.set_rect(*mine)
@@ -126,7 +132,7 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
             kept.write_text(json.dumps(state))
             a = App(app, driver, env, timeout)
             back = a.rect()
-            if not near(back, [SCREEN[0] - 1011, 150, 1011, 693]):
+            if not near(back, [SCREEN[0] - 1011, 150, 1011, 693], 4):
                 fails.append(f"a window kept off every screen: wanted {[SCREEN[0] - 1011, 150, 1011, 693]}, got {back}")
             print(f"off-screen place came back at {back}", file=sys.stderr)
             a.close()

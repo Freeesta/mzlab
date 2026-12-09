@@ -19,7 +19,7 @@ fn saved(x: i32, y: i32, w: u32, h: u32) -> Saved {
 }
 
 #[test]
-fn first_start_is_80_percent_centred_and_capped() {
+fn first_start_is_maximised_over_80_percent_centred_and_capped() {
     let p = place(None, &[screen(0, 0, 1920, 1040, 1.0)]).unwrap();
     assert_eq!(
         p.rect,
@@ -30,7 +30,10 @@ fn first_start_is_80_percent_centred_and_capped() {
             h: 832
         }
     );
-    assert!(!p.maximized && !p.fullscreen);
+    assert!(
+        p.maximized && !p.fullscreen,
+        "the first start fills the screen"
+    );
     // a very large screen: the cap of 1400 x 900
     let p = place(None, &[screen(0, 0, 3840, 2100, 1.0)]).unwrap();
     assert_eq!((p.rect.w, p.rect.h), (1400, 900));

@@ -8,8 +8,8 @@ Current state of how the app window is sized and placed (`crates/mzlab-desktop`)
   Its own file, not `config.json`, so a window move never races with a settings write. A damaged file counts as a first start.
 - **Saved**: half a second after the first move or resize of a burst, and at close. A maximised, full-screen or minimised window keeps
   the normal rectangle it had; so does a rectangle that fills a whole work area (some systems report the size before the flag).
-- **First start**: 80 % of the work area of the primary screen, at most 1400 x 900 logical, never under 900 x 600 unless the screen is
-  smaller, centred.
+- **First start**: maximised (fills the screen, not full screen). Underneath, for when it is restored: 80 % of the work area of the
+  primary screen, at most 1400 x 900 logical, never under 900 x 600 unless the screen is smaller, centred.
 - **Restore**: the screen that shows most of the rectangle, else the nearest one. The size is at least 900 x 600 logical and at most
   the work area; a changed scale keeps the logical size. The place is kept unless under 120 x 40 logical px of the top strip are on
   a screen: then the window is moved just inside the work area. Maximised and full screen come back as states.

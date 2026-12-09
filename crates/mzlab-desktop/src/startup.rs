@@ -44,17 +44,16 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         update::recover_for(&d, NATIVE, &embedded);
         d.join("web")
     });
-    // size, place and state as the window was closed (window.json), or the first-start size
+    // as the window was closed (window.json); the first start fills the screen (not full screen), with the first-start size underneath
     let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).title("mzlab");
     let (mut win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
-    // macOS: the toolbar of the page sits on the title bar line, next to the traffic lights (desktop-titlebar.css)
+    // macOS: header on the title bar line, lights level with its buttons (tao grows the bar by y only: 23 measured), see desktop-titlebar.css
     #[cfg(target_os = "macos")]
     {
         win = win
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true)
-            // the three lights sit on the middle line of the 52 px header (desktop-titlebar.css), 20 px from the edge
-            .traffic_light_position(tauri::LogicalPosition::new(20.0, 19.0));
+            .traffic_light_position(tauri::LogicalPosition::new(24.0, 23.0));
     }
     // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js)
     #[cfg(not(target_os = "macos"))]

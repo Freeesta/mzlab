@@ -57,7 +57,7 @@ pub fn apply<'a>(app: &App, dir: Option<PathBuf>, win: Builder<'a>) -> (Builder<
                 .maximized(p.maximized)
                 .fullscreen(p.fullscreen)
         }
-        None => win.inner_size(1400.0, 900.0).center(),
+        None => win.inner_size(1400.0, 900.0).center().maximized(true),
     };
     (win, Plan { place, saved, dir })
 }
@@ -123,7 +123,13 @@ pub fn start(win: &WebviewWindow, plan: Plan) {
     }
     let Some(dir) = plan.dir else { return };
     let keep = Arc::new(Keep {
-        state: Mutex::new(plan.saved),
+        // nothing saved yet: the planned first window, so a first run closed maximised keeps its normal size underneath
+        state: Mutex::new(plan.saved.or(plan.place.map(|p| Saved {
+            normal: p.rect,
+            scale: p.scale,
+            maximized: p.maximized,
+            fullscreen: p.fullscreen,
+        }))),
         waiting: AtomicBool::new(false),
         dir,
     });

@@ -1,5 +1,5 @@
 //! Where the window opens: the rectangle it was closed with (`window.json` of the data folder), brought back onto a screen that is
-//! there today, or 80 % of the work area on the first start. Pure rules, no window system: the app side is `window_keep.rs`.
+//! there today, or maximised on the first start. Pure rules, no window system: the app side is `window_keep.rs`.
 //! All numbers are physical pixels; `scale` turns the logical sizes (minimum, first start) into them.
 
 use serde::{Deserialize, Serialize};
@@ -73,7 +73,7 @@ fn px(logical: f64, scale: f64) -> u32 {
     (logical * scale).round().max(1.0) as u32
 }
 
-/// First start: 80 % of the work area, at most 1400 x 900, never under the minimum unless the screen itself is smaller; centred.
+/// Under the maximised first start: 80 % of the work area, at most 1400 x 900, never under the minimum unless the screen itself is smaller; centred.
 fn first(s: &Screen) -> Rect {
     let side = |work: u32, min: f64, max: f64| {
         let want = (f64::from(work) * 0.8).round() as u32;
@@ -118,10 +118,11 @@ fn reachable(r: &Rect, scale: f64, screens: &[Screen]) -> bool {
 pub fn place(saved: Option<&Saved>, screens: &[Screen]) -> Option<Place> {
     let Some(sv) = saved else {
         let s = screens.first()?;
+        // the first start fills the screen (maximised, not full screen); `first` is the size it has once restored
         return Some(Place {
             rect: first(s),
             scale: s.scale,
-            maximized: false,
+            maximized: true,
             fullscreen: false,
         });
     };
