@@ -80,7 +80,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
     (
         "PXD077492",
         [
-            "f08204bbbb3837bad68ebd356d216328e4138e0059fc91ffc830187f0a29493d",
+            "be637b4335f147a41c55e38f33a4cfef56b29b7b59c4b0a8da8ad1e6f1d9daf2",
             "1227222d8ac176b9bf6235fe83cfe8ea264effa3c821c198e3d559dfea0a6136",
             "f7f6270c13dbdc66dec74b683787b9fe552c6368564486389fbb80c1bea09df2",
             "d146d4ece74e6fad473d0465d4cac9bfccdd5f416e4843779fd904b189b7e3bf",

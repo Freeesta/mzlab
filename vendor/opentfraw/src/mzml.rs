@@ -284,11 +284,9 @@ pub fn scan_metadata_with(
                     .unwrap_or(false);
             let own_energy = reaction.map(|r| r.energy).filter(|&e| e > 0.0);
             // with several steps each keeps its own energy; the trailer's one value only for a step without one
-            let ae = if n_steps >= 2 && own_energy.is_some() {
-                own_energy
-            } else {
-                ae_from_params.or(own_energy)
-            };
+            let hcd = event.and_then(|e| e.activation()) == Some(Activation::HCD);
+            let (ae, ae_is_nce) =
+                set_energy(own_energy, ae_from_params, ae_is_nce, n_steps >= 2, hcd);
             let master = params
                 .as_ref()
                 .and_then(|p| p.master_scan_number())
@@ -395,6 +393,25 @@ pub fn srm_transition(
         Some(r) => (Some(r.precursor_mz), Some(r.energy).filter(|&e| e > 0.0)),
         None => (table_q1, table_ce),
     }
+}
+
+/// The collision energy of a scan and whether it is an NCE. Several steps keep their own energy. A beam-type (HCD) scan whose trailer gives only an
+/// eV value (Q Exactive family) takes the NCE its event holds, as the scan filter and msconvert show it; elsewhere the trailer wins, its NCE or
+/// eV, and the event's energy fills a missing one.
+pub(crate) fn set_energy(
+    own: Option<f64>,
+    trailer: Option<f64>,
+    trailer_is_nce: bool,
+    several_steps: bool,
+    hcd: bool,
+) -> (Option<f64>, bool) {
+    if several_steps && own.is_some() {
+        return (own, trailer_is_nce);
+    }
+    if hcd && !trailer_is_nce && own.is_some() {
+        return (own, true);
+    }
+    (trailer.or(own), trailer_is_nce)
 }
 
 /// The isolation target: the precursor of the event's final reaction, else the trailer's `Target M/Z` when it is a real m/z.
@@ -1394,6 +1411,33 @@ mod tests {
                 index: None,
             },
         ))
+    }
+
+    #[test]
+    fn a_beam_type_scan_with_an_ev_trailer_takes_the_nce_of_its_event() {
+        // Q Exactive: trailer 15.61 eV, event NCE 35
+        assert_eq!(
+            set_energy(Some(35.0), Some(15.61), false, false, true),
+            (Some(35.0), true)
+        );
+        // a trailer NCE stays; ion-trap CID keeps its eV; no event energy keeps the trailer
+        assert_eq!(
+            set_energy(Some(35.0), Some(28.0), true, false, true),
+            (Some(28.0), true)
+        );
+        assert_eq!(
+            set_energy(Some(35.0), Some(12.5), false, false, false),
+            (Some(12.5), false)
+        );
+        assert_eq!(
+            set_energy(None, Some(15.61), false, false, true),
+            (Some(15.61), false)
+        );
+        // several steps keep the energy of their own reaction
+        assert_eq!(
+            set_energy(Some(30.0), Some(40.0), false, true, false),
+            (Some(30.0), false)
+        );
     }
 
     #[test]
