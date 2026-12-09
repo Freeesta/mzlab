@@ -1,7 +1,7 @@
 {
   "title": "mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data",
   "upload_type": "software",
-  "description": "<p>mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app, with the same results in all three. It reads low-resolution triple-quadrupole (ESI+) and high-resolution data from the main instrument makers, integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer.</p>",
+  "description": "<p>mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app. It reads mzML, Thermo .raw and SCIEX .wiff/.wiff.scan files directly (Agilent .D, Waters, Shimadzu and Bruker files are also opened, with less testing), for low-resolution triple-quadrupole and high-resolution data. It integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer.</p>",
   "creators": [
     {
       "name": "Cristaudo, Federico",
