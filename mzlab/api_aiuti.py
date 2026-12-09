@@ -96,7 +96,7 @@ def _map(app, q: dict) -> dict:
     """/api/map with a region (rt0, rt1, mz0, mz1, nrt, nmz; at most 1024 x 1024) and/or a reference (ref, norm, rttol = tolerance in RT of the
     difference, default 0.1 min: the reference is replaced by its local maximum over +-rttol).
     agg = max (default: a peak is never diluted by the bin) | mean (default for a difference). mzscale = lin | log (cells of equal ppm; high
-    resolution). bg = 1 takes the constant background away (median of every m/z cell along the run). The m/z cells follow the instrument
+    resolution). bg = 1 takes the constant background away (median of every m/z cell along the run). extent = 1 (no region, no reference): the head and the extent only. The m/z cells follow the instrument
     (explore.map_cells): the answer says the grid actually used (mz0, dmz or dlog, nmz, mz1)."""
     k, level = int(q["k"]), int(q.get("level", 1))
     region = q.get("rt0") not in (None, "")
@@ -135,8 +135,10 @@ def _map(app, q: dict) -> dict:
             m = app._item(kk).ionmap(level, grid, agg)
             it = app._item(kk)
             return subtract_constant(m, stretch_bg(it, level, grid["mz0"], grid["mz0"] + grid["nmz"] * grid["dmz"], grid["nmz"], False, agg)) if bg or stretch else m
-    m = get(k)
     out = {**grid, "level": level, "region": region, "agg": agg, "log": log, "bg": bg or bool(stretch), "bgstretch": list(stretch) if stretch else None, "hr": hr}
+    if q.get("extent") == "1" and not region and ref is None:
+        return {**out, "extent": app._item(k).data_extent(level)}    # the whole view of the page: where the file has data, no map
+    m = get(k)
     if not region:
         out["extent"] = app._item(k).data_extent(level)           # where the file has data: the page shows this part as the whole view
     if ref is not None:

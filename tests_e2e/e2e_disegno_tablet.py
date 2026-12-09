@@ -13,9 +13,9 @@ try:
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         KJ = "document.querySelector('#kframe').contentWindow.ketcher"
         def empty_export():
-            pg.evaluate("document.getElementById('ex-png').scrollIntoView()")
+            pg.evaluate("document.getElementById('ex-open').scrollIntoView()")
             downloads = []; pg.on("download", lambda d: downloads.append(d))
-            pg.click("#ex-png"); wait_for_js(pg, "!document.getElementById('ex-warn').hidden")
+            export_click(pg, "png"); wait_for_js(pg, "!document.getElementById('ex-warn').hidden")
             t = pg.inner_text("#ex-warn"); assert "Nothing to export" in t, t
             assert not downloads, "a file was downloaded"
         step("PNG of an empty canvas warns and downloads nothing", empty_export)
