@@ -4,6 +4,7 @@
 mod log;
 mod plan;
 mod rpc;
+mod schema;
 mod share;
 mod tools;
 
@@ -11,6 +12,8 @@ mod tools;
 mod tests;
 #[cfg(test)]
 mod tests_plan;
+#[cfg(test)]
+mod tests_schema;
 
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
