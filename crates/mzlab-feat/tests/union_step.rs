@@ -1,5 +1,7 @@
 //! `features.union@1` on two synthetic tables (invented masses; the second series is 0.04 min later and holds one row of its own): the series CSV is the one
 //! of `export::csv_full`, the list and the `union/1` are the ones of `mzlab_core::series_union`, no row is hidden and the bytes are the same on every call.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::recipe::Recipe;
@@ -110,7 +112,7 @@ fn the_golden_text_is_the_engine_text() {
     if std::env::var_os("MZLAB_UPDATE_UNION").is_some() {
         std::fs::create_dir_all(&dir).unwrap();
         for (n, b) in series() {
-            std::fs::write(dir.join(n), b).unwrap();
+            std::fs::write(dir.join(n), version_free(&b)).unwrap();
         }
         std::fs::write(dir.join("union.csv"), &m.csv).unwrap();
         std::fs::write(dir.join("union.json"), &m.doc).unwrap();
@@ -120,7 +122,10 @@ fn the_golden_text_is_the_engine_text() {
         series().iter().map(|(n, _)| (n.clone(), read(n))).collect();
     assert_eq!(
         from_disk,
-        series(),
+        series()
+            .into_iter()
+            .map(|(n, b)| (n, version_free(&b)))
+            .collect::<Vec<_>>(),
         "the committed tables are the synthetic ones of this test"
     );
     let got = union_text(&[], &from_disk).unwrap();

@@ -1,0 +1,152 @@
+"""Release notes from the merged PRs: each PR body carries a `## Changelog` section with one line (`Added: ...`, `Changed: ...`, `Fixed: ...` or `None`).
+
+    python3 tools/changelog_prs.py --dry-run          # print the section and the proposed version, write nothing
+    python3 tools/changelog_prs.py                    # write `## [X.Y.Z] - date` into CHANGELOG.md (Unreleased entries move into it)
+    python3 tools/changelog_prs.py --json             # stable keys: version, previous, prs, missing, sections
+    python3 tools/changelog_prs.py --from-json FILE   # a recorded API answer instead of the network (tests)
+
+PRs merged into main after the previous `v*` tag are read through the REST API (`gh api`, `per_page=100&page=N`). Added -> minor, else patch; never major.
+A PR without the section is listed under `missing` and its title goes under Changed, so nothing is dropped silently.
+Exit codes: 0 ok, 2 usage, 3 nothing to release, 4 network. Stdlib only."""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO = "Freeesta/mzlab"
+KINDS = ("Added", "Changed", "Fixed")
+TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+LINE = re.compile(r"^\s*(?:[-*]\s*)?(Added|Changed|Fixed|None)\s*:?\s*(.*)$", re.I)
+
+
+class Network(Exception):
+    pass
+
+
+def api(path: str):
+    r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    if r.returncode:
+        raise Network(r.stderr.strip() or f"gh api {path} failed")
+    return json.loads(r.stdout)
+
+
+def fetch(repo: str = REPO) -> dict:
+    """The newest `v*` tag (name and commit date) and the PRs merged into main after it."""
+    tags = []
+    for page in range(1, 6):
+        got = api(f"repos/{repo}/tags?per_page=100&page={page}")
+        tags += [t for t in got if TAG.match(t["name"])]
+        if len(got) < 100:
+            break
+    if not tags:
+        raise Network("no v* tag found")
+    best = max(tags, key=lambda t: tuple(map(int, TAG.match(t["name"]).groups())))
+    date = api(f"repos/{repo}/commits/{best['commit']['sha']}")["commit"]["committer"]["date"]
+    pulls = []
+    for page in range(1, 60):
+        got = api(f"repos/{repo}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100&page={page}")
+        pulls += [p for p in got if p.get("merged_at") and p["merged_at"] > date]
+        if len(got) < 100 or got[-1]["updated_at"] < date:
+            break
+    return {"tag": {"name": best["name"], "date": date}, "pulls": pulls}
+
+
+def changelog_line(body: str | None) -> tuple[str, str] | None:
+    """(kind, text) from the `## Changelog` section of a body; kind `None` for an internal change; None if absent or unreadable."""
+    text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
+    m = re.search(r"^## Changelog[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not m:
+        return None
+    lines = [x.strip() for x in m.group(1).strip().splitlines() if x.strip()]
+    first = LINE.match(lines[0]) if lines else None
+    if not first:
+        return None
+    kind, rest = first.group(1).capitalize(), " ".join([first.group(2).strip(), *lines[1:]]).strip()
+    if kind == "None":
+        return ("None", "")
+    return (kind, rest) if rest else None
+
+
+def unreleased(text: str) -> tuple[dict[str, list[str]], str]:
+    """The bullets of `## [Unreleased]` by kind, and the CHANGELOG text with that section emptied."""
+    m = re.search(r"^## \[Unreleased\][^\n]*\n(.*?)(?=^## \[)", text, re.M | re.S)
+    out: dict[str, list[str]] = {k: [] for k in KINDS}
+    if not m:
+        return out, text
+    kind = None
+    for ln in m.group(1).splitlines():
+        h = re.match(r"^### (\w+)", ln)
+        if h:
+            kind = h.group(1)
+        elif ln.startswith("- ") and kind in out:
+            out[kind].append(ln[2:].strip())
+    return out, text[: m.start(1)] + "\n" + text[m.end(1):]
+
+
+def build(data: dict, held: dict[str, list[str]] | None = None) -> dict:
+    sections = {k: list((held or {}).get(k, [])) for k in KINDS}
+    prs, missing = [], []
+    for p in sorted(data["pulls"], key=lambda p: p["number"]):
+        got = changelog_line(p.get("body"))
+        prs.append({"number": p["number"], "title": p["title"], "kind": got[0] if got else None})
+        if got is None:
+            missing.append({"number": p["number"], "title": p["title"]})
+            sections["Changed"].append(p["title"])
+        elif got[0] != "None":
+            sections[got[0]].append(got[1])
+    major, minor, patch = map(int, TAG.match(data["tag"]["name"]).groups())
+    version = f"{major}.{minor + 1}.0" if sections["Added"] else f"{major}.{minor}.{patch + 1}"
+    return {"version": version, "previous": data["tag"]["name"], "prs": prs, "missing": missing, "sections": sections}
+
+
+def render(res: dict, today: str) -> str:
+    out = [f"## [{res['version']}] - {today}", ""]
+    for k in KINDS:
+        if res["sections"][k]:
+            out += [f"### {k}", *[f"- {x}" for x in res["sections"][k]], ""]
+    return "\n".join(out)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--dry-run", action="store_true", help="print the section, write nothing")
+    ap.add_argument("--json", action="store_true", help="print the result as JSON")
+    ap.add_argument("--from-json", metavar="FILE", help="a recorded API answer {tag, pulls} instead of the network")
+    ap.add_argument("--changelog", default=str(ROOT / "CHANGELOG.md"), help="file to write (default CHANGELOG.md)")
+    ap.add_argument("--date", default=None, help="date of the section, YYYY-MM-DD (default today, UTC)")
+    a = ap.parse_args(argv)
+    try:
+        data = json.loads(Path(a.from_json).read_text(encoding="utf-8")) if a.from_json else fetch()
+    except Network as e:
+        print("ERROR network:", e, file=sys.stderr)
+        return 4
+    path = Path(a.changelog)
+    text = path.read_text(encoding="utf-8")
+    held, emptied = unreleased(text)
+    res = build(data, held)
+    if not data["pulls"] and not any(held.values()):
+        print(f"ERROR nothing to release since {res['previous']}", file=sys.stderr)
+        return 3
+    section = render(res, a.date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"))
+    for m in res["missing"]:
+        print(f"missing ## Changelog: #{m['number']} {m['title']}", file=sys.stderr)
+    if a.json:
+        print(json.dumps(res, indent=2))
+    else:
+        print(section)
+    if not a.dry_run:
+        head, sep, tail = emptied.partition("## [Unreleased]")
+        rest = tail.split("\n", 1)
+        path.write_text(head + sep + rest[0] + "\n\n" + section + "\n" + rest[1].lstrip("\n"), encoding="utf-8")
+        print(f"wrote {path.name}: {res['version']}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

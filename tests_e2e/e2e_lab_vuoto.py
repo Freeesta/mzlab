@@ -107,23 +107,22 @@ try:
         step("data with no file: every control, every side-bar command and what it opens, every shortcut, no error", data)
         def hint():
             for view in ("data", "draw"):
-                back(view); pg.evaluate("PALETTE.open()"); wait_for_js(pg, "!!document.querySelector('#paletta:not([hidden]) #pal-e')")
+                back(view); pg.evaluate("PALETTE.open()"); wait_for_js(pg, "!!document.querySelector('#paletta:not([hidden]) #pal-in')")
                 live = pg.inner_text("#pal-n"); assert not live.strip(), ("nothing typed: no «nothing found» for the screen reader", live)
-                tries = [t.strip() for t in pg.inner_text("#pal-e").split(":", 1)[1].split(",")]
-                assert len(tries) == 3, tries
+                tries = ["18", "C6H12O6+Na"]; assert not pg.inner_text("#pal-e").strip(), "no «Try» line"
                 for t in tries:
                     pg.fill("#pal-in", t); wait_for_js(pg, "document.querySelectorAll('#pal-l [role=option]').length > 0 || document.getElementById('pal-n').textContent !== ''", 15000)
                     assert pg.locator("#pal-l [role=option]").count() > 0, (view, t, pg.inner_text("#pal-e"))
                 where[0] = f"{view}: palette"; check(where[0])
             back("data")
-        step("the hint of the search box gives results with no file (18 at unit resolution)", hint)
+        step("the examples of the search box (placeholder) give results with no file (18 at unit resolution)", hint)
         def draw():
             pg.evaluate("setView('draw')"); wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready())", 120000)
             K = "document.querySelector('#kframe').contentWindow.ketcher"
             walk("draw", root="#v-draw")
             pg.evaluate("document.querySelectorAll('#v-draw .rq-tg[aria-expanded=false]').forEach(b => b.click())")    # the walk above clicked the fold buttons of the cards: open them again
             where[0] = "draw: export of the empty canvas"; pg.evaluate(f"{K}.setMolecule('')"); wait_for_js(pg, f"{K}.editor.struct().isBlank()")
-            pg.click("#ex-png"); wait_for_js(pg, "!document.getElementById('ex-warn').hidden"); assert pg.get_attribute("#ex-warn", "role") == "status"
+            export_click(pg, "png"); wait_for_js(pg, "!document.getElementById('ex-warn').hidden"); assert pg.get_attribute("#ex-warn", "role") == "status"
             pg.fill("#ex-smi", "CCO"); pg.click("#ex-load"); wait_for_js(pg, f"!{K}.editor.struct().isBlank()")
             wait_for_js(pg, "document.getElementById('ex-warn').hidden", 10000)      # «Nothing to export» is stale once something is drawn
             pg.evaluate(f"{K}.setMolecule('')"); wait_for_js(pg, f"{K}.editor.struct().isBlank()")
@@ -137,7 +136,7 @@ try:
             assert n >= 4, n
             for i in range(n):
                 where[0] = f"draw: button {i} in the Ketcher frame"; pg.frame_locator("#kframe").locator(f"[data-vuoto='k{i}']").click(timeout=5000); pg.keyboard.press("Escape"); check(where[0])
-            where[0] = "draw: panels toggle"; pg.click("#side-toggle"); pg.click("#side-toggle"); check(where[0])
+            where[0] = "draw: panels toggle"; pg.click("#sb-toggle"); pg.click("#sb-toggle"); check(where[0])
             n0 = len(used); commands("draw"); keys("draw")
             assert len(used) - n0 >= 50, ("the walk reached too few controls in Draw", len(used) - n0)
         step("draw with no file: every control, quick draw with wrong text, exports and menu of the empty canvas, frame buttons, commands, shortcuts", draw)
