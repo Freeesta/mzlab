@@ -6,6 +6,7 @@
 mod clean;
 mod free;
 mod grow;
+mod orient;
 mod place;
 mod rings;
 pub mod trig;
@@ -45,6 +46,8 @@ pub(crate) struct G {
     pub dbs: Vec<Db>,
     pub pos: Vec<Option<V>>,
     pub frozen: Vec<bool>,
+    /// Atomic number of each atom: the weight of the left-right choice of `orient`.
+    pub mass: Vec<f64>,
     /// Steps the overlap cleanup has spent on this piece, and whether it stopped at its budget (`clean::WORK_BUDGET`).
     pub work: std::cell::Cell<u64>,
     pub cut: bool,
@@ -104,8 +107,14 @@ impl G {
                 _ => None,
             })
             .collect();
+        let mass = m
+            .atoms
+            .iter()
+            .map(|a| f64::from(crate::elements::atomic_number(&a.el).unwrap_or(6)))
+            .collect();
         G {
             n,
+            mass,
             adj,
             bonds,
             linear,
@@ -187,6 +196,26 @@ impl G {
             best
         };
         far(far(frag[0]))
+    }
+
+    /// Turns and mirrors a piece laid out from scratch (no fixed atom) to the standard way of drawing it, see `orient`.
+    fn orient_piece(&mut self, frag: &[usize]) {
+        let at: std::collections::HashMap<usize, usize> =
+            frag.iter().enumerate().map(|(i, &a)| (a, i)).collect();
+        let pts: Vec<V> = frag
+            .iter()
+            .map(|&a| self.pos[a].unwrap_or([0.0, 0.0]))
+            .collect();
+        let bonds: Vec<(usize, usize)> = self
+            .bonds
+            .iter()
+            .filter_map(|&(a, b)| Some((*at.get(&a)?, *at.get(&b)?)))
+            .collect();
+        let ring: Vec<bool> = frag.iter().map(|&a| !self.rings_of[a].is_empty()).collect();
+        let mass: Vec<f64> = frag.iter().map(|&a| self.mass[a]).collect();
+        for (&a, q) in frag.iter().zip(orient::orient(&pts, &bonds, &ring, &mass)) {
+            self.pos[a] = Some(q);
+        }
     }
 
     /// Lays out one connected piece: from its placed atoms if any, else from the biggest ring system or the end of its longest chain.
@@ -311,6 +340,7 @@ impl Mol {
             .map(|(f, _)| f)
         {
             g.run_piece(f);
+            g.orient_piece(f);
             let Some(b) = bbox(f.iter().filter_map(|&a| g.pos[a])) else {
                 continue;
             };

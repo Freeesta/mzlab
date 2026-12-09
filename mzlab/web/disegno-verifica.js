@@ -54,14 +54,14 @@ async function rpc(/** @type {string} */ kind, /** @type {string} */ request) {
   return x;
 }
 
-/** `check/1` (or, with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`; with kind `biot`, the BioTransformer input file or `imported/1` of
+/** `check/1` (or, with kind `draw`, the molfile of `draw/1`; with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`; with kind `biot`, the BioTransformer input file or `imported/1` of
  * `mzlab-cli mol biot`) text of a request: the native engine in the app, the molkit .wasm on the site (the parentcard .wasm for the card, `tp_biot` of the hr .wasm for biot) */
-export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot"} */ kind = "check") {
+export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot" | "draw"} */ kind = "check") {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return rpc(kind, request);
   if (kind === "parent") return (await load("parentcard", "parentcard/1")).parent(request);
   if (kind === "biot") return (await load("proofs", null)).tp_biot(request);
   const mod = await loadWasm();
-  return kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
+  return kind === "draw" ? mod.draw(request) : kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
 }
 
 /** `open/1` of the bytes of a structure file: the text Ketcher reads and the changes made to it (`{fix: "charset", charset}`, `{fix: "replaced", count}` or `{fix: "empty", names: [..]}`), by the same engine function as `mzlab-cli mol open`.
