@@ -1,4 +1,5 @@
 {
+  "bug.sent": "Report panel, after Send: thanks line; {n} = the number of the issue just created",
   "export.canvasCap": "Warning after a PNG export that was scaled down below the canvas area cap of Safari/iPadOS; w and h are the final width and height in pixels.",
   "app.title": "Browser tab title; {app} = program name (from appname.js). Link previews use the title written by tools/build_site.py.",
   "av.cancel": "Button of the shared progress panel (avanzamento.js) that stops the operation.",
