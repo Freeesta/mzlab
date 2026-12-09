@@ -98,6 +98,7 @@ button.imp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var
 #sb-toggle{display:inline-flex;align-items:center;gap:5px;flex:none;padding:4px 10px 4px 8px;min-height:30px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font-size:13px;cursor:pointer}
 #sb-toggle[hidden]{display:none}#sb-toggle:hover{background:var(--soft)}#sb-toggle .ti{display:inline-flex;color:var(--accent)}
 #sb-toggle[aria-pressed=true]{background:var(--sel);border-color:var(--accent);color:var(--accent)}
+#sb-toggle .ti svg,#side-toggle .ti svg{width:20px;height:20px}      /* the panels icon was 16 px and read small next to the other header buttons */
 #samptab{display:block;box-sizing:border-box;width:calc(100% - 16px);margin:6px 8px 8px;min-height:32px;flex:none;background:var(--panel)}#samptab[hidden],#sb-pane:has(>#sb-panels>#sb-panel-file[hidden]) #samptab{display:none}#samptab[aria-pressed=true]{background:var(--sel);border-color:var(--accent);color:var(--accent)}
 #sb-toggle .tln{display:none}@media(max-width:899.98px){#sb-toggle:not([data-lbl]) .tl{display:none}#sb-toggle:not([data-lbl]) .tln{display:inline}}      /* narrow: the sheet label from the first paint, until SHEETLBL writes it (the header did not jump 104 -> 74 px) */
 #sb-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
