@@ -118,7 +118,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 - text or CSV, `--json` gives the document:
 `table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
-`features`, `peak split`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
+`features`, `raw where`, `peak split`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->
 - `features` has no `--json`; `--dry-run` prints `features-plan/1` (what would be centroided, nothing detected or written; exit 5 for an unknown `--sample`) and `--report PATH` writes `features-report/1` (what each file went through: `mzfeat-lr.md`). Its other machine-readable side channel is `features-notes/1` written at `--notes PATH`, or beside `--out` (`features-notes.json` in a folder, `NAME.notes.json` beside `NAME.csv`; one entry per file with the notices the stderr lines carry; `cli-passi.md`).
   `--sample` notes: stderr only, label in `column` of the plan and report (`wiff-sample-choice.md`).
