@@ -213,9 +213,23 @@ fn need(
     }
 }
 
+/// The userParam a spectrum carries when its file does not give the MS level.
+pub(crate) const LEVEL_UNKNOWN: &str = "mzlab.ms_level_unknown";
+
 /// The terms a spectrum, a chromatogram or a binary array must carry (`terms`: the accessions of its own cvParams).
 pub(super) fn required_terms(element: &str, terms: &[String], path: &str, out: &mut Vec<Problem>) {
     match element {
+        // a spectrum that says its level is unknown (`mzlab.ms_level_unknown`) has neither the level nor the type: not a fault of the file
+        "spectrum" if terms.iter().any(|t| t == LEVEL_UNKNOWN) => {
+            need(
+                terms,
+                Class::SpectrumRepr,
+                "profile or centroid spectrum",
+                true,
+                path,
+                out,
+            );
+        }
         "spectrum" => {
             let levels = terms.iter().filter(|t| *t == "MS:1000511").count();
             // an optical spectrum (electromagnetic radiation, emission, absorption) has no MS stage

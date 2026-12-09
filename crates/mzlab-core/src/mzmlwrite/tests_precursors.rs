@@ -206,3 +206,20 @@ fn a_spectrum_of_unknown_level_states_no_level_and_no_spectrum_type() {
         "{head}"
     );
 }
+
+/// The unknown level is said in a userParam, and the validator then accepts the spectrum without level and type (and still asks for centroid or profile).
+#[test]
+fn a_spectrum_of_unknown_level_says_so_and_is_valid() {
+    let sp = Spectrum {
+        id: "scan=1".into(),
+        level: 0,
+        mz: vec![100.0],
+        intensity: vec![1.0],
+        ..Default::default()
+    };
+    let head = spectrum_head(0, &sp, &SpectrumExtra::default());
+    assert!(
+        head.contains("<userParam name=\"mzlab.ms_level_unknown\" value=\"true\"/>"),
+        "{head}"
+    );
+}

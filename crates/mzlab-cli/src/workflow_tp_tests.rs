@@ -55,13 +55,6 @@ fn tp_study_template() {
         "--out",
         s(&run),
         "--json",
-        // the unit-profile levels as the user's own values: this series is too small to measure and its weak products sit under a measured height
-        "--set",
-        "det.floor=3000",
-        "--set",
-        "det.min_height=7000",
-        "--set",
-        "gap.floor=3000",
     ];
     let mut dry = base.to_vec();
     dry.push("--dry-run");

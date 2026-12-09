@@ -320,16 +320,22 @@ pub fn table_file_to<R: ReadAt>(
     let (t, s) = load(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
     let c = ctx(&t, &s, v.as_ref(), table_sha256, polarity);
-    // `_fold` after a CSV full kind adds the opt-in `blank_fold` column
-    if let Some(base) = kind.strip_suffix("_fold") {
-        let (mzmine, na) = match base {
-            "full" => (false, false),
-            "full_mzmine" => (true, false),
-            "full_na" => (false, true),
-            "full_mzmine_na" => (true, true),
-            _ => return Err(Error::new("error.badView")),
-        };
-        export::csv_full_fold_to(&c, mzmine, na, emit);
+    // `_fold` and `_qc` after a CSV full kind add the opt-in `blank_fold` and QC RSD columns (`full_fold_qc` has both)
+    let (rest, qc) = kind
+        .strip_suffix("_qc")
+        .map_or((kind, false), |b| (b, true));
+    let (base, fold) = rest
+        .strip_suffix("_fold")
+        .map_or((rest, false), |b| (b, true));
+    let full = match base {
+        "full" => Some((false, false)),
+        "full_mzmine" => Some((true, false)),
+        "full_na" => Some((false, true)),
+        "full_mzmine_na" => Some((true, true)),
+        _ => None,
+    };
+    if let Some((mzmine, na)) = full.filter(|_| fold || qc) {
+        export::csv_full_cols_to(&c, mzmine, na, (fold, qc), emit);
         return Ok(());
     }
     match kind {
@@ -340,6 +346,7 @@ pub fn table_file_to<R: ReadAt>(
         "quant" => export::quant_to(&c, emit),
         "csv_semicolon" => export::csv_semicolon_to(&c, emit),
         "xlsx_rows" => export::xlsx_rows_to(&c, emit),
+        "xlsx_rows_qc" => export::xlsx_rows_qc_to(&c, emit),
         "mztab" => mzlab_feat::export_mztab::mztab_to(&c, false, emit),
         "mztab_state" => mzlab_feat::export_mztab::mztab_to(&c, true, emit),
         _ => return Err(Error::new("error.badView")),

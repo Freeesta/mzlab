@@ -127,6 +127,25 @@ pub(crate) fn index_only(
     run::recipe_for(params, &mut open(&idxs[0])?)
 }
 
+/// `detect_all` for indexes that exist: the recipe from `params` and the detection of each file, no indexing (the trials of `estimate --optimize` detect the same files again
+/// and again). The results are in file order.
+pub(crate) fn detect_indexed(
+    files: &[PathBuf],
+    labels: &[String],
+    idxs: &[PathBuf],
+    params: &str,
+) -> Result<Detected> {
+    let mut recipe = with_evidence(run::recipe_for(params, &mut open(&idxs[0])?)?);
+    let detected = par_map(files.len(), |k| {
+        detect_one(files, labels, idxs, k, (params, &recipe))
+    })
+    .into_iter()
+    .collect::<Result<Vec<_>>>()?;
+    set_own_floors(&mut recipe, idxs, params)?;
+    let (peaks, weak) = detected.into_iter().unzip();
+    Ok((recipe, peaks, weak))
+}
+
 fn detect_all(
     files: &[PathBuf],
     labels: &[String],

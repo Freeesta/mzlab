@@ -67,8 +67,8 @@ fn steps_json_has_the_ids_of_the_exports_and_the_native_flags() {
         text.lines()
             .filter(|l| l.starts_with('{'))
             .all(|l| l.contains(",\"executable_native\":")
-                && (l.ends_with(&format!("{}}}", crate::citation::member()))
-                    || l.ends_with(&format!("{}}},", crate::citation::member())))),
+                && (l.ends_with(&format!("{}}}", crate::citation::member_plain()))
+                    || l.ends_with(&format!("{}}},", crate::citation::member_plain())))),
         "{text}"
     );
 

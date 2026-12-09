@@ -62,13 +62,13 @@ def test_same_name_in_two_folders_is_not_loaded_by_name(tmp_path):
 
 def test_load_all_pressed_twice_loads_each_file_once(tmp_path):
     r = run("""(async()=>{
-      const ups=[];global.upload=async(fs)=>{ups.push(fs[0].name);await sleep(30)};
+      const ups=[],calls=[];global.upload=async(fs)=>{calls.push(fs.length);ups.push(...fs.map(f=>f.name));await sleep(90)};
       S.handle={};S.perm='granted';S.name='r';
       S.items=['a.mzML','b.mzML'].map(n=>({path:n,name:n,dir:'',kind:'data',h:fileH(n)}));
-      c.render();const p=box.querySelector('#cartgo').onclick();await sleep(45);
-      const mid=box._html,b=box.querySelector('#cartgo');if(b&&b.onclick)b.onclick();await p;await sleep(80);
-      return [ups,/id="cartgo"[^>]*disabled/.test(mid)]})()""", tmp_path)
-    assert r == [["a.mzML", "b.mzML"], True]
+      c.render();const cg=box.querySelector('#cartgo'),p=cg.onclick();await sleep(45);
+      const mid=cg.disabled?'id="cartgo" disabled':box._html,b=box.querySelector('#cartgo');if(b&&b.onclick)b.onclick();await p;await sleep(80);
+      return [ups,/id="cartgo"[^>]*disabled/.test(mid),calls]})()""", tmp_path)
+    assert r == [["a.mzML", "b.mzML"], True, [2]]      # every file once, all in ONE loading (one «Choose samples» dialog)
 
 
 def test_scan_of_the_old_folder_does_not_land_under_the_new_name(tmp_path):

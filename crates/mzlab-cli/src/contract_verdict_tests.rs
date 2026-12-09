@@ -223,6 +223,14 @@ fn flow_command_takes_json() {
     }
 }
 
+/// `ion formula` says in its help that it accepts `--json`: it answers its JSON (it does not refuse the flag).
+#[test]
+fn ion_formula_takes_json() {
+    let o = run(&["ion", "formula", "195.0877", "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(text(&o).trim_start().starts_with('{'));
+}
+
 /// One error/1 document on stdout, with the code, and nothing else there.
 pub(crate) fn one_error(o: &Outcome, code: u8, what: &str) -> serde_json::Value {
     let out = text(o);

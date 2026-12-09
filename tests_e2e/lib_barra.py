@@ -9,8 +9,8 @@ def _hd(id):
 
 def bar_loc(pg, panel, id):
     """The panel button `id` (its data-a) of the panel `panel` (a CSS selector such as '.pnl.spec'): select the panel and give the button in `#pbar`.
-    Enlarge (`max`) is in the panel header only, so it is always found there."""
-    if id == "max":
+    Enlarge (`max`) and download (`dl`, just left of it) are in the panel header only, so they are always found there."""
+    if id in ("max", "dl"):
         return pg.locator(f"{panel} {_hd(id)}").first
     pg.evaluate("s => { const el = document.querySelector(s); setActive(E.panels.find(q => q.el === el)); }", panel)
     _l.wait_for_js(pg, "document.querySelector('#pbar .pbchip') && E.active && document.querySelector('#pbar .pbchip').textContent.startsWith(E.active.num + ' ')")

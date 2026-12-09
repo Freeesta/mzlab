@@ -10,6 +10,8 @@
   "mappa.tab.title": "Title of the table of marked points under the map; {n} = how many points.",
   "mapnav.where": "First line of the map's right-click menu; {at} = already formatted coordinates (RT, m/z, intensity) of the point the commands act on.",
   "mapnav.where.locked": "Same as above, when the crosshair is locked; {at} = already formatted coordinates of the locked point.",
+  "mappa.feat.n": "Note on the 2D map when feature-table markers are on; {n} = number of markers drawn.",
+  "mappa.feat.cap": "Note on the 2D map when some markers are not drawn; {n} = markers drawn, {h} = markers left out because of the cap.",
   "mapex.spec.cap": "Caption under the map's side spectrum; {a} and {b} = ends of the panel's RT window, in minutes, already formatted.",
   "mappa.uv.side": "Caption under the right strip of a DAD map: UV spectrum at the cursor time; {rt} = time in min.",
   "mappa.uv.sideDiff": "Caption under the right strip of a subtracted DAD map; {rt} = time in min.",
