@@ -14,15 +14,16 @@ window.CLOSABLE = (() => {
   const prune = () => { for (let i = open.length - 1; i >= 0; i--) if (!shown(open[i].el)) open.splice(i, 1); };
   /** the newest open surface, or null */
   const top = () => { prune(); return open.length ? open[open.length - 1] : null; };
-  // an X the surface already has: a button.x or one named Close
-  const hasX = (/** @type {HTMLElement} */ el) => [...el.querySelectorAll("button.x, [data-cl-x]")].some(b => !b.closest("[hidden]"));
+  // an X the surface already has: a button.x, a marked one, or one named Close (the data table's); a row's × that removes an item is not one
+  const hasX = (/** @type {HTMLElement} */ el) => [...el.querySelectorAll("button")].some(b => !b.closest("[hidden]")
+    && (b.matches(".x, [data-cl-x]") || (b.getAttribute("aria-label") || "").trim() === T("common.close")));
   /** @param {HTMLElement} el @param {() => void} close */
   function addX(el, close) {
     if (hasX(el)) return;
     const b = document.createElement("button"); b.type = "button"; b.className = "x cl-x"; b.setAttribute("aria-label", T("common.close")); b.title = T("common.close");
     b.addEventListener("click", e => { e.stopPropagation(); close(); });
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
-    el.classList.add("cl-host"); el.prepend(b);
+    el.classList.add("cl-host"); el.append(b);   // last: a dialog's first control keeps the focus it gets on opening
   }
   /**
    * Register an open surface. `close` must undo the opening (state, aria-expanded, focus back); it runs once per Esc, outside click or X.
