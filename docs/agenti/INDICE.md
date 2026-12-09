@@ -50,6 +50,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | load a folder, pointed and remembered folder (greyed list, "Others", desktop), background warm-up of the pointed folder's files (queue, `lr_warm`, `lr_warm_claim`) | `docs/agenti/data-folder.md` |
 | peak integration in the Data view (automatic tool, one click = all peaks in HR, parameters, `auto_integrate`) | `docs/agenti/data-integration.md` |
 | first load of several files (only the first opens), fields of the load table | `docs/agenti/data-loading.md` |
+| Feature table button of the 2D map (plan, origin of each value, run, table under the map) | `docs/agenti/data-map-feature-table.md` |
 | RT×m/z map, crosshair, navigation | `docs/agenti/data-map.md` |
 | lists, correction, workflow, QA/QC, statistics, report | `docs/agenti/data-tools.md` |
 | low-resolution Data view: loading, tabs, TIC/XIC/spectrum (default XIC window `xicWin`), integration | `docs/agenti/data.md` |

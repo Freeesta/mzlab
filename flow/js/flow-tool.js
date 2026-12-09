@@ -35,20 +35,25 @@
     sec.replaceChildren(root);
   };
 
+  /** the modules of the shell, the descriptors and the late modules' loader, once: the Flow tab uses it, and so does the «Feature table» of the 2D map, which has no Flow page @param {any} ctx */
+  const boot = async ctx => {
+    const L = /** @type {any} */ (window).TPLAZY;
+    const [lists] = await Promise.all([getLists(ctx), L.load(...CORE)]);
+    const F = /** @type {any} */ (globalThis).FLOW;
+    // the rest arrives after the first draw; whoever needs it waits on F.whenLate
+    if (!F.whenLate) { /** @type {() => void} */ let go = () => {}; F.whenLate = new Promise(res => { go = () => res(undefined); }).then(() => L.whenLoaded()).then(() => L.load(...LATE)); F.whenLate.catch(() => {}); F.goLate = () => go(); F.injectCss(); }
+    return { F, lists };
+  };
+  T.flowBoot = boot;
   T.register({
     id: "flow", nav: true, name: "Flow", icon: ICON, desc: "Build and export a chain of steps",
     /** @param {HTMLElement} sec @param {any} ctx */
     async open(sec, ctx) {
       skeleton(sec);
-      const L = /** @type {any} */ (window).TPLAZY;
       try {
-        const [lists] = await Promise.all([getLists(ctx), L.load(...CORE)]);
-        const F = /** @type {any} */ (globalThis).FLOW;
-        // the rest arrives after the first draw; whoever needs it waits on F.whenLate
-        /** @type {(v?: any) => void} */ let go = () => {}; F.whenLate = new Promise(res => { go = res; }).then(() => L.whenLoaded()).then(() => L.load(...LATE)); F.whenLate.catch(() => {});
-        F.injectCss();
+        const { F, lists } = await boot(ctx);
         F.shell(sec, lists);
-        idle(go);
+        idle(() => F.goLate());
       } catch (e) { sec.textContent = "Flow failed to load: " + (e && /** @type {any} */ (e).message || e); }
     },
   });
