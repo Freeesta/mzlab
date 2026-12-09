@@ -112,7 +112,7 @@ ${classCss}
   function patternView(d, t, mol, adduct, auto) {
     const ps = d.peaks, lo = ps[0].mz - 1, hi = ps[ps.length - 1].mz + 1, W = 360, x = (/** @type {number} */ m) => (12 + (m - lo) / (hi - lo) * (W - 24)).toFixed(1);
     const top = ps.reduce((a, b) => (b.abundance_pct > a.abundance_pct ? b : a)), marks = new Set([ps[0], top, ps[ps.length - 1]]);
-    const ion = mol && adduct ? ionLabel(mol, adduct) : hill(d.n) + chargeSup(d.z);
+    const ion = mol && adduct && !d.rest ? ionLabel(mol, adduct) : hill(d.n) + chargeSup(d.z);
     return `<div><b style="font-size:13px">${ion}</b>${auto ? ` <span class="pt-cls">${EH(t("tbl.pt.pat.auto", { adduct }))}</span>` : ""}${d.rest ? ` <span class="pt-cls">${t("tbl.pt.pat.rest", { rest: hill(d.rest) || "0" })}</span>` : ""}</div>
       <div class="pt-pat"><svg viewBox="0 0 ${W} 96" role="img" aria-label="${EH(t("tbl.pt.pat.aria"))}"><line class="ax" x1="4" y1="80" x2="${W - 4}" y2="80"/>` +
       ps.map(p => `<line x1="${x(p.mz)}" y1="80" x2="${x(p.mz)}" y2="${(80 - 0.72 * p.abundance_pct).toFixed(1)}"/>` + (marks.has(p) ? `<text x="${x(p.mz)}" y="92">${Math.round(p.mz)}</text>` : "")).join("") +
