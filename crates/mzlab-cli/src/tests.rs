@@ -3,6 +3,9 @@
 
 #[path = "flow_parity_data_tests.rs"]
 mod flow_parity_data_tests;
+// the helper that takes the crate version out of a `.mzfeat` (one source, in mzlab-feat/tests)
+#[path = "../../mzlab-feat/tests/version_free/mod.rs"]
+pub(crate) mod version_free;
 
 use std::path::Path;
 

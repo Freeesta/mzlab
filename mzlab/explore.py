@@ -237,7 +237,7 @@ class Item:
                 pairs.append({"name": a["name"], "value": a.get("value", ""), "unit": a.get("unitName", "")})
         return {"sid": sid, "no": self._no(sc), "filter": sc.filter, "rt": round(float(sc.rt), 4), "level": sc.level,
                 "polarity": {1: "positive", -1: "negative"}.get(sc.polarity, "?"), "profile": bool(sc.profile),
-                "prec": round(float(sum(sc.iso) / 2), 5) if sc.iso else round(float(sc.precursor), 5) if sc.precursor else None,
+                "prec": round(float(sc.precursor), 5) if sc.precursor else round(float(sum(sc.iso) / 2), 5) if sc.iso else None,
                 "iso": [round(float(sc.iso[0]), 4), round(float(sc.iso[1]), 4)] if sc.iso else None, "act": sc.act, "ce": sc.collision_energy,
                 "res": sc.res, "analyzer": sc.an, "tic": sc.tic, "key": scan_key(sc), "pairs": pairs}
 
@@ -255,7 +255,7 @@ class Item:
             at = {int(i): k for k, i in enumerate(t.scan_ids)}
             sel = np.array([at[int(i)] for i in ids])
             bpm, bpi = m[sel], y[sel]
-        pr = lambda x: (float(sum(x.iso) / 2) if x.iso else float(x.precursor) if x.precursor else None)
+        pr = lambda x: (float(x.precursor) if x.precursor else float(sum(x.iso) / 2) if x.iso else None)
         return {"level": level, "n": int(n), "sid": [int(i) for i in ids], "no": [self._no(sc[int(i)]) for i in ids],
                 "rt": [round(float(sc[int(i)].rt), 4) for i in ids], "tic": [float(sc[int(i)].tic) for i in ids],
                 "prec": [None if pr(sc[int(i)]) is None else round(pr(sc[int(i)]), 5) for i in ids],
@@ -495,13 +495,13 @@ class Item:
                 rt, y = rt[fk], y[fk]
                 if prec is not None and level > 1 and len(rt):
                     ids = t.scan_ids[fk]
-                    pr = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in ids])
+                    pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in ids])
                     sm = np.abs(pr - prec) <= 0.6
                     return rt[sm], y[sm]
                 return rt, y
         if prec is not None and level > 1 and len(rt):
             t = self._tbl(level)
-            pr = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in t.scan_ids])
+            pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in t.scan_ids])
             sm = np.abs(pr - prec) <= 0.6
             if len(sm) == len(rt):
                 return rt[sm], y[sm]
@@ -513,7 +513,7 @@ class Item:
         t = self._tbl(level)
         if len(t.rt) == 0:
             return []
-        pr = np.array([sum(self.run.scans[i].iso) / 2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in t.scan_ids])
+        pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in t.scan_ids])
         pk = np.round(pr, 1)
         mz, pos, inten = np.asarray(t.mz, dtype=float), np.asarray(t.pos), np.asarray(t.inten, dtype=float)
         ok = pk[pos] > 0
@@ -744,7 +744,7 @@ class Item:
             return (*e, 0)
         ok = (t.rt >= min(rt0, rt1)) & (t.rt <= max(rt0, rt1))
         if level > 1 and precursor is not None:
-            prec = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in t.scan_ids])
+            prec = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in t.scan_ids])
             ok &= np.abs(prec - precursor) <= prec_tol
         if filt:
             ok &= self._fkeep(t.scan_ids, filt)
@@ -800,7 +800,7 @@ class Item:
         d = self.profile(s.level, hr)["dec"] + 1
         return {"sid": sid, "no": self._no(s), "parent_no": self._no(r.scans[s.parent]) if s.parent is not None else None,
                 "rt": round(float(s.rt), 4), "level": s.level, "mz": [round(float(v), d) for v in mz], "y": [round(float(v), 1) for v in y],
-                "prec": round(float(sum(s.iso) / 2), d) if s.iso else round(float(s.precursor), d) if s.precursor else None, "lo": round(float(s.iso[0]), d) if s.iso else None, "hi": round(float(s.iso[1]), d) if s.iso else None,
+                "prec": round(float(s.precursor), d) if s.precursor else round(float(sum(s.iso) / 2), d) if s.iso else None, "lo": round(float(s.iso[0]), d) if s.iso else None, "hi": round(float(s.iso[1]), d) if s.iso else None,
                 "act": s.act, "ce": s.collision_energy, "nce": bool(r.nce), "res": s.res, "an": s.an, "parent": s.parent, "filter": s.filter,
                 "profile": bool(s.profile)}
 
@@ -835,7 +835,7 @@ class Item:
             fk = self._fkeep(ids, filt)
             ids, rt = ids[fk], rt[fk]
         if level > 1 and precursor is not None and len(ids):
-            pr = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in ids])
+            pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in ids])
             sm = np.abs(pr - precursor) <= prec_tol
             ids, rt = ids[sm], rt[sm]
         return ids, rt
@@ -876,7 +876,7 @@ class Item:
         if filter is not None:
             ids = [i for i in ids if self.run.scans[i].filter == filter or self._keys()[int(i)] == filter]
         elif precursor is not None:
-            ids = [i for i in ids if abs((sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -100.0) - precursor) <= 0.6]
+            ids = [i for i in ids if abs((self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -100.0)) - precursor) <= 0.6]
         if len(ids) == 0:
             return None
         rts = np.array([self.run.scans[i].rt for i in ids])

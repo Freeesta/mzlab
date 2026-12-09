@@ -91,6 +91,8 @@ fn the_app_writes_the_bytes_of_the_site_in_pieces_and_drops_them() {
         "quant",
         "csv_semicolon",
         "xlsx_rows",
+        "xlsx_rows_qc",
+        "full_fold_qc",
         "mztab",
         "mztab_state",
     ] {

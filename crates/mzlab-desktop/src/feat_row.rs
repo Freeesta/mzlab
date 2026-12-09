@@ -27,6 +27,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             p["uv"].as_str().unwrap_or(""),
             &mzlab_feat::chem::card_draw::drawn(p["decisions"].as_str().unwrap_or(""))?,
             p["table_sha256"].as_str().unwrap_or(""),
+            &crate::release::build(),
         );
     }
     if kind == "card_docs" {

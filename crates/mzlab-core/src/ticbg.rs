@@ -2,7 +2,9 @@
 //! and each one's slow time baseline (median of block medians, a local robust baseline) is subtracted from the trace, so a real peak that
 //! shares an m/z with a background line keeps its signal. Other modes: a quiet RT window or a blank sample give the baseline; manual m/z
 //! windows and `Action::Exclude` drop whole ions. Pure functions on peaks streamed in m/z order (the order of the index); `ticbg_route` reads the index.
-use crate::signal::median as median_of;
+use crate::signal::{median as median_of, median_in};
+pub use crate::ticbg_base::rolling_baseline;
+use crate::ticbg_base::{rolling_into, Work};
 
 /// The peak source: called with a sink, it streams (scan, m/z, intensity) in m/z order.
 pub type Peaks<'a> = dyn FnMut(&mut dyn FnMut(usize, f64, f64)) + 'a;
@@ -217,68 +219,6 @@ pub fn flagged(
         .collect()
 }
 
-/// Baseline of one ion trace: medians of blocks of `block` scans, a running median of `window` blocks, linear between block centres;
-/// then once more without the points above it by more than 3 robust sigma (the peaks), as sigma clipping does.
-#[inline(never)]
-pub fn rolling_baseline(x: &[f64], p: &Params) -> Vec<f64> {
-    let n = x.len();
-    if n == 0 {
-        return Vec::new();
-    }
-    let m = ((n as f64 * p.block).round() as usize).max(3).min(n);
-    let first = block_baseline(x, None, m, p.window.max(1) / 2);
-    let r: Vec<f64> = x.iter().zip(&first).map(|(a, b)| a - b).collect();
-    let rm = median_of(&r);
-    let sigma = 1.4826 * median_of(&r.iter().map(|v| (v - rm).abs()).collect::<Vec<_>>());
-    let peak: Vec<bool> = r
-        .iter()
-        .map(|v| *v - rm > 3.0 * sigma && *v > 0.0)
-        .collect();
-    block_baseline(x, Some(&peak), m, p.window.max(1) / 2)
-}
-
-#[inline(never)]
-fn block_baseline(x: &[f64], masked: Option<&[bool]>, m: usize, h: usize) -> Vec<f64> {
-    let n = x.len();
-    let meds: Vec<Option<f64>> = (0..n.div_ceil(m))
-        .map(|k| {
-            let v: Vec<f64> = (k * m..((k + 1) * m).min(n))
-                .filter(|&j| !masked.is_some_and(|ms| ms[j]))
-                .map(|j| x[j])
-                .collect();
-            (!v.is_empty()).then(|| median_of(&v))
-        })
-        .collect();
-    let all: Vec<f64> = meds.iter().flatten().copied().collect();
-    let base: Vec<f64> = (0..meds.len())
-        .map(|k| {
-            let w: Vec<f64> = meds[k.saturating_sub(h)..(k + h + 1).min(meds.len())]
-                .iter()
-                .flatten()
-                .copied()
-                .collect();
-            median_of(if w.is_empty() { &all } else { &w })
-        })
-        .collect();
-    let centre = |k: usize| (k * m) as f64 + ((m.min(n - k * m)) as f64 - 1.0) / 2.0;
-    let mut out = Vec::with_capacity(n);
-    let mut k = 0;
-    for j in 0..n {
-        let t = j as f64;
-        while k + 1 < base.len() && centre(k + 1) <= t {
-            k += 1;
-        }
-        let v = if k + 1 >= base.len() || t <= centre(k) {
-            base[k]
-        } else {
-            let (c0, c1) = (centre(k), centre(k + 1));
-            base[k] + (base[k + 1] - base[k]) * (t - c0) / (c1 - c0)
-        };
-        out.push(v);
-    }
-    out
-}
-
 /// The cleaned TIC and BPC (second pass). `rt` gives the scans (the quiet window); `raw_total` is the sum of the raw TIC.
 #[inline(never)]
 pub fn clean(
@@ -295,10 +235,20 @@ pub fn clean(
         ..Default::default()
     };
     let mut parts: Vec<(i64, Ion, f64)> = Vec::new();
-    // the trace of the bin in hand, zero again after each one
+    // the trace of the bin in hand, zero again after each one; the baselines share their buffers
     let mut x = vec![0.0; n];
+    let mut w = Work::default();
     let (raw_total, win) = bins(n, p, peaks, &mut |b| {
-        finish(b, rt, p, flags, blank, &mut x, &mut out, &mut parts)
+        finish(
+            b,
+            rt,
+            p,
+            flags,
+            blank,
+            (&mut x, &mut w),
+            &mut out,
+            &mut parts,
+        )
     });
     let share = |v: f64| if raw_total > 0.0 { v / raw_total } else { 0.0 };
     out.ions = merge(parts, raw_total);
@@ -316,7 +266,7 @@ pub fn clean(
     out
 }
 
-/// The baseline of a background bin's trace: the whole trace under `exclude`, else the one of the mode.
+/// The baseline of a background bin's trace, into `base`: the whole trace under `exclude`, else the one of the mode.
 #[inline(never)]
 fn baseline_of(
     x: &[f64],
@@ -324,31 +274,26 @@ fn baseline_of(
     p: &Params,
     id: i64,
     blank: Option<&BlankProfile>,
-) -> Vec<f64> {
-    let n = x.len();
+    w: &mut Work,
+    base: &mut Vec<f64>,
+) {
+    base.clear();
     if p.action == Action::Exclude {
-        x.to_vec()
-    } else {
-        match p.mode {
-            Mode::Auto => rolling_baseline(x, p),
-            Mode::Quiet => {
-                let (a, z) = p.quiet.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
-                let q: Vec<f64> = x
-                    .iter()
-                    .zip(rt)
-                    .filter(|(_, t)| **t >= a && **t <= z)
-                    .map(|(v, _)| *v)
-                    .collect();
-                vec![if q.is_empty() { 0.0 } else { median_of(&q) }; n]
-            }
-            Mode::Blank => {
-                let v = blank
-                    .and_then(|bl| bl.binary_search_by_key(&id, |x| x.0).ok().map(|i| bl[i].1))
-                    .unwrap_or(0.0);
-                vec![v; n]
-            }
-        }
+        base.extend_from_slice(x);
+        return;
     }
+    let level = match p.mode {
+        Mode::Auto => return rolling_into(x, p, w, base),
+        Mode::Quiet => {
+            let (a, z) = p.quiet.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
+            let quiet = x.iter().zip(rt).filter(|(_, t)| **t >= a && **t <= z);
+            median_in(quiet.map(|(v, _)| *v), &mut w.med)
+        }
+        Mode::Blank => blank
+            .and_then(|bl| bl.binary_search_by_key(&id, |x| x.0).ok().map(|i| bl[i].1))
+            .unwrap_or(0.0),
+    };
+    base.resize(x.len(), level);
 }
 
 /// One bin done: its trace, its baseline, its part of the cleaned TIC and BPC, and its measures when it is background. `x` comes and
@@ -362,7 +307,7 @@ fn finish(
     p: &Params,
     flags: &[i64],
     blank: Option<&BlankProfile>,
-    x: &mut [f64],
+    (x, w): (&mut [f64], &mut Work),
     out: &mut Cleaned,
     parts: &mut Vec<(i64, Ion, f64)>,
 ) {
@@ -387,7 +332,8 @@ fn finish(
         }
         return;
     }
-    let base = baseline_of(x, rt, p, b.id, blank);
+    let mut base = std::mem::take(&mut w.out);
+    baseline_of(x, rt, p, b.id, blank, w, &mut base);
     let mut removed = 0.0;
     for j in 0..n {
         let v = x[j] - base[j];
@@ -397,30 +343,25 @@ fn finish(
             out.bpc[j] = v;
         }
     }
-    let present: Vec<f64> = x.iter().copied().filter(|v| *v > 0.0).collect();
-    let med = if present.is_empty() {
-        0.0
-    } else {
-        median_of(&present)
-    };
-    let mad = if present.is_empty() {
-        0.0
-    } else {
-        median_of(&present.iter().map(|v| (v - med).abs()).collect::<Vec<_>>())
-    };
+    // the scans with the ion, in scan order both times (`med` is reordered by a median)
+    let present = || x.iter().copied().filter(|v| *v > 0.0);
+    let med = median_in(present(), &mut w.med);
+    let count = w.med.len();
+    let mad = median_in(present().map(|v| (v - med).abs()), &mut w.med);
     let cv = if med > 0.0 { 1.4826 * mad / med } else { 0.0 };
-    let persistence = present.len() as f64 / n.max(1) as f64;
+    let persistence = count as f64 / n.max(1) as f64;
     let ion = Ion {
         mz: if sw > 0.0 { swm / sw } else { (lo + hi) / 2.0 },
         lo,
         hi,
         persistence,
         cv,
-        level: median_of(&base),
+        level: median_in(base.iter().copied(), &mut w.med),
         share: 0.0,
         confidence: persistence / (1.0 + cv),
     };
     parts.push((b.id, ion, removed));
+    w.out = base;
     b.pts.iter().for_each(|q| x[q.0] = 0.0);
 }
 

@@ -32,7 +32,10 @@ fn leaf(p: &str) -> &str {
 }
 
 /// The source of the ionisation of the first scan, as its filter says (`FTMS + p ESI Full ms …`).
-fn source_type<R: Read + Seek>(raw: &RawFileReader, source: &mut R) -> Option<&'static str> {
+pub(crate) fn source_type<R: Read + Seek>(
+    raw: &RawFileReader,
+    source: &mut R,
+) -> Option<&'static str> {
     let f = raw.scan_filter(source, raw.run_header.sample_info.first_scan_number)?;
     ["ESI", "NSI", "APCI", "APPI", "MALDI", "EI", "CI"]
         .into_iter()

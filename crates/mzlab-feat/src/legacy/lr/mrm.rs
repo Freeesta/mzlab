@@ -20,6 +20,23 @@ const MIN_POINTS: usize = 5;
 /// Tolerance of a qualifier ratio against the standards (fraction).
 pub const RATIO_TOL: f64 = 0.30;
 
+/// Relative tolerance of a qualifier ratio by relative ion intensity (qualifier over the most intense ion), as in Commission Implementing
+/// Regulation (EU) 2021/808 and SANTE/11312/2021: above 50 % ±20 %, above 20-50 % ±25 %, above 10-20 % ±30 %, 10 % or less ±50 %.
+pub fn eu_tol(relative: f64) -> f64 {
+    match relative {
+        r if r > 0.5 => 0.20,
+        r if r > 0.2 => 0.25,
+        r if r > 0.1 => 0.30,
+        _ => 0.50,
+    }
+}
+
+/// `eu_tol` of every reference ratio; the most intense ion is the quantifier (ratio 1) unless a qualifier is above it.
+fn eu_tols(refs: &[Option<f64>]) -> Vec<Option<f64>> {
+    let top = refs.iter().flatten().fold(1.0f64, |m, &r| m.max(r));
+    refs.iter().map(|r| r.map(|r| eu_tol(r / top))).collect()
+}
+
 /// One SRM chromatogram of a file.
 #[derive(Debug, Clone, Default)]
 pub struct Trace {
@@ -206,6 +223,41 @@ pub fn analyse(files: &[MrmFile], rt_tol: f64) -> Option<String> {
     Some(emit(&head, &names, ref_rt, files, &rows, &refs, &ratio))
 }
 
+/// `ratio_ok` of a sample: a qualifier out of tolerance fails it even when another cannot be judged (no peak, no reference).
+fn verdict(ok: &[Option<bool>]) -> &'static str {
+    if ok.contains(&Some(false)) {
+        "false"
+    } else if ok.is_empty() || ok.contains(&None) {
+        "null"
+    } else {
+        "true"
+    }
+}
+
+/// The `ratios` object of a sample and its two verdicts: `ratio_ok` (fixed `RATIO_TOL`) and `ratio_ok_eu` (`eu_tols`); closes the row.
+fn ratios_json(
+    o: &mut Out,
+    names: &[String],
+    row: &[Ion],
+    (refs, tols): (&[Option<f64>], &[Option<f64>]),
+    ratio: &dyn Fn(&[Ion], usize) -> Option<f64>,
+) {
+    o.raw("},\"ratios\":{");
+    let (mut ok, mut ok_eu) = (Vec::new(), Vec::new());
+    for n in 1..names.len() {
+        let v = ratio(row, n);
+        o.raw(if n > 1 { "," } else { "" })
+            .str(&names[n])
+            .raw(":")
+            .opt(v.map(|x| round(x, 4)));
+        let off = |t: f64| refs[n - 1].zip(v).map(|(r, v)| (v - r).abs() / r <= t);
+        ok.push(off(RATIO_TOL));
+        ok_eu.push(tols[n - 1].and_then(off));
+    }
+    o.raw("},\"ratio_ok\":").raw(verdict(&ok));
+    o.raw(",\"ratio_ok_eu\":").raw(verdict(&ok_eu)).raw("}");
+}
+
 /// Serialise the per-transition integration table.
 #[allow(clippy::too_many_arguments)]
 fn emit(
@@ -218,6 +270,7 @@ fn emit(
     ratio: &dyn Fn(&[Ion], usize) -> Option<f64>,
 ) -> String {
     let mut o = Out::default();
+    let tols = eu_tols(refs);
     o.raw("{\"transitions\":[");
     for (i, h) in head.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -253,28 +306,7 @@ fn emit(
             o.raw(if i > 0 { "," } else { "" }).str(n).raw(":");
             ion_json(&mut o, &rows[k][i]);
         }
-        o.raw("},\"ratios\":{");
-        let mut ok = Vec::new();
-        for n in 1..names.len() {
-            let v = ratio(&rows[k], n);
-            o.raw(if n > 1 { "," } else { "" })
-                .str(&names[n])
-                .raw(":")
-                .opt(v.map(|x| round(x, 4)));
-            ok.push(
-                refs[n - 1]
-                    .zip(v)
-                    .map(|(r, v)| (v - r).abs() / r <= RATIO_TOL),
-            );
-        }
-        let all = if ok.is_empty() || ok.iter().any(Option::is_none) {
-            "null"
-        } else if ok.iter().all(|x| *x == Some(true)) {
-            "true"
-        } else {
-            "false"
-        };
-        o.raw("},\"ratio_ok\":").raw(all).raw("}");
+        ratios_json(&mut o, names, &rows[k], (refs, &tols), ratio);
     }
     o.raw("],\"ratio_ref\":{");
     for (n, r) in refs.iter().enumerate() {
@@ -283,8 +315,14 @@ fn emit(
             .raw(":")
             .opt(r.map(|x| round(x, 4)));
     }
-    o.raw("},\"ratio_tol\":")
-        .num(RATIO_TOL)
-        .raw(",\"calibration\":null}");
+    o.raw("},\"ratio_tol\":").num(RATIO_TOL);
+    o.raw(",\"ratio_tol_eu\":{");
+    for (n, t) in tols.iter().enumerate() {
+        o.raw(if n > 0 { "," } else { "" })
+            .str(&names[n + 1])
+            .raw(":")
+            .opt(*t);
+    }
+    o.raw("},\"calibration\":null}");
     o.0
 }

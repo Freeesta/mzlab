@@ -1,6 +1,6 @@
 # `mzlab-cli mcp`: mzLab as MCP tools for Claude Desktop and other clients
 
-A stdio server inside the CLI binary, for assistants that have no shell. It runs the same commands as the shell (`crate::execute`, same JSON and exit codes). It opens no network, deletes nothing and writes only inside its root. The site keeps its built-in assistant: a stdio server cannot run in a browser page (technical limit; the desktop app has no `mzlab cli` yet).
+A stdio server inside the CLI binary, for assistants that have no shell. It runs the same commands as the shell (`crate::execute`, same JSON and exit codes). It opens no network, deletes nothing and writes only inside its root. The site keeps its built-in assistant: a stdio server cannot run in a browser page (technical limit). The desktop app has it: its program is also the CLI (`mzlab cli ...`).
 
 ## Start it
 `mzlab-cli mcp --root FOLDER [--share none|summary|tables]`. Claude Desktop (`claude_desktop_config.json`, Settings, Developer, Edit config):
@@ -11,6 +11,14 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
 ```
 
 `--share` and `--root` are set here only; no tool changes them. `mzlab-cli mcp --list-tools --json` prints the tools without starting a server.
+
+## From the desktop app (nothing else to install)
+- The app program runs the same CLI with no window: `mzlab cli mcp --root FOLDER`, `mzlab cli commands --json`, any command of the table. `cli_mode.rs` in `crates/mzlab-desktop/src` calls `mzlab_cli::entry::run_os`: same bytes and exit codes as `mzlab-cli`.
+- `mzlab cli --mcp-config --root FOLDER [--share none|summary|tables]` prints the block for `claude_desktop_config.json` with the path of the running program (`command` = the app, `args` = `cli mcp ...`). Paste it as above.
+- The program is `Contents/MacOS/mzlab` inside `mzlab.app` on macOS, `mzlab.exe` in the install folder on Windows, the AppImage or `mzlab` on Linux.
+- The app never changes the PATH. To type `mzlab` in a terminal, link it yourself (`ln -s .../mzlab /usr/local/bin/mzlab`, or add its folder to PATH on Windows).
+- Windows: the app has no console of its own; it joins the one of the terminal that started it, or uses the pipes of its parent (Claude Desktop).
+- Test: `crates/mzlab-desktop/tests/cli_mode.rs`; the step "App as command line" of `desktop.yml` runs the built app on every system.
 
 ## Tools
 - One per command of the table, named by its path (`flow_check`, `quant_targets`), generated: a new command appears with no edit of the server. Input: `args` (positional strings) and `flags` (`{"out": "x.csv", "set": ["a.b=1", "c.d=2"], "dry-run": true}`; a list repeats the flag). `--json` is added where the command has it. Not tools (`NOT_TOOLS` in `tools.rs`): `flow run`, `db normative`, the commands that dump scan peaks (`spectrum get|export`, `raw scan|profile|ms2`, `dad spectrum`), `completions`, `mcp`.

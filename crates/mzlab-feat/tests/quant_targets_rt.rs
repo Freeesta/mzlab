@@ -7,6 +7,7 @@ use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::upload::prepare;
 use mzlab_feat::quant_targets::{run, HEADER};
 
+#[allow(dead_code)]
 mod common_quant;
 use common_quant::{mzml, sample, Ion};
 

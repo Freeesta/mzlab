@@ -1,4 +1,7 @@
 {
+  "pick.title.file": "Title of the Choose samples dialog when it lists one file; {name} = the file name.",
+  "pick.file.all.aria": "Accessible name of the All button of one file in the Choose samples dialog; {name} = the file name.",
+  "pick.file.none.aria": "Accessible name of the None button of one file in the Choose samples dialog; {name} = the file name.",
   "pick.mb": "A size in megabytes: {n} = the number, already rounded.",
   "pick.kb": "A size in kilobytes: {n} = the number, already rounded.",
   "pick.note": "Reason shown after a sample name, after a warning sign, with a leading space: {why} = the reason.",
