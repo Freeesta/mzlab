@@ -7,7 +7,7 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_aggiorna.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
-FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__reply = {}; window.__handlers = {};
+FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__reply = {}; window.__handlers = {}; window.MZLAB_NO_AUTO_UPD = true;
 window.__TAURI__ = { core: { invoke: async (c) => { window.__calls.push(c); const r = window.__reply[c]; if (r === 'throw') throw new Error('x');
     if (c === 'update_apply' && window.__handlers['update-progress']) window.__handlers['update-progress']({ payload: { done: 1, total: 2, bytes: 2.4e6, total_bytes: 5.7e6 } });
     if (c === 'selfupdate_prefetch' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 2e6, total: 8e6 } });
@@ -20,7 +20,7 @@ try:
         r.b = p.chromium.launch()
         ctx = r.b.new_context(viewport={"width": 1400, "height": 900})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
-        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.upd.last',String(Date.now()));}catch(_){}")
+        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.add_init_script(FAKE)
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
         def box(): return pg.inner_text("#updbox") if pg.query_selector("#updbox") else ""
@@ -79,22 +79,19 @@ try:
             c = pg.evaluate("__clip")
             assert "update.error.hash" in c and "static/a.js: got 2/aaaa1111" in c and "abc123" in c and pg.evaluate("MZLAB_COMMIT") in c, c
         step("a failed update shows the failed file and «Copy details» copies key, detail, commit and manifest version", error_detail_copy)
-        def last_after_answer():
-            pg.evaluate("localStorage.removeItem('mzlab.upd.last')")
-            run({"status": "error", "error_key": "update.error.offline"}, True)
-            assert pg.evaluate("localStorage.getItem('mzlab.upd.last')") is None, "offline must not count as checked"
-            run({"status": "uptodate"}, True)
-            assert pg.evaluate("localStorage.getItem('mzlab.upd.last')") is not None
-        step("the day's check is recorded only after an answer that is not offline", last_after_answer)
         def upd(): return pg.evaluate("__calls.filter(c => c.startsWith('update'))")       # the page makes other desktop calls on load (the data folder)
-        def once_a_day():
-            pg.evaluate("window.__calls=[]"); pg.evaluate("localStorage.setItem('mzlab.upd.last',String(Date.now()))")
-            pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_timeout(4600)
-            assert upd() == [], "checked twice in a day: " + str(upd())
-            pg.evaluate("localStorage.setItem('mzlab.upd.last','1')"); pg.evaluate("window.__reply={update_check:{status:'uptodate'}}")
+        def every_start():
+            # every start asks (in the background); up to date or offline shows nothing, an update shows the proposal
+            pg.evaluate("window.MZLAB_NO_AUTO_UPD = false; window.__calls=[]; window.__reply={update_check:{status:'uptodate'}}")
             pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
-            assert upd() == ["update_check"], upd()
-        step("the automatic check runs once a day", once_a_day)
+            assert upd() == ["update_check"], upd(); pg.evaluate("new Promise(r => setTimeout(r, 200))"); assert box() == "", "up to date: nothing shown"
+            pg.evaluate("window.__calls=[]; window.__reply={update_check:{status:'error',error_key:'update.error.offline'}}")
+            pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
+            pg.evaluate("new Promise(r => setTimeout(r, 200))"); assert box() == "", "offline: nothing shown"
+            pg.evaluate("window.__calls=[]; window.__reply={update_check:{status:'available',files:2,bytes:2000,version:'abc123'}}")
+            pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_selector("#updbox [data-a=go]", timeout=15000)
+            pg.evaluate("window.MZLAB_NO_AUTO_UPD = true")
+        step("the start check runs at every start and shows only a proposal to update", every_start)
         def rel(reply, force=True):
             pg.evaluate("document.getElementById('relbox')?.remove()")
             pg.evaluate("r=>{window.__calls=[];window.__reply={release_check:r}}", reply)

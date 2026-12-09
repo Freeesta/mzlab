@@ -2,9 +2,9 @@
 // @ts-check
 // Desktop app only (window.MZLAB_DESKTOP, set by desktop-shim.js): update of the web part. The native side does the work
 // (crates/mzlab-desktop/src/update.rs: manifest, only the changed files, SHA-256, atomic swap); this file only asks and shows.
-// In a browser nothing here runs. A silent check at start (at most once a day) shows a small notice, never a dialog.
+// In a browser nothing here runs. The silent check at every start (in the background, 1.5 s after load) shows a small notice only when there is something to install: up to date, offline or failed = nothing.
 window.DESKUPD = (() => {
-  const KEY = NOMI.KEY("upd.last"), DAY = 864e5, REL_LATEST = "https://github.com/Freeesta/mzlab/releases/latest", REL = "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml",
+  const DAY = 864e5, REL_LATEST = "https://github.com/Freeesta/mzlab/releases/latest", REL = "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml",
     BUILD_PAGE = "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt";
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
@@ -51,7 +51,6 @@ window.DESKUPD = (() => {
     if (!silent) show(EH(I18N.t("update.checking")), []);
     try {
       const r = JSON.parse(await T().core.invoke("update_check"));
-      if (r.error_key !== "update.error.offline") try { localStorage.setItem(KEY, String(Date.now())); } catch (_) { /* optional */ }
       offer(r, quiet);
     }
     catch (_) { if (!quiet) show(EH(I18N.t("update.error.io")), [closeBtn()]); }
@@ -153,8 +152,8 @@ window.DESKUPD = (() => {
   function auto() {
     if (!live()) return;
     state();
-    let last = 0; try { last = +(localStorage.getItem(KEY) || 0); } catch (_) { /* optional */ }
-    if (Date.now() - last > DAY) setTimeout(() => check(true), 4000);
+    // every start (the check runs on a worker thread and never blocks; offline = silent); tests set the flag to drive the check themselves
+    if (!MZLAB_NO_AUTO_UPD) setTimeout(() => check(true), 1500);
     setTimeout(() => release(false), 6000);
     setTimeout(() => build(false), 7000);
   }
