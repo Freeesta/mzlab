@@ -14,6 +14,12 @@ pub const PROFILE_UNIT: &str = "warn.features.profileUnit";
 /// Key of the note that says the profile scans of a unit-resolution file were centroided before detection (`centroid` of `features.detect`); same parameters.
 pub const CENTROIDED: &str = "note.features.centroided";
 
+/// Key of the notice for high-resolution data that are mostly profile scans detected as they are (`centroid` off); parameters `profile` and `scans`.
+pub const PROFILE_HR: &str = "warn.features.profileHr";
+
+/// Key of the note that says the profile scans of a high-resolution file were centroided before detection; same parameters.
+pub const CENTROIDED_HR: &str = "note.features.centroidedHr";
+
 /// Key of the notice for a file whose scans are labelled profile but whose points are sparse ion counts: `auto` did not centroid it. Parameters `profile`,
 /// `scans`, `runs` (share of points in runs, %) and `fine` (share of fine-grid spacings, %).
 pub const LABEL_MISMATCH: &str = "warn.features.profileLabel";
@@ -25,10 +31,10 @@ pub struct Notice {
     pub params: Vec<(&'static str, usize)>,
 }
 
-/// The recipe numbers of a unit-resolution file and what was counted on it.
+/// The recipe numbers of a file and what was counted on it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Note {
-    /// `true` for the 1 Da channel axis; `false` for the ppm axis, which has no notice.
+    /// `true` for the 1 Da channel axis; `false` for the ppm axis.
     pub unit: bool,
     pub defect: f64,
     pub floor: f64,
@@ -42,9 +48,13 @@ pub struct Note {
 /// The notices of `profile` profile scans among `scans` MS1 scans at unit resolution: the file counts as profile from half of its MS1 scans, the share
 /// at which the recipe itself takes a per-point floor.
 pub fn notices_of(profile: usize, scans: usize) -> Vec<Notice> {
+    notices_keyed(profile, scans, PROFILE_UNIT)
+}
+
+fn notices_keyed(profile: usize, scans: usize, key: &'static str) -> Vec<Notice> {
     if mzlab_feat::lrscreen::is_profile(profile, scans) {
         vec![Notice {
-            key: PROFILE_UNIT,
+            key,
             params: vec![("profile", profile), ("scans", scans)],
         }]
     } else {
@@ -76,9 +86,14 @@ fn label_params(c: &mzlab_feat::lrscreen::LabelCheck) -> Vec<(&'static str, usiz
     ]
 }
 
-/// The warning of profile scans becomes the note that they were centroided when the recipe centroids this file; with `centroid` off the warning stays;
-/// when the label is contradicted by the points (sparse ion counts) and `auto` left the file alone, the notice says that with the numbers.
-fn screened<R: ReadAt>(mut n: Vec<Notice>, recipe: &Recipe, index: &mut Index<R>) -> Vec<Notice> {
+/// The warning of profile scans becomes the note `done` (they were centroided) when the recipe centroids this file; with `centroid` off the warning
+/// stays; when the label is contradicted by the points (sparse ion counts) and `auto` left the file alone, the notice says that with the numbers.
+fn screened<R: ReadAt>(
+    mut n: Vec<Notice>,
+    recipe: &Recipe,
+    index: &mut Index<R>,
+    done: &'static str,
+) -> Vec<Notice> {
     if n.is_empty() {
         return n;
     }
@@ -91,7 +106,7 @@ fn screened<R: ReadAt>(mut n: Vec<Notice>, recipe: &Recipe, index: &mut Index<R>
         }];
     }
     if mzlab_feat::lrscreen::centroid_wanted(index, recipe) {
-        n.iter_mut().for_each(|x| x.key = CENTROIDED);
+        n.iter_mut().for_each(|x| x.key = done);
     }
     n
 }
@@ -109,8 +124,9 @@ pub fn note_of<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Note {
             min_height: d.min_height,
             profile,
             scans,
-            notices: screened(notices_of(profile, scans), recipe, index),
+            notices: screened(notices_of(profile, scans), recipe, index, CENTROIDED),
         },
+        // a profile high-resolution file cut in ppm channels splits one ion into several rows: centroided by `auto`, warned with `off`
         MassAxis::Ppm => Note {
             unit: false,
             defect: 0.0,
@@ -118,7 +134,12 @@ pub fn note_of<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Note {
             min_height: d.min_height,
             profile,
             scans,
-            notices: Vec::new(),
+            notices: screened(
+                notices_keyed(profile, scans, PROFILE_HR),
+                recipe,
+                index,
+                CENTROIDED_HR,
+            ),
         },
     }
 }

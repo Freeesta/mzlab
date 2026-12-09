@@ -19,6 +19,11 @@ on:
         description: "Type the same version again to confirm"
         required: false
         default: ""
+      pubblica:
+        description: "Publish the draft at the end of this run (off: the draft stays a draft)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -557,3 +562,13 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then target=(--target "$GITHUB_SHA"); fi      # from the dispatch: the tag is created when the draft is published
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft "${target[@]}" \
             --title "mzLab ${TAG}" --notes-file RELEASE_NOTES.md
+      # Only when the run was started with "pubblica" on (never on a tag push): the files and latest.json are in the draft, so it is published
+      # with the workflow token, no click needed. Zenodo and the app's update notice react to the published release as before.
+      - name: Publish the draft (only if asked)
+        if: github.event_name == 'workflow_dispatch' && inputs.pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.controllo.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,publishedAt

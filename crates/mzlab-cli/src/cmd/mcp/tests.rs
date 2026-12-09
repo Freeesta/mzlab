@@ -301,3 +301,71 @@ fn sample_table_files_resolve_in_root() {
     let r = call(&mut s, "sample_table", r#"{"args":["a.mzML"]}"#);
     assert_eq!(exit_of(&r), 0.0, "{}", text_of(&r));
 }
+
+/// `mcp --config`: the text that registers this program, for Claude Desktop and Claude Code, and the same parts as `mcp-config/1`.
+#[test]
+fn config_prints_the_registration_for_both_clients_and_starts_nothing() {
+    let run = |a: &[&str]| crate::execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    let out = |o: crate::Outcome| {
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let d = out(run(&[
+        "mcp", "--config", "desktop", "--root", "/work", "--share", "tables",
+    ]));
+    let v: serde_json::Value = serde_json::from_str(&d).unwrap();
+    let s = &v["mcpServers"]["mzlab"];
+    assert_eq!(
+        s["args"],
+        serde_json::json!(["mcp", "--root", "/work", "--share", "tables"])
+    );
+    let exe = s["command"].as_str().unwrap().to_string();
+    assert!(!exe.is_empty());
+    // Claude Code: one `claude mcp add` line; a path with a space is one quoted word
+    let c = out(run(&["mcp", "--config", "code", "--root", "/my work"]));
+    assert_eq!(
+        c,
+        format!(
+            "claude mcp add mzlab -- {} mcp --root '/my work' --share summary\n",
+            super::config::quote(&exe)
+        )
+    );
+    // --json: the parts, the same text
+    let j = out(run(&[
+        "mcp", "--config", "code", "--root", "/work", "--json",
+    ]));
+    let j: serde_json::Value = serde_json::from_str(&j).unwrap();
+    assert_eq!(j["schema"], "mcp-config/1");
+    assert_eq!(
+        (
+            j["client"].as_str(),
+            j["root"].as_str(),
+            j["share"].as_str()
+        ),
+        (Some("code"), Some("/work"), Some("summary"))
+    );
+    assert!(j["text"]
+        .as_str()
+        .unwrap()
+        .starts_with("claude mcp add mzlab -- "));
+    // the app program registers itself with `cli` first
+    let via = super::config::text(
+        "desktop",
+        std::path::Path::new("/Apps/mzlab"),
+        true,
+        "/work",
+        "summary",
+    )
+    .unwrap();
+    let via: serde_json::Value = serde_json::from_str(&via).unwrap();
+    assert_eq!(
+        via["mcpServers"]["mzlab"]["args"],
+        serde_json::json!(["cli", "mcp", "--root", "/work", "--share", "summary"])
+    );
+    // usage errors: unknown client, no root (exit 2, no server started: this call returned)
+    assert_eq!(
+        run(&["mcp", "--config", "other", "--root", "/work"]).code,
+        2
+    );
+    assert_eq!(run(&["mcp", "--config", "code"]).code, 2);
+}

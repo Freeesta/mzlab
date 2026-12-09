@@ -10,7 +10,7 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
     "args": ["mcp", "--root", "/path/to/work-folder", "--share", "summary"] } } }
 ```
 
-`--share` and `--root` are set here only; no tool changes them. `mzlab-cli mcp --list-tools --json` prints the tools without starting a server.
+`mzlab-cli mcp --config desktop|code --root FOLDER [--share ...] [--json]` prints that block, or the `claude mcp add` line of Claude Code, with the path of the running program (`mcp-config/1` with `--json`); it starts nothing. `--share` and `--root` are set here only; no tool changes them. `mzlab-cli mcp --list-tools --json` prints the tools without starting a server.
 
 ## From the desktop app (nothing else to install)
 - The app program runs the same CLI with no window: `mzlab cli mcp --root FOLDER`, `mzlab cli commands --json`, any command of the table. `cli_mode.rs` in `crates/mzlab-desktop/src` calls `mzlab_cli::entry::run_os`: same bytes and exit codes as `mzlab-cli`.
