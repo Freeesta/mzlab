@@ -168,8 +168,8 @@ def closure(crate: str) -> set[str]:
 
 
 def test_the_crate_lists_of_the_narrowed_jobs_are_cargos_graph():
-    """`rust` builds mzlab-feat, `rust-det` builds mzlab-cli: a crate they depend on that is missing from the list would skip the job on its change."""
-    assert set(ci.FEAT_CRATES) == closure("mzlab-feat") and set(ci.CLI_CRATES) == closure("mzlab-cli")
+    """`rust` builds mzlab-feat: a crate it depends on that is missing from the list would skip the job on its change."""
+    assert set(ci.FEAT_CRATES) == closure("mzlab-feat")
     assert len(path_deps()) > 40 and "mzlab-core" in closure("mzlab-desktop")
 
 
@@ -182,17 +182,14 @@ def test_no_crate_depends_on_the_desktop_app():
         assert not ci.DESKTOP_NATIVE.match(f), f
 
 
-def test_feat_and_det_follow_the_crates_their_jobs_build_on_a_pull_request_only():
+def test_feat_follows_the_crates_of_its_job_and_det_runs_on_main_only():
     def flags(f):
         return ci.job_flags([f], True)
-    assert flags("crates/mzlab-desktop/src/main.rs") == {"feat": "false", "det": "false"}
-    assert flags("crates/mzlab-wasm/src/lib.rs") == {"feat": "false", "det": "false"}
-    assert flags("crates/mzlab-cli/src/main.rs") == {"feat": "false", "det": "true"}
-    assert flags("crates/mzlab-feat/src/lib.rs") == {"feat": "true", "det": "true"} == flags("crates/mzlab-core/src/lib.rs")
-    assert flags("tests/golden/feat/cinetica_v1.json")["feat"] == "true"  # mzlab-core reads it
-    for f in ("Cargo.lock", "rust-toolchain.toml", "vendor/x/lib.rs", ".github/workflows/rust.yml", "tools/ci_inputs.py", "tools/ci_binari_test.py"):
-        assert flags(f) == {"feat": "true", "det": "true"}, f
-    assert flags("tests/test_flow_determinismo.py")["det"] == "true"
+    for f in ("crates/mzlab-desktop/src/main.rs", "crates/mzlab-wasm/src/lib.rs", "crates/mzlab-cli/src/main.rs", "tools/controlla_rust.py"):
+        assert flags(f) == {"feat": "false", "det": "false"}, f
+    for f in ("crates/mzlab-feat/src/lib.rs", "crates/mzlab-core/src/lib.rs", "tests/golden/feat/cinetica_v1.json", "Cargo.lock", "rust-toolchain.toml", "vendor/x/lib.rs",
+              ".github/workflows/rust.yml", "tools/ci_inputs.py", "tools/ci_binari_test.py"):
+        assert flags(f) == {"feat": "true", "det": "false"}, f   # rust-det: never on a pull request
     assert ci.job_flags(["crates/mzlab-desktop/src/main.rs"], False) == {"feat": "true", "det": "true"}  # main runs both
 
 
@@ -221,19 +218,19 @@ def test_the_site_sources_that_name_the_app_are_known():
     assert named == SITE_NAMES_APP
 
 
-def test_the_shim_runs_for_the_engine_the_page_files_that_know_the_app_and_its_own_sources():
+def test_the_shim_runs_on_a_pull_request_only_for_the_app_itself():
     def shim(*f):
         return ci.shim_flags(list(f), True)["shim"] == "true"
-    for f in ("crates/mzlab-core/src/lib.rs", "crates/mzlab-desktop/shim/x.js", "Cargo.lock", "mzlab/web/esempi/FullScan-10min.mzML", "mzlab/web/nativo.js", "mzlab/web/carica.js",
-              "mzlab/web/deleted-file.js", "tools/build_site.py", "tools/prepara_sito.py", ".github/workflows/desktop.yml", "tests_e2e/lib.py", "tests_e2e/pyref.py",
-              "tools/wiff_riferimento.py", "tools/ci_inputs.py", *ci.SHIM_TESTS):
-        assert shim(f), f
-    assert not shim("mzlab/web/pbar.js", "tests_e2e/e2e13.py", "docs/agenti/ci-fast.md", "tests/test_ci_inputs.py")
+    for f in ("crates/mzlab-desktop/src/main.rs", "crates/mzlab-desktop/shim/x.js", "crates/mzlab-desktop/tests/e2e_shim.py", "crates/mzlab-desktop/tauri.conf.json",
+              ".github/workflows/desktop.yml", "tools/ci_inputs.py"):
+        assert shim(f, "docs/agenti/ci-fast.md"), f
+    assert not shim("crates/mzlab-core/src/lib.rs", "crates/mzlab-cli/src/main.rs", "mzlab/web/nativo.js", "tests_e2e/lib.py", "Cargo.lock", "docs/agenti/ci-fast.md")
     assert ci.shim_flags(["docs/agenti/ci-fast.md"], False) == {"shim": "true"}  # called by a release, app-main or the night: always
-    assert all((ROOT / t).is_file() for t in ci.SHIM_TESTS) and {"tests_e2e/lib.py", "tests_e2e/pyref.py"} <= ci.shim_closure()
     wf = (WORKFLOWS / "desktop.yml").read_text(encoding="utf-8")
-    assert "python3 tools/ci_inputs.py shim HEAD^1 HEAD" in wf and all(f"python {t}" in wf for t in ci.SHIM_TESTS)
-    assert "sparse-checkout" not in wf[wf.index("\n  plan:"):wf.index("\n  build:")]  # the tool reads the crates and the page
+    assert "python3 tools/ci_inputs.py shim HEAD^1 HEAD" in wf
+    assert "sparse-checkout" not in wf[wf.index("\n  plan:"):wf.index("\n  build:")]  # the tool is run from the checkout
+    # what a pull request no longer tries is tried on main: app-main.yml calls this workflow and pages.yml has the app gate before the deploy
+    assert "uses: ./.github/workflows/desktop.yml" in (WORKFLOWS / "app-main.yml").read_text(encoding="utf-8") and "\n  app-gate:" in (WORKFLOWS / "pages.yml").read_text(encoding="utf-8")
 
 
 def test_rust_ok_accepts_a_skipped_job_only_when_its_flag_is_false():

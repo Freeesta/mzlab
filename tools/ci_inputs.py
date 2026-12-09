@@ -4,8 +4,8 @@ the workflows append the lines to $GITHUB_OUTPUT. `jobs`, the desktop exception 
 A git failure or any error prints every flag true (the check runs). The diff uses --no-renames, so a moved file counts at its old and its new path.
 Rust inputs: the crates, lockfile, toolchain, vendor, cargo config, a few tools, the files the crates embed (include_str!/include_bytes!/include!) and every repository path a crate source
 names in a string literal (tests/golden, tests/dati, tests/data, mzlab/web, docs/schemi, tools/...). `core` is the same for the crates that rust-core tests only.
-`feat` and `det` are the same for mzlab-feat and mzlab-cli with the crates they depend on (the jobs `rust` and `rust-det`): a change no such crate can see skips the job.
-Shim inputs (the page against the native engine): the Rust inputs, the page files that know the app (APP_WORDS in their text or name), the site builders and what the two shim tests import.
+`feat` is the same for mzlab-feat with the crates it depends on (the job `rust`): a change no such crate can see skips the job. `det` (the job `rust-det`) is false on every pull request:
+main runs it (2 red runs alone in 883, 19 Nov-9 Dec 2026, stat-ci; owner's choice). Shim (the page against the native engine): on a pull request only when the app's own crate or desktop.yml changed.
 Site inputs: the crates (they become .wasm; the native sources of the desktop app do not: no crate depends on it and the site steps read none of them), the web interface and its data, the tools the sito-wasm-* and sito-e2e steps call (read from sito-rust.yml, then their imports and script
 calls), tools/moduli/, the toolchain files, docs/schemi/ (build_site.py copies it) and the same crate inputs."""
 import os
@@ -29,14 +29,11 @@ CORE_STATIC = re.compile(
     r"(crates/(" + "|".join(c.replace("-", r"\-") for c in CORE_CRATES) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$"
     r"|tools/(ci_binari_test|ci_cargo_mtime|ci_inputs|ci_pytest_aree)\.py$)"
 )
-# the workspace crates `cargo test -p mzlab-feat` and the `flow` example of mzlab-cli are built from (tests/test_ci_inputs.py compares them with cargo's graph)
+# the workspace crates `cargo test -p mzlab-feat` is built from (tests/test_ci_inputs.py compares them with the manifests)
 FEAT_CRATES = ("mzlab-feat", "mzlab-core", "mzlab-lib", "mzlab-mol", "mzlab-picchi")
-CLI_CRATES = ("mzlab-cli", "mzlab-chem", "mzlab-core", "mzlab-feat", "mzlab-lettori", "mzlab-lib", "mzlab-llm", "mzlab-mol", "mzlab-ops", "mzlab-picchi")
 # the app is a leaf of the workspace: its native sources reach only the jobs that build it. Its manifest, tauri.conf.json, DESKTOP_MIN, shim/ and prepare.py are read by the site tools and stay site inputs
 DESKTOP_NATIVE = aree.DESKTOP_NATIVE
-APP_WORDS = re.compile(r"__TAURI__|nativo|desktop", re.I)
-SHIM_TESTS = ("crates/mzlab-desktop/tests/e2e_shim.py", "crates/mzlab-desktop/tests/e2e_shim_finder.py")
-SHIM_STATIC = re.compile(r"(tools/(build_site|prepara_sito|ci_inputs|ci_pytest_aree|ci_tool)\.py$|tools/ci_tools\.json$|\.github/workflows/desktop\.yml$)")
+SHIM_STATIC = re.compile(r"(crates/mzlab-desktop/|tools/ci_inputs\.py$|\.github/workflows/desktop\.yml$)")
 SITE_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|mzlab/|flow/|TP_Mine/|tests_e2e/|tests/golden/|tools/moduli/|docs/schemi/|\.github/workflows/sito-rust\.yml$)"
 )
@@ -121,18 +118,16 @@ def crates_static(crates: tuple[str, ...]) -> re.Pattern:
     """The static part of a filter narrowed to some crates: their folders, the build inputs, rust.yml and the tools its test jobs run."""
     return re.compile(
         r"(crates/(" + "|".join(map(re.escape, crates)) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
-        r"|tools/(ci_binari_test|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|ci_pytest_doppi)\.py$|tests/test_flow_determinismo\.py$)"
+        r"|tools/(ci_binari_test|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree)\.py$)"
     )
 
 
 def job_flags(files: list[str], pr: bool) -> dict[str, str]:
-    """`feat`: the job `rust` (tests of mzlab-feat); `det`: the job `rust-det` (the flow example of mzlab-cli, native against WASI). Outside a pull request both run."""
-    out = {}
-    for key, crates in (("feat", FEAT_CRATES), ("det", CLI_CRATES)):
-        emb, reads = crate_inputs(crates)
-        static = crates_static(crates)
-        out[key] = str(not pr or any(static.match(f) or hits(f, emb, reads) for f in files)).lower()
-    return out
+    """`feat`: the job `rust` (tests of mzlab-feat) runs when the diff reaches its crates; `det`: the job `rust-det` never runs on a pull request. Outside a pull request both run."""
+    emb, reads = crate_inputs(FEAT_CRATES)
+    static = crates_static(FEAT_CRATES)
+    feat = not pr or any(static.match(f) or hits(f, emb, reads) for f in files)
+    return {"feat": str(feat).lower(), "det": str(not pr).lower()}
 
 
 def site_flags(files: list[str], pr: bool = False) -> dict[str, str]:
@@ -143,34 +138,9 @@ def site_flags(files: list[str], pr: bool = False) -> dict[str, str]:
     return {"run": str(run).lower()}
 
 
-def shim_closure() -> set[str]:
-    """The two shim tests with the tests_e2e/ and tools/ modules they import (transitively), as repository paths."""
-    todo = [ROOT / t for t in SHIM_TESTS]
-    seen: set[Path] = set()
-    while todo:
-        p = todo.pop()
-        if p in seen or not p.is_file():
-            continue
-        seen.add(p)
-        mods = re.findall(r"^\s*(?:from|import)\s+(\w+)|;\s*import\s+(\w+)", aree.read(p), re.M)
-        todo += [ROOT / d / f"{m}.py" for pair in mods for m in pair if m for d in ("tests_e2e", "tools")]
-    return {p.relative_to(ROOT).as_posix() for p in seen}
-
-
-def knows_app(f: str) -> bool:
-    """A page file that names the app (or one that is gone, or unreadable: it counts)."""
-    p = ROOT / f
-    return not p.is_file() or bool(APP_WORDS.search(f) or APP_WORDS.search(aree.read(p)))
-
-
 def shim_flags(files: list[str], pr: bool) -> dict[str, str]:
-    """The page against the native engine runs when the engine changed, or a page file that knows the app, or what builds the page and drives the test."""
-    if not pr:
-        return {"shim": "true"}
-    closure = shim_closure()
-    rust = rust_flags(files)["rust"] == "true"
-    shim = rust or any(SHIM_STATIC.match(f) or f in closure or (f.startswith("mzlab/web/") and knows_app(f)) for f in files)
-    return {"shim": str(shim).lower()}
+    """The page against the native engine: on a pull request only when the app itself changed; main (app-main.yml), the night and `app-gate` of pages.yml try everything else."""
+    return {"shim": str(not pr or any(SHIM_STATIC.match(f) for f in files)).lower()}
 
 
 def changed(base: str, head: str) -> list[str]:
