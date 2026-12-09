@@ -247,6 +247,24 @@ fn a_ppm_axis_file_has_notes_without_a_notice() {
     assert!(t.ends_with("\"notices\":[]}]}\n"), "{t}");
 }
 
+#[test]
+fn a_ppm_axis_profile_file_says_only_its_notice_with_the_high_resolution_key() {
+    let mut n = Case::new(40).note.clone();
+    n.unit = false;
+    n.notices = vec![lr_note::Notice {
+        key: lr_note::CENTROIDED_HR,
+        params: vec![("profile", 40), ("scans", 40)],
+    }];
+    let l = lines("q1.mzML", &n);
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert!(
+        l[0].starts_with("note: q1.mzML: 40 of 40 MS1 scans are profile mode at high resolution"),
+        "{}",
+        l[0]
+    );
+    assert!(l[0].ends_with("(note.features.centroidedHr)"), "{}", l[0]);
+}
+
 /// A folder with the series `a.mzML` (all profile), `b.mzML` (centroid) and `c.mzML` (19 of 40 profile), in that order.
 fn series() -> (std::path::PathBuf, Vec<std::path::PathBuf>) {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);

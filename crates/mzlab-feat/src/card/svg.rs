@@ -87,7 +87,7 @@ fn pt(o: &mut H, x: f64, y: f64) {
 
 /// A polyline over the finite points; a missing value breaks the line.
 pub(super) fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, extra: &str) {
-    o.t("<path fill=\"none\" stroke-width=\"1.2\" stroke=\"")
+    o.t("<path fill=\"none\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke=\"")
         .t(col)
         .t(extra)
         .t("\" d=\"");

@@ -224,6 +224,7 @@ impl State {
         );
         let flushed = std::io::Write::flush(&mut out);
         drop(out);
+        let did = bytes.check().and(did);
         let did = match did {
             Ok(d) => d,
             Err(e) => {
