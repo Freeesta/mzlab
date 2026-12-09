@@ -105,7 +105,7 @@ const SAMPLES = (() => {
     const srv = [];
     entries.forEach(e => {
       const f = files().find(x => x.file === e.file || x.file.split("#")[0] === e.file); if (!f) return;
-      const k = KIND[e.role || e.type] || e.role || e.type;
+      const rt = e.role || e.type, k = Object.hasOwn(KIND, rt) ? KIND[rt] : rt;
       if (k && SAMPLES_DOC.known(k)) setKind(f, k);
       if ("time" in e) { f.time = e.time; f.tconf = e.tconf !== false; } else if ("tconf" in e) f.tconf = !!e.tconf;
       // minutes of darkness before the time zero: never positive
@@ -128,7 +128,7 @@ const SAMPLES = (() => {
   }
   function rows() {
     const u = tunitGet();
-    return files().map(f => { const k = kindOf(f); return { filename: f.file, type: WORD[k] || k, time: timeShown(f.time, u), conc: f.conc ?? null, cunit: f.cunit || (f.conc != null ? "mg/L" : ""), rep: f.rep || "", tconf: f.time == null ? null : f.tconf !== false }; });
+    return files().map(f => { const k = kindOf(f); return { filename: f.file, type: Object.hasOwn(WORD, k) ? WORD[k] : k, time: timeShown(f.time, u), conc: f.conc ?? null, cunit: f.cunit || (f.conc != null ? "mg/L" : ""), rep: f.rep || "", tconf: f.time == null ? null : f.tconf !== false }; });
   }
   // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings}
   function importTsv(text) {
@@ -164,7 +164,7 @@ const SAMPLES = (() => {
   function importState(list) {
     if (!Array.isArray(list)) return 0;
     const ent = [];
-    list.forEach(x => { if (x && x.name) { const e = { file: x.name }; const r = KIND[x.role] || x.role; if (SAMPLES_DOC.known(r)) e.role = r; if ("concentration" in x) { e.conc = x.concentration; e.cunit = x.conc_unit || null; } if ("replicate" in x) e.rep = x.replicate || ""; ent.push(e); } });
+    list.forEach(x => { if (x && x.name) { const e = { file: x.name }; const r = Object.hasOwn(KIND, x.role) ? KIND[x.role] : x.role; if (SAMPLES_DOC.known(r)) e.role = r; if ("concentration" in x) { e.conc = Number.isFinite(x.concentration) ? x.concentration : null; e.cunit = C_UNITS.includes(x.conc_unit) ? x.conc_unit : null; } if ("replicate" in x) e.rep = x.replicate || ""; ent.push(e); } });
     return apply(ent);
   }
   /** the document samples/1 of the open files (entries of NB.session plus `rep`, the keys of the schema in the order of the Rust) */
