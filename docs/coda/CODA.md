@@ -136,3 +136,5 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
+| FEEDBACK-NO-ACCOUNT | `docs/coda/prompt/FEEDBACK-NO-ACCOUNT.md` | needs owner decision: a free Cloudflare account and a GitHub token (steps in the prompt) | «Send» button that files a labelled issue with no GitHub account |
+| FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | daily sorting of bug and suggestion issues, verdicts and queue rows |

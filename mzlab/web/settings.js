@@ -166,6 +166,8 @@ function uipOpen(btn) {
   document.body.appendChild(d);
   d.querySelectorAll("details.imp-g").forEach(g => g.addEventListener("toggle", () => { try { localStorage.setItem(UIP_GROUP_KEY(g.id), /** @type {HTMLDetailsElement} */ (g).open ? "1" : "0"); } catch (_) { /* not remembered */ } }));
   C.bugBind(d, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
+  // fetch (not run) the three form modules as soon as the panel opens: the field then shows at the click, not after a network round trip
+  for (const f of ["bug-report.js", "bug-report-testo.js", "bug-report-dati.js"]) if (!document.querySelector(`link[rel=modulepreload][href="${f}"]`)) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = f; document.head.appendChild(l); }
   if (window.DESKUPD) DESKUPD.bind(d);
   const keptSt = d.querySelector("#uip-kept-st"), keptAsk = (/** @type {boolean} */ clear) => {
     const rb = /** @type {any} */ (window).MZLAB_RUST;
