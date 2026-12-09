@@ -143,6 +143,10 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | QUANT-COMPARE | `docs/coda/prompt/QUANT-COMPARE.md` | - | paper stage 3: MRM areas vs Skyline and instrument software |
 | PAPER-FIGURES | `docs/coda/prompt/PAPER-FIGURES.md` | WIFF-PWIZ-REPORT, QUANT-COMPARE | paper stage 5: one command rebuilds the figures |
 | THERMO-IT-ISOLATION | `docs/coda/prompt/THERMO-IT-ISOLATION.md` | needs owner decision: run on the owner's Mac (a second public ion-trap .raw with msconvert reference) | isolation width of Thermo ion-trap MS2 |
+| THERMO-FILTER-FLAGS | `docs/coda/prompt/THERMO-FILTER-FLAGS.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | Orbitrap study: the rewritten Thermo filter loses `w`, `sid=`, `cv=`, `lock`, `@ptr` |
+| THERMO-PRM-DIA-KIND | `docs/coda/prompt/THERMO-PRM-DIA-KIND.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | Orbitrap study: PRM read as infusion, Lumos DIA as DDA |
+| THERMO-SCAN-TERMS | `docs/coda/prompt/THERMO-SCAN-TERMS.md` | - | Orbitrap study: per-scan terms msconvert writes and mzLab does not (resolving power, observed m/z range, fileContent) |
+| THERMO-SPS-PRECURSOR | `docs/coda/prompt/THERMO-SPS-PRECURSOR.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | Orbitrap study: SPS-MS3 lists its MS2 precursor as msconvert does, SPS ions kept as userParams |
 | WIFF-HEADERS-REF-PUBLIC | `docs/coda/prompt/WIFF-HEADERS-REF-PUBLIC.md` | needs owner decision: run on the owner's Mac (public SCIEX IDA, PI, EPI files) | four open SCIEX header items of PR 4270 |
 | COVERAGE-MORE-FILES | `docs/coda/prompt/COVERAGE-MORE-FILES.md` | needs owner decision: run on the owner's Mac (downloads from data sites) | public files for the gaps of the coverage table |
 | THREADS-CORES-MEASURE | `docs/coda/prompt/THREADS-CORES-MEASURE.md` | needs owner decision: run on the owner's Mac (8+ cores) or a larger runner | measure the thread pools of PR 4249 |

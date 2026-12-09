@@ -140,13 +140,6 @@
     "arrays",
     "chromatograms"
    ],
-   "expected": {
-    "activation": "TH-01",
-    "level": "TH-01",
-    "polarity": "TH-01",
-    "isolation": "TH-01",
-    "selected_ion": "TH-01"
-   },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/source_cid_test_3scans-centroid.mzML"
   },
   {
