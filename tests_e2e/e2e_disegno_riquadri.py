@@ -1,4 +1,4 @@
-"""Disegno, side cards that fold (disegno-riquadri.js): on a first visit Quick draw, Expected properties and Export canvas come first and open, every other
+"""Disegno, side cards that fold (disegno-riquadri.js): on a first visit Quick draw, Expected properties and Export canvas are open and the analysis tools sit as a folded list under «Analyse the structure»; every other
 card is folded to its title row; the chevron toggles a card by click, Enter and Space with aria-expanded and its aria-label; the choice survives a reload
 (also for a <details> card); the explanations are tooltips and hidden descriptions, not paragraphs; a result opens its folded card; «Hide panels»
 and the Draw tour (the labels step opens its folded card and folds it again) still work."""
@@ -9,7 +9,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
-STATE = """[...document.querySelectorAll('#v-draw aside > .card:not([hidden])')].map(c => [c.id, c.tagName === 'DETAILS' ? c.open
+STATE = """[...document.querySelectorAll('#v-draw aside .card:not([hidden])')].map(c => [c.id, c.tagName === 'DETAILS' ? c.open
   : c.querySelector('.rq-tg').getAttribute('aria-expanded') === 'true', c.getBoundingClientRect().height])"""
 exp = lambda pg, cid: pg.get_attribute(f"#{cid} .rq-tg", "aria-expanded")
 r = Run(port=8981, wd="/tmp/wd_disegno_riquadri")
@@ -20,14 +20,19 @@ try:
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready()) && !!document.querySelector('#chk-card .rq-tg') && !!document.querySelector('#cip-card .rq-tg')", timeout=60000)
         def defaults():
             st = pg.evaluate(STATE); ids = [s[0] for s in st]
-            assert ids[:3] == ["quick-card", "prop-card", "exp-card"] and all(s[1] for s in st[:3]), st
-            assert not any(s[1] for s in st[3:]) and {"lb-card", "cut-card", "mech-card", "chk-card", "cip-card", "anal-card"} <= set(ids[3:]), st
-            assert all(s[2] < 60 for s in st[3:]), st                                     # a folded card is its title row
+            opened = [s[0] for s in st if s[1]]; rest = [s for s in st if not s[1]]
+            assert opened == ["quick-card", "prop-card", "exp-card"] and ids[:2] == ["quick-card", "prop-card"], st
+            assert {"lb-card", "cut-card", "mech-card", "chk-card", "cip-card", "anal-card", "keys-card", "tools-card"} <= {s[0] for s in rest}, st
+            assert all(s[2] < 60 for s in rest), st                                       # a folded card is its title row
+            grp = pg.evaluate("[...document.querySelectorAll('#an-grp > .card:not([hidden])')].map(c => c.id)")
+            assert grp[:2] == ["cut-card", "mech-card"] and grp[-1] == "lb-card" and {"anal-card", "chk-card", "cip-card"} <= set(grp), grp
+            assert pg.inner_text("#an-grp-h").strip().lower() == "analyse the structure", pg.inner_text("#an-grp-h")
+            assert ids.index("exp-card") > ids.index("lb-card") and ids[-2:] == ["keys-card", "tools-card"], ids   # export under the list, editor settings last
             assert pg.is_visible("#ex-smi") and pg.is_visible("#ex-open") and pg.is_visible("#ex-link") and not pg.is_visible("#cut-line") and not pg.is_visible("#lb-f")
             assert pg.get_attribute("#quick-card .rq-tg", "aria-label") == "Collapse the «Quick draw» panel"
             assert pg.get_attribute("#cut-card .rq-tg", "aria-label") == "Expand the «Bond cuts» panel"
             b = pg.locator("#cut-card .rq-tg").bounding_box(); assert b["height"] >= 24 and b["width"] >= 24, b
-        step("first visit: the three cards first and open, the rest folded", defaults)
+        step("first visit: Quick draw, properties and export open, the analysis tools a folded list", defaults)
         def no_prose():
             for cid, key in (("cut-card", "draw.cut.help"), ("mech-card", "draw.mech.help"), ("chk-card", "draw.check.intro"), ("cip-card", "draw.cip.intro")):
                 txt = pg.evaluate(f"I18N.t('{key}')")

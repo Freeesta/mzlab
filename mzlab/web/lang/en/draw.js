@@ -43,6 +43,8 @@ I18N.add("en", {
   "draw.props.usedNeutral": "computed on the neutral form",
   "draw.props.permanent": "permanent charge: cannot be neutralised",
   "draw.props.failed": "Calculation failed ({message}). Reload the page (Cmd+Shift+R); if it persists, report it.",
+  "draw.group.analyse": "Analyse the structure",
+  "draw.group.editor": "Editor",
   "draw.keys.heading": "Shortcuts",
   "draw.keys.copyPasteCut": "Copy, paste, cut the selection",
   "draw.keys.undo": "Undo",

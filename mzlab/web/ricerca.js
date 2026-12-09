@@ -206,17 +206,26 @@ function ricLinkRows(f) {
 }
 
 // ------------------------------------------------------------------ formula
+// an adduct written after the formula (C6H12O6+Na, C9H8O4-H, C9H8O4 [M-H]-): the text is already an ion
+const ricEmbedded = (/** @type {string} */ text) => /\[M[^\]]*\][+-]?$/.test(text) || /[A-Za-z0-9)][+-][A-Za-z0-9]+$/.test(text);
+async function ricFormulaCall(/** @type {string} */ text, /** @type {string} */ ad) {
+  const r = await fetch(`api/formula?f=${encodeURIComponent(text)}&adduct=${encodeURIComponent(ad)}`);
+  const j = await r.json();
+  return j && !j.error ? j : null;
+}
+/** The ion a typed formula stands for, read as the search box reads it (the engine, api/formula): null when no adduct is written after it.
+ * @param {string} q  @returns {Promise<{formula: string, adduct: string} | null>} */
+async function ricIon(q) {
+  const text = q.trim().replace(/\s+/g, "");
+  if (!ricEmbedded(text)) return null;
+  const j = await ricFormulaCall(text, "none");
+  return j && j.adduct ? { formula: j.formula, adduct: j.adduct } : null;
+}
 /** @param {string} q  @returns {Promise<RicGroup[]>} */
 async function ricForFormula(q) {
   const hr = ricHrNow();
   const text = q.trim().replace(/\s+/g, "");
-  // an adduct written after the formula (C6H12O6+Na, C9H8O4-H, C9H8O4 [M-H]-): the text is already an ion
-  const embedded = /\[M[^\]]*\][+-]?$/.test(text) || /[A-Za-z0-9)][+-][A-Za-z0-9]+$/.test(text);
-  const call = async (/** @type {string} */ ad) => {
-    const r = await fetch(`api/formula?f=${encodeURIComponent(text)}&adduct=${encodeURIComponent(ad)}`);
-    const j = await r.json();
-    return j && !j.error ? j : null;
-  };
+  const embedded = ricEmbedded(text), call = (/** @type {string} */ ad) => ricFormulaCall(text, ad);
   const go = (/** @type {string} */ f) => () => {
     RIC_GO.adduct();
     setTimeout(() => { const i = /** @type {HTMLInputElement | null} */ (document.querySelector("#calcin")); if (i) { i.value = f; i.dispatchEvent(new Event("input", { bubbles: true })); } }, 120);
@@ -272,6 +281,6 @@ async function ricRisultati(q) {
   return { kind, groups: [] };
 }
 
-const RICERCA = { classify: ricClassify, risultati: ricRisultati, tableHits: ricTableHits };
+const RICERCA = { classify: ricClassify, risultati: ricRisultati, ion: ricIon, tableHits: ricTableHits };
 
 if (typeof window !== "undefined") window.RICERCA = RICERCA;
