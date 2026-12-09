@@ -37,6 +37,7 @@ mod flow_tables;
 pub mod folder;
 pub mod idxbuild;
 mod idxbuild_nat;
+mod in_order;
 pub mod insilico;
 pub mod kept;
 mod kept_nat;

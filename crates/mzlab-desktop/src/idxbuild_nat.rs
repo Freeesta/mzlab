@@ -29,7 +29,8 @@ impl IdxBuilder {
             mzlab_core::estimate::check_reader(&cap, &mut *l, nat.c, peaks, 1)?;
             let members = nat.members.clone();
             upload::with_parallel_prints(
-                move || natives::fileset(&members),
+                // read in order from the files, not through a map: the system reads ahead of it, and the decoder finds the pages in memory
+                move || crate::in_order::fileset(&members),
                 |impronte| {
                     let (mut st, _) = upload::index_reader_with(
                         &mut *l,
