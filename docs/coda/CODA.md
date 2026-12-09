@@ -159,3 +159,5 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MAP-CASCADE-FIGURE | `docs/coda/prompt/MAP-CASCADE-FIGURE.md` | - | `trace cascade --figure`: ridgeline as SVG/PNG from the CLI, drawing moved to Rust |
 | MASSCAL-BOTH-POL | `docs/coda/prompt/MASSCAL-BOTH-POL.md` | - | Check calibration panel shows only the first polarity of a switching file |
 | DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |
+| AGILENT-QQQ-SPECTRA | `docs/coda/prompt/AGILENT-QQQ-SPECTRA.md` | - | Agilent QqQ full-scan and product-ion scans written as spectra, like msconvert |
+| AGILENT-FMT-BLOCKS | `docs/coda/prompt/AGILENT-FMT-BLOCKS.md` | - | Agilent format 2/3 blocks of other sizes (pwiz PIscan, NL, MS2 SIM runs refused) |
