@@ -54,14 +54,15 @@ try:
         def common():
             pg.keyboard.press("1"); wait_for_js(pg, f"E.active===({ORD})[0]")
             ids = pg.evaluate("[...document.querySelectorAll('#pbar [data-a]')].map(b=>b.dataset.a)")
-            for i in ("fit", "dl", "smooth", "log", "tlink"): assert i in ids, (i, ids)
-            assert "max" not in ids, ("enlarge is in the header only", ids)
-            for i in ("fit", "dl", "smooth", "log", "tlink"): assert pg.evaluate(f"!{ORD}[0].el.querySelector('[data-a={i}]')"), i + " left the header"
+            for i in ("fit", "smooth", "log", "tlink"): assert i in ids, (i, ids)
+            assert "max" not in ids and "dl" not in ids, ("enlarge and download are in the header only", ids)
+            for i in ("fit", "smooth", "log", "tlink"): assert pg.evaluate(f"!{ORD}[0].el.querySelector('[data-a={i}]')"), i + " left the header"
+            assert pg.evaluate(f"(h=>{{const d=h.querySelector('[data-a=dl]'),m=h.querySelector('[data-a=max]');return !!d&&!!m&&d.nextElementSibling===m}})({ORD}[0].el.querySelector('.hd .tbs'))"), "download sits just left of expand in the panel header"
             assert pg.evaluate(f"{ORD}[0].el.querySelector('.tbs [data-a=max]').offsetParent!==null"), "expand stays in the header"
             assert pg.evaluate(f"!{ORD}[0].el.querySelector('.hmore [data-a=fit], .hmore [data-a=smooth]')"), "no tool in the overflow menu"
             bar(pg, ".pnl.chrom", "max"); wait_for_js(pg, "!!Q('.pnl.max')"); bar(pg, ".pnl.chrom", "max"); wait_for_js(pg, "!Q('.pnl.max')")
-            pg.click("#pbar [data-a=dl]"); wait_for_js(pg, "!!document.querySelector('#ctx') && getComputedStyle(document.querySelector('#ctx')).display!=='none'"); pg.keyboard.press("Escape")
-        step("fit, download, expand, ruler, log, smoothing and zoom link are in the bar; expand also in the header", common)
+            pg.evaluate(f"{ORD}[0].el.querySelector('.hd [data-a=dl]').click()"); wait_for_js(pg, "!!document.querySelector('#ctx') && getComputedStyle(document.querySelector('#ctx')).display!=='none'"); pg.keyboard.press("Escape")
+        step("fit, ruler, log, smoothing and zoom link are in the bar; download and expand side by side in the header", common)
         def dot():
             pg.keyboard.press("1"); wait_for_js(pg, f"E.active===({ORD})[0]")
             k = pg.evaluate("E.active.type"); on = pg.evaluate("!!E.active.log")
