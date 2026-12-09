@@ -220,7 +220,7 @@ function arrGrip(/** @type {any} */ p) {
   });
   const hd = p.el.querySelector(".hd");
   // the whole header is the handle for mouse and pen (the cursor shows it); the grip stays as the keyboard/menu/touch handle, over the header's left edge
-  hd.addEventListener("pointerdown", e => { if (e.button === 0 && e.pointerType !== "touch" && e.target !== g && !(/** @type {Element} */ (e.target)).closest("button,input,select,textarea,a,label,[contenteditable]") && arrEligible(p)) { setActive(p); front(p.el); arrDragGrip(p, e, g); } });
+  hd.addEventListener("pointerdown", e => { if (e.button === 0 && e.pointerType !== "touch" && e.target !== g && !(/** @type {Element} */ (e.target)).closest("button,input,select,textarea,a,label,[contenteditable],[role],[tabindex],.can-pop") && arrEligible(p)) { setActive(p); front(p.el); arrDragGrip(p, e, g); } });
   hd.prepend(g); p._grip = g;
 }
 
