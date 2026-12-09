@@ -41,7 +41,7 @@
 .impset .chip.tone{background:linear-gradient(135deg,var(--b) 50%,var(--c) 50%)}.impset .chip.tone[data-v=""]{--b:#ecedf0;--c:#4a4f5a}.impset .chip[data-v=paper]{--b:#efe5cc;--c:#6b5836}.impset .chip[data-v=sage]{--b:#e3eee8;--c:#3d6b5c}.impset .chip[data-v=lavender]{--b:#ebe9f6;--c:#5a5294}.impset .chip[data-v=sky]{--b:#deebf6;--c:#2c6187}   /* each tint as it is: its button colour and its accent */.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
 
 .impset .opt:has(input:checked) .chip{border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
-.impset .opt:has(input:checked) .chip.tone{border-color:var(--muted);box-shadow:none}   /* a tint is marked by its tile alone: no ring, no tick inside the circle */
+.impset .chip.tone,.impset .opt:has(input:checked) .chip.tone{border:1px solid rgba(0,0,0,.18);box-shadow:none}   /* one thin edge, the same chosen or not: the tile alone marks the choice (no ring, no tick) */
 .impset .opt:has(input:checked) .chip .tick{background:var(--accent);border-radius:50%;padding:3px;width:18px;height:18px}
 .impset .swrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:2px 0;cursor:pointer}
 .impset input[type=checkbox][role=switch]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;border:2px solid var(--muted);background:var(--bg);cursor:pointer}
