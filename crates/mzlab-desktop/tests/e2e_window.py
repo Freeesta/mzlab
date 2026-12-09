@@ -68,6 +68,9 @@ def check_buttons(d) -> list[str]:
         fails.append("the maximise button did not change the state of the window")
     else:
         d.js("document.getElementById('win-max').click()")             # back to the size it had
+        end = time.monotonic() + 8                                      # the double click below must find the window restored
+        while time.monotonic() < end and d.js_async(MAXIMIZED, timeout=20) != before:
+            time.sleep(0.3)
     # a double click on the free part of the header maximises as well (dragging needs a real pointer: not checked here)
     d.js("document.querySelector('header').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))")
     end = time.monotonic() + 8
