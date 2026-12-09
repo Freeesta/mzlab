@@ -10,6 +10,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** e2e: `subtract blank` shows the help row and Enter opens that note; ten question phrasings in a test, each finding the expected help key.
 
-**Out of scope.** Answers written by a language model (owner decision).
+**Out of scope.** Answers written by a language model: the owner said no (9 Dec 2026).
 
 **Follow-ups.** Closing step of the brief. Estimated cost: small-medium.

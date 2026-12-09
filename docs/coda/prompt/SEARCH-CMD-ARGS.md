@@ -16,6 +16,6 @@ The row shows the parsed reading before Enter ("XIC · m/z 305.1234 ± 5 ppm · 
 
 **Done means.** e2e: `xic 305.1234 5 ppm` + Enter opens the XIC panel with those values; `map 250-400` opens a map with that range; the parsed preview row has a screen reader name; parity of the readings site/CLI.
 
-**Out of scope.** Free natural language with a language model (owner decision, not in this row).
+**Out of scope.** Free natural language with a language model: the owner said no (9 Dec 2026); fixed grammar only, offline.
 
 **Follow-ups.** Closing step of the brief. Estimated cost: medium.
