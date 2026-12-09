@@ -20,7 +20,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 |---|---|---|---|
 | MS2-PREC-SELECTED | `docs/coda/prompt/MS2-PREC-SELECTED.md` | - | HRMS audit B8: MS2 precursor from the selected ion, not the window centre |
 | ISO-PATTERN-SPAN | `docs/coda/prompt/ISO-PATTERN-SPAN.md` | - | HRMS audit B7: Br6 pattern cut at M+6 |
-| NEUTRAL-LOSS-PAIRS | `docs/coda/prompt/NEUTRAL-LOSS-PAIRS.md` | - | HRMS audit B8: H2O+NH3, 2 HF, 2 NH3 read as impossible losses |
 | IONNET-DIMER-TIE | `docs/coda/prompt/IONNET-DIMER-TIE.md` | - | HRMS audit B10: monomer/dimer pair gets no ion edge |
 | FT-LOBE-SCOPE | `docs/coda/prompt/FT-LOBE-SCOPE.md` | - | HRMS audit B5: side-lobe drop also on TOF files |
 | GAPFILL-HEIGHT | `docs/coda/prompt/GAPFILL-HEIGHT.md` | - | HRMS audit B9: gap-filled cells have height 0 |
