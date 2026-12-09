@@ -798,6 +798,7 @@ function fitHd(/** @type {Pannello} */ p) {
   const el = p.el; if (!el || !el.isConnected || p._fitBusy) return;
   const hd = el.querySelector(".hd"), more = el.querySelector(".hmore"), mb = el.querySelector('[data-a="more"]'); if (!hd || !more || !mb) return;
   p._fitBusy = true;
+  const top = p.cv && p.cv.offsetTop;
   try {
     const open = !more.hidden;
     hdRestore(p);
@@ -824,7 +825,7 @@ function fitHd(/** @type {Pannello} */ p) {
     if (over()) hd.classList.add("hd-tight");  // last resort: title and selects shrink
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
-  } finally { p._fitBusy = false; }
+  } finally { p._fitBusy = false; if (p.cv && p.cv.offsetTop !== top) drawSoon(p); }  // the header took or gave back a row: the graph and its legend follow
 }
 function fitHdSoon(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); p._fitRaf = FRAME.next(() => fitHd(p)); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }  // second pass: late widgets (fonts, async header parts)
 // Fit in the same frame as the width change (observer callbacks run after layout and before paint): no frame shows the header at the old arrangement.
