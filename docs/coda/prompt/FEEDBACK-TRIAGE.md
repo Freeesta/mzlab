@@ -4,6 +4,8 @@ Read docs/coda/BRIEF.md.
 
 **Goal.** Every issue labelled `bug` or `suggestion` (from the form or from GitHub) is examined by Claude: bugs are reproduced or refuted, suggestions are judged and, if sensible, become queue rows.
 
+**Read first.** `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/suggestion.yml`, `docs/coda/BRIEF.md`.
+
 **Why.** The owner wants reports to arrive as issues and Claude to review them, check bugs and build the good suggestions. Depends on FEEDBACK-NO-ACCOUNT for the volume, but works already on today's issues.
 
 **Design.**
@@ -15,3 +17,5 @@ Read docs/coda/BRIEF.md.
 **Done means.** The workflow runs green on a manual dispatch with a dummy issue; the doc `docs/agenti/` has the triage steps; one example round written in the PR body with invented numbers.
 
 **Out of scope.** Auto-fixing without review; auto-closing.
+
+**Follow-ups.** Closing step of the brief: the PR body's `## Queue` section lists this row to remove and one row plus prompt text per concrete follow-up.

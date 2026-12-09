@@ -4,6 +4,8 @@ Read docs/coda/BRIEF.md.
 
 **Goal.** Someone with no GitHub account presses «Send» in the Report bug / Suggest panel and a labelled issue (`bug` or `suggestion`) appears in `Freeesta/mzlab`, ready for triage. Site and desktop app, same code.
 
+**Read first.** `mzlab/web/bug-report.js`, `mzlab/web/bug-report-testo.js`, `mzlab/web/bug-report-dati.js`, `tests_e2e/e2e_bug_report.py`, `.github/ISSUE_TEMPLATE/`.
+
 **Why.** Today the panel opens a prefilled GitHub issue form (`bug-report.js`, `urlIssue` in `bug-report-testo.js`), so a user without an account is shut out. The owner wants every report to become an issue that Claude then checks (bugs) or implements (sensible suggestions).
 
 **Chosen way (recommended, cost zero).** A Cloudflare Worker (free plan, 100,000 requests a day) receives one JSON POST and creates the issue with the GitHub REST API, using a fine-grained token limited to `Freeesta/mzlab`, permission «Issues: write» only. No new service for the user, no account for the sender. Alternatives and why not: Tally/Google Forms/Formspree give no issue and send data to a third party; a dedicated mailbox needs a mail account and parsing, and cannot label; GitHub Discussions needs an account; Actions `repository_dispatch` needs a token inside the page, which anyone could steal.
@@ -24,3 +26,5 @@ Read docs/coda/BRIEF.md.
 **Done means.** One e2e test with a fake endpoint (payload equals the preview; offline disables Send; no request before the press); a unit test for the Worker; docs line in the privacy page; row in `docs/agenti/` updated. Parity: the same module serves site and app.
 
 **Out of scope.** Attachments; accounts; replies to the sender (the form has an optional «contact» field only if the owner decides so).
+
+**Follow-ups.** Closing step of the brief: the PR body's `## Queue` section lists this row to remove and one row plus prompt text per concrete follow-up.
