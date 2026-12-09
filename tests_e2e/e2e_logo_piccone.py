@@ -16,7 +16,7 @@ def step(name, fn):
 LOGO = "#helppop img.logo"
 def info(pg):
     """the logo lives in the Info box: open it (the box closes when the page reloads)"""
-    if not pg.is_visible(LOGO): pg.click("button.hq[data-help=header]"); pg.wait_for_selector(LOGO)
+    if not pg.is_visible(LOGO): wait_for_js(pg, "typeof HELP !== 'undefined'", 60000); pg.click("button.hq[data-help=header]"); pg.wait_for_selector(LOGO)
 def cracks(pg): return pg.evaluate("document.querySelectorAll('#lg-fx .lg-cr.on').length")
 def gold(pg): return pg.evaluate("[document.documentElement.hasAttribute('data-logo-gold'), localStorage.getItem('mzlab.logo.gold'), getComputedStyle(document.querySelector('#helppop img.logo')).filter]")
 def tab(pg): return pg.evaluate("localStorage.getItem('mzlab.mzfinder') !== null")      # the logo no longer switches anything: this key must never appear
@@ -58,11 +58,12 @@ def run(p, reduced):
     step(tag + "gold: brighter in the dark theme, as before in the light one", themes)
     def keyboard():
         info(pg)
-        pg.focus(LOGO)
+        pg.evaluate("window.__noReload = 1"); pg.focus(LOGO)
         for _ in range(5): pg.keyboard.press("Enter"); pg.wait_for_timeout(80)
-        pg.wait_for_function("!document.documentElement.hasAttribute('data-logo-gold') && getComputedStyle(document.querySelector('#helppop img.logo')).opacity === '1'", timeout=8000)
+        pg.wait_for_function("!window.__noReload", timeout=15000)      # the same gesture leaves the administrator mode and reloads the page (which closes the Info box)
+        pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)
         g = gold(pg); assert g[0] is False and g[1] is None and g[2] == "none", g
-        pg.wait_for_function("localStorage.getItem('mzlab.admin') === null", timeout=5000)      # the same gesture leaves the administrator mode (and reloads the page)
+        assert pg.evaluate("localStorage.getItem('mzlab.admin')") is None
     step(tag + "second round (Enter x5): original logo back, administrator mode off", keyboard)
     def reload2():
         pg.reload(); pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)      # logo-piccone.js loads after the drop zone shows: the stored gold must be applied first

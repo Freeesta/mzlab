@@ -58,7 +58,7 @@ try:
             assert not [u for u in reqs if "mzfinder/" in u]      # the small loader script is part of the page, inert in the lab (window.MZLAB_LAB); the mzFlow package is never fetched, reqs
             assert not pg.evaluate("document.querySelector('#v-flow, [data-v=flow]')")
             assert pg.evaluate("localStorage.getItem('mzlab.admin')") is None
-            pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#helppop img.logo")
+            wait_for_js(pg, "typeof HELP !== 'undefined'"); pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#helppop img.logo")      # help.js loads with the lazy scripts: its box exists only after that
             for _ in range(5): pg.click("#helppop img.logo")                      # the five clicks of the administrator mode
             pg.wait_for_function("document.querySelector('#helppop img.logo').style.opacity !== '0'", timeout=15000)
             assert pg.evaluate("window.QTOOLS ? QTOOLS.list().length : 0") == 0 and pg.evaluate(NAV) == ["data", "draw"]
