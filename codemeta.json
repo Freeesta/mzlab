@@ -1,0 +1,36 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "@type": "SoftwareSourceCode",
+  "name": "mzLab",
+  "description": "mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app. It reads mzML, Thermo .raw and SCIEX .wiff/.wiff.scan files directly (Agilent .D, Waters, Shimadzu and Bruker files are also opened, with less testing), for low-resolution triple-quadrupole and high-resolution data. It integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer.",
+  "version": "1.0.2",
+  "dateModified": "2026-12-09",
+  "identifier": "https://doi.org/10.5281/zenodo.24946752",
+  "license": "https://spdx.org/licenses/MIT",
+  "codeRepository": "https://github.com/Freeesta/mzlab",
+  "url": "https://freeesta.github.io/mzlab/",
+  "operatingSystem": [
+    "Linux",
+    "macOS",
+    "Windows"
+  ],
+  "applicationCategory": "Mass spectrometry",
+  "keywords": [
+    "mass spectrometry",
+    "LC-MS",
+    "triple quadrupole",
+    "high-resolution mass spectrometry",
+    "non-target screening",
+    "transformation products",
+    "reproducibility",
+    "WebAssembly"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0009-0008-0718-6561",
+      "givenName": "Federico",
+      "familyName": "Cristaudo"
+    }
+  ]
+}

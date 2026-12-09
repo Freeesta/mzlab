@@ -1,0 +1,91 @@
+{
+  "name": "mzLab",
+  "description": "mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app. It reads mzML, Thermo .raw and SCIEX .wiff/.wiff.scan files directly (Agilent .D, Waters, Shimadzu and Bruker files are also opened, with less testing), for low-resolution triple-quadrupole and high-resolution data. It integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer.",
+  "homepage": "https://freeesta.github.io/mzlab/",
+  "version": [
+    "1.0.2"
+  ],
+  "toolType": [
+    "Web application",
+    "Desktop application",
+    "Command-line tool"
+  ],
+  "operatingSystem": [
+    "Linux",
+    "macOS",
+    "Windows"
+  ],
+  "license": "MIT",
+  "link": [
+    {
+      "url": "https://github.com/Freeesta/mzlab",
+      "type": [
+        "Repository"
+      ]
+    }
+  ],
+  "documentation": [
+    {
+      "url": "https://freeesta.github.io/mzlab/docs/",
+      "type": [
+        "User manual"
+      ]
+    }
+  ],
+  "function": [
+    {
+      "operation": [
+        {
+          "uri": "http://edamontology.org/operation_3214",
+          "term": "Spectral analysis"
+        }
+      ],
+      "input": [
+        {
+          "data": {
+            "uri": "http://edamontology.org/data_2536",
+            "term": "Mass spectrum"
+          },
+          "format": [
+            {
+              "uri": "http://edamontology.org/format_3244",
+              "term": "mzML"
+            },
+            {
+              "uri": "http://edamontology.org/format_3712",
+              "term": "Thermo RAW"
+            },
+            {
+              "uri": "http://edamontology.org/format_3710",
+              "term": "WIFF format"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "credit": [
+    {
+      "name": "Federico Cristaudo",
+      "orcidid": "https://orcid.org/0009-0008-0718-6561",
+      "typeEntity": "Person",
+      "typeRole": [
+        "Developer"
+      ]
+    }
+  ],
+  "publication": [
+    {
+      "doi": "10.5281/zenodo.24946752",
+      "type": [
+        "Primary"
+      ]
+    }
+  ],
+  "topic": [
+    {
+      "uri": "http://edamontology.org/topic_3172",
+      "term": "Metabolomics"
+    }
+  ]
+}

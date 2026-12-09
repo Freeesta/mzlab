@@ -11,3 +11,5 @@
 7. Every later release creates a new version with its own DOI; the concept DOI stays the same.
 
 Note: the content of a release cannot be changed after publication; check `CITATION.cff` before every release.
+
+`codemeta.json` and `docs/biotools.json` (the entry to paste into bio.tools) are generated from `CITATION.cff` by `python3 tools/metadati_software.py`; after changing the version or the keywords, run it again (`--check` fails on drift, `tests/test_metadati_software.py`). The EDAM terms in the bio.tools entry are checked by the bio.tools form when it is submitted.
