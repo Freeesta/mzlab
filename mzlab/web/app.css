@@ -833,3 +833,5 @@ html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) header .logo{order:
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}
 /* «Open folder» is a second way into the drop zone: a text link right under it, like «browse» */
 #droplink{margin:10px 0 0}#droplink .cartpick.linkbtn{min-width:0;min-height:24px;padding:2px 6px;border:0;background:none;box-shadow:none;color:var(--accent);text-decoration:underline;gap:6px}#droplink .cartpick.linkbtn:hover{color:var(--ink)}
+.al-pend{visibility:hidden}
+#al-ctl{min-height:calc(34px*var(--z,1))}
