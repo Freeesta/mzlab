@@ -27,6 +27,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | calibration curve on integrated peaks (`quant.curve`: 1/x..1/y² weights, QR, internal standard, ICH LOD/LOQ and S/N, logged exclusions, `calibration/1`, `calib.rs`, `curve.rs`) | `docs/agenti/calibration.md` |
 | browser capabilities, feature detection, "not available in this browser: use the app" notice (`capacita.js`, `?cap-off=`), closable "better in Chrome or Edge" browser notice (`avviso-browser.js`) | `docs/agenti/capabilities.md` |
 | conditional GitHub workflows (concurrency, pages, skipped jobs) | `docs/agenti/ci-fast.md` |
+| the owner's Mac as runner of main (label `mzlab-mac`, heartbeat `MZLAB_MAC_SEEN`, job-started hook, install and remove) | `docs/agenti/ci-mac-runner.md` |
 | CI pytest shards (`target` cache, `doppi`, `aree`, `prebuilt`, order and halves of slow tests) | `docs/agenti/ci-selection.md` |
 | chemical classes from rules (`crates/mzlab-feat/src/classes/`, table `data/classi-1.json`, `classi/1`: diagnostic fragments and neutral losses) | `docs/agenti/classes.md` |
 | mzlab-cli for AI agents: `--json` commands, exit codes, stdout/stderr, `--dry-run`, `flow steps|defaults`, `flow check`, `--json` list, prebuilt binaries, `--cache`, citation rule, `--version` commit, renamed commands, panics (`err.run.internal`) | `docs/agenti/cli-agenti.md` |

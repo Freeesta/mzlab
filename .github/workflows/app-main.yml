@@ -1,25 +1,17 @@
 # Rolling desktop app of main: builds the installers by calling desktop.yml (the bundles release.yml ships: macOS universal .dmg, Windows .exe, Linux AppImage and .deb)
 # and attaches them to the pre-release `app-prebuilt`, so the app is always one download away without waiting for a version.
-# NOT a release: a pre-release never reaches releases/latest (the app's update notice and release.yml ignore it), there is no `v*` tag, nothing is signed
+# NOT a release: a pre-release never reaches releases/latest (the app's update notice and release.yml ignore it), nothing is signed
 # or notarised (Apple signing is the owner's later decision) and no secret is used. Its notes name the commit and say how to open an unsigned app: docs/download-app.md.
-# Runs when the engine, the page or the bundle changed (crates/, mzlab/web/, the lock, the toolchain), and by hand. A newer push cancels the build in progress.
+# Runs three times a day (06:07, 12:07, 18:07 UTC), on a version tag and by hand, not on every merge: one build per merge was ~20 runner-hours a day and most
+# were cancelled by the next merge (stat-ci, 7-8 Dec 2026, owner's choice 9 Dec). `plan` skips a scheduled or tag run when nothing the app is built from changed
+# since the published commit; a run by hand always builds. A newer run cancels the build in progress.
 name: app-main
 
 on:
+  schedule:
+    - cron: "7 6,12,18 * * *"
   push:
-    branches: [main]
-    paths:
-      - "crates/**"
-      - "mzlab/web/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rust-toolchain.toml"
-      - "tools/build_site.py"
-      - "tools/prepara_sito.py"
-      - "tools/note_app_main.py"
-      - "docs/download-app.md"
-      - ".github/workflows/app-main.yml"
-      - ".github/workflows/desktop.yml"
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -28,21 +20,47 @@ permissions:
 # Two groups, no workflow-level one (it would cancel a publish midway and leave files of two commits side by side): a newer push replaces a BUILD in progress
 # (the pre-release holds only the newest app), while a PUBLISH always runs to its end and the next one waits for it.
 jobs:
+  # Reads the commit of the published build (mzLab-latest-build.json) and the paths changed since it; any doubt builds.
+  plan:
+    name: anything new for the app?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.p.outputs.build }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: tools
+      - id: p
+        run: |
+          last=$(gh release download app-prebuilt --repo "$GITHUB_REPOSITORY" --pattern "$(python3 tools/note_app_main.py --build-asset)" --output - 2>/dev/null \
+                 | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"])' 2>/dev/null || true)
+          echo "published: ${last:-none}  head: $GITHUB_SHA  event: $EVENT"
+          python3 tools/note_app_main.py --plan --event "$EVENT" --head "$GITHUB_SHA" --last "${last:-none}" >> "$GITHUB_OUTPUT"
+
   build:
     name: installers (desktop.yml)
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     concurrency:
       group: app-main-build
       cancel-in-progress: true
     uses: ./.github/workflows/desktop.yml
     with:
       published: true
+      mac_runner: true                # the macOS build may run on the owner's Mac when it is on (docs/agenti/ci-mac-runner.md)
     secrets: inherit                  # the updater key, when the owner has set it (docs/agenti/rust-desktop-selfupdate.md)
 
-  # The only job with write access: it runs on main only, executes no binary of the build and uses the job's own GITHUB_TOKEN.
+  # The only job with write access: it runs on main or a version tag only, executes no binary of the build and uses the job's own GITHUB_TOKEN.
   publish:
     name: pre-release app-prebuilt
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
