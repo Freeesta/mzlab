@@ -22,7 +22,7 @@ try:
         step("no Profile/Course/Research element; the old key is dropped; no assistant", no_profile)
         def five_clicks():
             pg.keyboard.press("Escape"); pg.evaluate("window.__noReload = 1")
-            for _ in range(5): pg.click("header img.logo")
+            for _ in range(5): pg.click("header .wm")
             pg.wait_for_function("localStorage.getItem('mzlab.admin') === '1'", timeout=10000)
             pg.click("#np-set"); pg.wait_for_selector("#uip-g-llm", timeout=10000)
             assert pg.evaluate("window.__noReload") == 1, "no reload"

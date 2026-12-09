@@ -58,7 +58,7 @@ try:
             assert not [u for u in reqs if "mzfinder/" in u]      # the small loader script is part of the page, inert in the lab (window.MZLAB_LAB); the mzFlow package is never fetched, reqs
             assert not pg.evaluate("document.querySelector('#v-flow, [data-v=flow]')")
             assert pg.evaluate("localStorage.getItem('mzlab.admin')") is None
-            for _ in range(5): pg.click(".logo")                      # the five clicks of the administrator mode
+            for _ in range(5): pg.click("header .wm")                      # the five clicks of the administrator mode
             pg.wait_for_function("document.querySelector('.logo').style.opacity !== '0'", timeout=15000)
             assert pg.evaluate("window.QTOOLS ? QTOOLS.list().length : 0") == 0 and pg.evaluate(NAV) == ["data", "draw"]
             assert pg.evaluate("document.querySelector('meta[name=robots]').content") == "noindex,nofollow"

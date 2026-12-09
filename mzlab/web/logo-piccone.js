@@ -102,6 +102,6 @@ header img.logo{cursor:pointer;border-radius:4px}header img.logo:focus-visible{o
     if (n >= HITS) { shatter(!root.hasAttribute("data-logo-gold"), flipAdmin()); return; }
     showStage(n); swing();
   }
-  document.addEventListener("click", ev => { const t = /** @type {Element | null} */ (ev.target); if (t && t.closest && t.closest("header img.logo")) hit(); }, true);
+  document.addEventListener("click", ev => { const t = /** @type {Element | null} */ (ev.target); if (t && t.closest && t.closest("header img.logo, header .wm")) hit(); }, true);
   logo.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); hit(); } });
 })();

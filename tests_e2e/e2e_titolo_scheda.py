@@ -11,7 +11,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.context.route("http://127.0.0.1:8765/**", lambda rt: rt.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body='{"ok": false}'))
-        for _ in range(5): pg.click("header img.logo")
+        for _ in range(5): pg.click("header .wm")
         pg.wait_for_selector("#nav [data-v=flow]", timeout=30000)
         app = pg.evaluate("window.APP_NAME")
         def title(view, name):

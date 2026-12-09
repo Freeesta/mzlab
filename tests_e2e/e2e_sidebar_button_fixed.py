@@ -26,10 +26,10 @@ try:
             assert nav > ref["box"][0] + ref["box"][2], "the tabs sit to the right of the button"
         step("the Data | Drawing tabs are right of the button", tabs_after)
         def name():
-            assert pg.is_visible("header .logo") and pg.evaluate("getComputedStyle(document.querySelector('header .wm'),'::after').content") == '"mzLab"', "the site keeps its logo and name"
+            assert not pg.is_visible("header .logo") and pg.is_visible("header .wm") and pg.evaluate("getComputedStyle(document.querySelector('header .wm'),'::after').content") == '"mzLab"', "the name replaces the logo on the site"
             pg.mouse.move(700, 500); frames(pg, 3)
             assert pg.evaluate("getComputedStyle(document.getElementById('sb-toggle')).backgroundColor") == "rgba(0, 0, 0, 0)", "a plain icon, no box"
-        step("site: logo and name beside the plain panel icon", name)
+        step("site: the name (no logo) beside the plain panel icon", name)
         def draw():
             pg.click("#nav button[data-v=draw]"); wait_for_js(pg, "!document.getElementById('v-draw').hidden && !!window.TPDraw && TPDraw.ready()", 60000); frames(pg, 3)
             assert pg.is_visible("#sb-toggle") and pg.evaluate(BOX) == ref["box"], "same place in Drawing"
