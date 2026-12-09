@@ -68,7 +68,13 @@ impl Early {
         std::thread::spawn(move || {
             let mut held: Option<((String, usize, u32, bool, Stamp), Box<dyn Reader>)> = None;
             for a in rx {
-                let key = (a.nat.ds.clone(), a.nat.c, a.nat.id, a.nat.centroid, stamp(&a.nat));
+                let key = (
+                    a.nat.ds.clone(),
+                    a.nat.c,
+                    a.nat.id,
+                    a.nat.centroid,
+                    stamp(&a.nat),
+                );
                 if held.as_ref().is_none_or(|(k, _)| *k != key) {
                     held = None; // the old reader closes before the new one opens
                     match open(&a.nat) {
@@ -79,7 +85,9 @@ impl Early {
                         }
                     }
                 }
-                let Some((_, l)) = held.as_mut() else { continue };
+                let Some((_, l)) = held.as_mut() else {
+                    continue;
+                };
                 let out = (|| {
                     let k = match a.which {
                         Which::K(k) => k,

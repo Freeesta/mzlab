@@ -90,7 +90,8 @@ fn the_nearest_scan_is_one_of_the_tic() {
 
 #[test]
 fn thermo_files_of_the_data_repository() {
-    let Some(rd) = dati_percorsi::path("dati/formati/thermo/raw").and_then(|d| std::fs::read_dir(d).ok())
+    let Some(rd) =
+        dati_percorsi::path("dati/formati/thermo/raw").and_then(|d| std::fs::read_dir(d).ok())
     else {
         eprintln!("skipped: no data repository");
         return;

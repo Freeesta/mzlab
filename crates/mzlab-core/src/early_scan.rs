@@ -19,7 +19,11 @@ pub fn nearest(entries: &[ScanEntry], rt: f64) -> Option<usize> {
             continue;
         }
         // an infinite time picks the last scan (or the first): every distance to it would be the same
-        let d = if rt.is_infinite() { -v.rt * rt.signum() } else { (v.rt - rt).abs() };
+        let d = if rt.is_infinite() {
+            -v.rt * rt.signum()
+        } else {
+            (v.rt - rt).abs()
+        };
         if best.is_none_or(|(_, b)| d < b) {
             best = Some((k, d));
         }
@@ -36,20 +40,29 @@ pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
     let Some(e) = index.get(k) else {
         return Err(crate::Error::new("err.scan.outside"));
     };
-    let (rt, level, polarity, filter, id) = (e.rt, e.livello, e.polarita, e.filtro.clone(), e.id.clone());
+    let (rt, level, polarity, filter, id) =
+        (e.rt, e.livello, e.polarita, e.filtro.clone(), e.id.clone());
     let s = crate::mzidx_reader::spettro(l, c, k)?;
     let n = s.mz.len();
     let mut o = Out::default();
     o.raw("{\"schema\":\"early_scan/1\",\"k\":").int(k as i64);
-    o.raw(",\"scans\":").int(scans as i64).raw(",\"rt\":").num(rt);
-    o.raw(",\"level\":").int(i64::from(level)).raw(",\"polarity\":").int(i64::from(polarity));
-    o.raw(",\"profile\":").raw(if s.profile { "true" } else { "false" });
+    o.raw(",\"scans\":")
+        .int(scans as i64)
+        .raw(",\"rt\":")
+        .num(rt);
+    o.raw(",\"level\":")
+        .int(i64::from(level))
+        .raw(",\"polarity\":")
+        .int(i64::from(polarity));
+    o.raw(",\"profile\":")
+        .raw(if s.profile { "true" } else { "false" });
     o.raw(",\"filter\":").str(&filter).raw(",\"id\":").str(&id);
     o.raw(",\"n\":").int(n as i64).raw("}");
     let mut out = Vec::with_capacity(4 + o.0.len() + 16 * n);
     out.extend_from_slice(&(o.0.len() as u32).to_le_bytes());
     out.extend_from_slice(o.0.as_bytes());
-    s.mz.iter().for_each(|v| out.extend_from_slice(&v.to_le_bytes()));
+    s.mz.iter()
+        .for_each(|v| out.extend_from_slice(&v.to_le_bytes()));
     (0..n).for_each(|i| out.extend_from_slice(&s.intensity_f64(i).to_le_bytes()));
     Ok(out)
 }

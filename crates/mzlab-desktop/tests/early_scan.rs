@@ -25,7 +25,8 @@ fn head(b: &[u8]) -> Value {
 fn put(st: &State, path: &Path) {
     let fid = st.pick(path.to_path_buf()).unwrap().0;
     let nat = json!({"key": "k", "c": 0, "id": 1, "centroid": false, "members": [{"name": "x.raw", "fid": fid}]});
-    st.rpc("lr_put", &json!({"name": "x.raw", "nat": nat}), &[]).unwrap();
+    st.rpc("lr_put", &json!({"name": "x.raw", "nat": nat}), &[])
+        .unwrap();
 }
 
 /// The same scans read by the engine alone, from another opening of the file.
@@ -64,12 +65,18 @@ fn a_scan_is_answered_before_the_index_and_after_it() {
     let first = bytes(&st, json!({"name": "x.raw"}));
     let rt_last = head(want.last().unwrap())["rt"].as_f64().unwrap();
     let at = bytes(&st, json!({"name": "x.raw", "rt": rt_last}));
-    assert_eq!(head(&first)["k"], head(&bytes(&st, json!({"name": "x.raw", "rt": -1.0})))["k"]);
+    assert_eq!(
+        head(&first)["k"],
+        head(&bytes(&st, json!({"name": "x.raw", "rt": -1.0})))["k"]
+    );
     assert_eq!(head(&at)["rt"].as_f64(), Some(rt_last));
     let outside = st.rpc("natscan", &json!({"name": "x.raw", "k": want.len()}), &[]);
     assert_eq!(outside.err().map(|e| e.key), Some("err.scan.outside"));
     let unknown = st.rpc("natscan", &json!({"name": "y.raw", "k": 0}), &[]);
-    assert_eq!(unknown.err().map(|e| e.key), Some("err.session.fileNotFound"));
+    assert_eq!(
+        unknown.err().map(|e| e.key),
+        Some("err.session.fileNotFound")
+    );
     // and with the index built
     st.rpc("lr_index", &json!({"name": "x.raw"}), &[]).unwrap();
     assert_eq!(&bytes(&st, json!({"name": "x.raw", "k": 2})), &want[2]);
