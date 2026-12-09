@@ -54,6 +54,23 @@ fn answer(job: &Job) -> Result<Answer> {
     ))
 }
 
+/// The reader of sample `id` for an XIC. The SHA-1 of the members (the header of an mzML) is not wanted here: left unset, every reader would
+/// read the whole file for it.
+fn open_plain(
+    members: &[(String, std::path::PathBuf)],
+    centroid: bool,
+    id: u32,
+) -> Result<Box<dyn mzlab_core::readers::Reader>> {
+    let mut fs = natives::fileset(members)?;
+    mzlab_core::upload::without_sha1(&mut fs);
+    let l = mzlab_lettori::open_sample(fs, &mzlab_core::readers::Limits::desktop(), Some(id))?;
+    Ok(if centroid {
+        mzlab_core::readers_centroids::centroidato(l)
+    } else {
+        l
+    })
+}
+
 impl State {
     /// `natxic {name, mz, tol, level[, pol]}`: the trace of a sample of a maker's file as far as it has been read; no bytes for a file that is not one
     /// or whose index is built.
@@ -123,7 +140,7 @@ impl State {
             let warm = Warm {
                 paths: nat.members.iter().map(|m| m.1.clone()).collect(),
             };
-            let open = || natives::open_one(&nat.members, nat.centroid, nat.id);
+            let open = || open_plain(&nat.members, nat.centroid, nat.id);
             work.run(&open, nat.c, crate::idxbuild::pool_size(), Some(&warm));
         });
         answer(&job)

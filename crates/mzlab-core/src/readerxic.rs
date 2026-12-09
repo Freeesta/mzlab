@@ -5,7 +5,7 @@
 //! The scans are read in pieces (`piece`) that any number of readers may work on; `Trace` joins them in file order, so a partial answer is a prefix.
 
 use crate::error::Result;
-use crate::mzidx_reader::{cut, empty_rows, row};
+use crate::mzidx_reader::{cut, row, rows_of_header};
 use crate::mzml::Spectrum;
 use crate::readers::{Reader, Skips};
 use crate::scantable::hr_of;
@@ -85,54 +85,93 @@ fn sum(s: &Spectrum, (centre, tol): (f64, f64), narrow: bool, sorted: bool) -> f
     y
 }
 
-/// The scans `k0..k1` of sample `c` for `ask`. A scan whose index entry names another level is not decoded (the entry and the scan of a reader
-/// say one level); a scan whose data do not decode has no points, as in the index.
+/// What every piece of one reader needs and is read once: the level each index entry names and the empty scan table of the sample.
+pub struct Walker {
+    levels: Vec<u8>,
+    header: crate::mzmlwrite::Header,
+}
+
+impl Walker {
+    pub fn new(l: &mut dyn Reader, c: usize) -> Result<Walker> {
+        let levels = l.index_without_tic(c)?.iter().map(|e| e.livello).collect();
+        Ok(Walker {
+            levels,
+            header: crate::readers_mzml::table_header(l, c)?,
+        })
+    }
+
+    /// Scans of the sample.
+    pub fn len(&self) -> usize {
+        self.levels.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.levels.is_empty()
+    }
+}
+
+/// The scans `k0..k1` of sample `c` for `ask` (one piece: a reader that gives many keeps its `Walker`).
 pub fn piece(l: &mut dyn Reader, c: usize, ask: &Ask, k0: usize, k1: usize) -> Result<Piece> {
-    let levels: Vec<u8> = l.index_without_tic(c)?.iter().map(|e| e.livello).collect();
-    let k1 = k1.min(levels.len());
-    let mut p = Piece {
-        k0,
-        k1,
-        ..Piece::default()
-    };
-    let mut rows = empty_rows(l, c)?;
-    let mut skips = Skips::default();
-    for (k, &declared) in levels.iter().enumerate().take(k1).skip(k0) {
-        if declared != 0 && declared != ask.level {
-            continue;
-        }
-        let s = l.scan(c, k);
-        let s = cut(skips.take(l, (c, k), s)?)?;
-        row(&mut rows, l, (c, k), &s, None)?;
-        let Some((level, pol, rt, an, res, profile)) = rows.last_facts() else {
-            continue;
+    Walker::new(l, c)?.piece(l, c, ask, k0, k1)
+}
+
+impl Walker {
+    /// The scans `k0..k1` of sample `c` for `ask`. A scan whose index entry names another level is not decoded (the entry and the scan of a
+    /// reader say one level); a scan whose data do not decode has no points, as in the index.
+    pub fn piece(
+        &self,
+        l: &mut dyn Reader,
+        c: usize,
+        ask: &Ask,
+        k0: usize,
+        k1: usize,
+    ) -> Result<Piece> {
+        let levels = &self.levels;
+        let k1 = k1.min(levels.len());
+        let mut p = Piece {
+            k0,
+            k1,
+            ..Piece::default()
         };
-        if level != ask.level {
-            continue;
-        }
-        if level == 1 {
-            p.survey.push((an, res));
-        }
-        let member = match ask.pol {
-            None => true,
-            Some(q @ (1 | -1)) => pol == q || pol == 0,
-            Some(_) => false,
-        };
-        if !member {
-            continue;
-        }
-        p.rt.push(rt);
-        p.at.push(k as u32);
-        p.profile += usize::from(profile);
-        let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
-        for &w in &ask.windows {
-            p.wide.push(sum(&s, w, false, sorted));
+        let mut rows = rows_of_header(&self.header)?;
+        let mut skips = Skips::default();
+        for (k, &declared) in levels.iter().enumerate().take(k1).skip(k0) {
+            if declared != 0 && declared != ask.level {
+                continue;
+            }
+            let s = l.scan(c, k);
+            let s = cut(skips.take(l, (c, k), s)?)?;
+            row(&mut rows, l, (c, k), &s, None)?;
+            let Some((level, pol, rt, an, res, profile)) = rows.last_facts() else {
+                continue;
+            };
+            if level != ask.level {
+                continue;
+            }
             if level == 1 {
-                p.narrow.push(sum(&s, w, true, sorted));
+                p.survey.push((an, res));
+            }
+            let member = match ask.pol {
+                None => true,
+                Some(q @ (1 | -1)) => pol == q || pol == 0,
+                Some(_) => false,
+            };
+            if !member {
+                continue;
+            }
+            p.rt.push(rt);
+            p.at.push(k as u32);
+            p.profile += usize::from(profile);
+            let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
+            for &w in &ask.windows {
+                p.wide.push(sum(&s, w, false, sorted));
+                if level == 1 {
+                    p.narrow.push(sum(&s, w, true, sorted));
+                }
             }
         }
+        Ok(p)
     }
-    Ok(p)
 }
 
 /// The pieces of one question joined in file order.

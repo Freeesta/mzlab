@@ -3,7 +3,7 @@
 
 use js_sys::Function;
 use mzlab_core::readers::Reader;
-use mzlab_core::readerxic::{piece, Ask, Trace};
+use mzlab_core::readerxic::{Ask, Trace, Walker};
 use wasm_bindgen::prelude::*;
 
 use crate::error_json;
@@ -16,6 +16,7 @@ pub struct NativeXic {
     ask: Ask,
     trace: Trace,
     total: usize,
+    walker: Walker,
 }
 
 #[wasm_bindgen]
@@ -34,9 +35,17 @@ impl NativeXic {
         level: u8,
         pol: i8,
     ) -> Result<NativeXic, JsValue> {
-        let mut l = Members::new(names, sizes, read)?.open(centroid)?;
+        // the SHA-1 of the members (the header of an mzML) is not wanted here: left unset, the reader would read the whole file for it
+        let m = Members::new(names, sizes, read)?;
+        let mut fs = m.fileset();
+        mzlab_core::upload::without_sha1(&mut fs);
+        let mut l = m.open_fs(fs, false).map_err(|e| error_json(&e))?;
+        if centroid {
+            l = mzlab_core::readers_centroids::centroidato(l);
+        }
         let c = c as usize;
-        let total = l.index_without_tic(c).map_err(|e| error_json(&e))?.len();
+        let walker = Walker::new(&mut *l, c).map_err(|e| error_json(&e))?;
+        let total = walker.len();
         let ask = Ask {
             windows: vec![(mz, tol)],
             level,
@@ -48,6 +57,7 @@ impl NativeXic {
             c,
             ask,
             total,
+            walker,
         })
     }
 
@@ -55,14 +65,11 @@ impl NativeXic {
     pub fn step(&mut self, scans: u32) -> Result<bool, JsValue> {
         let k0 = self.trace.upto;
         if k0 < self.total {
-            let p = piece(
-                &mut *self.l,
-                self.c,
-                &self.ask,
-                k0,
-                k0 + (scans.max(1) as usize),
-            )
-            .map_err(|e| error_json(&e))?;
+            let k1 = k0 + (scans.max(1) as usize);
+            let p = self
+                .walker
+                .piece(&mut *self.l, self.c, &self.ask, k0, k1)
+                .map_err(|e| error_json(&e))?;
             self.trace.push(p);
         }
         Ok(self.trace.upto >= self.total)

@@ -5,6 +5,7 @@
 // (same object, canvas and zoom, an explicit window in Da) and nothing moves. A file that is not a maker's sample has no field: its XIC comes with the index.
 const W = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
+const rb = () => W.MZLAB_RUST;
 /** ms between two questions to the worker while the trace is being read */
 const EVERY = 120;
 
@@ -18,12 +19,17 @@ function windowOf(/** @type {string} */ text) {
 }
 const label = (/** @type {number} */ mz, /** @type {number} */ tol) => `m/z ${+(mz - tol).toFixed(5)}–${+(mz + tol).toFixed(5)}`;
 
+// the tools of the XIC panel wait for the index, as those of the provisional TIC do; zoom and pan work on the canvas
+function lock(/** @type {any} */ p, /** @type {boolean} */ on) {
+  p.el.querySelectorAll(".tbs, .ctl, .ttl").forEach((/** @type {HTMLElement} */ e) => { e.inert = on; });
+  p.el.classList.toggle("pre", on); p.el.toggleAttribute("aria-busy", on);
+}
+
 /** @param {{ pre: () => any, name: () => string }} host the provisional TIC panel and the name of its file */
 export function createXicProv(host) {
   /** @type {any} */ let xp = null;       // the XIC panel while it waits for the index
   /** @type {{ name: string, mz: number, tol: number, rt: Float64Array | number[], y: Float64Array | number[], done: boolean, read: number, total: number } | null} */ let cur = null;
-  let timer = 0;
-  const rb = () => W.MZLAB_RUST;
+  let timer = 0, waiting = 0;
   function series() {
     const c = /** @type {NonNullable<typeof cur>} */ (cur);
     if (typeof setPal === "function") setPal(UIP.pal);
@@ -32,11 +38,6 @@ export function createXicProv(host) {
   function mark() {
     const n = xp && xp.el.querySelector(".pre-ix"), c = cur;
     if (n && c) n.textContent = c.done ? T("load.xprov.done", {}) : T("load.xprov.reading", { pc: I18N.fix(c.total ? 100 * c.read / c.total : 0, 0) });
-  }
-  function lock(/** @type {boolean} */ on) {
-    if (!xp) return;
-    xp.el.querySelectorAll(".tbs, .ctl, .ttl").forEach((/** @type {HTMLElement} */ e) => { e.inert = on; });
-    xp.el.classList.toggle("pre", on); xp.el.toggleAttribute("aria-busy", on);
   }
   async function poll() {
     timer = 0;
@@ -62,28 +63,35 @@ export function createXicProv(host) {
       const hd = xp.el.querySelector(".hd"), n = document.createElement("span");
       n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
       hd.insertBefore(n, hd.querySelector(".ctl"));
-      lock(true); fitHost();
+      lock(xp, true); fitHost();
     }
     mark(); draw(xp); poll();
     return true;
   }
-  /** the «XIC m/z» field in the header of the provisional TIC panel `pre`; none when the file is not read from its maker's format */
+  /** the «XIC m/z» field in the header of the provisional TIC panel `pre`, hidden until the file is known as a maker's sample (`sync`) */
   function wire(/** @type {any} */ pre) {
     const b = rb();
-    if (!pre || !b || !b.nativeXic || !b.isNative || !b.isNative(host.name())) return;
-    const lab = document.createElement("label");
+    if (!pre || !b || !b.nativeXic || !b.isNative) return;
+    const lab = document.createElement("label"); lab.hidden = true;
     lab.className = "pre-xic sm muted"; lab.title = T("load.xprov.title", {});
     const inp = document.createElement("input"), sp = document.createElement("span");
     sp.textContent = T("load.xprov.field", {}) + " "; inp.className = "mzf"; inp.inputMode = "decimal"; inp.autocomplete = "off"; inp.enterKeyHint = "go";
     lab.append(sp, inp);
     inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") inp.classList.toggle("bad", !ask(inp.value)); });
-    const hd = pre.el.querySelector(".hd"); hd.insertBefore(lab, hd.querySelector(".ctl"));
+    const hd = pre.el.querySelector(".hd"); hd.insertBefore(lab, hd.querySelector(".ctl")); sync();
+  }
+  /** the field shows once the file is known as a maker's sample (the page marks it when its members are copied): looked at on every step of the loading and, between steps, a few times a second */
+  function sync() {
+    const pre = host.pre(), lab = pre && pre.el.querySelector(".pre-xic"), b = rb();
+    clearTimeout(waiting);
+    if (!lab || !lab.hidden || !b) return;
+    if (b.isNative(host.name())) lab.hidden = false; else waiting = W.setTimeout(sync, 200);
   }
   /** the file opened in the provisional TIC panel: the XIC panel becomes a panel of its tab `t`, under the panels of the first layout; its trace is asked of the index */
   function adopt(/** @type {string} */ t) {
     const p = xp; clearTimeout(timer); xp = null; cur = null;
     if (!p || !E.panels.includes(p)) return;
-    lock(false); p.el.querySelector(".pre-ix")?.remove();
+    lock(p, false); p.el.querySelector(".pre-ix")?.remove();
     delete p._pre; p.tab = t;
     FRAME.next(() => {
       if (!E.panels.includes(p)) return;
@@ -96,5 +104,5 @@ export function createXicProv(host) {
     const p = xp; clearTimeout(timer); xp = null; cur = null;
     if (p && E.panels.includes(p)) closePanel(p);
   }
-  return { wire, ask, adopt, drop, panel: () => xp };
+  return { wire, sync, ask, adopt, drop, panel: () => xp };
 }

@@ -1,5 +1,5 @@
 // @ts-strict
-// The XIC of a sample of a maker's file while it loads (docs/agenti/xic-before-index.md): a free builder of the index pool (idx-worker.js, op "xic") opens the dropped
+// The XIC of a sample of a maker's file while it loads (docs/agenti/xic-before-index.md): a worker beside the index pool (idx-worker.js, op "xic"; `side`: it does not wait for a free builder) opens the dropped
 // files with the reader and sums the window scan by scan (`NativeXic` of the engine, `readerxic` in Rust), a range at a time, while another builder writes the .mzidx.
 // The engine's worker answers op "natxic" with what has been read so far, a prefix of the whole trace: [state, scans read, scans, n, rt(n), y(n)] as doubles, the bytes
 // the app's `natxic` answers; null once the sample is no longer loading (its index answers from then on).
@@ -31,7 +31,7 @@ export function createXicNativo(pool) {
         const mine = j = { name: m.name, job: "xic~" + k, points: null, error: "", done: false, used: 0 };
         jobs.set(k, mine);
         const msg = { op: "xic", names: nat.members.map((/** @type {{ name: string }} */ x) => x.name), files: nat.members.map((/** @type {{ blob: Blob }} */ x) => x.blob), c: nat.c, centroid: !!nat.centroid, mz: +m.mz, tol: +m.tol, level: m.level | 0, pol: m.pol | 0 };
-        pool().build({ name: mine.job, msg, onProgress: (/** @type {any} */ p) => { if (p.points) mine.points = p.points; } }).then(r => {
+        pool().build({ name: mine.job, msg, side: true, onProgress: (/** @type {any} */ p) => { if (p.points) mine.points = p.points; } }).then(r => {
           mine.done = true;
           if (r.ok && r.stats && r.stats.points) mine.points = r.stats.points;
           else if (r.reason !== "cancelled") mine.error = /^\{/.test(r.text || "") ? r.text : JSON.stringify({ error_key: "err.engine.indexWhy", params: { detail: String(r.text || r.reason).slice(0, 200) } });

@@ -28,6 +28,7 @@ function series() {
 function mark() {
   const n = pre && pre.el.querySelector(".pre-ix");
   if (n) n.textContent = T("load.tprov.ix", { pc: I18N.fix(lastPc, 0) });
+  XP.sync();
 }
 // the tools of the panel and of the panel bar wait for the index (no spectrum, integration or export of a file the engine has not opened yet); zoom and pan work on the canvas
 function lock(/** @type {boolean} */ on) {
@@ -58,7 +59,7 @@ function sync() {
     const loading = (typeof UPBUSY !== "undefined" && UPBUSY > 0) || OPENNOW.busy() > 0;
     if (!loading) tics.clear();
     if (S.sess) return;      // from here the first layout of the session takes the panel (adopt) or settle removes it
-    const r = loading && !E.panels.some((/** @type {Pannello} */ q) => q !== pre) ? pick() : null;
+    const r = loading && !E.panels.some((/** @type {Pannello} */ q) => q.tab !== "pre") ? pick() : null;      // its own panels (the TIC, the XIC asked from it) are on the tab "pre"
     if (!r) { drop(); return; }
     lastPc = r.state === "done" ? 100 : Math.round(r.pc || 0);
     if (pre && shownKey === r.name) { mark(); return; }

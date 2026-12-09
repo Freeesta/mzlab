@@ -37,13 +37,29 @@ async function early(m) {
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
 
+// The dropped files read in 1 MiB blocks, the last 16 kept: opening a reader asks thousands of small ranges, and each FileReaderSync call costs far more than the copy.
+function blocks(files, B = 1 << 20, KEEP = 16) {
+  const fr = new FileReaderSync(), kept = new Map();
+  const block = (i, b) => {
+    const k = i + ":" + b; let u = kept.get(k);
+    if (u) kept.delete(k); else u = new Uint8Array(fr.readAsArrayBuffer(files[i].slice(b * B, (b + 1) * B)));
+    kept.set(k, u); if (kept.size > KEEP) kept.delete(kept.keys().next().value);
+    return u;
+  };
+  return (i, o, n) => {
+    const end = Math.min(o + n, files[i].size), out = new Uint8Array(Math.max(0, end - o));
+    for (let p = o; p < end;) { const b = Math.floor(p / B), u = block(i, b), from = p - b * B, take = Math.min(u.length - from, end - p); if (take <= 0) break; out.set(u.subarray(from, from + take), p - o); p += take; }
+    return out;
+  };
+}
+
 // An XIC of a sample that is still loading (xic-nativo.js): the window summed scan by scan from the dropped files, a range at a time; what is read so far goes out
 // about ten times a second, so the trace on the page fills from the left. Nothing is written.
 async function xic(m) {
   let x = null;
   try {
     await ext.prepara(m.names, undefined);
-    x = new NativeXic(m.names, Float64Array.from(m.files.map(f => f.size)), reader(m.files, undefined), m.c, m.centroid, m.mz, m.tol, m.level, m.pol);
+    x = new NativeXic(m.names, Float64Array.from(m.files.map(f => f.size)), blocks(m.files), m.c, m.centroid, m.mz, m.tol, m.level, m.pol);
     for (let last = performance.now(); !x.step(128);) {
       if (performance.now() - last < 100) continue;
       last = performance.now();

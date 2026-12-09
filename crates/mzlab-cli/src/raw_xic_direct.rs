@@ -32,8 +32,11 @@ pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
+    // the SHA-1 of the members (the header of an mzML) is not wanted here: left unset, every reader would read the whole file for it
     let open = || -> Result<Box<dyn Reader>> {
-        mzlab_lettori::open_sample(flow_set::file_set(f)?, &Limits::desktop(), sample)
+        let mut fs = flow_set::file_set(f)?;
+        mzlab_core::upload::without_sha1(&mut fs);
+        mzlab_lettori::open_sample(fs, &Limits::desktop(), sample)
     };
     let l = open()?;
     let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();

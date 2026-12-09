@@ -13,7 +13,7 @@ use std::time::Instant;
 
 use crate::error::{Error, Result};
 use crate::readers::Reader;
-use crate::readerxic::{piece, Ask, Piece, Trace};
+use crate::readerxic::{Ask, Piece, Trace, Walker};
 
 /// Scans of one range: small enough for the trace to grow many times a second, large enough for the rows of a range to cost nothing.
 fn step_of(n: usize) -> usize {
@@ -67,7 +67,8 @@ impl Job {
         warm: Option<&Warm>,
     ) -> Result<()> {
         let mut l = open()?;
-        let n = l.index_without_tic(c)?.len();
+        let walker = Walker::new(&mut *l, c)?;
+        let n = walker.len();
         self.state
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -84,7 +85,7 @@ impl Job {
             if let Some(f) = files.as_mut() {
                 f.range(&mut *l, c, k0, k1);
             }
-            let p = piece(&mut *l, c, &self.ask, k0, k1)?;
+            let p = walker.piece(&mut *l, c, &self.ask, k0, k1)?;
             let mut s = self.state.lock().unwrap_or_else(|p| p.into_inner());
             s.waiting.insert(k0, p);
             while let Some(p) = {

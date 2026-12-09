@@ -72,6 +72,13 @@ fn main() {
         std::fs::metadata(&path).map_or(0.0, |m| m.len() as f64 / 1e6)
     );
 
+    let t = Instant::now();
+    mzlab_core::readerxic::Walker::new(&mut *l, 0).expect("walker");
+    println!(
+        "walker (levels and empty table): {:.3} s",
+        t.elapsed().as_secs_f64()
+    );
+
     let mut traces = Vec::new();
     for th in [1, threads] {
         let job = Job::new(ask.clone());
