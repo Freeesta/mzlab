@@ -194,7 +194,13 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
             return Err(unreadable());
         }
     }
-    if stack.len() != 1 || stack[0].is_empty() {
+    // a group still open at the end is closed there (`(ZnO` = ZnO, `Ca(OH` = Ca(OH)): the text is being typed
+    while stack.len() > 1 {
+        for (el, n) in stack.pop().unwrap() {
+            add(stack.last_mut().unwrap(), &el, n);
+        }
+    }
+    if stack[0].is_empty() {
         return Err(unreadable());
     }
     Ok(stack.pop().unwrap())
