@@ -1,4 +1,9 @@
 {
   "selfupdate.chip": "Label of the small pill at the bottom right of the desktop app while a newer version waits to be installed; clicking it reopens the update box.",
-  "selfupdate.chip.aria": "Accessible name of that pill."
+  "selfupdate.chip.aria": "Accessible name of that pill.",
+  "selfupdate.busy": "Update box text when the app is converting, indexing or running something. {n} = number of jobs, {what} = their kinds, such as '2 conversions, 1 flow run'.",
+  "selfupdate.busy.wait": "Button: keep the jobs running and install the new version by itself when the last one ends.",
+  "selfupdate.busy.now": "Button: install at once and stop the running jobs. {n} = number of jobs.",
+  "selfupdate.busy.later": "Button: do not install now; the update box goes back to the chip.",
+  "selfupdate.waiting": "Update box text while it waits for the jobs to end. {n} = jobs still running."
 }
