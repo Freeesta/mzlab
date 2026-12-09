@@ -1,6 +1,7 @@
 I18N.add("en", {
   "app.title": "MS Analysis · {app}",
   "common.close": "Close",
+  "dialog.discard": "Close and lose your unsaved changes?",
   "common.cancel": "Cancel",
   "common.help": "Help",
   "busy.aria": "Working",

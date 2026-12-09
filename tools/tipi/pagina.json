@@ -38,6 +38,7 @@
     "../../mzlab/web/azioni-tasti.js",
     "../../mzlab/web/azioni-barra.js",
     "../../mzlab/web/azioni-esc.js",
+    "../../mzlab/web/dialog-comune.js",
     "../../mzlab/web/suggerimenti.js",
     "../../mzlab/web/features.js",
     "../../mzlab/web/icons-modi.js",
