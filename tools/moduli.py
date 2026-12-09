@@ -34,6 +34,11 @@ def da_base(ref: str) -> dict[str, dict]:
     return load_manifests(testi)
 
 
+def tollerato(tetto: int) -> int:
+    """Largest accepted size: up to 1 % over the cap is a warning, never an error (owner rule, 9 Dec 2026; the same integer rule as tools/wasm_opt.sh)."""
+    return tetto + tetto // 100
+
+
 def errori(mod: dict[str, dict]) -> list[str]:
     err = []
     uscite = {}
@@ -47,8 +52,8 @@ def errori(mod: dict[str, dict]) -> list[str]:
             err.append(f"{n}: wasm_opt must be one of {OPT}")
         if isinstance(r.get("tetto"), int) and r["tetto"] <= 0:
             err.append(f"{n}: tetto must be positive")
-        if "misura" in r and (not isinstance(r["misura"], int) or r["misura"] >= r.get("tetto", 0)):
-            err.append(f"{n}: misura {r['misura']} not below the cap")
+        if "misura" in r and (not isinstance(r["misura"], int) or r["misura"] > tollerato(r.get("tetto", 0))):
+            err.append(f"{n}: misura {r['misura']} more than 1 % over the cap")
         if "\n" in str(r.get("nota", "")):
             err.append(f"{n}: nota is one line")
         ex = r.get("exception")
@@ -110,8 +115,10 @@ def misure(mod: dict[str, dict], static: Path) -> list[str]:
             err.append(f"{n}: {w} not built")
             continue
         nuovi[n] = w.stat().st_size
-        if nuovi[n] >= r["tetto"]:   # same rule as tools/wasm_opt.sh: a module equal to its cap fails
-            err.append(f"{n}: measured {nuovi[n]} not below the cap {r['tetto']}")
+        if nuovi[n] > tollerato(r["tetto"]):   # same rule as tools/wasm_opt.sh: up to 1 % over the cap is only a warning
+            err.append(f"{n}: measured {nuovi[n]} more than 1 % over the cap {r['tetto']}")
+        elif nuovi[n] >= r["tetto"]:
+            print(f"warning: {n}: measured {nuovi[n]} not below the cap {r['tetto']} (inside the 1 % tolerance)", file=sys.stderr)
     if err:
         return err
     for n, b in nuovi.items():
