@@ -116,6 +116,7 @@ try:
                 assert pg.evaluate("document.activeElement.dataset.azione==='menu.more'"), "Esc gives the focus back to the «More» entry"
             r_["bar"] = pg.evaluate(f"(()=>{{const p={P},c={{view:p.type,p}};return AZIONI.list(c,'barra').filter(a=>a.menu!==false&&AZIONI.ready(a,c)).map(a=>(a.menuLabel||a.name)(c))}})()")
             close(); return r_
+        I18N_FULL = pg.evaluate("I18N.t('scorc.schermo')")
         def check_scope(P, kind):
             r_ = shape(P)
             assert r_["top"] <= 12, (kind, "more than 12 rows at the top level", r_["labels"])
@@ -124,6 +125,7 @@ try:
             assert not r_["keyless"] and not r_["badKey"], (kind, "the key of an action is shown as AZIONI.keyText writes it", r_)
             have = set(r_["labels"]) | set(r_.get("sub", []))
             assert all(b in have for b in r_["bar"]), (kind, "a command of the bar is missing from the menu", [b for b in r_["bar"] if b not in have])
+            assert I18N_FULL not in have, (kind, "«Enlarge panel» has its button and the key F: it is not a menu row", r_["labels"])
             return r_
         def long_at(P, x, y):
             cdp = pg.context.new_cdp_session(pg)
