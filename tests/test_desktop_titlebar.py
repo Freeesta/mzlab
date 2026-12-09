@@ -70,9 +70,24 @@ def test_lights_are_centred_on_the_header_line():
     m = re.search(r"traffic_light_position\(tauri::LogicalPosition::new\((\d+)\.0, (\d+)\.0\)\)", rs)
     assert m, "the lights have an explicit position"
     h = int(re.search(r"html\.desk-mac header\{[^}]*min-height:(\d+)px", CSS).group(1))
-    assert abs(int(m.group(2)) + 7 - h / 2) <= 1, "the 14 px lights are centred on the header"
-    assert int(m.group(1)) + 3 * 12 + 2 * 8 + 16 <= int(re.search(r"html\.desk-mac header\{padding-left:(\d+)px", CSS).group(1)), "a gap after the lights"
+    # tao grows the title bar by y only (no exact centring formula); 23 was measured level with the header buttons, 19 sat ~4 px too high
+    assert 22 <= int(m.group(2)) <= h / 2 - 3, "the lights sit on the header line, not above it"
+    pad = int(re.search(r"html\.desk-mac header\{padding-left:(\d+)px", CSS).group(1))
+    assert int(m.group(1)) >= 24, "a generous margin to the window edge"
+    assert int(m.group(1)) + 3 * 14 + 2 * 9 + 28 <= pad, "a regular gap (about 28 px) after the lights, as in the Claude app"
 
 
 def test_desktop_dist_has_no_startup_packs(tmp_path):
     assert not list((_prepare(tmp_path) / "static").glob("startup-pack-*.json"))   # its loader never reads them
+
+
+def test_empty_header_drags_and_double_click_zooms():
+    js = (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
+    assert "W.startDragging()" in js and "W.toggleMaximize()" in js and 'h.addEventListener("dblclick"' in js
+    cap = (ROOT / "crates/mzlab-desktop/capabilities/default.json").read_text(encoding="utf-8")
+    assert "core:window:allow-start-dragging" in cap and "core:window:allow-toggle-maximize" in cap
+
+
+def test_window_opens_maximised_not_fullscreen():
+    rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
+    assert ".maximized(true)" in rs and ".fullscreen(true)" not in rs
