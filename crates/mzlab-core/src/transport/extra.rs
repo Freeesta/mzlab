@@ -3,12 +3,12 @@
 //!
 //! `u8 flags (1 sim, 2 observed, 4 no window)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, params (name, value), base peak, precursors, scan
-//! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and skips them when reading.
+//! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them.
 use super::guasto;
 use crate::error::Result;
+use crate::mzmlwrite::SpectrumExtra;
 #[cfg(feature = "precursori")]
-use crate::mzmlwrite::Precursore;
-use crate::mzmlwrite::{CvPar, SpectrumExtra};
+use crate::mzmlwrite::{CvPar, Precursore};
 
 const SIM: u8 = 1;
 const OBSERVED: u8 = 2;
@@ -41,6 +41,7 @@ impl Out {
             self.text(b);
         }
     }
+    #[cfg(feature = "precursori")]
     fn terms(&mut self, v: &[CvPar]) {
         self.count(v.len());
         for p in v {
@@ -100,9 +101,9 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     #[cfg(not(feature = "precursori"))]
     {
         o.pair(None);
-        o.count(0);
-        o.terms(&[]);
-        o.terms(&[]);
+        for _ in 0..3 {
+            o.count(0);
+        }
     }
     o.0
 }
@@ -147,6 +148,7 @@ impl In<'_> {
             .map(|_| Ok((self.text()?, self.text()?)))
             .collect()
     }
+    #[cfg(feature = "precursori")]
     fn terms(&mut self) -> Result<Vec<CvPar>> {
         (0..self.count()?)
             .map(|_| {

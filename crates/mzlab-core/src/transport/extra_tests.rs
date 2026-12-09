@@ -2,6 +2,7 @@
 use super::*;
 
 fn full() -> SpectrumExtra {
+    #[cfg_attr(not(feature = "precursori"), allow(unused_mut))]
     let mut e = SpectrumExtra {
         sim: true,
         observed: false,
