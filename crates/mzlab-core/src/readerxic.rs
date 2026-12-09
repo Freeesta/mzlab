@@ -30,11 +30,14 @@ pub struct Piece {
     narrow: Vec<f64>,
     /// Analyzer and resolving power of every survey row of the piece, whatever its polarity (`scantable::hr_of`).
     survey: Vec<(&'static str, Option<f64>)>,
+    /// The place in the file of every scan of `rt` and how many of them the file labels profile (the probe of `rawxic::reader`).
+    at: Vec<u32>,
+    profile: usize,
 }
 
 /// The stored m/z and intensity of point `j` (`mzidx::Group::put`).
 #[inline]
-fn stored(s: &Spectrum, j: usize, narrow: bool) -> (f64, f64) {
+pub(crate) fn stored(s: &Spectrum, j: usize, narrow: bool) -> (f64, f64) {
     let (mz, it) = (s.mz.get(j).copied().unwrap_or(0.0), s.intensity_f64(j));
     if narrow {
         (f64::from(mz as f32), f64::from(it as f32))
@@ -87,7 +90,11 @@ fn sum(s: &Spectrum, (centre, tol): (f64, f64), narrow: bool, sorted: bool) -> f
 pub fn piece(l: &mut dyn Reader, c: usize, ask: &Ask, k0: usize, k1: usize) -> Result<Piece> {
     let levels: Vec<u8> = l.index_without_tic(c)?.iter().map(|e| e.livello).collect();
     let k1 = k1.min(levels.len());
-    let mut p = Piece { k0, k1, ..Piece::default() };
+    let mut p = Piece {
+        k0,
+        k1,
+        ..Piece::default()
+    };
     let mut rows = empty_rows(l, c)?;
     let mut skips = Skips::default();
     for (k, &declared) in levels.iter().enumerate().take(k1).skip(k0) {
@@ -97,7 +104,7 @@ pub fn piece(l: &mut dyn Reader, c: usize, ask: &Ask, k0: usize, k1: usize) -> R
         let s = l.scan(c, k);
         let s = cut(skips.take(l, (c, k), s)?)?;
         row(&mut rows, l, (c, k), &s, None)?;
-        let Some((level, pol, rt, an, res)) = rows.last_facts() else {
+        let Some((level, pol, rt, an, res, profile)) = rows.last_facts() else {
             continue;
         };
         if level != ask.level {
@@ -115,6 +122,8 @@ pub fn piece(l: &mut dyn Reader, c: usize, ask: &Ask, k0: usize, k1: usize) -> R
             continue;
         }
         p.rt.push(rt);
+        p.at.push(k as u32);
+        p.profile += usize::from(profile);
         let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
         for &w in &ask.windows {
             p.wide.push(sum(&s, w, false, sorted));
@@ -136,11 +145,17 @@ pub struct Trace {
     wide: Vec<f64>,
     narrow: Vec<f64>,
     survey: Vec<(&'static str, Option<f64>)>,
+    /// The place in the file of every scan read so far and how many the file labels profile.
+    pub at: Vec<u32>,
+    pub profile: usize,
 }
 
 impl Trace {
     pub fn new(ask: &Ask) -> Trace {
-        Trace { windows: ask.windows.len(), ..Trace::default() }
+        Trace {
+            windows: ask.windows.len(),
+            ..Trace::default()
+        }
     }
 
     /// Adds the piece that starts where the trace ends; any other piece is refused (`false`) and changes nothing.
@@ -153,6 +168,8 @@ impl Trace {
         self.wide.extend(p.wide);
         self.narrow.extend(p.narrow);
         self.survey.extend(p.survey);
+        self.at.extend(p.at);
+        self.profile += p.profile;
         true
     }
 
@@ -172,8 +189,17 @@ impl Trace {
 
     /// The time of every scan read so far and the trace of window `w`, not rounded: `Routes::xic_raw` of the scans covered.
     pub fn raw(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
-        let from = if self.hr() && !self.narrow.is_empty() { &self.narrow } else { &self.wide };
-        let y = from.iter().skip(w).step_by(self.windows.max(1)).copied().collect();
+        let from = if self.hr() && !self.narrow.is_empty() {
+            &self.narrow
+        } else {
+            &self.wide
+        };
+        let y = from
+            .iter()
+            .skip(w)
+            .step_by(self.windows.max(1))
+            .copied()
+            .collect();
         (self.rt.clone(), y)
     }
 

@@ -42,8 +42,16 @@ pub struct Job {
 
 impl Job {
     pub fn new(ask: Ask) -> Job {
-        let state = State { trace: Trace::new(&ask), ..State::default() };
-        Job { ask, state: Mutex::new(state), stop: AtomicBool::new(false), next: AtomicUsize::new(0) }
+        let state = State {
+            trace: Trace::new(&ask),
+            ..State::default()
+        };
+        Job {
+            ask,
+            state: Mutex::new(state),
+            stop: AtomicBool::new(false),
+            next: AtomicUsize::new(0),
+        }
     }
 
     fn fail(&self, e: Error) {
@@ -52,10 +60,19 @@ impl Job {
         self.stop.store(true, Ordering::Relaxed);
     }
 
-    fn one(&self, open: &(dyn Fn() -> Result<Box<dyn Reader>> + Sync), c: usize, warm: Option<&Warm>) -> Result<()> {
+    fn one(
+        &self,
+        open: &(dyn Fn() -> Result<Box<dyn Reader>> + Sync),
+        c: usize,
+        warm: Option<&Warm>,
+    ) -> Result<()> {
         let mut l = open()?;
         let n = l.index_without_tic(c)?.len();
-        self.state.lock().unwrap_or_else(|p| p.into_inner()).total.get_or_insert(n);
+        self.state
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .total
+            .get_or_insert(n);
         let step = step_of(n);
         let mut files = warm.map(Warm::files);
         while !self.stop.load(Ordering::Relaxed) {
@@ -70,7 +87,10 @@ impl Job {
             let p = piece(&mut *l, c, &self.ask, k0, k1)?;
             let mut s = self.state.lock().unwrap_or_else(|p| p.into_inner());
             s.waiting.insert(k0, p);
-            while let Some(p) = { let at = s.trace.upto; s.waiting.remove(&at) } {
+            while let Some(p) = {
+                let at = s.trace.upto;
+                s.waiting.remove(&at)
+            } {
                 s.trace.push(p);
             }
         }
@@ -78,7 +98,13 @@ impl Job {
     }
 
     /// Answers the question with `threads` readers (`open` makes one) and returns when it is done, failed or stopped.
-    pub fn run(&self, open: &(dyn Fn() -> Result<Box<dyn Reader>> + Sync), c: usize, threads: usize, warm: Option<&Warm>) {
+    pub fn run(
+        &self,
+        open: &(dyn Fn() -> Result<Box<dyn Reader>> + Sync),
+        c: usize,
+        threads: usize,
+        warm: Option<&Warm>,
+    ) {
         std::thread::scope(|sc| {
             for _ in 0..threads.max(1) {
                 sc.spawn(|| {
@@ -111,7 +137,11 @@ struct WarmFiles<'a> {
 
 impl Warm {
     fn files(&self) -> WarmFiles<'_> {
-        WarmFiles { w: self, open: self.paths.iter().map(|_| None).collect(), buf: Vec::new() }
+        WarmFiles {
+            w: self,
+            open: self.paths.iter().map(|_| None).collect(),
+            buf: Vec::new(),
+        }
     }
 }
 
@@ -124,7 +154,11 @@ impl WarmFiles<'_> {
         };
         let mut spans: Vec<(usize, u64, u64)> = Vec::new();
         for p in entries.iter().take(k1).skip(k0).filter_map(|e| e.position) {
-            let (m, a, b) = (usize::from(p.membro), p.offset, p.offset + u64::from(p.length));
+            let (m, a, b) = (
+                usize::from(p.membro),
+                p.offset,
+                p.offset + u64::from(p.length),
+            );
             match spans.iter_mut().find(|s| s.0 == m) {
                 Some(s) => (s.1, s.2) = (s.1.min(a), s.2.max(b)),
                 None => spans.push((m, a, b)),

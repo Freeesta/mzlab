@@ -253,6 +253,11 @@ pub fn known_fingerprints(
 
 /// `sha256` and `probe` of a set: those of its member when it has one; otherwise SHA-256 (SHA-1 for the probe) of the members' values, each
 /// followed by a newline, then the id of the sample (a `.wiff` gives one index per sample).
+/// The SHA-256 the index of sample `sample` of a set with these fingerprints records as its source (`raw xic` with no index names the same).
+pub fn set_sha256(members: &[Fingerprint], sample: u32) -> String {
+    set_print(members, sample).0
+}
+
 fn set_print(members: &[Fingerprint], sample: u32) -> (String, String) {
     if let [m] = members {
         return (m.sha256.clone(), m.probe.clone());

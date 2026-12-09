@@ -40,8 +40,18 @@ fn answer(job: &Job) -> Result<Answer> {
         return Err(e.clone());
     }
     let points = s.trace.rounded(0);
-    let head = [f64::from(u8::from(s.done)), s.trace.upto as f64, s.total.unwrap_or(0) as f64, (points.len() / 2) as f64];
-    Ok(Answer::Bytes(head.iter().chain(&points).flat_map(|v| v.to_le_bytes()).collect()))
+    let head = [
+        f64::from(u8::from(s.done)),
+        s.trace.upto as f64,
+        s.total.unwrap_or(0) as f64,
+        (points.len() / 2) as f64,
+    ];
+    Ok(Answer::Bytes(
+        head.iter()
+            .chain(&points)
+            .flat_map(|v| v.to_le_bytes())
+            .collect(),
+    ))
 }
 
 impl State {
@@ -49,13 +59,25 @@ impl State {
     /// or whose index is built.
     pub(crate) fn nat_xic(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
-        let (mz, tol) = (p["mz"].as_f64().unwrap_or(f64::NAN), p["tol"].as_f64().unwrap_or(f64::NAN));
+        let (mz, tol) = (
+            p["mz"].as_f64().unwrap_or(f64::NAN),
+            p["tol"].as_f64().unwrap_or(f64::NAN),
+        );
         if !mz.is_finite() || !tol.is_finite() {
             return Err(Error::new("err.file.raw").with("detail", "natxic: mz, tol"));
         }
         let level = p["level"].as_u64().unwrap_or(1) as u8;
-        let pol = p["pol"].as_i64().filter(|v| *v == 1 || *v == -1).map(|v| v as i8);
-        let key: Key = (name.to_string(), mz.to_bits(), tol.to_bits(), level, pol.unwrap_or(0));
+        let pol = p["pol"]
+            .as_i64()
+            .filter(|v| *v == 1 || *v == -1)
+            .map(|v| v as i8);
+        let key: Key = (
+            name.to_string(),
+            mz.to_bits(),
+            tol.to_bits(),
+            level,
+            pol.unwrap_or(0),
+        );
         // the index is there: it answers from now on (`idxxicbin`), and what was being read for this file stops
         if self.indexer()?.size(name).is_some() {
             self.nat_xic_stop(p)?;
@@ -70,22 +92,37 @@ impl State {
             drop(all);
             return answer(&job);
         }
-        let nat = self.store.lock().unwrap_or_else(|e| e.into_inner()).get(name).and_then(|e| e.nat);
+        let nat = self
+            .store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(name)
+            .and_then(|e| e.nat);
         let Some(nat) = nat else {
             return Ok(Answer::Bytes(Vec::new()));
         };
         if all.by.len() >= KEPT {
-            let old = all.by.iter().min_by_key(|(_, v)| v.1).map(|(k, _)| k.clone());
+            let old = all
+                .by
+                .iter()
+                .min_by_key(|(_, v)| v.1)
+                .map(|(k, _)| k.clone());
             if let Some((j, _)) = old.and_then(|k| all.by.remove(&k)) {
                 j.stop.store(true, Ordering::Relaxed);
             }
         }
-        let job = Arc::new(Job::new(Ask { windows: vec![(mz, tol)], level, pol }));
+        let job = Arc::new(Job::new(Ask {
+            windows: vec![(mz, tol)],
+            level,
+            pol,
+        }));
         all.by.insert(key, (job.clone(), tick));
         drop(all);
         let work = job.clone();
         std::thread::spawn(move || {
-            let warm = Warm { paths: nat.members.iter().map(|m| m.1.clone()).collect() };
+            let warm = Warm {
+                paths: nat.members.iter().map(|m| m.1.clone()).collect(),
+            };
             let open = || natives::open_one(&nat.members, nat.centroid, nat.id);
             work.run(&open, nat.c, crate::idxbuild::pool_size(), Some(&warm));
         });

@@ -25,7 +25,9 @@ fn bytes(st: &State, op: &str, p: Value) -> Vec<u8> {
 }
 
 fn doubles(b: &[u8]) -> Vec<f64> {
-    b.chunks_exact(8).map(|c| f64::from_le_bytes(c.try_into().unwrap())).collect()
+    b.chunks_exact(8)
+        .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+        .collect()
 }
 
 /// The whole trace of the question, asked again until it is done: every answer on the way is a prefix of the last.
@@ -39,7 +41,11 @@ fn from_scans(st: &State, ask: &Value) -> Vec<u8> {
         let (rt, old) = (&v[4..4 + n], before.len() / 2);
         assert!(old <= n);
         assert_eq!(&before[..old], &rt[..old], "the times read before stay");
-        assert_eq!(&before[old..], &v[4 + n..4 + n + old], "the sums read before stay");
+        assert_eq!(
+            &before[old..],
+            &v[4 + n..4 + n + old],
+            "the sums read before stay"
+        );
         before = [rt, &v[4 + n..]].concat();
         if v[0] == 1.0 {
             assert_eq!(v[1], v[2], "done means every scan");
@@ -52,9 +58,13 @@ fn from_scans(st: &State, ask: &Value) -> Vec<u8> {
 
 fn check(dir: &Path, members: Vec<(String, PathBuf)>, windows: &[(f64, f64)]) {
     let st = state(dir);
-    let list: Vec<Value> = members.iter().map(|(n, p)| json!({"name": n, "fid": st.pick(p.clone()).unwrap().0})).collect();
+    let list: Vec<Value> = members
+        .iter()
+        .map(|(n, p)| json!({"name": n, "fid": st.pick(p.clone()).unwrap().0}))
+        .collect();
     let nat = json!({"key": "k", "c": 0, "id": 1, "centroid": false, "members": list});
-    st.rpc("lr_put", &json!({"name": "x.mzML", "nat": nat}), &[]).unwrap();
+    st.rpc("lr_put", &json!({"name": "x.mzML", "nat": nat}), &[])
+        .unwrap();
     let mut early = Vec::new();
     for level in [1u8, 2] {
         for &(mz, tol) in windows {
@@ -64,11 +74,21 @@ fn check(dir: &Path, members: Vec<(String, PathBuf)>, windows: &[(f64, f64)]) {
     }
     st.rpc("lr_index", &json!({"name": "x.mzML"}), &[]).unwrap();
     // with the index in place the scans are no longer read: the page asks the index
-    assert!(bytes(&st, "natxic", json!({"name": "x.mzML", "mz": 100.0, "tol": 0.5, "level": 1})).is_empty());
-    st.rpc("idxopen", &json!({"slot": 0, "name": "x.mzML"}), &[]).unwrap();
+    assert!(bytes(
+        &st,
+        "natxic",
+        json!({"name": "x.mzML", "mz": 100.0, "tol": 0.5, "level": 1})
+    )
+    .is_empty());
+    st.rpc("idxopen", &json!({"slot": 0, "name": "x.mzML"}), &[])
+        .unwrap();
     let mut points = 0;
     for (level, mz, tol, got) in early {
-        let want = bytes(&st, "idxxicbin", json!({"slot": 0, "level": level, "mz": mz, "tol": tol}));
+        let want = bytes(
+            &st,
+            "idxxicbin",
+            json!({"slot": 0, "level": level, "mz": mz, "tol": tol}),
+        );
         assert_eq!(got, want, "level {level}, {mz} +- {tol}");
         points += want.len() / 16;
     }
@@ -80,15 +100,23 @@ fn the_trace_before_the_index_is_the_trace_of_the_index() {
     let dir = tempfile::tempdir().unwrap();
     let raw = dir.path().join("x.raw");
     std::fs::write(&raw, thermo::Raw::tsq(63, 40).bytes()).unwrap();
-    let windows: Vec<(f64, f64)> = (0..30).map(|k| (40.0 + f64::from(k) * 23.7, [0.3, 5.0, 60.0][k as usize % 3])).collect();
-    check(&dir.path().join("raw"), vec![("x.raw".into(), raw)], &windows);
+    let windows: Vec<(f64, f64)> = (0..30)
+        .map(|k| (40.0 + f64::from(k) * 23.7, [0.3, 5.0, 60.0][k as usize % 3]))
+        .collect();
+    check(
+        &dir.path().join("raw"),
+        vec![("x.raw".into(), raw)],
+        &windows,
+    );
 
     let d = dir.path().join("x.D/AcqData");
     std::fs::create_dir_all(&d).unwrap();
     let (idx, peak) = agilent_synth::encode(&agilent_synth::sample());
     std::fs::write(d.join("MSScan.bin"), idx).unwrap();
     std::fs::write(d.join("MSPeak.bin"), peak).unwrap();
-    let members = ["MSScan.bin", "MSPeak.bin"].map(|n| (format!("x.D/AcqData/{n}"), d.join(n))).to_vec();
+    let members = ["MSScan.bin", "MSPeak.bin"]
+        .map(|n| (format!("x.D/AcqData/{n}"), d.join(n)))
+        .to_vec();
     check(&dir.path().join("d"), members, &windows);
 }
 
@@ -96,6 +124,13 @@ fn the_trace_before_the_index_is_the_trace_of_the_index() {
 fn a_file_that_is_not_a_makers_sample_answers_no_bytes() {
     let dir = tempfile::tempdir().unwrap();
     let st = state(dir.path());
-    assert!(bytes(&st, "natxic", json!({"name": "absent.mzML", "mz": 100.0, "tol": 0.5, "level": 1})).is_empty());
-    assert!(st.rpc("natxic", &json!({"name": "absent.mzML", "tol": 0.5}), &[]).is_err());
+    assert!(bytes(
+        &st,
+        "natxic",
+        json!({"name": "absent.mzML", "mz": 100.0, "tol": 0.5, "level": 1})
+    )
+    .is_empty());
+    assert!(st
+        .rpc("natxic", &json!({"name": "absent.mzML", "tol": 0.5}), &[])
+        .is_err());
 }

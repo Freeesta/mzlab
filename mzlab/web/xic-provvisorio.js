@@ -8,21 +8,22 @@ const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
 /** ms between two questions to the worker while the trace is being read */
 const EVERY = 120;
 
+// the window of a typed m/z: the unit window of every XIC (xicWin) for a nominal mass, the ppm of «Display options» around a value typed with decimals
+function windowOf(/** @type {string} */ text) {
+  const v = CAMPI.num(text);
+  if (v == null || !isFinite(v) || v <= 0) return null;
+  if (!/[.,]\d{2,}/.test(text)) { const [a, b] = xicWin(v, false); return { mz: rh((a + b) / 2, 2), tol: rh((b - a) / 2, 2) }; }
+  const ppm = Math.min(50, Math.max(1, +UIP.hrPpm || 5)), mz = +v.toFixed(5);
+  return { mz, tol: +(mz * ppm * 1e-6).toPrecision(4) };
+}
+const label = (/** @type {number} */ mz, /** @type {number} */ tol) => `m/z ${+(mz - tol).toFixed(5)}–${+(mz + tol).toFixed(5)}`;
+
 /** @param {{ pre: () => any, name: () => string }} host the provisional TIC panel and the name of its file */
 export function createXicProv(host) {
   /** @type {any} */ let xp = null;       // the XIC panel while it waits for the index
   /** @type {{ name: string, mz: number, tol: number, rt: Float64Array | number[], y: Float64Array | number[], done: boolean, read: number, total: number } | null} */ let cur = null;
   let timer = 0;
   const rb = () => W.MZLAB_RUST;
-  // the window of a typed m/z: the unit window of every XIC (xicWin) for a nominal mass, the ppm of «Display options» around a value typed with decimals
-  function windowOf(/** @type {string} */ text) {
-    const v = CAMPI.num(text);
-    if (v == null || !isFinite(v) || v <= 0) return null;
-    if (!/[.,]\d{2,}/.test(text)) { const [a, b] = xicWin(v, false); return { mz: rh((a + b) / 2, 2), tol: rh((b - a) / 2, 2) }; }
-    const ppm = Math.min(50, Math.max(1, +UIP.hrPpm || 5)), mz = +v.toFixed(5);
-    return { mz, tol: +(mz * ppm * 1e-6).toPrecision(4) };
-  }
-  const label = (/** @type {number} */ mz, /** @type {number} */ tol) => `m/z ${+(mz - tol).toFixed(5)}–${+(mz + tol).toFixed(5)}`;
   function series() {
     const c = /** @type {NonNullable<typeof cur>} */ (cur);
     if (typeof setPal === "function") setPal(UIP.pal);
@@ -72,8 +73,9 @@ export function createXicProv(host) {
     if (!pre || !b || !b.nativeXic || !b.isNative || !b.isNative(host.name())) return;
     const lab = document.createElement("label");
     lab.className = "pre-xic sm muted"; lab.title = T("load.xprov.title", {});
-    lab.innerHTML = `<span>${ESC(T("load.xprov.field", {}))}</span> <input class="mzf" inputmode="decimal" autocomplete="off" enterkeyhint="go">`;
-    const inp = /** @type {HTMLInputElement} */ (lab.querySelector("input"));
+    const inp = document.createElement("input"), sp = document.createElement("span");
+    sp.textContent = T("load.xprov.field", {}) + " "; inp.className = "mzf"; inp.inputMode = "decimal"; inp.autocomplete = "off"; inp.enterKeyHint = "go";
+    lab.append(sp, inp);
     inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") inp.classList.toggle("bad", !ask(inp.value)); });
     const hd = pre.el.querySelector(".hd"); hd.insertBefore(lab, hd.querySelector(".ctl"));
   }

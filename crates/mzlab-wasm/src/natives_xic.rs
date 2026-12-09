@@ -23,19 +23,46 @@ impl NativeXic {
     /// Sample `c` of the dataset (`names`, `sizes`, `read` as for `native_samples`); `pol` +1 or -1 = that polarity part of a mixed file, else all.
     #[wasm_bindgen(constructor)]
     #[allow(clippy::too_many_arguments)]
-    pub fn new(names: js_sys::Array, sizes: &[f64], read: Function, c: u32, centroid: bool, mz: f64, tol: f64, level: u8, pol: i8) -> Result<NativeXic, JsValue> {
+    pub fn new(
+        names: js_sys::Array,
+        sizes: &[f64],
+        read: Function,
+        c: u32,
+        centroid: bool,
+        mz: f64,
+        tol: f64,
+        level: u8,
+        pol: i8,
+    ) -> Result<NativeXic, JsValue> {
         let mut l = Members::new(names, sizes, read)?.open(centroid)?;
         let c = c as usize;
         let total = l.index_without_tic(c).map_err(|e| error_json(&e))?.len();
-        let ask = Ask { windows: vec![(mz, tol)], level, pol: (pol == 1 || pol == -1).then_some(pol) };
-        Ok(NativeXic { trace: Trace::new(&ask), l, c, ask, total })
+        let ask = Ask {
+            windows: vec![(mz, tol)],
+            level,
+            pol: (pol == 1 || pol == -1).then_some(pol),
+        };
+        Ok(NativeXic {
+            trace: Trace::new(&ask),
+            l,
+            c,
+            ask,
+            total,
+        })
     }
 
     /// Reads the next `scans` scans; true when the trace is whole.
     pub fn step(&mut self, scans: u32) -> Result<bool, JsValue> {
         let k0 = self.trace.upto;
         if k0 < self.total {
-            let p = piece(&mut *self.l, self.c, &self.ask, k0, k0 + (scans.max(1) as usize)).map_err(|e| error_json(&e))?;
+            let p = piece(
+                &mut *self.l,
+                self.c,
+                &self.ask,
+                k0,
+                k0 + (scans.max(1) as usize),
+            )
+            .map_err(|e| error_json(&e))?;
             self.trace.push(p);
         }
         Ok(self.trace.upto >= self.total)
@@ -44,7 +71,12 @@ impl NativeXic {
     /// `[state, scans read, scans of the sample, n, rt(n), y(n)]`: state 1 = whole; rounded as `xic_into` rounds.
     pub fn points(&self) -> Vec<f64> {
         let points = self.trace.rounded(0);
-        let mut out = vec![f64::from(u8::from(self.trace.upto >= self.total)), self.trace.upto as f64, self.total as f64, (points.len() / 2) as f64];
+        let mut out = vec![
+            f64::from(u8::from(self.trace.upto >= self.total)),
+            self.trace.upto as f64,
+            self.total as f64,
+            (points.len() / 2) as f64,
+        ];
         out.extend(points);
         out
     }
