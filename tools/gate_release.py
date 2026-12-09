@@ -142,8 +142,15 @@ def version_of(root: Path) -> str:
     return m.group(1) if m else ""
 
 
+def is_minor(v: str) -> bool:
+    """Hand checklist only for X.Y.0 (minor and major); patch releases pass on the automatic checks."""
+    return bool(re.match(r"^\d+\.\d+\.0$", v))
+
+
 def check_checklist(root: Path, version: str | None = None) -> Result:
     v = version or version_of(root)
+    if not is_minor(v):
+        return "release checklist: skipped (patch release)", []
     rel = f"docs/release/CHECKLIST-v{v}.md"
     lines = _lines(root / rel)
     if not lines:
@@ -154,13 +161,46 @@ def check_checklist(root: Path, version: str | None = None) -> Result:
     return "release checklist", bad
 
 
-CHECKS = (check_steps, check_area_files, check_index_rows, check_guides, check_readme, check_map, check_checklist)
+def check_versions(root: Path, version: str | None = None) -> Result:
+    """Template item «Versions»: Cargo.toml, tauri.conf.json, CITATION.cff, .zenodo.json agree (tools/versione.py)."""
+    if not (root / "crates/mzlab-desktop/tauri.conf.json").is_file():
+        return "versions agree", []
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import versione
+    return "versions agree", [f"Cargo.toml:1: {e} -> python3 tools/versione.py" for e in versione.controlla(root)]
+
+
+def check_changelog(root: Path, version: str | None = None) -> Result:
+    """Template item «Release notes»: CHANGELOG.md has the section for the version and no Unreleased text left."""
+    path = root / "CHANGELOG.md"
+    if not path.is_file():
+        return "changelog section", []
+    v = version or version_of(root)
+    lines = _lines(path)
+    bad = []
+    if not any(l.startswith(f"## [{v}]") for l in lines):
+        bad.append(f"CHANGELOG.md:1: no section '## [{v}]' -> move the Unreleased entries there")
+    for n, l in enumerate(lines, 1):
+        if re.match(r"^## \[Unreleased\]", l, re.I):
+            tail = []
+            for m in lines[n:]:
+                if m.startswith("## "):
+                    break
+                tail.append(m)
+            if any(t.strip() for t in tail):
+                bad.append(f"CHANGELOG.md:{n}: Unreleased still has entries -> move them under [{v}]")
+    return "changelog section", bad
+
+
+CHECKS = (check_steps, check_area_files, check_index_rows, check_guides, check_readme, check_map, check_versions, check_changelog, check_checklist)
+
+VERSIONED = (check_checklist, check_versions, check_changelog)
 
 
 def run(root: Path = ROOT, version: str | None = None, out=print) -> int:
     failed = 0
     for fn in CHECKS:
-        name, problems = fn(root, version) if fn is check_checklist else fn(root)
+        name, problems = fn(root, version) if fn in VERSIONED else fn(root)
         out(f"{'FAIL' if problems else 'OK  '} {name}")
         for p in problems:
             out(f"       {p}")
@@ -171,7 +211,7 @@ def run(root: Path = ROOT, version: str | None = None, out=print) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", type=Path, default=ROOT)
-    ap.add_argument("--version", help="version whose checklist is checked (default: Cargo.toml)")
+    ap.add_argument("--version", help="version checked (default: Cargo.toml); the hand checklist is required only for X.Y.0")
     a = ap.parse_args(argv)
     return run(a.root.resolve(), a.version)
 

@@ -240,11 +240,9 @@ impl State {
     pub fn open(&self, slot: u32, id: u32) -> Result<String> {
         let p = self.picked(id)?;
         let map = Mapped::open(&p.path).map_err(|e| io_error(&e))?;
-        let run = if is_raw(&p.name) {
-            raw::read(Cursor::new(map.bytes()))?
-        } else {
-            mzml::read(Cursor::new(map.bytes()))?
-        };
+        let run = if is_raw(&p.name) { raw::read(Cursor::new(map.bytes())) } else { mzml::read(Cursor::new(map.bytes())) };
+        map.check()?; // a file that shrank while it was parsed: that error first, not the parser's
+        let run = run?;
         let mut levels: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
         for s in &run.spectra {
             let e = levels.entry(s.level).or_default();
@@ -324,7 +322,9 @@ impl State {
         let b = map.bytes();
         let a = (off as usize).min(b.len());
         let z = (off.saturating_add(len) as usize).min(b.len());
-        Ok(b[a..z].to_vec())
+        let out = b[a..z].to_vec();
+        map.check()?;
+        Ok(out)
     }
 
     fn with_run<T>(&self, slot: u32, f: impl FnOnce(&mzml::Run) -> T) -> Result<T> {

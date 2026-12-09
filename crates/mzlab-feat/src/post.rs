@@ -77,23 +77,8 @@ pub(crate) fn merge_grids(
     Ok(keep)
 }
 
-/// Isotope fine-structure steps (Da) a resolved isotopologue sits at from the taller one of the same nominal shift: 15N against 13C, 33S against
-/// 13C, 34S against 13C2, 18O against 13C2 and 18O against 34S. A weak row at one of them (charge 1 or 2) is chemistry, never a side lobe.
-const FINE_STEPS: [f64; 5] = [0.006_320, 0.003_967, 0.010_914, 0.002_465, 0.008_449];
-
-/// Tolerance on a fine-structure step, ppm of the tall row's m/z.
-const FINE_PPM: f64 = 3.0;
-
-/// Whether `d` (Da between two rows near `m`) is a fine-structure step at charge 1 or 2.
-fn fine_step(d: f64, m: f64) -> bool {
-    let tol = m * FINE_PPM * 1e-6;
-    FINE_STEPS
-        .iter()
-        .any(|&s| (d - s).abs() <= tol || (d - s / 2.0).abs() <= tol)
-}
-
 /// Side lobes of Fourier-transform spectra (`fourier_artefacts`): a feature whose apex is within one scan of that of a feature 50 times
-/// more intense, 20-200 ppm away from it, and not at an isotope fine-structure step of it (`FINE_STEPS`).
+/// more intense, 20-200 ppm away from it.
 fn fourier_artefacts(f: &[Row]) -> Result<Vec<bool>> {
     let (ratio, ppm_lo, ppm_hi) = (50.0f64, 20.0f64, 200.0f64);
     let n = f.len();
@@ -128,13 +113,43 @@ fn fourier_artefacts(f: &[Row]) -> Result<Vec<bool>> {
                 && d <= ppm_hi
                 && da <= 1.0
                 && f[r].height >= ratio * f[c].height
-                && !fine_step((f[c].mz - m).abs(), m)
+                && !fine_structure(f[c].mz - m, m)
             {
                 out[c] = true;
             }
         }
     }
     Ok(out)
+}
+
+/// Whether an m/z offset from a tall row is a resolved isotope fine-structure step (15N, 33S, 34S, 18O against 13C, charge 1 to 3): such a row is a
+/// real isotopologue, not a lobe. Tolerance: 3 ppm of m/z, at least 0.5 mDa.
+fn fine_structure(dmz: f64, mz: f64) -> bool {
+    // Da: 15N-13C, 33S-13C, 34S-13C2, 18O-13C2
+    const STEPS: [f64; 4] = [0.006326, 0.003968, 0.010914, 0.002463];
+    let tol = (mz * 3e-6).max(5e-4);
+    (1..=3).any(|z| {
+        STEPS
+            .iter()
+            .any(|s| (dmz.abs() - s / f64::from(z)).abs() <= tol / f64::from(z))
+    })
+}
+
+/// Whether most MS1 scans of `index` (one polarity, or all) come from a Fourier-transform analyzer (`FTMS`); only then are side lobes marked.
+pub(crate) fn is_fourier<R: mzlab_core::idxread::ReadAt>(
+    index: &mzlab_core::idxread::Index<R>,
+    polarity: Option<i8>,
+) -> bool {
+    let (mut ft, mut all) = (0usize, 0usize);
+    for s in index
+        .scans
+        .iter()
+        .filter(|s| s.level == 1 && polarity.is_none_or(|p| s.polarity == p || s.polarity == 0))
+    {
+        all += 1;
+        ft += usize::from(s.an.as_deref() == Some("FTMS"));
+    }
+    all > 0 && ft * 2 > all
 }
 
 pub(crate) fn median_interval(rt: &[f64]) -> f64 {
@@ -152,14 +167,13 @@ pub(crate) fn median_interval(rt: &[f64]) -> f64 {
     med * 60.0
 }
 
-/// The merged and sorted table: grids merged, side lobes marked when `ft` (the file's MS1 analyzer is a Fourier transform one: Orbitrap,
-/// FT-ICR), rows in m/z order.
+/// The merged and sorted table: grids merged, side lobes marked (when `fourier`), rows in m/z order.
 pub(crate) fn finish(
     rows: [Vec<Row>; 2],
     dt: f64,
     axis: MassAxis,
-    ft: bool,
     (overlap, touch): (f64, f64),
+    fourier: bool,
 ) -> Result<FileFeatures> {
     let [r0, r1] = rows;
     let mut f = r0;
@@ -168,8 +182,8 @@ pub(crate) fn finish(
     let keep = merge_grids(&f, axis, overlap, touch)?;
     let mut k = keep.iter();
     f.retain(|_| *k.next().unwrap());
-    // side lobes come from the Fourier transform only: none at unit resolution, none on a time-of-flight or an unnamed analyzer
-    let art = if axis.is_da() || !ft {
+    // side lobes only where a Fourier transform made the spectrum (`FTMS`): none at unit resolution, none on TOF or ion-trap files
+    let art = if axis.is_da() || !fourier {
         vec![false; f.len()]
     } else {
         fourier_artefacts(&f)?
