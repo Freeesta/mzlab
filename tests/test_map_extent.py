@@ -54,3 +54,13 @@ def test_declared_scan_window_widens_the_axis_of_unit_resolution_files(tmp_path)
         j = json.loads(dispatch(app, "GET", "/api/map", {"k": k, "level": "1"})[2])
         assert j["extent"]["mz"] == [125.0, 360.0], j["extent"]
         assert j["mz0"] <= 125 and j["mz0"] + j["nmz"] * j["dmz"] >= 360, j                 # the grid covers the window
+
+
+def test_extent_only_is_the_answer_without_the_map(tmp_path):
+    write(tmp_path / "a-t0.mzML", np.arange(0.5, 8, 0.1), empty_edges=(0,))
+    app = App(tmp_path); app.open_session({"samples": [{"file": "a-t0.mzML"}]})
+    for extra in ({}, {"bg": "1"}):
+        whole = json.loads(dispatch(app, "GET", "/api/map", {"k": "0", "level": "1", **extra})[2])
+        only = json.loads(dispatch(app, "GET", "/api/map", {"k": "0", "level": "1", "extent": "1", **extra})[2])
+        whole.pop("data")
+        assert only == whole, (only, whole)

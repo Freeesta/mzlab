@@ -160,7 +160,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     if json {
         // the engine's document and the citation member, nothing else
         let body = doc.trim_end().strip_suffix('}').unwrap_or(&doc);
-        return Outcome::ok(format!("{body},{}}}\n", crate::citation::member()).into_bytes());
+        return Outcome::ok(format!("{body},{}}}\n", crate::citation::member_plain()).into_bytes());
     }
     match json::parse(doc.as_bytes()) {
         Ok(v) => Outcome::ok(text_lines(&v).into_bytes()),

@@ -16,7 +16,5 @@
   "pbar.aria": "Accessible name of the shared panel bar; {n} = panel number, {name} = kind and file of the panel.",
   "pbar.files": "File part of the panel bar chip when the panel shows several files; {n} = number of files.",
   "pbar.read": "Reading in the panel bar; {t} = time under the pointer or cursor, {v} = intensity (empty with several traces).",
-  "pbar.say": "Spoken when the selected panel changes; {n} = panel number, {name} = kind and file of the panel.",
-  "light.now.on": "Status line under the Light mode options; {why} = the reason, one of the light.why.* texts (e.g. on battery).",
-  "light.now.off": "Status line under the Light mode options; {why} = the reason, one of the light.why.* texts (e.g. on mains power)."
+  "pbar.say": "Spoken when the selected panel changes; {n} = panel number, {name} = kind and file of the panel."
 }

@@ -303,11 +303,22 @@ def lab_variant(html: str, out: Path, static: Path, lab: str) -> str:
     return html
 
 
+def write_version_js(static: Path, release: bool) -> tuple[str, str]:
+    """version.js (returns the version and the commit): program version, display version (the plain one for a release, else version+commit as the CLI prints it), commit and commit date."""
+    commit = git_commit()
+    ver_match = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "__init__.py").read_text(encoding="utf-8"))
+    ver = ver_match.group(1) if ver_match else "0.1.0"
+    build = ver if release else f"{ver}+{commit[:7] if re.fullmatch('[0-9a-f]{40}', commit) else 'dev'}"
+    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_BUILD = "{build}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\n', encoding="utf-8")
+    return ver, commit
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pyodide-dir", type=Path, help="accepted, no effect (the site carries no Python)")
     ap.add_argument("--no-pyodide", action="store_true", help="accepted, no effect (the site carries no Python)")
     ap.add_argument("--out", type=Path, default=ROOT / "site")
+    ap.add_argument("--release", action="store_true", help="a release build: MZLAB_BUILD is the plain version, else version+commit (X.Y.Z+abc1234, as the CLI and the app print it)")
     ap.add_argument("--build-json", action="store_true", help="only write static/build.json, seal the service worker and write the manifest again, once the .wasm files are in the site")
     a = ap.parse_args()
     out = a.out
@@ -349,11 +360,7 @@ def main() -> None:
     (out / "index.html").write_text(html, encoding="utf-8")
     (static / "index.html").unlink()
     (out / ".nojekyll").write_text("", encoding="utf-8")
-    # program version and git commit for reproducibility (.mzflow)
-    commit = git_commit()
-    ver_match = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "__init__.py").read_text(encoding="utf-8"))
-    ver = ver_match.group(1) if ver_match else "0.1.0"
-    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\n', encoding="utf-8")
+    ver, commit = write_version_js(static, a.release)
     pack_mzfinder(static)
     # the catalog of assistant tools beside its page (the module `llm/` reads it on first use)
     shutil.copy2(ROOT / "docs" / "schemi" / "tools-1.json", static / "llm" / "tools-1.json")

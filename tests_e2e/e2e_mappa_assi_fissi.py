@@ -30,7 +30,15 @@ try:
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "!!document.querySelector('#pick')")
         pg.set_input_files("#pick", [str(f) for f in files])
-        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
+        pg.click("#opbtn"); ready(pg)
+        pg.evaluate("(()=>{window.__maps=[];const f0=window.fetch;window.fetch=(u,...a)=>{if(/api\\/map\\?/.test(String(u)))__maps.push(String(u));return f0(u,...a)}})()")
+        pg.click("#np-map"); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
+        def one_map():                                           # 27 open files made the first drawing ask 27 whole maps (about 1 MB each) for their extents alone
+            wait_for_js(pg, f"!!{M}._a"); asked = pg.evaluate("__maps")
+            whole = [u for u in asked if not any(w in u for w in ("extent=1", "kind=pda", "warm=1"))]; ext = [u for u in asked if "extent=1" in u]
+            assert len(whole) == 1 and len(ext) == 2, asked
+            assert not pg.evaluate("!!document.querySelector('.pnl.map .mapwait')"), "the loading note stays after the drawing"
+        step("first drawing: one whole map, the other files give their extent only", one_map)
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         nxt, prv = ".pnl.map [data-a=mapnav][data-d='1']", ".pnl.map [data-a=mapnav][data-d='-1']"
         lab = lambda: pg.evaluate(f"E.files.find(f=>f.k==={M}.k).label")
