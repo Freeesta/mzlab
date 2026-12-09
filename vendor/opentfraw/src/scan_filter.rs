@@ -558,6 +558,17 @@ mod tests {
         }
     }
 
+    /// Without a trailer NCE (a Q Exactive writes only volts) the filter keeps the NCE of the event's own reaction.
+    #[test]
+    fn a_filter_without_a_trailer_nce_keeps_the_events_nce() {
+        let idx = make_index(50.0, 500.0);
+        let hcd = ftms_event(2, 1, vec![rxn(300.5, 35.0, 11)]);
+        assert_eq!(
+            build_filter(&hcd, &idx, Some(300.5), None, None),
+            "FTMS + c NSI d Full ms2 300.5000@hcd35.00 [50.0000-500.0000]"
+        );
+    }
+
     /// Every clause carries the activation of its own step; the single-step and same-activation chains read as they always did.
     #[test]
     fn filters_of_the_reaction_chains_do_not_change() {

@@ -1707,7 +1707,10 @@ impl RawFileReader {
         // Precursor m/z and activation energy come from the per-scan params
         // table (not the event body) for v66+. Fall back silently if missing.
         let precursor = params.and_then(|p| p.monoisotopic_mz());
-        let energy = params.and_then(|p| p.activation_energy());
+        // an energy in eV is no filter energy: the filter then keeps the NCE of the event's own reaction (`hcd35.00`, not `hcd15.61`)
+        let energy = params
+            .filter(|p| p.activation_energy_is_nce())
+            .and_then(|p| p.activation_energy());
         let supplemental = params.and_then(|p| p.supplemental_activation_energy());
         // RawFileReader writes the m/z of a filter with 2 decimals on the LTQ family (checked on LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others.
         use crate::device::DeviceFamily::{LtqFt, LtqIonTrap, LtqOrbitrap};
@@ -2081,10 +2084,10 @@ impl<'a> ScanParams<'a> {
     /// used as a fallback when no NCE label is present.
     ///
     /// Label priority:
-    /// 1. `"HCD Energy:"` / `"HCD Energy V:"` / `"CE:"` - NCE string form
+    /// 1. `"HCD Energy:"` / `"CE:"` - NCE string form
     /// 2. `"Normalized Collision Energy:"` - ion-trap CID NCE
     /// 3. `"HCD Energy (eV):"` - explicit eV label (Q Exactive HF-X, Exploris)
-    /// 4. `"HCD Energy eV:"` - eV variant
+    /// 4. `"HCD Energy eV:"` / `"HCD Energy V:"` - eV variants (`HCD Energy V:` is the energy in volts: the Q Exactive family writes 15.61 there for an NCE of 35)
     /// 5. `"Collision Energy (eV):"` - ITMS CID eV
     pub fn activation_energy(&self) -> Option<f64> {
         if let Some(v) = self.nce() {
@@ -2104,6 +2107,9 @@ impl<'a> ScanParams<'a> {
         if let Some(v) = self.0.get_f64("HCD Energy eV:").filter(|&v| v > 0.0) {
             return Some(v);
         }
+        if let Some(v) = self.0.get_f64("HCD Energy V:").filter(|&v| v > 0.0) {
+            return Some(v);
+        }
         self.0
             .get_f64("Collision Energy (eV):")
             .filter(|&v| v > 0.0)
@@ -2112,7 +2118,7 @@ impl<'a> ScanParams<'a> {
     /// The NCE the method set, from the NCE labels (0 means "not set" and is skipped): the single value, or for a stepped NCE (`"20,35,60"`) the
     /// mean of its steps, which is the energy the instrument writes in the scan filter. Without it a stepped scan fell to the eV label.
     fn nce(&self) -> Option<f64> {
-        ["HCD Energy:", "HCD Energy V:", "CE:"]
+        ["HCD Energy:", "CE:"]
             .iter()
             .filter_map(|label| self.0.get_string(label))
             .find_map(|s| {
@@ -2127,7 +2133,7 @@ impl<'a> ScanParams<'a> {
 
     /// Every step of a stepped NCE (`"20,35,60"`) in the NCE labels; empty for a single value, which `activation_energy` reads.
     pub fn activation_energy_steps(&self) -> Vec<f64> {
-        for label in &["HCD Energy:", "HCD Energy V:", "CE:"] {
+        for label in &["HCD Energy:", "CE:"] {
             let steps: Vec<f64> = self
                 .0
                 .get_string(label)
@@ -2146,7 +2152,7 @@ impl<'a> ScanParams<'a> {
     /// collision energy (NCE, dimensionless %) rather than an absolute eV value.
     ///
     /// Returns `true` when `activation_energy` found a value from an NCE label
-    /// (`HCD Energy:`, `HCD Energy V:`, `CE:`, or `Normalized Collision Energy:`).
+    /// (`HCD Energy:`, `CE:`, or `Normalized Collision Energy:`).
     /// Returns `false` when only eV labels were present or no energy was found.
     pub fn activation_energy_is_nce(&self) -> bool {
         if self.nce().is_some() {

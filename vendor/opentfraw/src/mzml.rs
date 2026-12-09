@@ -283,11 +283,20 @@ pub fn scan_metadata_with(
                     .map(|p| p.activation_energy_is_nce())
                     .unwrap_or(false);
             let own_energy = reaction.map(|r| r.energy).filter(|&e| e > 0.0);
+            // the energy set in the method is the NCE of the event's reaction (as the filter and msconvert write it); a trailer energy in eV does not replace it
+            let ev_replaced = ae_from_params.is_some() && !ae_is_nce && own_energy.is_some();
             // with several steps each keeps its own energy; the trailer's one value only for a step without one
-            let ae = if n_steps >= 2 && own_energy.is_some() {
+            let ae = if (n_steps >= 2 || ev_replaced) && own_energy.is_some() {
                 own_energy
             } else {
                 ae_from_params.or(own_energy)
+            };
+            let hcd = event.is_some_and(|e| e.activation() == Some(Activation::HCD));
+            let ae_is_nce = ae_is_nce || (ev_replaced && hcd);
+            let final_energy = if ev_replaced {
+                own_energy
+            } else {
+                ae_from_params
             };
             let master = params
                 .as_ref()
@@ -299,7 +308,7 @@ pub fn scan_metadata_with(
                     e,
                     &crate::reaction::FinalReaction {
                         isolation_width: iw,
-                        energy: ae_from_params,
+                        energy: final_energy,
                         energy_is_nce: ae_is_nce,
                         energy_steps: params
                             .as_ref()
@@ -1504,6 +1513,26 @@ mod tests {
         assert_eq!(isolation_target(None, Some(612.5)), Some(612.5));
         assert_eq!(isolation_target(None, Some(0.0)), None);
         assert_eq!(isolation_target(None, None), None);
+    }
+
+    #[test]
+    fn a_q_exactive_trailer_in_volts_is_no_nce() {
+        use crate::generic_data::GenericValue::{Float32, String as Text};
+        // the volts label is an eV energy: it never stands for the NCE of the method
+        let p = trailer(&[("HCD Energy V:", Float32(15.61))]);
+        assert!(!p.activation_energy_is_nce());
+        assert_eq!(
+            p.activation_energy().map(|e| (e * 100.0).round()),
+            Some(1561.0)
+        );
+        assert!(p.activation_energy_steps().is_empty());
+        // an NCE label beside it wins
+        let p = trailer(&[
+            ("HCD Energy V:", Float32(15.61)),
+            ("HCD Energy:", Text("35.00".to_string())),
+        ]);
+        assert!(p.activation_energy_is_nce());
+        assert_eq!(p.activation_energy(), Some(35.0));
     }
 
     #[test]
