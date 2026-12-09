@@ -16,13 +16,15 @@ pub(crate) enum Cap {
 }
 
 impl Cap {
-    /// `--n N` or `--whole` (not both), else the default cap.
+    /// `--n N` or `--whole` (not both), else the default cap. The default cap is for the JSON answer an agent reads; the CSV is the input of the
+    /// `peak` commands, which must see every point, so without a flag it stays whole.
     pub(crate) fn from_flags(p: &Parsed) -> std::result::Result<Cap, String> {
         let n = super::n_flag(p)?;
         match (n, p.flag("--whole")) {
             (Some(_), true) => Err("--n and --whole exclude each other".into()),
             (Some(n), false) => Ok(Cap::N(n)),
             (None, true) => Ok(Cap::Whole),
+            (None, false) if p.csv()? => Ok(Cap::Whole),
             (None, false) => Ok(Cap::Default),
         }
     }

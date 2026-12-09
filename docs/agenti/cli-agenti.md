@@ -60,7 +60,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 
 ## Look at a file first
 - `file info FILE...` answers in one call what a file holds (container, samples, `items/1`, `channels/1`, proposed kind). Then `trace chrom FILE --id ID [--n N | --whole] --format csv | peak auto-lr -`, `trace xic --mz M1,M2,.. --ppm P [--smooth 3|5] [--n N | --whole] [--dry-run]` (one XIC per ion, `trace-set/1` or a wide CSV), `spectrum get|list`: JSON starts with `"schema"`, CSV is `rt_min,intensity`; unknown channel or scan: exit 5. Wiff inventory: `file inventory`.
-- A trace over 4000 points is capped by default (lowest and highest of 2000 intervals, `evidence.thinning` with `"cap":"default"` and a stderr line); `--n N` changes the cap, `--whole` keeps every point.
+- The JSON of a trace over 4000 points is capped by default (lowest and highest of 2000 intervals, `evidence.thinning` with `"cap":"default"` and a stderr line); `--n N` changes the cap, `--whole` keeps every point. The CSV and every calculation (`peak`, areas, S/N, `--background`) use every point; `peak table --traces` refuses a thinned JSON.
 
 ## Prebuilt binaries (no Rust needed)
 - A release carries `mzlab-cli` (profile `cli`) under fixed names, so `releases/latest/download/NAME` works: `mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64` (static musl), `mzlab-cli-macos-aarch64`, `mzlab-cli-macos-x86_64` (Intel, macOS 10.12+), `mzlab-cli-windows-x86_64.exe` (Windows 10+, static C runtime), all in `SHA256SUMS`. The macOS and Windows binaries are **unsigned** (macOS not notarized); fetched with `curl` they run. A draft is not reachable at `releases/latest` (404).

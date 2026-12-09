@@ -12,7 +12,7 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
   --smooth K  smooth every trace with the engine's filter before the window is cut: 3 (1-2-1) or 5 (1-4-6-4-1); the evidence names it
   --rt A,B    keep the points with A <= rt <= B (minutes)
   --n N       at most about 2N points per trace: the lowest and the highest of N equal intervals, after --rt (trace chrom's reduction); evidence.thinning
-              logs the points kept and dropped, stderr too; the CSV of several ions keeps the rows any column keeps; default N = 2000 (a trace of up to 4000 points stays whole)
+              logs the points kept and dropped, stderr too; the CSV of several ions keeps the rows any column keeps; default N = 2000 for JSON (a trace of up to 4000 points stays whole); the CSV stays whole
   --whole     every point, no cap; not with --n
   --ms-level N the level of the scans summed (default 1)
   --polarity  the + or - part of a mixed-polarity file (a file with no such part gives an empty trace, counted in the evidence)

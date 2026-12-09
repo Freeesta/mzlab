@@ -26,7 +26,7 @@ usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N | --wh
   --sample ID the sample of a file with several (.wiff); default the first, the others are named on the standard error
   --rt A,B    keep the points with A <= rt <= B (minutes); for uv:auto the window the band is proposed in
   --n N       at most about 2N points: the lowest and the highest of N equal intervals, after --rt (the analog route's own reduction);
-              default N = 2000 for every trace (a trace of up to 4000 points stays whole); the evidence logs it (thinning: points kept and dropped, cap default)
+              default N = 2000 for the JSON answer (a trace of up to 4000 points stays whole); the CSV, the input of the `peak` commands, stays whole; the evidence logs it (thinning: points kept and dropped, cap default)
   --whole     every point, no cap (the answer can be large: an SRM channel of 20000 points is about 250 KB); not with --n
   --format F  json (default) or csv with the header rt_min,intensity, the input of every `peak` command
   --background SPEC  background of the Data view taken off the whole trace before --rt: auto[:w=MIN,zd=MIN] | mean:A-B | median:A-B | line:A-B,C-D; not for uv:auto

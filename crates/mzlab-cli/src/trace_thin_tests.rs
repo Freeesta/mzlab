@@ -133,3 +133,78 @@ fn the_default_cap_thins_logs_and_gives_way_to_whole() {
     );
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// The cap is for the JSON an agent reads: the CSV, the input of every `peak` command, keeps every point without a flag.
+#[test]
+fn the_csv_and_the_peak_commands_see_every_point_without_whole() {
+    let (d, p) = long_srm(20_000);
+    let id = "srm:364.1>194.1";
+    let csv = run(&["trace", "chrom", &p, "--id", id, "--format", "csv"]);
+    assert_eq!(csv.stderr, "");
+    let csv = text(csv);
+    assert_eq!(csv.lines().count(), 20_001);
+    assert_eq!(
+        csv,
+        text(run(&[
+            "trace", "chrom", &p, "--id", id, "--format", "csv", "--whole"
+        ]))
+    );
+    // the peak found on the piped CSV is the peak of the whole trace: the same bytes as with --whole, and not the one of a thinned CSV
+    let file = |name: &str, body: &str| {
+        let f = d.join(name);
+        std::fs::write(&f, body).unwrap();
+        f.to_string_lossy().into_owned()
+    };
+    let peak = |f: &str| text(run(&["peak", "auto-lr", f, "--json"]));
+    let all = peak(&file("all.csv", &csv));
+    let thin = text(run(&[
+        "trace", "chrom", &p, "--id", id, "--format", "csv", "--n", "100",
+    ]));
+    assert_eq!(thin.lines().count(), 201);
+    assert_ne!(
+        all,
+        peak(&file("thin.csv", &thin)),
+        "the cap would change the peak"
+    );
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// A thinned JSON has lost points: `peak table --traces` refuses it instead of integrating less than the trace has.
+#[test]
+fn peak_table_refuses_a_thinned_trace_and_takes_the_whole_one() {
+    let (d, p) = long_srm(20_000);
+    let id = "srm:364.1>194.1";
+    let win = d.join("w.json");
+    std::fs::write(
+        &win,
+        "[{\"file\":0,\"tr\":0,\"a\":9.0,\"b\":11.0,\"corr\":\"drift\"}]",
+    )
+    .unwrap();
+    let table = |name: &str, extra: &[&str]| {
+        let args: Vec<&str> = ["trace", "chrom", &p, "--id", id]
+            .iter()
+            .chain(extra)
+            .copied()
+            .collect();
+        let f = d.join(name);
+        std::fs::write(&f, text(run(&args))).unwrap();
+        run(&[
+            "peak",
+            "table",
+            "--traces",
+            &f.to_string_lossy(),
+            "--windows",
+            &win.to_string_lossy(),
+        ])
+    };
+    let thin = table("thin.json", &[]);
+    assert_eq!(thin.code, 2, "{}", thin.stderr);
+    assert!(
+        thin.stderr.contains("was thinned") && thin.stderr.contains("--whole"),
+        "{}",
+        thin.stderr
+    );
+    let whole = table("whole.json", &["--whole"]);
+    assert_eq!(whole.code, 0, "{}", whole.stderr);
+    let _ = std::fs::remove_dir_all(d);
+}
