@@ -86,7 +86,10 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// What starts once the window exists: the update trial, the self-update probe, the smoke gate, the menu bar.
-fn after_build(app: &mut App, win: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+fn after_build(
+    app: &mut App,
+    win: &tauri::WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
     crate::update_watch::start(win);
     crate::selfupdate_app::probe(app.handle(), win);
