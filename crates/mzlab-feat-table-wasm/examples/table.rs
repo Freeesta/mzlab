@@ -73,9 +73,11 @@ fn main() {
         ("full_na.csv", "full_na"),
         ("full_mzmine_na.csv", "full_mzmine_na"),
         ("full_fold.csv", "full_fold"),
+        ("full_qc.csv", "full_qc"),
         ("quant.csv", "quant"),
         ("features.csv", "csv_semicolon"),
         ("features.rows.json", "xlsx_rows"),
+        ("features.rows_qc.json", "xlsx_rows_qc"),
         ("export.mzTab", "mztab"),
         ("export_state.mzTab", "mztab_state"),
     ] {

@@ -48,7 +48,7 @@ CASES = {
     "ms3_spec": ({"type": "spec", "tab": "ms2", "level": 3, "prec": 194.1, "title": "@product:194.1"}, {}),
 }
 EXPECT = {
-    "en": ["TIC · MS²", "TIC · MS² (all precursors)", "TIC · MS² · precursor 414.1", "MS² of 414.1", "TIC", "MS¹", "MRM", "MRM · 414.1>195.0",
+    "en": ["TIC · MS²", "TIC · MS² (all precursors)", "TIC · MS² · precursor 414.1", "MS² of 414.1", "TIC", "Spectrum", "MRM", "MRM · 414.1>195.0",
            "DAD TWC", "XWC 254 nm", "XWC 250–260 nm", "UV spectrum", "My trace", "SIM · ion 1", "SIM · 305.1",
            "TIC · MS³", "TIC · MS³ (all precursors)", "TIC · MS³ · precursor 194.1", "MS³ of 194.1"],
 }

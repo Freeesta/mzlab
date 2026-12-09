@@ -401,9 +401,9 @@ impl LiveRun {
     }
 }
 
-/// Threads of a live run on this computer: all cores but one, at most four (as the run of the desktop app).
+/// Threads of a live run on this computer: `native_threads` (as the run of the desktop app).
 pub fn default_workers() -> usize {
-    std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).clamp(1, 4))
+    mzlab_core::budget_auto::native_threads()
 }
 
 impl LiveRun {

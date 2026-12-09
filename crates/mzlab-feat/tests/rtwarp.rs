@@ -169,3 +169,25 @@ fn a_series_without_anchors_gives_an_empty_map() {
     let map = warp_map(&refs, &p.ion, &p.rt, &w).unwrap();
     assert!(!map.ok());
 }
+
+/// A time-of-flight batch: every row stays under the fixed floor (10 x the minimum height) but the drift is the same. The fixed floor finds no
+/// anchor, the floor relative to the batch does, and the curve follows the drift.
+#[test]
+fn a_low_intensity_batch_still_finds_its_anchors() {
+    let mut files = series(drift, &|_, _| false);
+    for f in &mut files {
+        f.height.iter_mut().for_each(|h| *h = 3e5);
+    }
+    let strong = series(drift, &|_, _| false);
+    let refs: Vec<&FileFeatures> = files.iter().collect();
+    let p = params(Method::Loess);
+    let rt = RtParams {
+        min_height: 1e5,
+        ..RtParams::default()
+    };
+    let map = warp_map(&refs, &p.ion, &rt, &p.warp).unwrap();
+    assert!(map.ok() && map.n_anchors > 100, "{} anchors", map.n_anchors);
+    // the fixed floor alone (a relative floor never lowers a batch that has anchors) would find none: 10 x 1e5 = 1e6 > 3e5
+    let sref: Vec<&FileFeatures> = strong.iter().collect();
+    assert!(warp_map(&sref, &p.ion, &rt, &p.warp).unwrap().ok());
+}

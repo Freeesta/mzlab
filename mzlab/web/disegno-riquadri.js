@@ -1,10 +1,10 @@
 // @ts-check
 // Draw's side cards fold one by one: the chevron button in each header (disclosure: aria-expanded, aria-controls) shows or hides the body.
-// Quick draw, Expected properties and Export canvas start open, the rest closed; the student's choice is kept in `qqq.draw.tabs`
+// The compound search has no header (always visible); Expected properties and Export canvas start open, the rest closed; the student's choice is kept in `qqq.draw.tabs`
 // (the inline script after the aside in index.html applies it before the first paint). A card whose tool gives a result opens itself.
 
 /** the cards that start open; every other card starts closed */
-export const OPEN = ["quick-card", "prop-card", "exp-card"];
+export const OPEN = ["prop-card", "exp-card"];
 const KEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.tabs") : "qqq.draw.tabs";
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
 const CHEV = '<svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg>';
@@ -83,7 +83,7 @@ export function mountCards() {
   const side = document.querySelector("#v-draw aside");
   if (!side || side.hasAttribute("data-rq")) return;
   side.setAttribute("data-rq", "1");
-  side.querySelectorAll(":scope > .card").forEach((/** @type {Element} */ c) => { if (c instanceof HTMLElement) enhance(c); });
+  side.querySelectorAll(".card").forEach((/** @type {Element} */ c) => { if (c instanceof HTMLElement) enhance(c); });
   side.addEventListener("click", (/** @type {Event} */ e) => {
     const b = e.target instanceof Element && e.target.closest(".rq-tg"), c = b && b.closest(".card");
     if (c) setOpen(c, !isOpen(c), true);

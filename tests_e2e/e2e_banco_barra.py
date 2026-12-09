@@ -23,7 +23,7 @@ try:
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         def tabs_gone():
             assert pg.is_visible("#hrbar") and pg.locator("#dtabs").count() == 0, "the toolbar of the bench is the only bar"
-            ids = pg.evaluate("[...document.querySelectorAll('#hrbar button[data-hb]')].map(b => b.dataset.hb)"); assert ids == ["add", "type", "tree"], ids      # the other tools of the old bar live elsewhere now
+            ids = pg.evaluate("[...document.querySelectorAll('#hrbar button[data-hb]')].map(b => b.dataset.hb)"); assert ids == ["add", "chrom", "spec", "map", "tree"], ids      # the other tools of the old bar live elsewhere now
             assert not pg.is_visible("#g-add"), "the old «+ Chromatogram» group is replaced by the menu «Cell»"
         step("toolbar instead of the tabs, with its buttons", tabs_gone)
         def no_badges():
@@ -100,15 +100,15 @@ try:
         def no_dup():
             # a button of the bar above must not repeat a button of the header of a cell: the bar keeps global actions or actions on several cells
             bar = set(pg.evaluate("[...document.querySelectorAll('#hrbar [data-hb]')].map(b=>b.dataset.hb)"))
-            assert bar - {"tree"} == {"add", "type"}, bar
+            assert bar - {"tree"} == {"add", "chrom", "spec", "map"}, bar
             # the MSn tree belongs to every file with MS2 or higher scans (infusion or DDA), not to an MS1-only file
             assert ("tree" in bar) == pg.evaluate("tabFiles('ms2').length>0"), bar
             assert pg.evaluate("!!document.querySelector('#hrbar [data-hb=tree]') && !document.querySelector('#hrbar [data-hb=tree]').hidden") == ("tree" in bar), bar
-            same = {"pin": "pin", "del": "x", "norm": "disp", "peaks": "iauto", "copy": "dl", "xls": "dl", "zundo": "undo", "zredo": "redo", "zoom": "fit"}
+            same = {"pin": "pin", "del": "x", "norm": "disp", "peaks": "iauto", "zundo": "undo", "zredo": "redo", "zoom": "fit"}      # the download menu is in every panel header by the owner's choice (8 Dec): the bench's quick Copy / Excel stay beside it
             hd = set(pg.evaluate("[...document.querySelectorAll('.pnl .hd [data-a],.pnl .hd [data-bf]')].map(b=>b.dataset.a||b.dataset.bf)")) | {"x"}
             assert not [k for k in same if k in bar and same[k] in hd], bar
             # the «Range» selector (its button, chips and popover with «Reset zoom») is the cell's own: it is not an action of the bar (docs/agenti/actions.md)
-            assert not pg.evaluate("[...document.querySelectorAll('.pnl .hd .tbs [data-a]')].filter(b => !b.closest('.cpar,.cpop')).map(b => b.dataset.a).filter(a => !['more', 'max'].includes(a))"), "the header of a cell holds only «⋯» and expand besides its own marks"
+            assert not pg.evaluate("[...document.querySelectorAll('.pnl .hd .tbs [data-a]')].filter(b => !b.closest('.cpar,.cpop')).map(b => b.dataset.a).filter(a => !['more', 'dl', 'max'].includes(a))"), "the header of a cell holds only «⋯», download and expand besides its own marks"
         step("no action is both in the bar above and in the header of a cell", no_dup)
         def cross():
             c = "E.panels.find(p=>p.type==='chrom')"
@@ -117,11 +117,12 @@ try:
             v = pg.evaluate(f"(()=>{{const p={c};return {{tab:p.tab,flv:p.flv,vis:getComputedStyle(p.el).display!=='none',n:p._a&&p._a.sr?p._a.sr.length:-1,k:p._a&&p._a.sr&&p._a.sr[0]?E.files[p._a.sr[0].k].kind:null}}}})()")
             assert v["tab"] == "ms2" and v["flv"] == 2 and v["vis"] and v["n"] >= 1 and v["k"] == "ms2", v
         step("a filter of another experiment moves the cell to it: the cell stays on the page and draws the MS2 file", cross)
-        def retype():
-            pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='ms2'))"); n = pg.evaluate("E.panels.length")
-            pg.click("#hrbar [data-hb=type]"); pg.click("#ctx >> text=RT-m/z map"); pg.wait_for_timeout(2500)
-            assert pg.evaluate("E.panels.length") == n and pg.evaluate("E.active.type") == "map", pg.evaluate("E.active&&E.active.type")
-        step("change of type: chromatogram → map in the same place", retype)
+        def add_kind():
+            n = pg.evaluate("E.panels.length")
+            pg.click("#hrbar [data-hb=map]"); pg.wait_for_timeout(2500)
+            assert pg.evaluate("E.panels.length") == n + 1 and pg.evaluate("E.active.type") == "map", pg.evaluate("E.active&&E.active.type")
+            assert pg.evaluate("[...document.querySelectorAll('#hrbar [data-hb=chrom],#hrbar [data-hb=spec],#hrbar [data-hb=map]')].map(b => b.textContent.trim())") == ["+ Chromatogram", "+ Mass spectrum", "+ RT-m/z map"]
+        step("direct buttons «+ Chromatogram», «+ Mass spectrum», «+ RT-m/z map» add a cell of that kind", add_kind)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

@@ -9,7 +9,8 @@ def step(name, fn):
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__reply = {}; window.__handlers = {};
 window.__TAURI__ = { core: { invoke: async (c) => { window.__calls.push(c); const r = window.__reply[c]; if (r === 'throw') throw new Error('x');
-    if (c === 'update_apply' && window.__handlers['update-progress']) window.__handlers['update-progress']({ payload: { done: 1, total: 2, bytes: 3e6 } });
+    if (c === 'update_apply' && window.__handlers['update-progress']) window.__handlers['update-progress']({ payload: { done: 1, total: 2, bytes: 2.4e6, total_bytes: 5.7e6 } });
+    if (c === 'selfupdate_prefetch' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 2e6, total: 8e6 } });
     if (c === 'selfupdate_install' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 4e6, total: 8e6 } });
     return JSON.stringify(r || {}); } },
   event: { listen: async (n, f) => { window.__handlers[n] = f; return () => { delete window.__handlers[n]; }; } } };"""
@@ -38,7 +39,7 @@ try:
         step("the manual check says it is up to date and closes", manual_uptodate)
         def available():
             run({"status": "available", "files": 3, "bytes": 2500000}, True)
-            t = box(); assert "3" in t and "2.5" in t.replace(",", "."), t
+            t = box(); assert t.startswith("Update available") and "Download" in t, t     # since #4226 the notice names no file count or size: the Tauri updater does not know them
             assert pg.query_selector("#updbox [data-a=go]") and pg.query_selector("#updbox [data-a=close]")
         step("a silent check that finds an update shows the notice with Download", available)
         def apply():
@@ -122,24 +123,71 @@ try:
             rel({"status": "newer", "version": "99.0.0"}, False); pg.wait_for_selector("#relbox")
             assert rel_calls() == ["release_check"]
         step("the release check runs at most once a day", release_daily)
-        def su(check, install=None, force=True):
-            pg.evaluate("['relbox','rolledbox'].forEach(i => document.getElementById(i)?.remove())")
-            pg.evaluate("([a,b])=>{window.__calls=[];window.__reply={selfupdate_check:a,selfupdate_install:b,release_check:{status:'newer',version:'7.0.0'}}}", [check, install])
+        def su(check, install=None, force=True, extra=None):
+            pg.evaluate("['relbox','rolledbox','updchip'].forEach(i => document.getElementById(i)?.remove())")
+            pg.evaluate("([a,b,x])=>{window.__calls=[];window.__reply=Object.assign({selfupdate_check:a,selfupdate_install:b,release_check:{status:'newer',version:'7.0.0'}},x||{})}", [check, install, extra])
             pg.evaluate(f"DESKUPD.release({str(force).lower()})")
         def self_install():
             pg.evaluate("localStorage.removeItem('mzlab.rel.seen')")
             su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}); pg.wait_for_selector("#relbox")
             assert "release_check" not in pg.evaluate("__calls"), "the app can install it: no second question"
-            bs = pg.query_selector_all("#relbox button"); assert len(bs) == 2 and bs[0].inner_text() == "Install and restart", [b.inner_text() for b in bs]
+            bs = pg.query_selector_all("#relbox button"); assert len(bs) == 2 and bs[0].inner_text() == "Install and relaunch", [b.inner_text() for b in bs]
             assert pg.query_selector("#relbox a").get_attribute("href") == "https://github.com/Freeesta/mzlab/releases/latest"
             bs[0].click(); pg.wait_for_function("document.getElementById('relbox').innerText.includes('opens again by itself')")
             assert "selfupdate_install" in pg.evaluate("__calls")
         step("where the app can update itself the notice installs the new version and says it restarts", self_install)
+        def self_busy():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.setItem('mzlab.bg.off','1')")
+            busy = {"selfupdate_busy": {"total": 2, "what": "2 conversions"}, "selfupdate_install_when_idle": {"status": "restarting"}, "selfupdate_install_now": {"status": "restarting"}}
+            def open_box():
+                su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}, extra=busy); pg.wait_for_selector("#relbox")
+                pg.click("#relbox button"); pg.wait_for_function("document.getElementById('relbox').innerText.includes('2 conversions')")
+            open_box()
+            labels = pg.eval_on_selector_all("#relbox button", "b => b.map(x => x.innerText)")
+            assert labels[:3] == ["Wait and install when done", "Install now (stops 2 jobs)", "Later"], labels
+            assert "selfupdate_install" not in pg.evaluate("__calls"), "nothing installs before a choice"
+            pg.click("text=Wait and install when done"); pg.wait_for_function("__calls.includes('selfupdate_install_when_idle')")
+            open_box(); pg.click("text=Install now"); pg.wait_for_function("__calls.includes('selfupdate_install_now')")
+            open_box(); pg.click("#relbox >> text=Later"); pg.wait_for_function("__calls.includes('selfupdate_wait_cancel')")
+            assert not any(c.startswith("selfupdate_install") for c in pg.evaluate("__calls")), "Later installs nothing"
+            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
+        step("with jobs running the install offers wait, install now or later and installs only as chosen", self_busy)
+        def self_background():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.bg.off')")
+            su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}, extra={"selfupdate_prefetch": {"status": "ready", "version": "8.0.0"}})
+            pg.wait_for_selector("#relbox"); pg.wait_for_function("__calls.includes('selfupdate_prefetch')")
+            pg.wait_for_function("document.getElementById('relbox').innerText.includes('Ready to install')")
+            assert pg.query_selector("#relbox progress") is None, "the bar goes once ready"
+            b = pg.query_selector_all("#relbox button")[0]; assert b.inner_text() == "Install and relaunch" and not b.is_disabled()
+            n = pg.evaluate("__calls.filter(c => c === 'selfupdate_prefetch').length"); assert n == 1
+            b.click(); pg.wait_for_function("__calls.includes('selfupdate_install')")
+        step("with the background download the box goes progress, ready, install, and asks for the download once", self_background)
+        def self_background_off():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.setItem('mzlab.bg.off','1')")
+            su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}); pg.wait_for_selector("#relbox")
+            pg.evaluate("new Promise(r => setTimeout(r, 100))")
+            assert "selfupdate_prefetch" not in pg.evaluate("__calls") and "Ready to install" not in pg.inner_text("#relbox")
+            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
+        step("with the switch off nothing is downloaded before the click", self_background_off)
+        def chip_stays():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.rel.box.seen'); localStorage.setItem('mzlab.bg.off','1')")
+            su({"status": "newer", "version": "8.1.0"}); pg.wait_for_selector("#relbox")
+            assert pg.query_selector("#updchip") is None
+            pg.click("#relbox button:last-child"); assert pg.query_selector("#relbox") is None
+            c = pg.wait_for_selector("#updchip"); assert c.get_attribute("aria-label") and "New version available" in c.inner_text()
+            assert pg.evaluate("localStorage.getItem('mzlab.rel.pending')") == "8.1.0"
+            c.focus(); pg.keyboard.press("Enter"); pg.wait_for_selector("#relbox"); assert pg.query_selector("#updchip") is None
+            pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
+            su({"status": "newer", "version": "8.1.0"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "box seen: next start shows the chip"
+            su({"status": "none"}); pg.evaluate("new Promise(r => setTimeout(r, 100))")
+            assert pg.query_selector("#updchip") is None and pg.evaluate("localStorage.getItem('mzlab.rel.pending')") is None
+            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
+        step("closing the update box leaves a chip that reopens it and goes once the version is installed", chip_stays)
         def self_error():
             su({"status": "newer", "version": "8.0.0"}, {"status": "error", "detail": "signature mismatch"}); pg.wait_for_selector("#relbox")
             pg.click("#relbox button"); pg.wait_for_function("document.getElementById('relbox').innerText.includes('signature mismatch')")
             t = pg.inner_text("#relbox"); assert "nothing was changed" in t and pg.query_selector("#relbox a"), t
-            assert pg.query_selector_all("#relbox button")[0].inner_text() != "Install and restart", "no second try from the same notice"
+            assert pg.query_selector_all("#relbox button")[0].inner_text() != "Install and relaunch", "no second try from the same notice"
         step("a failed install says nothing changed, shows the cause and keeps the download link", self_error)
         def self_none_off():
             su({"status": "none"}); pg.wait_for_function("__calls.includes('selfupdate_check')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")

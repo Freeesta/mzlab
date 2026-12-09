@@ -41,29 +41,6 @@ pub(crate) fn enc(v: &str) -> String {
         .collect()
 }
 
-/// `--set a=1,b=2` (repeatable) as pairs; a name outside `SET_KEYS` is refused.
-fn set_of(p: &Parsed) -> std::result::Result<Vec<(String, String)>, Error> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    for v in p.all("--set") {
-        for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            let (k, val) = item
-                .split_once('=')
-                .filter(|(k, _)| SET_KEYS.contains(k) || crate::raw_xic_ions::FACT_KEYS.contains(k))
-                .ok_or_else(|| {
-                    Error::new("err.cli.rawxic.set").with("item", item).with(
-                        "names",
-                        [SET_KEYS, crate::raw_xic_ions::FACT_KEYS]
-                            .concat()
-                            .join(", "),
-                    )
-                })?;
-            out.retain(|(n, _)| n != k);
-            out.push((k.to_string(), val.to_string()));
-        }
-    }
-    Ok(out)
-}
-
 pub(crate) fn xic_ask_of(p: &Parsed) -> std::result::Result<XicAsk, Error> {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
@@ -75,7 +52,12 @@ pub(crate) fn xic_ask_of(p: &Parsed) -> std::result::Result<XicAsk, Error> {
     let rt = p
         .get("--rt")
         .ok_or_else(|| Error::new("err.cli.rawxic.needsRt"))?;
-    let set = set_of(p)?;
+    let set = crate::raw_plan::set_of(
+        p,
+        "err.cli.rawxic.set",
+        &[SET_KEYS, crate::raw_xic_ions::FACT_KEYS].concat(),
+        Vec::new(),
+    )?;
     let ions = p.flag("--ions");
     if !ions
         && (p.get("--scan-type").is_some()

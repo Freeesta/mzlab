@@ -57,9 +57,8 @@ try:
             pg.evaluate("(async()=>{const k=%s;const ids=[...k.editor.struct().atoms.keys()];k.editor.selection({atoms:ids.slice(0,4)})})()" % KQ); pg.wait_for_timeout(1500)
             same("selection"); pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(600)
             for fmt in ("png", "svg", "jpg", "ket"):
-                with pg.expect_download() as d: pg.click("#ex-" + fmt)
+                with pg.expect_download() as d: export_click(pg, fmt)
             same("exports")
-            pg.click("#ex-link"); pg.wait_for_timeout(600); pg.click("#bigx"); pg.wait_for_timeout(300); same("examples link")
             pg.click("#nav button[data-v=explore]") if pg.locator("#nav button[data-v=explore]").count() else pg.click("#nav button[data-v=data]")
             pg.wait_for_timeout(500); pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(1500); same("tab switch")
             pg.set_viewport_size({"width": 900, "height": 1400}); pg.wait_for_timeout(600); pg.set_viewport_size({"width": 1500, "height": 2200}); pg.wait_for_timeout(600); same("resize")
@@ -114,20 +113,17 @@ try:
             def rect(x0, y0, x1, y1):
                 pg.mouse.move(box["x"] + x0, box["y"] + y0); pg.mouse.down(); pg.mouse.move(box["x"] + x1, box["y"] + y1, steps=8); pg.mouse.up(); pg.wait_for_timeout(1800)
             rect(min(xs) - 20, min(ys) - 20, max(x for x in xs if x < xmid + 1) + 20, max(ys) + 20)
-            assert pg.is_visible("#sel-card") and pg.inner_text("#sel-body").strip(), "no SMILES for a rectangle selection"
-            assert pg.locator("#sel-body [data-cp]").count() >= 1
-            print("selection SMILES:", pg.inner_text("#sel-body")[:80].replace("\n", " "))
             assert pg.evaluate(PROPS), "no logP rows with a selection"
             # b) select all programmatically (all the structures) and change of selection updates
             pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()]})})()" % KQ); pg.wait_for_timeout(1800)
-            n_all = pg.locator("#sel-body code").count(); assert n_all == 2, n_all
+            assert pg.evaluate(PROPS), "no logP rows with the whole selection"
             pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()].slice(0,2)})})()" % KQ); pg.wait_for_timeout(1800)
-            assert pg.locator("#sel-body code").count() >= 1
-            pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000); assert not pg.is_visible("#sel-card")
+            assert pg.evaluate(PROPS), "no logP rows with a partial selection"
+            pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000)
             # c) click on one atom
             a0 = at[0]; pg.mouse.click(box["x"] + a0[1], box["y"] + a0[2]); pg.wait_for_timeout(1800)
-            assert pg.is_visible("#sel-card"), "click on an atom: no SMILES"
-        step("2.3 SMILES of the selection (rectangle, select all, partial, single click) and logP rows", selection)
+            assert pg.evaluate(PROPS), "click on an atom: no logP rows"
+        step("2.3 logP rows of the selection (rectangle, select all, partial, single click)", selection)
         def logp_without_selection():
             pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000)
             assert pg.evaluate(PROPS) == [] and "Select a molecule" in pg.inner_text("#prop-body")
@@ -135,7 +131,7 @@ try:
         def exports():
             setmol(pg, "CC(=O)Nc1ccc(O)cc1")
             def grab(fmt):
-                with pg.expect_download() as d: pg.click("#ex-" + fmt)
+                with pg.expect_download() as d: export_click(pg, fmt)
                 return d.value
             pat = re.compile(r"^drawing_\d{4}-\d\d-\d\d_\d{4}(_transparent)?(-\d)?\.(png|jpg|svg|ket)$")
             ds = {f: grab(f) for f in ("png", "jpg", "svg", "ket")}
@@ -154,28 +150,28 @@ try:
             # same minute: "-2" is added; if the minute changed in between (23:39 -> 23:40) the name is simply the new minute's, with no suffix
             assert again == names["png"].replace(".png", "-2.png") or (pat.match(again) and again != names["png"] and "-" not in again.split("_")[-1]), again
             # transparent
-            pg.check("#ex-nobg"); pg.wait_for_timeout(300)
-            assert pg.is_disabled("#ex-jpg") and "transparency" in (pg.get_attribute("#ex-jpg", "title") or "")
-            assert pg.evaluate("getComputedStyle(document.getElementById('ex-jpg')).opacity") < "0.6"
+            pg.click("#ex-open"); pg.select_option("#ex-fmt", "png"); pg.check("#ex-nobg")
             assert pg.inner_text("label:has(#ex-nobg)").strip() == "Transparent"
+            pg.select_option("#ex-fmt", "jpg"); assert not pg.is_visible("#ex-nobg"), "JPEG has no Transparent option"
+            pg.click("#ex-cancel")
             t = grab("png"); tn = t.suggested_filename; assert tn.endswith("_transparent.png") or "_transparent-" in tn, tn
             from PIL import Image
             im = Image.open(t.path()).convert("RGBA"); assert im.getpixel((2, 2))[3] == 0 and im.getpixel((im.width - 3, im.height - 3))[3] == 0, "PNG corners not transparent"
             ts = grab("svg"); txt = open(ts.path(), encoding="utf-8").read()
             assert not re.search(r'<rect[^>]*fill="(rgb\(100%, ?100%, ?100%\)|#fff(fff)?|white)"', txt), "SVG still has the white background rectangle"
-            pg.uncheck("#ex-nobg"); pg.wait_for_timeout(300); assert not pg.is_disabled("#ex-jpg")
+            pg.click("#ex-open"); pg.select_option("#ex-fmt", "png"); pg.uncheck("#ex-nobg"); pg.click("#ex-cancel")
             j = grab("jpg"); assert "transparent" not in j.suggested_filename
             im = Image.open(j.path()).convert("RGB"); assert im.getpixel((2, 2)) == (255, 255, 255), im.getpixel((2, 2))
             # name field: odd characters
-            pg.fill("#ex-name", "Paracetamol is TP 1/2:"); pg.press("#ex-name", "Tab"); pg.wait_for_timeout(200)
-            assert pg.input_value("#ex-name") == "paracetamol_is_tp_1_2", pg.input_value("#ex-name")
+            pg.click("#ex-open"); pg.fill("#ex-name", "Paracetamol is TP 1/2:"); pg.press("#ex-name", "Tab"); pg.wait_for_timeout(200)
+            assert pg.input_value("#ex-name") == "paracetamol_is_tp_1_2", pg.input_value("#ex-name"); pg.click("#ex-cancel")
             assert grab("png").suggested_filename == "paracetamol_is_tp_1_2.png"
-            pg.fill("#ex-name", ""); pg.press("#ex-name", "Tab"); assert re.match(r"^drawing_\d{4}", pg.input_value("#ex-name"))
+            pg.click("#ex-open"); pg.fill("#ex-name", ""); pg.press("#ex-name", "Tab"); assert re.match(r"^drawing_\d{4}", pg.input_value("#ex-name")); pg.click("#ex-cancel")
         step("2.3 exports: names (4 formats, _transparent, -2, odd characters), PNG metadata, transparent PNG/SVG, JPEG grey when transparent", exports)
         def export_error():
             pg.evaluate("window.__g=TPDraw.image; ")                               # the error message path: force a failure
             pg.evaluate("(()=>{const k=%s;k.generateImage=async()=>{throw new Error('test')}})()" % KQ)
-            pg.click("#ex-svg"); pg.wait_for_timeout(1500); assert pg.is_visible("#ex-warn") and "Export failed" in pg.inner_text("#ex-warn")
+            export_click(pg, "svg"); pg.wait_for_timeout(1500); assert pg.is_visible("#ex-warn") and "Export failed" in pg.inner_text("#ex-warn")
         step("2.3 a failing export shows a visible message", export_error)
 finally:
     if r: r.close(); r.report()

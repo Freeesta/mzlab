@@ -7,6 +7,10 @@ const LR_BULK: &str = "mzlab-cli quant targets FILE... --targets T.csv: every m/
 const PEAK_BULK: &str = "mzlab-cli peak table FILE... --auto: every peak of every channel of every file in one call; a target list: step chrom.transitions";
 
 pub(crate) static RELATED: &[Rel] = &[
+    r("mcp", "claude desktop cowork assistant mcp model context protocol server stdio without a shell connect claude code add register config paste", &["flow check", "flow steps"])
+        .ex("mzlab-cli mcp --config code --root FOLDER"),
+    r("--version", "version commit build release dev cite citation provenance which build is this how to cite a dev build", &["commands"])
+        .ex("mzlab-cli --version --json"),
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),
@@ -19,6 +23,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("raw scan", "spectrum mean window background subtracted what is in the spectrum here that is not in the background ions masses bins net unknown contaminant interference ratio", &["raw xic", "spectrum get", "raw info"]),
     r("raw ms2", "ms2 msms product ion epi precursors fragmented list per precursor one precursor only product spectrum neutral loss water nh3 co co2 product xic does the fragment follow the parent correlation tandem", &["spectrum get", "raw xic", "spectrum compare"])
         .ex("mzlab-cli raw ms2 spectrum run.mzML --precursor 229.1 --rt 6.5,7.5"),
+    r("raw where", "where is this mass which sample has this m/z in the open files apex retention time intensity scans above the noise fragmented ms2 count found nowhere not found locate an ion in every file", &["raw xic", "raw ms2", "trace xic"])
+        .ex("mzlab-cli raw where a.mzML b.mzML --mz 305.1234 --ppm 5"),
     r("raw isotopes", "isotope pattern ratio m+1 m+2 carbon count formula check counting error sigma z score chlorine bromine sulfur interference coelution agrees with the formula 13c spill over spillover instrument channel plus one bin large molecule figure picture plot svg draw traces by eye", &["ion pattern", "raw xic", "raw scan"]),
     r("raw companions", "companion ions rise and fall with this mass coelute correlated adduct sodium ammonium potassium dimer in-source loss fragment water neutral loss mass difference table relation which other masses follow", &["features.companions", "raw isotopes", "raw scan"]),
     r("raw profile", "time course kinetics formation curve rise decay carryover wash rinse intermediate rise fall shape trend series over time spearman sporadic flat absent each series samples.json figure picture plot svg by eye", &["raw xic", "sample table", "quant.kinetics"]),
@@ -33,7 +39,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("sample pair", "roles of a table check preview which files left out proposed from the name dark control standard samples.json tp.dig_lr tp.link tp.network pairing tp-pairing notes of the link", &["sample table", "sample import", "tp.dig_lr"]),
     r("features", "non-targeted untargeted feature table csv peak picking all files many shift offset calibrate calibration correct mz-offset per-polarity polarity positive negative duplicate rows near duplicates same peak twice products lost nominal resolution triple quadrupole qtrap profile preset", &["features.table", "features.gapfill", "features.detect", "estimate", "flow run"])
         .ex("mzlab-cli features a.mzML b.mzML --report report.json --out table.csv"),
-    r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp dead time dead volume void centwave level per mass band noisy low mass region", &["flow defaults", "features", "flow run"]),
+    r("estimate", "estimate parameters from the data noise floor minimum height threshold snr fwhm peak width rt tolerance mz tolerance ppm da mass defect background level measured values set lines before a run nominal resolution preset hint does my data need it rt drift between files retention time warp dead time dead volume void centwave level per mass band noisy low mass region optimize optimise try variants grid trials best score", &["flow defaults", "features", "flow run"]),
     r("llm context", "assistant ai propose candidate structures smiles for one feature card structure task check the model answer proposals actor agent", &["table card", "mol check"]),
     r("llm params", "rule proposals plan parameters folder of files rule confidence signals measured estimate quoted next to the proposal set lines apply to a plan emit-set", &["estimate", "flow defaults", "flow check", "flow recipe"]),
     r("quant.targets", "target list every file integrate area snr state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["quant targets", "features.union", "quant.curve"]),
@@ -89,6 +95,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
         .ex("mzlab-cli flow archive run --in data --out run.zip"),
     r("flow report", "provenance report parameters times", &["flow record"]),
+    r("flow run", "stop after a time limit max runtime maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),
@@ -113,7 +120,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
     r("tp.pillars", "three pillars link parent product evidence ms2 cosine shared fragments neutral losses rt shift direction earlier later polar kinetics rises parent decays tmax half life supports against", &["tp.link", "table.kinetic_class", "tp.network", "table slots"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
-    r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon", &["export.mztab", "features"]),
+    r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon qc rsd", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),
     r("quant.curve", "calibration curve quantification lod loq accepted states", &["quant.calibrate", "peak table", "chrom.transitions"]),
     r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),

@@ -122,3 +122,67 @@ fn tables_of_three_files() {
         .and_then(Value::bool)
         .unwrap());
 }
+
+/// A file with the quantifier and two qualifiers; `None` for a qualifier means a flat trace (no peak).
+fn file3(name: &str, kind: &str, h: [Option<f64>; 3]) -> MrmFile {
+    let tr = |q3: f64, name: &str, h: Option<f64>| Trace {
+        q1: 300.0,
+        q3,
+        ce: Some(25.0),
+        name: name.into(),
+        rt: rt(),
+        y: match h {
+            Some(h) => trace(5.0, h),
+            None => vec![0.0; N],
+        },
+    };
+    MrmFile {
+        name: name.into(),
+        label: name.into(),
+        kind_type: kind.into(),
+        time: None,
+        traces: vec![
+            tr(150.0, "quantifier", h[0]),
+            tr(200.0, "qualifier", h[1]),
+            tr(250.0, "qualifier", h[2]),
+        ],
+    }
+}
+
+#[test]
+fn failed_qualifier_is_not_hidden_by_a_missing_one() {
+    let files = [
+        file3("s1", "standard", [Some(1000.0), Some(500.0), Some(400.0)]),
+        file3("s2", "standard", [Some(2000.0), Some(1000.0), Some(800.0)]),
+        // first qualifier at 3x the reference ratio, second one without a peak
+        file3("x", "sample", [Some(1000.0), Some(1500.0), None]),
+    ];
+    let v = json::parse(analyse(&files, 0.25).unwrap().as_bytes()).unwrap();
+    let rows = v.get("rows").map(Value::arr).unwrap();
+    let ok = |k: usize| rows[k].get("ratio_ok");
+    assert_eq!(ok(0).and_then(Value::bool), Some(true));
+    assert_eq!(ok(2).and_then(Value::bool), Some(false));
+}
+
+#[test]
+fn eu_tolerance_follows_the_relative_intensity() {
+    use mzlab_feat::legacy::lr::mrm::eu_tol;
+    assert_eq!(
+        [0.8, 0.5, 0.3, 0.2, 0.15, 0.1, 0.05].map(eu_tol),
+        [0.20, 0.25, 0.25, 0.30, 0.30, 0.50, 0.50]
+    );
+    // reference ratios 0.4 and 0.15: ±25 % and ±30 % in the table, the fixed ±30 % stays beside them
+    let files = [
+        file3("s1", "standard", [Some(1000.0), Some(400.0), Some(150.0)]),
+        file3("s2", "standard", [Some(2000.0), Some(800.0), Some(300.0)]),
+        // first qualifier at 0.4 * 1.28: inside the fixed 30 %, outside the 25 % of its band
+        file3("x", "sample", [Some(1000.0), Some(512.0), Some(150.0)]),
+    ];
+    let v = json::parse(analyse(&files, 0.25).unwrap().as_bytes()).unwrap();
+    let tol = v.get("ratio_tol_eu").unwrap();
+    assert_eq!(tol.get("300>200").and_then(Value::f64), Some(0.25));
+    assert_eq!(tol.get("300>250").and_then(Value::f64), Some(0.30));
+    let row = &v.get("rows").map(Value::arr).unwrap()[2];
+    assert_eq!(row.get("ratio_ok").and_then(Value::bool), Some(true));
+    assert_eq!(row.get("ratio_ok_eu").and_then(Value::bool), Some(false));
+}

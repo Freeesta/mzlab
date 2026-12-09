@@ -39,15 +39,13 @@ pub(crate) fn number(params: &[(String, Value)], name: &str) -> Option<f64> {
     param(params, name).and_then(Value::f64)
 }
 
-fn selector(params: &[(String, Value)], name: &'static str) -> Result<String> {
-    match param(params, name)
+/// The selector `name` as written, or empty: no `ref` means the time-0 columns and no `blank` means no blank (`mzlab_core::statcmp_plan`).
+fn selector(params: &[(String, Value)], name: &'static str) -> String {
+    param(params, name)
         .and_then(Value::str)
         .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        Some(s) => Ok(s.to_string()),
-        None => Err(Error::new("err.compare.param").with("detail", format!("--{name} is needed"))),
-    }
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// A table or a samples file that cannot be read: input (exit 4), with what the reader said.
@@ -207,8 +205,8 @@ fn run(
         .unwrap_or("area")
         .to_string();
     let opts = CmpOpts {
-        ref_sel: selector(params, "ref")?,
-        blank_sel: selector(params, "blank")?,
+        ref_sel: selector(params, "ref"),
+        blank_sel: selector(params, "blank"),
         quantity: param(params, "quantity")
             .and_then(Value::str)
             .map(String::from),

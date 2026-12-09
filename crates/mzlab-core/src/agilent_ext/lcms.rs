@@ -42,6 +42,14 @@ impl AgilentD {
         r.scan_type == SCAN_MRM
     }
 
+    /// How many scans are left out of the spectra because they hold no point (the file lists them; other converters write them empty).
+    pub fn empty_scans(&self) -> usize {
+        self.records
+            .iter()
+            .filter(|r| r.points == 0 && !self.is_mrm(r))
+            .count()
+    }
+
     /// The scan has a spectrum to list: points, and not a QqQ MRM visit (those make the SRM chromatograms).
     pub(crate) fn has_spectrum(&self, r: &ScanRec) -> bool {
         r.points > 0 && !self.is_mrm(r)
@@ -226,31 +234,43 @@ impl AgilentD {
 }
 
 impl Srm {
-    pub(crate) fn add(&mut self, r: &ScanRec, mz: &[f64], it: &[f64]) {
+    /// `polarity` is +1, -1 or 0 (the file does not say): it is part of the trace, so the two polarities of one transition stay two chromatograms.
+    pub(crate) fn add(&mut self, r: &ScanRec, polarity: i8, mz: &[f64], it: &[f64]) {
         for (&q3, &y) in mz.iter().zip(it) {
             let (t, v) = self
                 .traces
-                .entry((thousandths(r.mz_of_interest), thousandths(q3), r.method_id))
+                .entry((
+                    thousandths(r.mz_of_interest),
+                    thousandths(q3),
+                    r.method_id,
+                    polarity,
+                ))
                 .or_default();
             t.push(r.time_min);
             v.push(y);
         }
     }
 
-    /// The chromatograms, numbered from `first`; the id is `SRM SIC Q1=<q1> Q3=<q3>`, with ` method=<n>` added when two rows of the method share both.
+    /// The chromatograms, numbered from `first`; the id is `SRM SIC Q1=<q1> Q3=<q3>`, with ` method=<n>` added when two rows of the method share both and ` polarity=positive|negative` when the visit says it.
     pub(crate) fn finish(self, first: usize) -> Vec<Chromatogram> {
-        let mut shared: BTreeMap<(i64, i64), usize> = BTreeMap::new();
-        for (q1, q3, _) in self.traces.keys() {
-            *shared.entry((*q1, *q3)).or_default() += 1;
+        let mut shared: BTreeMap<(i64, i64, i8), usize> = BTreeMap::new();
+        for (q1, q3, _, pol) in self.traces.keys() {
+            *shared.entry((*q1, *q3, *pol)).or_default() += 1;
         }
         self.traces
             .into_iter()
             .enumerate()
-            .map(|(k, ((q1, q3, method), (time, intensity)))| {
+            .map(|(k, ((q1, q3, method, pol), (time, intensity)))| {
                 let mut id = format!("SRM SIC Q1={} Q3={}", plain(q1), plain(q3));
-                if shared.get(&(q1, q3)).is_some_and(|n| *n > 1) {
+                if shared.get(&(q1, q3, pol)).is_some_and(|n| *n > 1) {
                     id += &format!(" method={method}");
                 }
+                // the polarity as the `.wiff` ids spell it: the mzML writer turns it into the scan polarity term
+                id += match pol {
+                    1 => " polarity=positive",
+                    -1 => " polarity=negative",
+                    _ => "",
+                };
                 Chromatogram {
                     index: first + k,
                     id,
@@ -281,7 +301,7 @@ impl AgilentD {
             .filter(|r| self.is_mrm(r) && r.points > 0)
         {
             match self.points_of(peak, r) {
-                Ok((mz, it)) => srm.add(r, &mz, &it),
+                Ok((mz, it)) => srm.add(r, self.polarity_of(r), &mz, &it),
                 Err(e) if crate::readers::damages_one(&e) => left_out += 1,
                 Err(e) => return Err(e),
             }
@@ -301,10 +321,10 @@ fn plain(k: i64) -> String {
 /// Times and intensities of one SRM chromatogram.
 type Trace = (Vec<f64>, Vec<f64>);
 
-/// The SRM chromatograms of the MRM visits: one per (Q1, Q3, `ScanMethodID`), the Q1 being `MzOfInterest` and the Q3 the m/z of a point of the visit.
+/// The SRM chromatograms of the MRM visits: one per (Q1, Q3, `ScanMethodID`, polarity), the Q1 being `MzOfInterest` and the Q3 the m/z of a point of the visit.
 #[derive(Default)]
 pub(crate) struct Srm {
-    traces: BTreeMap<(i64, i64, i32), Trace>,
+    traces: BTreeMap<(i64, i64, i32, i8), Trace>,
 }
 
 #[cfg(test)]

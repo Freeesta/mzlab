@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// Guided tour of the Dati view (low-resolution only).
+// Guided tour of the Dati view: low-resolution (chapters 1-2), Disegno (chapter 3) and high-resolution (chapter 4, steps in tour-hr.js).
 // Global object TOUR, no external libraries. Pure JS, accessible dialog and spotlight.
 
 function computePosition(rect, dialogWidth, dialogHeight, vw, vh) {
@@ -172,14 +172,15 @@ const TOUR = (() => {
   const STEPS_D = [
     { id: "d_canvas", target: () => document.getElementById("kframe") },
     { id: "d_zoom", target: () => frameBox(['[data-testid="zoom-in-tp"]', '[data-testid="zoom-out-tp"]', '[data-testid="zoom-reset-tp"]']) },
-    { id: "d_boxes", target: () => document.getElementById("side-toggle") },
+    { id: "d_boxes", target: () => document.getElementById("sb-toggle") },
     { id: "d_labels", prep: openCard("#lb-f"), target: () => card("#lb-f") },
     { id: "d_properties", prep: openCard("#prop-body"), target: () => document.getElementById("prop-card") },
     { id: "d_partial", target: () => document.getElementById("kframe") },
-    { id: "d_export", prep: openCard("#ex-png"), target: () => card("#ex-png") }
+    { id: "d_export", prep: openCard("#ex-open"), target: () => card("#ex-open") }
   ];
   let cap1 = STEPS_CAP1, cap2 = STEPS_CAP2;
-  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? STEPS_D : cap2;
+  let capHr = /** @type {any[]} */ ([]);
+  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? STEPS_D : cap === 4 ? capHr : cap2;
 
   let active = false;
   let curCap = 1;
@@ -463,7 +464,7 @@ const TOUR = (() => {
 
     const totalSteps = list.length;
     const stepNumber = curStep + 1;
-    const chapterName = I18N.t(curCap === 1 ? "tour.cap1" : curCap === 3 ? "tour.cap3" : "tour.cap2");
+    const chapterName = I18N.t(curCap === 1 ? "tour.cap1" : curCap === 3 ? "tour.cap3" : curCap === 4 ? "tour.cap4" : "tour.cap2");
     const headerText = I18N.t("tour.step", { n: stepNumber, tot: totalSteps, cap: chapterName });
     const titleText = I18N.t(`tour.${step.id}.title`);
     const bodyText = I18N.t(`tour.${step.id}.text` + (step.id === "keys" && document.documentElement.classList.contains("ptr-touch") ? ".touch" : step.id === "bar" && window.MZLAB_LAB ? ".lab" : ""));
@@ -496,7 +497,7 @@ const TOUR = (() => {
         <button type="button" id="tour-btn-fine">${I18N.t("tour.end")}</button>
       `;
     } else {
-      const backDisabled = ((curCap === 1 || curCap === 3) && curStep === 0) ? "disabled" : "";
+      const backDisabled = (curCap !== 2 && curStep === 0) ? "disabled" : "";
       buttonsHtml = `
         <button type="button" id="tour-btn-back" ${backDisabled}>${I18N.t("tour.back")}</button>
         <button type="button" id="tour-btn-next">${I18N.t("tour.next")}</button>
@@ -620,6 +621,7 @@ const TOUR = (() => {
       curCap = cap;
       curStep = step;
       if (cap === 1) cap1 = passiVisibili([...PASSI_INIZIALI, ...STEPS_CAP1]);
+      if (cap === 4 && window.TOURHR) capHr = passiVisibili(TOURHR.steps);
       if (cap === 2) cap2 = passiVisibili(STEPS_CAP2);   // the file picker is not shown with one file: its step waits for the second
 
       window.addEventListener("scroll", onScrollOrResize, { passive: true });
@@ -675,15 +677,17 @@ const TOUR = (() => {
 
     // the tour of the Disegno view: its own chapter, and it leaves the state of the Dati invitation alone
     disegno: () => TOUR.inizia(3, 0),
+    // the tour of the high-resolution bench (tour-hr.js): its own chapter; like Disegno it leaves the Dati invitation alone
+    hr: () => TOUR.inizia(4, 0),
 
     fine: () => {
-      if (curCap !== 3) saveState("done");
+      if (curCap < 3) saveState("done");
       TOUR.chiudiEScegli();
     },
 
     // Esc, «Skip tour» and «Finish» all end the same way: a tour that loaded its own example file asks what to do with it
     salta: () => {
-      if (curCap !== 3) saveState("skipped");
+      if (curCap < 3) saveState("skipped");
       TOUR.chiudiEScegli();
     },
 
@@ -731,13 +735,13 @@ const TOUR = (() => {
       }
     },
 
-    caricaEsempio: async () => {
+    caricaEsempio: async (hr = false) => {
       if (typeof loading === "function") loading(true, I18N.t("load.demo.opening"));
       try {
-        const res = await fetch("static/esempi/FullScan-15min.mzML");
-        if (!res.ok) throw new Error("FullScan-15min.mzML: " + res.status);
+        const src = hr ? "HRMS-0min.mzML" : "FullScan-15min.mzML", res = await fetch("static/esempi/" + src);
+        if (!res.ok) throw new Error(src + ": " + res.status);
         const blob = await res.blob();
-        const file = new File([blob], "Example-FullScan-15min.mzML");
+        const file = new File([blob], "Example-" + src);
         // the tour points at the sample table first and at the file after: the example does not open by itself
         if (typeof OPENNOW !== "undefined") OPENNOW.noAuto();
         if (typeof upload === "function") {
@@ -752,7 +756,7 @@ const TOUR = (() => {
           if ((!l || l.hidden) && document.querySelector("#flst .fl[data-k]")) {
             clearInterval(poll);
             exampleName = file.name;
-            TOUR.inizia(1, 0);
+            TOUR.inizia(hr ? 4 : 1, 0);
           }
         }, 200);
         setTimeout(() => clearInterval(poll), 30000);

@@ -2,6 +2,8 @@
 //! invented neutral masses) plus a decoy at the mass of one species, 0.05 min from its positive ion on the raw axes: without the map only the decoy
 //! pairs, with it every species pairs and the decoy does not. The committed tables and texts are the golden of the engine, the CLI and the `flowtab`
 //! `.wasm` (`tests/test_flowtab_pair_wasm.py`); `MZLAB_UPDATE_PAIR=1 cargo test -p mzlab-feat --test pair_warp` rewrites them.
+mod version_free;
+use version_free::version_free;
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::pair::pair_text;
@@ -84,7 +86,7 @@ fn the_golden_text_is_the_engine_text() {
     if std::env::var_os("MZLAB_UPDATE_PAIR").is_some() {
         std::fs::create_dir_all(&dir).unwrap();
         for (n, b) in tables() {
-            std::fs::write(dir.join(n), b).unwrap();
+            std::fs::write(dir.join(n), version_free(&b)).unwrap();
         }
         std::fs::write(dir.join("pair-warp.csv"), &m.csv).unwrap();
         std::fs::write(dir.join("pair-warp.json"), &m.doc).unwrap();
@@ -93,7 +95,7 @@ fn the_golden_text_is_the_engine_text() {
     for (n, b) in tables() {
         assert_eq!(
             read(n),
-            b,
+            version_free(&b),
             "the committed tables are the synthetic ones of this test"
         );
     }

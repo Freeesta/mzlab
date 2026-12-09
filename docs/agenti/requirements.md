@@ -69,5 +69,17 @@ Machine: the same container, WebKitGTK 2.52.6, app built with `--profile desktop
 - `--memory rlimit` (the CLI's `RLIMIT_DATA`): 4 GB passes (20.9 s, the same peaks); with 2 GB the window starts but the files never finish opening: the ceiling counts WebKit's untouched reservations, not memory used.
 - The results block under the Flow canvas showed a raw `error.featState` after a run whose nodes all ended done: the app never held the table of a Flow run. Fixed by `feat/table` `hold` (`feat_held.rs`, proof `tests/flow_feattable.rs`); the tool still writes any raw key it sees in the cell.
 
+## Start and open times of the real window, every OS
+`e2e_smoke.py` opens 4 synthetic Full Scan files (15 min each) in the real window and prints, as a row of the job summary of `desktop.yml` (not a gate): the page ready (start of the app's setup to the page's engine up), the 4 files open (from ready until they are listed and the TIC is drawn), and the wall time the engine was busy during that (`mzlab://` calls in flight, `smoke.rs`). Polled every 0.1 s.
+
+| System (window) | Page ready | 4 files open | Engine busy in it | Runs |
+|---|---|---|---|---|
+| Linux, 4 vCPU cloud (WebKitGTK 2.52) | 1.67 s | 1.55 s | 0.13 s | median of 3 |
+| Windows runner (WebView2) | 3.29 s | 0.69 s | 0.20 s | 1 (`desktop.yml` run 48086818143) |
+| macOS runner (WKWebView) | 5.96 s | 2.98 s | 0.34 s | 1 (same run) |
+| Linux runner (WebKitGTK), same run | 5.67 s | 1.10 s | 0.17 s | 1 |
+
+On every system most of the open time is outside the engine (Linux 6.7 times the engine time, Windows 3.4, macOS 8.7): page, files list and drawing, not the transport. One run each on shared runners is too coarse to tell the custom protocol from the page work, so no transport change is proposed; the engine itself never exceeds 0.35 s.
+
 ## Gaps (follow-up rows, not raised silently)
-- `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; owner decision.
+- `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; the owner said no (9 Dec 2026).

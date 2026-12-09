@@ -26,8 +26,13 @@ fn a_plain_run_names_dedup_overlap_on_stderr_when_close_rows_remain() {
         eprintln!("skipped: python3/numpy not available");
         return;
     }
+    // the levels of the unit profile as the user's own values: the rows the hint is about are under the measured height of this series
+    let pins = d.join("pins.json");
+    std::fs::write(&pins, r#"{"floor":3000,"min_height":7000}"#).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
         .arg("features")
+        .arg("--params")
+        .arg(&pins)
         .args((0..4).map(|k| d.join(format!("rep-s{k}.mzML"))))
         .output()
         .unwrap();

@@ -11,13 +11,20 @@ use mzlab_core::jsonb::{text, write, Obj};
 use mzlab_ops::run::feat::run_estimate::estimate_of;
 
 use crate::extract::{self, Parsed};
+
+#[path = "estimate_opt.rs"]
+mod opt;
+#[path = "estimate_opt_out.rs"]
+mod opt_out;
+#[path = "estimate_opt_score.rs"]
+mod opt_score;
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli estimate: the detection parameters measured on the data of one or more files (noise floor, minimum height, m/z tolerance, RT tolerance, mass
 defect, RT drift between files), put together over the files with the figures behind each value, and the plan parameters they would set. An estimate is a measurement of THESE files, never a
 setting: nothing is applied, the lines are printed for you to pass with `--set`.
 
-usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--samples FILE] [--band-width DA] [--moved MIN] [--search MIN] [--emit-set PLAN.json] [--json] [--out PATH]
+usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID] [--samples FILE] [--band-width DA] [--moved MIN] [--search MIN] [--emit-set PLAN.json] [--optimize [--files N] [--budget TIME] [--weights NAME=N,...]] [--json] [--out PATH]
 
   FILE               an mzML, or any file the app reads; each file is measured on its own, the values are the median over the files
   --axis da|ppm      the m/z axis to measure with; default the one the file decides (unit resolution: da) and said in `files`
@@ -28,13 +35,17 @@ usage: mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--sample ID]
   --moved MIN        RT shift that counts as drift (default 0.1)
   --search MIN       RT window of the anchor search (default 1)
   --emit-set PLAN    print one `--set INSTANCE.NAME=VALUE` line per parameter of the plan's steps the estimates set, each with its evidence as a comment; the plan is not written
+  --optimize         try a small grid of floor, min_height, tolerance and peak points around the measured values on a subset of the files; every trial is scored and printed (estimate-opt/1 with --json), the best as --set lines; nothing is applied
+  --files N          --optimize: files in the subset (default 4: the first blank, the first QC, the rest evenly spread)
+  --budget TIME      --optimize: stop between trials after TIME (90s, 20m); exit 9 with the trials done
+  --weights LIST     --optimize: weights of the score components rows, shape, iso, blank, cv (default all 1; 0 leaves one out), as shape=2,blank=0.5
   --json             estimate/1: summary, files (their estimates/1), values (median, min, max, points, per file), params (set, current value, rule), skipped, hints, drift, blank (the blank level per m/z band), choices, notes
   --out PATH         write there instead of the standard output
 
 Peak width and dead volume: the FWHM gives `peak_width_s` (half to twice the median, in seconds; only for instances of `features.detect` with `algorithm` centwave), the dead time gives `tp.dig_lr` `rt_min` (unit axis).
 RT drift: the strongest ions of each file are matched to the file with most anchors; files whose anchors moved by 0.1 min or more give `rt_warp` lines (`loess`/`ransac` for `align` when uneven) (`drift`), never applied.
 files that do not agree on polarity and axis: the group most files share gives the values, the others are listed in `left_out`; fewer than 3 files give a note, never a refusal.
-exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage or a samples file that is not samples/1, 3 the plan is not a plan, 4 a file, the plan or the samples file is missing, 5 unknown sample, 6 output not written";
+exit 0 done, 1 a file gave no estimate or no value has a median (the others are answered), 2 usage or a samples file that is not samples/1, 3 the plan is not a plan, 4 a file, the plan or the samples file is missing, 5 unknown sample, 6 output not written, 9 --optimize stopped by --budget (the answer holds the trials done)";
 
 /// The members of the `--set` comment of one proposed parameter.
 fn comment(p: &Value, group: &str) -> String {
@@ -272,8 +283,11 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             "--search",
             "--emit-set",
             "--out",
+            "--files",
+            "--budget",
+            "--weights",
         ],
-        &[],
+        &["--optimize"],
     ) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
@@ -282,6 +296,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
         return Outcome::fail_error(&Error::new("err.cli.estimate.needsFile"));
+    }
+    if p.flag("--optimize") {
+        return opt::run_optimize(&p, files, as_json);
     }
     let given = match given_of(&p) {
         Ok(g) => g,

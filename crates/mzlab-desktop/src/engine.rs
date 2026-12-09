@@ -124,6 +124,13 @@ impl State {
         Ok(())
     }
 
+    /// `set_index_folder` with a pool of `threads` threads (tests and measurements: the bytes of the indexes do not depend on it).
+    pub fn set_index_folder_threads(&self, dir: PathBuf, threads: usize) -> Result<()> {
+        let b = crate::idxbuild::IdxBuilder::with_threads(dir, threads)?;
+        *self.idx.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(b));
+        Ok(())
+    }
+
     /// The folder of the app for what survives a run: the list of the files, the notebook, the files made by the app.
     pub fn set_data_folder(&self, dir: PathBuf) {
         self.store.lock().unwrap_or_else(|e| e.into_inner()).set_dir(dir);
@@ -233,11 +240,9 @@ impl State {
     pub fn open(&self, slot: u32, id: u32) -> Result<String> {
         let p = self.picked(id)?;
         let map = Mapped::open(&p.path).map_err(|e| io_error(&e))?;
-        let run = if is_raw(&p.name) {
-            raw::read(Cursor::new(map.bytes()))?
-        } else {
-            mzml::read(Cursor::new(map.bytes()))?
-        };
+        let run = if is_raw(&p.name) { raw::read(Cursor::new(map.bytes())) } else { mzml::read(Cursor::new(map.bytes())) };
+        map.check()?; // a file that shrank while it was parsed: that error first, not the parser's
+        let run = run?;
         let mut levels: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
         for s in &run.spectra {
             let e = levels.entry(s.level).or_default();
@@ -297,6 +302,13 @@ impl State {
             .max()
     }
 
+    /// The state of the running app: `new`, after removing the temporary mzML files that a crashed or killed earlier run left in the temp folder
+    /// (untouched for a day), because the exit cleanup of that run never ran.
+    pub fn for_app() -> State {
+        crate::temp_mzml::sweep_stale(&std::env::temp_dir(), std::process::id(), std::time::Duration::from_secs(86_400));
+        State::new()
+    }
+
     /// Removes the temporary mzML files (at exit).
     pub fn cleanup(&self) {
         for p in self.lock().temps.drain(..) {
@@ -310,7 +322,9 @@ impl State {
         let b = map.bytes();
         let a = (off as usize).min(b.len());
         let z = (off.saturating_add(len) as usize).min(b.len());
-        Ok(b[a..z].to_vec())
+        let out = b[a..z].to_vec();
+        map.check()?;
+        Ok(out)
     }
 
     fn with_run<T>(&self, slot: u32, f: impl FnOnce(&mzml::Run) -> T) -> Result<T> {

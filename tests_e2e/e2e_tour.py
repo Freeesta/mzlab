@@ -1,4 +1,4 @@
-"""Guided tour of the Data view (low-resolution only): invitation, 15 steps, try-it steps, keyboard, HR exclusion, example file."""
+"""Guided tour of the Data view (low-resolution only): invitation, 15 steps, try-it steps, keyboard, no invitation in HR, example file."""
 # covers: mzlab/web/barre-maniglie.js, mzlab/web/tour.js, mzlab/web/barra.js, mzlab/web/arrange.js, mzlab/web/suggerimenti.js, mzlab/web/pannelli.js
 # covers: mzlab/web/grafici.js, mzlab/web/picchi.js, mzlab/web/tooltip.js, mzlab/web/eventi.js, mzlab/web/qaqc.js, mzlab/web/riferimento.js
 # covers: mzlab/web/stat.js
@@ -316,11 +316,11 @@ try:
 
         pg.click("#np-set")
         pg.wait_for_selector("#uipset", timeout=3000)
-        assert not pg.is_visible("#uip-tour"), "no tour section in gear in HR mode"
+        assert pg.is_visible("#uip-tour"), "Take tour is in the gear in HR mode too (its own tour: e2e_tour_hr)"
         pg.keyboard.press("Escape")
-        steps.append(("HR mode: no invitation, no gear entry", "ok"))
+        steps.append(("HR mode: no invitation, tour button in the gear", "ok"))
 
-        # 7. Without data: "Take tour with example file" loads single file and starts at step 1
+        # 7. Without data: "Take tour" loads single file and starts at step 1
         pg.evaluate("fetch('api/new', {method:'POST', body:JSON.stringify({fresh:true})})")
         pg.reload()
         pg.wait_for_selector("#drop", timeout=60000)
@@ -330,7 +330,7 @@ try:
         assert pg.evaluate("typeof E === 'undefined' || !E.files || !E.files.length"), "no files loaded"
         pg.click("#np-set")
         pg.wait_for_selector("#uipset", timeout=3000)
-        assert pg.is_visible("#uip-tour") and "Take tour with example file" in pg.inner_text("#uip-tour")
+        assert pg.is_visible("#uip-tour") and pg.inner_text("#uip-tour").strip() == "Take tour"
         pg.click("#uip-tour")
 
         # Wait for the file and the tour at step 1: the tour example does not open by itself (the tour opens the file at its step), so the tour starts on the sample table and the first file (PASSI_INIZIALI, 7 + 2 steps)

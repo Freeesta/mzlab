@@ -29,7 +29,7 @@ def ms2(pg):
     assert pg.evaluate("document.querySelector('.pnl.spec .rtl') !== null"), "retention time still shown"
     pg.evaluate("E.panels.find(p => p.tab === 'ms2' && p.type === 'chrom').prec = null"); assert pg.evaluate("TITOLI.di(E.panels.find(p => p.tab === 'ms2' && p.type === 'chrom'))") == "TIC · MS² (all precursors)"
 def ms1(pg):
-    assert pg.evaluate("TITOLI.di(E.panels.find(q => q.type === 'spec')) === 'MS¹'") if pg.evaluate("E.panels.some(q => q.type === 'spec')") else True
+    assert pg.evaluate("TITOLI.di(E.panels.find(q => q.type === 'spec')) === 'Spectrum'") if pg.evaluate("E.panels.some(q => q.type === 'spec')") else True
     assert pg.evaluate("TITOLI.di(E.panels.find(q => q.type === 'chrom'))") == "TIC"
 def mrm(pg):
     assert pg.evaluate("TITOLI.di(E.panels.find(q => q.type === 'mrm'))") == "MRM"
@@ -43,7 +43,7 @@ def pda_overlay(pg):
     t = pg.evaluate(TTL(CH)); assert t == "DAD TWC" and "PDA_t" not in t, t
     assert pg.evaluate("![...document.querySelectorAll('.pnl.chrom .pscan')].length"), "a chromatogram header names a file"
 step("MS2: TIC on top, precursor in the spectrum title", lambda: run(8901, "/tmp/wd_tit1", [str(ES / f"MS2-{t}min.mzML") for t in (15, 60)], ms2))
-step("MS1: TIC / MS¹", lambda: run(8902, "/tmp/wd_tit2", [str(ES / "FullScan-15min.mzML")], ms1))
+step("MS1: TIC / Spectrum", lambda: run(8902, "/tmp/wd_tit2", [str(ES / "FullScan-15min.mzML")], ms1))
 step("MRM", lambda: run(8903, "/tmp/wd_tit3", [str(MRMF)], mrm))
 step("PDA single sample + one wavelength", lambda: run(8904, "/tmp/wd_tit4", [str(PDA[0])], pda_single))
 step("PDA overlay: title does not name a file", lambda: run(8905, "/tmp/wd_tit5", [str(f) for f in PDA], pda_overlay))

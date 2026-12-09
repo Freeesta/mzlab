@@ -1,15 +1,18 @@
 # mzLab
 
-A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole (ESI+) data and high-resolution non-targeted screening, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
+A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole data and high-resolution non-targeted screening, reading mzML, Thermo `.raw` and SCIEX `.wiff`/`.wiff.scan` files directly, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
 
 ## Use
+
+Downloads (desktop app, command line): [`DOWNLOAD.md`](DOWNLOAD.md).
 
 Open https://freeesta.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet and it can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
 
 - The desktop app built from the newest `main` (Mac, Windows, Linux; unsigned, not a release) is at <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>; [`docs/download-app.md`](docs/download-app.md) explains how to open it on a Mac.
-- Your files never leave your computer: the page sends them to no server and collects no visitor data. Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
-- Drag the `.mzML` files (and, if you like, the method `.dam`) onto the page, or use «Load more files»; check times and types in the file table. With no files: «Try example files».
+- Your files never leave your computer: the page sends them to no server and collects no visitor data (GitHub, which hosts the site, keeps its own request logs: [`docs/users/privacy.md`](docs/users/privacy.md)). Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
+- Drag the `.mzML` files (and, if you like, the method `.dam`) onto any part of the window, or use «Load more files»; check times and types in the file table. With no files: «Try example files».
 - Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. Reading a file is not yet proof that every number is right: which instruments and acquisitions were tried on public files, and which were compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md). Most have been opened but not yet compared; check your own results against the instrument software.
+- AI agents and scripts: every function is also in the command line, `mzlab-cli` (`--json` output, stable exit codes). `mzlab-cli mcp` serves the same commands as MCP tools for Claude Desktop and other assistants without a shell ([`docs/agenti/mcp.md`](docs/agenti/mcp.md)); no app is needed: [use mzLab from Claude in 5 minutes](docs/use-with-claude.md). Reproducible multi-step plans (Flow) run from the command line; the site's interface does not show them for now.
 - On a smartphone, use a computer or tablet for Data and Draw instead. The interface is English only.
 
 ## The tabs
@@ -37,10 +40,6 @@ The code is under the MIT licence (`LICENSE`). Third-party material, each with i
 - Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
 - Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
 
-## Code signing policy
-
-Free code signing for the Windows installer is provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org). Who signs, what is signed and what the app sends over the network: [`docs/code-signing-policy.md`](docs/code-signing-policy.md).
-
 ## How to cite
 
 Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citation reminder.
@@ -54,3 +53,7 @@ If you use mzLab in a publication or a report, cite the software with the data o
 - Not yet validated against the instrument software on several compounds.
 - MS-Numpress compression in mzML is supported through the open-formats module (`crates/mzlab-lettori/`).
 - Tested thoroughly with Chromium; Firefox and Safari only with the essential automated tests.
+
+## Intended use, warranty and trademarks
+
+mzLab is research and teaching software, provided as is without warranty (MIT licence); it is not a medical device and not meant for diagnostic or clinical decisions. It is independent and not affiliated with or endorsed by any instrument maker or software company; product and company names are trademarks of their owners, used only to say which files and programs mzLab works with. Readers contain no vendor code or library. Details: [`LEGAL.md`](LEGAL.md).

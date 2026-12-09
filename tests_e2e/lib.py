@@ -1,6 +1,6 @@
 import os, re, subprocess, time, sys, shutil, tempfile; from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic   # noqa: F401 (the XIC entry for the e2e files, lib_xic.py)
+from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click   # noqa: F401 (the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
 # The page has a CSP without unsafe-eval: Playwright's wait_for_function evaluates strings with eval, so it is replaced by a polling version that
 # goes through page.evaluate (CDP, not blocked). Same signature for the cases used in the tests (expression string, timeout).
 def _wff(self, expression, arg=None, polling=None, timeout=30000):
@@ -161,7 +161,7 @@ def _site():
 # Draw's side cards start folded but for three (disegno-riquadri.js): the tests that work inside them find them open, as a student who opened them
 # would; e2e_disegno_riquadri asks for the real first visit (draw_cards=True).
 _CARDS_OPEN = ("try{if(!localStorage.getItem('mzlab.draw.tabs'))localStorage.setItem('mzlab.draw.tabs',JSON.stringify(Object.fromEntries("
-               "['sel-card','lb-card','cut-card','mech-card','chk-card','cip-card','sub-card'].map(k=>[k,1]))))}catch(e){}")
+               "['lb-card','cut-card','mech-card','chk-card','cip-card','sub-card'].map(k=>[k,1]))))}catch(e){}")
 PICK_AUTO = ("try{new MutationObserver(()=>{const b=document.querySelector('dialog#wiffchoose[open] button.go');if(b&&!b.disabled&&!b.dataset.auto){b.dataset.auto='1';setTimeout(()=>b.click(),0)}}).observe(document,{childList:true,subtree:true})}catch(e){}")          # the chooser always asks: a test that is not about it answers like a user who keeps the default ticks; e2e_wiff_choose asks for the dialog itself (pick_dialog=True)
 def _extra(c, cards=False, pick=False, hidden=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, PICK_AUTO), (hidden, "try{localStorage.setItem('mzlab.dev.flow','1')}catch(e){}")) if not off]      # Flow is hidden in the normal interface (tpmine-loader.js): the tests turn it on like a developer; flow_hidden=True keeps the real default
 def _start_prefs(k):
@@ -494,6 +494,6 @@ def axe_path():
 
 from lib_barra import bar, bar_loc, bar_pick  # noqa: E402,F401  (the shared panel bar helpers live in their own file: this one is at its size limit)
 
-def open_search(pg):      # opens Search on an empty field: returns its listbox text («Not in the bar», then the recent commands)
-    pg.click("#tb-search"); pg.wait_for_selector("#pal-l li[role=option]"); return pg.inner_text("#pal-l")
+def open_search(pg):      # opens Search on an empty field: returns the text of the box (tools dropped from a narrow bar, then the recent commands; may be empty)
+    pg.click("#tb-search"); pg.wait_for_selector("#paletta:not([hidden]) #pal-in"); return pg.inner_text("#paletta")
 def search_run(pg, label): pg.locator("#pal-l li[role=option]", has_text=label).first.click()      # runs the option of the open Search that holds `label`

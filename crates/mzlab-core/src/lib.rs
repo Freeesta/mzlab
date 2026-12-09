@@ -45,6 +45,7 @@ mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
 mod statcmp_test;
 pub mod ticbg;
+mod ticbg_base;
 pub mod ticbg_route;
 pub mod ticbg_synth;
 #[cfg(test)]
@@ -202,6 +203,7 @@ mod rawxic_json;
 pub mod rawscan;
 pub mod rawms2;
 mod rawms2_spec;
+mod rawms2_where;
 pub mod rawloss;
 pub mod rawiso;
 pub mod massdiff;

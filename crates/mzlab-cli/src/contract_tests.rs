@@ -288,6 +288,7 @@ const NO_FILE: &[&str] = &[
     "mol search",
     "mol find",
     "help-md",
+    "mcp",
     "commands",
     "schema",
     "completions bash",
@@ -297,6 +298,9 @@ const NO_FILE: &[&str] = &[
     "flow defaults",
     "file pair",
 ];
+#[path = "contract_schema_tests.rs"]
+mod schema_keys;
+
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }

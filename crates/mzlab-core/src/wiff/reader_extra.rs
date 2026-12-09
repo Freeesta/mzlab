@@ -28,6 +28,11 @@ fn header_tic(l: &WiffReader, s: &Spectrum) -> Option<f64> {
     (same && r.tic.is_finite() && r.tic > 0.0).then_some(r.tic)
 }
 
+/// The method stores the energy of a negative-mode experiment with a minus sign; the mzML term is the energy in eV, so its magnitude (as msconvert writes it).
+pub(super) fn energy_magnitude(ce: f64) -> f64 {
+    ce.abs()
+}
+
 /// What the mzML says of a spectrum besides its points: the collision energy and isolation window of its experiment, and (readers module) the spectrum
 /// type (CV term) of precursor-ion and neutral-loss scans.
 pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra {
@@ -41,7 +46,7 @@ pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::Spectr
         ..Default::default()
     };
     let Some(e) = e else { return extra };
-    (extra.ce, extra.iso_half) = (e.ce, e.iso_half);
+    (extra.ce, extra.iso_half) = (e.ce.map(energy_magnitude), e.iso_half);
     if let Some(v) = e.ces {
         extra.params.push((CES_PARAM.into(), v.to_string()));
     }
@@ -66,4 +71,15 @@ pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::Spectr
         extra.params.push((format!("cv:{acc}"), name.to_string()));
     }
     extra
+}
+
+#[cfg(test)]
+mod tests {
+    use super::energy_magnitude;
+
+    #[test]
+    fn the_energy_of_a_negative_mode_experiment_has_no_minus_sign() {
+        assert_eq!(energy_magnitude(-35.0), 35.0);
+        assert_eq!(energy_magnitude(35.0), 35.0);
+    }
 }

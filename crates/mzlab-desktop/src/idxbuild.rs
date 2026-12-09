@@ -19,12 +19,9 @@ use mzlab_core::{budget_auto, upload, Error};
 use crate::mapped::Mapped;
 use crate::rpc::MapAt;
 
-/// Threads of the build pool: cores − 1, at least 1, at most 4.
+/// Threads of the build pool: `budget_auto::native_threads` (cores − 1 within the memory budget).
 pub fn pool_size() -> usize {
-    std::thread::available_parallelism()
-        .map_or(1, |n| n.get())
-        .saturating_sub(1)
-        .clamp(1, 4)
+    budget_auto::native_threads()
 }
 
 pub struct IdxBuilder {
@@ -128,9 +125,14 @@ pub fn decode_inputs(body: &[u8]) -> Result<ScanTable, Error> {
 
 impl IdxBuilder {
     pub fn new(dir: PathBuf) -> Result<IdxBuilder, Error> {
+        IdxBuilder::with_threads(dir, pool_size())
+    }
+
+    /// A builder with `threads` threads (tests and measurements; the app takes `pool_size`).
+    pub fn with_threads(dir: PathBuf, threads: usize) -> Result<IdxBuilder, Error> {
         std::fs::create_dir_all(&dir).map_err(|e| io_error(&e))?;
         let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(pool_size())
+            .num_threads(threads.max(1))
             .build()
             .map_err(|e| Error::new("err.file.index").with("detail", e))?;
         Ok(IdxBuilder {
@@ -247,13 +249,15 @@ impl IdxBuilder {
             };
             let table = table.unwrap_or_else(|| &read_back.as_ref().expect("read above").table);
             crate::ram::check_index(table)?;
-            mzidx::build_mzml_spill(
+            let built = mzidx::build_mzml_spill(
                 table,
                 Fermabile::new(Cursor::new(map.bytes()), stop),
                 out,
                 budget_auto::native_index_budget(),
                 Some(spill),
-            )
+            );
+            map.check()?; // an index built from a file that shrank meanwhile is thrown away
+            built
         })
     }
 

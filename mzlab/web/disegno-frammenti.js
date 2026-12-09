@@ -4,18 +4,13 @@
 // of the molecule. The numbers come from the Rust graph (crates/mzlab-feat-grafo-wasm, `fragments`), fed with the V2000 molfile of the piece so that the atom
 // order is the one of Ketcher (a SMILES from Indigo is renumbered). Hydrogens: each side takes one H per bond order, as in mzFinder's cleavages.
 
-import { featManifest } from "./feat-manifesto.js";
+import { featModule } from "./feat-manifesto.js";
 
 /** @typedef {{ atoms: number[], formula: string, mass: number, mz: number, odd?: boolean }} Side */
 /** @typedef {{ a: number, b: number, order: number, kind: string, sides: Side[] }} Cut */
 
 /** @type {Promise<any> | null} */
 let modulo = null;
-
-/** hex SHA-256 of some bytes */
-async function sha256(/** @type {ArrayBuffer} */ b) {
-  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
-}
 
 /** the app: the same functions as the .wasm, asked of the native engine (`feat/grafo`); an error is thrown as the text `{error_key, params}`, as the .wasm throws it */
 function nativo() {
@@ -41,15 +36,7 @@ function nativo() {
 export function loadWasm() {
   if (modulo) return modulo;
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return (modulo = Promise.resolve(nativo()));
-  modulo = (async () => {
-    const base = new URL("./wasm-feat/", import.meta.url), man = await featManifest(base), e = man.grafo;
-    if (!e) throw new Error("grafo");
-    const bytes = await (await fetch(new URL(e.wasm, base))).arrayBuffer();
-    if ((await sha256(bytes)) !== e.sha256) throw new Error("sha");
-    const mod = await import(new URL(e.js, base).href);
-    await mod.default({ module_or_path: bytes });
-    return mod;
-  })();
+  modulo = featModule(new URL("./wasm-feat/", import.meta.url), "grafo");
   modulo.catch(() => { modulo = null; });
   return modulo;
 }

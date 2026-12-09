@@ -72,3 +72,13 @@ def test_without_data_it_skips_loudly(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(rc.dati_percorsi, "percorso", lambda _p: None)
     assert rc.main(["sweep", "--work", str(tmp_path)]) == 0
     assert "SKIPPED: no data" in capsys.readouterr().out
+
+
+def test_the_evidence_prefers_the_msconvert_tree_and_the_totals_drop_its_numbers():
+    tree = {"x/a.raw": [{"status": "compared", "failed": []}]}
+    assert rc.evidence(_rec(), {"a": "equal"}, tree) == "reference (msconvert), 1 sample: equal"
+    assert rc.evidence(_rec(), {"a": "equal"}, {}) == "reference: equal"
+    assert rc.proof_class("reference (msconvert), 71 samples: equal") == "reference (msconvert): equal"
+    assert rc.proof_class("reference (msconvert), 2 samples: data equal, headers differ in isolation") == "reference (msconvert): headers differ"
+    assert rc.proof_class("reference (msconvert), 2 samples: 1 differ in mz") == "reference (msconvert): data differ"
+    assert rc.proof_class("second reader differs: points") == "second reader differs" and rc.proof_class("none") == "none"
