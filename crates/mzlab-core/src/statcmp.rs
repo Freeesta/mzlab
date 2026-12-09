@@ -298,6 +298,36 @@ fn feature_row(
     (row, class)
 }
 
+/// How many classes of `rows` differ from the run with the median pseudocount (no row noise), and that pseudocount.
+fn against_median(inp: &CmpIn, o: &CmpOpts, rows: &[Value]) -> (usize, f64) {
+    let plain = CmpOpts {
+        row_noise: None,
+        ..o.clone()
+    };
+    let class_of = |r: &Value| {
+        r.get("class")
+            .and_then(Value::str)
+            .unwrap_or("")
+            .to_string()
+    };
+    let (classes, median_pc) = compare(inp, &plain).map_or((Vec::new(), 0.0), |d| {
+        let pc = d
+            .get("params")
+            .and_then(|x| x.get("pseudocount"))
+            .and_then(Value::f64)
+            .unwrap_or(0.0);
+        let rows = d.get("rows").map(Value::arr).unwrap_or(&[]);
+        (rows.iter().map(class_of).collect::<Vec<_>>(), pc)
+    });
+    let changed = rows
+        .iter()
+        .map(class_of)
+        .zip(&classes)
+        .filter(|(a, b)| a != *b)
+        .count();
+    (changed, median_pc)
+}
+
 /// `compare/1` of `inp` under `o`; the rows keep the order of the table, so the bytes are stable.
 pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
     check(inp)?;
@@ -333,34 +363,7 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         rows.push(row);
     }
     let used = row_pc.as_ref().map(|v| {
-        let plain = CmpOpts {
-            row_noise: None,
-            ..o.clone()
-        };
-        let (classes, median_pc) = compare(inp, &plain).map_or((Vec::new(), 0.0), |d| {
-            let rows = d.get("rows").map(Value::arr).unwrap_or(&[]).to_vec();
-            let pc = d
-                .get("params")
-                .and_then(|x| x.get("pseudocount"))
-                .and_then(Value::f64)
-                .unwrap_or(0.0);
-            (
-                rows.iter()
-                    .map(|r| {
-                        r.get("class")
-                            .and_then(Value::str)
-                            .unwrap_or("")
-                            .to_string()
-                    })
-                    .collect::<Vec<_>>(),
-                pc,
-            )
-        });
-        let now: Vec<&str> = rows
-            .iter()
-            .map(|r: &Value| r.get("class").and_then(Value::str).unwrap_or(""))
-            .collect();
-        let changed = now.iter().zip(&classes).filter(|(a, b)| *a != b).count();
+        let (changed, median_pc) = against_median(inp, o, &rows);
         (v, changed, median_pc)
     });
     let note = o.row_noise.as_ref().map_or("", |r| r.1.as_str());

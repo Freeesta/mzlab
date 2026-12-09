@@ -156,66 +156,62 @@ fn to_csv(doc: &str) -> Result<String> {
     Ok(out)
 }
 
+/// The answer text: the plan with `--dry-run`, else `compare/1` (or its CSV), with the row noise read from the indexes.
+fn answer(j: &Job) -> Result<String> {
+    let bytes = read(&j.table)?;
+    let samples = j.samples.as_deref().map(read).transpose()?;
+    let name = j
+        .table
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let mut params = j.params.clone();
+    let names: Vec<String> = j
+        .index
+        .iter()
+        .map(|x| x.to_string_lossy().into_owned())
+        .collect();
+    let mut open = |k: usize| -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
+        let f = std::fs::File::open(&j.index[k]).map_err(|e| {
+            Error::new("err.flow.io").with("detail", format!("{}: {e}", j.index[k].display()))
+        })?;
+        let size = f
+            .metadata()
+            .map_err(|e| Error::new("error.io").with("detail", e.to_string()))?
+            .len();
+        Ok((Box::new(f), size))
+    };
+    if !j.dry {
+        if let Some(t) = mzlab_feat::presence_noise::row_noise_text(
+            mzlab_feat::presence_noise::Kind::Compare,
+            &params,
+            &name,
+            &bytes,
+            samples.as_deref(),
+            &names,
+            &mut open,
+        )? {
+            params.push(("row_noise".into(), text(&t)));
+        }
+    }
+    let params = params;
+    if j.dry {
+        return mzlab_feat::flow_compare::plan_text(&j.params, &name, &bytes, samples.as_deref());
+    }
+    let doc = mzlab_feat::flow_compare::compare_text(&params, &name, &bytes, samples.as_deref())?;
+    if j.csv {
+        to_csv(&doc)
+    } else {
+        Ok(doc)
+    }
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let j = match job(args) {
         Ok(Ok(j)) => j,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let go = || -> Result<String> {
-        let bytes = read(&j.table)?;
-        let samples = j.samples.as_deref().map(read).transpose()?;
-        let name = j
-            .table
-            .file_name()
-            .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-        let mut params = j.params.clone();
-        let names: Vec<String> = j
-            .index
-            .iter()
-            .map(|x| x.to_string_lossy().into_owned())
-            .collect();
-        let mut open = |k: usize| -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
-            let f = std::fs::File::open(&j.index[k]).map_err(|e| {
-                Error::new("err.flow.io").with("detail", format!("{}: {e}", j.index[k].display()))
-            })?;
-            let size = f
-                .metadata()
-                .map_err(|e| Error::new("error.io").with("detail", e.to_string()))?
-                .len();
-            Ok((Box::new(f), size))
-        };
-        if !j.dry {
-            if let Some(t) = mzlab_feat::presence_noise::row_noise_text(
-                mzlab_feat::presence_noise::Kind::Compare,
-                &params,
-                &name,
-                &bytes,
-                samples.as_deref(),
-                &names,
-                &mut open,
-            )? {
-                params.push(("row_noise".into(), text(&t)));
-            }
-        }
-        let params = params;
-        if j.dry {
-            return mzlab_feat::flow_compare::plan_text(
-                &j.params,
-                &name,
-                &bytes,
-                samples.as_deref(),
-            );
-        }
-        let doc =
-            mzlab_feat::flow_compare::compare_text(&params, &name, &bytes, samples.as_deref())?;
-        if j.csv {
-            to_csv(&doc)
-        } else {
-            Ok(doc)
-        }
-    };
-    match go() {
+    match answer(&j) {
         Err(e) if e.key == "err.compare.duplicate" => Outcome::fail_error(&e).with_hint(
             &crate::samples_import::say("err.compare.duplicateHint", &[]),
         ),
