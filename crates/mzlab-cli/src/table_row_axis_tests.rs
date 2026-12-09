@@ -293,3 +293,94 @@ fn floats(v: &Value, k: &str) -> Vec<f64> {
         .filter_map(Value::f64)
         .collect()
 }
+
+/// One high-resolution file: scans every 3 s with 30 noise centroids and the ion at `mz`, `wander_ppm` below it in every scan but the apex one, `wander_ppm` above.
+fn hr_file(seed: u64, mz: f64, apex_rt: f64, wander_ppm: f64) -> Vec<u8> {
+    let mut rng = Lcg(seed);
+    let mut w = MzmlWriter::new(
+        Vec::new(),
+        &Header {
+            run: format!("h{seed}"),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let n = 270;
+    w.open_spectra(n).unwrap();
+    for i in 0..n {
+        let rt = 0.5 + 0.05 * i as f64;
+        let mut peaks: Vec<(f64, f32)> = (0..30)
+            .map(|_| {
+                (
+                    100.0 + 300.0 * rng.next(),
+                    (3e3 * (0.5 + rng.next())) as f32,
+                )
+            })
+            .collect();
+        let v = 3.0e6 * (-0.5 * ((rt - apex_rt) / 0.07).powi(2)).exp();
+        if v > 100.0 {
+            // the scan of the apex sits on the far side of the others: a window narrower than the wander loses it
+            let off = wander_ppm
+                * 1e-6
+                * mz
+                * if (rt - apex_rt).abs() < 0.025 {
+                    1.0
+                } else {
+                    -1.0
+                };
+            peaks.push((mz + off, v as f32));
+        }
+        peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
+        w.spectrum(&Spectrum {
+            index: i,
+            id: format!("sample=1 period=1 cycle={} experiment=1", i + 1),
+            level: 1,
+            rt,
+            polarity: 1,
+            profile: false,
+            filter: "FTMS + p ESI Full ms [100.0000-400.0000]".into(),
+            precursor: None,
+            mz: peaks.iter().map(|x| x.0).collect(),
+            intensity: peaks.iter().map(|x| x.1).collect(),
+            wide: None,
+        })
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    w.finish().unwrap()
+}
+
+#[test]
+fn a_high_resolution_row_draws_an_ion_that_wanders_8_ppm_in_the_window_of_its_summaries() {
+    let s = series(
+        (0..3)
+            .map(|k| hr_file(51 + k, 301.1412, 9.0, 8.0))
+            .collect(),
+        PINNED,
+    );
+    let recipe = String::from_utf8_lossy(&s.table);
+    assert!(
+        !recipe.contains("axis: Da {"),
+        "the series is high resolution"
+    );
+    let (id, height) = s.row_at(301.1412, 9.0);
+    let tr = s.traces(id, 0.0);
+    assert!(
+        apex(&tr) >= 0.8 * height,
+        "apex {} of a row of height {height}",
+        apex(&tr)
+    );
+    // the peak is drawn with its scans, in the window of the summaries (15 ppm), not the 5 ppm of before
+    assert!(points(&tr) >= 5, "{} points", points(&tr));
+    let w = tr.get("window").unwrap();
+    assert_eq!(
+        (w.get("unit").unwrap().str(), w.get("value").unwrap().f64()),
+        (Some("ppm"), Some(15.0))
+    );
+    // an explicit ppm still wins
+    let narrow = s.traces(id, 2.0);
+    assert_eq!(
+        narrow.get("window").unwrap().get("value").unwrap().f64(),
+        Some(2.0)
+    );
+}
