@@ -198,7 +198,10 @@ impl Folder {
         let b = map.bytes();
         let a = (off as usize).min(b.len());
         let z = a.saturating_add(len as usize).min(b.len());
-        Ok(b[a..z].to_vec())
+        let out = b[a..z].to_vec();
+        // a library file that shrank under the map (`mapped.rs`): an error, never zeros
+        map.check().map_err(|e| io(&std::io::Error::other(e.to_string())))?;
+        Ok(out)
     }
 
     /// A piece of a file the page writes in order: the bytes go to `name.part`, which becomes `name` (replacing it) when the last byte of `total` arrived.

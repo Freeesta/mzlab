@@ -43,6 +43,8 @@ mod kept_nat;
 pub mod libraries;
 mod llm;
 pub mod mapped;
+#[cfg(unix)]
+mod mapped_guard;
 mod natives;
 mod natives_slots;
 #[cfg(test)]
