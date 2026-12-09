@@ -3,7 +3,6 @@
   "help.header.build.tip": "Tooltip of the build line in the (i) box: the short commit the build was made from, for bug reports; {commit} is filled in at build time.",
   "help.header.app": "Link in the (i) box of the header to the rolling pre-release of the desktop app built from main (docs/download-app.md); the link text only.",
   "help.header.download": "Link of the (i) box to the latest release of the desktop app (HTML; not shown inside the desktop app).",
-  "help.header.policy": "Link of the (i) box to the code signing policy (SignPath Foundation); HTML.",
   "help.header.cite": "Button of the (i) box that copies the citation of mzLab.",
   "help.header.cite.text": "Text copied by How to cite: the full reference of mzLab (concept DOI, all versions) and a line asking to name the version; {version} is the program version.",
   "help.header.bibtex": "Button of the (i) box that copies the BibTeX entry of mzLab.",

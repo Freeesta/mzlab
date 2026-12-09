@@ -24,9 +24,7 @@
   4) wait for all jobs to be green (about 30 minutes), then **Releases**: you find the **draft** "mzLab v1.0.0" with the files, `SHA256SUMS` and the changelog notes; check them and press **Publish release**: at that moment the tag `v1.0.0` is born on the `main` commit that was at the head at start, and Zenodo (if activated as in `docs/zenodo.md`) archives by itself and creates the DOI
   5) Software Heritage: at <https://archive.softwareheritage.org/save/> "Save code now" with the repository address (one click, needed once and after each release if you want the SWHID updated)
   6) fill in `doi` and `date-released` in `CITATION.cff` as in `docs/zenodo.md`.
-- Windows signing (SignPath Foundation): `desktop.yml` signs the NSIS installer only when `release.yml` calls it (input `sign`) and the owner has set the variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_POLICY_SLUG` and the secret `SIGNPATH_API_TOKEN`; otherwise no signing step runs. Policy: `docs/code-signing-policy.md`.
-  - SignPath artifact configuration `installer`: a `zip-file` with one `pe-file` `*.exe`, Authenticode, product name `mzlab`.
-  - The updater `.sig` of the installer is made again after signing (same step). Not covered yet: `mzlab.exe` inside the installer.
+- Windows installers are not code-signed (no signing step in `desktop.yml` or `release.yml`; a certificate is the owner's decision).
 - Out of scope of the release workflow: macOS signing, an own domain, `update.rs` pointing to another origin.
 
 ## Plan B: host the site elsewhere
