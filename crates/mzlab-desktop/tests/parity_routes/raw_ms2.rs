@@ -74,10 +74,13 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=spectrum&precursor=320.1&bin=0.1&top=0&ce=10"),
         route("?op=xic&precursor=250.3&product=232.3,302.1&rt=2.8,3.2&min_sn=2"),
         route("?op=spectrum&precursor=400"),
+        route("?op=where&mz=250.3"),
+        route("?op=where&mz=320.1&tol=0.05"),
+        route("?op=where&mz=900&ppm=5"),
     ];
     let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);
-    compare(&st, fid, &plan, &wasm, &[1, 2, 3, 4, 5]);
+    compare(&st, fid, &plan, &wasm, &[1, 2, 3, 4, 5, 7, 8, 9]);
     let text = |k: usize| match from_wasm(&wasm[k]) {
         Got::Text(t) => t,
         other => panic!("step {k}: {other:?}"),
@@ -86,6 +89,8 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
     assert!(text(1).contains("\"n_precursors\":2"), "{}", text(1));
     assert!(text(3).contains("\"loss_name\":\"H2O\""), "{}", text(3));
     assert!(text(5).contains("\"verdict\":\"peak\""), "{}", text(5));
+    assert!(text(7).contains("\"op\":\"where\""), "{}", text(7));
+    assert!(text(8).contains("\"ms2_count\":50"), "{}", text(8));
 }
 
 /// `spectrum get --sum --id CHANNEL` (`/api/specsum?channel=`): the engine resolves the channel to scan ranges (`/api/channel_scans`) and the lazy `rawxic`

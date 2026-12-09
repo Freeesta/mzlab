@@ -65,8 +65,8 @@ function ricContaminants() {
 const ricHasScans = () => typeof window.hasScanData === "function" && !!window.hasScanData();
 const ricChrom = () => { const a = typeof E !== "undefined" ? E.active : null; return a && a.type === "chrom" && E.panels.includes(a) ? a : typeof E !== "undefined" ? E.panels.find((/** @type {any} */ q) => q.type === "chrom" && q._a && q._a.sr && q._a.sr.length) || null : null; };
 /** The cursor of the chromatogram to this RT (minutes), clamped to the data; the linked spectra follow. */
-function ricGoRt(/** @type {number} */ rt) {
-  const p = ricChrom(); if (!p || !p._a) return;
+function ricGoRt(/** @type {number} */ rt, /** @type {any} */ panel = null) {
+  const p = panel || ricChrom(); if (!p || !p._a) return;
   const f = p._a.full, t = Math.min(Math.max(rt, f[0]), f[1]), s = typeof scanStep === "function" ? scanStep() : 0.01;
   p.cur = t;
   setActive(p);
@@ -74,6 +74,11 @@ function ricGoRt(/** @type {number} */ rt) {
   pushLinked(p, t - s / 2, t + s / 2, p._sk != null ? p._sk : E.cur, true, {});
 }
 const ricGoMz = (/** @type {number} */ mz) => openXic(null, { mz, diretto: true });
+/** «In the open files» of an m/z (ricerca-dove.js, loaded on demand): no group without scan files or when the engine does not answer. */
+async function ricWhere(/** @type {number} */ mz) {
+  if (!ricHasScans() || !(mz > 0)) return [];
+  try { await loadScript("ricerca-dove.js"); return /** @type {RicGroup[]} */ (await RICDOVE.groups(mz)); } catch (_) { return []; }
+}
 /** @param {{mz?: number, rt?: number}} j  @returns {RicRow[]} */
 function ricJumpRows(j) {
   /** @type {RicRow[]} */
@@ -90,7 +95,7 @@ function ricXicRows(/** @type {string} */ formula, /** @type {string[]} */ adduc
 /** The jump rows of what was typed (a jump, a number) and the XIC of a name of the lists. */
 async function ricForJump(/** @type {string} */ q) {
   const j = ricJumpOf(q), rows = j ? ricJumpRows(j) : [];
-  return [...(rows.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows }] : []), ...(j ? ricForTable(j) : [])];
+  return [...(rows.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows }] : []), ...(j && j.mz != null ? await ricWhere(j.mz) : []), ...(j ? ricForTable(j) : [])];
 }
 async function ricForWord(/** @type {string} */ q) {
   const hasTable = typeof TABELLA !== "undefined" && !!TABELLA.table;
@@ -240,7 +245,7 @@ async function ricForFormula(q) {
       rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.ion"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(j.adduct || "")}</span> · m/z <b>${mz}</b>`, detail: d, run: go(j.formula) });
       rows.push(...ricXicRows(text, ["none"]).map(r => ({ ...r, html: EH(ricT("pal.go.ion", { f: j.formula, ad: j.adduct || "" })) })));
       rows.push(...await ricPatternRows(j.formula, j.adduct || "", go(j.formula)), ...ricLinkRows(j.formula));
-      return [{ id: "formula", title: ricT("pal.res.formula"), rows }, ...ricForTable({ mz: Number(j.mz) }, j.formula)];
+      return [{ id: "formula", title: ricT("pal.res.formula"), rows }, ...await ricWhere(Number(j.mz)), ...ricForTable({ mz: Number(j.mz) }, j.formula)];
     }
   }
   const j = await call("");
@@ -272,7 +277,7 @@ async function ricRisultati(q) {
       const x = Number(q.trim().replace(/\s+/g, "").replace(",", ".").replace("−", "-"));
       const ax = Math.abs(x), f = ricChrom() && ricChrom()._a ? ricChrom()._a.full : null;
       const jump = ricJumpRows({ mz: ax, rt: f && ax >= f[0] && ax <= f[1] ? ax : undefined });
-      return { kind, groups: Number.isFinite(x) ? [...await ricForNumber(ax, q), ...(jump.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows: jump }] : []), ...ricForTable({ mz: ax })] : [] };
+      return { kind, groups: Number.isFinite(x) ? [...await ricForNumber(ax, q), ...(jump.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows: jump }] : []), ...await ricWhere(ax), ...ricForTable({ mz: ax })] : [] };
     }
     if (kind === "jump") return { kind, groups: await ricForJump(q) };
     if (kind === "word") return { kind, groups: await ricForWord(q) };
