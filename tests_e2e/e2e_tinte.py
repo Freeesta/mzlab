@@ -1,12 +1,12 @@
 # e2e_tinte: the Tint of the settings (Slate, Paper, Sage, Lavender, Sky) colours the light theme at once and after a reload (first paint included),
-# is one undoable action, leaves the dark theme alone, and «Restore defaults» brings Slate back
+# is one undoable action, leaves the dark theme alone, and «Restore defaults» brings Slate back; a first visit opens in Light even on a dark system
 # covers: mzlab/web/settings.js, mzlab/web/impostazioni-comp.js, mzlab/web/app.css, mzlab/web/index.html
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+    except Exception as e: steps.append((name, "FAIL " + repr(e)[:300]))
 BG = "getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"
 r = Run(port=8897, wd="/tmp/wd_tinte")
 try:
@@ -16,6 +16,15 @@ try:
         def default_day():
             assert pg.evaluate(BG) == "#f7f7f5" and not pg.evaluate("document.documentElement.hasAttribute('data-tone')")
         step("the default is Slate", default_day)
+        def default_light_on_dark_system():
+            # the owner's choice (9 Dec 2026): site and app open in Light even when the system is dark; System and Dark stay in the settings
+            pg2 = r.b.new_page(color_scheme="dark")
+            pg2.add_init_script("try{localStorage.removeItem('mzlab.prefs');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}))}catch(_){}")      # lib.py seeds «auto» on a dark context: a first visit has nothing stored
+            pg2.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg2, "typeof uipOpen === 'function'")
+            assert pg2.evaluate("document.documentElement.getAttribute('data-theme')") == "light" and pg2.evaluate("UIP.theme") == "light"
+            assert pg2.evaluate(BG) == "#f7f7f5", pg2.evaluate(BG)
+            pg2.close()
+        step("with no stored choice the theme is Light, even on a dark system", default_light_on_dark_system)
         def pick():
             pg.evaluate("document.querySelector('#np-set').click()"); wait_for_js(pg, "!!document.querySelector('#uipset')")
             names = pg.evaluate("[...document.querySelectorAll('input[name=uip-tone]')].map(i => i.closest('label').textContent.trim())")
