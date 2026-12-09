@@ -32,8 +32,8 @@ try:
         def help_():
             pg.click("button.hq[data-help=header]"); pg.wait_for_timeout(400)
             html = pg.evaluate("(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(s => s.remove()); return c.innerHTML; })()")   # the start-up packs put script text in the body (#4236): only the markup counts
-            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "code-signing-policy.md" in html
-        step("the help links the latest release (not the rolling build) with the code signing policy link", help_)
+            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "signing" not in html.lower()
+        step("the help links the latest release (not the rolling build) and no mention of code signing", help_)
         def desktop_no_download():
             q = r.b.new_page(); q.add_init_script("window.MZLAB_DESKTOP = true"); q.goto(U); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
             assert q.query_selector("#dlrow") is None, "inside the desktop app the page has no download button"
