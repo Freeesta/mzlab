@@ -135,7 +135,7 @@ function fdash(/** @type {FileAperto} */ f) {
 const Q = s => document.querySelector(s);
 const EH = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c]);
 const fmtFormula = (/** @type {string | undefined} */ f) => !f ? "" : EH(f).replace(/([A-Z][a-z]?|\))(\d+)/g, "$1<sub>$2</sub>");
-const fmtAdduct = (/** @type {string|undefined} */ a) => !a ? "" : fmtFormula(a).replace(/([+-]+)$/, "<sup>$1</sup>");
+const fmtAdduct = (/** @type {string|undefined} */ a) => !a ? "" : fmtFormula(a).replace(/(\d*[+\-−]+)$/, "<sup>$1</sup>");
 // formula in plain text for the canvas (subscript digits)
 const subText = (/** @type {unknown} */ f) => String(f || "").replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[+d]);
 window.fmtFormula = fmtFormula; window.fmtAdduct = fmtAdduct;

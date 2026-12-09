@@ -54,16 +54,42 @@ def test_artifacts_match_what_desktop_yml_uploads():
 
 def test_workflow_is_a_rolling_prerelease_not_a_release():
     assert "--prerelease --latest=false" in WF and "TAG: app-prebuilt" in WF
-    assert not re.search(r"tags:|refs/tags|git tag|--latest(?!=false)|secrets\.", WF)
+    assert not re.search(r"git tag|--latest(?!=false)|secrets\.", WF)
     assert "uses: ./.github/workflows/desktop.yml" in WF
-    # only main triggers it and only main publishes (a leftover test branch would fail here)
-    assert re.search(r"^    branches: \[main\]$", WF, re.M) and "if: github.ref == 'refs/heads/main'\n" in WF and WF.count("refs/heads/") == 1
-    # a newer push cancels a build, never a publish: no workflow-level group, one group per job
+    # three times a day, a version tag and by hand; never on every push to main, never a pull request
+    on = WF.split("\npermissions:")[0]
+    assert 'cron: "7 6,12,18 * * *"' in on and 'tags: ["v*"]' in on and "workflow_dispatch" in on
+    assert "branches:" not in on and "pull_request" not in on
+    # only main or a version tag publishes (a leftover test branch would fail here)
+    assert "if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')\n" in WF and WF.count("refs/heads/") == 1
+    # the build waits for the plan
+    assert "needs: plan\n    if: needs.plan.outputs.build == 'true'" in WF and "--plan --event" in WF
+    # a newer run cancels a build, never a publish: no workflow-level group, one group per job
     assert not re.search(r"^concurrency:", WF, re.M)
     build, publish = WF.split("  publish:")
     assert "group: app-main-build\n      cancel-in-progress: true" in build and "group: app-main-publish\n      cancel-in-progress: false" in publish
     # only the publish job writes
     assert WF.count("contents: write") == 1 and WF.index("contents: write") > WF.index("  publish:")
+
+
+def test_plan_builds_only_when_the_app_changed():
+    a, b = "a" * 40, "b" * 40
+    assert n.plan("workflow_dispatch", a, a) == (True, "started by hand")
+    assert n.plan("schedule", a, "none")[0] and n.plan("schedule", a, "garbage")[0]
+    assert n.plan("schedule", a, a) == (False, "the published build is this commit")
+    assert not n.plan("schedule", a, b, diff=lambda *_: ["docs/coda/CODA.md", "tests/test_x.py"])[0]
+    for f in ("crates/mzlab-core/src/lib.rs", "mzlab/web/app.js", "Cargo.lock", ".github/workflows/desktop.yml", "docs/download-app.md"):
+        assert n.plan("push", a, b, diff=lambda *_, f=f: ["README.md", f])[0], f
+    # git cannot compare (a commit gone after a force push, a shallow clone): build
+    assert n.plan("schedule", a, b, diff=lambda *_: None)[0]
+
+
+def test_plan_cli():
+    run = lambda *a: subprocess.run([sys.executable, str(ROOT / "tools/note_app_main.py"), *a], capture_output=True, text=True)  # noqa: E731
+    out = run("--plan", "--event", "schedule", "--head", SHA, "--last", SHA)
+    assert out.returncode == 0 and out.stdout == "build=false\n" and "skip" in out.stderr
+    assert run("--plan", "--event", "workflow_dispatch", "--head", SHA).stdout == "build=true\n"
+    assert run("--plan", "--event", "schedule", "--head", "nope").returncode == 2
 
 
 def test_desktop_yml_has_no_push_trigger_that_would_cancel_the_call():

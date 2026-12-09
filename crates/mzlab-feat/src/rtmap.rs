@@ -115,25 +115,52 @@ pub fn isolated(al: &Aligned, ppm: f64, rt: f64) -> Vec<bool> {
     out
 }
 
+/// The median height of a row over the files that show it (NaN when none does).
+fn row_strength(al: &Aligned, r: usize) -> f64 {
+    let cells = r * al.n_files..(r + 1) * al.n_files;
+    nanmedian(
+        al.apex_rt[cells.clone()]
+            .iter()
+            .zip(&al.height[cells])
+            .filter(|(a, _)| !a.is_nan())
+            .map(|(_, &h)| h as f64),
+    )
+}
+
+/// The height an anchor needs when the fixed floor (ten times `min_height`) leaves fewer than 3 anchors: a quarter of the 90th percentile of the row
+/// heights of the batch, so a low-intensity instrument still finds its anchors. A batch that already has anchors keeps the fixed floor.
+fn relative_floor(strong: &[f64], p: &RtParams) -> f64 {
+    let mut v: Vec<f64> = strong.iter().copied().filter(|x| !x.is_nan()).collect();
+    if v.is_empty() {
+        return 10.0 * p.min_height;
+    }
+    sortc::by(&mut v, |a, b| a.total_cmp(b));
+    let p90 = v[(v.len() - 1) * 9 / 10];
+    (10.0 * p.min_height).min(0.25 * p90)
+}
+
 /// Rows that anchor the map: strong, narrow in RT across files, isolated, seen in all files (or in 75 % when too few).
 pub(crate) fn anchors(al: &Aligned, p: &RtParams) -> Vec<usize> {
+    let strength: Vec<f64> = (0..al.len()).map(|r| row_strength(al, r)).collect();
+    let fixed = anchors_above(al, p, &strength, 10.0 * p.min_height);
+    if fixed.len() >= 3 {
+        return fixed;
+    }
+    anchors_above(al, p, &strength, relative_floor(&strength, p))
+}
+
+/// `anchors` with the rows of median height `floor` and above.
+fn anchors_above(al: &Aligned, p: &RtParams, strength: &[f64], floor: f64) -> Vec<usize> {
     let nf = al.n_files;
     let iso = isolated(al, p.crowd_ppm, p.crowd_rt);
     let base: Vec<usize> = (0..al.len())
         .filter(|&r| {
-            let cells = r * nf..(r + 1) * nf;
-            let apex = &al.apex_rt[cells.clone()];
-            let strong = nanmedian(
-                apex.iter()
-                    .zip(&al.height[cells])
-                    .filter(|(a, _)| !a.is_nan())
-                    .map(|(_, &h)| h as f64),
-            );
+            let apex = &al.apex_rt[r * nf..(r + 1) * nf];
             let seen = apex.iter().filter(|a| !a.is_nan()).map(|&a| a as f64);
             let (mn, mx) = seen.fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| {
                 (l.min(v), h.max(v))
             });
-            strong >= 10.0 * p.min_height && mx - mn <= p.max_spread && iso[r]
+            strength[r] >= floor && mx - mn <= p.max_spread && iso[r]
         })
         .collect();
     let seen_in = |r: usize| {

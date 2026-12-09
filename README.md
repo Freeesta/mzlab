@@ -1,6 +1,6 @@
 # mzLab
 
-A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole (ESI+) data and high-resolution non-targeted screening, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
+A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole data and high-resolution non-targeted screening, reading mzML, Thermo `.raw` and SCIEX `.wiff`/`.wiff.scan` files directly, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
 
 ## Use
 
@@ -12,7 +12,7 @@ Open https://freeesta.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefo
 - Your files never leave your computer: the page sends them to no server and collects no visitor data. Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
 - Drag the `.mzML` files (and, if you like, the method `.dam`) onto any part of the window, or use «Load more files»; check times and types in the file table. With no files: «Try example files».
 - Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. Reading a file is not yet proof that every number is right: which instruments and acquisitions were tried on public files, and which were compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md). Most have been opened but not yet compared; check your own results against the instrument software.
-- AI agents and scripts: every function is also in the command line, `mzlab-cli` (`--json` output, stable exit codes). `mzlab-cli mcp` serves the same commands as MCP tools for Claude Desktop and other assistants without a shell ([`docs/agenti/mcp.md`](docs/agenti/mcp.md)). Reproducible multi-step plans (Flow) run from the command line; the site's interface does not show them for now.
+- AI agents and scripts: every function is also in the command line, `mzlab-cli` (`--json` output, stable exit codes). `mzlab-cli mcp` serves the same commands as MCP tools for Claude Desktop and other assistants without a shell ([`docs/agenti/mcp.md`](docs/agenti/mcp.md)); no app is needed: [use mzLab from Claude in 5 minutes](docs/use-with-claude.md). Reproducible multi-step plans (Flow) run from the command line; the site's interface does not show them for now.
 - On a smartphone, use a computer or tablet for Data and Draw instead. The interface is English only.
 
 ## The tabs
@@ -39,10 +39,6 @@ The code is under the MIT licence (`LICENSE`). Third-party material, each with i
 - OpenChemLib JS 9.25.1 (Zakodium / Actelion), BSD-3-Clause: `mzlab/web/vendor/openchemlib.js`, https://github.com/cheminfo/openchemlib-js
 - Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
 - Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
-
-## Code signing policy
-
-Free code signing for the Windows installer is provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org). Who signs, what is signed and what the app sends over the network: [`docs/code-signing-policy.md`](docs/code-signing-policy.md).
 
 ## How to cite
 
