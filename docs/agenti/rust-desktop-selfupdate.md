@@ -16,8 +16,8 @@ The app installs a new release with the Tauri updater (`tauri-plugin-updater`, f
   «Wait and install when done» (`selfupdate_install_when_idle`: installs by itself when the last ends; `selfupdate_wait_cancel`),
   «Install now (stops N jobs)» (`selfupdate_install_now`) or «Later»; each choice goes to `selfupdate/log`. Open files return through
   the store (`files.json`), as after any restart. Live Flow (`flow/live/*`) is not counted.
-- **Install at close** (`src/selfupdate_quit.rs`, off by default; settings switch writes the file `selfupdate/on-quit`, commands
-  `selfupdate_quit_get/set`): on the first exit request, with the switch on, a verified kept download and no job running, `install(app, true)`
+- **Install at close** (`src/selfupdate_quit.rs`, on by default, no setting; the file `selfupdate/no-install-on-quit` turns it off):
+  on the first exit request, with a verified kept download and no job running, `install(app, true)`
   swaps the unit and writes a trial with `quit: true`; no watcher starts and nothing is downloaded at close. The user starts the new
   version; its `probe` asks the old copy to run `--selfupdate-guard <dir> <pid>` (`selfupdate::guard`: keep on confirmation, else kill
   the pid, restore, start the previous version, `rolled.json`). Not caught: a new binary that crashes before `main` (no guard runs).

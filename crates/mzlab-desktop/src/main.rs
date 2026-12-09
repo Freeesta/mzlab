@@ -425,7 +425,7 @@ fn main() {
             release_check,
             build_check,
             selfupdate_app::selfupdate_check,
-            selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel, selfupdate_quit::selfupdate_quit_get, selfupdate_quit::selfupdate_quit_set,
+            selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel,
             selfupdate_app::selfupdate_ok,
             data_choose_dir,
             data_get_dir,

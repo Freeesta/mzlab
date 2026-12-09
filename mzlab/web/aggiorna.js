@@ -87,16 +87,12 @@ window.DESKUPD = (() => {
   // row of the settings popup (only in the desktop app)
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><span style="display:flex;gap:6px">${prev ? `<button id="uip-back" type="button">${I18N.t("update.back.button")}</button>` : ""}<button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></span></div>`
     + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "")
-    + (window.IMPCOMP ? IMPCOMP.sw(I18N.t("selfupdate.bg.label"), I18N.t("selfupdate.bg.title"), 'id="uip-bg"', bgOn(), "") : "")
-    + (window.IMPCOMP ? IMPCOMP.sw(I18N.t("selfupdate.quit.label"), I18N.t("selfupdate.quit.title"), 'id="uip-quit"', false, "") : "") : "";
+    + (window.IMPCOMP ? IMPCOMP.sw(I18N.t("selfupdate.bg.label"), I18N.t("selfupdate.bg.title"), 'id="uip-bg"', bgOn(), "") : "") : "";
   const bind = d => {
     const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
     const bk = d.querySelector("#uip-back"); if (bk) bk.onclick = () => { d.remove(); back(); };
     const g = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-bg"));
     if (g) g.onchange = () => { try { if (g.checked) localStorage.removeItem(NOMI.KEY("bg.off")); else localStorage.setItem(NOMI.KEY("bg.off"), "1"); } catch (_) { /* optional */ } };
-    // «Install updates when I close mzLab»: the switch lives in Rust (it is read at close), off by default
-    const q = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-quit"));
-    if (q) { call("selfupdate_quit_get").then(v => { q.checked = v === true; }, () => {}); q.onchange = () => { call("selfupdate_quit_set", { on: q.checked }); }; }
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
       try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
