@@ -10,10 +10,7 @@ Read docs/coda/BRIEF.md.
 
 **Chosen way (recommended, cost zero).** A Cloudflare Worker (free plan, 100,000 requests a day) receives one JSON POST and creates the issue with the GitHub REST API, using a fine-grained token limited to `Freeesta/mzlab`, permission «Issues: write» only. No new service for the user, no account for the sender. Not chosen: Tally/Forms/Formspree (no issue, third party), a mailbox (no labels), Discussions (needs an account), `repository_dispatch` (token inside the page).
 
-**What the owner does (once, about 10 minutes).**
-1. Create a free Cloudflare account (dash.cloudflare.com) and a Worker named `mzlab-feedback`; paste `tools/feedback-worker/worker.js` (this task writes it).
-2. On GitHub, Settings, Developer settings, Fine-grained tokens: new token, owner Freeesta, only repository `mzlab`, permission Issues = Read and write, nothing else, 1 year. In the Worker, Settings, Variables, add it as the encrypted secret `GITHUB_TOKEN`.
-3. Give the Worker URL to the chat; it goes in one constant (`FEEDBACK_URL`, empty = the button stays hidden and the GitHub link and «Copy» remain).
+**State (9 Dec).** The owner already created the Worker `mzlab-feedback` from `tools/feedback-worker/worker.js` and stored the secret `GITHUB_TOKEN` (Issues: write, `mzlab` only). Not yet tested end to end (the cloud session cannot reach workers.dev): the first step is a test from the owner's machine. Remaining: the client («Send» in `bug-report.js`) and the CSP `connect-src` in `index.html`, `tauri.conf.json`, `prepare.py` and their tests.
 
 **Privacy rules (fixed by the site promise).**
 - Nothing leaves without the user pressing «Send»; the preview of the exact text is already on screen (same text as «Copy»).
