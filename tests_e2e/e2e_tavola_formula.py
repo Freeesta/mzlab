@@ -79,6 +79,7 @@ try:
             assert pg.evaluate("document.querySelector('#pt-ion').value") == "[M-H]-"
             pg.fill("#pt-f", "C6H12O6+Na"); rows("203.0526")
             assert pg.evaluate("document.querySelector('#pt-ion').value") == "[M+Na]+"
+            pg.select_option("#pt-ion", "[M]+")      # the next steps expect the ion they chose
             same()
         step("an adduct typed after the formula is read like the search box does", embedded)
 
