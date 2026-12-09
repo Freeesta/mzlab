@@ -18,7 +18,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| MS2-PREC-SELECTED | `docs/coda/prompt/MS2-PREC-SELECTED.md` | - | HRMS audit B8: MS2 precursor from the selected ion, not the window centre |
 | ISO-PATTERN-SPAN | `docs/coda/prompt/ISO-PATTERN-SPAN.md` | - | HRMS audit B7: Br6 pattern cut at M+6 |
 | IONNET-DIMER-TIE | `docs/coda/prompt/IONNET-DIMER-TIE.md` | - | HRMS audit B10: monomer/dimer pair gets no ion edge |
 | FT-LOBE-SCOPE | `docs/coda/prompt/FT-LOBE-SCOPE.md` | - | HRMS audit B5: side-lobe drop also on TOF files |
