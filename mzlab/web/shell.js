@@ -182,7 +182,6 @@ const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].ma
 (()=>{const b=$("#fs-btn"),de=document.documentElement;if(!b)return;if(!de.requestFullscreen){b.hidden=true;return}
   const sync=()=>{const on=!!document.fullscreenElement,k=on?"header.fullscreen.exit":"header.fullscreen";b.setAttribute("aria-pressed",on);b.querySelector(".fs-in").hidden=on;b.querySelector(".fs-out").hidden=!on;b.title=I18N.t(k);b.setAttribute("aria-label",b.title);b.dataset.i18nTitle=b.dataset.i18nAriaLabel=k};
   b.onclick=()=>{(document.fullscreenElement?document.exitFullscreen():de.requestFullscreen({navigationUI:"hide"})).catch(()=>{})};document.addEventListener("fullscreenchange",sync)})();
-(()=>{const p=window.MZLAB_RUST_READY;if(p)p.then((/** @type {{ nativo?: boolean } | null} */ b)=>{const d=$("#drop");if(b&&d&&b.nativo){CONVERT_RAW=true}else $("#convhelp").hidden=false}); else $("#convhelp").hidden=false})()   // the .raw note only where the Rust engine can read it
 // a Thermo .raw is read as it is by the Rust engine (rust-nativo.js): each file is a sample `x.mzML` and no mzML is written; without the engine the recipe is shown
 async function rawToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} */ box){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null;if(!rb||rb.disabled||!rb.nativo||!files.some(f=>/\.raw$/i.test(f.name)))return files;
   // the same .raw again (same name, size and date, its copy and index still in the browser storage): its sample stays the one of the list, nothing is copied or read again, no second row
@@ -300,8 +299,6 @@ async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown
   // only the rows of files never handed on: a handed one has its own row again (onFile), with its count of missing spectra
   for(const nm of names.values())if(!given.has(nm))CONVROWS.drop(nm);
   out.panel=g;return out}
-// true where the engine converts .raw itself (desktop): the guide then appears only for the formats it cannot convert
-let CONVERT_RAW=false;
 function reportLoad(/** @type {CaricaRep} */ rep){
   const u=$("#unopen"),L=/** @type {string[]} */ ([]),T=/** @type {(k: string, p?: unknown) => string} */ ((k,p)=>I18N.t(k,p));let conv=/** @type {string[]} */ ([]);
   if(rep.unopen.length){
@@ -321,16 +318,10 @@ function reportLoad(/** @type {CaricaRep} */ rep){
   if(rep.logs&&rep.logs.length)L.push(`<p class="muted">${T(rep.logs.length===1?"load.note.logs.one":"load.note.logs",{n:rep.logs.length,names:namesCut(rep.logs,3)})}</p>`);   // msconvert logs (*.wiff.log): known by-products, not data
   if(!L.length)return;
   const needHelp=rep.unopen.length||rep.other.length;
-  u.innerHTML=L.join("")+`<div class="row">${needHelp?`<button type="button" class="sec" data-a="help">${T("unopen.how")}</button>`:""}<button type="button" class="sec" data-a="close">${T("common.close")}</button></div>`;
+  u.innerHTML=L.join("")+`<div class="row">${needHelp?`<button type="button" class="sec" data-help="convert">${T("unopen.how")}</button>`:""}<button type="button" class="sec" data-a="close">${T("common.close")}</button></div>`;
   u.hidden=false;
   u.querySelector('[data-a=close]').onclick=closeUnopen;if(rep.quota)QUOTALOTTO.wire(u);
-  const hb=u.querySelector('[data-a=help]');if(hb)hb.onclick=()=>openConvHelp(true);
-  u.querySelectorAll(".diag").forEach((/** @type {HTMLElement} */ el,/** @type {number} */ i)=>DIAG.cabla(el,DG[i],window.MZLAB_VERSION,T));
-  if(rep.unopen.length){
-    const h=$("#convhint");h.textContent=T("conv.help.hint",{types:[...new Set(conv)].join(", ")});h.hidden=false;
-    if(!ssGet(NOMI.KEY("convopen"))){ssSet(NOMI.KEY("convopen"),"1");openConvHelp(false)}   // opens by itself once per session
-    if(CONVERT_RAW)$("#convdesk").hidden=false}
-  else if(needHelp&&CONVERT_RAW)$("#convhelp").hidden=false}
+  u.querySelectorAll(".diag").forEach((/** @type {HTMLElement} */ el,/** @type {number} */ i)=>DIAG.cabla(el,DG[i],window.MZLAB_VERSION,T));}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#unopen").hidden&&$("#unopen").contains(document.activeElement)){e.preventDefault();closeUnopen()}});
 // a .wiff without its .scan is the method of the mzML files made from it (same SHA-1): else it waits for its .scan
 async function loneWiffs(/** @type {{ lone?: { e: { stem: string, wiff: File }, rb: any }[] }} */ wr,/** @type {CaricaRep} */ rep){

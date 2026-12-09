@@ -41,7 +41,7 @@ All of the user's work lives in THEIR browser; the export gathers it into a sing
 | OPFS | `librerie/` | saved spectral libraries (`<id>.mzlib`) | binary |
 | OPFS | `mzlab/` (engine root), `idx/`, `tiles/`, `conv/`, `export/` | imported files, indexes, maps and conversions: rebuildable | binary |
 | Cache API | `mzlab-app-*`, `mzlab-big-*`, `mzlab-libs` | offline copy of the app | HTTP responses |
-| sessionStorage | `mzlab.run`, `mzlab.phone*`, `mzlab.unopen`, `mzlab.convopen`, `mzlab.tour.step` | state of this run | string |
+| sessionStorage | `mzlab.run`, `mzlab.phone*`, `mzlab.unopen`, `mzlab.tour.step` | state of this run | string |
 
 Note: keys and folders are read BY NAME from the browser (like `reset.js`, no fixed list): the table explains the families, the collection takes everything that starts with `mzlab`/`qqq` minus the exclusions.
 
