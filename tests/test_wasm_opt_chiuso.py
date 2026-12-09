@@ -148,7 +148,7 @@ def test_the_night_stays_lenient_and_caches_binaryen():
     assert len(CACHE_STEP.findall(wasm["sito"])) == 1
 
 
-def _gate(tmp_path, limit, wasm_size=100, stat_body=None, wc_body=None):
+def _gate(tmp_path, limit, wasm_size=100, stat_body=None, wc_body=None, summary=None):
     """Run the size gate with a fake already-installed wasm-opt (a no-op) and, optionally, a `stat` stand-in (a PATH shim, like macOS where `stat -c` fails)."""
     rt = tmp_path / "rt"
     (rt / "binaryen-133" / "bin").mkdir(parents=True)
@@ -166,7 +166,7 @@ def _gate(tmp_path, limit, wasm_size=100, stat_body=None, wc_body=None):
         (fake / "stat").chmod(0o755)
     wasm = tmp_path / "m.wasm"
     wasm.write_bytes(b"\0" * wasm_size)
-    env = {"PATH": f"{fake}:/usr/bin:/bin", "RUNNER_TEMP": str(rt), "MZLAB_WASM_OPT_STRICT": "1"}
+    env = {"PATH": f"{fake}:/usr/bin:/bin", "RUNNER_TEMP": str(rt), "MZLAB_WASM_OPT_STRICT": "1", **({"GITHUB_STEP_SUMMARY": str(summary)} if summary else {})}
     return subprocess.run(["bash", str(SCRIPT), str(wasm), str(limit), "t"], env=env, capture_output=True, text=True, cwd=ROOT)
 
 
@@ -186,7 +186,12 @@ def test_size_gate_fails_closed_on_unreadable_size(tmp_path):
 
 
 @pytest.mark.skipif(WINDOWS or platform.system() != "Linux", reason="uses the Linux binaryen install marker")
-@pytest.mark.parametrize("limit,rc", [(101, 0), (100, 1), (99, 1)])
-def test_size_gate_cap_is_exclusive(tmp_path, limit, rc):
-    r = _gate(tmp_path, limit)
+@pytest.mark.parametrize("limit,rc,warn", [(1011, 0, False), (1010, 0, True), (1000, 0, True), (999, 1, False)])
+def test_size_gate_tolerates_one_percent(tmp_path, limit, rc, warn):
+    # 1010 bytes: under the cap passes quietly, up to cap + cap // 100 is a warning in the log and the job summary, beyond fails
+    summary = tmp_path / "summary.md"
+    r = _gate(tmp_path, limit, wasm_size=1010, summary=summary)
     assert r.returncode == rc, r.stdout + r.stderr
+    assert ("::warning::" in r.stdout) == warn, r.stdout
+    assert (summary.is_file() and "inside the 1 % tolerance" in summary.read_text()) == warn
+    assert ("::error::" in r.stdout) == (rc == 1), r.stdout
