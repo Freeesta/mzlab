@@ -39,6 +39,18 @@ def honest(pg):
     assert pg.evaluate("document.querySelector('.m3d-read').title").startswith("Height reference"), "the reference is logged"
 
 
+def defaults(pg, hr):
+    # new-user defaults: slate palette, no floor map, background removed in low resolution only; a stored choice survives a reopen
+    d = pg.evaluate("({pal: document.querySelector('dialog.m3d [data-m=pal]').value, fl: document.querySelector('dialog.m3d [data-m=fl]').checked, bg: document.querySelector('dialog.m3d [data-m=bg]').checked, tip: document.querySelector('.m3d-read').title})")
+    assert d["pal"] == "slate" and d["fl"] is False and d["bg"] is (not hr), d
+    assert ("Automatic defaults" in d["tip"]) and ("slate palette" in d["tip"]), d
+    pg.select_option("dialog.m3d [data-m=pal]", "cividis"); pg.check("dialog.m3d [data-m=fl]"); pg.set_checked("dialog.m3d [data-m=bg]", hr); wait_for_js(pg, f"window.__m3d.V.g.bg === {'true' if hr else 'false'}")
+    pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')")
+    pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click(); pg.wait_for_function("window.__m3d && window.__m3d.V.g && window.__m3d.V.Z", timeout=60000)
+    d = pg.evaluate("({pal: document.querySelector('dialog.m3d [data-m=pal]').value, fl: document.querySelector('dialog.m3d [data-m=fl]').checked, bg: document.querySelector('dialog.m3d [data-m=bg]').checked})")
+    assert d == {"pal": "cividis", "fl": True, "bg": hr}, d
+
+
 def viewer(pg, tag, hr):
     def opens():
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
@@ -78,7 +90,7 @@ def viewer(pg, tag, hr):
         if hr:
             n = pg.evaluate("window.__m3d.V.pts && window.__m3d.V.pts.n"); assert n and n > 0 and n <= 200000, n
     step(f"{tag}: waterfall, contours, surface" + (", sticks" if hr else "; sticks disabled"), modes)
-    step(f"{tag}: height reference = true maximum, axis has 0, round values and the maximum", lambda: honest(pg))
+    step(f"{tag}: height reference = true maximum, axis has 0, round values and the maximum", lambda: (honest(pg), defaults(pg, hr)))
     def point():
         # the highest cell of the grid (a true needle now, no flat top): aim at 90 % of its height, on its flank, move there, read it
         c = pg.evaluate("""(()=>{const m=window.__m3d,V=m.V,g=V.g;let b=-1,bi=0;for(let i=0;i<V.raw.length;i++)if(V.raw[i]>b){b=V.raw[i];bi=i}
