@@ -219,7 +219,6 @@ I18N.add("en", {
   "help.header.copied": "Copied",
   "help.header.app": "Download latest app (Mac, Windows, Linux)",
   "help.header.download": "<a href=\"https://github.com/Freeesta/mzlab/releases/latest\" target=\"_blank\" rel=\"noopener\">Download the desktop app</a>",
-  "help.header.policy": "<a href=\"https://github.com/Freeesta/mzlab/blob/main/docs/code-signing-policy.md\" target=\"_blank\" rel=\"noopener\">Code signing policy</a>",
   "help.header.body": "<p style=\"margin:0\">{app} is a free, open-source LC-MS tool. Your files never leave your computer.</p>",
   "header.fullscreen": "Full screen",
   "header.fullscreen.exit": "Exit full screen (Esc)",
