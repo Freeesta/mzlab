@@ -3,6 +3,7 @@
 
 use super::{data_dir, open, smoke, NATIVE};
 use mzlab_desktop::libraries;
+use mzlab_desktop::links;
 use mzlab_desktop::update;
 use mzlab_desktop::State;
 use std::borrow::Cow;
@@ -10,6 +11,23 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::http::{header, StatusCode};
 use tauri::{App, Manager, WebviewUrl, WebviewWindowBuilder};
+
+/// True when the webview may load `url` itself; an outside link is opened by the system here.
+fn leave(url: &str) -> bool {
+    match links::decide(url) {
+        links::Verdict::Stay => true,
+        links::Verdict::Outside(u) => {
+            if let Err(e) = links::open_outside(&u) {
+                eprintln!("mzlab: the link {u} could not be opened: {e}");
+            }
+            false
+        }
+        links::Verdict::Refuse => {
+            eprintln!("mzlab: refused to open {url}");
+            false
+        }
+    }
+}
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     open::queue_command_line(app.handle());
@@ -62,6 +80,13 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     {
         win = win.decorations(false);
     }
+    // the window shows only the app: a link to the outside goes to the system browser, anything else foreign is refused (`links.rs`)
+    win = win
+        .on_navigation(|url| leave(url.as_str()))
+        .on_new_window(|url, _features| {
+            leave(url.as_str());
+            tauri::webview::NewWindowResponse::Deny
+        });
     win = win.on_web_resource_request(move |request, response| {
         let path = request.uri().path();
         if let Some(csp) = update::frame_csp(path) {
