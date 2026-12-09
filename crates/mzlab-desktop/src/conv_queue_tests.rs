@@ -110,6 +110,24 @@ fn two_files_give_the_bytes_of_the_command_line_and_cancel_stops_the_second() {
 }
 
 #[test]
+fn pending_conversions_count_until_they_end() {
+    let d = tempfile::tempdir().unwrap();
+    let a = d.path().join("a.mzXML");
+    mzxml_file(&a, 3);
+    let c = Queue::with_workers(1);
+    c.set_folder(d.path().join("cache"));
+    assert_eq!(c.pending(), 0);
+    // an index build keeps the queue still, so the job stays queued and counts
+    let hold = Indexing::new();
+    c.add("a.mzXML", 0, &a);
+    assert_eq!(c.pending(), 1);
+    assert!(crate::busy::jobs(c.pending()).total() >= 2);
+    drop(hold);
+    wait(&c, "a.mzXML", "done");
+    assert_eq!(c.pending(), 0);
+}
+
+#[test]
 fn a_file_that_cannot_be_converted_fails_with_its_cause() {
     let d = tempfile::tempdir().unwrap();
     let bad = d.path().join("broken.raw");

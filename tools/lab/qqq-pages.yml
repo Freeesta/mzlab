@@ -1,11 +1,14 @@
 # Lab site of mzLab (copy of this file to .github/workflows/pages.yml in Freeesta/qqq; see tools/lab/README.md in Freeesta/mzlab).
-# Checks out Freeesta/mzlab main every day, builds it with the lab variant (only Data and Draw, expires on the date below) and publishes it.
+# Checks out Freeesta/mzlab main three times a day (03:17, 09:17, 15:17 UTC; an extra run is harmless), builds it with the lab variant (only Data and Draw, expires on the date below) and publishes it.
 # Same build steps as .github/workflows/pages.yml of mzlab. One-time setting: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: pages
 
 on:
   schedule:
-    - cron: "17 6 * * *"
+    # GitHub delays or drops scheduled runs under load (two nights in ten days had none): three times a day, so one missed run is made up the same day
+    - cron: "17 3 * * *"
+    - cron: "17 9 * * *"
+    - cron: "17 15 * * *"
   workflow_dispatch:
 
 permissions:
