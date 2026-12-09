@@ -156,7 +156,7 @@ const PALETTE = (() => {
     if (!box) build();
     if (!box.hidden) { input.focus(); return; }
     prev = document.activeElement;
-    box.hidden = false;
+    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) window.CLOSABLE?.add(pb, () => close(true));
     input.value = "";
     render("");
     input.focus();

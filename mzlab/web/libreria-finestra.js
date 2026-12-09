@@ -280,7 +280,7 @@ function bigStructure(/** @type {HTMLElement} */ d, /** @type {HTMLElement} */ f
   closeBig(d, false); const smi = from.dataset.smi || ""; from.setAttribute("data-big", "1");
   const w = document.createElement("div"); w.className = "lw-big"; w.id = "li-big"; w.setAttribute("role", "dialog");
   w.innerHTML = h`<div class="lw-bigsvg" role="img" aria-label="${t("lw.th.bigAria", { name })}"><span class="sm muted">…</span></div><code tabindex="0">${smi}</code><button type="button" id="li-big-x">${raw(t("common.close"))}</button>`;
-  d.appendChild(w);
+  d.appendChild(w); window.CLOSABLE?.add(w, () => closeBig(d), from);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).onclick = () => closeBig(d);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).focus();
   thumb(smi, 360, 260, "lwb").then(svg => { const slot = w.querySelector(".lw-bigsvg"); if (slot && w.isConnected) slot.innerHTML = svg ? h`${raw(svg)}` : h`<span class="sm muted">${raw(t("lw.noStruct"))}</span>`; });

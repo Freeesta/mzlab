@@ -727,7 +727,7 @@ const BARRA = (() => {
       b.onclick = () => { closeMenu(false); r.fn(); };
       m.appendChild(b);
     });
-    document.body.appendChild(m);
+    document.body.appendChild(m); window.CLOSABLE?.add(m, () => closeMenu(true), anchor, { x: false });
     anchor.setAttribute("aria-expanded", "true");
     const ar = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
     PLACE.at(m, ar.left + mw > innerWidth - 8 ? ar.right - mw : ar.left, ar.bottom + 4, ar.top - 4, 8);
