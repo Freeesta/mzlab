@@ -446,7 +446,6 @@ fn main() {
             smoke::smoke_report, smoke::smoke_mark
         ])
         .setup(startup::setup)
-        .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
             let state = for_protocol.clone();
             // the engine can take long on a big file: never on the thread of the webview

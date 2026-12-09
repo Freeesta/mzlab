@@ -63,6 +63,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     if cfg!(target_os = "macos") {
         app.set_menu(build(app)?)?;
+        app.on_menu_event(|app, event| on_event(app, event.id().as_ref()));
     }
     Ok(())
 }
