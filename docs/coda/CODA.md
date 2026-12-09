@@ -89,6 +89,18 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | TEXT-READ-CORE, FIELD-COMPONENT | text fields: one filter rule (UI) |
 | JS-MASS-CLEANUP | `docs/coda/prompt/JS-MASS-CLEANUP.md` | TEXT-READ-CORE | text fields: no mass sums in JS |
 | COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | CLI route of the fuzzy command search (catalog room) |
+| SEARCH-ROUTE-CLI | `docs/coda/prompt/SEARCH-ROUTE-CLI.md` | - | search study 9 Dec: the search box answer as one route `search/1` + CLI |
+| SEARCH-MASS-PAIR | `docs/coda/prompt/SEARCH-MASS-PAIR.md` | TEXT-READ-CORE | search study: two masses give Δ Da, ppm, resolving power |
+| SEARCH-NAME-ADDUCT | `docs/coda/prompt/SEARCH-NAME-ADDUCT.md` | TEXT-READ-CORE | search study: `caffeine M+Na`, SMILES read as ions |
+| SEARCH-MZ-WHERE | `docs/coda/prompt/SEARCH-MZ-WHERE.md` | - | search study: where an m/z is in the open files (apex, MS2) |
+| SEARCH-MS2-FRAGMENT | `docs/coda/prompt/SEARCH-MS2-FRAGMENT.md` | - | search study: MS2 scans by product ion or neutral loss |
+| SEARCH-SCAN-FILE-JUMP | `docs/coda/prompt/SEARCH-SCAN-FILE-JUMP.md` | - | search study: `scan 1234`, file and sample names (UI) |
+| SEARCH-CMD-ARGS | `docs/coda/prompt/SEARCH-CMD-ARGS.md` | TEXT-READ-CORE | search study: `xic 305.1 5 ppm`, `map 250-400` run directly |
+| SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | HALO-HOMOLOG-GROUPS | search study: CF2/CH2 series, KMD, mass-defect filter |
+| SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | TEXT-READ-CORE | search study: ng/mL to nM with the molar mass, dilutions |
+| SEARCH-SETTINGS-FIND | `docs/coda/prompt/SEARCH-SETTINGS-FIND.md` | - | search study: every setting found and changed (UI) |
+| SEARCH-ROW-ACTIONS | `docs/coda/prompt/SEARCH-ROW-ACTIONS.md` | FIELD-COMPONENT | search study: actions per row, pinned searches (UI) |
+| SEARCH-HELP-ANSWERS | `docs/coda/prompt/SEARCH-HELP-ANSWERS.md` | - | search study: «how do I…» finds help notes and tour steps (UI) |
 | M3D-HONEST-SCALE | `docs/coda/prompt/M3D-HONEST-SCALE.md` | - | 3D: heights to the true maximum (UI) |
 | M3D-CLEAN-DEFAULTS | `docs/coda/prompt/M3D-CLEAN-DEFAULTS.md` | M3D-HONEST-SCALE | 3D: background off, one colour (UI) |
 | M3D-LAYOUT | `docs/coda/prompt/M3D-LAYOUT.md` | M3D-CLEAN-DEFAULTS | 3D: calmer window (UI) |
