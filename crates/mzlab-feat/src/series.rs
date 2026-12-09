@@ -414,6 +414,8 @@ pub(crate) fn finish<R: ReadAt>(
         table.append_unheld(&ions, r.align.ion.ppm, r.fill.rt_tol);
     }
     let map: RtMap = build(&table, &r.rt);
+    let (state, why) = map.evidence();
+    crate::lrscreen::choose(r, "rt_map", state, why);
     let map = map.ok().then_some(&map);
     if let Some((lo, hi)) = r.rt_range {
         table.retain_rt(lo, hi);
