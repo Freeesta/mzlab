@@ -81,6 +81,19 @@ try:
         r.b.close()
         pg = r.page(p, service_workers="block"); pg.set_viewport_size({"width": 1300, "height": 900})
         step("6 Ketcher's scripts missing: the same failure and the same way back", lambda: failed_then_retry(pg, "**/vendor/ketcher/**/*.js"))
+        r.b.close()
+        pg = r.page(p, service_workers="block"); pg.set_viewport_size({"width": 1300, "height": 900})
+        def eval_error():
+            def throws(route):                                 # the real bundle downloads for a while: the script answers once the page listens to the frame
+                wait_for_js(pg, "document.getElementById('kframe').dataset.watching === '1'", timeout=5000)
+                route.fulfill(status=200, content_type="text/javascript", body="throw new EvalError('test: eval blocked');")
+            pg.route("**/vendor/ketcher/**/*.js", throws)
+            pg.click("#nav [data-v=draw]")
+            wait_for_js(pg, FAILED, timeout=2000)              # a script that throws while it runs: at once, not after 60 s
+            frames(pg, 3); s = pg.evaluate(STATE); assert s["fail"] and not s["loading"] and s["frame"] == "hidden", s
+            pg.unroute("**/vendor/ketcher/**/*.js"); pg.click("#kfail-retry")
+            wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready()) && !document.getElementById('kframe').classList.contains('kwait')", timeout=60000)
+        step("7 a Ketcher script that throws while it runs (EvalError): the failure shows within 2 s and the retry loads the editor", eval_error)
 finally:
     r.close()
 for s in steps: print(" ", s)

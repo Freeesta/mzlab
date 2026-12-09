@@ -35,3 +35,33 @@ fn overlapping_scans_merge_only_when_asked() {
     assert_eq!(kept(0.5), 1);
     assert_eq!(kept(0.9), 2);
 }
+
+fn at(mz: f64, height: f64) -> Row {
+    Row {
+        mz,
+        height,
+        ..row(0, 100, 160, 110)
+    }
+}
+
+#[test]
+fn a_real_side_lobe_is_marked_but_a_fine_structure_step_is_not() {
+    let tall = at(400.0, 1e8);
+    // 50 ppm away: a lobe
+    let lobe = at(400.0 * (1.0 + 50e-6), 1e5);
+    let on = fourier_artefacts(&[tall, lobe]).unwrap();
+    assert_eq!(on, vec![false, true]);
+    // 200 ppm window at m/z 300: 20 ppm = 6 mDa, the 15N-13C step 6.326 mDa falls inside it
+    let tall = at(300.0, 1e8);
+    let n15 = at(300.0 + 0.006326, 1e5);
+    assert!(((n15.mz - tall.mz) / tall.mz * 1e6) > 20.0);
+    assert_eq!(fourier_artefacts(&[tall, n15]).unwrap(), vec![false, false]);
+}
+
+#[test]
+fn fine_structure_steps_of_the_isotopes_are_recognised_by_charge() {
+    assert!(fine_structure(0.006326, 300.0));
+    assert!(fine_structure(-0.003968, 300.0));
+    assert!(fine_structure(0.010914 / 2.0, 300.0));
+    assert!(!fine_structure(0.0125, 300.0));
+}

@@ -23,9 +23,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FT-LOBE-SCOPE | `docs/coda/prompt/FT-LOBE-SCOPE.md` | - | HRMS audit B5: side-lobe drop also on TOF files |
 | GAPFILL-HEIGHT | `docs/coda/prompt/GAPFILL-HEIGHT.md` | - | HRMS audit B9: gap-filled cells have height 0 |
 | BLANK-SUBTRACT-ONCE | `docs/coda/prompt/BLANK-SUBTRACT-ONCE.md` | - | HRMS audit B9: subtract one blank level, not fold x blank |
-| RT-WARP-ANCHORS | `docs/coda/prompt/RT-WARP-ANCHORS.md` | - | HRMS audit B13: RT correction silent under 2e6 counts |
 | POLARITY-MIXED-WARN | `docs/coda/prompt/POLARITY-MIXED-WARN.md` | - | HRMS audit B1: polarity 0 mixes both polarities silently |
-| HR-PROFILE-GUARD | `docs/coda/prompt/HR-PROFILE-GUARD.md` | - | HRMS audit B2: HR profile scans detected uncentroided |
 | MASSACC-LOCK-MASS | `docs/coda/prompt/MASSACC-LOCK-MASS.md` | - | HRMS audit B3: lock mass read under dead Italian keys |
 | INSILICO-ADDUCT | `docs/coda/prompt/INSILICO-ADDUCT.md` | - | HRMS audit A: in silico reads every precursor as [M+H]+/[M-H]- |
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
@@ -38,13 +36,15 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | RAW-SLOW-CONVERT | `docs/coda/prompt/RAW-SLOW-CONVERT.md` | needs owner decision: run on the owner's Mac (the slow Q Exactive Plus file) | one file converts in 26 s instead of 0.7 s |
 | AGILENT-EMPTY-WRITE | `docs/coda/prompt/AGILENT-EMPTY-WRITE.md` | - | write Agilent scans without peaks as empty spectra, like msconvert |
 | AGILENT-QQQ-META | `docs/coda/prompt/AGILENT-QQQ-META.md` | - | Agilent QqQ model name and SRM polarity (AG-09) |
-| SITE-RESTORE-VALIDATE | `docs/coda/prompt/SITE-RESTORE-VALIDATE.md` | - | bug hunt 7 Dec: restored colours and lookups unchecked |
 | SITE-CANCEL-REST | `docs/coda/prompt/SITE-CANCEL-REST.md` | - | bug hunt 7 Dec: Cancel leftovers; start after the worker Cancel PR merges |
 | SITE-NAME-SUSPECTS | `docs/coda/prompt/SITE-NAME-SUSPECTS.md` | - | bug hunt 7 Dec: two suspected file-name bugs |
 | DRAW-FAIL-FAST | `docs/coda/prompt/DRAW-FAIL-FAST.md` | - | Ketcher report: start failure shown after 60 s |
 | DRAW-HIDDEN-START | `docs/coda/prompt/DRAW-HIDDEN-START.md` | - | Ketcher report: lazy frame when Draw is hidden |
 | DRAW-RETRY-LEAKS | `docs/coda/prompt/DRAW-RETRY-LEAKS.md` | - | Ketcher report: doubles after Try again |
 | NIGHT-FLAKES-RECHECK | `docs/coda/prompt/NIGHT-FLAKES-RECHECK.md` | - | night-only reds named in PRs 4225, 4242, 4281 |
+| NIGHT-SW-CACHE-FILL | `docs/coda/prompt/NIGHT-SW-CACHE-FILL.md` | - | night 9 Dec: `e2e_sw_versione`, `e2e_motore_recupero` red alone (cache 755 of 872 files) |
+| NIGHT-HEADER-SHIFT | `docs/coda/prompt/NIGHT-HEADER-SHIFT.md` | - | night 9 Dec: header/first drawing moves (4 e2e); Flow tab appears at 1.2 s though Flow must stay hidden |
+| NIGHT-SINGLE-REDS | `docs/coda/prompt/NIGHT-SINGLE-REDS.md` | - | night 9 Dec: five e2e reds, causes not found |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | - | `row_traces/2` 5 ppm vs 15 ppm of `row/2` summaries (owner rule 9 Dec: aligning bytes allowed) |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | - | detection proof names each file (owner rule 9 Dec) |
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | - | S4: Italian saved keys (owner rule 9 Dec) |
@@ -82,8 +82,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | TEXT-READ-CORE, FIELD-COMPONENT | text fields: one filter rule (UI) |
 | JS-MASS-CLEANUP | `docs/coda/prompt/JS-MASS-CLEANUP.md` | TEXT-READ-CORE | text fields: no mass sums in JS |
 | COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | CLI route of the fuzzy command search (catalog room) |
-| M3D-HONEST-SCALE | `docs/coda/prompt/M3D-HONEST-SCALE.md` | - | 3D: heights to the true maximum (UI) |
-| M3D-CLEAN-DEFAULTS | `docs/coda/prompt/M3D-CLEAN-DEFAULTS.md` | M3D-HONEST-SCALE | 3D: background off, one colour (UI) |
+| M3D-CLEAN-DEFAULTS | `docs/coda/prompt/M3D-CLEAN-DEFAULTS.md` | - | 3D: background off, one colour (UI) |
 | M3D-LAYOUT | `docs/coda/prompt/M3D-LAYOUT.md` | M3D-CLEAN-DEFAULTS | 3D: calmer window (UI) |
 | M3D-MAC-TITLEBAR | `docs/coda/prompt/M3D-MAC-TITLEBAR.md` | - | 3D: Mac traffic lights over the read-out |
 | M3D-APPLY-RANGE | `docs/coda/prompt/M3D-APPLY-RANGE.md` | - | 3D: typed m/z range ignored? check |
@@ -95,11 +94,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | PARAM-OPTIMIZE-SITE | `docs/coda/prompt/PARAM-OPTIMIZE-SITE.md` | - | «Try variants» in the estimate panel |
 | PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | - | periodic table formula to the pattern on the spectrum (UI) |
 | SCAN-MENU-FILE-ITEM | `docs/coda/prompt/SCAN-MENU-FILE-ITEM.md` | - | drop «File and instrument» from the Scan menu (UI) |
-| APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | - | app update: wait for jobs, reopen the same files |
-| APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | APP-UPDATE-SAFE-RELAUNCH | app update: optional install on close |
+| APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | - | app update: optional install on close |
 | SELFUPDATE-MAC-WIN-E2E | `docs/coda/prompt/SELFUPDATE-MAC-WIN-E2E.md` | - | self-update test on macOS and Windows |
 | APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | desktop study: links open in the system browser, one handler |
-| APP-WINDOW-STATE | `docs/coda/prompt/APP-WINDOW-STATE.md` | - | desktop study: window remembers size, place, maximised; first start fits the screen |
 | APP-MIN-SIZE-SNAP | `docs/coda/prompt/APP-MIN-SIZE-SNAP.md` | - | desktop study: minimum size lets the window take half a laptop screen |
 | APP-INSTALL-OFFLINE | `docs/coda/prompt/APP-INSTALL-OFFLINE.md` | - | owner 9 Dec: install from a USB stick with no internet on Windows (offline installer, WebView2 inside), macOS, Linux |
 | APP-RECENT-FILES | `docs/coda/prompt/APP-RECENT-FILES.md` | - | desktop study: recent files on the start page, Open Recent, Dock and jump list |
@@ -118,8 +115,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FILES-AT-500 | `docs/coda/prompt/FILES-AT-500.md` | - | split Rust files at the 500-line cap |
 | CONTROLLA-BASE-NARROW | `docs/coda/prompt/CONTROLLA-BASE-NARROW.md` | - | shrink the size base of `controlla.py` |
 | CLI-ARGS-PAIRS | `docs/coda/prompt/CLI-ARGS-PAIRS.md` | - | one argument reader for three command pairs |
-| RELEASE-CHECKLIST-MINOR | `docs/coda/prompt/RELEASE-CHECKLIST-MINOR.md` | - | hand checklist only for X.Y.0 (PR 4324 open) |
-| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | RELEASE-CHECKLIST-MINOR | automatic release; owner 8 Dec: daily for now, cadence as a parameter |
+| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | - | automatic release; owner 8 Dec: daily for now, cadence as a parameter |
 | SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | - | Software Heritage save after each release |
 | EXT-USER-KIT | `docs/coda/prompt/EXT-USER-KIT.md` | - | paper stage 4: trial and issue form for external labs |
 | LEGAL-NOTICES | `docs/coda/prompt/LEGAL-NOTICES.md` | - | strategy study 9 Dec: trademark, no-affiliation and reader-method notice |
@@ -146,16 +142,19 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | - | default point cap of `trace chrom`, a flag for the whole trace (owner yes 9 Dec) |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | - | packages 5-12 of `UI_MENUS_STUDY.md`, one per chat, most-used menus first (owner 9 Dec) |
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` in CITATION.cff |
-| WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after SignPath approves the project | signature check in the Windows job |
+| WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after a Windows signing route is chosen and the first signing works | signature check in the Windows job |
 | APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | sign the Mac app |
 | BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test on the owner's Mac | browser notice in real Safari and Firefox |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only) | fill time and Q1 scan facts of `raw xic --ions` |
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
+| ABOUT-LEGAL-LINE | `docs/coda/prompt/ABOUT-LEGAL-LINE.md` | - | legal audit: intended use and LEGAL.md link in the About box and `--version` (after PRs 4405, 4406, 4416) |
+| THIRD-PARTY-FULL | `docs/coda/prompt/THIRD-PARTY-FULL.md` | - | legal audit: generated notices of all crates and Ketcher npm packages in site, app, CLI |
 | APP-QUIT-JOBS | `docs/coda/prompt/APP-QUIT-JOBS.md` | - | app close: ask before quitting while a conversion, feature run, Flow run or export is running |
 | APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
 | APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
 | APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
 | MAP-CASCADE-FIGURE | `docs/coda/prompt/MAP-CASCADE-FIGURE.md` | - | `trace cascade --figure`: ridgeline as SVG/PNG from the CLI, drawing moved to Rust |
 | MASSCAL-BOTH-POL | `docs/coda/prompt/MASSCAL-BOTH-POL.md` | - | Check calibration panel shows only the first polarity of a switching file |
+| DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |

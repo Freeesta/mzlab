@@ -3,8 +3,8 @@
 // Classic script, loaded after pannelli.js (shared globals). The rows themselves (riga, quota, geometry) are in layout.js; here only the gestures.
 const ARR_T = (/** @type {string} */ k, /** @type {any} */ v = undefined) => I18N.t(k, v);
 const arrCss = document.createElement("style");
-arrCss.textContent = ".arrange-grip{flex:none;min-width:24px;min-height:24px;padding:0 2px;margin-right:2px;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;opacity:0;line-height:1;font-size:14px}" +
-  ".pnl:hover .arrange-grip,.arrange-grip:focus-visible,.arrange-grip[aria-expanded=true]{opacity:1}.arrange-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (pointer:coarse){.arrange-grip{opacity:1;min-width:44px;min-height:44px}}" +
+arrCss.textContent = ".arrange-grip{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:1;min-width:24px;min-height:24px;padding:0;margin:0;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;opacity:0;line-height:1;font-size:14px}" +
+  ".pnl:hover .arrange-grip,.arrange-grip:focus-visible,.arrange-grip[aria-expanded=true]{opacity:1}.arrange-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (pointer:coarse){.arrange-grip{position:static;transform:none;flex:none;opacity:1;min-width:44px;min-height:44px}}.pnl .hd{position:relative}.pnl.arrange-can .hd{cursor:grab}.pnl.arrange-drag .hd{cursor:grabbing}" +
   ".pnl.arrange-drag{opacity:.7}.arrange-prev{position:absolute;z-index:5001;box-sizing:border-box;pointer-events:none;border:2px dashed var(--accent);background:var(--sel);opacity:.8;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:13px;font-weight:600}" +
   ".arrange-prev.no{border-color:var(--muted);background:var(--soft);color:var(--muted)}" +
   // live preview: the others slide with a transform (no redraw), the held panel floats; reduced motion = the jump, no animation
@@ -204,7 +204,7 @@ function arrOpenMenu(/** @type {any} */ p, /** @type {any} */ g) {
   (btns().find(b => b.getAttribute("aria-disabled") !== "true") || btns()[0]).focus();
 }
 function arrGrip(/** @type {any} */ p) {
-  /** @type {any} */ const g = document.createElement("button"); g.type = "button"; g.className = "arrange-grip";  // no glyph: the header is the drag cue; the button is the keyboard/menu handle
+  /** @type {any} */ const g = document.createElement("button"); g.type = "button"; g.className = "arrange-grip";  // no glyph: the header (grab cursor) is the drag cue; the button is the keyboard/menu handle
   g.title = ARR_T("arrange.grip"); g.setAttribute("aria-label", ARR_T("arrange.grip")); g.setAttribute("aria-haspopup", "menu"); g.setAttribute("aria-expanded", "false");
   g.addEventListener("pointerdown", e => { if (e.button === 0 && arrEligible(p)) { setActive(p); front(p.el); arrDragGrip(p, e, g); } });
   g.addEventListener("click", () => { if (!g._drag && !g._space) arrOpenMenu(p, g); });
@@ -218,7 +218,10 @@ function arrGrip(/** @type {any} */ p) {
     if (d) arrRun(p, d, d.k !== "sx" && d.k !== "dx"); else arrSay(ARR_T("arrange.zone.nospace"));
     g.focus();
   });
-  p.el.querySelector(".hd").prepend(g); p._grip = g;
+  const hd = p.el.querySelector(".hd");
+  // the whole header is the handle for mouse and pen (the cursor shows it); the grip stays as the keyboard/menu/touch handle, over the header's left edge
+  hd.addEventListener("pointerdown", e => { if (e.button === 0 && e.pointerType !== "touch" && e.target !== g && !(/** @type {Element} */ (e.target)).closest("button,input,select,textarea,a,label,[contenteditable],[role],[tabindex],.can-pop") && arrEligible(p)) { setActive(p); front(p.el); arrDragGrip(p, e, g); } });
+  hd.prepend(g); p._grip = g;
 }
 
 // ---- dividers between side-by-side neighbours
@@ -261,7 +264,7 @@ function arrSync() {
   // a rebuilt divider keeps the focus
   const was = document.activeElement && document.activeElement.classList.contains("arrange-sep") ? /** @type {any} */ (document.activeElement)._key : null;
   host.querySelectorAll(".arrange-sep").forEach(e => e.remove());
-  tabPanels().forEach(q => { if (q._grip) q._grip.hidden = !arrEligible(q); });
+  tabPanels().forEach(q => { if (q._grip) { const ok = arrEligible(q); q._grip.hidden = !ok; q.el.classList.toggle("arrange-can", ok); } });
   if (fsPanel()) return;
   LAYOUT.righeDi(arrStack()).forEach(r => { if (r.length > 1 && r.every((/** @type {any} */ q) => q.y === r[0].y)) for (let i = 0; i < r.length - 1; i++) { const e = arrSep(r, i); if (was === e._key) e.focus(); } });
 }
