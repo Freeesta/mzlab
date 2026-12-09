@@ -20,7 +20,7 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             pg.locator(f'#uipset input[name="uip-size"][value="{v}"]').check(force=True)
             pg.click("#uip-x")
-            pg.wait_for_timeout(400)
+            wait_for_js(pg, f"(document.documentElement.dataset.a11ySize || '') === '{v}'"); frames(pg, 3)      # the choice applied and the charts redrawn
         def four():
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             assert pg.locator('#uipset input[name="uip-size"]').count() == 4 and pg.locator('#uipset input[name="uip-size"]:checked').get_attribute("value") == "", "four sizes, Normal by default"
@@ -53,9 +53,9 @@ try:
         def layout():
             choose("xl")
             for w in (1400, 1000, 700):
-                pg.set_viewport_size({"width": w, "height": 900}); wait_for_js(pg, f"innerWidth === {w}"); pg.wait_for_timeout(500)
+                pg.set_viewport_size({"width": w, "height": 900}); wait_for_js(pg, f"innerWidth === {w}"); frames(pg, 3)
                 m = pg.evaluate("document.documentElement.scrollWidth - innerWidth"); assert m <= 0, ("page overflows", w, m)
-            pg.set_viewport_size({"width": 1400, "height": 900}); wait_for_js(pg, "innerWidth === 1400"); pg.wait_for_timeout(400)
+            pg.set_viewport_size({"width": 1400, "height": 900}); wait_for_js(pg, "innerWidth === 1400"); frames(pg, 3)
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             assert pg.evaluate("(() => { const d = document.querySelector('#uipset'); return d.scrollWidth - d.clientWidth; })()") <= 0, "settings panel overflows"
             bad = pg.evaluate("""() => [...document.querySelectorAll('header button, #tools button, #dfiles button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 2 && getComputedStyle(b).overflow !== 'visible').map(b => b.id || b.textContent.trim().slice(0, 20))""")
@@ -67,7 +67,7 @@ try:
             for v in ("", "xl"):
                 choose(v)
                 c = pg.evaluate("(() => { const c = [...document.querySelectorAll('canvas')].filter(c => c.offsetWidth > 50)[0]; const b = c.getBoundingClientRect(); return [b.left + b.width * .5, b.top + b.height * .5]; })()")
-                pg.mouse.move(c[0] - 30, c[1]); pg.mouse.move(c[0], c[1]); pg.wait_for_timeout(400)
+                pg.mouse.move(c[0] - 30, c[1]); pg.mouse.move(c[0], c[1]); wait_for_js(pg, "/\\d+\\.\\d+ min · /.test(document.body.innerText)"); frames(pg, 3)
                 res.append(pg.evaluate("document.body.innerText.match(/(\\d+\\.\\d+) min · /)?.[1]"))
             assert res[0] and res[1] and abs(float(res[0]) - float(res[1])) < 0.25, ("the pointer reads another time at the largest size", res)      # the plot area differs a little (wider margins), not by a zoom factor (the CSS zoom shifted it by 0.7 min or more)
         step("pointer on a chart reads the same time at every size", pointer)
