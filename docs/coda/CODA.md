@@ -110,13 +110,16 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | desktop study: links open in the system browser, one handler |
 | APP-WINDOW-STATE | `docs/coda/prompt/APP-WINDOW-STATE.md` | - | desktop study: window remembers size, place, maximised; first start fits the screen |
 | APP-MIN-SIZE-SNAP | `docs/coda/prompt/APP-MIN-SIZE-SNAP.md` | - | desktop study: minimum size lets the window take half a laptop screen |
+| APP-INSTALL-OFFLINE | `docs/coda/prompt/APP-INSTALL-OFFLINE.md` | - | owner 9 Dec: install from a USB stick with no internet on Windows (offline installer, WebView2 inside), macOS, Linux |
 | APP-RECENT-FILES | `docs/coda/prompt/APP-RECENT-FILES.md` | - | desktop study: recent files on the start page, Open Recent, Dock and jump list |
+| APP-RESUME-SESSION | `docs/coda/prompt/APP-RESUME-SESSION.md` | - | owner 9 Dec: a «Reopen last session» button on the start page (app still starts empty) |
 | APP-WEBVIEW-MANNERS | `docs/coda/prompt/APP-WEBVIEW-MANNERS.md` | - | desktop study: no browser menu, reload keys, pinch zoom or drag ghosts in the app |
 | APP-WIN-CAPTION-NATIVE | `docs/coda/prompt/APP-WIN-CAPTION-NATIVE.md` | - | desktop study: Windows header with Snap Layouts, system menu, inactive look |
 | APP-KEYS-WIN-LINUX | `docs/coda/prompt/APP-KEYS-WIN-LINUX.md` | - | desktop study: Ctrl keys of the macOS menu on Windows and Linux (waits for PR 4357) |
 | APP-BUSY-AWAKE | `docs/coda/prompt/APP-BUSY-AWAKE.md` | - | desktop study: no throttling or idle sleep while a job runs |
 | APP-JOB-DONE-SIGNAL | `docs/coda/prompt/APP-JOB-DONE-SIGNAL.md` | - | desktop study: progress on the Dock / taskbar icon, one sign when a job ends |
 | APP-START-NO-FLASH | `docs/coda/prompt/APP-START-NO-FLASH.md` | - | desktop study: window opens in the theme's colours, native parts follow the theme |
+| APP-THEME-DEFAULT-AUTO | `docs/coda/prompt/APP-THEME-DEFAULT-AUTO.md` | - | owner 9 Dec: new installs follow the system's light or dark mode, after a dark-theme check |
 | APP-SAVE-FEEDBACK | `docs/coda/prompt/APP-SAVE-FEEDBACK.md` | - | desktop study: every export says where it went, Show in folder |
 | APP-LINUX-FRAME-CHECK | `docs/coda/prompt/APP-LINUX-FRAME-CHECK.md` | - | desktop study: frameless window on GNOME / KDE (resize, shadow, tiling) |
 | APP-A11Y-OS-FOLLOW | `docs/coda/prompt/APP-A11Y-OS-FOLLOW.md` | - | desktop study: app follows OS contrast, motion, text scale; window buttons by keyboard |
@@ -145,10 +148,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` in CITATION.cff |
 | WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after SignPath approves the project | signature check in the Windows job |
 | APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | sign the Mac app |
-| APP-RESUME-SESSION | `docs/coda/prompt/APP-RESUME-SESSION.md` | needs owner decision: start empty, a «Reopen last session» button (advised), or reopen by itself | desktop study: reopen the last files at start |
-| APP-THEME-DEFAULT-AUTO | `docs/coda/prompt/APP-THEME-DEFAULT-AUTO.md` | needs owner decision: new installs follow the system's dark mode, or stay light | desktop study: default theme Auto |
-| APP-JOB-NOTIFY | `docs/coda/prompt/APP-JOB-NOTIFY.md` | needs owner decision: system notification when a long job ends in the background (after APP-JOB-DONE-SIGNAL) | desktop study: notification banner |
-| APP-WIN-WEBVIEW-OFFLINE | `docs/coda/prompt/APP-WIN-WEBVIEW-OFFLINE.md` | needs owner decision: a second, larger Windows installer (+127 MB) for PCs without internet | desktop study: offline installer |
 | BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test on the owner's Mac | browser notice in real Safari and Firefox |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only) | fill time and Q1 scan facts of `raw xic --ions` |
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |

@@ -16,6 +16,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** Unit tests of the aggregator and of the attention rule (focused, short job, batch, cancel) with a fake window; a line per system in the PR body on what was seen or not tried. `python3 tools/pre_pr.py` green. App-only window behaviour: no `.wasm` or CLI leg (state it in the PR body).
 
-**Out of scope.** System notification banners (APP-JOB-NOTIFY, owner's choice); sounds; a badge count (HIG: badges count unread notifications only).
+**Out of scope.** System notification banners (owner, 9 Dec 2026: not for now, the icon sign is enough); sounds; a badge count (HIG: badges count unread notifications only).
 
 **Follow-ups.** Closing step of the brief.

@@ -8,7 +8,7 @@ Method: the platform guidelines were read on their pages (Apple Human Interface 
 1. The app is already right on the big things: one native engine, files never copied, single instance, file associations, updates that roll back, a header that drags the window and zooms on double click.
 2. What is missing is the layer users never name but always feel: the window forgets its size and place, half-screen snapping is blocked by the minimum size, there is no list of recent files, links may not open, the browser shows through (reload, its right-click menu), Windows users get a home-made title bar without the system's behaviours, and a long job gives no sign outside the window.
 3. One real risk of lost work was found on the way: a file that shrinks or whose disk goes away while it is memory-mapped ends the process (`mapped.rs` says so in its SAFETY note).
-4. 18 queue rows, in order below. Four need the owner; the rest are alignment with the platforms and can start.
+4. 17 queue rows, in order below. The owner answered the four product choices on 9 Dec 2026 (section 5).
 
 ## 1. What the platforms ask
 | Area | Rule | Source | |
@@ -34,26 +34,32 @@ Method: the platform guidelines were read on their pages (Apple Human Interface 
 | Window state | `startup.rs`: always 1400 x 900, nothing saved | larger than a 1366 x 768 screen; size, place and maximised state forgotten | APP-WINDOW-STATE |
 | Minimum size | `startup.rs`: 900 x 600 | no half-screen snap or tile on laptops (a half is 683 to 768 px) | APP-MIN-SIZE-SNAP |
 | Recent files | none; every start is empty (`QQRESET.cold()`) | the user finds the same files again by hand every day | APP-RECENT-FILES |
-| Resume | cold start wipes the session by design | HIG asks to restore; a product choice | APP-RESUME-SESSION (owner) |
+| Resume | cold start wipes the session by design | HIG asks to restore; a product choice | APP-RESUME-SESSION |
 | Browser showing through | no global context-menu or reload-key handling in the shim | Reload / Back / Save as / Print menus, F5, Ctrl+R, find bar (T) | APP-WEBVIEW-MANNERS |
 | Windows title bar | `decorations(false)` + HTML buttons (`desktop-shim.js`) | no Snap Layouts fly-out, no system menu, no inactive look | APP-WIN-CAPTION-NATIVE |
 | Keys on Windows / Linux | the native menu of PR 4357 is macOS only | Ctrl+O, Ctrl+comma, F11... have no owner | APP-KEYS-WIN-LINUX |
 | Long jobs, window hidden | page polls every 300 ms; no activity assertion, no sleep inhibit | throttled timers, the laptop sleeps mid-conversion (T) | APP-BUSY-AWAKE |
-| Long jobs, sign outside | none (`busy.rs` knows the jobs) | no Dock / taskbar progress, no sign at the end | APP-JOB-DONE-SIGNAL, APP-JOB-NOTIFY (owner) |
+| Long jobs, sign outside | none (`busy.rs` knows the jobs) | no Dock / taskbar progress, no sign at the end | APP-JOB-DONE-SIGNAL |
 | First paint | window shown at once, background set by the page | white flash in dark theme; native dialogs ignore the app theme | APP-START-NO-FLASH |
 | Exports | `<a download>` blobs (`ordine.js`, `export-pezzi.js`); only mzML uses the save dialog | no word on where the file went (T: what each OS does) | APP-SAVE-FEEDBACK |
-| Theme default | `index.html`: light unless chosen; Auto exists | HIG: follow the system | APP-THEME-DEFAULT-AUTO (owner) |
-| Offline Windows PC | default `downloadBootstrapper` | install fails with no internet and no WebView2 | APP-WIN-WEBVIEW-OFFLINE (owner) |
+| Theme default | `index.html`: light unless chosen; Auto exists | HIG: follow the system | APP-THEME-DEFAULT-AUTO |
+| Computer without internet | Windows: default `downloadBootstrapper`; macOS and Linux never checked offline | Windows install fails with no internet and no WebView2 | APP-INSTALL-OFFLINE |
 | Linux frame | `decorations(false)` | resize edges, shadow, tiling under GNOME / KDE never checked | APP-LINUX-FRAME-CHECK |
 | OS accessibility | `docs/agenti/accessibility.md` covers the page with axe | the app's own parts (window buttons, OS contrast, 200 % text) unchecked | APP-A11Y-OS-FOLLOW |
 
 ## 3. Order
-Lost work first, then what every user meets daily, then platform polish: APP-FILE-GONE-SAFE, APP-EXTERNAL-LINKS, APP-WINDOW-STATE, APP-MIN-SIZE-SNAP, APP-RECENT-FILES, APP-WEBVIEW-MANNERS, APP-WIN-CAPTION-NATIVE, APP-KEYS-WIN-LINUX, APP-BUSY-AWAKE, APP-JOB-DONE-SIGNAL, APP-START-NO-FLASH, APP-SAVE-FEEDBACK, APP-LINUX-FRAME-CHECK, APP-A11Y-OS-FOLLOW; owner rows: APP-RESUME-SESSION, APP-THEME-DEFAULT-AUTO, APP-JOB-NOTIFY, APP-WIN-WEBVIEW-OFFLINE.
+Lost work first, then what every user meets daily, then platform polish: APP-FILE-GONE-SAFE, APP-EXTERNAL-LINKS, APP-WINDOW-STATE, APP-MIN-SIZE-SNAP, APP-INSTALL-OFFLINE, APP-RECENT-FILES, APP-RESUME-SESSION, APP-WEBVIEW-MANNERS, APP-WIN-CAPTION-NATIVE, APP-KEYS-WIN-LINUX, APP-BUSY-AWAKE, APP-JOB-DONE-SIGNAL, APP-START-NO-FLASH, APP-THEME-DEFAULT-AUTO, APP-SAVE-FEEDBACK, APP-LINUX-FRAME-CHECK, APP-A11Y-OS-FOLLOW.
 
 ## 4. Already under way, not repeated here
 Native macOS menu bar with Cmd+, Cmd+O, Cmd+W (PR 4357); close questions (PR 4393 and its rows APP-QUIT-JOBS, APP-QUIT-RESULTS, APP-SETTINGS-KEPT, APP-QUIT-REAL-WINDOW); install at close (PR 4400); safe relaunch (APP-UPDATE-SAFE-RELAUNCH); name `mzLab` in the bundle (PR 4397); About box (PR 4406); text size (PR 4351); logo and header (PR 4405); fewer settings, Choose samples, traffic lights and dragging, Drawing bar (other chats); signing (APP-SIGN-NOTARISE, WINDOWS-SIGN-VERIFY); 3D dialog under the traffic lights (M3D-MAC-TITLEBAR).
 
-## 5. Decided here, no row
+## 5. Owner's choices (9 Dec 2026)
+- **Start**: the app starts empty with a "Reopen last session" button (not automatic). Row APP-RESUME-SESSION.
+- **Theme**: a new install follows the system's light or dark mode. Row APP-THEME-DEFAULT-AUTO.
+- **System notification at the end of a long job**: not for now; the sign on the icon is enough (APP-JOB-DONE-SIGNAL). No row.
+- **No internet**: the app must install from a USB stick on a computer that is never online, on Windows, macOS and Linux. Row APP-INSTALL-OFFLINE (Windows offline installer with WebView2 inside, +127 MB; macOS and Linux proved offline).
+
+## 6. Decided here, no row
 - **One window.** HIG: "Avoid opening new windows as default behavior". The Data view already compares files in panels; a second window would double the engine state. Stays single instance.
 - **Closing the window quits** on every system: right for a one-window app.
 - **No splash screen**: HIG says macOS needs none; the page's own progressive start is the launch screen.

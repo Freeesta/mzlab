@@ -2,9 +2,9 @@ Read docs/coda/BRIEF.md.
 
 # APP-THEME-DEFAULT-AUTO: a new install follows the system's light or dark mode
 
-**Goal.** If the owner said yes (row note): with no theme chosen, the app (and the site) starts in Auto, so a computer in dark mode gets the dark theme. A user who chose Light or Dark keeps the choice.
+**Goal.** With no theme chosen, the app (and the site) starts in Auto, so a computer in dark mode gets the dark theme. A user who chose Light or Dark keeps the choice.
 
-**Why.** Desktop study (`docs/studies/DESKTOP_UX_STUDY.md`). HIG Settings: "an app can detect whether people are currently using Dark Mode"; defaults should suit most people without a visit to the settings. Today the `<!--tema-->` block of `mzlab/web/index.html` falls back to `light` and `uipRestore` in `settings.js` resets to `light`. The owner tuned the light look (Daylight tone, soft file palette); the dark palette was marked "to refine" in the colour study, which is why this is the owner's choice.
+**Why.** Desktop study (`docs/studies/DESKTOP_UX_STUDY.md`). HIG Settings: "an app can detect whether people are currently using Dark Mode"; defaults should suit most people without a visit to the settings. Today the `<!--tema-->` block of `mzlab/web/index.html` falls back to `light` and `uipRestore` in `settings.js` resets to `light`. The owner tuned the light look (Daylight tone, soft file palette); the dark palette was marked "to refine" in the colour study, so the dark look is checked first. Owner's yes: 9 Dec 2026.
 
 **Read first.** `index.html` (`<!--tema-->`), `settings.js` (`UIP.theme`, `uipApply`, `uipRestore`), `app.css` (`prefers-color-scheme` rules, tones only in light), `docs/agenti/` area file of the colours (grep `theme` in `docs/agenti/INDICE.md`), the dark screenshots of the e2e suite.
 
