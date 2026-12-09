@@ -205,6 +205,14 @@ try:
         def row():
             assert 'id="uip-upd"' in pg.evaluate("DESKUPD.row()")
         step("the settings row exists in the desktop app", row)
+        def quit_switch():
+            pg.evaluate("window.__calls=[];window.__reply={selfupdate_quit_get:true}")
+            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
+            assert "Install updates when I close mzLab" in pg.inner_text("#fake-set")
+            pg.wait_for_function("document.querySelector('#fake-set #uip-quit').checked"); assert "selfupdate_quit_get" in pg.evaluate("__calls")
+            pg.click("#fake-set #uip-quit"); pg.wait_for_function("__calls.includes('selfupdate_quit_set')")
+            pg.evaluate("document.getElementById('fake-set').remove()")
+        step("the settings have the switch «Install updates when I close mzLab», read from the app and written back", quit_switch)
         def prev_none():
             assert 'id="uip-back"' not in pg.evaluate("DESKUPD.row()"), "nothing to go back to: no button"
         step("without a previous version the settings row has no «Previous version»", prev_none)
