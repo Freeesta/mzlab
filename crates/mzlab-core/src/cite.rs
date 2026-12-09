@@ -5,12 +5,42 @@
 pub const URL: &str = "https://github.com/Freeesta/mzlab";
 /// The concept DOI on Zenodo: it always resolves to the newest release (never invent a DOI).
 pub const DOI: Option<&str> = Some("10.5281/zenodo.24946752");
-/// The ORCID iD of the author (the site shows it as a link in the info window; `CITATION.cff` carries the same one).
-pub const ORCID: &str = "0009-0008-0718-6561";
 /// The version of this build (the workspace version, the same in every crate).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// `mzLab 1.2.3, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752`.
+/// The version a build prints for citation and provenance: a release build `1.2.3`; any other build `1.2.3+abc1234` (SemVer build metadata: the first 7 characters
+/// of its commit), or `1.2.3+dev` when it knew no commit. The caller supplies commit and flag (CLI `build.rs`, app, site `version.js`): the engine never reads
+/// a commit, so the `.wasm` bytes stay the same at every commit.
+pub fn build_version(commit: Option<&str>, release: bool) -> String {
+    match (release, commit.filter(|c| !c.is_empty())) {
+        (true, _) => VERSION.to_string(),
+        (false, Some(c)) => format!("{VERSION}+{}", &c[..7.min(c.len())]),
+        (false, None) => format!("{VERSION}+dev"),
+    }
+}
+
+/// `mzLab 1.2.3, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752` for the plain version of this build.
 pub fn text() -> String {
-    format!("mzLab {VERSION}, {URL}, DOI: {}", DOI.unwrap_or("none"))
+    text_for(VERSION)
+}
+
+/// The same line for a display version (`build_version`); an empty one is the plain version.
+pub fn text_for(version: &str) -> String {
+    let v = if version.is_empty() { VERSION } else { version };
+    format!("mzLab {v}, {URL}, DOI: {}", DOI.unwrap_or("none"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dev_builds_name_their_commit_and_releases_do_not() {
+        let c = Some("0123456789abcdef0123456789abcdef01234567");
+        assert_eq!(build_version(c, true), VERSION);
+        assert_eq!(build_version(c, false), format!("{VERSION}+0123456"));
+        assert_eq!(build_version(None, false), format!("{VERSION}+dev"));
+        assert_eq!(text_for(""), text());
+        assert!(text_for("1.2.3+abc1234").starts_with("mzLab 1.2.3+abc1234, "));
+    }
 }

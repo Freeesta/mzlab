@@ -361,7 +361,8 @@ def convert(cli: Path, src: Path, sample: str | None, peaks: str, out: Path) -> 
                         "--fresh", "--workers", "1", "--report", str(rep)], capture_output=True, text=True, timeout=1800)
     rows = report_items(json.loads(rep.read_text())) if rep.exists() else []
     good = [r for r in rows if r.get("output")]
-    if p.returncode != 0 or not good:
+    # exit 3 is a declared partial read (the output exists and the loss is in the report): it is compared, not refused
+    if p.returncode not in (0, 3) or not good:
         cause = "; ".join(f"{r.get('error')} {r.get('cause') or ''}".strip() for r in rows if r.get("error"))
         raise RuntimeError(f"convert exit {p.returncode}: {cause or p.stderr.strip()[-400:]}")
     return Path(good[0]["output"])

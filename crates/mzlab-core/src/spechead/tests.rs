@@ -158,6 +158,45 @@ fn unescape_keeps_a_broken_reference_and_normalizes_attribute_white_space() {
 }
 
 #[test]
+fn the_byte_walks_agree_with_the_string_searches() {
+    // namespace prefix: the last colon, also after characters of several bytes
+    for name in [
+        "spectrum",
+        "m:spectrum",
+        "a:b:c",
+        ":x",
+        "x:",
+        "\u{e9}t\u{e9}:\u{f1}",
+        "",
+    ] {
+        assert_eq!(
+            tags::local(name),
+            name.rsplit_once(':').map_or(name, |(_, l)| l)
+        );
+    }
+    // text and values with characters of several bytes around the quote, the tag and the white space
+    let text =
+        "\u{b5}g <m:cvParam name='\u{e9}\tl\u{f1}' value=\"5 \u{b0}C &amp; more\"/>\u{2030}\n";
+    let got: Vec<String> = tags::items(text)
+        .map(|it| match it {
+            tags::Item::Text(t) => format!("text {t}"),
+            tags::Item::Tag(t) => format!("{} {:?} {:?}", t.name, t.attrs, t.kind),
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            "text \u{b5}g ",
+            "cvParam [(\"name\", \"\u{e9} l\u{f1}\"), (\"value\", \"5 \u{b0}C & more\")] Empty",
+            "text \u{2030}\n",
+        ]
+    );
+    // text keeps its tab and line feed, an attribute value does not
+    assert_eq!(tags::unescape("\u{e9}\t\n", false), "\u{e9}\t\n");
+    assert_eq!(tags::unescape("\u{e9}\r", true), "\u{e9} ");
+}
+
+#[test]
 fn an_empty_spectrum_in_a_precursor_does_not_panic() {
     let t = r#"<spectrum id="s"><precursorList><precursor><spectrum/><selectedIonList><selectedIon><cvParam accession="MS:1000744" value="400"/></selectedIon></selectedIonList></precursor></precursorList>"#;
     let _ = parse(t, &Groups::new());

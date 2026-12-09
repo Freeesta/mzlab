@@ -21,7 +21,7 @@ I18N.add("en", {
   "tour.choice.leave.tip": "Close the example file and start with nothing loaded",
   "tour.settings.title": "Guided tour",
   "tour.settings.redo": "Replay tour",
-  "tour.settings.example": "Take tour with example file",
+  "tour.settings.example": "Take tour",
   "tour.settings.do": "Take tour",
   "tour.load.title": "Load a file",
   "tour.load.text": "Load a file to continue.",
@@ -73,7 +73,7 @@ I18N.add("en", {
   "tour.d_zoom.title": "Zoom in and back to the centre",
   "tour.d_zoom.text": "Zoom in, zoom out or go back to 100 % centred with these buttons: no dragging or wheel needed.",
   "tour.d_boxes.title": "Show the panels",
-  "tour.d_boxes.text": "Hides or shows the panels on the right: more room to draw. The browser remembers the choice.",
+  "tour.d_boxes.text": "Hides or shows the panels on the left: more room to draw. The browser remembers the choice.",
   "tour.d_labels.title": "Labels under the structures",
   "tour.d_labels.text": "Formula and mass appear under every structure; the checkboxes turn them on or off. The differences on arrows are off by default: you do the calculation.",
   "tour.d_properties.title": "Predicted properties",
@@ -81,5 +81,5 @@ I18N.add("en", {
   "tour.d_partial.title": "Partial structures",
   "tour.d_partial.text": "Select some atoms and right-click: «Brackets with Δ…» writes the change (for example +O) without saying where. A right click on the brackets gives formula, mass and m/z.",
   "tour.d_export.title": "Export the canvas",
-  "tour.d_export.text": "PNG, JPEG, SVG or .ket of the canvas, with labels and brackets. The file name can be changed."
+  "tour.d_export.text": "One button: choose the format (.ket, PNG, JPEG, SVG, MOL or SDF) and the file name, then Save. Images keep labels and brackets."
 });

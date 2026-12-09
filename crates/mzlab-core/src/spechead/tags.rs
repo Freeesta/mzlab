@@ -38,7 +38,17 @@ pub enum Item<'a> {
 
 /// The name after its namespace prefix (`m:spectrum` -> `spectrum`).
 pub fn local(name: &str) -> &str {
-    name.rsplit_once(':').map_or(name, |(_, l)| l)
+    // names are a few bytes long: a plain walk back, not the general reverse search
+    match name.as_bytes().iter().rposition(|&b| b == b':') {
+        Some(p) => &name[p + 1..],
+        None => name,
+    }
+}
+
+/// Where the ASCII byte `b` first is in `s`. The pieces of a header are short (a name, a value, the white space between two tags): a plain walk,
+/// not the general search of `str::find`, which costs more to set up than these pieces take.
+fn at(s: &str, b: u8) -> Option<usize> {
+    s.as_bytes().iter().position(|&c| c == b)
 }
 
 /// The items of `s` in order.
@@ -61,7 +71,7 @@ impl<'a> Iterator for Items<'a> {
             if rest.is_empty() {
                 return None;
             }
-            let Some(lt) = rest.find('<') else {
+            let Some(lt) = at(rest, b'<') else {
                 self.at = s.len();
                 return Some(Item::Text(unescape(rest, false)));
             };
@@ -152,7 +162,7 @@ fn tag(s: &str) -> Option<(Tag<'_>, usize)> {
             return None;
         }
         let v0 = i + 1;
-        let len = s[v0..].find(q as char)?;
+        let len = at(&s[v0..], q)?;
         i = v0 + len + 1;
         if key == "xmlns" || key.starts_with("xmlns:") {
             continue;
@@ -165,7 +175,9 @@ fn tag(s: &str) -> Option<(Tag<'_>, usize)> {
 /// space, as XML normalizes it. An unknown or broken reference is kept as written.
 pub fn unescape(s: &str, attr: bool) -> Cow<'_, str> {
     let ws = |c: char| attr && matches!(c, '\t' | '\n' | '\r');
-    if !s.contains('&') && !s.contains(ws) {
+    // both kinds of byte are ASCII: one pass over the bytes, no decoding
+    let plain = |b: u8| b != b'&' && !(attr && matches!(b, b'\t' | b'\n' | b'\r'));
+    if s.bytes().all(plain) {
         return Cow::Borrowed(s);
     }
     let mut out = String::with_capacity(s.len());

@@ -13,6 +13,8 @@ mod structure;
 mod tests;
 #[cfg(test)]
 mod tests_broken;
+#[cfg(test)]
+mod tests_examples;
 mod wellformed;
 
 use std::io::Read;

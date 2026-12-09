@@ -83,7 +83,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     // `citation` and `cli_catalog` are CLI-only keys, written with the document: the files of docs/schemi and the catalog of the site stay as they are
     let extra = format!(
         "{},\"cli_catalog\":\"mzlab-cli commands --json\"",
-        crate::citation::member()
+        crate::citation::member_plain()
     );
     let text = if demo {
         demo_catalog_json_with(&steps(), UI_TOOLS, &executable, &extra)
@@ -130,7 +130,7 @@ fn compact_json(demo: bool) -> String {
         .collect();
     let doc = Obj::new()
         .put("schema", text("tools-compact/1"))
-        .put("citation", text(&crate::citation::text()))
+        .put("citation", text(&mzlab_core::cite::text()))
         .put("catalog", text("mzlab-cli llm tools"))
         .put("tools", Value::Arr(items))
         .done();
