@@ -760,13 +760,13 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 
 .wiffpair{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7000;max-width:min(560px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:8px 12px;box-shadow:0 2px 10px color-mix(in srgb,var(--ink) 25%,transparent)}
 .wiffpair[hidden]{display:none}.wiffpair .wp-msg{margin:0 0 6px}.wiffpair .wp-act{display:flex;gap:8px;flex-wrap:wrap}.wiffpair button{min-height:28px;min-width:28px}
-.wiffchoose{max-width:min(640px,calc(100vw - 24px));width:100%;max-height:calc(100vh - 24px);background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:12px 16px;box-sizing:border-box;overflow:auto}
-.wiffchoose .wc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.wiffchoose h2{margin:0}
+.wiffchoose{max-width:min(640px,calc(100vw - 24px));width:100%;max-height:calc(100vh - 24px);background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:12px 16px;box-sizing:border-box;overflow:hidden}.wiffchoose[open]{display:flex;flex-direction:column}.wiffchoose .wc-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.wiffchoose .wc-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}.wiffchoose h2{margin:0}
 .wiffchoose .wc-x{font-size:20px;line-height:1;padding:0 10px;min-height:32px;min-width:32px}
-.wiffchoose .wc-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.wiffchoose .wc-sel{margin:0 0 0 auto}.wiffchoose .wc-act{display:flex;justify-content:center;margin:12px 0 0}
+.wiffchoose .wc-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;flex:none}.wiffchoose .wc-sel{margin:0;font-weight:600}.wiffchoose .wc-act{display:flex;justify-content:center;margin:4px 0 0;flex:none}
 .wiffchoose button{min-height:28px;min-width:28px}.wiffchoose .wc-act .go{min-height:44px;min-width:min(220px,100%);padding:10px 32px;font-size:1.1em;box-sizing:border-box}.wiffchoose input[type=checkbox]{width:24px;height:24px}
-.wiffchoose .wc-scroll{overflow:auto;max-height:50vh;margin:8px 0}.wiffchoose .wc-tab{border-collapse:collapse;width:100%}.wiffchoose label{cursor:pointer;overflow-wrap:anywhere}.wiffchoose .wc-empty{color:var(--muted);font-style:italic}
-.wiffchoose caption{text-align:left;font-weight:600;padding:4px 0}.wiffchoose th,.wiffchoose td{padding:2px 6px;text-align:left;border-bottom:1px solid var(--line)}.wiffchoose .n{text-align:right;white-space:nowrap}
+.wiffchoose .wc-scroll{overflow:auto;flex:1 1 auto;min-height:0;margin:0 0 8px}.wiffchoose .wc-tab{border-collapse:collapse;width:100%}.wiffchoose label{cursor:pointer;overflow-wrap:anywhere}.wiffchoose .wc-empty{color:var(--muted);font-style:italic}
+.wiffchoose th,.wiffchoose td{padding:2px 6px;text-align:left;border-bottom:1px solid var(--line)}.wiffchoose .n{text-align:right;white-space:nowrap}
 /* live cursor of the 2D map: the coordinate chip and the dot on the XIC (decorative, never take a click, colours from the theme) */
 .mzchip{position:absolute;z-index:4;pointer-events:none;white-space:nowrap;padding:1px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);opacity:.88;font:11px/1.45 system-ui;font-variant-numeric:tabular-nums}
 .mzlive{position:absolute;z-index:4;pointer-events:none;width:0;height:0}.mzlive>i{position:absolute;display:block}
@@ -814,7 +814,15 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar .tbg[hidden],#pbar .pbtools [hidden]{display:none!important}
 }
 .pnl .hd .pdots{display:inline-flex;flex:none;align-items:center;gap:4px;margin-left:6px;white-space:nowrap}.pdot{font-size:11px;line-height:16px;padding:0 6px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.pdot::before{content:"\25CF";margin-right:3px;font-size:8px;color:var(--accent)}
-.wiffchoose .wc-cen{margin:4px 0 8px}.wiffchoose caption{display:flex;gap:8px;align-items:center;text-align:left;font-weight:600}.wiffchoose .wc-fname{margin-right:auto;overflow-wrap:anywhere}
+.wiffchoose .wc-cen{display:inline-flex;align-items:center;gap:8px;margin-left:auto;cursor:pointer}
+.wiffchoose .wc-cen input{appearance:none;-webkit-appearance:none;width:40px;height:24px;border:1px solid var(--line);border-radius:6px;background:var(--soft);position:relative;margin:0;cursor:inherit;flex:none}
+.wiffchoose .wc-cen input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:4px;background:var(--muted);transition:left .12s}
+.wiffchoose .wc-cen input:checked{background:var(--accent);border-color:var(--accent)}.wiffchoose .wc-cen input:checked::after{left:19px;background:var(--panel)}
+.wiffchoose .wc-cen input:disabled{opacity:.5}.wiffchoose .wc-cen input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.wiffchoose .wc-cen input::after{transition:none}}
+.wiffchoose thead th{position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:2px solid var(--line)}.wiffchoose thead th{vertical-align:middle}.wiffchoose th.wc-open{white-space:nowrap}.wiffchoose th.wc-open input{vertical-align:middle;margin:0 8px 0 0}
+.wiffchoose .wc-grp td{background:var(--soft);border-top:2px solid var(--accent);padding-top:6px;padding-bottom:6px}.wiffchoose .wc-grp label{display:flex;gap:10px;align-items:baseline;font-weight:600}
+.wiffchoose .wc-fname{overflow-wrap:anywhere}.wiffchoose .wc-fn{color:var(--muted);font-weight:400;white-space:nowrap}
 
 /* panel number: a small neutral badge, first in the header; the link to the paired panel is a tiny two-node glyph with a lighter, smaller number */
 .pnl .hd .pnum{order:-1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;min-width:22px;height:22px;margin:0 2px 0 0;padding:0 5px;border-radius:6px;background:var(--soft);color:var(--ink);font-size:11px;line-height:1;font-weight:700}   /* far left (before the move grip), never an oval */
