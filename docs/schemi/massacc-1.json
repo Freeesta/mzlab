@@ -7,6 +7,7 @@
  "additionalProperties": false,
  "required": [
   "format",
+  "schema",
   "params",
   "references",
   "correction",
@@ -16,6 +17,10 @@
  "properties": {
   "format": {
    "const": "massacc/1"
+  },
+  "schema": {
+   "const": "massacc/1",
+   "description": "The same name as `format`, under the key every other answer uses."
   },
   "params": {
    "type": "object",
