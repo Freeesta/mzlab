@@ -49,7 +49,7 @@ async function corrected(p, all) {
   }
   return out;
 }
-async function seriesOf(p) { return corrected(p, await rawSeries(p)); }
+async function seriesOf(p) { return p._pre ? [p._pre()] : corrected(p, await rawSeries(p)); }      // _pre: the provisional TIC of a file still being indexed (tic-provvisorio.js)
 // chromatograms from an analog trace of the file: pump pressure ("press"), another device trace ("an:<id>"), an instrument log series ("reg", registro-serie.js)
 const isAnalog = k => k === "press" || k === "reg" || (typeof k === "string" && k.startsWith("an:"));
 const analogOf = (f, kind) => (f.analog || []).find(a => (kind === "press" ? a.kind === "pressure" : a.id === String(kind).slice(3)));
