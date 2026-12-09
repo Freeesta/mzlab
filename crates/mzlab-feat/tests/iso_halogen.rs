@@ -8,18 +8,6 @@ use mzlab_core::isoscore::{fine_pattern, isotope_score, merge_res, IsoOpts};
 use mzlab_feat::evid::producers::{isotope_score as row_score, FeatIndex};
 use mzlab_feat::table::FileFeatures;
 
-/// True compounds: Cl2, Cl3, Br, Br2, S, S2, Cl+S and a CHNO control.
-const TRUE: [&str; 8] = [
-    "C12H10Cl2N2O",
-    "C10H8Cl3NO2",
-    "C9H9BrN2O2",
-    "C8H6Br2N2O",
-    "C12H15N3O3S",
-    "C10H12N2O2S2",
-    "C13H14ClN3O3S",
-    "C15H20N4O3",
-];
-
 fn ion(neutral: &str) -> Counts {
     let mut c: Counts = parse_formula(neutral)
         .unwrap()

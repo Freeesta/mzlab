@@ -82,3 +82,38 @@ fn a_selector_miss_carries_the_grammar_and_the_role_words_in_the_hint() {
         assert!(hint.contains(w), "{w}: {hint}");
     }
 }
+
+/// Without `--ref` the time-0 columns are the reference and without `--blank` the blank rule is skipped (invented table; the blank column is then treated).
+#[test]
+fn time_zero_is_the_default_reference_and_the_blank_is_optional() {
+    let (_, t) = table("t0_default");
+    let (code, out, err) = run(&["table", "compare", &t, "--pseudocount", "1000"]);
+    assert_eq!(code, 0, "{err}");
+    let v = mzlab_core::json::parse(out.as_bytes()).unwrap();
+    let cols = |role: &str| {
+        let c = v
+            .get("roles")
+            .and_then(|r| r.get(role))
+            .and_then(|r| r.get("columns"));
+        c.map(|c| c.arr().iter().filter_map(|x| x.str()).collect::<Vec<_>>())
+    };
+    assert_eq!(cols("reference").unwrap(), ["s_t0"]);
+    assert_eq!(cols("blank").unwrap(), Vec::<&str>::new());
+    assert!(cols("treated").unwrap().contains(&"MQ_blank"));
+    let key = |k: &str| {
+        let mut c = v.get("choices").unwrap().arr().iter();
+        c.any(|x| x.get("key").and_then(|k| k.str()) == Some(k))
+    };
+    assert!(key("reference") && key("blank"));
+    for r in v.get("rows").unwrap().arr() {
+        for k in ["blank_level", "ratio_blank", "log2fc_blank", "blank_rho"] {
+            assert!(r.get(k).is_some_and(|x| x.is_null()), "{k}");
+        }
+        assert_ne!(r.get("class").and_then(|c| c.str()), Some("blank_artefact"));
+    }
+    assert_eq!(
+        run(&["table", "compare", &t, "--dry-run"]).0,
+        0,
+        "the plan shows the chosen roles"
+    );
+}

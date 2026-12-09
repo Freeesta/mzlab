@@ -38,7 +38,7 @@ try:
             assert "Text size" not in t and "theme" in t.lower() and "chart colors" in t.lower()
             for bad in ("Size of the text of the", "Applies to menus", "tutorial", "Install", "Number", "suggestions"):
                 assert bad.lower() not in t.lower(), bad
-            assert pg.locator("#uipset input[type=checkbox]").count() == 2 and pg.locator("#uip-xiclens").count() == 0 and pg.locator("#uip-merge").count() == 0 and pg.locator("#uip-tog").count() == 0      # no merge switch (the engine decides); no «Show all experiments together» (it is the only view)
+            assert pg.locator("#uipset input[type=checkbox]").count() == 1 and pg.locator("#uip-xiclens").count() == 0 and pg.locator("#uip-merge").count() == 0 and pg.locator("#uip-tog").count() == 0      # no merge switch (the engine decides); no «Show all experiments together» (it is the only view)
             assert [o.strip() for o in pg.locator("#uip-pal option").all_inner_texts()] == ["By file", "By time", "Accessible", "High contrast", "Rainbow", "Black and white"]
             assert pg.input_value("#uip-pal") == "file"
             pg.check("input[name=uip-th][value=dark]", force=True); pg.wait_for_timeout(400)

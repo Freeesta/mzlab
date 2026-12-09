@@ -393,7 +393,7 @@ pub fn run_hypotheses(
 ) -> std::result::Result<Hypotheses, JsValue> {
     let mut ix = open_all(&read, &sizes).map_err(js_err)?;
     let r = match ix.first_mut() {
-        Some(first) => run::recipe_for(recipe, first),
+        Some(first) => run::recipe_for_fixed(recipe, first),
         None => run::recipe_from_json(recipe),
     }
     .map_err(js_err)?;

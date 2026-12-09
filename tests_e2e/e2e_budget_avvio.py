@@ -30,6 +30,10 @@ PROBE = r"""(() => { const v = window.__b = { lt: [], cls: 0, fcp: 0, drop: 0 };
   // links a script adds once the page is parsed (the engine's .wasm preload, hints for lazy files) are hints, not part of what the page needs
   // to paint; whether they start before the first paint only depends on how slow the runner is (3.2 MB of .wasm counted on a slow CI reload)
   v.late = [];
+  // a link a script puts in, also while the page is still being parsed (carica.js leaves the pack-less scripts as preload links, ten of them), is a
+  // hint too; the parser never goes through these methods. Without this the count depended on whether the first paint came before them (32 > 29 on a slow runner)
+  for (const m of ["appendChild", "insertBefore"]) { const f = Node.prototype[m];
+    Node.prototype[m] = function (n, ...r) { if (n && n.tagName === "LINK" && n.href) v.late.push(n.href); return f.call(this, n, ...r); }; }
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.tagName === "LINK" && document.readyState !== "loading") v.late.push(n.href); })))
     .observe(document, { childList: true, subtree: true });
   const poll = () => { const d = document.getElementById("drop"); if (d && d.offsetParent && d.getBoundingClientRect().height > 0) { v.drop = performance.now(); return; } setTimeout(poll, 10); };
@@ -37,7 +41,7 @@ PROBE = r"""(() => { const v = window.__b = { lt: [], cls: 0, fcp: 0, drop: 0 };
   try { localStorage.setItem("mzlab.tour.lr", JSON.stringify({ state:"skipped" })); localStorage.setItem("mzlab.bar.hint", "1"); } catch (_) {}
 })()"""
 # the critical set: render-blocking files and the head's preloads (fixed by the page, not by how fast the cache answers; non-blocking scripts that
-# merely start before the paint on a fast machine, and links added by script after parsing, are not counted)
+# merely start before the paint on a fast machine, and links added by script, while parsing or after, are not counted)
 SNAP = """(() => { const r = performance.getEntriesByType("resource"), f = __b.fcp,
     pre = r.filter(e => e.startTime <= f && !__b.late.includes(e.name) && (e.renderBlockingStatus === "blocking" || e.initiatorType === "link"));
   return { fcp: f, drop: __b.drop, cls: __b.cls, lt: __b.lt.filter(x => x[0] <= __b.drop).map(x => Math.round(x[1])),

@@ -66,7 +66,7 @@ const roundc=(/** @type {number | string | null | undefined} */ v)=>v==null?null
 // concentration exists only for standards (in an MRM experiment they feed the calibration line)
 const isCal=(/** @type {FileRiga} */ f)=>f.type==="standard";
 // value from the name, in the unit of the table
-const concFrom=(/** @type {FileRiga} */ f)=>f.conc==null||f.kind!=="mrm"?null:roundc(f.cunit&&CUF[f.cunit]?f.conc*CUF[f.cunit]/CU[ST.unit][1]:f.conc);const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
+const concFrom=(/** @type {FileRiga} */ f)=>f.conc==null||f.kind!=="mrm"?null:roundc(f.cunit&&Object.hasOwn(CUF,f.cunit)?f.conc*CUF[f.cunit]/CU[ST.unit][1]:f.conc);const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
 function mergeFiles(/** @type {FileRiga[]} */ list,/** @type {boolean} */ defer=false){const old=Object.fromEntries(ST.files.map((/** @type {FileRiga} */ f)=>[f.name,f]));
   ST.files=list.map(f=>{const o=old[f.name],type=o?o.type:f.type,conc=o?o.conc:concFrom(f),time=type==="blank"?null:o?o.time:f.time;return {...TIPOF.apply(f,f.name),time,type,conc,use:o?o.use:true,
     // gC: concentration read from the name (yellow in the table until the student edits or confirms them)

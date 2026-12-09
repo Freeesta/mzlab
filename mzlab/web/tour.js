@@ -172,11 +172,11 @@ const TOUR = (() => {
   const STEPS_D = [
     { id: "d_canvas", target: () => document.getElementById("kframe") },
     { id: "d_zoom", target: () => frameBox(['[data-testid="zoom-in-tp"]', '[data-testid="zoom-out-tp"]', '[data-testid="zoom-reset-tp"]']) },
-    { id: "d_boxes", target: () => document.getElementById("side-toggle") },
+    { id: "d_boxes", target: () => document.getElementById("sb-toggle") },
     { id: "d_labels", prep: openCard("#lb-f"), target: () => card("#lb-f") },
     { id: "d_properties", prep: openCard("#prop-body"), target: () => document.getElementById("prop-card") },
     { id: "d_partial", target: () => document.getElementById("kframe") },
-    { id: "d_export", prep: openCard("#ex-png"), target: () => card("#ex-png") }
+    { id: "d_export", prep: openCard("#ex-open"), target: () => card("#ex-open") }
   ];
   let cap1 = STEPS_CAP1, cap2 = STEPS_CAP2;
   const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? STEPS_D : cap2;

@@ -66,26 +66,6 @@ pub(crate) struct IsoAsk {
     pol: Option<i8>,
 }
 
-/// `--set a=1,b=2` (repeatable) as pairs; a name outside `SET_KEYS` is refused.
-fn set_of(p: &Parsed) -> std::result::Result<Vec<(String, String)>, Error> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    for v in p.all("--set") {
-        for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            let (k, val) = item
-                .split_once('=')
-                .filter(|(k, _)| SET_KEYS.contains(k))
-                .ok_or_else(|| {
-                    Error::new("err.cli.rawiso.set")
-                        .with("item", item)
-                        .with("names", SET_KEYS.join(", "))
-                })?;
-            out.retain(|(n, _)| n != k);
-            out.push((k.to_string(), val.to_string()));
-        }
-    }
-    Ok(out)
-}
-
 fn iso_ask_of(p: &Parsed) -> std::result::Result<IsoAsk, Error> {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
@@ -109,7 +89,7 @@ fn iso_ask_of(p: &Parsed) -> std::result::Result<IsoAsk, Error> {
             query += &format!("&{key}={}", enc(v));
         }
     }
-    for (k, v) in set_of(p)? {
+    for (k, v) in crate::raw_plan::set_of(p, "err.cli.rawiso.set", SET_KEYS, Vec::new())? {
         query += &format!("&{k}={}", enc(&v));
     }
     if p.get("--figure").is_some() {

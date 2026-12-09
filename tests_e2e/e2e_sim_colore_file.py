@@ -1,0 +1,49 @@
+"""MRM colours on the built site: with one sample open, the first ion takes the colour of the file and no other ion repeats it; with two samples
+every ion keeps its own palette colour. Synthetic SIM files (tools/wiff_sim.py), no laboratory data.
+Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_sim_colore_file.py"""
+# covers: mzlab/web/sim-ui.js, tools/wiff_sim.py
+import subprocess, sys, os, tempfile
+from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+
+D = Path(tempfile.mkdtemp(prefix="sim_colore_"))
+subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D / "plain")], check=True, capture_output=True)
+FILES = [D / "plain" / f"sim3{x}" for x in (".wiff", ".wiff.scan")]
+r = Run(port=8885, wd="/tmp/wd_sim_colore_file")
+COLS = "(() => { const fs = E.files.filter(f => f.sim > 0 && !f.gone); return { file: fs[0].color, cols: [0, 1, 2, 3].map(i => SIMUI.style(fs[0], i, 4, 0).color), n: fs.length, pal: PAL.slice(0, 4) }; })()"
+
+def one_sample(pg):
+    pg.evaluate("(() => { const fs = E.files.filter(f => f.sim > 0); fs.forEach((f, i) => { f.gone = i > 0; }); fs[0].color = '#7b229b'; })()")
+    d = pg.evaluate(COLS)
+    assert d["n"] == 1, d
+    assert d["cols"][0] == d["file"], "the first ion takes the file colour: %s" % d
+    assert d["file"] not in d["cols"][1:], "no other ion repeats the file colour: %s" % d
+    assert len(set(d["cols"])) == 4, "four ions, four colours: %s" % d
+
+def two_samples(pg):
+    pg.evaluate("(() => { const fs = E.files.filter(f => f.sim > 0); fs[1].gone = false; })()")
+    d = pg.evaluate(COLS)
+    assert d["n"] == 2 and d["cols"] == d["pal"], "with two samples every ion keeps its palette colour: %s" % d
+
+try:
+    with sync_playwright() as p:
+        pg = r.page(p, viewport={"width": 1400, "height": 900})
+        pg.set_input_files("#pick", [str(f) for f in FILES])
+        wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=90000); pg.click("text=Load data"); ready(pg)
+        wait_for_js(pg, "E.files.length >= 1 && E.files.every(f => f.sim > 0)", timeout=120000)
+        step("one sample: the first ion has the file colour, the others differ", lambda: one_sample(pg))
+        step("two samples: every ion keeps its palette colour", lambda: two_samples(pg))
+        step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
+    r.close()
+except Exception as e:
+    steps.append(("run", "FAIL " + str(e)[:300]))
+    try: r.close()
+    except Exception: pass
+for n, s in steps: print(s.split(" ")[0].upper(), n, s if s != "ok" else "")
+r.report()
