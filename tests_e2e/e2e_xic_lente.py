@@ -44,6 +44,9 @@ try:
             assert same(got, api_trace(pg, SPEC, t["mz"], K)), "the lens differs from api/xic"
             box = pg.evaluate("(()=>{const b=document.querySelector('.pnl .xl:not([hidden])').getBoundingClientRect();return [b.width,b.height]})()")
             assert box[0] >= 160 and box[1] >= 90, box
+            cvb = pg.evaluate("(()=>{const l=document.querySelector('.pnl .xl:not([hidden])'),c=l.querySelector('canvas'),d=window.devicePixelRatio||1;return [c.width/d,c.height/d,l.getBoundingClientRect().width,l.getBoundingClientRect().height]})()")
+            assert abs(cvb[0] - cvb[2]) <= 2 and cvb[1] <= cvb[3], ("the canvas is not drawn at the size of the lens", cvb)     # a canvas left at its default 300 px was scaled and clipped: no axis, a hairline peak
+            assert pg.query_selector(".pnl .xl:not([hidden]) .xl-z"), "no button for the whole run"
             assert pg.evaluate(f"(()=>{{const l=document.querySelector('.pnl .xl').getBoundingClientRect();return l.left>{t['x']}+2||l.right<{t['x']}-2||l.bottom<{t['y']}-8}})()"), "the lens covers the peak under the pointer"
         step("LR: hovering a peak shows the lens, same traces as api/xic (Object.is), size, not over the peak", hover_lr)
         def fixed_place():
