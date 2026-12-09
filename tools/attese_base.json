@@ -21,6 +21,7 @@
  "tests_e2e/e2e_aggiorna.py": 6,
  "tests_e2e/e2e_agilent.py": 1,
  "tests_e2e/e2e_anelli.py": 4,
+ "tests_e2e/e2e_anello_canvas.py": 2,
  "tests_e2e/e2e_arrow_groups.py": 4,
  "tests_e2e/e2e_asse_x.py": 6,
  "tests_e2e/e2e_avvio.py": 1,
