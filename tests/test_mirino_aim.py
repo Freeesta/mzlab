@@ -36,3 +36,10 @@ def test_aim_ignores_empty_peaks_and_keeps_the_first_on_a_tie():
 def test_nearest_scan_for_a_pointer_between_ms1_scans():
     assert run("o.nearest([0.0, 0.5, 1.0, 1.5], 0.74)") == 1
     assert run("o.nearest([0.0, 0.5, 1.0, 1.5], 99)") == 3
+
+
+@needs_node
+def test_aim_at_moves_the_pointer_or_marks_none():
+    r = run("o.aimAt({mz:[291.51,291.52],y:[40,90]},{rt:1,mz:291.5148},0.02)")
+    assert r == {"rt": 1, "mz": 291.52, "aimed": 291.5148}
+    assert run("o.aimAt({mz:[100],y:[9]},{rt:1,mz:291.5},0.02)") == {"rt": 1, "mz": 291.5, "none": True}

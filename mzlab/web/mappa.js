@@ -270,12 +270,7 @@ window.MAPPA = (() => {
     const key = specKeyAt(c); if (s.spec && s.spec.key === key) return s.spec;
     const sp = SIGHT.get(key); if (sp) s.spec = sp; return sp || null;
   }
-  // HR: stick to the most intense peak of the nearest MS1 scan within 6 px (at least the XIC window) of the pointer, else `none` (LR, differences, DAD: pointer m/z)
-  function aim(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
-    const a = p._a, sp = pt && a && !a.pda && !a.ref && isHrF(a.f) ? specFor(p, pt) : null; if (!sp) return pt;
-    const half = Math.max(6 * Math.abs(a.y1 - a.y0) / Math.max(1, p.cv.clientHeight - M.t - M.b), xicTol(a.f, pt.mz)), i = MIRINO.aim(sp.mz, sp.y, pt.mz, half);
-    return i < 0 ? { ...pt, none: true } : { ...pt, mz: sp.mz[i], aimed: pt.mz };
-  }
+  const aim = (/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) => { const a = p._a, sp = pt && a && !a.pda && !a.ref && isHrF(a.f) ? specFor(p, pt) : null; return sp ? MIRINO.aimAt(sp, pt, Math.max(6 * Math.abs(a.y1 - a.y0) / Math.max(1, p.cv.clientHeight - M.t - M.b), xicTol(a.f, pt.mz))) : pt; };   // HR: the most intense MS1 peak within 6 px, else `none`
   function xicFor(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
     const s = st(p), a = p._a, f = a && a.f; if (!f || !pt) return null;
     const key = xicKey(f, a, pt.mz); if (s.xic && s.xic.key === key) return s.xic;
@@ -346,8 +341,7 @@ window.MAPPA = (() => {
     if (uv && p.stripMs === "ms" && window.MAPDAD) return window.MAPDAD.ms(p, pt, { st, canvasOf, M, ecss, fpx, XICDRAW, MAPMARGINI, MAPCURSORE, MIRINO, axisWait, getScan }); if (MEAS && pv) window.__mirPrev = (window.__mirPrev || 0) + 1;
     // what the two plots hold (read by e2e_mappa_mirino)
     s.shown = { pt, sp: sp ? sp.key : null, xi: xi ? xi.key : null, uv: uv ? pv : null };
-    drawSide(p, pa, sp || (pv && pv.spec) || s.spec, !sp && !uv); drawBottom(p, pa, pa.none ? null : xi || (pv && pv.xic) || s.xic, !xi && !uv);
-    return uv || (sp && (xi || pa.none));
+    drawSide(p, pa, sp || (pv && pv.spec) || s.spec, !sp && !uv); drawBottom(p, pa, pa.none ? null : xi || (pv && pv.xic) || s.xic, !xi && !uv); return uv || (sp && (xi || pa.none));
   }
   const ask = MIRINO.latest(() => { const p = ask.panel; return p ? exact(p) : null; });
   const ticKey = (/** @type {Record<string, any>} */ a) => `${a.f.k}|${a.ref ? a.ref.k : ""}|${a.f.lv || 1}`;

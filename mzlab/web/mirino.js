@@ -23,6 +23,12 @@
     return best;
   }
 
+  // the pointer moved onto the peak of the scan `sp` within `half`, or marked `none` (the XIC of an empty window is a flat line)
+  function aimAt(sp, pt, half) {
+    const i = aim(sp.mz, sp.y, pt.mz, half);
+    return i < 0 ? { ...pt, none: true } : { ...pt, mz: sp.mz[i], aimed: pt.mz };
+  }
+
   function latest(fn, schedule) {
     const later = schedule || (typeof requestAnimationFrame === "function" ? requestAnimationFrame : f => setTimeout(f, 16));
     let has = false, val, busy = false, queued = false, gen = 0;
@@ -103,7 +109,7 @@
     return { rt: Array.from(rta), y };
   }
 
-  const MIRINO = { nearest, aim, latest, lru, budget, trace, column, diffPeaks, diffTrace };
+  const MIRINO = { nearest, aim, aimAt, latest, lru, budget, trace, column, diffPeaks, diffTrace };
   if (typeof window !== "undefined") window.MIRINO = MIRINO;
   if (typeof module !== "undefined") module.exports = MIRINO;
 })();
