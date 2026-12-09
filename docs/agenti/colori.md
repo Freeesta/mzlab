@@ -12,7 +12,7 @@ One colour, one meaning. Read before you add or change a colour in the site or t
 6. **Polarity labels**: neutral, the sign says it.
 7. **Gradient curve** over a chromatogram: grey (`--muted`), dashed, never a data colour (`GRADIENTE.colorOf`).
 8. **Unchanged by design**: integrations (trace colour, dashed when manual), identification levels (Okabe-Ito with the level code), RT-m/z maps (viridis, cividis), periodic table and drawing highlights, the six palettes of the settings (only the default changed).
-9. **Themes**: the default light theme is «Luce» (`--bg` `#f7f7f5`, petrol accent `#1f5f6d`, petrol-tinted active buttons `--tint` `#d6ecef`); every colour has a light and a dark version; high contrast uses black on white (white in the dark theme).
+9. **Themes**: the default light theme is «Luce» with the Slate tint (`data-tone=slate`, slate-blue accent `#2f4b7c`, `--bg` `#f2f5f9`; the other tints in Settings are Daylight (petrol accent `#1f5f6d`, `--bg` `#f7f7f5`), Paper, Sage, Lavender, Graphite; settings saved before Slate became the default keep Daylight); every colour has a light and a dark version; high contrast uses black on white (white in the dark theme).
 
 ## Checks
 `python3 -m pytest tests/test_palette_file.py`; MRM colours: `tests_e2e/e2e_sim_colore_file.py`.

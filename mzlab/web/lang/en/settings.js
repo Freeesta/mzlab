@@ -53,6 +53,8 @@ I18N.add("en", {
   "settings.tone.paper": "Paper",
   "settings.tone.sage": "Sage",
   "settings.tone.lavender": "Lavender",
+  "settings.tone.slate": "Slate",
+  "settings.tone.graphite": "Graphite",
   "settings.theme.auto": "System",
   "settings.theme.light": "Light",
   "settings.theme.dark": "Dark",
