@@ -1,6 +1,6 @@
 # mzLab
 
-A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole (ESI+) data and high-resolution non-targeted screening, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
+A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole data and high-resolution non-targeted screening, reading mzML, Thermo `.raw` and SCIEX `.wiff`/`.wiff.scan` files directly, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
 
 ## Use
 
@@ -39,10 +39,6 @@ The code is under the MIT licence (`LICENSE`). Third-party material, each with i
 - OpenChemLib JS 9.25.1 (Zakodium / Actelion), BSD-3-Clause: `mzlab/web/vendor/openchemlib.js`, https://github.com/cheminfo/openchemlib-js
 - Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
 - Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
-
-## Code signing policy
-
-Free code signing for the Windows installer is provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org). Who signs, what is signed and what the app sends over the network: [`docs/code-signing-policy.md`](docs/code-signing-policy.md).
 
 ## How to cite
 
