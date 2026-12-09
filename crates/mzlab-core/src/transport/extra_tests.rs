@@ -1,0 +1,70 @@
+// The tests of transport/extra.rs: the extras the module writes are the ones the engine reads, field by field.
+use super::*;
+
+fn full() -> SpectrumExtra {
+    let mut e = SpectrumExtra {
+        sim: true,
+        observed: false,
+        no_window: true,
+        window: Some((50.0, 0.1 + 0.2)),
+        ce: Some(35.5),
+        iso_half: None,
+        tic: Some(1e300),
+        declustering: Some(-20.0),
+        params: vec![
+            ("a \"q\"\né".into(), String::new()),
+            ("b".into(), "1".into()),
+        ],
+        ..SpectrumExtra::default()
+    };
+    #[cfg(feature = "precursori")]
+    {
+        e.base_peak = Some((200.25, 7.0));
+        e.precursors = vec![
+            Precursore {
+                selected_mz: Some(445.12),
+                charge: Some(-2),
+                intensity: None,
+                iso_target: Some(445.5),
+                iso_lower: Some(0.7),
+                iso_upper: Some(0.8),
+                activation: vec![(
+                    "MS:1000422".into(),
+                    "beam-type collision-induced dissociation".into(),
+                )],
+                energy: Some(("MS:1000138".into(), 30.0)),
+                spectrum_ref: Some("scan=1".into()),
+            },
+            Precursore::default(),
+        ];
+        e.scan_params = vec![CvPar::new("MS:1000927", "ion injection time", 12.5)
+            .with_unit("UO:0000028", "millisecond")];
+        e.cv_params = vec![CvPar::new("MS:1000000", "x", "")];
+    }
+    e
+}
+
+#[test]
+fn the_extras_cross_field_by_field() {
+    for e in [full(), SpectrumExtra::default()] {
+        let back = decode_extra(&encode_extra(&e)).unwrap();
+        assert_eq!(format!("{back:?}"), format!("{e:?}"));
+    }
+}
+
+#[test]
+fn a_cut_or_swollen_block_is_a_broken_answer() {
+    let b = encode_extra(&full());
+    for n in 0..b.len() {
+        assert_eq!(
+            decode_extra(&b[..n]).unwrap_err().key,
+            "err.module.reply",
+            "cut at {n}"
+        );
+    }
+    // a count larger than the block
+    let mut big = encode_extra(&SpectrumExtra::default());
+    let at = big.len() - 4;
+    big[at..].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert!(decode_extra(&big).is_err());
+}

@@ -2,11 +2,11 @@
 //! index, a scan, a chromatogram, the header of a scan and the method. Answers are JSON, or one byte array for the index and a scan (`mzlab_core::transport`); an error is `{error_key, params}`.
 use std::collections::HashMap;
 
-use super::json_text::{chromatograms_json, fields_json, header_json, samples_json};
+use super::json_text::{chromatograms_json, fields_json, header_json, rows, samples_json};
 use mzlab_core::json::Out;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::readers::Reader;
-use mzlab_core::transport::{encode_index, encode_scan};
+use mzlab_core::transport::{encode_extra, encode_index, encode_scan};
 use mzlab_core::Result;
 
 #[derive(Default)]
@@ -15,6 +15,8 @@ pub struct Sessions {
     next: u32,
     // the last scan of `scan_parts`, whose columns the engine reads in place
     last: Option<Spectrum>,
+    // which scan `last` is: (handle, sample, scan)
+    last_of: (u32, usize, usize),
 }
 
 impl Sessions {
@@ -35,7 +37,7 @@ impl Sessions {
             .ok_or_else(|| mzlab_core::Error::new("error.badIndex").with("h", h))
     }
 
-    /// `{formato, campioni:[{id,name,scans}]}` of the reader.
+    /// `{formato, campioni:[{id,name,scans}], not_carried:[[field,reason]]}` of the reader.
     pub fn samples(&mut self, h: u32) -> Result<String> {
         let l = self.reader(h)?;
         let mut o = Out::default();
@@ -43,6 +45,9 @@ impl Sessions {
             .str(l.format().id())
             .raw(",\"campioni\":");
         samples_json(&mut o, l.samples());
+        // what the mzML of this reader leaves out (`Reader::not_carried`), for the `conversion/1` of the engine's writer
+        o.raw(",\"not_carried\":");
+        rows(&mut o, l.not_carried(), |r| vec![r.0, r.1]);
         o.raw("}");
         Ok(std::mem::take(&mut o.0))
     }
@@ -61,7 +66,23 @@ impl Sessions {
     pub fn scan_parts(&mut self, h: u32, c: usize, k: usize) -> Result<&Spectrum> {
         self.last = None;
         let s = self.reader(h)?.scan_data(c, k)?;
+        self.last_of = (h, c, k);
         Ok(self.last.insert(s))
+    }
+
+    /// What the mzML says of scan `k` of sample `c` besides its points (`Reader::scan_extra`, `transport::encode_extra`), for the scan as this
+    /// reader gives it: the one `scan_parts` just handed over when it is that scan, else read again.
+    pub fn scan_extra(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
+        let kept = self.last.take().filter(|_| self.last_of == (h, c, k));
+        let l = self.reader(h)?;
+        let s = match kept {
+            Some(s) => s,
+            None => l.scan_data(c, k)?,
+        };
+        let e = l.scan_extra(c, k, &s);
+        self.last = Some(s);
+        self.last_of = (h, c, k);
+        Ok(encode_extra(&e))
     }
 
     pub fn scan_header(&mut self, h: u32, c: usize, k: usize) -> Result<String> {

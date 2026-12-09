@@ -46,6 +46,8 @@ export function createEsterno(native_external) {
       scan: (/** @type {number} */ c, /** @type {number} */ k) => w.scan(h, c, k),
       // the scan as its head and views of the module's columns, copied by the engine in one piece each (a module of an older build has only `scan`)
       ...(w.scan_parts ? { scan_parts: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_parts(h, c, k) } : {}),
+      // one Uint8Array: what the mzML says of the scan besides its points (precursors, activation, the maker's totals)
+      scan_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_extra(h, c, k),
       scan_header: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_header(h, c, k),
       chromatograms: (/** @type {number} */ c) => w.chromatograms(h, c),
       chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => w.chromatogram(h, c, id),
