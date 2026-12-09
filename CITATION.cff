@@ -9,8 +9,8 @@ authors:
 repository-code: "https://github.com/Freeesta/mzlab"
 url: "https://freeesta.github.io/mzlab/"
 license: MIT
-version: "1.0.1"
-date-released: "2026-12-07"
+version: "1.0.2"
+date-released: "2026-12-09"
 doi: "10.5281/zenodo.24946752"  # concept DOI (all versions); also in crates/mzlab-core/src/cite.rs
 keywords:
   - mass spectrometry
@@ -21,4 +21,4 @@ keywords:
   - transformation products
   - reproducibility
   - WebAssembly
-abstract: "mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app, with the same results in all three. It reads low-resolution triple-quadrupole (ESI+) and high-resolution data from the main instrument makers, integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer."
+abstract: "mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app. It reads mzML, Thermo .raw and SCIEX .wiff/.wiff.scan files directly (Agilent .D, Waters, Shimadzu and Bruker files are also opened, with less testing), for low-resolution triple-quadrupole and high-resolution data. It integrates peaks, builds calibration curves, detects and aligns features for non-targeted screening and searches for transformation products. Reports are reproducible: the program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The command line is made for AI agents. No installation is needed for the web version, no account and no tracking: files never leave the user's computer."

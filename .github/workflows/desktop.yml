@@ -1,5 +1,5 @@
 # Desktop app (crates/mzlab-desktop, Tauri v2): builds the installers on macOS (universal), Windows and Linux (AppImage, deb) and keeps them as artifacts of the run.
-# The installers are never committed and never published in the site. Unsigned, except the Windows one once the owner has enabled SignPath Foundation (docs/code-signing-policy.md).
+# The installers are never committed and never published in the site. They are not code-signed.
 # Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml for every change of main
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
 # Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs when the engine or the page changed; the
@@ -11,15 +11,9 @@ on:
   workflow_dispatch:
   workflow_call:                      # release.yml builds the installers of a tag by calling this workflow
     inputs:
-      sign:                           # true only from release.yml: every signing request needs a person's approval, so the rolling build is not signed
-        type: boolean
-        default: false
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
         type: boolean
         default: false
-    secrets:
-      SIGNPATH_API_TOKEN:             # optional: Windows signing, see docs/code-signing-policy.md
-        required: false
   pull_request:                       # every pull request; `plan` skips the jobs a change cannot affect (a skipped job is no pending check)
   schedule:
     - cron: "43 3 * * *"              # 03:43 UTC, after notte.yml
@@ -228,7 +222,7 @@ jobs:
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y webkit2gtk-driver xvfb
+          sudo apt-get install -y webkit2gtk-driver xvfb openbox
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_trial.py --app target/desktop/mzlab
@@ -242,6 +236,17 @@ jobs:
             macOS) app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1) ;;
           esac
           python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app"
+      # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
+      - name: App as command line (mzlab cli, every system)
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) app=target/desktop/mzlab ;;
+            Windows) app=target/desktop/mzlab.exe ;;
+            macOS) app="$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1)/Contents/MacOS/mzlab" ;;
+          esac
+          "$app" cli mcp --list-tools --json | grep -q '"tools"'
+          "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
       # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
       # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
       - name: App self-update (Linux AppImage, xvfb)
@@ -259,44 +264,6 @@ jobs:
             ~/.cargo/bin/wasm-bindgen
             ~/.cargo/bin/wasm-bindgen.exe
           key: desktop2-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-tauri-${{ env.TAURI_CLI }}-driver-${{ env.TAURI_DRIVER }}
-      # Windows Authenticode through SignPath Foundation. Off (no step runs) until the owner sets the repository variables SIGNPATH_ORGANIZATION_ID,
-      # SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG and the secret SIGNPATH_API_TOKEN; only for a release (input `sign`). The request waits for the owner's approval.
-      - name: Upload the unsigned Windows installer (SignPath)
-        id: unsigned
-        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != '' && inputs.sign
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mzlab-installer-unsigned
-          path: target/desktop/bundle/nsis/*.exe
-          if-no-files-found: error
-          retention-days: 1
-      - name: Sign the Windows installer (SignPath)
-        if: steps.unsigned.outcome == 'success'
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
-          artifact-configuration-slug: installer
-          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
-          wait-for-completion-timeout-in-seconds: 86400   # a person approves each request
-          output-artifact-directory: signed
-      # the signature changes the bytes, so the updater .sig of the unsigned installer no longer matches: sign the signed file again with the updater key
-      - name: Put the signed installer in place of the unsigned one (and redo its updater .sig)
-        if: steps.unsigned.outcome == 'success'
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          set -e
-          n=$(ls signed/*.exe | wc -l); [ "$n" = 1 ] || { echo "::error::expected one signed .exe, found $n"; exit 1; }
-          cp signed/*.exe target/desktop/bundle/nsis/
-          for e in target/desktop/bundle/nsis/*.exe; do
-            rm -f "$e.sig"
-            if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then cargo tauri signer sign "$e"; fi
-          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mzlab-desktop-${{ runner.os }}

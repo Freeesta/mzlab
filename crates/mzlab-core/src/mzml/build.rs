@@ -151,7 +151,7 @@ pub(super) fn number_after(id: &str, key: &str) -> Option<f64> {
 }
 
 /// The unit of a chromatogram: the one on its intensity (or pressure) array or, when that is missing or only the generic counts (what our own writer
-/// puts on every trace but the TIC), the real one the writer keeps in the userParam `unità`.
+/// puts on every trace but the TIC), the real one the writer keeps in the userParam `unit`.
 pub(crate) fn unit_of(h: &Head) -> String {
     let unit = h
         .arrays
@@ -162,7 +162,7 @@ pub(crate) fn unit_of(h: &Head) -> String {
                 .or_else(|| a.terms.get("MS:1000821"))
         })
         .map_or(String::new(), |t| t.unit_name.clone());
-    match h.terms.user("unità") {
+    match h.terms.user("unit").or_else(|| h.terms.user("unit\u{e0}")) {
         Some(u) if unit.is_empty() || unit == "number of detector counts" => u.to_string(),
         _ => unit,
     }

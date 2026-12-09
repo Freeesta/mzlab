@@ -73,7 +73,9 @@ fn the_nominal_profile_keeps_the_low_mass_products_and_the_report_names_the_prof
     let (value, why) = profile_choice(&r_def);
     assert_eq!(value, "lr");
     assert!(
-        why.contains("floor 3000") && why.contains("\"preset\": \"nominal\""),
+        why.starts_with("floor ")
+            && why.contains("min_height ")
+            && why.contains("\"preset\": \"nominal\""),
         "{why}"
     );
     let (value, why) = profile_choice(&r_nom);

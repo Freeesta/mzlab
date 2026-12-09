@@ -44,7 +44,7 @@ try:
             assert pg.evaluate("localStorage.getItem('mzlab.tour.lr')") is not None and "skipped" in pg.evaluate("localStorage.getItem('mzlab.tour.lr')")   # untouched
         step("«Finish» closes it and leaves the Data invitation state alone", close)
         def hidden_panels():
-            pg.click("#side-toggle"); pg.wait_for_timeout(300)
+            pg.click("#sb-toggle"); pg.wait_for_timeout(300)
             assert pg.evaluate("document.getElementById('v-draw').classList.contains('noside')")
             pg.evaluate("TOUR.inizia(3, 3)"); pg.wait_for_timeout(500)
             assert not pg.evaluate("document.getElementById('v-draw').classList.contains('noside')"), "panels not shown"
@@ -52,7 +52,7 @@ try:
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
             assert not pg.evaluate("TOUR.active")
             assert pg.evaluate("document.getElementById('v-draw').classList.contains('noside')"), "panels not hidden again"
-            pg.click("#side-toggle"); pg.wait_for_timeout(300)
+            pg.click("#sb-toggle"); pg.wait_for_timeout(300)
         step("hidden panels are shown for their steps and hidden again; Escape closes", hidden_panels)
         def english():
             pg.goto(f"http://127.0.0.1:{r.port}/#/draw"); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.wait_for_timeout(1500)

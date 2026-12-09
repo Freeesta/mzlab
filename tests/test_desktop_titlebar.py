@@ -1,0 +1,93 @@
+"""macOS desktop app: the header leaves room for the traffic lights (overlay title bar) in the page that prepare.py really builds."""
+import re
+from pathlib import Path
+
+import importlib.util
+
+ROOT = Path(__file__).resolve().parent.parent
+CSS = (ROOT / "crates/mzlab-desktop/shim/desktop-titlebar.css").read_text(encoding="utf-8")
+
+
+def _prepare(tmp_path):
+    spec = importlib.util.spec_from_file_location("prep", ROOT / "crates/mzlab-desktop/prepare.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    site = tmp_path / "site"
+    (site / "static").mkdir(parents=True)
+    html = (ROOT / "mzlab/web/index.html").read_text(encoding="utf-8")
+    if '<script src="static/browser.js"></script>' not in html:   # the site build packs the scripts; here only the tag prepare.py looks for is needed
+        html = html.replace("</body>", '<script src="static/browser.js"></script></body>', 1)
+    (site / "index.html").write_text(html, encoding="utf-8")
+    for n in ("app.css", "transizioni.css", "canali.css", "impostazioni-comp.css"):
+        (site / "static" / n).write_text((ROOT / "mzlab/web" / n).read_text(encoding="utf-8"), encoding="utf-8")
+    (site / "static" / "browser.js").write_text("", encoding="utf-8")
+    (site / "static" / "sw.js").write_text("", encoding="utf-8")
+    (site / "static" / "startup-pack-0123456789abcdef.json").write_text("[]", encoding="utf-8")
+    dist = tmp_path / "dist"
+    mod.prepare(site, dist)
+    return dist
+
+
+def test_titlebar_css_is_linked_after_app_css(tmp_path):
+    html = (_prepare(tmp_path) / "index.html").read_text(encoding="utf-8")
+    sheets = re.findall(r'<link rel="stylesheet" href="static/([^"]+)"', html)
+    assert "desktop-titlebar.css" in sheets and sheets.index("desktop-titlebar.css") > sheets.index("app.css")
+
+
+def test_mac_header_clears_the_traffic_lights():
+    m = re.search(r"html\.desk-mac header\{[^}]*padding-left:(\d+)px", CSS)
+    assert m and int(m.group(1)) >= 90, "the three lights end at about 72 px (x 20 in startup.rs), then a free gap"
+    # full screen has no lights: the room is given back only there
+    assert re.search(r"html\.desk-mac\.desk-fs header\{padding-left:12px\}", CSS)
+
+
+def test_no_later_rule_takes_the_room_back():
+    # a stylesheet linked after the titlebar one (or an !important rule) must not reset the header's left padding
+    for n in ("transizioni.css", "canali.css"):
+        css = (ROOT / "mzlab/web" / n).read_text(encoding="utf-8")
+        for sel, body in re.findall(r"([^{}]*\bheader\b[^{}]*)\{([^}]*)\}", css):
+            assert not re.search(r"(?<![-\w])padding(-left)?\s*:", body) or "#sb-header" in sel or ".hd" in sel, (n, sel)
+
+
+def test_shim_sets_the_system_class_before_any_early_return():
+    js = (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
+    cls = js.index('classList.add(mac ? "desk-mac"')
+    assert cls < js.index("R.cold()")
+
+
+def test_page_itself_keeps_the_room_even_if_the_app_files_are_old():
+    # the web part is updated on its own: an older binary links no titlebar css and may not set the class, so the page does both
+    html = (ROOT / "mzlab/web/index.html").read_text(encoding="utf-8")
+    assert re.search(r'window\.__TAURI__&&/Macintosh/\.test\(navigator\.userAgent\)\)document\.documentElement\.classList\.add\("desk-mac"\)', html)
+    css = (ROOT / "mzlab/web/app.css").read_text(encoding="utf-8")
+    m = re.search(r"html\.desk-mac header\{padding-left:(\d+)px;min-height:52px;box-sizing:border-box\}", css)
+    assert m and int(m.group(1)) >= 90 and "min-height:52px" in css
+    assert "html.desk-mac.desk-fs header{padding-left:12px}" in css
+
+
+def test_lights_are_centred_on_the_header_line():
+    rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
+    m = re.search(r"traffic_light_position\(tauri::LogicalPosition::new\((\d+)\.0, (\d+)\.0\)\)", rs)
+    assert m, "the lights have an explicit position"
+    h = int(re.search(r"html\.desk-mac header\{[^}]*min-height:(\d+)px", CSS).group(1))
+    # tao grows the title bar by y only (no exact centring formula); 23 was measured level with the header buttons, 19 sat ~4 px too high
+    assert 22 <= int(m.group(2)) <= h / 2 - 3, "the lights sit on the header line, not above it"
+    pad = int(re.search(r"html\.desk-mac header\{padding-left:(\d+)px", CSS).group(1))
+    assert int(m.group(1)) >= 24, "a generous margin to the window edge"
+    assert int(m.group(1)) + 3 * 14 + 2 * 9 + 28 <= pad, "a regular gap (about 28 px) after the lights, as in the Claude app"
+
+
+def test_desktop_dist_has_no_startup_packs(tmp_path):
+    assert not list((_prepare(tmp_path) / "static").glob("startup-pack-*.json"))   # its loader never reads them
+
+
+def test_empty_header_drags_and_double_click_zooms():
+    js = (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
+    assert "W.startDragging()" in js and "W.toggleMaximize()" in js and 'h.addEventListener("dblclick"' in js
+    cap = (ROOT / "crates/mzlab-desktop/capabilities/default.json").read_text(encoding="utf-8")
+    assert "core:window:allow-start-dragging" in cap and "core:window:allow-toggle-maximize" in cap
+
+
+def test_window_opens_maximised_not_fullscreen():
+    rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
+    assert ".maximized(true)" in rs and ".fullscreen(true)" not in rs

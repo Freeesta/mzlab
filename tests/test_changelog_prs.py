@@ -1,0 +1,81 @@
+"""tools/changelog_prs.py: the `## Changelog` line of each merged PR becomes the section and the next version (recorded answer, no network)."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import changelog_prs  # noqa: E402
+import versione  # noqa: E402
+
+TOOL = ROOT / "tools" / "changelog_prs.py"
+KINDS = ["Added", "Changed", "Fixed", "None"]
+
+
+def pr(n, line=None, title=None):
+    body = "## What\nx\n\n" + (f"## Changelog\n<!-- one line -->\n{line}\n\n## Queue\nnone\n" if line else "")
+    return {"number": n, "title": title or f"Title {n}", "body": body, "merged_at": "2026-12-08T10:00:00Z", "updated_at": "2026-12-08T10:00:00Z"}
+
+
+def recorded(added=0):
+    """20 PRs: `added` of them Added, the rest alternate Changed / Fixed / None; the last one has no section."""
+    pulls = [pr(100 + i, f"{KINDS[1 + i % 3] if i >= added else 'Added'}: line {i}" if i % 3 != 2 else "None") for i in range(19)]
+    pulls.append(pr(200, None, "Bare title"))
+    return {"tag": {"name": "v1.2.3", "date": "2026-12-01T00:00:00Z"}, "pulls": pulls}
+
+
+def test_the_line_is_read_in_every_form():
+    f = changelog_prs.changelog_line
+    assert f("## Changelog\nAdded: a thing\n") == ("Added", "a thing")
+    assert f("## Changelog\n- fixed: it\n\n## Risks") == ("Fixed", "it")
+    assert f("## Changelog\nNone\n") == ("None", "")
+    assert f("## Changelog\n<!-- Added: no -->\n") is None
+    assert f("## What\nonly\n") is None
+
+
+def test_twenty_prs_make_the_section_and_a_patch_version(tmp_path):
+    res = changelog_prs.build(recorded())
+    assert res["version"] == "1.2.4" and res["previous"] == "v1.2.3" and len(res["prs"]) == 20
+    assert res["missing"] == [{"number": 200, "title": "Bare title"}]
+    assert res["sections"]["Added"] == []
+    assert "Bare title" in res["sections"]["Changed"]
+    assert sum(len(v) for v in res["sections"].values()) == 13 + 1  # 19 PRs, 6 of them None, plus the bare title
+    text = changelog_prs.render(res, "2026-12-09")
+    assert text.startswith("## [1.2.4] - 2026-12-09\n\n### Changed\n") and "### Added" not in text
+
+
+def test_an_added_line_proposes_a_minor_version():
+    res = changelog_prs.build(recorded(added=3))
+    assert res["version"] == "1.3.0" and len(res["sections"]["Added"]) >= 1
+
+
+def _run(tmp_path, data, *extra):
+    rec = tmp_path / "rec.json"
+    rec.write_text(json.dumps(data))
+    cl = tmp_path / "CHANGELOG.md"
+    if not cl.exists():
+        cl.write_text("# Changelog\n\n## [Unreleased]\n\n### Fixed\n- kept from the file\n\n## [1.2.3] - 2026-12-01\n\nold\n")
+    return subprocess.run([sys.executable, str(TOOL), "--from-json", str(rec), "--changelog", str(cl), "--date", "2026-12-09", *extra], capture_output=True, text=True), cl
+
+
+def test_dry_run_writes_nothing_and_the_real_run_writes_the_section(tmp_path):
+    r, cl = _run(tmp_path, recorded(), "--dry-run")
+    before = cl.read_text()
+    assert r.returncode == 0 and "## [1.2.4] - 2026-12-09" in r.stdout and "- kept from the file" in r.stdout and "missing ## Changelog: #200" in r.stderr
+    r, cl = _run(tmp_path, recorded())
+    text = cl.read_text()
+    assert r.returncode == 0 and text != before
+    assert text.index("## [Unreleased]") < text.index("## [1.2.4] - 2026-12-09") < text.index("## [1.2.3]")
+    assert "kept from the file" in versione.nota("1.2.4", tmp_path) and "old" not in versione.nota("1.2.4", tmp_path)
+
+
+def test_json_keys_and_exit_codes(tmp_path):
+    r, _ = _run(tmp_path, recorded(), "--dry-run", "--json")
+    assert set(json.loads(r.stdout)) == {"version", "previous", "prs", "missing", "sections"}
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    (empty / "CHANGELOG.md").write_text("# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-12-01\n\nold\n")
+    r, _ = _run(empty, {"tag": {"name": "v1.0.0", "date": "d"}, "pulls": []}, "--dry-run")
+    assert r.returncode == 3
+    assert subprocess.run([sys.executable, str(TOOL), "--bogus"], capture_output=True).returncode == 2
