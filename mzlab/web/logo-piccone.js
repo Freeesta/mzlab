@@ -1,5 +1,5 @@
 // @ts-strict
-// Easter egg of the header logo: five hits with a small pickaxe turn the logo gold (or back to normal). Each hit shakes the logo and adds a
+// Easter egg of the logo in the Info box: five hits with a small pickaxe turn the logo gold (or back to normal). Each hit shakes the logo and adds a
 // stage of cracks (1-4); the fifth shatters it into pieces and turns the logo GOLDEN (localStorage, as a trophy), the next round
 // of five hits gives the original logo back. Every fifth hit also flips the administrator mode (localStorage «qqq.admin», independent of the gold): on fires "mzlab:admin", off reloads
 // the page once the logo is whole, which drops the tools of the mode (the assistant and the like; Tabui and Flow do not depend on it).
@@ -8,20 +8,19 @@
 (() => {
   "use strict";
   const HITS = 5, HEAL_MS = 3000, GOLD_KEY = NOMI.KEY("logo.gold"), ADMIN_KEY = NOMI.KEY("admin");
-  const logo = document.querySelector("header img.logo");
-  if (!logo) return;
+  let logo = /** @type {HTMLImageElement} */ (/** @type {unknown} */ (null));   // the logo in the Info box (help.js builds it each time the box opens)
   const t = (k, d) => (window.I18N && I18N.t ? I18N.t(k) : d);
-  const still = () => !logo.animate || FRAME.calm();
+  const still = () => !logo || !logo.animate || FRAME.calm();
   const root = document.documentElement;
   const store = { get() { try { return localStorage.getItem(GOLD_KEY) === "1"; } catch (_) { return false; } }, set(on) { try { if (on) localStorage.setItem(GOLD_KEY, "1"); else localStorage.removeItem(GOLD_KEY); } catch (_) { /* private mode: for this page only */ } } };
 
   const st = document.createElement("style");
   st.textContent = `:root{--gold:#c9a227}
-html[data-logo-gold] header img.logo{filter:sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.12) drop-shadow(0 0 3px var(--gold))}
+html[data-logo-gold] img.logo{filter:sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.12) drop-shadow(0 0 3px var(--gold))}
 /* dark theme (also the high-contrast one): the same gold, brighter, so the glyph keeps >= 4.5:1 on the header (measured 7:1 or more) */
-@media (prefers-color-scheme:dark){html[data-logo-gold]:not([data-theme=light]) header img.logo{filter:sepia(1) saturate(3) hue-rotate(-12deg) brightness(2.3) drop-shadow(0 0 3px var(--gold))}}
-html[data-theme=dark][data-logo-gold] header img.logo{filter:sepia(1) saturate(3) hue-rotate(-12deg) brightness(2.3) drop-shadow(0 0 3px var(--gold))}
-header img.logo{cursor:pointer;border-radius:4px}header img.logo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-color-scheme:dark){html[data-logo-gold]:not([data-theme=light]) img.logo{filter:sepia(1) saturate(3) hue-rotate(-12deg) brightness(2.3) drop-shadow(0 0 3px var(--gold))}}
+html[data-theme=dark][data-logo-gold] img.logo{filter:sepia(1) saturate(3) hue-rotate(-12deg) brightness(2.3) drop-shadow(0 0 3px var(--gold))}
+img.logo{cursor:pointer;border-radius:4px}img.logo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #lg-fx{position:fixed;z-index:6100;pointer-events:none;overflow:visible}#lg-fx svg{position:absolute;left:0;top:0;overflow:visible}
 #lg-fx .lg-cr{fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s}#lg-fx .lg-cr.on{opacity:1}
 #lg-fx .lg-ck1{stroke:var(--panel);stroke-width:2.6}#lg-fx .lg-ck2{stroke:var(--ink);stroke-width:1.1}
@@ -29,7 +28,6 @@ header img.logo{cursor:pointer;border-radius:4px}header img.logo:focus-visible{o
 @media (prefers-reduced-motion:reduce){#lg-fx .lg-cr{transition:none}}`;
   document.head.appendChild(st);
 
-  logo.setAttribute("tabindex", "0"); logo.setAttribute("role", "button");
   if (store.get()) root.setAttribute("data-logo-gold", "");
   const live = document.createElement("div"); live.className = "sr-only"; live.setAttribute("aria-live", "polite"); document.body.appendChild(live);
 
@@ -102,6 +100,7 @@ header img.logo{cursor:pointer;border-radius:4px}header img.logo:focus-visible{o
     if (n >= HITS) { shatter(!root.hasAttribute("data-logo-gold"), flipAdmin()); return; }
     showStage(n); swing();
   }
-  document.addEventListener("click", ev => { const t = /** @type {Element | null} */ (ev.target); if (t && t.closest && t.closest("header img.logo, header .wm")) hit(); }, true);
-  logo.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); hit(); } });
+  const pick = (/** @type {EventTarget | null} */ t) => { const l = /** @type {HTMLImageElement | null} */ (t && /** @type {Element} */ (t).closest ? /** @type {Element} */ (t).closest("#helppop img.logo") : null); if (l) logo = l; return !!l; };
+  document.addEventListener("click", ev => { if (pick(ev.target)) hit(); }, true);
+  document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && pick(ev.target)) { ev.preventDefault(); hit(); } });
 })();

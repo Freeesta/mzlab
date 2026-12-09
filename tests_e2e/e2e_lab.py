@@ -58,8 +58,9 @@ try:
             assert not [u for u in reqs if "mzfinder/" in u]      # the small loader script is part of the page, inert in the lab (window.MZLAB_LAB); the mzFlow package is never fetched, reqs
             assert not pg.evaluate("document.querySelector('#v-flow, [data-v=flow]')")
             assert pg.evaluate("localStorage.getItem('mzlab.admin')") is None
-            for _ in range(5): pg.click("header .wm")                      # the five clicks of the administrator mode
-            pg.wait_for_function("document.querySelector('.logo').style.opacity !== '0'", timeout=15000)
+            pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#helppop img.logo")
+            for _ in range(5): pg.click("#helppop img.logo")                      # the five clicks of the administrator mode
+            pg.wait_for_function("document.querySelector('#helppop img.logo').style.opacity !== '0'", timeout=15000)
             assert pg.evaluate("window.QTOOLS ? QTOOLS.list().length : 0") == 0 and pg.evaluate(NAV) == ["data", "draw"]
             assert pg.evaluate("document.querySelector('meta[name=robots]').content") == "noindex,nofollow"
             assert pg.evaluate("window.MZLAB_LAB.expires") == "2026-12-29"
@@ -142,7 +143,7 @@ try:
             g = pg.evaluate(GAP); assert 0 <= g < 140, g
             pg.set_viewport_size({"width": 390, "height": 800}); pg.evaluate("n => new Promise(ok => { const f = () => (--n > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f) })", 3)
             h = pg.evaluate("(() => { const h = document.querySelector('header'); return [h.scrollWidth, h.clientWidth] })()"); assert h[0] <= h[1] + 2, ("header clipped at phone width", h)
-        step("lab: the panels button sits left of the first tab (gap < 140 px, the logo and name between), phone width fits", gap)
+        step("lab: the panels button sits left of the first tab (gap < 140 px), phone width fits", gap)
         def normal():
             pg, reqs = page(NORMAL, ""); ready(pg)
             assert pg.evaluate("document.querySelector('#lab-banner')") is None and pg.evaluate("typeof MZLAB_LAB") == "undefined"

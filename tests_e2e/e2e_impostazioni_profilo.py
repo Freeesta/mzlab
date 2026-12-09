@@ -1,4 +1,4 @@
-"""Settings without a Profile section: the only switch is the administrator mode (5 clicks on the logo), which applies at once to an open panel; the old
+"""Settings without a Profile section: the only switch is the administrator mode (5 clicks on the logo in the Info box), which applies at once to an open panel; the old
 explicit profile key is dropped; the section titles have more air above than below. No lab data needed.
 Run from the repo root: python3 tests_e2e/e2e_impostazioni_profilo.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,12 +22,13 @@ try:
         step("no Profile/Course/Research element; the old key is dropped; no assistant", no_profile)
         def five_clicks():
             pg.keyboard.press("Escape"); pg.evaluate("window.__noReload = 1")
-            for _ in range(5): pg.click("header .wm")
+            pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#helppop img.logo")
+            for _ in range(5): pg.click("#helppop img.logo")
             pg.wait_for_function("localStorage.getItem('mzlab.admin') === '1'", timeout=10000)
             pg.click("#np-set"); pg.wait_for_selector("#uip-g-llm", timeout=10000)
             assert pg.evaluate("window.__noReload") == 1, "no reload"
             assert pg.locator("#uip-llm").count() == 1
-        step("5 clicks on the logo: the hidden item appears in the settings, no reload", five_clicks)
+        step("5 clicks on the logo in the Info box: the hidden item appears in the settings, no reload", five_clicks)
         def titles():
             if not pg.locator("#uipset").count(): pg.click("#np-set"); pg.wait_for_selector("#uipset")
             pg.evaluate("document.querySelectorAll('#uipset details.imp-g').forEach(g => g.open = true)")
