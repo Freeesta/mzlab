@@ -115,7 +115,7 @@ function isoFormOpen(p, e) {
   let d = /** @type {HTMLDialogElement | null} */ (document.querySelector("#isodlg"));
   if (!d) { d = document.createElement("dialog"); d.id = "isodlg"; d.className = "isodlg"; d.setAttribute("aria-labelledby", "isodlg-t"); document.body.appendChild(d); }
   const dlg = d;
-  dlg.innerHTML = `<div class="top"><b id="isodlg-t">${isoFormT("bn.i9.iso")}</b><button type="button" class="x" data-k="x" aria-label="${isoFormT("common.close")}" title="${isoFormT("common.close")}">×</button></div><div class="isoform"></div>`;
+  dlg.innerHTML = h`<div class="top"><b id="isodlg-t">${isoFormT("bn.i9.iso")}</b><button type="button" class="x" data-k="x" aria-label="${isoFormT("common.close")}" title="${isoFormT("common.close")}">×</button></div><div class="isoform"></div>`;
   isoFormRender(/** @type {HTMLElement} */ (dlg.querySelector(".isoform")), p, () => dlg.close());
   /** @type {HTMLElement} */ (dlg.querySelector("[data-k=x]")).onclick = () => dlg.close();
   dlg.showModal();
