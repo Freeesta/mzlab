@@ -116,3 +116,37 @@ fn an_unreadable_path_is_the_path_alone_with_the_system_text_in_detail() {
     );
     assert!(!v.get("hint").and_then(Value::str).unwrap().is_empty());
 }
+
+/// A file that is not a `.wiff` is named by its own name (never `?`), the hint of a damaged index names `--cache`, and `file index` without a folder says which flag it needs.
+#[test]
+fn messages_name_the_file_and_the_cache_flag() {
+    let d = std::env::temp_dir().join(format!("mzlab_cli_msgs_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let f = d.join("plain.mzML");
+    std::fs::write(&f, b"<mzML/>").unwrap();
+    let f = f.display().to_string();
+    for args in [
+        ["file", "inventory", f.as_str()],
+        ["file", "verify", f.as_str()],
+    ] {
+        let mut a = args.to_vec();
+        if args[1] == "verify" {
+            a.extend(["--against", f.as_str()]);
+        }
+        let o = run(&a);
+        assert_eq!(o.code, 4, "{a:?}: {}", o.stderr);
+        assert!(
+            o.stderr.contains("plain.mzML is not a valid .wiff file"),
+            "{}",
+            o.stderr
+        );
+        assert!(!o.stderr.contains("? is not"), "{}", o.stderr);
+    }
+    let idx = crate::Outcome::fail_error(&mzlab_core::Error::new("error.badIndex"));
+    assert!(idx.error.as_ref().unwrap().hint.contains("--cache DIR"));
+    let o = run(&["commands", "--find", "pre-build the index cache", "--json"]);
+    assert!(String::from_utf8(o.stdout)
+        .unwrap()
+        .contains("file index FILE... --cache DIR"));
+    let _ = std::fs::remove_dir_all(d);
+}
