@@ -36,7 +36,7 @@ So in the app on `main` the time to the first TIC is the whole index; with those
 | 2 | PRs 4502 and 4516 (other chats), then RAW-OPEN-PREVIEW | the TIC at once, from the file's own index, in the chromatogram panel, while the index builds; the row makes it earlier (scan index alone, before hashing) and adds the CLI leg | first TIC in about 0.03 s per 7000 scans instead of the whole index; opening reads about 1 KB per scan at the end of the file today, the scan index is a tenth of that |
 | 3 | RAW-SCAN-BEFORE-INDEX | a click on the TIC shows the spectrum before the index is ready | one seek and one decode: milliseconds |
 | 4 | RAW-XIC-BEFORE-INDEX | an XIC asked before the index is ready is answered straight from the file, on every core, drawn as it fills | about the «decode every scan» time divided by the cores |
-| 5 | APP-COLD-READ-EXTERNAL | first opening from a USB or network disk | cold opening within 1.5 times the time to read the file in a row |
+| 5 | APP-COLD-READ-EXTERNAL (done in PR 4515, `in_order.rs`) | first opening from a USB or network disk | done: the hashing thread reads the file in order; cold index on a USB exFAT disk 3.6 times faster, 1.4 times the time to read the file in a row |
 | 6 | INDEX-RANGES-PARALLEL | the index of one large file is built on every core | index time divided by about the cores, same bytes |
 | 7 | RAW-TRAILER-ONCE | (inside the index) the trailer of a scan is read once, only the labels a row needs | most of what is left of the scan table |
 | 8 | APP-OPEN-ENTRY | the 1.3 s between the index and the list row | under 0.1 s |
