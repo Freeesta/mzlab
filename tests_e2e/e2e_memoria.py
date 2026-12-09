@@ -59,7 +59,7 @@ try:
             ctx.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
             a, q = ctx.new_page(), ctx.new_page()
             for t in (a, q): t.goto(f"http://127.0.0.1:{r.port}/#/draw"); t.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-            a.fill("#ex-name", "tab_a"); a.dispatch_event("#ex-name", "change"); a.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.drawName==='tab_a'}")
+            a.click("#ex-open"); a.fill("#ex-name", "tab_a"); a.dispatch_event("#ex-name", "change"); a.click("#ex-cancel"); a.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.drawName==='tab_a'}")
             q.select_option("#lb-dec", "2"); q.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.labDec===2}")       # the second tab never saw the name written by the first
             nb = a.evaluate("fetch('api/notebook').then(r=>r.json())")
             assert nb.get("drawName") == "tab_a" and nb.get("labDec") == 2, nb

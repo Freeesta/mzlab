@@ -64,7 +64,9 @@ try:
             for t in trs:
                 row = next(x for x in rows if x["k"] == t["k"])
                 need(row["c"] == t["c"] and row["d"] == t["d"], "swatch %s vs trace %s" % (row, t))
-            need(len({t["c"] for t in trs}) == len(trs), "the transitions must differ in colour: %s" % trs)
+            # the 8-colour palette of #4245 repeats from the 9th trace, with another dash: the colours of the first 8 differ, every (colour, dash) pair is its own
+            need(len({t["c"] for t in trs[:8]}) == min(8, len(trs)), "the first transitions must differ in colour: %s" % trs)
+            need(len({(t["c"], t["d"]) for t in trs}) == len(trs), "the transitions must differ in colour and dash: %s" % trs)
         step("MS2 select, every transition: one swatch per trace with its colour and dash", all_rows)
 
         def options():

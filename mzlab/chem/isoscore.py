@@ -118,11 +118,12 @@ def isotope_score(counts: dict[str, int], z: int, obs: list[tuple[float, float]]
     o = [(m, i) for m, i in o if i >= omax * noise_rel / 100.0]
     used: set[int] = set()
     match: list[tuple[int, float] | None] = []
-    for p in th:                                                     # the most intense observed peak inside the window of 3 sigma + half the FWHM
+    for p in th:                                                     # the closest observed peak inside the window of 3 sigma + half the FWHM
         win = p["mz"] * max(3 * sigma_ppm, 1e-9) * 1e-6 + 0.0005
         best = None
         for j, (m, i) in enumerate(o):
-            if j not in used and abs(m - p["mz"]) <= win and (best is None or i > o[best][1]):
+            d = abs(m - p["mz"])                                     # the closest free peak (more intense on a tie), as the engine
+            if j not in used and d <= win and (best is None or d < abs(o[best][0] - p["mz"]) or (d == abs(o[best][0] - p["mz"]) and i > o[best][1])):
                 best = j
         if best is not None:
             used.add(best)

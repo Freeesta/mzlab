@@ -1,0 +1,18 @@
+window.__UPD = { check: {status: "uptodate", version: "x"}, calls: [], progress: [], restarted: false, listeners: [], delay: 0 };
+try { localStorage.setItem("mzlab.upd.last", String(Date.now())); } catch (_) {}       // the daily silent check stays out of the way: the steps drive it
+try { if (!window.__NEWRUN && !sessionStorage.getItem("mzlab.run")) sessionStorage.setItem("mzlab.run", "1"); } catch (_) {}    // a running app (the cold start has its own steps)
+window.__TAURI__ = { core: { invoke: async (cmd, a) => {
+    if (cmd === "pick_files") return a.dam ? [] : (window.__PICK || __LR_PICK__);
+    if (cmd === "update_check") { window.__UPD.calls.push(cmd); if (window.__UPD.delay) await new Promise(r => setTimeout(r, window.__UPD.delay)); return JSON.stringify(window.__UPD.check); }
+    if (cmd === "update_apply") {
+      window.__UPD.calls.push(cmd);
+      for (let i = 1; i <= 3; i++) for (const f of window.__UPD.listeners) f({ payload: { done: i, total: 3, bytes: i * 1e6, total_bytes: 3e6 } });
+      await new Promise(r => setTimeout(r, 50));
+      return JSON.stringify({ status: "ready", files: 3 });
+    }
+    if (cmd === "update_restart") { window.__UPD.restarted = true; return null; }
+    if (cmd === "register_paths") return window.__DROPPED || [];
+    return [];
+  } },
+  event: { listen: async (name, f) => { if (name === "update-progress") window.__UPD.listeners.push(f); if (name === "tauri://drag-drop") window.__DROP = f; return () => {}; } },
+  window: { getCurrentWindow: () => ({ setTitle: () => {} }) } };

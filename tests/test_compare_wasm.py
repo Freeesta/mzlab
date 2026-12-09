@@ -68,6 +68,16 @@ def test_wasm_and_cli_give_the_same_bytes_with_and_without_samples(work):
         assert json.loads(got)["schema"] == "compare/1" and json.loads(got)["rows"]
 
 
+def test_a_table_without_a_blank_gives_the_same_bytes_in_the_wasm_and_the_cli(work):
+    table = work / "run" / "gap.mzfeat"
+    got = wasm(work, table, params={"ref": PARAMS["ref"]})
+    assert not got.startswith("ERROR"), got
+    assert got == cli("table", "compare", str(table), "--ref", PARAMS["ref"]).stdout.removesuffix("\n")
+    rows = json.loads(got)["rows"]
+    assert rows and all(r["blank_level"] is None and r["ratio_blank"] is None for r in rows)
+    assert all("blank_artefact" != r["class"] for r in rows)
+
+
 def test_the_step_of_the_flow_writes_the_same_bytes(work):
     table = work / "run" / "gap.mzfeat"
     assert (work / "run" / "cmp.json").read_text(encoding="utf-8") == wasm(work, table, work / "samples.json")
