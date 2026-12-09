@@ -49,7 +49,7 @@ fn a_real_side_lobe_is_marked_but_a_fine_structure_step_is_not() {
     let tall = at(400.0, 1e8);
     // 50 ppm away: a lobe
     let lobe = at(400.0 * (1.0 + 50e-6), 1e5);
-    let on = fourier_artefacts(&[tall.clone(), lobe]).unwrap();
+    let on = fourier_artefacts(&[tall, lobe]).unwrap();
     assert_eq!(on, vec![false, true]);
     // 200 ppm window at m/z 300: 20 ppm = 6 mDa, the 15N-13C step 6.326 mDa falls inside it
     let tall = at(300.0, 1e8);
