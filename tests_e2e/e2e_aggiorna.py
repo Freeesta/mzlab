@@ -71,10 +71,12 @@ try:
         step("Download applies the update, then Restart restarts", apply)
         def apply_error():
             manual({"status": "available", "files": 1, "bytes": 1000}, {"status": "error", "error_key": "update.error.hash"})
+            pg.wait_for_selector("#updbox [data-a=close]")      # the error text comes from a lazy module: wait for it, not a fixed time
             assert "update_apply" in pg.evaluate("__calls")
             assert pg.query_selector("#updbox [data-a=restart]") is None and pg.query_selector("#updbox [data-a=close]")
             pg.click("#updbox [data-a=close]")
             manual({"status": "available", "files": 1, "bytes": 1000}, "throw")
+            pg.wait_for_selector("#updbox [data-a=close]")      # the download ends before the next check, which a running one would swallow
             assert pg.query_selector("#updbox [data-a=close]") and not pg.query_selector("#updbox [data-a=restart]")
         step("errors on download show only Close", apply_error)
         def newapp():
@@ -241,7 +243,8 @@ try:
             assert pg.evaluate("localStorage.getItem('mzlab.upd.bad')") == "bbb222"
             pg.click("#updbox [data-a=close]")
             run({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, True); assert box() == "", "the failed version is not offered by the silent check"
-            manual({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, {"status": "ready"}); assert "update_apply" in pg.evaluate("__calls"), "asked by hand it is downloaded"
+            manual({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, {"status": "ready"}); pg.wait_for_selector("#updbox [data-a=restart]")
+            assert "update_apply" in pg.evaluate("__calls"), "asked by hand it is downloaded"
             run({"status": "available", "files": 2, "bytes": 1000, "version": "ccc333"}, True); assert pg.query_selector("#updbox [data-a=go]"), "a newer version is offered again"
             pg.evaluate("localStorage.removeItem('mzlab.upd.bad')")
         step("an automatic return after a failed update is told once, and that version is not offered again by the silent check", rolled_notice)
