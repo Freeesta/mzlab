@@ -272,6 +272,7 @@ pub mod estimate;
 pub mod estimates;
 pub mod estimates_blank;
 pub mod flow;
+pub mod bp4nta;
 pub mod mzrun;
 pub mod step;
 pub mod scantable;

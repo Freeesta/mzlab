@@ -37,7 +37,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | how well a sample's MS2 matches a standard's, ions matched and left over, collision energies | `spectrum compare FILE [FILE_B] --a-rt MIN --b-rt MIN --a-precursor MZ [--a-mz-offset DA|auto:MZ[@RT]] [--b-mz-offset ..] [--set tol=DA,ce_tol=EV]` (`spectrum-compare/1`: `cosine`, `matched` with both intensities, `only_a`, `only_b`, `ce` of each, a warning when they differ, `mz_offset_da` of each side) |
 | one spectrum as MGF, MSP, MassBank record or SIRIUS `.ms` | `spectrum export FILE --format mgf|msp|massbank|sirius (--rt MIN | --scan NO) [--adduct A] [--set N=V]` or `--spectrum SPEC.json` (sirius also `{features}`); `--json`: `spectrum-export/1` (`text`, `adduct.source`, `errors`, `warnings`); `--options [FILE]`: adducts, MassBank type; site = app bytes; an unchosen adduct is the polarity's, said; exit 1: incomplete record |
 | blank threshold, replicates, QC CV; drop what a blank (carryover, contaminant, matrix blank) also shows | Flow step `table.filter` (`blank_ratio`, `blank_subtract`, ... `counts.blank` says how many it dropped); by ratio: `table compare`; flag them on an inclusion list: `export.inclusion` with `table` and `samples`; one spectrum: `spectrum get --minus`; `features` says on stderr when file names look like blanks |
-| PFAS evidence for a feature table (candidate formula, m/C, MD/C, diagnostic fragments, neutral losses, CF2 ladder in MS2) | `mzlab-cli table pfas TABLE --ms2 FILE.mzML --json` (`pfas/1`; `--dry-run` = `pfas-plan/1`; evidence only, every choice in `choices`) |
+| PFAS evidence for a feature table (formula, m/C, MD/C, diagnostic fragments, losses, CF2 ladder in MS2) | `mzlab-cli table pfas TABLE --ms2 FILE.mzML --json` (`pfas/1`; `--dry-run` = `pfas-plan/1`); levels: `flow bp4nta REC --pfas P` |
 | which features rise and fall, only rise, only fall or stay background in a time course, with tmax and t1/2, max/T0, max/blank, treated/dark | Flow step `table.kinetic_class` (`mzlab-cli flow run PLAN --set k.factor=3`): `kinetic-class/1`, one class per feature and condition, no row removed (`schema kinetic-class/1`) |
 | everything one feature of a `.mzfeat` knows (summaries, identity, a cell per file), its XIC in every file, MS1 at the apex, MS2 | `table row T.mzfeat --id N [--traces --index DIR]`: `row/2`, then `row_traces/2` on the next line (`schema row/2`); `--id 3,1,2|all --traces --index DIR --out T.mztraces`: the `row_traces_set/1` file a phone reads (`schema row_traces_set`); id not in the table: exit 5 |
 | Row MS2, also by hand | `features.ms2_link`; `spectrum link` |
@@ -55,7 +55,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |
 | first-order rate constant k of a time series, with UV injection check | Flow step `quant.kinetics` (`docs/agenti/kinetics-series.md`) |
 | export | `export.table_csv`, `export.mztab`, `export.annotations` (steps); `peak table --columns sn,fig,quality` |
-| provenance | `flow record RUN --roles roles.json`, `flow verify`; `prov.json` is in every run; one ZIP to keep: `flow archive RUN --out a.zip` |
+| provenance | `flow record RUN --roles roles.json`, `flow verify`, BP4NTA sheet `flow bp4nta`; `prov.json` is in every run; one ZIP to keep: `flow archive RUN --out a.zip` |
 
 A Flow step runs from the shell too: `mzlab-cli flow steps --id ID --template > plan.json`, edit, `flow check plan.json --json`, `flow run plan.json --in DIR --out RUN`.
 

@@ -64,6 +64,8 @@ I18N.add("en", {
   "err.iso.adductTooMany": "The adduct removes more atoms than there are.",
   "err.iso.mass": "The total mass {mass} is not a number above zero.",
   "err.iso.massLow": "The formula alone is already at m/z {mz}: give a total mass at or above it.",
+  "err.bp4nta.input": "The {what} for the BP4NTA sheet cannot be used: {detail}. Give the mzrun/2 record of the run (flow record), a pfas/1 document (table pfas) and, for --fields, a JSON object of field id -> text.",
+  "err.bp4nta.field": "The --fields file names a field the BP4NTA sheet does not have: {field}. The fields are: {fields}.",
   "err.card.decisions": "The decisions given with the card cannot be used: {field} ({detail}). Give the feature-decisions/1 of this row (schema in docs/schemi/feature_decisions-1.json).",
   "err.card.uv": "The UV-Vis answer does not belong to this feature: {field} ({detail}). Press Show in the UV-Vis slot of this row again, or give the feature-uv/1 of table uv for the same id.",
   "err.comp.element": "Cannot read the element «{part}» (write C:0-13).",

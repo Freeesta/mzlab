@@ -17,6 +17,7 @@ embed!(
     "archive-1.json",
     "annotations-1.json",
     "biot-input-1.json",
+    "bp4nta-1.json",
     "ecosar-1.json",
     "ecosar-input-1.json",
     "assist-roles-1.json",
