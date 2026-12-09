@@ -1,0 +1,10 @@
+{
+  "pal.k.xic": "Chip of a Search row that extracts an ion chromatogram.",
+  "pal.k.go": "Chip of a Search row that moves the cursor of the chromatogram.",
+  "pal.res.jump": "Group title in Search for the rows that jump to an m/z or a retention time.",
+  "pal.res.xic": "Group title in Search for the rows that extract the ion of a name from the lists.",
+  "pal.go.mz": "Search row: extract the ion chromatogram of a typed m/z; {mz} = the number typed.",
+  "pal.go.rt": "Search row: move the chromatogram cursor to a typed retention time; {rt} = the number typed, in minutes.",
+  "pal.go.xic": "Search row: extract the ions of a formula in one panel; {f} = formula, {ad} = list of adducts.",
+  "pal.go.ion": "Search row: extract the ion typed with its adduct; {f} = formula, {ad} = adduct."
+}

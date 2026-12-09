@@ -62,6 +62,17 @@ try:
             opn(); typ("smoothing", "Smoothing"); assert pg.locator("#pal-l li[role=option]").count() >= 1
             typ("calc", "Calculator"); pg.keyboard.press("Escape")
         step("word: the commands", word)
+        def jumps():
+            opn(); typ("m/z 305.2", "Extract the ion m/z 305.2"); pg.locator("#pal-l li[role=option]", has_text="Extract the ion m/z").first.click()
+            wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.traces.some(t => Math.abs(t.mz - 305.2) < 0.5))"); pg.evaluate("E.panels.filter(q => q.type === 'xic').forEach(q => closePanel(q))")
+            opn(); typ("rt 1.5", "Cursor to RT 1.5 min"); pg.keyboard.press("Enter"); wait_for_js(pg, "E.panels.some(q => q.type === 'chrom' && Math.abs(q.cur - 1.5) < 0.2)")
+            opn(); typ("1.5 min", "Cursor to RT 1.5 min"); pg.keyboard.press("Escape")
+        step("«m/z 305.2» extracts its XIC, «rt 1.5» and «1.5 min» move the chromatogram cursor", jumps)
+        def xic_formula():
+            opn(); typ("C6H12O6", "Extract ions of C6H12O6"); pg.locator("#pal-l li[role=option]", has_text="Extract ions of").first.click()
+            wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.traces.length >= 2)")
+            opn(); typ("C6H12O6+Na", "Extract the ion"); pg.keyboard.press("Escape")
+        step("a formula extracts its common adducts in one XIC panel; with an adduct typed, that ion", xic_formula)
         def axe_ok():
             if not AXE: return
             opn(); typ("18", "Neutral loss"); v = pg.evaluate(RUN, "#paletta"); assert not v, v; pg.keyboard.press("Escape")
