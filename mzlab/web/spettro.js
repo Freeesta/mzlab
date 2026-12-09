@@ -26,8 +26,8 @@ COMMANDS.handler("spec.ruler", {
 });
 // the isotope simulation with the zoom it sets is one undoable action
 COMMANDS.handler("spec.isotopes", {
-  read: p => JSON.stringify([p.iso || null, p.zoom || null, p._isoKey || null]),
-  apply: (p, snap) => { const [i, z, k] = JSON.parse(snap); p.iso = i; p.zoom = z; p._isoKey = k; },
+  read: p => JSON.stringify([p.iso || null, p.zoom || null, p.zoomY || null]),
+  apply: (p, snap) => { const [i, z, y] = JSON.parse(snap); p.iso = i; p.zoom = z; p.zoomY = y; },
 });
 function measClick(p, m) {
   COMMANDS.run("spec.ruler", p, () => {
@@ -63,25 +63,6 @@ function measCtx(p, px, py) {
   const l = (p._a && p._a.lbls || []).find(b => b.dm != null && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
   if (l) dmOpen(l.dm, l.hr, specPol(p));
   return !!l;
-}
-// theoretical isotope pattern of a unit-resolution spectrum (red circles aligned on the nearest observed peak); pat = the peaks of api/ion_pattern; returns the legend note
-function drawIsoUnit(/** @type {any} */ p, /** @type {any} */ g, /** @type {any} */ X, /** @type {any} */ Y, /** @type {any} */ d0, /** @type {number} */ ymax, /** @type {number} */ W, /** @type {any} */ M, /** @type {Bag[]} */ pat) {
-  const top = pat.reduce((/** @type {Bag} */ a, /** @type {Bag} */ b) => (b.rel > a.rel ? b : a));
-  /** @type {any} */ let obs = null; d0.mz.forEach((/** @type {number} */ m, /** @type {number} */ j) => { if (Math.abs(m - top.mz) <= 1.5 && d0.y[j] > 0 && (!obs || d0.y[j] > obs.y)) obs = { m, y: d0.y[j] }; });
-  if (obs) {                                         // profile data: several points per peak -> use the centroid of the peak (+-0.5 Da)
-    let sw = 0, sm = 0; d0.mz.forEach((/** @type {number} */ m, /** @type {number} */ j) => { if (Math.abs(m - obs.m) <= 0.5 && d0.y[j] > 0) { sw += d0.y[j]; sm += m * d0.y[j]; } });
-    if (sw > 0) obs.c = sm / sw;
-  }
-  const shift = obs ? (obs.c ?? obs.m) - top.mz : 0, h = obs ? obs.y : ymax / 1.12 * 0.9;
-  g.save(); g.strokeStyle = g.fillStyle = "#d62728"; g.lineWidth = 1.5;
-  for (const r of pat) {
-    const px = X(r.mz + shift) + 3, py = Y(h * r.rel / 100); if (px < M.l || px > W - M.r) continue;
-    g.setLineDash([3, 2]); g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, py); g.stroke(); g.setLineDash([]);
-    g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.stroke();
-    if (r.rel >= 1) { g.font = fpx(12); g.textAlign = "left"; g.fillText((r.off ? "M+" + r.off : "M") + " " + (r.rel < 10 ? r.rel.toFixed(1) : Math.round(r.rel)) + "%", px + 5, py - 4); }
-  }
-  g.restore(); g.font = fpx(12);
-  return `<span><i style="background:#d62728"></i>${I18N.t("iso.note", { formula: fmtFormula(p.iso.formula), adduct: fmtAdduct(p.iso.ad), align: obs ? I18N.t("iso.align", { mz: (obs.c ?? obs.m).toFixed(mzd(p, p.level)), shift: Math.abs(shift) >= 0.05 ? I18N.t("iso.shift", { v: (shift > 0 ? "+" : "") + shift.toFixed(1) }) : "" }) : I18N.t("iso.noPeak", { mz: top.mz.toFixed(mzd(p)) }) })}</span>`;
 }
 function drawMeas(p, g, X, Y, W) {
   const m = p.meas; if (!m || p._exp && false) return;
@@ -232,6 +213,7 @@ function scanLine(p, data, d0) {
     run: /** @param {any} c */ async c => { const v = await ask(T("ctx.spec.annotate.prompt", { mz: c.lab }), ""); if (v) { COMMANDS.run("spec.annotation", c.p, () => c.p.anns.push({ x: c.m, text: v })); draw(c.p); } } });
   reg({ id: "spec.iso", group: "tools", name: () => T("ctx.spec.iso"), run: /** @param {any} c */ c => isoAsk(c.p) });
   reg({ id: "spec.isoRes", group: "tools", visible: /** @param {any} c */ c => !!window.HR && !!c.a?.hrp, available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoRes"), run: /** @param {any} c */ c => isoRes(c.p) });
+  reg({ id: "spec.isoView", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only, name: /** @param {any} c */ c => T(c.p.iso && c.p.iso.view === "mirror" ? "ctx.spec.isoOver" : "ctx.spec.isoMirror"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso.view = c.p.iso.view === "mirror" ? "overlay" : "mirror"; }); draw(c.p); } });
   reg({ id: "spec.isoOff", group: "tools", available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoOff"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso = null; }); draw(c.p); } });
   // a spectrum that follows its chromatogram can be frozen; a frozen one can follow it again
   /** @param {any} p */
@@ -245,6 +227,8 @@ function scanLine(p, data, d0) {
   reg({ id: "spec.freeze", views: ["spec", "uv"], group: "link", order: 2, visible: /** @param {any} c */ c => !!c.p.link, name: () => T("ctx.spec.freeze"), run: /** @param {any} c */ c => { spLinkFreeze(c.p); uiSave(); } });
   reg({ id: "spec.relink", views: ["spec", "uv"], group: "link", order: 2, visible: /** @param {any} c */ c => !c.p.link && !!srcOf(c.p), name: () => T("ctx.spec.relink"), run: /** @param {any} c */ c => { const s = srcOf(c.p); if (s) spLinkFollow(c.p, s); } });
 })();
+// Esc, when nothing more urgent is open (azioni-esc.js): the pattern of the active spectrum goes, one undo step
+ESC.registra({ id: "isotopi", prio: 60, aperto: () => S.view === "data" && !!E.active && E.active.type === "spec" && !!E.active.iso && !!E.active.el?.isConnected, chiudi: () => { const p = E.active; COMMANDS.run("spec.isotopes", p, () => { p.iso = null; }); draw(p); } });
 // «Isotopic pattern…»: the formula (with its charge, or with the adduct) whose pattern is drawn over the spectrum, zoomed on it
 /** @param {any} p */
 async function isoAsk(p) {
@@ -259,14 +243,9 @@ async function isoAsk(p) {
   // a formula written with its charge (C10H14N+, as copied from the drawing): the ion as it is, no proton added
   const chg = ftxt.match(/^(.+?)([+\-−])$/);
   if (chg) { ftxt = chg[1]; if (!adt) adt = chg[2] === "+" ? "[M]+" : "[M]-"; }
+  // zoom on the window of the engine's answer (double click: whole spectrum); the pattern stays through later zooms, scans and files
   try { const r = await getFormula(ftxt, ""), ad = (adt || defAdduct(a.data.map(/** @param {any} x */ x => x.f))).trim();
-    const pat = (await QQQRef.unitIon(r.formula, ad)).peaks.map((/** @type {Bag} */ q) => ({ ...q, rel: q.abundance_pct }));
-    COMMANDS.run("spec.isotopes", p, () => {
-      p.iso = { formula: r.formula, ad };
-      // zoom on the pattern (double click: whole spectrum); a later change of zoom switches the simulation off
-      p.zoom = [pat[0].mz - 4, pat[pat.length - 1].mz + 4]; p._isoKey = JSON.stringify(p.zoom);
-    });
-    draw(p); }
+    await loadScript("iso-overlay.js"); await ISOOVER.set(p, { ...(p.iso && p.iso.view ? { view: p.iso.view } : {}), formula: r.formula, ad }); }
   catch (e) { info(I18N.t("ctx.spec.iso.fail", { message: EH(/** @type {any} */ (e).message) })); }
 }
 // «Resolution of the pattern…» (high resolution): a number or «auto»

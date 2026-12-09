@@ -6,7 +6,7 @@ One function, `mzlab_core::isofit::fit_text(request)`, answers the same bytes in
 - app: rpc op `isofit` (`request`), `crates/mzlab-desktop/src/rpc.rs`.
 - site: `iso_fit(request)` of the library `.wasm` (`mzlab-lib-wasm`, module `librerie`: it has room and already compares spectra), op `isofit` of `libreria-worker.js`.
 - Parity: `crates/mzlab-desktop/tests/parity_iso_fit.rs` (app = function = CLI, and the `.wasm` through `tests/test_iso_fit_wasm.py`). Schema `docs/schemi/iso-fit-1.json`.
-- No interface draws it yet: the overlay of the spectrum panel still computes its own circles (`drawIsoUnit` in `spettro.js`, `drawIso` in `hr.js`); queue row `ISO-OVERLAY-ONE` replaces them with this answer. Study: `docs/studies/ISOTOPE_OVERLAY_STUDY.md`.
+- Interface: the overlay of the spectrum panel (`iso-overlay.js`, below). Study: the isotope overlay study in `docs/studies/`.
 
 ## Request
 `{"formula","adduct","mz":[..],"y":[..]}` or `"points":[[mz,y],..]`, plus any of: `mode` `unit` (default) | `hr`; `kind` `auto` (default) | `profile` | `centroid`; `scale` `fit` (default) | `mono`; numbers above zero `min_rel` 1, `tol_da` 0.5, `tol_ppm` 5, `margin` 1.5 (unit) or 0.5 (hr), `sigma_da` 0.2, `sigma_ppm` 3, `sigma_int` 0.1; in `hr` at most one width: `r200` (0, the default, = the whole fine structure), `width_da`, `width_ppm`.
@@ -23,8 +23,18 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 7. **Score** 0-1, evidence and not a verdict: the mean over sticks and unexplained peaks of mass term x intensity term (Gaussian in Da x |z| or in ppm; log-normal in intensity, the form of `isoscore`), 0 for a stick not found and for an unexplained peak; `mass` and `intensity` are the means of each term over the sticks found.
 8. **Warnings** (`warn.iso.fit.noMono`, `warn.iso.fit.fewSticks`) in the document and, from the CLI, on stderr; never an error. `params` lists every parameter of the mode with its value and `source` (`given` | `default`).
 
+## The overlay on the spectrum panel (`mzlab/web/iso-overlay.js`, loaded on first use; `ISOOVER`)
+- `p.iso` = `{formula, ad}` (plus the fields of the Bench form: `adds`, `R`, `fw`, `def`, `style`, `pts`; `view` `overlay` | `mirror`; `scale` `fit` | `mono`; `mark` `bar` | `marker`). Set by "Isotope pattern of formula…" (`isoAsk` in `spettro.js`) and by "Formulas → Isotope simulation" (`tIso` in `banco.js`) through `ISOOVER.set(p, iso)`: one undo step (`spec.isotopes`: pattern, zoom, intensity zoom) that zooms on `window` of the answer.
+- `drawSpec` (`picchi.js`) asks `ISOOVER.fits(p, data[0], hrp)` before painting and calls `ISOOVER.draw(p, g, fits)` after the peak labels. One request per ion (one per adduct of the form); the points sent are the centroids the panel labels (`d.mz`, `kind` `centroid` when the scan also has a profile line), cut to the ion's window after the first answer; the last answer is kept on the panel (`p._isoFit`) and reused while the request text is the same.
+  High resolution sends `mode` `hr`, `tol_ppm` of the file's profile and the width of the form or of the file (`r200`, `width_da`, `width_ppm`); unit resolution sends the defaults.
+- Picture, the same at unit and high resolution: a hollow bar per stick at its own m/z (never moved onto the peak), height `rel_theo` × `scale.factor`; a label per stick of 1 % or more, "M+n theoretical % · observed % · Δ" (percentage points; plus the ppm at high resolution; "not found" without a peak), placed beside the bar where it touches no other label (the m/z labels of the peaks included; `p._a.isoLbls`); a quiet ring on the baseline for each unexplained peak; the Gaussian line of the form's "profile" style at high resolution.
+  Legend: formula, adduct, width, score, sticks found, mass difference of M (Da or ppm), scale used; the colour is the theme token `--iso`.
+- It stays through zoom, pan, scan and file changes (recomputed on the spectrum drawn). It goes with "Remove isotope pattern", with Esc when nothing more urgent is open (`ESC` entry `isotopi`, priority 60) and with undo. "Mirror isotope pattern" / "Overlay isotope pattern" (`spec.isoView`) puts it under the axis.
+- Still the old simulation of `hr.js` (`HR.isoPat`, `HR.drawIso`): a charge distribution (`p.iso.cd`: the engine has no adduct for those ions) and "Replace" (`p.iso.only`).
+- Test: `tests_e2e/e2e_iso_overlay.py`.
+
 ## Not done here
 - The spectrum of a raw file in the same call (`ion fit FILE --rt A,B`): today `spectrum get FILE --rt A,B | ion fit - --set ...`.
-- Several adducts or a charge distribution in one answer (the Bench form): one request per ion.
+- Several adducts in one answer (the Bench form): one request per ion. A charge distribution (ions of charge above the named adducts): no request can name them yet.
 - A saturated detector is not detected (the points carry no flag for it).
 - `--dry-run`: the function reads no file and runs in microseconds; a bad request is refused with its key before any work.

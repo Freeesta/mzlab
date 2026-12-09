@@ -30,6 +30,8 @@ I18N.add("en", {
   "ctx.spec.isoRes.prompt": "Resolving power at m/z 200 for the simulation (in Orbitrap files it falls with the square root of m/z). «auto» = that of the scan; 0 = the whole fine structure, without merging close peaks.",
   "ctx.spec.isoRes.number": "Type a number (0 = fine structure).",
   "ctx.spec.isoOff": "Remove isotope pattern",
+  "ctx.spec.isoMirror": "Mirror isotope pattern",
+  "ctx.spec.isoOver": "Overlay isotope pattern",
   "ctx.libSearch": "Search libraries…",
   "ctx.spec.exportMgf": "Export spectrum as .mgf…",
   "ctx.spec.exportMsp": "Export spectrum as .msp…",

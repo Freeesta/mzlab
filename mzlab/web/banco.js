@@ -491,7 +491,8 @@ const BANCO = (() => {
       if (rv !== "" && x >= 0) { if (mode === "R") o.R = x; else if (x > 0) o.fw = { mode, v: x }; }
       return o;
     };
-    const apply = async (s2, o, only) => { let pat; try { pat = await HR.isoPat(o, 0); } catch (e_) { const e = /** @type {Lanciato} */ (e_); return nearMsg(e.message); } COMMANDS.run("spec.isotopes", s2, () => { s2.iso = { ...o, only: !!only }; s2.zoom = [pat[0].mz - 4, pat[pat.length - 1].mz + 4]; s2._isoKey = JSON.stringify(s2.zoom); }); draw(s2); };
+    // over the spectrum: the engine's comparison and its window (iso-overlay.js); a charge distribution and «Replace» are still the simulation of hr.js
+    const apply = async (s2, o, only) => { try { if (!only && !(o.cd && (o.cd.z0 > 1 || o.cd.hw > 0))) { await loadScript("iso-overlay.js"); return await ISOOVER.set(s2, { ...o, only: false }); } const pat = await HR.isoPat(o, 0); COMMANDS.run("spec.isotopes", s2, () => { s2.iso = { ...o, only: !!only }; s2.zoom = [pat[0].mz - 4, pat[pat.length - 1].mz + 4]; }); draw(s2); } catch (e_) { const e = /** @type {Lanciato} */ (e_); nearMsg(e.message); } };
     b.querySelector("#hri-go").onclick = async () => { if (!sp) return nearMsg(I18N.t("bn.needSpec")); const o = await read(); if (o) await apply(sp, o, false); };
     b.querySelector("#hri-rep").onclick = async () => { if (!sp) return nearMsg(I18N.t("bn.needSpec")); const o = await read(); if (o) await apply(sp, o, true); };
     b.querySelector("#hri-new").onclick = async () => {
