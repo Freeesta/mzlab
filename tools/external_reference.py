@@ -29,8 +29,7 @@ MS_LEVEL, MS_POS, MS_NEG = "MS:1000511", "MS:1000130", "MS:1000129"
 MS_CENTROID, MS_PROFILE = "MS:1000127", "MS:1000128"
 MS_RT, MS_ISO_TARGET, MS_ISO_LOW, MS_ISO_HIGH = "MS:1000016", "MS:1000827", "MS:1000828", "MS:1000829"
 MS_SEL_MZ, MS_CHARGE, MS_CE = "MS:1000744", "MS:1000041", "MS:1000045"
-# Energy terms are compared as a value, not as the dissociation method: msconvert writes Thermo's normalized energy
-# under MS:1000045, mzLab under MS:1000138 (normalized collision energy).
+# Energy terms are compared as a value, not as the dissociation method (MS:1000045 for Thermo's NCE, as msconvert writes it, or MS:1000138).
 ENERGY = {MS_CE, "MS:1000138", "MS:1000509", "MS:1002013", "MS:1002680"}
 MS_MZ_ARR, MS_INT_ARR, MS_TIME_ARR = "MS:1000514", "MS:1000515", "MS:1000595"
 MS_F32, MS_F64, MS_ZLIB = "MS:1000521", "MS:1000523", "MS:1000574"
@@ -38,7 +37,7 @@ NUMPRESS = {"MS:1002312", "MS:1002313", "MS:1002314", "MS:1002746", "MS:1002747"
 MS_TIC_CHROM, MS_SRM_CHROM, MS_SIM_CHROM = "MS:1000235", "MS:1001473", "MS:1001472"
 UO_MIN, UO_SEC = "UO:0000031", "UO:0000010"
 CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "isolation", "selected_ion", "activation",
-          "collision_energy", "points", "mz", "intensity", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
+          "collision_energy", "scan_terms", "points", "mz", "intensity", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
 
 
 def banner(text: str) -> None:
@@ -163,13 +162,14 @@ def _read_mzml(path: str) -> dict:
             p = _params(el, groups)
             s = {"id": el.get("id"), "level": int(p[MS_LEVEL][0]) if MS_LEVEL in p else None, "polarity": _polarity(p),
                  "representation": "centroid" if MS_CENTROID in p else "profile" if MS_PROFILE in p else None,
-                 "rt": None, "precursors": [], "mz": None, "intensity": None}
+                 "rt": None, "precursors": [], "mz": None, "intensity": None, "terms": {}}
             for ch in el.iter():
                 ct = _local(ch.tag)
                 if ct == "scan" and s["rt"] is None:
                     q = _params(ch, groups)
                     if MS_RT in q:
                         s["rt"] = _minutes(*q[MS_RT])
+                    s["terms"] = {k: float(q[k][0]) for k in ("MS:1000800", "MS:1000616") if k in q}  # resolving power, preset configuration
                 elif ct == "precursor":
                     s["precursors"].append(_precursor(ch, groups))
                 elif ct == "binaryDataArray":
@@ -260,6 +260,7 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
                     f"{where}: {a['representation']} vs {b['representation']}")
         if b["rt"] is not None:  # msconvert leaves the start time out of a SCIEX scan at time zero
             res.add("rt", _close(a["rt"], b["rt"], tol["rt_min"]), f"{where}: {a['rt']} vs {b['rt']} min")
+        res.add("scan_terms", all(_close(a.get("terms", {}).get(k), v, 1e-6) for k, v in b.get("terms", {}).items()), f"{where}: {a.get('terms')} vs {b.get('terms')}")
         res.add("precursors", len(a["precursors"]) == len(b["precursors"]),
                 f"{where}: {len(a['precursors'])} vs {len(b['precursors'])}")
         for j, (pa, pb) in enumerate(zip(a["precursors"], b["precursors"])):
