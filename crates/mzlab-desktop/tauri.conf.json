@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "mzlab",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "identifier": "io.github.freeesta.mzlab",
   "build": {
     "frontendDist": "dist"
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'sha256-spQrn9ohjX7jp6WDlcwfD18/xRCAYD1bXvzVunqrK8U=' 'sha256-dWTkrofi1LNw3dq1hFGCxv3nN9wcTQvp22tpAaIfBkA=' 'sha256-2qwyHvmTuIHuR3ApJM6bWwwQVbpCvJhzwGvidbp2i38=' 'sha256-NG594tfmcezjaZqC1ta211KVokflrEYkEebX6pgv2V4=' 'sha256-SQZRaSWCjslVuyy4czqF2hY3vDk5gbkXk+jSKiIbAeg=' 'sha256-1KoM0TeQzuFbIi5MiCKQmI0ltGT12qe9HQxOHK67T4U=' 'sha256-Y2oGefysEipuwd3/N+m8TUk/SZIPBPXPr33oGguXNTg=' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost blob:; object-src 'none'; base-uri 'none'; form-action 'self'",
+      "csp": "default-src 'self'; script-src 'self' 'sha256-spQrn9ohjX7jp6WDlcwfD18/xRCAYD1bXvzVunqrK8U=' 'sha256-uksgrBFTM8NPnT5C/J/A1hsTNLFv63EuK9ENSzYjM+s=' 'sha256-2qwyHvmTuIHuR3ApJM6bWwwQVbpCvJhzwGvidbp2i38=' 'sha256-NG594tfmcezjaZqC1ta211KVokflrEYkEebX6pgv2V4=' 'sha256-dCskvrysJ6kOQoGAUv8/lRA3k9Qfk2nhNqKqcf5Zlp4=' 'sha256-CCDFiW7zADApFVDMyTKbN7u9aZEVdfZw2ij23sk9pIQ=' 'sha256-Y2oGefysEipuwd3/N+m8TUk/SZIPBPXPr33oGguXNTg=' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost blob:; object-src 'none'; base-uri 'none'; form-action 'self'",
       "dangerousDisableAssetCspModification": true
     }
   },

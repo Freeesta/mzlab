@@ -27,7 +27,7 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 
 ## 2. Persistent browser cache: in place
 - `sw.js` keeps every app file by SHA-256 (`service-worker.md`): a repeat visit downloads the page and the manifest only, an update only the changed files (52 KB and 6 files instead of 8.9 MB, `measurements-speed-site.md`).
-- One step is left and it is a behaviour the visitor sees: serving the page itself from the cache (`?nav=cache`, built and tested, off by default). Measured in `measurements-navigation.md`: repeat visit at RTT 40 ms first paint 133 → 92 ms and ready 454 → 396 ms; at RTT 150 ms 239 → 101 ms and 503 → 376 ms; offline the page opens at once instead of after the 3 s wait. The price: a new version shows one load later, with the "New version ready" line. Queue row NAV-CACHE-DEFAULT, owner decision.
+- One step is left and it is a behaviour the visitor sees: serving the page itself from the cache (`?nav=cache`, built and tested, off by default). Measured in `measurements-navigation.md`: repeat visit at RTT 40 ms first paint 133 → 92 ms and ready 454 → 396 ms; at RTT 150 ms 239 → 101 ms and 503 → 376 ms; offline the page opens at once instead of after the 3 s wait. The price: a new version shows one load later, with the "New version ready" line. The owner said no (9 Dec 2026): a version that appears one load later confuses; not queued.
 
 ## 3. CSS, fonts, icons
 - **CSS: done.** The build drops the comments and the indentation of the four style sheets (`tools/css_min.py`, `startup.md`): 163,760 → 146,479 B, gzip 40,016 → 31,535 B (-21 %), all before the first paint; sources untouched, same parsed rules in the browser.
@@ -59,5 +59,5 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 - **What had to be found.** `fetch()` and inline scripts do not hold the page's `load` event, and four start-up scripts start work on it: an inner frame with an open document holds it. A script asked by name during the run would jump the list: its tag waits for the end of the list. A dynamic `import("./x.js")` in an inline script looks for `x.js` beside the page: such scripts stay files.
 
 ## Order
-1. NAV-CACHE-DEFAULT (ready-made, the largest gain on real links for returning visitors; owner decision).
+1. NAV-CACHE-DEFAULT: declined by the owner (9 Dec 2026).
 2. ENGINE-READERS-STUDY (the only lever on the first-visit download; study first).

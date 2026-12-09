@@ -147,6 +147,12 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("TSQ", DeviceFamily::TripleQuad),
 ];
 
+/// Every model name of the registry, in its order.
+#[cfg(test)]
+pub(crate) fn registry_models() -> impl Iterator<Item = &'static str> {
+    MODEL_REGISTRY.iter().map(|(name, _)| *name)
+}
+
 /// Encode a str as UTF-16LE bytes.
 fn utf16le(s: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(s.len() * 2);

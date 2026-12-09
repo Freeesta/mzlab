@@ -109,13 +109,17 @@ impl Scan {
             .and_then(|i| KINDS.get(i).copied())
     }
 
-    /// Centre of the isolation window, else the precursor, else `none` (the value the callers use for "no precursor").
+    /// The selected ion (the precursor the file states), else the centre of the isolation window, else `none` (the value the callers use for
+    /// "no precursor"). A neutral-loss scan keeps the window first: its selected ion is the loss, not the precursor.
     pub fn prec(&self, none: f64) -> f64 {
-        match (self.iso, self.precursor) {
-            (Some((a, b)), _) => (a + b) / 2.0,
-            (None, Some(p)) if p != 0.0 => p,
-            _ => none,
-        }
+        let centre = self.iso.map(|(a, b)| (a + b) / 2.0);
+        let selected = self.precursor.filter(|p| *p != 0.0);
+        let first = if self.kind_name() == Some("NL") {
+            centre.or(selected)
+        } else {
+            selected.or(centre)
+        };
+        first.unwrap_or(none)
     }
 
     /// Scan number as the instrument software shows it: the `scan=N` of the id, otherwise the position + 1.

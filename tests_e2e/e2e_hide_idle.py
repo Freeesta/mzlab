@@ -31,12 +31,12 @@ try:
         def enlarge():
             assert count("#pbar [data-a=max]") == 0, "enlarge in the panel bar"
             assert shown(".pnl.chrom .hd [data-a=max]") >= 1 and shown(".pnl.spec .hd [data-a=max]") >= 1
-            assert count("#pbar .tbl") == 0 and count("#pbar [data-pg=o] [data-a]") == 1, "no text label in the bar; Output holds one button"
+            assert count("#pbar .tbl") == 0 and count("#pbar [data-a=dl]") == 0 and shown(".pnl.chrom .hd [data-a=dl]") >= 1, "no text label in the bar; download is in the panel header"
             pg.click(".pnl.chrom .hd [data-a=max]"); wait_for_js(pg, "!!document.querySelector('.pnl.chrom.max')")
             pg.click(".pnl.chrom .hd [data-a=max]"); wait_for_js(pg, "!document.querySelector('.pnl.chrom.max')")
             pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='chrom');setActive(p);p.cv.focus()})()"); pg.keyboard.press("f"); wait_for_js(pg, "!!document.querySelector('.pnl.chrom.max')")
             pg.keyboard.press("f"); wait_for_js(pg, "!document.querySelector('.pnl.chrom.max')")      # key F stays
-        step("enlarge: header only, key F stays, Output has no label", enlarge)
+        step("enlarge: header only, key F stays, download beside it", enlarge)
         def two():
             drawer(pg); pg.click("#addf"); ready(pg)
             pg.set_input_files("#pick", [mz("B_FullMass-t60")]); ready(pg)

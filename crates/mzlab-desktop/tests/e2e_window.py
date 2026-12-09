@@ -1,6 +1,7 @@
 """Smoke test of the REAL app window on Linux: the built binary under xvfb, driven through tauri-driver and WebKitWebDriver (WebKitGTK, not Chromium).
 e2e_shim.py drives the page in Chromium, so an engine that never starts in the webview (WebKitGTK ships the storage features off) went unseen.
 Asserts: the page's engine starts (no load failure such as "this browser is too old"), one synthetic LR mzML opens and its TIC is drawn, and the
+Draw editor (Ketcher in its frame) starts, the
 window buttons drawn by the page (no system title bar on Linux and Windows) are there, minimise / maximise answer (needs a window manager), and Close really closes the window.
 
     python3 crates/mzlab-desktop/tests/e2e_window.py [--app target/desktop/mzlab] [--driver tauri-driver] [--timeout 180]
@@ -67,6 +68,9 @@ def check_buttons(d) -> list[str]:
         fails.append("the maximise button did not change the state of the window")
     else:
         d.js("document.getElementById('win-max').click()")             # back to the size it had
+        end = time.monotonic() + 8                                      # the double click below must find the window restored
+        while time.monotonic() < end and d.js_async(MAXIMIZED, timeout=20) != before:
+            time.sleep(0.3)
     # a double click on the free part of the header maximises as well (dragging needs a real pointer: not checked here)
     d.js("document.querySelector('header').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))")
     end = time.monotonic() + 8
@@ -78,6 +82,24 @@ def check_buttons(d) -> list[str]:
         d.js("document.querySelector('header').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))")
     d.js("document.getElementById('win-min').click()")                  # must not throw; the window may be restored by the window manager
     return fails
+
+
+# Draw: Ketcher's frame started (or the «Ketcher did not start» notice of draw.js, which ends the wait at once)
+DRAW_DONE = "(!!(window.TPDraw && TPDraw.ready()) && !document.getElementById('kframe').classList.contains('kwait')) || !document.getElementById('kfail').hidden"
+
+
+def check_draw(d, timeout: float) -> list[str]:
+    """The Draw page: Ketcher starts in the window (an app CSP without 'unsafe-eval' on its frame left «Ketcher did not start»)."""
+    d.js("document.querySelector('#nav [data-v=draw]').click()")
+    try:
+        d.wait(DRAW_DONE, timeout)
+    except TimeoutError:
+        return [f"Draw did not start in {timeout:.0f} s"]
+    if not d.js("return document.getElementById('kfail').hidden"):
+        return ["Draw shows «Ketcher did not start»"]
+    print("Draw editor ready", file=sys.stderr)
+    d.js("document.querySelector('#nav [data-v=data]').click()")
+    return []
 
 
 def check_close(d) -> list[str]:
@@ -126,6 +148,8 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
                 print(f"file open and TIC drawn in {time.monotonic() - t0:.1f} s", file=sys.stderr)
             except TimeoutError:
                 fails.append(f"the LR file did not open with its TIC in {timeout:.0f} s: {d.js(STATE)}")
+            if not fails:
+                fails += check_draw(d, timeout)
             if not fails:
                 fails += check_buttons(d)
                 if not fails:
