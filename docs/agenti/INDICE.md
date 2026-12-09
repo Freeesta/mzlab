@@ -90,7 +90,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | texts, `lang/`, `help.js`, English only; marked-up texts (italic m/z, superscript MS2) written once, before first paint | `docs/agenti/languages.md` |
 | identification levels (Schymanski scale 2a/2b/3a/3b, prediction scale, "L3" and "Prev. 2" labels, Tabui, Attributio, untargeted) | `docs/agenti/levels.md` |
 | `.mzlib` format, library parsers, indexes and scores (`crates/mzlab-lib`) | `docs/agenti/libraries.md` |
-| Light mode (no setting: on by itself on battery, save-data, reduced motion, 2 GB or 2 cores): no background warm-up, cache fill or modules fetched ahead (`leggera.js`, `LEGGERA`, `light_mode` log entry) | `docs/agenti/light-mode.md` |
+| Light mode (no setting: on by itself on a low battery, save-data, 2 GB or 2 cores): no background warm-up, cache fill or modules fetched ahead (`leggera.js`, `LEGGERA`, `light_mode` log entry) | `docs/agenti/light-mode.md` |
 | user lists (transformations, adducts, suspects: CSV with per-row errors, `liste/1`, SHA-256 for `prov/1`) | `docs/agenti/lists.md` |
 | LLM assistant and external agents: principles, choices, risks, unrealized proposals | `docs/agenti/llm-choices.md` |
 | LLM assistant evaluation: case sets (G/U/R/smoke), metrics, thresholds, `mzlab-cli llm eval`, red-team attack classes (`tests/data/assist/`) | `docs/agenti/llm-eval.md` |
