@@ -1,7 +1,7 @@
 """3D viewer of the RT x m/z map (mappa3d.js, WebGL2): opened from the «Apri in 3D» button of the 2D panel on a low resolution file and on a high
 resolution one: it draws, turns, changes representation, points and reads RT / m/z / intensity coherent with the 2D map, fixes a point that shows up in
 the table of the 2D map, Esc closes and the focus goes back to the button."""
-# covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/grafici.js
+# covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/mappa3d-data.js, mzlab/web/grafici.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -37,6 +37,52 @@ def honest(pg):
     assert abs(r_["top"] - r_["m"]) <= 1e-6 * r_["m"] and r_["ticks"] >= 3, r_
     assert r_["hs"] == "sqrt", "square root is the default height scale"
     assert pg.evaluate("document.querySelector('.m3d-read').title").startswith("Height reference"), "the reference is logged"
+
+
+def defaults(pg, hr):
+    # new-user defaults: slate palette, no floor map, background removed (low and high resolution); a stored choice survives a reopen
+    d = pg.evaluate("({pal: document.querySelector('dialog.m3d [data-m=pal]').value, fl: document.querySelector('dialog.m3d [data-m=fl]').checked, bg: document.querySelector('dialog.m3d [data-m=bg]').checked, tip: document.querySelector('.m3d-read').title})")
+    assert d["pal"] == "slate" and d["fl"] is False and d["bg"] is True, d
+    assert ("Automatic defaults" in d["tip"]) and ("slate palette" in d["tip"]) and ("constant background removed" in d["tip"]), d
+    if hr: scan_rows(pg, d["tip"])
+    pg.select_option("dialog.m3d [data-m=pal]", "cividis"); pg.check("dialog.m3d [data-m=fl]"); pg.uncheck("dialog.m3d [data-m=bg]"); wait_for_js(pg, "window.__m3d.V.g.bg === false")
+    pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')")
+    pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click(); pg.wait_for_function("window.__m3d && window.__m3d.V.g && window.__m3d.V.Z", timeout=60000); wait_for_js(pg, INK + " > 4")   # a frame is drawn: the next steps project points
+    d = pg.evaluate("({pal: document.querySelector('dialog.m3d [data-m=pal]').value, fl: document.querySelector('dialog.m3d [data-m=fl]').checked, bg: document.querySelector('dialog.m3d [data-m=bg]').checked})")
+    assert d == {"pal": "cividis", "fl": True, "bg": False}, d
+
+
+def scan_rows(pg, tip):
+    # high resolution: as many RT rows as scans (up to the grid cap); a row between two scans that holds none repeats the scan before it, so no peak
+    # is cut by an empty row; the default threshold is the 90th percentile of the signals when they carpet the grid; all of it is logged in the tooltip
+    r_ = pg.evaluate("""(async()=>{const V=window.__m3d.V,g=V.g,rt=(await J(`api/scanlist?k=${V.k}&level=${V.lv}`)).rt.filter(t=>t>=V.rt[0]&&t<=V.rt[1]);
+      const has=new Uint8Array(g.nrt);for(const t of rt)has[Math.min(g.nrt-1,Math.floor((t-V.rt[0])/(V.rt[1]-V.rt[0])*g.nrt))]=1;
+      const first=has.indexOf(1),last=has.lastIndexOf(1);let gaps=0,same=0,prev=first;
+      for(let i=first+1;i<last;i++){if(has[i]){prev=i;continue}gaps++;let eq=1;for(let j=0;j<g.nmz;j++)if(V.raw[i*g.nmz+j]!==V.raw[prev*g.nmz+j]){eq=0;break}same+=eq}
+      let nz=0;for(const x of V.raw)if(x>0)nz++;
+      return {scans:rt.length,nrt:g.nrt,gaps,same,held:V.held,auto:V.auto,fill:nz/V.raw.length,thr:+document.querySelector('dialog.m3d [data-m=thr]').value}})()""")
+    assert r_["nrt"] == max(2, min(1024, r_["scans"])), r_
+    assert r_["held"] == r_["gaps"] == r_["same"], r_
+    assert ("RT rows without a scan" in tip) == (r_["held"] > 0), (tip, r_)
+    if r_["auto"] is not None:
+        assert r_["fill"] > 0.04 and 0 < r_["auto"] <= 0.5 and abs(r_["thr"] - r_["auto"] * 100) <= 0.06 * r_["auto"] * 100 and "threshold at the 90th percentile" in tip, (tip, r_)
+    else:
+        assert "90th percentile" not in tip, tip
+
+
+def helpers(pg):
+    # mappa3d-data.js on its own: a row without a scan repeats the row before, the ends stay empty; a tick label sits past the outer end of its tick, whichever way the tick points
+    r_ = pg.evaluate("""(async()=>{const m=await import('./static/mappa3d-data.js');
+      const raw=new Float32Array([0,0, 1,2, 0,0, 0,0, 3,4, 0,0]),n=m.holdScans(raw,6,2,[0.25,0.95,5],0,1.2);
+      const calls=[],c={beginPath(){},moveTo(){},lineTo(){},stroke(){},measureText:s=>({width:6*s.length}),fillText(s,x,y){calls.push([s,x,y,this.textAlign])},textAlign:'',textBaseline:'',fillStyle:''};
+      m.floorAxis(c,[{txt:'200',q:[100,100],q2:[90,100]},{txt:'400',q:[100,160],q2:[90,160]}],'m/z',[100,130],[90,130],'#000');
+      m.floorAxis(c,[{txt:'5',q:[100,100],q2:[100,110]},{txt:'10',q:[200,100],q2:[200,110]},{txt:'6',q:[110,100],q2:[110,110]}],'RT',[150,100],[150,110],'#000');
+      return {n,raw:[...raw],scans:m.scansIn([0.25,0.95,5],0,1.2),calls,base:c.textBaseline}})()""")
+    assert r_["n"] == 2 and r_["raw"] == [0, 0, 1, 2, 1, 2, 1, 2, 3, 4, 0, 0] and r_["scans"] == 2, r_
+    c = {x[0]: x for x in r_["calls"]}
+    assert c["200"][1] < 90 and c["200"][3] == "right" and c["400"][1] < 90 and c["m/z"][1] < c["200"][1] - 18, c       # ticks point left: labels left of the tick ends, the title past the labels
+    assert c["5"][2] > 110 and c["5"][3] == "center" and c["10"][2] > 110 and "6" not in c and c["RT"][2] > c["5"][2] + 8, c  # ticks point down; a label too close to its neighbour is dropped
+    assert r_["base"] == "alphabetic", r_
 
 
 def viewer(pg, tag, hr):
@@ -78,7 +124,7 @@ def viewer(pg, tag, hr):
         if hr:
             n = pg.evaluate("window.__m3d.V.pts && window.__m3d.V.pts.n"); assert n and n > 0 and n <= 200000, n
     step(f"{tag}: waterfall, contours, surface" + (", sticks" if hr else "; sticks disabled"), modes)
-    step(f"{tag}: height reference = true maximum, axis has 0, round values and the maximum", lambda: honest(pg))
+    step(f"{tag}: height reference = true maximum, axis has 0, round values and the maximum", lambda: (honest(pg), defaults(pg, hr)))
     def point():
         # the highest cell of the grid (a true needle now, no flat top): aim at 90 % of its height, on its flank, move there, read it
         c = pg.evaluate("""(()=>{const m=window.__m3d,V=m.V,g=V.g;let b=-1,bi=0;for(let i=0;i<V.raw.length;i++)if(V.raw[i]>b){b=V.raw[i];bi=i}
@@ -153,6 +199,7 @@ try:
         pg.evaluate("setTab('full',true)"); ready(pg)
         pg.evaluate("reveal(addPanel('map', { k: E.files.find(f => f.kind === 'full').k }))"); ready(pg); wait_for_js(pg, M + " && " + M + "._a")
         viewer(pg, "hr", True)
+        step("3D helpers: scan rows held, tick labels past the tick ends", lambda: helpers(pg))
     r2.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

@@ -48,7 +48,7 @@ I18N.add("en", {
   "settings.gear.title": "Settings: text, theme, chart colors",
   "settings.theme": "Theme",
   "settings.tone": "Tint",
-  "settings.tone.tip": "Colour of the light theme: backgrounds and active buttons. File colours stay the same",
+  "settings.tone.tip": "Light theme tint; file colours stay the same",
   "settings.tone.day": "Daylight",
   "settings.tone.paper": "Paper",
   "settings.tone.sage": "Sage",

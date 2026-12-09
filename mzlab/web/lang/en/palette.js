@@ -14,6 +14,7 @@ I18N.add("en", {
   "pal.k.iso": "Isotopes",
   "pal.k.link": "Web page",
   "pal.iso.label": "Isotope pattern, m/z (% of the highest): {list}",
+  "pal.more.ions": "{n, plural, one {# other ion} other {# other ions}}",
   "pal.iso.peaks": "{n, plural, one {# peak} other {# peaks}}",
   "pal.go.pubchem": "Look up {f} in PubChem",
   "pal.go.bio": "Predict metabolites of {f} in BioTransformer"
