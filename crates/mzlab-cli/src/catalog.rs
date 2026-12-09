@@ -79,6 +79,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--match", "also list compatible"),
     ("--full", "every part + SHA-256"),
     ("--probe", "scans to read"),
+    ("--tic", "only the declared TIC, raw-tic/1, no index"),
     ("--limit", "max rows, default 50"),
     ("--offset-ion", "known ion for the offset"),
     ("--rt", "min: A,B or A"),

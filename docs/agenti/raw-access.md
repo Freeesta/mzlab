@@ -5,7 +5,7 @@ route `/api/rawinfo`), `rawxic.rs`, `rawxic_judge.rs`, `rawxic_json.rs` (route `
 `rawxic_tests.rs`, `raw_cmd_tests.rs`, `raw_xic_cmd_tests.rs`, `crates/mzlab-cli/tests/raw_xic_cli.rs` (equal to `quant targets`), `tests/test_raw_info_wasm.py`, `tests/test_raw_xic_wasm.py` (the `raw` and `rawxic` `.wasm` vs the CLI, byte for byte),
   `crates/mzlab-desktop/tests/parity_routes.rs` and `parity_routes/raw_pol.rs` (app vs `.wasm`: the shared example is positive-only, `raw_pol.rs` is a file of alternating polarity read on every section, `+` and `-`; `--sample` on the app leg: each sample is its own native index, pinned app vs CLI in `parity_raw_sample.rs`; the wasm row also equals `quant targets` and `trace xic | peak auto-lr`).
 
-## `raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]`
+## `raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]`
 - Per file `file`, `container`, `sha256`, `size_bytes`, `samples` (the sample read: `--sample`, else the first, logged in `provenance.choices`); per sample, from the index only:
   `polarity` (`+`, `-`, `unknown`), `rt` [min, max], `n_scans`, `ms_levels` [{`level`, `n_scans`}], `n_chromatograms`, `scan_types` (the scan channels of `file channels`:
   `channel`, `code`, `ms_level`, `polarity` +|-|both, `n_scans`, `rt_min`, `rt_max`), `mass_range` (lowest MS level), `probe`, `grid`, `ion_quantum`, `mass_offset`, `spectrum_type`.
@@ -20,6 +20,10 @@ route `/api/rawinfo`), `rawxic.rs`, `rawxic_judge.rs`, `rawxic_json.rs` (route `
 - `warnings`, then `provenance`: program, version, commit, engine (index format, quantum rule), the command as given, the files with SHA-256, the parameters
   with defaults resolved, the automatic choices, the citation. No cache member: stdout is the same with and without `--cache` (stderr says built or reused).
 - `--dry-run`: `raw-plan/1` (the query and each file with `size_bytes` and `cache` none|missing|reused|stale); no peak is read.
+- `--tic`: only the TIC each file declares, `raw-tic/1` (`raw_tic_cmd.rs`): per file `source` (`scan_head`: a Thermo `.raw` read from its scan index
+  and scan events alone, `rawreader::early_tic`; `index`: the reader's index otherwise), `n_points`, `rt_min`, `tic` of the MS1 scans (every scan when none is MS1).
+  No index, no hash (`provenance.files[].sha256` empty); an mzML is an entry with `err.file.notAccepted`; with `--probe`, `--offset-ion` or `--dry-run`: exit 2.
+  The same trace the site (`early_tic` of the `thermo` module) and the app draw while the file loads (`crates/mzlab-cli/tests/raw_tic_cli.rs`).
 - Exit: 0; 1 a file could not be read (its entry is `{"file","error":<error/1>}`, the others answered, the document stays on stdout: a verdict command);
   2 usage; 4 a file is missing (one `error/1`); 5 unknown sample; 6 `--out` not writable.
 

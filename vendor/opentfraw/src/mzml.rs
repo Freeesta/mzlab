@@ -195,18 +195,12 @@ pub fn scan_metadata_with(
     let event = raw.scan_event(idx as usize);
     let event = event.as_ref();
 
-    // A v66 flat-peak run that names no Q1 transition (GC-MS/MS with Q1 RF only, scanning in Q3) is a full scan, as RawFileReader reports it; the older TSQ layouts without a readable transition table stay SRM.
-    let q3_scan = raw.flat_peaks && raw.version >= 66 && raw.srm_q1_by_event.is_empty();
-    let is_srm = raw.flat_peaks && !q3_scan;
-    // SRM is MS2 by construction, and a Q3 full scan is MS1 as RawFileReader reports it; any other scan says its level only through its event
-    let event_level = event.and_then(|e| e.preamble.ms_power()).and_then(ms_level);
-    let level = if is_srm {
-        Some(2)
-    } else if q3_scan {
-        event_level.or(Some(1))
-    } else {
-        event_level
-    };
+    let (is_srm, level) = scan_level(
+        raw.flat_peaks,
+        raw.version,
+        !raw.srm_q1_by_event.is_empty(),
+        event,
+    );
     // an SRM run without scan events (older TSQ layouts) does not say its polarity: unknown, not positive
     let polarity = event.and_then(|e| e.preamble.polarity());
     let scan_mode = if is_srm {
@@ -551,6 +545,29 @@ pub fn iter_spectra<'a, R: Read + Seek>(
     })
 }
 // -- Helpers used by extract_spectrum --
+
+/// Whether a scan is SRM, and its MS level, from the run's layout (`flat_peaks`, `version`, whether the transition table names a Q1) and its event:
+/// the one rule of [`scan_metadata`] and of [`crate::reader::ScanHead`].
+pub fn scan_level(
+    flat_peaks: bool,
+    version: u32,
+    srm_q1_named: bool,
+    event: Option<&crate::scan_event::ScanEvent>,
+) -> (bool, Option<u32>) {
+    // A v66 flat-peak run that names no Q1 transition (GC-MS/MS with Q1 RF only, scanning in Q3) is a full scan, as RawFileReader reports it; the older TSQ layouts without a readable transition table stay SRM.
+    let q3_scan = flat_peaks && version >= 66 && !srm_q1_named;
+    let is_srm = flat_peaks && !q3_scan;
+    // SRM is MS2 by construction, and a Q3 full scan is MS1 as RawFileReader reports it; any other scan says its level only through its event
+    let event_level = event.and_then(|e| e.preamble.ms_power()).and_then(ms_level);
+    let level = if is_srm {
+        Some(2)
+    } else if q3_scan {
+        event_level.or(Some(1))
+    } else {
+        event_level
+    };
+    (is_srm, level)
+}
 
 fn ms_level(power: MsPower) -> Option<u32> {
     Some(match power {
