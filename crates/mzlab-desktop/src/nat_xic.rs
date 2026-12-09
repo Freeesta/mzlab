@@ -1,7 +1,7 @@
 //! `natxic` / `natxicstop` (`docs/agenti/xic-before-index.md`): the XIC of a sample of a maker's file read straight from its scans while its
 //! `.mzidx` is still being built, the numbers `idxxicbin` gives once the index is there. The first call of a question starts it on the threads of
 //! the build pool's size (`mzlab_core::readerxic_par`, one reader each) and answers at once; the page asks again and gets what is ready, a prefix
-//! of the whole trace. It does not hold the engine.
+//! of the whole trace. Once the index of the file is there the answer is empty: the page asks the index. It does not hold the engine.
 
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
@@ -45,7 +45,8 @@ fn answer(job: &Job) -> Result<Answer> {
 }
 
 impl State {
-    /// `natxic {name, mz, tol, level[, pol]}`: the trace of a sample of a maker's file as far as it has been read; no bytes for a file that is not one.
+    /// `natxic {name, mz, tol, level[, pol]}`: the trace of a sample of a maker's file as far as it has been read; no bytes for a file that is not one
+    /// or whose index is built.
     pub(crate) fn nat_xic(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
         let (mz, tol) = (p["mz"].as_f64().unwrap_or(f64::NAN), p["tol"].as_f64().unwrap_or(f64::NAN));
@@ -55,6 +56,11 @@ impl State {
         let level = p["level"].as_u64().unwrap_or(1) as u8;
         let pol = p["pol"].as_i64().filter(|v| *v == 1 || *v == -1).map(|v| v as i8);
         let key: Key = (name.to_string(), mz.to_bits(), tol.to_bits(), level, pol.unwrap_or(0));
+        // the index is there: it answers from now on (`idxxicbin`), and what was being read for this file stops
+        if self.indexer()?.size(name).is_some() {
+            self.nat_xic_stop(p)?;
+            return Ok(Answer::Bytes(Vec::new()));
+        }
         let mut all = jobs().lock().unwrap_or_else(|e| e.into_inner());
         all.tick += 1;
         let tick = all.tick;

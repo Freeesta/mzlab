@@ -1,5 +1,5 @@
 //! `natxic` in the app (`nat_xic.rs`): the XIC of a sample of a maker's file read from its scans before its index exists is, byte for byte, what
-//! `idxxicbin` answers once the index is built; a file that is not a maker's sample answers no bytes, and `natxicstop` forgets the questions.
+//! `idxxicbin` answers once the index is built; a file that is not a maker's sample, or one whose index is built, answers no bytes.
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
@@ -62,8 +62,9 @@ fn check(dir: &Path, members: Vec<(String, PathBuf)>, windows: &[(f64, f64)]) {
             early.push((level, mz, tol, from_scans(&st, &ask)));
         }
     }
-    st.rpc("natxicstop", &json!({"name": "x.mzML"}), &[]).unwrap();
     st.rpc("lr_index", &json!({"name": "x.mzML"}), &[]).unwrap();
+    // with the index in place the scans are no longer read: the page asks the index
+    assert!(bytes(&st, "natxic", json!({"name": "x.mzML", "mz": 100.0, "tol": 0.5, "level": 1})).is_empty());
     st.rpc("idxopen", &json!({"slot": 0, "name": "x.mzML"}), &[]).unwrap();
     let mut points = 0;
     for (level, mz, tol, got) in early {

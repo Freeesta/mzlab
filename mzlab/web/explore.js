@@ -477,7 +477,7 @@ async function bootSession0() {
     return;
   }
   if (first > 0 && isFirstLoad) STATO.file(first, "first"); renderFileList();
-  const pre = /** @type {any} */ (window).TICPROV?.panel() || null; STATO.pannelli(pre ? [pre] : [], "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre || c !== pre.el) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel stays: the first layout of its file takes it over (tic-provvisorio.js)
+  const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
   if (!restoreUi()) STATO.scheda(pickTab(E.tab), "reload"); else /** @type {any} */ (window).TICPROV?.drop();      // a saved layout of these files wins over the provisional TIC
