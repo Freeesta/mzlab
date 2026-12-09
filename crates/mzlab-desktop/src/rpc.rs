@@ -477,7 +477,7 @@ impl ReadAt for MapAt {
         let a = off as usize;
         let src = a.checked_add(buf.len()).and_then(|e| b.get(a..e)).ok_or_else(|| mzlab_core::idxread::read_error(off, buf.len()))?;
         buf.copy_from_slice(src);
-        Ok(())
+        self.0.check() // after the copy: a file that shrank under the map is an error, not zeros
     }
 }
 

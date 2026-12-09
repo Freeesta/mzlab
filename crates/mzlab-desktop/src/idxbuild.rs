@@ -271,7 +271,7 @@ impl IdxBuilder {
             };
             p.early(&pick(&table.rt), &pick(&table.tic));
             crate::ram::check_index(table)?;
-            mzidx::build_mzml_spill(
+            let built = mzidx::build_mzml_spill(
                 table,
                 Tally::new(
                     Fermabile::new(Cursor::new(map.bytes()), stop),
@@ -282,7 +282,9 @@ impl IdxBuilder {
                 out,
                 budget_auto::native_index_budget(),
                 Some(spill),
-            )
+            );
+            map.check()?; // an index built from a file that shrank meanwhile is thrown away
+            built
         })
     }
 

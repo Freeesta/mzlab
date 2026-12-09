@@ -59,3 +59,62 @@ fn a_profile_of_16_million_points_does_not_fit_the_site() {
     // a profile of the size real Q-TOF scans have reads on both
     assert!(points_fit(400_000, super::PROFILE_POINT, site).is_ok());
 }
+
+fn visit(q1: f64, polarity: i32, time_min: f64) -> crate::agilent::scan::ScanRec {
+    crate::agilent::scan::ScanRec {
+        ordinal: 0,
+        id: 1,
+        method_id: 1,
+        segment: 0,
+        time_min,
+        level: 1,
+        scan_type: 256,
+        tic: 0.0,
+        base_mz: 0.0,
+        base_value: 0.0,
+        cycle: 1,
+        ion_mode: 0,
+        polarity,
+        fragmentor: 0.0,
+        collision_energy: None,
+        mz_of_interest: q1,
+        format: 3,
+        offset: 0,
+        bytes: 0,
+        uncompressed: None,
+        points: 1,
+        max_y: 0.0,
+        extra: Vec::new(),
+    }
+}
+
+#[test]
+fn an_srm_trace_carries_the_polarity_of_its_visits_and_two_polarities_stay_apart() {
+    use super::Srm;
+    let mut srm = Srm::default();
+    // one transition seen in both polarities, one in a visit that does not say (code 7), one positive
+    for (q1, code, t) in [
+        (300.0, 0, 0.1),
+        (300.0, 1, 0.2),
+        (400.0, 7, 0.1),
+        (500.0, 0, 0.1),
+    ] {
+        let r = visit(q1, code, t);
+        let pol = match r.polarity {
+            0 => 1,
+            1 => -1,
+            _ => 0,
+        };
+        srm.add(&r, pol, &[100.0], &[5.0]);
+    }
+    let ids: Vec<String> = srm.finish(0).into_iter().map(|c| c.id).collect();
+    assert_eq!(
+        ids,
+        [
+            "SRM SIC Q1=300 Q3=100 polarity=negative",
+            "SRM SIC Q1=300 Q3=100 polarity=positive",
+            "SRM SIC Q1=400 Q3=100",
+            "SRM SIC Q1=500 Q3=100 polarity=positive",
+        ]
+    );
+}

@@ -337,11 +337,28 @@ const BARRA = (() => {
     if (id === "addloss") {
       dockCalc(true);
       setSub(opt.sub || _sub, opt);
-      if (typeof calcRun === "function") setTimeout(calcRun, 30);
+      if (typeof calcRun === "function") calcRun();                                   // now, not 30 ms later: the keypad and the result well settle before the first paint
+      holdUntilWarm(Q1("#sb-panel-addloss"));
     }
     else if (id === "lists") ensureListsMounted(opt);
     else if (id === "stat") { const pnl = Q1("#sb-panel-stat"); if (pnl && window.STAT) STAT.mount(pnl); }
     else if (id === "qaqc") { const pnl = Q1("#sb-panel-qaqc"); if (pnl && window.QAQC) QAQC.mount(pnl); }      // painted again at every opening: the files may have changed
+  }
+
+  /** The panel keeps its place but stays unpainted (class al-pend) until its tables are drawn: the page then appears whole, never in pieces. @param {HTMLElement | null} pnl @param {Promise<unknown>} [drawn] */
+  function holdUntilWarm(pnl, drawn) {
+    if (!pnl) return;
+    const p = drawn || (typeof CALCQUI !== "undefined" && CALCQUI.warm ? CALCQUI.warm() : null);
+    if (!p) return;
+    pnl.classList.add("al-pend");
+    const done = () => pnl.classList.remove("al-pend");
+    p.then(done, done);
+    setTimeout(done, 600);                                                             // never stays hidden if a table is slow
+  }
+  /** Draws the Adducts & losses page while the panel is not shown (idle time after the start), so that opening it costs nothing. */
+  function prewarmAddLoss() {
+    const go = () => { if (typeof CALCQUI !== "undefined" && CALCQUI.warm) { CALCQUI.warm(); if (typeof calcRun === "function") calcRun(); } };
+    setTimeout(go, 400);
   }
 
   /** Shows one tab of the Adducts & losses page (tabs on top, all bodies stay mounted). @param {string} sub @param {Bag} [opt] */
@@ -374,8 +391,9 @@ const BARRA = (() => {
     if (!pnl) return;
     // mounted again at every opening (as the old window was): a list added meanwhile shows up
     if (window.LISTE && typeof LISTE.mount === "function") {
-      LISTE.mount(pnl, opt);
+      const m = LISTE.mount(pnl, opt);
       pnl.dataset.mounted = "1";
+      if (m && m.drawn) holdUntilWarm(pnl, m.drawn);
     }
   }
 
@@ -1031,6 +1049,7 @@ const BARRA = (() => {
     bindAddLoss();
     bindGlobalEvents();
     dockCalc(true);
+    prewarmAddLoss();
     const bar = Q1("#stbar");
     if (bar) FRAME.ro(bar, () => schedFit());
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);

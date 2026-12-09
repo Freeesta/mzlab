@@ -44,6 +44,8 @@ mod kept_nat;
 pub mod libraries;
 mod llm;
 pub mod mapped;
+#[cfg(unix)]
+mod mapped_guard;
 mod nat_xic;
 mod natives;
 mod natives_slots;
@@ -68,6 +70,7 @@ pub mod selfupdate_pending;
 pub mod store;
 mod temp_mzml;
 pub mod update;
+pub mod window_state;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};

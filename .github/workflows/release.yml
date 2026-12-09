@@ -19,6 +19,11 @@ on:
         description: "Type the same version again to confirm"
         required: false
         default: ""
+      pubblica:
+        description: "Publish the draft at the end of this run (off: the draft stays a draft)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -533,7 +538,7 @@ jobs:
           # The self-update (docs/agenti/rust-desktop-selfupdate.md): the signatures made with the owner's updater key and latest.json, which the
           # app reads at releases/latest/download/ once this draft is published. Without the key no .sig exists: no latest.json, the app keeps the notice.
           if find pezzi/mzlab-desktop-* -name '*.sig' | grep -q .; then
-            # the .app archive carries no version in its name (mzlab.app.tar.gz): exactly one is enough
+            # the .app archive carries no version in its name (mzLab.app.tar.gz): exactly one is enough
             for x in .app.tar.gz .app.tar.gz.sig; do
               f=$(find pezzi/mzlab-desktop-macOS -type f -name "*$x")
               [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one *$x; found: $f"; exit 1; }
@@ -557,3 +562,13 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then target=(--target "$GITHUB_SHA"); fi      # from the dispatch: the tag is created when the draft is published
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft "${target[@]}" \
             --title "mzLab ${TAG}" --notes-file RELEASE_NOTES.md
+      # Only when the run was started with "pubblica" on (never on a tag push): the files and latest.json are in the draft, so it is published
+      # with the workflow token, no click needed. Zenodo and the app's update notice react to the published release as before.
+      - name: Publish the draft (only if asked)
+        if: github.event_name == 'workflow_dispatch' && inputs.pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.controllo.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,publishedAt

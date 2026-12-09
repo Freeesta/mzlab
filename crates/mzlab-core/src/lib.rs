@@ -206,6 +206,7 @@ mod rawxic_json;
 pub mod rawscan;
 pub mod rawms2;
 mod rawms2_spec;
+mod rawms2_where;
 pub mod rawloss;
 pub mod rawiso;
 pub mod massdiff;
