@@ -153,7 +153,7 @@ window.DESKUPD = (() => {
     if (!live()) return;
     state();
     // every start (the check runs on a worker thread and never blocks; offline = silent); tests set the flag to drive the check themselves
-    if (!MZLAB_NO_AUTO_UPD) setTimeout(() => check(true), 1500);
+    if (typeof MZLAB_NO_AUTO_UPD === "undefined" || !MZLAB_NO_AUTO_UPD) setTimeout(() => check(true), 1500);
     setTimeout(() => release(false), 6000);
     setTimeout(() => build(false), 7000);
   }
