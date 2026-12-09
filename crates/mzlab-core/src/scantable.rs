@@ -465,7 +465,7 @@ impl<R: ReadAt> Source<'_, R> {
 }
 
 mod source;
-use source::{find, find_tag, is_spectrum_tag, Source};
+use source::{find, find_spectrum, find_tag, is_spectrum_tag, Source};
 
 /// Largest index list that is read (128 MiB, about 3 million scans); a longer one is taken as a stale offset and the file is walked.
 const INDEX_LIST_CAP: u64 = 128 << 20;
@@ -591,7 +591,7 @@ fn read_walked<R: ReadAt>(
             let rel = pos.saturating_sub(buf_off) as usize;
             if buf_off <= pos
                 && rel <= buf.len()
-                && let Some(p) = find_tag(&buf[rel..], b"<spectrum")
+                && let Some(p) = find_spectrum(&buf[rel..])
             {
                 break Some(pos + p as u64);
             }

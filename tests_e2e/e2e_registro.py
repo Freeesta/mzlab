@@ -51,8 +51,8 @@ try:
         TIC = "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')"       # the first chromatogram of the tab, whatever its kind becomes
         def option():
             pg.wait_for_function(f"!!{TIC}.el.querySelector('.can-row[data-kind=reg]')")
-            t = pg.evaluate(f"{TIC}.el.querySelector('.can-row[data-kind=reg]').getAttribute('aria-label')"); assert t == "Instrument log", t
-        step("the selector offers «Instrument log» when a file has series", option)
+            t = pg.evaluate(f"{TIC}.el.querySelector('.can-row[data-kind=reg]').getAttribute('aria-label')"); assert t == "Instrument status log", t
+        step("the selector offers «Instrument status log» when a file has series", option)
         def pick():
             pick_kind(pg, "reg", TIC)
             pg.wait_for_function(f"!!{TIC}.el.querySelector('select[data-o=reg]')")

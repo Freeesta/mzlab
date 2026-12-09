@@ -21,6 +21,8 @@ try:
         pg.wait_for_selector(".pnl.chrom .ppair.go")
         def style():
             assert pg.locator(".arrange-grip").first.inner_text().strip() == "", "no dots in the header"
+            assert pg.locator("#sb-grip").count() == 0, "no six dots in the Files header"
+            assert pg.evaluate("(()=>{const q=stackOrder().find(p=>p._grip&&!p._grip.hidden);return q ? getComputedStyle(q.el.querySelector('.hd')).cursor : 'grab'})()") == "grab", "the header shows the grab cursor"
             nums = pg.evaluate("[...document.querySelectorAll('.pnl .pnum')].map(e => e.textContent)"); assert all(n.isdigit() for n in nums), nums   # plain numbers, no «#»
             chip = pg.locator(".pnl.chrom .ppair.go").first; n = chip.locator(".pn").inner_text()
             tgt = pg.evaluate("(()=>{const q=E.panels.find(p=>p.type==='spec');return q.el.querySelector('.pnum').textContent})()")

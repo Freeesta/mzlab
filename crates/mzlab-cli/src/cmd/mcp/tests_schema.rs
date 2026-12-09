@@ -1,0 +1,124 @@
+//! The input schema of a tool: typed flags from the catalog (an enum, a repeated flag, a required argument) and a `tools/list` that stays small.
+
+use mzlab_core::json::Value;
+
+fn tool(name: &str) -> Value {
+    super::tools::list()
+        .arr()
+        .iter()
+        .find(|t| t.get("name").and_then(Value::str) == Some(name))
+        .unwrap_or_else(|| panic!("no tool {name}"))
+        .get("inputSchema")
+        .unwrap()
+        .clone()
+}
+
+fn flag(schema: &Value, name: &str) -> Value {
+    schema
+        .get("properties")
+        .and_then(|p| p.get("flags"))
+        .and_then(|f| f.get("properties"))
+        .and_then(|p| p.get(name))
+        .unwrap_or_else(|| panic!("no flag {name}"))
+        .clone()
+}
+
+#[test]
+fn flags_are_typed_with_their_enum_repeat_and_required_argument() {
+    // a flag with an enum
+    let f = flag(&tool("features"), "centroid");
+    assert_eq!(f.get("type").and_then(Value::str), Some("string"));
+    let values: Vec<&str> = f
+        .get("enum")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::str)
+        .collect();
+    assert_eq!(values, ["auto", "on", "off"]);
+    // a repeated flag is a list of strings, a switch is a boolean
+    let c = tool("flow_check");
+    let set = flag(&c, "set");
+    assert_eq!(set.get("type").and_then(Value::str), Some("array"));
+    assert_eq!(
+        set.get("items")
+            .and_then(|i| i.get("type"))
+            .and_then(Value::str),
+        Some("string")
+    );
+    assert_eq!(
+        flag(&tool("features"), "dry-run")
+            .get("type")
+            .and_then(Value::str),
+        Some("boolean")
+    );
+    // a required argument: `ion_mz` takes TEXT, and `--adduct` is a flag of its own, not an argument
+    let m = tool("ion_mz");
+    let req: Vec<&str> = m
+        .get("required")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::str)
+        .collect();
+    assert_eq!(req, ["args"]);
+    let args = m.get("properties").and_then(|p| p.get("args")).unwrap();
+    assert_eq!(args.get("minItems").and_then(Value::f64), Some(1.0));
+    assert!(args
+        .get("description")
+        .and_then(Value::str)
+        .unwrap()
+        .contains("TEXT"));
+    assert_eq!(
+        flag(&m, "adduct").get("type").and_then(Value::str),
+        Some("string")
+    );
+}
+
+/// `mcp.md` promises a `tools/list` under 100 KB: one typed schema per tool must not push it over.
+#[test]
+fn the_tool_list_stays_under_100_kb() {
+    let n = super::rpc::list_tools_text().len();
+    assert!(n < 100_000, "{n} bytes");
+}
+
+/// `--share summary` promises an answer under 32 KB: every tool called with no arguments (most answer with their usage error, a few with a
+/// big catalog) stays under it, and a cut says so and says how to get the rest.
+#[test]
+fn a_summary_answer_stays_under_the_cap_and_says_when_it_was_cut() {
+    use super::share::SUMMARY_CAP;
+    use super::tests::{call, server, text_of};
+    use super::Share;
+    let mut s = server("summarycap", Share::Summary);
+    let names: Vec<String> = super::tools::tool_entries()
+        .map(super::tools::tool_name)
+        .collect();
+    let mut cut = 0;
+    for n in &names {
+        let t = text_of(&call(&mut s, n, "{}"));
+        assert!(t.len() <= SUMMARY_CAP, "{n}: {} bytes", t.len());
+        cut += usize::from(t.contains("\"truncated\""));
+    }
+    assert!(
+        cut >= 1,
+        "no tool answered with a cut: the sweep proves nothing"
+    );
+    // the catalog of the steps: ten rows of about 4 KB each did not fit; now fewer rows are kept and the digest says how many
+    let t = text_of(&call(&mut s, "flow_steps", "{}"));
+    let d = mzlab_core::json::parse(t.as_bytes()).unwrap();
+    assert_eq!(
+        d.get("digest").and_then(Value::bool),
+        Some(true),
+        "{}",
+        &t[..200.min(t.len())]
+    );
+    let cutnote = d.get("truncated").expect("a truncated note");
+    assert!(cutnote.get("head_rows").and_then(Value::f64).unwrap() < 10.0);
+    assert!(cutnote
+        .get("more")
+        .and_then(Value::str)
+        .unwrap()
+        .contains("--share tables"));
+    // a small document is not cut and carries no note
+    assert!(!text_of(&call(&mut s, "ion_mz", "{}")).contains("truncated"));
+}
