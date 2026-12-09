@@ -4,7 +4,8 @@
 // Search box, results part (the palette is paletta.js): reads what was typed and says what it is compatible with, never a verdict.
 // A number -> neutral loss, adduct shift or contaminant (Rust, mz-match/1); a formula -> its mass and m/z of the common adducts (Rust, formula);
 // «m/z 305.1», «rt 4.2», «4.2 min» -> jump (XIC of that m/z, cursor of the chromatogram to that RT); a number also offers them; a formula also offers the XIC of its
-// common adducts; a word that is one name of the contaminant lists offers its XIC (the commands of the palette answer the other words). The tables are the ones of the panels (LOSSES, QADD, QADD_VIEW, api/contaminants): nothing is copied here.
+// common adducts; with a feature table open (TABELLA) a number, a jump, a formula, a name of the lists or «feature 12» also lists the features of the table
+// that fit (click: the time profile of the row); a word that is one name of the contaminant lists offers its XIC (the commands of the palette answer the other words). The tables are the ones of the panels (LOSSES, QADD, QADD_VIEW, api/contaminants): nothing is copied here.
 
 /** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void}} RicRow */
 /** @typedef {{id: string, title: string, rows: RicRow[]}} RicGroup */
@@ -17,6 +18,7 @@ const RIC_ICON = {
   cont: RIC_IC('<path d="M6 2.5h4M7 2.5v4L3.5 12.5a1 1 0 0 0 .9 1.5h7.2a1 1 0 0 0 .9-1.5L9 6.5v-4"/>'),
   xic: RIC_IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'),
   rt: RIC_IC('<path d="M8 2v12M3 6l-1 2 1 2M13 6l1 2-1 2"/>'),
+  feature: RIC_IC('<path d="M2.5 3h11v10h-11zM2.5 6.5h11M6.5 3v10"/>'),
   formula: RIC_IC('<circle cx="8" cy="8" r="2"/><path d="M8 2v3M8 11v3M2.5 5l2.6 1.5M10.9 9.5l2.6 1.5M2.5 11l2.6-1.5M10.9 6.5l2.6-1.5"/>')
 };
 const RIC_MAX_ADDUCTS = 4;
@@ -88,13 +90,50 @@ function ricXicRows(/** @type {string} */ formula, /** @type {string[]} */ adduc
 /** The jump rows of what was typed (a jump, a number) and the XIC of a name of the lists. */
 async function ricForJump(/** @type {string} */ q) {
   const j = ricJumpOf(q), rows = j ? ricJumpRows(j) : [];
-  return rows.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows }] : [];
+  return [...(rows.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows }] : []), ...(j ? ricForTable(j) : [])];
 }
 async function ricForWord(/** @type {string} */ q) {
-  if (q.trim().length < 3 || !ricHasScans()) return [];
+  const hasTable = typeof TABELLA !== "undefined" && !!TABELLA.table;
+  if (q.trim().length < 3 || (!ricHasScans() && !hasTable)) return [];
   try { await Promise.all([loadScript("ask-suggerisci.js"), loadScript("liste-nomi.js")]); await LISTE.ready(); } catch (_) { return []; }
-  const rows = /** @type {any[]} */ (LISTENOMI.suggest(q, 3)).flatMap(r => ricXicRows(r.formula, [r.adduct || "[M+H]+"]).map(x => ({ ...x, html: `${EH(r.name)} <span class="pal-d">${ricSub(r.formula)}</span>` })));
-  return rows.length ? [{ id: "xicname", title: ricT("pal.res.xic"), rows }] : [];
+  const names = /** @type {any[]} */ (LISTENOMI.suggest(q, 3));
+  const rows = ricHasScans() ? names.flatMap(r => ricXicRows(r.formula, [r.adduct || "[M+H]+"]).map(x => ({ ...x, html: `${EH(r.name)} <span class="pal-d">${ricSub(r.formula)}</span>` }))) : [];
+  /** @type {RicGroup[]} */
+  const groups = rows.length ? [{ id: "xicname", title: ricT("pal.res.xic"), rows }] : [];
+  // the compound of the lists is looked for in the table at the m/z of its ion
+  if (hasTable) for (const r of names) { const mz = await ricIonMz(r.formula, r.adduct || "[M+H]+"); if (mz != null) groups.push(...ricForTable({ mz }, r.name)); }
+  return groups;
+}
+
+// ------------------------------------------------------------------ the feature table of the page (TABELLA, «Statistica» panel): features and compounds
+const RIC_FEAT_ID = /^(?:#|id\s*[:=]?\s*|feature\s*#?\s*|row\s*#?\s*)(\d+)$/i, RIC_MAX_FEAT = 5;
+/** The features of the table that fit {id}, {mz} (within 5 ppm in HR, ±0.5 in LR, or any of {mzs}) or {rt} (±0.1 min), nearest first. Pure.
+ * @param {any[]} feats  @param {{id?: string, mz?: number, mzs?: number[], rt?: number}} q  @param {boolean} hr  @returns {any[]} */
+function ricTableHits(feats, q, hr) {
+  const dist = (/** @type {any} */ f) => {
+    if (q.id != null) return String(f.id) === q.id ? 0 : -1;
+    const targets = q.mzs || (q.mz != null ? [q.mz] : []);
+    if (targets.length) { const d = Math.min(...targets.map(m => Math.abs(f.mz - m))); return d <= (hr ? f.mz * 5e-6 : 0.5) ? d : -1; }
+    if (q.rt != null) { const d = Math.abs(f.rt - q.rt); return d <= 0.1 ? d : -1; }
+    return -1;
+  };
+  return feats.map(f => ({ f, d: dist(f) })).filter(x => x.d >= 0).sort((a, b) => a.d - b.d).slice(0, RIC_MAX_FEAT).map(x => x.f);
+}
+/** @param {{id?: string, mz?: number, mzs?: number[], rt?: number}} q  @param {string} [label] a compound name to show first  @returns {RicGroup[]} */
+function ricForTable(q, label) {
+  const tb = typeof TABELLA !== "undefined" ? TABELLA.table : null;
+  if (!tb || !tb.features.length || typeof PROFILO === "undefined") return [];
+  const hr = ricHrNow();
+  const rows = ricTableHits(tb.features, q, hr).map((/** @type {any} */ f) => ({
+    ic: RIC_ICON.feature, chip: ricT("pal.k.feat"),
+    html: `${label ? EH(label) + " · " : ""}${EH(ricT("pal.row.feat", { id: String(f.id) }))} <span class="pal-d">${EH(ricT("pal.row.featd", { mz: Number(f.mz).toFixed(hr ? 4 : 1), rt: Number(f.rt).toFixed(2) }))}</span>`,
+    detail: "", run: () => { PROFILO.show(f.mz, f.rt); }
+  }));
+  return rows.length ? [{ id: "table", title: ricT("pal.res.table"), rows }] : [];
+}
+/** m/z of a formula with an adduct (the engine's), null when it is not a formula. */
+async function ricIonMz(/** @type {string} */ formula, /** @type {string} */ adduct) {
+  try { const j = await (await fetch(`api/formula?f=${encodeURIComponent(formula)}&adduct=${encodeURIComponent(adduct)}`)).json(); return j && !j.error && Number.isFinite(j.mz) ? Number(j.mz) : null; } catch (_) { return null; }
 }
 
 // ------------------------------------------------------------------ number
@@ -192,7 +231,7 @@ async function ricForFormula(q) {
       rows.push({ ic: RIC_ICON.formula, chip: ricT("pal.k.ion"), html: `${ricSub(j.formula)} <span class="pal-d">${EH(j.adduct || "")}</span> · m/z <b>${mz}</b>`, detail: d, run: go(j.formula) });
       rows.push(...ricXicRows(text, ["none"]).map(r => ({ ...r, html: EH(ricT("pal.go.ion", { f: j.formula, ad: j.adduct || "" })) })));
       rows.push(...await ricPatternRows(j.formula, j.adduct || "", go(j.formula)), ...ricLinkRows(j.formula));
-      return [{ id: "formula", title: ricT("pal.res.formula"), rows }];
+      return [{ id: "formula", title: ricT("pal.res.formula"), rows }, ...ricForTable({ mz: Number(j.mz) }, j.formula)];
     }
   }
   const j = await call("");
@@ -209,7 +248,8 @@ async function ricForFormula(q) {
   const first = view.find((/** @type {any} */ a) => a.common && a.pol === pol);
   if (first) rows.push(...await ricPatternRows(j.formula, first.n, go(j.formula)));
   rows.push(...ricLinkRows(j.formula));
-  return [{ id: "formula", title: ricT("pal.res.formula"), rows }];
+  const ions = view.filter((/** @type {any} */ a) => a.common && a.pol === pol).map((/** @type {any} */ a) => Number(a.mz4)).filter(Number.isFinite);
+  return [{ id: "formula", title: ricT("pal.res.formula"), rows }, ...ricForTable({ mzs: ions }, j.formula)];
 }
 
 /** What the text is compatible with, as groups of rows; the palette shows them above or below the commands. A failure is an empty answer.
@@ -217,11 +257,13 @@ async function ricForFormula(q) {
 async function ricRisultati(q) {
   const kind = ricClassify(q);
   try {
+    const idm = RIC_FEAT_ID.exec(q.trim());
+    if (idm) return { kind: "word", groups: ricForTable({ id: idm[1] }) };      // «feature 12», «#12», «id 12»: before the guess of the kind
     if (kind === "number") {
       const x = Number(q.trim().replace(/\s+/g, "").replace(",", ".").replace("−", "-"));
       const ax = Math.abs(x), f = ricChrom() && ricChrom()._a ? ricChrom()._a.full : null;
       const jump = ricJumpRows({ mz: ax, rt: f && ax >= f[0] && ax <= f[1] ? ax : undefined });
-      return { kind, groups: Number.isFinite(x) ? [...await ricForNumber(ax, q), ...(jump.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows: jump }] : [])] : [] };
+      return { kind, groups: Number.isFinite(x) ? [...await ricForNumber(ax, q), ...(jump.length ? [{ id: "jump", title: ricT("pal.res.jump"), rows: jump }] : []), ...ricForTable({ mz: ax })] : [] };
     }
     if (kind === "jump") return { kind, groups: await ricForJump(q) };
     if (kind === "word") return { kind, groups: await ricForWord(q) };
@@ -230,6 +272,6 @@ async function ricRisultati(q) {
   return { kind, groups: [] };
 }
 
-const RICERCA = { classify: ricClassify, risultati: ricRisultati };
+const RICERCA = { classify: ricClassify, risultati: ricRisultati, tableHits: ricTableHits };
 
 if (typeof window !== "undefined") window.RICERCA = RICERCA;
