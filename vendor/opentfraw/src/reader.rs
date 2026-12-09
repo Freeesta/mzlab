@@ -2794,6 +2794,7 @@ mod tests {
                     high_mz: 100.5,
                 }],
                 coefficients: Vec::new(),
+                voltages: Vec::new(),
             }
         };
         assert_eq!(

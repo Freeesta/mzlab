@@ -103,9 +103,35 @@ pub fn build_filter_with(
         out.push(' ');
     }
 
+    // The voltages of the scan, as the event lists them: source fragmentation first, then the FAIMS compensation voltage.
+    let mut voltages = event.voltages.iter();
+    if p.source_fragmentation() {
+        if let Some(v) = voltages.next() {
+            let _ = write!(out, "sid={v:.2} ");
+        }
+    }
+    if p.compensation_voltage() {
+        if let Some(v) = voltages.next() {
+            let _ = write!(out, "cv={v:.2} ");
+        }
+    }
+    if let Some(rate) = p.scan_rate_letter() {
+        out.push(rate);
+        out.push(' ');
+    }
+
     // Dependent-scan flag
     if p.is_dependent() {
         out.push_str("d ");
+    }
+    // Wideband activation, an MSn flag
+    if p.is_wideband()
+        && !matches!(
+            p.ms_power(),
+            Some(MsPower::Ms1) | Some(MsPower::Undefined) | None
+        )
+    {
+        out.push_str("w ");
     }
 
     // Scan type
@@ -327,7 +353,58 @@ mod tests {
         bytes[7] = scan_type;
         bytes[11] = 5; // NSI
         bytes[40] = 4; // FTMS
+                       // source fragmentation, turbo scan and compensation voltage off, as a real event without them has
+        (bytes[8], bytes[9], bytes[122]) = (1, 1, 1);
         ScanEventPreamble { bytes }
+    }
+
+    /// `sid=`, `cv=`, the scan-rate letter and `w` stand where the instrument's own filter has them: after the ionization, around `d`.
+    #[test]
+    fn the_voltages_the_scan_rate_and_wideband_are_named() {
+        let event = |edit: &dyn Fn(&mut Vec<u8>), power: u8, voltages: &[f64]| {
+            let mut preamble = make_preamble(1, 0, power, 0);
+            preamble.bytes[10] = u8::from(power >= 2);
+            edit(&mut preamble.bytes);
+            let reactions = if power >= 2 {
+                vec![Reaction {
+                    precursor_mz: 512.25,
+                    unknown_double: 0.0,
+                    energy: 30.0,
+                    unknown_long1: 11,
+                    unknown_long2: 0,
+                }]
+            } else {
+                Vec::new()
+            };
+            let e = ScanEvent {
+                preamble,
+                reactions,
+                fraction_collectors: Vec::new(),
+                coefficients: Vec::new(),
+                voltages: voltages.to_vec(),
+            };
+            build_filter(&e, &make_index(150.0, 900.0), None, None, None)
+        };
+        let head = |f: String| f.split(" Full").next().unwrap().to_string();
+        assert_eq!(
+            head(event(&|b| b[8] = 0, 1, &[10.0])),
+            "FTMS + c NSI sid=10.00"
+        );
+        assert_eq!(
+            head(event(&|b| b[122] = 0, 1, &[-45.0])),
+            "FTMS + c NSI cv=-45.00"
+        );
+        let both = event(&|b| (b[8], b[122]) = (0, 0), 2, &[15.0, -60.0]);
+        assert_eq!(head(both), "FTMS + c NSI sid=15.00 cv=-60.00 d");
+        assert_eq!(
+            head(event(&|b| (b[122], b[129]) = (0, 1), 2, &[-45.0])),
+            "FTMS + c NSI cv=-45.00 r d"
+        );
+        assert_eq!(head(event(&|b| b[9] = 0, 2, &[])), "FTMS + c NSI t d");
+        assert_eq!(head(event(&|b| b[32] = 1, 2, &[])), "FTMS + c NSI d w");
+        // a flag that is on with no voltage in the event names nothing; wideband is an MSn flag
+        assert_eq!(head(event(&|b| b[8] = 0, 1, &[])), "FTMS + c NSI");
+        assert_eq!(head(event(&|b| b[32] = 1, 1, &[])), "FTMS + c NSI");
     }
 
     fn make_index(low: f64, high: f64) -> ScanIndexEntry {
@@ -362,6 +439,7 @@ mod tests {
                 },
             ],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         let idx = make_index(428.0, 651.5);
         assert_eq!(
@@ -373,6 +451,7 @@ mod tests {
             reactions: vec![],
             fraction_collectors: vec![],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         assert_eq!(
             build_filter_with(&full, &make_index(400.0, 1400.0), None, None, None, 2),
@@ -390,6 +469,7 @@ mod tests {
                 high_mz: 1500.0,
             }],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         let idx = make_index(350.0, 1500.0);
         let s = build_filter(&ev, &idx, None, None, None);
@@ -409,6 +489,7 @@ mod tests {
                 high_mz: 2000.0,
             }],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         let idx = make_index(150.0, 2000.0);
         let s = build_filter(&ev, &idx, Some(645.8311), Some(28.0), None);
@@ -439,6 +520,7 @@ mod tests {
                 high_mz: 892.0,
             }],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         let idx = make_index(116.0, 892.0);
         let s = build_filter(&ev, &idx, Some(440.254), Some(35.0), None);
@@ -478,6 +560,7 @@ mod tests {
                 high_mz: 1000.0,
             }],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         let idx = make_index(100.0, 1000.0);
         let s = build_filter(&ev, &idx, Some(265.27), Some(35.0), None);
@@ -501,6 +584,7 @@ mod tests {
                 high_mz: 1000.0,
             }],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         let s = build_filter(
             &ev,
@@ -530,6 +614,7 @@ mod tests {
                 high_mz: 2000.0,
             }],
             coefficients: vec![],
+            voltages: Vec::new(),
         };
         let idx = make_index(150.0, 2000.0);
         let s = build_filter(&ev, &idx, Some(649.12), Some(35.0), Some(28.0));
@@ -555,6 +640,7 @@ mod tests {
             reactions,
             fraction_collectors: vec![],
             coefficients: vec![],
+            voltages: Vec::new(),
         }
     }
 

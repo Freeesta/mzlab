@@ -175,6 +175,7 @@ mod tests {
                 high_mz: 500.0,
             }],
             coefficients: Vec::new(),
+            voltages: Vec::new(),
         }
     }
 
