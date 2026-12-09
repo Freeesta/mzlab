@@ -380,7 +380,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
         .collect();
     let mut doc = Obj::new()
         .put("schema", text("commands/1"))
-        .put("citation", text(&crate::citation::text()))
+        .put("citation", text(&mzlab_core::cite::text()))
         .put("exit_code_meaning", meaning)
         .put("global_flags", Value::Arr(global));
     if compact {

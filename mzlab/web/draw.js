@@ -8,7 +8,7 @@
 import { applyFont, mountFont } from "./disegno-font.js";
 import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
-import { initCerca, nameToSmiles, guardPaste, isNameLine } from "./disegno-cerca.js";
+import { initCerca, nameToSmiles, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
@@ -105,7 +105,7 @@ function placePill(/** @type {Document} */ d) {
   corner.style.top = Math.max(0, Math.round(tb.top + (tb.height - pill.offsetHeight) / 2)) + "px";
   return was !== root.hasAttribute("data-tp-wrap");                       // the bar changed height: the side toolbars are fitted again
 }
-let kFit = () => {};                                                       // re-fits the side toolbars of Ketcher (set by hideMacro)
+let kFit = () => {}, sideGap = 330;                                        // re-fits the side toolbars of Ketcher (set by hideMacro); page minus frame width with the side cards shown
 function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
   try {
     const d = /** @type {Document} */ (fr.contentDocument), st = d.createElement("style"); guardPaste(d, () => dnote(I18N.t("draw.quick.notFound")));
@@ -207,10 +207,10 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
         openCtx({ clientX: w.innerWidth / 2, clientY: w.innerHeight / 2, preventDefault() {}, stopPropagation() {} }, true);
       }
     }, true);
-
     const fit = () => {
       const w = /** @type {Window} */ (d.defaultView).innerWidth, h = /** @type {Window} */ (d.defaultView).innerHeight, coarse = /** @type {Window} */ (d.defaultView).matchMedia("(pointer:coarse)").matches, root = d.documentElement;
-      root.style.setProperty("--ktz", String(Math.max(1, Math.min(coarse ? 1.3 : 1.05, (w - 24) / 1020)).toFixed(3)));
+      if (!Q("#v-draw").classList.contains("noside")) sideGap = Math.max(0, innerWidth - w);      // button size follows the page, not the frame: hiding the side cards must not enlarge the icons
+      root.style.setProperty("--ktz", String(Math.max(1, Math.min(coarse ? 1.3 : 1.05, (Math.min(w, innerWidth - sideGap) - 24) / 1020)).toFixed(3)));
       // the side columns (rings, tools, atoms) grow as much as the height allows: measured at zoom 1, because the visible buttons depend on the choice of tools
       root.style.setProperty("--ksz", "1");
       const need = Math.max(300, ...['[class*="LeftToolbar-module_buttons"]', '[class*="RightToolbar-module_buttons"]', '[class*="BottomToolbar-module_group"]']
@@ -223,7 +223,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     d.head.appendChild(st);
     const rad = mountRadical({ d, K: () => K, changed: () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); } });
     kBar = mountBar(d, k => I18N.t(k), { radical: { run: rad.run, on: rad.on } });
-    applyTools();
+    applyTools(); mountTint(d);
   } catch (_) { /* not critical */ }
 }
 // ------------------------------------------------------------------ which tools of Ketcher are shown (choice of the student, kept in this browser)
@@ -583,14 +583,6 @@ document.addEventListener("nbloaded", () => {      // older notebooks only have 
   Q("#ex-ion").value = NB.drawIon || "none"; if (!Q("#ex-ion").value) Q("#ex-ion").value = "none";   // an unknown saved ion falls back to none
   drawLabels();
 });
-// the two example drawings (made with this very tab: see tests_e2e/make_examples.py)
-Q("#ex-link").onclick = (/** @type {Event} */ e) => {
-  e.preventDefault();
-  const fig = (/** @type {string} */ src, /** @type {string} */ alt, /** @type {string} */ cap) => `<figure style="margin:0 0 14px"><img src="static/${src}" alt="${alt}" style="max-width:100%;height:auto"><figcaption class="muted sm">${cap}</figcaption></figure>`;
-  window.big(I18N.t("draw.examples.title"),
-    fig("esempio-trasformazione.png", EH(I18N.t("draw.examples.transform.alt")), I18N.t("draw.examples.transform.caption")) +
-    fig("esempio-frammentazione.png", EH(I18N.t("draw.examples.fragment.alt")), I18N.t("draw.examples.fragment.caption")));
-};
 
 // Labels of the exported image as real SVG text (subscripts and superscripts shifted with dy, like the old caption did).
 // Ketcher turns text objects into glyph outlines and spaces Unicode subscripts badly, so the export is made WITHOUT text objects:
@@ -700,7 +692,7 @@ async function image(/** @type {string} */ format) {
   if (!svgText) svgText = await (await gen(ketWithLabels(raw))).text();                                                              // fallback: Ketcher text objects
   const po = exportOffset(svgText, JSON.parse(raw)); if (po) svgText = addExportMech(K, addExportPartials(K, svgText, po), po);       // brackets and Δ of the partial structures (disegno-parziali.js)
   svgText = padSvg(svgText, 16);
-  const clear = Q("#ex-nobg").checked && format !== "jpg";       // transparent background: PNG and SVG only (JPEG has no transparency)
+  const clear = Q("#ex-nobg").checked && (format === "png" || format === "svg");       // transparent background: PNG and SVG only (JPEG has no transparency)
   if (clear) svgText = noBackground(svgText);
   svgText = svgText.replace(/<svg\b([^>]*)>/, (/** @type {string} */ m, /** @type {string} */ at) => `<svg${at}><title>${EH(I18N.t(clear ? "draw.export.svgTitle.clear" : "draw.export.svgTitle.white", { app: APP_NAME, stamp: stamp().slice(-15, -5) }))}</title>`);
   const svg = new Blob([svgText], { type: "image/svg+xml" });
@@ -728,23 +720,22 @@ async function doExport(/** @type {string} */ kind) {
     if (K.editor.struct().isBlank()) { exwarn(I18N.t("draw.export.empty")); return false; }
     if (kind === "ket") { saveBlob(new Blob([await K.getKet()], { type: "application/json" }), exportName("ket")); if (window.toast) toast(I18N.t("draw.export.saved")); await Pulito.markSaved(); return true; }
     if (kind === "mol" || kind === "sdf") { await (await import("./disegno-esporta.js")).save(K, kind, Q("#ex-ion").value, exportName(kind), saveBlob); await Pulito.markSaved(); return true; }   // written by the Rust engine
-    if (kind === "jpg" && Q("#ex-nobg").checked) return false;
-    const clear = Q("#ex-nobg").checked && kind !== "jpg", blob = await image(kind);
+    const clear = Q("#ex-nobg").checked && (kind === "png" || kind === "svg"), blob = await image(kind);
     if (!blob || !blob.size) throw new Error(I18N.t("draw.export.emptyImage"));
     saveBlob(blob, exportName(kind, clear));
     if (window.toast) toast(I18N.t("draw.export.saved"));
     await Pulito.markSaved(); return true;
   } catch (e_) { const e = /** @type {Lanciato} */ (e_); exwarn(I18N.t("draw.export.failed", { message: e && e.message ? e.message : e })); return false; }
 }
-for (const k of ["png", "jpg", "svg", "ket", "mol", "sdf"]) Q("#ex-" + k).onclick = () => doExport(k);
-function syncBg() {                                    // JPEG cannot be transparent: its button is off (grey) while "Sfondo trasparente" is on
-  const on = Q("#ex-nobg").checked, j = Q("#ex-jpg");
-  j.disabled = on; j.title = on ? I18N.t("draw.export.jpegNoAlpha") : "";
+// ONE «Export…» button opens a dialog: format (default .ket), then only the options that format has, the file name and Save
+const HINT = /** @type {Record<string, string>} */ ({ ket: "draw.export.ket.title", mol: "draw.export.mol.title", sdf: "draw.export.sdf.title" });
+function syncFmt() {
+  const f = Q("#ex-fmt").value; Q("#ex-bgrow").hidden = !(f === "png" || f === "svg"); Q("#ex-ionrow").hidden = f !== "sdf";   // Transparent: PNG and SVG only; the adduct of the SDF m/z
+  Q("#ex-hint").textContent = HINT[f] ? I18N.t(HINT[f]) : ""; Q("#ex-hint").hidden = !HINT[f];
 }
-Q("#ex-nobg").addEventListener("change", syncBg); syncBg(); freshName();
-// the adduct of the SDF m/z sits behind a small button next to SDF (one click on SDF keeps the last choice); it is saved with the notebook
-Q("#ex-sdfopt").onclick = () => { const p = Q("#ex-sdfpop"), open = p.hidden; p.hidden = !open; Q("#ex-sdfopt").setAttribute("aria-expanded", String(open)); if (open) Q("#ex-ion").focus(); };
-Q("#ex-sdfpop").addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") { Q("#ex-sdfpop").hidden = true; Q("#ex-sdfopt").setAttribute("aria-expanded", "false"); Q("#ex-sdfopt").focus(); } });
+Q("#ex-fmt").addEventListener("change", syncFmt); syncFmt(); Q("#ex-cancel").onclick = () => Q("#ex-dlg").close();
+Q("#ex-open").onclick = () => { freshName(); syncFmt(); Q("#ex-dlg").showModal(); Q("#ex-save").focus(); };
+Q("#ex-form").addEventListener("submit", (/** @type {Event} */ e) => { e.preventDefault(); Q("#ex-dlg").close(); doExport(Q("#ex-fmt").value); });
 Q("#ex-ion").addEventListener("change", () => { NB.drawIon = Q("#ex-ion").value === "none" ? "" : Q("#ex-ion").value; nbSave(); });
 Q("#kfail-retry").onclick = () => { retried = true; start().then(() => { retried = false; Q("#kframe").focus(); }, () => {}); };   // the button goes away with the notice: the focus moves to the editor, or back to the button of a new failure
 let quickBusy = false, quickAgain = false;          // one «Draw» at a time: a double click would add the structure twice; a suggestion picked meanwhile is drawn next
