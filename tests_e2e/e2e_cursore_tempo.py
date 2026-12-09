@@ -39,6 +39,13 @@ try:
             pg.wait_for_function("(()=>{const p=E.panels.find(p=>p.type==='xic');return p&&p._a&&p._a.sr&&p._a.sr.length})()", timeout=15000); frames(pg, 6)
             check("xic")
         step("XIC: the same, no m/z next to the time", xic)
+        def on_tick():
+            # «Go to RT 18» from the search: the cursor is at exactly 18 (no snap to a scan) and its line sits on the pixel of the 18 tick, with a fractional zoom too
+            for z in ("null", "[17.3, 19.1]"):
+                d = pg.evaluate(f"(()=>{{const p=E.panels.find(p=>p.type==='chrom');if({z})zoomTo(p,...{z});else{{p.zoom=null;draw(p)}};ricGoRt(18);const a=p._a,cv=p.cv.getBoundingClientRect(),l=p.cl.getBoundingClientRect();return {{cur:p.cur,line:l.left-cv.left,tick:Math.round(a.X(18))}}}})()")
+                assert d["cur"] == 18, d
+                assert abs(d["line"] - d["tick"]) < 0.01, d
+        step("search «18 min»: the cursor is at 18 and its line is on the pixel of the tick", on_tick)
         print([e for e in r.errs if e[0] != "console.warning"])
         assert not pg.evaluate("window.MZLAB_LR_MISS&&window.MZLAB_LR_MISS.length")
 finally:
