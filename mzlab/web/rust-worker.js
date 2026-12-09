@@ -345,7 +345,7 @@ async function lrOp(m) {
     case "lr_samples": return { info: hasRoles(m.cop || "", m.body || "") ? await roleWords(m.body, m.cop) : (await rotte()).samples(m.cop || "", m.body || "") };   // samples/1 (propose, validate, ...): JSON in, JSON out; `model` with `roles` and `pair` are the lazy rolewords
     case "lr_molecules": return { info: (await rotte()).molecules(m.mop || "", m.body || "") };                     // molecules/1 (load, search, get, from_csv, ...): JSON in, JSON out
     case "lr_molecules_archive": return { info: await moleculesStore(m.mop || "", m.body || "") };     // the molecules of the user, kept in the browser (IndexedDB) or, in the app, in a file
-    case "lr_ricerca": return { info: search_number(m.body || "") }; case "lr_reflist": return { info: reflist_parse(m.body || "") }; case "lr_reflist_match": return { info: reflist_match(m.body || "") };
+    case "lr_ricerca": return { info: search_number(m.body || "") }; case "lr_search": return { info: (await loadModule("search")).search_box(m.body || "") }; case "lr_reflist": return { info: reflist_parse(m.body || "") }; case "lr_reflist_match": return { info: reflist_match(m.body || "") };
     case "lr_adduct_table": return { info: adduct_table(m.f || "", m.obs || "", m.tol || "", m.delta || "") };
     case "lr_elements": return { info: elements() };  case "lr_oplog": return { info: oplog_entry(m.body || "") };   // the periodic table; one line of the operation log with its actor (oplog/2)
     case "lr_formula": return { info: formula_mz(m.f || "", m.adduct || "") };

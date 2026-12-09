@@ -115,7 +115,7 @@ const PALETTE = (() => {
     const cmds = s ? search(q).slice(0, MAX_CMD).map(palCmdRow) : palRecentIds().filter(id => !outIds.has(id)).map(id => candidates().find(c => c.id === id)).filter(Boolean).map(palCmdRow);
     const out = s ? [] : BARRA.notInBar().map(palCmdRow);      // the tools and links that are not in the bar at this width come first
     const cmdBlock = { title: t(s ? "pal.grp.commands" : "pal.grp.recent"), rows: cmds };
-    const rich = s && window.RICERCA && (RICERCA.classify(s) !== "word" || s.length >= 3);      // a word of 3 letters or more may be a name of the lists (XIC rows, below the commands)
+    const rich = s && window.RICERCA;      // the engine reads the text (search/1): a number, a formula, a jump, or a name of the lists (rows below the commands)
     paint([...(out.length ? [{ title: t("pal.grp.notinbar"), rows: out }] : []), cmdBlock], !!rich);
     if (!rich) return;
     // numbers and formulas ask the engine: a short wait so that a fast typist does not send every key

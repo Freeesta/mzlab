@@ -44,7 +44,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--links", "ms2links/1 file"),
     ("--pillars", "pillars/1 file"),
     ("--ms2", "mzML with MS2 scans"),
-    ("--table", "aligned .mzfeat"),
+    ("--table", "feature table"),
     ("--read", "result file"),
     ("--from", "window start, min"),
     ("--to", "window end, min"),

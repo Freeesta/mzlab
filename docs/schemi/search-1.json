@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "search/1",
+  "title": "search/1: the answer of the search box",
+  "description": "The answer of `mzlab-cli search` and of the search box of the pages and the app (`api/search`): what a typed text is compatible with, as groups of rows with an action verb, never an identification. `needs` names a list the caller must add to the request (`contam`, `names`) before the answer is complete. Code: crates/mzlab-core/src/search_box.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "text",
+    "kind",
+    "hr",
+    "groups",
+    "ion",
+    "needs",
+    "params"
+  ],
+  "properties": {
+    "schema": {
+      "const": "search/1"
+    },
+    "text": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "empty",
+        "jump",
+        "number",
+        "formula",
+        "word"
+      ]
+    },
+    "hr": {
+      "type": "boolean",
+      "description": "The resolution the numbers were written for."
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title_key",
+          "rows"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "compat",
+              "jump",
+              "table",
+              "xicname",
+              "formula"
+            ]
+          },
+          "title_key": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "label_key",
+                "values",
+                "detail_key",
+                "action"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "loss",
+                    "adduct",
+                    "contaminant",
+                    "more",
+                    "xic",
+                    "go_rt",
+                    "feature",
+                    "formula",
+                    "ion",
+                    "pattern",
+                    "link"
+                  ]
+                },
+                "label_key": {
+                  "type": "string",
+                  "description": "Key of the label in the catalog of the pages (lang/en/); empty = the values are the label."
+                },
+                "values": {
+                  "type": "object",
+                  "description": "The values to show, numbers already written with their decimals (four at high resolution, unit or one decimal at unit resolution); `pcts` of a pattern row are numbers."
+                },
+                "detail_key": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "object",
+                  "required": [
+                    "verb",
+                    "args"
+                  ],
+                  "properties": {
+                    "verb": {
+                      "enum": [
+                        "xic",
+                        "go_rt",
+                        "profile",
+                        "open_tab",
+                        "link"
+                      ]
+                    },
+                    "args": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ion": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The ion of a formula with an adduct written after it.",
+      "properties": {
+        "formula": {
+          "type": "string"
+        },
+        "adduct": {
+          "type": "string"
+        }
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "contam",
+          "names"
+        ]
+      }
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "tol_mda",
+        "tol_ppm",
+        "tol_da",
+        "tol_rt"
+      ],
+      "properties": {
+        "tol_mda": {
+          "type": "number"
+        },
+        "tol_ppm": {
+          "type": "number"
+        },
+        "tol_da": {
+          "type": "number"
+        },
+        "tol_rt": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}
