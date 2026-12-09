@@ -74,8 +74,10 @@ try:
         step("Copy report puts the whole text on the clipboard", copy)
         def send():
             posts = []
+            cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS"}
             def fake(route):
-                posts.append(route.request.post_data_json); route.fulfill(status=201, content_type="application/json", headers={"access-control-allow-origin": "*"}, body='{"number": 77}')
+                if route.request.method == "OPTIONS": route.fulfill(status=204, headers=cors); return      # the preflight of a JSON POST
+                posts.append(route.request.post_data_json); route.fulfill(status=201, content_type="application/json", headers=cors, body='{"number": 77}')
             pg.route("https://mzlab-feedback.*/**", fake)
             pg.fill("#bug-what", "Send test"); assert not posts, "nothing is sent before the press"
             prev = pg.text_content("#bug-out"); assert prev.startswith("[Bug] Send test") and "## Diagnostics" in prev, "the preview is the text that goes out"
