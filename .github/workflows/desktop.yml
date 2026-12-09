@@ -14,6 +14,9 @@ on:
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
         type: boolean
         default: false
+      store:                          # release.yml: keeps the Windows mzlab.exe as artifact mzlab-store-exe-X.Y.Z for store.yml (Microsoft Store package)
+        type: boolean
+        default: false
   pull_request:                       # every pull request; `plan` skips the jobs a change cannot affect (a skipped job is no pending check)
   schedule:
     - cron: "43 3 * * *"              # 03:43 UTC, after notte.yml
@@ -247,6 +250,22 @@ jobs:
           esac
           "$app" cli mcp --list-tools --json | grep -q '"tools"'
           "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
+      # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
+      # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
+      - name: Microsoft Store package packs (Windows, MSIX)
+        id: storepkg
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python tools/store_msix.py --exe target/desktop/mzlab.exe --out target/store
+          echo "version=$(python -c 'import json; print(json.load(open("crates/mzlab-desktop/tauri.conf.json"))["version"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows' && inputs.store
+        with:
+          name: mzlab-store-exe-${{ steps.storepkg.outputs.version }}
+          path: target/desktop/mzlab.exe
+          if-no-files-found: error
+          retention-days: 30
       # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
       # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
       - name: App self-update (Linux AppImage, xvfb)

@@ -1,7 +1,8 @@
 //! Self-update of the binary (feature `app`): the Tauri updater reads `latest.json` of the latest release and checks the downloaded artifact
 //! with the project's public key (compiled in from `tauri.conf.json`, never signed by Apple or Microsoft). Before installing, the current
 //! version is copied and that copy watches the new one start (`mzlab_desktop::selfupdate`). Without a public key, or for a `.deb` install,
-//! the commands answer `off` and the page keeps the «new version» notice with its download link.
+//! the commands answer `off` and the page keeps the «new version» notice with its download link. In a Microsoft Store install they
+//! answer `none`: the Store brings new versions (`mzlab_desktop::msstore`).
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -28,7 +29,8 @@ pub fn register(
     b: tauri::Builder<tauri::Wry>,
     ctx: &mut tauri::Context,
 ) -> tauri::Builder<tauri::Wry> {
-    let on = prepare(ctx);
+    // a Store install is updated by the Store only: no updater plugin at all
+    let on = prepare(ctx) && !mzlab_desktop::msstore::store_install();
     let b = b.manage(Enabled(on));
     if on {
         b.plugin(tauri_plugin_updater::Builder::new().build())
@@ -89,6 +91,9 @@ fn off() -> String {
 /// start here), `off` (the page shows the notice instead) or `error` with `detail`; `rolled` once after a return to the previous version.
 #[tauri::command]
 pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
+    if mzlab_desktop::msstore::store_install() {
+        return r#"{"status":"none"}"#.to_string();
+    }
     if !enabled(&app) {
         return off();
     }

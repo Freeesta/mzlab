@@ -5,5 +5,6 @@ I18N.add("en", {
   "selfupdate.busy.wait": "Wait and install when done",
   "selfupdate.busy.now": "Install now (stops {n} jobs)",
   "selfupdate.busy.later": "Later",
-  "selfupdate.waiting": "Installs when the current job ends ({n} left)."
+  "selfupdate.waiting": "Installs when the current job ends ({n} left).",
+  "update.store": "This copy comes from the Microsoft Store: the Store installs new versions."
 });

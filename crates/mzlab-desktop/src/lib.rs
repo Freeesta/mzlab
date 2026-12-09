@@ -43,6 +43,7 @@ mod kept_nat;
 pub mod libraries;
 mod llm;
 pub mod mapped;
+pub mod msstore;
 mod natives;
 mod natives_slots;
 #[cfg(test)]
