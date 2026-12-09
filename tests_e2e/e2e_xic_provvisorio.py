@@ -41,6 +41,13 @@ def fills_then_same():
             assert all(x["tab"] == "pre" and x["busy"] is not None and not x["sess"] for x in fr), "the XIC panel is a provisional one until the file opens"
             assert any("%" in x["ix"] for x in fr), f"the panel must say how far the scans are read: {sorted(set(x['ix'] for x in fr))}"
             a, b = w["win"]; assert abs(w["mz"] - w["w"] - a) < 1e-9 and abs(w["mz"] + w["w"] - b) < 1e-9 and b - a > 0.4, f"a nominal m/z takes the unit window of every XIC (xicWin): {w['mz']} {w['w']} {w['win']} {w['ion']}"
+            # another ion from the same field: one XIC panel still, on the new window (two or more decimals: +- the ppm of «Display options»)
+            pg.evaluate("() => { window.__whole = null; window.__fr = []; }")
+            pg.fill(".pre-xic input", "250.1234"); pg.press(".pre-xic input", "Enter")
+            wait_for_js(pg, "!!window.__whole && window.__whole.mz === 250.1234", 120000)
+            w = pg.evaluate("window.__whole")
+            assert w["pre"] == ["chrom", "xic"] and len(w["rt"]) == 1500 and 0 < w["w"] < 0.02, f"the second ion takes the place of the first, on a ppm window: {w['pre']} {len(w['rt'])} {w['w']}"
+            assert not pg.evaluate("!!S.sess"), "the file opened although its index was held back"
             pg.evaluate("window.__go()")
             open_first(pg)
             ready(pg)

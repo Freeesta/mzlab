@@ -56,8 +56,9 @@ pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(
         let sha = s.spawn(|| sha_of(f, id));
         let out = reader::direct(&open, k, &a.ask, a.pol, threads, Some(&warm));
         (
-            sha.join()
-                .unwrap_or_else(|_| Err(mzlab_core::error::Error::new("error.workStopped"))),
+            sha.join().unwrap_or_else(|_| {
+                Err(mzlab_core::error::Error::new("error.workStopped").with("detail", "hash"))
+            }),
             out,
         )
     });

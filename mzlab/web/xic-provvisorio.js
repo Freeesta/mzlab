@@ -57,14 +57,13 @@ export function createXicProv(host) {
     clearTimeout(timer);
     cur = { name: host.name(), mz: w.mz, tol: w.tol, rt: [], y: [], done: false, read: 0, total: 0 };
     const tr = { id: E.seq++, mz: w.mz, w: w.tol, label: label(w.mz, w.tol) };
-    if (xp && E.panels.includes(xp)) { xp.traces = [tr]; xp.zoom = null; }
-    else {
-      xp = addPanel("xic", { tab: "pre", traces: [tr], x: 0, y: pre.y + pre.h + pnlGap(), w: pre.w, h: pre.h, full: true, _pre: series });
-      const hd = xp.el.querySelector(".hd"), n = document.createElement("span");
-      n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
-      hd.insertBefore(n, hd.querySelector(".ctl"));
-      lock(xp, true); fitHost();
-    }
+    const old = xp; xp = null;
+    if (old && E.panels.includes(old)) closePanel(old);      // another ion: a new panel in its place (the fields of a panel are changed only by their own commands)
+    xp = addPanel("xic", { tab: "pre", traces: [tr], x: 0, y: pre.y + pre.h + pnlGap(), w: pre.w, h: pre.h, full: true, _pre: series });
+    const hd = xp.el.querySelector(".hd"), n = document.createElement("span");
+    n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
+    hd.insertBefore(n, hd.querySelector(".ctl"));
+    lock(xp, true); fitHost();
     mark(); draw(xp); poll();
     return true;
   }

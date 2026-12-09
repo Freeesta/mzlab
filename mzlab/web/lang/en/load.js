@@ -15,7 +15,7 @@ I18N.add("en", {
   "load.ph.chrom": "Chromatograms",
   "load.tprov.ix": "Indexing {pc} %: spectra, XIC and map follow",
   "load.xprov.field": "XIC m/z",
-  "load.xprov.title": "Type an m/z and press Enter: its chromatogram is read from the file now, without waiting for the index",
+  "load.xprov.title": "Type an m/z and press Enter: its chromatogram is read from the file now",
   "load.xprov.reading": "Reading the scans {pc} %",
   "load.xprov.done": "Read from the scans: the index will give the same trace",
   "load.ph.index": "Indexing",
