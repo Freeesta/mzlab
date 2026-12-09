@@ -104,6 +104,7 @@ fn check(
         &[FileSpec {
             name: "a.mzML".into(),
             istd: false,
+            lock_mass: None,
         }],
         refs(n_refs),
         slice.as_mut().zip(table).map(|(s, t)| (s, t.len() as u64)),
@@ -303,5 +304,27 @@ fn a_list_marked_not_background_gives_no_reference_ions() {
             text("name"),
             text("adduct")
         );
+    }
+}
+
+#[test]
+fn the_lock_mass_comes_from_the_method_record_under_english_keys() {
+    use massacc::measure::lock_mass;
+    // an invented record, shaped as the Thermo and Waters readers write it
+    let doc = r#"{"schema":"method/1","ms":{"calibration":{"lock_mass":{"mz":[321.0987],"tolerance_ppm":5}}}}"#;
+    let got = lock_mass(doc).expect("the record declares a lock mass");
+    assert_eq!(
+        got.get("mz").and_then(|m| m.at(0)).and_then(|m| m.f64()),
+        Some(321.0987)
+    );
+    // absent, null, empty or not JSON: no lock mass; the old Italian keys are not read
+    for none in [
+        r#"{"ms":{"calibration":{"lock_mass":null}}}"#,
+        r#"{"ms":{"calibration":{}}}"#,
+        r#"{"metodo":{"calibrazione":{"lock_mass":{"mz":[321.0987]}}}}"#,
+        "",
+        "not json",
+    ] {
+        assert_eq!(lock_mass(none), None, "{none}");
     }
 }

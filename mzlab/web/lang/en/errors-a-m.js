@@ -201,7 +201,7 @@ I18N.add("en", {
   "err.cli.out.flagInput": "{flag} {path} is also an input ({input}) or a file inside one: give another path, an input is never overwritten.",
   "err.cli.out.dash": "--out - is not stdout: leave --out out to print to stdout, or name a file.",
   "err.cli.run.busy": "The run folder {path} is in use by another run: it has one writer at a time.",
-  "err.cli.timeout": "The run stopped at its time limit ({limit_s} s; {elapsed_s} s had passed): the finished steps are kept, run it again to continue.",
+  "err.cli.timeout": "The run stopped at its time limit ({limit_s} s; {elapsed_s} s had passed): the finished work is kept, run it again to continue.",
   "err.cli.input.missing": "The input {input} was not found: pass the file, or the folder that holds it, with --in.",
   "err.mcp.path.outside": "The path “{path}” is not inside the folder this MCP server was started with (--root), or it is not a path the server accepts: use a path below that folder, without “..”.",
   "err.mcp.review.stale": "The plan or one of its inputs changed after the review {review_id}: nothing was run. Review the plan again with plan_review.",
