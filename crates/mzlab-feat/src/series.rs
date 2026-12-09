@@ -58,7 +58,7 @@ fn find_screened<R: ReadAt>(
     map: Option<&RtMap>,
     r: &Recipe,
     shifts: &[f64],
-) -> Result<Vec<(usize, f64)>> {
+) -> Result<Vec<crate::gapfill::Filled>> {
     // the table holds corrected m/z; the raw scans are read at m/z + the file's offset
     let fill = FillParams {
         mz_shift: r.screen.offsets.get(k),
@@ -289,9 +289,9 @@ fn peak_finder<R: ReadAt>(
     Err(mzlab_core::error::Error::new("error.badRecipe"))
 }
 
-/// The cells a file fills: (row, area).
+/// The cells a file fills: (row, area, height).
 #[cfg(not(target_family = "wasm"))]
-type Cells = Vec<(usize, f64)>;
+type Cells = Vec<crate::gapfill::Filled>;
 
 /// Waits for the `n` files counted in `finished` and tells `prog` how many are done, as they finish; gives up when `stalled` says the workers are gone.
 #[cfg(not(target_family = "wasm"))]
