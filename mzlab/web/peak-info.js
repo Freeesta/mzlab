@@ -76,6 +76,7 @@
       p.lblOn = on.slice(-KEEP); p.lblOff = off.slice(-KEEP);
     });
     draw(p); uiSave();
+    if (p.lbBox && !p._a.lbls.some((/** @type {any} */ l) => l.m != null && Math.abs(l.m - m) < EPS)) p.lbBox.hidden = true;   // the label is gone: its hover frame must not stay, empty, until the next move
   }
   /** a click at (px, py) on a peak or on its label: its m/z goes to the clipboard, written as the label shows it, and «Copied!» says so for a second. The label itself never
    * changes (pin or remove it with Enter on the focused peak). True when a peak was under the pointer. @param {any} p @param {number} px @param {number} py */
