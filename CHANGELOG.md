@@ -11,6 +11,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 New look, search and command-line features, and many reader and writer fixes since 1.0.1.
 
 ### Added
+- Sage is the default tint in the site and the app (whoever saved settings keeps what they had).
 - Light theme «Luce» by default, with soft tints in Settings (Daylight, Paper, Sage, Lavender); light mode follows fixed rules and has no setting. The header is like a side bar app, with a fixed panels button, and Drawing panels sit on the left.
 - Search box: jump to an m/z or a retention time, extract the ions of a formula, show the isotope pattern and the PubChem and BioTransformer rows under a formula, and one tolerant name search over the molecules and the contaminant lists.
 - Desktop app: a lasting «New version available» chip, and updates download in the background. The site has a visible Download button.

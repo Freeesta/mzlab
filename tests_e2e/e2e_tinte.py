@@ -14,8 +14,8 @@ try:
         pg = r.page(p)
         wait_for_js(pg, "typeof uipOpen === 'function'")
         def default_day():
-            assert pg.evaluate(BG) == "#f7f7f5" and not pg.evaluate("document.documentElement.hasAttribute('data-tone')")
-        step("the default is Daylight", default_day)
+            assert pg.evaluate(BG) == "#f2f5f1" and pg.evaluate("document.documentElement.getAttribute('data-tone')") == "sage"
+        step("the default is Sage", default_day)
         def pick():
             pg.evaluate("document.querySelector('#np-set').click()"); wait_for_js(pg, "!!document.querySelector('#uipset')")
             names = pg.evaluate("[...document.querySelectorAll('input[name=uip-tone]')].map(i => i.closest('label').textContent.trim())")
@@ -42,11 +42,11 @@ try:
         step("the dark theme keeps its own colours", dark_alone)
         def undo_and_reset():
             pg.evaluate("document.querySelector('#np-set').click()"); wait_for_js(pg, "!!document.querySelector('#uipset')")
-            pg.locator("input[name=uip-tone][value=sage]").check(); wait_for_js(pg, "document.documentElement.getAttribute('data-tone') === 'sage'")
+            pg.locator("input[name=uip-tone][value=lavender]").check(); wait_for_js(pg, "document.documentElement.getAttribute('data-tone') === 'lavender'")
             pg.evaluate("document.querySelector('#np-set').click()"); pg.mouse.click(700, 500); pg.keyboard.press("Control+z"); wait_for_js(pg, "document.documentElement.getAttribute('data-tone') === 'paper'")
-            pg.evaluate("uipRestore()"); wait_for_js(pg, "!document.documentElement.hasAttribute('data-tone')")
-            assert pg.evaluate(BG) == "#f7f7f5"
-        step("undo goes back one tint, Restore defaults to Daylight", undo_and_reset)
+            pg.evaluate("uipRestore()"); wait_for_js(pg, "document.documentElement.getAttribute('data-tone') === 'sage'")
+            assert pg.evaluate(BG) == "#f2f5f1"
+        step("undo goes back one tint, Restore defaults to Sage", undo_and_reset)
         def pulita():
             bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
             assert not bad, bad
