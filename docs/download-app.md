@@ -29,3 +29,5 @@ Code signing policy: [`code-signing-policy.md`](code-signing-policy.md) (Windows
 
 ## For maintainers
 Built by `.github/workflows/app-main.yml`; see `docs/agenti/release.md`. Apple signing and notarisation are the owner's later decision.
+
+Mac installer window: `bundle.macOS.dmg` in `crates/mzlab-desktop/tauri.conf.json` sets the size, the icon positions and the background (`dmg-background.png`, drawn by `tools/make_dmg_background.py`); the mounted volume takes the app icon. The `.dmg` file itself always shows the system's generic disk-image icon in Finder: a custom file icon lives in an extended attribute that a browser download drops, so nothing in the build can change it. Keep file names with hyphens and no spaces: GitHub turns spaces in asset names into dots.
