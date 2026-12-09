@@ -73,6 +73,13 @@ try:
             wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.traces.length >= 2)")
             opn(); typ("C6H12O6+Na", "Extract the ion"); pg.keyboard.press("Escape")
         step("a formula extracts its common adducts in one XIC panel; with an adduct typed, that ion", xic_formula)
+        def iso_links():
+            opn(); typ("C6H12O6", "Isotopes")
+            t = pg.inner_text("#pal-l")
+            assert "Look up C6H12O6 in PubChem" in t and "Predict metabolites of C6H12O6" in t, t
+            assert pg.locator("#pal-l svg[role=img][aria-label^='Isotope pattern']").count() >= 1
+            pg.keyboard.press("Escape")
+        step("a formula shows its isotope pattern and the two compound links", iso_links)
         def axe_ok():
             if not AXE: return
             opn(); typ("18", "Neutral loss"); v = pg.evaluate(RUN, "#paletta"); assert not v, v; pg.keyboard.press("Escape")
