@@ -243,7 +243,12 @@ impl IdxBuilder {
                 None => Some(upload::prepare_parallelo(
                     &mut Fermabile::new(MapAt(map.clone()), stop),
                     // the hashing thread reads the file in order (`in_order`): the system reads ahead of it for the map too
-                    Fermabile::new(crate::in_order::FileAt::open(source).map_err(|e| io_error(&e))?.0, stop),
+                    Fermabile::new(
+                        crate::in_order::FileAt::open(source)
+                            .map_err(|e| io_error(&e))?
+                            .0,
+                        stop,
+                    ),
                     size,
                     name,
                 )?),
