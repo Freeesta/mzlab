@@ -1,0 +1,34 @@
+# XIC before the index: a mass chromatogram read straight from the scans of a vendor file
+
+While the `.mzidx` of a vendor file (`.raw`, `.wiff`, `.d`, ...) is still being built, an XIC is answered from the reader: the scans of the wanted level are decoded, the points inside each window are summed per scan, and the trace fills from the left. The numbers are those of the index, bit for bit, so when the index is ready the view asks the index and nothing moves. Study: `docs/studies/THERMO_OPEN_STUDY.md`.
+
+## Why the numbers are the index's
+- `mzlab_core::readerxic` (`piece`, `Trace`) builds every row with the row code of the index builder (`mzidx_reader::row`, `cut`, `Skips`), so level, polarity and time are the row's, not the scan's. A scan whose index entry names another level is not decoded.
+- Section rule: a scan of polarity 0 belongs to `+` and to `-`; `pol: None` is the whole level (`Routes::pol`).
+- Window rule: `centre - tol ..= centre + tol` compared on the STORED m/z. The survey (MS1) section of a high-resolution file stores m/z and intensity as `f32` (`Table::hr1`, a vote over all survey rows: `scantable::hr_of`), so both sums (`f64` and `f32`) are kept for level 1 and the vote picks one when read (`Trace::hr`); a partial trace uses the rows read so far.
+- Sum order: stored m/z ascending, equal m/z in scan order (a scan with unsorted m/z is sorted stably, `sortc::by`), starting from 0.0, as `Index::sum_window`. `Trace::rounded` rounds as `Routes::xic_into` (rt 4 decimals, y 1).
+- `Trace::push` takes pieces in file order only: a partial trace is always a prefix of the whole one.
+- Tests: `crates/mzlab-core/tests/reader_xic.rs` (fake reader: every level and polarity part, equal m/z, out-of-range m/z, empty scans, unsorted m/z, HR and not HR, prefix, many readers = one). Bench with the bit check on a real file: `cargo run --release --example raw_xic_times --features thermo -p mzlab-core -- FILE.raw [--mz M,..] [--tol DA] [--level N] [--threads N] [--no-warm] [--no-index]`.
+
+## Native: every core, the disk read in order
+`readerxic_par::Job` (native only): one reader per thread, ranges of `step_of(n)` scans handed out by a shared counter, pieces joined in order under a mutex (`State`: `trace`, `total`, `error`, `done`; `stop` cancels at the next range). `Warm` reads the byte span of each range in 1 MiB blocks in file order before its scans are decoded (and stops doing so when the first block comes at memory speed): on a cold external disk scattered scan reads are an order of magnitude slower than one ordered read, so the job never reads cold scans one by one.
+
+## Worker op `natxic` (site and app, same answer)
+`natxic {name, mz, tol, level, pol}` → doubles `[state (0 reading, 1 whole), scans read, scans total, n, rt(n), y(n)]`; no bytes when `name` is not a vendor sample being loaded or its index exists (the caller then asks `idxxicbin`). The question is kept by key (8 questions, oldest dropped), so asking again returns the trace so far.
+- App: `crates/mzlab-desktop/src/nat_xic.rs` (`State::nat_xic`, threads `idxbuild::pool_size()`, `Warm` on the member paths; `natxicstop`). Test `crates/mzlab-desktop/tests/nat_xic.rs` (bytes equal `idxxicbin` after `lr_index`, Thermo and Agilent synthetic).
+- Site: `mzlab/web/xic-nativo.js` runs the op `xic` of `idx-worker.js` on a free worker of the index pool (`NativeXic` of `crates/mzlab-wasm/src/natives_xic.rs`: one worker, steps of 128 scans, the points posted every 100 ms); `tic-nativo.js` owns it, `rust-worker.js` answers `natxic`. No new `.wasm` module: `NativeXic` lives in the engine module.
+- Page bridge: `MZLAB_RUST.nativeXic(name, mz, tol, level, pol)` → `{done, read, total, rt, y}` or `null` (`rust-nativo-pagina.js`).
+
+## Page: the «XIC m/z» field of the provisional TIC
+`mzlab/web/xic-provvisorio.js` (`createXicProv`, owned by `tic-provvisorio.js`; `tic-provisional.md`): when the file of the provisional TIC is a vendor sample, the panel header has an «XIC m/z» field.
+- Enter opens an XIC panel under the TIC (`tab: "pre"`, series from `_pre`), polled every 120 ms, with its status («Reading … %»).
+- Window: a value with fewer than two decimals takes the unit window of every XIC (`xicWin`), one with two or more takes ± the ppm of «Display options» (`UIP.hrPpm`, 1 to 50). The trace of the panel is `{mz, w}` in Da, so after the index `api/xicbin` is asked the same window.
+- At the first layout `adopt` turns the panel into a plain XIC panel of the file's tab (same object and canvas), placed under the panels of the layout. Keys `load.xprov.*`. Test: `tests_e2e/e2e_xic_provvisorio.py`.
+
+## CLI: `raw xic` and `raw profile` with no index
+`mzlab-cli raw xic FILE...` on a vendor file with no `--cache` (nowhere to keep an index) reads the scans and builds none: `crates/mzlab-cli/src/raw_xic_direct.rs` → `mzlab_core::rawxic::reader::direct` (`rawxic_reader.rs`).
+- It shares with the index route the judge, `row_json` and `members_json`; the probe of the ion quantum is rebuilt from the same scans in the same order (`probe`, as `rawinfo::probe_index`), and the SHA-256 is the one the index would record (`upload::set_sha256`, taken by a second thread while the scans are read).
+- The document is byte for byte the index route's. `--ions`, `--mz-offset auto:`, an mzML and any run with a cache go through the index as before. Tests: `reader_xic.rs::raw_xic_without_an_index_is_the_route_of_the_index`, `crates/mzlab-cli/src/raw_xic_direct_tests.rs`.
+
+## Not done
+The spectrum before the index and the earlier TIC are other rows (`RAW-SCAN-BEFORE-INDEX`, `RAW-OPEN-PREVIEW`). The «Extract ions» window and a click on a spectrum peak still wait for the index. Cold-disk times are measured on Linux only.
