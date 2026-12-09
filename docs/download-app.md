@@ -15,7 +15,7 @@ The files are not signed or notarised yet, so the system warns the first time. Y
 ## Open the app on a Mac (unsigned)
 1. Open the `.dmg` and drag mzLab into **Applications**.
 2. In **Applications**, **right-click** (or Control-click) mzLab and choose **Open**, then **Open** again in the dialog. Do this once; afterwards it opens normally.
-3. If macOS says the app "is damaged" or "cannot be opened", open **Terminal** and run: `xattr -dr com.apple.quarantine /Applications/mzlab.app`, then open the app again.
+3. If macOS says the app "is damaged" or "cannot be opened", open **Terminal** and run: `xattr -dr com.apple.quarantine /Applications/mzLab.app`, then open the app again.
 4. Another way: **System Settings > Privacy & Security**, scroll down, **Open Anyway** next to the message about mzLab.
 
 ## Windows and Linux
