@@ -14,7 +14,7 @@ const enc = new TextEncoder();
 
 // localStorage keys the export never takes, with the reason written in the manifest
 export const SECRET = /token|key|secret|passw/i;
-export const RUNTIME = /^(mzlab|qqq)\.(run|avvii|migrato|memProbe|memBudget(\.log)?|memLevel|kprefetch|sessione)$/;
+export const RUNTIME = /^(mzlab|qqq)\.(run|launches|migrated|memProbe|memBudget(\.log)?|memLevel|kprefetch|session(\.row)?)$/;
 export const DEV = /^(mzlab|qqq)\.(admin|dev\..*)$/;
 export const OURS = /^(mzlab|qqq)[.-]/;
 // IndexedDB stores worth keeping; the others are rebuilt (manifest of OPFS) or are file copies
