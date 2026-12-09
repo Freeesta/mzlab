@@ -1,4 +1,4 @@
-"""Smartphone (telefono.js): in portrait and landscape the site shows only the header (logo, info) and the card with the
+"""Smartphone (telefono.js): in portrait and landscape the site shows only the header (tabs, info) and the card with the
 "open anyway" button; nothing heavy is downloaded (no drawing module, OpenChemLib, Ketcher, example files). On a computer nothing changes."""
 # covers: mzlab/web/telefono.js, mzlab/web/telefono-scheda.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,13 +28,13 @@ try:
                 q.goto(U); q.wait_for_timeout(1500)
                 assert q.evaluate("document.documentElement.classList.contains('phone')")
                 vis = q.evaluate("[...document.querySelectorAll('header > *, #nav button')].filter(e=>e.offsetParent!==null).map(e=>e.id||e.dataset.v||e.className)")
-                assert vis == ["logo", "nav", "phinfo"], vis
+                assert vis == ["nav", "phinfo"], vis
                 assert q.is_visible("#phone") and q.is_hidden("#loading") and "large screen" in q.inner_text("#phone") and "MB" not in q.inner_text("#phone")
                 heavy = [u for u in reqs if any(k in u for k in ("draw.js", "openchemlib", "ketcher", "esempi/", "pyodide", ".wasm", "explore.js", "grafici.js", "hr.js", "banco.js"))]
                 assert not heavy, heavy
                 assert q.evaluate("document.documentElement.scrollWidth") <= vw
                 q.click("#phinfo"); assert q.is_visible("#phmore")
-            step(f"{tag}: header with logo and info only, nothing heavy downloaded", home)
+            step(f"{tag}: header with the tabs and info only, nothing heavy downloaded", home)
             q.screenshot(path=SH + f"tel_{tag}_home.png")
             def link():
                 assert q.evaluate("document.querySelectorAll('#phone a').length") == 0 and q.is_visible("#phopen")

@@ -13,59 +13,68 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
-LOGO = "header img.logo"
+LOGO = "#helppop img.logo"
+def info(pg):
+    """the logo lives in the Info box: open it (the box closes when the page reloads)"""
+    if not pg.is_visible(LOGO): wait_for_js(pg, "typeof HELP !== 'undefined'", 60000); pg.click("button.hq[data-help=header]"); pg.wait_for_selector(LOGO)
 def cracks(pg): return pg.evaluate("document.querySelectorAll('#lg-fx .lg-cr.on').length")
-def gold(pg): return pg.evaluate("[document.documentElement.hasAttribute('data-logo-gold'), localStorage.getItem('mzlab.logo.gold'), getComputedStyle(document.querySelector('header img.logo')).filter]")
+def gold(pg): return pg.evaluate("[document.documentElement.hasAttribute('data-logo-gold'), localStorage.getItem('mzlab.logo.gold'), getComputedStyle(document.querySelector('#helppop img.logo')).filter]")
 def tab(pg): return pg.evaluate("localStorage.getItem('mzlab.mzfinder') !== null")      # the logo no longer switches anything: this key must never appear
 def run(p, reduced):
     tag = "reduced " if reduced else "motion "
-    b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1500, "height": 900}, reduced_motion="reduce" if reduced else "no-preference")
+    b = p.chromium.launch(); pg = b.new_page(viewport={"width": 800, "height": 900}, reduced_motion="reduce" if reduced else "no-preference")
     pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
     pg.on("pageerror", lambda e: R.errs.append(("pageerror", str(e))))
     pg.goto(f"http://127.0.0.1:{R.port}/"); pg.wait_for_selector("#drop", timeout=60000); pg.wait_for_timeout(1500)
     def a11y():
+        info(pg)
         assert pg.get_attribute(LOGO, "tabindex") == "0" and pg.get_attribute(LOGO, "role") == "button"
         assert pg.get_attribute(LOGO, "alt") and pg.get_attribute(LOGO, "title") and gold(pg)[0] is False
-    step(tag + "logo reachable by keyboard, label kept, not gold", a11y)
+    step(tag + "logo in the Info box reachable by keyboard, label kept, not gold", a11y)
     def heal():
+        info(pg)
         pg.click(LOGO); pg.click(LOGO)
         assert cracks(pg) == 2, cracks(pg)
         pg.wait_for_function("document.querySelectorAll('#lg-fx .lg-cr.on').length === 0", timeout=6000)      # the real 3 s (wait_for_timeout of lib.py is shortened)
         assert cracks(pg) == 0 and not tab(pg)
     step(tag + "2 hits = 2 stages of cracks, they close after 3 s", heal)
     def five():
+        info(pg)
         for _ in range(5): pg.click(LOGO)
         pg.wait_for_function("document.documentElement.hasAttribute('data-logo-gold')", timeout=8000)
-        pg.wait_for_function("getComputedStyle(document.querySelector('header img.logo')).opacity === '1'", timeout=5000)
+        pg.wait_for_function("getComputedStyle(document.querySelector('#helppop img.logo')).opacity === '1'", timeout=5000)
         g = gold(pg); assert g[1] == "1" and g[2] != "none", g
         assert pg.evaluate("localStorage.getItem('mzlab.admin')") == "1"      # the same gesture switches the administrator mode on
     step(tag + "5 clicks: logo gold", five)
     def reload():
-        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); pg.wait_for_selector(LOGO + "[role=button]", timeout=60000)      # logo-piccone.js loads after the drop zone shows: its role mark says the stored gold was applied
+        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)      # logo-piccone.js loads after the drop zone shows: the stored gold must be applied first
         g = gold(pg); assert g[0] and g[2] != "none", g
     step(tag + "gold after reload", reload)
-    def bright(): return pg.evaluate("parseFloat((getComputedStyle(document.querySelector('header img.logo')).filter.match(/brightness\\(([\\d.]+)\\)/)||[0,0])[1])")
+    def bright(): return pg.evaluate("parseFloat((getComputedStyle(document.querySelector('#helppop img.logo')).filter.match(/brightness\\(([\\d.]+)\\)/)||[0,0])[1])")
     def themes():
         pg.evaluate("document.documentElement.setAttribute('data-theme','dark')"); d = bright()
         pg.evaluate("document.documentElement.setAttribute('data-theme','light')"); l = bright()
         assert d >= 2 and l < 1.5, (d, l)                                 # the gold is brighter in the dark theme (readable on the dark header)
     step(tag + "gold: brighter in the dark theme, as before in the light one", themes)
     def keyboard():
-        pg.focus(LOGO)
+        info(pg)
+        pg.evaluate("window.__noReload = 1"); pg.focus(LOGO)
         for _ in range(5): pg.keyboard.press("Enter"); pg.wait_for_timeout(80)
-        pg.wait_for_function("!document.documentElement.hasAttribute('data-logo-gold') && getComputedStyle(document.querySelector('header img.logo')).opacity === '1'", timeout=8000)
+        pg.wait_for_function("!window.__noReload", timeout=15000)      # the same gesture leaves the administrator mode and reloads the page (which closes the Info box)
+        pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)
         g = gold(pg); assert g[0] is False and g[1] is None and g[2] == "none", g
-        pg.wait_for_function("localStorage.getItem('mzlab.admin') === null", timeout=5000)      # the same gesture leaves the administrator mode (and reloads the page)
+        assert pg.evaluate("localStorage.getItem('mzlab.admin')") is None
     step(tag + "second round (Enter x5): original logo back, administrator mode off", keyboard)
     def reload2():
-        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); pg.wait_for_selector(LOGO + "[role=button]", timeout=60000)      # logo-piccone.js loads after the drop zone shows: its role mark says the stored gold was applied
+        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)      # logo-piccone.js loads after the drop zone shows: the stored gold must be applied first
         g = gold(pg); assert g[0] is False and g[2] == "none" and not tab(pg), g
     step(tag + "original logo after a reload", reload2)
     def third():
+        info(pg)
         for _ in range(5): pg.click(LOGO)
         pg.wait_for_function("document.documentElement.hasAttribute('data-logo-gold')", timeout=15000)
         for _ in range(5):
-            pg.wait_for_function("getComputedStyle(document.querySelector('header img.logo')).opacity === '1'", timeout=5000); pg.click(LOGO)
+            pg.wait_for_function("getComputedStyle(document.querySelector('#helppop img.logo')).opacity === '1'", timeout=5000); pg.click(LOGO)
         pg.wait_for_function("!document.documentElement.hasAttribute('data-logo-gold')", timeout=15000)
     step(tag + "third and fourth round alternate again (gold, original)", third)
     b.close()
