@@ -2,6 +2,7 @@
 //! M+2, a peak the formula does not explain, a missing M, a shifted unit-resolution profile, a high-resolution scan, and the refused requests.
 
 use super::*;
+use crate::ionpattern::unit_pattern;
 use crate::isofit_json::{fit_text, read};
 use crate::json::{parse, Value};
 
@@ -281,4 +282,48 @@ fn a_bad_request_names_what_is_wrong() {
             .key,
         "err.adduct.unknown"
     );
+}
+
+#[test]
+fn the_unit_sticks_are_the_ones_of_ion_pattern() {
+    // one convolution (the fine structure) serves both resolutions: summed per nominal mass it must give the pattern `ion pattern` computes
+    let mut p = Params::defaults(false);
+    p.min_rel = 0.05;
+    for formula in [
+        "C12H17N3O2",
+        CL2,
+        "C8H9Br2NS",
+        "C6H13O9PS2",
+        "C7H5Cl3FIO",
+        "C14H9Br4KO2",
+        "C18H35NaO2S3",
+        "C60H98N16O22",
+    ] {
+        for adduct in ["[M+H]+", "[M+2H]2+", "[M-H]-"] {
+            let (n, z) = ion_counts(formula, adduct).unwrap();
+            let (ours, theirs) = (sticks(&n, z, &p).unwrap(), unit_pattern(&n, z).unwrap());
+            assert_eq!(ours.len(), theirs.len(), "{formula} {adduct}");
+            for (a, b) in ours.iter().zip(&theirs) {
+                assert_eq!(a.off, b.off, "{formula} {adduct}");
+                assert!(
+                    (a.mz - b.mz).abs() < 2e-6,
+                    "{formula} {adduct} M+{}: {} {} against {} {}",
+                    a.off,
+                    a.mz,
+                    a.rel,
+                    b.mz,
+                    b.rel
+                );
+                assert!(
+                    (a.rel - b.rel).abs() < 2e-4,
+                    "{formula} {adduct} M+{}: {} {} against {} {}",
+                    a.off,
+                    a.mz,
+                    a.rel,
+                    b.mz,
+                    b.rel
+                );
+            }
+        }
+    }
 }
