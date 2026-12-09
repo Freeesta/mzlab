@@ -450,7 +450,7 @@ async function handle(ev) {
         postMessage({ id, op: m.op, n: sink.parts ? sink.parts.length : 1, parts: sink.parts || null, file: sink.file || null }, sink.parts ? sink.parts.map(a => a.buffer) : []);
         return;
       }
-      case "natregistro": info = await nativo.registro(String(m.name).split("#")[0], String(m.serie || "")); break;       // one series of the instrument log of a .raw (status log, scan trailer), on demand
+      case "natregistro": info = await nativo.registro(String(m.name).split("#")[0], String(m.serie || "")); break;       // one series of the instrument log of a .raw (status log, scan trailer), on demand   case "natxic": { const v = nativo.early.xic(m); postMessage({ id, op: m.op, n: v ? v[3] : 0, info: null, buf: v ? v.buffer : null, len: v ? v.length : 0 }, v ? [v.buffer] : []); return; }      // an XIC from the scans while the sample loads (xic-nativo.js); no buffer: the index answers
       case "natsrm": {                                                                // the SRM traces of a sample of a maker's file, for mzFinder (no mzML)
         const b = /** @type {Uint8Array | null} */ (await nativo.srm(m.name));
         postMessage({ id, op: m.op, srm: b }, b ? [b.buffer] : []);

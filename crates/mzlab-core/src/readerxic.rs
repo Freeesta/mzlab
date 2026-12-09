@@ -75,7 +75,7 @@ fn sum(s: &Spectrum, (centre, tol): (f64, f64), narrow: bool, sorted: bool) -> f
         .map(|j| stored(s, j, narrow))
         .filter(|p| p.0 >= lo && p.0 <= hi)
         .collect();
-    inside.sort_by(|a, b| a.0.total_cmp(&b.0));
+    crate::sortc::by(&mut inside, |a, b| a.0.total_cmp(&b.0));
     for p in inside {
         y += p.1;
     }
