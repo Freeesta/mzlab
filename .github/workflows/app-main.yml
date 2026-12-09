@@ -53,7 +53,6 @@ jobs:
     uses: ./.github/workflows/desktop.yml
     with:
       published: true
-      mac_runner: true                # the macOS build may run on the owner's Mac when it is on (docs/agenti/ci-mac-runner.md)
     secrets: inherit                  # the updater key, when the owner has set it (docs/agenti/rust-desktop-selfupdate.md)
 
   # The only job with write access: it runs on main or a version tag only, executes no binary of the build and uses the job's own GITHUB_TOKEN.

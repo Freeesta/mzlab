@@ -15,9 +15,6 @@ on:
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
         type: boolean
         default: false
-      mac_runner:                     # app-main.yml only: the macOS build may run on the owner's Mac when it is on (docs/agenti/ci-mac-runner.md); never a release
-        type: boolean
-        default: false
   pull_request:                       # every pull request; `plan` skips the jobs a change cannot affect (a skipped job is no pending check)
   schedule:
     - cron: "43 3 * * *"              # 03:43 UTC, after notte.yml
@@ -27,9 +24,8 @@ permissions:
 
 # The event is part of the group: when release.yml calls this workflow github.event_name is the caller's (workflow_dispatch or tag push),
 # so a push to main can no longer displace the release's installers from the single waiting slot of the group.
-# app-main.yml (mac_runner) has a group of its own: its scheduled and manual runs must not displace the nightly or a release's call.
 concurrency:
-  group: desktop-${{ github.ref }}-${{ github.event_name }}${{ inputs.mac_runner && '-app' || '' }}
+  group: desktop-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}   # tags (release) and schedule are never cancelled
 
 jobs:
@@ -100,21 +96,10 @@ jobs:
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          MAC_ALLOWED: ${{ inputs.mac_runner }}
-          MAC_SEEN: ${{ vars.MZLAB_MAC_SEEN }}
         run: |
           linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb"}'
           mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz.sig"}'
           win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          # the owner's Mac (label mzlab-mac) takes the macOS build of main when its heartbeat is under 10 minutes old; else GitHub's runner.
-          # Never a pull request and never a release (MAC_ALLOWED is set by app-main.yml only); its job-started hook refuses anything else.
-          # A queued job that the Mac never picks up (it fell asleep) is cancelled by the next app-main run (cancel-in-progress of its build group).
-          if [ "$REF" = refs/heads/main ] && [ "$MAC_ALLOWED" = true ] && [ "$EVENT" != pull_request ] \
-             && [[ "$MAC_SEEN" =~ ^[0-9]{10}$ ]] && (( $(date +%s) - MAC_SEEN < 600 )); then
-            mac="${mac%\}},\"runner\":[\"self-hosted\",\"macOS\",\"mzlab-mac\"]}"
-            echo "macOS build on the owner's Mac (heartbeat $(( $(date +%s) - MAC_SEEN )) s ago)"
-          fi
           shim=true; list="$mac,$win,$linux"
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
@@ -136,7 +121,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    runs-on: ${{ matrix.runner || matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
       TAURI_CLI: "2.12.3"                 # the version of the Tauri CLI (cargo-tauri); a new one is compiled once and kept in the cache
