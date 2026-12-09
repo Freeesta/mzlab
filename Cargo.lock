@@ -2888,6 +2888,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-textread-wasm"
+version = "1.0.2"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-ticfondo-wasm"
 version = "1.0.2"
 dependencies = [

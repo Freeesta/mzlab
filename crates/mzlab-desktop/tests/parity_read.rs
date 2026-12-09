@@ -1,10 +1,9 @@
 //! The text reader (`api/read`, op `lr_read`, `read/1`) in the app and in the site: the same bodies go to the app, to the core function the CLI uses
-//! and, when `MZLAB_WASM_PKG` names the built `.wasm` (see `parity_routes.rs`), to the module of the site; the answers must be the same bytes.
+//! and the answers must be the same bytes; the lazy `.wasm` of the site is held to the same fixture by `tests/test_text_read_wasm.py`.
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
-use std::process::Command;
 
 /// Typed texts of every kind (invented values), contexts with `want`, `pol` and `ans`, failures and a broken request.
 fn bodies() -> Vec<(&'static str, String)> {
@@ -109,48 +108,23 @@ fn the_app_gives_the_answer_of_the_core_and_the_same_error_keys() {
     }
 }
 
+/// The fixture the lazy `.wasm` `textread` is held to (`tests/test_text_read_wasm.py`): every request with the answer of the core. `MZLAB_BLESS_READ=1` rewrites it after an intended change.
 #[test]
-fn the_app_gives_the_same_bytes_as_the_wasm() {
-    let Ok(pkg) = std::env::var("MZLAB_WASM_PKG") else {
-        return;
-    };
-    let dir = tempfile::tempdir().unwrap();
-    let plan: Vec<Value> = bodies()
+fn the_fixture_holds_the_answer_of_the_core_for_every_body() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/dati/text_read.json");
+    let cases: Vec<Value> = bodies()
         .iter()
-        .map(|(op, b)| json!({"op": op, "body": b}))
+        .map(|(_, b)| {
+            let a = mzlab_core::textread::route(b).map_err(|e| e.to_json());
+            json!({"request": b, "answer": a.clone().ok(), "error": a.err()})
+        })
         .collect();
-    let file = dir.path().join("plan.json");
-    std::fs::write(&file, serde_json::to_string(&plan).unwrap()).unwrap();
-    let empty = dir.path().join("empty");
-    std::fs::write(&empty, b"").unwrap();
-    let out = Command::new("node")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/rotte_wasm_node.js"))
-        .arg(&pkg)
-        .arg(&empty)
-        .arg(&empty)
-        .arg(&file)
-        .output()
-        .expect("node runs");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let wasm: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
-    let st = State::new();
-    for ((op, body), w) in bodies().iter().zip(&wasm) {
-        let site = match w["s"].as_str() {
-            Some(s) => Ok(s.to_string()),
-            None => {
-                let e = w["e"].as_str().unwrap_or("");
-                Err(serde_json::from_str::<Value>(e)
-                    .ok()
-                    .and_then(|j| j["error_key"].as_str().map(String::from))
-                    .unwrap_or_else(|| e.to_string()))
-            }
-        };
-        assert_eq!(on_app(&st, op, body), site, "{op} {body}");
+    let doc = json!({"cases": cases});
+    if std::env::var_os("MZLAB_BLESS_READ").is_some() {
+        std::fs::write(&path, serde_json::to_string_pretty(&doc).unwrap() + "\n").unwrap();
     }
+    let have: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(have, doc, "run with MZLAB_BLESS_READ=1 after an intended change");
 }
 
 #[test]

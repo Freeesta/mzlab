@@ -55,7 +55,6 @@ const run = s => {
     case "estimate_set": return { s: rotte().estimate_set(s.body) };
     case "union_tables": return { s: rotte().union_tables(s.body) };
     case "lr_ricerca": return { s: wasm.search_number(s.body) };
-    case "lr_read": return { s: wasm.read_text(s.body) };
     case "lr_reflist": return { s: wasm.reflist_parse(s.body) };
     case "lr_reflist_match": return { s: wasm.reflist_match(s.body) };
     case "lr_elements": return { s: wasm.elements() };
