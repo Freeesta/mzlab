@@ -452,56 +452,8 @@ const BANCO = (() => {
     b._cmpKey = g ? null : cmpKey(p);
     ELEMP.panel(b, { mz: g ? g.mz : topMz(sp0), spec: (g && g.spec) || d, polarity: g ? g.polarity : (cFile(p) || {}).polarity, sp });
   }
-  const ISO_AD = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M]+", "[M-H]-", "[M]-"];
-  function tIso(b, p) {
-    const sp = specOf(p), iso = (sp && sp.iso) || {}, fw = iso.fw || {}, cd = iso.cd || {};
-    const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${String(cur) === String(v) ? " selected" : ""}>${l}</option>`).join("")}</select>`;
-    const adRow = (a, c, k) => `<div class="row hri-ad"><label>${k ? "" : I18N.t("lib.col.adduct")} <select data-ad aria-label="${I18N.t("lib.col.adduct")}">${ISO_AD.map(x => `<option${x === a ? " selected" : ""}>${x}</option>`).join("")}</select></label><label>${I18N.t("bn.iso.conc")} <input data-conc data-num="0:1000" value="${c}" style="width:56px"></label>${k ? `<button type="button" data-delad aria-label="${I18N.t("bn.iso.delAd")}" title="${I18N.t("bn.iso.delAd")}">×</button>` : ""}</div>`;
-    const adds = iso.adds && iso.adds.length ? iso.adds : [{ ad: iso.ad || "[M+H]+", c: 100 }];
-    b.innerHTML = `<div class="muted">${I18N.t("bn.iso.note")}</div>
-      <div class="row"><label>${I18N.t("bn.iso.formula")} <input id="hri-f" placeholder="C13H24N4O3S" value="${iso.formula ? esc(iso.formula) : ""}" style="width:130px"></label></div>
-      <div id="hri-ads">${adds.map((a, k) => adRow(a.ad, a.c == null ? 100 : a.c, k)).join("")}</div>
-      <div class="row"><button type="button" id="hri-addad">${I18N.t("bn.iso.addAd")}</button></div>
-      <h2>${I18N.t("bn.iso.cd")}</h2>
-      <div class="row"><label title="${I18N.t("bn.iso.cdTitle")}">${I18N.t("bn.iso.z0")} <input id="hri-z0" data-num="1:60 v" value="${cd.z0 ?? ""}" placeholder="1" style="width:52px"></label><label>${I18N.t("bn.iso.hw")} <input id="hri-hw" data-num="0:60 v" value="${cd.hw ?? ""}" placeholder="0" style="width:52px"></label></div>
-      <h2>${I18N.t("bn.iso.output")}</h2>
-      <div class="row"><label>${sel("hri-st", [["barre", I18N.t("bn.iso.bars")], ["profilo", I18N.t("bn.iso.profile")], ["centroidi", I18N.t("bn.iso.centroids")]], iso.style || "centroidi")}</label><label title="${I18N.t("bn.iso.ptsTitle")}">${I18N.t("bn.iso.pts")} <input id="hri-pts" data-num="3: i" value="${iso.pts || 10}" style="width:36px"></label></div>
-      <h2>${I18N.t("bn.iso.resolution")}</h2>
-      <div class="row"><label>${sel("hri-rm", [["R", I18N.t("bn.iso.rm.R")], ["da", I18N.t("bn.iso.rm.da")], ["ppm", I18N.t("bn.iso.rm.ppm")]], fw.mode || "R")} <input id="hri-r" data-num=">0 v" placeholder="${I18N.t("bn.iso.auto")}" value="${fw.v != null ? fw.v : iso.R != null ? iso.R : ""}" style="width:72px"></label>
-        <label title="${I18N.t("bn.iso.defTitle")}">${I18N.t("bn.iso.defAs")} ${sel("hri-df", [["fwhm", I18N.t("bn.iso.fwhm")], ["10", I18N.t("bn.iso.v10")], ["5", I18N.t("bn.iso.v5")]], iso.def || "fwhm")}</label></div>
-      <div class="row"><button type="button" id="hri-go" class="go" title="${I18N.t("bn.iso.overTitle")}">${I18N.t("bn.iso.over")}</button><button type="button" id="hri-new" title="${I18N.t("bn.iso.newTitle")}">${I18N.t("bn.iso.new")}</button><button type="button" id="hri-rep" title="${I18N.t("bn.iso.repTitle")}">${I18N.t("bn.iso.rep")}</button><button type="button" id="hri-off">${I18N.t("lib.remove")}</button></div>
-      <div class="muted sm">${I18N.t("bn.iso.hint")}</div>`;
-    const wire = () => b.querySelectorAll("[data-delad]").forEach(x => { x.onclick = () => { x.closest(".hri-ad").remove(); }; });
-    wire();
-    b.querySelector("#hri-addad").onclick = () => {
-      const rows = b.querySelectorAll(".hri-ad"); if (rows.length >= 4) return;
-      const used = [...rows].map(r => r.querySelector("[data-ad]").value), nx = ISO_AD.find(x => !used.includes(x)) || ISO_AD[0];
-      b.querySelector("#hri-ads").insertAdjacentHTML("beforeend", adRow(nx, 10, rows.length)); wire();
-    };
-    const read = async () => {
-      const f = b.querySelector("#hri-f").value.trim(); if (!f) { nearMsg(I18N.t("bn.iso.typeFormula")); return null; }
-      let r; try { r = await getFormula(f, ""); } catch (e_) { const e = /** @type {Lanciato} */ (e_); nearMsg(I18N.t("bn.iso.failed", { message: e.message })); return null; }
-      const ads = [...b.querySelectorAll(".hri-ad")].map(w => ({ ad: w.querySelector("[data-ad]").value, c: Math.max(0, numIt(w.querySelector("[data-conc]").value) || 0) })).filter(a => a.c > 0);
-      if (!ads.length) { nearMsg(I18N.t("bn.iso.noSeries")); return null; }
-      const o = { formula: r.formula, ad: ads[0].ad, style: b.querySelector("#hri-st").value, def: b.querySelector("#hri-df").value, pts: Math.max(3, parseInt(b.querySelector("#hri-pts").value) || 10) };
-      if (ads.length > 1 || ads[0].c !== 100) o.adds = ads;
-      const z0 = numIt(b.querySelector("#hri-z0").value), hw = numIt(b.querySelector("#hri-hw").value);
-      if (z0 > 0 && (z0 > 1 || hw > 0)) o.cd = { z0, hw: hw > 0 ? hw : 0 };
-      const mode = b.querySelector("#hri-rm").value, rv = b.querySelector("#hri-r").value.trim().replace(",", "."), x = parseFloat(rv);
-      if (rv !== "" && x >= 0) { if (mode === "R") o.R = x; else if (x > 0) o.fw = { mode, v: x }; }
-      return o;
-    };
-    // over the spectrum: the engine's comparison and its window (iso-overlay.js); a charge distribution and «Replace» are still the simulation of hr.js
-    const apply = async (s2, o, only) => { try { if (!only && !(o.cd && (o.cd.z0 > 1 || o.cd.hw > 0))) { await loadScript("iso-overlay.js"); return await ISOOVER.set(s2, { ...o, only: false }); } const pat = await HR.isoPat(o, 0); COMMANDS.run("spec.isotopes", s2, () => { s2.iso = { ...o, only: !!only }; s2.zoom = [pat[0].mz - 4, pat[pat.length - 1].mz + 4]; }); draw(s2); } catch (e_) { const e = /** @type {Lanciato} */ (e_); nearMsg(e.message); } };
-    b.querySelector("#hri-go").onclick = async () => { if (!sp) return nearMsg(I18N.t("bn.needSpec")); const o = await read(); if (o) await apply(sp, o, false); };
-    b.querySelector("#hri-rep").onclick = async () => { if (!sp) return nearMsg(I18N.t("bn.needSpec")); const o = await read(); if (o) await apply(sp, o, true); };
-    b.querySelector("#hri-new").onclick = async () => {
-      if (!sp) return nearMsg(I18N.t("bn.needSpec")); const o = await read(); if (!o) return;
-      const n = addPanel("spec", { tab: sp.tab, k: sp.k, level: sp.level, r0: sp.r0, r1: sp.r1, filt: sp.filt || null, title: PT.isosim, link: null, x: 0, y: E.panels.reduce((m, q) => Math.max(m, q.y + q.h + pnlGap()), 0), w: hostWidth(), h: 300, full: true });
-      relayout(); fitHost(); await apply(n, o, false); setActive(n); n.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); uiSave();
-    };
-    b.querySelector("#hri-off").onclick = () => { if (sp) { COMMANDS.run("spec.isotopes", sp, () => { sp.iso = null; }); draw(sp); } };
-  }
+  // the one form of the isotope pattern (iso-form.js), the same the right-click menu opens as a small window
+  const tIso = async (b, p, tok) => { await loadScript("iso-form.js"); if (tok === ist.tok) ISOFORM.render(b, specOf(p) || null, undefined, "hri-"); };
   // TODO mzFlow: identificazione su feature table — the «identify all the MS2 of the file» button left this tab (LIB.identifyAll stays for the Flow work)
   const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const sp = specOf(p); return IDP.render(b, sp && sp.level === 2 ? sp : null, () => tok !== ist.tok); };
   // the tabs «File and instrument», «Scans» and «Precursor tree» of the bar for file k in a container of the caller (Flow's Explore): the same functions on a stand-in cell that moves no panel

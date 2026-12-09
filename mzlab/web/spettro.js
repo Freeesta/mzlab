@@ -211,8 +211,7 @@ function scanLine(p, data, d0) {
     run: /** @param {any} c */ c => { if (window.LISTE) LISTE.open({ mz: c.m, polarity: c.pol, hr: !!c.a?.hrp }); } });
   reg({ id: "spec.annotate", group: "tools", available: /** @param {any} c */ c => c.has, name: () => T("ctx.spec.annotate"),
     run: /** @param {any} c */ async c => { const v = await ask(T("ctx.spec.annotate.prompt", { mz: c.lab }), ""); if (v) { COMMANDS.run("spec.annotation", c.p, () => c.p.anns.push({ x: c.m, text: v })); draw(c.p); } } });
-  reg({ id: "spec.iso", group: "tools", name: () => T("ctx.spec.iso"), run: /** @param {any} c */ c => isoAsk(c.p) });
-  reg({ id: "spec.isoRes", group: "tools", visible: /** @param {any} c */ c => !!window.HR && !!c.a?.hrp, available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoRes"), run: /** @param {any} c */ c => isoRes(c.p) });
+  reg({ id: "spec.iso", group: "tools", name: () => T("ctx.spec.iso"), run: /** @param {any} c */ c => isoAsk(c.p, c.e) });
   reg({ id: "spec.isoView", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only, name: /** @param {any} c */ c => T(c.p.iso && c.p.iso.view === "mirror" ? "ctx.spec.isoOver" : "ctx.spec.isoMirror"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso.view = c.p.iso.view === "mirror" ? "overlay" : "mirror"; }); draw(c.p); } });
   reg({ id: "spec.isoOff", group: "tools", available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoOff"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso = null; }); draw(c.p); } });
   // a spectrum that follows its chromatogram can be frozen; a frozen one can follow it again
@@ -229,31 +228,6 @@ function scanLine(p, data, d0) {
 })();
 // Esc, when nothing more urgent is open (azioni-esc.js): the pattern of the active spectrum goes, one undo step
 ESC.registra({ id: "isotopi", prio: 60, aperto: () => S.view === "data" && !!E.active && E.active.type === "spec" && !!E.active.iso && !!E.active.el?.isConnected, chiudi: () => { const p = E.active; COMMANDS.run("spec.isotopes", p, () => { p.iso = null; }); draw(p); } });
-// «Isotopic pattern…»: the formula (with its charge, or with the adduct) whose pattern is drawn over the spectrum, zoomed on it
-/** @param {any} p */
-async function isoAsk(p) {
-  await Promise.all([loadScript("ask-suggerisci.js"), loadScript("liste-nomi.js")]);
-  const a = p._a, sug = { rows: (/** @type {string} */ q) => LISTENOMI.suggest(q), text: (/** @type {Bag} */ r) => r.formula + " " + (r.adduct || defAdduct(a.data.map(/** @param {any} x */ x => x.f))), ready: () => LISTE.ready() };
-  const v = await ask(I18N.t("ctx.spec.iso.prompt", { adduct: EH(defAdduct(a.data.map(/** @param {any} x */ x => x.f))) }), p.iso ? p.iso.formula + " " + p.iso.ad : "", { suggest: sug, tip: I18N.t("ctx.spec.iso.tip") });
-  if (!v) return;
-  // a name of the list written in full (a pick not made) is read like the pick: its formula, the adduct of the text or of the list
-  const nm = await LISTE.ready().then(() => LISTENOMI.byName(v), () => null);
-  const mm = nm ? [v, nm.formula, nm.adduct || undefined] : v.match(/^\s*(\S+)\s*(\[.*\].*)?$/) || [v, v.trim(), undefined];      // neither a name nor «formula [adduct]»: the engine reads it and gives its usual error
-  let ftxt = mm[1], adt = mm[2];
-  // a formula written with its charge (C10H14N+, as copied from the drawing): the ion as it is, no proton added
-  const chg = ftxt.match(/^(.+?)([+\-−])$/);
-  if (chg) { ftxt = chg[1]; if (!adt) adt = chg[2] === "+" ? "[M]+" : "[M]-"; }
-  // zoom on the window of the engine's answer (double click: whole spectrum); the pattern stays through later zooms, scans and files
-  try { const r = await getFormula(ftxt, ""), ad = (adt || defAdduct(a.data.map(/** @param {any} x */ x => x.f))).trim();
-    await loadScript("iso-overlay.js"); await ISOOVER.set(p, { ...(p.iso && p.iso.view ? { view: p.iso.view } : {}), formula: r.formula, ad }); }
-  catch (e) { info(I18N.t("ctx.spec.iso.fail", { message: EH(/** @type {any} */ (e).message) })); }
-}
-// «Resolution of the pattern…» (high resolution): a number or «auto»
-/** @param {any} p */
-async function isoRes(p) {
-  const v = await ask(I18N.t("ctx.spec.isoRes.prompt"), p.iso.R != null ? String(p.iso.R) : "auto");
-  if (v == null) return; const t = String(v).trim().replace(",", ".");
-  if (t === "auto") COMMANDS.run("spec.isotopes", p, () => { delete p.iso.R; });
-  else { const r = parseFloat(t); if (!(r >= 0)) { info(I18N.t("ctx.spec.isoRes.number")); return; } COMMANDS.run("spec.isotopes", p, () => { p.iso.R = r; }); }
-  draw(p);
-}
+// «Isotope pattern of formula…»: the form (iso-form.js) as a small window at the click
+/** @param {any} p @param {any} [e] */
+async function isoAsk(p, e) { await loadScript("iso-form.js"); ISOFORM.open(p, e); }
