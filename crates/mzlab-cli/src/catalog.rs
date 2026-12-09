@@ -12,6 +12,7 @@ mod related_rows;
 pub(crate) use doc::catalog_json;
 #[cfg(test)]
 pub(crate) use doc::exits_of;
+pub(crate) use doc::help_of;
 use doc::under;
 
 use crate::{exit, Outcome};

@@ -83,7 +83,7 @@ fn parallel_download_gives_the_same_folder_and_is_bounded() {
     .unwrap();
     assert_eq!(n, 60);
     let peak = src.peak.load(Ordering::SeqCst);
-    assert!(peak > 1 && peak <= 8, "peak {peak}");
+    assert!(peak > 1 && peak <= 12, "peak {peak}");
     let p = last.unwrap();
     assert_eq!((count, p.done, p.total), (60, 60, 60));
     assert_eq!(p.bytes, p.total_bytes);

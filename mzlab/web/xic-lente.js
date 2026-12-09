@@ -8,7 +8,7 @@
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
-  const W = 176, H = 96, EDGE = 2, CLEAR = 12, CACHE_MAX = 64;      // no title row and no DOM axis: the canvas holds the plot and its ticks; ion and file are the tooltip
+  const W = 232, H = 132, EDGE = 2, CLEAR = 12, CACHE_MAX = 64, MINH = 84;      // no DOM title or axis: the canvas holds the ion + tolerance, the plot, its ticks and NL; the file is the tooltip
   /** @typedef {{ rt: number[], y: number[] }} Trace */
   /** @typedef {{ m: number, req: { f: any, args: any[], text: string, channel?: string | null }, key: string }} Want */
   /** @type {WeakMap<any, any>} */
@@ -16,7 +16,7 @@
   /** @type {Map<string, Trace>} least recently used last */
   const LRU = new Map();
   /** @type {any} */ let cur = null;                            // the panel whose lens is open
-  let busy = false, seq = 0;
+  let busy = false, seq = 0, full = false;               // full: the whole run instead of the window around the peak (kept for the session)
   /** @type {Want | null} */ let want = null;
   /** @type {any} */ let live = null;
 
@@ -26,23 +26,32 @@
     if (s) return s;
     const el = document.createElement("div");
     el.className = "xl"; el.hidden = true; el.tabIndex = 0; el.setAttribute("role", "button");
-    el.innerHTML = '<canvas aria-hidden="true"></canvas>';
+    el.innerHTML = '<canvas aria-hidden="true"></canvas><span class="xl-z" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M2 8h12M2 8l3-3M2 8l3 3M14 8l-3-3M14 8l-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    const zb = /** @type {HTMLElement} */ (el.querySelector(".xl-z"));      // a mouse target only (a button inside the lens would be nested interactive content): the key F does the same
+    zb.addEventListener("click", e => { e.stopPropagation(); zoomOf(p); });
     const cv = /** @type {HTMLCanvasElement} */ (el.querySelector("canvas")), dpr = window.devicePixelRatio || 1;
-    cv.height = Math.round((H - 2) * dpr); cv.style.height = H - 2 + "px";
-    s = { el, cv, m: null, key: "", dis: null, sticky: false, scan: "", tr: null, raf: 0, said: "", wired: false, text: "", file: "", color: "", w: W, ptr: null };
-    ST.set(p, s); fit(s, W);
+    s = { h: 0, el, cv, m: null, key: "", dis: null, sticky: false, scan: "", tr: null, raf: 0, said: "", wired: false, text: "", file: "", color: "", w: 0, ptr: null };
+    ST.set(p, s); fit(s, W); fitH(s, H);
     p.cv.after(el);
     el.addEventListener("click", () => commitOf(p));
-    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); commitOf(p); } });
+    el.addEventListener("keydown", e => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); zoomOf(p); return; } if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); commitOf(p); } });
     el.addEventListener("mouseleave", e => { if (!s.sticky && !(e.relatedTarget instanceof Node && p.cv.contains(e.relatedTarget)) && e.relatedTarget !== p.cv) close(p); });
     TDATI.attach(el, () => tableOf(s));
     return s;
   }
+  /** window around the peak <-> whole run @param {any} p */
+  function zoomOf(p) { full = !full; const s = ST.get(p); if (s && s.tr) paint(p, s); }
   /** the width of the lens and of its canvas (the whole plot width on a narrow plot) @param {any} s @param {number} w */
   function fit(s, w) {
     if (s.w === w && s.cv.width) return;
     const dpr = window.devicePixelRatio || 1; s.w = w;
     s.el.style.width = w + "px"; s.cv.width = Math.round(w * dpr); s.cv.style.width = w + "px";
+  }
+  /** the height of the lens: the full one, less when the plot is short (the panel clips what goes past its bottom edge) @param {any} s @param {number} h */
+  function fitH(s, h) {
+    if (s.h === h && s.cv.height) return;
+    const dpr = window.devicePixelRatio || 1; s.h = h;
+    s.el.style.height = h + "px"; s.cv.height = Math.round((h - 2) * dpr); s.cv.style.height = h - 2 + "px";
   }
   /**
    * The fixed place of the lens: the top right corner of the plot, the top left one when the peak (its apex) or the pointer would be under it, the whole width
@@ -58,11 +67,11 @@
       /** @type {[number, number][]} */ const pts = [[a.X(m), j < 0 ? 0 : a.Y(d0.y[j])]];
       if (s.ptr) pts.push(s.ptr);
       /** @param {number} x0 */
-      const hit = x0 => pts.some(([x, y]) => x >= x0 - CLEAR && x <= x0 + W + CLEAR && y <= EDGE + H + CLEAR);
+      const hit = x0 => pts.some(([x, y]) => x >= x0 - CLEAR && x <= x0 + W + CLEAR && y <= EDGE + s.h + CLEAR);
       const right = a.W - M.r - W - EDGE, lft = M.l + EDGE;
       left = !hit(right) || hit(lft) ? right : lft;
     }
-    fit(s, w);
+    fit(s, w); fitH(s, Math.max(MINH, Math.min(H, p.cv.offsetHeight - 2 * EDGE)));
     s.el.style.left = p.cv.offsetLeft + left + "px"; s.el.style.top = p.cv.offsetTop + EDGE + "px";
   }
   /** @param {any} p */
@@ -108,9 +117,10 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const b = apex(t);
     s.cv.title = "";
-    if (!t.rt.length) { g.clearRect(0, 0, s.w, H); g.fillStyle = ecss("--muted"); g.font = "10px sans-serif"; g.fillText(T("xiclens.empty"), 6, H / 2); return; }
-    const label = clearPeak(t, b);
-    XICDRAW.draw(g, s.w, H - 2, t, { line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: scanRt(p), label });
+    if (!t.rt.length) { g.clearRect(0, 0, s.w, s.h); g.fillStyle = ecss("--muted"); g.font = "10px sans-serif"; g.fillText(T("xiclens.empty"), 6, s.h / 2); return; }
+    const label = clearPeak(t, b), win = full ? null : XICDRAW.peakWindow(t, b), zb = s.el.querySelector(".xl-z");
+    if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b); zb.title = T(full ? "xiclens.zoom" : "xiclens.full"); }
+    XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, nl: true, line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: scanRt(p), label });
     if (label) s.cv.title = T("xiclens.rt");
     const msg = T("xiclens.say", { ion: withFile(s), rt: t.rt[b].toFixed(2), y: fmt(t.y[b]) });
     s.el.setAttribute("aria-label", msg + " " + T("xiclens.keys"));
@@ -150,7 +160,7 @@
   function move(p, px, py, dragging) {
     if (!UIP.xicLens || p._exp || dragging || p.rul || (p.meas && p.meas.ref != null) || !p._a) { if (cur === p && !ST.get(p)?.sticky) close(p); return; }
     const a = p._a, inBox = px >= M.l && px <= a.W - M.r && py >= M.t && py <= a.H - M.b;
-    const s = ST.get(p), over = s && !s.el.hidden && px >= s.el.offsetLeft - p.cv.offsetLeft && px <= s.el.offsetLeft - p.cv.offsetLeft + s.w && py >= s.el.offsetTop - p.cv.offsetTop && py <= s.el.offsetTop - p.cv.offsetTop + H;
+    const s = ST.get(p), over = s && !s.el.hidden && px >= s.el.offsetLeft - p.cv.offsetLeft && px <= s.el.offsetLeft - p.cv.offsetLeft + s.w && py >= s.el.offsetTop - p.cv.offsetTop && py <= s.el.offsetTop - p.cv.offsetTop + s.h;
     if (over) return;
     if (s) s.ptr = [px, py];
     const m = inBox ? XICBTN.target(p, px) : null;

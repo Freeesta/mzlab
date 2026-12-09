@@ -108,27 +108,15 @@ pub(crate) fn definition(name: &str, description: &str, input: Value) -> Value {
 
 /// The `tools` of `tools/list`: the generated ones, then the plan flow and `read_output`.
 pub(crate) fn list() -> Value {
-    let generic = object_schema(
-        vec![
-            (
-                "args",
-                string_list("positional arguments, in the order of the usage line"),
-            ),
-            (
-                "flags",
-                typed(
-                    "object",
-                    "flag name (with or without --) to a value, true, or a list (the flag is repeated)",
-                ),
-            ),
-        ],
-        &[],
-    );
     let mut out: Vec<Value> = tool_entries()
         .map(|e| {
             let u = usage_of(e);
             let d = format!("{} Usage: mzlab-cli {}", u.summary, u.synopsis);
-            definition(&tool_name(e), d.trim_start(), generic.clone())
+            definition(
+                &tool_name(e),
+                d.trim_start(),
+                super::schema::input_schema(e),
+            )
         })
         .collect();
     out.extend(plan::tools());
