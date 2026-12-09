@@ -208,3 +208,19 @@ fn not_well_formed_xml_is_invalid() {
         );
     }
 }
+
+/// A spectrum that says `mzlab.ms_level_unknown` needs no level and no spectrum type; without that userParam the same gap is an error.
+#[test]
+fn a_spectrum_of_unknown_level_is_not_a_fault_of_the_file() {
+    let level = "<cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/>";
+    let kind = "<cvParam cvRef=\"MS\" accession=\"MS:1000579\" name=\"MS1 spectrum\" value=\"\"/>";
+    let user = "<userParam name=\"mzlab.ms_level_unknown\" value=\"true\"/>";
+    let pad = |s: &str, n: usize| format!("{s}{}", " ".repeat(n - s.len()));
+    let without = |extra: &str| {
+        let b = swap(indexed(), level, &pad(extra, level.len()));
+        rehash(swap(b, kind, &" ".repeat(kind.len())))
+    };
+    assert_eq!(errors(&report(&without(""))), ["required.term"]);
+    let r = report(&without(user));
+    assert!(errors(&r).is_empty(), "{}", show_all(&r));
+}

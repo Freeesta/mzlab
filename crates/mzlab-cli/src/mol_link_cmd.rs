@@ -1,8 +1,6 @@
 //! `mzlab-cli mol link REQUEST.json|- [--out PATH]`: the `link/1` of a structure (the PubChem, ChEBI and BioTransformer URLs, percent-encoded),
 //! byte for byte what the lookup rows of the Draw right-click menu open in the page and the app.
 
-use std::path::PathBuf;
-
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol link: the outside lookups of a drawn structure (PubChem, ChEBI, BioTransformer) as JSON (link/1).
@@ -17,38 +15,9 @@ The answer is {\"schema\": \"link/1\", \"part\", \"preferred\": the PubChem row 
 copy is the text to put on the clipboard before opening url (null when the URL carries the structure). Nothing is fetched.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out) = (Vec::new(), None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
-        return Outcome::fail("mol link needs one request file (or - for the standard input)");
-    };
-    let text = if src == "-" {
-        let mut t = String::new();
-        if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut t) {
-            return Outcome::fail(&e.to_string());
-        }
-        t
-    } else {
-        match std::fs::read_to_string(src) {
-            Ok(t) => t,
-            Err(e) => return Outcome::fail(&format!("{src}: {e}")),
-        }
-    };
-    match mzlab_feat::chem::link::link_json(&text) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
-        Err(e) => Outcome::fail(&e.to_string()),
-    }
+    crate::emit::request(args, HELP, "mol link", |text| {
+        mzlab_feat::chem::link::link_json(text).map_err(|e| Outcome::fail(&e.to_string()))
+    })
 }
 
 #[cfg(test)]

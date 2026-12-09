@@ -50,7 +50,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     let [src] = pos.as_slice() else {
         return Outcome::fail("mol export needs one molfile (or - for the standard input)");
     };
-    let text = match read(src) {
+    let text = match crate::emit::text_in(src) {
         Ok(t) => t,
         Err(e) => return Outcome::fail(&e),
     };
@@ -58,16 +58,6 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(t) => crate::emit(t, &out),
         Err(e) => Outcome::fail_error(&e),
     }
-}
-
-/// The molfile text of a path, or of the standard input for `-`.
-fn read(src: &str) -> Result<String, String> {
-    if src != "-" {
-        return std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"));
-    }
-    let mut t = String::new();
-    std::io::Read::read_to_string(&mut std::io::stdin(), &mut t).map_err(|e| e.to_string())?;
-    Ok(t)
 }
 
 #[cfg(test)]

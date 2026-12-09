@@ -3,6 +3,9 @@
 
 #[path = "flow_parity_data_tests.rs"]
 mod flow_parity_data_tests;
+// the helper that takes the crate version out of a `.mzfeat` (one source, in mzlab-feat/tests)
+#[path = "../../mzlab-feat/tests/version_free/mod.rs"]
+pub(crate) mod version_free;
 
 use std::path::Path;
 
@@ -72,12 +75,18 @@ pub(crate) fn page_table(
         })
         .collect();
     let open = |k: usize| Index::open(idxs[k].clone(), idxs[k].len() as u64);
-    let r = run::recipe_for(params, &mut open(0).unwrap()).unwrap();
+    // each file takes its own recipe (the levels of a unit-resolution file are measured on it) and the alignment fills each at its own floor, as the site does
+    let recipe_of = |k: usize| run::recipe_for(params, &mut open(k).unwrap()).unwrap();
+    let mut r = recipe_of(0);
     let det: Vec<Vec<u8>> = files
         .iter()
         .enumerate()
-        .map(|(k, (n, _))| run::detect(&mut open(k).unwrap(), n, &r).unwrap())
+        .map(|(k, (n, _))| run::detect(&mut open(k).unwrap(), n, &recipe_of(k)).unwrap())
         .collect();
+    if r.detect.axis.is_da() {
+        r.screen
+            .set_file_floors((0..files.len()).map(|k| recipe_of(k).fill.floor).collect());
+    }
     let (tables, origin) = run::read_files(&det).unwrap();
     (
         run::align(&tables, &origin, &r, open).unwrap(),

@@ -343,7 +343,9 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
         .collect::<Vec<_>>()
         .join(" ");
     let n_q = low.matches("quadrupole").count();
-    if low.contains("orbitrap") {
+    // an FT-ICR cell (MS:1000079 "fourier transform ion cyclotron resonance mass spectrometer") is high resolution like the Orbitrap,
+    // also behind a quadrupole (Q-FT-ICR) or a linear trap
+    if low.contains("orbitrap") || low.contains("cyclotron") {
         "FTMS"
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS"
@@ -483,11 +485,15 @@ pub(crate) use rows::Rows;
 
 /// A spectrum of the optical detector (`MS:1000804`) is not a scan: the DAD reader of `mzml_dad` takes it.
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if h.windows(10).any(|w| w == b"MS:1000804") {
+    if find(h, b"MS:1000804").is_some() {
         rows.optical_spectrum();
         return;
     }
-    rows.spectrum(a, b, &String::from_utf8_lossy(h));
+    // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
+    match std::str::from_utf8(h) {
+        Ok(text) => rows.spectrum(a, b, text),
+        Err(_) => rows.spectrum(a, b, &String::from_utf8_lossy(h)),
+    }
 }
 
 /// Reads the headers of the spectra whose offsets the file lists: the end of the last spectrum, or `None` when it cannot be found.

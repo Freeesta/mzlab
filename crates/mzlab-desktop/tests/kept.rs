@@ -141,3 +141,58 @@ fn an_index_of_another_engine_is_not_taken_back() {
     let (ix, _) = open(&st, &example(name), name);
     assert!(ix["kept"].is_null(), "{ix}");
 }
+
+fn cli(a: &[&str]) -> mzlab_cli::Outcome {
+    mzlab_cli::execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+}
+
+/// What the app builds, the CLI reuses (through `--cache app`, which names the app's store), and what the CLI builds, the app takes back: one store, one
+/// entry name, one entry per file.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_app_and_the_cli_share_one_store_in_both_directions() {
+    use mzlab_cli::idx_cache::store::{APP_ID, APP_STORE};
+    let data = tempfile::tempdir().unwrap();
+    // SAFETY: the other tests of this file do not read the environment while this one runs
+    unsafe { std::env::set_var("XDG_CACHE_HOME", data.path()) };
+    unsafe { std::env::remove_var("MZLAB_CACHE") };
+    let app = data.path().join(APP_ID);
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(app.join("mzidx")).unwrap();
+    let store = app.join(APP_STORE);
+    assert_eq!(
+        Some(store.clone()),
+        mzlab_cli::idx_cache::store::app_folder()
+    );
+
+    // app -> CLI: the cold start keeps the app's index, the CLI takes it from the store
+    let (a, b) = ("FullScan-10min.mzML", "FullScan-30min.mzML");
+    let (fa, fb) = (example(a), data.path().join(b));
+    std::fs::copy(example(b), &fb).unwrap();
+    let (built, _) = open(&st, &fa, a);
+    assert!(built["kept"].is_null());
+    rpc(&st, "lr_clear", json!({"keep": true}));
+    let (fa_s, fb_s) = (fa.display().to_string(), fb.display().to_string());
+    let items = cli(&["file", "items", &fa_s, "--cache", "app"]);
+    assert_eq!(items.code, 0, "{}", items.stderr);
+    assert!(items.stderr.contains("index reused"), "{}", items.stderr);
+    assert_eq!(items.stdout, cli(&["file", "items", &fa_s]).stdout);
+    assert!(cli(&["file", "items", &fa_s, "--cache", "app"])
+        .stderr
+        .contains("index reused"));
+
+    // CLI -> app
+    let made = cli(&["file", "index", &fb_s, "--cache", "app"]);
+    assert_eq!(made.code, 0, "{}", made.stderr);
+    let (taken, _) = open(&st, &fb, b);
+    assert_eq!(taken["kept"], true, "{taken}");
+    // the app's index of `a`, the CLI's entry made from it, the CLI's entry of `b`
+    assert_eq!(rpc(&st, "lr_kept", json!({}))["n"], 3);
+
+    // the settings button empties what the CLI wrote too
+    assert_eq!(rpc(&st, "lr_kept", json!({"clear": true}))["n"], 0);
+    assert!(cli(&["file", "items", &fa_s, "--cache", "app"])
+        .stderr
+        .contains("index built"));
+}

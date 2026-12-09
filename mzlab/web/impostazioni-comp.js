@@ -23,7 +23,6 @@
     lib: ico('<path d="M5 3.5v13M9 3.5v13M13 4l3 12"/>'),
     update: ico('<path d="M16 10a6 6 0 1 1-2-4.5M16 3.5v3h-3"/>'),
     ext: ico('<path d="M8 4H4.5v11.5H16V12M11 4h5v5M16 4l-7 7"/>'),
-    motion: ico('<path d="M3 10h3l2-5 3 10 2-5h4"/>'),
     hc: ico('<circle cx="10" cy="10" r="7"/><path d="M10 3v14" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/>'),
     ppm: ico('<path d="M4 15l4-9 4 9M5.5 12h5M14 6v9M14 6l3 0"/>'),
     chev: ico('<path d="M5 8l5 5 5-5"/>'),
@@ -32,11 +31,11 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   /**
    * One row of big option buttons. The radios stay real (arrows move the choice); the label draws the option and the input covers it.
-   * @param {string} name input name   @param {Array<[string, string, string?, string?]>} list [value, label, tip?, icon svg?]   @param {string} cur   @param {"seg"|"font"|"bg"} kind
+   * @param {string} name input name   @param {Array<[string, string, string?, string?]>} list [value, label, tip?, icon svg?]   @param {string} cur   @param {"seg"|"font"|"bg"|"tone"} kind
    */
   function radios(name, list, cur, kind) {
     return list.map(([v, t, tip, icon]) => {
-      const mark = kind === "seg" ? (icon || TICON[v] || "") + `<span>${t}</span>` : kind === "font" ? `<b class="aa" data-f="${v}">Aa</b><span>${t}</span>` : `<i class="chip" data-v="${v}">${TICK}</i><span>${t}</span>`;
+      const mark = kind === "seg" ? (icon || TICON[v] || "") + `<span>${t}</span>` : kind === "font" ? `<b class="aa" data-f="${v}">Aa</b><span>${t}</span>` : `<i class="chip${kind === "tone" ? " tone" : ""}" data-v="${v}">${TICK}</i><span>${t}</span>`;
       return `<label class="opt ${kind}"${tip ? ` title="${esc(tip)}"` : ""}><input type="radio" name="${name}" value="${esc(v)}"${(cur || "") === v ? " checked" : ""}>${mark}</label>`;
     }).join("");
   }

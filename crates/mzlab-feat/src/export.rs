@@ -128,29 +128,32 @@ pub fn csv_full_na(c: &Ctx, mzmine_states: bool) -> String {
 
 /// `csv_full` in pieces through `emit`.
 pub fn csv_full_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
-    csv_rows(c, mzmine_states, false, false, emit);
+    csv_rows(c, mzmine_states, false, false, false, emit);
 }
 
 /// `csv_full_na` in pieces through `emit`.
 pub fn csv_full_na_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
-    csv_rows(c, mzmine_states, true, false, emit);
+    csv_rows(c, mzmine_states, true, false, false, emit);
 }
 
 /// `csv_full_to` / `csv_full_na_to` with the opt-in `blank_fold` column at the end of every row.
 pub fn csv_full_fold_to(c: &Ctx, mzmine_states: bool, na_state: bool, emit: &mut dyn FnMut(&str)) {
-    csv_rows(c, mzmine_states, na_state, true, emit);
+    csv_rows(c, mzmine_states, na_state, true, false, emit);
 }
 
-/// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter). `blank_fold` is the opt-in of the
-/// last column: the fold of the first blank rule of the view (sample level over blank level, `Rule::BlankWith`); empty with no blank rule or no blank level.
-fn csv_rows(
+/// `csv_full_fold_to` with the opt-in QC columns too: `qc_rsd_area`, `qc_rsd_height`, `qc_rsd_norm` (only with a normalisation) and `qc_n`, after `blank_fold`.
+pub fn csv_full_cols_to(
     c: &Ctx,
     mzmine_states: bool,
     na_state: bool,
-    blank_fold: bool,
+    (blank_fold, qc_rsd): (bool, bool),
     emit: &mut dyn FnMut(&str),
 ) {
-    let t = c.table;
+    csv_rows(c, mzmine_states, na_state, blank_fold, qc_rsd, emit);
+}
+
+/// The header of the CSV full: the fixed columns, three per file, then the opt-in `blank_fold` and QC RSD columns.
+fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
@@ -162,6 +165,25 @@ fn csv_rows(
     if blank_fold {
         head.push("blank_fold".into());
     }
+    if qc_rsd {
+        head.extend(crate::qc_rsd::head(c));
+    }
+    head
+}
+
+/// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter). `blank_fold` is the opt-in of the
+/// last column: the fold of the first blank rule of the view (sample level over blank level, `Rule::BlankWith`); empty with no blank rule or no blank level.
+fn csv_rows(
+    c: &Ctx,
+    mzmine_states: bool,
+    na_state: bool,
+    blank_fold: bool,
+    qc_rsd: bool,
+    emit: &mut dyn FnMut(&str),
+) {
+    let t = c.table;
+    let head = csv_head(c, blank_fold, qc_rsd);
+    let qc = crate::qc_rsd::qc_files(c.samples);
     let folds = if blank_fold {
         c.view
             .and_then(|v| v.blank_folds(t, c.samples).ok().flatten())
@@ -208,6 +230,15 @@ fn csv_rows(
             out.push(',');
             if let Some(f) = folds.as_ref().and_then(|f| f[r]).filter(|f| f.is_finite()) {
                 write_sig8(&mut out, f);
+            }
+        }
+        if qc_rsd {
+            for v in crate::qc_rsd::cells(c, &qc, r) {
+                out.push(',');
+                if let Some(v) = v {
+                    // `qc_n` is a whole number: sig8 writes it without a fraction
+                    write_sig8(&mut out, v);
+                }
             }
         }
         out.push('\n');
@@ -287,7 +318,7 @@ enum Cell {
 
 /// Header of the sheet that the page writes as xlsx and as CSV with `;`: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file,
 /// `<F> area` and `<F> state`.
-fn sheet_head(c: &Ctx) -> Vec<String> {
+fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
@@ -295,12 +326,15 @@ fn sheet_head(c: &Ctx) -> Vec<String> {
         head.push(format!("{} area", stem(&s.file)));
         head.push(format!("{} state", stem(&s.file)));
     }
+    if qc_rsd {
+        head.extend(crate::qc_rsd::head(c));
+    }
     head
 }
 
 /// Fills `row` (cleared first, so one buffer serves every row) with the cells of the row `r` of the view; None where there is nothing to write.
 /// The areas are the ones of `Ctx::area`.
-fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>) {
+fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>, qc: Option<&[usize]>) {
     let t = c.table;
     let (lo, hi, charge) = edges(c, r);
     row.clear();
@@ -323,6 +357,13 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>) {
             false,
         ))));
     }
+    if let Some(qc) = qc {
+        row.extend(
+            crate::qc_rsd::cells(c, qc, r)
+                .into_iter()
+                .map(|v| v.map(Cell::Num)),
+        );
+    }
 }
 
 /// The rows of the sheet of features for the xlsx that the page zips: `{"hojas":[{"nombre":"Features","filas":[[header],[row]...]}]}`, a cell with nothing is `null`.
@@ -332,16 +373,26 @@ pub fn xlsx_rows(c: &Ctx) -> String {
 
 /// `xlsx_rows` in pieces through `emit`.
 pub fn xlsx_rows_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
+    xlsx_rows_with(c, false, emit);
+}
+
+/// `xlsx_rows_to` with the QC RSD columns at the end of every row (the opt-in columns of the table view; the header names them).
+pub fn xlsx_rows_qc_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
+    xlsx_rows_with(c, true, emit);
+}
+
+fn xlsx_rows_with(c: &Ctx, qc_rsd: bool, emit: &mut dyn FnMut(&str)) {
     use mzlab_core::json::Out;
+    let qc = crate::qc_rsd::qc_files(c.samples);
     let mut o = Out::default();
     o.raw("{\"hojas\":[{\"nombre\":\"Features\",\"filas\":[[");
-    for (i, h) in sheet_head(c).iter().enumerate() {
+    for (i, h) in sheet_head(c, qc_rsd).iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(h);
     }
     o.raw("]");
     let mut row = Vec::new();
     for &r in &c.rows() {
-        sheet_row(c, r, &mut row);
+        sheet_row(c, r, &mut row, qc_rsd.then_some(&qc[..]));
         o.0.push_str(",[");
         for (j, cell) in row.iter().enumerate() {
             if j > 0 {
@@ -372,10 +423,10 @@ pub fn csv_semicolon(c: &Ctx) -> String {
 /// `csv_semicolon` in pieces through `emit`.
 pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     let mut out = String::new();
-    head_line(&mut out, &sheet_head(c), ';');
+    head_line(&mut out, &sheet_head(c, false), ';');
     let mut row = Vec::new();
     for &r in &c.rows() {
-        sheet_row(c, r, &mut row);
+        sheet_row(c, r, &mut row, None);
         for (j, cell) in row.iter().enumerate() {
             if j > 0 {
                 out.push(';');

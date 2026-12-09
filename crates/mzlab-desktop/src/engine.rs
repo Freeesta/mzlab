@@ -124,6 +124,13 @@ impl State {
         Ok(())
     }
 
+    /// `set_index_folder` with a pool of `threads` threads (tests and measurements: the bytes of the indexes do not depend on it).
+    pub fn set_index_folder_threads(&self, dir: PathBuf, threads: usize) -> Result<()> {
+        let b = crate::idxbuild::IdxBuilder::with_threads(dir, threads)?;
+        *self.idx.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(b));
+        Ok(())
+    }
+
     /// The folder of the app for what survives a run: the list of the files, the notebook, the files made by the app.
     pub fn set_data_folder(&self, dir: PathBuf) {
         self.store.lock().unwrap_or_else(|e| e.into_inner()).set_dir(dir);
@@ -295,6 +302,13 @@ impl State {
             .filter(|(_, p)| p.name == name && p.size == size)
             .map(|(id, _)| *id)
             .max()
+    }
+
+    /// The state of the running app: `new`, after removing the temporary mzML files that a crashed or killed earlier run left in the temp folder
+    /// (untouched for a day), because the exit cleanup of that run never ran.
+    pub fn for_app() -> State {
+        crate::temp_mzml::sweep_stale(&std::env::temp_dir(), std::process::id(), std::time::Duration::from_secs(86_400));
+        State::new()
     }
 
     /// Removes the temporary mzML files (at exit).

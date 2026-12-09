@@ -292,6 +292,47 @@ fn blank_fold_is_the_file_of_the_page_and_off_keeps_the_bytes() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// `qc_rsd` on: the plan writes the bytes of the page kind with the `_qc` suffix (the QC columns at the end); off (or left out) it writes the default file.
+#[test]
+fn qc_rsd_is_the_file_of_the_page_and_off_keeps_the_bytes() {
+    let d = dir("qc_rsd");
+    for (kind, page_kind) in [("full", "full_qc"), ("full_mzmine", "full_mzmine_qc")] {
+        let on = run(
+            &d,
+            "export.table_csv@1",
+            &format!(r#"{{"kind":"{kind}","qc_rsd":true}}"#),
+            "e.csv",
+        )
+        .unwrap();
+        assert_eq!(on, page(page_kind), "{kind}");
+        assert!(
+            on.lines()
+                .next()
+                .unwrap()
+                .ends_with(",qc_rsd_area,qc_rsd_height,qc_n"),
+            "{on}"
+        );
+        let off = run(
+            &d,
+            "export.table_csv@1",
+            &format!(r#"{{"kind":"{kind}","qc_rsd":false}}"#),
+            "e.csv",
+        )
+        .unwrap();
+        assert_eq!(off, page(kind), "{kind}");
+        assert!(!off.contains("qc_rsd"), "{off}");
+    }
+    let both = run(
+        &d,
+        "export.table_csv@1",
+        r#"{"blank_fold":true,"qc_rsd":true}"#,
+        "e.csv",
+    )
+    .unwrap();
+    assert_eq!(both, page("full_fold_qc"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// A table whose files pass many 64 KiB pieces: what `export_file` streams to disk is the text of the page, with its size and SHA-256.
 #[test]
 fn a_streamed_file_is_the_text_of_the_page_with_its_hash() {

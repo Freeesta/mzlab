@@ -27,7 +27,7 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 
 ## 2. Persistent browser cache: in place
 - `sw.js` keeps every app file by SHA-256 (`service-worker.md`): a repeat visit downloads the page and the manifest only, an update only the changed files (52 KB and 6 files instead of 8.9 MB, `measurements-speed-site.md`).
-- One step is left and it is a behaviour the visitor sees: serving the page itself from the cache (`?nav=cache`, built and tested, off by default). Measured in `measurements-navigation.md`: repeat visit at RTT 40 ms first paint 133 → 92 ms and ready 454 → 396 ms; at RTT 150 ms 239 → 101 ms and 503 → 376 ms; offline the page opens at once instead of after the 3 s wait. The price: a new version shows one load later, with the "New version ready" line. Queue row NAV-CACHE-DEFAULT, owner decision.
+- One step is left and it is a behaviour the visitor sees: serving the page itself from the cache (`?nav=cache`, built and tested, off by default). Measured in `measurements-navigation.md`: repeat visit at RTT 40 ms first paint 133 → 92 ms and ready 454 → 396 ms; at RTT 150 ms 239 → 101 ms and 503 → 376 ms; offline the page opens at once instead of after the 3 s wait. The price: a new version shows one load later, with the "New version ready" line. The owner said no (9 Dec 2026): a version that appears one load later confuses; not queued.
 
 ## 3. CSS, fonts, icons
 - **CSS: done.** The build drops the comments and the indentation of the four style sheets (`tools/css_min.py`, `startup.md`): 163,760 → 146,479 B, gzip 40,016 → 31,535 B (-21 %), all before the first paint; sources untouched, same parsed rules in the browser.
@@ -39,30 +39,25 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 - Top-level names cannot be renamed: the classic scripts of the page share one global scope and are called by name from the tests and from each other. Local names need a full scope analysis (closures, `eval`, shorthand properties, destructuring): a parser the repo does not carry (no bundler, `CLAUDE.md`), or a hand-written one whose mistakes change behaviour silently. Error stacks would name `a`, `b`, `c`.
 - Verdict: the gain is a tenth of what lever 5 gives and the risk is the highest of the five. Retry only if the repo adopts a real minifier for another reason.
 
-## 5. Fewer separate files: real gain, not safe as a plain join
-Variants of the same site (start-up list of 121 classic scripts + 29 modules; 117 classic ones are joined or packed, the 4 the head has already run stay as they are):
-- **A**: as served (one file per script).
-- **B**: the classic scripts joined into one file.
-- **C**, **D**: the classic scripts travel in 1 or 4 pack files; the loader makes each one its own script again from a `blob:` URL (allowed by the page's CSP), so nothing changes in how they run.
+## 5. Fewer separate files: done as start-up packs
+- **What ships** (`tools/startup_packs.py`, `carica.js`; `startup.md`): 105 of the 115 classic scripts of the start-up list the loader still has to run travel in 6 JSON packs. The loader runs each as its own inline `<script>`, in the order of the list and one task each, allowed by its SHA-256 in the page's CSP. Nothing is joined, so every script keeps its strictness, its hoisting, its errors and the microtask checkpoint after it: the page ends with the same 1,802 globals and the `load` event after the last start-up script.
+- The 10 kept as files depend on their own address: 9 have a dynamic `import()` (an inline script resolves it against the page, not against `static/`), one reads `document.currentScript`. They are preloaded and run at their turn. `shell.js`, `upload-helpers.js` and the 29 modules stay files too.
 
-| Scenario | RTT | A | B | C | D |
-|---|---|---|---|---|---|
-| first visit, ready | 0 | 888 [757-963] | 655 [617-702] | 787 [614-843] | 799 [722-861] |
-| first visit, ready | 40 | 1047 [998-1173] | 869 [839-1053] | 941 [865-1110] | 910 [869-1113] |
-| repeat visit, ready | 0 | 446 [426-463] | 387 [380-414] | 490 [434-546] | 484 [433-543] |
-| repeat visit, ready | 40 | 452 [431-520] | 391 [349-408] | 511 [489-596] | 471 [418-521] |
+| Scenario | one file per script | start-up packs |
+|---|---|---|
+| first visit, ready, RTT 0 | 814 [709-871] | 676 [585-796] (-17 %) |
+| first visit, ready, RTT 40 | 1107 [1037-1219] | 981 [869-1045] (-11 %) |
+| repeat visit, ready, RTT 0 | 442 [420-479] | 364 [345-399] (-18 %) |
+| repeat visit, ready, RTT 40 | 496 [479-551] | 410 [366-445] (-17 %) |
+| first visit, RTT 40, 20 Mbit/s link | 1459 [1454-1461] | 1436 [1421-1480] |
+| first visit, CPU ×4 (7 runs) | 1655 [1460-1820] | 1597 [1487-1960] |
+| repeat visit, CPU ×4 (3 runs) | 1111 [1091-1210] | 954 [897-1042] (-14 %) |
 
-- B: first visit -17 to -26 %, repeat visit -13 %; 250 → 152 requests; gzip of the 117 joined scripts 333 KB instead of 377 KB one by one. With a 20 Mbit/s link the first visit is 1513 → 1431 ms (-5 %): the engine download hides most of it.
-- C and D keep the exact behaviour but lose on the repeat visit (+4 to +13 %: a `blob:` script costs more than a cache hit of the service worker): discarded.
-- B is not the same program as A. Joined scripts share one hoisting scope and one strictness, and a static read of the list finds the places where that shows:
-  - 75 scripts are strict and 46 are not, in 26 runs along the list: one file means one strictness.
-  - 151 forward references of the kind hoisting changes: 31 `typeof name` and 120 `window.name` where `name` is declared by a later script of the list. Before the later script runs, `typeof` of its function says "undefined" with one file per script and "function" in a join; `typeof` of its `let`/`const` throws in a join.
-  - A script that throws while loading stops only itself with one file per script, and the whole join after it.
-  - `tpmine-loader.js` reads `document.currentScript`.
-  The joined prototype started without a page error on the default path; that does not cover a saved session, the phone card or the app.
-- A join that keeps the behaviour needs all of: one join per strictness run; top-level `function` declarations turned into `var name = function` at the head of their own script, so they exist only once that script runs; a build failure on `typeof` of a later `let`/`const`/`class`, on `"name" in window`, on a duplicate top-level name and on `document.currentScript`; a mark after each script so a throw resumes with the next one; an equivalence test in the browser (same globals, same order). Queue row STARTUP-JOIN-SAFE; with 26 runs the gain is a part of B's.
+- Requests before `ready` 250 → about 165; the packs are 319 KB of gzip against 352 KB for the same scripts one by one; `index.html` grows by 6.0 KB (4.6 KB of gzip) for the hashes. The first paint does not move. On a 20 Mbit/s link the first visit is bound by the engine download, so nothing changes there.
+- What it costs: the packed scripts are in the site twice (the files stay for every other reader, the service worker's fill and the app's manifest carry both: +0.9 MB); after a deploy that changes a packed script, the next visit downloads the whole pack that holds it (about 55 KB of gzip) instead of that script alone; the desktop app does not use the packs (its own CSP has no hashes for them).
+- **Routes tried first.** A plain join into one file is as fast (655 / 869 ms first visit, 387 / 391 ms repeat visit at RTT 0 / 40) but is not the same program: 75 scripts of the list are strict and 46 are not, in 26 runs; 151 forward references (`typeof name`, `window.name` of a later script) see hoisted names earlier; a script that throws stops the whole join. Packs whose scripts are made again from `blob:` URLs keep the behaviour but slow the repeat visit by 4 to 13 % (a `blob:` script costs more than a cache hit of the service worker).
+- **What had to be found.** `fetch()` and inline scripts do not hold the page's `load` event, and four start-up scripts start work on it: an inner frame with an open document holds it. A script asked by name during the run would jump the list: its tag waits for the end of the list. A dynamic `import("./x.js")` in an inline script looks for `x.js` beside the page: such scripts stay files.
 
 ## Order
-1. NAV-CACHE-DEFAULT (ready-made, the largest gain on real links for returning visitors; owner decision).
+1. NAV-CACHE-DEFAULT: declined by the owner (9 Dec 2026).
 2. ENGINE-READERS-STUDY (the only lever on the first-visit download; study first).
-3. STARTUP-JOIN-SAFE (repeat visit -13 % at most; the most delicate).

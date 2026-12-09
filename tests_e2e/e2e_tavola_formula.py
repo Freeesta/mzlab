@@ -73,6 +73,16 @@ try:
             same()
         step("ZnO as the known part of an ion at m/z 400: the rest is named, a mass too low is refused", total)
 
+        def embedded():
+            # the same text as in the search box: an adduct written after the formula wins over the ion list
+            pg.fill("#pt-f", "C9H8O4 [M-H]-"); rows("179.0350")
+            assert pg.evaluate("document.querySelector('#pt-ion').value") == "[M-H]-"
+            pg.fill("#pt-f", "C6H12O6+Na"); rows("203.0526")
+            assert pg.evaluate("document.querySelector('#pt-ion').value") == "[M+Na]+"
+            pg.fill("#pt-f", "ZnO"); pg.select_option("#pt-ion", "[M]+")      # the next steps expect the ion they chose
+            same()
+        step("an adduct typed after the formula is read like the search box does", embedded)
+
         def off_again():
             pg.click("#pt-fb"); assert pg.get_attribute("#pt-fb", "aria-pressed") == "false"
             assert "Carbon" in pg.inner_text("#pt-info") and not pg.evaluate("document.querySelectorAll('#refbody .pt-c.in').length")

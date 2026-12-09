@@ -142,7 +142,7 @@ const BARRA = (() => {
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
-    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, listed by Search under "Not in the bar"
+    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, kept out of Search
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
     { id: "labcont", feature: "lists", search: true, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
@@ -288,10 +288,12 @@ const BARRA = (() => {
     else if (change && inData() && window.TRANS) TRANS.layout({ aside, was, shown, moved }, apply); else apply();
     const tg = Q1("#sb-toggle");
     if (tg) {
-      tg.hidden = !(inDataOrOpening() || landing());
-      tg.setAttribute("aria-pressed", shown ? "true" : "false");
-      tg.classList.toggle("on", shown);
-      const tl = tg.querySelector(".tl"); if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
+      const drawing = typeof S !== "undefined" && S.view === "draw", dv = Q1("#v-draw");
+      tg.hidden = !(inDataOrOpening() || landing() || drawing);
+      const on = drawing ? !!dv && !dv.classList.contains("noside") : shown;
+      tg.setAttribute("aria-pressed", on ? "true" : "false");
+      tg.classList.toggle("on", on);
+      const tl = tg.querySelector(".tl"); if (tl) { if (sheet()) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
     }
     const h = Q1("#sidebar-resize-handle");
     if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(effW())); }
@@ -470,6 +472,7 @@ const BARRA = (() => {
 
   // the header button: show the last tool used (first start: File) or hide the panel
   function toggleDrawer() {
+    if (typeof S !== "undefined" && S.view === "draw") { const sd = Q1("#side-toggle"); if (sd) sd.click(); return; }      // Drawing: the same header button shows or hides its panels column
     if (_open && (inDataOrOpening() || landing())) { _opener = Q1("#sb-toggle"); close(true); }      // the focus stays on the button that was pressed
     else if (landing() && !inData()) { _open = true; applyLayout(); updateButtons(); }
     else show(validTab(_tab) ? _tab : "file", { opener: Q1("#sb-toggle") });
@@ -1057,7 +1060,7 @@ const BARRA = (() => {
     hintClose,
     commands: CMD,
     // the commands that are not a button of the bar at this width: the two web links and the tools that fit() dropped; Search lists them first
-    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && (c.link || _dropped.has(c.id))),
+    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && _dropped.has(c.id)),
     late: lateCmds,
     setTab: show,
     show,

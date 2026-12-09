@@ -88,3 +88,14 @@ fn isf_rows_are_the_marked_ones() {
     })
     .is_empty());
 }
+
+/// A change that gains some elements and loses others names both: `+O-H2` is not a loss of H2O, `+H-Cl` is not a gain of HCl.
+#[test]
+fn delta_names_mixed_changes() {
+    let d = |f: &str, p: &str| delta(&parse_formula(f).unwrap(), &parse_formula(p).unwrap());
+    assert_eq!(d("C10H18O6", "C10H18O5"), "+O");
+    assert_eq!(d("C10H16O5", "C10H18O5"), "-H2");
+    assert_eq!(d("C10H16O6", "C10H18O5"), "+O-H2");
+    assert_eq!(d("C6H6N2O", "C6H5ClN2O"), "+H-Cl");
+    assert_eq!(d("C9H9NO", "C10H12N2O"), "-CH3N");
+}
