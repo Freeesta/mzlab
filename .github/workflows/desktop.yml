@@ -3,8 +3,9 @@
 # Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
 # Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs when the engine or the page changed; the
-# installers of Linux and Windows, each with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
-# and only main saw it). macOS (universal, ~43 min) runs on main (app-main.yml), nightly and releases. Not a required check of the protected main branch.
+# Windows installer, with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
+# and only main saw it). Linux and macOS run on main (app-main.yml), nightly and releases: the Linux build of PRs was red once in 153 runs (3-9 Dec 2026),
+# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). Not a required check of the protected main branch.
 name: desktop
 
 on:
@@ -125,9 +126,9 @@ jobs:
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
               grep -Eq '^(crates/|mzlab/web/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|tools/(build_site|prepara_sito)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files" || shim=false
-              if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win,$linux"; else list=""; fi
+              if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win"; else list=""; fi
             else
-              list="$win,$linux"
+              list="$win"
             fi
           fi
           echo "shim=$shim" >> "$GITHUB_OUTPUT"
