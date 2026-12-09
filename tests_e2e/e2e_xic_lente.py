@@ -33,7 +33,6 @@ try:
         stage(pg, [mz("B_FullMass-t0"), mz("B_FullMass-t15")])
         pg.click("text=Load data"); ready(pg); pg.evaluate("setTab('full')"); ready(pg)
         K = pg.evaluate("E.files[0].k")
-        pg.evaluate("window.__ok = XICBTN.lens.ok; XICBTN.lens.ok = () => true; 0")          # the lens belongs to HR MS1 spectra only: these steps check the lens itself on the low-resolution synthetic file, which has many peaks; the gate is checked apart
         pg.evaluate(TRACK)
         def pk(): return pg.evaluate(PEAKS % SPEC)
         def hover_lr():
@@ -131,16 +130,13 @@ try:
             pg.mouse.move(2, 2); pg.mouse.move(t["x"], t["y"], steps=3); frames(pg, 5); assert not pg.query_selector(LENS)
             pg.evaluate("XICBTN.setLens(true)")
         step("the preference switches the lens off", pref)
-        pg.evaluate("XICBTN.lens.ok = window.__ok; E.panels.forEach(p => { if (p.type === 'spec' && p.el) XICBTN.sync(p) }); 0")          # the real resolution test again
         def gate():
-            # the lens and its switch exist only on the MS1 spectrum of a high-resolution file: none on MS2 or low resolution
-            for i in pg.evaluate("E.panels.filter(p=>p.type==='spec'&&p.el).map(p=>p.id)"):
-                q = f"E.panels.find(p=>p.id=={i})"
-                assert bar_of(pg, q, "xicp").is_hidden() and not pg.evaluate(f"XICBTN.lens.ok({q})"), "a low-resolution spectrum shows the lens switch"
-            ps = pk(); t = ps[1]; pg.mouse.move(2, 2); pg.mouse.move(t["x"], t["y"], steps=3); frames(pg, 6)
-            assert not pg.query_selector(LENS), "the lens opened on a low-resolution spectrum"
-        step("LR: no lens switch, no lens on hover", gate)
-        pg.evaluate("XICBTN.lens.ok = () => true; E.panels.forEach(p => { if (p.type === 'spec' && p.el) XICBTN.sync(p) }); 0")
+            # the lens and its switch exist on every MS1 spectrum, low resolution included (the XIC button's unit window); none on MS2
+            S = "E.panels.find(p=>p.type==='spec'&&p.level===1&&p.tab==='full')"
+            assert pg.evaluate(f"XICBTN.lens.ok({S})") is True and bar_of(pg, S, "xicp").is_visible(), "a low-resolution MS1 spectrum has no lens switch"
+            assert pg.evaluate(f"XICBTN.lens.ok({{...{S},level:2}})") is False, "an MS2 spectrum has a lens"
+            lab = pg.evaluate(f"XICBTN.lensArgs({S}, 289.2).text"); assert "\u2013" in lab and "ppm" not in lab, lab
+        step("LR: MS1 spectrum has the lens and its switch (unit window), MS2 none", gate)
         def toggle():
             B = lambda: bar_of(pg, SPEC, "xicp"); v = [B().get_attribute("aria-pressed"), B().get_attribute("title")]; assert v == ["true", pg.evaluate("I18N.t('xiclens.toggle')")], v
             B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "false" and not pg.evaluate("UIP.xicLens")
