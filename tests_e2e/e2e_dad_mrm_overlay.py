@@ -32,7 +32,7 @@ def at(pg, rt):
 def menu(pg, rt=1.0):
     pg.evaluate(f"{MRM}.el.scrollIntoView({{block: 'center'}})"); frames(pg, 3)
     x, y = at(pg, rt); pg.mouse.click(x, y, button="right"); pg.wait_for_selector("#ctx:not([hidden])")
-    rows = "[...document.querySelectorAll('#ctx [role^=menuitem]')].filter(e => e.getBoundingClientRect().width > 0).map(e => [e.getAttribute('role'), e.textContent.replace(/^✓\s*|\s*✓$/g, '').trim(), e.getAttribute('aria-checked')])"
+    rows = "[...document.querySelectorAll('#ctx [role^=menuitem]')].filter(e => e.getBoundingClientRect().width > 0).map(e => [e.getAttribute('role'), e.textContent.replace(/^✓\\s*|\\s*✓$/g, '').trim(), e.getAttribute('aria-checked')])"
     top = pg.evaluate(rows)
     if pg.evaluate("!!document.querySelector('#ctx [data-azione=\"menu.more\"]')"):      # the tail of a long menu is in one submenu: open it, its rows are listed too
         pg.hover("#ctx [data-azione=\"menu.more\"]")
