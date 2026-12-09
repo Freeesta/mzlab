@@ -49,6 +49,9 @@ try:
             v = pg.evaluate("(()=>{const t=" + TRIO + ";const w=t.s2._win,a=t.s2._a;return {lo:w&&w.lo,hi:w&&w.hi,prec:w&&w.prec,x0:a.x0,x1:a.x1}})()")
             assert v["lo"] is not None and abs((v["hi"] - v["lo"]) / 2 - 0.75) < 1e-6, v          # the window of the scan: its precursor +-0.75
             assert v["lo"] <= v["prec"] <= v["hi"], v
+            # outside the view (product-ion range ends below the precursor): the mark on the right edge
+            ed = pg.evaluate("(()=>{const t="+TRIO+";const a=t.s2._a,w=t.s2._win,c=t.s2.cv,k=c.width/c.getBoundingClientRect().width,g=c.getContext('2d');const d=g.getImageData(Math.round((a.X(a.x1)-90)*k),Math.round((M.t+2)*k),Math.round(86*k),Math.round(12*k)).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return {out:w.lo>a.x1,n}})()")
+            assert ed["out"] and ed["n"] > 0, ed
             pg.evaluate("(()=>{const t="+TRIO+";const w=t.s2._win;t.s2.zoom=[w.lo-20,w.hi+20];draw(t.s2)})()"); wait_for_js(pg, "(()=>{const t=" + TRIO + ";const a=t.s2._a;return !!a&&a.x0<=t.s2._win.lo+1e-6&&a.x1>=t.s2._win.hi})()")
             # the band is drawn (the zoom now holds the window; the whole range of a product-ion spectrum ends below the precursor): a pixel inside the window is tinted against one far outside it, on the same row
             px = pg.evaluate("(()=>{const t=" + TRIO + ";const w=t.s2._win,a=t.s2._a,c=t.s2.cv,k=c.width/c.getBoundingClientRect().width;const g=c.getContext('2d');const y=Math.round((M.t+6)*k);const at=m=>g.getImageData(Math.round(a.X(m)*k),y,1,1).data.join(',');return [at(w.lo+0.1),at(Math.min(w.hi+5,a.x1-0.1))]})()")

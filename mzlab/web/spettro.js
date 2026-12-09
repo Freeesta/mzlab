@@ -210,6 +210,10 @@ function drawWindow(p, g, X, d0, f, H) {
   g.save();
   if (x1 > x0) { g.globalAlpha = 0.12; g.fillStyle = ecss("--accent"); g.fillRect(X(x0), M.t, Math.max(1, X(x1) - X(x0)), H - M.b - M.t); }
   g.restore();
+  if (j.lo > a.x1 || j.hi < a.x0) {          // the window is outside the view: a mark on the edge that points to it, with its limits
+    const right = j.lo > a.x1, t = (right ? "" : "◀ ") + j.lo + "–" + j.hi + (right ? " ▶" : "");
+    g.save(); g.font = fpx(10); g.fillStyle = ecss("--accent"); g.textAlign = right ? "right" : "left"; g.fillText(t, right ? X(a.x1) - 4 : X(a.x0) + 4, M.t + 12); g.restore();
+  }
   if (!f.dda && j.prec != null && j.prec >= a.x0 && j.prec <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
     g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(j.prec), H - M.b); g.lineTo(X(j.prec), M.t); g.stroke(); g.restore();
   }
