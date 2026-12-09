@@ -200,7 +200,8 @@ impl Folder {
         let z = a.saturating_add(len as usize).min(b.len());
         let out = b[a..z].to_vec();
         // a library file that shrank under the map (`mapped.rs`): an error, never zeros
-        map.check().map_err(|e| io(&std::io::Error::other(e.to_string())))?;
+        map.check()
+            .map_err(|e| io(&std::io::Error::other(e.to_string())))?;
         Ok(out)
     }
 

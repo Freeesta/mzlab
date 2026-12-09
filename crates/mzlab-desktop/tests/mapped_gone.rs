@@ -38,16 +38,26 @@ fn child(case: &str) {
             let mut buf = [0u8; 64];
             at.read_at(0, &mut buf).expect("whole file: read works");
             // another program cuts the file to one page while it is mapped
-            OpenOptions::new().write(true).open(&p).unwrap().set_len(4096).unwrap();
-            let e = at.read_at((SIZE - 64) as u64, &mut buf).expect_err("a read past the new end is an error");
+            OpenOptions::new()
+                .write(true)
+                .open(&p)
+                .unwrap()
+                .set_len(4096)
+                .unwrap();
+            let e = at
+                .read_at((SIZE - 64) as u64, &mut buf)
+                .expect_err("a read past the new end is an error");
             assert!(key(&e).contains("err.file.gone"), "{e}");
             // the damaged map stays refused, also where the bytes are still there
-            let e = at.read_at(0, &mut buf).expect_err("the map is no longer trusted");
+            let e = at
+                .read_at(0, &mut buf)
+                .expect_err("the map is no longer trusted");
             assert!(key(&e).contains("err.file.gone"), "{e}");
             assert!(map.check().is_err());
             // the other file is untouched
             let mut b = MapAt(ok.clone());
-            b.read_at((SIZE - 64) as u64, &mut buf).expect("another file keeps working");
+            b.read_at((SIZE - 64) as u64, &mut buf)
+                .expect("another file keeps working");
             assert_eq!(buf, [7u8; 64]);
             assert!(ok.check().is_ok());
             let _ = (std::fs::remove_file(p), std::fs::remove_file(other));
@@ -59,7 +69,9 @@ fn child(case: &str) {
             std::fs::remove_file(&p).unwrap();
             File::create(&p).unwrap().write_all(b"short").unwrap();
             let mut buf = [0u8; 64];
-            MapAt(map.clone()).read_at((SIZE - 64) as u64, &mut buf).expect("the mapped bytes are still there");
+            MapAt(map.clone())
+                .read_at((SIZE - 64) as u64, &mut buf)
+                .expect("the mapped bytes are still there");
             assert_eq!(buf, [7u8; 64]);
             assert!(map.check().is_ok());
             let _ = std::fs::remove_file(p);
@@ -68,7 +80,12 @@ fn child(case: &str) {
             // after the damage the same path opens again as the shorter file it now is
             let p = file("d");
             let map = Mapped::open(&p).unwrap();
-            OpenOptions::new().write(true).open(&p).unwrap().set_len(8192).unwrap();
+            OpenOptions::new()
+                .write(true)
+                .open(&p)
+                .unwrap()
+                .set_len(8192)
+                .unwrap();
             let last = map.bytes()[SIZE - 1];
             assert_eq!(last, 0, "the lost bytes read as zeros");
             assert!(map.check().is_err());

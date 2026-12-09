@@ -17,7 +17,10 @@ impl Mapped {
     /// Maps the file. An empty file has no map (mapping zero bytes fails on some systems).
     pub fn open(path: &Path) -> std::io::Result<Mapped> {
         let file = File::open(path)?;
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         if file.metadata()?.len() == 0 {
             return Ok(Mapped {
                 #[cfg(unix)]

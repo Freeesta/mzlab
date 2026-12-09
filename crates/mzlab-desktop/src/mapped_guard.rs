@@ -54,7 +54,9 @@ pub(crate) fn watch(start: *const u8, len: usize) -> Option<Guard> {
     if len == 0 || !install() {
         return None;
     }
-    let i = TABLE.iter().position(|s| s.used.compare_exchange(false, true, SeqCst, SeqCst).is_ok())?;
+    let i = TABLE
+        .iter()
+        .position(|s| s.used.compare_exchange(false, true, SeqCst, SeqCst).is_ok())?;
     let s = &TABLE[i];
     s.gone.store(false, SeqCst);
     s.start.store(start as usize, SeqCst);
@@ -128,9 +130,14 @@ extern "C" fn on_bus(sig: libc::c_int, info: *mut libc::siginfo_t, ctx: *mut lib
         }
         // not a watched map: what would have happened without this guard
         match OLD.get() {
-            Some(old) if old.sa_sigaction != libc::SIG_DFL && old.sa_sigaction != libc::SIG_IGN && old.sa_sigaction != usize::MAX => {
+            Some(old)
+                if old.sa_sigaction != libc::SIG_DFL
+                    && old.sa_sigaction != libc::SIG_IGN
+                    && old.sa_sigaction != usize::MAX =>
+            {
                 if old.sa_flags & libc::SA_SIGINFO != 0 {
-                    let f: extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void) = std::mem::transmute(old.sa_sigaction);
+                    let f: extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void) =
+                        std::mem::transmute(old.sa_sigaction);
                     f(sig, info, ctx);
                 } else {
                     let f: extern "C" fn(libc::c_int) = std::mem::transmute(old.sa_sigaction);
