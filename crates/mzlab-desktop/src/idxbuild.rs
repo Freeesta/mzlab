@@ -209,6 +209,11 @@ impl IdxBuilder {
     }
 }
 
+/// On Windows a `:` makes a drive-relative path or an NTFS alternate stream (`a:b`); elsewhere it is an ordinary character of a file name.
+pub(crate) fn colon_unsafe(name: &str) -> bool {
+    cfg!(windows) && name.contains(':')
+}
+
 /// A name that is only a file name (the page never chooses a path).
 pub(crate) fn clean(name: &str) -> Result<&str, Error> {
     if name.is_empty()
@@ -216,6 +221,7 @@ pub(crate) fn clean(name: &str) -> Result<&str, Error> {
         || name == "."
         || name == ".."
         || name.contains('\0')
+        || colon_unsafe(name)
     {
         return Err(Error::new("err.file.index").with("detail", "bad name"));
     }

@@ -177,3 +177,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
 | APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
 | DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |
+| SEC-APP-PATHS | `docs/coda/prompt/SEC-APP-PATHS.md` | - | security check 9 Dec: window opens only files of the native drop, app origin only (S1, S2, S6) |
+| SEC-WEB-MANIFEST-SIGN | `docs/coda/prompt/SEC-WEB-MANIFEST-SIGN.md` | needs owner decision: reuse the updater signing key for the web-part manifest | security check 9 Dec: signed web-part manifest (S3) |
+| SEC-FEEDBACK-WORKER | `docs/coda/prompt/SEC-FEEDBACK-WORKER.md` | - | security check 9 Dec: no-account form Worker with rate limit and defanged text; start after PR 4438 merges |
+| SEC-INPUT-BOUNDS | `docs/coda/prompt/SEC-INPUT-BOUNDS.md` | - | security check 9 Dec: Agilent declared counts and upload total checked before they size anything (S5) |
+| SEC-CSP-BLOB | `docs/coda/prompt/SEC-CSP-BLOB.md` | - | security check 9 Dec: no `blob:` in `script-src` |
+| SEC-PIP-PINS | `docs/coda/prompt/SEC-PIP-PINS.md` | - | security check 9 Dec: hashed pip pins in the release jobs (C4) |
