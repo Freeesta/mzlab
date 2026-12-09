@@ -115,6 +115,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | RELEASE-CHECKLIST-MINOR | automatic release; owner 8 Dec: daily for now, cadence as a parameter |
 | SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | - | Software Heritage save after each release |
 | EXT-USER-KIT | `docs/coda/prompt/EXT-USER-KIT.md` | - | paper stage 4: trial and issue form for external labs |
+| LEGAL-NOTICES | `docs/coda/prompt/LEGAL-NOTICES.md` | - | strategy study 9 Dec: trademark, no-affiliation and reader-method notice |
+| VALIDATION-STATUS | `docs/coda/prompt/VALIDATION-STATUS.md` | - | strategy study 9 Dec: one page of what is validated, for lab users |
+| TUTORIAL-PUBLIC-DATA | `docs/coda/prompt/TUTORIAL-PUBLIC-DATA.md` | - | strategy study 9 Dec: MRM tutorial on public QTRAP data, video script |
+| CODEMETA-REGISTRIES | `docs/coda/prompt/CODEMETA-REGISTRIES.md` | - | strategy study 9 Dec: codemeta.json and bio.tools entry from CITATION.cff |
+| PRIVACY-ASSISTANT | `docs/coda/prompt/PRIVACY-ASSISTANT.md` | - | strategy study 9 Dec: privacy text and CSP test ready before the assistant opens |
+| JOSS-PAPER-PREP | `docs/coda/prompt/JOSS-PAPER-PREP.md` | needs owner decision: start after the preprint and first lab users (JOSS from 6 Apr 2027) | draft paper.md and review checklist |
 | WIFF-PUBLIC-SET | `docs/coda/prompt/WIFF-PUBLIC-SET.md` | - | paper stage 2: manifest and download script of public .wiff (download on the owner's Mac) |
 | WIFF-PWIZ-REPORT | `docs/coda/prompt/WIFF-PWIZ-REPORT.md` | - | paper stage 2: mzLab vs msconvert report per .wiff sample |
 | QUANT-COMPARE | `docs/coda/prompt/QUANT-COMPARE.md` | - | paper stage 3: MRM areas vs Skyline and instrument software |
@@ -136,3 +142,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
+| APP-QUIT-JOBS | `docs/coda/prompt/APP-QUIT-JOBS.md` | - | app close: ask before quitting while a conversion, feature run, Flow run or export is running |
+| APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
+| APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
+| APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
