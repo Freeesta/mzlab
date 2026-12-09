@@ -46,7 +46,7 @@ def defaults(pg, hr):
     assert ("Automatic defaults" in d["tip"]) and ("slate palette" in d["tip"]), d
     pg.select_option("dialog.m3d [data-m=pal]", "cividis"); pg.check("dialog.m3d [data-m=fl]"); pg.set_checked("dialog.m3d [data-m=bg]", hr); wait_for_js(pg, f"window.__m3d.V.g.bg === {'true' if hr else 'false'}")
     pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')")
-    pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click(); pg.wait_for_function("window.__m3d && window.__m3d.V.g && window.__m3d.V.Z", timeout=60000)
+    pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click(); pg.wait_for_function("window.__m3d && window.__m3d.V.g && window.__m3d.V.Z", timeout=60000); wait_for_js(pg, INK + " > 4")   # a frame is drawn: the next steps project points
     d = pg.evaluate("({pal: document.querySelector('dialog.m3d [data-m=pal]').value, fl: document.querySelector('dialog.m3d [data-m=fl]').checked, bg: document.querySelector('dialog.m3d [data-m=bg]').checked})")
     assert d == {"pal": "cividis", "fl": True, "bg": hr}, d
 
