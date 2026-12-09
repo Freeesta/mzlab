@@ -2,7 +2,7 @@ Read docs/coda/BRIEF.md.
 
 # AUDIT-UI-MENUS-LATER: Parked packages of the bars-and-menus study
 
-**Goal.** This row parks the packages of `docs/studies/UI_MENUS_STUDY.md` (section 9) that were not queued, so the queue stays short. It is not launched as one task: when the coordinator (for the owner) picks an item, the chat does that item only, in one PR, and edits this file to remove it. When the list is empty the row and this file are deleted.
+**Goal.** This row parks the packages of `docs/studies/UI_MENUS_STUDY.md` (section 9) that were not queued, so the queue stays short. It is not launched as one task: items go in order of how often their menu is used (owner, 9 Dec 2026: the coordinator picks, most-used menus first); the chat does that item only, in one PR, and edits this file to remove it. When the list is empty the row and this file are deleted.
 
 **Read first.** The study (the section named by each item); `docs/agenti/data-bar.md`, `docs/agenti/actions.md`; the merged state of `UI-MORE-REMOVE`, `UI-XIC-ONE-ENTRY`, `UI-HIDE-IDLE`, `UI-NAMES`.
 

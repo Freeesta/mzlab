@@ -30,6 +30,15 @@ def data_step(pg, tag):
     step(f"{tag}: T on the 3D view: the 100 most intense cells kept while walking the grid, as a full sort gives them", data)
 
 
+def honest(pg):
+    # heights reach the true maximum (no percentile clipping) and the vertical axis has at least 3 labels
+    r_ = pg.evaluate("""(()=>{const V=window.__m3d.V;let m=0;for(let i=0;i<V.raw.length;i++){const x=Math.abs(V.raw[i]);if(x>m)m=x}return {m,ref:V.refv,ticks:V.ticks.length,top:V.ticks[V.ticks.length-1].v,hs:window.__m3d.P.hs}})()""")
+    assert abs(r_["ref"] - r_["m"]) <= 1e-6 * r_["m"], r_
+    assert abs(r_["top"] - r_["m"]) <= 1e-6 * r_["m"] and r_["ticks"] >= 3, r_
+    assert r_["hs"] == "sqrt", "square root is the default height scale"
+    assert pg.evaluate("document.querySelector('.m3d-read').title").startswith("Height reference"), "the reference is logged"
+
+
 def viewer(pg, tag, hr):
     def opens():
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
@@ -69,10 +78,11 @@ def viewer(pg, tag, hr):
         if hr:
             n = pg.evaluate("window.__m3d.V.pts && window.__m3d.V.pts.n"); assert n and n > 0 and n <= 200000, n
     step(f"{tag}: waterfall, contours, surface" + (", sticks" if hr else "; sticks disabled"), modes)
+    step(f"{tag}: height reference = true maximum, axis has 0, round values and the maximum", lambda: honest(pg))
     def point():
-        # the highest cell of the grid: project it, move there, read it
+        # the highest cell of the grid (a true needle now, no flat top): aim at 90 % of its height, on its flank, move there, read it
         c = pg.evaluate("""(()=>{const m=window.__m3d,V=m.V,g=V.g;let b=-1,bi=0;for(let i=0;i<V.raw.length;i++)if(V.raw[i]>b){b=V.raw[i];bi=i}
-          const i=Math.floor(bi/g.nmz),j=bi%g.nmz,q=m.project(m.px(i),m.heightAt(i,j)*m.box().y,m.pz(j)),r=document.querySelector('.m3d-gl').getBoundingClientRect();
+          const i=Math.floor(bi/g.nmz),j=bi%g.nmz,q=m.project(m.px(i),m.heightAt(i,j)*0.9*m.box().y,m.pz(j)),r=document.querySelector('.m3d-gl').getBoundingClientRect();
           return {x:r.left+q[0],y:r.top+q[1],i,j,v:b,rt:m.rtAt(i),mz:m.mzAt(j)}})()""")
         pg.mouse.move(c["x"], c["y"])
         wait_for_js(pg, f"(()=>{{const c=window.__m3d.V.cur;return !!c&&Math.abs(c.i-{c['i']})<=2&&Math.abs(c.j-{c['j']})<=2}})()")
@@ -88,7 +98,7 @@ def viewer(pg, tag, hr):
     def fix():
         n0 = pg.evaluate(f"MAPPA.pts({M}).length"); box = pg.locator(".m3d-gl").bounding_box()
         c = pg.evaluate("""(()=>{const m=window.__m3d,V=m.V,g=V.g;let b=-1,bi=0;for(let i=0;i<V.raw.length;i++)if(V.raw[i]>b){b=V.raw[i];bi=i}
-          const i=Math.floor(bi/g.nmz),j=bi%g.nmz,q=m.project(m.px(i),m.heightAt(i,j)*m.box().y,m.pz(j)),r=document.querySelector('.m3d-gl').getBoundingClientRect();return [r.left+q[0],r.top+q[1]]})()""")
+          const i=Math.floor(bi/g.nmz),j=bi%g.nmz,q=m.project(m.px(i),m.heightAt(i,j)*0.9*m.box().y,m.pz(j)),r=document.querySelector('.m3d-gl').getBoundingClientRect();return [r.left+q[0],r.top+q[1]]})()""")
         pg.mouse.click(c[0], c[1]); wait_for_js(pg, "window.__m3d.V.cur != null"); pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); assert pg.evaluate(f"MAPPA.pts({M}).length") == n0, "a click alone only fixes the point"
         pg.evaluate(f"MAPPA.st({M}).mark = true")                                                # «Mark» on: the click adds it
         pg.mouse.click(c[0], c[1]); pg.wait_for_function(f"MAPPA.pts({M}).length==={n0 + 1}", timeout=10000)

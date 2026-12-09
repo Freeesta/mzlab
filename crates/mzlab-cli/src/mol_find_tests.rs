@@ -162,3 +162,24 @@ fn the_user_exit_codes_are_those_of_db() {
         assert_eq!(run(&["xx", "--user", p]).code, 1);
     });
 }
+
+/// `--set names=1`: one tolerant search over the catalogue and the contaminant lists, with the source of each hit.
+#[test]
+fn names_search_reaches_both_sources_and_forgives_a_typo() {
+    let o = run(&["cafeine", "--set", "names=1"]);
+    assert_eq!(o.code, 0);
+    let j: Value = serde_json::from_slice(&o.stdout).unwrap();
+    let hits = j["hits"].as_array().unwrap();
+    assert!(!hits.is_empty());
+    for h in hits {
+        for k in ["kind", "source", "similarity", "mz", "adduct"] {
+            assert!(h.get(k).is_some(), "{k}");
+        }
+    }
+    assert!(hits.iter().any(|h| h["name"]
+        .as_str()
+        .unwrap()
+        .to_lowercase()
+        .contains("caffeine")));
+    assert_eq!(run(&["x", "--set", "names=2"]).code, 2);
+}

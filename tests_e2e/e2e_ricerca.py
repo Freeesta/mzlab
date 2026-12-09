@@ -26,10 +26,11 @@ try:
             pg.fill("#pal-in", q)
             if want: wait_for_js(pg, f"document.querySelector('#pal-l').innerText.includes({want!r})")
         def empty():
-            opn(); t = txt(); assert "Try: 18, C6H12O6+Na, smoothing" in t, t
+            opn(); t = txt(); assert "Try:" not in t and "Enter runs" not in t and "Not in the bar" not in t, t
+            assert "18" in pg.get_attribute("#pal-in", "placeholder") and "C6H12O6+Na" in pg.get_attribute("#pal-in", "placeholder"), "the placeholder carries the examples"
             assert pg.locator("#pal-l li[role=option]").count() <= 12, "no endless command list"
             pg.keyboard.press("Escape")
-        step("empty field: a short list and the line «Try»", empty)
+        step("empty field: a short list, no «Try» line, no key hint, examples in the placeholder", empty)
         def number():
             opn(); typ("18", "H2O"); t = txt()
             assert "Neutral loss" in t and "Adduct" in t, t
@@ -70,6 +71,32 @@ try:
             assert "Smoothing" in pg.inner_text("#pal-l li[role=option]"), pg.inner_text("#pal-l")
             pg.keyboard.press("Escape")
         step("typos: letters in order, a lost letter and a swap find the command; the exact word stays first", typos)
+        def jumps():
+            opn(); typ("m/z 305.2", "Extract the ion m/z 305.2"); pg.locator("#pal-l li[role=option]", has_text="Extract the ion m/z").first.click()
+            wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.traces.some(t => Math.abs(t.mz - 305.2) < 0.5))"); pg.evaluate("E.panels.filter(q => q.type === 'xic').forEach(q => closePanel(q))")
+            opn(); typ("rt 1.5", "Cursor to RT 1.5 min"); pg.keyboard.press("Enter"); wait_for_js(pg, "E.panels.some(q => q.type === 'chrom' && Math.abs(q.cur - 1.5) < 0.2)")
+            opn(); typ("1.5 min", "Cursor to RT 1.5 min"); pg.keyboard.press("Escape")
+        step("«m/z 305.2» extracts its XIC, «rt 1.5» and «1.5 min» move the chromatogram cursor", jumps)
+        def xic_formula():
+            opn(); typ("C6H12O6", "Extract ions of C6H12O6"); pg.locator("#pal-l li[role=option]", has_text="Extract ions of").first.click()
+            wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.traces.length >= 2)")
+            opn(); typ("C6H12O6+Na", "Extract the ion"); pg.keyboard.press("Escape")
+        step("a formula extracts its common adducts in one XIC panel; with an adduct typed, that ion", xic_formula)
+        def iso_links():
+            opn(); typ("C6H12O6", "Isotopes")
+            t = pg.inner_text("#pal-l")
+            assert "Look up C6H12O6 in PubChem" in t and "Predict metabolites of C6H12O6" in t, t
+            assert pg.locator("#pal-l svg[role=img][aria-label^='Isotope pattern']").count() >= 1
+            pg.keyboard.press("Escape")
+        step("a formula shows its isotope pattern and the two compound links", iso_links)
+        def table_rows():
+            pg.evaluate("TABELLA.fromText('row ID,row m/z,row retention time,FullScan-0min.mzML Peak area\\n12,412.2500,1.5,1000\\n13,181.0707,2.0,500')")
+            opn(); typ("feature 12", "Feature 12")
+            typ("412.2500", "Feature 12"); typ("rt 2", "Feature 13"); typ("C6H12O6", "Feature 13")
+            pg.locator("#pal-l li[role=option]", has_text="Feature 13").first.click()
+            wait_for_js(pg, "document.querySelector('#paletta').hidden && BARRA.isOpen('stat') && PROFILO.state.text === '181.0707'")
+            pg.evaluate("BARRA.close(false)")
+        step("a feature table open: its features are found by ID, m/z, RT and by the ion of a formula, and the row opens its time profile", table_rows)
         def axe_ok():
             if not AXE: return
             opn(); typ("18", "Neutral loss"); v = pg.evaluate(RUN, "#paletta"); assert not v, v; pg.keyboard.press("Escape")

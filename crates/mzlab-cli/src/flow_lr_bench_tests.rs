@@ -110,10 +110,13 @@ enum Mode {
 impl Mode {
     /// The params of `features.detect` and of `features.align` this mode sets.
     fn detect(self) -> &'static str {
+        // the minimum height of the unit profile as the user's own value: the thresholds of this bench are those of the constant, the levels measured on a
+        // generated series would move them (`lr_measured.rs` holds the measurement)
         if self == Mode::B {
-            r#","params":{"centroid":"off"}"#
+            r#","params":{"centroid":"off","min_height":7000}"#
         } else {
-            ""
+            // centroid areas take the constant floor, as before: a profile peak is many points, a centroid one area
+            r#","params":{"floor":3000,"min_height":7000}"#
         }
     }
     fn align(self) -> &'static str {

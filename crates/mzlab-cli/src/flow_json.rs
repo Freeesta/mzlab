@@ -311,6 +311,7 @@ pub(crate) fn run_json(
     let mut made = Vec::new();
     for (k, a) in run.activities.iter().enumerate() {
         let status = match (&a.error, a.cached) {
+            (Some(e), _) if e.error_key == crate::flow_out::limit::KEY => "stopped",
             (Some(_), _) => "error",
             (None, true) => "cached",
             _ => "ok",
@@ -357,8 +358,11 @@ pub(crate) fn run_json(
             .raw(",\"status\":\"skipped\",\"ms\":0,\"outputs\":[]}");
     }
     o.raw("],\"digest\":")
-        .str(&mzlab_core::mzrun::results_digest(&made))
-        .raw("}\n");
+        .str(&mzlab_core::mzrun::results_digest(&made));
+    if let Some(s) = crate::flow_out::limit::stopped(run).filter(|_| code == crate::exit::TIMEOUT) {
+        o.raw(&crate::flow_out::limit::json(&s));
+    }
+    o.raw("}\n");
     o.0
 }
 

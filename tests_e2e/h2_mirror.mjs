@@ -27,6 +27,7 @@ const entry = (p) => {
 
 const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) });
 server.on("stream", (stream, head) => {
+  stream.on("error", () => { /* the browser closed with this answer still open */ });
   let rel = decodeURIComponent(String(head[":path"]).split("?")[0]).replace(/^\/mzlab\//, "/").replace(/^\//, "");
   if (rel === "" || rel.endsWith("/")) rel += "index.html";
   const p = path.join(dir, rel);

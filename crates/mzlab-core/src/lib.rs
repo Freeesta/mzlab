@@ -45,6 +45,7 @@ mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
 mod statcmp_test;
 pub mod ticbg;
+mod ticbg_base;
 pub mod ticbg_route;
 pub mod ticbg_synth;
 #[cfg(test)]

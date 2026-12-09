@@ -32,6 +32,13 @@ try:
             assert not pg.evaluate("QTOOLS.list().length") and not pg.evaluate("!!document.querySelector('#v-flow')"), "no tool registered: the package did not run"
         step("off (default): no Flow tab, no tools package downloaded", spento)
 
+        def mai_dipinta():
+            # the tab is in index.html and removed by the loader, which runs late: until then it must not be painted (it showed for a moment on a reload)
+            pg.add_init_script("document.addEventListener('DOMContentLoaded', () => { const b = document.querySelector('#nav [data-v=flow]'); window.__flowEarly = b ? getComputedStyle(b).display : 'none'; })")
+            visit(pg, r.port, "", reqs)
+            assert pg.evaluate("window.__flowEarly") == "none", pg.evaluate("window.__flowEarly")
+        step("off: the Flow tab is never painted, not even before the loader runs", mai_dipinta)
+
         def indirizzo():
             visit(pg, r.port, "#/flow", reqs)
             assert pg.evaluate("S.view") == "data" and pg.evaluate("!document.querySelector('#v-flow')")
