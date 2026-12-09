@@ -53,6 +53,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | DRAW-RETRY-LEAKS | `docs/coda/prompt/DRAW-RETRY-LEAKS.md` | - | Ketcher report: doubles after Try again |
 | EXAMPLE-VALIDATE | `docs/coda/prompt/EXAMPLE-VALIDATE.md` | - | CLI audit: the public FullScan example fails `file validate` |
 | NIGHT-FLAKES-RECHECK | `docs/coda/prompt/NIGHT-FLAKES-RECHECK.md` | - | night-only reds named in PRs 4225, 4242, 4281 |
+| NIGHT-SW-CACHE-FILL | `docs/coda/prompt/NIGHT-SW-CACHE-FILL.md` | - | night 9 Dec: `e2e_sw_versione`, `e2e_motore_recupero` red alone (cache 755 of 872 files) |
+| NIGHT-HEADER-SHIFT | `docs/coda/prompt/NIGHT-HEADER-SHIFT.md` | - | night 9 Dec: header/first drawing moves (4 e2e); Flow tab appears at 1.2 s though Flow must stay hidden |
+| NIGHT-SINGLE-REDS | `docs/coda/prompt/NIGHT-SINGLE-REDS.md` | - | night 9 Dec: five e2e reds, causes not found |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | - | `row_traces/2` 5 ppm vs 15 ppm of `row/2` summaries (owner rule 9 Dec: aligning bytes allowed) |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | - | detection proof names each file (owner rule 9 Dec) |
 | ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | - | S4: Italian saved keys (owner rule 9 Dec) |
