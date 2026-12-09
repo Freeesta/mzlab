@@ -1,5 +1,6 @@
 //! `emit`: where the text of a command goes, the standard output or the file of `--out` (a failed write is `err.cli.out`, exit 6);
-//! `text_in`: where the text of a request comes from, a path or the standard input.
+//! `text_in`: where the text of a request comes from, a path or the standard input; `request`: the whole of a command that is only
+//! `REQUEST.json|- [--out PATH]`.
 
 use std::path::{Path, PathBuf};
 
@@ -48,5 +49,41 @@ pub(crate) fn emit(t: impl Into<Vec<u8>>, out: &Option<PathBuf>) -> Outcome {
             },
             |_| Outcome::ok(Vec::new()),
         ),
+    }
+}
+
+/// A command that takes one request and `--out` only (`NAME REQUEST.json|- [--out PATH]`): `answer` turns the text of the request into the
+/// JSON of the answer, written as one line. `name` is the command in the error for a missing or extra request.
+pub(crate) fn request(
+    args: Vec<String>,
+    help: &str,
+    name: &str,
+    answer: impl FnOnce(&str) -> Result<String, Outcome>,
+) -> Outcome {
+    let (mut pos, mut out) = (Vec::new(), None);
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--help" | "-h" => return Outcome::ok(format!("{help}\n").into_bytes()),
+            "--out" => match it.next() {
+                Some(p) => out = Some(PathBuf::from(p)),
+                None => return Outcome::fail("--out needs a path"),
+            },
+            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
+            _ => pos.push(a),
+        }
+    }
+    let [src] = pos.as_slice() else {
+        return Outcome::fail(&format!(
+            "{name} needs one request file (or - for the standard input)"
+        ));
+    };
+    let text = match text_in(src) {
+        Ok(t) => t,
+        Err(e) => return Outcome::fail(&e),
+    };
+    match answer(&text) {
+        Ok(j) => emit(format!("{j}\n"), &out),
+        Err(o) => o,
     }
 }

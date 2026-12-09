@@ -29,6 +29,7 @@ mzlab/web/mirino.js::deviceMemory::1  # && (absent = not small)
 mzlab/web/perf.js::deviceMemory::1  # || "?"
 mzlab/web/riscalda.js::deviceMemory::1  # && (absent = not small)
 mzlab/web/rust-budget.js::deviceMemory::1  # || 0
+mzlab/web/leggera.js::deviceMemory::1  # && (absent = rule does not hold)
 mzlab/web/tema-morbido.js::startViewTransition::2  # typeof check: no transition
 mzlab/web/transizioni.css::view-transition::1  # ignored without startViewTransition
 mzlab/web/app.css::scrollbar props::2  # ::-webkit-scrollbar beside it

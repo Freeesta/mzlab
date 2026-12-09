@@ -163,3 +163,17 @@ fn optical_spectra_of_the_list_count_are_not_missing_scans() {
     let cut = with_optical(6, 0, 3);
     assert_eq!((cut.rows.len(), cut.declared), (3, 6));
 }
+
+#[test]
+fn an_ft_icr_cell_is_high_resolution_also_behind_a_quadrupole() {
+    let ft_icr = "fourier transform ion cyclotron resonance mass spectrometer".to_string();
+    assert_eq!(
+        analyzer_from_components(&["quadrupole".to_string(), ft_icr.clone()]),
+        "FTMS"
+    );
+    assert_eq!(analyzer_from_components(&[ft_icr]), "FTMS");
+    assert_eq!(
+        analyzer_from_components(&["quadrupole".to_string()]),
+        "SQMS"
+    );
+}

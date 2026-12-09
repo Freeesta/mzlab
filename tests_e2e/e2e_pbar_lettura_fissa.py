@@ -29,12 +29,14 @@ try:
         step("the buttons do not move while the pointer reading changes", pointer)
         def cursor():
             pg.mouse.move(5, 5); frames(pg, 3)
+            before = pos()           # no reading: the slot is reserved, so the buttons are where they will stay (no layout shift when it appears)
             xs = []
             for t in (3.0, 10.0, 15.5):
                 pg.evaluate(f"(()=>{{const p={P};p.cur={t};cursorLine(p);}})()")
                 frames(pg, 3); xs.append(pos())
-            assert all(s["rd"].startswith("Cursor") for s in xs), xs
+            assert all(s["rd"].startswith(f"{t:.2f} min") for s, t in zip(xs, (3.0, 10.0, 15.5))), xs      # the cursor reading, without the word «Cursor»
             assert len({round(s["x"], 1) for s in xs}) == 1, xs
+            if not before["rd"]: assert round(before["x"], 1) == round(xs[0]["x"], 1), (before, xs[0])
         step("the buttons do not move with the cursor line reading", cursor)
         print([e for e in r.errs if e[0] != "console.warning"])
 finally:

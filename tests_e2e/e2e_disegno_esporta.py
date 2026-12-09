@@ -39,13 +39,12 @@ try:
             assert '"mol1"' in ket and "monomer" not in ket.lower(), ket[:200]
         step("a second structure is added and the .ket has no monomers", draw_more)
         def mol_sdf():
-            assert pg.evaluate("document.querySelector('#ex-sdfpop').hidden") and not pg.is_visible("#ex-ion"), "the ion select is behind the SDF options"
-            assert pg.get_attribute("#ex-sdfopt", "aria-expanded") == "false"
-            pg.click("#ex-sdfopt"); assert pg.is_visible("#ex-ion") and pg.get_attribute("#ex-sdfopt", "aria-expanded") == "true"
-            assert pg.evaluate("document.activeElement.id") == "ex-ion" and pg.evaluate("document.querySelector('#ex-ion').closest('label').innerText").startswith("Adduct for the SDF m/z")
-            pg.select_option("#ex-ion", "[M+H]+")
-            pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('#ex-sdfpop').hidden") and pg.evaluate("document.activeElement.id") == "ex-sdfopt"
-            with pg.expect_download(timeout=60000) as d: pg.click("#ex-sdf")      # one click, the last chosen ion
+            pg.click("#ex-open"); assert pg.input_value("#ex-fmt") == "ket" and not pg.is_visible("#ex-ion"), "default .ket; the ion select shows only for SDF"
+            pg.select_option("#ex-fmt", "sdf"); assert pg.is_visible("#ex-ion") and pg.evaluate("document.querySelector('#ex-ion').closest('label').innerText").startswith("Adduct for the SDF m/z")
+            pg.select_option("#ex-fmt", "mol"); assert not pg.is_visible("#ex-ion") and not pg.is_visible("#ex-nobg")
+            pg.select_option("#ex-fmt", "sdf"); pg.select_option("#ex-ion", "[M+H]+")
+            pg.keyboard.press("Escape"); assert not pg.is_visible("#ex-dlg") and pg.evaluate("document.activeElement.id") == "ex-open"
+            with pg.expect_download(timeout=60000) as d: export_click(pg, "sdf")      # the last chosen ion
             sdf = open(d.value.path(), encoding="utf-8").read()
             stem = d.value.suggested_filename[:-4]
             # the layout change does not touch the files: the bytes of the buttons are those of the engine request
@@ -62,7 +61,7 @@ try:
             assert forms == ["C2H6O", "C8H9NO2"], forms
             assert all("> <MZLAB_ION>\n[M+H]+\n" in x and "> <MZLAB_HASH>\nmol1:" in x for x in recs), sdf[:600]
             assert "152.0706" in sdf, "paracetamol [M+H]+"
-            with pg.expect_download(timeout=60000) as d: pg.click("#ex-mol")
+            with pg.expect_download(timeout=60000) as d: export_click(pg, "mol")
             mol = open(d.value.path(), encoding="utf-8").read()
             assert pg.evaluate("async([k, ion, name]) => (await import('/static/disegno-esporta.js')).exportText(document.querySelector('#kframe').contentWindow.ketcher, k, ion, name)", ["mol", "[M+H]+", d.value.suggested_filename[:-4]]) == mol, "MOL button bytes differ"
             assert d.value.suggested_filename.endswith(".mol") and mol.endswith("M  END\n") and "$$$$" not in mol and "> <" not in mol, mol[-200:]

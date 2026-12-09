@@ -81,5 +81,5 @@ I18N.add("en", {
   "tour.d_partial.title": "Partial structures",
   "tour.d_partial.text": "Select some atoms and right-click: «Brackets with Δ…» writes the change (for example +O) without saying where. A right click on the brackets gives formula, mass and m/z.",
   "tour.d_export.title": "Export the canvas",
-  "tour.d_export.text": "PNG, JPEG, SVG or .ket of the canvas, with labels and brackets. The file name can be changed."
+  "tour.d_export.text": "One button: choose the format (.ket, PNG, JPEG, SVG, MOL or SDF) and the file name, then Save. Images keep labels and brackets."
 });

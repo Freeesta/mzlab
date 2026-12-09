@@ -17,20 +17,34 @@ pub fn commit_short() -> Option<&'static str> {
     commit().map(|c| &c[..7.min(c.len())])
 }
 
-/// The answer of `--version`: the version and the commit, so a build can be told from another with the same version. There is no build date:
+/// Is this a release build? `release.yml` sets `MZLAB_RELEASE` when it compiles the binaries it publishes (`build.rs`).
+pub fn is_release() -> bool {
+    env!("MZLAB_CLI_RELEASE") == "1"
+}
+
+/// The version this build prints for citation: `X.Y.Z` for a release, else `X.Y.Z+<7 hex commit>` (`X.Y.Z+dev` without a commit).
+pub fn build() -> String {
+    mzlab_core::cite::build_version(commit(), is_release())
+}
+
+/// The answer of `--version`: the display version and the commit, so a build can be told from another with the same version. There is no build date:
 /// a date would make two builds of one commit differ.
 pub fn version_line() -> String {
     format!(
-        "mzlab-cli {VERSION} (commit {})",
+        "mzlab-cli {} (commit {})",
+        build(),
         commit_short().unwrap_or("unknown")
     )
 }
 
-/// `--version --json` (`version/1`): the same facts with stable keys; `commit` and `commit_short` are `null` for a build that knew no commit.
+/// `--version --json` (`version/1`): the same facts with stable keys (`version` is the plain `X.Y.Z`, `build` the display version, `release` whether it is a
+/// release build); `commit` and `commit_short` are `null` for a build that knew no commit.
 pub fn version_json() -> String {
     let mut o = mzlab_core::json::Out::default();
     o.raw("{\"schema\":\"version/1\",\"name\":\"mzlab-cli\",\"version\":")
         .str(VERSION);
+    o.raw(",\"build\":").str(&build());
+    o.raw(&format!(",\"release\":{}", is_release()));
     for (key, v) in [("commit", commit()), ("commit_short", commit_short())] {
         o.raw(&format!(",\"{key}\":"));
         match v {
@@ -42,13 +56,22 @@ pub fn version_json() -> String {
     o.0
 }
 
-/// `mzLab 1.2.3, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752`.
+/// `mzLab 1.2.3+abc1234, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752` (the display version of this build). The catalogs (`commands`, `flow steps`,
+/// `llm tools`) carry the plain `mzlab_core::cite::text()`: they describe the program, so their bytes do not change with the commit.
 pub fn text() -> String {
-    mzlab_core::cite::text()
+    mzlab_core::cite::text_for(&build())
 }
 
-/// The reminder line of `--help` and `--version`.
+/// The reminder line of `--help` and the usage errors: the plain version, so the help text (and its snapshot) does not change with the commit.
 pub fn reminder() -> String {
+    format!(
+        "If you use mzLab, please cite it: {}",
+        mzlab_core::cite::text()
+    )
+}
+
+/// The reminder line of `--version`: the display version of this build.
+pub fn reminder_build() -> String {
     format!("If you use mzLab, please cite it: {}", text())
 }
 
@@ -56,6 +79,13 @@ pub fn reminder() -> String {
 pub fn member() -> String {
     let mut o = mzlab_core::json::Out::default();
     o.raw("\"citation\":").str(&text());
+    o.0
+}
+
+/// The member of the catalogs (`flow steps`, `flow defaults`, `llm tools`): the plain version, so that their bytes do not change with the commit.
+pub fn member_plain() -> String {
+    let mut o = mzlab_core::json::Out::default();
+    o.raw("\"citation\":").str(&mzlab_core::cite::text());
     o.0
 }
 
@@ -83,13 +113,24 @@ mod tests {
         let text = run(&["--version"]);
         let first = text.lines().next().unwrap();
         assert!(
-            first.starts_with(&format!("mzlab-cli {} (commit ", super::VERSION)),
+            first.starts_with(&format!("mzlab-cli {} (commit ", super::build())),
             "{first}"
         );
         let v: serde_json::Value = serde_json::from_str(&run(&["--version", "--json"])).unwrap();
         assert_eq!(v["schema"], "version/1");
         assert_eq!(v["name"], "mzlab-cli");
         assert_eq!(v["version"], super::VERSION);
+        assert_eq!(v["build"], super::build());
+        assert_eq!(v["release"], super::is_release());
+        // a build that is not a release names its commit; the citation line carries the same string
+        assert!(
+            super::is_release()
+                || v["build"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with(&format!("{}+", super::VERSION))
+        );
+        assert!(super::text().starts_with(&format!("mzLab {},", super::build())));
         assert_eq!(v["citation"], super::text());
         // the keys are the ones of the schema, and the commit is the one the line shows
         let schema: serde_json::Value =
