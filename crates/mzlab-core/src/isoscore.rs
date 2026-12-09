@@ -62,6 +62,25 @@ pub fn isotopes_of(el: &str) -> Option<&'static [(f64, f64)]> {
 const MERGE_TOL: f64 = 0.0005;
 const MAX_SHIFT: f64 = 6.0;
 
+/// Da above the lightest isotopologue that a formula's pattern is cut at: `MAX_SHIFT` plus two per Cl, Br and S atom (their A+2 isotopes), so a
+/// Br6 pattern reaches M+12; any other element whose isotopes spread over more than 2 Da (Sn, Se, Fe...) adds its whole spread per atom, so
+/// the heavy base peak of an organotin is inside the pattern. Formulas of C, H, N, O, F, P, Si, Na, K, I keep `MAX_SHIFT`.
+pub fn span_of(counts: &Counts) -> f64 {
+    let mut add = 0.0;
+    for (e, k) in counts.iter().filter(|(_, k)| *k > 0) {
+        let spread = isotopes_of(e).map_or(0.0, |iso| iso[iso.len() - 1].0 - iso[0].0);
+        let per_atom = if matches!(e.as_str(), "Cl" | "Br" | "S") {
+            2.0
+        } else if spread > 2.5 {
+            spread.ceil()
+        } else {
+            0.0
+        };
+        add += per_atom * *k as f64;
+    }
+    MAX_SHIFT + add
+}
+
 #[derive(Debug, Clone)]
 pub struct Peak {
     pub mz: f64,
@@ -130,7 +149,7 @@ fn conv(a: &[(f64, f64)], b: &[(f64, f64)], floor: f64, cut: f64) -> Vec<(f64, f
 
 /// Fine isotope structure of an ion formula: (m/z, % of the most intense isotopologue), sorted by m/z.
 pub fn fine_pattern(counts: &Counts, z: i32, min_rel: f64) -> Result<Vec<Peak>> {
-    fine_pattern_cut(counts, z, min_rel, MAX_SHIFT + 0.5)
+    fine_pattern_cut(counts, z, min_rel, span_of(counts) + 0.5)
 }
 
 /// [`fine_pattern`] keeping the isotopologues up to `cut` Da above the lightest one (infinity keeps them all: macromolecules).
@@ -310,7 +329,7 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
             let r = i / sc;
             if !used[j]
                 && r >= o.min_rel
-                && (0.0..=MAX_SHIFT + 0.5).contains(&((m - th[0].mz) * zf))
+                && (0.0..=span_of(counts) + 0.5).contains(&((m - th[0].mz) * zf))
                 && *m >= th[0].mz - 0.3 / zf
             {
                 extra.push(Extra {

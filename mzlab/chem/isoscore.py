@@ -61,8 +61,23 @@ def _conv(a: list[tuple[float, float]], b: list[tuple[float, float]], floor: flo
     return [(m, p) for m, p in _join(r) if m <= cut]
 
 
-def fine_pattern(counts: dict[str, int], z: int = 1, min_rel: float = 0.001, cut: float = MAX_SHIFT + 0.5) -> list[dict]:
+def span_of(counts: dict[str, int]) -> float:
+    """Da above the lightest isotopologue that a pattern is cut at (the engine's `span_of`): MAX_SHIFT, plus 2 per Cl, Br and S atom, plus for any
+    other element whose isotopes spread over more than 2 Da (Sn, Se, Fe...) its whole spread, rounded up, per atom."""
+    add = 0.0
+    for el, k in counts.items():
+        if k <= 0:
+            continue
+        iso = ISO.get(el)
+        spread = iso[-1][0] - iso[0][0] if iso else 0.0
+        add += k * (2.0 if el in ("Cl", "Br", "S") else math.ceil(spread) if spread > 2.5 else 0.0)
+    return MAX_SHIFT + add
+
+
+def fine_pattern(counts: dict[str, int], z: int = 1, min_rel: float = 0.001, cut: float | None = None) -> list[dict]:
     """Fine isotope structure of an ion formula: [{mz, rel}] (rel: % of the most intense isotopologue), sorted by m/z; `cut` = Da above the lightest isotopologue kept (inf: all)."""
+    if cut is None:
+        cut = span_of(counts) + 0.5
     dist = [(0.0, 1.0)]
     floor = 1e-12
     for el, k in counts.items():
@@ -146,7 +161,7 @@ def isotope_score(counts: dict[str, int], z: int, obs: list[tuple[float, float]]
     if scale:
         for j, (m, i) in enumerate(o):
             r = i / scale
-            if j not in used and r >= min_rel and 0.0 <= (m - th[0]["mz"]) * abs(z) <= MAX_SHIFT + 0.5 and m >= th[0]["mz"] - 0.3 / abs(z):
+            if j not in used and r >= min_rel and 0.0 <= (m - th[0]["mz"]) * abs(z) <= span_of(counts) + 0.5 and m >= th[0]["mz"] - 0.3 / abs(z):
                 extra.append({"mz": m, "rel": r})
     tot_w = tot_th + sum(wt(e["rel"]) for e in extra)
     peaks, s = [], 0.0

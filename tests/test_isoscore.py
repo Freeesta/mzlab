@@ -5,7 +5,7 @@ import random
 from mzlab.api import dispatch
 from mzlab.chem.composition import compose, ion_mass, parse_elements
 from mzlab.chem.elements import parse_formula
-from mzlab.chem.isoscore import fine_pattern, fragment_constraint, isotope_score, merge_res
+from mzlab.chem.isoscore import fine_pattern, fragment_constraint, isotope_score, merge_res, span_of
 from mzlab.chem.subformulas import subformulas
 
 TRUE = "C13H25N4O3S"
@@ -117,3 +117,12 @@ def test_normalisation_modes_and_thresholds():
     assert isotope_score(c, 1, bent, norm="mono")["score"] < isotope_score(c, 1, bent, norm="sum")["score"] + 0.5
     few = isotope_score(c, 1, obs, min_rel=50.0)
     assert len(few["peaks"]) < len(isotope_score(c, 1, obs, min_rel=0.1)["peaks"])
+
+
+def test_the_pattern_of_a_polyhalogenated_or_organotin_formula_is_whole():
+    br6 = fine_pattern({"C": 6, "Br": 6}, 1)
+    assert any(abs((p["mz"] - br6[0]["mz"]) - 12.0) < 0.1 and p["rel"] > 1.0 for p in br6)        # Br6 reaches M+12
+    assert span_of({"C": 25, "H": 37, "N": 4, "O": 4}) == 6.0                                       # no Cl, Br, S or heavy metal: the old cut
+    tin = fine_pattern({"C": 12, "H": 27, "Sn": 1}, 1)
+    base = max(tin, key=lambda p: p["rel"])
+    assert 7.5 < base["mz"] - tin[0]["mz"] < 9.5                                                    # 120Sn is the base peak
