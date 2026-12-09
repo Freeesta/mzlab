@@ -466,6 +466,11 @@ function placeLeg(/** @type {Pannello} */ p) {
   }
   const el = p.type === "spec" ? p.leg2 : p.leg;
   if (el && LEGENDE.place(p, el)) drawSoon(p);
+  const lst = el && el.querySelector(".lgc.on") && el.querySelector(".lgl"); if (lst) LEGENDE.fit(p, el, /** @type {HTMLElement} */ (lst));      // the legend moved: an open list is fitted again to the room it now has
+  const top = p.cv.offsetTop, hd = p.el.querySelector(".hd");      // the header can wrap after this draw (narrow screen): the canvas moves down, the legend follows (the next frame, and every later change of the header)
+  if (!p._legChk) p._legChk = FRAME.next(() => { p._legChk = 0; if (p.cv && p.cv.offsetTop !== top) placeLeg(p); });
+  if (hd && !p._legRo) { const stop = FRAME.ro(hd, () => { if (!p.el.isConnected) { stop(); p._legRo = null; } else if (p.cv.offsetTop !== p._legTop) placeLeg(p); }); p._legRo = stop; }
+  p._legTop = top;
 }
 function rtLabel(/** @type {Pannello} */ p) {
   const rl = p.el.querySelector(".rtl");

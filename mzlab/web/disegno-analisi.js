@@ -70,7 +70,7 @@ export function mount(/** @type {Helpers} */ h) {
     const W_ = /** @type {any} */ (window), hr = !!(W_.HR && W_.COMP && W_.E && W_.HR.anyHr(W_.E.files));
     if (showPattern) {
       const title = t("draw.anal.title", { formula: s.text });
-      html += `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(title)}</div><div class="muted sm">${esc(t("draw.anal.theory"))}</div>`
+      html += `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(title)}</div>`
         + chartSvg(cur.pattern, xl, t)
         + `<div class="bar" style="margin-top:4px"><button type="button" class="sm" id="anal-table" style="min-height:24px">${esc(t("draw.anal.table"))}</button>`
         + (hr ? `<button type="button" class="sm" id="anal-comp-go" style="min-height:24px">${esc(t("draw.anal.composition.go"))}</button>` : "") + "</div></div>";
