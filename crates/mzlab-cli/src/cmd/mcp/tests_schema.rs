@@ -91,7 +91,7 @@ fn a_summary_answer_stays_under_the_cap_and_says_when_it_was_cut() {
     use super::Share;
     let mut s = server("summarycap", Share::Summary);
     let names: Vec<String> = super::tools::tool_entries()
-        .map(|e| super::tools::tool_name(e))
+        .map(super::tools::tool_name)
         .collect();
     let mut cut = 0;
     for n in &names {
