@@ -62,6 +62,7 @@ mod rpc_masscal;
 mod rpc_msn;
 mod rpc_nat;
 mod rpc_pfas;
+mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
 pub mod selfupdate_pending;

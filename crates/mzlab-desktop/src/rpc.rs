@@ -54,7 +54,7 @@ impl State {
         }
         let part = dir.join(format!("{name}.part"));
         let mut f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&part).map_err(|e| io_error(&e))?;
-        f.seek(SeekFrom::Start(off)).map_err(|e| io_error(&e))?;
+        crate::rpc_upload::in_order(off, f.metadata().map_err(|e| io_error(&e))?.len())?; f.seek(SeekFrom::Start(off)).map_err(|e| io_error(&e))?;
         f.write_all(body).map_err(|e| io_error(&e))?;
         if off + body.len() as u64 >= total {
             f.set_len(total).map_err(|e| io_error(&e))?;
