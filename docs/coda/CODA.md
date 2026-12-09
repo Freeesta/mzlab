@@ -27,7 +27,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MASSACC-LOCK-MASS | `docs/coda/prompt/MASSACC-LOCK-MASS.md` | - | HRMS audit B3: lock mass read under dead Italian keys |
 | INSILICO-ADDUCT | `docs/coda/prompt/INSILICO-ADDUCT.md` | - | HRMS audit A: in silico reads every precursor as [M+H]+/[M-H]- |
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
-| APP-FILE-GONE-SAFE | `docs/coda/prompt/APP-FILE-GONE-SAFE.md` | - | desktop study: an open file that shrinks or whose disk goes away ends the app |
 | RAW-UNKNOWN-EVENT-WARN | `docs/coda/prompt/RAW-UNKNOWN-EVENT-WARN.md` | - | Orbitrap study: unknown event layout writes MS2/MS3 as MS1 silently |
 | RAW-FAIMS-FILTER | `docs/coda/prompt/RAW-FAIMS-FILTER.md` | - | Orbitrap study: FAIMS CV=0 without FAIMS, filter tokens lost |
 | RAW-PRM-DIA-KIND | `docs/coda/prompt/RAW-PRM-DIA-KIND.md` | - | Orbitrap study: PRM read as infusion, DIA as DDA |
