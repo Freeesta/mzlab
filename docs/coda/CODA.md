@@ -101,7 +101,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | FILE-RESPONSE-EVIDENCE | `docs/coda/prompt/FILE-RESPONSE-EVIDENCE.md` | - | per-file response factor as evidence |
 | TABLE-RT-GROUPS | `docs/coda/prompt/TABLE-RT-GROUPS.md` | MAP-FEATURE-TABLE | rows of one RT under a group (UI) |
 | PARAM-OPTIMIZE-SITE | `docs/coda/prompt/PARAM-OPTIMIZE-SITE.md` | - | «Try variants» in the estimate panel |
-| PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | - | periodic table formula to the pattern on the spectrum (UI) |
+| ISO-MATCH-ENGINE | `docs/coda/prompt/ISO-MATCH-ENGINE.md` | - | isotope pattern vs measured spectrum, stick by stick (engine, CLI) |
+| ISO-OVERLAY-ONE | `docs/coda/prompt/ISO-OVERLAY-ONE.md` | ISO-MATCH-ENGINE | pattern over the spectrum: tight zoom, differences, LR and HR (UI) |
+| ISO-OVERLAY-FORM | `docs/coda/prompt/ISO-OVERLAY-FORM.md` | ISO-OVERLAY-ONE | one form for the isotope pattern, LR too (UI) |
+| ISO-MATCH-TABLE | `docs/coda/prompt/ISO-MATCH-TABLE.md` | ISO-OVERLAY-ONE | isotope comparison table, CSV, xlsx, figure |
+| PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | ISO-OVERLAY-ONE | periodic table formula to the pattern on the spectrum (UI) |
 | SCAN-MENU-FILE-ITEM | `docs/coda/prompt/SCAN-MENU-FILE-ITEM.md` | - | drop «File and instrument» from the Scan menu (UI) |
 | APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | - | app update: wait for jobs, reopen the same files |
 | APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | APP-UPDATE-SAFE-RELAUNCH | app update: optional install on close |
