@@ -391,11 +391,12 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
     // a converted file: its index is the last phase of the bar of the conversion
     const pn=panel&&CONV.has(f.name)?panel:null,mono=()=>Math.floor(100*PROGRESSO.file(f.name));
     // the bar of the row (rowPc, progresso.js): a maker's file load 0-40, read 40-85, index 85-100; an mzML its stages weighed by their cost (mzmlFrac); the same fraction of the model always gives the same percent
-    const rp=()=>Math.min(99,Math.floor(rowPc(!!f.mzlabNat,PROGRESSO.file(f.name)))),rowSt=(/** @type {string} */ phase)=>phase==="load"?"load":f.mzlabNat?NATIVO.rowState(phase):({read:"nscan",index:"idx"})[phase]||"index";
+    let lin=false;const rp=()=>Math.min(99,Math.floor(rowPc(!!f.mzlabNat&&!lin,PROGRESSO.file(f.name)))),rowSt=(/** @type {string} */ phase)=>phase==="load"?"load":f.mzlabNat?NATIVO.rowState(phase):({read:"nscan",index:"idx"})[phase]||"index";
     CONVROWS.set(f.name,f.mzlabNat?"index":"load",0);if(pn)pn.index(f.name,0);
     /** @param {{ done: number, total: number }} [det] */ const put=(/** @type {number} */ frac,/** @type {string} */ phase,/** @type {{ done: number, total: number } | null | undefined} */ sub,det)=>{PROGRESSO.set(f.name,frac,phase);const pc=rp();CONVROWS.set(f.name,rowSt(phase),pc,sub,det);if(pn)pn.index(f.name,Math.min(99,mono()))};
     // the worker tells the phase, the fraction, the scans of the sample done (done/total) or that the file waits for a free builder (wait); the last message goes to the diagnosis
     const onIdx=(/** @type {Event} */ e)=>{const d=/** @type {CustomEvent} */ (e).detail;if(d.name!==f.name)return;CONVROWS.note(f.name,`${d.phase||"?"} ${(+d.frac||0).toFixed(3)}${d.total?` scans ${d.done}/${d.total}`:""}${d.wait?" queued":""}${d.wait&&d.copies?` (copies at once ${d.copies})`:""}`);
+      lin=!!d.linear;      // the app tells the scans decoded of the whole sample: the percent is that share as it is
       if(d.wait){CONVROWS.set(f.name,"wait",null);return}      // queued for a free builder: no percent, the bar keeps what is done
       if(d.phase==="load"){put(d.frac,"load",null,{done:d.done,total:d.total});return}
       put(d.frac,d.phase,d.total?{done:d.done,total:d.total}:null)};

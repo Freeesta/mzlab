@@ -62,6 +62,21 @@ onmessage = ev => {
   line = line.then(() => handle(m));
 };
 
+// The index build of `name` is one long native call: ask `idxprogress` now and then and pass it on as the `progress` messages the worker of the site sends
+// (phase, share done, bytes or scans, and once the provisional TIC the page draws while the index is built). Returns the function that stops asking.
+function indexWatch(id, name) {
+  let busy = false;
+  const t = setInterval(async () => {
+    if (busy) return; busy = true;
+    try {
+      const p = await (await get("idxprogress", { name })).json(), scans = p.phase === "scans";
+      if (p.phase) postMessage({ id, op: "progress", phase: p.phase, frac: p.total ? p.done / p.total : 0, linear: scans, size: p.size, done: scans ? p.done : 0, total: scans ? p.total : 0, early_tic: p.tic ? { rt: p.tic.rt, tic: p.tic.tic, y: p.tic.tic } : undefined });
+    } catch (_) { /* optional: the build goes on without its percent */ }
+    busy = false;
+  }, 100);
+  return () => clearInterval(t);
+}
+
 async function handle(m) {
   const { id } = m;
   try {
@@ -100,7 +115,8 @@ async function handle(m) {
         if (m.op === "idxopen") tileName.set(m.slot, m.name);
         if (m.op === "pfas") { p.table = new TextDecoder().decode(m.table); p.names = m.slots.map(k => tileName.get(k) || ""); }       // the CSV of the features as text; the file of each slot, by the name it was opened under
         if (m.op === "msngrafo") p.name = tileName.get(m.slot) || "";
-        const r = await post("rpc", undefined, JSON.stringify(p));
+        const seen = m.op === "lr_index" ? indexWatch(id, m.name) : null;
+        let r; try { r = await post("rpc", undefined, JSON.stringify(p)); } finally { if (seen) seen(); }
         if (m.op === "scanbin") {
           buf = await r.arrayBuffer(); len = buf.byteLength; n = len;
           postMessage({ id, op: m.op, n, info: null, buf: len ? buf : null, len }, len ? [buf] : []);

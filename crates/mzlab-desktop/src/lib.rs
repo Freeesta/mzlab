@@ -35,6 +35,7 @@ mod flow_run;
 mod flow_stage;
 mod flow_tables;
 pub mod folder;
+mod idx_progress;
 pub mod idxbuild;
 mod idxbuild_nat;
 pub mod insilico;
