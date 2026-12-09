@@ -151,7 +151,7 @@ def assets() -> dict[str, dict]:
 
 
 def download(asset: dict, dst: Path) -> None:
-    tmp = dst.with_name(dst.name + ".part")
+    tmp = dst.with_name(f"{dst.name}.{os.getpid()}.part")  # two fetches at once each keep their own
     with open(tmp, "wb") as f:
         gh("api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{asset['id']}", stdout=f)
     if tmp.stat().st_size != asset["size"]:
@@ -334,7 +334,10 @@ def cmd_catalog(a) -> int:
              "", "| id | files | MB | vendor | instrument | mode | source | license | conversions |", "|---|---|---|---|---|---|---|---|---|"]
     for i in sorted((i for i in every if i["kind"] == "original"), key=lambda i: (i.get("vendor", ""), i["files"][0]["path"])):
         names = "<br>".join(f["path"] for f in i["files"][:3]) + (f"<br>+{len(i['files']) - 3}" if len(i["files"]) > 3 else "")
-        cs = ", ".join(f"{c['variant']} `{c['id']}`" for c in conv.get(i["id"], []))
+        counts = {}
+        for c in conv.get(i["id"], []):
+            counts[c["variant"]] = counts.get(c["variant"], 0) + 1
+        cs = ", ".join(f"{v} ({n})" for v, n in sorted(counts.items()))  # `list --kind conversion` gives their ids
         lines.append(f"| `{i['id']}` | {names} | {i.get('size', 0) / 1e6:.0f} | {i.get('vendor', '')} | {i.get('instrument', '')} | "
                      f"{i.get('mode', '')} | {i.get('source', '')} | {i.get('license', '')} | {cs} |")
     text = "\n".join(lines) + "\n"

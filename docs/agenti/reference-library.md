@@ -28,3 +28,7 @@ Rules and how to add files: `libreria/LEGGIMI.md` of the data repository; human 
   Only times, sizes, memory and hashes: never a value read from the data.
 - Workflow `libreria-banco` of the data repository (manual): `bench` builds `mzlab-cli` at any ref of this repo, fetches the items and
   runs the bench on the runner (summary table + artifact); `verify` fetches every item and checks every hash. Its logs stay private.
+
+## First measure (9 Dec 2026, cloud container, `target/release/mzlab-cli`, a 1.57 GB Exploris DDA `.raw` of the library)
+Best of 2 runs, cold with `--mbps 360 --iops 400` / warm: read 4.1 / 1.7 s; `file info` 9.0 / 6.4 s (320 MB peak); `file index`
+9.3 / 5.8 s (296 MB); `file convert` 17.4 / 12.1 s (111 MB). Fetching a 4.4 GB mzML in three parts, joined and checked: 3 min.

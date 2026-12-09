@@ -116,7 +116,7 @@ def test_a_conversion_is_linked_to_its_original(lib, tmp_path):
     code, out, _ = lib("fetch", "a.wiff", "--with-conversions", "--json")
     assert code == 0 and [o["kind"] for o in json.loads(out)] == ["original", "conversion"]
     code, out, _ = lib("catalog")
-    assert "profile `" in out and "SCIEX" in out
+    assert "profile (1)" in out and "SCIEX" in out
     # an upload of the same bytes again changes nothing
     assert lib("add", str(raw), "--access", "private", "--vendor", "SCIEX", "--source", "own", "--license", "none")[0] == 0
     assert len(json.loads((lib.store / "state.json").read_text())["assets"]) == 4
