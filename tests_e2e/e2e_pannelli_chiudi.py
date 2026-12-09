@@ -1,0 +1,53 @@
+"""Every panel has its close X inside the panel, also narrow, and the X closes it: chromatogram, Full Scan spectrum, MS2 of a DDA file (with its ‹ i/N › group), MS2 file panels."""
+# covers: mzlab/web/pannelli.js, mzlab/web/azioni-barra.js, mzlab/web/dda-naviga.js
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+from lib_hr import synth, load
+ES = ROOT / "mzlab" / "web" / "esempi"
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).strip().split("\n")[0][:300]))
+# the X of every panel: its box lies inside the panel box (a clipped X is outside it), then a real click removes the panel
+CHECK = """(w) => E.panels.map(p => { p.w = w; p.el.style.width = w + 'px'; return p.id; })"""
+OUT = """() => E.panels.map(p => { const x = p.el.querySelector('.hd .x'); if (!x) return [p.id, p.type, 'no X']; const a = x.getBoundingClientRect(), b = p.el.getBoundingClientRect();
+  return a.width > 0 && a.left >= b.left && a.right <= b.right + 1 ? null : [p.id, p.type, 'X outside the panel by ' + Math.round(a.right - b.right) + ' px'] }).filter(Boolean)"""
+def narrow_and_close(pg, label):
+    for w in (700, 520, 440):   # 440 px: the narrowest a panel is drawn side by side (minW in pannelli.js)
+        pg.evaluate(CHECK, w); pg.wait_for_timeout(700)
+        bad = pg.evaluate(OUT)
+        assert not bad, f"{label} at {w} px: {bad}"
+    n = pg.evaluate("E.panels.length"); assert n, f"{label}: no panel"
+    for _ in range(n):
+        i = pg.evaluate("E.panels[E.panels.length - 1].id")   # last first: a panel narrowed by hand is not laid out again and the next one may cover it
+        c = pg.evaluate("(id) => { const p = E.panels.find(q => q.id === id); p.el.scrollIntoView({block: 'center'}); const r = p.el.querySelector('.hd .x').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", i)
+        pg.mouse.click(c[0], c[1])
+        wait_for_js(pg, f"!E.panels.some(p => p.id === {i})", 5000)
+    assert pg.evaluate("E.panels.length") == 0, f"{label}: panels left"
+D = synth("hrdda")
+r = Run(port=8898, wd="/tmp/wd_chiudi")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2)
+        TRIO = "(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full'),s1=E.panels.find(p=>p.type==='spec'&&p.link===c.id),s2=E.panels.find(p=>p.dda!=null);return {c,s1,s2}})()"
+        wait_for_js(pg, "(()=>{try{const t=" + TRIO + ";return !!(t.s2&&t.s1._a&&t.s1._a.lbls)}catch(e){return false}})()", 60000)
+        pg.evaluate("(async()=>{const t=" + TRIO + ";const D=await DDA.get(t.s1.k);await DDA.selectMs2(t.s2,D.sid[3])})()")
+        wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2.sid!=null&&!!t.s2._a})()", 30000)
+        step("DDA trio: X in view at every width, each click closes its panel", lambda: narrow_and_close(pg, "DDA trio"))
+finally:
+    r.close()
+r2 = Run(port=8899, wd="/tmp/wd_chiudi2")
+try:
+    with sync_playwright() as p:
+        pg = r2.page(p)
+        stage(pg, [str(ES / f"MS2-{t}min.mzML") for t in (15, 60)])
+        pg.click("text=Load data"); ready(pg)
+        pg.evaluate("setTab('ms2')"); ready(pg)
+        step("MS2 files: X in view at every width, each click closes its panel", lambda: narrow_and_close(pg, "MS2 files"))
+finally:
+    r2.close()
+bad = [s for s in steps if s[1] != "ok"]
+for s in steps: print(s)
+(r.report() if bad else None)
+sys.exit(1 if bad else 0)
