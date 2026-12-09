@@ -63,8 +63,8 @@ fn table(recipe: &str) -> Vec<u8> {
     write_table_like(&t, recipe, &o)
 }
 
-/// The polarities of the scans linked to the row, by link.
-fn linked(recipe: &str) -> usize {
+/// `linked_scans` and `other_polarity_scans` of the file for a table of this recipe.
+fn counts(recipe: &str) -> (usize, usize) {
     let bytes = index();
     let size = bytes.len() as u64;
     let mut open =
@@ -80,19 +80,15 @@ fn linked(recipe: &str) -> usize {
     )
     .unwrap();
     let v = parse(text.as_bytes()).unwrap();
-    v.get("files")
-        .unwrap()
-        .at(0)
-        .unwrap()
-        .get("linked_scans")
-        .unwrap()
-        .f64()
-        .unwrap() as usize
+    let f = v.get("files").unwrap().at(0).unwrap();
+    let n = |k: &str| f.get(k).unwrap().f64().unwrap() as usize;
+    (n("linked_scans"), n("other_polarity_scans"))
 }
 
 #[test]
-fn a_table_takes_the_ms2_scans_of_its_own_polarity() {
-    assert_eq!(linked("detect: polarity: Some(1)"), 1);
-    assert_eq!(linked("detect: polarity: Some(-1)"), 1);
-    assert_eq!(linked("detect: polarity: None"), 2);
+fn a_table_takes_the_ms2_scans_of_its_own_polarity_and_counts_the_others() {
+    // (linked, skipped): the scan of the other polarity is counted, never linked; a table of no polarity skips nothing
+    assert_eq!(counts("detect: polarity: Some(1)"), (1, 1));
+    assert_eq!(counts("detect: polarity: Some(-1)"), (1, 1));
+    assert_eq!(counts("detect: polarity: None"), (2, 0));
 }
