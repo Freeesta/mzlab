@@ -80,6 +80,14 @@ try:
             assert pg.locator("#pal-l svg[role=img][aria-label^='Isotope pattern']").count() >= 1
             pg.keyboard.press("Escape")
         step("a formula shows its isotope pattern and the two compound links", iso_links)
+        def table_rows():
+            pg.evaluate("TABELLA.fromText('row ID,row m/z,row retention time,FullScan-0min.mzML Peak area\\n12,412.2500,1.5,1000\\n13,181.0707,2.0,500')")
+            opn(); typ("feature 12", "Feature 12")
+            typ("412.2500", "Feature 12"); typ("rt 2", "Feature 13"); typ("C6H12O6", "Feature 13")
+            pg.locator("#pal-l li[role=option]", has_text="Feature 13").first.click()
+            wait_for_js(pg, "document.querySelector('#paletta').hidden && BARRA.isOpen('stat') && PROFILO.state.text === '181.0707'")
+            pg.evaluate("BARRA.close(false)")
+        step("a feature table open: its features are found by ID, m/z, RT and by the ion of a formula, and the row opens its time profile", table_rows)
         def axe_ok():
             if not AXE: return
             opn(); typ("18", "Neutral loss"); v = pg.evaluate(RUN, "#paletta"); assert not v, v; pg.keyboard.press("Escape")

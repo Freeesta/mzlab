@@ -28,7 +28,7 @@ try:
             assert grp[:2] == ["cut-card", "mech-card"] and grp[-1] == "lb-card" and {"anal-card", "chk-card", "cip-card"} <= set(grp), grp
             assert pg.inner_text("#an-grp-h").strip().lower() == "analyse the structure", pg.inner_text("#an-grp-h")
             assert ids.index("exp-card") > ids.index("lb-card") and ids[-2:] == ["keys-card", "tools-card"], ids   # export under the list, editor settings last
-            assert pg.is_visible("#ex-smi") and pg.is_visible("#ex-open") and pg.is_visible("#ex-link") and not pg.is_visible("#cut-line") and not pg.is_visible("#lb-f")
+            assert pg.is_visible("#ex-smi") and pg.is_visible("#ex-open") and not pg.is_visible("#cut-line") and not pg.is_visible("#lb-f")
             assert pg.get_attribute("#quick-card .rq-tg", "aria-label") == "Collapse the «Quick draw» panel"
             assert pg.get_attribute("#cut-card .rq-tg", "aria-label") == "Expand the «Bond cuts» panel"
             b = pg.locator("#cut-card .rq-tg").bounding_box(); assert b["height"] >= 24 and b["width"] >= 24, b

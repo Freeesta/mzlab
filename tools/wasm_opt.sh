@@ -79,9 +79,18 @@ if [ -e "$ok" ]; then
   case "$size" in ''|*[!0-9]*) echo "::error::the $label .wasm size could not be read (got '$size')"; exit 1 ;; esac
   echo "$label .wasm (optimised): $size bytes"
   if [ "$size" -ge "$limit" ]; then
+    # owner rule (9 Dec 2026): up to 1 % over the cap (limit + limit/100, integer bytes; the same rule as `tolerated` in tools/moduli.py) is a warning, never an error;
+    # it goes to the job summary too, and the weekly optimisation thread brings the module back under its cap (docs/agenti/wasm-caps.md)
+    if [ "$size" -le $((limit + limit / 100)) ]; then
+      over=$((size - limit)); pct=$(awk -v o="$over" -v l="$limit" 'BEGIN{printf "%.2f", 100 * o / l}')
+      msg="the $label .wasm is $size bytes, $over over its cap $limit (+$pct %): inside the 1 % tolerance, to bring back under the cap"
+      echo "::warning::$msg"
+      [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- .wasm over its cap: $msg" >> "$GITHUB_STEP_SUMMARY"
+      exit 0
+    fi
     # the caps are measured on Linux and gated there (pages, release, sito-rust); the Windows e2e build of the same commit is ~1% larger, so there it is only reported
     case "$(uname -s)" in MINGW*|MSYS*) echo "::warning::the $label .wasm is $size bytes (Linux cap $limit): not gated on Windows"; exit 0 ;; esac
-    echo "::error::the $label .wasm is $size bytes (limit $limit)"; exit 1
+    echo "::error::the $label .wasm is $size bytes (limit $limit, tolerated up to $((limit + limit / 100)))"; exit 1
   fi
 elif [ "${MZLAB_WASM_OPT_STRICT:-}" = 1 ]; then
   # production builds (pages.yml, sito-rust.yml, release.yml) fail closed: an unoptimised .wasm would skip the size gate
