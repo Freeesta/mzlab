@@ -55,7 +55,7 @@ const PALETTE = (() => {
   let rows = [];
   let sel = 0;
   let prev = null;
-  let seq = 0, timer = 0;
+  let seq = 0, timer = 0, work = Promise.resolve();
   const MAX_CMD = 12;
 
   const t = (k, p) => I18N.t(k, p);
@@ -79,7 +79,7 @@ const PALETTE = (() => {
     list = box.querySelector("#pal-l");
     live = box.querySelector("#pal-n");
     note = box.querySelector("#pal-e");
-    input.addEventListener("input", () => render(input.value));
+    input.addEventListener("input", () => { work = render(input.value); });
     input.addEventListener("keydown", onKey);
     box.addEventListener("pointerdown", e => { if (e.target === box) close(true); });
     list.addEventListener("click", e => { const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("li[data-i]")); if (li) run(+(li.dataset.i || 0)); });
@@ -132,7 +132,7 @@ const PALETTE = (() => {
   function onKey(e) {
     if (e.key === "ArrowDown") { e.preventDefault(); mark(sel + 1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); mark(sel - 1); }
-    else if (e.key === "Enter") { e.preventDefault(); run(sel); }
+    else if (e.key === "Enter") { e.preventDefault(); work.then(() => run(sel)); }      // a fast typist: the commands of the last key first
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
     else if (e.key === "Tab") { e.preventDefault(); mark(sel + (e.shiftKey ? -1 : 1)); }
   }

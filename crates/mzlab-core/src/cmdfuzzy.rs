@@ -207,6 +207,15 @@ struct Item {
     fields: [Text; 3],
 }
 
+/// Rank of a field (name 0, label 2, keywords 3); a name is 1 when the word is found inside it, not at a word start.
+fn field_rank(f: usize) -> i32 {
+    if f == 0 {
+        0
+    } else {
+        f as i32 + 1
+    }
+}
+
 /// How one word of the query meets one command: its class, field rank (name at a word start 0, inside 1, label 2, keywords 3) and score.
 fn meet(word: &[char], it: &Item) -> Option<(Class, i32, i32)> {
     let w: String = word.iter().collect();
@@ -227,12 +236,12 @@ fn meet(word: &[char], it: &Item) -> Option<(Class, i32, i32)> {
     }
     for (f, t) in it.fields.iter().enumerate() {
         if let Some(sc) = fzf(word, &t.raw, &t.low) {
-            return Some((Class::Fuzzy, f as i32, sc));
+            return Some((Class::Fuzzy, field_rank(f), sc));
         }
     }
     for (f, t) in it.fields.iter().enumerate() {
         if let Some(sc) = typo(word, &t.low) {
-            return Some((Class::Typo, f as i32, sc));
+            return Some((Class::Typo, field_rank(f), sc));
         }
     }
     None
@@ -315,7 +324,14 @@ pub fn route(req: &str) -> Result<String> {
         }
     }
     sortc::any_by_key(&mut hits, |a| {
-        (a.class as u8, a.rank, -a.score, a.group, a.at)
+        (
+            a.class != Class::Exact,
+            a.rank,
+            a.class as u8,
+            -a.score,
+            a.group,
+            a.at,
+        )
     });
     let shown = hits
         .iter()
