@@ -198,6 +198,29 @@ fn params_json(o: &mut Out, p: &Params, given: &[&str]) {
     }
 }
 
+/// The sticks of the answer: theoretical, observed and their differences (null where no peak was paired).
+fn sticks_json(o: &mut Out, f: &Fit, rel: impl Fn(f64) -> f64) {
+    for (i, s) in f.sticks.iter().enumerate() {
+        o.raw(if i > 0 { ",{\"off\":" } else { "{\"off\":" })
+            .int(i64::from(s.off));
+        o.raw(",\"mz_theo\":").num(round(s.mz, 5));
+        o.raw(",\"rel_theo\":").num(round(s.rel, 3));
+        o.raw(",\"found\":")
+            .raw(if s.obs.is_some() { "true" } else { "false" });
+        let ob = s.obs.map(|x| (x.mz, x.y, rel(x.y)));
+        o.raw(",\"mz_obs\":").opt(ob.map(|x| round(x.0, 5)));
+        o.raw(",\"int_obs\":").opt(ob.map(|x| x.1));
+        o.raw(",\"rel_obs\":").opt(ob.map(|x| round(x.2, 3)));
+        o.raw(",\"d_mz_da\":").opt(ob.map(|x| round(x.0 - s.mz, 5)));
+        o.raw(",\"d_mz_ppm\":")
+            .opt(ob.map(|x| round((x.0 - s.mz) / s.mz * 1e6, 2)));
+        o.raw(",\"d_rel\":").opt(ob.map(|x| round(x.2 - s.rel, 3)));
+        o.raw(",\"d_rel_pct\":")
+            .opt(ob.map(|x| round(100.0 * (x.2 - s.rel) / s.rel, 2)));
+        o.raw("}");
+    }
+}
+
 fn answer(r: &Request, f: &Fit) -> String {
     let (p, mut o) = (&r.params, Out::default());
     o.raw("{\"schema\":\"iso-fit/1\",\"formula\":")
@@ -221,25 +244,7 @@ fn answer(r: &Request, f: &Fit) -> String {
     params_json(&mut o, p, &r.given);
     let rel = |y: f64| if f.factor > 0.0 { y / f.factor } else { 0.0 };
     o.raw("],\"sticks\":[");
-    for (i, s) in f.sticks.iter().enumerate() {
-        o.raw(if i > 0 { ",{\"off\":" } else { "{\"off\":" })
-            .int(i64::from(s.off));
-        o.raw(",\"mz_theo\":").num(round(s.mz, 5));
-        o.raw(",\"rel_theo\":").num(round(s.rel, 3));
-        o.raw(",\"found\":")
-            .raw(if s.obs.is_some() { "true" } else { "false" });
-        let ob = s.obs.map(|x| (x.mz, x.y, rel(x.y)));
-        o.raw(",\"mz_obs\":").opt(ob.map(|x| round(x.0, 5)));
-        o.raw(",\"int_obs\":").opt(ob.map(|x| x.1));
-        o.raw(",\"rel_obs\":").opt(ob.map(|x| round(x.2, 3)));
-        o.raw(",\"d_mz_da\":").opt(ob.map(|x| round(x.0 - s.mz, 5)));
-        o.raw(",\"d_mz_ppm\":")
-            .opt(ob.map(|x| round((x.0 - s.mz) / s.mz * 1e6, 2)));
-        o.raw(",\"d_rel\":").opt(ob.map(|x| round(x.2 - s.rel, 3)));
-        o.raw(",\"d_rel_pct\":")
-            .opt(ob.map(|x| round(100.0 * (x.2 - s.rel) / s.rel, 2)));
-        o.raw("}");
-    }
+    sticks_json(&mut o, f, rel);
     o.raw("],\"unexplained\":[");
     for (i, u) in f.unexplained.iter().enumerate() {
         o.raw(if i > 0 { ",{\"mz\":" } else { "{\"mz\":" })
