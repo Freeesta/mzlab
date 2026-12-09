@@ -6,7 +6,7 @@ One function, `mzlab_core::isofit::fit_text(request)`, answers the same bytes in
 - app: rpc op `isofit` (`request`), `crates/mzlab-desktop/src/rpc.rs`.
 - site: `iso_fit(request)` of the library `.wasm` (`mzlab-lib-wasm`, module `librerie`: it has room and already compares spectra), op `isofit` of `libreria-worker.js`.
 - Parity: `crates/mzlab-desktop/tests/parity_iso_fit.rs` (app = function = CLI, and the `.wasm` through `tests/test_iso_fit_wasm.py`). Schema `docs/schemi/iso-fit-1.json`.
-- No interface draws it yet: the overlay of the spectrum panel still computes its own circles (`drawIsoUnit` in `spettro.js`, `drawIso` in `hr.js`); queue row `ISO-OVERLAY-ONE` replaces them with this answer. Study: `docs/studies/ISOTOPE_OVERLAY_STUDY.md`.
+- No interface draws it yet: the overlay of the spectrum panel still computes its own circles (`drawIsoUnit` in `spettro.js`, `drawIso` in `hr.js`); queue row `ISO-OVERLAY-ONE` replaces them with this answer. Study: the isotope overlay study in `docs/studies/`.
 
 ## Request
 `{"formula","adduct","mz":[..],"y":[..]}` or `"points":[[mz,y],..]`, plus any of: `mode` `unit` (default) | `hr`; `kind` `auto` (default) | `profile` | `centroid`; `scale` `fit` (default) | `mono`; numbers above zero `min_rel` 1, `tol_da` 0.5, `tol_ppm` 5, `margin` 1.5 (unit) or 0.5 (hr), `sigma_da` 0.2, `sigma_ppm` 3, `sigma_int` 0.1; in `hr` at most one width: `r200` (0, the default, = the whole fine structure), `width_da`, `width_ppm`.
