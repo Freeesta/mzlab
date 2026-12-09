@@ -32,8 +32,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | QUANT-CURVE-EXCLUDE | `docs/coda/prompt/QUANT-CURVE-EXCLUDE.md` | - | suspect of 7 Dec: exclude ignored for rows absent from the log |
 | APP-FILE-GONE-SAFE | `docs/coda/prompt/APP-FILE-GONE-SAFE.md` | - | desktop study: an open file that shrinks or whose disk goes away ends the app |
 | RAW-UNKNOWN-EVENT-WARN | `docs/coda/prompt/RAW-UNKNOWN-EVENT-WARN.md` | - | Orbitrap study: unknown event layout writes MS2/MS3 as MS1 silently |
-| RAW-QE-NCE | `docs/coda/prompt/RAW-QE-NCE.md` | - | Orbitrap study: Q Exactive energy in eV instead of NCE, filter rewritten |
-| RAW-PRECURSOR-REF | `docs/coda/prompt/RAW-PRECURSOR-REF.md` | - | Orbitrap study: spectrumRef from Master Scan Number |
 | RAW-FAIMS-FILTER | `docs/coda/prompt/RAW-FAIMS-FILTER.md` | - | Orbitrap study: FAIMS CV=0 without FAIMS, filter tokens lost |
 | RAW-PRM-DIA-KIND | `docs/coda/prompt/RAW-PRM-DIA-KIND.md` | - | Orbitrap study: PRM read as infusion, DIA as DDA |
 | RAW-SCAN-HEADERS-HR | `docs/coda/prompt/RAW-SCAN-HEADERS-HR.md` | - | Orbitrap study: resolving power, observed m/z range, fileContent, PDA |
