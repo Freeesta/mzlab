@@ -26,7 +26,7 @@ run = Run(); PORT = run.port
 DLG = "dialog#wiffchoose[open]"
 def rows(pg): return pg.evaluate("Array.from(document.querySelectorAll('#flist input[data-k=use]')).length")
 def dlg(pg): pg.wait_for_selector(DLG, timeout=60000)
-def ticked(pg): return pg.evaluate("Array.from(document.querySelectorAll('#wiffchoose tbody input:checked')).length")
+def ticked(pg): return pg.evaluate("Array.from(document.querySelectorAll('#wiffchoose tbody tr:not(.wc-grp) input:checked')).length")
 def neutral(pg):
     t = pg.evaluate("document.querySelector('#fl-up [data-cvhead]')?.textContent || ''"); body = pg.evaluate("document.querySelector('#fl-up')?.innerText || ''")
     return t == "Choose samples" and "Opening" not in body and not __import__("re").search(r"\d:\d\d", body)
