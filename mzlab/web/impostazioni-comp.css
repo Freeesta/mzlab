@@ -22,9 +22,10 @@
 .impset .hint{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .impset .imp-fld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
 .impset .imp-pal>label{flex:none;cursor:pointer}.impset .imp-pal select{min-width:0;flex:0 1 auto;max-width:100%;text-overflow:ellipsis}
+.impset .imp-ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}   /* an icon-only button (the update arrow) */
 .impset .imp-fld select,.impset .imp-fld input[type=number]{font:inherit;min-height:32px}
 @media (pointer:coarse){.impset .imp-fld :is(select,input[type=number],button),.impset .imp-acts button,#uip-reset{min-height:40px}}   /* 40 px for a finger */
-.impset .opts{display:grid;gap:6px}.impset .seg3{grid-template-columns:repeat(3,1fr)}.impset .f3{grid-template-columns:repeat(3,1fr)}.impset .f4{grid-template-columns:repeat(4,1fr)}
+.impset .opts{display:grid;gap:6px}.impset .seg3{grid-template-columns:repeat(3,1fr)}.impset .f3{grid-template-columns:repeat(3,1fr)}.impset .f4{grid-template-columns:repeat(4,1fr)}.impset .f5{grid-template-columns:repeat(5,1fr)}
 .impset .opt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.2;text-align:center;cursor:pointer}
 .impset .opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .impset .opt>:not(input){pointer-events:none}
@@ -37,9 +38,10 @@
 .impset .bg{padding-top:8px}
 .impset .chip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--muted);background:var(--c,var(--bg));color:transparent}
 .impset .chip[data-v=""]{background:linear-gradient(135deg,var(--bg) 50%,var(--panel) 50%)}
-.impset .chip.tone{background:var(--c)}.impset .chip.tone[data-v=""]{--c:#4a4f5a}.impset .chip[data-v=paper]{--c:#5c4a3d}.impset .chip[data-v=sage]{--c:#3d6b5c}.impset .chip[data-v=lavender]{--c:#5a5294}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
+.impset .chip.tone{background:linear-gradient(135deg,var(--b) 50%,var(--c) 50%)}.impset .chip.tone[data-v=""]{--b:#ecedf0;--c:#4a4f5a}.impset .chip[data-v=paper]{--b:#efe5cc;--c:#6b5836}.impset .chip[data-v=sage]{--b:#e3eee8;--c:#3d6b5c}.impset .chip[data-v=lavender]{--b:#ebe9f6;--c:#5a5294}.impset .chip[data-v=sky]{--b:#deebf6;--c:#2c6187}   /* each tint as it is: its button colour and its accent */.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
 
 .impset .opt:has(input:checked) .chip{border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+.impset .opt:has(input:checked) .chip.tone{border-color:var(--muted);box-shadow:none}   /* a tint is marked by its tile alone: no ring, no tick inside the circle */
 .impset .opt:has(input:checked) .chip .tick{background:var(--accent);border-radius:50%;padding:3px;width:18px;height:18px}
 .impset .swrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:2px 0;cursor:pointer}
 .impset input[type=checkbox][role=switch]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;border:2px solid var(--muted);background:var(--bg);cursor:pointer}

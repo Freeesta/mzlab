@@ -2,7 +2,7 @@
 "use strict";
 // Lazy (loadScript("aggiorna-indietro.js")) from aggiorna.js, desktop app only: the return to the web part shown before the last update
 // (crates/mzlab-desktop/src/update_watch.rs). `state` reads the version to go back to and tells once an automatic return after an
-// update that did not start; `back` is «Previous version» of the settings. The failed version goes to qqq.upd.bad (skipped by the silent check).
+// update that did not start; `back` is «Previous version» of the box after a check by hand (aggiorna.js). The failed version goes to qqq.upd.bad (skipped by the silent check).
 const DESKBACK = (() => {
   const T = () => /** @type {any} */ (window).__TAURI__;
   const bad = (/** @type {string} */ v) => { try { localStorage.setItem(NOMI.KEY("upd.bad"), v); } catch (_) { /* optional */ } };
