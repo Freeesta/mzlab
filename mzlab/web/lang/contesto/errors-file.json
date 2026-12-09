@@ -4,6 +4,7 @@
   "err.file.wiffNoScan": "{name} = name of the .wiff file.",
   "err.file.wiffGrowing": "{name} = the member of the pair that changed size (.wiff or .wiff.scan); {from} and {to} = its size in bytes at the two readings; {ms} = milliseconds between the readings.",
   "err.file.wiffTruncated": "{name} = name of the .wiff file; {size} = file size in bytes; {needed} = bytes required by the file's sector table.",
+  "err.file.gone": "Desktop app: a data file was cut short or its disk (USB, network share) disappeared while it was memory-mapped; the read was stopped instead of ending the app. {name} = file name.",
   "err.file.cutShort": "Truncated vendor file (interrupted copy). {name} = file name; {size} = file size in bytes; {needed} = bytes required by the file's internal table.",
   "err.file.functionsCut": "Waters .raw folder whose function list is truncated (interrupted copy). {name} = folder name; {listed} = functions the list contains.",
   "err.file.indexCut": "Waters .raw folder with a truncated or damaged function index (interrupted copy). {name} = folder name; {file} = index file (_FUNCnnn.IDX).",

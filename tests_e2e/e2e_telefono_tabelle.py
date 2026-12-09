@@ -134,7 +134,7 @@ try:
         def data_table():
             pg.click("#phview .phv-tab[data-slot=xic]"); pg.evaluate("document.querySelector('#phview .tpsl-card[data-slot=xic] svg').focus()"); pg.keyboard.press("t")
             wait_for_js(pg, "document.querySelector('dialog[open] table, .tdati table')", timeout=10000)
-            assert "Intensity" in pg.inner_text("dialog[open], .tdati"), pg.inner_text("body")[:300]
+            assert "Intensity" in pg.inner_text("dialog[open]:has(table), .tdati:has(table)"), pg.inner_text("body")[:300]      # the export dialog of Draw shares the .tdati class (#4367): take the one with a table
             pg.keyboard.press("Escape")
         step("the T key on the chart opens its data table (TDATI)", data_table)
         AXE = lib.axe_path()

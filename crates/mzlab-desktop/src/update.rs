@@ -348,7 +348,7 @@ fn write_check(root: &Path) -> Result<(), UpdateError> {
 }
 
 /// Download threads: the time of an update is the latency of hundreds of small requests, not their bytes.
-const THREADS: usize = 8;
+const THREADS: usize = 12;
 
 /// Fetches one changed file, checks size and SHA-256 and writes it into `next` (`index.html` is patched first).
 /// A size or hash mismatch is retried once with `?v=<manifest version>` (a stale cached copy); a second one is `update.error.hash` with what was got and wanted.
