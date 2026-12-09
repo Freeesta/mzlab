@@ -93,7 +93,7 @@ fn find_number(s: &[u8], pos: &mut usize) -> Option<(usize, f64)> {
 pub(crate) fn decimal_comma(t: &[u8]) -> bool {
     !t.contains(&b'.')
         && t.windows(3)
-            .any(|w| w[0].is_ascii_digit() && w[1] == b',' && w[2].is_ascii_digit())
+            .any(|w| matches!(w, [a, b',', c] if a.is_ascii_digit() && c.is_ascii_digit()))
 }
 
 /// `find_number`; with `comma` a «,» counts as the decimal point (the text is read as if every comma were a point).
