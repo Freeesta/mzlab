@@ -34,7 +34,7 @@ I18N.add("en", {
   "predef.never": "Don't ask again",
   "predef.done": "Close",
   "predef.guide.title": "How to do it",
-  "predef.guide.win": "Windows: open Settings → Apps → Default apps, search for mzlab (or choose the .mzML, .raw or .wiff extension) and select mzLab.",
+  "predef.guide.win": "Windows: open Settings → Apps → Default apps, search for mzLab (or choose the .mzML, .raw or .wiff extension) and select mzLab.",
   "predef.guide.mac": "Mac: in the Finder select a .mzML, .raw or .wiff file, choose File → Get Info, under «Open with» select mzLab and press «Change All…».",
   "predef.guide.linux": "Linux: with the package installed, run in a terminal:",
   "predef.guide.linux.cmd": "xdg-mime default mzlab.desktop application/x-mzml application/x-thermo-raw application/x-sciex-wiff",

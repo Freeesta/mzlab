@@ -73,6 +73,7 @@ pub fn dispatch(args: &[OsString]) -> Option<u8> {
             }
         });
     }
+    mzlab_cli::entry::via_app();
     Some(mzlab_cli::entry::run_os(rest.to_vec()))
 }
 

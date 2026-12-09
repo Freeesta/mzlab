@@ -24,7 +24,7 @@ try:
               v.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e => out.push(e.title || '', e.placeholder || '', e.getAttribute('aria-label') || '')); return out.join('\\n'); }""")
         def english():
             pg = page("en-US"); t = visible_text(pg)
-            for w in ("Under each structure", "Quick draw", "Export the canvas", "Shortcuts", "Editor tools"):
+            for w in ("Under each structure", "Paste a SMILES", "Export the canvas", "Shortcuts", "Editor tools"):
                 assert w in t, (w, t[:300])
             bad = ITALIAN.findall(t); assert not bad, bad
             pg.click("#ex-open"); dt = pg.inner_text("#ex-dlg"); assert "File name" in dt and "Format" in dt and "Drawing (.ket)" in dt and pg.input_value("#ex-fmt") == "ket" and not pg.is_visible("#ex-nobg"), dt

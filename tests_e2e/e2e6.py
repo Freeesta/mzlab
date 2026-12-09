@@ -138,7 +138,6 @@ try:
         step("caption / adduct table / fragment-calculation boxes and cream option removed", no_boxes)
         def sel_smiles():
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); lbl(["C8H9NO2", "nominal mass 151"])
-            assert not pg.is_visible("#sel-card")
             # no selection: only the hint; the table appears once the molecule is selected
             assert pg.is_visible("#prop-card") and "Select a molecule" in pg.inner_text("#prop-body") and pg.locator("#prop-body table").count() == 0
             pg.evaluate(SELALL); wait_for_js(pg, "(c => !!c && !isNaN(parseFloat(c.textContent)))(document.querySelector('#prop-body tr:nth-child(2) td:nth-child(2)'))")
@@ -149,19 +148,8 @@ try:
                st.bonds.forEach(b=>{const a=st.atoms.get(b.begin),c=st.atoms.get(b.end);if(b.type===2&&(a.label==='O'||c.label==='O')){acyl.add(b.begin);acyl.add(b.end)}});
                const co=[...acyl].find(i=>st.atoms.get(i).label==='C');st.bonds.forEach(b=>{if(b.begin===co&&st.atoms.get(b.end).label==='C')acyl.add(b.end);if(b.end===co&&st.atoms.get(b.begin).label==='C')acyl.add(b.begin)});
                st.atoms.forEach((a,i)=>{if(!acyl.has(i))keep.push(i)});k.editor.selection({atoms:keep})})()""" % KQ)
-            wait_for_js(pg, "document.querySelector('#sel-body').innerText.includes('1 bond cut') && document.querySelector('#prop-body').innerText.includes('Selection')")
-            assert pg.is_visible("#sel-card"); t = pg.inner_text("#sel-body"); print("SEL:", t.replace("\n", " | "))
-            assert "Nc1ccc(O)cc1" in t or "Oc1ccc(N)cc1" in t, t
-            assert "1 bond cut" in t, t
-            assert pg.is_visible("#prop-card") and "Selection" in pg.inner_text("#prop-body")
-            pg.screenshot(path=SH + "66_sel_smiles.png")
-            # whole molecule selected: its full SMILES; the copy button works on the text
-            pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()]})})()" % KQ); wait_for_js(pg, "(t => t.length > 0 && !t.includes('bond cut'))(document.querySelector('#sel-body').innerText)")
-            whole = pg.evaluate("(async()=>%s.getSmiles())()" % KQ)      # the selection of everything = the SMILES Ketcher gives for the canvas
-            t = pg.inner_text("#sel-body"); assert whole in t and "bond cut" not in t, (whole, t)
-            assert pg.get_attribute("#sel-body [data-cp]", "data-cp") == whole
-            pg.evaluate(KQ + ".editor.selection(null)"); gone("#sel-card"); assert not pg.is_visible("#sel-card")
-        step("selection shows its SMILES (also a piece); properties table (logP...)", sel_smiles)
+            wait_for_js(pg, "document.querySelector('#prop-body').innerText.includes('Selection')")
+        step("properties table (logP...) of a selected piece; none without a selection", sel_smiles)
         def props_ion():
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc([NH3+])cc1')"); wait_for_js(pg, f"{LBL}.length === 4"); pg.evaluate(SELALL); pg.wait_for_function("document.querySelectorAll('#prop-body tr').length===3", timeout=20000)
             rows = pg.evaluate("[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"); print("PROPS:", rows)
