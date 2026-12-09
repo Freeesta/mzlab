@@ -273,7 +273,7 @@ def cmd_add(a) -> int:
             print(json.dumps({"dry_run": True, "item": item}, indent=1))
             return 0
         rel = release(create=True)
-        have = {x["name"] for x in json.loads(gh("api", f"repos/{REPO}/releases/{rel['id']}/assets?per_page=100"))}
+        have = set(assets())  # every page: a release holds hundreds of assets
         for p in [*parts, meta]:
             if p.name in have:
                 log(f"{p.name} already in the release: kept")
