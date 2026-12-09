@@ -15,6 +15,22 @@ use crate::engine::State;
 use crate::rpc::Answer;
 use crate::store::Nat;
 
+/// Test aid (`examples/serve`, `tests/e2e_shim.py`): the index build of a maker's sample waits this long once its provisional TIC is out, so that a
+/// test can ask scans while the index does not exist yet. 0 in the app.
+static PAUSE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[doc(hidden)]
+pub fn test_index_pause(ms: u64) {
+    PAUSE_MS.store(ms, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub(crate) fn pause() {
+    let ms = PAUSE_MS.load(std::sync::atomic::Ordering::Relaxed);
+    if ms > 0 {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+    }
+}
+
 /// Which scan: its number in the index, or the one nearest to a time (minutes) among those of the provisional TIC.
 enum Which {
     K(usize),

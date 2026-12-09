@@ -16,6 +16,7 @@ pub mod dialog;
 pub mod download;
 pub mod download_sources;
 mod early;
+pub use early::test_index_pause;
 pub mod engine;
 mod feat;
 mod feat_attributio;

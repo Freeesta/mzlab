@@ -16,7 +16,8 @@ let shownKey = "", lastPc = 0, busy = false;
 const XP = createXicProv({ pre: () => pre, name: () => shownKey });
 /** @type {HTMLElement | null} */ let sbox = null;      // the scan read before the index, under the panel
 /** @type {null | { h: any, mz: Float64Array, y: Float64Array }} */ let scan = null;
-/** @type {number | null} */ let chosen = null, handed = null;      // the time the user put the cursor on; the one handed to the first layout
+/** @type {number | null} */ let chosen = null;      // the time the user put the cursor on
+/** @type {null | { name: string, rt: number }} */ let handed = null;      // that time, kept for the first layout of its file
 let seq = 0, lastCur = NaN;
 
 // the file whose TIC is shown: the first row of the loading, in order of arrival, that is still loading and has its TIC (the session opens files in that order)
@@ -101,6 +102,8 @@ function showScan() {
   if (W.TDATI) W.TDATI.series(cv, { title, xl: "m/z", yl: T("load.sprov.yl"), series: [{ x: scan.mz, y: scan.y, name: noExt(shownKey) }] });
 }
 function dropScan() {
+  // the panel may go a moment before its file opens (the loading ends, then the session begins): the time chosen is kept for that file's layout
+  if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen };
   seq++; scan = null; chosen = null; lastCur = NaN;
   if (sbox) sbox.remove(); sbox = null;
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
@@ -123,11 +126,13 @@ function apex() {
   return t.rt.length ? t.rt[b] : null;
 }
 function create() {
-  const [hc] = W.ticSpecHeights(), at = apex();
+  // the time chosen on an earlier panel of this same file stays (the panel is made again when the loading list changes)
+  if (handed && handed.name !== shownKey) handed = null;
+  const [hc] = W.ticSpecHeights(), at = handed ? handed.rt : apex();
   pre = addPanel("chrom", { tab: "pre", kind: "tic", x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
   ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
   // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
-  if (at != null) { pre.cur = lastCur = at; askScan(at); }
+  if (at != null) { pre.cur = lastCur = at; if (handed) chosen = at; askScan(at); }
   const hd = pre.el.querySelector(".hd"), n = document.createElement("span");
   n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
   hd.insertBefore(n, hd.querySelector(".ctl"));
@@ -136,7 +141,7 @@ function create() {
 }
 /** the panel leaves: the loading was cancelled or failed, or its file did not open in it */
 function drop() {
-  const p = pre; XP.drop(); pre = null; shownKey = ""; dropScan();
+  dropScan(); const p = pre; XP.drop(); pre = null; shownKey = "";
   if (!p) return;
   if (E.panels.includes(p)) closePanel(p);
   syncWork();
@@ -162,7 +167,7 @@ function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type 
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
   lock(false); p.el.querySelector(".pre-ix")?.remove(); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
-  handed = chosen; dropScan();
+  dropScan();
   pre = null; shownKey = ""; delete p._pre;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
   apply(p); ctl(p); draw(p);
@@ -174,8 +179,9 @@ function onIndex(/** @type {any} */ d) {
 }
 /** the first layout puts its linked spectrum `sp` where the user put the cursor before the index (once); false: nothing chosen, the layout shows the apex */
 function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {FileAperto} */ f) {
-  const rt = handed; handed = null;
-  if (rt == null || !f) return false;
+  const h = handed; handed = null;
+  if (!h || !f || fileBase(f.file) !== fileBase(h.name)) return false;
+  const rt = h.rt;
   const dt = Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005);
   c.cur = rt; Object.assign(sp, { k: f.k, level: f.lv, r0: rt - dt / 2, r1: rt + dt / 2, zoom: null });
   ctl(sp); draw(c); draw(sp); uiSave();
