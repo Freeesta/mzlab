@@ -23,7 +23,7 @@ const HELP = {
   "liste": [I18N.t("help.liste.title"), I18N.t("help.liste.body")],
   "losses": [I18N.t("help.losses.title"), I18N.t("help.losses.body")],
   // the build line: version, short commit and commit date (a build of main says which main it is), then the minimum computer (docs/agenti/requirements.md)
-  "header": ["", I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted">${I18N.t("help.header.build", { version: window.MZLAB_BUILD || window.MZLAB_VERSION || "?", commit: (window.MZLAB_COMMIT || "dev").slice(0, 7), date: window.MZLAB_DATE || "?" })}</p><div class="hp-row">${window.MZLAB_DESKTOP ? "" : I18N.t("help.header.download")}${I18N.t("help.header.policy")}${SITO_PUBBLICO.scaricaApp && !window.MZLAB_DESKTOP ? `<a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}<button type="button" class="sec" data-cite title="${I18N.t("help.header.cite.tip")}">${I18N.t("help.header.cite")}</button></div>`],
+  "header": ["", I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted" title="${I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) })}">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" })}</p><div class="hp-row">${window.MZLAB_DESKTOP ? "" : I18N.t("help.header.download")}${I18N.t("help.header.policy")}${SITO_PUBBLICO.scaricaApp && !window.MZLAB_DESKTOP ? `<a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}<button type="button" class="sec" data-cite title="${I18N.t("help.header.cite.tip")}">${I18N.t("help.header.cite")}</button></div>`],
 };
 
 (() => {
