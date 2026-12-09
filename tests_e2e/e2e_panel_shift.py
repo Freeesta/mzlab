@@ -20,11 +20,11 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz("B_FullMass-t0")])
-        pg.wait_for_timeout(1000); pg.click("text=Load data"); ready(pg); pg.wait_for_timeout(1500)
+        pg.click("text=Load data"); ready(pg); wait_for_js(pg, "!!S.sess && document.querySelector('#sb-panel-adducts').children.length > 0")      # the page of Adducts & losses is drawn in the background after the start
         def check(pid):
             def f():
                 if pid == "qaqc" and not pg.evaluate("!!document.querySelector('#np-qaqc')"): return          # the panel is a development feature (?qaqc=1)
-                pg.evaluate("BARRA.setTab('file')"); pg.wait_for_timeout(400)
+                pg.evaluate("BARRA.setTab('file')"); wait_for_js(pg, "document.querySelector('#sb-panel-file') && !document.querySelector('#sb-panel-file').hidden"); frames(pg, 3)
                 res = pg.evaluate(WATCH, pid)
                 assert res["shift"] < 0.001, f"layout shift {res['shift']:.4f} on {res['who']}"
                 shown = [fr for fr in res["frames"] if "held" not in fr]                      # a held panel is not painted: only what the student sees counts
