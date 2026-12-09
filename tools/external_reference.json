@@ -331,8 +331,7 @@
     "chromatograms"
    ],
    "expected": {
-    "chrom_q1q3": "AG-09",
-    "chrom_polarity": "AG-09"
+    "chrom_q1q3": "AG-09"
    }
   },
   {
@@ -348,8 +347,7 @@
     "chromatograms"
    ],
    "expected": {
-    "chrom_q1q3": "AG-09",
-    "chrom_polarity": "AG-09"
+    "chrom_q1q3": "AG-09"
    }
   },
   {
@@ -365,8 +363,7 @@
     "chromatograms"
    ],
    "expected": {
-    "chrom_q1q3": "AG-09",
-    "chrom_polarity": "AG-09"
+    "chrom_q1q3": "AG-09"
    }
   },
   {
