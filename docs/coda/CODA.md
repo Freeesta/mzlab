@@ -101,7 +101,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | SCAN-MENU-FILE-ITEM | `docs/coda/prompt/SCAN-MENU-FILE-ITEM.md` | - | drop «File and instrument» from the Scan menu (UI) |
 | APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | - | app update: wait for jobs, reopen the same files |
 | APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | APP-UPDATE-SAFE-RELAUNCH | app update: optional install on close |
-| STARTUP-PACKS-APP | `docs/coda/prompt/STARTUP-PACKS-APP.md` | - | app ships start-up packs it never reads |
 | SELFUPDATE-MAC-WIN-E2E | `docs/coda/prompt/SELFUPDATE-MAC-WIN-E2E.md` | - | self-update test on macOS and Windows |
 | APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | desktop study: links open in the system browser, one handler |
 | APP-WINDOW-STATE | `docs/coda/prompt/APP-WINDOW-STATE.md` | - | desktop study: window remembers size, place, maximised; first start fits the screen |
@@ -122,7 +121,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ENGINE-READERS-STUDY | `docs/coda/prompt/ENGINE-READERS-STUDY.md` | - | study: readers are ~16 % of the engine download |
 | FILES-AT-500 | `docs/coda/prompt/FILES-AT-500.md` | - | split Rust files at the 500-line cap |
 | CONTROLLA-BASE-NARROW | `docs/coda/prompt/CONTROLLA-BASE-NARROW.md` | - | shrink the size base of `controlla.py` |
-| TLS-PROVIDER-DEPRECATED | `docs/coda/prompt/TLS-PROVIDER-DEPRECATED.md` | - | deprecated rustls provider call |
 | CLI-ARGS-PAIRS | `docs/coda/prompt/CLI-ARGS-PAIRS.md` | - | one argument reader for three command pairs |
 | RELEASE-CHECKLIST-MINOR | `docs/coda/prompt/RELEASE-CHECKLIST-MINOR.md` | - | hand checklist only for X.Y.0 (PR 4324 open) |
 | RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | RELEASE-CHECKLIST-MINOR | automatic release; owner 8 Dec: daily for now, cadence as a parameter |
