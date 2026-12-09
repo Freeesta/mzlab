@@ -20,7 +20,7 @@ try:
         pg.evaluate("() => { setTimeout(() => { throw new Error('prova-errore-uno'); }, 0); }")
         pg.wait_for_selector("#errbox[role=alert]")
         txt = pg.inner_text("#errbox")
-        assert "Something went wrong" in txt and "Copy details" in txt, txt
+        assert "Something went wrong" in txt and "Copy details" in txt and "Send report" in txt, txt
         assert "prova-errore-uno" not in txt, "the message stays short: details only in the copy"
         steps.append(("error -> short alert box", "ok"))
 
@@ -32,6 +32,22 @@ try:
         clip = pg.evaluate("window.__clip")
         assert "prova-errore-uno" in clip and "prova-rifiuto-due" in clip and "mzLab" in clip, clip
         steps.append(("copy details: version, route and stacks", "ok"))
+
+        # voluntary report: the dialog shows the whole text first, the link is the public bug form, nothing is sent by the page
+        sent = []
+        pg.on("request", lambda rq: sent.append(rq.url) if "github.com" in rq.url else None)
+        pg.click("#errbox .errsend"); pg.wait_for_selector("#errrep[open]")
+        wait_for_js(pg, "document.querySelector('#errrep-txt').value.includes('prova-errore-uno')")
+        rep = pg.input_value("#errrep-txt")
+        assert "mzLab" in rep or "Version" in rep, rep
+        assert "Loaded files" not in rep and "Recent actions" not in rep, rep
+        pg.fill("#errrep-note", "opening a table")
+        wait_for_js(pg, "document.querySelector('#errrep-txt').value.includes('opening a table')")
+        href = pg.get_attribute("#errrep .er-go", "href")
+        assert href.startswith("https://github.com/Freeesta/mzlab/issues/new?template=bug.yml") and "labels=bug" in href, href
+        pg.click("#errrep .er-close"); assert pg.locator("#errrep").count() == 0
+        assert not sent, sent
+        steps.append(("send report: text shown first, public bug form link, nothing sent", "ok"))
 
         pg.click("#errbox .errx")
         assert pg.locator("#errbox").count() == 0

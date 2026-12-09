@@ -41,6 +41,7 @@
     "../../mzlab/web/bug-report-dati.js",
     "../../mzlab/web/bug-report.js",
     "../../mzlab/web/bug-report-testo.js",
+    "../../mzlab/web/errore-rapporto.js",
     "../../mzlab/web/esporta-dati.js",
     "../../mzlab/web/importa-dati.js",
     "../../mzlab/web/molecules-archive.js",

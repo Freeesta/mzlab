@@ -1,6 +1,6 @@
 // @ts-strict
 // One way to show errors: an uncaught `error` or `unhandledrejection` becomes a short translated message in a role=alert box with a
-// «Copy details» button (version, route, stack). Nothing is hidden: the browser console still gets the original error.
+// «Send report» (opens the text to read first, errore-rapporto.js) and «Copy details» buttons (version, route, stack). Nothing is hidden: the browser console still gets the original error.
 const BOX = "errbox";
 const seen = new Set();
 let count = 0;
@@ -58,11 +58,16 @@ export function segnala(e, where = "") {
       catch (_) { window.prompt(tr("errori.copy"), t); }
     };
     x.onclick = () => { /** @type {HTMLElement} */ (box).remove(); count = 0; };
-    box.append(m, cp, x);
+    // the user's own choice: the module shows the exact text first; nothing leaves the page unless the user presses the link there
+    const sd = document.createElement("button");
+    sd.type = "button"; sd.className = "errsend"; sd.style.minHeight = "24px";
+    sd.onclick = () => { import("./errore-rapporto.js").then(mod => mod.apri(), e => console.error(e)); };
+    box.append(m, sd, cp, x);
     document.body.appendChild(box);
   }
   box.querySelector(".errmsg").textContent = tr("errori.msg") + (count > 1 ? " (" + count + ")" : "");
   box.querySelector(".errcopy").textContent = tr("errori.copy");
+  const sb = box.querySelector(".errsend"); sb.textContent = tr("errori.send"); sb.setAttribute("title", tr("errori.send.tip"));
   const x = box.querySelector(".errx");
   x.textContent = "×"; x.setAttribute("aria-label", tr("errori.close"));
 }
