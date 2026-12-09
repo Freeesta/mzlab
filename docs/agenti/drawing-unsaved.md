@@ -16,5 +16,5 @@ The core is in CLAUDE.md; the rest of Draw is in `drawing.md` (its «New» bulle
   The Draw view is a view of the page (no close action: switching views keeps the canvas and it is autosaved in the notebook), so there is nothing to ask there.
 - Leaving the page:
   `beforeunload` is registered only while the canvas is dirty and removed when clean; the browser shows its own generic prompt (a page can neither word it nor start a download from it).
-  Desktop app: the same dialog on the window's close (`onCloseRequested` in `mount`, permission `core:window:allow-destroy`; not tried in a real window in the cloud).
-
+  Desktop app: the same dialog on the window's close (`onCloseRequested` in `mount`, permission `core:window:allow-destroy`) and on Cmd+Q / the app menu: while dirty, `arm()` tells Rust (`quit_guard`),
+  `quit_guard.rs` holds the `ExitRequested` (user quits only, never a coded exit) and emits `quit-requested`; «go on» calls `quit_confirmed`, then the window is destroyed. Tests: Rust rule, `tests/disegno_pulito_quit_node.mjs`; not tried in a real window (APP-QUIT-REAL-WINDOW).

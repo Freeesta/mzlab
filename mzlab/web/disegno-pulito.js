@@ -54,6 +54,8 @@ const warn = (/** @type {Event} */ e) => { e.preventDefault(); /** @type {any} *
 function arm(on) {
   if (on === dirty) return;
   dirty = on;
+  const tau = /** @type {any} */ (window).__TAURI__;
+  if (tau && tau.core) tau.core.invoke("quit_guard", { on }).catch(() => {});     // desktop app: Cmd+Q and the menu are held while there is work to lose
   if (on) window.addEventListener("beforeunload", warn); else window.removeEventListener("beforeunload", warn);
 }
 
@@ -81,8 +83,11 @@ export function mount(h) {
   const again = !!hooks; hooks = h;
   if (again) return;                                  // a start tried again: the close question is registered once
   const tau = /** @type {any} */ (window).__TAURI__, w = tau && tau.window && typeof tau.window.getCurrentWindow === "function" ? tau.window.getCurrentWindow() : null;
-  if (w && typeof w.onCloseRequested === "function") {          // desktop app: the same question on the window's close button (the permission to destroy the window is in capabilities/default.json)
-    w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (await check()) { ev.preventDefault(); if (await confirmDiscard("close")) await w.destroy(); } });
+  /** the same question for every way out: the close button, Cmd+Q and the app menu; «go on» lets the exit through (`quit_guard.rs`) */
+  const leave = async () => { if (await confirmDiscard("close")) { await tau.core.invoke("quit_confirmed"); await w.destroy(); } };
+  if (w && typeof w.onCloseRequested === "function") {          // desktop app: the permission to destroy the window is in capabilities/default.json
+    w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (await check()) { ev.preventDefault(); await leave(); } });
+    if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", () => { check().then(d => d ? leave() : tau.core.invoke("quit_confirmed").then(() => w.destroy())); });
   }
 }
 
