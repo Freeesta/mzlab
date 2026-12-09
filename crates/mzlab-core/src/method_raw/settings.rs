@@ -195,18 +195,11 @@ pub fn solvents(pairs: &[super::script::Pair]) -> Option<V> {
 /// The solvent name without the bottle tag the method repeats in front of it ("%A1 Water" → "Water"; "%B1" alone → "").
 fn clean_solvent(v: &str) -> String {
     let v = v.trim();
-    let tag = |w: &str| {
-        let mut c = w.chars();
-        c.next() == Some('%')
-            && c.next().is_some_and(|l| l.is_ascii_alphabetic())
-            && c.all(|d| d.is_ascii_digit())
-    };
-    let (first, rest) = v.split_once(char::is_whitespace).unwrap_or((v, ""));
-    if tag(first) {
-        rest.trim().to_string()
-    } else {
-        v.to_string()
+    match v.strip_prefix('%') {
+        Some(t) => t.split_once(char::is_whitespace).map_or("", |x| x.1.trim()),
+        None => v,
     }
+    .to_string()
 }
 
 #[cfg(test)]
