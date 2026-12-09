@@ -116,7 +116,18 @@ pub fn detect_with<R: ReadAt>(
     let Some((rows, dt)) = grid_rows(index, p, progress)? else {
         return Ok(FileFeatures::default());
     };
-    finish(rows, dt, p.axis, (p.merge_overlap, p.grid_touch))
+    finish(
+        rows,
+        dt,
+        p.axis,
+        is_ft(index),
+        (p.merge_overlap, p.grid_touch),
+    )
+}
+
+/// Whether most MS1 scans name a Fourier-transform analyzer (Orbitrap, FT-ICR): only those spectra have side lobes.
+fn is_ft<R: ReadAt>(index: &Index<R>) -> bool {
+    crate::facts::file_facts(index).instrument == "FTMS"
 }
 
 /// The rows of the two grids before they are merged and the median scan interval (seconds); `None` when the file has no MS1 scans of the polarity.

@@ -35,3 +35,76 @@ fn overlapping_scans_merge_only_when_asked() {
     assert_eq!(kept(0.5), 1);
     assert_eq!(kept(0.9), 2);
 }
+
+/// An index of 60 MS1 scans with a filter naming `analyzer`: a tall ion at `tall` m/z and a weak co-eluter at `tall + d`, 1/200 of its height, both
+/// Gaussian over the scans with the same apex. Invented values.
+fn pair_index(analyzer: &str, tall: f64, d: f64) -> mzlab_core::idxread::Index<Vec<u8>> {
+    use mzlab_core::mzml::Spectrum;
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    let n = 60;
+    w.open_spectra(n).unwrap();
+    for s in 0..n {
+        let g = (-((s as f64 - 30.0) / 6.0).powi(2) / 2.0).exp();
+        let mut mz = vec![tall, tall + d, 150.0, 650.0];
+        let mut it = vec![(2e8 * g) as f32, (1e6 * g) as f32, 10.0, 10.0];
+        let mut o: Vec<usize> = (0..mz.len()).collect();
+        o.sort_by(|&a, &b| mz[a].total_cmp(&mz[b]));
+        mz = o.iter().map(|&i| mz[i]).collect();
+        it = o.iter().map(|&i| it[i]).collect();
+        w.spectrum(&Spectrum {
+            index: s,
+            id: format!("scan={}", s + 1),
+            level: 1,
+            rt: s as f64 * 0.01,
+            polarity: 1,
+            filter: format!("{analyzer} + c ESI Full ms [100.0000-1000.0000]"),
+            mz,
+            intensity: it,
+            ..Default::default()
+        })
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    let b = w.finish().unwrap();
+    let mut src = b.clone();
+    let p = mzlab_core::upload::prepare(&mut src, b.len() as u64, "r.mzML").unwrap();
+    let idx = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &b, 64 << 20)
+        .unwrap()
+        .0;
+    let len = idx.len() as u64;
+    mzlab_core::idxread::Index::open(idx, len).unwrap()
+}
+
+/// (rows found near `weak`, whether that row is marked as a side lobe).
+fn weak_row(analyzer: &str, tall: f64, d: f64) -> (usize, bool) {
+    let mut ix = pair_index(analyzer, tall, d);
+    let f = crate::trace::detect(&mut ix, &crate::trace::Params::default()).unwrap();
+    let weak = tall + d;
+    let near: Vec<usize> = (0..f.len())
+        .filter(|&i| (f.mz[i] - weak).abs() < weak * 3e-6)
+        .collect();
+    let lobe = near.iter().any(|&i| f.flags[i] & FLAG_FT_LOBE != 0);
+    (near.len(), lobe)
+}
+
+#[test]
+fn a_real_lobe_pattern_on_an_orbitrap_file_is_still_marked() {
+    // 100 ppm above the tall ion, same apex, 200 times weaker
+    assert_eq!(weak_row("FTMS", 200.0, 0.02), (1, true));
+}
+
+#[test]
+fn a_time_of_flight_file_keeps_the_weak_co_eluter() {
+    assert_eq!(weak_row("TOFMS", 200.0, 0.02), (1, false));
+}
+
+#[test]
+fn a_resolved_fine_structure_row_on_an_orbitrap_file_is_not_a_lobe() {
+    // 15N against 13C: 6.32 mDa below the tall row, 31.6 ppm at m/z 200
+    assert_eq!(weak_row("FTMS", 200.0, -0.006_320), (1, false));
+    // 34S against 13C2, 54.6 ppm
+    assert_eq!(weak_row("FTMS", 200.0, -0.010_914), (1, false));
+    // a lobe 4 mDa off any fine-structure step is still marked
+    assert_eq!(weak_row("FTMS", 200.0, -0.015_000), (1, true));
+}
