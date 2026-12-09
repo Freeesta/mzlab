@@ -40,10 +40,6 @@ The code is under the MIT licence (`LICENSE`). Third-party material, each with i
 - Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
 - Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
 
-## Code signing policy
-
-Free code signing for the Windows installer is provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org). Who signs, what is signed and what the app sends over the network: [`docs/code-signing-policy.md`](docs/code-signing-policy.md).
-
 ## How to cite
 
 Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citation reminder.

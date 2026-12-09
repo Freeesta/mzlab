@@ -32,6 +32,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | INSILICO-ADDUCT | `docs/coda/prompt/INSILICO-ADDUCT.md` | - | HRMS audit A: in silico reads every precursor as [M+H]+/[M-H]- |
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
 | QUANT-CURVE-EXCLUDE | `docs/coda/prompt/QUANT-CURVE-EXCLUDE.md` | - | suspect of 7 Dec: exclude ignored for rows absent from the log |
+| APP-FILE-GONE-SAFE | `docs/coda/prompt/APP-FILE-GONE-SAFE.md` | - | desktop study: an open file that shrinks or whose disk goes away ends the app |
 | RAW-UNKNOWN-EVENT-WARN | `docs/coda/prompt/RAW-UNKNOWN-EVENT-WARN.md` | - | Orbitrap study: unknown event layout writes MS2/MS3 as MS1 silently |
 | RAW-QE-NCE | `docs/coda/prompt/RAW-QE-NCE.md` | - | Orbitrap study: Q Exactive energy in eV instead of NCE, filter rewritten |
 | RAW-PRECURSOR-REF | `docs/coda/prompt/RAW-PRECURSOR-REF.md` | - | Orbitrap study: spectrumRef from Master Scan Number |
@@ -106,6 +107,22 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | APP-UPDATE-SAFE-RELAUNCH | app update: optional install on close |
 | STARTUP-PACKS-APP | `docs/coda/prompt/STARTUP-PACKS-APP.md` | - | app ships start-up packs it never reads |
 | SELFUPDATE-MAC-WIN-E2E | `docs/coda/prompt/SELFUPDATE-MAC-WIN-E2E.md` | - | self-update test on macOS and Windows |
+| APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | desktop study: links open in the system browser, one handler |
+| APP-WINDOW-STATE | `docs/coda/prompt/APP-WINDOW-STATE.md` | - | desktop study: window remembers size, place, maximised; first start fits the screen |
+| APP-MIN-SIZE-SNAP | `docs/coda/prompt/APP-MIN-SIZE-SNAP.md` | - | desktop study: minimum size lets the window take half a laptop screen |
+| APP-INSTALL-OFFLINE | `docs/coda/prompt/APP-INSTALL-OFFLINE.md` | - | owner 9 Dec: install from a USB stick with no internet on Windows (offline installer, WebView2 inside), macOS, Linux |
+| APP-RECENT-FILES | `docs/coda/prompt/APP-RECENT-FILES.md` | - | desktop study: recent files on the start page, Open Recent, Dock and jump list |
+| APP-RESUME-SESSION | `docs/coda/prompt/APP-RESUME-SESSION.md` | - | owner 9 Dec: a «Reopen last session» button on the start page (app still starts empty) |
+| APP-WEBVIEW-MANNERS | `docs/coda/prompt/APP-WEBVIEW-MANNERS.md` | - | desktop study: no browser menu, reload keys, pinch zoom or drag ghosts in the app |
+| APP-WIN-CAPTION-NATIVE | `docs/coda/prompt/APP-WIN-CAPTION-NATIVE.md` | - | desktop study: Windows header with Snap Layouts, system menu, inactive look |
+| APP-KEYS-WIN-LINUX | `docs/coda/prompt/APP-KEYS-WIN-LINUX.md` | - | desktop study: Ctrl keys of the macOS menu on Windows and Linux (waits for PR 4357) |
+| APP-BUSY-AWAKE | `docs/coda/prompt/APP-BUSY-AWAKE.md` | - | desktop study: no throttling or idle sleep while a job runs |
+| APP-JOB-DONE-SIGNAL | `docs/coda/prompt/APP-JOB-DONE-SIGNAL.md` | - | desktop study: progress on the Dock / taskbar icon, one sign when a job ends |
+| APP-START-NO-FLASH | `docs/coda/prompt/APP-START-NO-FLASH.md` | - | desktop study: window opens in the theme's colours, native parts follow the theme |
+| APP-THEME-DEFAULT-AUTO | `docs/coda/prompt/APP-THEME-DEFAULT-AUTO.md` | - | owner 9 Dec: new installs follow the system's light or dark mode, after a dark-theme check |
+| APP-SAVE-FEEDBACK | `docs/coda/prompt/APP-SAVE-FEEDBACK.md` | - | desktop study: every export says where it went, Show in folder |
+| APP-LINUX-FRAME-CHECK | `docs/coda/prompt/APP-LINUX-FRAME-CHECK.md` | - | desktop study: frameless window on GNOME / KDE (resize, shadow, tiling) |
+| APP-A11Y-OS-FOLLOW | `docs/coda/prompt/APP-A11Y-OS-FOLLOW.md` | - | desktop study: app follows OS contrast, motion, text scale; window buttons by keyboard |
 | ENGINE-READERS-STUDY | `docs/coda/prompt/ENGINE-READERS-STUDY.md` | - | study: readers are ~16 % of the engine download |
 | FILES-AT-500 | `docs/coda/prompt/FILES-AT-500.md` | - | split Rust files at the 500-line cap |
 | CONTROLLA-BASE-NARROW | `docs/coda/prompt/CONTROLLA-BASE-NARROW.md` | - | shrink the size base of `controlla.py` |
@@ -115,6 +132,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | RELEASE-CHECKLIST-MINOR | automatic release; owner 8 Dec: daily for now, cadence as a parameter |
 | SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | - | Software Heritage save after each release |
 | EXT-USER-KIT | `docs/coda/prompt/EXT-USER-KIT.md` | - | paper stage 4: trial and issue form for external labs |
+| LEGAL-NOTICES | `docs/coda/prompt/LEGAL-NOTICES.md` | - | strategy study 9 Dec: trademark, no-affiliation and reader-method notice |
+| VALIDATION-STATUS | `docs/coda/prompt/VALIDATION-STATUS.md` | - | strategy study 9 Dec: one page of what is validated, for lab users |
+| TUTORIAL-PUBLIC-DATA | `docs/coda/prompt/TUTORIAL-PUBLIC-DATA.md` | - | strategy study 9 Dec: MRM tutorial on public QTRAP data, video script |
+| CODEMETA-REGISTRIES | `docs/coda/prompt/CODEMETA-REGISTRIES.md` | - | strategy study 9 Dec: codemeta.json and bio.tools entry from CITATION.cff |
+| PRIVACY-ASSISTANT | `docs/coda/prompt/PRIVACY-ASSISTANT.md` | - | strategy study 9 Dec: privacy text and CSP test ready before the assistant opens |
+| JOSS-PAPER-PREP | `docs/coda/prompt/JOSS-PAPER-PREP.md` | needs owner decision: start after the preprint and first lab users (JOSS from 6 Apr 2027) | draft paper.md and review checklist |
 | WIFF-PUBLIC-SET | `docs/coda/prompt/WIFF-PUBLIC-SET.md` | - | paper stage 2: manifest and download script of public .wiff (download on the owner's Mac) |
 | WIFF-PWIZ-REPORT | `docs/coda/prompt/WIFF-PWIZ-REPORT.md` | - | paper stage 2: mzLab vs msconvert report per .wiff sample |
 | QUANT-COMPARE | `docs/coda/prompt/QUANT-COMPARE.md` | - | paper stage 3: MRM areas vs Skyline and instrument software |
