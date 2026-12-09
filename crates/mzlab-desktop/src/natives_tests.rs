@@ -55,6 +55,8 @@ fn the_sha1_taken_by_an_index_build_is_kept_for_the_same_file_only() {
     );
     assert_eq!(prints[0].sha1.len(), 40);
 
+    // a mapped file cannot be written on Windows: the maps go first
+    drop((fs, again));
     std::fs::write(&path, vec![7u8; 5001]).expect("write");
     let changed = crate::natives::fileset(&members).expect("mapped");
     assert_eq!(
