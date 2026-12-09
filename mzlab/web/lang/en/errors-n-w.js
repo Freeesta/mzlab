@@ -308,5 +308,17 @@ I18N.add("en", {
   "note.spec.sum.noFill": "The file does not give the fill time (ms) per scan, so the ions are not counted and the counts stay in cps summed over the scans; --fill-ms T states it.",
   "note.spec.sum.noFillOld": "The index of this file was written by an older mzLab and has no fill time per scan, so the ions are not counted; build the index again from the file to get them, or state the time with --fill-ms T.",
   "note.spec.sum.noQuantum": "The intensities are not multiples of one ion (an analog detector or processed data), so the ions cannot be counted from the counts.",
-  "note.spec.mean.sumHint": "This is the mean of the scans; --sum adds them instead and states how many scans and ions the spectrum rests on."
+  "note.spec.mean.sumHint": "This is the mean of the scans; --sum adds them instead and states how many scans and ions the spectrum rests on.",
+  "err.read.empty": "Nothing is typed: write a number, an m/z, a time, a formula or a structure.",
+  "err.read.unreadable": "“{text}” is not a number, a time, an expression, a formula or a structure the program can read.",
+  "err.read.notWanted": "This field takes {want}; the text reads as {kinds}.",
+  "err.read.exprUnfinished": "The expression is not finished: something is missing at character {from}.",
+  "err.read.exprSign": "The character {from} is not a number or a sign the calculator reads.",
+  "err.read.exprClose": "A closing bracket at character {from} has no opening one.",
+  "err.read.divZero": "The expression divides by zero (character {from}).",
+  "err.read.exprTooBig": "The result of the expression is too large.",
+  "err.read.quantity": "“{text}” is not an m/z or a time: write one number, a range, a tolerance (5 ppm) or a signed shift (+16).",
+  "err.read.mzLow": "The m/z {mz} is below 1: no ion has such a mass.",
+  "err.read.rtForm": "“{text}” is not a time: after rt write one number or a range such as 4-5.",
+  "err.read.inchi": "“{text}” is not an InChI: it starts InChI=1S/ (or 1/) and a formula layer."
 });
