@@ -417,6 +417,7 @@ async function drawSpec(p, snapped) {
     let ay = 0, bd = 0.7; d0.mz.forEach((/** @type {number} */ m, /** @type {number} */ j) => { const dd = Math.abs(m - a.x); if (dd < bd) { bd = dd; ay = d0.y[j]; } });
     drawAnn(p, g, a, X(a.x), Math.max(M.t + 1, Math.min(H - M.b, Y(Math.min(ay, ymax)))), W, 28);
   }
+  drawWindow(p, g, X, d0, files[0], H);                    // the isolation window of one MS2 scan (spettro.js)
   if (window.DDA) DDA.decorate(p, g, X, Y, W, { x0, x1, ymax, d0, data, files });       // DDA: flags of the precursors, isolation band, line of the precursor
   // theoretical isotope pattern of a formula chosen by the student (red circles), aligned on the nearest observed peak
   let isoNote = "";

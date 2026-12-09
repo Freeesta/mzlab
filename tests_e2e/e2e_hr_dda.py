@@ -1,5 +1,5 @@
 """B5: DDA trio: chromatogram, Full Scan (MS1) and MS2 one under the other, flags on the precursors, triangles, arrows in the MS2 panel."""
-# covers: mzlab/web/dda.js, mzlab/web/dda-marcatori.js, mzlab/web/dda-elenco.js, mzlab/web/dda-naviga.js, mzlab/reader/profile.py, mzlab/web/layout.js
+# covers: mzlab/web/spettro.js, mzlab/web/picchi.js, mzlab/web/dda.js, mzlab/web/dda-marcatori.js, mzlab/web/dda-elenco.js, mzlab/web/dda-naviga.js, mzlab/reader/profile.py, mzlab/web/layout.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -45,6 +45,16 @@ try:
             assert v["title"].startswith("MS2 of ") and "HCD" in v["cap"] and "NCE 30" in v["cap"] and "isolation ±0.75" in v["cap"] and "parent" in v["cap"], v
             assert "eV" not in v["cap"], v                                    # Thermo: never eV
         step("a triangle on the chromatogram: s2 shows that MS2, s1 its parent Full Scan", tri)
+        def window_band():
+            v = pg.evaluate("(()=>{const t=" + TRIO + ";const w=t.s2._win,a=t.s2._a;return {lo:w&&w.lo,hi:w&&w.hi,prec:w&&w.prec,x0:a.x0,x1:a.x1}})()")
+            assert v["lo"] is not None and abs((v["hi"] - v["lo"]) / 2 - 0.75) < 1e-6, v          # the window of the scan: its precursor +-0.75
+            assert v["lo"] <= v["prec"] <= v["hi"], v
+            pg.evaluate("(()=>{const t="+TRIO+";const w=t.s2._win;t.s2.zoom=[w.lo-20,w.hi+20];draw(t.s2)})()"); wait_for_js(pg, "(()=>{const t=" + TRIO + ";const a=t.s2._a;return !!a&&a.x0<=t.s2._win.lo+1e-6&&a.x1>=t.s2._win.hi})()")
+            # the band is drawn (the zoom now holds the window; the whole range of a product-ion spectrum ends below the precursor): a pixel inside the window is tinted against one far outside it, on the same row
+            px = pg.evaluate("(()=>{const t=" + TRIO + ";const w=t.s2._win,a=t.s2._a,c=t.s2.cv,k=c.width/c.getBoundingClientRect().width;const g=c.getContext('2d');const y=Math.round((M.t+6)*k);const at=m=>g.getImageData(Math.round(a.X(m)*k),y,1,1).data.join(',');return [at(w.lo+0.1),at(Math.min(w.hi+5,a.x1-0.1))]})()")
+            assert px[0] != px[1], px
+            assert "isolation" in pg.evaluate("I18N.t('spec.scanLine.win',{lo:1,hi:2})")
+        step("the MS2 shows its isolation window as a band (lo-hi of the scan)", window_band)
         def flags():
             v = pg.evaluate("(()=>{const t=" + TRIO + ";return {n:t.s1._a.flags.length,lbl:t.s1._a.lbls.filter(l=>l.fl!=null).length,tip:t.s1._a.lbls.find(l=>l.fl!=null).tip}})()"); print(v)
             assert v["n"] >= 1 and v["lbl"] == v["n"] and "MS2 no. " in v["tip"] and "HCD" in v["tip"] and "NCE 30" in v["tip"], v
