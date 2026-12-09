@@ -29,8 +29,8 @@ fn table() -> Vec<u8> {
     for (mz, rt, share, p) in rows() {
         t.mz.push(mz);
         t.rt.push(rt);
-        for f in 0..4 {
-            let h = 1e5 * profile[p][f] * share;
+        for level in profile[p] {
+            let h = 1e5 * level * share;
             t.area.push(h * 6.0);
             t.height.push(h as f32);
             t.apex_rt.push(rt as f32);

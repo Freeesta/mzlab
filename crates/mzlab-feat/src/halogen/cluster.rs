@@ -107,14 +107,14 @@ fn fits(levels: &[Level], p: &Params) -> Vec<Fit> {
             let expected = pattern(cl, br);
             let mut error = 0.0f64;
             let mut ok = true;
-            for k in 0..LEVELS {
+            for (k, &want) in expected.iter().enumerate() {
                 match levels.iter().find(|l| l.step == k + 1) {
                     Some(l) => {
-                        let e = (l.ev.ratio_med - expected[k]).abs() / expected[k].max(1e-12);
+                        let e = (l.ev.ratio_med - want).abs() / want.max(1e-12);
                         error = error.max(e);
                         ok &= e <= p.ratio_tol;
                     }
-                    None => ok &= expected[k] < p.miss_ratio,
+                    None => ok &= want < p.miss_ratio,
                 }
             }
             if ok {
@@ -179,7 +179,7 @@ pub fn find_groups(t: &Aligned, p: &Params) -> Cluster {
                         rejects.push(reject(i, j, step, "correlation", &ev));
                         continue;
                     }
-                    let better = best.as_ref().map_or(true, |b| ppm.abs() < b.ppm.abs());
+                    let better = best.as_ref().is_none_or(|b| ppm.abs() < b.ppm.abs());
                     if better {
                         best = Some(Level {
                             row: j,
