@@ -2709,6 +2709,32 @@ mod tests {
         }
     }
 
+    /// A v66 table of events that give their own lengths (a FAIMS voltage in each, an MS3 with two reactions) fits no fixed layout: it is read
+    /// event by event, each with its level and its reactions. The same holds when the lengths happen to average a whole number.
+    #[test]
+    fn a_table_of_events_that_give_their_own_lengths_is_read_event_by_event() {
+        use crate::scan_event::{described_tests::described_event, DESCRIBED_BODY};
+        let ms1 = described_event(66, 1, &[], 7, &[-45.0]);
+        let ms2 = described_event(66, 2, &[512.25], 0, &[-45.0]);
+        let ms3 = described_event(66, 3, &[512.25, 301.5], 7, &[-45.0]);
+        for events in [vec![&ms1, &ms2, &ms3], vec![&ms2, &ms3]] {
+            let n = events.len() as u64;
+            let levels: Vec<(u8, usize)> =
+                events.iter().map(|e| (e[6], e[6] as usize - 1)).collect();
+            let bytes: Vec<u8> = events.into_iter().flatten().copied().collect();
+            let len = bytes.len() as u64;
+            let mut r = BinaryReader::new(Cursor::new(bytes));
+            let sizes = v66_body_sizes(&mut r, n, 136, len).unwrap();
+            assert_eq!(sizes, [DESCRIBED_BODY; 3], "{n} events in {len} bytes");
+            let read: Vec<(u8, usize)> = (0..n)
+                .map(|_| ScanEvent::read(&mut r, 66, sizes).unwrap())
+                .map(|e| (e.preamble.bytes[6], e.reactions.len()))
+                .collect();
+            assert_eq!(read, levels);
+            assert_eq!(r.position(), len);
+        }
+    }
+
     /// TH-02: an SRM event gives its own polarity to the filter; a polarity byte the format does not define leaves the sign out.
     #[test]
     fn an_srm_event_filter_takes_the_polarity_of_the_event() {
@@ -2808,8 +2834,16 @@ fn v66_body_sizes<R: Read + Seek>(
     if counted_uniform {
         return Ok([crate::scan_event::COUNTED_BODY; 3]);
     }
+    let described = [crate::scan_event::DESCRIBED_BODY; 3];
     if stream_bytes % n == 0 {
-        return Ok(uniform(stream_bytes));
+        // equal events on average only: events that give their own lengths, of several lengths
+        let varied = walk_described(r, n, start, stream_bytes) == Some(true);
+        r.seek_to(start)?;
+        return Ok(if varied {
+            described
+        } else {
+            uniform(stream_bytes)
+        });
     }
     let layouts: [[u64; 3]; 4] = [
         [232, 344, 344],
@@ -2823,15 +2857,43 @@ fn v66_body_sizes<R: Read + Seek>(
     });
     let counted =
         found.is_none() && walk_counted(r, n, preamble_size, start, stream_bytes).is_some();
+    let own = found.is_none() && !counted && walk_described(r, n, start, stream_bytes).is_some();
     r.seek_to(start)?;
     match found {
         Some(l) => Ok(l.map(|x| (x as usize).saturating_sub(preamble_size))),
         None if counted => Ok([crate::scan_event::COUNTED_BODY; 3]),
+        None if own => Ok(described),
         None => Err(Error::EventTableMisfit {
             events: n,
             bytes: stream_bytes,
         }),
     }
+}
+
+/// Whether `n` events of a v66 table give their own lengths (`ScanEvent::read_described`: LTQ Velos, the events of a run with FAIMS or
+/// source fragmentation) and the walk ends exactly `stream_bytes` after `start`; then whether they differ in length.
+fn walk_described<R: Read + Seek>(
+    r: &mut BinaryReader<R>,
+    n: u64,
+    start: u64,
+    stream_bytes: u64,
+) -> Option<bool> {
+    r.seek_to(start).ok()?;
+    let (mut at, mut first, mut varied) = (start, 0, false);
+    for _ in 0..n {
+        let e = ScanEvent::read(r, 66, [crate::scan_event::DESCRIBED_BODY; 3]).ok()?;
+        let pre = &e.preamble.bytes;
+        if pre[4] > 2 || pre[6] == 0 || pre[6] > 8 || r.position() > start + stream_bytes {
+            return None;
+        }
+        let len = r.position() - at;
+        at += len;
+        if first == 0 {
+            first = len;
+        }
+        varied |= len != first;
+    }
+    (at == start + stream_bytes).then_some(varied)
 }
 
 /// Whether `n` events of a v66 table are counted events (body = 96 + 56 bytes per reaction, the count opening the
