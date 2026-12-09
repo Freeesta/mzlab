@@ -38,8 +38,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | INDEX-ONE-FILE-PARALLEL | `docs/coda/prompt/INDEX-ONE-FILE-PARALLEL.md` | - | study, then build: one large file indexed on several cores, same `.mzidx` bytes |
 | RELEASE-NOTES-FROM-PRS | `docs/coda/prompt/RELEASE-NOTES-FROM-PRS.md` | - | release cadence: `## Changelog` line in each PR, notes and next version built from merged PRs (read PR 4319 first) |
 | RELEASE-CHECKLIST-MINOR | `docs/coda/prompt/RELEASE-CHECKLIST-MINOR.md` | - | release cadence: hand checklist only for X.Y.0, patches pass on the automatic gate |
-| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | VERSION-FREE-FIXTURES, RELEASE-NOTES-FROM-PRS, RELEASE-CHECKLIST-MINOR | release cadence: Monday release if new PRs and the night is green, bump PR from a scheduled Claude session |
+| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | RELEASE-NOTES-FROM-PRS, RELEASE-CHECKLIST-MINOR | release cadence: Monday release if new PRs and the night is green, bump PR from a scheduled Claude session |
 | SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | RELEASE-NOTES-FROM-PRS | release cadence: Software Heritage save request after each published release |
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` to the paper in CITATION.cff and the citation line |
-| APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | APP-UPDATE-STATUS-CHIP | app update: wait for running jobs, reopen the same files after relaunch |
+| APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | - | app update: wait for running jobs, reopen the same files after relaunch |
 | APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | APP-UPDATE-SAFE-RELAUNCH | app update: optional install on close, off by default |
