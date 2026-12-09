@@ -185,11 +185,13 @@ fn loss_table() -> Vec<f64> {
         }
     }
     out.sortc_by(|a, b| a.partial_cmp(b).unwrap());
+    out.retain(|&m| m <= 60.5); // only losses up to 60 Da are tested, a pair adds two of them
+    out.dedup_by(|a, b| (*a - *b).abs() < 1e-7);
     out
 }
 
 /// True when a neutral loss (Da) has an elemental composition of up to C6 N3 O4 S P Cl F3 Br with RDBE >= -0.5 (radicals included) within `tol_da`.
-/// Only small losses (<= 60 Da) are tested; larger ones count as plausible.
+/// The sum of two such losses counts too. Only small losses (<= 60 Da) are tested; larger ones count as plausible.
 pub fn plausible_loss(loss: f64, tol_da: f64) -> bool {
     static LOSSES: OnceLock<Vec<f64>> = OnceLock::new();
     if loss > 60.0 {
@@ -199,10 +201,17 @@ pub fn plausible_loss(loss: f64, tol_da: f64) -> bool {
         return false;
     }
     let t = LOSSES.get_or_init(loss_table);
-    let j = t.partition_point(|&v| v < loss);
-    [j as i64 - 1, j as i64]
-        .iter()
-        .any(|&k| k >= 0 && (k as usize) < t.len() && (t[k as usize] - loss).abs() <= tol_da)
+    let near = |x: f64| {
+        let j = t.partition_point(|&v| v < x);
+        [j as i64 - 1, j as i64]
+            .iter()
+            .any(|&k| k >= 0 && (k as usize) < t.len() && (t[k as usize] - x).abs() <= tol_da)
+    };
+    // a single closed-shell or radical loss, or the sum of two with a heavy atom each (H2O + NH3, 2 HF, 2 NH3: RDBE -1 as a whole, two plausible neutrals)
+    near(loss)
+        || t.iter()
+            .take_while(|&&a| a <= loss / 2.0 + tol_da)
+            .any(|&a| a >= 10.0 && near(loss - a)) // no pair of hydrogen-only entries: H4 stays implausible
 }
 
 /// A peak that cannot come from this precursor.
@@ -493,4 +502,19 @@ pub fn low_information(
             b.p_chance
         ),
     })
+}
+
+#[cfg(test)]
+mod loss_pair_tests {
+    use super::plausible_loss;
+
+    #[test]
+    fn the_sum_of_two_plausible_neutrals_is_plausible() {
+        // H2O + NH3, 2 HF, 2 NH3
+        for l in [35.0371, 40.0124, 34.0525] {
+            assert!(plausible_loss(l, 0.01), "{l}");
+        }
+        // four hydrogens are no loss
+        assert!(!plausible_loss(4.0313, 0.01));
+    }
 }
