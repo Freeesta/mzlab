@@ -177,3 +177,8 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
 | APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
 | DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |
+| SEQ-CARRYOVER | `docs/coda/prompt/SEQ-CARRYOVER.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 3a: carry-over percent in the blanks after a loaded sample |
+| TABLE-DIFF-RUNS | `docs/coda/prompt/TABLE-DIFF-RUNS.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 2b: rows gained, lost, split, merged between two feature tables |
+| MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1a: shape similarity of a followed manual window |
+| MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1b: manual area next to the automatic one |
+| MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted |
