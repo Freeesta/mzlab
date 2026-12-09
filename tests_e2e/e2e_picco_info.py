@@ -84,6 +84,7 @@ try:
             assert pg.evaluate(f"JSON.stringify({S2}.lblOn)") != "undefined"
             x, y, _ = where(pg, 212.2, 0.5); pg.mouse.click(x, y); frames(pg, 4)
             assert pg.evaluate(f"!{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-212.2)<0.01)"), "removed"
+            assert pg.evaluate(f"{S2}.lbBox.hidden"), "no empty hover frame left where the label was"
             pg.evaluate(f"COMMANDS.undo ? COMMANDS.undo() : 0")
         step("a click pins the label of a small peak and removes the one of a labelled peak", pin)
         def msn3():

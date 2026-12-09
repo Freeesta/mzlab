@@ -76,6 +76,7 @@
       p.lblOn = on.slice(-KEEP); p.lblOff = off.slice(-KEEP);
     });
     draw(p); uiSave();
+    if (p.lbBox && !p._a.lbls.some((/** @type {any} */ l) => l.m != null && Math.abs(l.m - m) < EPS)) p.lbBox.hidden = true;   // the label is gone: its hover frame must not stay, empty, until the next move
   }
   /** a click at (px, py): true when it pinned or removed the label of the peak under it @param {any} p @param {number} px @param {number} py */
   function click(p, px, py) {
