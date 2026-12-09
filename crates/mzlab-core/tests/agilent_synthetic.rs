@@ -28,7 +28,8 @@ fn synthetic_folder_reads_back() {
     assert_eq!(d.records.len(), 4);
     let mut p = peak.clone();
     let run = d.run(&mut p).unwrap();
-    assert_eq!(run.spectra.len(), 3, "the empty scan is left out");
+    assert_eq!(run.spectra.len(), 4, "the empty scan is an empty spectrum");
+    assert!(run.spectra[2].mz.is_empty() && run.spectra[2].id == "scan=3");
     assert_eq!(run.spectra[1].mz, vec![50.5, 84.0, 86.25]);
     assert_eq!(run.spectra[1].intensity_f64(1), 1000.0);
     assert_eq!(
@@ -51,7 +52,7 @@ fn synthetic_folder_reads_back() {
         ],
     });
     let back = mzml::read(&out[..]).unwrap();
-    assert_eq!(back.spectra.len(), 3);
+    assert_eq!(back.spectra.len(), 4);
     for (a, b) in back.spectra.iter().zip(&run.spectra) {
         assert_eq!(
             (a.mz.clone(), a.level, a.polarity, a.id.clone()),
@@ -225,7 +226,7 @@ fn the_layout_comes_from_the_xsd_of_the_folder() {
             run.spectra.len(),
             run.spectra[1].mz.clone()
         ),
-        (4, 3, vec![50.5, 84.0, 86.25])
+        (4, 4, vec![50.5, 84.0, 86.25])
     );
     assert_eq!(d.records[1].time_min, 3.01);
     assert!(
@@ -418,7 +419,11 @@ fn single_precision_centroids_read_like_the_double_ones() {
     };
     let (wide, _) = read(encode(&s));
     let (narrow, back) = read(encode_f32(&s));
-    assert_eq!(narrow.spectra.len(), 3, "the empty scan is left out");
+    assert_eq!(
+        narrow.spectra.len(),
+        4,
+        "the empty scan is an empty spectrum"
+    );
     assert_eq!(narrow.spectra[1].mz, vec![50.5, 84.0, 86.25]);
     assert_eq!(narrow.spectra[1].intensity_f64(1), 1000.0);
     for (a, b) in narrow.spectra.iter().zip(&wide.spectra) {
@@ -429,7 +434,7 @@ fn single_precision_centroids_read_like_the_double_ones() {
         narrow.chromatograms[0].intensity[1], 1661.0,
         "TIC = sum of the points"
     );
-    assert_eq!(back.spectra.len(), 3);
+    assert_eq!(back.spectra.len(), 4);
 }
 
 #[test]

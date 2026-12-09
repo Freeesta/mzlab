@@ -31,7 +31,10 @@ impl AgilentD {
                     .map(|m| format!("{m:.1}"))
                     .collect::<Vec<_>>()
                     .join(",")
-            ),
+            )
+            // an empty SIM scan names no ion
+            .trim_end()
+            .to_string(),
             super::lcms::SCAN_MRM => format!("{source}MRM"),
             super::lcms::SCAN_PRODUCT => format!("{source}Product ion"),
             n => format!("{source}type {n}"),
@@ -46,11 +49,13 @@ impl AgilentD {
     ) -> Result<(Vec<f64>, Vec<f64>)> {
         match &self.inline {
             Some(v) => Ok(v.get(r.id as usize - 1).cloned().unwrap_or_default()),
+            // a scan with no point has no block to read: its offset and size may be anything
+            None if r.points == 0 => Ok((Vec::new(), Vec::new())),
             None => self.read_points_ext(peak, r),
         }
     }
 
-    /// The spectrum number `n` (of the scans with points) from its record and its points.
+    /// The spectrum number `n` from its record and its points.
     pub(crate) fn spectrum_of(
         &self,
         n: usize,
@@ -77,7 +82,7 @@ impl AgilentD {
         }
     }
 
-    /// Gives the spectra one at a time to `on` (centroid; the scans without points are left out) and returns the TIC, the BPC and one SIC per SIM ion.
+    /// Gives the spectra one at a time to `on` (centroid; a scan without points is an empty spectrum) and returns the TIC, the BPC and one SIC per SIM ion.
     pub fn visit<R: ReadAt>(
         &self,
         peak: &mut R,
@@ -128,7 +133,7 @@ impl AgilentD {
         self.records.iter().filter(|r| self.listed(r)).count()
     }
 
-    /// The scan is listed as a spectrum: it has points (and, in an LC/MS run, is not an MRM visit).
+    /// The scan is listed as a spectrum: every scan but the MRM visits of an LC/MS run, the ones without points too.
     pub(crate) fn listed(&self, r: &ScanRec) -> bool {
         self.has_spectrum(r)
     }

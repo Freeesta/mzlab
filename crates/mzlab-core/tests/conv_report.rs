@@ -97,7 +97,7 @@ fn a_cut_folder_writes_the_scans_declared_and_read_in_conv() {
     let cut = doc(&idx[..idx.len() - 7]);
     check(&cut, "agilent-d");
     assert_eq!(cut.get("partial").and_then(|p| p.bool()), Some(true));
-    assert_eq!((n(&cut, "read"), n(&cut, "declared")), (2.0, 3.0));
+    assert_eq!((n(&cut, "read"), n(&cut, "declared")), (3.0, 4.0));
     assert_eq!(
         cut.get("loss").and_then(|s| s.str()),
         Some("warn.file.truncated")

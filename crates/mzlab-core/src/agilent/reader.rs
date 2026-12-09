@@ -300,7 +300,7 @@ pub struct AgilentReader {
     d: AgilentD,
     peak: Option<Box<dyn ReadAt>>,
     peak_len: u64,
-    /// Indexes into `d.records` of the scans that have points (the ones the index lists).
+    /// Indexes into `d.records` of the scans the index lists: all of them, the empty ones too.
     scans: Vec<usize>,
     samples: Vec<Sample>,
     index: Vec<ScanEntry>,
@@ -310,9 +310,7 @@ pub struct AgilentReader {
 
 impl AgilentReader {
     fn new(d: AgilentD, peak: Option<Box<dyn ReadAt>>, peak_member: u16, peak_len: u64) -> Self {
-        let scans: Vec<usize> = (0..d.records.len())
-            .filter(|&i| d.records[i].points > 0)
-            .collect();
+        let scans: Vec<usize> = (0..d.records.len()).collect();
         let index = build_index(&d, &scans, peak_member);
         let name = d
             .sample_name()

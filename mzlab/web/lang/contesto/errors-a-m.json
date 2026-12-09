@@ -83,7 +83,6 @@
   "meta.damaged": "Warning of the method/1 document: an auxiliary table (metadata, TIMS calibration, method properties) is damaged; {place} = file and table. The scans are read.",
   "meta.ionDiscarded": "Entry of method/1.warnings of the .raw: the monoisotopic ion of the trailer falls outside the isolation window and the target is used. {place} = count of the scans, text from the reader.",
   "meta.fromTable": "Entry of method/1.warnings of the .raw: a value taken from the method (SRM transitions table) and not from the individual scan. {place} = what and how many scans, text from the reader.",
-  "meta.noPeaks": "Entry of method/1.warnings of an Agilent .D: scans the file lists with no peak, not written as spectra. {place} = how many of how many scans, text from the reader.",
   "err.formula.offset": "Engine error message; {offset} = the offset written by the user, with its sign.",
   "err.formula.mzLow": "Engine error message; {mz} = m/z (below 1) that would give the offset written.",
   "err.formula.noIon": "Engine error message; {formula} = formula.",

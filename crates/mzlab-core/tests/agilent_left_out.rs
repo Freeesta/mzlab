@@ -45,7 +45,7 @@ fn a_side_member_that_cannot_be_read_is_named_and_the_run_read() {
         members: vec![member("MSScan.bin", scan), member("MSPeak.bin", peak), ts],
     };
     let mut l = readers::open(fs, &Limits::sito()).expect("the run opens");
-    assert_eq!(l.index(0).unwrap().len(), 3);
+    assert_eq!(l.index(0).unwrap().len(), 4);
     let doc = l.method(0).unwrap();
     assert!(
         doc.contains("meta.damaged") && doc.contains("AcqData/MSTS.xml: could not be read"),
@@ -89,16 +89,20 @@ fn an_mrm_visit_that_does_not_decode_leaves_the_srm_chromatograms_and_is_counted
 }
 
 #[test]
-fn scans_with_no_peaks_are_counted_in_the_warnings() {
-    // the sample run has 4 scans and the third holds no point: it is not written as a spectrum, and the document says how many
+fn a_scan_with_no_peaks_is_an_empty_spectrum_like_msconvert() {
+    // the sample run has 4 scans and the third holds no point: msconvert writes it as a spectrum of 0 points, so the count and the indexes stay the file's
     let (scan, peak) = encode(&sample());
     let fs = FileSet {
         members: vec![member("MSScan.bin", scan), member("MSPeak.bin", peak)],
     };
     let mut l = readers::open(fs, &Limits::sito()).expect("the run opens");
+    let index = l.index(0).unwrap();
+    let ids: Vec<_> = index.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids, ["scan=1", "scan=2", "scan=3", "scan=4"]);
+    let empty = l.scan(0, 2).expect("the empty scan reads");
+    assert!(empty.mz.is_empty() && empty.intensity.is_empty());
+    assert_eq!(l.scan(0, 3).unwrap().mz.len(), 3);
+    // nothing is left out, so the method document has no warning about it
     let doc = l.method(0).unwrap();
-    assert!(
-        doc.contains("meta.noPeaks") && doc.contains("1 of 4 scans"),
-        "{doc}"
-    );
+    assert!(!doc.contains("of 4 scans"), "{doc}");
 }

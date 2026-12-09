@@ -56,15 +56,8 @@ fn check_index_and_points(d: &AgilentD, run: &mzlab_core::mzml::Run, peak_len: u
         "{label}: MSTree2.bin"
     );
     // the points: TIC of the record = sum of the intensities, base peak = their maximum, m/z ascending
-    assert_eq!(
-        run.spectra.len(),
-        d.records.iter().filter(|r| r.points > 0).count()
-    );
-    for (s, r) in run
-        .spectra
-        .iter()
-        .zip(d.records.iter().filter(|r| r.points > 0))
-    {
+    assert_eq!(run.spectra.len(), d.records.len());
+    for (s, r) in run.spectra.iter().zip(&d.records) {
         let sum: f64 = (0..s.mz.len()).map(|i| s.intensity_f64(i)).sum();
         assert!(
             (sum - r.tic).abs() <= 3e-3 * r.tic + 1.0,
@@ -91,11 +84,7 @@ fn check_index_and_points(d: &AgilentD, run: &mzlab_core::mzml::Run, peak_len: u
 /// A SIM run holds only the ions of its group, a scan run stays in its range.
 fn check_method(d: &AgilentD, run: &mzlab_core::mzml::Run, label: &str) {
     let m = d.method.as_ref().unwrap();
-    for (s, r) in run
-        .spectra
-        .iter()
-        .zip(d.records.iter().filter(|r| r.points > 0))
-    {
+    for (s, r) in run.spectra.iter().zip(&d.records) {
         if m.mode == "SIM" {
             // the scan time is the end of the scan: the group a scan belongs to is the one running at the time of the scan before it
             let before = d

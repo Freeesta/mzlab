@@ -221,7 +221,6 @@ I18N.add("en", {
   "err.run_report.prov": "The provenance record of this run is missing or has an unknown format: run the analysis again.",
   "meta.missing": "Not in the file: {place}.",
   "meta.damaged": "Damaged in the file and left out: {place}. What was read before the damage is kept, the rest of the file is read.",
-  "meta.noPeaks": "Scans with no peaks, not written as spectra: {place}. The file lists them; the time and total ion current of those scans are in the TIC only.",
   "meta.ionDiscarded": "Selected ion not taken from the trailer: {place}. The isolation target is the selected ion of those scans.",
   "meta.fromTable": "Taken from the method, not from each scan: {place}.",
   "err.formula.offset": "The shift {offset} is not a number: after the m/z or the formula write a sign and a number, e.g. +16 or -18.",

@@ -1,4 +1,4 @@
-//! A run as the `Run` that the rest of the program reads: one centroid spectrum per scan (empty ones left out) and the TIC from the index.
+//! A run as the `Run` that the rest of the program reads: one centroid spectrum per scan (a scan with no point is an empty spectrum, as msconvert writes it) and the TIC from the index.
 
 use std::collections::BTreeMap;
 
@@ -32,7 +32,10 @@ impl AgilentD {
                     .map(|m| format!("{m:.1}"))
                     .collect::<Vec<_>>()
                     .join(",")
-            ),
+            )
+            // an empty SIM scan names no ion
+            .trim_end()
+            .to_string(),
             n => format!("{source}type {n}"),
         }
     }
@@ -45,11 +48,13 @@ impl AgilentD {
     ) -> Result<(Vec<f64>, Vec<f64>)> {
         match &self.inline {
             Some(v) => Ok(v.get(r.id as usize - 1).cloned().unwrap_or_default()),
+            // a scan with no point has no block to read: its offset and size may be anything
+            None if r.points == 0 => Ok((Vec::new(), Vec::new())),
             None => read_points(peak, r),
         }
     }
 
-    /// The spectrum number `n` (of the scans with points) from its record and its points.
+    /// The spectrum number `n` from its record and its points.
     pub(crate) fn spectrum_of(
         &self,
         n: usize,
@@ -75,14 +80,14 @@ impl AgilentD {
         }
     }
 
-    /// Gives the spectra one at a time to `on` (centroid; the scans without points are left out) and returns the TIC, the BPC and one SIC per SIM ion.
+    /// Gives the spectra one at a time to `on` (centroid; a scan without points is an empty spectrum) and returns the TIC, the BPC and one SIC per SIM ion.
     pub fn visit<R: ReadAt>(
         &self,
         peak: &mut R,
         on: &mut dyn FnMut(Spectrum) -> Result<()>,
     ) -> Result<Vec<Chromatogram>> {
         let mut sic: BTreeMap<i64, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
-        for (n, r) in self.records.iter().filter(|r| r.points > 0).enumerate() {
+        for (n, r) in self.records.iter().enumerate() {
             let (mz, it) = self.points_of(peak, r)?;
             if r.scan_type == SCAN_SIM {
                 add_sic(&mut sic, r.time_min, &mz, &it);
@@ -116,7 +121,7 @@ impl AgilentD {
     }
 
     pub fn spectrum_count(&self) -> usize {
-        self.records.iter().filter(|r| r.points > 0).count()
+        self.records.len()
     }
 
     /// The `method/1` document for the files read (name, SHA-1).
