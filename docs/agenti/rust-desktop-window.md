@@ -1,5 +1,5 @@
 # Desktop app: manners of the window
-Part of the desktop app (`docs/agenti/rust-desktop.md`). What the window does as a desktop program, beyond showing the page; the plan is `docs/studies/DESKTOP_UX_STUDY.md` once that study is merged.
+Part of the desktop app (`docs/agenti/rust-desktop.md`). What the window does as a desktop program, beyond showing the page; the plan is the desktop study of 9 Dec 2026 (PR 4412) and its `APP-*` queue rows.
 
 ## Links to the outside (`src/links.rs`, glue in `src/startup.rs`)
 - The window shows only the app. `links::decide(url)` is the one rule: `Stay` for the app's own addresses (`tauri:`, `mzlab:`, `ipc:`, `about:`, `blob:`, `data:`, and `http(s)` on `tauri.localhost`, `mzlab.localhost`, `ipc.localhost`, `localhost`); `Outside` for any other `http(s)` host and for `mailto:`; `Refuse` for every other scheme (`file:`, `javascript:`, a program's own protocol), for a URL with a space or a control character and for one without a host.
