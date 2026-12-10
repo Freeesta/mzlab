@@ -1,0 +1,10 @@
+{
+  "recent.title": "Heading of the list of recently opened files and folders on the start page of the desktop app.",
+  "recent.group": "Name of an entry that is several files opened together. {n} = how many, {parent} = the name of the folder they are in.",
+  "recent.folder": "Name of an entry that is a folder (a dataset folder). {name} = the folder name.",
+  "recent.missing": "Small note on an entry whose file or folder is no longer on the disk.",
+  "recent.open": "Accessible name of an entry button: opens that file again. {name} = the entry name.",
+  "recent.remove": "Accessible name of the small button that takes an entry out of the list. {name} = the entry name.",
+  "recent.clear": "Link that empties the whole list of recent files.",
+  "recent.failed": "Short message when an entry of the list could not be opened. {name} = the entry name."
+}
