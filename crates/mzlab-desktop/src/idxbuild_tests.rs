@@ -14,6 +14,7 @@ fn concurrent_builds_of_one_name_write_their_own_part_files() {
             .build()
             .unwrap(),
         stops: Default::default(),
+        board: Default::default(),
     };
     let barrier = Barrier::new(2);
     let parts = |dir: &Path| {

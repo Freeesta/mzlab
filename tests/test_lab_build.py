@@ -129,6 +129,14 @@ def test_flow_is_ungated_in_the_normal_build_and_skipped_in_the_lab():
     assert "w.MZLAB_LAB = " in LAB_JS.read_text(encoding="utf-8")
 
 
+def test_lab_build_has_no_desktop_app_download():
+    """The lab site offers no «Download the desktop app»: neither the landing button (#dlrow) nor the info-window link; both read window.MZLAB_LAB."""
+    help_js = (ROOT / "mzlab" / "web" / "help.js").read_text(encoding="utf-8")
+    assert 'if (window.MZLAB_DESKTOP || window.MZLAB_LAB) document.getElementById("dlrow")' in help_js
+    assert 'window.MZLAB_DESKTOP || window.MZLAB_LAB ? "" : I18N.t("help.header.download")' in help_js
+    assert "!window.MZLAB_DESKTOP && !window.MZLAB_LAB" in help_js
+
+
 @needs_node
 def test_guard_hides_the_example_entry_points():
     r = guard()

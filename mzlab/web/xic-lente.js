@@ -16,9 +16,15 @@
   /** @type {Map<string, Trace>} least recently used last */
   const LRU = new Map();
   /** @type {any} */ let cur = null;                            // the panel whose lens is open
-  let busy = false, seq = 0, full = false;               // full: the whole run instead of the window around the peak (kept for the session)
+  let busy = false, seq = 0, fullNow = null;               // fullNow: the key F / corner button choice (whole run or window), until the setting changes; null follows the setting UIP.xicFull
+  const isFull = () => fullNow == null ? !!UIP.xicFull : fullNow;
   /** @type {Want | null} */ let want = null;
   /** @type {any} */ let live = null;
+  /** @type {any} */ let grace = 0;                          // a hover lens leaves 0.45 s after the pointer left its peak, so the pointer can travel to the lens (and its corner button)
+  const GRACE = 450;
+  /** @param {any} p */
+  const later = p => { if (!grace) grace = setTimeout(() => { grace = 0; const s = ST.get(p); if (s && !s.sticky && !s.hot) close(p); }, GRACE); };
+  const keepOpen = () => { clearTimeout(grace); grace = 0; };
 
   /** @param {any} p */
   function st(p) {
@@ -35,12 +41,13 @@
     p.cv.after(el);
     el.addEventListener("click", () => commitOf(p));
     el.addEventListener("keydown", e => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); zoomOf(p); return; } if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); commitOf(p); } });
-    el.addEventListener("mouseleave", e => { if (!s.sticky && !(e.relatedTarget instanceof Node && p.cv.contains(e.relatedTarget)) && e.relatedTarget !== p.cv) close(p); });
+    el.addEventListener("mouseenter", () => { keepOpen(); s.hot = true; });
+    el.addEventListener("mouseleave", e => { s.hot = false; if (!s.sticky && !(e.relatedTarget instanceof Node && p.cv.contains(e.relatedTarget)) && e.relatedTarget !== p.cv) close(p); });
     TDATI.attach(el, () => tableOf(s));
     return s;
   }
   /** window around the peak <-> whole run @param {any} p */
-  function zoomOf(p) { full = !full; const s = ST.get(p); if (s && s.tr) paint(p, s); }
+  function zoomOf(p) { fullNow = !isFull(); const s = ST.get(p); if (s && s.tr) paint(p, s); }
   /** the width of the lens and of its canvas (the whole plot width on a narrow plot) @param {any} s @param {number} w */
   function fit(s, w) {
     if (s.w === w && s.cv.width) return;
@@ -118,9 +125,9 @@
     const b = apex(t);
     s.cv.title = "";
     if (!t.rt.length) { g.clearRect(0, 0, s.w, s.h); g.fillStyle = ecss("--muted"); g.font = "10px sans-serif"; g.fillText(T("xiclens.empty"), 6, s.h / 2); return; }
-    const label = clearPeak(t, b), win = full ? null : XICDRAW.peakWindow(t, b), zb = s.el.querySelector(".xl-z");
-    if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b); zb.title = T(full ? "xiclens.zoom" : "xiclens.full"); }
-    XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, nl: true, line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: scanRt(p), label });
+    const label = clearPeak(t, b), sr = scanRt(p), win = isFull() ? null : XICDRAW.peakWindow(t, b, sr), zb = s.el.querySelector(".xl-z");
+    if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b, sr); zb.title = T(isFull() ? "xiclens.zoom" : "xiclens.full"); }
+    XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, nl: true, line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: sr, label });
     if (label) s.cv.title = T("xiclens.rt");
     const msg = T("xiclens.say", { ion: withFile(s), rt: t.rt[b].toFixed(2), y: fmt(t.y[b]) });
     s.el.setAttribute("aria-label", msg + " " + T("xiclens.keys"));
@@ -159,12 +166,13 @@
   /** the pointer moves over the spectrum: the lens follows the peak under it, only when the peak changes @param {any} p @param {number} px @param {number} py @param {boolean} dragging */
   function move(p, px, py, dragging) {
     if (!UIP.xicLens || p._exp || dragging || p.rul || (p.meas && p.meas.ref != null) || !p._a) { if (cur === p && !ST.get(p)?.sticky) close(p); return; }
+    keepOpen();
     const a = p._a, inBox = px >= M.l && px <= a.W - M.r && py >= M.t && py <= a.H - M.b;
     const s = ST.get(p), over = s && !s.el.hidden && px >= s.el.offsetLeft - p.cv.offsetLeft && px <= s.el.offsetLeft - p.cv.offsetLeft + s.w && py >= s.el.offsetTop - p.cv.offsetTop && py <= s.el.offsetTop - p.cv.offsetTop + s.h;
     if (over) return;
     if (s) s.ptr = [px, py];
     const m = inBox ? XICBTN.target(p, px) : null;
-    if (m == null) { if (s && s.dis != null) s.dis = null; if (cur === p && !(s && s.sticky)) close(p); return; }
+    if (m == null) { if (s && s.dis != null) s.dis = null; if (cur === p && !(s && s.sticky)) later(p); return; }
     if (s && s.dis === m) return;
     if (cur === p && s && s.m === m && !s.el.hidden) return;
     if (cur === p && want && want.m === m) return;
@@ -175,7 +183,7 @@
     const s = ST.get(p); if (!s) return;
     s.dis = null;
     if (e.relatedTarget instanceof Node && s.el.contains(e.relatedTarget)) return;
-    if (!s.sticky) close(p);
+    if (!s.sticky) later(p);
   }
   /** a peak chosen with the keys, a tap or a click: its lens stays until Esc, another peak, a new scan or a zoom @param {any} p @param {number} m */
   function showChosen(p, m) {
@@ -192,7 +200,7 @@
   }
   /** @param {any} p @param {boolean} [esc] Esc: the same peak does not reopen it until the pointer goes to another one */
   function close(p, esc) {
-    const s = ST.get(p); if (!s) return;
+    keepOpen(); const s = ST.get(p); if (!s) return;
     s.dis = esc ? (s.m ?? (want && want.m)) : null; FRAME.cancel(s.raf);
     if (!s.el.hidden) { const had = s.el.contains(document.activeElement); s.el.hidden = true; if (had) p.cv.focus({ preventScroll: true }); }
     s.sticky = false; s.m = null; s.tr = null;
@@ -201,5 +209,5 @@
   const closeAll = () => { if (cur) close(cur); };
 
   ESC.registra({ id: "xic-lente", prio: 28, aperto: () => !!cur && !!ST.get(cur) && !ST.get(cur).el.hidden, chiudi: () => { if (cur) close(cur, true); } });
-  /** @type {any} */ (window).XICLENS = { move, leave, show: showChosen, sync, close, closeAll, columns: XICDRAW.columns, apex, clearPeak, cacheSize: () => LRU.size, clear: () => LRU.clear(), trace: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.tr : null; }, shown: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.m : null; } };
+  /** @type {any} */ (window).XICLENS = { resetFull: () => { fullNow = null; const s = cur && ST.get(cur); if (s && s.tr) paint(cur, s); }, move, leave, show: showChosen, sync, close, closeAll, columns: XICDRAW.columns, apex, clearPeak, cacheSize: () => LRU.size, clear: () => LRU.clear(), trace: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.tr : null; }, shown: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.m : null; } };
 })();

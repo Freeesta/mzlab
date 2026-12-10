@@ -141,5 +141,5 @@ fn a_channel_sum_gives_the_same_bytes_in_the_app_and_in_the_wasm() {
     };
     // each precursor's channel holds its half of the product-ion scans of the window, the survey channel the MS1 scans
     assert_eq!((n(2), n(3), n(4), n(5)), (50, 50, 50, 50));
-    assert!(matches!(from_wasm(&wasm[6]), Got::Err(k) if k == "err.canali.unknown"));
+    assert!(matches!(from_wasm(&wasm[6]), Got::Err(k) if k == "err.channel.unknown"));
 }

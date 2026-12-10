@@ -12,6 +12,8 @@ mod catalog_optional_tests;
 #[cfg(test)]
 mod catalog_restore_tests;
 #[cfg(test)]
+mod catalog_strings_tests;
+#[cfg(test)]
 mod catalog_tests;
 mod channels_cmd;
 pub mod citation;
@@ -156,7 +158,7 @@ mod flow_network;
 #[cfg(test)]
 pub(crate) mod flow_nominal_tests;
 mod flow_out;
-mod flow_pace;
+pub mod flow_pace;
 #[cfg(test)]
 mod flow_pace_tests;
 mod flow_pca;
