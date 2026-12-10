@@ -85,7 +85,7 @@ pub fn activation_from_name(name: &str) -> Option<(&'static str, &'static str)> 
 }
 
 /// (name, unit accession, unit name) of the energy terms a precursor can carry; an accession not listed here is not written.
-fn energy_term(accession: &str) -> Option<(&'static str, &'static str, &'static str)> {
+pub(super) fn energy_term(accession: &str) -> Option<(&'static str, &'static str, &'static str)> {
     match accession {
         "MS:1000045" => Some(("collision energy", "UO:0000266", "electronvolt")),
         "MS:1000138" => Some(("normalized collision energy", "UO:0000187", "percent")),

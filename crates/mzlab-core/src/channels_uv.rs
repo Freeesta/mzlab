@@ -87,7 +87,7 @@ pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
 
 /// The trace of the channel `id` (`{rt, y}`; an analog one as `api/analog`, `n` points at most per extreme); `uv:auto` answers the proposed band.
 pub fn trace<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], id: &str, n: i64) -> Result<String> {
-    let unknown = || Error::new("err.canali.unknown").with("id", id);
+    let unknown = || Error::new("err.channel.unknown").with("id", id);
     match read_id(id).ok_or_else(unknown)? {
         Reading::Twc => pda_trace(m, chroms),
         Reading::Nm(nm, bw) => pda_wavelength(m, nm - bw, nm + bw),
@@ -101,7 +101,7 @@ pub fn spettro<M: ReadAt>(m: &mut Mzml<M>, id: &str, rt0: f64, rt1: f64) -> Resu
     match read_id(id) {
         Some(Reading::Twc) => pda_spectrum(m, rt0, rt1),
         Some(Reading::Auto) => pda_propose(m, rt0, rt1),
-        _ => Err(Error::new("err.canali.unknown").with("id", id)),
+        _ => Err(Error::new("err.channel.unknown").with("id", id)),
     }
 }
 

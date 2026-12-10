@@ -105,3 +105,18 @@ def test_in_the_real_repository_a_stylesheet_skips_the_parity_tests_and_a_core_f
 def test_in_the_real_repository_the_nominal_hint_test_follows_the_file_its_node_helper_loads():
     assert "tests/test_estimate_nominal_wasm.py" not in aree.left_out(["TP_Mine/js/32_pipeline_form.js"])
     assert "tests/test_estimate_nominal_wasm.py" in aree.left_out(["mzlab/web/app.css"])  # only the TP_Mine file reaches it
+
+
+def test_the_native_sources_of_the_app_select_only_the_tests_that_name_it_or_walk_the_crates(repo):
+    (repo / "tests/test_rust_app.py").write_text("import cargo_util\nP = 'crates/mzlab-desktop/tauri.conf.json'\n", encoding="utf-8")
+    (repo / "tests/test_rust_walk.py").write_text("import cargo_util\nFILES = (ROOT / 'crates').rglob('*.rs')\n", encoding="utf-8")
+    out = names(["crates/mzlab-desktop/src/main.rs", "crates/mzlab-desktop/tests/dad.rs"])
+    assert {"tests/test_rust_app.py", "tests/test_rust_walk.py", "tests/test_plain.py"}.isdisjoint(out)
+    assert {"tests/test_rust.py", "tests/test_rust_web.py", "tests/test_viahelper.py"} <= out
+    # its manifest, tauri.conf.json and shim/ are inputs like any crate file
+    assert names(["crates/mzlab-desktop/tauri.conf.json"]) == set() == names(["crates/mzlab-desktop/src/main.rs", "crates/mzlab-cli/src/main.rs"])
+
+
+def test_in_the_real_repository_an_app_source_keeps_the_app_parity_tests():
+    out = set(aree.left_out(["crates/mzlab-desktop/src/main.rs"]))
+    assert "tests/test_parita_rotte_app.py" not in out and "tests/test_ci_inputs.py" not in out and "tests/test_lettori_parita.py" in out

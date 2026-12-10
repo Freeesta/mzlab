@@ -2,9 +2,9 @@
 // @ts-check
 // Desktop app only (window.MZLAB_DESKTOP, set by desktop-shim.js): update of the web part. The native side does the work
 // (crates/mzlab-desktop/src/update.rs: manifest, only the changed files, SHA-256, atomic swap); this file only asks and shows.
-// In a browser nothing here runs. A silent check at start (at most once a day) shows a small notice, never a dialog.
+// In a browser nothing here runs. The silent check at every start (in the background, 1.5 s after load) shows a small notice only when there is something to install: up to date, offline or failed = nothing.
 window.DESKUPD = (() => {
-  const KEY = NOMI.KEY("upd.last"), DAY = 864e5, REL_LATEST = "https://github.com/Freeesta/mzlab/releases/latest", REL = "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml",
+  const DAY = 864e5, REL_LATEST = "https://github.com/Freeesta/mzlab/releases/latest", REL = "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml",
     BUILD_PAGE = "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt";
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
@@ -31,6 +31,7 @@ window.DESKUPD = (() => {
     if (r.version) ver = r.version;
     // «Previous version» lives here, not in the settings: it is wanted only when an update works badly, right after a check by hand
     if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [...(prev ? [["back", I18N.t("update.back.button")]] : []), closeBtn()]); }
+    else if (r.status === "store") { if (silent) return; show(EH(I18N.t("update.store")), [closeBtn()]); }
     else if (r.status === "available") {
       if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
       if (!silent) { setTimeout(go, 0); return; }                              // asked by hand: the click was the consent, the download starts at once (after check() frees `busy`)
@@ -53,7 +54,6 @@ window.DESKUPD = (() => {
     if (!silent) show(EH(I18N.t("update.checking")), []);
     try {
       const r = JSON.parse(await T().core.invoke("update_check"));
-      if (r.error_key !== "update.error.offline") try { localStorage.setItem(KEY, String(Date.now())); } catch (_) { /* optional */ }
       offer(r, quiet);
     }
     catch (_) { if (!quiet) show(EH(I18N.t("update.error.io")), [closeBtn()]); }
@@ -68,7 +68,8 @@ window.DESKUPD = (() => {
     try {
       if (T().event) un = await T().event.listen("update-progress", ev => {
         const p = ev.payload || {};
-        show(EH(I18N.t("update.progress", { done: p.done, total: p.total, size: mb(p.bytes || 0) })), []);
+        const all = p.total_bytes || 0, pct = all ? Math.min(100, Math.floor(100 * (p.bytes || 0) / all)) : 0;
+        show(EH(I18N.t("update.progress", { pct, size: mb(p.bytes || 0), total: mb(all) })), []);
       });
       const r = JSON.parse(await T().core.invoke("update_apply"));
       if (r.status === "ready") show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
@@ -152,8 +153,8 @@ window.DESKUPD = (() => {
   function auto() {
     if (!live()) return;
     state();
-    let last = 0; try { last = +(localStorage.getItem(KEY) || 0); } catch (_) { /* optional */ }
-    if (Date.now() - last > DAY) setTimeout(() => check(true), 4000);
+    // every start (the check runs on a worker thread and never blocks; offline = silent); tests set the flag to drive the check themselves
+    if (typeof MZLAB_NO_AUTO_UPD === "undefined" || !MZLAB_NO_AUTO_UPD) setTimeout(() => check(true), 1500);
     setTimeout(() => release(false), 6000);
     setTimeout(() => build(false), 7000);
   }

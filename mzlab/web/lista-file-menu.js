@@ -2,7 +2,7 @@
 // Context menu of a file row (rename, colour, remove) and the quick file chooser of a graph header.
 // Used by renderFileList (explore.js) and the graph headers; classic script, shares the page globals.
 // right click on a file of the list: rename (only a label, the file on disk is not touched), colour, remove from the session
-async function renameFile(f) { const v = await ask(I18N.t("files.rename.prompt"), f.label); if (v) { fileViewDo(() => { f.label = v; }); renderFileList(); renderNav(); redrawAll(); uiSave(); } }
+async function renameFile(f) { const v = await ask(I18N.t("files.rename.prompt"), f.label, { stem: true }); if (v) { fileViewDo(() => { f.label = v; }); renderFileList(); renderNav(); redrawAll(); uiSave(); } }
 // distance kept from the window edges by the colour pop-up
 const COLOR_MARGIN = 16;
 // a pointerdown outside `d` (and not one `keep` accepts) runs `close`. Armed at once, not after a timer: on a busy page a timer fired after a quick tap, which then left the pop-up open.
