@@ -191,8 +191,7 @@ def viewer(pg, tag, hr):
         pg.fill("dialog.m3d [data-m=ti]", "5"); pg.dispatch_event("dialog.m3d [data-m=ti]", "input"); wait_for_js(pg, "window.__m3d.V.cur.i === 5")
         assert pg.evaluate("window.__m3d.V.cur.i") == 5
     step(f"{tag}: arrows and the time slider move the cursor and the plane", keys)
-    data_step(pg, tag)
-    typed_step(pg, tag, hr)
+    data_step(pg, tag); typed_step(pg, tag, hr)
     def closes():
         pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')")
         assert pg.evaluate("!document.querySelector('dialog.m3d')")
