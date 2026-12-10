@@ -2,19 +2,18 @@ Read docs/coda/BRIEF.md.
 
 # EXAMPLES-HR-SERIES: a cleaner HRMS series for the example
 
-**Goal.** The HRMS example is the 0, 5, 10, 30 min points of the timolol TiO2 series (cropped to the RT window of the parent). On the full 13-point series the parent area is not monotonic: it is higher at 2 and 10 min than at 0, a loading variation (not a decay) until it vanishes between 20 and 30 min. The main product (loss of two hydrogens) does the clean bell: absent at 0, rising to a maximum at 20 min, gone at 30. So 0, 10, 20, 30 min tells the story better than 0, 5, 10, 30: the parent stays, the product peaks, then everything is gone. Test the claim with the engine (feature table on the 13 files, trend of the parent and the two main products), not by eye, and decide with the numbers.
+**Goal.** The HRMS example today is four timolol points (0, 5, 10, 30 min) cropped to an RT window, and the owner finds that in the earlier crops many signals made no sense (the crop did not isolate the compound). **Owner decision (10 Dec 2026):** keep only TWO files, the 0 and 10 min points, in the already centroided version (the ones deposited with the public series, lighter), cropped so that the compound is clearly visible: its peak, its isotopes and its DDA MS2, without the unrelated signals.
 
-**Needs owner decision (first).** Which points go public. The series is on Zenodo under CC-BY-4.0 (at least the 10 min raw: check which points are deposited; use the deposited files, with the citation in the README). A point not on Zenodo needs the owner's yes, listed per file with what becomes public (full scan and DDA MS2 centroids in the crop window).
+**Needs checking first.** Which exact files are the centroided deposited ones (library or data repo, Zenodo CC-BY-4.0 record of the series; keep the citation in the README). The 0 min file has the parent only; the 10 min file also shows the products (loss of two hydrogens, addition of oxygen): check with the engine that both show up in the crop.
 
 **Read first.** `mzlab/web/shell.js` (`DEMO_SETS`), `mzlab/web/esempi/README.txt` (or `LEGGIMI.txt` if EXAMPLES-STORY-TEXT is not merged), `docs/agenti/INDICE.md` (grep `feature table`, `trend`), `docs/agenti/reference-library.md`.
 
 **Do.**
-- Pick the four points by the engine result; write the choice and the measured trend (relations, no values) in the PR body.
-- Crop each to the same RT window the current examples use (find the crop tool or the recipe in `docs/agenti/` or `tools/`; if none, write it as `tools/crop_example.py` over the Rust reader through the CLI, deterministic, tested on a synthetic file). Keep centroids, keep MS2, indexed mzML.
-- Replace the HRMS files in `mzlab/web/esempi/` and `DEMO_SETS.hrms`; update every test that names them (list the changed tests and fixtures in the PR body; the byte-exact ones are re-pinned and said so).
-- Check the 3D map of the group opens and reads well (default settings), and that the DDA MS2 of the parent is present at every time.
+- Crop each file to the RT window and m/z range that hold the parent, its products and the MS2 scans of the parent; drop the rest (find the crop recipe in `docs/agenti/` or `tools/`; if none, write `tools/crop_example.py` over the Rust reader, deterministic, tested on a synthetic file). Keep centroids, MS2, indexed mzML.
+- Replace the four HRMS files in `mzlab/web/esempi/` by `HRMS-0min.mzML` and `HRMS-10min.mzML`; update `DEMO_SETS.hrms`, the README and every test or fixture naming the old ones (list them in the PR body; re-pin byte-exact ones and say so).
+- Check the 3D map and the XIC of the parent read well with default settings.
 
-**Done means.** HRMS chip shows a parent that disappears and a product that peaks; `pre_pr.py` green; e2e of the HR demo passes by name; sizes per file near the current ones (about 7 MB).
+**Done means.** HRMS chip shows two files with only meaningful signals; `pre_pr.py` green; e2e of the HR demo passes by name; each file lighter than the current ones.
 
 **Out of scope.** Other compounds; the Full Scan group.
 

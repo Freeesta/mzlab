@@ -4,7 +4,7 @@ Read docs/coda/BRIEF.md.
 
 **Goal.** The MRM example today holds four standards only: a user can draw a calibration line but has no sample to read on it. The lab series has MRM runs of the same irradiation at the five times of the Full Scan examples (0, 5, 10, 15, 30 min), same method, same transitions (Quant and Qual of the parent). Added to the example, the user builds the line and sees the parent fall in the samples, the same fall as in the Full Scan chip: the story closes. Checked on the data: the five samples fall inside or just below the range of the four standards, the t0 sample inside it, the others near the lowest standard, so the decay reads on the line.
 
-**Needs owner decision (first).** The files are real lab data from the private data repo, the same kind as the four standards already public (small, about 0.5 MB each, from the `B_MRM-t*` series). Publishing them is the owner's choice. The PR is opened only after the answer; the card lists per file what becomes public: the chromatograms of two transitions (peak shape, RT, intensities), the sample times in the name, nothing else.
+**Owner decision (10 Dec 2026): yes, publish.** The files are real lab data from the private data repo, the same kind as the four standards already public (small, about 0.5 MB each, from the `B_MRM-t*` series). The owner approved; the card listed per file what becomes public: the chromatograms of two transitions (peak shape, RT, intensities), the sample times in the name, nothing else.
 
 **Read first.** `mzlab/web/shell.js` (`DEMO_SETS`), `docs/agenti/transitions.md`, `docs/agenti/role-words.md`, `docs/agenti/reference-library.md`.
 
