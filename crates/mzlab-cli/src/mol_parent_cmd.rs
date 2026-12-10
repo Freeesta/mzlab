@@ -62,19 +62,29 @@ fn parse(args: Vec<String>) -> Result<Args, Outcome> {
                 .map(|p| r.ms2 = Some(p))
                 .ok_or_else(|| Outcome::fail("--ms2 needs a file")),
             "--scan" => match it.next().map(|s| s.parse::<u64>()) {
-                Some(Ok(n)) => Ok(r.scan = Some(n)),
+                Some(Ok(n)) => {
+                    r.scan = Some(n);
+                    Ok(())
+                }
                 _ => Err(Outcome::fail("--scan needs a whole number, 0 or more")),
             },
             "--sample" => match it.next().map(|s| s.parse::<u32>()) {
-                Some(Ok(n)) => Ok(r.sample = Some(n)),
+                Some(Ok(n)) => {
+                    r.sample = Some(n);
+                    Ok(())
+                }
                 _ => Err(Outcome::fail(
                     "--sample needs a sample id (sample list FILE)",
                 )),
             },
             "--set" => match it.next().as_deref().and_then(|kv| kv.split_once('=')) {
-                Some(("db", v)) => Ok(r.db = Some(v.to_string())),
+                Some(("db", v)) => {
+                    r.db = Some(v.to_string());
+                    Ok(())
+                }
                 Some((k @ ("name" | "adduct" | "rt"), v)) => {
-                    Ok(r.set.push((k.to_string(), v.to_string())))
+                    r.set.push((k.to_string(), v.to_string()));
+                    Ok(())
                 }
                 Some((k, _)) => Err(Outcome::fail(&format!(
                     "unknown --set name {k} (db, name, adduct, rt)"
