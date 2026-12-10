@@ -42,13 +42,20 @@ function workRows(/** @type {FileAperto[]} */ fs) {
 const TOOLS_OFF = ["#np-chrom", "#np-spec", "#np-map", "#np-mrm", "#np-closeall", "#np-method"], NAV_OFF = ["#fprev", "#fsel", "#fnext"];
 let _workSig = "";
 /** Shows the part of the work area that the state asks for; nothing is written when nothing changed (`force` writes anyway). */
+function syncLeaf(/** @type {boolean} */ show) {
+  const w = /** @type {any} */ (window);
+  if (!show) { w.LEAFWIND?.pause(); return; }
+  if (!w.qqReady || typeof loadScript !== "function") return;
+  loadScript("m:leaf-wind.js").then(() => w.LEAFWIND?.sync()).catch(() => { workQ("#fl-hint").classList.add("rest"); });
+}
+
 function syncWork(/** @type {boolean} */ force = false) {
   SHEETLBL.refresh();
   const w = workState(), ws = workQ("#v-workspace"), up = UPBUSY > 0 || OPENNOW.busy() > 0;
   const none = typeof E === "undefined" || !E.files.some((/** @type {FileAperto} */ f) => !f.gone), tab = up || !none, sig = [w, none, up, !!S.sess, tab, workRows(typeof E !== "undefined" ? E.files : [])].join();
   // the card of the manual integrations follows the state written here (integrazioni-manuali.js); the provisional TIC of a first loading too (tic-provvisorio.js)
   const simtab = () => { /** @type {any} */ (window).MANINT?.sync(); /** @type {any} */ (window).TICPROV?.sync(); };
-  if (sig === _workSig && !force) { simtab(); return; }
+  if (sig === _workSig && !force) { simtab(); syncLeaf(none && !up); return; }
   const was = ws.dataset.work;
   _workSig = sig; ws.dataset.work = w;
   // the landing forgets «Sample table»; once empty it waits again for the first file to be shown
@@ -65,7 +72,9 @@ function syncWork(/** @type {boolean} */ force = false) {
   TOOLS_OFF.forEach(q => { const b = workQ(q); b.disabled = none; b.setAttribute("aria-disabled", String(none)); });
   NAV_OFF.forEach(q => { const b = workQ(q); if (none) b.disabled = true; b.setAttribute("aria-disabled", String(b.disabled)); });
   // the empty side list shows a plain hint (it still takes a drop: the dashed box of #fl-dz appears only while a drag is over it)
-  workQ("#fl-hint").hidden = !(none && !up);
+  const showHint = none && !up;
+  workQ("#fl-hint").hidden = !showHint;
+  syncLeaf(showHint);
   if (!workQ("#sb-pane").classList.contains("dz-over")) workQ("#fl-dz").hidden = true;
   // the content fades in once in place of the landing (opacity only, transizioni.css)
   // the class leaves when the fade ends (a long task on a slow machine must not remove it before the first frame, or the fade never starts); the timer is only the fallback

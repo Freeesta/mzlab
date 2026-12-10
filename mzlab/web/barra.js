@@ -1122,10 +1122,11 @@ if (typeof window !== "undefined") {
   window.BARRA = BARRA;
   // quiet empty state of the side panels: the leaf of the file list (one drawing, cloned) and one short line
   const played = new Set();                                  // lines whose leaf already fell: a re-render rests at once
+  const baseLeaf = document.querySelector("#fl-hint svg.leaf")?.cloneNode(true) || null;
   /** @type {any} */ (window).EMPTYLEAF = (/** @type {string} */ key) => {
-    const box = document.createElement("div"), line = document.createElement("span"), leaf = document.querySelector("#fl-hint svg.leaf");
+    const box = document.createElement("div"), line = document.createElement("span"), src = baseLeaf || document.querySelector("#fl-hint svg.leaf");
     box.className = played.has(key) ? "empty-leaf muted rest" : "empty-leaf muted"; played.add(key); line.textContent = I18N.t(key);
-    if (leaf) box.append(leaf.cloneNode(true));
+    if (src) { const copy = /** @type {SVGSVGElement} */ (src.cloneNode(true)); copy.removeAttribute("style"); box.append(copy); }
     box.append(line);
     return box.outerHTML;
   };

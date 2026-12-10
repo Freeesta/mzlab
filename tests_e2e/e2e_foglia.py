@@ -16,17 +16,24 @@ try:
         S = "#fl-hint svg.leaf"
         def shape():
             assert pg.locator(S).count() == 1 and pg.locator("svg.leaf").count() == 1, "one leaf, one definition"
+            wait_for_js(pg, "window.LEAFWIND && document.getElementById('fl-hint').dataset.leafLive === '1'")
             v = pg.evaluate(f"""(() => {{ const s = document.querySelector('{S}'), sw = parseFloat(getComputedStyle(s.querySelector('path:not(.lf)')).strokeWidth), r = s.getBoundingClientRect(), b = s.querySelector('.lf').getBoundingClientRect();
               return {{w: r.width, h: r.height, hid: s.getAttribute('aria-hidden'), sw, paths: s.querySelectorAll('path').length, inside: [b.left - r.left, b.top - r.top, r.right - b.right, r.bottom - b.bottom]}}; }})()""")
-            assert v["w"] == 72 and v["h"] == 44 and v["hid"] == "true" and v["sw"] == 1.5, v
+            assert v["w"] == 72 and v["h"] == 48 and v["hid"] == "true" and v["sw"] == 1.5, v
             assert all(x >= 0 for x in v["inside"]), ("the leaf does not fit its box", v)
             assert v["w"] > 1.4 * v["h"], ("the leaf is not drawn horizontal", v)
-        step("one 72x44 svg, aria-hidden, 1.5 px stroke, drawn horizontal and inside its box", shape)
+            for kind in pg.evaluate("window.LEAFWIND.species"):
+                pg.evaluate("(k) => window.LEAFWIND.replay(k)", kind)
+                box = pg.evaluate(f"""(() => {{ const s = document.querySelector('{S}'), r = s.getBoundingClientRect(), b = s.querySelector('.lf').getBoundingClientRect();
+                  return [b.left - r.left, b.top - r.top, r.right - b.right, r.bottom - b.bottom]; }})()""")
+                assert all(x >= 0 for x in box), (kind, box)
+        step("one 72x48 svg, aria-hidden, 1.5 px stroke, all 7 species horizontal and inside box", shape)
         def still():
             v = pg.evaluate(f"""[...document.querySelectorAll('{S}, {S} *')].map(e => {{ const c = getComputedStyle(e); return [e.tagName, c.animationName, c.transitionDuration, e.getAnimations().length]; }})""")
             assert all(a[1] == "none" and set(a[2].split(", ")) <= {"0s"} and a[3] == 0 for a in v), v
             assert pg.evaluate(f"document.querySelectorAll('{S} animate, {S} animateTransform, {S} set').length") == 0
-        step("still under reduced motion: no animation, no transition", still)
+            assert pg.evaluate("window.LEAFWIND && !window.LEAFWIND.state().active")
+        step("still under reduced motion: no animation, no transition, 0% CPU", still)
         def tokens():
             for th in ("light", "dark"):
                 pg.evaluate(f"document.documentElement.setAttribute('data-theme', '{th}')"); frames(pg, 2)
