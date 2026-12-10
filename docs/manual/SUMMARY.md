@@ -30,6 +30,8 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [High-resolution files](hr/files.md)
 - [Formulas and isotopes](hr/formulas.md)
 - [Spectral libraries](hr/libraries.md)
+- [Series views](hr/series.md)
+- [MS2 views](hr/ms2.md)
 
 ## Tools
 - [Search and the command list](tools/search.md)
