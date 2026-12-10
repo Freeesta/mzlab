@@ -850,3 +850,5 @@ html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) #nav{order:-1;min-w
 #dropwrap{display:flex;flex-direction:column}#droplink{order:-1;justify-content:flex-end;margin:0 0 6px}#droplink .cartpick.linkbtn{min-width:0;min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:6px}#droplink .cartpick.linkbtn:hover,#demobtn.sec:hover{background:var(--sel)}
 .al-pend{visibility:hidden}
 #al-ctl{min-height:calc(34px*var(--z,1))}
+/* narrow window (500-760 px): the tools bar wraps instead of hiding Method behind a scroll nobody sees */
+@media (max-width:760px){#tools{flex-wrap:wrap;overflow-x:visible}#tools .tbx{flex-wrap:wrap}}

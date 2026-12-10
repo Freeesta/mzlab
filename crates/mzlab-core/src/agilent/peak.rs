@@ -5,6 +5,9 @@ use super::scan::ScanRec;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 
+/// The largest block of points read at once (the same cap as the LC/MS blocks of `agilent_ext`).
+const MAX_BLOCK: u64 = 1 << 26;
+
 fn bad(detail: String) -> Error {
     Error::new("err.file.agilent").with("detail", detail)
 }
@@ -39,7 +42,14 @@ pub fn read_points<R: ReadAt>(peak: &mut R, rec: &ScanRec) -> Result<(Vec<f64>, 
             )))
         }
     };
-    let mut raw = vec![0u8; n * 2 * width];
+    // the block size comes from two numbers of the record: a crafted record must not size a multi-gigabyte buffer before one byte is read
+    if rec.bytes as u64 > MAX_BLOCK {
+        return Err(Error::memory_budget());
+    }
+    let mut raw = Vec::new();
+    raw.try_reserve_exact(n * 2 * width)
+        .map_err(|_| Error::memory_budget())?;
+    raw.resize(n * 2 * width, 0);
     peak.read_at(rec.offset, &mut raw)?;
     let f = |k: usize| {
         if width == 8 {
@@ -63,3 +73,7 @@ pub fn read_points<R: ReadAt>(peak: &mut R, rec: &ScanRec) -> Result<(Vec<f64>, 
         ord.iter().map(|&i| it[i]).collect(),
     ))
 }
+
+#[cfg(test)]
+#[path = "peak_tests.rs"]
+mod tests;
