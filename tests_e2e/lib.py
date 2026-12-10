@@ -155,13 +155,13 @@ from playwright.sync_api import Browser as _Br, BrowserContext as _Ctx
 _np, _nc = _Br.new_page, _Br.new_context
 # The public site hides the desktop-app download (sito.js); the tests run with it on, as the code still offers it.
 # MZLAB_SITO_PRODUZIONE=1 (e2e_sito_pubblico) leaves the production values.
-_SITE = "window.SITO_PUBBLICO=Object.freeze({scaricaApp:true})"
+_SITE = "window.SITO_PUBBLICO=Object.freeze({scaricaApp:true,docs:true})"
 def _site():
     return None if os.environ.get("MZLAB_SITO_PRODUZIONE") else _SITE
 # Draw's side cards start folded but for three (disegno-riquadri.js): the tests that work inside them find them open, as a student who opened them
 # would; e2e_disegno_riquadri asks for the real first visit (draw_cards=True).
 _CARDS_OPEN = ("try{if(!localStorage.getItem('mzlab.draw.tabs'))localStorage.setItem('mzlab.draw.tabs',JSON.stringify(Object.fromEntries("
-               "['sel-card','lb-card','cut-card','mech-card','chk-card','cip-card','sub-card'].map(k=>[k,1]))))}catch(e){}")
+               "['lb-card','cut-card','mech-card','chk-card','cip-card','sub-card'].map(k=>[k,1]))))}catch(e){}")
 PICK_AUTO = ("try{new MutationObserver(()=>{const b=document.querySelector('dialog#wiffchoose[open] button.go');if(b&&!b.disabled&&!b.dataset.auto){b.dataset.auto='1';setTimeout(()=>b.click(),0)}}).observe(document,{childList:true,subtree:true})}catch(e){}")          # the chooser always asks: a test that is not about it answers like a user who keeps the default ticks; e2e_wiff_choose asks for the dialog itself (pick_dialog=True)
 def _extra(c, cards=False, pick=False, hidden=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, PICK_AUTO), (hidden, "try{localStorage.setItem('mzlab.dev.flow','1')}catch(e){}")) if not off]      # Flow is hidden in the normal interface (tpmine-loader.js): the tests turn it on like a developer; flow_hidden=True keeps the real default
 def _start_prefs(k):

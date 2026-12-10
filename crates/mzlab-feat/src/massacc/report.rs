@@ -150,7 +150,8 @@ pub(super) fn write(
     corrected: bool,
 ) -> String {
     let mut o = Out::default();
-    o.raw("{\"format\":\"massacc/1\",\"params\":");
+    // `schema` is the key every other answer uses; `format` stays for the agents that read it
+    o.raw("{\"format\":\"massacc/1\",\"schema\":\"massacc/1\",\"params\":");
     params(&mut o, p);
     let background = refs.iter().filter(|r| r.background).count();
     o.raw(",\"references\":{\"background\":")

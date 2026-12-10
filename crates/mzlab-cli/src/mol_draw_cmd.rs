@@ -10,6 +10,44 @@ use mzlab_core::json::Out;
 use crate::Outcome;
 use mzlab_feat::chem::draw::Format;
 
+/// What every `mol` command that takes a structure reads first: the words, `--out PATH` and `--json`.
+#[derive(Default)]
+pub(crate) struct MolArgs {
+    pub pos: Vec<String>,
+    pub out: Option<PathBuf>,
+    pub json: bool,
+}
+
+/// The shared option loop of `mol parent` and `mol biot`; `extra` reads the options of one command (`Some` when it took the option, with its value from the iterator).
+/// `Err` is the outcome to return at once: the help text or a usage error.
+pub(crate) fn parse_common(
+    args: Vec<String>,
+    help: &str,
+    mut extra: impl FnMut(&str, &mut std::vec::IntoIter<String>) -> Option<Result<(), Outcome>>,
+) -> Result<MolArgs, Outcome> {
+    let mut r = MolArgs::default();
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--help" | "-h" => return Err(Outcome::ok(format!("{help}\n").into_bytes())),
+            "--json" => r.json = true,
+            "--out" => match it.next() {
+                Some(p) => r.out = Some(PathBuf::from(p)),
+                None => return Err(Outcome::fail("--out needs a path")),
+            },
+            o => match extra(o, &mut it) {
+                Some(Ok(())) => {}
+                Some(Err(e)) => return Err(e),
+                None if o.starts_with("--") => {
+                    return Err(Outcome::fail(&format!("unknown option {o}")))
+                }
+                None => r.pos.push(a),
+            },
+        }
+    }
+    Ok(r)
+}
+
 pub const HELP: &str = "mzlab-cli mol draw: a structure drawn in 2D by mzLab's own layout (draw/1), as a molfile, a scene or a picture.
 
 usage: mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH] [--json]

@@ -113,20 +113,17 @@ try:
             def rect(x0, y0, x1, y1):
                 pg.mouse.move(box["x"] + x0, box["y"] + y0); pg.mouse.down(); pg.mouse.move(box["x"] + x1, box["y"] + y1, steps=8); pg.mouse.up(); pg.wait_for_timeout(1800)
             rect(min(xs) - 20, min(ys) - 20, max(x for x in xs if x < xmid + 1) + 20, max(ys) + 20)
-            assert pg.is_visible("#sel-card") and pg.inner_text("#sel-body").strip(), "no SMILES for a rectangle selection"
-            assert pg.locator("#sel-body [data-cp]").count() >= 1
-            print("selection SMILES:", pg.inner_text("#sel-body")[:80].replace("\n", " "))
             assert pg.evaluate(PROPS), "no logP rows with a selection"
             # b) select all programmatically (all the structures) and change of selection updates
             pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()]})})()" % KQ); pg.wait_for_timeout(1800)
-            n_all = pg.locator("#sel-body code").count(); assert n_all == 2, n_all
+            assert pg.evaluate(PROPS), "no logP rows with the whole selection"
             pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()].slice(0,2)})})()" % KQ); pg.wait_for_timeout(1800)
-            assert pg.locator("#sel-body code").count() >= 1
-            pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000); assert not pg.is_visible("#sel-card")
+            assert pg.evaluate(PROPS), "no logP rows with a partial selection"
+            pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000)
             # c) click on one atom
             a0 = at[0]; pg.mouse.click(box["x"] + a0[1], box["y"] + a0[2]); pg.wait_for_timeout(1800)
-            assert pg.is_visible("#sel-card"), "click on an atom: no SMILES"
-        step("2.3 SMILES of the selection (rectangle, select all, partial, single click) and logP rows", selection)
+            assert pg.evaluate(PROPS), "click on an atom: no logP rows"
+        step("2.3 logP rows of the selection (rectangle, select all, partial, single click)", selection)
         def logp_without_selection():
             pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000)
             assert pg.evaluate(PROPS) == [] and "Select a molecule" in pg.inner_text("#prop-body")

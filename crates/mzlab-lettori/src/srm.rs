@@ -1,6 +1,6 @@
 //! SRM/MRM stored as scans: a level-2 scan with an SRM (or CRM) filter whose points are the products of one precursor becomes, per transition, a chromatogram
-//! with the id `SRM SIC Q1=<q1> Q3=<q3>` (`mzmlhead::srm_id` reads it), followed by ` ce=<eV>` when the collision energy is known and ` polarity=negative`
-//! for the negative ones. The Q3 of a point is its m/z (the centre of the product window; ProteoWizard writes the same), the collision energy comes from the
+//! with the id `SRM SIC Q1=<q1> Q3=<q3>` (`mzmlhead::srm_id` reads it), followed by ` ce=<eV>` when the collision energy is known and ` polarity=positive`
+//! or ` polarity=negative` when the polarity is known. The Q3 of a point is its m/z (the centre of the product window; ProteoWizard writes the same), the collision energy comes from the
 //! `@cid25.0` of the filter or, when the filter has none (the TSQ filters never have), from the transition table of `method/1` (`ms…transitions`), which also
 //! gives the polarity of the transition (a TSQ scan carries a fixed polarity).
 use mzlab_core::error::Result;
@@ -208,14 +208,16 @@ fn complete_from_method(m: &str, tr: &mut [Transition]) {
     }
 }
 
-/// `SRM SIC Q1=… Q3=…`, then ` ce=…` and ` polarity=negative` when they are known.
+/// `SRM SIC Q1=… Q3=…`, then ` ce=…` and ` polarity=positive` or ` polarity=negative` when they are known (msconvert writes both).
 fn id_di(t: &Transition) -> String {
     let mut id = format!("SRM SIC Q1={} Q3={}", t.q1, t.q3);
     if let Some(ce) = t.ce {
         id.push_str(&format!(" ce={ce}"));
     }
-    if t.polarity < 0 {
-        id.push_str(" polarity=negative");
+    match t.polarity.signum() {
+        -1 => id.push_str(" polarity=negative"),
+        1 => id.push_str(" polarity=positive"),
+        _ => {}
     }
     id
 }

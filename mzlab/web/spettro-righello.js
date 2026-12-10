@@ -2,10 +2,10 @@
 // @ts-strict
 "use strict";
 // Layout of the ruler of the spectrum (spettro.js drawMeas), the part that does not touch the page (classic script; node loads it for the layout test).
-// The labels of the peaks have precedence: the «rif.» text, every row of the measured differences and the dashed verticals look for a place that crosses none of them.
-//   layout(o)  rows (a free horizontal line per measure, 17 px steps), the place of «rif.» and the pieces of every vertical that stay outside the labels
+// The labels of the peaks have precedence: the «ref.» text, every row of the measured differences and the dashed verticals look for a place that crosses none of them.
+//   layout(o)  rows (a free horizontal line per measure, 17 px steps), the place of «ref.» and the pieces of every vertical that stay outside the labels
 const RIGHELLO = (() => {
-  /** @typedef {{ x: number, y: number, w: number, h: number, g?: number }} Rect  (g: the measure it belongs to, -1 for «rif.») */
+  /** @typedef {{ x: number, y: number, w: number, h: number, g?: number }} Rect  (g: the measure it belongs to, -1 for «ref.») */
   const STEP = 17, TICK = 4, SLACK = 2;
   /** @param {Rect} a @param {Rect} b */
   const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

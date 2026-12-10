@@ -1,10 +1,14 @@
-"""Path filters of the `changes` jobs of rust.yml and sito-rust.yml, derived from the code so a file a check depends on can never leave it out.
-`python3 tools/ci_inputs.py rust BASE HEAD` prints `rust=` and `core=`, `... site BASE HEAD` prints `run=` (true|false); the workflows append the lines to $GITHUB_OUTPUT.
+"""Path filters of the `changes` jobs of rust.yml and sito-rust.yml and of the `plan` job of desktop.yml, derived from the code so a file a check depends on can never leave it out.
+`python3 tools/ci_inputs.py rust BASE HEAD` prints `rust=` and `core=`, `... jobs BASE HEAD` prints `feat=` and `det=`, `... site BASE HEAD` prints `run=`, `... shim BASE HEAD` prints `shim=` (true|false);
+the workflows append the lines to $GITHUB_OUTPUT. `jobs`, the desktop exception of `site` and `shim` narrow a pull request only: any other event prints true (main and the night run everything).
 A git failure or any error prints every flag true (the check runs). The diff uses --no-renames, so a moved file counts at its old and its new path.
 Rust inputs: the crates, lockfile, toolchain, vendor, cargo config, a few tools, the files the crates embed (include_str!/include_bytes!/include!) and every repository path a crate source
 names in a string literal (tests/golden, tests/dati, tests/data, mzlab/web, docs/schemi, tools/...). `core` is the same for the crates that rust-core tests only.
-Site inputs: the crates (they become .wasm), the web interface and its data, the tools the sito-wasm-* and sito-e2e steps call (read from sito-rust.yml, then their imports and script
+`feat` is the same for mzlab-feat with the crates it depends on (the job `rust`): a change no such crate can see skips the job. `det` (the job `rust-det`) is false on every pull request:
+main runs it (2 red runs alone in 883, 19 Nov-9 Dec 2026, stat-ci; owner's choice). Shim (the page against the native engine): on a pull request only when the app's own crate or desktop.yml changed.
+Site inputs: the crates (they become .wasm; the native sources of the desktop app do not: no crate depends on it and the site steps read none of them), the web interface and its data, the tools the sito-wasm-* and sito-e2e steps call (read from sito-rust.yml, then their imports and script
 calls), tools/moduli/, the toolchain files, docs/schemi/ (build_site.py copies it) and the same crate inputs."""
+import os
 import re
 import subprocess
 import sys
@@ -25,6 +29,11 @@ CORE_STATIC = re.compile(
     r"(crates/(" + "|".join(c.replace("-", r"\-") for c in CORE_CRATES) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$"
     r"|tools/(ci_binari_test|ci_cargo_mtime|ci_inputs|ci_pytest_aree)\.py$)"
 )
+# the workspace crates `cargo test -p mzlab-feat` is built from (tests/test_ci_inputs.py compares them with the manifests)
+FEAT_CRATES = ("mzlab-feat", "mzlab-core", "mzlab-lib", "mzlab-mol", "mzlab-picchi")
+# the app is a leaf of the workspace: its native sources reach only the jobs that build it. Its manifest, tauri.conf.json, DESKTOP_MIN, shim/ and prepare.py are read by the site tools and stay site inputs
+DESKTOP_NATIVE = aree.DESKTOP_NATIVE
+SHIM_STATIC = re.compile(r"(crates/mzlab-desktop/|tools/ci_inputs\.py$|\.github/workflows/desktop\.yml$)")
 SITE_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|mzlab/|flow/|TP_Mine/|tests_e2e/|tests/golden/|tools/moduli/|docs/schemi/|\.github/workflows/sito-rust\.yml$)"
 )
@@ -105,11 +114,33 @@ def rust_flags(files: list[str]) -> dict[str, str]:
     return {"rust": str(rust).lower(), "core": str(core).lower()}
 
 
-def site_flags(files: list[str]) -> dict[str, str]:
+def crates_static(crates: tuple[str, ...]) -> re.Pattern:
+    """The static part of a filter narrowed to some crates: their folders, the build inputs, rust.yml and the tools its test jobs run."""
+    return re.compile(
+        r"(crates/(" + "|".join(map(re.escape, crates)) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
+        r"|tools/(ci_binari_test|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree)\.py$)"
+    )
+
+
+def job_flags(files: list[str], pr: bool) -> dict[str, str]:
+    """`feat`: the job `rust` (tests of mzlab-feat) runs when the diff reaches its crates; `det`: the job `rust-det` never runs on a pull request. Outside a pull request both run."""
+    emb, reads = crate_inputs(FEAT_CRATES)
+    static = crates_static(FEAT_CRATES)
+    feat = not pr or any(static.match(f) or hits(f, emb, reads) for f in files)
+    return {"feat": str(feat).lower(), "det": str(not pr).lower()}
+
+
+def site_flags(files: list[str], pr: bool = False) -> dict[str, str]:
     emb, reads = crate_inputs()
     tools = tool_closure()
-    run = any(SITE_STATIC.match(f) or f in tools or hits(f, emb, reads) for f in files)
+    native = DESKTOP_NATIVE if pr else None
+    run = any(not (native and native.match(f)) and (SITE_STATIC.match(f) or f in tools or hits(f, emb, reads)) for f in files)
     return {"run": str(run).lower()}
+
+
+def shim_flags(files: list[str], pr: bool) -> dict[str, str]:
+    """The page against the native engine: on a pull request only when the app itself changed; main (app-main.yml), the night and `app-gate` of pages.yml try everything else."""
+    return {"shim": str(not pr or any(SHIM_STATIC.match(f) for f in files)).lower()}
 
 
 def changed(base: str, head: str) -> list[str]:
@@ -119,13 +150,14 @@ def changed(base: str, head: str) -> list[str]:
 
 def main(argv: list[str]) -> int:
     kind = argv[0] if argv else ""
-    flags = {"rust": {"rust": "true", "core": "true"}, "site": {"run": "true"}}.get(kind)
+    flags = {"rust": {"rust": "true", "core": "true"}, "jobs": {"feat": "true", "det": "true"}, "site": {"run": "true"}, "shim": {"shim": "true"}}.get(kind)
     if flags is None:
-        print("usage: ci_inputs.py rust|site BASE HEAD", file=sys.stderr)
+        print("usage: ci_inputs.py rust|jobs|site|shim BASE HEAD", file=sys.stderr)
         return 2
+    pr = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
     try:
         files = changed(argv[1], argv[2])
-        flags = (rust_flags if kind == "rust" else site_flags)(files)
+        flags = rust_flags(files) if kind == "rust" else {"jobs": job_flags, "site": site_flags, "shim": shim_flags}[kind](files, pr)
     except (subprocess.CalledProcessError, OSError, IndexError) as e:
         print(f"ci_inputs: {e!r}; every check runs", file=sys.stderr)
     for k, v in flags.items():

@@ -31,16 +31,16 @@ const QMODI = (() => {
   function table(cur) {
     /** @type {[string, (k: string) => string][]} */
     const rows = [["Q1", k => M[k].q[0].replace(/^Q1 /, "")], ["Q2", k => M[k].q[1].replace(/^Q2 /, "")], ["Q3", k => M[k].q[2].replace(/^Q3 /, "")], [t("modi.row.what"), k => M[k].what], [t("modi.row.out"), k => M[k].out], [t("modi.row.sel"), k => M[k].sel]];
-    return `<table style="border-collapse:collapse;width:100%;font-size:12px;margin-top:8px"><tr><th style="${th}"></th>${ORDER.map(k => `<th style="${th};${k === cur ? "background:var(--sel)" : ""}">${QICON.get(M[k].ico, 14)}<br>${M[k].short}</th>`).join("")}</tr>` +
+    return `<table style="border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margin-top:8px"><tr><th style="${th}"></th>${ORDER.map(k => `<th style="${th};${k === cur ? "background:var(--sel)" : ""}">${QICON.get(M[k].ico, 14)}<br>${M[k].short}</th>`).join("")}</tr>` +
       rows.map(r => `<tr><td style="${td};color:var(--muted)">${r[0]}</td>${ORDER.map(k => `<td style="${td};${k === cur ? "background:var(--sel)" : ""}">${r[1](k)}</td>`).join("")}</tr>`).join("") + "</table>";
   }
   // popup for one mode (key = full | prod | mrm); the three modes are always shown in the table, the current one highlighted
   function html(key) {
     const m = M[key];
-    return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="color:var(--accent,#3b4350)">${QICON.get(m.ico, 40)}</span><div><b style="font-size:14px">${m.name}</b><br><span style="color:var(--muted)">${m.what}</span></div></div>` +
-      `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><ul style="margin:0 0 4px 16px;padding:0;flex:1 1 220px">${m.q.map(t => `<li>${t}</li>`).join("")}</ul><div style="text-align:center;font-size:11px;color:var(--muted)">${THUMB[key]}<br>${m.out}</div></div>` +
+    return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="color:var(--accent,#3b4350)">${QICON.get(m.ico, 40)}</span><div><b style="font-size:calc(14px*var(--tz,1))">${m.name}</b><br><span style="color:var(--muted)">${m.what}</span></div></div>` +
+      `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><ul style="margin:0 0 4px 16px;padding:0;flex:1 1 220px">${m.q.map(t => `<li>${t}</li>`).join("")}</ul><div style="text-align:center;font-size:calc(11px*var(--tz,1));color:var(--muted)">${THUMB[key]}<br>${m.out}</div></div>` +
       `<p style="margin:6px 0 0"><b>${t("modi.useHeading")}</b> ${m.use}</p>` +
-      `<div style="margin-top:6px;font-size:11px;color:var(--muted)">${t("modi.legend")}</div>` + table(key);
+      `<div style="margin-top:6px;font-size:calc(11px*var(--tz,1));color:var(--muted)">${t("modi.legend")}</div>` + table(key);
   }
   return { M, ORDER, html, table };
 })();

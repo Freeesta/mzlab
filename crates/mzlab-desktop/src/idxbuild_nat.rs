@@ -1,8 +1,9 @@
 //! The index of a native sample (a maker's file read as it is): built straight from its reader, version 2 (see `natives.rs`).
 use mzlab_core::mzidx::Stats;
-use mzlab_core::readers::Limits;
+use mzlab_core::readers::{Limits, Reader};
 use mzlab_core::{readers_centroids, upload, Error};
 
+use crate::idx_progress::SCANS;
 use crate::idxbuild::IdxBuilder;
 use crate::natives;
 use crate::store::Nat;
@@ -12,6 +13,8 @@ impl IdxBuilder {
     /// with the key of why scans are `missing` (`Losses::cause`, empty when none).
     pub fn build_nat(&self, nat: &Nat, name: &str) -> Result<(Stats, &'static str), Error> {
         let mut cause = "";
+        let entry = self.board.begin(name);
+        let p = &*entry.p;
         let st = self.write(name, |out, spill, _| {
             // the fingerprints are taken by a second thread (its own mapping of the members) while the scans are decoded; the members this one opens say
             // they have a SHA-1 already (empty): the index never reads it
@@ -23,19 +26,32 @@ impl IdxBuilder {
             } else {
                 l
             };
+            // the chart of the page while the scans are decoded: the TIC of the scan index
+            let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(nat.c)?);
+            p.early(&rt, &tic);
+            let mut step = |d: usize, t: usize| p.set(SCANS, d as u64, t as u64);
+            let mut pace = mzlab_core::pace::Pace::new(&mut step);
+            let mut l = mzlab_cli::flow_pace::Scans::new(l, nat.c, &mut pace);
             // an index that would not fit the budget of this machine is refused in order before a scan is decoded (`error.memoryBudget`)
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let peaks = mzlab_core::budget_auto::native_index_budget();
-            mzlab_core::estimate::check_reader(&cap, &mut *l, nat.c, peaks, 1)?;
+            mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
             let members = nat.members.clone();
             upload::with_parallel_prints(
                 // read in order from the files, not through a map: the system reads ahead of it, and the decoder finds the pages in memory
                 move || crate::in_order::fileset(&members),
                 |impronte| {
+                    // the SHA-1 of the members, taken with the other fingerprints, is kept for the readers opened after the build
+                    let mut sha1 = Vec::new();
+                    let mut prints = || {
+                        let v = impronte()?;
+                        sha1 = v.iter().map(|f| (f.dim, f.sha1.clone())).collect();
+                        Ok(v)
+                    };
                     let (mut st, _) = upload::index_reader_with(
-                        &mut *l,
+                        &mut l,
                         nat.c,
-                        impronte,
+                        &mut prints,
                         name,
                         out,
                         peaks,
@@ -45,6 +61,7 @@ impl IdxBuilder {
                     // the spectra the file declares beyond the ones read, and why (`Reader::losses`)
                     let lost = l.losses(nat.c)?;
                     (st.missing, cause) = (lost.lost(), lost.cause);
+                    natives::remember_sha1(&nat.members, &sha1);
                     Ok(st)
                 },
             )

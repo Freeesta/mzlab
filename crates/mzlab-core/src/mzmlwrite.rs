@@ -150,6 +150,8 @@ pub struct Header {
     pub run_params: Vec<(String, String)>,
     /// More terms of `fileContent`: (accession, name).
     pub content: Vec<(String, String)>,
+    /// The run has no MS1 spectrum: `fileContent` leaves out `MS:1000579` (a reader that does not know leaves it false).
+    pub no_ms1: bool,
     /// More software (the acquisition program of the maker): (accession, name, version).
     pub extra_software: Vec<(String, String, String)>,
     /// The spectra were reduced to one point per peak by mzLab (adds the `MS:1000035` processing step).
@@ -243,7 +245,8 @@ fn head_text(h: &Header, indexed: bool) -> String {
     if indexed { s += INDEXED_OPEN; }
     s += "<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\" id=\"mzlab\">\n";
     s += &format!("<cvList count=\"2\"><cv id=\"MS\" fullName=\"Proteomics Standards Initiative Mass Spectrometry Ontology\" version=\"{CV_VERSION}\" URI=\"https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo\"/><cv id=\"UO\" fullName=\"Unit Ontology\" version=\"09:04:2014\" URI=\"https://raw.githubusercontent.com/bio-ontology-research-group/unit-ontology/master/unit.obo\"/></cvList>\n");
-    let content = cv("MS:1000579", "MS1 spectrum", "") + &h.content.iter().map(|(a, n)| cv(a, n, "")).collect::<String>();
+    let ms1 = if h.no_ms1 { String::new() } else { cv("MS:1000579", "MS1 spectrum", "") };
+    let content = ms1 + &h.content.iter().map(|(a, n)| cv(a, n, "")).collect::<String>();
     s += &format!("<fileDescription><fileContent>{content}</fileContent>{}</fileDescription>\n", source_list(h));
     if let Some((id, name)) = &h.sample {
         s += &format!("<sampleList count=\"1\"><sample id=\"{}\" name=\"{}\"/></sampleList>\n", xml_id(id), esc(name));

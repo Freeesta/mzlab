@@ -583,8 +583,10 @@
     }
   },
   {
-    "expect": [],
-    "name": "a file input that names no type is not checked",
+    "expect": [
+      "de|index|err.flow.type|from=untyped,to=mzidx"
+    ],
+    "name": "a file input that names no type is refused on an index port",
     "plan": {
       "format": "mzflow/2",
       "inputs": [

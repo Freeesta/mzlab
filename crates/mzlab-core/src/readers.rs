@@ -388,11 +388,14 @@ pub fn estensioni() -> Vec<&'static str> {
 /// The MS1 retention times and TICs of an index, in scan order (every scan when none is MS1): the trace the page draws while the `.mzidx` of a sample is
 /// built, the same rule as for an mzML (`earlyTicInputs` of idx-aiuti.js over the scan table of `upload`).
 pub fn tic_ms1(entries: &[ScanEntry]) -> (Vec<f64>, Vec<f64>) {
-    let ms1 = entries.iter().any(|v| v.livello == 1);
-    entries
-        .iter()
-        .filter(|v| !ms1 || v.livello == 1)
-        .map(|v| (v.rt, v.tic))
+    tic_ms1_rows(entries.iter().map(|v| (v.rt, v.tic, v.livello)))
+}
+
+/// [`tic_ms1`] over `(rt, tic, level)` rows, for a reader that knows them without an index (`rawreader::early_tic`).
+pub fn tic_ms1_rows<I: Iterator<Item = (f64, f64, u8)> + Clone>(rows: I) -> (Vec<f64>, Vec<f64>) {
+    let ms1 = rows.clone().any(|(_, _, l)| l == 1);
+    rows.filter(|&(_, _, l)| !ms1 || l == 1)
+        .map(|(rt, tic, _)| (rt, tic))
         .unzip()
 }
 
