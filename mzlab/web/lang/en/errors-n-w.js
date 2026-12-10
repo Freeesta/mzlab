@@ -126,6 +126,7 @@ I18N.add("en", {
   "err.subxic.lr": "The XIC from a formula needs a high-resolution file.",
   "err.subxic.ppm": "The tolerance must be between 0 and 100 ppm.",
   "err.subxic.none": "No sub-formula with m/z of at least {mz}: lower the limit.",
+  "err.trend.points": "No condition has two points in time, so there is no trend to measure: {detail}.",
   "err.tree.formula": "Invalid formula: {formula}",
   "err.tree.noPath": "The file has no MSn scans with the fragmentation path in the filter (an MS3 or higher file is needed).",
   "err.tree.needStages": "The tree is for MSn files with at least two stages of fragmentation (MS3 or higher).",
