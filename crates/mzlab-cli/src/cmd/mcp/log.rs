@@ -8,6 +8,9 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::jsonb::{text, write};
 use mzlab_llm::log::Log;
 
+/// The log's name inside the root.
+pub(crate) const LOG_FILE: &str = "mcp-log.jsonl";
+
 pub(crate) struct McpLog {
     file: PathBuf,
     log: Log,
@@ -21,7 +24,7 @@ fn quote(s: &str) -> String {
 impl McpLog {
     pub(crate) fn new(root: &Path) -> McpLog {
         McpLog {
-            file: root.join("mcp-log.jsonl"),
+            file: root.join(LOG_FILE),
             log: Log::new(),
             turn: 0,
         }

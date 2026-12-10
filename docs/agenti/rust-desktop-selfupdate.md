@@ -16,6 +16,11 @@ The app installs a new release with the Tauri updater (`tauri-plugin-updater`, f
   «Wait and install when done» (`selfupdate_install_when_idle`: installs by itself when the last ends; `selfupdate_wait_cancel`),
   «Install now (stops N jobs)» (`selfupdate_install_now`) or «Later»; each choice goes to `selfupdate/log`. Open files return through
   the store (`files.json`), as after any restart. Live Flow (`flow/live/*`) is not counted.
+- **Install at close** (`src/selfupdate_quit.rs`, on by default, no setting; the file `selfupdate/no-install-on-quit` turns it off):
+  on the first exit request, with a verified kept download and no job running, `install(app, true)`
+  swaps the unit and writes a trial with `quit: true`; no watcher starts and nothing is downloaded at close. The user starts the new
+  version; its `probe` asks the old copy to run `--selfupdate-guard <dir> <pid>` (`selfupdate::guard`: keep on confirmation, else kill
+  the pid, restore, start the previous version, `rolled.json`). Not caught: a new binary that crashes before `main` (no guard runs).
 - **Safety net** (`src/selfupdate.rs`, data folder `selfupdate/`): the current unit (`.app`, AppImage, `.exe`) is copied to `prev/`; that copy is started as the watcher (`mzlab --selfupdate-watch <dir>`, no window). It waits for the old process to end (its stdin pipe closes), starts the new version (on Windows the installer does) and waits up to 180 s for the confirmation.
 - **Confirmation**: the new version's window is asked once a second whether `window.MZLAB_LR` is set (`probe`, script injected from Rust, so any web part works); the page answers with `selfupdate_ok` → `ok`. Confirmed: `prev/` and `trial.json` go.
 - **Return**: not confirmed (closed, crashed or out of time) = the new version is stopped, the copy is put back (`<unit>.bad` first, removed after), the previous version starts and `rolled.json` records it; the page says so once (`selfupdate.rolled`) and the silent check skips that version (a manual check still offers it). Every step goes to `selfupdate/watch.log` with a timestamp.

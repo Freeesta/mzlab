@@ -73,12 +73,20 @@ fn params_of(sets: &[&str]) -> std::result::Result<Value, String> {
 
 fn one(f: &Path, sample: Option<u32>, p: &Params) -> Result<(String, String)> {
     extract::with_tmp("masscal", |tmp| {
-        let s = extract::open_sample(f, sample, tmp)?;
+        let mut s = extract::open_sample(f, sample, tmp)?;
+        // the method record gives the lock mass the report names; a method that cannot be read leaves it null, as in the site and the app
+        let method = s
+            .mzml
+            .method(&s.name, mzlab_core::method_fit::DOC_MAX as u64)
+            .ok()
+            .flatten()
+            .unwrap_or_default();
         let idx = tmp.join("0.mzidx");
         let mut open = |_: usize| crate::open(&idx);
         let out = massacc::check::<std::fs::File, std::fs::File>(
             &mut open,
             &[(s.name.clone(), String::new())],
+            &[method.as_str()],
             None,
             CONTAMINANTS,
             None,
