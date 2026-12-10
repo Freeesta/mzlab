@@ -18,6 +18,7 @@ EXCEPT = {
     "menu-sotto.js": "a submenu: it closes with its menu",
     "disegno-menu.js": "the Draw context menu: closed by the Draw canvas (Esc, click outside)",
     "disegno-barra.js": "the Draw tool flyouts: Esc and a click outside the bar close them",
+    "iso-table.js": "the isotope comparison table under a panel header: its Close button and Esc (azioni-esc.js, 26); a click on the spectrum must not close it",
     "explore.js": "the context menu #ctx: its own Esc (from anywhere) and click outside, tried in e2e_close_everything",
 }
 
