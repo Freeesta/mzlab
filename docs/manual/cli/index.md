@@ -44,7 +44,7 @@ Download it from the [latest release](https://github.com/Freeesta/mzlab/releases
 | `sample` | `list`, `table`, `import` | sample names, roles and groups |
 | `mcp` | | serve the commands to AI assistants |
 
-Every command has `--help` with its flags, its output and its exit codes.
+Every command has `--help` with its flags, its output and its exit codes. The [command reference](reference.md) lists them all, one page per family.
 
 ## Examples
 
