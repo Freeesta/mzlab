@@ -5,7 +5,7 @@ The public documentation of mzLab, one page per function, published beside the p
 ## Files
 - `docs/manual/SUMMARY.md`: sections and page order of the sidebar; every page is listed once (the build fails otherwise).
 - `docs/manual/<area>/<page>.md`: the pages (`start/`, `guides/` (step-by-step jobs), `data/`, `hr/`, `tools/`, `files/`, `cli/`, `about/`); `index.md` is the overview that lists everything.
-- `docs/manual/search.js`: the search box, built by the script itself in the header (the pages read the same without it). The index `search-data.js` is written by the build from `tools/manual_search.py` (one entry per heading: page, anchor, title, heading, plain text; about 55 KB, under 150 KB in a test). CSP: `script-src 'self'`, nothing fetched. Keys: `/` focuses, arrows and Enter pick, Esc closes. Test: `tests_e2e/e2e_docs_search.py` (builds the docs itself, no site build).
+- `docs/manual/search.js`: the search box, built by the script itself in the header (the pages read the same without it). The index `search-data.js` is written by the build from `tools/manual_search.py` (one entry per heading: page, anchor, title, heading, plain text; about 149 KB, of which 86 KB are the generated CLI pages; the test caps it at 150,000 B and is now full). CSP: `script-src 'self'`, nothing fetched. Keys: `/` focuses, arrows and Enter pick, Esc closes. Test: `tests_e2e/e2e_docs_search.py` (builds the docs itself, no site build).
 - `docs/manual/manual.css`: the Slate theme colours of the site (light) and its dark colours; no web font.
 - `docs/manual/img/*.png`: screenshots, only from `tools/manual_shots.py` (synthetic example files of `mzlab/web/esempi/`, 1400 px, scale 1). Never drawn or edited by hand.
 
