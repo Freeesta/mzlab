@@ -171,6 +171,7 @@ fn answer_of(
 
 fn one(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<(Answer, String)> {
     // a vendor file with no cache to keep an index in: the scans answer, no index is built (`raw_xic_direct.rs`)
+    #[cfg(not(target_arch = "wasm32"))]
     if let Some((o, out)) = direct::read(f, sample, a)? {
         return Ok(answer_of(f, o, &out, sample, a, Vec::new()));
     }
@@ -436,7 +437,8 @@ pub fn xic_run(args: Vec<String>) -> Outcome {
 #[path = "raw_profile_cmd.rs"]
 pub(crate) mod profile;
 
-/// `raw xic` of a vendor file with no index.
+/// `raw xic` of a vendor file with no index (native only: its readers run on threads).
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "raw_xic_direct.rs"]
 mod direct;
 

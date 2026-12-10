@@ -10,6 +10,9 @@ use crate::mzml::Spectrum;
 use crate::readers::{Reader, Skips};
 use crate::scantable::hr_of;
 
+/// Level, polarity, time, analyzer, resolving power and profile label of one scan (`Rows::last_facts`).
+pub(crate) type Facts = (u8, i8, f64, &'static str, Option<f64>, bool);
+
 /// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
 /// mixed file (`Routes::pol`).
 #[derive(Clone, Debug, PartialEq)]

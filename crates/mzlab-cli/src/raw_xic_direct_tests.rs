@@ -2,10 +2,8 @@
 //! `command` it echoes. A question that needs the index still builds it.
 #![allow(clippy::disallowed_methods)]
 
-#[path = "../../mzlab-lettori/tests/common/thermo.rs"]
-mod thermo;
-
 use crate::execute;
+use crate::raw_cmd::log::tests::thermo;
 
 fn run(args: &[&str]) -> (u8, String, String) {
     let o = execute(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>());
