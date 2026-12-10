@@ -376,9 +376,10 @@ fn version(json: bool) -> Outcome {
     }
     Outcome::ok(
         format!(
-            "{}\n{}\n",
+            "{}\n{}\n{}\n",
             crate::citation::version_line(),
-            crate::citation::reminder_build()
+            crate::citation::reminder_build(),
+            crate::citation::legal_line()
         )
         .into_bytes(),
     )

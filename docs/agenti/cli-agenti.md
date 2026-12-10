@@ -9,7 +9,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 - The page and the `.wasm` write their records and catalogs without the key: the citation is a CLI-side field (a `prov.json` from the desktop app has it, because the app calls the same function).
 
 ## Which build is this
-- `mzlab-cli --version` prints `mzlab-cli X.Y.Z (commit abc1234)` (the short SHA it was built from: `MZLAB_COMMIT`, else git at build time; `unknown` if neither) and the citation line; `mzlab-cli --version --json` (`--json` in any position) is `version/1` (`name`, `version`, `commit` full, `commit_short`, `citation`; `commit` is `null` when unknown). No build date: no output depends on the clock. Compare `commit` with the repository before trusting a command list.
+- `mzlab-cli --version` prints `mzlab-cli X.Y.Z (commit abc1234)` (the short SHA it was built from: `MZLAB_COMMIT`, else git at build time; `unknown` if neither), the citation line and one legal line (licence, intended use, `LEGAL.md` link); `mzlab-cli --version --json` (`--json` in any position) is `version/1` (`name`, `version`, `commit` full, `commit_short`, `license`, `legal` (URL of LEGAL.md), `citation`; `commit` is `null` when unknown). No build date: no output depends on the clock. Compare `commit` with the repository before trusting a command list.
 
 ## Renamed commands
 - A command name of an earlier build (`channels`, `items`, `manual-table`, ...) is exit 2 with `error/1` `err.cli.command.renamed` (`params.old`, `params.now`) and the new path in the message and in `hint`; `commands --json OLD` (exit 5) puts it in `hint` too. A removed command answers `err.cli.command.removed`. The table is `RENAMED` in `crates/mzlab-cli/src/renamed.rs`:
