@@ -795,8 +795,8 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar[hidden]{display:none}
 #pbar .pbchip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}#pbar .pbhint{color:var(--muted)}
 #pbar .pbread{flex:none;box-sizing:content-box;min-width:28ch;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
-/* the slot of the reading stays reserved while no reading shows: the tools do not jump when it appears (no layout shift) */
-#pbar:not([data-more]) .pbchip+.pbtools::before{content:"";flex:none;width:calc(28ch + 15px)}
+/* the slot of the reading stays reserved while no reading shows: the tools do not jump when it appears; a margin (the reading and the gap after it), so the box of the tools does not move either (no layout shift) */
+#pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 21px)}
 #pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
 #pbar .tbg[hidden]{display:none}
 #pbar .bt{min-height:24px;min-width:24px}#pbar button:focus-visible,#pbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -807,7 +807,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 @media (max-width:599px){
 #pbar{gap:4px;padding:0 4px;min-height:44px}
 #pbar .pbchip{max-width:22%}#pbar .pbread{padding:0 4px;font-size:12px;min-width:24ch}
-#pbar:not([data-more]) .pbchip+.pbtools::before{width:calc(24ch + 11px);font-size:12px}
+#pbar:not([data-more]) .pbchip+.pbtools{margin-left:0}#pbar:not([data-more]) .pbchip+.pbtools::before{content:"";flex:none;width:calc(24ch + 11px);font-size:12px}
 #pbar .bt,#pbar select{min-height:44px;min-width:44px}
 #pbar.phone .pbtools{gap:2px}#pbar.phone .tbg{display:contents}
 #pbar.phone .pbtools [data-a]{order:var(--po,0)}
