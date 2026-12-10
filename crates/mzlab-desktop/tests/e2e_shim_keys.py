@@ -1,6 +1,6 @@
 """The keys of the macOS menu on Linux (no menu bar there), in Chromium without Tauri and without the engine: the shim asks the app for the list (`menu_keys`, here the golden of
 the Rust table test, `menu_keys.json`) and binds it: Ctrl+1 / Ctrl+2 change the view, Ctrl+, opens Settings, F11 toggles full screen and the header gives back the room of the window
-buttons, Ctrl+W and Ctrl+Q close the window through the close questions; a key typed with Alt, or already used by the page, runs nothing. Run from the repository root:
+buttons, Ctrl+W and Ctrl+Q close the window through the close questions, also with the keyboard in the chemical editor; a key typed with Alt, or already used by the page, runs nothing. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_keys.py"""
 import json, re, sys
 from functools import partial
@@ -30,7 +30,8 @@ try:
         b = p.chromium.launch()
         ctx = b.new_context(user_agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36")
         ctx.add_init_script("window.__MENU_KEYS = %s;" % json.dumps(KEYS)); ctx.add_init_script(FAKE)
-        ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
+        # no engine here: without these the page reloads itself once to isolate and once to recover the engine (engine-recupera.js), at any moment of the steps
+        ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
         ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
         pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
         pg.goto("http://127.0.0.1:8864/index.html")
@@ -45,6 +46,12 @@ try:
         def settings():
             pg.keyboard.press("Control+,"); pg.wait_for_function("window.__SET === 1", timeout=10000)
         step("Ctrl+, opens Settings", settings)
+        def editor():
+            pg.keyboard.press("Escape"); pg.keyboard.press("Control+2"); pg.wait_for_function("S.view === 'draw'", timeout=10000)
+            pg.wait_for_function("!!(document.querySelector('#kframe') && document.querySelector('#kframe').contentWindow.ketcher)", timeout=60000)
+            pg.evaluate("document.querySelector('#kframe').focus()")
+            pg.keyboard.press("Control+1"); pg.wait_for_function("S.view === 'data'", timeout=10000)
+        step("with the keyboard in the chemical editor Ctrl+1 still answers", editor)
         def alt():
             pg.keyboard.press("Alt+Control+2"); lib.frames(pg, 10)
             assert view() == "data", "a key with Alt must run nothing"
