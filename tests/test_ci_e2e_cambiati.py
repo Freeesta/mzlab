@@ -131,9 +131,24 @@ def test_a_short_choice_is_all_in_the_first_part():
 def test_the_job_matrix_has_the_parts_of_the_tool(tmp_path, monkeypatch):
     yml = (ROOT / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")
     job = yml[yml.index("  e2e-cambiati:"):yml.index("\n  javascript:")]
-    assert f"parte: {list(range(1, ci.SHARDS + 1))}" in job and f'--shard "${{{{ matrix.parte }}}}/{ci.SHARDS}"' in job
+    every = json.dumps(list(range(1, ci.SHARDS + 1)), separators=(",", ":"))
+    assert f"|| '{every}')" in job and f'--shard "${{{{ matrix.parte }}}}/{ci.SHARDS}"' in job
+    assert f"--parts {ci.SHARDS} || echo 'parti={every}'" in yml and "needs.browser-site.outputs.parti != '[]'" in job
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     monkeypatch.chdir(ROOT)
     assert ci.main([head, "--shard", f"2/{ci.SHARDS}"]) == 0 and out.read_text(encoding="utf-8") == "e2e=\n"
+    assert ci.main([head, "--parts", str(ci.SHARDS)]) == 0 and out.read_text(encoding="utf-8") == "e2e=\nparti=[]\n"   # no test: no part starts
+
+
+def test_only_the_parts_with_a_test_start(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    monkeypatch.setattr(ci, "changed", lambda base: {"tests_e2e/e2e_lingua_disegno.py"})
+    assert ci.main(["base", "--parts", str(ci.SHARDS)]) == 0 and out.read_text(encoding="utf-8") == "parti=[1]\n"
+    monkeypatch.setattr(ci, "changed", lambda base: {"mzlab/web/app.js"})
+    assert ci.main(["base", "--parts", str(ci.SHARDS)]) == 0
+    parts = json.loads(out.read_text(encoding="utf-8").splitlines()[-1].removeprefix("parti="))
+    tests, _ = ci.pick({"mzlab/web/app.js"})
+    assert parts == [k for k in range(1, ci.SHARDS + 1) if ci.shard(tests, k, ci.SHARDS)] and parts

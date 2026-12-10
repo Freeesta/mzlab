@@ -1,8 +1,8 @@
 // @ts-strict
 // Chart drawing: chromatograms (TIC, XIC, corrections), hover line, zoom, RT x m/z map. Split from explore.js: classic script, loaded after pannelli.js.
 // ------------------------------------------------------------------ chart drawing
-// width (CSS px) of every trace line: thin like the vendor software; 1 px when dense (decima.js hairline); the high contrast palette adds its own extra (LWX)
-const TRACE_LW = 1.25;
+// width (CSS px) of every trace line, a little stronger when thin or dense (decima.js hairline), and a quarter thicker on screens under 2 device pixels per CSS pixel (not in saved images)
+const TRACE_LW = 1.6, TRACE_LW_DENSE = 1.3, lwk = () => !EXPORTING && (window.devicePixelRatio || 1) < 2 ? 1.25 : 1;
 // ---- corrections (fondo.js): the difference with a reference, then ONE background on it; nothing is clipped. Internal blank: a stretch chosen by the student (say 0-2 min)
 // gives one level or a line (p.fondo.ib = { mode: "mean" | "median" | "line", a: [t0, t1], b: second stretch of a line }), subtracted from each trace on its own.
 const ibkRange = (a, d = 1) => `${+a[0].toFixed(d)}-${+a[1].toFixed(d)} min`;
@@ -49,7 +49,7 @@ async function corrected(p, all) {
   }
   return out;
 }
-async function seriesOf(p) { return corrected(p, await rawSeries(p)); }
+async function seriesOf(p) { return p._pre ? [p._pre()] : corrected(p, await rawSeries(p)); }      // _pre: the provisional TIC of a file still being indexed (tic-provvisorio.js)
 // chromatograms from an analog trace of the file: pump pressure ("press"), another device trace ("an:<id>"), an instrument log series ("reg", registro-serie.js)
 const isAnalog = k => k === "press" || k === "reg" || (typeof k === "string" && k.startsWith("an:"));
 const analogOf = (f, kind) => (f.analog || []).find(a => (kind === "press" ? a.kind === "pressure" : a.id === String(kind).slice(3)));
@@ -138,7 +138,7 @@ function frame(g, W, H, xt, yt, xtitle, ytitle) {
   let needL = 0; for (const [, lab] of yt) needL = Math.max(needL, g.measureText(lab).width);
   g.canvas._needL = Math.ceil(needL + 6 + 4 + 14 * fz());                  // room for the numbers (right aligned at M.l - 6) and the title; the panels of a view take the widest
   g.textAlign = "right"; for (const [y, lab] of yt) { g.beginPath(); g.moveTo(M.l - 4, Math.round(y) + .5); g.lineTo(M.l, Math.round(y) + .5); g.stroke(); g.fillText(lab, M.l - 6, y + 3.5 * fz()); }
-  g.textAlign = "center"; for (const [x, lab] of xt) { if (x < M.l - 1 || x > W - M.r + 1) continue; g.beginPath(); g.moveTo(Math.round(x) + .5, H - M.b); g.lineTo(Math.round(x) + .5, H - M.b + 4); g.stroke(); g.fillText(lab, x, H - M.b + 4 + 11 * fz()); }
+  g.textAlign = "center"; let lastR = -1e9; for (const [x, lab] of xt) { if (x < M.l - 1 || x > W - M.r + 1) continue; g.beginPath(); g.moveTo(Math.round(x) + .5, H - M.b); g.lineTo(Math.round(x) + .5, H - M.b + 4); g.stroke(); const hw = g.measureText(lab).width / 2; if (x - hw < lastR + 4) continue; lastR = x + hw; g.fillText(lab, x, H - M.b + 4 + 11 * fz()); }      // a number that would run into the one before it is left out (its tick stays)
   g.fillStyle = ecss("--ink"); g.font = fpx(12);
   const fnt = t => t === "m/z" ? fpx(12, "italic ") : fpx(12);           // m/z is always in italics
   if (xtitle) { g.font = fnt(xtitle); g.fillText(xtitle, (M.l + W - M.r) / 2, H - 6 * fz()); }
@@ -391,7 +391,7 @@ async function drawLines(p) {
       g.lineTo(last, z); g.closePath(); g.fillStyle = EXPORTING ? lightTint(s.color) : ecss("--panel"); g.fill();
       baseLine(g, z, X(x0) + sx, X(x1) + sx);
       g.beginPath(); for (let i = 0; i < v.length; i += 2) if (i) g.lineTo(v[i], v[i + 1]); else g.moveTo(v[0], v[1]);
-      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? 1 : TRACE_LW) + LWX(); g.setLineDash(s.dash); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? TRACE_LW_DENSE : TRACE_LW) * lwk(); g.lineJoin = g.lineCap = "round"; g.setLineDash(s.dash); g.stroke(); g.setLineDash([]);
       tags.push({ s, f, px: first, py: z });
     }
     g.restore(); g.save();                                       // time labels last (nothing draws over them), with a halo from --panel so they read on both themes
@@ -402,7 +402,7 @@ async function drawLines(p) {
     const V = (/** @type {number} */ val) => Y(U(s, val));
     const { v, thin } = p.smooth ? { v: DC.polyline(s.x, s.ys, x0, x1, X, V), thin: false } : DC.rawLine(s.x, s.ys, x0, x1, X, V);       // smoothed, four vertices per pixel column; raw and dense, one per column, 1 px
     const lit = !EXPORTING && p._hl != null && sr.some(q => q.tk === p._hl || q.tf === p._hl), faded = lit && s.tk !== p._hl && s.tf !== p._hl;      // a row of a list under the mouse: the others fade (the line width never changes)
-    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? 1 : TRACE_LW) + LWX(); g.setLineDash(s.dash); g.beginPath();
+    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk(); g.lineJoin = g.lineCap = "round"; g.setLineDash(s.dash); g.beginPath();
     const w = DC.clipY(v, M.t - 9, H + 9); for (let k = 0; k < w.length; k += 2) if (k) g.lineTo(w[k], w[k + 1]); else g.moveTo(w[0], w[1]);
     g.stroke(); g.globalAlpha = 1;
   }
@@ -594,7 +594,7 @@ async function drawMap1(p) {
   const X = v => M.l + (v - x0) / (x1 - x0) * pw, Yv = v => H - M.b - (v - y0) / (y1 - y0) * ph;
   frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), +t.toFixed(2)]), nice(y0, y1, 6).map(t => [Yv(t), Math.round(t)]), XT_RT, isPda ? "nm" : "m/z");
   if (p.sel && !p._exp) { g.save(); g.globalAlpha = .16; g.fillStyle = ecss("--accent"); g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), ph); g.restore(); }
-  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(p.cur), M.t); g.lineTo(X(p.cur), H - M.b); g.stroke(); g.setLineDash([]); }
+  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(Math.round(X(p.cur)) + .5, M.t); g.lineTo(Math.round(X(p.cur)) + .5, H - M.b); g.stroke(); g.setLineDash([]); }
   const mzAt = py => y1 - (py - M.t) / ph * (y1 - y0);
   p._a = { x0, x1, y0, y1, X, Y: Yv, W, H, full: ext.rt, fullY: ext.mz, grid: { rt: [rt0, rt1], mz: [mzA, mzB] }, f, mzAt, map: true, pda: isPda, dmz: A.dmz, ref: rf,
     mat: B && !isPda ? null : { v: im.v, nrt: A.nrt, nmz: A.nmz, rt0, rt1, mz0: A.mz0, dmz: A.dmz },          // the matrix of the sight's preview (mappa.js)
@@ -604,8 +604,7 @@ async function drawMap1(p) {
     const v = im.v[i * A.nmz + j];
     return { px, rt, html: isPda ? `<b>${I18N.t("hov.rt", { v: rt.toFixed(2) })} · ${I18N.t("hov.nm", { v: mz.toFixed(1) })}</b><div>${I18N.t(B ? "map.hov.diff" : "map.hov.mean")}: <b>${I18N.t("hov.mau", { v: (B && v > 0 ? "+" : "") + fmt(v) })}</b></div>` : I18N.t("map.hov", { rt: rt.toFixed(2), mz: mz.toFixed(mzd(p)), what: I18N.t(B ? "map.hov.diff" : "map.hov.mean"), v: (B && v > 0 ? "+" : "") + fmt(v) }) + `<div class="sm">${I18N.t("map.hov.bin", { lo: (A.mz0 + j * A.dmz).toFixed(0), hi: (A.mz0 + (j + 1) * A.dmz).toFixed(0) })}</div>` };
   };
-  const rng = B ? [`<span title="${EH(I18N.t("map.leg2d.up.tip"))}">${I18N.t("map.leg2d.up")}</span>`, `<span title="${EH(I18N.t("map.leg2d.down.tip"))}">${I18N.t("map.leg2d.down")}</span>`] : ["0", fmt(im.ref)];       // the colour bar ends: the 99.5th percentile (above it the colour saturates)
-  p.leg.innerHTML = `<span><i style="background:${f.color}"></i>${EH(f.label)}${B ? I18N.t("map.leg.minus", { label: EH(rf.label) }) : ""}</span><span class="sm">${rng[0]}</span><span class="cbar" style="background:${palCss(mapPal(), !!B)}"></span><span class="sm">${rng[1]}</span><span class="sm">${B ? "" : I18N.t("map.leg2d.mean", { scale: scTxt })}${nTxt}</span>`;
+  const L = B ? { a: EH(f.label), b: EH(rf.label) } : null; p.leg.innerHTML = B ? `<span><i class="sq" style="background:#D55E00"></i><b class="dl" title="${EH(I18N.t("map.leg2d.up.tip", L))}">${I18N.t("map.leg2d.up", L)}</b></span><span class="sm">+${fmt(im.ref)}</span><span class="cbar div" style="background:${palCss(mapPal(), true)}"></span><span class="sm">−${fmt(im.ref)}</span><span><b class="dl" title="${EH(I18N.t("map.leg2d.down.tip", L))}">${I18N.t("map.leg2d.down", L)}</b><i class="sq" style="background:#0072B2"></i></span><span class="sm">${I18N.t("map.leg2d.same", { scale: scTxt })}${nTxt}</span>` : `<span><i style="background:${f.color}"></i>${EH(f.label)}</span><span class="sm">0</span><span class="cbar" style="background:${palCss(mapPal(), false)}"></span><span class="sm">${fmt(im.ref)}</span><span class="sm">${I18N.t("map.leg2d.mean", { scale: scTxt })}${nTxt}</span>`;       // the colour bar ends: the 99.5th percentile (above it the colour saturates); difference: +end = more in the sample, 0 = same
   if (p.corrbar) p.corrbar.innerHTML = "";
   if (window.SUBREF && B) SUBREF.chip(p); if (sub || subErr) window.MAPDAD.show(p, sub, subErr, f, rf);       // what the subtraction did, or why it could not be done
   if (window.MAPPA) MAPPA.after(p);

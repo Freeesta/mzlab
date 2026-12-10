@@ -66,13 +66,15 @@ impl std::io::Write for Sha256Sink {
     }
 }
 
-/// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); re-pinned after the Thermo header, filter and MSn precursor changes of #4429 and #4519 (BAF not at hand: its pins are older).
+/// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #4429 with the per-scan terms of the Thermo mzML (resolving
+/// power, preset scan configuration, observed m/z range, fileContent, energy term); BAF pinned on main after #3129.
+/// NOTE: #4519 changes the Thermo filter and MSn precursor text, so the LAB-A and PXD077492 pins below must be refreshed with the files at hand (not available in the cloud).
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
-            "008143c547807de560978072dfdb0843d0959ed0583b8cc73b3eabbd34ffe7c0",
-            "6add2f9fbd21e5dc8051993fc28176751c08a059ed31c379e4d022bfbab6a18a",
+            "0c05418076faeafaee2d60dab6c153a906674572aa17087490d42c644d6380af",
+            "24f9e13f7ca634c1af3bd3cd4ac678f7fb8780f62a97d12d2003f1c3c495c568",
             "60c89042755602978e924dd1e3a92070a0ff8284b3127f58c52bae3aa8a348b1",
             "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
         ],
@@ -81,7 +83,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "PXD077492",
         [
             "f08204bbbb3837bad68ebd356d216328e4138e0059fc91ffc830187f0a29493d",
-            "c6b2020932b40d670f7dd26458fd5363a8f0ceb69198db4cbe6db0dfce18a1d9",
+            "d47a9a5a2af5ad71edf70f9b338fe7655f553f2de3cf48c0dc184d30afd957f0",
             "5158a7e30ce79ca5cc50fc599344808bc0a77d31655e4b8b2d003ee9f5aeb642",
             "d146d4ece74e6fad473d0465d4cac9bfccdd5f416e4843779fd904b189b7e3bf",
         ],

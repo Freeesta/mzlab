@@ -56,7 +56,7 @@ pub(super) fn proposal(
     f: &Found,
     cycle: Option<&Found>,
     id: &str,
-    current: Option<Value>,
+    current: Option<(Value, &str)>,
     group: (f64, &str),
 ) -> Value {
     let (m, _, sorted, points) = f;
@@ -87,7 +87,11 @@ pub(super) fn proposal(
         .put("param", text(t.param))
         .put("value", value)
         .put("unit", text(unit))
-        .put("current", current.unwrap_or(Value::Null))
+        .put(
+            "current",
+            current.as_ref().map_or(Value::Null, |c| c.0.clone()),
+        )
+        .put("current_from", current.map_or(Value::Null, |c| text(c.1)))
         .put("from", text(m.name))
         .put("rule", text(&rule))
         .i("files", sorted.len() as i64)

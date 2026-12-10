@@ -84,3 +84,27 @@ fn two_runs_have_one_digest_that_verify_and_record_agree_on() {
     assert_eq!(cli(&["flow", "verify", p(&fb)]).stderr, "digest\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn report_json_carries_the_digest_of_flowrun_and_verify_takes_it() {
+    let (dir, _files) = fixture("run_digest_report");
+    let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("a"));
+    let o = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&out), "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let run = parse(&o.stdout).unwrap();
+    let report = out.join("report.json");
+    let doc = parse(&std::fs::read(&report).unwrap()).unwrap();
+    assert_eq!(field(&doc, "schema"), "run-report/2");
+    assert_eq!(field(&doc, "digest"), field(&run, "digest"));
+    // a report alone is checked for its digest, and two reports of one run compare equal
+    assert_eq!(cli(&["flow", "verify", p(&report)]).code, 0);
+    let again = dir.join("again.json");
+    std::fs::copy(&report, &again).unwrap();
+    assert_eq!(cli(&["flow", "verify", p(&report), p(&again)]).code, 0);
+    // a report without its digest is a problem, not a pass
+    let text = std::fs::read_to_string(&report).unwrap();
+    let bare = dir.join("bare.json");
+    std::fs::write(&bare, text.replacen("\"digest\":", "\"digest_\":", 1)).unwrap();
+    assert_eq!(cli(&["flow", "verify", p(&bare)]).stderr, "digest\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}

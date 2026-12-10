@@ -289,10 +289,11 @@ pub trait Reader {
     fn extra_mzml(&self, _s: &Spectrum) -> SpectrumExtra {
         SpectrumExtra::default()
     }
-    /// `extra_mzml` for a reader that has to read the file again to answer (the trailer of a Thermo scan): scan `k` of sample `c`, whose points are `s`. The mzML writer and the rows of an index built from the reader (`mzidx_reader`, `source::scan_text`) ask this one, so both hold what only it gives.
+    /// `extra_mzml` for a reader that has to read the file again to answer (the trailer of a Thermo scan): scan `k` of sample `c`, whose points are `s`. The mzML writer and the rows of an index built from the reader (`mzidx_reader`, `source::scan_text`) ask this one, so both hold what only it gives. `row_extra` is `scan_extra` for a row of the scan table: a reader may leave out there the userParams no row reads, never what would change the row read from the whole header.
     fn scan_extra(&mut self, _c: usize, _k: usize, s: &Spectrum) -> SpectrumExtra {
         self.extra_mzml(s)
     }
+    #[rustfmt::skip]    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra { self.scan_extra(c, k, s) }
     /// What the format holds and the mzML of the conversion does not carry, as (field, reason) with the reasons of `conv`: the account `conversion/1` gives.
     #[rustfmt::skip]    fn not_carried(&self) -> &'static [(&'static str, &'static str)] { &[] }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { (0, 0) }
@@ -387,11 +388,14 @@ pub fn estensioni() -> Vec<&'static str> {
 /// The MS1 retention times and TICs of an index, in scan order (every scan when none is MS1): the trace the page draws while the `.mzidx` of a sample is
 /// built, the same rule as for an mzML (`earlyTicInputs` of idx-aiuti.js over the scan table of `upload`).
 pub fn tic_ms1(entries: &[ScanEntry]) -> (Vec<f64>, Vec<f64>) {
-    let ms1 = entries.iter().any(|v| v.livello == 1);
-    entries
-        .iter()
-        .filter(|v| !ms1 || v.livello == 1)
-        .map(|v| (v.rt, v.tic))
+    tic_ms1_rows(entries.iter().map(|v| (v.rt, v.tic, v.livello)))
+}
+
+/// [`tic_ms1`] over `(rt, tic, level)` rows, for a reader that knows them without an index (`rawreader::early_tic`).
+pub fn tic_ms1_rows<I: Iterator<Item = (f64, f64, u8)> + Clone>(rows: I) -> (Vec<f64>, Vec<f64>) {
+    let ms1 = rows.clone().any(|(_, _, l)| l == 1);
+    rows.filter(|&(_, _, l)| !ms1 || l == 1)
+        .map(|(rt, tic, _)| (rt, tic))
         .unzip()
 }
 

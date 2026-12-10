@@ -173,6 +173,45 @@ fn a_run_with_no_level_above_has_no_parents_in_one_pass() {
     assert!(super::parents(&rows).iter().all(Option::is_none));
 }
 
+#[test]
+fn the_scan_terms_are_those_msconvert_writes() {
+    let accs = |v: Vec<CvPar>| {
+        v.into_iter()
+            .map(|c| (c.accession, c.value))
+            .collect::<Vec<_>>()
+    };
+    let all = accs(super::scan_terms(
+        Some(60_000),
+        Some(2),
+        Some(12.5),
+        Some(-45.0),
+    ));
+    assert_eq!(
+        all,
+        [
+            ("MS:1000800".to_string(), "60000".to_string()),
+            ("MS:1000616".into(), "3".into()),
+            ("MS:1000927".into(), "12.5".into()),
+            ("MS:1001581".into(), "-45".into()),
+        ]
+    );
+    // an ion-trap scan has no resolving power; an index without the event number, or a scan without an event, has no preset configuration
+    assert!(accs(super::scan_terms(Some(0), Some(u16::MAX), None, None)).is_empty());
+    assert!(accs(super::scan_terms(None, None, None, None)).is_empty());
+}
+
+#[test]
+fn a_normalized_energy_is_written_as_msconvert_writes_it() {
+    let p = PrecursorInfo {
+        target_mz: Some(500.0),
+        collision_energy: Some(35.0),
+        ce_is_nce: true,
+        ..Default::default()
+    };
+    let v = precursors(&p, None, None);
+    assert_eq!(v[0].energy, Some(("MS:1000045".to_string(), 35.0)));
+}
+
 /// Two survey scans in a row, then the scans each one triggered: the trailer names the true master, which is not the last survey scan seen.
 #[test]
 fn the_master_the_trailer_names_is_the_parent_when_it_can_be_one() {

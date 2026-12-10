@@ -108,6 +108,48 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     }))
 }
 
+/// What `table slots` and `table kinetics` ask: the table, the row, the samples file, the extra options they take and where to write.
+pub(super) struct RowJob {
+    pub table: std::path::PathBuf,
+    pub id: u32,
+    pub samples: Option<std::path::PathBuf>,
+    pub parsed: extract::Parsed,
+    pub out: Option<std::path::PathBuf>,
+}
+
+/// `Ok(Err(help))` for `--help`; `cmd` names the command in the messages and `extra` are its options besides `--id`, `--samples`, `--out`.
+pub(super) fn row_job(
+    args: Vec<String>,
+    cmd: &str,
+    help: &'static str,
+    extra: &[&str],
+) -> std::result::Result<std::result::Result<RowJob, &'static str>, String> {
+    let valued: Vec<&str> = ["--id", "--samples", "--out"]
+        .into_iter()
+        .chain(extra.iter().copied())
+        .collect();
+    let Some(p) = extract::parse(args, &valued, &[])? else {
+        return Ok(Err(help));
+    };
+    let table = match p.pos.as_slice() {
+        [t] => std::path::PathBuf::from(t),
+        [] => return Err(format!("{cmd} needs a table")),
+        _ => return Err(format!("{cmd} takes one table")),
+    };
+    let id = p
+        .get("--id")
+        .ok_or(format!("{cmd} needs --id"))?
+        .parse::<u32>()
+        .map_err(|_| "--id needs a row id (a whole number)".to_string())?;
+    Ok(Ok(RowJob {
+        table,
+        id,
+        samples: p.get("--samples").map(Into::into),
+        out: p.out(),
+        parsed: p,
+    }))
+}
+
 /// The `ms2links/1` text of `--links` (empty: none given).
 pub(super) fn links_of(given: Option<&std::path::Path>) -> Result<String> {
     let Some(p) = given else {

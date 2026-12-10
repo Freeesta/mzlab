@@ -180,7 +180,7 @@ fn a_channel_selects_scans_and_bad_asks_are_refused_with_their_key() {
     assert_eq!(ch.get("channel").unwrap().str(), Some("ms:ms1"));
     assert_eq!(
         route(&format!("{BURST}&channel=ms:nope")).unwrap_err().key,
-        "err.canali.unknown"
+        "err.channel.unknown"
     );
     assert_eq!(
         route(&format!("{BURST}&channel=tic")).unwrap_err().key,

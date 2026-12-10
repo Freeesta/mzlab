@@ -8,9 +8,11 @@ mod docs;
 mod features;
 pub(crate) use features::card_docs_of;
 mod file;
+mod file_zip;
 mod flow;
 mod ion;
-mod mcp;
+mod licenses;
+pub(crate) mod mcp;
 mod msn;
 mod peak;
 pub(crate) mod verb_help;
@@ -19,10 +21,13 @@ use crate::Outcome;
 
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
+    "mcp",
+    "licenses",
     "spectrum export",
     "flow run",
     "flow check",
     "flow verify",
+    "flow bp4nta",
     "flow archive",
     "flow command",
     "flow recipe",
@@ -41,6 +46,7 @@ const JSON_FLAG: &[&str] = &[
     "file convert",
     "file pair",
     "file pack",
+    "file unzip",
     "file unpack",
     "file check-pack",
     "file list",
@@ -65,6 +71,7 @@ const JSON_DEFAULT: &[&str] = &[
     "campaign decide",
     "table row",
     "table slots",
+    "table tag",
     "table kinetics",
     "table uv",
     "flow report",
@@ -115,6 +122,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum dda-window",
     "spectrum link",
     "ion pattern",
+    "ion fit",
     "ion mz",
     "ion match",
     "trace background",
@@ -187,11 +195,12 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 10] = [
+static FAMILIES: [&[Entry]; 11] = [
     features::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,
+    file_zip::TABLE,
     peak::TABLE,
     msn::TABLE,
     ion::TABLE,
@@ -374,9 +383,10 @@ fn version(json: bool) -> Outcome {
     }
     Outcome::ok(
         format!(
-            "{}\n{}\n",
+            "{}\n{}\n{}\n",
             crate::citation::version_line(),
-            crate::citation::reminder_build()
+            crate::citation::reminder_build(),
+            crate::citation::legal_line()
         )
         .into_bytes(),
     )

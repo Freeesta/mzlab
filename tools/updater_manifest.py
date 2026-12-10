@@ -23,6 +23,7 @@ PLATFORMS = {
     "darwin-aarch64": "mac_update",
     "darwin-x86_64": "mac_update",
     "windows-x86_64": "windows",
+    "windows-aarch64": "windows_arm",
     "linux-x86_64": "appimage",
 }
 
