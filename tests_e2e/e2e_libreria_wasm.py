@@ -1,6 +1,6 @@
 """Spectral libraries with the WebAssembly engine (crates/mzlab-lib-wasm) on the built site: a synthetic MSP is imported into a .mzlib in OPFS, identity and
 analogues are searched, the library survives a reload, an old MZL1 archive (seeded in OPFS) is converted once and its old files go (one that cannot be converted stays listed with its reason), a dead engine is
-replaced, an engine that does not start gives an error with the cause and no other scores, the .wasm stays under 600 KB, and an iPad with the Mac user agent gets the
+replaced, an engine that does not start gives an error with the cause and no other scores, the .wasm stays within its cap (tools/moduli/librerie.toml), and an iPad with the Mac user agent gets the
 block cache of tablets (the page names the device to the worker).
 Needs the site: python tools/build_site.py; the .wasm is built here when cargo and wasm-bindgen exist (the CI builds it in site/static/wasm-lib)."""
 # covers: mzlab/web/libreria, crates/
@@ -8,6 +8,9 @@ from pathlib import Path
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 from lib import ROOT
+sys.path.insert(0, str(ROOT / "tools"))
+import moduli
+LIMIT = moduli.tollerato(moduli.load_manifests()["librerie"]["tetto"])
 from lib import copy_file as lib_copy_file, write_file as lib_write_file
 
 from lib import free_port; PORT = free_port()
@@ -60,8 +63,9 @@ try:
         def engine():
             boot(); e = pg.evaluate("LIB.engine.info()"); assert e["wasm"] is True, e
             size = (ROOT / "site" / "static" / "wasm-lib" / "mzlab_lib_wasm_bg.wasm").stat().st_size
-            if not built_here: assert size < 600 * 1024, f"the .wasm is {size} bytes (limit 600 KB)"      # built here without wasm-opt: the size is only checked in the CI, which optimises it
-        step("the WebAssembly engine loads (the .wasm is under 600 KB)", engine)
+            # the cap of tools/moduli/librerie.toml with the tolerance of the build step (tools/moduli.py: up to 1 % over is a warning there, not a failure); built here without wasm-opt: the size is only checked in the CI, which optimises it
+            if not built_here: assert size <= LIMIT, f"the .wasm is {size} bytes (limit {LIMIT}: the cap of tools/moduli/librerie.toml and its 1 % tolerance)"
+        step("the WebAssembly engine loads (the .wasm is within its cap)", engine)
         def tablet():
             # iPadOS Safari sends the Mac user agent; only the page sees its touch points (a worker has no maxTouchPoints), so the page names the device
             mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15"

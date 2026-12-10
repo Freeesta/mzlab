@@ -151,3 +151,22 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | APP-START-FRAMES-REAL | `docs/coda/prompt/APP-START-FRAMES-REAL.md` | - | frames of the start flash from the real windows |
 | ITALIAN-SEARCH-KEYWORDS | `docs/coda/prompt/ITALIAN-SEARCH-KEYWORDS.md` | - | four search keyword keys still hold Italian words |
 | ZIP-OLD-NOTICE | `docs/coda/prompt/ZIP-OLD-NOTICE.md` | - | remove or reword the old 'cannot open .zip' notice |
+| RAW-OPEN-PREVIEW | `docs/coda/prompt/RAW-OPEN-PREVIEW.md` | - | Thermo open study: first TIC of a vendor file from the scan index alone, before hashing and decoding, CLI leg (after PRs 4502 and 4516) |
+| RAW-SCAN-BEFORE-INDEX | `docs/coda/prompt/RAW-SCAN-BEFORE-INDEX.md` | - | Thermo open study: vendor open: a click on the preview TIC shows the spectrum straight from the file before the index is ready |
+| RAW-XIC-BEFORE-INDEX | `docs/coda/prompt/RAW-XIC-BEFORE-INDEX.md` | - | Thermo open study: vendor open: an XIC asked before the index is ready is read straight from the file on every core and drawn as it fills |
+| INDEX-RANGES-PARALLEL | `docs/coda/prompt/INDEX-RANGES-PARALLEL.md` | - | Thermo open study: index of one large file built on every core over ranges of scans, same bytes |
+| RAW-TRAILER-ONCE | `docs/coda/prompt/RAW-TRAILER-ONCE.md` | - | Thermo open study: Thermo scan table: read of the scan trailer, the rest of the table time after PR 4515 |
+| APP-OPEN-ENTRY | `docs/coda/prompt/APP-OPEN-ENTRY.md` | - | Thermo open study: app: `lr_entry` takes 1.3 s on a large vendor sample after its index is built |
+| SEQ-CARRYOVER | `docs/coda/prompt/SEQ-CARRYOVER.md` | - | cross-field ideas 3a: carry-over percent in the blanks after a loaded sample (owner yes 10 Dec) |
+| TABLE-DIFF-RUNS | `docs/coda/prompt/TABLE-DIFF-RUNS.md` | - | cross-field ideas 2b: rows gained, lost, split, merged between two feature tables (owner yes 10 Dec) |
+| MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | - | cross-field ideas 1a: shape similarity of a followed manual window (owner yes 10 Dec) |
+| MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | - | cross-field ideas 1b: manual area next to the automatic one (owner yes 10 Dec) |
+| MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | - | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted (owner yes 10 Dec) |
+| FEEDBACK-NO-ACCOUNT | `docs/coda/prompt/FEEDBACK-NO-ACCOUNT.md` | - | «Send» button that files a labelled issue with no GitHub account |
+| FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | daily sorting of bug and suggestion issues, verdicts and queue rows |
+| SEARCH-ROUTE-CLI | `docs/coda/prompt/SEARCH-ROUTE-CLI.md` | - | search study 9 Dec: the search box answer as one route `search/1` + CLI |
+| SEARCH-MZ-WHERE | `docs/coda/prompt/SEARCH-MZ-WHERE.md` | - | search study: where an m/z is in the open files (apex, MS2) |
+| SEARCH-MS2-FRAGMENT | `docs/coda/prompt/SEARCH-MS2-FRAGMENT.md` | - | search study: MS2 scans by product ion or neutral loss |
+| SEARCH-SCAN-FILE-JUMP | `docs/coda/prompt/SEARCH-SCAN-FILE-JUMP.md` | - | search study: `scan 1234`, file and sample names (UI) |
+| SEARCH-SETTINGS-FIND | `docs/coda/prompt/SEARCH-SETTINGS-FIND.md` | - | search study: every setting found and changed (UI) |
+| SEARCH-HELP-ANSWERS | `docs/coda/prompt/SEARCH-HELP-ANSWERS.md` | - | search study: «how do I…» finds help notes and tour steps (UI) |

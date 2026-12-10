@@ -38,15 +38,18 @@ pub mod folder;
 mod idx_progress;
 pub mod idxbuild;
 mod idxbuild_nat;
+mod in_order;
 pub mod insilico;
 pub mod kept;
 mod kept_nat;
 pub mod libraries;
+pub mod links;
 mod llm;
 pub mod mapped;
 #[cfg(unix)]
 mod mapped_guard;
 pub mod menu_table;
+pub mod msstore;
 mod nat_xic;
 mod natives;
 mod natives_slots;
@@ -78,6 +81,7 @@ pub mod update;
 pub mod window_look;
 pub mod window_state;
 mod zip_pick;
+pub mod zoom_level;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};

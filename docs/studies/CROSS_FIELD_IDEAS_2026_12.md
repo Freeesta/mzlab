@@ -17,4 +17,4 @@ Verdicts: **present** (mzLab does it), **part** (a piece is missing and worth ta
 
 The three ideas the report itself drops (machine-learning triage, genome-browser zoom, game scoring) stay dropped; the first is the peak classifier the owner already refused.
 
-Suggested order: SEQ-CARRYOVER, TABLE-DIFF-RUNS, MANINT-FOLLOW-SHAPE, MANINT-VS-AUTO, MS2-RESIDUAL. All five are new features and wait for the owner's yes. None changes saved results.
+Suggested order: SEQ-CARRYOVER, TABLE-DIFF-RUNS, MANINT-FOLLOW-SHAPE, MANINT-VS-AUTO, MS2-RESIDUAL. All five are new features; the owner said yes to all on 10 December 2026. None changes saved results.
