@@ -273,7 +273,7 @@ I18N.add("en", {
   "uv.axis.y": "Absorbance (mAU)",
   "uv.leg.one": "RT {rt} min",
   "uv.leg.mean": "RT {rt} min · mean of {n} spectra",
-  "uv.leg.from": "from panel {n} ({title}){how} · {live}",
+  "uv.leg.from": "← panel {n}",
   "uv.leg.live": "follows its dashed cursor",
   "uv.leg.fixed": "fixed at its time",
   "uv.how.dbl": "double click",
