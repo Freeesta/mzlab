@@ -41,8 +41,8 @@ try:
         pg.evaluate("""() => { const f0 = window.fetch; let n = 0; window.fetch = (u, o) => String(u).includes("esempi/MRM") && ++n === 2
             ? new Promise((_, no) => o.signal.addEventListener("abort", () => no(new DOMException("aborted", "AbortError")))) : f0(u, o); }""")
         pg.click("#demobtn"); pg.click("#demochoice [data-demo=mrm]")
-        pg.wait_for_function("document.querySelectorAll('#fl-up [data-up]').length===4", timeout=5000)
-        assert pg.evaluate("[...document.querySelectorAll('#fl-up [data-up]')].map(x => x.dataset.up)") == [f"MRM-Std-{c}ppm.mzML" for c in ("0.6", "2.4", "7.2", "18")]
+        pg.wait_for_function("document.querySelectorAll('#fl-up [data-up]').length===9", timeout=5000)
+        assert pg.evaluate("[...document.querySelectorAll('#fl-up [data-up]')].map(x => x.dataset.up)") == [f"MRM-Std-{c}ppm.mzML" for c in ("0.6", "2.4", "7.2", "18")] + [f"MRM-Sample-{t}min.mzML" for t in (0, 5, 10, 15, 30)]
         pg.wait_for_function("document.querySelector('#fl-up [data-up] [role=progressbar][aria-valuenow=\"40\"]')", timeout=20000)      # the first file is downloaded (40 % of its bar)
         assert pg.locator("#demo .avanza").count() == 0 and pg.locator(".loadbar").count() == 0
         pg.evaluate("document.querySelector('#fl-up [data-up-all]').click()")      # «Cancel» of the side list, for the whole loading
@@ -66,13 +66,14 @@ try:
         assert all("MS2" in u for u in reqs), reqs
         pg.click("text=Load data"); ready(pg); assert pg.evaluate("tabFiles('ms2').length") == 2 and "flufenacet" not in pg.inner_text("body").lower()
         steps.append(("choice MS2: 2 files with times 15/60, MS2 tab, only that set downloaded", "ok"))
-        # MRM: four standards with the concentration read from the name
+        # MRM: four standards with the concentration and five samples with the time, both read from the name
         pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_timeout(1500); reqs.clear()
         pg.click("#demobtn"); pg.click("#demochoice [data-demo=mrm]"); pg.wait_for_function("document.querySelectorAll('#flist [data-k=conc]').length===4", timeout=30000); pg.wait_for_timeout(500)
         cc = pg.evaluate("[...document.querySelectorAll('#flist [data-k=conc]')].map(x=>+x.value)"); assert sorted(cc) == [0.6, 2.4, 7.2, 18], cc
         assert all("MRM" in u for u in reqs), reqs
-        pg.click("text=Load data"); ready(pg); assert pg.evaluate("tabFiles('mrm').length") == 4 and "flufenacet" not in pg.inner_text("body").lower()
-        steps.append(("choice MRM: 4 standards with concentrations 0.6/2.4/7.2/18, MRM tab, only that set downloaded", "ok"))
+        tt = pg.evaluate("[...document.querySelectorAll('#flist [data-k=time]')].map(x=>x.value).filter(Boolean).map(Number)"); assert sorted(tt) == [0, 5, 10, 15, 30], tt
+        pg.click("text=Load data"); ready(pg); assert pg.evaluate("tabFiles('mrm').length") == 9 and "flufenacet" not in pg.inner_text("body").lower()
+        steps.append(("choice MRM: 4 standards with concentrations 0.6/2.4/7.2/18 and 5 samples with times 0/5/10/15/30, MRM tab, only that set downloaded", "ok"))
         # HRMS: 4 Orbitrap DDA files (Full Scan + MS2), opened in the high-resolution mode like files loaded by hand
         pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_timeout(1500); reqs.clear()
         pg.click("#demobtn"); pg.click("#demochoice [data-demo=hrms]"); pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length>=4", timeout=60000); pg.wait_for_timeout(500)
