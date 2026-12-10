@@ -48,6 +48,14 @@ try:
             assert d["head"] == ["nm", "Absorbance (mAU)"] and len(d["rows"]) > 50, d["head"]
             assert "UV" in t and "m/z" not in t, t
         step("the table of the data has nm and mAU; the description speaks of the UV spectrum", table)
+        def uv_lens():
+            b = pg.evaluate(f"(()=>{{const p={UV},c=p.cv.getBoundingClientRect(),a=p._a;return {{x:c.x+a.X(260),y:c.y+M.t+(a.H-M.t-M.b)/2}}}})()")
+            pg.mouse.move(b["x"] - 30, b["y"]); pg.mouse.move(b["x"], b["y"], steps=3)
+            pg.wait_for_function("!!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
+            t = pg.evaluate(f"XICLENS.trace({UV})"); assert t and len(t["rt"]) == 40, t and len(t["rt"])
+            assert abs(t["rt"][t["y"].index(max(t["y"]))] - 1.0) < 0.06, "the peak of the 260 nm band is at 1.0 min"
+            pg.mouse.move(b["x"], b["y"] - 400); pg.wait_for_function("!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
+        step("UV spectrum: passing over 260 nm shows the lens with the chromatogram of the band, which peaks at 1.0 min; it goes away after", uv_lens)
         LBU = f"({UV}._a.lbls || []).filter(l => l.etpk)"
         def uv_labels():
             wait_for_js(pg, f"{LBU}.length >= 1")

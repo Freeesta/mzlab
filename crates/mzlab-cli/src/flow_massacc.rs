@@ -103,9 +103,11 @@ fn mass_job(r: &FileRunner, job: &Job) -> Result<Made> {
         .as_mut()
         .zip(table.as_ref())
         .map(|(s, t)| (s, t.len() as u64));
+    // the step reads indexes only: no method record reaches it, so `lock_mass` stays null (the same in the browser's Flow)
     let out = massacc::check(
         &mut open,
         &names,
+        &[],
         samples.as_deref(),
         CONTAMINANTS,
         csv.as_deref(),

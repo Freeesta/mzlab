@@ -76,12 +76,16 @@
       p.lblOn = on.slice(-KEEP); p.lblOff = off.slice(-KEEP);
     });
     draw(p); uiSave();
+    if (p.lbBox && !p._a.lbls.some((/** @type {any} */ l) => l.m != null && Math.abs(l.m - m) < EPS)) p.lbBox.hidden = true;   // the label is gone: its hover frame must not stay, empty, until the next move
   }
-  /** a click at (px, py): true when it pinned or removed the label of the peak under it @param {any} p @param {number} px @param {number} py */
+  /** a click at (px, py) on a peak or on its label: its m/z goes to the clipboard, written as the label shows it, and «Copied!» says so for a second. The label itself never
+   * changes (pin or remove it with Enter on the focused peak). True when a peak was under the pointer. @param {any} p @param {number} px @param {number} py */
   function click(p, px, py) {
     const a = p._a; if (!a || !a.snap || !a.data[0].d.mz.length) return false;
-    const b = a.snap(px, tol(true)); if (!b || b.f !== a.data[0].f) return false;
-    toggle(p, b.m); return true;
+    const lb = (a.lbls || []).find((/** @type {any} */ l) => l.m != null && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
+    const b = lb || a.snap(px, tol(true)); if (!b || (!lb && b.f !== a.data[0].f)) return false;
+    const r = p.cv.getBoundingClientRect(), AC = /** @type {any} */ (window).AREACOPY;
+    if (AC) AC.put(b.m.toFixed(a.dec ?? dec(a)), r.left + px, r.top + py); return true;
   }
 
   // ---- keys: the arrows walk the peaks in view, Shift walks them by intensity

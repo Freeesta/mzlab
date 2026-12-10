@@ -67,6 +67,7 @@ export async function statRoute(path, body, { rpc }) {
   // one line of the operation log with its actor (oplog/2, mzlab_core::actor)
   if (path === "/api/oplog") return { status: 200, text: (await rpc({ op: "lr_oplog", body })).info };
   if (path === "/api/ricerca") return { status: 200, text: (await rpc({ op: "lr_ricerca", body })).info };
+  if (path === "/api/read") return { status: 200, text: (await rpc({ op: "lr_read", body })).info };
   if (path === "/api/reflist") return { status: 200, text: (await rpc({ op: "lr_reflist", body })).info };
   if (path === "/api/reflist_match") return { status: 200, text: (await rpc({ op: "lr_reflist_match", body })).info };
   if (path === "/api/flow/command") {

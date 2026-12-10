@@ -8,7 +8,7 @@ const obs = [lab(152.2, 40), lab(194.2, 38), lab(181.0, 60)];
 const wt = 70, ref = { x: X(194.2), w: 20 };
 const L = R.layout({ obs, x0: 40, x1: W - 10, top, base, lh, ref, items: [{ xa: X(152.2), xb: X(194.2), w: wt }, { xa: X(181.0), xb: X(194.2), w: wt }] });
 for (const r of L.rects) for (const o of obs) assert(!R.hit(r, o), ["rect crosses a peak label", r, o]);
-// the two rows and the «rif.» text do not overlap each other
+// the two rows and the «ref.» text do not overlap each other
 for (let i = 0; i < L.rects.length; i++) for (let j = i + 1; j < L.rects.length; j++) assert(L.rects[i].g === L.rects[j].g || !R.hit(L.rects[i], L.rects[j]), ["ruler rects overlap", L.rects[i], L.rects[j]]);
 // the verticals stay out of the labels (a vertical that crosses a label is cut around it)
 L.items.forEach((it, i) => { for (const [seg, x] of [[it.va, i ? X(181.0) : X(152.2)], [it.vb, X(194.2)]]) for (const [a, b] of seg) for (const o of obs) if (x >= o.x && x <= o.x + o.w) assert(b <= o.y || a >= o.y + o.h, ["vertical crosses a label", x, a, b, o]); });

@@ -87,3 +87,15 @@ pub fn card_html<R: ReadAt>(
     let docs = card_docs(r, size, samples_json, id, output, links)?;
     mzlab_feat::card::page(&docs, traces, uv, decisions, output, table_sha256, build)
 }
+
+/// The `tags/1` after one edit (`add`, `remove`, `undo`) or none (`list`) of the user tags of the rows: `request` is the JSON of `mzlab_feat::tags::route`.
+/// The table is read only to check that the row exists; the `.mzfeat` is never changed.
+pub fn tags_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    request: &str,
+) -> Result<String> {
+    let (t, _) = load(r, size, samples_json)?;
+    mzlab_feat::tags::route(&t, request)
+}

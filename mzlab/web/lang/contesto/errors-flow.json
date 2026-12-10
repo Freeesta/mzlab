@@ -13,6 +13,7 @@
   "err.flow.rtpredict.standards": "Engine error message; {n} = readable standards, {min} = required minimum.",
   "err.flow.param.axis": "Flow engine error: an m/z tolerance is written in the unit of the other axis. {param} = parameter name, {axis} = file axis (Da = unit resolution, ppm = high resolution).",
   "err.flow.align.polarity": "Flow engine error: the alignment receives files of different polarities. {positive}, {negative} = names of the positive and negative files, separated by commas.",
+  "err.flow.detect.polarity": "Flow engine error: features.detect with polarity 0 on a file that switches polarity. {positive}, {negative} = numbers of positive and negative MS1 scans.",
   "err.flow.align.resolution": "Flow engine error: the alignment receives unit-resolution and high-resolution files. {unit}, {high} = names of the files of the two groups, separated by commas.",
   "err.flow.io": "{detail} = path and reason from the operating system (English text).",
   "err.flow.algorithm.unknown": "Engine error message; {algorithm} = algorithm.",
