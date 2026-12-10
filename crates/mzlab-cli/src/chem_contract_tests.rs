@@ -135,7 +135,7 @@ fn exit_codes_split_syntax_impossible_and_unreadable() {
     // syntax of a formula, adduct or SMILES in an argument: 2
     for a in [
         vec!["ion", "mz", "C9Xx"],
-        vec!["ion", "mz", "C(H"],
+        vec!["ion", "mz", "C9!"],
         vec!["ion", "pattern", "C9H8O4", "[M+Z]+"],
         vec!["mol", "search", "--sub", "C(", "CCO"],
     ] {

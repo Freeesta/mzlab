@@ -16,6 +16,7 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::{self, ScanTable, Stats};
 use mzlab_core::{budget_auto, upload, Error};
 
+use crate::idx_progress::{Board, Tally, READ, SCAN};
 use crate::mapped::Mapped;
 use crate::rpc::MapAt;
 
@@ -29,6 +30,8 @@ pub struct IdxBuilder {
     pub(crate) pool: rayon::ThreadPool,
     /// name -> its stop flag: set by «Cancel», replaced by a new upload of the name (a stopped build keeps the flag it took)
     pub(crate) stops: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    /// how far each running build is (`idxprogress`)
+    pub(crate) board: Board,
 }
 
 /// The error of a build stopped by «Cancel»: the page then removes the file (`lr_remove`), as the site does.
@@ -139,6 +142,7 @@ impl IdxBuilder {
             dir,
             pool,
             stops: Mutex::default(),
+            board: Board::default(),
         })
     }
 
@@ -201,12 +205,22 @@ impl IdxBuilder {
         self.remove(&format!("{name}.cen"));
     }
 
+    /// The answer of `idxprogress?name`: how far the running build of `name` is, `{}` when none runs.
+    pub fn progress(&self, name: &str) -> String {
+        self.board.json(name)
+    }
+
     /// `(size)` of an index in the folder, if there is one.
     pub fn size(&self, name: &str) -> Option<u64> {
         std::fs::metadata(self.path(name).ok()?)
             .ok()
             .map(|m| m.len())
     }
+}
+
+/// On Windows a `:` makes a drive-relative path or an NTFS alternate stream (`a:b`); elsewhere it is an ordinary character of a file name.
+pub(crate) fn colon_unsafe(name: &str) -> bool {
+    cfg!(windows) && name.contains(':')
 }
 
 /// A name that is only a file name (the page never chooses a path).
@@ -216,6 +230,7 @@ pub(crate) fn clean(name: &str) -> Result<&str, Error> {
         || name == "."
         || name == ".."
         || name.contains('\0')
+        || colon_unsafe(name)
     {
         return Err(Error::new("err.file.index").with("detail", "bad name"));
     }
@@ -235,23 +250,41 @@ impl IdxBuilder {
         name: &str,
         table: Option<&ScanTable>,
     ) -> Result<Stats, Error> {
+        let entry = self.board.begin(name);
+        let p = &*entry.p;
         self.write(name, |out, spill, stop| {
             let map = Arc::new(Mapped::open(source).map_err(|e| io_error(&e))?);
             let size = map.bytes().len() as u64;
+            p.sized(size);
             let read_back = match table {
                 Some(_) => None,
                 None => Some(upload::prepare_parallelo(
-                    &mut Fermabile::new(MapAt(map.clone()), stop),
+                    &mut Tally::new(Fermabile::new(MapAt(map.clone()), stop), p, SCAN, size),
                     Fermabile::new(MapAt(map.clone()), stop),
                     size,
                     name,
                 )?),
             };
             let table = table.unwrap_or_else(|| &read_back.as_ref().expect("read above").table);
+            // the chart of the page while the scans are decoded: the TIC the scan table already holds
+            let ms1 = table.level.contains(&1);
+            let pick = |v: &[f64]| -> Vec<f64> {
+                (v.iter()
+                    .zip(&table.level)
+                    .filter(|(_, l)| !ms1 || **l == 1)
+                    .map(|(x, _)| *x))
+                .collect()
+            };
+            p.early(&pick(&table.rt), &pick(&table.tic));
             crate::ram::check_index(table)?;
             let built = mzidx::build_mzml_spill(
                 table,
-                Fermabile::new(Cursor::new(map.bytes()), stop),
+                Tally::new(
+                    Fermabile::new(Cursor::new(map.bytes()), stop),
+                    p,
+                    READ,
+                    size,
+                ),
                 out,
                 budget_auto::native_index_budget(),
                 Some(spill),

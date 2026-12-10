@@ -244,8 +244,9 @@ fn the_entry_lists_the_codes_the_help_names() {
     let o = crate::execute(&["commands".into(), "--json".into()]);
     let text = String::from_utf8_lossy(&o.stdout);
     let at = text.find("{\"synopsis\":\"flow archive ").unwrap();
-    let entry = &text[at..at + text[at..].find("]}").unwrap()];
-    assert!(entry.ends_with("\"exit_codes\":[0,1,2,3,4,6,8"), "{entry}");
+    // the whole listing writes the codes as one string of digits (`commands/2`)
+    let entry = &text[at..at + text[at..].find("\"}").unwrap() + 2];
+    assert!(entry.ends_with("\"exit_codes\":\"0123468\"}"), "{entry}");
 }
 
 /// A run folder of mzML inputs only plus a `.wiff` pair (made up bytes, no step reads it) and an `.mzML.gz` named in its plan.
