@@ -1,0 +1,46 @@
+title: "[Files] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Offering a file helps mzLab read more instruments correctly. **Do not attach the file here**: this space is public. Describe it, and the maintainer will tell you how to send it.
+
+        Please offer only files you have the right to share, with no personal data (no patient, sample owner or staff names). Donated files are released under CC0 by default; a private option is possible, see [CONTRIBUTING](https://github.com/Freeesta/mzlab/blob/main/CONTRIBUTING.md).
+  - type: input
+    id: instrument
+    attributes:
+      label: Instrument and vendor
+      description: Model and software version if you know them.
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: File format and size
+      description: For example ".raw, about 300 MB" or "Agilent .D folder".
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: What is in the file?
+      description: Acquisition type (full scan, MRM, DDA, DIA...), polarity, what makes it special. Do not include real sample names.
+  - type: dropdown
+    id: licence
+    attributes:
+      label: How may it be used?
+      options:
+        - Public, CC0 (default)
+        - Private, only for tests of the maintainer
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Confirmations
+      options:
+        - label: I have the right to share this file.
+          required: true
+        - label: The file holds no personal data.
+          required: true
