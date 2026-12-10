@@ -7,6 +7,7 @@ use mzlab_core::error::Error;
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, Obj};
 
+use super::log::LOG_FILE;
 use super::{plan, share, Server};
 use crate::catalog::usage_of;
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
@@ -108,27 +109,15 @@ pub(crate) fn definition(name: &str, description: &str, input: Value) -> Value {
 
 /// The `tools` of `tools/list`: the generated ones, then the plan flow and `read_output`.
 pub(crate) fn list() -> Value {
-    let generic = object_schema(
-        vec![
-            (
-                "args",
-                string_list("positional arguments, in the order of the usage line"),
-            ),
-            (
-                "flags",
-                typed(
-                    "object",
-                    "flag name (with or without --) to a value, true, or a list (the flag is repeated)",
-                ),
-            ),
-        ],
-        &[],
-    );
     let mut out: Vec<Value> = tool_entries()
         .map(|e| {
             let u = usage_of(e);
             let d = format!("{} Usage: mzlab-cli {}", u.summary, u.synopsis);
-            definition(&tool_name(e), d.trim_start(), generic.clone())
+            definition(
+                &tool_name(e),
+                d.trim_start(),
+                super::schema::input_schema(e),
+            )
         })
         .collect();
     out.extend(plan::tools());
@@ -197,7 +186,17 @@ fn plain(s: &str) -> Result<String, Error> {
 }
 
 fn inside(root: &Path, s: &str) -> Result<String, Error> {
-    Ok(confine(root, s)?.to_string_lossy().into_owned())
+    let p = confine(root, s)?;
+    // the log and the review records are the server's own: no command may read or overwrite them
+    if p == root.join(LOG_FILE) || p.starts_with(root.join("reviews")) {
+        return Err(Error::new("err.mcp.path.outside").with("path", s));
+    }
+    Ok(p.to_string_lossy().into_owned())
+}
+
+/// A value of a flag the usage line does not declare is a path when it looks like one.
+fn looks_like_path(s: &str) -> bool {
+    s.contains(['/', '\\']) || s.starts_with(['~', '.'])
 }
 
 /// The command line of a call: path words, positional arguments, flags; the server's checks on every path.
@@ -237,7 +236,7 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
                     let s = text_of(other).ok_or_else(|| bad("a flag value is a string"))?;
                     let path = match declared {
                         Some(k) => k == "path",
-                        None => flag == "--cache" || s.starts_with('/') || s.starts_with('~'),
+                        None => flag == "--cache" || looks_like_path(&s),
                     };
                     v.push(flag.clone());
                     v.push(if path { inside(root, &s)? } else { plain(&s)? });

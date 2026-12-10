@@ -153,7 +153,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
                by mass error are scored, then sorted); without them the order is the mass error. The terms are always listed, never a verdict.
     iso_min_rel, iso_noise_rel  % of the base peak below which a theoretical / an observed isotope peak is not required / ignored (isotope_score); frag_ppm
                tolerance of the fragment match (default: the mass tolerance, at least 5 ppm); norm  how the observed intensities are scaled to the theory (isotope_score).
-    Returns {mz, charge, tol, unit, n_candidates, scored (only when the pool left candidates out), results: [...]}; each result: formula (ion), neutral, mz_calc, delta_mda, delta_ppm, rdb, rules_ok,
+    Returns {schema, mz, charge, tol, unit, n_candidates, scored (only when the pool left candidates out), results: [...]}; each result: formula (ion), neutral, mz_calc, delta_mda, delta_ppm, rdb, rules_ok,
     rules_failed, iso {m1, m2, err1, err2, ok, score, peaks, extra, ...}, frag {explained, n_explained, n_peaks}, score {mass, iso, frag, total}.
     """
     if not (mz > 0):
@@ -213,7 +213,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
             gi, ci = np.nonzero(inwin & (np.abs(err) <= tol_da) & (h >= hmin) & (h <= hmax))
             if len(gi):
                 G.append(gi + s0); Cc.append(cm[gi, ci]); Hh.append(h[gi, ci]); E.append(err[gi, ci])
-    empty = {"mz": mz, "charge": z, "tol": tol, "unit": unit, "ion": ion, "n_candidates": 0, "results": []}
+    empty = {"schema": "composition/1", "mz": mz, "charge": z, "tol": tol, "unit": unit, "ion": ion, "n_candidates": 0, "results": []}
     if not G:
         return empty
     G, Cc, Hh, E = np.concatenate(G), np.concatenate(Cc), np.concatenate(Hh), np.concatenate(E)
@@ -287,7 +287,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
                 sc["total"] = round(combined(sc["mass"], sc["iso"], fr, weights), 4)
             out.sort(key=lambda r: -r["score"]["total"])
         out = out[:max_results]
-    res = {"mz": mz, "charge": z, "tol": tol, "unit": unit, "ion": ion, "n_candidates": int(len(idx))}
+    res = {"schema": "composition/1", "mz": mz, "charge": z, "tol": tol, "unit": unit, "ion": ion, "n_candidates": int(len(idx))}
     take = max(max_results, pool)
     if scored and len(idx) > take:                    # the pool left some out: say how many were scored
         res["scored"] = take

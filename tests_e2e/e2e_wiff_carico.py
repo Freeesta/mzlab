@@ -66,8 +66,11 @@ try:
         step("the visible text never stays the same for more than 5 s", alive)
         def loaded():
             assert pg.locator("#flist .cvsum").count() == 0, "a loading that went well shows no summary box"
-            assert pg.locator("#fl-up [aria-busy=true]").count() == 0
-            assert pg.evaluate("CONVROWS.rows.filter(r => r.state === 'done').length") == 4
+            # the bar ends before the samples are opened one by one (OPENNOW): a row read but not open yet keeps its row until it opens, so the end state is awaited, not sampled
+            pg.wait_for_function("OPENNOW.busy() === 0 && document.querySelectorAll('#fl-up [aria-busy=true]').length === 0", timeout=30000)
+            assert pg.locator("#fl-up [aria-busy=true]").count() == 0, "a busy marker is left in the side list after the loading ended"
+            done = pg.evaluate("CONVROWS.rows.filter(r => r.state === 'done').length")
+            assert done == 4, f"{done} of 4 rows are done: {pg.evaluate('JSON.stringify(CONVROWS.rows.map(r => [r.name, r.state]))')}"
             pg.evaluate("CONVROWS.clearDone()")
         step("a loading that went well leaves no box of the loading", loaded)
         def again():                                    # the same pair again: its samples come from the browser storage, nothing is copied or indexed again and the list has no duplicates
