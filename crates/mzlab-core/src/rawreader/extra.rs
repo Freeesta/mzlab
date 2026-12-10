@@ -40,8 +40,10 @@ fn activation_terms(a: Activation) -> Vec<(String, String)> {
         .collect()
 }
 
-fn energy_term(nce: bool) -> String {
-    if nce { "MS:1000138" } else { "MS:1000045" }.to_string()
+/// The energy of a step as msconvert writes it: `MS:1000045` collision energy, also when Thermo gives it normalized (owner's choice, 9 Dec 2026: the
+/// tools that read Thermo mzML expect the term msconvert uses).
+fn energy_term(v: f64) -> (String, f64) {
+    ("MS:1000045".to_string(), v)
 }
 
 /// The precursor of one reaction: its m/z is the target, the selected ion the step's own when known (else the target), its window, activation and
@@ -56,7 +58,7 @@ fn reaction_precursor(r: &opentfraw::ReactionInfo, spectrum_ref: Option<String>)
         iso_lower: half,
         iso_upper: half,
         activation: r.activation.map(activation_terms).unwrap_or_default(),
-        energy: r.energy.map(|v| (energy_term(r.energy_is_nce), v)),
+        energy: r.energy.map(energy_term),
         spectrum_ref,
     }
 }
@@ -105,7 +107,7 @@ fn precursors(
         iso_lower: half,
         iso_upper: half,
         activation: p.activation.map(activation_terms).unwrap_or_default(),
-        energy: p.collision_energy.map(|v| (energy_term(p.ce_is_nce), v)),
+        energy: p.collision_energy.map(energy_term),
         spectrum_ref,
     }]
 }
@@ -135,6 +137,41 @@ pub(super) fn parents(index: &[ScanEntry]) -> Vec<Option<u32>> {
         .collect()
 }
 
+/// The cvParams of `<scan>` msconvert writes for a Thermo scan: the resolving power the trailer gives (an FT scan; none for an ion trap), the scan
+/// event of the method (`preset scan configuration`, one-based; none when the scan has no readable event or the index stores 0xFFFF, where msconvert
+/// writes 0 on some files and nothing on others), the injection time and the FAIMS voltage.
+fn scan_terms(
+    resolution: Option<i32>,
+    event: Option<u16>,
+    injection_ms: Option<f64>,
+    faims_cv: Option<f64>,
+) -> Vec<CvPar> {
+    let mut out = Vec::new();
+    if let Some(r) = resolution.filter(|&r| r > 0) {
+        out.push(CvPar::new("MS:1000800", "mass resolving power", r));
+    }
+    if let Some(e) = event.filter(|&e| e != u16::MAX) {
+        out.push(CvPar::new(
+            "MS:1000616",
+            "preset scan configuration",
+            u32::from(e) + 1,
+        ));
+    }
+    if let Some(v) = injection_ms {
+        out.push(
+            CvPar::new("MS:1000927", "ion injection time", v)
+                .with_unit("UO:0000028", "millisecond"),
+        );
+    }
+    if let Some(v) = faims_cv {
+        out.push(
+            CvPar::new("MS:1001581", "FAIMS compensation voltage", v)
+                .with_unit("UO:0000218", "volt"),
+        );
+    }
+    out
+}
+
 /// The row of the scan the trailer of row `k` names as its master (`master`, a scan number; `first` is the number of row 0): only an earlier row of
 /// a lower level, else none (the number is absent, zero on a scan with no master, or names a scan that cannot be a parent).
 pub(super) fn named_parent(
@@ -160,20 +197,15 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum) -> Option<SpectrumExtra
         tic: Some(m.total_ion_current),
         base_peak: Some((m.base_peak_mz, m.base_peak_intensity)),
         window: (m.high_mz > m.low_mz).then_some((m.low_mz, m.high_mz)),
+        observed: true,
         ..SpectrumExtra::default()
     };
-    if let Some(v) = m.ion_injection_time_ms {
-        e.scan_params.push(
-            CvPar::new("MS:1000927", "ion injection time", v)
-                .with_unit("UO:0000028", "millisecond"),
-        );
-    }
-    if let Some(v) = m.faims_cv {
-        e.scan_params.push(
-            CvPar::new("MS:1001581", "FAIMS compensation voltage", v)
-                .with_unit("UO:0000218", "volt"),
-        );
-    }
+    e.scan_params = scan_terms(
+        params.as_ref().and_then(|p| p.orbitrap_resolution()),
+        m.has_event.then_some(m.scan_event),
+        m.ion_injection_time_ms,
+        m.faims_cv,
+    );
     if let Some(p) = &m.precursor {
         let master = params
             .as_ref()
